@@ -16,6 +16,7 @@ what the rebuild decided on top of that, and how contradictions between those do
 | Y-06 | Lawyer-unconfirmed rules ("karşı taraf süresi", SORUŞTURMA AŞAMA vs DURUM, per-kind status words) are built on the current defaults marked "Onay bekliyor"; a lawyer confirms before cutover. |
 | Y-07 | Undo, retry and conflict work by cell values (section 4 of `MIMARI.md`). There are no row versions. |
 | Y-08 | Folder names stay Turkish. No later rename. |
+| Y-09 | Soorgla is removed from the product; every K/Q decision about it is void, and the SOORGLA DURUMU column is never added. Case-law search will come from a separate service built over the open dataset `mrfg/turkish-court-decisions` (11,045,085 decisions from Yargıtay, Danıştay, AYM and UYAP Emsal, 1962–2026, 5.5 GB Parquet, CC0-1.0, identifiers already masked). It is too large for the page, so it runs as its own search service reached through an MCP connector by the `ictihat` plug. Until it exists, the Hukuk İçtihat tab shows nothing. The Mevzuat tab has no source and is out of scope. |
 
 ## Contradictions settled by precedence (Q beats K)
 
@@ -23,7 +24,6 @@ what the rebuild decided on top of that, and how contradictions between those do
 |---|---|---|
 | PIN storage | Q-03: office-wide salted hashes in EKİP | K-075 |
 | Duplicate dosya / müvekkil | Q-17: allowed after a typed confirmation | K-153 |
-| Soorgla in the background | Q-46: never | K-177, K-044 |
 | Resmî tatiller | Q-28: read-only | K-185 |
 | Drive places | Q-40: AYARLAR `driveYerleri` | K-073 |
 | New columns | Q-04 ALACAK TUTARI (İCRA), Q-14 DAVA DEĞERİ (DAVALAR) are added to the format steps | K-101 list |

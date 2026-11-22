@@ -5,8 +5,9 @@ The one architecture file. Folder notes link here; they do not repeat it.
 ## 1. What the program is
 
 One inlined HTML page published as a Claude artifact. Four people share one Claude login and one Google identity.
-Google Sheets is the only record store and lawyers also edit it by hand. Drive, Calendar, Gmail (drafts only),
-Claude and Soorgla are reached through `window.claude.use("mcp").callTool(server, tool, input)`. Claude completions
+Google Sheets is the only record store and lawyers also edit it by hand. Drive, Calendar and Gmail (drafts only)
+are reached through `window.claude.use("mcp").callTool(server, tool, input)`; so is the case-law search service
+(`ictihat`), a separate project that does not exist yet (`docs/KARARLAR.md` Y-09). Claude completions
 go through `claude.use("sample")`. Small coordination data lives in the app database `claude.use("db")`.
 
 The office's existing sheets are the contract. The old repository (`~/Documents/KCD Hukuk 1.0`) is read-only
@@ -20,8 +21,8 @@ Imports point down this list only. A module never imports one below it.
 |---|---|---|---|
 | 1 | `cekirdek/` | `para` (Kurus), `tarih` (injected clock, Europe/Istanbul), `metin` (Turkish folding), `kayit` (KayitNo, RowRef, Deger), `sure` (deadline rules as data + one pure calculator), `hata` (codes and the one Turkish text table), `yanit` (answer types) | nothing |
 | 2 | `sema/` | one template per tab kind: field types, heading aliases, dynamic tab names (`BİTEN {yil}`), AYRINTI JSON fields, derived and formula columns (read-only), format steps | 1 |
-| 3 | `google/` | plugs: `sheets`, `drive`, `calendar`, `gmail`, `claude`, `soorgla`, `depo` (app db + browser storage). Each has a real adapter, a fake, and one contract test run against both | 1 |
-| 4 | `gizlilik/` | pure `hazirla(istek) → { govde: Temiz, iz } \| Red`. The `claude` and `soorgla` plugs accept only `Temiz` | 1, 2 |
+| 3 | `google/` | plugs: `sheets`, `drive`, `calendar`, `gmail`, `claude`, `ictihat` (later), `depo` (app db + browser storage). Each has a real adapter, a fake, and one contract test run against both | 1 |
+| 4 | `gizlilik/` | pure `hazirla(istek) → { govde: Temiz, iz } \| Red`. The `claude` and `ictihat` plugs accept only `Temiz` | 1, 2 |
 | 5 | `veri/` | read path (file → rows → records), heading map, integrity checks, the `Plan` type, the one executor, request budget | 1, 2, 3 |
 | 6 | `alan/<dilim>/` | vertical slices: `dosya`, `muvekkil`, `durusma`, `sure`, `kayitlar`, `bugun`, `gelir`, `masraf`, `belge`, `hukuk`, `ayar`. Commands are pure planners; queries live in `sorgular.ts`; derived-column functions | 1, 2, other slices, 5 (types only) |
 | 7 | `oturum/` | connect, the in-memory store, profile + PIN, waiting list, devices, refresh, the follow-up reconciler. Wires `veri`, `alan`, `google`. No React | 1–6 |
@@ -116,7 +117,8 @@ When the database is unreachable the waiting list lives in memory and closing th
 ## 9. Privacy
 
 `gizlilik/hazirla` drops every Gelir money field and identity field, masks 11-digit numbers in document text,
-refuses any document the lawyer did not tick, and for Soorgla also drops names and sends no document text. The
+refuses any document the lawyer did not tick. For `ictihat` it sends only the lawyer's query terms and filters: no
+names, no document text, no Gelir data. The
 lawyer's own typed amounts are not masked. It returns the payload and a log line; the session stores the line.
 
 ## 10. Quota

@@ -1,61 +1,156 @@
-# Plan and open work
+# Plan — step by step
 
-The one task list. A task is done when its exit check passes on `main`.
+The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
-## Phase 0 — Decide and probe
+## How to do every step (the loop)
 
-- [x] Architecture decisions (`KARARLAR.md` Y-01…Y-08).
-- [ ] 0.1 Data contract: `docs/sozlesme/`, one file per sheet file, one section per tab: headings, aliases,
-      types, the kayıt-no scheme, AYRINTI fields, derived and formula columns, format steps. Each tab section maps
-      one-to-one onto a `sema/` file. Sources in the old repository: `src/app/130`–`137`, `158`, `164`, TAMLIK
-      table B, `R1-TABLO-DUZENI-VE-MASRAF.md` (the 64 format steps).
-- [ ] 0.2 Product spec: `docs/spec/`, one file per slice, built from URUN-KARARLARI with the Q answers applied,
-      the R1 documents, EKRAN-GOREVLERI and IC-YUZEY-KARARLARI. Every rule cites its K / Q number. Every command
-      has worked examples (input → planned cells, or refusal code) that become its tests.
-- [ ] 0.3 Platform probe: a small artifact on the real Claude runtime against copies of the office sheets. It
-      answers: does row metadata survive sort / cut-paste / filter-sort / row copy; is `update_spreadsheet` atomic;
-      does the app db have a conditional write; is the Sheets quota shared between devices and what a quota error
-      looks like; full-read time on real sizes; bundle size with the PDF / Word / UDF libraries. Only Asena can
-      publish it, so schedule it first.
-- Exit: probe answers written into `MIMARI.md`; `SOZLESME.md` frozen as version 1.
+```bash
+cd "/Users/uday/Documents/KCD Hukuk 2.0"
+git checkout main && git status --short          # must be clean apart from untracked docs/sozlesme, docs/spec
+git checkout -b <branch named in the step>
+# 1. read what the step lists
+# 2. write the tests first (from the spec's "Örnekler" tables); run: npm test -- --run <file>   → they fail
+# 3. write the code until they pass
+npm run kontrol                                    # ≤ 2 min: types, module rules, all unit tests
+npm run tam                                        # ≤ 10 min: kontrol + build + page check (+ journeys once they exist)
+# tick the step in docs/PLAN.md
+git add <the files you created or changed> docs/PLAN.md
+git commit -m "<step number> <step title>"
+git checkout main && git merge --ff-only <branch> && git branch -d <branch>
+```
+
+Rules while doing it:
+
+- `docs/MIMARI.md` decides every structural question. If a step seems to need something it forbids, stop and ask
+  the owner; do not work around it.
+- The old repository `~/Documents/KCD Hukuk 1.0` is read-only. Read it for behaviour and sheet layouts; never copy its
+  helpers, globals or the mock engine.
+- Money is `Kurus` (`src/cekirdek/para.ts`), today is `bugun(simdi)` (`src/cekirdek/tarih.ts`), errors are codes in
+  `src/cekirdek/hata.ts` (add new codes and their Turkish text there), answers are `Yanit` (`src/cekirdek/yanit.ts`).
+- Column headings are written only in `src/sema/`. Connector tool names only in `src/google/`. React only in `src/ui/`.
+- A planner test needs no plug and no browser. If a test is slow, it is in the wrong place.
+- Do not write new documentation. The spec and contract files are the documentation; fix them if they are wrong.
+
+## Inputs that already exist
+
+| What | Where | Status |
+|---|---|---|
+| Architecture | `docs/MIMARI.md` | done |
+| Decisions | `docs/KARARLAR.md` | done |
+| Sheet contract, one file per spreadsheet | `docs/sozlesme/*.md` | being written; commit what exists in step 0 |
+| Product spec, one file per slice | `docs/spec/*.md` | being written; commit what exists in step 0 |
+
+If a step needs a contract or spec file that does not exist, write that file first, in the same format as the
+existing ones, from the old repository sources listed in the step. That is part of the step.
+
+## Phase 0 — Inputs
+
+- [ ] **0. Commit the contract and spec files.** Branch `faz0/girdiler`. Read every file in `docs/sozlesme/` and
+      `docs/spec/`. Fix anything that contradicts `docs/MIMARI.md` or `docs/KARARLAR.md` (Soorgla is out, Y-09).
+      Commit them. Exit: `npm run kontrol`.
+- [ ] **0b. Platform probe (owner, runs in parallel, does not block Phase 1).** A small artifact on the real Claude
+      runtime against copies of the office sheets answers: does row metadata survive sort / cut-paste / row copy;
+      is `update_spreadsheet` atomic; does the app db have a conditional write; is the Sheets quota shared between
+      devices and what a quota error looks like; full-read time on real sizes. Only the owner's account can publish
+      it. Results go into `docs/MIMARI.md`.
 
 ## Phase 1 — Foundation and a read-only app
 
-- [x] Scaffold: Vite single-file build, strict TypeScript, Tailwind, React; module folders of `MIMARI.md` §2;
-      `araclar/katman.mjs` (module rules), `araclar/boyut.mjs` (published page), `araclar/sureli.mjs` (time limits);
-      `npm run kontrol` and `npm run tam`.
-- [ ] `ui/ds/` copied from `ui/src/ds` of the old repository with its tests and gallery: the mock-data import removed,
-      `Izgara.tsx` split.
-- [ ] `cekirdek/`: para, tarih, hata, yanit, kayit started; metin and sure to come.
-- [ ] `sema/` for every tab (read side).
-- [ ] `google/sheets` and `google/depo` with fakes (seeded from the old `audit/tests/sahte-google.mjs`) and contract tests.
-- [ ] `veri/` read path and integrity checks; `oturum/` connect, profile + PIN.
-- [ ] Screens read-only: shell, Bağlan, Dosyalar, Dosya, Müvekkiller.
-- [ ] Dry-connect report: problem kinds and counts in the office's own sheets, no values.
-- Exit: the office opens copies of its real sheets read-only in WebKit.
+- [x] **1.0 Scaffold.** Module folders, `araclar/katman.mjs`, `araclar/boyut.mjs`, `araclar/sureli.mjs`,
+      `npm run kontrol`, `npm run tam`.
+- [ ] **1.1 Design system.** Branch `faz1/ds`. Copy `~/Documents/KCD Hukuk 1.0/ui/src/ds/` to `src/ui/ds/` with its
+      tests and gallery. Install only the packages its imports need, at the versions in the old root `package.json`.
+      Replace imports of the old `lib/kurus` and `lib/format` with `src/cekirdek/para.ts` (add what is missing
+      there, with tests). Delete the gallery's import of the old mock data. Split `Izgara.tsx` (970 lines) into files
+      under 400 lines. Run component tests in jsdom (`// @vitest-environment jsdom` at the top of each `.test.tsx`).
+      Exit: `npm run tam`.
+- [ ] **1.2 Heading and cell reading.** Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
+      collapse spaces, Turkish capitals). `src/cekirdek/tarih.ts`: read a cell date (dd.mm.yyyy text and Sheets
+      serial numbers), write the SON GÜNCELLEME stamp. Rules: `docs/sozlesme/genel.md`. Exit: `npm run tam`.
+- [ ] **1.3 Schema types and every tab.** Branch `faz1/sema`. `src/sema/tip.ts`: the field types, writers, privacy
+      marks and tab kinds exactly as `docs/sozlesme/*.md` uses them. Then one file per tab kind
+      (`src/sema/davalar.ts`, `src/sema/durusmalar.ts`, …) built from the column tables. A test per file checks
+      every heading and alias is unique after normalisation. Exit: `npm run tam`.
+- [ ] **1.4 Sheets plug.** Branch `faz1/google-sheets`. `src/google/sheets.ts`: the interface (read ranges, batch
+      write, file metadata), the real adapter (`window.claude.use("mcp").callTool("Google Sheets", tool, input)`;
+      tools `get_values`, `get_spreadsheet`, `update_values`, `update_spreadsheet`; old evidence
+      `src/app/102-kapi-sheets.js:42-80`), and `src/google/sheets.sahte.ts`, an in-memory fake. One contract test
+      file runs against the fake; it also runs against the real adapter when a real runtime is present. Every
+      result is `Sonuc`; quota and network errors map to `kota` / `baglanti_yok`. Exit: `npm run tam`.
+- [ ] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
+      `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
+      (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.
+- [ ] **1.6 Read path.** Branch `faz1/veri-oku`. `src/veri/oku.ts`: `(sema, hucreler) → { kayitlar, sorunlar }`
+      with the integrity rules of the contract (duplicate heading → tab read-only; duplicate kayıt no → rows
+      read-only; row without a number → inbox item). Tests on hand-made cell grids. Exit: `npm run tam`.
+- [ ] **1.7 Session: connect and profile.** Branch `faz1/oturum-baglan`. `src/oturum/`: the connection-file
+      pointer, reading the connection file (`docs/sozlesme/baglanti-dosyasi.md`), reading every tab into the store,
+      profile and PIN (salted hashes in EKİP, `docs/spec/oturum.md`). Tests on the fake plugs. Exit: `npm run tam`.
+- [ ] **1.8 Read-only screens.** Branch `faz1/ekranlar-oku`. `src/ui/kancalar/` (`useOturum`, `useSorgu`),
+      `src/ui/app/` shell and routes, screens Bağlan, Dosyalar, Dosya, Müvekkiller in `src/ui/ekranlar/`. Take the
+      markup from the old `ui/src/features/` and `ui/src/app/`; data only through the hooks. Queries live in
+      `src/alan/dosya/sorgular.ts` and `src/alan/muvekkil/sorgular.ts`. Exit: `npm run tam`.
+- [ ] **1.9 Browser journeys.** Branch `faz1/yolculuk`. Add Playwright (old version 1.64.1). A second build,
+      `vite build --mode sahte --outDir dist-sahte`, wires the fake plugs. The published `dist/` never contains
+      them, and `araclar/boyut.mjs` checks that. `araclar/yolculuk.mjs` runs the journeys in WebKit and Chromium on
+      `dist-sahte/index.html`; add it to `npm run tam`. First journey: fresh device → Bağlan → Dosyalar shows the
+      fake office's files. Exit: `npm run tam` under 10 minutes.
+- [ ] **1.10 Dry-connect report.** Branch `faz1/kuru-baglan`. Problem kinds and counts in the office's sheets, no
+      values (`docs/spec/ayar.md`). Exit: `npm run tam`; then the owner opens copies of the real sheets read-only in
+      Safari.
 
-## Phase 2 — Write path and the Dosya slice
+## Phase 2 — Writing
 
-- [ ] `veri/` executor, inverse plans (undo), waiting list, request budget, format steps.
-- [ ] `alan/dosya` and `alan/muvekkil` planners: open, edit a field, status events, close / reopen, merge.
-- [ ] Parity check: the same fake office through the old engine and the new planners; the written cells must match.
-- Exit: conflict, undo, retry, waiting list across a reload, second device — all green in vitest and Playwright.
+- [ ] **2.1 Plan and executor.** Branch `faz2/yurutucu`. `src/veri/plan.ts` (`Adim`, `Plan` from `docs/MIMARI.md`
+      §3) and `src/veri/yurutucu.ts`, the executor of §4. Tests on the fake sheets plug, once for all commands:
+      success; conflict on one cell writes nothing in that file; retry when already applied → `yazildi`; partial
+      across two files → `kismen`; read-back mismatch → retried; undo runs the inverse plan and conflicts if the
+      cells changed. Exit: `npm run tam`.
+- [ ] **2.2 Waiting list and quota.** Branch `faz2/bekleyen`. `src/oturum/bekleyen.ts` (plans kept in `depo` per
+      device, replayed only after Bağlan), `src/veri/butce.ts` (`docs/MIMARI.md` §10). Exit: `npm run tam`.
+- [ ] **2.3 Format steps.** Branch `faz2/duzen`. `src/veri/duzen.ts`: the numbered steps of
+      `docs/sozlesme/genel.md`, each recognised by its effect and recorded per file in `kcd-duzen`. Exit: `npm run tam`.
+- [ ] **2.4 Dosya and müvekkil commands.** Branch `faz2/alan-dosya`. Every command in `docs/spec/dosya.md` as a
+      pure planner in `src/alan/dosya/` and `src/alan/muvekkil/`; one test per "Örnekler" row. `oturum` exposes the
+      command list and runs a command by name. Exit: `npm run tam`.
+- [ ] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut`, `useBekleyen`, one renderer for
+      `Yanit` (toast, conflict, undo). Journeys: a form reaches its cell, undo, conflict, second device, waiting list
+      across a reload. Exit: `npm run tam`.
 
-## Phase 3 — Slices, each usable when it lands
+## Phase 3 — One slice at a time
 
-1. [ ] Duruşma and Takvim, with the Calendar reconciler.
-2. [ ] Süre and Tebligat (deadline tests with hand-calculated dates from the old `sure-kurallar` and `sure-kanun`).
-3. [ ] Görev, Not, Yazışma.
-4. [ ] Bugün (pure queries over the store).
-5. [ ] Gelir: TAHSILAT ledger, ANLAŞMA / TAKSİTLER, the year grid as a view the program keeps filled.
-6. [ ] Masraf: MASRAF DEFTERİ and helper tabs; the one-time conversion as a separate tool.
-7. [ ] Belgeler: Drive, templates, PDF / Word / UDF export.
-8. [ ] `gizlilik/` and Asistan (Claude).
-9. [ ] Hukuk: seven tabs, Soorgla.
-10. [ ] Ayarlar and Denetim.
+For each slice below, one branch `faz3/<slice>`:
 
-## Phase 4 — Cutover
+1. Read `docs/spec/<spec>.md` and the contract files of its tabs.
+2. Complete the write side of those tabs in `src/sema/` if needed.
+3. Write every command as a pure planner in `src/alan/<slice>/`, one test per "Örnekler" row.
+4. Write the queries in `src/alan/<slice>/sorgular.ts`.
+5. Build the screen in `src/ui/ekranlar/`, taking the markup from the old UI folder.
+6. Add a journey only if `docs/MIMARI.md` §11 lists one for it.
+7. Run `npm run tam`, tick the step, merge.
 
-- [ ] Lawyer confirms the Y-06 defaults.
-- [ ] Rehearsal on copies of the office sheets; the format run on the real files; publish.
-- [ ] Archive the old repository.
+| # | Slice | Spec | Old UI folder (markup only) |
+|---|---|---|---|
+| [ ] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`) | `durusma.md` | `features/takvim` |
+| [ ] 3.2 | `sure` (calculator in `src/cekirdek/sure.ts`) + tebligat | `sure.md` | `ortak/hesap`, `ortak/sheets/SureSheet.tsx` |
+| [ ] 3.3 | `kayitlar`: görev, not, yazışma, özet, emsal, etkinlik | `kayitlar.md` | `features/dosya` |
+| [ ] 3.4 | `bugun` (queries only) | `bugun.md` | `features/bugun` |
+| [ ] 3.5 | `gelir`: TAHSILAT, ANLAŞMA, TAKSİTLER, year grid | `gelir.md` | `features/mali`, `ortak/mali` |
+| [ ] 3.6 | `masraf`: MASRAF DEFTERİ; the one-time conversion as a separate tool | `masraf.md` | `features/mali` |
+| [ ] 3.7 | `belge`: Drive (`src/google/drive.ts`), templates, PDF / Word / UDF export in `src/servis/` | `belge.md` | `features/belgeler` |
+| [ ] 3.8 | `src/gizlilik/` + Asistan (`src/google/claude.ts`, `src/google/gmail.ts` drafts only) | `asistan.md` | `features/asistan` |
+| [ ] 3.9 | `hukuk`: calculators, Resmî tablolar, Gündem (İçtihat waits for the case-law service; Mevzuat out of scope) | `hukuk.md` | `features/hukuk` |
+| [ ] 3.10 | `ayar`: settings, team, connection status, Denetim | `ayar.md` | `features/ayarlar` |
+
+## Phase 4 — Cutover (owner present)
+
+- [ ] 4.1 A lawyer confirms the defaults marked "Onay bekliyor" (`docs/KARARLAR.md` Y-06).
+- [ ] 4.2 Rehearse on copies of the office sheets: format run, a day of normal use on two devices.
+- [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
+- [ ] 4.4 Archive `~/Documents/KCD Hukuk 1.0`.
+
+## Separate project — case-law search (not in this repository)
+
+A search service over `mrfg/turkish-court-decisions` (`docs/KARARLAR.md` Y-09), reached by an MCP connector:
+`search(query, filters) → [{ id, court, esas_no, karar_no, karar_tarihi, snippet }]` and `get(id) → text`. When it
+exists, this repository adds `src/google/ictihat.ts` and the Hukuk İçtihat tab.
