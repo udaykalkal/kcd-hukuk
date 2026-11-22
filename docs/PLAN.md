@@ -144,7 +144,7 @@ For each slice below, one branch `faz3/<slice>`:
 
 ## Phase 4 — Cutover (owner present)
 
-- [ ] 4.1 A lawyer confirms the defaults marked "Onay bekliyor" (`docs/KARARLAR.md` Y-06).
+- [x] 4.1 Defaults confirmed by the owner (`docs/KARARLAR.md` Y-10…Y-26).
 - [ ] 4.2 Rehearse on copies of the office sheets: format run, a day of normal use on two devices.
 - [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
 - [ ] 4.4 Archive `~/Documents/KCD Hukuk 1.0`.
