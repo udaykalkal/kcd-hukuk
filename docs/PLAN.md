@@ -5,11 +5,13 @@ The one task list. A task is done when its exit check passes on `main`.
 ## Phase 0 — Decide and probe
 
 - [x] Architecture decisions (`KARARLAR.md` Y-01…Y-08).
-- [ ] 0.1 Data contract: `docs/SOZLESME.md`, one section per sheet file and tab: headings, aliases, types, the
-      kayıt-no scheme, AYRINTI fields, derived and formula columns. Sources in the old repository: `src/app/130`–`137`,
-      `158`, `164`, TAMLIK table B, `R1-TABLO-DUZENI-VE-MASRAF.md` (the 64 format steps).
-- [ ] 0.2 Product spec per slice: `docs/SPEC.md`, built from URUN-KARARLARI with the Q answers applied, the R1
-      documents, EKRAN-GOREVLERI and IC-YUZEY-KARARLARI. Every rule cites its K / Q number.
+- [ ] 0.1 Data contract: `docs/sozlesme/`, one file per sheet file, one section per tab: headings, aliases,
+      types, the kayıt-no scheme, AYRINTI fields, derived and formula columns, format steps. Each tab section maps
+      one-to-one onto a `sema/` file. Sources in the old repository: `src/app/130`–`137`, `158`, `164`, TAMLIK
+      table B, `R1-TABLO-DUZENI-VE-MASRAF.md` (the 64 format steps).
+- [ ] 0.2 Product spec: `docs/spec/`, one file per slice, built from URUN-KARARLARI with the Q answers applied,
+      the R1 documents, EKRAN-GOREVLERI and IC-YUZEY-KARARLARI. Every rule cites its K / Q number. Every command
+      has worked examples (input → planned cells, or refusal code) that become its tests.
 - [ ] 0.3 Platform probe: a small artifact on the real Claude runtime against copies of the office sheets. It
       answers: does row metadata survive sort / cut-paste / filter-sort / row copy; is `update_spreadsheet` atomic;
       does the app db have a conditional write; is the Sheets quota shared between devices and what a quota error

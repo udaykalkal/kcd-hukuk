@@ -12,6 +12,7 @@ Rules:
 
 - `main` is always green. One branch per task, merged when its exit check passes. No parked branches.
 - A defect fix starts with a test that fails.
+- Checks have time limits (`docs/MIMARI.md` §11). A check over its limit is a defect, fixed before new work.
 - Never run two browser test suites at once.
 - `~/Documents/KCD Hukuk 1.0` is read-only reference. Re-specify behaviour from it; never copy its globals or
   helpers by name.

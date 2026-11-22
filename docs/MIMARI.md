@@ -121,14 +121,30 @@ About 60 Sheets requests a minute are shared by every device. Each device gets a
 devices. Saves go first, then the user's refresh, then background reads. Quota errors back off. Peers are told
 which kayıt nos changed and re-read only those rows.
 
-## 11. Tests
+## 11. Tests and their time limits
 
-- Pre-commit, under 2 minutes: type check, lint, vitest for `cekirdek`, `sema`, `gizlilik`, every planner (golden
-  plan + refusals), and the executor's properties (conflict, retry, undo, partial) on the fake sheets plug.
-- Contract tests: one file per plug, run against the fake every time and against the real connector on sheet copies.
-- Merge, under 15 minutes: build, size check (≤ 3,670,016 bytes, no external URLs, no mock names, no Gmail send
-  tool), one Playwright suite in WebKit and Chromium on the built page with fake plugs: fresh device and connect,
-  each form reaching its cell, undo, conflict, a second device, the waiting list across a reload, privacy refusal.
-- Weekly: a real-connector smoke run on copies of the office sheets.
+Every check has a time limit. A check that runs over its limit fails, and a slow test is treated as a defect.
 
+| Check | Command | Limit | Contents |
+|---|---|---|---|
+| While working | `npm test -- --watch` | seconds | vitest on the changed files only |
+| Before every commit | `npm run kontrol` | 2 min (aim 30 s) | type check, lint, all vitest |
+| Before merging a task | `npm run tam` | 10 min | `kontrol`, build, size check, the browser journeys |
+| Weekly, by hand | `npm run gercek` | 15 min | contract tests and a smoke run against the real connectors on copies of the office sheets |
+
+What keeps them fast:
+
+- Commands are pure planners. Their tests compare a plan with the expected cells: no plug, no fake, no browser.
+  Each spec example (`docs/spec/`) becomes one such test.
+- Conflict, retry, undo and partial failure are properties of the one executor and are tested once, on the
+  in-memory fake sheets plug, not once per command.
+- Contract tests run against the fake every time and against the real connector only in `gercek`.
+- vitest runs in parallel. Only browser suites are exclusive, and there is one: the merge journeys, in WebKit and
+  Chromium on the built page with fake plugs — fresh device and connect, each form reaching its cell, undo,
+  conflict, a second device, the waiting list across a reload, privacy refusal. New behaviour gets a vitest test,
+  not a new journey.
+- The size check fails above 3,670,016 bytes, on any external URL, on a mock name in the published page, and on a
+  Gmail send tool.
+
+A task is done when `tam` passes and its line in `docs/PLAN.md` is ticked. There is no other ledger to update.
 `main` is always green. There is no list of known failures.
