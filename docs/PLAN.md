@@ -23,7 +23,7 @@ Rules while doing it:
 
 - `docs/MIMARI.md` decides every structural question. If a step seems to need something it forbids, stop and ask
   the owner; do not work around it.
-- The old repository the old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it) is read-only. Read it for behaviour and sheet layouts; never copy its
+- The old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it) is read-only. Read it for behaviour and sheet layouts; never copy its
   helpers, globals or the mock engine.
 - Money is `Kurus` (`src/cekirdek/para.ts`), today is `bugun(simdi)` (`src/cekirdek/tarih.ts`), errors are codes in
   `src/cekirdek/hata.ts` (add new codes and their Turkish text there), answers are `Yanit` (`src/cekirdek/yanit.ts`).
@@ -147,7 +147,7 @@ For each slice below, one branch `faz3/<slice>`:
 - [x] 4.1 Defaults confirmed by the owner (`docs/KARARLAR.md` Y-10…Y-26).
 - [ ] 4.2 Rehearse on copies of the office sheets: format run, a day of normal use on two devices.
 - [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
-- [ ] 4.4 Archive the old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it).
+- [ ] 4.4 Archive the GitHub repository udaykalkal/kcd-hukuk-yeni.
 
 ## Separate project — case-law search (not in this repository)
 
