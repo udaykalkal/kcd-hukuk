@@ -1,0 +1,30 @@
+{
+  "name": "kcd-hukuk",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest",
+    "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && vitest run\"",
+    "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs\""
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "jsdom": "28.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vite-plugin-singlefile": "2.3.4",
+    "vitest": "5.1.0"
+  }
+}

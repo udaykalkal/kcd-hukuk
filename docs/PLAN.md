@@ -21,9 +21,12 @@ The one task list. A task is done when its exit check passes on `main`.
 
 ## Phase 1 — Foundation and a read-only app
 
-- [ ] Scaffold: Vite single-file build, strict TypeScript, Tailwind, React; `ds/` and `lib/` copied from
-      `ui/src` of the old repository with their tests; lint rules of `MIMARI.md` §2; pre-commit and merge checks.
-- [ ] `cekirdek/`: para, tarih, metin, hata, yanit.
+- [x] Scaffold: Vite single-file build, strict TypeScript, Tailwind, React; module folders of `MIMARI.md` §2;
+      `araclar/katman.mjs` (module rules), `araclar/boyut.mjs` (published page), `araclar/sureli.mjs` (time limits);
+      `npm run kontrol` and `npm run tam`.
+- [ ] `ui/ds/` copied from `ui/src/ds` of the old repository with its tests and gallery: the mock-data import removed,
+      `Izgara.tsx` split.
+- [ ] `cekirdek/`: para, tarih, hata, yanit, kayit started; metin and sure to come.
 - [ ] `sema/` for every tab (read side).
 - [ ] `google/sheets` and `google/depo` with fakes (seeded from the old `audit/tests/sahte-google.mjs`) and contract tests.
 - [ ] `veri/` read path and integrity checks; `oturum/` connect, profile + PIN.

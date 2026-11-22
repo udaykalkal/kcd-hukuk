@@ -18,18 +18,22 @@ Imports point down this list only. A module never imports one below it.
 
 | # | Folder | Holds | May import |
 |---|---|---|---|
-| 1 | `cekirdek/` | `para` (Kurus), `tarih` (injected clock, Europe/Istanbul), `metin` (Turkish folding), `sure` (deadline rules as data + one pure calculator), `hata` (codes and the one Turkish text table), `yanit` (answer types) | nothing |
+| 1 | `cekirdek/` | `para` (Kurus), `tarih` (injected clock, Europe/Istanbul), `metin` (Turkish folding), `kayit` (KayitNo, RowRef, Deger), `sure` (deadline rules as data + one pure calculator), `hata` (codes and the one Turkish text table), `yanit` (answer types) | nothing |
 | 2 | `sema/` | one template per tab kind: field types, heading aliases, dynamic tab names (`BİTEN {yil}`), AYRINTI JSON fields, derived and formula columns (read-only), format steps | 1 |
 | 3 | `google/` | plugs: `sheets`, `drive`, `calendar`, `gmail`, `claude`, `soorgla`, `depo` (app db + browser storage). Each has a real adapter, a fake, and one contract test run against both | 1 |
 | 4 | `gizlilik/` | pure `hazirla(istek) → { govde: Temiz, iz } \| Red`. The `claude` and `soorgla` plugs accept only `Temiz` | 1, 2 |
 | 5 | `veri/` | read path (file → rows → records), heading map, integrity checks, the `Plan` type, the one executor, request budget | 1, 2, 3 |
-| 6 | `alan/<dilim>/` | vertical slices: `dosya`, `muvekkil`, `durusma`, `sure`, `kayitlar`, `gelir`, `masraf`, `belge`, `ayar`. Commands are pure planners, plus pure queries and derived-column functions | 1, 2, 5 (types only) |
+| 6 | `alan/<dilim>/` | vertical slices: `dosya`, `muvekkil`, `durusma`, `sure`, `kayitlar`, `bugun`, `gelir`, `masraf`, `belge`, `hukuk`, `ayar`. Commands are pure planners; queries live in `sorgular.ts`; derived-column functions | 1, 2, other slices, 5 (types only) |
 | 7 | `oturum/` | connect, the in-memory store, profile + PIN, waiting list, devices, refresh, the follow-up reconciler. Wires `veri`, `alan`, `google`. No React | 1–6 |
 | 8 | `servis/` | export, document reading/OCR, agent, case law. Returns results; never writes sheets | 1–7 (plug read methods; AI only via `gizlilik`) |
-| 9 | `ui/` | `ds/` design system, the hooks (`useOturum`, `useSorgu`, `useKomut`, `useBekleyen`), `app/` shell, screens | 1, 6 (queries), 7, 8 |
+| 9 | `ui/` | `ds/` design system, `kancalar/` (`useOturum`, `useSorgu`, `useKomut`, `useBekleyen`), `app/` shell, `ekranlar/` screens | 1, 6 (`sorgular.ts` only; types anywhere), 7, 8 |
 
-Lint fails on: an import against this order, any write to `window`, a connector tool name outside `google/`, a
-column heading outside `sema/`, a screen importing `google/` or `veri/`. File length over 400 lines is a warning.
+Screens never import a planner: `oturum` exposes the command list and runs a command by name.
+
+`araclar/katman.mjs` (part of `npm run kontrol`) fails on: an import against this order, React outside `ui/`, any
+write to `window`, a connector tool name outside `google/`, a column heading (an all-capitals string literal)
+outside `sema/` and tests — a line that legitimately needs one carries `// katman: baslik-degil`. File length over
+400 lines is a warning.
 
 ## 3. Core types
 
