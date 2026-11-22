@@ -46,7 +46,9 @@ type Hucre = { alan: string; once: Deger; sonra: Deger }; // once = the value th
 type Adim =
   | { tur: "yaz"; ref: RowRef; hucreler: Hucre[] }
   | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger> }
-  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" };
+  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" }
+  | { tur: "tasi"; ref: RowRef; hedef: SekmeRef }               // e.g. a past hearing to BİTEN {yil}: add in hedef, then remove from the source
+  | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }; // e.g. the new year's BİTEN or Gelir grid; recognised as applied when the tab exists
 type Plan = { komutId: string; ad: string; kim: string; at: string; adimlar: Adim[]; kirli: RowRef[] };
 type Yanit<T = void> =
   | { durum: "yazildi"; komutId: string; deger?: T; uyarilar?: HataKodu[] }
@@ -77,6 +79,10 @@ version. A hand edit landing between steps 1 and 4 can still be overwritten; thi
 
 Undo is a stored inverse plan (its `once` is what was written), run as a normal command, so it conflicts if
 someone changed the cells since.
+
+No earlier copy of the sheets is kept between reads, so rules never compare "before" with "now" across sessions.
+A row is found by its kayıt no in the current read: if it is gone, a plan that touches it is refused with
+`kayit_yok`; if it moved, it is simply found at its new place.
 
 ## 5. Identity, money, time
 

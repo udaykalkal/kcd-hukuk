@@ -9,7 +9,7 @@ what the rebuild decided on top of that, and how contradictions between those do
 | # | Decision |
 |---|---|
 | Y-01 | Clean start in this repository. The old repository is read-only reference and the parity answer key. |
-| Y-02 | The visible kayıt no is the record identity. Row metadata is tamper evidence only, and only if the probe proves it survives sorting and paste. |
+| Y-02 | The visible kayıt no is the record identity. Row metadata is tamper evidence only, and only if the probe proves it survives sorting and paste. Until then, format steps that write row metadata (old steps 1, 10, 21) are not carried. |
 | Y-03 | All work in the old repository is frozen: `is/P-dort-paket` and the 26 `park/*` branches. Useful parts are mined into the slice they belong to. |
 | Y-04 | Device keys live in browser storage. The waiting list, device presence, leases and the follow-up dirty set live in the Claude app database, keyed by device id. |
 | Y-05 | Format updates are numbered steps recorded per file in `kcd-duzen` metadata, each recognised by its effect (K-099). |
