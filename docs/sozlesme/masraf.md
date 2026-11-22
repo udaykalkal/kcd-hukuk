@@ -335,7 +335,9 @@ listed, never carried (K-109).
 
 `uygulanmış` = mark `arsiv`; `sürüyor` = mark `kopya` (a move started, not finished); else `taşınmaz` when any of:
 headings not in place; a one-client tab whose I2 ≠ its bound MÜVEKKİL NO; the last content row's G not a number;
-**Σ E − Σ F ≠ last G** (Kurus, number cells only, rows 5…last content row); else `uygulanacak`. A masraf-shaped tab
+a row with `kurus_fazla` (after conversion the program would refuse that amount while the sheet's `SUMIFS` counts it,
+a permanent `bakiye_farki`; the office corrects the cell first); **Σ E − Σ F ≠ last G** (Kurus, number cells only,
+rows 5…last content row); else `uygulanacak`. A masraf-shaped tab
 not bound to a client is never moved and is listed as "bağlı değil — önce müvekkile bağlanmalı" (K-113).
 
 ### Conversion mapping — content row of tab `S` → one ledger row (K-108, K-111)

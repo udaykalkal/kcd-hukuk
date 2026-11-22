@@ -78,7 +78,7 @@ Order shown is the order of the office file as described by the old fixture; col
 | TARİH | – | `tarih` | - | ikisi | - | Payment date. Empty only on a row adopted from the grid (then AY carries the month). |
 | AY | – | `turetilmis` | – | program | - | `"{Ay adı} {yyyy}"`, e.g. `Mart 2026`, from TARİH. When TARİH is empty, AY is the month source (read with Turkish folding). old: `src/app/137-baglanti-kur.js:399-405` |
 | MÜVEKKİL | – | `metin` | evet | ikisi | `ad` | The office's label for the payer; the source of the grid name. |
-| MÜVEKKİL NO | – | `bag:M` | - | ikisi | - | Empty = not matched (inbox "Müvekkile bağlanmamış tahsilat · Eşleştir", K-157). `MÜVEKKİL DEĞİL` (synonyms `YOK`, `-`) = not a client. Never guessed from a name (K-117). |
+| MÜVEKKİL NO | – | `bag:M` | - | ikisi | - | Empty = not matched (inbox "Müvekkile bağlanmamış tahsilat · Eşleştir", K-157). `MÜVEKKİL DEĞİL` (synonym `YOK`; `-` is an empty placeholder per `genel.md` §6.1) = not a client. Never guessed from a name (K-117). |
 | DOSYA NO | – | `bag:D` | - | ikisi | - | Valid only if the dosya belongs to MÜVEKKİL NO; otherwise a `veri` item. |
 | AÇIKLAMA | – | `metin` | - | ikisi | `serbest` | Contains `ARABULUCULUK` (folded) → mediation fee (Q18 of the old design; counts as Gelir). |
 | NET (TL) | `NET` | `para` | evet | ikisi | `gelirPara` | TL equivalent of the payment (old decision D-16). > 0 for every command. The grid shows this value. |

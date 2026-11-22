@@ -48,7 +48,9 @@ type Adim =
   | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger> }
   | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" }
   | { tur: "tasi"; ref: RowRef; hedef: SekmeRef }               // e.g. a past hearing to BİTEN {yil}: add in hedef, then remove from the source
-  | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }; // e.g. the new year's BİTEN or Gelir grid; recognised as applied when the tab exists
+  | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }  // e.g. the new year's BİTEN or Gelir grid; recognised as applied when the tab exists
+  | { tur: "hucre"; dosya: string; sekmeId: number; adres: string; once: Deger; sonra: Deger } // grid tabs (ayIzgarasi) only: a cell by address
+  | { tur: "satirAc"; dosya: string; sekmeId: number; satir: number };                         // grid tabs only: insert a row inside a block's SUM range
 type Plan = { komutId: string; ad: string; kim: string; at: string; adimlar: Adim[]; kirli: RowRef[] };
 type Yanit<T = void> =
   | { durum: "yazildi"; komutId: string; deger?: T; uyarilar?: HataKodu[] }
@@ -110,6 +112,11 @@ The sheet is written first and never fails because of a follow-up. After a plan 
 persisted dirty set. One reconciler derives the wanted event or folder from the current record, finds an existing
 one by its stored id or a `KCD-ID` marker, and creates, updates or removes it. A new id is written back to the
 sheet as an ordinary plan. Undo marks the same rows dirty again. Gmail drafts are never deleted.
+
+The same reconciler keeps derived tabs current: after a TAHSILAT change (by a command or a hand edit seen at the
+next read) it plans the Gelir year grid cells with the pure grid function, as an ordinary plan. At Bağlan it also
+runs date-driven jobs, such as opening next year's tabs in the last week of December (K-083). Generated formula
+tabs (Masraf helper tabs) have tab kind `formulSekmesi`: the program writes their formulas once, never their values.
 
 ## 8. Storage
 
