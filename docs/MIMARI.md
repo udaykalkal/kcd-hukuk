@@ -10,7 +10,7 @@ are reached through `window.claude.use("mcp").callTool(server, tool, input)`; so
 (`ictihat`), a separate project that does not exist yet (`docs/KARARLAR.md` Y-09). Claude completions
 go through `claude.use("sample")`. Small coordination data lives in the app database `claude.use("db")`.
 
-The office's existing sheets are the contract. The old repository (clone: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`) is read-only
+The office's existing sheets are the contract. The old repository `~/Documents/KCD Hukuk 1.0` is read-only
 reference: its column definitions, deadline rules and writer protocol are re-specified here, never copied by name.
 
 ## 2. Modules and import direction

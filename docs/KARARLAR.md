@@ -1,6 +1,6 @@
 # Decisions for the rebuild
 
-Product decisions come from `/tmp/kcd-eski/docs/URUN-KARARLARI.md` (K-numbers) with the answers in
+Product decisions come from `~/Documents/KCD Hukuk 1.0/docs/URUN-KARARLARI.md` (K-numbers) with the answers in
 `docs/codex/05-KARAR-ISTEYEN-SORULAR.md` (Q-numbers) applied; a Q answer beats a K decision. This file records only
 what the rebuild decided on top of that, and how contradictions between those documents were settled.
 
