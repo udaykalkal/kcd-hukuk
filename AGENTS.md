@@ -14,6 +14,6 @@ Rules:
 - A defect fix starts with a test that fails.
 - Checks have time limits (`docs/MIMARI.md` §11). A check over its limit is a defect, fixed before new work.
 - Never run two browser test suites at once.
-- `~/Documents/KCD Hukuk 1.0` is read-only reference. Re-specify behaviour from it; never copy its globals or
+- the old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it) is read-only reference. Re-specify behaviour from it; never copy its globals or
   helpers by name.
 - The office's real sheets are touched only through copies until Phase 4.

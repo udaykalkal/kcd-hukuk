@@ -23,7 +23,7 @@ Rules while doing it:
 
 - `docs/MIMARI.md` decides every structural question. If a step seems to need something it forbids, stop and ask
   the owner; do not work around it.
-- The old repository `~/Documents/KCD Hukuk 1.0` is read-only. Read it for behaviour and sheet layouts; never copy its
+- The old repository the old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it) is read-only. Read it for behaviour and sheet layouts; never copy its
   helpers, globals or the mock engine.
 - Money is `Kurus` (`src/cekirdek/para.ts`), today is `bugun(simdi)` (`src/cekirdek/tarih.ts`), errors are codes in
   `src/cekirdek/hata.ts` (add new codes and their Turkish text there), answers are `Yanit` (`src/cekirdek/yanit.ts`).
@@ -58,7 +58,7 @@ existing ones, from the old repository sources listed in the step. That is part 
 
 - [x] **1.0 Scaffold.** Module folders, `araclar/katman.mjs`, `araclar/boyut.mjs`, `araclar/sureli.mjs`,
       `npm run kontrol`, `npm run tam`.
-- [ ] **1.1 Design system.** Branch `faz1/ds`. Copy `~/Documents/KCD Hukuk 1.0/ui/src/ds/` to `src/ui/ds/` with its
+- [ ] **1.1 Design system.** Branch `faz1/ds`. Copy `/tmp/kcd-eski/ui/src/ds/` to `src/ui/ds/` with its
       tests and gallery. Install only the packages its imports need, at the versions in the old root `package.json`.
       Replace imports of the old `lib/kurus` and `lib/format` with `src/cekirdek/para.ts` (add what is missing
       there, with tests). Delete the gallery's import of the old mock data. Split `Izgara.tsx` (970 lines) into files
@@ -147,7 +147,7 @@ For each slice below, one branch `faz3/<slice>`:
 - [x] 4.1 Defaults confirmed by the owner (`docs/KARARLAR.md` Y-10…Y-26).
 - [ ] 4.2 Rehearse on copies of the office sheets: format run, a day of normal use on two devices.
 - [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
-- [ ] 4.4 Archive `~/Documents/KCD Hukuk 1.0`.
+- [ ] 4.4 Archive the old repository (clone it read-only when needed: `git clone https://github.com/udaykalkal/kcd-hukuk-yeni.git /tmp/kcd-eski`; all "old" paths are relative to it).
 
 ## Separate project — case-law search (not in this repository)
 
