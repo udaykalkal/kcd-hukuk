@@ -55,12 +55,15 @@ export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsP
   let yeni: Magaza | null = null;
   if (roller.length > 0) {
     const y = await yenile(null, m, sheets, roller);
-    yeni = "m" in y ? y.m : null;
+    // all or nothing: a store that is only partly read again would show the new rows of one file beside the old rows of another
+    if (!("m" in y)) return null;
+    yeni = y.m;
   }
   // the connection file is not one of the bound files: its tabs are bound again from the sheet
   if (m.baglantiDosyasi && idler.has(m.baglantiDosyasi.id)) {
     const b = await baglantiyiYenile(yeni ?? m, sheets, m.baglantiDosyasi.id);
-    if (b) yeni = b;
+    if (!b) return null;
+    yeni = b;
   }
   return yeni;
 }

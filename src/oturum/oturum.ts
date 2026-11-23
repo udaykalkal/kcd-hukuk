@@ -33,6 +33,8 @@ export interface OturumKaynagi {
   cihaz?: string;
   /** The Calendar source, or null when nobody can serve it (the chip then says so). Optional: a page with no Calendar still works. */
   takvim?: (baglantiDosyasi: string) => Promise<TakvimPlug | null>;
+  /** Waits this many milliseconds (default: a real timer). A test passes one that returns at once. */
+  bekle?: (ms: number) => Promise<void>;
   /** Forms that are open and unsaved, counted in the end-of-session dialog (K-040). */
   kirliFormlar?: () => string[];
 }
@@ -181,6 +183,29 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     const kn = d.magaza ? kirliDurusmalar(d.magaza, plan.kirli) : [];
     if (kn.length) yap({ takvim: await takip.isle(kn) });
   };
+  /**
+   * A refused read after a write is tried again, at most five times, waiting what the budget asked for (at least two
+   * seconds). It gives up when another read has already replaced the store: that one is newer.
+   */
+  const yenileTekrar = async (m: Magaza, plan: Plan, ilkBekleme: number | null): Promise<void> => {
+    const bekle = k.bekle ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    let bekleme = ilkBekleme;
+    for (let deneme = 0; deneme < 5; deneme++) {
+      await bekle(Math.max(2, bekleme ?? 2) * 1000);
+      if (d.magaza !== m) return;
+      const sheets = await sheetsAl();
+      if (!sheets) return;
+      const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
+      const yeni = await dokunulanlariYenile(m, plan, bp);
+      if (d.magaza !== m) return;
+      if (yeni) {
+        yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
+        return;
+      }
+      bekleme = bp.sonBekleme();
+    }
+  };
+
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
@@ -193,6 +218,8 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
+      // the read was refused (request budget, network): the store would stay behind the sheet, so it is read again later
+      else if (!yeni) void yenileTekrar(m, plan, bp.sonBekleme());
     }
     if (y.durum === "yazildi") await takipTetikle(plan);
     return y;
