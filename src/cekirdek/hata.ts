@@ -13,6 +13,7 @@ export const HATA_METNI = {
   giris_yok: "Google girişi yapılmadı.",
   giris_red: "Google girişi tamamlanmadı.",
   istemci_yok: "Google istemci kimliği girilmemiş.",
+  depo_yok: "Bu bilgisayarda kayıt tutulamıyor.",
   sekme_yok: "Sekme bulunamadı: {sekme}.",
   aralik_gecersiz: "Hücre aralığı okunamadı: {aralik}.",
   deneme_kapandi: "Deneme adresi artık yok.",

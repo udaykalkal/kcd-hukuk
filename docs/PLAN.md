@@ -98,7 +98,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       grid tab, so year tabs are found by title pattern and `GELIR_YIL_SEKME` is not a list of allowed years; the
       Masraf file has about 37 archive client tabs that are history, not data (read-only, never parsed into the
       ledger); the Uygulama kayıtları file has a KARARLAR tab that stays ignored (K-082).
-- [ ] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
+- [x] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
       `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
       (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.
 - [ ] **1.6 Read path.** Branch `faz1/veri-oku`. `src/veri/oku.ts`: `(sema, hucreler) → { kayitlar, sorunlar }`
