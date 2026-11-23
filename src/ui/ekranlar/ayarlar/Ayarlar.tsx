@@ -1,3 +1,4 @@
+import { BaglanPaneli } from "../baglan/Baglan";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -225,6 +226,7 @@ function Zeka({
 function Baglanti({ anahtarVar, tablolarOkundu }: { anahtarVar: boolean; tablolarOkundu: boolean }) {
   return (
     <>
+      <BaglanPaneli />
       <Grup baslik="Bağlantılar">
         {ISLER.map(([ad, aciklama]) => (
           <div className="set-row" key={ad}>

@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -7,25 +6,6 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { temizMetin, temizMi } from "./src/cekirdek/temiz";
 import { denemeKabul } from "./src/gizlilik/deneme";
 import { gazeteAyikla, gazeteMetni } from "./src/servis/gazete";
-
-/** Serves the local read of the KCD sheets. The file is not part of the program. */
-function okuma(): Plugin {
-  return {
-    name: "kcd-okuma",
-    configureServer(server) {
-      server.middlewares.use("/okuma.json", (_req, res) => {
-        const yol = ".kcd/okuma.json";
-        if (!existsSync(yol)) {
-          res.statusCode = 404;
-          res.end("{}");
-          return;
-        }
-        res.setHeader("content-type", "application/json");
-        res.end(readFileSync(yol));
-      });
-    },
-  };
-}
 
 function govde(req: IncomingMessage): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -175,7 +155,7 @@ function gazete(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), okuma(), deneme(), gazete(), viteSingleFile()],
+  plugins: [react(), tailwindcss(), deneme(), gazete(), viteSingleFile()],
   build: {
     target: "es2020",
     outDir: "dist",

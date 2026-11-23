@@ -144,12 +144,22 @@ export function durusmaSonra(satirlar: readonly Record<string, string>[], iso: s
     });
 }
 
-export function muvekkilinDosyalari(okuma: OfisIzgara | null, ad: string): { tur: DosyaTur; satir: Record<string, string> }[] {
-  if (!okuma || !ad) return [];
+/** The kayıt nos in a MÜVEKKİL NO cell: main client first, split on space, `;`, `,` or a new line. */
+export function baglantiNolari(hucre: string | undefined): string[] {
+  return (hucre ?? "").split(/[\s;,]+/).map((t) => t.trim().toUpperCase()).filter(Boolean);
+}
+
+/**
+ * The dosyalar of one client, linked by the client's kayıt no (docs/KARARLAR.md Y-02), never by the name: two clients
+ * may share a name and a client may be renamed. A dosya with several clients lists under each of them.
+ */
+export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string): { tur: DosyaTur; satir: Record<string, string> }[] {
+  const no = muvekkilNo.trim().toUpperCase();
+  if (!okuma || !no) return [];
   const bulunan: { tur: DosyaTur; satir: Record<string, string> }[] = [];
   for (const tur of TURLER) {
     for (const satir of turSatirlari(okuma, tur)) {
-      if (satir.muvekkil === ad) bulunan.push({ tur, satir });
+      if (baglantiNolari(satir.muvekkilNo).includes(no)) bulunan.push({ tur, satir });
     }
   }
   return bulunan;

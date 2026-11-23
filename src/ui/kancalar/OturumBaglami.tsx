@@ -1,0 +1,25 @@
+import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import type { Oturum, OturumDurumu } from "../../oturum/oturum";
+
+const Baglam = createContext<Oturum | null>(null);
+
+/** The page builds one session and hands it down. Screens never build or call a plug. */
+export function OturumSaglayici({ oturum, children }: { oturum: Oturum; children: ReactNode }) {
+  useEffect(() => {
+    void oturum.ac();
+  }, [oturum]);
+  return <Baglam.Provider value={oturum}>{children}</Baglam.Provider>;
+}
+
+export interface OturumGorunumu extends OturumDurumu {
+  /** The commands of the session: select the file, connect, choose the person. */
+  islem: Oturum;
+}
+
+/** The only bridge from a screen to the session (docs/MIMARI.md §2). */
+export function useOturum(): OturumGorunumu {
+  const o = useContext(Baglam);
+  if (!o) throw new Error("useOturum: OturumSaglayici yok");
+  const d = useSyncExternalStore(o.abone, o.al, o.al);
+  return { ...d, islem: o };
+}

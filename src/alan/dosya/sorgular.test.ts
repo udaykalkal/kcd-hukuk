@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilSatirlari } from "./sorgular";
+import { baglantiNolari, davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilinDosyalari, muvekkilSatirlari, type OfisIzgara } from "./sorgular";
 
 const SATIR = [
   { tarih: "22.11.2026", saat: "14:00", dosya: "D-0002", mahkeme: "İkinci" },
@@ -55,5 +55,47 @@ describe("emekli kayıt", () => {
     expect(durusmaGun(acik, "2026-11-19")).toEqual([]);
     expect(durusmaSonra(acik, "2026-11-22").map((s) => s.kayit)).toEqual(["E-0002"]);
     expect(durusmaGun(durusmaSatirlari(grid), "2026-11-19").map((s) => s.kayit)).toEqual(["E-0001"]);
+  });
+});
+
+describe("a client's dosyalar are linked by kayıt no", () => {
+  const izgara = (davalar: string[][]): OfisIzgara => ({ davalar, icra: [], sorusturma: [], arabuluculuk: [], muvekkiller: [], durusmalar: [] });
+  const BAS = ["KCD NO", "MÜVEKKİL", "MÜVEKKİL NO"];
+
+  it("splits a link cell the way the contract reads it", () => {
+    expect(baglantiNolari("m-0037; M-0038")).toEqual(["M-0037", "M-0038"]);
+    expect(baglantiNolari("M-0001,\nM-0002 M-0003")).toEqual(["M-0001", "M-0002", "M-0003"]);
+    expect(baglantiNolari(undefined)).toEqual([]);
+  });
+
+  it("finds a dosya under each of its clients", () => {
+    const o = izgara([BAS, ["D-0001", "A", "M-0037; M-0038"], ["D-0002", "B", "M-0038"]]);
+    expect(muvekkilinDosyalari(o, "M-0037").map((x) => x.satir.kayit)).toEqual(["D-0001"]);
+    expect(muvekkilinDosyalari(o, "m-0038").map((x) => x.satir.kayit)).toEqual(["D-0001", "D-0002"]);
+  });
+
+  it("keeps two clients with the same name apart", () => {
+    const o = izgara([BAS, ["D-0001", "Ali Yılmaz", "M-0001"], ["D-0002", "Ali Yılmaz", "M-0002"]]);
+    expect(muvekkilinDosyalari(o, "M-0001").map((x) => x.satir.kayit)).toEqual(["D-0001"]);
+  });
+
+  it("still finds the dosya after the client was renamed", () => {
+    const o = izgara([BAS, ["D-0001", "Eski Ad", "M-0001"]]);
+    expect(muvekkilinDosyalari(o, "M-0001")).toHaveLength(1);
+  });
+
+  it("does not match a client number that is only a prefix of another", () => {
+    const o = izgara([BAS, ["D-0001", "A", "M-00011"]]);
+    expect(muvekkilinDosyalari(o, "M-0001")).toEqual([]);
+  });
+
+  it("finds nothing without a connection or without a number", () => {
+    expect(muvekkilinDosyalari(null, "M-0001")).toEqual([]);
+    expect(muvekkilinDosyalari(izgara([BAS, ["D-0001", "A", "M-0001"]]), "")).toEqual([]);
+  });
+
+  it("hides a retired dosya", () => {
+    const o = { ...izgara([BAS, ["D-0001", "A", "M-0001"], ["D-0002", "A", "M-0001"]]), emekli: ["D-0002"] };
+    expect(muvekkilinDosyalari(o, "M-0001").map((x) => x.satir.kayit)).toEqual(["D-0001"]);
   });
 });

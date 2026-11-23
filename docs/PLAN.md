@@ -115,10 +115,17 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       flight, one batched request per file (`baglan.ts`), person selection from KCD HESAPLAR (`kisi.ts`), a batched
       `okuCok` on the Sheets plug and the file locale in `bilgi`. Not yet run against live Google.
       the person at the keyboard, chosen by e-mail and password (Y-27, `docs/MIMARI.md` §1, `docs/spec/oturum.md`). That choice is not authentication. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security. Tests on the fake plugs. Exit: `npm run tam`.
-- [ ] **1.8 Read-only screens.** Branch `faz1/ekranlar-oku`. `src/ui/kancalar/` (`useOturum`, `useSorgu`),
+- [x] **1.8 Read-only screens.** Branch `faz1/ekranlar-oku`. `src/ui/kancalar/` (`useOturum`, `useSorgu`),
       `src/ui/app/` shell and routes, screens Bağlan, Dosyalar, Dosya, Müvekkiller in `src/ui/ekranlar/`. Take the
       markup from the old `ui/src/features/` and `ui/src/app/`; data only through the hooks. Queries live in
       `src/alan/dosya/sorgular.ts` and `src/alan/muvekkil/sorgular.ts`. Exit: `npm run tam`.
+      Built: the session (`src/oturum/oturum.ts`: open, choose file, connect, choose person, disconnect), the
+      provider and `useOturum` / `useSorgu`, the connect panel in Ayarlar › Bağlantı ve durum, the shell reading
+      only through the hook (the dev-only `/okuma.json` route is gone), and a client's dosyalar linked by kayıt no.
+      The existing Dosyalar, Dosya, Müvekkil, Bugün, Takvim, Mali and Hukuk screens still read the raw-grid bridge
+      `ofisIzgara`; each slice moves to the parsed records in its own step. Open: the Google sign-in screen for the
+      local page (the REST adapter exists, no screen asks for the sign-in), so a local page without Claude shows
+      "Google girişi yapılmadı" until step 1.9's fake build or that screen exists.
 - [ ] **1.9 Browser journeys.** Branch `faz1/yolculuk`. Add Playwright (old version 1.64.1). A second build,
       `vite build --mode sahte --outDir dist-sahte`, wires the fake plugs. The published `dist/` never contains
       them, and `araclar/boyut.mjs` checks that. `araclar/yolculuk.mjs` runs the journeys in WebKit and Chromium on

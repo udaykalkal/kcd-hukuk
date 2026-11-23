@@ -12,7 +12,7 @@ export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | n
       </div>
     );
   }
-  const dosyalar = muvekkilinDosyalari(okuma, m.ad ?? "");
+  const dosyalar = muvekkilinDosyalari(okuma, m.kayit ?? no);
   return (
     <div className="page muv-page">
       <div className="dh-row">

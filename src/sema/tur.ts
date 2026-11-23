@@ -77,3 +77,18 @@ export function gelirSekmeleri(sekmeler: readonly { sekmeId: number; ad: string 
   }
   return cikti;
 }
+
+/** Tab kind words the session and the screens look up by name. */
+export const TUR = {
+  dava: "DAVALAR",
+  icra: "ICRA",
+  sorusturma: "SORUSTURMA",
+  arabuluculuk: "ARABULUCULUK",
+  muvekkil: "MUVEKKILLER",
+  durusma: "DURUSMALAR",
+  gorev: "GOREVLER",
+  not: "NOTLAR",
+  emsal: "EMSALLER",
+  masraf: "MASRAF_DEFTERI",
+  silinen: "SILINENLER",
+} as const;

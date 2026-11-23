@@ -2,7 +2,8 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { bugun, uzunTarih } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
-import type { OfisIzgara } from "../../alan/dosya/sorgular";
+import { ofisIzgara } from "../../oturum/ortak";
+import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
@@ -46,18 +47,11 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [dar, setDar] = useState(rayOku);
   const [ara, setAra] = useState(false);
   const [sorgu, setSorgu] = useState("");
-  const [okuma, setOkuma] = useState<OfisIzgara | null>(null);
+  const oturum = useOturum();
+  const okuma = useSorgu(ofisIzgara);
   const [yeni, setYeni] = useState(false);
   const [yeniKalem, setYeniKalem] = useState("");
   const kisiOnce = useRef(tercih.kisi);
-
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    fetch("/okuma.json")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((v: OfisIzgara | null) => setOkuma(v && Array.isArray(v.davalar) ? v : null))
-      .catch(() => setOkuma(null));
-  }, []);
 
   useEffect(() => {
     const dinle = () => { setYer(yerOku(location.hash)); setAdres(location.hash); };
@@ -122,6 +116,14 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     }
   }
 
+  const durumMetni =
+    oturum.asama === "okunuyor"
+      ? `Okunuyor · ${oturum.ilerleme?.okunan ?? 0} / ${oturum.ilerleme?.toplam || "—"}`
+      : okuma
+        ? "Tablolar okundu"
+        : oturum.asama === "ulasilamadi"
+          ? "Tablolara ulaşılamadı"
+          : "Bağlı değil";
   const bulunan = MENU.filter((m) => YER_ADI[m.id].toLocaleLowerCase("tr").includes(sorgu.trim().toLocaleLowerCase("tr")));
   const claude = sayfaOrtami() === "claude";
   if (tercih.giris === "sor" || (tercih.giris === "claude" && !claude)) {
@@ -161,11 +163,11 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             <button type="button" className="profile" aria-label="Ayarlar ve profil" onClick={() => git("ayarlar")}>
               <span className="av lg">·</span>
               <span className="who">
-                <b>{tercih.kisi || "Bu bilgisayar"}</b>
+                <b>{oturum.profil?.kisa || tercih.kisi || "Bu bilgisayar"}</b>
                 <span>Ayarlar ve profil</span>
               </span>
             </button>
-            <div className="proto-tag">{okuma ? "Tablolar okundu" : "Bağlı değil"}</div>
+            <div className="proto-tag">{durumMetni}</div>
           </div>
         </nav>
         <div className="shell-main">
@@ -174,7 +176,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             <div className="tb-r">
               <button type="button" className={okuma ? "chip lg sync office" : "chip warn lg sync office"} onClick={() => git("ayarlar")}>
                 <Ikon ad={okuma ? "check" : "cloudOff"} />
-                <span className="desk-txt">{okuma ? "Tablolar okundu" : "Bağlı değil"}</span>
+                <span className="desk-txt">{durumMetni}</span>
               </button>
               <button type="button" className="btn desk-only" onClick={() => { setYeniKalem(""); setYeni(true); }}>
                 <Ikon ad="plus" />

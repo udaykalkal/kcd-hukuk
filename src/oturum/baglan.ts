@@ -14,7 +14,7 @@ export interface TabloIcerik {
   sekme: SekmeBaglama;
   /** Records and findings, for a tab whose kind has a schema. */
   okuma: TabloOkuma | null;
-  /** The raw cells, for grids and formula views, which are kept as cells. */
+  /** The raw cells as read (heading row first, from sheet row 1). Always kept: grids and formula views are only cells. */
   ham: Deger[][] | null;
   /** Why this tab is blank (not found in the file, or the file could not be read). */
   hata: HataKodu | null;
@@ -118,7 +118,7 @@ async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{
       ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}),
     });
     for (const sorun of okuma.sorunlar) sorunlar.push({ rol, tablo: x.s.ad, sorun });
-    return { sekme: x.s, okuma, ham: null, hata: null };
+    return { sekme: x.s, okuma, ham: grid, hata: null };
   });
   return { dosya: { rol, id: t.id, tablolar, hata: null, localeSorunu: false }, sorunlar };
 }
