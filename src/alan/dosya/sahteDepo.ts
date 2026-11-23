@@ -3,7 +3,7 @@ import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
 import { MASRAF_DEFTER_ALAN } from "../../sema/masraf";
 import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "../../sema/gelir";
-import { EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
+import { BELGE_ALAN, EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
 import { kurusOku } from "../../cekirdek/para";
@@ -42,7 +42,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15, belge: 16 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -64,6 +64,9 @@ export interface SahteSecenek {
   ozet?: Satir[];
   emsal?: Satir[];
   hata?: Satir[];
+  belge?: Satir[];
+  /** Leaves the BELGE KAYITLARI tab out. */
+  belgeYok?: boolean;
   /** Leaves the yazışma tab out, as an office that has not got it yet. */
   yazismaYok?: boolean;
   tahsilat?: Satir[];
@@ -139,6 +142,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ozet: tabloYap("fUyg", SEKME.ozet, OZET_ALAN, s.ozet ?? []),
       emsal: tabloYap("fUyg", SEKME.emsal, EMSAL_ALAN, s.emsal ?? []),
       hata: tabloYap("fUyg", SEKME.hata, HATA_ALAN, s.hata ?? []),
+      ...(s.belgeYok ? {} : { belge: tabloYap("fUyg", SEKME.belge, BELGE_ALAN, s.belge ?? []) }),
     },
     gelirTablolari: {
       tahsilat: tabloYap("fGelir", SEKME.tahsilat, TAHSILAT_ALAN, s.tahsilat ?? []),

@@ -363,7 +363,17 @@
    ],
    "BELGE KAYITLARI": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DOSYA NO",
+     "AD",
+     "TÜR",
+     "BELGE",
+     "DURUM",
+     "GÖNDERİM TARİHİ",
+     "KANAL",
+     "KİM",
+     "NE ZAMAN",
+     "SON GÜNCELLEME"
     ]
    ],
    "YAZIŞMALAR": [

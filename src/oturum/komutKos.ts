@@ -39,7 +39,7 @@ export interface KosuBaglami {
  * The files re-read before a command that takes a new number, so the number comes from the sheet as it is now (D-62).
  * Other commands plan on the store and the executor compares every cell it touches right before writing.
  */
-export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"], sureBelirle: ["uygulama", "dosya", "durusma"], gorevEkle: ["uygulama", "dosya"], toplantiEkle: ["uygulama", "dosya"], notEkle: ["uygulama", "dosya"], tebligatKaydet: ["uygulama", "dosya", "durusma"], tahsilatKaydet: ["gelir", "muvekkil", "dosya"], anlasmaKaydet: ["gelir", "muvekkil", "dosya"] };
+export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"], sureBelirle: ["uygulama", "dosya", "durusma"], gorevEkle: ["uygulama", "dosya"], toplantiEkle: ["uygulama", "dosya"], notEkle: ["uygulama", "dosya"], tebligatKaydet: ["uygulama", "dosya", "durusma"], belgeKaydet: ["uygulama", "dosya"], tahsilatKaydet: ["gelir", "muvekkil", "dosya"], anlasmaKaydet: ["gelir", "muvekkil", "dosya"] };
 
 const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilBirlestir"];
 

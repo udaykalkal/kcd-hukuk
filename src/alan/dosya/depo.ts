@@ -57,7 +57,7 @@ export interface DosyaDeposu {
   /** The device tag of new hearing numbers (`E-0612-k2`). */
   cihazEki: string;
   /** The tabs of the application-records file that the kayıt commands write (yazışma, özet, emsal, hata). */
-  kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata", Tablo>>>;
+  kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata" | "belge", Tablo>>>;
   /** The tabs of the gelir file the money commands write. A tab whose schema has no stamp column says so in `eksik`. */
   gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
   /** The masraf ledger and what its commands check. Absent when the file has no ledger tab. */

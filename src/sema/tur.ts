@@ -96,6 +96,7 @@ export const TUR = {
   anlasma: "ANLASMA",
   taksit: "TAKSITLER",
   yazisma: "YAZISMALAR",
+  belge: "BELGE_KAYITLARI",
   ozet: "OZET",
   hata: "HATALAR",
   tebligat: "TEBLIGAT",
