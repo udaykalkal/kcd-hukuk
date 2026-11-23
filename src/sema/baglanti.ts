@@ -35,7 +35,7 @@ export const SEKME_SUTUN: readonly Sutun[] = [
   s("sheet", "SHEET ID", "tamsayi", "ofis", "-"),
   s("ad", "AD", "metin", "ofis", "-"),
   s("tur", "TÜR", "metin", "ofis", "-", ["TUR"]),
-  s("muvekkil", "MÜVEKKİL NO", "bag", "ofis", "-", ["MUVEKKIL NO"]),
+  s("muvekkil", "MÜVEKKİL NO", "bag:M", "ofis", "-", ["MUVEKKIL NO"]),
   s("baslikSatiri", "BAŞLIK SATIRI", "tamsayi", "ofis", "-", ["BASLIK SATIRI"]),
   s("veri", "VERİ BAŞLANGICI", "tamsayi", "ofis", "-", ["VERI BASLANGICI"]),
 ];

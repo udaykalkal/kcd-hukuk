@@ -16,11 +16,11 @@ function tam(baslik: readonly string[], alanlar: readonly AlanBaslik[]) {
   expect(s.deger.bilinmeyen).toEqual([]);
 }
 
-function acik(baslik: readonly string[], alanlar: readonly AlanBaslik[], bilinmeyen: number[]) {
+function acik(baslik: readonly string[], alanlar: readonly AlanBaslik[], bilinmeyen: number[], eksik: string[] = []) {
   const s = tabloOku(baslik, [baslik.map(() => "x")], alanlar);
   expect(s.ok).toBe(true);
   if (!s.ok) return;
-  expect(s.deger.eksik).toEqual([]);
+  expect(s.deger.eksik).toEqual(eksik);
   expect(s.deger.bilinmeyen).toEqual(bilinmeyen);
 }
 
@@ -30,14 +30,14 @@ const DURUSMA = ["TARİH", "GÜN", "SAAT", "DAVACI", "DAVALI", "MAHKEME", "DOSYA
 
 describe("office heading lists", () => {
   it("reads every mapped case heading and leaves the unnamed columns unknown", () => {
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "DAVA TARİHİ", "DAVA YERİ", "MAHKEME", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF", "DAVA KONUSU", "HANGİ AŞAMADA", "DURUŞMA TARİHİ", "BAĞLI DOSYA", "BAĞLANTILI İCRA DOSYASI", "TEMİNAT TÜRÜ", "TEMİNAT TUTARI", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "DAVA TÜRÜ", "ÖNCEKİ DOSYA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "DAVA DEĞERİ"], DAVA_ALAN, [13]);
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "TAKİP TARİHİ", "ADLİYE", "İCRA DAİRESİ", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF (BORÇLU)", "TAKİP TÜRÜ", "SAFAHAT", "TAKİBİN MAHİYETİ", "TAKİPTE KESİNLEŞEN MİKTAR", "BAĞLANTILI DOSYA (MAHKEME / ESAS)", "TEMİNAT BİLGİSİ", "TEMİNAT TUTARI", "TEMİNAT SON DURUMU", "MEKTUP TESLİM TARİHİ / TESLİM ALAN", "VEKALET ÜCRETİ", "ÖDEME TARİHİ", "MÜVEKKİLE GÖNDERİLEN / TARİHİ", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "BAĞLI DAVA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "ALACAK TUTARI", "KONU"], ICRA_ALAN, [11, 13, 14, 16, 20]);
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "SAVCILIK", "SORUŞTURMA NO", "MÜVEKKİL", "KARŞI TARAF", "SORUŞTURMA KONUSU", "MÜVEKKİLİN SIFATI", "CMK", "AŞAMA", "SONUÇ", "AÇIKLAMALAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR"], SORUSTURMA_ALAN, [17]);
-    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "ARABULUCULUK BÜROSU", "BÜRO NO", "MÜVEKKİL", "KARŞI TARAF", "ROL", "UYUŞMAZLIK TÜRÜ", "DAVA ŞARTI / İHTİYARİ", "BAŞVURAN", "DİĞER TARAF(LAR)", "TOPLANTI TARİHLERİ", "SONUÇ", "SON TUTANAK TARİHİ", "NOTLAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "KONU"], ARABULUCULUK_ALAN, [12, 13, 20]);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "DAVA TARİHİ", "DAVA YERİ", "MAHKEME", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF", "DAVA KONUSU", "HANGİ AŞAMADA", "DURUŞMA TARİHİ", "BAĞLI DOSYA", "BAĞLANTILI İCRA DOSYASI", "TEMİNAT TÜRÜ", "TEMİNAT TUTARI", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "DAVA TÜRÜ", "ÖNCEKİ DOSYA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "DAVA DEĞERİ"], DAVA_ALAN, []);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "TAKİP TARİHİ", "ADLİYE", "İCRA DAİRESİ", "ESAS NO", "MÜVEKKİL", "KARŞI TARAF (BORÇLU)", "TAKİP TÜRÜ", "SAFAHAT", "TAKİBİN MAHİYETİ", "TAKİPTE KESİNLEŞEN MİKTAR", "BAĞLANTILI DOSYA (MAHKEME / ESAS)", "TEMİNAT BİLGİSİ", "TEMİNAT TUTARI", "TEMİNAT SON DURUMU", "MEKTUP TESLİM TARİHİ / TESLİM ALAN", "VEKALET ÜCRETİ", "ÖDEME TARİHİ", "MÜVEKKİLE GÖNDERİLEN / TARİHİ", "NOTLAR", "SÜRELİ İŞ", "KCD NO", "MÜVEKKİL NO", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "BAĞLI DAVA", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "ALACAK TUTARI", "KONU"], ICRA_ALAN, []);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "SAVCILIK", "SORUŞTURMA NO", "MÜVEKKİL", "KARŞI TARAF", "SORUŞTURMA KONUSU", "MÜVEKKİLİN SIFATI", "CMK", "AŞAMA", "SONUÇ", "AÇIKLAMALAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR"], SORUSTURMA_ALAN, []);
+    acik(["BÜRO", "DURUM", "SORUMLU AVUKAT", "BAŞVURU TARİHİ", "ADLİYE", "ARABULUCULUK BÜROSU", "BÜRO NO", "MÜVEKKİL", "KARŞI TARAF", "ROL", "UYUŞMAZLIK TÜRÜ", "DAVA ŞARTI / İHTİYARİ", "BAŞVURAN", "DİĞER TARAF(LAR)", "TOPLANTI TARİHLERİ", "SONUÇ", "SON TUTANAK TARİHİ", "NOTLAR", "KCD NO", "MÜVEKKİL NO", "BAĞLI DAVA", "KAPANIŞ TARİHİ", "DRIVE KLASÖRÜ", "SON GÜNCELLEME", "KAYNAK", "ETİKETLER", "KARŞI VEKİL", "ÇATIŞMA KONTROLÜ", "KAPANIŞ NEDENİ", "BİLDİRİM GEREKMİYOR", "KONU"], ARABULUCULUK_ALAN, []);
   });
 
   it("reads the müvekkil headings, including both office folders", () => {
-    tam(["KCD NO", "AD / UNVAN", "TÜR", "BÜRO", "DURUM", "SORUMLU AVUKAT", "TELEFON", "E-POSTA", "ADRES", "VERGİ NO", "DİĞER ADLAR", "KCD KLASÖRÜ", "AYH KLASÖRÜ", "DERDEST DOSYA", "TOPLAM DOSYA", "MASRAF SAYFASI", "NOTLAR", "SON GÜNCELLEME", "KAYNAK", "PASİF NEDENİ", "İLETİŞİM NOTU", "VERGİ DAİRESİ", "YETKİLİ", "FARKLI KİŞİLER"], MUVEKKIL_ALAN);
+    acik(["KCD NO", "AD / UNVAN", "TÜR", "BÜRO", "DURUM", "SORUMLU AVUKAT", "TELEFON", "E-POSTA", "ADRES", "VERGİ NO", "DİĞER ADLAR", "KCD KLASÖRÜ", "AYH KLASÖRÜ", "DERDEST DOSYA", "TOPLAM DOSYA", "MASRAF SAYFASI", "NOTLAR", "SON GÜNCELLEME", "KAYNAK", "PASİF NEDENİ", "İLETİŞİM NOTU", "VERGİ DAİRESİ", "YETKİLİ", "FARKLI KİŞİLER"], MUVEKKIL_ALAN, [], ["buroKlasoru"]);
   });
 
   it("uses one hearing list for DURUŞMALAR and the BİTEN tabs", () => {

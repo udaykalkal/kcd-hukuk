@@ -14,6 +14,7 @@ export type Tur =
   | "evetHayir"
   | "kayitNo"
   | "bag"
+  | `bag:${string}`
   | "eposta"
   | "telefon"
   | "ayrinti"

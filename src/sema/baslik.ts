@@ -4,6 +4,11 @@ import { baslikNorm } from "../cekirdek/metin";
 export interface AlanBaslik {
   alan: string;
   basliklar: readonly string[];
+  /** Copied from a contract row. Absent when no row states it, or the rows disagree. */
+  tur?: string;
+  yazar?: "ofis" | "program" | "ikisi";
+  gizlilik?: "-" | "gelirPara" | "kimlik" | "ad" | "iletisim" | "serbest";
+  takma?: readonly string[];
 }
 
 export interface SutunEslesme {
