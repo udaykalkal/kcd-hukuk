@@ -83,6 +83,8 @@ export function denetle(dosyalar) {
       if (PENCERE_YAZMA.test(s)) hatalar.push(`${yol}:${i + 1} window / globalThis üzerine yazılmaz`);
       if (kaynak !== "google" && BAGLAYICI_ADI.test(s))
         hatalar.push(`${yol}:${i + 1} bağlayıcı aracı adı yalnız google/ içinde geçer`);
+      if (/\btemizYap\b/.test(s) && !yol.endsWith("src/cekirdek/temiz.ts") && !yol.startsWith("src/gizlilik/") && !test)
+        hatalar.push(`${yol}:${i + 1} Temiz damgasını yalnız gizlilik/ basar`);
       if (kaynak !== "sema" && !test && !metin.split("\n")[i]?.includes(BASLIK_ISTISNA)) {
         for (const m of s.matchAll(BASLIK)) {
           const harf = m[2].replace(/[^A-ZÇĞİÖŞÜ]/g, "").length;

@@ -70,4 +70,9 @@ describe("boyut", () => {
   it("refuses a page over the limit", () => {
     expect(sayfaDenetle("a".repeat(3_670_017)).hatalar[0]).toMatch(/sınır/);
   });
+
+  it("refuses the dev sheet cache and a gazette host", () => {
+    expect(sayfaDenetle('fetch("/okuma.json")').hatalar.join(" ")).toMatch(/okuma/);
+    expect(sayfaDenetle("https://www.resmigazete.gov.tr/eskiler/a.htm").hatalar.join(" ")).toMatch(/gazete|dış/);
+  });
 });
