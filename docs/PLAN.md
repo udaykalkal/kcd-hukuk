@@ -146,9 +146,12 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       rows, 0 findings. Found on the way: the new connection file did not bind the Masraf SİLİNENLER tab (added to
       SEKMELER row 29), so retired ledger numbers were invisible. Still for the owner: open copies of the real
       sheets and press the button; that needs the Google sign-in screen or a Claude page (open items in 1.8).
-- [ ] **1.11 Device text.** Branch `faz1/cihaz-temiz`. B-31. Chats and drafts on this computer are cleared on Çıkış,
+- [x] **1.11 Device text.** Branch `faz1/cihaz-temiz`. B-31. Chats and drafts on this computer are cleared on Çıkış,
       on a profile change, and when older than 30 days. The waiting list stays until the end-of-session dialog.
       Reason: refresh already drops memory (§8); Çıkış, profile change and 30 days are not a step yet. OCR is not rebuilt. Exit: `npm run tam`.
+      Built: `src/oturum/cihazMetni.ts` (the rules and a registry), `cikisYap`, `zamanKontrolu` and the change-of-person
+      rule on the session, the chat and draft stores registered by the shell (`sohbetDurum.ts`, `taslakDeposu`), and
+      Çıkış in Ayarlar calling the session. Only chats and drafts are cleared; the waiting list is not touched.
 
 ## Phase 2 — Writing
 

@@ -2,6 +2,7 @@ import type { Red } from "../cekirdek/yanit";
 import type { Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
 import { baglan as baglanOku, type Magaza } from "./baglan";
+import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiSec as kisiSecKarar } from "./kisi";
 
@@ -44,12 +45,19 @@ export interface Oturum {
   /** Back to the empty shell; the pointer and profile stay on the device. */
   baglantiyiKes(): void;
   profiliDegistir(): Promise<void>;
+  /** "Çıkış yap": empties the shell, forgets the person on this device, clears chats and drafts (Q-08). The pointer stays. */
+  cikisYap(): Promise<void>;
+  /** Where screens register their in-memory chats and drafts. The session clears them on the rules of B-31. */
+  cihazMetni: CihazMetni;
+  /** The clock: drops chats and drafts older than 30 days. The page calls it now and then. */
+  zamanKontrolu(): number;
 }
 
 const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null };
 
 export function oturumKur(k: OturumKaynagi): Oturum {
   let d: OturumDurumu = ILK;
+  const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
   const yap = (y: Partial<OturumDurumu>) => {
     d = { ...d, ...y };
@@ -59,6 +67,8 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   let nesil = 0;
 
   return {
+    cihazMetni,
+    zamanKontrolu: () => cihazMetni.olay("zaman", k.simdi()),
     al: () => d,
     abone(f) {
       aboneler.add(f);
@@ -68,6 +78,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     async ac() {
       const [i, p] = await Promise.all([isaretciOku(k.depo), profilOku(k.depo)]);
       const onceki = k.oncekiBekleyen ? await k.oncekiBekleyen() : 0;
+      cihazMetni.olay("acilis", k.simdi());
       yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null });
     },
 
@@ -134,6 +145,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         yap({ red: { kod: y.kod } });
         return;
       }
+      if (d.profil && d.profil.eposta.toLowerCase() !== s.deger.eposta.toLowerCase()) cihazMetni.olay("profil_degisti", k.simdi());
       yap({ profil: s.deger, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: s.deger }, 0) });
     },
 
@@ -143,8 +155,16 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
 
     async profiliDegistir() {
+      cihazMetni.olay("profil_degisti", k.simdi());
       await profilSil(k.depo);
       yap({ profil: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+    },
+
+    async cikisYap() {
+      nesil++;
+      cihazMetni.olay("cikis", k.simdi());
+      await profilSil(k.depo);
+      yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
     },
   };
 }

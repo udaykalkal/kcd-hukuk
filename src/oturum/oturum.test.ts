@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { depoSahte } from "../google/depo.sahte";
 import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
+import { depoSahte as depoSahteYeni } from "../google/depo.sahte";
+import type { CihazMetniDeposu } from "./cihazMetni";
 import { oturumKur, type OturumKaynagi } from "./oturum";
 import { ofisIzgara } from "./ortak";
 import { SAHTE_BAGLANTI_DOSYASI, sahteOfisKur } from "./sahteOfis";
@@ -177,5 +179,74 @@ describe("session", () => {
 
   it("answers an empty grid before any connection", () => {
     expect(ofisIzgara(null)).toBeNull();
+  });
+});
+
+describe("device text (B-31)", () => {
+  function deposu(): CihazMetniDeposu & { n: number; eski: number; temizlendi: number } {
+    const d = { n: 2, eski: 1, temizlendi: 0, temizle: () => { d.temizlendi++; const n = d.n; d.n = 0; return n; }, yasliTemizle: () => { const e = d.eski; d.eski = 0; return e; } };
+    return d;
+  }
+  function kurZamanli() {
+    const sheets = sheetsSahte();
+    sahteOfisKur(sheets);
+    const depo = depoSahteYeni();
+    let simdi = new Date("2026-11-23T07:00:00Z");
+    const o = oturumKur({ depo, sheets: async () => sheets, simdi: () => simdi, uuid: () => "u" });
+    return { o, ilerle: (gun: number) => void (simdi = new Date(simdi.getTime() + gun * 86_400_000)) };
+  }
+  async function bagliVeSecili(o: ReturnType<typeof kurZamanli>["o"]) {
+    await o.ac();
+    await o.dosyaSec(BAG);
+    await o.baglan();
+    await o.kisiSec("ayse@example.test", "gizli1");
+  }
+
+  it("clears chats and drafts on Çıkış, forgets the person and keeps the pointer", async () => {
+    const { o } = kurZamanli();
+    const d = deposu();
+    o.cihazMetni.kaydet(d);
+    await bagliVeSecili(o);
+    await o.cikisYap();
+    expect(d.temizlendi).toBe(1);
+    expect(o.al()).toMatchObject({ profil: null, asama: "bos", magaza: null, acilis: { durum: "profil_sec" } });
+    expect(o.al().isaretci?.id).toBe(BAG);
+  });
+
+  it("clears them when the person changes profile", async () => {
+    const { o } = kurZamanli();
+    const d = deposu();
+    o.cihazMetni.kaydet(d);
+    await bagliVeSecili(o);
+    await o.profiliDegistir();
+    expect(d.temizlendi).toBe(1);
+  });
+
+  it("does not clear them when the same person is chosen again", async () => {
+    const { o } = kurZamanli();
+    const d = deposu();
+    o.cihazMetni.kaydet(d);
+    await bagliVeSecili(o);
+    await o.kisiSec("AYSE@example.test", "gizli1");
+    expect(d.temizlendi).toBe(0);
+  });
+
+  it("drops only old items on opening and on the clock", async () => {
+    const { o } = kurZamanli();
+    const d = deposu();
+    o.cihazMetni.kaydet(d);
+    await o.ac();
+    expect(d.eski).toBe(0);
+    d.eski = 3;
+    expect(o.zamanKontrolu()).toBe(3);
+    expect(d.temizlendi).toBe(0);
+    expect(d.n).toBe(2);
+  });
+
+  it("leaves a pending connection alone when only the clock runs", async () => {
+    const { o } = kurZamanli();
+    await bagliVeSecili(o);
+    o.zamanKontrolu();
+    expect(o.al().asama).toBe("bagli");
   });
 });

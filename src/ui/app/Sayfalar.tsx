@@ -8,6 +8,7 @@ import { denemeSor } from "../../servis/deneme";
 import { anahtarOku, type Giris } from "../ekranlar/ayarlar/tercih";
 import { BelgePencere } from "../ekranlar/belge/BelgePencere";
 import { BelgeSayfa } from "../ekranlar/belge/BelgeSayfa";
+import { mesajEkle, sohbetDinle, sohbetOku } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
@@ -310,7 +311,7 @@ const ORNEK = [
 
 function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
   const [yazi, setYazi] = useState("");
-  const [mesaj, setMesaj] = useState<{ kim: "ben" | "model"; metin: string }[]>([]);
+  const mesaj = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const belge = taslaklar[0];
@@ -328,9 +329,9 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
     if (!deneme || gonderiliyor) return;
     setYazi("");
     setGonderiliyor(true);
-    setMesaj((m) => [...m, { kim: "ben", metin: soru }]);
+    mesajEkle("ben", soru, simdi.getTime());
     const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
-    setMesaj((m) => [...m, { kim: "model", metin: sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p) }]);
+    mesajEkle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
     setGonderiliyor(false);
   }
 
@@ -338,7 +339,7 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
     <div className="split as-split">
       <aside className="as-list" aria-label="Sohbetler">
         <div className="as-list-h"><b>Sohbetler</b></div>
-        <p className="small faint" style={{ padding: "8px 12px" }}>{mesaj.length ? "Bu oturum" : "Henüz sohbet yok."} Sohbet yalnız bellekte durur. Sayfa yenilenince silinir.</p>
+        <p className="small faint" style={{ padding: "8px 12px" }}>{mesaj.length ? "Bu oturum" : "Henüz sohbet yok."} Sohbet yalnız bellekte durur. Sayfa yenilenince, çıkışta, kişi değişince ve 30 günden sonra silinir.</p>
       </aside>
       <aside className="as-list" aria-label="Belge penceresi">
         {belge ? (

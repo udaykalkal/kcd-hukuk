@@ -1,3 +1,4 @@
+import { useOturum } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
@@ -91,6 +92,7 @@ export function Ayarlar({
 }
 
 function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
+  const oturum = useOturum();
   const temalar = [
     ["acik", "Açık", "sun"],
     ["koyu", "Koyu", "moon"],
@@ -103,7 +105,7 @@ function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => vo
           <button type="button" className="btn" disabled title="Ad tablodan okunur. Bu ekran yazmaz.">Profili değiştir</button>
         </Satir>
         <Satir ad="Hesap" aciklama={tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz."}>
-          <button type="button" className="btn ghost" onClick={() => { taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); }}>Çıkış</button>
+          <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap(); taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); }}>Çıkış</button>
         </Satir>
       </Grup>
       <Grup baslik="Görünüm">

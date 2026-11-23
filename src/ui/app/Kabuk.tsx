@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { bugun, uzunTarih } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
-import { taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
+import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { ofisIzgara } from "../../oturum/ortak";
+import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
@@ -52,6 +53,19 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [yeni, setYeni] = useState(false);
   const [yeniKalem, setYeniKalem] = useState("");
   const kisiOnce = useRef(tercih.kisi);
+
+  // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
+  const { cihazMetni, zamanKontrolu } = oturum.islem;
+  useEffect(() => {
+    const a = cihazMetni.kaydet(taslakDeposu);
+    const b = cihazMetni.kaydet(sohbetDeposu);
+    const saat = setInterval(() => zamanKontrolu(), 3_600_000);
+    return () => {
+      a();
+      b();
+      clearInterval(saat);
+    };
+  }, [cihazMetni, zamanKontrolu]);
 
   useEffect(() => {
     const dinle = () => { setYer(yerOku(location.hash)); setAdres(location.hash); };
