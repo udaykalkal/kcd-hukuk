@@ -61,3 +61,59 @@ export function masrafSekmesiTasi(ctx: Baglam, g: { komutId: string; sekme: Eski
   }
   return { durum: "plan", plan: { komutId: g.komutId, ad: "Masraf sekmesi deftere taşındı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, [m.defter], ctx), kirli: [] }, uyarilar: [], etkinlik: `Masraf sekmesi deftere taşındı · ${adimlar.length} satır` };
 }
+
+export interface DefterSatiriOkunan {
+  kaynakSatir: number;
+  gelir: number;
+  gider: number;
+}
+
+/**
+ * After a move: the ledger rows of that source tab and the old tab are read again and compared (K-110, K-113): the
+ * count, every amount, the sums, and that the old tab did not change since the analysis. Anything else means the tab's
+ * plan is undone and the tab stays in the old format.
+ */
+export function tasimaDogrula(analiz: SekmeAnalizi, once: EskiSekme, simdi: EskiSekme, defter: readonly DefterSatiriOkunan[]): { tamam: true } | { tamam: false; fark: string } {
+  if (JSON.stringify(once.grid) !== JSON.stringify(simdi.grid)) return { tamam: false, fark: "eski sekme analizden sonra değişti" };
+  if (defter.length !== analiz.satirlar.length) return { tamam: false, fark: "satır sayısı" };
+  for (const s of analiz.satirlar) {
+    const d = defter.find((x) => x.kaynakSatir === s.satir);
+    if (!d) return { tamam: false, fark: `satır ${s.satir} yok` };
+    if (d.gelir !== s.gelir || d.gider !== s.gider) return { tamam: false, fark: `satır ${s.satir} tutarı` };
+  }
+  const g = defter.reduce((t, x) => t + x.gelir, 0);
+  const d = defter.reduce((t, x) => t + x.gider, 0);
+  if (g !== analiz.yeni.gelir || d !== analiz.yeni.gider) return { tamam: false, fark: "toplam" };
+  return { tamam: true };
+}
+
+/** A criterion built from text: `~ * ?` are escaped with `~`, a leading `= < >` is prefixed with `=` (a wildcard is never read as one). */
+export function olcut(metin: string): string {
+  const k = metin.replace(/[~*?]/g, (c) => `~${c}`);
+  return /^[=<>]/.test(k) ? `=${k}` : k;
+}
+
+const tirnak = (s: string): string => `"${s.replace(/"/g, '""')}"`;
+const sayfaAdi = (s: string): string => `'${s.replace(/'/g, "''")}'`;
+
+/**
+ * MUTABAKAT: one row per converted tab (tr_TR, `;` separators): the old sums and last balance, the ledger sums by KAYNAK
+ * SEKME, and the differences, every one of which must read 0,00 (K-110). Pure text; the caller writes it.
+ */
+export function mutabakatFormulleri(sekmeler: readonly string[], defterSayfa = "MASRAF DEFTERİ", sutun = { sekme: "S", gelir: "H", gider: "I" }): string[][] {
+  return sekmeler.map((ad, i) => {
+    const r = i + 2;
+    const eski = sayfaAdi(ad);
+    const d = sayfaAdi(defterSayfa);
+    const olc = `${d}!${sutun.sekme}:${sutun.sekme};${tirnak(olcut(ad))}`;
+    return [
+      ad,
+      `=SUM(${eski}!D5:D)`,
+      `=SUM(${eski}!E5:E)`,
+      `=SUMIFS(${d}!${sutun.gelir}:${sutun.gelir};${olc})`,
+      `=SUMIFS(${d}!${sutun.gider}:${sutun.gider};${olc})`,
+      `=ROUND(B${r}-D${r};2)`,
+      `=ROUND(C${r}-E${r};2)`,
+    ];
+  });
+}
