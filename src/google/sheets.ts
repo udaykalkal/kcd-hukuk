@@ -11,6 +11,9 @@ export interface SekmeBilgi {
 
 export interface DosyaBilgi {
   ad: string;
+  /** The file's own spreadsheet locale and time zone, when the service says. `tr_TR` and `Europe/Istanbul` are required. */
+  locale?: string;
+  saatDilimi?: string;
   sekmeler: SekmeBilgi[];
 }
 
@@ -21,6 +24,8 @@ export interface DosyaBilgi {
  */
 export interface SheetsPlug {
   oku(dosya: string, aralik: string): Promise<Sonuc<Deger[][]>>;
+  /** Several ranges of one file in one answer, in the order asked. One failed range fails the whole read. */
+  okuCok(dosya: string, araliklar: readonly string[]): Promise<Sonuc<Deger[][][]>>;
   yaz(dosya: string, aralik: string, degerler: Deger[][]): Promise<Sonuc<void>>;
   bilgi(dosya: string): Promise<Sonuc<DosyaBilgi>>;
   /** Structure requests (add a tab, formatting). The request objects are the service's own shape. */
@@ -71,6 +76,15 @@ export function sheetsBaglayici(cagir: AracCagir): SheetsPlug {
         const g = govdeAc(await cagir("get_values", { spreadsheetId: dosya, range: aralik })) as { values?: unknown } | undefined;
         return dikdortgen(g?.values);
       }),
+    okuCok: (dosya, araliklar) =>
+      sar(async () => {
+        const cikti: Deger[][][] = [];
+        for (const a of araliklar) {
+          const g = govdeAc(await cagir("get_values", { spreadsheetId: dosya, range: a })) as { values?: unknown } | undefined;
+          cikti.push(dikdortgen(g?.values));
+        }
+        return cikti;
+      }),
     yaz: (dosya, aralik, degerler) =>
       sar(async () => {
         await cagir("update_values", { spreadsheetId: dosya, range: aralik, values: degerler });
@@ -78,11 +92,13 @@ export function sheetsBaglayici(cagir: AracCagir): SheetsPlug {
     bilgi: (dosya) =>
       sar(async () => {
         const g = govdeAc(
-          await cagir("get_spreadsheet", { spreadsheetId: dosya, fields: ["spreadsheetId", "properties.title", "sheets.properties"] }),
-        ) as { properties?: { title?: string }; sheets?: { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[] } | undefined;
+          await cagir("get_spreadsheet", { spreadsheetId: dosya, fields: ["spreadsheetId", "properties.title", "properties.locale", "properties.timeZone", "sheets.properties"] }),
+        ) as { properties?: { title?: string; locale?: string; timeZone?: string }; sheets?: { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[] } | undefined;
         if (!g || !Array.isArray(g.sheets)) throw new Error("get_spreadsheet: no sheets");
         return {
           ad: g.properties?.title ?? "",
+          ...(g.properties?.locale ? { locale: g.properties.locale } : {}),
+          ...(g.properties?.timeZone ? { saatDilimi: g.properties.timeZone } : {}),
           sekmeler: g.sheets.map((s) => ({
             sekmeId: s.properties?.sheetId ?? 0,
             ad: s.properties?.title ?? "",

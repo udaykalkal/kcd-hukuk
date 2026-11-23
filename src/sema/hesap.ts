@@ -17,3 +17,7 @@ export const ANAHTAR_ALAN: readonly AlanBaslik[] = [
   { alan: "hat", basliklar: ["HAT"], tur: "secim", yazar: "ofis", gizlilik: "-" },
   { alan: "anahtar", basliklar: ["ANAHTAR"], tur: "metin", yazar: "ofis", gizlilik: "kimlik" },
 ];
+
+/** The login workbook (docs/KARARLAR.md Y-27). Never in the read cache, never sent to a model. */
+export const HESAP_DOSYASI = "1uSPQub1J7QcCciLhpaOYcNdb9YfFCe3mNzFlVJAe6pE";
+export const HESAP_SEKME_AD = { hesap: "HESAPLAR", anahtar: "ANAHTARLAR" } as const;

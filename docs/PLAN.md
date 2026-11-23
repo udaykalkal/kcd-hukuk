@@ -108,10 +108,12 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       queries onto it). Checked on the 22.11 local read cache: 1,035 rows in six tabs, all read, no problem found.
       Open: a plug that returns formatted text cannot tell a number cell from text that looks like a number, so the
       "amount typed as text" inbox item (genel §6.2) waits for the Masraf slice and the 0b probe.
-- [ ] **1.7 Session: connect and profile.** Branch `faz1/oturum-baglan`. `src/oturum/`: the connection-file
+- [x] **1.7 Session: connect and profile.** Branch `faz1/oturum-baglan`. `src/oturum/`: the connection-file
       pointer, reading the connection file (`docs/sozlesme/baglanti-dosyasi.md`), reading every tab into the store,
       Done so far: the clean 2.0 connection file exists (Y-42) and `baglantiCoz` (`src/oturum/baglanti.ts`) reads it, 21 tests.
-      Still to do: pointer and `acilisDurumu`, `baglan()` reading the bound files into the store, person selection.
+      Also built: pointer and `acilisDurumu` (`isaretci.ts`), `baglan()` reading every bound file in order, two in
+      flight, one batched request per file (`baglan.ts`), person selection from KCD HESAPLAR (`kisi.ts`), a batched
+      `okuCok` on the Sheets plug and the file locale in `bilgi`. Not yet run against live Google.
       the person at the keyboard, chosen by e-mail and password (Y-27, `docs/MIMARI.md` §1, `docs/spec/oturum.md`). That choice is not authentication. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security. Tests on the fake plugs. Exit: `npm run tam`.
 - [ ] **1.8 Read-only screens.** Branch `faz1/ekranlar-oku`. `src/ui/kancalar/` (`useOturum`, `useSorgu`),
       `src/ui/app/` shell and routes, screens Bağlan, Dosyalar, Dosya, Müvekkiller in `src/ui/ekranlar/`. Take the

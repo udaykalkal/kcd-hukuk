@@ -34,7 +34,7 @@ function sahteBaglayici() {
       if (!b.ok) throw new Error("hata");
       return {
         content: {
-          properties: { title: b.deger.ad },
+          properties: { title: b.deger.ad, locale: b.deger.locale, timeZone: b.deger.saatDilimi },
           sheets: b.deger.sekmeler.map((x) => ({ properties: { sheetId: x.sekmeId, title: x.ad, gridProperties: { rowCount: x.satir, columnCount: x.sutun } } })),
         },
       };

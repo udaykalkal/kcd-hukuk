@@ -1,0 +1,174 @@
+import type { Deger } from "../cekirdek/kayit";
+import type { HataKodu } from "../cekirdek/hata";
+import { baslikNorm } from "../cekirdek/metin";
+import type { Red } from "../cekirdek/yanit";
+import type { DosyaBilgi, SheetsPlug } from "../google/sheets";
+import { sekmeAdi } from "../google/a1";
+import { BAGLANTI_SEKME_AD } from "../sema/baglanti";
+import { gelirSekmeleri, turTanimiAl } from "../sema/tur";
+import { kayitlariOku, type Sorun, type TabloOkuma } from "../veri/oku";
+import { baglantiCoz, type Baglanti, type BaglantiSorunu, type SekmeBaglama, type Sekmeler } from "./baglanti";
+
+/** One tab of one bound file, as this session read it. */
+export interface TabloIcerik {
+  sekme: SekmeBaglama;
+  /** Records and findings, for a tab whose kind has a schema. */
+  okuma: TabloOkuma | null;
+  /** The raw cells, for grids and formula views, which are kept as cells. */
+  ham: Deger[][] | null;
+  /** Why this tab is blank (not found in the file, or the file could not be read). */
+  hata: HataKodu | null;
+}
+
+export interface DosyaIcerik {
+  rol: string;
+  id: string;
+  tablolar: TabloIcerik[];
+  /** The whole file could not be read: every tab of it is blank and offers "Yeniden dene". */
+  hata: HataKodu | null;
+  /** The file's own locale or time zone is wrong: nothing in it is parsed (genel.md §6.1). */
+  localeSorunu: boolean;
+}
+
+export type MagazaDurumu = "bagli" | "ulasilamadi" | "baglanti_hatali";
+
+export interface Magaza {
+  durum: MagazaDurumu;
+  baglanti: Baglanti | null;
+  /** Errors that stopped binding; empty when bound. */
+  hatalar: Red[];
+  baglantiSorunlari: BaglantiSorunu[];
+  dosyalar: Record<string, DosyaIcerik>;
+  /** Findings of every tab read, each with its place. */
+  sorunlar: { rol: string; tablo: string; sorun: Sorun }[];
+  /** Files that read blank. A table appears only when its read passed (K-029). */
+  basarisiz: string[];
+}
+
+export interface BaglanGirdi {
+  sheets: SheetsPlug;
+  baglantiDosyasi: string;
+  kurulumNo?: string;
+  /** "Okunuyor · 3 / 7": the connection file counts as one. */
+  ilerleme?: (okunan: number, toplam: number) => void;
+}
+
+const AZAMI_ESZAMANLI = 2;
+const SON_SUTUN = "BZ";
+
+const BOS: Magaza = { durum: "ulasilamadi", baglanti: null, hatalar: [], baglantiSorunlari: [], dosyalar: {}, sorunlar: [], basarisiz: [] };
+
+/** Müvekkiller, then the dosya lists, hearings, the app records, Gelir, Masraf (docs/spec/oturum.md §3.6). */
+export function okumaSirasi(b: Baglanti): string[] {
+  const sira = ["muvekkil", "dosya", "durusma", "uygulama", "gelir"];
+  const masraf = Object.keys(b.tablolar).filter((r) => r.startsWith("masraf:")).sort();
+  return [...sira, ...masraf].filter((r) => b.tablolar[r]);
+}
+
+/** A table appears only when its read passed. */
+export function tabloHazirMi(t: TabloIcerik): boolean {
+  return t.hata === null && (t.okuma !== null || t.ham !== null);
+}
+
+async function havuz<T>(isler: readonly (() => Promise<T>)[], en: number): Promise<T[]> {
+  const sonuc: T[] = new Array<T>(isler.length);
+  let sira = 0;
+  const isci = async () => {
+    for (;;) {
+      const i = sira++;
+      const is = isler[i];
+      if (!is) return;
+      sonuc[i] = await is();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(en, isler.length) }, isci));
+  return sonuc;
+}
+
+const yerelDogru = (b: DosyaBilgi): boolean => (b.locale === undefined || b.locale === "tr_TR") && (b.saatDilimi === undefined || b.saatDilimi === "Europe/Istanbul");
+
+async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{ dosya: DosyaIcerik; sorunlar: Magaza["sorunlar"] }> {
+  const t = b.tablolar[rol];
+  const bos = (hata: HataKodu | null, localeSorunu = false): DosyaIcerik => ({ rol, id: t?.id ?? "", tablolar: [], hata, localeSorunu });
+  if (!t) return { dosya: bos("baglanti_rol_yok"), sorunlar: [] };
+  const bilgi = await sheets.bilgi(t.id);
+  if (!bilgi.ok) return { dosya: bos(bilgi.kod), sorunlar: [] };
+  if (!yerelDogru(bilgi.deger)) return { dosya: bos("baglanti_locale", true), sorunlar: [] };
+
+  const bagli: SekmeBaglama[] =
+    rol === "gelir"
+      ? gelirSekmeleri(bilgi.deger.sekmeler, b.anaBuro).map((g) => ({ sheetId: g.sekmeId, ad: g.ad, tur: g.tur, baslikSatiri: g.tur === "AY_TABLOSU" ? 3 : 1, veriBaslangici: g.tur === "AY_TABLOSU" ? 4 : 2, muvekkil: [] }))
+      : (b.sekmeler[rol] ?? []);
+
+  const bulunan = bagli.map((s) => ({ s, baslik: bilgi.deger.sekmeler.find((x) => x.sekmeId === s.sheetId)?.ad ?? null }));
+  const okunacak = bulunan.filter((x) => x.baslik !== null);
+  const oku = okunacak.length ? await sheets.okuCok(t.id, okunacak.map((x) => `${sekmeAdi(x.baslik ?? "")}!A1:${SON_SUTUN}`)) : null;
+  if (oku && !oku.ok) return { dosya: bos(oku.kod), sorunlar: [] };
+
+  const sorunlar: Magaza["sorunlar"] = [];
+  const tablolar: TabloIcerik[] = bulunan.map((x) => {
+    if (x.baslik === null) return { sekme: x.s, okuma: null, ham: null, hata: "sekme_yok" as const };
+    const grid = oku?.ok ? (oku.deger[okunacak.findIndex((o) => o.s === x.s)] ?? []) : [];
+    const tanim = turTanimiAl(rol, x.s.tur);
+    if (!tanim) return { sekme: x.s, okuma: null, ham: grid, hata: null };
+    const okuma = kayitlariOku(grid, tanim.alanlar, {
+      baslikSatiri: x.s.baslikSatiri,
+      veriBaslangici: x.s.veriBaslangici,
+      tekil: tanim.tekil,
+      ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}),
+    });
+    for (const sorun of okuma.sorunlar) sorunlar.push({ rol, tablo: x.s.ad, sorun });
+    return { sekme: x.s, okuma, ham: null, hata: null };
+  });
+  return { dosya: { rol, id: t.id, tablolar, hata: null, localeSorunu: false }, sorunlar };
+}
+
+/**
+ * The "Tablolara bağlan" read. Reads the connection file, binds it, then every bound file in order, at most two in
+ * flight, one batched request per file. Google unreachable at the connection file shows nothing at all (K-031). A
+ * file that fails stays blank with its own reason (K-029). Nothing is written and nothing is kept outside the sheets.
+ */
+export async function baglan(g: BaglanGirdi): Promise<Magaza> {
+  const { sheets } = g;
+  let okunan = 0;
+  const ilerle = (toplam: number) => g.ilerleme?.(++okunan, toplam);
+
+  const b0 = await sheets.bilgi(g.baglantiDosyasi);
+  if (!b0.ok) return { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: b0.kod }] };
+  if (!yerelDogru(b0.deger)) return { ...BOS, durum: "baglanti_hatali", hatalar: [{ kod: "baglanti_locale", p: { rol: "bağlantı" } }] };
+
+  const adlar = Object.values(BAGLANTI_SEKME_AD);
+  const varOlan = adlar.filter((a) => b0.deger.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(a)));
+  const bagOku = varOlan.length ? await sheets.okuCok(g.baglantiDosyasi, varOlan.map((a) => `${sekmeAdi(a)}!A1:Z500`)) : null;
+  if (bagOku && !bagOku.ok) return { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: bagOku.kod }] };
+  const sekmeler: Sekmeler = {};
+  varOlan.forEach((a, i) => {
+    sekmeler[a] = bagOku?.ok ? (bagOku.deger[i] ?? []) : [];
+  });
+
+  const coz = baglantiCoz(sekmeler, g.kurulumNo ?? "");
+  if (!coz.ok) return { ...BOS, durum: "baglanti_hatali", hatalar: coz.hatalar };
+  const b = coz.deger;
+  const sira = okumaSirasi(b);
+  const toplam = sira.length + 1;
+  ilerle(toplam);
+
+  const sonuclar = await havuz(
+    sira.map((rol) => async () => {
+      const r = await dosyaOku(sheets, b, rol);
+      ilerle(toplam);
+      return r;
+    }),
+    AZAMI_ESZAMANLI,
+  );
+
+  const dosyalar: Record<string, DosyaIcerik> = {};
+  const sorunlar: Magaza["sorunlar"] = [];
+  const basarisiz: string[] = [];
+  for (const r of sonuclar) {
+    dosyalar[r.dosya.rol] = r.dosya;
+    sorunlar.push(...r.sorunlar);
+    if (r.dosya.hata) basarisiz.push(r.dosya.rol);
+  }
+  return { durum: "bagli", baglanti: b, hatalar: [], baglantiSorunlari: coz.sorunlar, dosyalar, sorunlar, basarisiz };
+}

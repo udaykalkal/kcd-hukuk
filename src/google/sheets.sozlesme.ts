@@ -14,6 +14,28 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
       expect(s).toEqual({ ok: true, deger: [["no", "AD"], ["D-0001", "Ali"], ["D-0002"]] });
     });
 
+    it("reads several ranges in the order asked, in one answer", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const s = await plug.okuCok(DOSYA, ["'liste'!B1:B2", "'liste'!A2:A3"]);
+      expect(s).toEqual({ ok: true, deger: [[["AD"], ["Ali"]], [["D-0001"], ["D-0002"]]] });
+      expect(await plug.okuCok(DOSYA, [])).toEqual({ ok: true, deger: [] });
+    });
+
+    it("fails the whole batch when one range fails", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const s = await plug.okuCok(DOSYA, ["'liste'!A1", "'yok'!A1"]);
+      expect(s.ok).toBe(false);
+    });
+
+    it("says the file's locale and time zone", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const s = await plug.bilgi(DOSYA);
+      expect(s.ok && [s.deger.locale, s.deger.saatDilimi]).toEqual(["tr_TR", "Europe/Istanbul"]);
+    });
+
     it("reads an open range down to the last filled row", async () => {
       const { plug, hazir } = uret();
       hazir();

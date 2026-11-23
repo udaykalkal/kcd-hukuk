@@ -11,12 +11,14 @@ interface SahteSekme {
 
 interface SahteDosya {
   ad: string;
+  locale: string;
+  saatDilimi: string;
   sekmeler: SahteSekme[];
 }
 
 export interface SahteSheets extends SheetsPlug {
   /** Test set-up: a file with tabs and cells. */
-  dosyaKur(dosya: string, ad: string, sekmeler: Record<string, Deger[][]>): void;
+  dosyaKur(dosya: string, ad: string, sekmeler: Record<string, Deger[][]>, ayar?: { locale?: string; saatDilimi?: string; sekmeIdleri?: Record<string, number> }): void;
   /** Test peek at the stored cells, as the sheet really holds them. */
   hucreler(dosya: string, sekme: string): Deger[][];
   /** The next `n` calls fail with this code (a quota or network failure). */
@@ -59,10 +61,12 @@ export function sheetsSahte(): SahteSheets {
   const hucreOku = (s: SahteSekme, satir: number, sutun: number): Deger => s.hucre[satir - 1]?.[sutun - 1] ?? "";
 
   return {
-    dosyaKur(dosya, ad, sekmeler) {
+    dosyaKur(dosya, ad, sekmeler, ayar) {
       dosyalar.set(dosya, {
         ad,
-        sekmeler: Object.entries(sekmeler).map(([sekmeAd, hucre]) => ({ sekmeId: sonrakiId++, ad: sekmeAd, hucre: hucre.map((r) => [...r]) })),
+        locale: ayar?.locale ?? "tr_TR",
+        saatDilimi: ayar?.saatDilimi ?? "Europe/Istanbul",
+        sekmeler: Object.entries(sekmeler).map(([sekmeAd, hucre]) => ({ sekmeId: ayar?.sekmeIdleri?.[sekmeAd] ?? sonrakiId++, ad: sekmeAd, hucre: hucre.map((r) => [...r]) })),
       });
     },
     hucreler: (dosya, sekme) => al(dosya, sekme).s?.hucre.map((r) => [...r]) ?? [],
@@ -98,6 +102,16 @@ export function sheetsSahte(): SahteSheets {
       return tamam(kes(cikti));
     },
 
+    async okuCok(dosya, araliklar) {
+      const cikti: Deger[][][] = [];
+      for (const a of araliklar) {
+        const s = await this.oku(dosya, a);
+        if (!s.ok) return s;
+        cikti.push(s.deger);
+      }
+      return tamam(cikti);
+    },
+
     async yaz(dosya, aralik, degerler) {
       const k = hataMi();
       if (k) return red(k);
@@ -124,6 +138,8 @@ export function sheetsSahte(): SahteSheets {
       if (!d) return red("baglanti_yok");
       const b: DosyaBilgi = {
         ad: d.ad,
+        locale: d.locale,
+        saatDilimi: d.saatDilimi,
         sekmeler: d.sekmeler.map((s) => ({ sekmeId: s.sekmeId, ad: s.ad, satir: Math.max(1000, s.hucre.length), sutun: Math.max(26, ...s.hucre.map((r) => r.length)) })),
       };
       return tamam(b);

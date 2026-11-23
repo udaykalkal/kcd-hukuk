@@ -51,6 +51,16 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
       return tamam(v.map((r) => (Array.isArray(r) ? r.map((h) => (h === null || h === undefined ? "" : (h as Deger))) : [])));
     },
 
+    async okuCok(dosya, araliklar) {
+      if (araliklar.length === 0) return tamam([]);
+      const q = araliklar.map((a) => `ranges=${encodeURIComponent(a)}`).join("&");
+      const s = await cagir("get", `${yol(dosya)}/values:batchGet?${q}`);
+      if (!s.ok) return s;
+      const v = (s.deger as { valueRanges?: { values?: unknown }[] } | null)?.valueRanges;
+      if (!Array.isArray(v) || v.length !== araliklar.length) return red("baglanti_yok");
+      return tamam(v.map((x) => (Array.isArray(x.values) ? x.values.map((r) => (Array.isArray(r) ? r.map((h) => (h === null || h === undefined ? "" : (h as Deger))) : [])) : [])));
+    },
+
     async yaz(dosya, aralik, degerler) {
       const s = await cagir("put", `${yol(dosya)}/values/${encodeURIComponent(aralik)}?valueInputOption=USER_ENTERED`, {
         range: aralik,
@@ -60,13 +70,15 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
     },
 
     async bilgi(dosya) {
-      const alan = encodeURIComponent("properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))");
+      const alan = encodeURIComponent("properties.title,properties.locale,properties.timeZone,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))");
       const s = await cagir("get", `${yol(dosya)}?fields=${alan}`);
       if (!s.ok) return s;
-      const g = s.deger as { properties?: { title?: string }; sheets?: { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[] } | null;
+      const g = s.deger as { properties?: { title?: string; locale?: string; timeZone?: string }; sheets?: { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[] } | null;
       if (!g || !Array.isArray(g.sheets)) return red("baglanti_yok");
       const b: DosyaBilgi = {
         ad: g.properties?.title ?? "",
+        ...(g.properties?.locale ? { locale: g.properties.locale } : {}),
+        ...(g.properties?.timeZone ? { saatDilimi: g.properties.timeZone } : {}),
         sekmeler: g.sheets.map((x) => ({
           sekmeId: x.properties?.sheetId ?? 0,
           ad: x.properties?.title ?? "",

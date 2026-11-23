@@ -31,6 +31,16 @@ function sahteSunucu() {
       await f.duzenle(dosya, (init.body ? (JSON.parse(init.body) as { requests: object[] }).requests : []) as never);
       return yanit(200, {});
     }
+    if (parca[4] === "values:batchGet") {
+      const aralar = u.searchParams.getAll("ranges");
+      const valueRanges: { range: string; values?: unknown[][] }[] = [];
+      for (const a of aralar) {
+        const o = await f.oku(dosya, a);
+        if (!o.ok) return yanit(400, { error: { message: "Unable to parse range" } });
+        valueRanges.push(o.deger.length ? { range: a, values: o.deger } : { range: a });
+      }
+      return yanit(200, { valueRanges });
+    }
     if (parca[4] === "values") {
       const aralik = decodeURIComponent(parca.slice(5).join("/"));
       if (init.method === "get") {
@@ -43,7 +53,7 @@ function sahteSunucu() {
     const b = await f.bilgi(dosya);
     if (!b.ok) return yanit(404, { error: { message: "not found" } });
     return yanit(200, {
-      properties: { title: b.deger.ad },
+      properties: { title: b.deger.ad, locale: b.deger.locale, timeZone: b.deger.saatDilimi },
       sheets: b.deger.sekmeler.map((x) => ({ properties: { sheetId: x.sekmeId, title: x.ad, gridProperties: { rowCount: x.satir, columnCount: x.sutun } } })),
     });
   };
