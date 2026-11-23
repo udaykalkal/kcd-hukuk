@@ -1,2 +1,2 @@
-// The design system: tokens, primitives, patterns. Imports nothing outside ui/ds and cekirdek.
-export {};
+export { altCubuk } from "./olcu";
+export { BosDurum, Dugme, Galeri, HataKutu, Sayac } from "./parcalar";

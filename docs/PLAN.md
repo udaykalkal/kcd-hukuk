@@ -62,7 +62,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
 
 - [x] **1.0 Scaffold.** Module folders, `araclar/katman.mjs`, `araclar/boyut.mjs`, `araclar/sureli.mjs`,
       `npm run kontrol`, `npm run tam`.
-- [ ] **1.1 Design system.** Branch `faz1/ds`. Copy `~/Documents/KCD Hukuk 1.0/ui/src/ds/` to `src/ui/ds/` with its
+- [x] **1.1 Design system.** Branch `faz1/ds`. Copy `~/Documents/KCD Hukuk 1.0/ui/src/ds/` to `src/ui/ds/` with its
       tests and gallery. Install only the packages its imports need, at the versions in the old root `package.json`.
       Replace imports of the old `lib/kurus` and `lib/format` with `src/cekirdek/para.ts` (add what is missing
       there, with tests). Delete the gallery's import of the old mock data. Split `Izgara.tsx` (970 lines) into files
