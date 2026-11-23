@@ -1,0 +1,99 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#mali";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+async function hazir(): Promise<SahteOturum> {
+  const t = sahteOturum();
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+const gelirSatirlari = (t: SahteOturum, sekme: string) => t.sheets.hucreler(SAHTE_DOSYA.gelir ?? "", sekme) as string[][];
+
+describe("Mali", () => {
+  it("not connected: the add button is closed with its reason and nothing is invented", () => {
+    ac(sahteOturum());
+    const d = screen.getByRole("button", { name: /Tahsilat ekle/ }) as HTMLButtonElement;
+    expect(d.disabled).toBe(true);
+    expect(d.title).toBe("Önce tablolara bağlanın");
+    expect(screen.getByText("Önce tablolara bağlanın.")).toBeTruthy();
+  });
+
+  it("a payment typed as the lawyer reads it is written as kuruş and shows in the ledger", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
+    expect(gelirSatirlari(t, "KCD Tahsilatlar")[1]?.join("|")).toContain("12.500,50");
+    expect((await screen.findAllByText("12.500,50 TL")).length).toBeGreaterThan(0);
+  });
+
+  it("an amount that is not one stays in the form with the words, and nothing is written", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "abc" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    expect(await within(f).findByRole("alert")).toBeTruthy();
+    expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(1);
+  });
+
+  it("an agreement is split into monthly instalments, and an instalment is marked paid from its row", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Anlaşmalar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Anlaşma ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
+    fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
+    fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "TAKSİTLER")).toHaveLength(4));
+    t.ileri(120_000); // the request budget of the fake clock is full again
+    const odendi = await screen.findAllByRole("button", { name: "Ödendi" });
+    expect(odendi).toHaveLength(3);
+    fireEvent.click(odendi[0] as HTMLElement);
+    const th = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    expect((within(th).getByLabelText("Tutar (TL)") as HTMLInputElement).value).toBe("1.000,00");
+    fireEvent.click(within(th).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
+    await waitFor(() => expect(gelirSatirlari(t, "TAKSİTLER")[1]?.join("|")).toContain("Ödendi"));
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Ödendi" })).toHaveLength(2));
+  });
+
+  it("masraf: an expense is written to the ledger and the balances add up", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Masraf" }));
+    fireEvent.click(screen.getByRole("button", { name: /Masraf ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Masraf ekle" });
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ")).toHaveLength(3));
+    fireEvent.click(screen.getByRole("button", { name: "Bakiyeler" }));
+    expect((await screen.findAllByText("450,00 TL")).length).toBeGreaterThan(0);
+  });
+});

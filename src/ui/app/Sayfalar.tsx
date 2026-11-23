@@ -29,7 +29,7 @@ export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude
   if (yer === "belgeler") return <Belgeler />;
   if (yer === "asistan") return <Asistan giris={giris} simdi={simdi} />;
   if (yer === "hukuk") return <HukukSayfa okuma={okuma} simdi={simdi} />;
-  return <MaliSayfa okuma={okuma} />;
+  return <MaliSayfa simdi={simdi} />;
 }
 
 const DOSYA = ["Davalar", "İcra", "Soruşturma", "Arabuluculuk", "Müvekkiller"] as const;

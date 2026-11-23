@@ -1,0 +1,61 @@
+import { kayitAnahtari } from "../cekirdek/kayit";
+import type { Kurus } from "../cekirdek/para";
+import { anlasmaListesi, gelirDefteri, son12Ay, type GelirVeri } from "../alan/gelir/sorgular";
+import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
+import { TUR } from "../sema/tur";
+import type { OkunanKayit } from "../veri/oku";
+import type { Magaza } from "./baglan";
+
+const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
+const para = (k: OkunanKayit, alan: string): Kurus => {
+  const d = k.alanlar[alan]?.deger;
+  return (typeof d === "number" ? d : 0) as Kurus;
+};
+const gun = (k: OkunanKayit, alan: string): string => {
+  const d = k.alanlar[alan]?.deger;
+  return typeof d === "string" && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : "";
+};
+const bag = (k: OkunanKayit, alan: string): string => {
+  const d = k.alanlar[alan]?.deger;
+  return Array.isArray(d) ? String(d[0] ?? "") : ham(k, alan);
+};
+const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => t.sekme.tur === tur && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
+
+/** What the gelir queries read, from the Gelir file as this session holds it. A tab that is not read gives no rows. */
+export function gelirVeriKur(m: Magaza): GelirVeri {
+  return {
+    anlasmalar: tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: bag(k, "muvekkilNo"), muvekkil: ham(k, "muvekkil"), dosya: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: para(k, "tutar"), durum: ham(k, "durum") })),
+    taksitler: tablo(m, "gelir", TUR.taksit).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: para(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") })),
+    tahsilatlar: tablo(m, "gelir", TUR.tahsilat).map((k) => ({ kayitNo: k.kayitNo, tarih: gun(k, "tarih"), ay: ham(k, "ay"), muvekkilNo: bag(k, "muvekkilNo"), muvekkil: ham(k, "muvekkil"), net: para(k, "net"), durum: ham(k, "durum"), aciklama: ham(k, "aciklama") })),
+  };
+}
+
+/** The masraf ledger of the newest year that has one, with the client names of the müvekkil list. Null when there is none. */
+export function masrafVeriKur(m: Magaza): MasrafVeri | null {
+  const rol = Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort().reverse().find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
+  const d = rol ? m.dosyalar[rol] : undefined;
+  const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
+  if (!d || !t?.okuma) return null;
+  const adlar = new Map(tablo(m, "muvekkil", TUR.muvekkil).map((k) => [kayitAnahtari(k.kayitNo), ham(k, "ad")] as const));
+  return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
+}
+
+/** The active müvekkiller, for the pickers. */
+export function muvekkilSecenekleri(m: Magaza): { kayit: string; ad: string }[] {
+  return tablo(m, "muvekkil", TUR.muvekkil).filter((k) => !/pasif/i.test(ham(k, "durum"))).map((k) => ({ kayit: k.kayitNo, ad: ham(k, "ad") }));
+}
+
+/** Everything the Mali page shows, from the session's store: the gelir ledger, the agreements, the masraf ledger and the balances. */
+export function maliGorunumu(m: Magaza, p: { bugun: string; ara: string }) {
+  const gelir = gelirVeriKur(m);
+  const masraf = masrafVeriKur(m);
+  return {
+    defter: gelirDefteri(gelir, { ara: p.ara }),
+    ozet: son12Ay(gelir, p.bugun),
+    anlasmalar: anlasmaListesi(gelir, {}, p.bugun).map((a) => ({ ...a, muvekkil: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.muvekkil ?? "", dosya: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.dosya ?? "" })),
+    masrafVar: masraf !== null,
+    masrafListe: masraf ? masrafDefteri(masraf, { ara: p.ara }) : null,
+    bakiye: masraf ? muvekkilBakiyeleri(masraf) : null,
+    muvekkiller: muvekkilSecenekleri(m),
+  };
+}
