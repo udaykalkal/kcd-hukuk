@@ -7,7 +7,8 @@ import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "./gelir";
 import { BELGE_ALAN, EMSAL_ALAN, ETKINLIK_ALAN, GOREV_ALAN, HATA_ALAN, NOT_ALAN, OZET_ALAN, SURE_ALAN, TEBLIGAT_ALAN, YAZISMA_ALAN } from "./kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "./listeler";
 import { BAKIYE_ALAN, EKSTRE_ALAN, MASRAF_DEFTER_ALAN, MUTABAKAT_ALAN } from "./masraf";
-import { SILINEN_ALAN } from "./silinen";
+import { ANAHTAR_ALAN, HESAP_ALAN } from "./hesap";
+import { SILINEN_ALAN, SILINEN_GELIR_ALAN } from "./silinen";
 import { anlasilan, sozlesmeSatirlari } from "./sozlesmeOku.mjs";
 
 function sutun(liste: readonly { alan: string; baslik: string; takma: readonly string[]; tur: string; yazar: "ofis" | "program" | "ikisi"; gizlilik: "-" | "gelirPara" | "kimlik" | "ad" | "iletisim" | "serbest" }[]): AlanBaslik[] {
@@ -29,6 +30,7 @@ const LISTE: Record<string, readonly AlanBaslik[]> = {
   EKSTRE: EKSTRE_ALAN,
   MUTABAKAT: MUTABAKAT_ALAN,
   SİLİNENLER: SILINEN_ALAN,
+  "SİLİNENLER GELİR": SILINEN_GELIR_ALAN,
   GÖREVLER: GOREV_ALAN,
   NOTLAR: NOT_ALAN,
   SÜRELER: SURE_ALAN,
@@ -65,18 +67,38 @@ function ayni(alan: AlanBaslik, baslik: string): boolean {
 describe("contract columns", () => {
   const { sonuc, catisma } = anlasilan(sozlesmeSatirlari());
 
-  it("keeps a disagreed mark unset", () => {
-    expect(catisma.length).toBeGreaterThan(0);
-    for (const c of catisma) {
-      const [sekme, baslik, marka] = c.split(" ");
-      const liste = LISTE[sekme ?? ""];
-      const alan = liste?.find((a) => ayni(a, baslik ?? ""));
-      if (!alan || !marka) continue;
-      if (marka.startsWith("tur")) expect(alan.tur).toBeUndefined();
-      if (marka.startsWith("yazar")) expect(alan.yazar).toBeUndefined();
-      if (marka.startsWith("gizlilik")) expect(alan.gizlilik).toBeUndefined();
-      if (marka.startsWith("takma")) expect(alan.takma).toBeUndefined();
+  it("has no disagreeing contract rows left", () => {
+    expect(catisma).toEqual([]);
+  });
+
+  it("settles the four former disagreements", () => {
+    const bul = (liste: readonly AlanBaslik[], alan: string) => liste.find((a) => a.alan === alan);
+    expect(bul(SILINEN_ALAN, "silen")?.gizlilik).toBe("ad");
+    expect(bul(SILINEN_ALAN, "kayit")?.tur).toBe("kayitNo");
+    expect(bul(SILINEN_ALAN, "ozet")?.gizlilik).toBe("serbest");
+    expect(bul(SILINEN_GELIR_ALAN, "ozet")?.gizlilik).toBe("gelirPara");
+    for (const liste of [DAVA_ALAN, ICRA_ALAN, SORUSTURMA_ALAN, ARABULUCULUK_ALAN, DURUSMA_ALAN, MUVEKKIL_ALAN]) {
+      expect(bul(liste, "guncelleme")?.gizlilik).toBe("ad");
     }
+  });
+
+  it("marks the account and key sheets from Y-27", () => {
+    for (const alan of [...HESAP_ALAN, ...ANAHTAR_ALAN]) {
+      expect(alan.tur, alan.alan).toBeDefined();
+      expect(alan.yazar, alan.alan).toBeDefined();
+    }
+    expect(HESAP_ALAN.find((a) => a.alan === "sifre")?.gizlilik).toBe("kimlik");
+    expect(ANAHTAR_ALAN.find((a) => a.alan === "anahtar")?.gizlilik).toBe("kimlik");
+  });
+
+  it("leaves no field without type, writer and privacy", () => {
+    const bos: string[] = [];
+    for (const [sekme, liste] of Object.entries(LISTE)) {
+      for (const a of liste) {
+        if (a.tur === undefined || a.yazar === undefined || a.gizlilik === undefined) bos.push(`${sekme} ${a.alan}`);
+      }
+    }
+    expect(bos).toEqual([]);
   });
 
   it("shows every agreed contract column with the marks the row states", () => {

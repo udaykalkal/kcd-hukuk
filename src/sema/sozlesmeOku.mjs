@@ -231,7 +231,7 @@ export function sozlesmeSatirlari() {
   genelSilinen(ham);
   yilIzgarasi(ham);
   ekstreVeMutabakat(ham);
-  satirEkle(ham, "gelir.md SİLİNENLER", "SİLİNENLER", "ÖZET", undefined, undefined, undefined, "gelirPara");
+  satirEkle(ham, "gelir.md SİLİNENLER", "SİLİNENLER GELİR", "ÖZET", undefined, undefined, undefined, "gelirPara");
   return ham;
 }
 

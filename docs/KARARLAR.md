@@ -71,6 +71,15 @@ The owner approved every default in `docs/TESLIM-PLANI.md` §4. D-1 is Y-29 thro
 | Y-36 | E-mail and password select who is at the keyboard. That is not authentication. No extra login is built. |
 | Y-37 | A lawyer confirms each of the 27 deadline rules inside Hukuk › Süre kuralları. The rules ship "Onay bekliyor". |
 
+## Schema marks settled (23.11.2026, P1.3)
+
+Four contract rows disagreed. The winner is the one the contract's own wording supports; the losing rows were corrected.
+
+| # | Decision |
+|---|---|
+| Y-39 | SİLİNENLER SİLEN is `ad` (it holds the EKİP short name). SON GÜNCELLEME is `ad` in every file (the stamp ends with the short name). The SİLİNENLER kayıt-no column is `kayitNo`, not `bag:D` (the template serves every record kind). ÖZET is `serbest` everywhere except the Gelir file, where it is `gelirPara` (the override in `gelir.md`). The tab kind of SİLİNENLER is `arsiv`. |
+| Y-40 | Headings with no contract row take their marks from Y-27 and the privacy words of `genel.md` §0. HESAPLAR and ANAHTARLAR: writer `ofis`; E-POSTA `eposta`/`iletisim`; AD `metin`/`ad`; ŞİFRE and ANAHTAR `metin`/`kimlik` (never sent to a model); SAĞLAYICI `metin`/`-`; HAT `secim`/`-`. Müvekkil KCD KLASÖRÜ and AYH KLASÖRÜ follow `<büro> KLASÖRÜ`: `metin`, `program`, `-`. EKSTRE and MUTABAKAT columns are `program`; names (SEKME) are `ad`, amounts `-` (masraf amounts are not `gelirPara`), AÇIKLAMA `serbest`. Year-grid TOPLAM and GENEL TOPLAM are `formul`, `ofis`, `gelirPara`. |
+
 ## Dated facts (22.11.2026)
 
 Taken out of `docs/MIMARI.md`. They are not rules. Y-29…Y-37 stay free for the approved defaults.

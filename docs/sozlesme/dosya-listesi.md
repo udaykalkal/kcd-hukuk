@@ -72,7 +72,7 @@ The heading of the date, place, authority and number columns differs per kind. T
 | `KAPANIŞ TARİHİ` | — | `tarih` | Hayır | ikisi | - | Written with `DURUM` = `Kapandı` (K-151); cleared on reopen. A closed row with no date gets today, from the injected clock. A date on an open row raises an inbox item and is not changed. |
 | `KAPANIŞ NEDENİ` *(step `dosya.kapanisNedeni`)* | — | `metin` | Hayır | ikisi | serbest | Right of `KAPANIŞ TARİHİ`. Written on close, cleared on reopen. |
 | `DRIVE KLASÖRÜ` | — | `metin` | Hayır | ikisi | - | Folder link `https://drive.google.com/drive/folders/<id>`. The binding is the folder id. Read: a `/folders/<id>` link, `?id=<id>`, or a bare id of 10+ characters. A folder pasted by the office is an inbox proposal. The program writes a new id back after the follow-up reconciler creates the folder (MIMARI §7). |
-| `SON GÜNCELLEME` | — | `damga` | Hayır | program | - | `dd.mm.yyyy HH:MM · <profil kısa adı>` in Europe/Istanbul, written with every program write to the row. Never compared. Warning-protected. |
+| `SON GÜNCELLEME` | — | `damga` | Hayır | program | ad | `dd.mm.yyyy HH:MM · <profil kısa adı>` in Europe/Istanbul, written with every program write to the row. Never compared. Warning-protected. |
 | `KAYNAK` *(also step `dosya.kaynak`)* | — | `secim` | Hayır | program | - | Where the record came from: `liste` (typed in this sheet), `uygulama`, `Drive`. Written once when the row is created. A hand edit is written back. Warning-protected. |
 | `BAĞLI DAVA` (İCRA, SORUŞTURMA, ARABULUCULUK) | — | `bag:D` | Hayır | ikisi | - | Kayıt nos of linked dosyalar (the dava opened from this takip, soruşturma or arabuluculuk), joined with `; `. Read like `MÜVEKKİL NO`. A link typed by the office is an inbox proposal; no link is made by rule. |
 | `DAVA TÜRÜ` (DAVALAR) | — | `secim` | Hayır | ikisi | - | 2.3. |
@@ -353,7 +353,7 @@ K-019 (no Toplantı records; `TOPLANTI TARİHLERİ` derived), Q-78. old: `src/ap
 | Item | Value |
 |---|---|
 | Tab title | `SİLİNENLER` |
-| Tab kind | `defter` (append-only log written by the program) |
+| Tab kind | `arsiv` (append-only log written by the program; `genel.md` §5) |
 | Header row / first data row | 1 / 2 |
 | Kayıt-no column | `<büro> NO` (6th column), the deleted record's number. Not unique: a record deleted, restored and deleted again has two rows. |
 | New rows | Appended at the end, in the same batch that deletes the source row (MIMARI §3 `sil` with `mod: "silinenler"`). |
@@ -362,11 +362,11 @@ K-019 (no Toplantı records; `TOPLANTI TARİHLERİ` derived), Q-78. old: `src/ap
 | Heading | Aliases | Type | Required | Writer | Privacy | Notes |
 |---|---|---|---|---|---|---|
 | `SİLİNME TARİHİ` | — | `tarih` | Evet | program | - | `dd.mm.yyyy`. |
-| `SİLEN` | — | `metin` | Evet | program | - | Profile short name. |
+| `SİLEN` | — | `metin` | Evet | program | ad | Profile short name. |
 | `NEDEN` | — | `metin` | Evet | program | serbest | e.g. `Yanlış giriş`, `İptal`, `BİRLEŞTİ → M-0012`, `Tür değişti`. |
 | `KAYNAK SEKME` | — | `metin` | Evet | program | - | Title of the source tab. "Geri al" uses it to find where the row goes back. |
 | `KAYNAK SATIR` | — | `sayi` | Evet | program | - | Row number at deletion (information only). |
-| `<büro> NO` | — | `bag:D` | Evet | program | - | Kayıt no of the deleted row. |
+| `<büro> NO` | — | `kayitNo` | Evet | program | - | Kayıt no of the deleted row (any record kind, so never a `bag`). |
 | `ÖZET` | — | `metin` | Evet | program | serbest | `HEADING: value · …` of the first columns. |
 | (copied cells) | — | `metin` | Hayır | program | serbest | The source row's cells follow, in source order. A formula is copied as its value. |
 

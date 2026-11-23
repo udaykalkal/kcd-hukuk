@@ -76,4 +76,6 @@ export const GELIR_IZGARA: readonly AlanBaslik[] = [
   { alan: "ocak", basliklar: ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"], tur: "metin", yazar: "ofis", gizlilik: "-" },
   { alan: "muvekkil", basliklar: ["MÜVEKKİL"], tur: "metin", yazar: "ikisi", gizlilik: "ad" },
   { alan: "net", basliklar: ["NET"], tur: "para", yazar: "ikisi", gizlilik: "gelirPara" },
+  { alan: "toplam", basliklar: ["TOPLAM"], tur: "formul", yazar: "ofis", gizlilik: "gelirPara" },
+  { alan: "genelToplam", basliklar: ["GENEL TOPLAM"], tur: "formul", yazar: "ofis", gizlilik: "gelirPara" },
 ];

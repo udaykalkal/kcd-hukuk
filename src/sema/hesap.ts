@@ -6,14 +6,14 @@ import type { AlanBaslik } from "./baslik";
  */
 
 export const HESAP_ALAN: readonly AlanBaslik[] = [
-  { alan: "eposta", basliklar: ["E-POSTA"] },
-  { alan: "ad", basliklar: ["AD"] },
-  { alan: "sifre", basliklar: ["ŞİFRE"] },
+  { alan: "eposta", basliklar: ["E-POSTA"], tur: "eposta", yazar: "ofis", gizlilik: "iletisim" },
+  { alan: "ad", basliklar: ["AD"], tur: "metin", yazar: "ofis", gizlilik: "ad" },
+  { alan: "sifre", basliklar: ["ŞİFRE"], tur: "metin", yazar: "ofis", gizlilik: "kimlik" },
 ];
 
 export const ANAHTAR_ALAN: readonly AlanBaslik[] = [
-  { alan: "eposta", basliklar: ["E-POSTA"] },
-  { alan: "saglayici", basliklar: ["SAĞLAYICI"] },
-  { alan: "hat", basliklar: ["HAT"] },
-  { alan: "anahtar", basliklar: ["ANAHTAR"] },
+  { alan: "eposta", basliklar: ["E-POSTA"], tur: "eposta", yazar: "ofis", gizlilik: "iletisim" },
+  { alan: "saglayici", basliklar: ["SAĞLAYICI"], tur: "metin", yazar: "ofis", gizlilik: "-" },
+  { alan: "hat", basliklar: ["HAT"], tur: "secim", yazar: "ofis", gizlilik: "-" },
+  { alan: "anahtar", basliklar: ["ANAHTAR"], tur: "metin", yazar: "ofis", gizlilik: "kimlik" },
 ];

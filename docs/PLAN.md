@@ -71,7 +71,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
 - [x] **1.2 Heading and cell reading.** EXISTS — verify. Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
       collapse spaces, Turkish capitals). `src/cekirdek/tarih.ts`: read a cell date (dd.mm.yyyy text and Sheets
       serial numbers), write the SON GÜNCELLEME stamp. Rules: `docs/sozlesme/genel.md`. Exit: `npm run tam`.
-- [ ] **1.3 Schema types and every tab.** Branch `faz1/sema`. `src/sema/tip.ts`: the field types, writers, privacy
+- [x] **1.3 Schema types and every tab.** Branch `faz1/sema`. `src/sema/tip.ts`: the field types, writers, privacy
       marks and tab kinds exactly as `docs/sozlesme/*.md` uses them. Then one file per tab kind
       (`src/sema/davalar.ts`, `src/sema/durusmalar.ts`, …) built from the column tables. A test per file checks
       every heading and alias is unique after normalisation. Exit: `npm run tam`.

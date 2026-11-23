@@ -69,7 +69,7 @@ Order in a new file: `<büro> NO`, `AD / UNVAN`, `TÜR`, `BÜRO`, `DURUM`, `SORU
 | `MASRAF SAYFASI` | — | `metin` | Hayır | program | - | The client's tab in the masraf file (legacy). Read for display only; no command writes it (Açık sorular 6). |
 | `NOTLAR` | — | `metin` | Hayır | ikisi | serbest | A T.C. kimlik number typed here → refused (inbox). |
 | `FARKLI KİŞİLER` *(step `muvekkil.farkliKisiler`, code only)* | — | `bag:M` | Hayır | ikisi | - | Kayıt nos of clients for which a "possibly the same client" warning was dismissed, joined with `; `. Written on both rows. |
-| `SON GÜNCELLEME` | — | `damga` | Hayır | program | - | `dd.mm.yyyy HH:MM · <profil kısa adı>`. Never compared. Warning-protected. |
+| `SON GÜNCELLEME` | — | `damga` | Hayır | program | ad | `dd.mm.yyyy HH:MM · <profil kısa adı>`. Never compared. Warning-protected. |
 | `KAYNAK` *(step `muvekkil.kaynak` for files that lack it)* | — | `secim` | Hayır | program | - | `uygulama` · `tablo` · `Drive`. Written once. A hand edit is written back. Warning-protected. |
 
 ### 1.3 Value rules
