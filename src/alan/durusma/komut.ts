@@ -1,0 +1,328 @@
+import { kayitAnahtari } from "../../cekirdek/kayit";
+import { DURUM } from "../../sema/durumlar";
+import { TUR } from "../../sema/tur";
+import type { Adim } from "../../veri/plan";
+import { baglantilar, damgala, dosyaBul, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
+import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
+import { cakisiyor, durusmaBul, durusmalar, gorunumler, gunAdi, sonrakiDurusmaNo, sonucluMu, tarihKontrol, yansiAdimi, type Durusma, type Gorunum, type Hucreler } from "./ortak";
+
+const SEKILLER = ["Fiziki", "e-Duruşma"];
+const SONUC_TURLERI = ["Ertelendi", "Ara karar", "Karar", "Yapılamadı"];
+const LEHE = ["Lehe", "Kısmen", "Aleyhe"];
+
+type Uyari = { kod: "davetli_eposta_yok" | "biten_sonra_tasinir" | "dosya_durumu_onerisi" | "biten_sekmesi_yok"; p?: Record<string, string> };
+
+function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], kirli: ReturnType<typeof refOf>[], uyarilar: Uyari[], etkinlik: string): KomutSonuc {
+  const d = ctx.depo;
+  const tablolar: Tablo[] = [...(d.durusma ? [d.durusma] : []), ...d.biten.map((b) => b.tablo), ...Object.values(d.dosyalar)];
+  return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli }, uyarilar, etkinlik };
+}
+
+const dosyaBulucu = (ctx: Baglam) => (n: string) => {
+  const b = dosyaBul(ctx.depo, n);
+  return b ? { kayit: b.kayit, tablo: b.tablo } : null;
+};
+
+/** The mirror step for the dosyas a command touched, from the hearings as they will stand after it. */
+function yansilar(ctx: Baglam, dosyalar: readonly string[], sonra: readonly Gorunum[]): Adim[] {
+  const adimlar: Adim[] = [];
+  for (const n of new Set(dosyalar.map(kayitAnahtari))) {
+    const a = yansiAdimi(ctx, n, sonra, dosyaBulucu(ctx));
+    if (a) adimlar.push(a);
+  }
+  return adimlar;
+}
+
+function davetliUyarilari(ctx: Baglam, adlar: readonly string[]): Uyari[] {
+  return adlar.filter((a) => !Object.keys(ctx.depo.ekipEposta).some((k) => katla(k) === katla(a))).map((ad) => ({ kod: "davetli_eposta_yok" as const, p: { ad } }));
+}
+
+export interface DurusmaEkleGirdi {
+  komutId: string;
+  dosya: string;
+  tarih: string;
+  saat?: string;
+  yer?: string;
+  davaci?: string;
+  davali?: string;
+  konu?: string;
+  ofis?: string;
+  katilan?: string[];
+  sekil?: string;
+  not?: string;
+  onceki?: string;
+  takvimKimligi?: string;
+  kuskuOnay?: boolean;
+}
+
+/** The cells of a new hearing: what was typed, else what the dosya says (K-095 mirrors keep them in step later). */
+function yeniDegerler(ctx: Baglam, g: DurusmaEkleGirdi, no: string): Hucreler | KomutSonuc {
+  const b = dosyaBul(ctx.depo, g.dosya);
+  if (!b) return reddet("dosya_yok");
+  const m = metin(b.kayit, "muvekkil");
+  const karsi = metin(b.kayit, "karsi");
+  const davali = /DAVALI/.test(metin(b.kayit, "sifat").toLocaleUpperCase("tr")) ? m : karsi;
+  const davaci = davali === m ? karsi : m;
+  const v: Hucreler = {
+    kayit: no,
+    tarih: trTarih(g.tarih),
+    gun: gunAdi(g.tarih),
+    mahkeme: g.yer ?? metin(b.kayit, "merci"),
+    esas: metin(b.kayit, "esas"),
+    davaci: g.davaci ?? davaci,
+    davali: g.davali ?? davali,
+    konu: g.konu ?? (metin(b.kayit, "konu") || metin(b.kayit, "kayit")),
+    ofis: g.ofis ?? metin(b.kayit, "buro"),
+    katilan: g.katilan?.join(", ") ?? (metin(b.kayit, "sorumlu") || ctx.kim),
+    dosya: b.kayit.kayitNo,
+    kaynak: "uygulama",
+  };
+  if (g.saat) v.saat = g.saat;
+  if (g.sekil) v.sekil = g.sekil;
+  if (g.not) v.not = g.not;
+  if (g.onceki) v.onceki = g.onceki;
+  if (g.takvimKimligi) v.takvim = g.takvimKimligi;
+  return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== ""));
+}
+
+/** The tab a new hearing goes to: the upcoming tab, or the year's BİTEN tab when the date is already past (K-078). */
+function hedefTablo(ctx: Baglam, tarih: string): Tablo | KomutSonuc {
+  const d = ctx.depo;
+  if (tarih < ctx.bugun) {
+    const yil = Number(tarih.slice(0, 4));
+    const b = d.biten.find((x) => x.yil === yil);
+    return b ? b.tablo : reddet("biten_sekmesi_yok", undefined, { yil: String(yil) });
+  }
+  return d.durusma ?? reddet("sekme_yok", undefined, { sekme: TUR.durusma });
+}
+
+const sonucMu = (x: Tablo | KomutSonuc): x is KomutSonuc => "durum" in x;
+
+export function durusmaEkle(ctx: Baglam, g: DurusmaEkleGirdi): KomutSonuc {
+  const d = ctx.depo;
+  const b = dosyaBul(d, g.dosya);
+  if (!b) return reddet("dosya_yok");
+  if (b.tur === "arabuluculuk") return reddet("arabuluculuk_durusmasi_olmaz");
+  const t = tarihKontrol(g.tarih, g.saat, g.kuskuOnay, ctx.bugun);
+  if (t) return t;
+  if (cakisiyor(d, g.dosya, g.tarih, g.saat ?? "")) return reddet("durusma_cakisiyor", undefined, { kayitNo: durusmalar(d).find((x) => x.tarih === g.tarih && x.saat === (g.saat ?? ""))?.kayit.kayitNo ?? "" });
+  if (g.sekil !== undefined && !SEKILLER.includes(g.sekil)) return reddet("sekil_gecersiz", ["sekil"]);
+  if (g.onceki !== undefined && !durusmaBul(d, g.onceki)) return reddet("onceki_durusma_yok", ["onceki"]);
+  const hedef = hedefTablo(ctx, g.tarih);
+  if (sonucMu(hedef)) return hedef;
+  const no = sonrakiDurusmaNo(d);
+  const degerler = yeniDegerler(ctx, g, no);
+  if ("durum" in degerler) return degerler as KomutSonuc;
+  const sonra: Gorunum[] = [...gorunumler(d), { kayitNo: no, dosya: b.kayit.kayitNo, tarih: g.tarih, saat: g.saat ?? "", sonuclu: false }];
+  const adimlar: Adim[] = [{ tur: "ekle", sekme: { dosya: hedef.dosya, sekmeId: hedef.sekmeId }, kayitNo: no as never, degerler }, ...yansilar(ctx, [g.dosya], sonra)];
+  const gecmis = g.tarih < ctx.bugun;
+  return plan(ctx, g.komutId, "Duruşma eklendi", adimlar, gecmis ? [] : [refOf(hedef, no)], davetliUyarilari(ctx, g.katilan ?? []), `Duruşma eklendi · ${no} · ${g.dosya}`);
+}
+
+export interface DurusmaTasiGirdi {
+  komutId: string;
+  kayitNo: string;
+  tarih?: string;
+  saat?: string;
+  kuskuOnay?: boolean;
+}
+
+export function durusmaTasi(ctx: Baglam, g: DurusmaTasiGirdi): KomutSonuc {
+  const d = ctx.depo;
+  const h = durusmaBul(d, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  // the example row of T4 (a past hearing that also has a result) says the day rule is the first answer
+  if (h.tarih <= ctx.bugun) return reddet("gecmis_durusma_tasinamaz");
+  if (sonucluMu(h.kayit)) return reddet("sonuc_girilmis");
+  const tarih = g.tarih ?? h.tarih;
+  const saat = g.saat ?? h.saat;
+  if (tarih === h.tarih && saat === h.saat) return reddet("degisiklik_yok");
+  const t = tarihKontrol(tarih, saat, g.kuskuOnay, ctx.bugun);
+  if (t) return t;
+  const dosya = baglantilar(h.kayit, "dosya")[0] ?? "";
+  if (cakisiyor(d, dosya, tarih, saat, h.kayit.kayitNo)) return reddet("durusma_cakisiyor");
+  const hucreler: Record<string, string> = {};
+  if (tarih !== h.tarih) hucreler.tarih = trTarih(tarih);
+  if (saat !== h.saat) hucreler.saat = saat;
+  if (metin(h.kayit, "gun") !== "" && gunAdi(tarih) !== metin(h.kayit, "gun")) hucreler.gun = gunAdi(tarih);
+  const sonra = gorunumler(d).map((x) => (kayitAnahtari(x.kayitNo) === kayitAnahtari(g.kayitNo) ? { ...x, tarih, saat } : x));
+  const adimlar: Adim[] = [];
+  const yaz = yazAdimi(h.tablo, h.kayit, hucreler);
+  if (yaz) adimlar.push(yaz);
+  adimlar.push(...yansilar(ctx, [dosya], sonra));
+  return plan(ctx, g.komutId, "Duruşma taşındı", adimlar, [refOf(h.tablo, h.kayit.kayitNo)], [], `Duruşma taşındı · ${h.kayit.kayitNo}`);
+}
+
+export interface DurusmaAlanGirdi {
+  komutId: string;
+  kayitNo: string;
+  alanlar: Record<string, string | string[] | undefined>;
+}
+
+const ALAN_HARITA: Record<string, string> = { yer: "mahkeme", dosyaNo: "esas", davaci: "davaci", davali: "davali", konu: "konu", ofis: "ofis", katilan: "katilan", sekil: "sekil", not: "not" };
+const YASAK_ALAN = ["tarih", "saat", "sonuc", "sonucTuru", "lehe", "takvimKimligi"];
+/** These shape the Calendar event (place, guests, title), so the row is marked for the reconciler. */
+const ETKINLIGI_DEGISTIREN = ["mahkeme", "katilan", "sekil"];
+
+export function durusmaAlanDuzenle(ctx: Baglam, g: DurusmaAlanGirdi): KomutSonuc {
+  const h = durusmaBul(ctx.depo, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  const yasak = Object.keys(g.alanlar).filter((a) => YASAK_ALAN.includes(a));
+  if (yasak.length) return reddet("alan_duzenlenemez", yasak);
+  const hucreler: Record<string, string> = {};
+  let katilanlar: string[] = [];
+  for (const [a, v] of Object.entries(g.alanlar)) {
+    const alan = ALAN_HARITA[a];
+    if (!alan || v === undefined) continue;
+    const metinDeger = Array.isArray(v) ? v.join(", ") : v;
+    if (a === "sekil" && !SEKILLER.includes(metinDeger)) return reddet("sekil_gecersiz", ["sekil"]);
+    if (a === "katilan") katilanlar = Array.isArray(v) ? v : [v];
+    hucreler[alan] = metinDeger;
+  }
+  const yaz = yazAdimi(h.tablo, h.kayit, hucreler);
+  if (!yaz) return reddet("degisiklik_yok");
+  const etkinlik = yaz.tur === "yaz" && yaz.hucreler.some((x) => ETKINLIGI_DEGISTIREN.includes(x.alan));
+  return plan(ctx, g.komutId, "Duruşma bilgisi değişti", [yaz], etkinlik ? [refOf(h.tablo, h.kayit.kayitNo)] : [], davetliUyarilari(ctx, katilanlar), `Duruşma bilgisi değişti · ${h.kayit.kayitNo}`);
+}
+
+export interface DurusmaIptalGirdi {
+  komutId: string;
+  kayitNo: string;
+  neden: string;
+}
+
+/** A real cancel: the row goes to SİLİNENLER with the reason (K-150). */
+export function durusmaIptal(ctx: Baglam, g: DurusmaIptalGirdi): KomutSonuc {
+  const d = ctx.depo;
+  const h = durusmaBul(d, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  const neden = g.neden.trim();
+  if (!neden) return reddet("iptal_nedeni_bos", ["neden"]);
+  if (sonucluMu(h.kayit)) return reddet("sonuc_girilmis");
+  const dosya = baglantilar(h.kayit, "dosya")[0] ?? "";
+  const sonra = gorunumler(d).filter((x) => kayitAnahtari(x.kayitNo) !== kayitAnahtari(g.kayitNo));
+  const adimlar: Adim[] = [{ tur: "sil", ref: refOf(h.tablo, h.kayit.kayitNo), mod: "silinenler", neden: `İptal — ${neden}` }, ...yansilar(ctx, [dosya], sonra)];
+  return plan(ctx, g.komutId, "Duruşma iptal edildi", adimlar, [refOf(h.tablo, h.kayit.kayitNo)], [], `Duruşma iptal edildi · ${h.kayit.kayitNo} · ${neden}`);
+}
+
+export interface TakvimKimligiGirdi {
+  komutId: string;
+  kayitNo: string;
+  takvimKimligi: string;
+}
+
+/** Written by the reconciler after it made an event; it never marks the row dirty again (no loop). */
+export function durusmaTakvimKimligiYaz(ctx: Baglam, g: TakvimKimligiGirdi): KomutSonuc {
+  const h = durusmaBul(ctx.depo, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  if (!g.takvimKimligi.trim()) return reddet("takvim_kimligi_bos");
+  const yaz = yazAdimi(h.tablo, h.kayit, { takvim: g.takvimKimligi.trim() });
+  if (!yaz) return reddet("degisiklik_yok");
+  return plan(ctx, g.komutId, "Takvim kimliği yazıldı", [yaz], [], [], `Takvim kimliği yazıldı · ${h.kayit.kayitNo}`);
+}
+
+/** Moves a hearing to its year's BİTEN tab: the row as read (with `degisim` on top) is added there, then emptied here (K-078). */
+export function bitenePlanla(ctx: Baglam, h: Durusma, degisim: Record<string, string> = {}): { adimlar: Adim[] } | { atlanan: { kayitNo: string; yil: number } } {
+  const yil = Number(h.tarih.slice(0, 4));
+  const hedef = ctx.depo.biten.find((x) => x.yil === yil);
+  if (!hedef) return { atlanan: { kayitNo: h.kayit.kayitNo, yil } };
+  const degerler: Hucreler = {};
+  for (const [a, v] of Object.entries(h.kayit.alanlar)) if (v.ham !== "") degerler[a] = v.ham;
+  Object.assign(degerler, degisim);
+  return { adimlar: [{ tur: "ekle", sekme: { dosya: hedef.tablo.dosya, sekmeId: hedef.tablo.sekmeId }, kayitNo: h.kayit.kayitNo as never, degerler }, { tur: "sil", ref: refOf(h.tablo, h.kayit.kayitNo), mod: "temizle" }] };
+}
+
+/** Every past hearing still in DURUŞMALAR goes to its BİTEN tab; a year with no tab is left and named (K-078). */
+export function bitenGecir(ctx: Baglam, g: { komutId: string }): KomutSonuc {
+  const adimlar: Adim[] = [];
+  const uyarilar: Uyari[] = [];
+  const dosyalar: string[] = [];
+  const atlanan = new Set<number>();
+  const tasinan = new Set<string>();
+  for (const h of durusmalar(ctx.depo).filter((x) => !x.biten && x.tarih !== "" && x.tarih < ctx.bugun)) {
+    const s = bitenePlanla(ctx, h);
+    if ("atlanan" in s) {
+      if (!atlanan.has(s.atlanan.yil)) uyarilar.push({ kod: "biten_sekmesi_yok", p: { yil: String(s.atlanan.yil) } });
+      atlanan.add(s.atlanan.yil);
+      continue;
+    }
+    adimlar.push(...s.adimlar);
+    tasinan.add(kayitAnahtari(h.kayit.kayitNo));
+    dosyalar.push(baglantilar(h.kayit, "dosya")[0] ?? "");
+  }
+  if (adimlar.length === 0) return reddet("degisiklik_yok");
+  const sonra = gorunumler(ctx.depo);
+  adimlar.push(...yansilar(ctx, dosyalar, sonra));
+  return plan(ctx, g.komutId, "Geçmiş duruşmalar BİTEN'e taşındı", adimlar, [], uyarilar, `Geçmiş duruşmalar BİTEN'e taşındı · ${tasinan.size}`);
+}
+
+export interface SonucGirdi {
+  komutId: string;
+  kayitNo: string;
+  tur: string;
+  ozet: string;
+  leheAleyhe?: string;
+  sonrakiTarih?: string;
+  sonrakiSaat?: string;
+  kuskuOnay?: boolean;
+  durumOnay?: boolean;
+}
+
+/** What happened at a hearing, in one plan: the result, the next hearing, the dosya's status when the lawyer says so, the move to BİTEN. */
+export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
+  const d = ctx.depo;
+  const h = durusmaBul(d, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  if (sonucluMu(h.kayit)) return reddet("sonuc_girilmis");
+  if (!SONUC_TURLERI.includes(g.tur)) return reddet("sonuc_turu_gecersiz", ["tur"]);
+  const ozet = g.ozet.trim();
+  if (!ozet) return reddet("ozet_bos", ["ozet"]);
+  if (g.leheAleyhe !== undefined) {
+    if (g.tur !== "Karar") return reddet("lehe_yalniz_karar", ["leheAleyhe"]);
+    if (!LEHE.includes(g.leheAleyhe)) return reddet("lehe_gecersiz", ["leheAleyhe"]);
+  }
+  const dosya = baglantilar(h.kayit, "dosya")[0] ?? "";
+  let hedefSaat = "";
+  if (g.sonrakiTarih !== undefined) {
+    if (g.sonrakiTarih < h.tarih) return reddet("sonraki_tarih_once", ["sonrakiTarih"]);
+    hedefSaat = g.sonrakiSaat ?? h.saat;
+    const t = tarihKontrol(g.sonrakiTarih, hedefSaat, g.kuskuOnay, ctx.bugun);
+    if (t) return t;
+    if (cakisiyor(d, dosya, g.sonrakiTarih, hedefSaat)) return reddet("durusma_cakisiyor");
+  }
+  const sonucHucreler: Record<string, string> = { sonucTur: g.tur, sonuc: `${g.tur} — ${ozet}`, ...(g.leheAleyhe ? { lehe: g.leheAleyhe } : {}) };
+  const adimlar: Adim[] = [];
+  const uyarilar: Uyari[] = [];
+  const kirli = [refOf(h.tablo, h.kayit.kayitNo)];
+  const tasinir = h.tarih < ctx.bugun;
+  if (tasinir) {
+    const s = bitenePlanla(ctx, h, sonucHucreler);
+    if ("atlanan" in s) return reddet("biten_sekmesi_yok", undefined, { yil: String(s.atlanan.yil) });
+    adimlar.push(...s.adimlar);
+  } else {
+    const y = yazAdimi(h.tablo, h.kayit, sonucHucreler);
+    if (y) adimlar.push(y);
+    uyarilar.push({ kod: "biten_sonra_tasinir" });
+  }
+  let sonra: Gorunum[] = gorunumler(d).map((x) => (kayitAnahtari(x.kayitNo) === kayitAnahtari(g.kayitNo) ? { ...x, sonuclu: true } : x));
+  if (g.sonrakiTarih !== undefined) {
+    const hedef = hedefTablo(ctx, g.sonrakiTarih);
+    if (sonucMu(hedef)) return hedef;
+    const no = sonrakiDurusmaNo(d);
+    const degerler: Hucreler = { kayit: no, tarih: trTarih(g.sonrakiTarih), gun: gunAdi(g.sonrakiTarih), dosya, onceki: h.kayit.kayitNo, kaynak: "uygulama" };
+    if (hedefSaat) degerler.saat = hedefSaat;
+    for (const a of ["mahkeme", "esas", "davaci", "davali", "konu", "ofis", "katilan", "sekil"]) if (metin(h.kayit, a) !== "") degerler[a] = metin(h.kayit, a);
+    adimlar.push({ tur: "ekle", sekme: { dosya: hedef.dosya, sekmeId: hedef.sekmeId }, kayitNo: no as never, degerler });
+    kirli.push(refOf(hedef, no));
+    sonra = [...sonra, { kayitNo: no, dosya, tarih: g.sonrakiTarih, saat: hedefSaat, sonuclu: false }];
+  }
+  const b = dosyaBul(d, dosya);
+  if (g.tur === "Karar" && b && metin(b.kayit, "durum") !== DURUM.karar) {
+    if (g.durumOnay) {
+      const y = yazAdimi(b.tablo, b.kayit, { durum: DURUM.karar });
+      if (y) adimlar.push(y);
+    } else uyarilar.push({ kod: "dosya_durumu_onerisi" });
+  }
+  adimlar.push(...yansilar(ctx, [dosya], sonra));
+  return plan(ctx, g.komutId, "Duruşma sonucu girildi", adimlar, kirli, uyarilar, `Duruşma sonucu girildi · ${h.kayit.kayitNo} · ${g.tur}`);
+}

@@ -259,7 +259,8 @@ For each slice below, one branch `faz3/<slice>`:
 
 | # | Slice | Spec | Old UI folder (markup only) |
 |---|---|---|---|
-| [ ] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`). B-09 is this slice: a Calendar change comes back as a proposal and is not applied (Y-19). | `durusma.md` | `features/takvim` |
+| [~] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`). B-09 is this slice: a Calendar change comes back as a proposal and is not applied (Y-19). | `durusma.md` | `features/takvim` |
+|  | 3.1a done | Hearing planners (`durusmaEkle`, `Tasi`, `AlanDuzenle`, `SonucGir` without süre / görev, `Iptal`, `TakvimKimligiYaz`, `bitenGecir`), the queries (`takvimAraligi` for hearings, `durusmaListesi`, `sonucuBekleyenler`, `durusmaZinciri`), `istenenEtkinlik` (pure), the executor's move (`sil` mode `temizle`: new row first, then the old one emptied) and completion of an interrupted new row. **3.1b left:** the süre / görev part of `durusmaSonucGir` (needs 3.2 / 3.3 stores), `takvimKarsilastir`, the Calendar plug (`src/google/calendar.ts`) and reconciler (`src/oturum/takip.ts`), the Takvim screen. |  |
 | [ ] 3.2 | `sure` (calculator in `src/cekirdek/sure.ts`) + tebligat. EXISTS — verify. | `sure.md` | `ortak/hesap`, `ortak/sheets/SureSheet.tsx` |
 | [ ] 3.3 | `kayitlar`: görev, not EXISTS — verify; yazışma, özet, emsal, etkinlik | `kayitlar.md` | `features/dosya` |
 | [ ] 3.4 | `bugun` (queries only) | `bugun.md` | `features/bugun` |

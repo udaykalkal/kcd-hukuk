@@ -7,6 +7,7 @@ import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
+import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
@@ -35,6 +36,13 @@ export const KOMUTLAR = {
   muvekkilSil,
   kayitGeriGetir,
   muvekkilBirlestir,
+  durusmaEkle,
+  durusmaTasi,
+  durusmaAlanDuzenle,
+  durusmaSonucGir,
+  durusmaIptal,
+  durusmaTakvimKimligiYaz,
+  bitenGecir,
 } as const;
 
 export type KomutAdi = keyof typeof KOMUTLAR;
@@ -94,7 +102,17 @@ function referanslariTopla(m: Magaza): Referans[] {
   return cikti;
 }
 
-export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = []): Sonuc<DosyaDeposu> {
+/** The `BİTEN {yıl}` tabs of the hearing file, the year taken from the tab's title. */
+function bitenTablolari(m: Magaza): { yil: number; tablo: Tablo }[] {
+  const d = m.dosyalar.durusma;
+  if (!d) return [];
+  return d.tablolar.flatMap((t) => {
+    const yil = /(\d{4})/.exec(t.sekme.ad)?.[1];
+    return t.sekme.tur === TUR.biten && t.okuma && yil ? [{ yil: Number(yil), tablo: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } }] : [];
+  });
+}
+
+export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki = "k1"): Sonuc<DosyaDeposu> {
   const b = m.baglanti;
   if (!b) return red("bagli_degil");
   const dosya = m.dosyalar.dosya;
@@ -114,12 +132,15 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = []): Sonuc<Dos
     dosyalar,
     muvekkil: canli(muv.deger.tablo, emekli.muvekkil),
     ...(dur.ok ? { durusma: canli(dur.deger.tablo, durEmekli) } : {}),
-    emekli,
+    emekli: { ...emekli, durusma: emekliKume(m.dosyalar.durusma) },
+    biten: bitenTablolari(m),
+    ekipEposta: Object.fromEntries(b.ekip.filter((e) => e.aktif && e.eposta).map((e) => [e.kisa, e.eposta])),
+    cihazEki: cihazEki,
     referanslar: referanslariTopla(m),
     eskiMasraf: new Set(Object.values(b.sekmeler).flatMap((l) => l.flatMap((x) => x.muvekkil.map(kayitAnahtari)))),
     pasif,
     digerTablolar: digerTablolar(m),
-    tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0 },
+    tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0, E: b.numaralar.E ?? 0 },
     burolar: b.burolar.map((x) => x.kod),
     anaBuro: b.anaBuro,
     ekip,

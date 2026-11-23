@@ -28,6 +28,8 @@ export interface KosuBaglami {
   simdi(): Date;
   /** Records whose row vanished since they were read. */
   pasif(): readonly PasifKayit[];
+  /** The short tag this device puts at the end of the numbers it makes. */
+  cihazEki(): string;
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
   calistir(plan: Plan, kaydet: boolean): Promise<Yanit>;
 }
@@ -89,7 +91,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
       if ("kod" in y) return red(y.kod);
       m = y.m;
     }
-    const depo = depoKur(m, b.pasif());
+    const depo = depoKur(m, b.pasif(), b.cihazEki());
     if (!depo.ok) return red(depo.kod, depo.p);
     const simdi = b.simdi();
     const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi);

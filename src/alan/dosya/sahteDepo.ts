@@ -39,7 +39,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -50,7 +50,13 @@ export interface SahteSecenek {
   durusma?: Satir[];
   eksik?: Partial<Record<"dava" | "icra" | "sorusturma" | "arabuluculuk" | "muvekkil", string[]>>;
   emekliDosya?: string[];
-  tavan?: { D: number; M: number };
+  tavan?: { D: number; M: number; E?: number };
+  /** Today, `YYYY-AA-GG` (default 2026-11-23). */
+  bugun?: string;
+  /** Rows of `BİTEN 2026`; `bitenYok` leaves the tab out. */
+  biten?: Satir[];
+  bitenYok?: boolean;
+  ekipEposta?: Record<string, string>;
   /** Links held by tabs this store does not build (notes, tahsilat…), and the rest of the extras. */
   digerReferanslar?: Referans[];
   eskiMasraf?: string[];
@@ -67,11 +73,11 @@ export const SABIT: Required<Pick<SahteSecenek, "dava" | "icra" | "muvekkil" | "
     { kayit: "M-0009", ad: "Örnek Yapı A.Ş.", tur: "Tüzel kişi", durum: "Aktif", buro: "KCD", derdest: "0", toplam: "0", sorumlu: "AY" },
   ],
   dava: [
-    { kayit: "D-0118", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "02.03.2026", merci: "İst. 3. Asliye Hukuk", esas: "2026/41", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007", karsi: "Deneme Ltd" },
+    { kayit: "D-0118", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "02.03.2026", merci: "İst. 3. Asliye Hukuk", esas: "2026/41", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007", karsi: "Deneme Ltd", sonraki: "03.12.2026 10:30" },
     { kayit: "D-0119", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "05.04.2026", merci: "İst. 9. Asliye Hukuk", esas: "2026/88", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007", karsi: "Başka A.Ş." },
   ],
   icra: [{ kayit: "D-0120", buro: "KCD", durum: "Kapandı", sorumlu: "AY", acilis: "10.01.2026", kapanis: "01.10.2026", kapanisNedeni: "Tahsil", merci: "İst. 2. İcra", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" }],
-  durusma: [{ kayit: "E-0501-k2", dosya: "D-0118", tarih: "03.12.2026", davaci: "Kurgu Ltd", davali: "Deneme Ltd", mahkeme: "İst. 3. Asliye Hukuk", esas: "2026/41" }],
+  durusma: [{ kayit: "E-0501-k2", dosya: "D-0118", tarih: "03.12.2026", saat: "10:30", katilan: "AY", davaci: "Kurgu Ltd", davali: "Deneme Ltd", mahkeme: "İst. 3. Asliye Hukuk", esas: "2026/41" }],
 };
 
 export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
@@ -82,13 +88,17 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
   const arabuluculuk = tabloYap("fDosya", SEKME.arabuluculuk, ARABULUCULUK_ALAN, s.arabuluculuk ?? [], e.arabuluculuk);
   const muvekkil = tabloYap("fMuv", SEKME.muvekkil, MUVEKKIL_ALAN, s.muvekkil ?? SABIT.muvekkil, e.muvekkil);
   const durusma = tabloYap("fDur", SEKME.durusma, DURUSMA_ALAN, s.durusma ?? SABIT.durusma);
+  const biten = tabloYap("fDur", SEKME.biten, DURUSMA_ALAN, s.biten ?? []);
   const ref = (sekme: string, t: Tablo, alanlar: readonly AlanBaslik[]) => referansCikar(sekme, t.dosya, t.sekmeId, alanlar, t.kayitlar);
   return {
     dosyalar: { dava, icra, sorusturma, arabuluculuk },
     muvekkil,
     durusma,
-    emekli: { dosya: new Set(s.emekliDosya ?? []), muvekkil: new Set() },
-    tavan: s.tavan ?? { D: 0, M: 0 },
+    emekli: { dosya: new Set(s.emekliDosya ?? []), muvekkil: new Set(), durusma: new Set() },
+    tavan: { D: s.tavan?.D ?? 0, M: s.tavan?.M ?? 0, E: s.tavan?.E ?? 0 },
+    biten: s.bitenYok ? [] : [{ yil: 2026, tablo: biten }],
+    ekipEposta: s.ekipEposta ?? { AY: "ay@kcd.test" },
+    cihazEki: "k1",
     burolar: ["KCD", "AYH"],
     anaBuro: "KCD",
     ekip: ["AY", "SK"],
@@ -99,6 +109,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ...ref(TUR.arabuluculuk, arabuluculuk, ARABULUCULUK_ALAN),
       ...ref(TUR.muvekkil, muvekkil, MUVEKKIL_ALAN),
       ...ref(TUR.durusma, durusma, DURUSMA_ALAN),
+      ...ref(TUR.durusma, biten, DURUSMA_ALAN),
       ...(s.digerReferanslar ?? []),
     ],
     eskiMasraf: new Set(s.eskiMasraf ?? []),
@@ -109,7 +120,8 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
 
 /** 23 Kasım 2026, 10:00 Istanbul; the person AY. */
 export function baglam(s: SahteSecenek = {}): Baglam {
-  return { simdi: new Date("2026-11-23T07:00:00Z"), kim: "AY", bugun: "2026-11-23", depo: sahteDepo(s) };
+  const bugun = s.bugun ?? "2026-11-23";
+  return { simdi: new Date(`${bugun}T07:00:00Z`), kim: "AY", bugun, depo: sahteDepo(s) };
 }
 
 /** The cells a plan writes in one row, by field: `[before, after]`. The update stamp is left out. */

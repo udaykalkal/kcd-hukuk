@@ -24,9 +24,9 @@ export interface DosyaDeposu {
   /** Hearing rows, for the mirrors of K-095 (future rows only are rewritten). */
   durusma?: Tablo;
   /** Kayıt nos retired in each file's SİLİNENLER: never issued again. */
-  emekli: { dosya: ReadonlySet<string>; muvekkil: ReadonlySet<string> };
+  emekli: { dosya: ReadonlySet<string>; muvekkil: ReadonlySet<string>; durusma: ReadonlySet<string> };
   /** The NUMARALAR floors. */
-  tavan: { D: number; M: number };
+  tavan: { D: number; M: number; E: number };
   burolar: readonly string[];
   anaBuro: string;
   /** Short names of active team members. */
@@ -37,6 +37,12 @@ export interface DosyaDeposu {
   eskiMasraf: ReadonlySet<string>;
   /** Records whose row vanished from the sheet since this session read it (K-069): they can be brought back. */
   pasif: readonly PasifKayit[];
+  /** The `BİTEN {yıl}` tabs of the hearing file, by year (K-078). */
+  biten: readonly { yil: number; tablo: Tablo }[];
+  /** E-mail of the team members that have one, by short name (Q-20). */
+  ekipEposta: Readonly<Record<string, string>>;
+  /** The device tag of new hearing numbers (`E-0612-k2`). */
+  cihazEki: string;
   /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */
   digerTablolar: readonly Tablo[];
 }

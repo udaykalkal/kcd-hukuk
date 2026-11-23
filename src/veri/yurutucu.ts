@@ -5,9 +5,10 @@ import type { Cakisma, Red, Yanit } from "../cekirdek/yanit";
 import { sutunAd } from "../google/a1";
 import type { SheetsPlug } from "../google/sheets";
 import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
-import { kanonik, karsilastirilir, yazilacak } from "./hucre";
+import { kanonik, karsilastirilir } from "./hucre";
 import type { Adim, Plan } from "./plan";
 import { adres, hucre, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
+import { araliklar, type Duzenleme } from "./duzenleme";
 import { izgaraYeterli } from "./izgara";
 
 export type { SekmeBaglami };
@@ -23,25 +24,6 @@ export interface YurutucuGirdi {
   plan: Plan;
   sheets: SheetsPlug;
   baglam: YurutucuBaglami;
-}
-
-/** One cell to bring to `sonra`, with what it held when this attempt read it. */
-interface Duzenleme {
-  tab: SekmeBaglami;
-  satir: number;
-  sutun: number;
-  alan: string;
-  tur: string | undefined;
-  sonra: Deger;
-  /** Canonical form of `sonra`, for the read-back. */
-  beklenen: string;
-  /** Canonical form of the cell as read. Empty for a new row. */
-  eski: string;
-  kayitNo: string;
-  /** `numara`: the row is found by its kayıt no. `sabit`: a new log row at a fixed place. */
-  kimlik: "numara" | "sabit";
-  yeni: boolean;
-  ref: RowRef | null;
 }
 
 interface Siniflama {
@@ -112,7 +94,7 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   for (const a of adimlar) {
     if (a.tur === "yaz" || a.tur === "sil") {
       if (!gerek(a.ref.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
-      if (a.tur === "sil") {
+      if (a.tur === "sil" && a.mod !== "temizle") {
         if (a.mod !== "silinenler") return { ...cikti, red: hata("adim_desteklenmiyor", { adim: "sil (durum)" }) };
         silinenGerek = true;
       }
@@ -183,12 +165,28 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     const istenen: [string, Deger][] = Object.entries(a.degerler);
     for (const [alan] of istenen) if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
     if (var_ || emekli(a.kayitNo)) {
-      const ayni = var_ && var_.length === 1 && istenen.every(([alan, v]) => kanonik(tanim(t.sb, alan)?.tur, hucre(t, var_[0] ?? 0, t.kolon.get(alan) ?? 0)) === kanonik(tanim(t.sb, alan)?.tur, v));
-      if (!ayni) {
-        const kayitAlan = t.sb.kayitAlani;
-        cikti.cakismalar.push({ ref: { dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, alan: kayitAlan, tablodaki: a.kayitNo, benimki: a.kayitNo });
+      const kayitAlan = t.sb.kayitAlani;
+      const kayitClash = () => cikti.cakismalar.push({ ref: { dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, alan: kayitAlan, tablodaki: a.kayitNo, benimki: a.kayitNo });
+      if (!var_ || var_.length !== 1) {
+        kayitClash();
+        continue;
       }
-      continue; // present and equal: already applied; present and different: a clash, never a second row
+      // present: the same cells are already applied, an empty cell is what an interrupted earlier attempt did not reach and
+      // is filled now, a different value is a clash (never a second row)
+      const satirNo = var_[0] ?? 0;
+      const eksik: Duzenleme[] = [];
+      let fark = false;
+      for (const [alan, v] of istenen) {
+        const tur = tanim(t.sb, alan)?.tur;
+        const kol = t.kolon.get(alan) ?? 0;
+        const simdiki = kanonik(tur, hucre(t, satirNo, kol));
+        if (simdiki === kanonik(tur, v)) continue;
+        if (simdiki !== "") fark = true;
+        else eksik.push({ tab: t.sb, satir: satirNo, sutun: kol, alan, tur, sonra: v, beklenen: kanonik(tur, v), eski: "", kayitNo: a.kayitNo, kimlik: "numara", yeni: false, ref: null });
+      }
+      if (fark) kayitClash();
+      else cikti.duzenlemeler.push(...eksik);
+      continue;
     }
     const satir = eklenenSatir.get(a.sekme.sekmeId) ?? t.sonNumarali + 1;
     eklenenSatir.set(a.sekme.sekmeId, satir + 1);
@@ -205,9 +203,27 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     }
   }
 
+  // sil (temizle): the second half of a move. A row that is already gone was moved on an earlier attempt.
+  for (const a of adimlar) {
+    if (a.tur !== "sil" || a.mod !== "temizle") continue;
+    const src = anlik.get(a.ref.sekmeId);
+    if (!src) return { ...cikti, red: hata("bagli_degil") };
+    const r = src.satirlar.get(kayitAnahtari(a.ref.kayitNo));
+    if (!r) continue;
+    if (r.length > 1) return { ...cikti, red: hata("salt_okunur", { sekme: src.sb.ad }) };
+    const satir = r[0] ?? 0;
+    const alanlar = [...src.kolon.entries()];
+    (src.grid[satir - src.sb.baslikSatiri] ?? []).forEach((v, i) => {
+      const alan = alanlar.find(([, k]) => k === i)?.[0] ?? `kolon${i}`;
+      const tur = tanim(src.sb, alan)?.tur;
+      if (kanonik(tur, v) === "") return;
+      cikti.duzenlemeler.push({ tab: src.sb, satir, sutun: i, alan, tur, sonra: "", beklenen: "", eski: kanonik(tur, v), kayitNo: a.ref.kayitNo, kimlik: "numara", yeni: false, ref: a.ref, temizle: true });
+    });
+  }
+
   // sil (silinenler): copy the whole row into SİLİNENLER; the source row stays
   for (const a of adimlar) {
-    if (a.tur !== "sil" || !silinen) continue;
+    if (a.tur !== "sil" || a.mod === "temizle" || !silinen) continue;
     const src = anlik.get(a.ref.sekmeId);
     if (!src) return { ...cikti, red: hata("bagli_degil") };
     const satir = satirBul(src, a.ref.kayitNo);
@@ -226,18 +242,6 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
       const alan = SILINEN_ALAN[i]?.alan ?? `kopya${i}`;
       cikti.duzenlemeler.push({ tab: silinen.sb, satir: satirNo, sutun: i, alan, tur: undefined, sonra: yedi[i] ?? "", beklenen: kanonik(undefined, yedi[i]), eski: "", kayitNo: a.ref.kayitNo, kimlik: "sabit", yeni: true, ref: a.ref });
     }
-  }
-  return cikti;
-}
-
-function araliklar(d: readonly Duzenleme[]): { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] {
-  const sirali = [...d].sort((a, b) => a.tab.sekmeId - b.tab.sekmeId || a.satir - b.satir || a.sutun - b.sutun);
-  const cikti: { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] = [];
-  for (const e of sirali) {
-    const son = cikti[cikti.length - 1];
-    const v = yazilacak(e.tur, e.sonra);
-    if (son && son.tab.sekmeId === e.tab.sekmeId && son.satir === e.satir && son.baslangic + son.degerler.length === e.sutun) son.degerler.push(v);
-    else cikti.push({ tab: e.tab, satir: e.satir, baslangic: e.sutun, degerler: [v] });
   }
   return cikti;
 }
@@ -284,7 +288,7 @@ async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boo
     const a = anlik.get(e.tab.sekmeId);
     if (!a) return false;
     let satir = e.satir;
-    if (e.kimlik === "numara") {
+    if (e.kimlik === "numara" && !e.temizle) {
       const r = a.satirlar.get(kayitAnahtari(e.kayitNo));
       if (!r || r.length !== 1) return false;
       satir = r[0] ?? 0;
@@ -315,7 +319,9 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     if (bek.bekle) return { durum: "bekliyor", kod: bek.bekle, yazilan };
     if (bek.cakismalar) return { durum: "cakisma", cakismalar: bek.cakismalar };
 
-    for (const r of araliklar(sin.duzenlemeler)) {
+    // the emptying half of a move comes last: a stop in between leaves the row in both tabs, never in neither
+    const sirali = [...araliklar(sin.duzenlemeler.filter((e) => !e.temizle)), ...araliklar(sin.duzenlemeler.filter((e) => e.temizle))];
+    for (const r of sirali) {
       const y = await g.sheets.yaz(dosya, `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, [r.degerler]);
       if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
       yazilan += r.degerler.length;

@@ -26,7 +26,7 @@ interface Kurulum {
 }
 
 /** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
-async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[] } = {}): Promise<Kurulum> {
+async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; simdi?: string; biten?: Satir[] } = {}): Promise<Kurulum> {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets);
   const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
@@ -42,17 +42,17 @@ async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) =>
     ARABULUCULUK: grid(ARABULUCULUK_ALAN, []),
   });
   koy(SAHTE_DOSYA.muvekkil as string, { "MÜVEKKİLLER": grid(MUVEKKIL_ALAN, SABIT.muvekkil) });
-  koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma) });
+  koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma), "BİTEN 2026": grid(DURUSMA_ALAN, ek.biten ?? []) });
   const kaynak = sarmal ? sarmal(sheets) : sheets;
   let n = 0;
-  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}` });
+  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(ek.simdi ?? "2026-11-23T07:00:00Z"), uuid: () => `u${++n}` });
   await o.ac();
   await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await o.baglan();
   await o.kisiSec("ayse@example.test", "gizli1");
   const goruntu = (): Izgara => {
     const c: Izgara = {};
-    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR"]]] as const) {
+    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR", "BİTEN 2026"]]] as const) {
       for (const s of sekmeler) c[`${rol}/${s}`] = sheets.hucreler(rol as string, s);
     }
     return c;
@@ -365,5 +365,31 @@ describe("session commands", () => {
     sheets.elleYaz(d, "DURUŞMALAR", 3, baslik.indexOf("DOSYA KCD NO") + 1, "D-0119");
     const y = await o.komut("dosyaSil", { komutId: "k11", kayitNo: "D-0119", neden: "x", onayKelimesi: "SİL" });
     expect(y.yanit).toMatchObject({ durum: "reddedildi", kod: "bagimli_var", p: { sayi: "1", turler: "durusmalar" } });
+  });
+
+  it("adds a hearing to the sheet: a row after the last one, the next-hearing cell of the dosya, nothing else", async () => {
+    const { o, goruntu } = await kur();
+    const once = goruntu();
+    const y = await o.komut("durusmaEkle", { komutId: "k12", dosya: "D-0118", tarih: "2026-11-27", saat: "09:00" });
+    expect(y.yanit.durum).toBe("yazildi");
+    const d = goruntu()[`${SAHTE_DOSYA.durusma}/DURUŞMALAR`] ?? [];
+    expect(String(d[2]?.[(d[0] ?? []).indexOf("KCD NO")])).toMatch(/^E-0502-[a-z0-9]{2}$/);
+    expect(d[2]?.[(d[0] ?? []).indexOf("TARİH")]).toBe("27.11.2026");
+    expect(fark(once, goruntu()).filter((x) => x.includes("DURUŞMA TARİHİ"))).toEqual(['DAVALAR r2 DURUŞMA TARİHİ: "03.12.2026 10:30" → "27.11.2026 09:00"']);
+  });
+
+  it("the day after a hearing, entering its result moves the row to BİTEN with the result, and empties it in DURUŞMALAR", async () => {
+    const { o, sheets } = await kur({}, undefined, { simdi: "2026-12-04T07:00:00Z" });
+    const y = await o.komut("durusmaSonucGir", { komutId: "k13", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Tanık dinlenecek" });
+    expect(y.yanit.durum).toBe("yazildi");
+    const d = sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR");
+    expect((d[1] ?? []).filter((h) => h !== "")).toEqual([]);
+    const b = sheets.hucreler(SAHTE_DOSYA.durusma as string, "BİTEN 2026");
+    const bas = b[0] ?? [];
+    expect(b[1]?.[bas.indexOf("KCD NO")]).toBe("E-0501-k2");
+    expect(b[1]?.[bas.indexOf("SONUÇ")]).toBe("Ertelendi — Tanık dinlenecek");
+    expect(y.geriAlinabilir).toBe(false);
+    const dosya = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
+    expect(dosya[1]?.[(dosya[0] ?? []).indexOf("DURUŞMA TARİHİ")]).toBe("");
   });
 });

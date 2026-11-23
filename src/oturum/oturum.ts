@@ -117,6 +117,9 @@ export interface Oturum {
 
 const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
 
+/** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
+const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
+
 export function oturumKur(k: OturumKaynagi): Oturum {
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
   const cihazMetni = cihazMetniKur();
@@ -311,6 +314,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           kim,
           simdi: k.simdi,
           pasif: () => d.pasifler,
+          cihazEki: () => cihazEki(cihaz),
           calistir,
         },
         ad,
