@@ -47,8 +47,8 @@ function sahteSunucu() {
         const s = await f.oku(dosya, aralik);
         return s.ok ? yanit(200, s.deger.length ? { range: aralik, values: s.deger } : { range: aralik }) : yanit(400, { error: { message: "Unable to parse range" } });
       }
-      await f.yaz(dosya, aralik, (JSON.parse(init.body ?? "{}") as { values: never }).values);
-      return yanit(200, { updatedCells: 1 });
+      const y = await f.yaz(dosya, aralik, (JSON.parse(init.body ?? "{}") as { values: never }).values);
+      return y.ok ? yanit(200, { updatedCells: 1 }) : yanit(400, { error: { message: "Range exceeds grid limits" } });
     }
     const b = await f.bilgi(dosya);
     if (!b.ok) return yanit(404, { error: { message: "not found" } });

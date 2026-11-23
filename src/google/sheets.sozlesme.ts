@@ -50,6 +50,28 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
       expect(await plug.oku(DOSYA, "'liste'!B3")).toEqual({ ok: true, deger: [["Veli"]] });
     });
 
+    it("refuses a write beyond the grid until the grid is extended, like Google", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const b = await plug.bilgi(DOSYA);
+      if (!b.ok) throw new Error("beklenmedik");
+      const sekme = b.deger.sekmeler[0];
+      if (!sekme) throw new Error("beklenmedik");
+      const asan = `'liste'!A${sekme.satir + 1}`;
+      expect((await plug.yaz(DOSYA, asan, [["x"]])).ok).toBe(false);
+      expect((await plug.duzenle(DOSYA, [{ appendDimension: { sheetId: sekme.sekmeId, dimension: "ROWS", length: 5 } }])).ok).toBe(true); // katman: baslik-degil
+      expect((await plug.yaz(DOSYA, asan, [["x"]])).ok).toBe(true);
+      const b2 = await plug.bilgi(DOSYA);
+      expect(b2.ok && b2.deger.sekmeler[0]?.satir).toBe(sekme.satir + 5);
+    });
+
+    it("stores a leading apostrophe as plain text without the apostrophe", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      await plug.yaz(DOSYA, "'liste'!B2", [["'=1+1"]]);
+      expect(await plug.oku(DOSYA, "'liste'!B2")).toEqual({ ok: true, deger: [["=1+1"]] });
+    });
+
     it("lists the tabs with their numeric ids", async () => {
       const { plug, hazir } = uret();
       hazir();

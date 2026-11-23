@@ -1,0 +1,390 @@
+import type { HataKodu } from "../cekirdek/hata";
+import type { Deger, RowRef } from "../cekirdek/kayit";
+import { kayitAnahtari } from "../cekirdek/kayit";
+import type { Cakisma, Red, Yanit } from "../cekirdek/yanit";
+import { sutunAd } from "../google/a1";
+import type { SheetsPlug } from "../google/sheets";
+import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
+import { kanonik, karsilastirilir, yazilacak } from "./hucre";
+import type { Adim, Plan } from "./plan";
+import { adres, hucre, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
+
+export type { SekmeBaglami };
+
+/** How the executor finds a tab. The session builds it from the connection file (docs/sozlesme/baglanti-dosyasi.md). */
+export interface YurutucuBaglami {
+  sekme(dosya: string, sekmeId: number): SekmeBaglami | null;
+  /** The file's SİLİNENLER tab: retired numbers live there, and a removal copies a row into it. */
+  silinen(dosya: string): SekmeBaglami | null;
+}
+
+export interface YurutucuGirdi {
+  plan: Plan;
+  sheets: SheetsPlug;
+  baglam: YurutucuBaglami;
+}
+
+/** One cell to bring to `sonra`, with what it held when this attempt read it. */
+interface Duzenleme {
+  tab: SekmeBaglami;
+  satir: number;
+  sutun: number;
+  alan: string;
+  tur: string | undefined;
+  sonra: Deger;
+  /** Canonical form of `sonra`, for the read-back. */
+  beklenen: string;
+  /** Canonical form of the cell as read. Empty for a new row. */
+  eski: string;
+  kayitNo: string;
+  /** `numara`: the row is found by its kayıt no. `sabit`: a new log row at a fixed place. */
+  kimlik: "numara" | "sabit";
+  yeni: boolean;
+  ref: RowRef | null;
+}
+
+interface Siniflama {
+  duzenlemeler: Duzenleme[];
+  cakismalar: Cakisma[];
+  red?: Red;
+  /** The read failed (quota, network): wait, do not refuse. */
+  bekle?: HataKodu;
+}
+
+type DosyaSonuc =
+  | { durum: "yazildi"; yazilan: number }
+  | { durum: "cakisma"; cakismalar: Cakisma[] }
+  | { durum: "reddedildi"; red: Red }
+  | { durum: "bekliyor"; kod: HataKodu; yazilan: number };
+
+const DENEME = 3;
+const hata = (kod: HataKodu, p?: Record<string, string>): Red => (p ? { kod, p } : { kod });
+
+function dosyaAnahtari(a: Adim): string {
+  return a.tur === "yaz" || a.tur === "sil" || a.tur === "tasi" ? a.ref.dosya : a.tur === "ekle" ? a.sekme.dosya : a.dosya;
+}
+
+function tarihMetni(at: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(at);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : at;
+}
+
+function ozet(a: SekmeAnlik, satir: number): string {
+  const parcalar: string[] = [];
+  for (const [alan, kol] of [...a.kolon.entries()].sort((x, y) => x[1] - y[1])) {
+    const t = a.sb.alanlar.find((x) => x.alan === alan);
+    if (t?.yazar === "program" || alan === a.sb.kayitAlani) continue;
+    const v = String(hucre(a, satir, kol) ?? "").trim();
+    if (!v) continue;
+    parcalar.push(`${t?.basliklar[0] ?? alan}: ${v.slice(0, 40)}`);
+    if (parcalar.length === 4) break;
+  }
+  return parcalar.join(" · ");
+}
+
+function tanim(sb: SekmeBaglami, alan: string) {
+  return sb.alanlar.find((x) => x.alan === alan);
+}
+
+/** Folds repeated cells of one row: the first `once` stays, the last `sonra` wins (same field twice → last wins). */
+function hucreleriBirlestir(adimlar: readonly Extract<Adim, { tur: "yaz" }>[]): Map<string, { ref: RowRef; alan: string; once: Deger; sonra: Deger }> {
+  const m = new Map<string, { ref: RowRef; alan: string; once: Deger; sonra: Deger }>();
+  for (const a of adimlar) {
+    for (const h of a.hucreler) {
+      const k = `${a.ref.dosya}|${a.ref.sekmeId}|${kayitAnahtari(a.ref.kayitNo)}|${h.alan}`;
+      const var_ = m.get(k);
+      m.set(k, { ref: a.ref, alan: h.alan, once: var_ ? var_.once : h.once, sonra: h.sonra });
+    }
+  }
+  return m;
+}
+
+async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Plan, dosya: string, adimlar: readonly Adim[]): Promise<Siniflama> {
+  const cikti: Siniflama = { duzenlemeler: [], cakismalar: [] };
+  const sekmeler = new Map<number, SekmeBaglami>();
+  const gerek = (id: number) => {
+    const sb = baglam.sekme(dosya, id);
+    if (sb) sekmeler.set(id, sb);
+    return sb;
+  };
+  let silinenGerek = false;
+  for (const a of adimlar) {
+    if (a.tur === "yaz" || a.tur === "sil") {
+      if (!gerek(a.ref.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
+      if (a.tur === "sil") {
+        if (a.mod !== "silinenler") return { ...cikti, red: hata("adim_desteklenmiyor", { adim: "sil (durum)" }) };
+        silinenGerek = true;
+      }
+    } else if (a.tur === "ekle") {
+      if (!gerek(a.sekme.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
+      silinenGerek = true;
+    } else {
+      return { ...cikti, red: hata("adim_desteklenmiyor", { adim: a.tur }) };
+    }
+  }
+  const silinenSb = silinenGerek ? baglam.silinen(dosya) : null;
+  if (silinenGerek && !silinenSb) return { ...cikti, red: hata("salt_okunur", { sekme: SILINEN_SEKME_AD }) };
+  const okunacak = [...sekmeler.values(), ...(silinenSb ? [silinenSb] : [])];
+  const o = await sekmeleriOku(sheets, okunacak);
+  if (!o.ok) return { ...cikti, bekle: o.kod };
+  const anlik = new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const));
+  const silinen = silinenSb ? anlik.get(silinenSb.sekmeId) : undefined;
+  for (const x of o.deger) if (x.yinelenen || x.kayitKol === null) return { ...cikti, red: hata("salt_okunur", { sekme: x.sb.ad }) };
+  const emekli = (no: string): boolean => !!silinen && silinen.satirlar.has(kayitAnahtari(no));
+  const eklenenSatir = new Map<number, number>();
+  let silinenSatir = silinen ? silinen.sonNumarali : 0;
+  if (silinen) {
+    // an append-only log: the next free row is after the last row with anything in it
+    silinenSatir = silinen.sb.baslikSatiri + Math.max(0, silinen.grid.length - 1);
+  }
+
+  const satirBul = (sb: SekmeAnlik, no: string): number | Red => {
+    const r = sb.satirlar.get(kayitAnahtari(no));
+    if (!r) return hata("kayit_yok");
+    if (r.length > 1) return hata("salt_okunur", { sekme: sb.sb.ad });
+    return r[0] ?? 0;
+  };
+
+  // yaz: cells of existing rows
+  const yazlar = adimlar.filter((a): a is Extract<Adim, { tur: "yaz" }> => a.tur === "yaz");
+  for (const h of hucreleriBirlestir(yazlar).values()) {
+    const a = anlik.get(h.ref.sekmeId);
+    if (!a) return { ...cikti, red: hata("bagli_degil") };
+    const satir = satirBul(a, h.ref.kayitNo);
+    if (typeof satir !== "number") return { ...cikti, red: satir };
+    const kol = a.kolon.get(h.alan);
+    if (kol === undefined) return { ...cikti, red: hata("sutun_yok", { sutun: h.alan }) };
+    const t = tanim(a.sb, h.alan);
+    const tur = t?.tur;
+    const simdiki = hucre(a, satir, kol);
+    const sonraK = kanonik(tur, h.sonra);
+    const oldu = (e: Duzenleme) => cikti.duzenlemeler.push(e);
+    const taban = { tab: a.sb, satir, sutun: kol, alan: h.alan, tur, sonra: h.sonra, beklenen: sonraK, kayitNo: h.ref.kayitNo, kimlik: "numara" as const, yeni: false, ref: h.ref };
+    if (karsilastirilir(tur)) {
+      const k = kanonik(tur, simdiki);
+      if (k === sonraK) continue; // already applied: a retry finds the target value and writes nothing
+      if (k !== kanonik(tur, h.once)) {
+        cikti.cakismalar.push({ ref: h.ref, alan: h.alan, tablodaki: simdiki, benimki: h.sonra });
+        continue;
+      }
+      oldu({ ...taban, eski: k });
+    } else {
+      oldu({ ...taban, eski: kanonik(tur, simdiki) });
+    }
+  }
+
+  // ekle: a new row after the last numbered row, never an append
+  for (const a of adimlar) {
+    if (a.tur !== "ekle") continue;
+    const t = anlik.get(a.sekme.sekmeId);
+    if (!t || t.kayitKol === null) return { ...cikti, red: hata("bagli_degil") };
+    const var_ = t.satirlar.get(kayitAnahtari(a.kayitNo));
+    const istenen: [string, Deger][] = Object.entries(a.degerler);
+    for (const [alan] of istenen) if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
+    if (var_ || emekli(a.kayitNo)) {
+      const ayni = var_ && var_.length === 1 && istenen.every(([alan, v]) => kanonik(tanim(t.sb, alan)?.tur, hucre(t, var_[0] ?? 0, t.kolon.get(alan) ?? 0)) === kanonik(tanim(t.sb, alan)?.tur, v));
+      if (!ayni) {
+        const kayitAlan = t.sb.kayitAlani;
+        cikti.cakismalar.push({ ref: { dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, alan: kayitAlan, tablodaki: a.kayitNo, benimki: a.kayitNo });
+      }
+      continue; // present and equal: already applied; present and different: a clash, never a second row
+    }
+    const satir = eklenenSatir.get(a.sekme.sekmeId) ?? t.sonNumarali + 1;
+    eklenenSatir.set(a.sekme.sekmeId, satir + 1);
+    const hucreler: [string, Deger][] = [[t.sb.kayitAlani, a.kayitNo], ...istenen.filter(([alan]) => alan !== t.sb.kayitAlani)];
+    for (const [alan, v] of hucreler) {
+      const kol = t.kolon.get(alan);
+      if (kol === undefined) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
+      const tur = tanim(t.sb, alan)?.tur;
+      if (String(hucre(t, satir, kol) ?? "").trim() !== "") {
+        cikti.cakismalar.push({ ref: { dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, alan, tablodaki: hucre(t, satir, kol), benimki: v });
+        continue;
+      }
+      cikti.duzenlemeler.push({ tab: t.sb, satir, sutun: kol, alan, tur, sonra: v, beklenen: kanonik(tur, v), eski: "", kayitNo: a.kayitNo, kimlik: "numara", yeni: true, ref: null });
+    }
+  }
+
+  // sil (silinenler): copy the whole row into SİLİNENLER; the source row stays
+  for (const a of adimlar) {
+    if (a.tur !== "sil" || !silinen) continue;
+    const src = anlik.get(a.ref.sekmeId);
+    if (!src) return { ...cikti, red: hata("bagli_degil") };
+    const satir = satirBul(src, a.ref.kayitNo);
+    if (typeof satir !== "number") return { ...cikti, red: satir };
+    const neden = a.neden ?? "Silindi";
+    const baslangic: string[] = [tarihMetni(plan.at), plan.kim, neden, src.sb.ad, String(satir), a.ref.kayitNo];
+    const kopya: Deger[] = (src.grid[satir - src.sb.baslikSatiri] ?? []).map((v) => (v === null || v === undefined ? "" : v));
+    const yedi = [...baslangic, ozet(src, satir), ...kopya];
+    // already applied: a log row of this number, this source row, this reason and this day
+    const eski = silinen.satirlar.get(kayitAnahtari(a.ref.kayitNo)) ?? [];
+    const var_ = eski.some((r) => baslangic.every((b, i) => kanonik(undefined, hucre(silinen, r, i)) === kanonik(undefined, b)));
+    if (var_) continue;
+    const satirNo = silinenSatir + 1;
+    silinenSatir = satirNo;
+    for (let i = 0; i < yedi.length; i++) {
+      const alan = SILINEN_ALAN[i]?.alan ?? `kopya${i}`;
+      cikti.duzenlemeler.push({ tab: silinen.sb, satir: satirNo, sutun: i, alan, tur: undefined, sonra: yedi[i] ?? "", beklenen: kanonik(undefined, yedi[i]), eski: "", kayitNo: a.ref.kayitNo, kimlik: "sabit", yeni: true, ref: a.ref });
+    }
+  }
+  return cikti;
+}
+
+function araliklar(d: readonly Duzenleme[]): { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] {
+  const sirali = [...d].sort((a, b) => a.tab.sekmeId - b.tab.sekmeId || a.satir - b.satir || a.sutun - b.sutun);
+  const cikti: { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] = [];
+  for (const e of sirali) {
+    const son = cikti[cikti.length - 1];
+    const v = yazilacak(e.tur, e.sonra);
+    if (son && son.tab.sekmeId === e.tab.sekmeId && son.satir === e.satir && son.baslangic + son.degerler.length === e.sutun) son.degerler.push(v);
+    else cikti.push({ tab: e.tab, satir: e.satir, baslangic: e.sutun, degerler: [v] });
+  }
+  return cikti;
+}
+
+const refDe = (e: Duzenleme, dosya: string): RowRef => e.ref ?? { dosya, sekmeId: e.tab.sekmeId, kayitNo: e.kayitNo as RowRef["kayitNo"] };
+
+/**
+ * Immediately before the write: every touched cell and the number of its row must still be what this attempt read.
+ * A row that now carries another number (a sort), a new row that is no longer free, or a cell someone changed all
+ * make the whole file refuse to write.
+ */
+async function bekcisi(sheets: SheetsPlug, dosya: string, d: readonly Duzenleme[], anlik: Map<number, SekmeAnlik>): Promise<Sonuc2> {
+  const aralik: string[] = [];
+  for (const e of d) {
+    const kk = anlik.get(e.tab.sekmeId)?.kayitKol ?? 0;
+    aralik.push(adres(e.tab, e.satir, e.sutun), adres(e.tab, e.satir, kk));
+  }
+  const s = await sheets.okuCok(dosya, aralik);
+  if (!s.ok) return { bekle: s.kod };
+  const cakismalar: Cakisma[] = [];
+  d.forEach((e, i) => {
+    const veri: Deger = s.deger[2 * i]?.[0]?.[0] ?? "";
+    const kimlik: Deger = s.deger[2 * i + 1]?.[0]?.[0] ?? "";
+    const beklenenKimlik = e.yeni ? "" : kayitAnahtari(e.kayitNo);
+    const kimlikAyni = kayitAnahtari(String(kimlik ?? "")) === beklenenKimlik;
+    const veriAyni = !(karsilastirilir(e.tur) || e.yeni) || kanonik(e.tur, veri) === e.eski;
+    if (!kimlikAyni || !veriAyni) cakismalar.push({ ref: refDe(e, dosya), alan: e.alan, tablodaki: veri, benimki: e.sonra });
+  });
+  return cakismalar.length ? { cakismalar } : {};
+}
+
+interface Sonuc2 {
+  cakismalar?: Cakisma[];
+  bekle?: HataKodu;
+}
+
+async function satirYeterli(sheets: SheetsPlug, dosya: string, d: readonly Duzenleme[]): Promise<HataKodu | null> {
+  const b = await sheets.bilgi(dosya);
+  if (!b.ok) return b.kod;
+  const istek: object[] = [];
+  const gerek = new Map<number, number>();
+  for (const e of d) gerek.set(e.tab.sekmeId, Math.max(gerek.get(e.tab.sekmeId) ?? 0, e.satir));
+  for (const [id, satir] of gerek) {
+    const t = b.deger.sekmeler.find((x) => x.sekmeId === id);
+    if (t && satir > t.satir) istek.push({ appendDimension: { sheetId: id, dimension: "ROWS", length: satir - t.satir + 50 } }); // katman: baslik-degil
+  }
+  if (istek.length === 0) return null;
+  const y = await sheets.duzenle(dosya, istek);
+  return y.ok ? null : y.kod;
+}
+
+async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boolean | HataKodu> {
+  const tablar = new Map<number, SekmeBaglami>();
+  for (const e of d) tablar.set(e.tab.sekmeId, e.tab);
+  const o = await sekmeleriOku(sheets, [...tablar.values()]);
+  if (!o.ok) return o.kod;
+  const anlik = new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const));
+  for (const e of d) {
+    const a = anlik.get(e.tab.sekmeId);
+    if (!a) return false;
+    let satir = e.satir;
+    if (e.kimlik === "numara") {
+      const r = a.satirlar.get(kayitAnahtari(e.kayitNo));
+      if (!r || r.length !== 1) return false;
+      satir = r[0] ?? 0;
+    }
+    if (kanonik(e.tur, hucre(a, satir, e.sutun)) !== e.beklenen) return false;
+  }
+  return true;
+}
+
+async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Adim[], ilk: Siniflama): Promise<DosyaSonuc> {
+  let yazilan = 0;
+  let sin = ilk;
+  for (let deneme = 1; deneme <= DENEME; deneme++) {
+    if (deneme > 1) sin = await siniflandir(g.sheets, g.baglam, g.plan, dosya, adimlar);
+    if (sin.red) return { durum: "reddedildi", red: sin.red };
+    if (sin.bekle) return { durum: "bekliyor", kod: sin.bekle, yazilan };
+    if (sin.cakismalar.length) return { durum: "cakisma", cakismalar: sin.cakismalar };
+    if (sin.duzenlemeler.length === 0) return { durum: "yazildi", yazilan };
+
+    const yer = await satirYeterli(g.sheets, dosya, sin.duzenlemeler);
+    if (yer) return { durum: "bekliyor", kod: yer, yazilan };
+
+    const tablar = new Map<number, SekmeBaglami>();
+    for (const e of sin.duzenlemeler) tablar.set(e.tab.sekmeId, e.tab);
+    const o = await sekmeleriOku(g.sheets, [...tablar.values()]);
+    if (!o.ok) return { durum: "bekliyor", kod: o.kod, yazilan };
+    const bek = await bekcisi(g.sheets, dosya, sin.duzenlemeler, new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const)));
+    if (bek.bekle) return { durum: "bekliyor", kod: bek.bekle, yazilan };
+    if (bek.cakismalar) return { durum: "cakisma", cakismalar: bek.cakismalar };
+
+    for (const r of araliklar(sin.duzenlemeler)) {
+      const y = await g.sheets.yaz(dosya, `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, [r.degerler]);
+      if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
+      yazilan += r.degerler.length;
+    }
+    const d = await dogrula(g.sheets, sin.duzenlemeler);
+    if (d === true) return { durum: "yazildi", yazilan };
+    if (typeof d === "string") return { durum: "bekliyor", kod: d, yazilan };
+    // read-back did not match: the next attempt decides by cell state (target → done, old → write again, other → conflict)
+  }
+  return { durum: "bekliyor", kod: "dogrulanamadi", yazilan };
+}
+
+/**
+ * The one executor (docs/MIMARI.md §4). Per spreadsheet file: read, check every `once`, re-read the touched cells
+ * right before writing, write those cells only, read back, and say `yazildi` only when the read-back matches. A
+ * conflict in a file writes nothing in that file. A step this executor does not know yet refuses the whole plan
+ * before anything is written. Running a plan again is safe: a cell that already holds `sonra` is left alone.
+ */
+export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
+  const komutId = g.plan.komutId;
+  if (g.plan.adimlar.length === 0) return { durum: "reddedildi", kod: "degisiklik_yok" };
+  const dosyalar = new Map<string, Adim[]>();
+  for (const a of g.plan.adimlar) dosyalar.set(dosyaAnahtari(a), [...(dosyalar.get(dosyaAnahtari(a)) ?? []), a]);
+
+  // Refuse before any write: the whole plan must be understood in every file.
+  const ilkler = new Map<string, Siniflama>();
+  for (const [dosya, adimlar] of dosyalar) {
+    const s = await siniflandir(g.sheets, g.baglam, g.plan, dosya, adimlar);
+    if (s.red) return { durum: "reddedildi", kod: s.red.kod, ...(s.red.p ? { p: s.red.p } : {}) };
+    ilkler.set(dosya, s);
+  }
+
+  const sonuclar: [string, DosyaSonuc][] = [];
+  for (const [dosya, adimlar] of dosyalar) sonuclar.push([dosya, await dosyaUygula(g, dosya, adimlar, ilkler.get(dosya) ?? { duzenlemeler: [], cakismalar: [] })]);
+
+  const reddi = sonuclar.find(([, x]) => x.durum === "reddedildi");
+  if (reddi && reddi[1].durum === "reddedildi") return { durum: "reddedildi", kod: reddi[1].red.kod, ...(reddi[1].red.p ? { p: reddi[1].red.p } : {}) };
+  if (sonuclar.every(([, x]) => x.durum === "yazildi")) return { durum: "yazildi", komutId };
+  const bekleyen = sonuclar.map(([, x]) => x).find((x): x is Extract<DosyaSonuc, { durum: "bekliyor" }> => x.durum === "bekliyor");
+  const cakisan = sonuclar.flatMap(([, x]) => (x.durum === "cakisma" ? x.cakismalar : []));
+  // another file is already written and verified: the answer is "partly written", and the whole plan can be run again safely
+  const yazilmis = sonuclar.some(([, x]) => x.durum === "yazildi" && x.yazilan > 0);
+  if (yazilmis) return { durum: "kismen", komutId, kod: bekleyen ? bekleyen.kod : "cakisma" };
+  if (cakisan.length) return { durum: "cakisma", komutId, cakismalar: cakisan };
+  return { durum: "bekliyor", komutId, kod: bekleyen ? bekleyen.kod : "dogrulanamadi" };
+}
+
+/** The inverse plan, to run as a normal command: every `yaz` swapped, a new record retired. `null` when a step has no inverse. */
+export function geriPlan(plan: Plan, at: string): Plan | null {
+  const adimlar: Adim[] = [];
+  for (const a of [...plan.adimlar].reverse()) {
+    if (a.tur === "yaz") adimlar.push({ tur: "yaz", ref: a.ref, hucreler: a.hucreler.map((h) => ({ alan: h.alan, once: h.sonra, sonra: h.once })).reverse() });
+    else if (a.tur === "ekle") adimlar.push({ tur: "sil", ref: { dosya: a.sekme.dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, mod: "silinenler", neden: "Geri alındı" });
+    else return null;
+  }
+  return { komutId: `${plan.komutId}~geri`, ad: "geriAl", kim: plan.kim, at, adimlar, kirli: plan.kirli };
+}
+

@@ -17,7 +17,7 @@ export interface SekmeRef {
 export type Adim =
   | { tur: "yaz"; ref: RowRef; hucreler: Hucre[] }
   | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger> }
-  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" }
+  | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum"; /** The reason written to SİLİNENLER (default "Silindi"). */ neden?: string }
   | { tur: "tasi"; ref: RowRef; hedef: SekmeRef }
   | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }
   | { tur: "hucre"; dosya: string; sekmeId: number; adres: string; once: Deger; sonra: Deger }

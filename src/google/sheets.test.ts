@@ -26,7 +26,8 @@ function sahteBaglayici() {
       return { range: girdi.range, values: s.deger };
     }
     if (arac === "update_values") {
-      await f.yaz(id, girdi.range as string, girdi.values as never);
+      const y = await f.yaz(id, girdi.range as string, girdi.values as never);
+      if (!y.ok) throw new Error("Range exceeds grid limits");
       return { updatedCells: 1 };
     }
     if (arac === "get_spreadsheet") {

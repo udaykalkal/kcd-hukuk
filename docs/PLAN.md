@@ -155,11 +155,22 @@ The first host that reads and writes is the local page on each laptop. The Mac a
 
 ## Phase 2 — Writing
 
-- [ ] **2.1 Plan and executor.** Plan type EXISTS — verify. Branch `faz2/yurutucu`. `src/veri/plan.ts` (`Adim`, `Plan` from `docs/MIMARI.md`
+- [x] **2.1 Plan and executor.** Plan type EXISTS — verify. Branch `faz2/yurutucu`. `src/veri/plan.ts` (`Adim`, `Plan` from `docs/MIMARI.md`
       §3) and `src/veri/yurutucu.ts`, the executor of §4. Tests on the fake sheets plug, once for all commands:
       success; conflict on one cell writes nothing in that file; retry when already applied → `yazildi`; partial
       across two files → `kismen`; read-back mismatch → retried; undo runs the inverse plan and conflicts if the
       cells changed. Exit: `npm run tam`.
+      Built: `src/veri/yurutucu.ts` (`yurut`, `geriPlan`), `hucre.ts` (canonical compare, text-safe write form),
+      `sekmeOku.ts`; the shared `Adim` gained `neden` on `sil`. Steps understood: `yaz`, `ekle`, `sil` (silinenler).
+      Proved on the fake (43 tests) and by three mutations (no guard, no read-back, no `once` check each turn tests
+      red): success, retry, conflict writes nothing, sorted row, second writer after our write, a write that does not
+      take, two files → `kismen`, quota and network waits, new rows after the last numbered row with the grid
+      extended, duplicate and retired numbers, copy to SİLİNENLER without deleting, undo. Never run against Google.
+- [ ] **2.1b Executor remainder.** Branch `faz2/yurutucu-kalan`. Not in 2.1: `tasi`, `sekmeAc`, `hucre`, `satirAc` and
+      `sil` mod `durum` (refused today with `adim_desteklenmiyor`), the journal for multi-place operations (K-093),
+      bulk > 20 rows in chunks with progress, refusing a merged cell (D-61) and tab deletion (K-137), formula writes
+      in tr_TR only (K-087/088), and D-/M- numbers taken from the sheet inside the checked write. Each lands with the
+      step that needs it (2.3 `sekmeAc`, 3.1 `tasi`, 3.5 grid steps) or here. Exit: `npm run tam`.
 - [ ] **2.2 Waiting list and quota.** Branch `faz2/bekleyen`. `src/oturum/bekleyen.ts` (plans kept in `depo` per
       device, replayed only after Bağlan), `src/veri/butce.ts` (`docs/MIMARI.md` §10). Exit: `npm run tam`.
 - [ ] **2.3 Format steps.** Branch `faz2/duzen`. `src/veri/duzen.ts`: the numbered steps of

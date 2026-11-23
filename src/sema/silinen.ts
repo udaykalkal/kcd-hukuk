@@ -1,5 +1,8 @@
 import type { AlanBaslik } from "./baslik";
 
+/** The title of every file's removal log. */
+export const SILINEN_SEKME_AD = "SİLİNENLER";
+
 /** One archive layout, shared by every SİLİNENLER tab that still has these seven headings. */
 export const SILINEN_ALAN: readonly AlanBaslik[] = [
   { alan: "tarih", basliklar: ["SİLİNME TARİHİ"], tur: "tarih", yazar: "program", gizlilik: "-" },
