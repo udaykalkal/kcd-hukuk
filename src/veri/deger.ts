@@ -73,7 +73,7 @@ export function degerOku(tur: string | undefined, girdi: Deger | undefined): Oku
       }
     }
     default:
-      if (tur?.startsWith("bag:")) return { ham: kes, deger: kayitNoDuzelt(kes), ok: true };
+      if (tur?.startsWith("bag:")) return bagOku(kes);
       return metin();
   }
 }
@@ -91,4 +91,17 @@ function tarihSaatOku(girdi: Deger | undefined, kes: string): Okunan {
   const t = tarihOku(m[1] ?? "");
   const s = saatOku(m[2] ?? "");
   return t.ok && s.ok ? { ham: kes, deger: `${t.deger}T${s.deger}`, ok: true } : yanlis();
+}
+
+const BAG_BICIM = /^[A-Za-z]{1,2}-\d{4,}(?:-[A-Za-z0-9]{3})?$/;
+
+/**
+ * A link to other records: one or more kayıt nos joined with `; ` (main client first). Tokens are split on spaces,
+ * `;`, `,` or new lines and put in canonical spelling; a token that does not look like a kayıt no makes the whole
+ * cell unreadable (docs/sozlesme/dosya-listesi.md, MÜVEKKİL NO). Whether a number exists is checked by the store.
+ */
+function bagOku(kes: string): Okunan {
+  const parcalar = kes.split(/[\s;,]+/).filter(Boolean);
+  if (parcalar.length === 0 || !parcalar.every((p) => BAG_BICIM.test(p))) return { ham: kes, deger: kes, ok: false };
+  return { ham: kes, deger: parcalar.map(kayitNoDuzelt), ok: true };
 }

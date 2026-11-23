@@ -145,6 +145,20 @@ describe("values by type", () => {
     expect(degerOku("evetHayir", "belki")).toMatchObject({ ok: false });
   });
 
+  it("reads one or several linked kayıt nos, main client first", () => {
+    expect(degerOku("bag:M", "M-0037")).toMatchObject({ deger: ["M-0037"], ok: true });
+    expect(degerOku("bag:M", "M-0037; m-0038")).toMatchObject({ deger: ["M-0037", "M-0038"], ok: true });
+    expect(degerOku("bag:D", "D-0001,\nD-0002-abc")).toMatchObject({ deger: ["D-0001", "D-0002-abc"], ok: true });
+    expect(degerOku("bag:M", "Ayşe Hanım")).toMatchObject({ ok: false });
+    expect(degerOku("bag:M", "M-0037; Ali")).toMatchObject({ ok: false });
+  });
+
+  it("reads a dosya linked to two clients without a problem", () => {
+    const s = kayitlariOku([["KCD NO", "MÜVEKKİL NO"], ["D-0001", "M-0037; M-0038"]], DAVA_ALAN);
+    expect(s.sorunlar).toEqual([]);
+    expect(s.kayitlar[0]?.alanlar.muvekkilNo?.deger).toEqual(["M-0037", "M-0038"]);
+  });
+
   it("splits a multiple choice on +", () => {
     expect(degerOku("coklu", "KCD + AYH")).toMatchObject({ deger: ["KCD", "AYH"] });
   });
