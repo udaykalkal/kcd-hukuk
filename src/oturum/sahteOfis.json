@@ -73,13 +73,15 @@
      "KARŞI TARAF",
      "ÇATIŞMA KONTROLÜ",
      "KAYNAK",
-     "DURUŞMA TARİHİ"
+     "DURUŞMA TARİHİ",
+     "SÜRELİ İŞ"
     ],
     [
      "D-0001",
      "Kurgu Ltd",
      "M-0001",
      "Derdest",
+     "",
      "",
      "",
      "",
@@ -98,6 +100,7 @@
      "Kurgu Ltd",
      "M-0001",
      "Kapandı",
+     "",
      "",
      "",
      "",
@@ -262,12 +265,46 @@
    ],
    "SÜRELER": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DOSYA NO",
+     "DOSYA",
+     "SÜRE TÜRÜ",
+     "BAŞLANGIÇ",
+     "SON GÜN",
+     "GÜVENLİ SON GÜN",
+     "DAYANAK",
+     "DURUM",
+     "SORUMLU",
+     "ONAYLAYAN",
+     "ONAY TARİHİ",
+     "KAYNAK",
+     "AYRINTI",
+     "SON GÜNCELLEME",
+     "KURAL",
+     "KARŞI TARAF SÜRESİ",
+     "SÜRE KAYNAĞI",
+     "KİM",
+     "NE ZAMAN",
+     "NEDEN",
+     "UYAP'A VERİLDİ",
+     "TAMAMLAYAN",
+     "TAMAMLANMA"
     ]
    ],
    "TEBLİGAT": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DOSYA NO",
+     "DOSYA",
+     "TEBLİĞ TARİHİ",
+     "KONU",
+     "KAYNAK",
+     "BELGE",
+     "SÜRE KAYIT NO",
+     "DURUM",
+     "AYRINTI",
+     "SON GÜNCELLEME",
+     "EVRAKTAN KONTROL"
     ]
    ],
    "ÖZET": [

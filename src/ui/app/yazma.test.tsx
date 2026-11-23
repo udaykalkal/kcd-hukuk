@@ -175,3 +175,24 @@ describe("Yeni from the keyboard", () => {
     expect(screen.queryByRole("dialog", { name: "Yeni" })).toBeNull();
   });
 });
+
+describe("Süre from the dosya page", () => {
+  it("the calculated süre is written to SÜRELER from the Kaydet button", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "İş" }).catch(() => document.body));
+    const sure = await screen.findByRole("region", { name: "Süre" });
+    fireEvent.change(within(sure).getByLabelText("Kural"), { target: { value: "hmk_kesin" } });
+    fireEvent.change(within(sure).getByLabelText("Tebliğ günü"), { target: { value: "2026-12-03" } });
+    const n = within(sure).queryByLabelText("Belgede yazan süre");
+    if (n) fireEvent.change(n, { target: { value: "14" } });
+    fireEvent.click(within(sure).getByRole("button", { name: "Yeniden hesapla" }));
+    await act(async () => {
+      fireEvent.click(within(sure).getByRole("button", { name: "Kaydet" }));
+    });
+    await waitFor(() => expect(t.sheets.hucreler("uygulamaKayitlariId0001", "SÜRELER")).toHaveLength(2));
+    const g = t.sheets.hucreler("uygulamaKayitlariId0001", "SÜRELER");
+    expect(g[1]?.[(g[0] ?? []).indexOf("DOSYA NO")]).toBe("D-0001");
+    expect(g[1]?.[(g[0] ?? []).indexOf("KURAL")]).toBe("hmk_kesin");
+  });
+});

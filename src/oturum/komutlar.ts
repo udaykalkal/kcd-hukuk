@@ -12,6 +12,12 @@ import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muv
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
 import { TUR, turTanimiAl } from "../sema/tur";
+import { sureBelirle, sureIptal, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
+import type { Reddet } from "../cekirdek/sure";
+import type { SureDeposu } from "../alan/sure/depo";
+import type { SurePlan } from "../alan/sure/plan";
+import { alanlaraCevir } from "./baslikCevir";
+import { sureDeposuKur } from "./sureDepo";
 import { emekliNumaralar } from "../veri/oku";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 
@@ -45,8 +51,34 @@ export const KOMUTLAR = {
   bitenGecir,
 } as const;
 
-export type KomutAdi = keyof typeof KOMUTLAR;
-export type KomutGirdi<A extends KomutAdi> = Parameters<(typeof KOMUTLAR)[A]>[1];
+type MagazaliKomut<G> = (ctx: Baglam, m: Magaza, g: G & { komutId: string }) => KomutSonuc;
+
+/**
+ * The commands of the slices that keep their own store (süre, tebligat): the store is built from the files the session
+ * holds, the plan comes back keyed by headings and is turned into the schema's fields before it runs.
+ */
+function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => SurePlan | Reddet): MagazaliKomut<G> {
+  return (ctx, m, g) => {
+    const depo = sureDeposuKur(m, ctx.depo.cihazEki);
+    if (!depo.ok) return { durum: "reddedildi", kod: depo.kod, ...(depo.p ? { p: depo.p } : {}) };
+    const s = f(depo.deger, g, ctx.simdi, ctx.kim);
+    if (!("adimlar" in s)) return { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) };
+    const p = alanlaraCevir({ ...s, komutId: g.komutId }, m);
+    if ("kod" in p) return { durum: "reddedildi", kod: p.kod, ...(p.p ? { p: p.p } : {}) };
+    const no = p.adimlar.map((x) => (x.tur === "ekle" ? x.kayitNo : x.tur === "yaz" ? x.ref.kayitNo : "")).find(Boolean) ?? "";
+    return { durum: "plan", plan: p, uyarilar: s.uyarilar.map((kod) => ({ kod })), etkinlik: `${s.ad} · ${no}` };
+  };
+}
+
+export const MAGAZALI = {
+  sureBelirle: magazali<SureBelirleGirdi>(sureBelirle),
+  sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
+  sureIptal: magazali<SureIptalGirdi>(sureIptal),
+  tebligatKaydet: magazali<TebligatGirdi>(tebligatKaydet),
+} as const;
+
+export type KomutAdi = keyof typeof KOMUTLAR | keyof typeof MAGAZALI;
+export type KomutGirdi<A extends KomutAdi> = A extends keyof typeof KOMUTLAR ? Parameters<(typeof KOMUTLAR)[A]>[1] : A extends keyof typeof MAGAZALI ? Parameters<(typeof MAGAZALI)[A]>[2] : never;
 
 /** The files a command reads and may write, re-read before every command (D-62). */
 export const KOMUT_DOSYALARI: readonly string[] = ["muvekkil", "dosya", "durusma"];
@@ -148,10 +180,12 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
 }
 
 /** The command's own planner, by name. A name that is not a command is refused (never a throw). */
-export function komutPlanla(ad: string, ctx: Baglam, girdi: unknown): KomutSonuc {
+export function komutPlanla(ad: string, ctx: Baglam, girdi: unknown, m: Magaza): KomutSonuc {
   const f = (KOMUTLAR as Record<string, ((c: Baglam, g: never) => KomutSonuc) | undefined>)[ad];
-  if (!f) return { durum: "reddedildi", kod: "komut_yok", p: { komut: ad } };
-  return f(ctx, girdi as never);
+  if (f) return f(ctx, girdi as never);
+  const g = (MAGAZALI as Record<string, ((c: Baglam, m: Magaza, g: never) => KomutSonuc) | undefined>)[ad];
+  if (g) return g(ctx, m, girdi as never);
+  return { durum: "reddedildi", kod: "komut_yok", p: { komut: ad } };
 }
 
 /**

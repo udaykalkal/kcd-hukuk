@@ -3,6 +3,7 @@ import type { Deger } from "../cekirdek/kayit";
 import { depoSahte } from "../google/depo.sahte";
 import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import type { SahteTakvim } from "../google/takvim.sahte";
+import { SURE_ALAN, TEBLIGAT_ALAN } from "../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
 import type { AlanBaslik } from "../sema/baslik";
 import veri from "./sahteOfis.json";
@@ -42,6 +43,7 @@ export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteShe
   });
   koy(SAHTE_DOSYA.muvekkil as string, { "MÜVEKKİLLER": grid(MUVEKKIL_ALAN, SABIT.muvekkil) }); // katman: baslik-degil
   koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma), "BİTEN 2026": grid(DURUSMA_ALAN, ek.biten ?? []) }); // katman: baslik-degil
+  koy(SAHTE_DOSYA.uygulama as string, { "SÜRELER": grid(SURE_ALAN, []), "TEBLİGAT": grid(TEBLIGAT_ALAN, []) }); // katman: baslik-degil
   const kaynak = sarmal ? sarmal(sheets) : sheets;
   let n = 0;
   const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(ek.simdi ?? "2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, takvim: async () => ek.takvim ?? null });
@@ -51,7 +53,7 @@ export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteShe
   await o.kisiSec("ayse@example.test", "gizli1");
   const goruntu = (): Izgara => {
     const c: Izgara = {};
-    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR", "BİTEN 2026"]]] as const) { // katman: baslik-degil
+    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR", "BİTEN 2026"]], [SAHTE_DOSYA.uygulama, ["SÜRELER", "TEBLİGAT"]]] as const) { // katman: baslik-degil
       for (const s of sekmeler) c[`${rol}/${s}`] = sheets.hucreler(rol as string, s);
     }
     return c;

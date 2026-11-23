@@ -38,7 +38,7 @@ export interface KosuBaglami {
  * The files re-read before a command that takes a new number, so the number comes from the sheet as it is now (D-62).
  * Other commands plan on the store and the executor compares every cell it touches right before writing.
  */
-export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"] };
+export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"], sureBelirle: ["uygulama", "dosya", "durusma"], tebligatKaydet: ["uygulama", "dosya", "durusma"] };
 
 const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilBirlestir"];
 
@@ -94,7 +94,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     const depo = depoKur(m, b.pasif(), b.cihazEki());
     if (!depo.ok) return red(depo.kod, depo.p);
     const simdi = b.simdi();
-    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi);
+    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, m);
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
     const yanit = await b.calistir(s.plan, sonDeneme);

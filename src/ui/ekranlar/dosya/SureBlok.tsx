@@ -16,6 +16,7 @@ import {
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
+import { useKomut, useOturum } from "../../kancalar";
 
 const YAZMA = "Yazma kapalı. Bir kopya revizyon kontrolünü kanıtlayana kadar yazılmaz.";
 
@@ -70,6 +71,9 @@ export function SureBlok({
   const [n, setN] = useState("");
   const [birim, setBirim] = useState<Birim>("gun");
   const [sonuc, setSonuc] = useState<SureSonucu | Reddet | null>(null);
+  const o = useOturum();
+  const komut = useKomut();
+  const yazabilir = o.magaza !== null && o.profil !== null;
   const gun = bugun(simdi);
   const secilen = kuralBul(kuralId);
   const ek: HesapSatiri | null = sonuc && hesapMi(sonuc) && secilen ? { sonGun: sonuc.kanuni, baslik: secilen.ad } : null;
@@ -96,7 +100,7 @@ export function SureBlok({
     <section className="card" aria-label="Süre">
       <div className="card-h">
         <h3 className="card-t">Süre</h3>
-        <span className="small">{YAZMA}</span>
+        {yazabilir ? null : <span className="small">{YAZMA}</span>}
       </div>
       <div className="card-b">
         {gorunum.okundu ? (
@@ -196,9 +200,33 @@ export function SureBlok({
         ) : null}
         {gorunum.cumle ? <p>Yazılacak cümle: <span>{gorunum.cumle}</span>. Yazılmadı.</p> : null}
         {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
-        <p role="status">{kayitSatiri({ tur: "kapali" })}</p>
+        {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
         <div className="btn-row">
-          <button type="button" className="btn sm" disabled title={YAZMA}>Kaydet</button>
+          <button
+            type="button"
+            className="btn sm"
+            disabled={!yazabilir || !sonuc || !hesapMi(sonuc) || !secilen || komut.calisiyor}
+            title={yazabilir ? "Hesaplanan süreyi dosyaya yazar" : YAZMA}
+            onClick={() => {
+              if (!sonuc || !hesapMi(sonuc) || !secilen) return;
+              const sayi = Number(n);
+              void komut.calistir("sureBelirle", {
+                kaynak: "uygulama",
+                dosya: dosyaNo,
+                kuralId,
+                baslik: secilen.ad,
+                baslangic,
+                sonGun: sonuc.kanuni,
+                guvenli: sonuc.guvenli,
+                tebligat,
+                ivedi,
+                tutuklu,
+                ...(secilen.n === null && Number.isInteger(sayi) && sayi > 0 ? { n: sayi, birim } : {}),
+              });
+            }}
+          >
+            Kaydet
+          </button>
           <button type="button" className="btn sm" disabled title={YAZMA}>Yapıldı</button>
           <button type="button" className="btn sm" disabled title={YAZMA}>UYAP'a verildi</button>
           <button type="button" className="btn sm" disabled title={YAZMA}>Takvime ekle</button>

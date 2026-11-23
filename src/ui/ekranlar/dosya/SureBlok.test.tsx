@@ -48,7 +48,11 @@ describe("süre block on the case page", () => {
   });
 
   it("shows only the open süre rows of this case", () => {
-    render(<SureBlok dosyaNo="D-0118" sureli="" sureler={ACIK} simdi={SAAT} />);
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={ACIK} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
     expect(screen.getByText("İstinaf")).toBeTruthy();
     expect(screen.getByText("16.11.2026")).toBeTruthy();
     expect(screen.queryByText("Cevap")).toBeNull();
@@ -57,7 +61,11 @@ describe("süre block on the case page", () => {
   });
 
   it("calculates the 5 July readings and does not write the sentence", () => {
-    render(<SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />);
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
@@ -80,7 +88,11 @@ describe("süre block on the case page", () => {
   });
 
   it("leaves the office sentence and still refuses to save after a second calculation", () => {
-    render(<SureBlok dosyaNo="D-0118" sureli="Elle yazılan not" sureler={undefined} simdi={SAAT} />);
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="Elle yazılan not" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
     expect(screen.getByText("Elle yazılan not")).toBeTruthy();
     expect(screen.getByText(/olduğu gibi bırakıldı/)).toBeTruthy();
 
@@ -100,7 +112,11 @@ describe("süre block on the case page", () => {
   });
 
   it("stays Kaydedilmedi after a recalculation and does not render Kaydedildi", () => {
-    render(<SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />);
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
     const durum = () => screen.getByRole("status").textContent;
     expect(durum()).toBe("Kaydedilmedi. Yazma kapalı.");
     for (const ad of ["Kaydet", "Yapıldı", "UYAP'a verildi", "Takvime ekle"]) {
