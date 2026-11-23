@@ -167,3 +167,6 @@ export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string
 
 /** What a screen asks about a status word: is it closed, is a client passive. */
 export { kapandiMi, pasifMi } from "../../sema/durumlar";
+
+/** The dosya rows of one kind, for a screen that has to pick one. */
+export const dosyaSatirlari = turSatirlari;

@@ -5,15 +5,19 @@ import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGoz
 import type { Plan } from "../veri/plan";
 import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
-import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
+import { bekleyenKur, oturumSonuOzeti, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
+import { bekleyenIslemleri } from "./bekleyenIslem";
 import { baglamKur } from "./komut";
 import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisim";
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
+import { kirliDurusmalar, takipKur, type TakvimDurumu } from "./takip";
+import type { TakvimPlug } from "../google/takvim";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
+import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiSec as kisiSecKarar } from "./kisi";
@@ -27,6 +31,8 @@ export interface OturumKaynagi {
   uuid: () => string;
   /** This device's name in the shared app database (kept in browser storage). Default "yerel". */
   cihaz?: string;
+  /** The Calendar source, or null when nobody can serve it (the chip then says so). Optional: a page with no Calendar still works. */
+  takvim?: (baglantiDosyasi: string) => Promise<TakvimPlug | null>;
   /** Forms that are open and unsaved, counted in the end-of-session dialog (K-040). */
   kirliFormlar?: () => string[];
 }
@@ -45,6 +51,8 @@ export interface OturumDurumu {
   degisimler: readonly Degisim[];
   /** Records whose row vanished from the sheet since they were read: "Geri getir" can write them back (K-069). */
   pasifler: readonly PasifKayit[];
+  /** "Google Takvim ile eşit" or "Takvim'e ulaşılamıyor": what the Calendar side of the last writes came to. */
+  takvim: TakvimDurumu;
   /** The last refusal of a session operation, in plain data. Cleared by the next operation. */
   red: Red | null;
   /** This device's waiting list: changes that did not reach the sheet yet (K-039). */
@@ -89,6 +97,8 @@ export interface Oturum {
   komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;
   /** "Tamam" on a mark: the person has seen that the cell was changed by someone else. */
   degisimiKapat(anahtar: string): void;
+  /** "Google Takvim'e yaz" / "Onar": every upcoming hearing is made equal in Calendar again (D-23). */
+  takvimiOnar(): Promise<void>;
   /** A new command id: made once per press by `useKomut`, so a repeated press or a retry is the same command (K-046). */
   komutNo(): string;
   /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
@@ -115,7 +125,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
@@ -161,6 +171,16 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   const sheetsAl = async (): Promise<SheetsPlug | null> => aktifSheets ?? (d.isaretci ? await k.sheets(d.isaretci.id) : null);
 
   const geri = geriKur();
+  const takip = takipKur({
+    takvim: async () => (d.isaretci && k.takvim ? await k.takvim(d.isaretci.id) : null),
+    magaza: () => d.magaza,
+    kimlikYaz: async (kayitNo, takvimKimligi) => void (await oturumRef.komut("durusmaTakvimKimligiYaz", { komutId: k.uuid(), kayitNo, takvimKimligi })),
+    bugun: () => bugunIstanbul(k.simdi()),
+  });
+  const takipTetikle = async (plan: Plan) => {
+    const kn = d.magaza ? kirliDurusmalar(d.magaza, plan.kirli) : [];
+    if (kn.length) yap({ takvim: await takip.isle(kn) });
+  };
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
@@ -174,6 +194,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const yeni = await dokunulanlariYenile(m, plan, bp);
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
     }
+    if (y.durum === "yazildi") await takipTetikle(plan);
     return y;
   };
 
@@ -270,7 +291,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       nesil++;
       aktifSheets = null;
       geri.temizle();
-      yap({ asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null });
+      yap({ asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null });
       return true;
     },
 
@@ -296,6 +317,9 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
     komutCalistir: (plan) => calistir(plan),
     komutNo: () => k.uuid(),
+    async takvimiOnar() {
+      yap({ takvim: await takip.onar() });
+    },
     degisimiKapat: (a) => yap({ degisimler: d.degisimler.filter((x) => x.anahtar !== a) }),
 
     async geriAl(komutId) {
@@ -321,36 +345,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         girdi,
       ),
 
-    async bekleyenDene(id) {
-      if (!d.magaza) return;
-      const secili = id ? bekleyen.liste().filter((o) => o.id === id) : bekleyen.liste().filter((o) => yenidenDenenebilir(o, simdiMs()));
-      for (const o of secili) await calistir(o.plan);
-    },
-
-    async bekleyenVazgec(idler, onay) {
-      const r = vazgecKontrol(bekleyen.liste(), idler, onay, kim(), cihaz);
-      if ("kod" in r) return { kod: r.kod };
-      for (const o of r.ogeler) await bekleyen.sil(o.id);
-      return null;
-    },
-
-    async benimkiniYaz(id) {
-      const o = bekleyen.liste().find((x) => x.id === id);
-      const r = benimkiniYazPlani(o, kim(), cihaz, `${id}~benim`, k.simdi().toISOString());
-      if ("kod" in r) return { kod: r.kod };
-      const y = await calistir(r.plan);
-      if (y.durum === "yazildi") await bekleyen.sil(id);
-      return y;
-    },
-
-    async tablodakiniKoru(id) {
-      const o = bekleyen.liste().find((x) => x.id === id);
-      if (!o) return { kod: "kayit_yok" };
-      if (o.kim !== kim() || o.cihaz !== cihaz) return { kod: "baskasinin" };
-      if (o.durum !== "cakisma") return { kod: "cakisma_degil" };
-      await bekleyen.sil(id);
-      return null;
-    },
+    ...bekleyenIslemleri({ bekleyen, calistir: (p) => calistir(p), kim, cihaz, simdi: () => k.simdi(), magazaVar: () => d.magaza !== null }),
 
     async duzenPlani() {
       const m = d.magaza;

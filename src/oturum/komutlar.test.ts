@@ -1,83 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { SABIT, type Satir } from "../alan/dosya/sahteDepo";
-import type { Deger } from "../cekirdek/kayit";
-import { depoSahte } from "../google/depo.sahte";
-import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
-import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
-import type { AlanBaslik } from "../sema/baslik";
-import veri from "./sahteOfis.json";
+import { SABIT } from "../alan/dosya/sahteDepo";
 import { birlestirmeOnizle } from "../alan/muvekkil/birlestir";
+import type { SahteSheets } from "../google/sheets.sahte";
+import { depoSahte } from "../google/depo.sahte";
+import { sheetsSahte } from "../google/sheets.sahte";
+import { takvimSahte } from "../google/takvim.sahte";
 import { depoKur } from "./komutlar";
 import { oturumKur, type Oturum } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
-
-type Izgara = Record<string, Deger[][]>;
-
-function grid(alanlar: readonly AlanBaslik[], satirlar: Satir[], eksik: string[] = []): Deger[][] {
-  const s = alanlar.filter((a) => !a.basliklar.some((b) => b.includes("<")) && !eksik.includes(a.alan));
-  return [s.map((a) => a.basliklar[0] ?? ""), ...satirlar.map((r) => s.map((a) => r[a.alan] ?? ""))];
-}
-
-interface Kurulum {
-  sheets: SahteSheets;
-  o: Oturum;
-  /** All cells of the three command files, tab by tab. */
-  goruntu(): Izgara;
-}
-
-/** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
-async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; simdi?: string; biten?: Satir[] } = {}): Promise<Kurulum> {
-  const sheets = sheetsSahte();
-  sahteOfisKur(sheets);
-  const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
-  const koy = (id: string, degis: Izgara) => {
-    const d = idler[id];
-    if (!d) throw new Error(id);
-    sheets.dosyaKur(id, d.ad, { ...d.sekmeler, ...degis }, { sekmeIdleri: d.idler });
-  };
-  koy(SAHTE_DOSYA.dosya as string, {
-    DAVALAR: grid(DAVA_ALAN, ek.dava ?? SABIT.dava),
-    "İCRA": grid(ICRA_ALAN, SABIT.icra, eksik.icra),
-    "SORUŞTURMA": grid(SORUSTURMA_ALAN, []),
-    ARABULUCULUK: grid(ARABULUCULUK_ALAN, []),
-  });
-  koy(SAHTE_DOSYA.muvekkil as string, { "MÜVEKKİLLER": grid(MUVEKKIL_ALAN, SABIT.muvekkil) });
-  koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma), "BİTEN 2026": grid(DURUSMA_ALAN, ek.biten ?? []) });
-  const kaynak = sarmal ? sarmal(sheets) : sheets;
-  let n = 0;
-  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(ek.simdi ?? "2026-11-23T07:00:00Z"), uuid: () => `u${++n}` });
-  await o.ac();
-  await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
-  await o.baglan();
-  await o.kisiSec("ayse@example.test", "gizli1");
-  const goruntu = (): Izgara => {
-    const c: Izgara = {};
-    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR", "BİTEN 2026"]]] as const) {
-      for (const s of sekmeler) c[`${rol}/${s}`] = sheets.hucreler(rol as string, s);
-    }
-    return c;
-  };
-  return { sheets, o, goruntu };
-}
-
-/** Cell by cell: where the cells of two views differ, by tab, row and heading. */
-function fark(once: Izgara, sonra: Izgara): string[] {
-  const cikti: string[] = [];
-  for (const [ad, onceki] of Object.entries(once)) {
-    const sonraki = sonra[ad] ?? [];
-    const baslik = sonraki[0] ?? onceki[0] ?? [];
-    const sat = Math.max(onceki.length, sonraki.length);
-    for (let r = 0; r < sat; r++) {
-      const w = Math.max(onceki[r]?.length ?? 0, sonraki[r]?.length ?? 0);
-      for (let c = 0; c < w; c++) {
-        const a = String(onceki[r]?.[c] ?? "");
-        const b = String(sonraki[r]?.[c] ?? "");
-        if (a !== b) cikti.push(`${ad.split("/")[1]} r${r + 1} ${String(baslik[c] ?? c)}: "${a}" → "${b}"`);
-      }
-    }
-  }
-  return cikti.filter((x) => !x.includes("SON GÜNCELLEME")).sort();
-}
+import { fark, kur, type Izgara } from "./sahteKur";
 
 const ac = (o: Oturum, p: object = {}) => o.komut("dosyaAc", { komutId: "k1", tur: "dava", m: "M-0007", mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77", karsi: "Mavi A.Ş.", ...p });
 
@@ -391,5 +322,75 @@ describe("session commands", () => {
     expect(y.geriAlinabilir).toBe(false);
     const dosya = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
     expect(dosya[1]?.[(dosya[0] ?? []).indexOf("DURUŞMA TARİHİ")]).toBe("");
+  });
+
+  describe("Calendar follows the sheet", () => {
+    const KCD = "kcd.durusma@example.test";
+    const hucreAdi = (sheets: SahteSheets, ad: string, satir: number) => {
+      const g = sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR");
+      return g[satir - 1]?.[(g[0] ?? []).indexOf(ad)];
+    };
+
+    it("a new hearing makes one event with the marker, and its id is written back to the row", async () => {
+      const takvim = takvimSahte();
+      const { o, sheets } = await kur({}, undefined, { takvim });
+      await o.komut("durusmaEkle", { komutId: "t1", dosya: "D-0118", tarih: "2026-12-10", saat: "10:30" });
+      const olaylar = takvim.olaylar(KCD);
+      expect(olaylar).toHaveLength(1);
+      expect(olaylar[0]).toMatchObject({ baslik: "Duruşma · D-0118 · Kurgu Ltd", baslangic: "2026-12-10T10:30:00", bitis: "2026-12-10T11:30:00" });
+      expect(olaylar[0]?.aciklama).toContain("/m-durusma");
+      expect(hucreAdi(sheets, "TAKVİM KİMLİĞİ", 3)).toBe(olaylar[0]?.id);
+      expect(o.al().takvim).toEqual({ durum: "esit" });
+    });
+
+    it("moving the hearing updates the same event, cancelling it deletes the event but not a person's own", async () => {
+      const takvim = takvimSahte();
+      const { o } = await kur({}, undefined, { takvim });
+      const kendi = takvim.elleEkle(KCD, { baslik: "Berber", yer: "", baslangic: "2026-12-10T10:30:00", bitis: "2026-12-10T11:00:00", tumGun: false, aciklama: "", katilimcilar: [] });
+      await o.komut("durusmaEkle", { komutId: "t1", dosya: "D-0118", tarih: "2026-12-10", saat: "10:30" });
+      const id = takvim.olaylar(KCD).find((x) => x.id !== kendi)?.id ?? "";
+      const durusma = o.al().magaza?.dosyalar.durusma?.tablolar.find((t) => t.sekme.tur === "DURUSMALAR")?.okuma?.kayitlar.find((r) => r.alanlar.takvim?.ham === id)?.kayitNo ?? "";
+      expect((await o.komut("durusmaTasi", { komutId: "t2", kayitNo: durusma, saat: "14:00" })).yanit.durum).toBe("yazildi");
+      expect(takvim.olaylar(KCD).find((x) => x.id === id)?.baslangic).toBe("2026-12-10T14:00:00");
+      expect(takvim.olaylar(KCD)).toHaveLength(2);
+      await o.komut("durusmaIptal", { komutId: "t3", kayitNo: durusma, neden: "Hâkim izinli" });
+      expect(takvim.olaylar(KCD).map((x) => x.id)).toEqual([kendi]);
+    });
+
+    it("Calendar down: the sheet is written, the chip says it is waiting, Onar makes the event later, twice makes one", async () => {
+      const takvim = takvimSahte();
+      const { o, sheets } = await kur({}, undefined, { takvim });
+      takvim.hataVer("baglanti_yok", 3);
+      const y = await o.komut("durusmaEkle", { komutId: "t1", dosya: "D-0118", tarih: "2026-12-10", saat: "10:30" });
+      expect(y.yanit.durum).toBe("yazildi");
+      expect(hucreAdi(sheets, "KCD NO", 3)).toMatch(/^E-0502/);
+      expect(o.al().takvim).toMatchObject({ durum: "bekliyor", kod: "baglanti_yok" });
+      expect(takvim.olaylar(KCD)).toEqual([]);
+      await o.takvimiOnar();
+      await o.takvimiOnar();
+      expect(takvim.olaylar(KCD)).toHaveLength(2);
+      expect(o.al().takvim).toEqual({ durum: "esit" });
+    });
+
+    it("a hearing that was fixed in the sheet by hand is found by its marker, not made twice", async () => {
+      const takvim = takvimSahte();
+      const { o, sheets } = await kur({}, undefined, { takvim });
+      await o.komut("durusmaEkle", { komutId: "t1", dosya: "D-0118", tarih: "2026-12-10", saat: "10:30" });
+      const g = sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR");
+      sheets.elleYaz(SAHTE_DOSYA.durusma as string, "DURUŞMALAR", 3, (g[0] ?? []).indexOf("TAKVİM KİMLİĞİ") + 1, "");
+      await o.baglan();
+      await o.takvimiOnar();
+      expect(takvim.olaylar(KCD)).toHaveLength(2);
+      expect(hucreAdi(sheets, "TAKVİM KİMLİĞİ", 3)).toBe(takvim.olaylar(KCD).find((x) => x.aciklama.includes("E-0502"))?.id);
+    });
+
+    it("another büro's calendar, which the program must not write, is left alone", async () => {
+      const takvim = takvimSahte();
+      const dava = [{ ...(SABIT.dava[0] ?? {}), buro: "AYH" }, ...SABIT.dava.slice(1)];
+      const { o } = await kur({}, undefined, { takvim, dava });
+      await o.komut("durusmaEkle", { komutId: "t1", dosya: "D-0118", tarih: "2026-12-10", saat: "10:30" });
+      expect(takvim.olaylar("ayh@group.calendar.example.test")).toEqual([]);
+      expect(o.al().takvim).toMatchObject({ durum: "bekliyor" });
+    });
   });
 });

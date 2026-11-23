@@ -1,0 +1,112 @@
+import { useState, type FormEvent } from "react";
+import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
+import { ofisIzgara } from "../../../oturum/ortak";
+import { useKomut, useSorgu } from "../../kancalar";
+
+/** The refusal that a typed "Yine de kaydet" lifts: a Saturday, a Sunday, an odd hour or year. */
+const OLAGAN_DISI = "durusma_olagan_disi";
+
+/** "Yeni duruşma" (Takvim kaydı sheet): which dosya, which day and hour; the court, the parties and the subject come from the dosya. */
+export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
+  const komut = useKomut();
+  const okuma = useSorgu(ofisIzgara);
+  const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
+  const [dosya, setDosya] = useState("");
+  const [tarih, setTarih] = useState("");
+  const [saat, setSaat] = useState("");
+  const [sekil, setSekil] = useState("Fiziki");
+  const [onayla, setOnayla] = useState(false);
+  const [sor, setSor] = useState(false);
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("durusmaEkle", { dosya: dosya || (dosyalar[0]?.kayit ?? ""), tarih, ...(saat ? { saat } : {}), sekil, ...(onayla ? { kuskuOnay: true } : {}) });
+    if (!y) return;
+    if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+    else if (y.yanit.durum !== "reddedildi") onKapat();
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni duruşma">
+      <label className="small" htmlFor="dk-dosya">Dosya</label>
+      <select id="dk-dosya" value={dosya || (dosyalar[0]?.kayit ?? "")} onChange={(e) => setDosya(e.target.value)}>
+        {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {d.merci}</option>)}
+      </select>
+      <label className="small" htmlFor="dk-tarih">Tarih</label>
+      <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+      <label className="small" htmlFor="dk-saat">Saat</label>
+      <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+      <label className="small" htmlFor="dk-sekil">Duruşma şekli</label>
+      <select id="dk-sekil" value={sekil} onChange={(e) => setSekil(e.target.value)}>
+        <option>Fiziki</option>
+        <option>e-Duruşma</option>
+      </select>
+      {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
+      <div className="btn-row">
+        <button type="submit" className="btn primary" disabled={komut.calisiyor || (sor && !onayla)}>Duruşmayı ekle</button>
+        <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+      </div>
+    </form>
+  );
+}
+
+const TURLER = ["Ertelendi", "Ara karar", "Karar", "Yapılamadı"] as const;
+
+/** "Duruşma sonucu": what happened, in three steps (Ne oldu? · Ayrıntı · Sonraki adım), one command on save (K-150). */
+export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () => void }) {
+  const komut = useKomut();
+  const [adim, setAdim] = useState(1);
+  const [tur, setTur] = useState<(typeof TURLER)[number]>("Ertelendi");
+  const [ozet, setOzet] = useState("");
+  const [lehe, setLehe] = useState("");
+  const [sonraki, setSonraki] = useState("");
+  const [durumOnay, setDurumOnay] = useState(false);
+
+  async function kaydet() {
+    const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}) });
+    if (y && y.yanit.durum !== "reddedildi") onKapat();
+  }
+
+  return (
+    <div role="group" aria-label="Duruşma sonucu">
+      <p className="small">Adım {adim} / 3</p>
+      {adim === 1 ? (
+        <fieldset>
+          <legend>Ne oldu?</legend>
+          {TURLER.map((t) => (
+            <label key={t} className="small"><input type="radio" name="sonuc-tur" checked={tur === t} onChange={() => setTur(t)} /> {t}</label>
+          ))}
+        </fieldset>
+      ) : null}
+      {adim === 2 ? (
+        <div>
+          <label className="small" htmlFor="sf-ozet">Kısa özet</label>
+          <input id="sf-ozet" className="input" value={ozet} onChange={(e) => setOzet(e.target.value)} />
+          {tur === "Karar" ? (
+            <>
+              <label className="small" htmlFor="sf-lehe">Lehe / aleyhe</label>
+              <select id="sf-lehe" value={lehe} onChange={(e) => setLehe(e.target.value)}>
+                <option value="">—</option>
+                <option>Lehe</option>
+                <option>Kısmen</option>
+                <option>Aleyhe</option>
+              </select>
+            </>
+          ) : null}
+        </div>
+      ) : null}
+      {adim === 3 ? (
+        <div>
+          <label className="small" htmlFor="sf-sonraki">Sonraki duruşma günü</label>
+          <input id="sf-sonraki" className="input" type="date" value={sonraki} onChange={(e) => setSonraki(e.target.value)} />
+          {tur === "Karar" ? <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label> : null}
+        </div>
+      ) : null}
+      <div className="btn-row">
+        {adim > 1 ? <button type="button" className="btn ghost" onClick={() => setAdim(adim - 1)}>Geri</button> : null}
+        {adim < 3 ? <button type="button" className="btn" onClick={() => setAdim(adim + 1)}>İleri</button> : <button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void kaydet()}>Kaydet</button>}
+        <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+      </div>
+    </div>
+  );
+}

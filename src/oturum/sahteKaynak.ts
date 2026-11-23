@@ -1,5 +1,6 @@
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import { sheetsSahte } from "../google/sheets.sahte";
+import { takvimSahte } from "../google/takvim.sahte";
 import type { SheetsPlug } from "../google/sheets";
 import type { OturumKaynagi } from "./oturum";
 import { cihazIdAl } from "./uretim";
@@ -28,6 +29,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   const secenek = (new URLSearchParams(arama).get("sahte") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const haric = secenek.filter((x) => x.startsWith("haric:")).map((x) => SAHTE_DOSYA[x.slice(6)] ?? "");
   const f = sheetsSahte();
+  const takvim = takvimSahte();
   sahteOfisKur(f, haric);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
@@ -68,5 +70,6 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     simdi: () => new Date(),
     uuid: () => crypto.randomUUID(),
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
+    takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
   };
 }

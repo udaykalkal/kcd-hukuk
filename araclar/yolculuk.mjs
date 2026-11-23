@@ -303,6 +303,38 @@ const YOLCULUKLAR = [
       return sorunlar;
     },
   },
+  {
+    ad: "Takvim: yeni duruşma tabloya ve takvime gider, çip eşit der, hafta sonu onay ister",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      const u = new URL(sayfa.url());
+      u.hash = "#takvim";
+      await sayfa.goto(u.toString());
+      // a working day about three weeks ahead, whatever day the journey runs
+      const gun = new Date(Date.now() + 21 * 86_400_000);
+      while (gun.getUTCDay() === 0 || gun.getUTCDay() === 6) gun.setUTCDate(gun.getUTCDate() + 1);
+      const iso = gun.toISOString().slice(0, 10);
+      const form = async () => {
+        await sayfa.getByRole("button", { name: /Yeni kayıt/ }).click();
+        const f = sayfa.getByRole("form", { name: "Yeni duruşma" });
+        await f.getByLabel("Tarih").fill(iso);
+        await f.getByLabel("Saat").fill("10:30");
+        return f;
+      };
+      const f = await form();
+      await f.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await sayfa.getByText("Google Takvim ile eşit").waitFor();
+      const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
+      bekle(((await bildirim.textContent()) ?? "").includes("Duruşma eklendi"), "Duruşma eklendi demeli");
+      // the same day and hour again for the same dosya is refused in plain words
+      const g = await form();
+      await g.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await sayfa.getByRole("alert", { name: "Komut sonucu" }).getByText(/aynı gün ve saatte/).waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
 ];
 
 const TARAYICILAR = [

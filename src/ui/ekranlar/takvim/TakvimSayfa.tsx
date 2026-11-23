@@ -1,5 +1,9 @@
 import { useState } from "react";
+import { sonucuBekleyenler, takvimAraligi } from "../../../alan/durusma/sorgular";
 import { durusmaGun, durusmaSonra, type ListeDurumu } from "../../../alan/dosya/sorgular";
+import { depoKur } from "../../../oturum/komutlar";
+import { useOturum, useSorgu } from "../../kancalar";
+import { DurusmaEkleFormu, SonucFormu } from "./DurusmaFormlari";
 import { bugun, hafta } from "../../../cekirdek/tarih";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
@@ -16,6 +20,11 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
     Toplantı: true,
     Arabuluculuk: true,
   });
+  const o = useOturum();
+  const depo = useSorgu((m) => (m ? depoKur(m) : null));
+  const [form, setForm] = useState<{ tur: "ekle" } | { tur: "sonuc"; kayitNo: string } | null>(null);
+  const yazabilir = o.magaza !== null && o.profil !== null;
+  const bekleyenler = depo?.ok ? sonucuBekleyenler(depo.deger, simdi) : [];
   const odak = new Date(simdi.getTime() + kaydir * 7 * 86_400_000);
   const gunler = hafta(odak);
   const durusmaGor = turAcik.Duruşma ? durusmalar : [];
@@ -34,9 +43,34 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
           <span className="tk-range num">{gunler[0]?.sayi} – {gunler[6]?.sayi}</span>
         </div>
         <span className="grow" />
-        <button type="button" className="chip lg" disabled>{durusmalar.length ? "Duruşma listesinden" : bosMetin(durum, "Takvim bağlı değil")}</button>
-        <button type="button" className="btn primary" disabled title="Yazma kapalı. Kayıt no tablodan gelir, bu ekran numara vermez."><Ikon ad="plus" />Yeni kayıt</button>
+        {o.takvim.durum === "bos" ? (
+          <button type="button" className="chip lg" disabled>{durusmalar.length ? "Duruşma listesinden" : bosMetin(durum, "Takvim bağlı değil")}</button>
+        ) : (
+          <button type="button" className={o.takvim.durum === "esit" ? "chip lg" : "chip warn lg"} onClick={() => void o.islem.takvimiOnar()} title="Takvimi tabloya göre yeniden eşitle">
+            {o.takvim.durum === "esit" ? "Google Takvim ile eşit" : "Takvim'e ulaşılamıyor"}
+          </button>
+        )}
+        <button type="button" className="btn primary" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" />Yeni kayıt</button>
       </div>
+      {bekleyenler.length > 0 ? (
+        <section className="card" aria-label="Sonucu girilmemiş duruşmalar">
+          <div className="card-b">
+            {bekleyenler.map((no) => (
+              <div key={no} className="row">
+                <span className="main"><span className="t num">{no}</span><span className="s">Duruşmanın sonucu girilmedi</span></span>
+                <button type="button" className="btn sm" disabled={!yazabilir} onClick={() => setForm({ tur: "sonuc", kayitNo: no })}>Sonucu gir</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {form ? (
+        <div className="scrim" onClick={() => setForm(null)}>
+          <div className="cmd" role="dialog" aria-label={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onClick={(e) => e.stopPropagation()}>
+            {form.tur === "ekle" ? <DurusmaEkleFormu onKapat={() => setForm(null)} /> : <SonucFormu kayitNo={form.kayitNo} onKapat={() => setForm(null)} />}
+          </div>
+        </div>
+      ) : null}
       <div className="tk-kinds">
         {TAKVIM_TUR.map((ad) => (
           <button key={ad} type="button" className="chip lg toggle" aria-pressed={turAcik[ad]} onClick={() => setTurAcik((s) => ({ ...s, [ad]: !s[ad] }))}><span className="dot" />{ad}</button>
@@ -77,10 +111,22 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
             ))}
           </ul>
         ) : (
-          <div className="empty">
-            <h3>Ay görünümü henüz yok</h3>
-            <p>Hafta ve liste aynı duruşma listesini kullanır. Önceki ve sonraki hafta açıktır.</p>
-          </div>
+          depo?.ok ? (
+            <div className="month" role="grid" aria-label="Ay">
+              {takvimAraligi(depo.deger, { gorunum: "ay", tarih: bugun(odak), turler: turAcik.Duruşma ? ["durusma"] : [] }, simdi, bugun(simdi)).map((g) => (
+                <div key={g.tarih} role="gridcell" className="day">
+                  <span className="dnum num">{g.tarih.slice(8)}</span>
+                  {g.girdiler.map((e) => (
+                    <a key={e.kayitNo} className="ev" href={e.dosya ? `#dosyalar?k=${encodeURIComponent(e.dosya)}` : "#takvim"}>{e.saat ?? "Duruşma"} {e.yer}</a>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="empty">
+              <h3>Ay görünümü için tablolara bağlanın</h3>
+            </div>
+          )
         )
       )}
     </div>

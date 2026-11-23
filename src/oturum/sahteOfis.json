@@ -72,13 +72,15 @@
      "ESAS NO",
      "KARŞI TARAF",
      "ÇATIŞMA KONTROLÜ",
-     "KAYNAK"
+     "KAYNAK",
+     "DURUŞMA TARİHİ"
     ],
     [
      "D-0001",
      "Kurgu Ltd",
      "M-0001",
      "Derdest",
+     "",
      "",
      "",
      "",
@@ -96,6 +98,7 @@
      "Kurgu Ltd",
      "M-0001",
      "Kapandı",
+     "",
      "",
      "",
      "",
@@ -158,7 +161,27 @@
   "sekmeler": {
    "DURUŞMALAR": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH",
+     "GÜN",
+     "SAAT",
+     "DAVACI",
+     "DAVALI",
+     "MAHKEME",
+     "DOSYA NO",
+     "DAVA KONUSU",
+     "DOSYA KCD NO",
+     "OFİS",
+     "NOT",
+     "SONUÇ",
+     "SON GÜNCELLEME",
+     "KAYNAK",
+     "SONUÇ TÜRÜ",
+     "LEHE / ALEYHE",
+     "DURUŞMA ŞEKLİ",
+     "ÖNCEKİ DURUŞMA",
+     "KATILAN",
+     "TAKVİM KİMLİĞİ"
     ]
    ],
    "BİTEN 2024": [
@@ -173,7 +196,27 @@
    ],
    "BİTEN 2026": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH",
+     "GÜN",
+     "SAAT",
+     "DAVACI",
+     "DAVALI",
+     "MAHKEME",
+     "DOSYA NO",
+     "DAVA KONUSU",
+     "DOSYA KCD NO",
+     "OFİS",
+     "NOT",
+     "SONUÇ",
+     "SON GÜNCELLEME",
+     "KAYNAK",
+     "SONUÇ TÜRÜ",
+     "LEHE / ALEYHE",
+     "DURUŞMA ŞEKLİ",
+     "ÖNCEKİ DURUŞMA",
+     "KATILAN",
+     "TAKVİM KİMLİĞİ"
     ]
    ],
    "SİLİNENLER": [

@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#takvim";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+async function hazir(): Promise<SahteOturum> {
+  const t = sahteOturum();
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+
+async function yeniDurusma(tarih: string, saat: string) {
+  fireEvent.click(await screen.findByRole("button", { name: /Yeni kayıt/ }));
+  const f = await screen.findByRole("form", { name: "Yeni duruşma" });
+  fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: tarih } });
+  fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: saat } });
+  await act(async () => {
+    fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+  });
+}
+
+describe("Takvim: writing", () => {
+  it("a new hearing reaches the sheet and Calendar, the chip says they are equal, and the day shows it", async () => {
+    const t = await hazir();
+    ac(t);
+    await yeniDurusma("2026-11-26", "10:30");
+    await waitFor(() => expect(screen.getByText("Google Takvim ile eşit")).toBeTruthy());
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    expect(g[1]?.[(g[0] ?? []).indexOf("TARİH")]).toBe("26.11.2026");
+    expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1);
+    expect((await screen.findByRole("status", { name: "Komut sonucu" })).textContent).toContain("Duruşma eklendi");
+  });
+
+  it("a Saturday asks for 'Yine de kaydet' before it is written", async () => {
+    const t = await hazir();
+    ac(t);
+    await yeniDurusma("2026-11-28", "10:30");
+    const f = await screen.findByRole("form", { name: "Yeni duruşma" });
+    const kutu = await within(f).findByRole("checkbox", { name: /Yine de kaydet/ });
+    expect(t.takvim.olaylar("kcd.durusma@example.test")).toEqual([]);
+    fireEvent.click(kutu);
+    await act(async () => {
+      fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+    });
+    await waitFor(() => expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1));
+  });
+
+  it("a hearing whose time passed with no result is listed, and the three steps write the result", async () => {
+    const t = await hazir();
+    ac(t);
+    await yeniDurusma("2026-11-26", "10:30");
+    cleanup();
+    // the page's clock is moved past the hearing by rendering it later; the session's own clock still says the hearing is ahead, so the row stays in DURUŞMALAR
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <Kabuk simdi={new Date("2026-11-26T20:00:00Z")} />
+      </OturumSaglayici>,
+    );
+    const bolum = await screen.findByRole("region", { name: "Sonucu girilmemiş duruşmalar" });
+    await act(async () => {
+      fireEvent.click(within(bolum).getByRole("button", { name: "Sonucu gir" }));
+    });
+    const d = await screen.findByRole("dialog", { name: "Duruşma sonucu" });
+    fireEvent.click(within(d).getByRole("button", { name: "İleri" }));
+    fireEvent.change(within(d).getByLabelText("Kısa özet"), { target: { value: "Tanık dinlenecek" } });
+    fireEvent.click(within(d).getByRole("button", { name: "İleri" }));
+    await act(async () => {
+      fireEvent.click(within(d).getByRole("button", { name: "Kaydet" }));
+    });
+    await waitFor(() => {
+      const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+      expect(g[1]?.[(g[0] ?? []).indexOf("SONUÇ")]).toBe("Ertelendi — Tanık dinlenecek");
+    });
+  });
+
+  it("the buttons stay shut until a person is chosen", async () => {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    ac(t);
+    expect((await screen.findByRole("button", { name: /Yeni kayıt/ })).hasAttribute("disabled")).toBe(true);
+  });
+});
