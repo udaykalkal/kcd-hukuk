@@ -43,3 +43,16 @@ export function liraMetni(tutar: Kurus): string {
   const ondalik = String(mutlak % 100).padStart(2, "0");
   return `${tutar < 0 ? "-" : ""}${tam},${ondalik}`;
 }
+
+/** `n` shares that add up to `toplam` exactly: the first `toplam mod n` shares are one kuruş larger. */
+export function bol(toplam: Kurus, n: number): Kurus[] {
+  if (!Number.isInteger(n) || n < 1) return [];
+  const taban = Math.floor(toplam / n);
+  const artan = toplam - taban * n;
+  return Array.from({ length: n }, (_, i) => (taban + (i < artan ? 1 : 0)) as Kurus);
+}
+
+/** A percentage in basis points (2000 = 20 %), integer, rounded half up only at the end. */
+export function oranla(tutar: Kurus, bp: number): Kurus {
+  return Math.floor((tutar * bp + 5000) / 10000) as Kurus;
+}
