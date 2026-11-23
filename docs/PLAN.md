@@ -75,7 +75,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       marks and tab kinds exactly as `docs/sozlesme/*.md` uses them. Then one file per tab kind
       (`src/sema/davalar.ts`, `src/sema/durusmalar.ts`, …) built from the column tables. A test per file checks
       every heading and alias is unique after normalisation. Exit: `npm run tam`.
-- [ ] **1.4 Sheets plug.** Branch `faz1/google-sheets`. `src/google/sheets.ts`: the interface (read ranges, batch
+- [x] **1.4 Sheets plug.** Branch `faz1/google-sheets`. `src/google/sheets.ts`: the interface (read ranges, batch
       write, file metadata), the real adapter (`window.claude.use("mcp").callTool("Google Sheets", tool, input)`;
       tools `get_values`, `get_spreadsheet`, `update_values`, `update_spreadsheet`; old evidence
       `src/app/102-kapi-sheets.js:42-80`), and `src/google/sheets.sahte.ts`, an in-memory fake. One contract test
