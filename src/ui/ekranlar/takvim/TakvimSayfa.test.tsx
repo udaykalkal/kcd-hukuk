@@ -69,6 +69,7 @@ describe("Takvim: writing", () => {
     const t = await hazir();
     ac(t);
     await yeniDurusma("2026-11-26", "10:30");
+    t.ileri(120_000);
     cleanup();
     // the page's clock is moved past the hearing by rendering it later; the session's own clock still says the hearing is ahead, so the row stays in DURUŞMALAR
     render(

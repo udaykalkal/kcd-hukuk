@@ -12,6 +12,8 @@ export interface SahteOturum {
   takvim: SahteTakvim;
   /** Weather for tests: `yazHatasi` makes every write fail with "no network". */
   hava: { yazHatasi: boolean };
+  /** Moves the session's clock on, so the request budget of a minute refills. */
+  ileri(ms: number): void;
 }
 
 /**
@@ -25,7 +27,8 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   const takvim = takvimSahte();
   let n = 0;
   const hava = { yazHatasi: false };
+  let ek = 0;
   const plug: SheetsPlug = { ...sheets, yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yaz(d, a, v)) };
-  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim) });
-  return { oturum, sheets, depo, takvim, hava };
+  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date(new Date("2026-11-23T07:00:00Z").getTime() + ek), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim) });
+  return { oturum, sheets, depo, takvim, hava, ileri: (ms) => void (ek += ms) };
 }

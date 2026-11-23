@@ -46,7 +46,9 @@ export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteShe
   koy(SAHTE_DOSYA.uygulama as string, { "SÜRELER": grid(SURE_ALAN, []), "TEBLİGAT": grid(TEBLIGAT_ALAN, []) }); // katman: baslik-degil
   const kaynak = sarmal ? sarmal(sheets) : sheets;
   let n = 0;
-  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(ek.simdi ?? "2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, takvim: async () => ek.takvim ?? null });
+  // the clock moves on a little at every reading, so the request budget (a minute) refills as it would in use
+  let saat = 0;
+  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(new Date(ek.simdi ?? "2026-11-23T07:00:00Z").getTime() + 3000 * saat++), uuid: () => `u${++n}`, takvim: async () => ek.takvim ?? null });
   await o.ac();
   await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await o.baglan();

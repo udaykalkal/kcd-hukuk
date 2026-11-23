@@ -6,6 +6,7 @@ import type { PasifKayit } from "../alan/dosya/depo";
 import type { Plan } from "../veri/plan";
 import { dosyaAnahtari, geriPlan } from "../veri/yurutucu";
 import { dosyaOku, type Magaza } from "./baglan";
+import { etkinlikAdimi } from "./etkinlik";
 import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
 
 /** What a command answered: the executor's answer, the warnings that travel with it, and its one activity line. */
@@ -96,6 +97,8 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     const simdi = b.simdi();
     const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, m);
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
+    const ek = etkinlikAdimi(m, s.plan, s.etkinlik, b.cihazEki(), simdi);
+    if (ek) s.plan.adimlar.push(ek);
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
     const yanit = await b.calistir(s.plan, sonDeneme);
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;

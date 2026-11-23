@@ -308,7 +308,8 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     if (sin.cakismalar.length) return { durum: "cakisma", cakismalar: sin.cakismalar };
     if (sin.duzenlemeler.length === 0) return { durum: "yazildi", yazilan };
 
-    const yer = await izgaraYeterli(g.sheets, dosya, sin.duzenlemeler);
+    // only a new row or a copy can need more rows or columns: a plain edit saves the request
+    const yer = sin.duzenlemeler.some((e) => e.yeni) ? await izgaraYeterli(g.sheets, dosya, sin.duzenlemeler) : null;
     if (yer) return { durum: "bekliyor", kod: yer, yazilan };
 
     const tablar = new Map<number, SekmeBaglami>();
@@ -362,8 +363,9 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
 
   // Files that create records go first; a file is written only after every file before it was written and
   // verified, so a number taken at the last moment cannot leave a client's count changed without its dosya.
-  const yeniKayit = (l: readonly Adim[]) => Number(l.some((x) => x.tur === "ekle"));
-  const sirali = [...dosyalar].sort(([, a], [, b]) => yeniKayit(b) - yeniKayit(a));
+  const yeniKayit = (l: readonly Adim[]) => Number(l.some((x) => x.tur === "ekle" && !x.gunluk));
+  const sadeceGunluk = (l: readonly Adim[]) => Number(l.every((x) => x.tur === "ekle" && x.gunluk === true));
+  const sirali = [...dosyalar].sort(([, a], [, b]) => sadeceGunluk(a) - sadeceGunluk(b) || yeniKayit(b) - yeniKayit(a));
   const sonuclar: [string, DosyaSonuc][] = [];
   for (const [dosya, adimlar] of sirali) {
     const x = await dosyaUygula(g, dosya, adimlar, ilkler.get(dosya) ?? { duzenlemeler: [], cakismalar: [] });
@@ -388,6 +390,7 @@ export function geriPlan(plan: Plan, at: string): Plan | null {
   const adimlar: Adim[] = [];
   for (const a of [...plan.adimlar].reverse()) {
     if (a.tur === "yaz") adimlar.push({ tur: "yaz", ref: a.ref, hucreler: a.hucreler.map((h) => ({ alan: h.alan, once: h.sonra, sonra: h.once })).reverse() });
+    else if (a.tur === "ekle" && a.gunluk) continue;
     else if (a.tur === "ekle") adimlar.push({ tur: "sil", ref: { dosya: a.sekme.dosya, sekmeId: a.sekme.sekmeId, kayitNo: a.kayitNo }, mod: "silinenler", neden: "Geri alındı" });
     else return null;
   }

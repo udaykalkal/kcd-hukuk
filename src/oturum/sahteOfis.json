@@ -314,7 +314,12 @@
    ],
    "ETKİNLİK": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH-SAAT",
+     "KİM",
+     "CİHAZ",
+     "KAYIT",
+     "OLAY"
     ]
    ],
    "EMSALLER": [

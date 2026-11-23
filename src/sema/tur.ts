@@ -88,6 +88,7 @@ export const TUR = {
   durusma: "DURUSMALAR",
   biten: "BITEN",
   sure: "SURELER",
+  etkinlik: "ETKINLIK",
   tebligat: "TEBLIGAT",
   gorev: "GOREVLER",
   not: "NOTLAR",
