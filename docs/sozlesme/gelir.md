@@ -20,7 +20,7 @@ as in `genel.md` §0. Old code is evidence only and is cited as `old: <path>:<li
 | New rows | Inserted at an explicit row right after the last row that has a kayıt no; never `append_values` (K-134). |
 | SON GÜNCELLEME | `damga`, privacy `ad`, as `genel.md` §4 (`GG.AA.YYYY SS:DD · <KISA AD>`). Never compared (MIMARI §4). |
 | TAKSİTLER binding | by its `kcd-sekme` mark `{"rol":"TAKSITLER"}` (`genel.md` §9), by title when unmarked. |
-| Privacy | Every money field of this file is `gelirPara`: never sent to Claude or Soorgla (K-167; MIMARI §9). Q-07 only exempts amounts the lawyer types into his own question, not fields. ETKİNLİK lines never carry an amount (K-079). |
+| Privacy | Every money field of this file is `gelirPara`: never sent to Claude or `ictihat` (K-167; MIMARI §9). Q-07 only exempts amounts the lawyer types into his own question, not fields. ETKİNLİK lines never carry an amount (K-079). |
 | Unknown columns | Kept, read as `ayrinti`-less extra cells, never written (MIMARI §6). |
 
 ### Money cells (`para`) in this file
@@ -166,7 +166,7 @@ old: `src/app/134-tablo-gelir.js:2043-2192` (columns), `:1995-2042` (MÜVEKKİL 
 | KDV | – | `evetHayir` | - | ikisi | - | Words `Var` / `Yok`. |
 | STOPAJ | – | `evetHayir` | - | ikisi | - | Words `Var` / `Yok`. |
 | ÖDEME PLANI | – | `turetilmis` | – | program | `gelirPara` | Readable summary of the schedule (K-118). Rule below. Marked `gelirPara` because a single-instalment summary may carry the plan. |
-| AAÜT | – | `turetilmis` | – | program | - | Label from the local AAÜT table (Resmî tablolar), e.g. "AAÜT asgarisinin altında"; empty when within or unknown. Never from Soorgla (Q-27). |
+| AAÜT | – | `turetilmis` | – | program | - | Label from the local AAÜT table (Resmî tablolar), e.g. "AAÜT asgarisinin altında"; empty when within or unknown. Local table only (Q-27). |
 | DURUM | – | `secim` | evet | ikisi | - | `Aktif` · `Pasif` · `Silindi`. |
 | SORUMLU | – | `secim` | - | ikisi | `ad` | EKİP name. |
 | SON GÜNCELLEME | – | `damga` | - | program | `ad` | `genel.md` §4. |
@@ -507,7 +507,7 @@ Source: `docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:152-164`, K-097–K-101.
    while the parser maps `A`/`G`/`Ş` to lawyers (old: `src/app/057-gelir.js:2848-2856`) and the writer appends the
    lawyer's letter only for mediation fees (old: `:2923-2934`); the engine's writer appends nothing (old:
    `src/app/164-motor-gelir.js:40-44`). This contract: `({GELİR KISALTMASI})` = mediation fee + its lawyer, letters
-   from EKİP (K-076; the column is `genel.md` step 76, önerilen). Confirm the office's convention (Onay bekliyor).
+   from EKİP (K-076; the column is `genel.md` step 76, önerilen). Settled: Y-20.
 8. **DURUM `Tabloda yok`.** The old sync wrote it when a pair vanished and stopped counting the payment
    (old: `src/app/134-tablo-gelir.js:63-66,2167-2176`). With the ledger as master (K-117) the program never writes
    it; an existing one is read as Geçerli plus a `veri` item. Confirm.

@@ -353,7 +353,7 @@ with `toplantiEkle` (meeting) — see `bugun.md` §5 rows 4, 9, 10. This slice r
   default: the session queues the plan marked "bağlanınca yaz". MIMARI §8 lists the waiting list for "changes"; an error
   row is one.
 - **K-07 — Özet length.** The old reader cut özet text at 2 000 characters; refusing above it (instead of cutting) is
-  new. "Onay bekliyor" (owner).
+  new. Settled: Y-22.
 
 ## 7. Codes used
 

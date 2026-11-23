@@ -279,9 +279,7 @@ subject word (folded, non-empty) occurs in its folded `konu` or `tur`. Names of 
 
 - **H-01 — Tabs (Q-48 vs Y-09).** Q-48 kept seven tabs. Y-09 says the İçtihat tab shows nothing until `ictihat` exists and Mevzuat has no
   source. Built: Süre kuralları, Hesapla, Resmî tablolar, Emsal, Gündem live; İçtihat present with its empty-state text; Mevzuat not built.
-- **H-02 — Gündem source.** The old Gündem read the Resmî Gazete through Soorgla (void, Y-09). Built: the item model, the local match and
-  "Görev ekle" / "Not ekle" through `gorevEkle` / `notEkle`; the feed (`gundem(tarih) → maddeler`) is part of the future search
-  service and its plug. Until then the tab is empty. Confirm the tab stays.
+- **H-02 — Gündem source.** The list is the public Resmî Gazete issue for the day (yürütme ve idare, yargı). The request is the date only. İlan is not listed. Matching to open files stays on this computer; a party name is not sent. Soorgla is not called. The dev page reads the public issue; the published page has no gazette host of its own.
 - **H-03 — AYARLAR rows have no kayıt no.** `RowRef` needs a `KayitNo` (MIMARI §3); AYARLAR rows are keyed by ANAHTAR, as `sure.md` S-2 already
   assumes. Built: the ANAHTAR is the row's key for `yaz` / `ekle`. MIMARI owner to confirm.
 - **H-04 — K-185 proposals.** "Resmî Gazete önerisi Onayla / Reddet" came from the Soorgla scan; not built (Y-09). Edits are direct rows with a history.

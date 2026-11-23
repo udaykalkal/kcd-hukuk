@@ -7,9 +7,9 @@ the slice `alan/sure` holds the commands and queries.
 
 ## 1. Purpose and screens
 
-A deadline is computed by the app from a rule, checked against Soorgla only when the lawyer asks, and always decided by the
+A deadline is computed by the app from a rule, never checked against an outside service (Y-09), and always decided by the
 lawyer (K-174). The result block shows **Güvenli son gün** first, then the kanuni son gün, the steps, and — when they
-differ — the app, Soorgla and lawyer values side by side with the chosen one marked (K-176).
+differ — the app and lawyer values side by side with the chosen one marked (K-176).
 
 - **Süre hesabı** (Hukuk / Dosya › Yeni › Süre): rule picker (full list, never pre-chosen from the stage, Q-66), Tebliğ
   türü (Fiziki · UETS · Tefhim (duruşmada) · Muhtara / kapıya yapıştırma, Q-29), start day, "Adli tatilde görülen iş
@@ -42,7 +42,7 @@ Input:
 type SureBelirleGirdi = {
   kayitNo?: KayitNo;            // change an existing süre
   dosya?: KayitNo;              // required for a new one
-  kaynak: "uygulama" | "soorgla" | "elle";
+  kaynak: "uygulama" | "elle";
   sonGun: string;               // the kanuni son gün the lawyer accepts
   guvenli?: string;
   kuralId?: string; baslangic?: string;
@@ -63,13 +63,10 @@ Validation, in order:
 5. `elle` with blank `neden` → `elle_neden_bos` (K-175).
 6. `uygulama`: `kuralId` unknown → `kural_yok`; `baslangic` missing / invalid → `baslangic_gecersiz`; run `sureHesapla`
    (§5.1); its refusal is returned as is; its `kanuni` ≠ `sonGun` → `sure_tarihi_uyusmuyor` (p.hesap = the computed day).
-7. `soorgla`: `kuralId` + `baslangic` required (`kural_yok`, `baslangic_gecersiz`); the store's Soorgla answers of this
-   session (store field, filled only when the lawyer pressed "Soorgla ile karşılaştır", Q-46) hold no answer for
-   (kural, baslangic, uets) → `soorgla_cevabi_yok`; the answer ≠ `sonGun` → `sure_tarihi_uyusmuyor`. Soorgla never sets,
-   moves or closes a süre by itself (K-178).
+7. `kaynak` other than `uygulama` / `elle` → `sure_kaynagi_gecersiz` (Y-09: no outside source sets a süre).
 8. Non-karşı rule and `guvenli` > `sonGun` → `guvenli_son_gunden_sonra`.
 
-Güvenli son gün when not given: `uygulama` → the calculator's `guvenli`; `soorgla` / `elle` → `sonGun` moved back to the
+Güvenli son gün when not given: `uygulama` → the calculator's `guvenli`; `elle` → `sonGun` moved back to the
 nearest working day (karşı rule: the next working day after `sonGun`) — GÜVENLİ SON GÜN follows a hand-set day (K-175).
 
 Planned cells, new süre — `ekle` SÜRELER:
@@ -88,12 +85,11 @@ Planned cells, new süre — `ekle` SÜRELER:
 | KAYNAK | the tebligat kayıt no when saved by `tebligatKaydet`, else empty |
 | KURAL | `kuralId` or empty |
 | KARŞI TARAF SÜRESİ | "Evet" when the rule is `karsi`, else empty (K-187) |
-| SÜRE KAYNAĞI | uygulama · Soorgla · elle |
+| SÜRE KAYNAĞI | uygulama · elle |
 | KİM / NE ZAMAN / NEDEN | `kim` / `simdi` ISO / `neden` (K-175: KİM and NE ZAMAN for every source) |
-| SOORGLA DURUMU | "Soorgla doğruladı" when a Soorgla answer equals `sonGun`, "Soorgla doğrulamadı" when it differs or Soorgla was unreachable, empty when not asked (K-178) |
 
 Plus `yaz` the dosya row's SÜRELİ İŞ (DAVALAR / İCRA only) = `sureliIsMetni` (§5.4) when it changes.
-Change (`kayitNo`): `yaz` SON GÜN, GÜVENLİ SON GÜN, SÜRE KAYNAĞI, KİM, NE ZAMAN, NEDEN, and KURAL / SOORGLA DURUMU when
+Change (`kayitNo`): `yaz` SON GÜN, GÜVENLİ SON GÜN, SÜRE KAYNAĞI, KİM, NE ZAMAN, NEDEN, and KURAL when
 given; SÜRELİ İŞ. The previous values stay in the plan's inverse and in the activity line (K-175 "a second hand-set keeps
 the first"). `kirli`: the süre row (its Calendar event, §5.5).
 
@@ -101,15 +97,14 @@ the first"). `kirli`: the süre row (its Calendar event, §5.5).
 
 | # | Given | Input | Expected |
 |---|---|---|---|
-| B1 | F | `{dosya:"D-0118", kaynak:"uygulama", kuralId:"hmk_istinaf", baslangic:"2026-11-02", tebligat:"fiziki", sonGun:"2026-11-16", baslik:"İstinaf"}` | `ekle` SÜRELER: KAYIT NO E-new, DOSYA NO D-0118, SÜRE TÜRÜ İstinaf, BAŞLANGIÇ 2026-11-02, SON GÜN 2026-11-16, GÜVENLİ SON GÜN 2026-11-16, DAYANAK "HMK m. 345 …", DURUM Onaylandı, SORUMLU Ahmet, ONAYLAYAN Ahmet, ONAY TARİHİ 2026-11-20, KURAL hmk_istinaf, KARŞI TARAF SÜRESİ "", SÜRE KAYNAĞI uygulama, KİM Ahmet, NE ZAMAN 2026-11-20T10:00:00+03:00, NEDEN "", SOORGLA DURUMU ""; `yaz` DAVALAR D-0118 SÜRELİ İŞ ""→"16.11.2026 İstinaf"; kirli [E-new] |
+| B1 | F | `{dosya:"D-0118", kaynak:"uygulama", kuralId:"hmk_istinaf", baslangic:"2026-11-02", tebligat:"fiziki", sonGun:"2026-11-16", baslik:"İstinaf"}` | `ekle` SÜRELER: KAYIT NO E-new, DOSYA NO D-0118, SÜRE TÜRÜ İstinaf, BAŞLANGIÇ 2026-11-02, SON GÜN 2026-11-16, GÜVENLİ SON GÜN 2026-11-16, DAYANAK "HMK m. 345 …", DURUM Onaylandı, SORUMLU Ahmet, ONAYLAYAN Ahmet, ONAY TARİHİ 2026-11-20, KURAL hmk_istinaf, KARŞI TARAF SÜRESİ "", SÜRE KAYNAĞI uygulama, KİM Ahmet, NE ZAMAN 2026-11-20T10:00:00+03:00, NEDEN ""; `yaz` DAVALAR D-0118 SÜRELİ İŞ ""→"16.11.2026 İstinaf"; kirli [E-new] |
 | B2 | F | B1 with `sonGun:"2026-11-17"` | Red `sure_tarihi_uyusmuyor`, p.hesap "2026-11-16" |
 | B3 | F | `{dosya:"D-0118", kaynak:"elle", sonGun:"2026-11-13", baslik:"İstinaf"}` | Red `elle_neden_bos` |
 | B4 | F | B3 + `neden:"Müvekkil tebliği 30.10'da aldığını söyledi"` | `ekle` SON GÜN 2026-11-13, GÜVENLİ SON GÜN 2026-11-13 (Friday, working day), SÜRE KAYNAĞI elle, NEDEN as typed, KURAL ""; kirli [E-new] |
 | B5 | F | `{dosya:"D-0118", kaynak:"elle", sonGun:"2026-11-15", neden:"x", baslik:"y"}` (Sunday) | GÜVENLİ SON GÜN 2026-11-13 (back to Friday); SON GÜN 2026-11-15 as typed |
 | B6 | F, süre E-0700-k1 (SON GÜN 2026-11-16, uygulama) | `{kayitNo:"E-0700-k1", kaynak:"elle", sonGun:"2026-11-12", neden:"Güvenli olsun"}` | `yaz` E-0700-k1: SON GÜN 2026-11-16→2026-11-12, GÜVENLİ SON GÜN 2026-11-16→2026-11-12, SÜRE KAYNAĞI uygulama→elle, KİM, NE ZAMAN, NEDEN ""→"Güvenli olsun"; SÜRELİ İŞ "16.11.2026 İstinaf"→"12.11.2026 İstinaf"; kirli [E-0700-k1] |
 | B7 | F | `{kaynak:"uygulama", kuralId:"yok_boyle", baslangic:"2026-11-02", sonGun:"2026-11-16", dosya:"D-0118", baslik:"x"}` | Red `kural_yok` |
-| B8 | F | `{dosya:"D-0118", kaynak:"soorgla", kuralId:"hmk_istinaf", baslangic:"2026-11-02", sonGun:"2026-11-16", baslik:"İstinaf"}`, no Soorgla answer in the store | Red `soorgla_cevabi_yok` |
-| B9 | F + Soorgla answer (hmk_istinaf, 2026-11-02, fiziki) = 2026-11-16 | B8 input | `ekle` as B1 with SÜRE KAYNAĞI Soorgla, SOORGLA DURUMU "Soorgla doğruladı" |
+| B8 | F | `{dosya:"D-0118", kaynak:"soorgla", kuralId:"hmk_istinaf", baslangic:"2026-11-02", sonGun:"2026-11-16", baslik:"İstinaf"}` | Red `sure_kaynagi_gecersiz` (Y-09) |
 | B10 | F | `{dosya:"D-0118", kaynak:"uygulama", kuralId:"tbk315", baslangic:"2026-11-02", sonGun:"2026-12-02", baslik:"Kira ödeme süresi"}` | `ekle` SON GÜN 2026-12-02, GÜVENLİ SON GÜN 2026-12-03 (İşlem için en erken gün), KARŞI TARAF SÜRESİ "Evet"; uyarilar [`karsi_taraf_suresi`, `onay_bekliyor`] |
 | B11 | F, E-0700-k1 DURUM Yapıldı | B6 input | Red `sure_kapali` |
 | B12 | F | B1 with `guvenli:"2026-11-18"` | Red `guvenli_son_gunden_sonra` |
@@ -193,7 +188,7 @@ hmk_istinaf, SÜRE KAYNAĞI uygulama, DURUM Onaylandı. Holiday data H (§5.2).
 | `acikSureler` | `{ dosya?; kim? }`, `bugun` | `{ kayitNo, dosya, baslik, sonGun, guvenli, karsi, kaynak, durum: "gecmis" \| "bugun" \| "yaklasan" \| "ileride", kalanGun }[]` sorted by güvenli | open = DURUM Onaylandı or empty; `yaklasan` = güvenli within 3 days (Q-30 reminder); `gecmis` = güvenli < bugun (karşı rule: never gecmis — it is the first action day) |
 | `sureKurallari` | — | rule rows (§5.1 table) with `avukatOnayi` merged from AYARLAR | list order as §5.1; no auto-choice from the dosya stage (Q-66) |
 | `ivediOnerisi` | `dosya` | boolean | true (pre-tick "Adli tatilde görülen iş") for iş davası with müvekkil işçi-davacı, aile (nafaka, velayet), çekişmesiz işler (Q-53, Onay bekliyor); the lawyer can untick |
-| `sureYenidenKontrol` | `tatiller`, `bugun` | `{ kayitNo, kayitli, yeni }[]` | for each open süre with SÜRE KAYNAĞI uygulama and KURAL + BAŞLANGIÇ, recompute; differing kanuni → item. Never writes (K-177); Soorgla is never called (Q-46) |
+| `sureYenidenKontrol` | `tatiller`, `bugun` | `{ kayitNo, kayitli, yeni }[]` | for each open süre with SÜRE KAYNAĞI uygulama and KURAL + BAŞLANGIÇ, recompute; differing kanuni → item. Never writes (K-177) |
 
 Examples: F → `acikSureler({})` = [E-0700-k1, durum gecmis (16.11 < 20.11), kalanGun −4]; F with bugun 2026-11-13 →
 durum yaklasan, kalanGun 3; `ivediOnerisi(D-0118 iş davası, müvekkil davacı işçi)` = true.
@@ -203,7 +198,7 @@ durum yaklasan, kalanGun 3; `ivediOnerisi(D-0118 iş davası, müvekkil davacı 
 ### 5.1 Rules as data (`cekirdek/sure`, K-306)
 
 Every rule: `{ id, ad, n: number | null, birim: "gun" | "hafta" | "ay" | "yil" | "isgunu" | null, tatil: "hmk" | "cmk" |
-false, cumartesiIsGunu?, karsi?, guvenliN?, dayanak, uyari?, soorglaKodu?, yururluk: { bas?: string; bit?: string },
+false, cumartesiIsGunu?, karsi?, guvenliN?, dayanak, uyari?, yururluk: { bas?: string; bit?: string },
 avukatOnayi: "hayir" | "evet" }`. `n: null` = the period is written in the document (the lawyer types n + birim).
 `tatil`: "hmk" = HMK m.104 / İYUK m.8 (+7 days after 31 August), "cmk" = CMK m.331/4 (+3 days), false = no recess effect.
 Every rule ships with `avukatOnayi: "hayir"` and shows « Onay bekliyor » (Q-65, K-312, Y-06). The ids are data: they are
@@ -260,8 +255,7 @@ which beats K-185). Complete years: **2026, 2027**.
   holidays unknown.
 
 Outside the complete years the calculator still runs (weekends + the known fixed days) and adds `tatil_yili_eksik` with
-the year(s) of the start day and of the kanuni son gün; the lawyer checks the day against the official calendar (or asks
-Soorgla by pressing the button). A missing year is not a release blocker (K-180); Bugün raises `tatil_yili_eksik` from
+the year(s) of the start day and of the kanuni son gün; the lawyer checks the day against the official calendar. A missing year is not a release blocker (K-180); Bugün raises `tatil_yili_eksik` from
 1 October of the last complete year (§6).
 
 ### 5.3 The calculator `sureHesapla(girdi, kurallar, tatiller) → SureSonucu | Red`
@@ -269,7 +263,7 @@ Soorgla by pressing the button). A missing year is not a release blocker (K-180)
 ```ts
 type SureGirdisi = { kuralId: string; baslangic: string; tebligat: "fiziki" | "uets" | "tefhim" | "muhtar";
   n?: number; birim?: Birim; yazan?: { n: number; birim: Birim }; ivedi?: boolean; tutuklu?: boolean;
-  soorglaSonGun?: string; bugun: string };
+  bugun: string };
 type SureSonucu = { teblig: string; ham: string; kanuni: string; guvenli: string; islemGunu?: string;
   tartismali?: { tarih: string }; adimlar: { kod: string; p: Record<string, string> }[]; uyarilar: HataKodu[];
   gecmis: "" | "guvenli" | "kanuni" };
@@ -300,8 +294,7 @@ Dates are calendar dates in Europe/Istanbul; no time of day.
      (Q-59: the 7th day, 07.09), warning `adli_tatil_uzatti`; then step 5 again on the new day.
 7. **Güvenli gün** (K-312: the safer, earlier reading): guvenli = ham; while `kapali(guvenli)` → previous day. It never
    includes the recess extension (Q-57). Rule `guvenliN`: guvenli = teblig + guvenliN days, moved back to a working day
-   (Q-64). `soorglaSonGun` earlier than guvenli → guvenli = soorglaSonGun, warning `soorgla_farkli` (Q-56); any difference
-   between `soorglaSonGun` and kanuni also gives `soorgla_farkli`. Invariant: guvenli ≤ kanuni for every non-karşı rule.
+   (Q-64). Invariant: guvenli ≤ kanuni for every non-karşı rule.
 8. **Other side's period** (`karsi`, TBK 315): `islemGunu` = kanuni + 1, moved forward to a working day; guvenli =
    islemGunu (the box reads "İşlem için en erken gün", Q-54); warning `karsi_taraf_suresi`. Built on the default,
    « Onay bekliyor » (Y-06).
@@ -332,7 +325,6 @@ the same dates. Day names: 2026-11-02 Mon, 11-07 Sat, 11-09 Mon, 11-16 Mon, 11-2
 | H6 | hmk_istinaf 2026-07-05 | 07-05 | 07-19 | 2026-09-07 | 2026-07-17 | tartismali_20_temmuz (20.07.2026), adli_tatil_uzatti | Sun 19.07 → Mon 20.07 = first recess day only by the move → disputed; extended to 07.09; güvenli back from Sun to Fri 17.07. old `sure-kanun.mjs:94-96` |
 | H7 | cmk_istinaf 2026-07-11 | 07-11 | 07-25 | 2026-09-03 | 2026-07-24 | adli_tatil_uzatti | Sat 25.07 → Mon 27.07 (in recess) → 31.08 + 3 = Thu 03.09. old `sure-kanun.mjs:66` |
 | H8 | cmk_istinaf 2026-07-11 tutuklu | 07-11 | 07-25 | 2026-07-27 | 2026-07-24 | adli_tatil_uygulanmadi | CMK 331/2-3. old `sure-kanun.mjs:66` |
-| H9 | cmk_istinaf 2026-07-11, soorglaSonGun 2026-07-27 | 07-11 | 07-25 | 2026-09-03 | 2026-07-24 | soorgla_farkli | own güvenli 24.07 is already earlier than Soorgla's 27.07 (Q-56). old `sure-kanun.mjs:72-88` |
 | H10 | hmk_cevap 2027-02-18 uets | 2027-02-23 | 2027-03-09 | 2027-03-12 | 2027-03-08 | arife_guvenli, ek_sure_istenebilir | Thu 18.02 + 5 = Tue 23.02; + 14 = Tue 09.03 (bayram 09–11.03) → Fri 12.03; güvenli back to Mon 08.03 (arife, a working day). old `sure-kanun.mjs:53-56` |
 | H11 | iik_kambiyo 2026-11-02 | 11-02 | 11-07 | 2026-11-09 | 2026-11-06 | — | + 5 = Sat → Mon; back → Fri. old `sure-kurallar.mjs:26` |
 | H12 | iik_itiraz 2026-11-02 | 11-02 | 11-09 | 2026-11-09 | 2026-11-09 | — | + 7 = Mon. old `sure-kurallar.mjs:22` |
@@ -396,16 +388,14 @@ Built on these defaults, each marked **« Onay bekliyor »** (Y-06):
   Default: AYARLAR `sureKuralOnayi.<id>` overlays `avukatOnayi`. Alternative: a code release per confirmation. Owner picks.
 - **S-3 `yururluk` dates** (K-306 "dates in force") are not in the old rules; the amending laws are named only in
   `dayanak` (7251, 7499, 7589). Default: empty until the lawyer fills them; the calculator does not refuse on them.
-- **S-4 Soorgla's holiday tool** (K-180 "checked live") vs Q-46 (Soorgla never in the background). Built: Q-46 — Soorgla
-  only on the lawyer's press; the calculator stays pure and offline.
+- **S-4 Outside date checks** are out (Y-09, Q-46); the calculator stays pure and offline.
 - **S-5 Q-55 wording.** "The güvenli gün is the earlier date (20.07 …)" — the general rule already gives the day before
   the weekend (H6: 17.07), earlier than 20.07. Built: 17.07 with 20.07 shown as the disputed reading.
 - **S-6 `sureIptal`** has no old action; added because SÜRELER · DURUM has "İptal". Confirm the NEDEN column is the right
   place for the cancel reason (it also holds the hand-set reason).
 - **S-7 K-156 tick enforced.** The old code saved a tebligat without "Evraktan kontrol ettim"; built per K-156 (refused).
-- **S-8 SÜRE KAYNAĞI vs Soorgla's earlier date** (Q-56): when the lawyer accepts Soorgla's date as güvenli but keeps the
-  app's kanuni, SÜRE KAYNAĞI stays "uygulama" and SOORGLA DURUMU "Soorgla doğrulamadı". Confirm.
-- **S-9 MIMARI.** Where the planner gets this session's Soorgla answers (default: a store field) and a new kayıt no (see
+- **S-8** (void: Soorgla removed, Y-09).
+- **S-9 MIMARI.** Where the planner gets a new kayıt no (see
   `durusma.md` A-1) is not named in MIMARI §4.
 
 ## 8. Codes used
@@ -415,7 +405,7 @@ Built on these defaults, each marked **« Onay bekliyor »** (Y-06):
 | `kural_yok` | red | "Süre kuralı seçin." |
 | `sure_girilmeli` | red | "Belgede yazan süreyi (gün / hafta / ay) girin." |
 | `baslangic_gecersiz` | red | "Ulaşma / tebliğ gününü girin." |
-| `sure_kaynagi_gecersiz` | red | "Kaynak uygulama, Soorgla ya da elle olmalı." |
+| `sure_kaynagi_gecersiz` | red | "Kaynak uygulama ya da elle olmalı." |
 | `sure_yok` | red | "Süre bulunamadı." |
 | `sure_kapali` | red | "Bu süre tamamlanmış ya da iptal edilmiş." |
 | `dosya_yok` | red | "Dosya bulunamadı." |
@@ -423,7 +413,6 @@ Built on these defaults, each marked **« Onay bekliyor »** (Y-06):
 | `tarih_gecersiz` | red | "Tarih geçersiz." |
 | `elle_neden_bos` | red | "Elle belirlenen süre için neden yazılmalı." |
 | `sure_tarihi_uyusmuyor` | red | "Hesaplanan son gün {hesap}; girilen farklı. 'Tarihi elle gir' ile neden yazın." |
-| `soorgla_cevabi_yok` | red | "Bu kural ve başlangıç için Soorgla'ya sorulmadı." |
 | `guvenli_son_gunden_sonra` | red | "Güvenli son gün kanuni son günden sonra olamaz." |
 | `iptal_nedeni_bos` | red | "İptal nedeni yazılmalı." |
 | `konu_bos` | red | "Tebligatın konusu yazılmalı." |
@@ -438,7 +427,6 @@ Built on these defaults, each marked **« Onay bekliyor »** (Y-06):
 | `adli_tatil_uzatti` | uyarı | "Süre adli tatilde bitiyor: {tarih} gününe uzadı." |
 | `adli_tatil_uygulanmadi` | uyarı | "İvedi / tutuklu iş: adli tatil süreyi uzatmaz." |
 | `tartismali_20_temmuz` | uyarı | "Tartışmalı · 20.07.{yil}'ye göre hareket edin." |
-| `soorgla_farkli` | uyarı | "Soorgla farklı hesaplıyor: {tarih}." |
 | `karsi_taraf_suresi` | uyarı | "Bu süre karşı tarafın süresidir; işlem için en erken gün {tarih}." |
 | `arife_son_gun` / `arife_guvenli` | uyarı | "Son gün / güvenli gün {tarih} arife: yarım gün (13.00)." |
 | `tatil_yili_eksik` | uyarı / inbox | "Tatil tablosu 2027 sonuna kadar; {yil} için son günü resmî takvimle doğrulayın." |

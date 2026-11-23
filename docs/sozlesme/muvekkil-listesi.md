@@ -158,5 +158,5 @@ numbering, insert position); `src/app/170-motor-eylem.js:560-577, 733` (count mi
    the text of `BAŞVURAN` / `DİĞER TARAF(LAR)` in OFİS DOSYA LİSTESİ. The reverse conflict check (a new client vs
    parties of mediations run as arabulucu) then reads those cells. Confirm.
 10. **Privacy marks.** `İLETİŞİM NOTU` is marked `iletisim`, `YETKİLİ` `ad`, `VERGİ NO` `kimlik`, `VERGİ DAİRESİ` none.
-    MIMARI §9 says Soorgla requests drop names, and Claude requests drop "identity fields". Confirm that `kimlik`
+    MIMARI §9: `ictihat` requests carry only query terms, and Claude requests drop "identity fields". Confirm that `kimlik`
     covers `VERGİ NO` only (T.C. kimlik never exists in the sheets).

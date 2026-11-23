@@ -43,16 +43,20 @@ Rules while doing it:
 If a step needs a contract or spec file that does not exist, write that file first, in the same format as the
 existing ones, from the old repository sources listed in the step. That is part of the step.
 
+## Hosts
+
+The first host that reads and writes is the local page on each laptop. The Mac and Windows apps are that same page later. Claude is a host only when this page is already open inside Claude. Codex shows the page and has no Google bridge. Those hosts stay listed in `docs/MIMARI.md` §1.
+
 ## Phase 0 — Inputs
 
-- [ ] **0. Commit the contract and spec files.** Branch `faz0/girdiler`. Read every file in `docs/sozlesme/` and
+- [x] **0. Commit the contract and spec files.** Branch `faz0/girdiler`. Read every file in `docs/sozlesme/` and
       `docs/spec/`. Fix anything that contradicts `docs/MIMARI.md` or `docs/KARARLAR.md` (Soorgla is out, Y-09).
       Commit them. Exit: `npm run kontrol`.
 - [ ] **0b. Platform probe (owner, runs in parallel, does not block Phase 1).** A small artifact on the real Claude
       runtime against copies of the office sheets answers: does row metadata survive sort / cut-paste / row copy;
-      is `update_spreadsheet` atomic; does the app db have a conditional write; is the Sheets quota shared between
+      is `update_spreadsheet` atomic; a Sheets batch update is not rejected by Google when the file revision moved, so prove the guard — a re-read of the touched cells immediately before the write, write nothing when any touched cell differs, and write those cells only when they still match (`docs/MIMARI.md` §4). A hand edit between the re-read and the write can still be overwritten, and the read-back only detects it afterwards. A new row touches no existing cell, so two computers can append the same new kayıt no, and a duplicate then makes that file read-only. Drive replace still requires the Drive revision that was read, and this probe list includes that revision check. Also: does the app db have a conditional write; is the Sheets quota shared between
       devices and what a quota error looks like; full-read time on real sizes. Only the owner's account can publish
-      it. Results go into `docs/MIMARI.md`.
+      it. Results go into `docs/MIMARI.md`. This probe does not build the executor. Do not run it from a coding session.
 
 ## Phase 1 — Foundation and a read-only app
 
@@ -77,6 +81,11 @@ existing ones, from the old repository sources listed in the step. That is part 
       `src/app/102-kapi-sheets.js:42-80`), and `src/google/sheets.sahte.ts`, an in-memory fake. One contract test
       file runs against the fake; it also runs against the real adapter when a real runtime is present. Every
       result is `Sonuc`; quota and network errors map to `kota` / `baglanti_yok`. Exit: `npm run tam`.
+- [ ] **1.4b Local page Google access.** Branch `faz1/google-yerel`. The local page is the first host. It reaches
+      Sheets and Drive through a Google Cloud OAuth client, a token store on that computer, and a REST adapter in
+      `src/google/`. `window.claude.use` is only the Claude host (step 1.4). `google/ortam.ts` returning `"uygulama"`
+      does not itself read a cell. No client secret in the repository. This step is not done by calling the live API.
+      Exit: `npm run tam`.
 - [ ] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
       `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
       (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.
@@ -85,7 +94,7 @@ existing ones, from the old repository sources listed in the step. That is part 
       read-only; row without a number → inbox item). Tests on hand-made cell grids. Exit: `npm run tam`.
 - [ ] **1.7 Session: connect and profile.** Branch `faz1/oturum-baglan`. `src/oturum/`: the connection-file
       pointer, reading the connection file (`docs/sozlesme/baglanti-dosyasi.md`), reading every tab into the store,
-      profile and PIN (salted hashes in EKİP, `docs/spec/oturum.md`). Tests on the fake plugs. Exit: `npm run tam`.
+      the person at the keyboard, chosen by e-mail and password (Y-27, `docs/MIMARI.md` §1, `docs/spec/oturum.md`). That choice is not authentication. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security. Tests on the fake plugs. Exit: `npm run tam`.
 - [ ] **1.8 Read-only screens.** Branch `faz1/ekranlar-oku`. `src/ui/kancalar/` (`useOturum`, `useSorgu`),
       `src/ui/app/` shell and routes, screens Bağlan, Dosyalar, Dosya, Müvekkiller in `src/ui/ekranlar/`. Take the
       markup from the old `ui/src/features/` and `ui/src/app/`; data only through the hooks. Queries live in
@@ -98,6 +107,9 @@ existing ones, from the old repository sources listed in the step. That is part 
 - [ ] **1.10 Dry-connect report.** Branch `faz1/kuru-baglan`. Problem kinds and counts in the office's sheets, no
       values (`docs/spec/ayar.md`). Exit: `npm run tam`; then the owner opens copies of the real sheets read-only in
       Safari.
+- [ ] **1.11 Device text.** Branch `faz1/cihaz-temiz`. B-31. Chats and drafts on this computer are cleared on Çıkış,
+      on a profile change, and when older than 30 days. The waiting list stays until the end-of-session dialog.
+      Reason: refresh already drops memory (§8); Çıkış, profile change and 30 days are not a step yet. OCR is not rebuilt. Exit: `npm run tam`.
 
 ## Phase 2 — Writing
 
@@ -116,6 +128,10 @@ existing ones, from the old repository sources listed in the step. That is part 
 - [ ] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut`, `useBekleyen`, one renderer for
       `Yanit` (toast, conflict, undo). Journeys: a form reaches its cell, undo, conflict, second device, waiting list
       across a reload. Exit: `npm run tam`.
+- [ ] **2.6 Who changed a cell.** Branch `faz2/kim-degistirdi`. D-12. A field another device changed is marked with who
+      and when. Reason: §10 re-reads the changed kayıt no and does not name the person on the cell. Exit: `npm run tam`.
+- [ ] **2.7 Yeni and the palette.** Branch `faz2/yeni-palet`. D-54. "Yeni" opens its sheet on every screen, and so does
+      the palette. Reason: no earlier step builds that menu. Exit: `npm run tam`.
 
 ## Phase 3 — One slice at a time
 
@@ -131,7 +147,7 @@ For each slice below, one branch `faz3/<slice>`:
 
 | # | Slice | Spec | Old UI folder (markup only) |
 |---|---|---|---|
-| [ ] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`) | `durusma.md` | `features/takvim` |
+| [ ] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`). B-09 is this slice: a Calendar change comes back as a proposal and is not applied (Y-19). | `durusma.md` | `features/takvim` |
 | [ ] 3.2 | `sure` (calculator in `src/cekirdek/sure.ts`) + tebligat | `sure.md` | `ortak/hesap`, `ortak/sheets/SureSheet.tsx` |
 | [ ] 3.3 | `kayitlar`: görev, not, yazışma, özet, emsal, etkinlik | `kayitlar.md` | `features/dosya` |
 | [ ] 3.4 | `bugun` (queries only) | `bugun.md` | `features/bugun` |
@@ -142,9 +158,57 @@ For each slice below, one branch `faz3/<slice>`:
 | [ ] 3.9 | `hukuk`: calculators, Resmî tablolar, Gündem (İçtihat waits for the case-law service; Mevzuat out of scope) | `hukuk.md` | `features/hukuk` |
 | [ ] 3.10 | `ayar`: settings, team, connection status, Denetim | `ayar.md` | `features/ayarlar` |
 
+- [ ] **3.11 Slice gaps the table does not name.** One branch `faz3/bosluklar`. Do not write the live 2026 masraf
+      ledger. Do not rebuild Soorgla, Mevzuat, OCR, İçtihat, or a row delete.
+      - D-03, D-04a. Every column and every field the program writes is mapped both ways, and a test proves it.
+        Reason: the slices name their tabs and do not prove the map.
+      - D-05, D-07. Bugün lists new UYAP / UETS evrak from a listing, and feeds "bildirilmedi", "Drive klasör" and
+        "sıradaki işi yok". The program does not file on UYAP. Reason: 3.4 says queries only and does not name these feeds.
+      - D-21, D-23. Calendar guests, and "Google Takvim'e yaz" / "Onar" re-run a record's Calendar side effect.
+        Reason: 3.1 names the reconciler and not these two.
+      - D-22. A toplantı / arabuluculuk meeting can be recorded. Reason: 3.3 does not name it.
+      - D-02, D-25, D-30. The anlaşma keeps KDV / STOPAJ and its missing fields; a Gelir save does not write half a
+        pair; GELİR KISALTMASI feeds the Ödeyen list. Reason: 3.5 names the tabs, and KARARLAR still has no format step for the kısaltma. Tahsilat field correction is this step. Masraf SORUMLU on the live ledger is not (Y-24).
+      - F-01, F-02, D-28. The one-time carry-over counts through the command record. A second masraf carry-over cannot
+        be checked, because the old per-client tabs and their kuruş totals are not in the copy. Do not invent those
+        rows. Do not parse the 35 archived client tabs. The müvekkil ekstresi PDF is a read, not a ledger write.
+        Reason: 3.6 names the conversion tool and not the missing totals.
+      - D-34, D-35a, D-36, D-64, E-09. Templates keep their structure and a failed template undo is told; a new dosya
+        folder name never ends "(undefined)"; the document window's dock, künye and Şablon ekle are honest; Drive
+        listing uses Drive's own times and pages; the four Drive-service gaps (prune, "daha fazla", "listelenemedi",
+        copy fallback on the Sheets budget) are closed. Reason: 3.7 names Drive and does not name these gaps.
+      - D-38, D-41, D-42. An unreadable pick stops a Claude job, a document fence cannot be forged, and drafts split
+        into their blocks; Asistan's document pane is the document window; an Agent rapor can be saved as the dosya's
+        ÖZET. Reason: 3.8 does not name them.
+      - D-31, D-50. Another Gelir / Masraf file is chosen through the bağlantı dosyası; the five settings rows that
+        nobody read are either built or dropped by a recorded decision. Reason: 3.10 does not name them.
+      Exit: `npm run tam`.
+
 ## Phase 4 — Cutover (owner present)
 
 - [x] 4.1 Defaults confirmed by the owner (`docs/KARARLAR.md` Y-10…Y-26).
+- [ ] **4.1b Needs a second computer, a phone, or a bench.** Do not fake these. Do not mark one done from a single laptop.
+      - A-11, C-4, C-5, C-6. Screens run on the real modules; the 30-second WebKit stall is found on WebKit, or written
+        down as gone with the old scenario; an old suite is retired only after a new check covers its behaviour; the
+        old sources are deleted only after that. D-69 (no page globals) is inside C-4.
+      - D-09, D-14, D-19, D-37, D-43, D-49, D-52, D-53, D-57. Each remaining screen row is built, dropped by a recorded
+        decision, or named on a later step. D-37, D-43 and D-57 are the same completeness proof for Belgeler, Asistan
+        and the shell; the old list left them beside the named screens.
+      - E-01, E-02. Four devices on one bench, and a large office stays smooth.
+      - E-03, E-03a. Phone 375 and tablet 768 on every screen: nothing cut, kayıt numbers on one line, "Son 12 ay"
+        shows this month. E-03a is the layout detail E-03 does not spell out.
+      - E-04. Esc closes, focus returns, and every control is reachable.
+      - E-05, E-06, E-07, E-08, E-11, E-12, E-13, E-15, E-16, E-17, E-19, E-20. Writer, reader and residual notes, the
+        UETS deemed day, and the polish of Bugün, Dosyalar, Dosya, Mali, Belgeler, Asistan, the palette and settings.
+      - D-32. Four Mali behaviours (nevi move, warnings, bulk assign, strike-through) are proven on a copy. The live
+        2026 ledger is not written. Reason: they have never been run, and 3.6 does not name the four.
+- [ ] **4.1c Owner publishes.** G-01, G-02, G-03, G-04, G-05, G-06, G-07, G-08. The publishable file and its checksum,
+      the capability declaration, the publish note, the Turkish guide, the rehearsal checklist, applying that rehearsal,
+      the independent re-check, and a history scrub only on the owner's yes (Q-82). The user publishes. This step is
+      not done in a coding session.
+- [ ] **4.1d Before that publish.** D-56 waits until a newer publish exists; there is no remote yet, so the version
+      fence is not built here. D-70: a check fails if a tracked file contains a real client name. Reason: G-08 scrubs
+      history on the owner's yes; D-70 is the current tree.
 - [ ] 4.2 Rehearse on copies of the office sheets: format run, a day of normal use on two devices.
 - [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
 - [ ] 4.4 When every other step is ticked: delete the old folder (`rm -rf ~/Documents/KCD\ Hukuk\ 1.0`); its history stays on GitHub (udaykalkal/kcd-hukuk-yeni).

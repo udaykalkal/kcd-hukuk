@@ -13,7 +13,7 @@ Old code is cited as evidence only, as `old: <path>:<lines>` relative to `~/Docu
 |---|---|
 | Field types | `metin` · `para` · `tarih` · `saat` · `tarihSaat` · `sayi` · `oran` · `secim` (closed list: values and synonyms given) · `coklu` (several list values in one cell) · `evetHayir` · `kayitNo` · `bag:<prefix>` (a kayıt no of another kind) · `eposta` · `telefon` · `ayrinti:<key>` (a key inside the row's AYRINTI JSON) · `turetilmis` · `formul` · `damga` · `json` (whole-cell JSON) — read and write rules in §6 |
 | Writer | `ofis` (people type it; the program only reads) · `program` (the program writes it; a hand edit is reported, §8) · `ikisi` (both; a hand edit is simply the new value — the sheet is the record, MIMARI §1) |
-| Privacy mark | `gelirPara` (a Gelir amount: never leaves the program) · `kimlik` (identity numbers: never leaves) · `ad` (a person's or company's name: dropped for Soorgla) · `iletisim` (phone, e-mail, address) · `serbest` (free text that may hold any of these; masked by `gizlilik/hazirla`) · `-` (nothing personal). MIMARI §9 applies the marks |
+| Privacy mark | `gelirPara` (a Gelir amount: never leaves the program) · `kimlik` (identity numbers: never leaves) · `ad` (a person's or company's name: dropped for `ictihat` queries) · `iletisim` (phone, e-mail, address) · `serbest` (free text that may hold any of these; masked by `gizlilik/hazirla`) · `-` (nothing personal). MIMARI §9 applies the marks |
 | Tab kinds | `liste` (one row per record, rows found by kayıt no) · `defter` (append-mostly ledger, rows found by kayıt no, removal by a DURUM word) · `ayIzgarasi` (Gelir's month grid, found by position) · `arsiv` (SİLİNENLER, ETKİNLİK, HATALAR: append-only, never edited by the program) · `ayar` (key → value rows) |
 | Required | `evet`: a row without it is unreadable as a record (inbox item); `-`: optional |
 
@@ -26,7 +26,7 @@ tab, never looked up by name (K-190); the bağlantı dosyası itself is found by
 
 | Role (TABLOLAR `ROL`) | File | Contract file | Data tabs | Notes |
 |---|---|---|---|---|
-| `dosya` | the dosya list of each büro (two files, one per büro) | `dosya.md` | DAVALAR · İCRA · SORUŞTURMA · ARABULUCULUK · SİLİNENLER | The other büro's file is read-only (KLASÖRLER / TAKVİMLER "YAZMA YOK" rule, see `baglanti-dosyasi.md`) |
+| `dosya` | the one KCD dosya list (Y-26) | `dosya.md` | DAVALAR · İCRA · SORUŞTURMA · ARABULUCULUK · SİLİNENLER | One file. A BÜRO cell may name AYH. AYH's Drive folder is read-only (`baglanti-dosyasi.md`) |
 | `duruşma` | hearing list | `durusma.md` | DURUŞMALAR · BİTEN <yıl> · SİLİNENLER | BİTEN <yıl> tabs appear by year (K-078) |
 | `müvekkil` | client list | `muvekkil.md` | MÜVEKKİLLER · SİLİNENLER | |
 | `gelir` | income | `gelir.md` | year grids `<yyyy>` · Tahsilatlar · Anlaşmalar · TAKSİTLER · SİLİNENLER | Every amount is `gelirPara` |
@@ -169,7 +169,7 @@ the removal (MIMARI §4), not a sheet feature; see Açık sorular 6 about column
 | `metin` | text | trimmed, NFC, CRLF → LF | a literal string value (never parsed by Sheets, so a text starting with `=` `+` `-` `@` never becomes a formula) |
 | `para` | a number cell formatted `#,##0.00` | effective number value → integer Kurus (× 100); text `1.234,56`, `1234,56`, `1234.56`, with optional `TL` / `₺` / spaces, is parsed but marked **not trusted** ("tutar metin olarak yazılmış": the sheet's own sums ignore it; inbox item) (old: src/app/101-kapi-cekirdek.js:1069-1079, src/app/130-tablo-tanim.js:348-358). More than two decimals is refused, never rounded (MIMARI §5; Açık sorular 8) | Kurus → number of lira with exactly two decimals, format `#,##0.00`. The only converter is `para` (MIMARI §3, §5) |
 | `tarih` | a date cell formatted `dd.mm.yyyy` | a serial number `0 < n < 80000` = days after 30.12.1899; text `G.A.YYYY`, `GG.AA.YYYY`, `GG/AA/YYYY`, `GG.AA.YY` (`YY ≥ 70` → 19YY, else 20YY), `YYYY-AA-GG`; an impossible date (31.02) is unparsable. Program value: ISO `YYYY-AA-GG` (old: src/app/130-tablo-tanim.js:270-300, 323-335) | a date cell (serial) with format `dd.mm.yyyy` |
-| `saat` | a time cell or text | serial fraction → minutes; text `S:DD`, `SS:DD`, `SS.DD`, optional `:ss`; hour ≤ 23, minute ≤ 59. Program value `SS:DD` (old: src/app/130-tablo-tanim.js:301-307, 336-347) | a time value `SS:DD` |
+| `saat` | a time cell or text | serial fraction → the nearest second, then the seconds are dropped, so thirty seconds stays on that minute; text `S:DD`, `SS:DD`, `SS.DD`, optional `:ss`; hour ≤ 23, minute ≤ 59. Program value `SS:DD` (old: src/app/130-tablo-tanim.js:301-307, 336-347) | a time value `SS:DD` |
 | `tarihSaat` | text or a date-time serial | a serial with a fraction, or text `GG.AA.YYYY SS:DD` (also `T`, `,`, a line break or `.` as the separators) | text `GG.AA.YYYY SS:DD`, Europe/Istanbul |
 | `sayi` | a number cell | effective number; text digits accepted | a number |
 | `oran` | a number (fraction or percent cell) | effective number; `%` text accepted | the contract of the column states the scale |
@@ -323,11 +323,11 @@ DURUŞMALAR and every BİTEN <yıl>; gelir = Tahsilatlar and Anlaşmalar; uygula
 | 35 | `kayitlar.gizliKimlik` | uygulama kayıtları · every tab | gizliKimlik | row metadata | R1 31 (probe) |
 | 36 | `kayitlar.sureKural` | uygulama kayıtları · SÜRELER | sutunEkle | KURAL far right, `metin` | R1 32 |
 | 37 | `kayitlar.sureKarsi` | uygulama kayıtları · SÜRELER | sutunEkle | KARŞI TARAF SÜRESİ far right, `evetHayir` | eski kod; **Onay bekliyor** (Y-06) |
-| 38 | `kayitlar.sureKaynak` | uygulama kayıtları · SÜRELER | sutunEkle | SÜRE KAYNAĞI far right, strict dropdown uygulama · Soorgla · elle | R1 33 |
+| 38 | `kayitlar.sureKaynak` | uygulama kayıtları · SÜRELER | sutunEkle | SÜRE KAYNAĞI far right, strict dropdown uygulama · elle | R1 33 |
 | 39 | `kayitlar.sureKim` | uygulama kayıtları · SÜRELER | sutunEkle | KİM far right, `metin` | R1 34 |
 | 40 | `kayitlar.sureNeZaman` | uygulama kayıtları · SÜRELER | sutunEkle | NE ZAMAN far right, `tarihSaat` | R1 35 |
 | 41 | `kayitlar.sureNeden` | uygulama kayıtları · SÜRELER | sutunEkle | NEDEN far right, `metin` | R1 36 |
-| 42 | `kayitlar.sureSoorgla` | uygulama kayıtları · SÜRELER | sutunEkle | SOORGLA DURUMU far right, `metin` | R1 37 |
+| 42 | – | – | – | not carried: Soorgla is removed (Y-09); the column is never added | Y-09 |
 | 43 | `kayitlar.sureUyap` | uygulama kayıtları · SÜRELER | sutunEkle | UYAP'A VERİLDİ far right, `metin` | R1 38 |
 | 44 | `kayitlar.sureTamamlayan` | uygulama kayıtları · SÜRELER | sutunEkle | TAMAMLAYAN far right, `metin` | R1 39 |
 | 45 | `kayitlar.sureTamamlanma` | uygulama kayıtları · SÜRELER | sutunEkle | TAMAMLANMA far right, `tarih` | R1 40 |

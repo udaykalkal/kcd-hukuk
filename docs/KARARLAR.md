@@ -11,12 +11,13 @@ what the rebuild decided on top of that, and how contradictions between those do
 | Y-01 | Clean start in this repository. The old repository is read-only reference and the parity answer key. |
 | Y-02 | The visible kayıt no is the record identity. Row metadata is tamper evidence only, and only if the probe proves it survives sorting and paste. Until then, format steps that write row metadata (old steps 1, 10, 21) are not carried. |
 | Y-03 | All work in the old repository is frozen: `is/P-dort-paket` and the 26 `park/*` branches. Useful parts are mined into the slice they belong to. |
-| Y-04 | Device keys live in browser storage. The waiting list, device presence, leases and the follow-up dirty set live in the Claude app database, keyed by device id. |
+| Y-04 | The waiting list, device presence, leases and the follow-up dirty set live in the Claude app database, keyed by device id. Profiles and keys on this computer are only the stand-in until `KCD HESAPLAR` is read through the cell check (Y-27). |
 | Y-05 | Format updates are numbered steps recorded per file in `kcd-duzen` metadata, each recognised by its effect (K-099). |
 | Y-06 | Lawyer-unconfirmed rules ("karşı taraf süresi", SORUŞTURMA AŞAMA vs DURUM, per-kind status words) are built on the current defaults marked "Onay bekliyor"; a lawyer confirms before cutover. |
 | Y-07 | Undo, retry and conflict work by cell values (section 4 of `MIMARI.md`). There are no row versions. |
 | Y-08 | Folder names stay Turkish. No later rename. |
 | Y-09 | Soorgla is removed from the product; every K/Q decision about it is void, and the SOORGLA DURUMU column is never added. Case-law search will come from a separate service built over the open dataset `mrfg/turkish-court-decisions` (11,045,085 decisions from Yargıtay, Danıştay, AYM and UYAP Emsal, 1962–2026, 5.5 GB Parquet, CC0-1.0, identifiers already masked). It is too large for the page, so it runs as its own search service reached through an MCP connector by the `ictihat` plug. Until it exists, the Hukuk İçtihat tab shows nothing. The Mevzuat tab has no source and is out of scope. |
+| Y-27 | E-POSTA and ŞİFRE select who is at the keyboard. That is not authentication: reading the password requires the Google sign-in, a different credential, and the password is plaintext. Colleagues who can open the sheet can read it. `KCD HESAPLAR` has no PIN column. The workbook is `1uSPQub1J7QcCciLhpaOYcNdb9YfFCe3mNzFlVJAe6pE` in `10- OFİS TABLOLARI` (`1D5K5c3WSJ8ELccbweRVmJn5APy1QEIr6`). Tabs: `HESAPLAR` (E-POSTA, AD, ŞİFRE) and `ANAHTARLAR` (E-POSTA, SAĞLAYICI, HAT, ANAHTAR). SAĞLAYICI is any name the person types. HAT is `ofis` or `deneme`. Many key rows per e-mail. No SİLİNENLER tab. The other six workbooks have no login tab. This workbook is not in the client read cache and is never sent to a model. The computer profile remains the stand-in until a read of it passes the same cell check as every other save. That stand-in is not the product's connection. Y-21 is not this selector. |
 
 ## Confirmed defaults (owner, 22.11.2026)
 
@@ -36,22 +37,31 @@ in-app confirmation of each deadline rule (item 4) stays a lawyer's action in th
 | Y-18 | A closing date in the future or before the opening date is refused. |
 | Y-19 | A hearing moved in Google Calendar is reported, never applied; the lawyer chooses. |
 | Y-20 | The Masraf ÖDEYEN / TAHSİL EDİLECEK word lists and the Gelir grid convention ("(A)" for mediation, lawyer abbreviations) are as written in `docs/sozlesme/`. |
-| Y-21 | Any other active team member with a PIN may confirm a PIN reset. |
+| Y-21 | Any other active team member with a PIN may confirm a PIN reset. That reset is not a login. E-mail and password select who is at the keyboard; they are not authentication. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security (Y-27, MIMARI §1). |
 | Y-22 | An özet over 2,000 characters is refused, not cut. |
-| Y-23 | A payment's ANLAŞMA NO / TAKSİT NO is not edited; the payment is deleted and entered again. |
-| Y-24 | Masraf is read-only until the one-time conversion to MASRAF DEFTERİ is done. |
+| Y-23 | A wrong payment is not deleted. ANLAŞMA NO / TAKSİT NO is corrected by a revision-checked edit of those cells, or the old kayıt is copied to SİLİNENLER and a new kayıt is added. The old kayıt no is never reused. |
+| Y-24 | The live file is already the ledger named 2026-MASRAF DEFTERİ, with archive tabs. This program still does not write it. The reader treats a kayıt that remains only in SİLİNENLER, or only in an archive tab, as retired. The writer still never deletes a row. |
 | Y-25 | Each TAKSİTLER row gets its own kayıt no (Y-02). |
 | Y-26 | One dosya list per büro (K-055, Q-19). |
+| Y-28 | A masraf cell is the text the lawyer reads: Turkish money such as 250.000,00, and a date as GG.AA.YYYY. The program calculates in integer kuruş and writes that display text back. It never writes a raw kuruş integer and never rounds an extra decimal. `kurusOku` refuses more than two decimals; a value that cannot be formatted is not written and the screen stays Kaydedilmedi. Archived client tabs are history, not a second ledger, and are not parsed to invent a paste. The live ledger is 2026-MASRAF DEFTERİ: it is read and not written. A write is proven on a copy that re-reads the touched cells first; if any cell differs, nothing is written. A row is never deleted. An unknown column is kept. |
 
 ## Contradictions settled by precedence (Q beats K)
 
 | Topic | Winner | Loser |
 |---|---|---|
-| PIN storage | Q-03: office-wide salted hashes in EKİP | K-075 |
+| PIN storage | Q-03: office-wide salted hashes in EKİP. The hash is readable by the office and is not protection. | K-075 |
 | Duplicate dosya / müvekkil | Q-17: allowed after a typed confirmation | K-153 |
 | Resmî tatiller | Q-28: read-only | K-185 |
 | Drive places | Q-40: AYARLAR `driveYerleri` | K-073 |
 | New columns | Q-04 ALACAK TUTARI (İCRA), Q-14 DAVA DEĞERİ (DAVALAR) are added to the format steps | K-101 list |
+
+## Sheet inventory (22.11.2026)
+
+Facts from the read that day. They are not rules.
+
+- The `KCD HESAPLAR` header row is frozen, and its data rows are empty. Adding this workbook did not modify the other six workbooks.
+- The local read cache was refreshed from these sheets.
+- Some Masraf source rows were removed after they were archived.
 
 ## Still to check against the old documents during Phase 0
 

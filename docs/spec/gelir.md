@@ -8,8 +8,8 @@ TL. The schema type `para` is the only converter to and from the cell (MIMARI §
 written as the number 10000 in the sheet.
 
 **Privacy (K-167, Q-07, Q-27).** No Gelir amount (tahsilat, anlaşma, taksit, grid, totals, the 12-month strip) is ever
-sent to Claude or Soorgla: the slice exports nothing to `servis/`, and `gizlilik/hazirla` drops every Gelir money field.
-The lawyer's own typed amounts in an Asistan question are not masked (Q-07). The agreed fee is never sent to Soorgla; the
+sent to Claude: the slice exports nothing to `servis/`, and `gizlilik/hazirla` drops every Gelir money field.
+The lawyer's own typed amounts in an Asistan question are not masked (Q-07). The agreed fee is never sent to `ictihat` (Y-09); the
 AAÜT comparison is local (Q-27). No Gelir amount appears in a refusal's `p`, an activity line, a log, an error report or
 an inbox text — the UI shows amounts it reads from the store. The waiting list may keep Gelir values on the device for
 the retry (Q-09).
@@ -299,7 +299,7 @@ Texts carry no amount (K-167); the UI shows amounts from the store when the item
 
 ## 7. Açık sorular
 
-Defaults built, marked « Onay bekliyor » where they are lawyer / owner rules (Y-06):
+Defaults built; Y-20, Y-23, Y-25 settle the owner rules:
 
 - **G-1 Positional cells in a Plan.** The grid has no kayıt no: MIMARI §3 `Adim` (`yaz` by RowRef, `ekle`, `sil`) cannot
   express "cell 2026!W7", "insert a row inside the SUM range", or a SİLİNENLER copy of a pair. Needed: `{ tur: "hucre";

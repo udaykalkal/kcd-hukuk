@@ -69,7 +69,7 @@ missing tab → refusal `biten_sekmesi_yok` offering the format step):
 | DAVACI / DAVALI | input, else: dosya rol contains "DAVALI" → davacı = karşı taraf, davalı = müvekkil; else the reverse |
 | KATILAN | `katilan` joined with ", ", else the dosya's sorumlu, else `kim` |
 | DURUŞMA ŞEKLİ, NOT, ÖNCEKİ DURUŞMA | input or empty |
-| DOSYA KAYIT NO | `dosya` |
+| DOSYA KCD NO | `dosya` |
 | KAYNAK | `uygulama` |
 | TAKVİM KİMLİĞİ | `takvimKimligi` (only when adopting an existing event, §6 item 3) else empty |
 
@@ -82,7 +82,7 @@ Undo: the row is removed (inverse `sil`), mirror restored, row marked `kirli` �
 
 | # | Given | Input | Expected |
 |---|---|---|---|
-| E1 | F | `{dosya:"D-0118", tarih:"2026-12-10", saat:"10:30"}` | `ekle` DURUŞMALAR: KAYIT NO E-new, TARİH 2026-12-10, GÜN Perşembe, SAAT 10:30, MAHKEME İstanbul 3. İş Mahkemesi, DOSYA NO 2026/412, DAVACI Ayşe Yılmaz, DAVALI Beta A.Ş., DAVA KONUSU İşe iade, OFİS KCD, KATILAN Ahmet, KAYNAK uygulama, DOSYA KAYIT NO D-0118; no mirror step (03.12.2026 stays the next hearing); kirli [E-new] |
+| E1 | F | `{dosya:"D-0118", tarih:"2026-12-10", saat:"10:30"}` | `ekle` DURUŞMALAR: KAYIT NO E-new, TARİH 2026-12-10, GÜN Perşembe, SAAT 10:30, MAHKEME İstanbul 3. İş Mahkemesi, DOSYA NO 2026/412, DAVACI Ayşe Yılmaz, DAVALI Beta A.Ş., DAVA KONUSU İşe iade, OFİS KCD, KATILAN Ahmet, KAYNAK uygulama, DOSYA KCD NO D-0118; no mirror step (03.12.2026 stays the next hearing); kirli [E-new] |
 | E2 | F | `{dosya:"D-0118", tarih:"2026-11-27", saat:"09:00"}` | as E1 with GÜN Cuma; mirror `yaz` DAVALAR D-0118 DURUŞMA TARİHİ "03.12.2026 10:30" → "27.11.2026 09:00" |
 | E3 | F | `{dosya:"D-0999", tarih:"2026-12-10"}` | Red `dosya_yok` |
 | E4 | F | `{dosya:"D-0130", tarih:"2026-12-10"}` (arabuluculuk) | Red `arabuluculuk_durusmasi_olmaz` |
@@ -164,7 +164,7 @@ Planned cells (one plan, one undo):
    `old: 132-tablo-durusma.js:124-133`); LEHE / ALEYHE = `leheAleyhe` (Karar only).
 2. `sonrakiTarih` given → `ekle` new hearing: TARİH / GÜN, SAAT = `sonrakiSaat` or the old SAAT, MAHKEME, DOSYA NO, DAVACI,
    DAVALI, DAVA KONUSU, OFİS, KATILAN, DURUŞMA ŞEKLİ copied from the hearing, ÖNCEKİ DURUŞMA = this kayıt no, KAYNAK
-   `uygulama`, DOSYA KAYIT NO.
+   `uygulama`, DOSYA KCD NO.
 3. Each `sureler[i]` → the steps the `sure` slice's `sureBelirle` planner returns (SÜRELER row + SÜRELİ İŞ cell).
 4. Each `gorevler[i]` → the steps of the `kayitlar` slice's `gorevEkle` planner.
 5. `tur = Karar` and `durumOnay` and dosya DURUM ≠ "Karara çıktı" → `yaz` dosya DURUM → "Karara çıktı". `tur = Karar`
@@ -357,7 +357,7 @@ Choices are remembered per item key so a dismissed difference is not raised agai
 
 ## 7. Açık sorular
 
-Every default below is built and marked **« Onay bekliyor »** (KARARLAR Y-06) until confirmed.
+Every default below is built; the owner confirmed them (KARARLAR Y-10…Y-26).
 
 - **A-1 Number source in a pure planner.** MIMARI §4 gives `(store, girdi, simdi, kim)`; a new `E-…` number with a device
   tag needs the device id and a counter. Default: the session puts `cihaz` and the highest number it has seen into the

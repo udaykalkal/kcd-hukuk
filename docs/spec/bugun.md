@@ -105,7 +105,7 @@ time with no result.
 ### `bugunSureleri(store, p) → SureSatir[]`
 
 `SureSatir = {kayitNo, baslik, dosya, sonGun, guvenliSonGun, kalanGun: number, ton: "hata" | "uyari" | "notr", isaret:
-"Soorgla doğruladı" | "Soorgla doğrulamadı" | "Elle belirlendi · <kim> · <tarih>" | null}`. Open süreler (not Yapıldı /
+"Elle belirlendi · <kim> · <tarih>" | null}`. Open süreler (not Yapıldı /
 İptal) sorted by GÜVENLİ SON GÜN, then SON GÜN; `kalanGun` counted in calendar days from today; red ≤ 3, amber ≤ 7.
 "bugün" when 0. Empty → the card says "Açık süre yok."
 
@@ -163,14 +163,13 @@ EKRAN-GOREVLERI screen 1 (c)3.
 ## 6. Açık sorular
 
 - **B-01 — "Deadline approaching" item.** K-157 lists it as işim; the old inbox had none (the Süreler card covered it).
-  Default: kind 2 with a 3-day threshold (the red threshold of the card). "Onay bekliyor" (lawyer) for the number.
+  Default: kind 2 with a 3-day threshold (the red threshold of the card). Settled: Y-17 (3 days).
 - **B-02 — Outside listings.** Kinds 4–8 need Calendar events and Drive listings in session memory. MIMARI §7 describes
   only the reconciler's writes; who reads the office calendars and the two Drive folders, and when, is not specified.
   Default: the session reads them at connect and on "Yenile" (Q-15: names only, no content); the reconciler's lease
   (K-044) does the Calendar matching.
-- **B-03 — Daily Soorgla re-check of süreler.** K-177 / K-044 run it weekly and the day before; Q-46 (wins): never in
-  the background. Kind 3 therefore uses only the code holiday table; Soorgla is asked only when the lawyer presses
-  "Kontrol et".
+- **B-03 — Re-check of süreler.** K-177 / K-044 run it weekly and the day before; Q-46 (wins): never in
+  the background. Kind 3 therefore uses only the code holiday table (no outside service, Y-09).
 - **B-04 — Calendar "Kalsın".** The old button was "NO ACTION YET". With MIMARI §7 it is not a command: it marks the
   hearing row `kirli` and the reconciler recreates the event. Needs a session operation `kirliYap(ref)` — not in
   MIMARI §7's list of triggers (only "after a plan commits" and "undo").

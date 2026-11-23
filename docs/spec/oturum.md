@@ -1,8 +1,8 @@
-# Oturum — shell, connect, profile and PIN, waiting list, devices
+# Oturum — shell, connect, account, lock screen, waiting list, devices
 
 Product spec, task 0.2. Code home: `oturum/` (session, store, waiting list, devices, refresh, reconciler) and
 `ui/app/` (shell). The EKİP and ETKİNLİK cells are planned by pure planners like every other write. Architecture:
-`docs/MIMARI.md` §3–§5, §7, §8, §10; decisions: `docs/KARARLAR.md` Y-04, Y-07.
+`docs/MIMARI.md` §1, §3–§5, §7, §8, §10; decisions: `docs/KARARLAR.md` Y-04, Y-07, Y-27. E-mail and password select who is at the keyboard. That is not authentication: reading the password needs the Google sign-in, a different credential, and the password is plaintext. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security, and it is not the login.
 
 ## 0. Conventions shared by the four spec files (`oturum`, `bugun`, `dosya`, `kayitlar`)
 
@@ -17,8 +17,8 @@ Product spec, task 0.2. Code home: `oturum/` (session, store, waiting list, devi
   - `sil TAB[NO] (silinenler, NEDEN "…")` or `sil TAB[NO] (durum)`;
   - `kirli: TAB[NO]` — the row goes to the follow-up dirty set (MIMARI §7); the reconciler, not the command, talks to
     Calendar / Drive.
-  Tabs are written by their sheet name (`DAVALAR`, `MUVEKKILLER`, `GOREVLER`…); the file is implied by the tab and, for
-  dosya tabs, by the büro (KCD / AYH file).
+  Tabs are written by their sheet name (`DAVALAR`, `MUVEKKILLER`, `GOREVLER`…). Dosya tabs are the one KCD dosya file.
+  A BÜRO value of AYH is a cell on that row, not a second file.
 - **Added to every plan by one shared builder** (not repeated in the examples): the SON GÜNCELLEME stamp `"<kim> ·
   GG.AA.YYYY SS:DD"` of every touched row whose tab has that column, and exactly one ETKİNLİK line (`kayitlar.md` §3.9,
   K-079). Stamp, formula and derived columns are written but never compared (MIMARI §4).
@@ -51,8 +51,7 @@ The frame every screen lives in, and the only place that talks to Google about s
 - **Connect panel:** the one button «Tablolara bağlan» (K-027); a strip ticking tables "Okunuyor · 3 / 7" with row
   counts; ends "Tablolara bağlı · HH:MM". A failed table stays blank with its own "Yeniden dene" (K-029). Google
   unreachable → nothing at all is shown: blank lists, "Tablolara ulaşılamadı", "Yeniden dene" (K-031).
-- **Profile and PIN:** first run "Bu cihazda kim çalışıyor?" → PIN → "Hoş geldiniz" (K-051); the lock screen with
-  "PIN'imi unuttum" (K-023); auto-lock (K-232); content hidden, not just inert, while locked (Q-80).
+- **Who is at the keyboard:** e-mail and password (Y-27, MIMARI §1). That selector is not authentication. The lock screen remains a device preference: "PIN'imi unuttum" (K-023), auto-lock (K-232), content hidden, not just inert, while locked (Q-80). The PIN hash is readable by the office and is not security.
 - **Waiting list:** the amber chip and its list, the end-of-session dialog, the next-open dialog (K-039…K-041, K-043).
 - **Device notices:** another device's save highlights the cell "<Kişi> <saat>'te değiştirdi"; "Av. …'in cihazında N
   yazılmamış değişiklik" (K-043); a device whose date differs from the others is warned (K-183).
@@ -64,9 +63,9 @@ The frame every screen lives in, and the only place that talks to Google about s
 ## 2. User jobs
 
 1. Open the app on a known device: see my profile, the empty shell, press «Tablolara bağlan», work.
-2. Set up a brand-new device or a cleared browser: find the bağlantı dosyası, pick who I am, give my PIN (K-049).
-3. Leave the desk: the app locks itself after the office's minutes; I unlock with my PIN.
-4. Forget my PIN: a partner confirms with their PIN and I set a new one, valid on every device (Q-03, K-023).
+2. Set up a brand-new device or a cleared browser: find the bağlantı dosyası and choose the person with e-mail and password. That choice is not authentication. PIN is not the login (Y-27, K-049).
+3. Leave the desk: the lock screen is a device preference. The app locks itself after the office's minutes; I unlock with my PIN. That PIN is not the login.
+4. Forget the lock-screen PIN: a partner confirms with their PIN and I set a new one, valid on every device (Y-21, Q-03, K-023). That reset is not the account login.
 5. See at a glance whether everything I typed reached the sheets; fix what did not ("Şimdi yaz", "Benimkini yaz", …).
 6. End the session without silently losing unwritten changes (K-040, K-041).
 7. Trust that another lawyer's save, or a hand edit in the sheet, shows up without me pressing anything (K-035).
@@ -87,6 +86,8 @@ database and are not planners, but each has a pure decision function with its ow
 | `MASRAF DEFTERİ` read-only, `DAVALAR` fine | `dosyaKapat D-0118` (does not touch Masraf) | passes the guard |
 
 ### 3.1 `pinBelirle` — set or change my own PIN
+
+These PIN commands are the lock-screen preference already specified here. They are not a login. E-mail and password select who is at the keyboard, and that is not authentication (Y-27). The salted hash is readable by the office and is not security. This pass does not replace the selector and does not turn the PIN into a login.
 
 - **Input:** `{komutId, kisi: string (KISA AD), tuz: string, ozet: string, eskiOzet?: string}`. The session hashes
   before planning: `ozet = SHA-256(tuz + ":" + pin)` with a fresh random `tuz`; `eskiOzet` = the old PIN hashed with
@@ -194,7 +195,7 @@ Each lists its pure decision function; those functions get vitest examples like 
 | Operation | What it does | Pure decision function |
 |---|---|---|
 | `ac()` (page open) | reads `kcd2:` keys and `bekleyenler/<cihaz>`; shows the next-open dialog BEFORE anything connects when this device holds items of earlier sessions (K-041) | `acilisDurumu(tarayici, bekleyen) → "ilk_kurulum" \| "profil_sec" \| "onceki_oturum" \| "bos_kabuk"` |
-| `baglan()` | the button: reads the bağlantı dosyası, checks the PIN (§6 O-01), delivers items marked "bağlanınca yaz" before their file is read, then reads Müvekkiller → dosya lists → Duruşmalar → app records → Gelir → Masraf, one request per file, at most two in flight; integrity checks at every connect; a table appears only when its read passed (K-026…K-029, K-033, K-066) | `okumaSirasi(baglanti)`, `tabloHazirMi(okuma, denetim)` |
+| `baglan()` | the button: reads the bağlantı dosyası. E-mail and password select who is at the keyboard; that is not authentication, and PIN is not the login (Y-27, §6 O-01). Delivers items marked "bağlanınca yaz" before their file is read, then reads Müvekkiller → dosya lists → Duruşmalar → app records → Gelir → Masraf, one request per file, at most two in flight; integrity checks at every connect; a table appears only when its read passed (K-026…K-029, K-033, K-066) | `okumaSirasi(baglanti)`, `tabloHazirMi(okuma, denetim)` |
 | `yenile(neden)` | "Yenile" = full re-read; also visible again / awake after > 2 min (K-036, K-037); midnight or year end counts as a new day (K-038) | `yenilemeGerekliMi(son, simdi, gorunur)` |
 | peer save | another device announces the kayıt nos it wrote; this device re-reads only those rows (MIMARI §10) and highlights the changed cells | `etkilenenSatirlar(bildirim, store)` |
 | background refresh | Drive change listing each minute; core files every 5 min, Gelir and Masraf every 15 min (K-035) — paused while hidden and while not connected | `siradakiOkuma(zamanlar, simdi, pay)` |
@@ -267,12 +268,7 @@ The full inbox registry (every kind of every slice) is in `bugun.md` §5.
 
 ## 6. Açık sorular
 
-- **O-01 — PIN before or after the connect.** K-028 / K-049 / K-051 put profile + PIN BEFORE the empty shell and the
-  button; Q-03 puts the PIN hashes in EKİP inside the bağlantı dosyası, which may only be read after «Tablolara bağlan»
-  (K-027) and is not stored on the device (MIMARI §8 lists no PIN). Default used here: the device remembers the chosen
-  profile (`kcd2:profil`); the shell opens empty with that profile named; the button reads the bağlantı dosyası FIRST,
-  asks the PIN and checks it against EKİP before any other file is read; a wrong PIN stops the connect. First run on a
-  new device = the button, then "Bu cihazda kim çalışıyor?" from EKİP, then the PIN. Owner to confirm.
+- **O-01 — PIN at login.** Settled by Y-27 and MIMARI §1: e-mail and password select who is at the keyboard, and that is not authentication. PIN is only a lock screen, not security (O-10, Y-21). The old order that asked for a PIN before other files were read is not a login.
 - **O-02 — Bağlantı dosyası pointer.** MIMARI §8 keeps it in browser storage (`kcd2:baglanti`); Q-01's default kept it
   in shared app storage so a fresh device finds it. With MIMARI, every new device and every cleared browser is set up
   once with "Bağlantı dosyasından kur" (paste the link). MIMARI applied; owner to confirm the cost.
@@ -286,7 +282,7 @@ The full inbox registry (every kind of every slice) is in `bugun.md` §5.
   survive a close; MIMARI §8's whitelist does not name them. They belong to the belge / asistan slices; the whitelist
   test must know them before those slices are built.
 - **O-06 — Who may confirm a PIN reset.** K-023 says "a partner"; EKİP ROL has Yönetici · Avukat · Stajyer · Sekreter;
-  K-021 forbids per-person permissions. Default: any other active member with a PIN. "Onay bekliyor" (owner).
+  K-021 forbids per-person permissions. Default: any other active member with a PIN. Settled: Y-21.
 - **O-07 — Planner context.** MIMARI §4 gives a planner `(store, girdi, simdi, kim)`. It also needs a `komutId` (taken
   from `girdi`, §0) and this device's tag for new numbers (taken from `store.cihaz`, the session store being per
   device). Owner of MIMARI to confirm or add a fifth argument.

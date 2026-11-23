@@ -411,8 +411,8 @@ columns), `:571-715` (typed, vanished and moved rows), `:754-767` (new-file head
    The step register needs one authoritative numbering.
 4. **SORUŞTURMA AŞAMA vs DURUM.** Default (Q-67, R1-ALAN-HEDEF [S]): `AŞAMA` stays the kind's status column, and
    `DURUM` is only Derdest / Kapandı, following `KYOK` / `İtiraz`. The alternative is to move the status into
-   `DURUM` like the other kinds. Onay bekliyor (Y-06). Similarly, the five `DURUM` words for all kinds versus the
-   per-kind chains of K-147: Onay bekliyor.
+   `DURUM` like the other kinds. Settled: Y-12. Similarly, the five `DURUM` words for all kinds versus the
+   per-kind chains of K-147: settled, Y-11.
 5. **Typed rows.** The old engine created a dosya from a typed row **by rule** when the client was certain (old:
    `src/app/131-tablo-dosya.js:571-699`). MIMARI §5 says a hand-typed row without a number becomes an inbox item with
    "Numara ver". This contract follows MIMARI. Confirm that no typed row is ever numbered without a person.

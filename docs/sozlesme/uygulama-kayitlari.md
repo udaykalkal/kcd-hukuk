@@ -160,11 +160,10 @@ Sources: K-162; old: src/app/136-tablo-kayitlar.js:733-793, 1498-1524; TAMLIK (o
 | KAYNAK | - | `bag:T` | - | program | - | the tebligat that started the süre (not the source of the date — that is SÜRE KAYNAĞI) |
 | KURAL | - | `metin` | - | program | - | the rule id / text the date was calculated with; step `kayitlar.sureKural` |
 | KARŞI TARAF SÜRESİ | - | `evetHayir` (`Evet` / blank) | - | ikisi | - | step `kayitlar.sureKarsi`; **Onay bekliyor** (Y-06): its practical meaning awaits a lawyer |
-| SÜRE KAYNAĞI | - | `secim` (strict dropdown): `uygulama` · `Soorgla` · `elle` | - | program | - | step `kayitlar.sureKaynak` |
+| SÜRE KAYNAĞI | - | `secim` (strict dropdown): `uygulama` · `elle` | - | program | - | step `kayitlar.sureKaynak` |
 | KİM | - | `metin` (EKİP short name or AD, see Açık sorular 6) | - | program | ad | who set the date, every source (K-175); step `kayitlar.sureKim` |
 | NE ZAMAN | - | `tarihSaat` | - | program | - | when the date was set, `GG.AA.YYYY SS:DD` (Q-77); step `kayitlar.sureNeZaman` |
 | NEDEN | - | `metin` | - | program | serbest | required for SÜRE KAYNAĞI `elle` (K-175); step `kayitlar.sureNeden` |
-| SOORGLA DURUMU | - | `metin` | - | program | - | result of the comparison with Soorgla; step `kayitlar.sureSoorgla` |
 | UYAP'A VERİLDİ | - | `metin` (`<KISA AD> · GG.AA.YYYY`, blank = no) | - | program | ad | step `kayitlar.sureUyap` |
 | TAMAMLAYAN | - | `metin` (EKİP) | - | program | ad | step `kayitlar.sureTamamlayan` |
 | TAMAMLANMA | - | `tarih` | - | program | - | step `kayitlar.sureTamamlanma` |
@@ -179,31 +178,29 @@ src/app/136-tablo-kayitlar.js:524, src/app/170-motor-eylem.js:1683-1703, 1785-17
 | `_no` | `kayitNo` | content check | - |
 | `tur` | `metin` | always `sure` (the old shared event record) | - |
 | `kural` | `metin` | rule | KURAL (step 36) |
-| `kaynakTuru` | `secim` | uygulama / Soorgla / elle | SÜRE KAYNAĞI (step 38) |
+| `kaynakTuru` | `secim` | uygulama / elle | SÜRE KAYNAĞI (step 38) |
 | `elleKim` · `elleAt` · `elleNeden` | `metin` · ISO time · `metin` | who / when / why the date was set | KİM · NE ZAMAN · NEDEN (steps 39–41) |
-| `soorglaDurumu` | `metin` | Soorgla comparison | SOORGLA DURUMU (step 42) |
 | `karsi` | `evetHayir` | the other side's period | KARŞI TARAF SÜRESİ (step 37) |
 | `onay` · `onayAt` | `metin` · ISO time | confirmer and time | ONAYLAYAN · ONAY TARİHİ (mirrors) |
 | `tebligat` | `bag:T` | the tebligat | KAYNAK (mirror) |
 | `yapildi` | `json` `{at, kim, ref, iptal?}` | done / cancelled | DURUM (derived), TAMAMLAYAN, TAMAMLANMA |
 | `tamamlayan` · `tamamlanma` · `uyapVerildi` | `metin` · `tarih` · `metin` | completion | steps 43–45 |
 | `takvimKimligi` | `metin` | Calendar event id for the reconciler (MIMARI §7) | - |
-| `kural2` · `kaynak` · `soorgla` · `teyit` | `metin` / `json` | old-app keys with unconfirmed meaning (R1-TABLO-DUZENI open point 2) | - |
+| `kural2` · `kaynak` · `teyit` | `metin` / `json` | old-app keys with unconfirmed meaning (R1-TABLO-DUZENI open point 2) | - |
 
-Value rules: SON GÜN set by the program must equal the rule's calculation (`uygulama`) or Soorgla's answer of this
-session (`Soorgla`), or carry NEDEN (`elle`) (old: src/app/170-motor-eylem.js:1604-1642). A hand-set date wins over the
-calculation and over Soorgla (K-175). DURUM `Yapıldı` / `İptal` ⇄ `yapildi` set / `yapildi.iptal`.
+Value rules: SON GÜN set by the program must equal the rule's calculation (`uygulama`) or carry NEDEN (`elle`) (old: src/app/170-motor-eylem.js:1604-1642). A hand-set date wins over the
+calculation (K-175). DURUM `Yapıldı` / `İptal` ⇄ `yapildi` set / `yapildi.iptal`.
 
 Integrity (each an inbox item, never a silent fix): DOSYA NO unknown; SON GÜN unparsable; GÜVENLİ SON GÜN after SON
 GÜN; SÜRE KAYNAĞI `elle` with NEDEN blank; SON GÜN differing from what KURAL + BAŞLANGIÇ give for SÜRE KAYNAĞI
 `uygulama` (önerilen, see Açık sorular 2).
 
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.sureKural`, `kayitlar.sureKarsi`, `kayitlar.sureKaynak`,
-`kayitlar.sureKim`, `kayitlar.sureNeZaman`, `kayitlar.sureNeden`, `kayitlar.sureSoorgla`, `kayitlar.sureUyap`,
+`kayitlar.sureKim`, `kayitlar.sureNeZaman`, `kayitlar.sureNeden`, `kayitlar.sureUyap`,
 `kayitlar.sureTamamlayan`, `kayitlar.sureTamamlanma`, `kayitlar.koruma` (incl. SÜRE KAYNAĞI), `kayitlar.baslikSabit`.
 
 Sources: K-175, K-187, Q-77, Y-06; old: src/app/136-tablo-kayitlar.js:581-602, 795-858, src/app/170-motor-eylem.js:1600-1800;
-R1-ALAN-HEDEF §6 (its row "KAYNAK (uygulama · Soorgla · elle)" is stale: built as SÜRE KAYNAĞI because SÜRELER already has
+R1-ALAN-HEDEF §6 (its row "KAYNAK (uygulama · Soorgla · elle)" (Soorgla is void, Y-09) is stale: built as SÜRE KAYNAĞI because SÜRELER already has
 KAYNAK, old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:249-250); TAMLIK (old: docs/denetim/TAMLIK.md:1802-1812).
 
 ---
@@ -365,7 +362,7 @@ Sources: K-082, K-214, K-077; old: src/app/163-motor-sekme.js:26-33, src/app/156
 | Heading | Aliases | Type | Required | Writer | Privacy | Notes |
 |---|---|---|---|---|---|---|
 | `<büro> NO` | `KAYIT NO` | `kayitNo` (BK) | evet | program | - | |
-| DOSYA NO | - | `bag:D` | evet | ikisi | - | |
+| DOSYA NO | - | `bag:D` | - | ikisi | - | blank = Dosyasız (K-197) |
 | AD | - | `metin` | - | ikisi | ad | document name; step `kayitlar.belgeAd` |
 | TÜR | - | `metin` | - | ikisi | - | kind (dilekçe, ihtarname …); step `kayitlar.belgeTur` |
 | BELGE | - | `metin` | evet | program | - | the Drive file id (K-195) |
@@ -472,7 +469,7 @@ YAZIŞMALAR rows land here. The SEKMELER row of this tab has `TÜR` = `SİLİNEN
 ## Açık sorular
 
 1. **AYRINTI keys that duplicate a column.** GÖREVLER `bitis` / `tur` / `belge`, SÜRELER `kural`, `kaynakTuru`,
-   `elleKim` / `elleAt` / `elleNeden`, `soorglaDurumu`, `karsi`, `tamamlayan`, `tamamlanma`, `uyapVerildi`, TEBLİGAT
+   `elleKim` / `elleAt` / `elleNeden`, `karsi`, `tamamlayan`, `tamamlanma`, `uyapVerildi`, TEBLİGAT
    `evrakKontrol`: once their step is recorded, the column is the only home and the key is no longer written
    (genel §7). The old reader lets AYRINTI win when both are filled (old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:273-275).
    Proposed: column wins; one back-fill step per key (genel §10.4). Decide.
@@ -481,7 +478,7 @@ YAZIŞMALAR rows land here. The SEKMELER row of this tab has `TÜR` = `SİLİNEN
    proposed to become real columns (the mirror columns already exist; store the value there in a parseable form —
    EKİP short name, ISO-free `tarihSaat` — and drop the key). Keys that stay hidden JSON: `_no`, `takvimKimligi`,
    `dilekce`, TEBLİGAT `kaynak` / `servis`. Unknown meaning, kept untouched until a lawyer explains them: `kural2`,
-   SÜRELER `kaynak`, `soorgla`, `teyit`.
+   SÜRELER `kaynak`, `teyit`.
 2. **"Öneri" columns have no home in MIMARI.** The old SÜRELER (SÜRE TÜRÜ, BAŞLANGIÇ, SON GÜN, GÜVENLİ SON GÜN, DAYANAK,
    DOSYA NO) and TEBLİGAT (TEBLİĞ TARİHİ, DOSYA NO) columns turned a hand edit into a proposal a person had to accept
    (old: src/app/136-tablo-kayitlar.js:807-813, 871-873), which needs a stored last-seen value. MIMARI keeps no copy of

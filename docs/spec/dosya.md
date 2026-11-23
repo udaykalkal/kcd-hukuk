@@ -7,15 +7,16 @@ screens `dosyalar`, `dosya`, `muvekkil`. Conventions (example world, plan notati
 **Tabs and headings used** (from the old column definitions, `old: src/app/131-tablo-dosya.js:286-552`,
 `old: src/app/133-tablo-muvekkil.js:299-402`; the data contract in `docs/sozlesme/` is authoritative once written):
 
-- Two büro files (KCD, AYH), each with `DAVALAR`, `ICRA`, `SORUSTURMA`, `ARABULUCULUK`. The kayıt-no column is headed
+- One dosya file, the KCD office file, with `DAVALAR`, `ICRA`, `SORUSTURMA`, `ARABULUCULUK`, `SİLİNENLER`. A BÜRO cell may say AYH; that row stays in this file. AYH is not a second spreadsheet. The kayıt-no column is headed
   "<büro> NO" (K-072), written `KCD NO` below. Common: BÜRO · DURUM · SORUMLU AVUKAT · açılış (DAVA TARİHİ / TAKİP TARİHİ
   / BAŞVURU TARİHİ) · YER (DAVA YERİ / ADLİYE) · merci (MAHKEME / İCRA DAİRESİ / SAVCILIK / ARABULUCULUK BÜROSU) · no (ESAS
-  NO / ESAS NO / SORUŞTURMA NO / ARABULUCULUK NO, Q-78) · MÜVEKKİL (label) · KARŞI TARAF (İcra: KARŞI TARAF (BORÇLU)) ·
+  NO / ESAS NO / SORUŞTURMA NO / BÜRO NO, Q-78) · MÜVEKKİL (label) · KARŞI TARAF (İcra: KARŞI TARAF (BORÇLU)) ·
   MÜVEKKİL NO · KAPANIŞ TARİHİ · DRIVE KLASÖRÜ · SON GÜNCELLEME · KAYNAK · ETİKETLER · KARŞI VEKİL · ÇATIŞMA KONTROLÜ ·
-  KAPANIŞ NEDENİ · BİLDİRİM GEREKMİYOR. Per kind: DAVALAR DAVA KONUSU, HANGİ AŞAMADA, DURUŞMA TARİHİ (derived), TEMİNAT
-  TUTARI, SÜRELİ İŞ, DAVA TÜRÜ, ÖNCEKİ DOSYA, DAVA DEĞERİ (Q-14) …; ICRA TAKİP TÜRÜ, SAFAHAT, TAKİPTE KESİNLEŞEN MİKTAR,
+  KAPANIŞ NEDENİ · BİLDİRİM GEREKMİYOR. Per kind: DAVALAR DAVA KONUSU, HANGİ AŞAMADA, DURUŞMA TARİHİ (derived), NOTLAR,
+  TEMİNAT TÜRÜ, TEMİNAT TUTARI, BAĞLI DOSYA, SÜRELİ İŞ, DAVA TÜRÜ, ÖNCEKİ DOSYA, DAVA DEĞERİ (Q-14) …; ICRA TAKİP TÜRÜ,
+  SAFAHAT, MEKTUP TESLİM TARİHİ / TESLİM ALAN, SÜRELİ İŞ, NOTLAR, TEMİNAT TUTARI, BAĞLI DAVA, TAKİPTE KESİNLEŞEN MİKTAR,
   ALACAK TUTARI (Q-04), VEKALET ÜCRETİ, ÖDEME TARİHİ, KONU …; SORUSTURMA SORUŞTURMA KONUSU, MÜVEKKİLİN SIFATI, CMK, AŞAMA,
-  SONUÇ …; ARABULUCULUK ROL, UYUŞMAZLIK TÜRÜ, DAVA ŞARTI / İHTİYARİ, TOPLANTI TARİHLERİ (derived), SONUÇ, SON TUTANAK
+  AÇIKLAMALAR, SONUÇ …; ARABULUCULUK ROL, UYUŞMAZLIK TÜRÜ, DAVA ŞARTI / İHTİYARİ, TOPLANTI TARİHLERİ (derived), SONUÇ, SON TUTANAK
   TARİHİ, KONU ….
 - `MUVEKKILLER`: KCD NO · AD / UNVAN · TÜR · BÜRO · DURUM · SORUMLU AVUKAT · TELEFON · E-POSTA · ADRES · VERGİ NO · DİĞER
   ADLAR · "<büro> KLASÖRÜ" (derived) · DERDEST DOSYA (derived) · TOPLAM DOSYA (derived) · MASRAF SAYFASI · NOTLAR ·
@@ -74,16 +75,16 @@ highest D = D-0120, highest M = M-0009.
   text (K-218) → `tc_kimlik_yasak` [alan]; when `esas` is given and another dosya of any kind has the same folded
   mahkeme + esas → `mukerrer_onay_gerekli` p.kayitNo unless `kuskuOnay` (Q-17); when `catismaKontrolu` (§4) answers
   "uyarı" → `catisma_onay_gerekli` p.eslesme unless `catismaOnay`.
-- **Plan:** `ekle <TAB of tur> <D-max+1> {KCD NO, BÜRO, DURUM: "Derdest", SORUMLU AVUKAT (default kim), açılış (default
+- **Plan:** `ekle <TAB of tur> <next D- from the sheet in this checked write> {KCD NO, BÜRO, DURUM: "Derdest", SORUMLU AVUKAT (default kim), açılış (default
   today), YER, merci, no, MÜVEKKİL: <müvekkil ad>, MÜVEKKİL NO, KARŞI TARAF, KARŞI VEKİL, konu column, ETİKETLER,
   ÇATIŞMA KONTROLÜ: "<temiz | uyarı: …> · <kim> · <GG.AA.YYYY>", KAYNAK: "uygulama", + kind columns}`; SORUSTURMA also
-  AŞAMA "Şikâyet" (Onay bekliyor, Y-06); `yaz MUVEKKILLER[m] DERDEST DOSYA, TOPLAM DOSYA` (+1 each). With `kuskuOnay`
+  AŞAMA "Şikâyet" (Y-12); `yaz MUVEKKILLER[m] DERDEST DOSYA, TOPLAM DOSYA` (+1 each). With `kuskuOnay`
   the ETKİNLİK line says "mükerrer olduğu onaylandı (<kayıt no> ile aynı mahkeme ve esas)" (Q-17).
 - **kirli:** the new dosya row → the reconciler creates its Drive folder under the müvekkil's folder and writes DRIVE
   KLASÖRÜ back (MIMARI §7, K-190).
 - **Undo:** inverse = `sil` the new row (silinenler, NEDEN "Geri alındı") + the counts back; kirli again → the
   reconciler trashes the folder only when it is EMPTY (K-227).
-- **Sources:** K-152, K-153 (refusal) → Q-17 (typed confirmation), Q-04, Q-14, K-218, K-019 (no Soorgla court names);
+- **Sources:** K-152, K-153 (refusal) → Q-17 (typed confirmation), Q-04, Q-14, K-218, K-019 (no outside court-name source, Y-09);
   `old: src/app/170-motor-eylem.js:777-908`.
 
 | Given (store, short) | Input | Expected |
@@ -150,7 +151,7 @@ highest D = D-0120, highest M = M-0009.
 
 - **Input:** `{komutId, dosya, olay: string, tarih?: Tarih}` (default today).
 - **Events → cells** (K-148, K-311; only the five DURUM words are written: Derdest · İstinaf · Yargıtay · Karara çıktı ·
-  Kapandı; the per-kind chains of K-147 are display words "Onay bekliyor", Y-06):
+  Kapandı; the per-kind chains of K-147 are display words, Y-11):
 
   | Kind | olay | Cells |
   |---|---|---|
@@ -236,29 +237,25 @@ highest D = D-0120, highest M = M-0009.
 | fixed store | D-0118 → dava | Red `ayni_tur` |
 | fixed store | D-0118 → "ceza" | Red `gecersiz_secim` [yeniTur] |
 | fixed store (E-0501-k2 exists) | D-0118 → arabuluculuk | Red `durusmasi_var` |
-| AYH file has no SORUSTURMA tab | D-0140 (AYH) → sorusturma | Red `sekme_yok` |
+| the dosya file has no SORUSTURMA tab | D-0140 → sorusturma | Red `sekme_yok` |
 | — | D-0999 | Red `kayit_yok` |
 | (edge) D-0120 icra Kapandı | D-0120 → dava | allowed; DURUM Kapandı and KAPANIŞ cells carried over |
 
-### 3.7 `dosyaBuroTasi` — Büroyu değiştir across büro files
+### 3.7 `dosyaBuroTasi` — Büroyu değiştir on the same KCD row
 
 - **Input:** `{komutId, dosya, hedefBuro}`.
-- **Validation:** `kayit_yok`; `gecersiz_secim` [hedefBuro]; same büro file → `ayni_buro` (a BÜRO value inside the
-  same file is `dosyaAlanDuzenle`); the target file has the kind's tab → guard.
-- **Plan (Q-19 order):** `ekle <hedef file> <TAB> <same kayıt no> {all cells, BÜRO = hedefBuro, kayıt-no heading of
-  that file}` → `sil <kaynak file> <TAB>[no] (silinenler, NEDEN "BÜRO DEĞİŞTİ → <hedef>")`. Two files: if the second
-  step cannot be written the answer is `kismen` and the rest waits as one group, resumable by the kayıt no (K-093).
-- **kirli:** none. **Undo:** the three steps reversed (Q-19).
-- **Sources:** Q-19, K-093; EKRAN-GOREVLERI screen 3 (d) "moving the row between the two büro FILES = NO ACTION YET".
+- **Validation:** `kayit_yok`; `gecersiz_secim` [hedefBuro]; the row's BÜRO is already `hedefBuro` → `ayni_buro`.
+- **Plan:** `yaz <TAB>[no] BÜRO: once → hedefBuro` in the one KCD dosya file, on the tab the row already occupies. No second spreadsheet is created or written. AYH work stays this row; the program never `ekle`s it into an AYH workbook (MIMARI §1).
+- **kirli:** none. **Undo:** the cell reversed.
+- **Sources:** MIMARI §1; the old two-file move (Q-19) is not this office's layout.
 
 | Given | Input | Expected |
 |---|---|---|
-| fixed store | D-0118 → AYH | `ekle AYH:DAVALAR D-0118 {AYH NO: D-0118, BÜRO: AYH, …all other cells…}`; `sil KCD:DAVALAR[D-0118] (silinenler, NEDEN "BÜRO DEĞİŞTİ → AYH")` |
+| fixed store | D-0118 → AYH | `yaz DAVALAR[D-0118] BÜRO: KCD → AYH` |
 | fixed store | D-0118 → KCD | Red `ayni_buro` |
 | fixed store | D-0118 → "ZZZ" | Red `gecersiz_secim` [hedefBuro] |
-| AYH file DAVALAR read-only | D-0118 → AYH | guard Red `salt_okunur` |
 | — | D-0999 → AYH | Red `kayit_yok` |
-| (edge) BÜRO "KCD+AYH" (shared dosya) | D-0118 → AYH | BÜRO written "AYH+KCD" (primary first) |
+| (edge) BÜRO already "AYH" | D-0118 → AYH | Red `ayni_buro` |
 
 ### 3.8 `bildirimGerekmiyor` — "Gerek yok" on "Müvekkile bildirilmedi"
 
@@ -272,7 +269,7 @@ highest D = D-0120, highest M = M-0009.
 | D-0118 BİLDİRİM GEREKMİYOR 2026-11-23 | D-0118 | Red `degisiklik_yok` |
 | fixed store | D-0118, "23.11.2026" | Red `gecersiz_tarih` (ISO expected) |
 | — | D-0999 | Red `kayit_yok` |
-| (edge) column missing in AYH file | D-0140 | guard Red `sutun_yok` [bildirimGerekmiyor] |
+| (edge) column missing in the dosya file | D-0140 | guard Red `sutun_yok` [bildirimGerekmiyor] |
 
 ### 3.9 `muvekkilEkle` — Yeni müvekkil
 
@@ -282,7 +279,7 @@ highest D = D-0120, highest M = M-0009.
   for Tüzel → `alan_bu_turde_yok` [vkn], exactly 10 digits (text, leading zero kept) → `gecersiz_vkn`; any 11-digit
   number in any field → `tc_kimlik_yasak`; `buro` known → `gecersiz_secim`; same folded name as a müvekkil's AD / UNVAN
   or DİĞER ADLAR → `mukerrer_onay_gerekli` p.kayitNo unless `kuskuOnay` (Q-17).
-- **Plan:** `ekle MUVEKKILLER <M-max+1> {KCD NO, AD / UNVAN, TÜR (default Gerçek kişi), BÜRO (default main), DURUM:
+- **Plan:** `ekle MUVEKKILLER <next M- from the sheet in this checked write> {KCD NO, AD / UNVAN, TÜR (default Gerçek kişi), BÜRO (default main), DURUM:
   Aktif, SORUMLU AVUKAT (default kim), TELEFON, E-POSTA, ADRES, VERGİ NO, VERGİ DAİRESİ, YETKİLİ, İLETİŞİM NOTU, DERDEST
   DOSYA: 0, TOPLAM DOSYA: 0, KAYNAK: uygulama}`.
 - **kirli:** the new row → the reconciler creates the müvekkil folder and writes "<büro> KLASÖRÜ".
@@ -481,7 +478,7 @@ The live lines of the two Yeni sheets ("Bu dosya zaten var · Dosyayı aç / Yin
 
 ### `mahkemeOnerileri(store, tur, yazilan) → string[]`
 
-The office's own normalised merci values of that kind, folded prefix match, most used first (K-152; no Soorgla, K-019).
+The office's own normalised merci values of that kind, folded prefix match, most used first (K-152, K-019; Y-09).
 
 ### `birlestirmeOnizle(store, kalan, yutulan) → {satirlar: {sekme, kayitNo, alan}[], imza: string, engel?:
 "eski_masraf_sekmesi"}`
@@ -495,7 +492,7 @@ dava `karar` → "Kanun yolu süresi (istinaf) · gerekçeli karar tebliğinden 
 
 ### `muvekkilSayilari(store, m) → {derdest: number, toplam: number}`
 
-The derived DERDEST DOSYA / TOPLAM DOSYA (not Kapandı / every live dosya, every kind, both büro files). M-0007 in the
+The derived DERDEST DOSYA / TOPLAM DOSYA (not Kapandı / every live dosya, every kind, the one KCD dosya file). M-0007 in the
 fixed store → `{derdest: 2, toplam: 3}` as stored; after `dosyaKapat D-0118` → `{1, 3}`.
 
 ### `bildirilmemisGelismeler(store, d) → number`
@@ -510,28 +507,27 @@ triggers and buttons in `bugun.md` §5 (rows 8, 9, 10, 13, 20, 21).
 
 ## 6. Açık sorular
 
-- **D-01 — Per-kind status words ("Onay bekliyor", Y-06, Q-67, K-311).** Only the five DURUM words are written; the K-147
+- **D-01 — Per-kind status words (settled: Y-11, Q-67, K-311).** Only the five DURUM words are written; the K-147
   chains are display; SORUŞTURMA's AŞAMA vs DURUM split stays as built (AŞAMA carries the chain). A lawyer confirms
   before cutover.
 - **D-02 — Proposals have no place in `Yanit`.** K-145 / K-149 return proposals with the answer (the old `oneriler`);
   MIMARI §3 `Yanit` has `deger?` and `uyarilar?` only. Default: proposals are a separate pure query (`olayOnerileri`)
   called after `yazildi`. MIMARI owner to confirm or add `oneriler` to `yazildi`.
 - **D-03 — Retry rule and moved rows.** MIMARI §4: "A new row whose kayıt no already exists counts as applied." Kind
-  change and büro move write the SAME kayıt no into another tab / file while the old row still exists. The rule must be
+  change writes the SAME kayıt no into another tab of the same file while the old row still exists. The rule must be
   per target tab, or these plans are silently skipped on retry.
 - **D-04 — Order across files.** MIMARI §4 runs a plan "once per spreadsheet file". The merge needs MUVEKKILLER touched
-  first (DİĞER ADLAR) and last (the absorbed row), with other files between; the büro move needs the target file before
-  the source. Default: the executor splits a plan into consecutive same-file batches in plan order.
+  first (DİĞER ADLAR) and last (the absorbed row), with other files between. Default: the executor splits a plan into consecutive same-file batches in plan order.
 - **D-05 — Fresh read before a merge.** The old engine re-read every tab before merging (rows another device added for the
   absorbed number would otherwise stay behind). A planner cannot read; default: `tazele_gerekli` (60 s) and the session
   refreshes and re-plans.
 - **D-06 — Kind change keeps DURUM.** A dava "Karara çıktı" turned into icra keeps the word; K-148 allows the same five
   words in every kind, so nothing is lost. Lawyer to confirm.
 - **D-07 — Closing date rule.** Refusing a future date and a date before the açılış is new (the old engine only checked
-  the format). "Onay bekliyor" (lawyer).
-- **D-08 — Geri getir after a reload.** K-160 restored a row from SİLİNENLER in a later session; the new read path does
-  not read SİLİNENLER and keeps no copy (K-025). Default: "Geri getir" works only within the session that saw the row;
-  a later restore is done by hand from SİLİNENLER. Owner to confirm.
+  the format). Settled: Y-18.
+- **D-08 — SİLİNENLER is read at connect.** Every bound file's SİLİNENLER kayıt nos are retired and never issued again
+  (`genel.md` §2, §5). The connect read includes that tab. A later "Geri getir" is a command that copies the log row
+  back; it is not a reason to skip the read.
 - **D-09 — Yeni dosya's Drive folder before the row?** K-152 says "folder and row created together"; MIMARI §7: the sheet
   first, the folder after, by the reconciler. MIMARI applied; the Dosya page shows "Drive klasörü açılıyor…" until
   DRIVE KLASÖRÜ is written back.
