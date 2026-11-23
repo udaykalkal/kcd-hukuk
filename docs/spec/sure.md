@@ -137,7 +137,7 @@ state `yok`, §5.5).
 | X1 | F, E-0700-k1 open | `{kayitNo:"E-0700-k1", neden:"Karar kesin, kanun yolu yok"}` | `yaz` DURUM Onaylandı→İptal, NEDEN ""→"İptal: Karar kesin, kanun yolu yok", KİM, NE ZAMAN; SÜRELİ İŞ →""; kirli [E-0700-k1] |
 | X2 | F | `{kayitNo:"E-0700-k1", neden:""}` | Red `iptal_nedeni_bos` |
 
-Old: no such action (`EKRAN-GOREVLERI` screen 4 "süre: NO ACTION YET"); the DURUM list has "İptal" (Açık sorular S-6).
+Old: no such action (`EKRAN-GOREVLERI` screen 4 "süre: NO ACTION YET"); the DURUM list has "İptal" (§7 S-6).
 
 ### 3.4 `tebligatKaydet` (the tebligat chain, K-156)
 
@@ -162,12 +162,12 @@ GG.AA.YYYY SS:DD>"`. Then the §3.1 steps of `sure` with SÜRELER KAYNAK = the t
 | G4 | F | `{dosya:"D-0118", tebligTarihi:"2026-11-02", konu:"Bilirkişi raporu", evrakKontrol:true}` | `ekle` TEBLİGAT DURUM "Bekliyor", SÜRE KAYIT NO ""; kirli []; inbox `tebligat_suresiz` later (§6) |
 | G5 | F | G4 with `konu:""` | Red `konu_bos` |
 
-Sources: `old: 170-motor-eylem.js:1803-1876`; K-156 (the old code did not enforce the tick — Açık sorular S-7).
+Sources: `old: 170-motor-eylem.js:1803-1876`; K-156 (the old code did not enforce the tick — §7 S-7).
 
 ### 3.5 `sureKuraliOnayla` (Q-65)
 
 Input `{ kuralId }`. Validation: unknown → `kural_yok`; `kim` is not a lawyer in EKİP → `avukat_degil`; already confirmed →
-`degisiklik_yok`. Planned: `yaz` / `ekle` AYARLAR key `sureKuralOnayi.<kuralId>` = `{"kim":…,"tarih":…}` (Açık sorular
+`degisiklik_yok`. Planned: `yaz` / `ekle` AYARLAR key `sureKuralOnayi.<kuralId>` = `{"kim":…,"tarih":…}` (§7
 S-2). `kirli`: none. The rule's `avukatOnayi` becomes "evet" when the store holds this key; « Onay bekliyor » disappears.
 
 | # | Given | Input | Expected |
@@ -203,7 +203,7 @@ avukatOnayi: "hayir" | "evet" }`. `n: null` = the period is written in the docum
 `tatil`: "hmk" = HMK m.104 / İYUK m.8 (+7 days after 31 August), "cmk" = CMK m.331/4 (+3 days), false = no recess effect.
 Every rule ships with `avukatOnayi: "hayir"` and shows « Onay bekliyor » (Q-65, K-312, Y-06). The ids are data: they are
 stored in SÜRELER · KURAL and are kept unchanged for existing rows. `yururluk` is filled by the lawyer when confirming
-(Açık sorular S-3). Source: `old: src/app/002-deadline-rules-0-32-the-app-s-own-table-written-.js:53-322`.
+(§7 S-3). Source: `old: src/app/002-deadline-rules-0-32-the-app-s-own-table-written-.js:53-322`.
 
 | id | n birim | tatil | special | dayanak (short) |
 |---|---|---|---|---|

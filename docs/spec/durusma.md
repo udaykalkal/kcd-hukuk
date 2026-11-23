@@ -35,7 +35,7 @@ Karar | Yapılamadı; read-only words also accepted from the sheet: İptal, Bili
 
 All are pure planners `(store, girdi, simdi, kim) → Plan | Red` (MIMARI §4). `simdi` is the injected Europe/Istanbul clock;
 `bugun` = its date. SON GÜNCELLEME is a stamp column filled by the executor and is not listed. New kayıt nos (`E-…`, device
-tag) come from the session's number source (see Açık sorular A-1). Undo is always `geriAl(komutId)`; the inverse plan marks
+tag) come from the session's number source (see §7 A-1). Undo is always `geriAl(komutId)`; the inverse plan marks
 the same rows `kirli` again so the reconciler puts Calendar back.
 
 **Common checks** (used by several commands):
@@ -188,7 +188,7 @@ Planned cells (one plan, one undo):
 | S9 | F, simdi 2026-12-04 | `{kayitNo:"E-0601-k1", tur:"Ara karar", ozet:"Bilirkişi incelemesi", sureler:[{kaynak:"uygulama", kuralId:"hmk_kesin", baslangic:"2026-12-03", n:14, birim:"gun", baslik:"Kesin süre: delil listesi", sonGun:"2026-12-17"}], gorevler:[{is:"Delil listesini hazırla", son:"2026-12-15"}]}` | `yaz` SONUÇ TÜRÜ "Ara karar", SONUÇ "Ara karar — Bilirkişi incelemesi"; SÜRELER `ekle` (SON GÜN 2026-12-17, GÜVENLİ SON GÜN 2026-12-17, KURAL hmk_kesin, SÜRE KAYNAĞI uygulama — see `sure.md` §3.1); GÖREVLER `ekle`; DAVALAR SÜRELİ İŞ; BİTEN move; kirli [E-0601-k1, E-new süre, G-new] |
 | S10 | as S9 | S9 with `sonGun:"2026-12-18"` | Red `sure_tarihi_uyusmuyor`, alanlar ["sureler[0]"] |
 | S11 | F, E-0601-k1 SONUÇ "Ertelendi — …" | S1 input | Red `sonuc_girilmis` |
-| S12 | F, simdi 2026-12-04, no tab BİTEN 2026 | S1 input | Red `biten_sekmesi_yok` (the format step adds the tab; see Açık sorular A-3) |
+| S12 | F, simdi 2026-12-04, no tab BİTEN 2026 | S1 input | Red `biten_sekmesi_yok` (the format step adds the tab; see §7 A-3) |
 
 Sources: `old: 170-motor-eylem.js:1343-1517`; EKRAN-GOREVLERI screen 4 (e) "Duruşma sonucu sheet — 3 steps"; K-150.
 
@@ -282,7 +282,7 @@ result entered early does not move it. For each row of `kayitNolar` that is in D
 into `BİTEN {yil}` with every cell exactly as read (KAYIT NO kept, TAKVİM KİMLİĞİ kept), then the row's removal from
 DURUŞMALAR without a SİLİNENLER copy (it is a move, not a deletion). No tab for that year → the row goes to `atlanan`.
 The tab is created by a format step: a copy of the nearest BİTEN tab's heading row, no rows (K-078; MIMARI §6).
-Used by `durusmaEkle` (past date: straight into BİTEN), `durusmaSonucGir`, `bitenGecir`. See Açık sorular A-3 for the step
+Used by `durusmaEkle` (past date: straight into BİTEN), `durusmaSonucGir`, `bitenGecir`. See §7 A-3 for the step
 kind.
 
 Examples: F, bugun 2026-12-04, [E-0601-k1] → ekle BİTEN 2026 + removal; bugun 2026-12-03 → nothing; a row dated

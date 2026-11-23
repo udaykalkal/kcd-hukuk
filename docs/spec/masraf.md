@@ -40,7 +40,7 @@ Pure planners `(store, girdi, simdi, kim) → Plan | Red`. Masraf commands mark 
 GÜNCELLEME is stamped by the executor. Undo = `geriAl(komutId)`.
 
 Every command first checks the file: not "defter biçimi" and the client's lines still in an unconverted own tab →
-`masraf_eski_sekmede` (the program writes only the ledger; see Açık sorular M-3); MASRAF DEFTERİ missing → `sekme_yok`.
+`masraf_eski_sekmede` (the program writes only the ledger; see §7 M-3); MASRAF DEFTERİ missing → `sekme_yok`.
 
 ### 3.1 `masrafEkle`
 
@@ -139,6 +139,26 @@ A line the conversion copied with DURUM "İncelenecek" (K-109) is checked by a p
 `masraf_yok`; DURUM ≠ İncelenecek → `masraf_incelenecek_degil`. Planned: `yaz` DURUM İncelenecek → ""; UYARI is kept
 (history). Example: X-0805-k1 → DURUM İncelenecek→"".
 
+### 3.7 `makbuzdanMasraf` (K-173, D-27)
+
+The receipt is read by Claude as a proposal. The lawyer accepts it. The amount is written only when an exact money token in the receipt text is the same kuruş value. The Drive link goes in MAKBUZ. A scan with no text is `okunamadi` and is not sent (D-1).
+
+- **Girdi:** `{ muvekkil: string; metin: string; makbuz: string; tutar: Kurus; nevi?: "Masraf" \| "Avans" }`. `metin` is the receipt text the model returned. `makbuz` is the Drive file id.
+- **Doğrulama:** `muvekkil_yok`. Blank `metin` → `okunamadi`. Blank `makbuz` → `zorunlu_alan`. `tutar` fails `kurusOku` → `tutar_kurus_degil`. The receipt text has no money token equal to `tutar` (the token's own spelling, such as `250.000,00` or `250000,00`) → `makbuz_tutar_yok`. More than two decimals in a token → `tutar_kurus_degil` and that token does not count. The live ledger is written only when `masrafCanliYaz` is true; otherwise the plan is built for a copy and the screen says the live file was not written (`ayar.md`).
+- **Plan:** the same cells as `masrafEkle`, plus MAKBUZ = the Drive link. The model does not write the row. The lawyer's accept does.
+- **kirli:** the new MASRAF DEFTERİ row.
+- **Geri al:** DURUM → Silindi, as `masrafSil`.
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| K1 | M, receipt text "Toplam 250.000,00 TL" | `{muvekkil:"M-0101", metin: that text, makbuz:"drv-1", tutar:25000000}` | `ekle` GİDER 25000000, MAKBUZ the link of drv-1 |
+| K2 | M | K1 with `tutar:25000001` | Red `makbuz_tutar_yok` |
+| K3 | M | metin "Toplam 250.000,001 TL" and tutar 25000000 | Red `tutar_kurus_degil` |
+| K4 | M, metin empty | K1 with `metin:""` | Red `okunamadi` |
+| K5 | live file, `masrafCanliYaz` false | K1 | the plan is refused for the live file; a copy with the same cells is the proof |
+
 ### Fixture M
 
 `simdi` 2026-11-20 10:00, `kim` Ahmet. Müvekkil M-0101 "Ayşe Yılmaz" (sorumlu Ahmet), M-0102 "Can Demir", M-0105 (lines
@@ -232,7 +252,7 @@ Planned (one plan = one tab = one undo):
    written only where the source was empty and the number is in the müvekkil list.
 4. KAYNAK SEKME = the tab's title, KAYNAK SATIR = its row number; DURUM "İncelenecek" for `anlasilmayan` rows (UYARI = the
    reasons in Turkish), else "".
-5. Format steps outside the plan (MIMARI §6, Açık sorular M-1): the ledger / MUTABAKAT / helper tabs exist; after the
+5. Format steps outside the plan (MIMARI §6, §7 M-1): the ledger / MUTABAKAT / helper tabs exist; after the
    post-check the old tab gets warning protection and its archive mark; the file gets "defter biçimi" only when no
    masraf-shaped tab with a line remains unconverted, bound or not (K-113).
 
@@ -307,6 +327,8 @@ happens with the program version that reads the ledger, at a quiet hour (K-114).
 | `tarih_gecersiz` | red | "Tarih geçersiz." |
 | `nevi_gecersiz` | red | "Nevi Masraf ya da Avans olmalı." |
 | `tutar_kurus_degil` | red | "Tutar kuruş olarak tam sayı olmalı." |
+| `makbuz_tutar_yok` | red | "Makbuz metninde bu tutar yok." |
+| `okunamadi` | red | "Makbuz okunamadı." |
 | `tutar_gecersiz` | red | "Tutar sıfırdan büyük olmalı." |
 | `fazla_ondalik` | red | "Tutar en çok iki ondalık (kuruş) olabilir." (at the edge, `gelir.md` §5.1) |
 | `odeyen_gecersiz` / `tahsil_gecersiz` / `belge_durumu_gecersiz` | red | "Listeden seçin." |

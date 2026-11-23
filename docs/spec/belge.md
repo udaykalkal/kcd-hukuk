@@ -238,6 +238,41 @@ or `up` under 80 characters without final `.,;` → `baslik` (first three, under
 | `[""]` | `[bos]` |
 | `["İSTANBUL 3. ASLİYE HUKUK MAHKEMESİ'NE", "23.11.2026", "Sayın Hâkim, davanın reddini arz ederim.", "EKLER:", "1- Vekâletname", "2- Tapu kaydı", "3- Nüfus kaydı", "23.11.2026", "Av. Ayşe Örnek", "Davacı Vekili"]` | `[baslik, tarih, govde, bolum, ek, ek, ek, imza, imza, imza]` |
 
+## Letterhead (K-199, K-314, D-52)
+
+A Word, UDF or PDF export may draw a letterhead. The büro logo is optional. The vekil line comes from `buroProfili.<kod>` (`ayar.md` §3.5).
+
+1. A profile with `logo` set draws that image and the vekil line (`tamAd`, `vekil`, `antet`).
+2. A profile with no logo draws the vekil line and no image. That is not an error and not `logo_gecersiz`.
+3. A missing profile draws no letterhead and still exports the document.
+4. The letterhead is local. It is not a model call.
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| H1 | `buroProfili.KCD` has logo id and vekil "Av. Ayşe Örnek" | export of a draft | the file contains the logo and the vekil line |
+| H2 | the same profile with logo "" | the same export | the vekil line, no image, no error |
+| H3 | no profile | the same export | the document body only |
+
+## Editor (K-194, K-201)
+
+One document window. Docked and full page are the same window. Tabs: Kontrol, Kaynaklar, Sürümler, Alanlar.
+
+1. Strike-through, indent and clear-formatting change the open draft in memory. They do not write a sheet and do not say Kaydedildi.
+2. The word count is the draft's words, shown as a number.
+3. "Şablondan geri al" is an entry on Sürümler. It restores the template text into the draft. A failed restore says Kaydedilmedi and leaves the draft as it was.
+4. Kontrol lists the checks the window already knows. Kaynaklar lists the ticked documents. Alanlar lists the mail-merge fields. None of the four tabs writes Drive by itself.
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| ED1 | draft "Bir iki" | strike-through on "iki" | the draft marks "iki"; status is not Kaydedildi |
+| ED2 | the same draft | word count | 2 |
+| ED3 | draft changed, template "Metin" | Şablondan geri al | the draft is "Metin" |
+| ED4 | the restore cannot read the template | Şablondan geri al | Kaydedilmedi; the draft is unchanged |
+
 ## 6. Açık sorular
 
 - **B-01 — Drafts in memory only (K-188 vs MIMARI §8).** The old app kept drafts and versions on the device. MIMARI §8 allows

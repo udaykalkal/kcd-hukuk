@@ -18,7 +18,7 @@ Claude sees only what the lawyer allowed, and only after `hazirla` has cleaned i
 - **Okunacak belgeler** (K-203, Q-06): the dosya's Drive folder tree, nothing ticked by default, "Tümünü seç" (also "bu
   klasördeki tümünü seç") and "Temizle", filter, kind / date / size, a running total ("3 belge · ≈ 41 sayfa"), "Başka
   klasörden ekle", "Geçen seferki seçim". The same picker serves Sor, Rapor and Yeni belge (K-204).
-- **Jobs:** `cevap` (Sor), `rapor` (Durum · İnceleme · Karşılaştır · Kronoloji), `yaz`, `duzenle`, `eksik`, `arastir`
+- **Jobs:** `cevap` (Sor), `rapor` (Durum · İnceleme · Karşılaştır · Kronoloji · Müvekkil özeti), `yaz`, `duzenle`, `eksik`, `arastir`
   (over ticked documents only), `eposta`, `takvim`, `emsal` (waits for `ictihat`, §6 A-01), `disa` (local export hint, no Claude).
 - **Müvekkile yaz / Hatırlat:** make a Gmail **draft** only; the app has no send (K-228).
 
@@ -44,11 +44,23 @@ owning slice with the result. K-208: a proposal enters a document or a sheet onl
 | e-posta text | "Gmail taslağı yap" | `gmail.taslakOlustur` (plug), then `yazismaKaydet` | `kayitlar.md` §3.7 |
 | the chat itself | "Drive'a kaydet" | `belgeKaydet` with TÜR "Asistan sohbeti" (docx via `disaAktar`) | `belge.md` §3.1 |
 | emsal card | – | waits for `ictihat` (Y-09): refused `ictihat_yok` | – |
+| müvekkil özeti | "Özet olarak kaydet" on the müvekkil page | `ozetKaydet` of that müvekkil's dosya, after the lawyer presses the button | `kayitlar.md` §3.8 |
+| üslup örneği | "Bu düzeltmeler üslup örneği olsun mu?" after Uygula | `uslupOrnegiEkle` only when the lawyer says Evet | `ayar.md` §3.8 |
 | morning summary | none: created on the lawyer's first connect of the day | `gmail.taslakOlustur` | draft only; never a send (K-229, Q-30) |
 | 3-day reminder | none: the same first connect, for a deadline three days away | `gmail.taslakOlustur` | draft only; never a send (K-229, Q-30) |
 
 The rule the screens obey, tested once in `servis/asistan`: a reply never reaches a command without a button press; a
 plan is never built from a model reply directly.
+
+Müvekkil özeti is the `rapor` job `muvekkilOzeti` on the müvekkil page (K-012, K-209). It reads the müvekkil's dosya list and the masraf balance the lawyer already sees. It does not read Gelir amounts (K-167). The offer "Bu düzeltmeler üslup örneği olsun mu?" is asked after Uygula of a correction (K-220). Hayır writes nothing. Evet calls `uslupOrnegiEkle`.
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| MO1 | müvekkil M-0007, two dosya, no Gelir sent | `rapor` `muvekkilOzeti` | a proposal; Gelir amounts are absent; "Özet olarak kaydet" is required before `ozetKaydet` |
+| MO2 | a correction applied in the document window | the lawyer chooses Hayır | no `uslupOrnegiEkle` |
+| MO3 | the same correction | the lawyer chooses Evet, tür "Cevap" | `uslupOrnegiEkle` with that text |
 
 ## 4. Queries and the request builder
 

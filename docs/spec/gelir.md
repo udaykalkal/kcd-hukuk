@@ -36,7 +36,7 @@ işaretle" / "Hatırlat".
 Pure planners `(store, girdi, simdi, kim) → Plan | Red`. Gelir commands mark no row `kirli` (no Calendar / Drive
 follow-up; a MAKBUZ is a link the user picked). SON GÜNCELLEME is stamped by the executor. Undo = `geriAl(komutId)`: the
 inverse restores the ledger row, the grid cells (and an inserted grid row), the instalment, and deletes the SİLİNENLER rows
-the plan added. Grid cells are positional (no kayıt no): their steps need the step kinds of Açık sorular G-1.
+the plan added. Grid cells are positional (no kayıt no): their steps need the step kinds of §7 G-1.
 
 ### 3.1 `tahsilatKaydet`
 
@@ -158,7 +158,7 @@ Planned: new → `ekle` ANLAŞMA: KAYIT NO new `A-…`, MÜVEKKİL, MÜVEKKİL N
 | A5 | G | A1 with `tur:"saatlik"` | Red `anlasma_turu_gecersiz` |
 | A6 | G without TAKSİTLER tab | A1 input | Red `sekme_yok` |
 | A7 | G | `{kayitNo:"A-0201-k1", not:"Sözleşme imzalandı"}` | `yaz` A-0201-k1 NOT ""→"Sözleşme imzalandı" |
-| A8 | G | `{muvekkil:"M-0102", tutar:1000000, tur:"aylik"}` (no plan) | `ekle` ANLAŞMA, ÖDEME PLANI "" (aylık plan text needs `esmmGunu` / start; Açık sorular G-5) |
+| A8 | G | `{muvekkil:"M-0102", tutar:1000000, tur:"aylik"}` (no plan) | `ekle` ANLAŞMA, ÖDEME PLANI "" (aylık plan text needs `esmmGunu` / start; §7 G-5) |
 
 ### 3.5 `taksitDegistir` (K-118, K-166)
 
@@ -208,6 +208,46 @@ Input `{ kayitNo }`: places the pair of a Geçerli ledger row that has none (inb
 `R1-MOTOR.md` §16 "still not covered"). Validation: `tahsilat_yok`; `tahsilat_silinmis`; pointer already set →
 `izgara_zaten_var`; year tab missing → `izgara_yil_yok`. Planned: `izgaraPlani(store, null, row)` + `yaz` AY TABLOSU
 HÜCRESİ. Example: K12's row after the 2027 tab exists → grid `2027!<OCAK block first free>` = "AYŞE YILMAZ", 250000.
+
+### 3.8 `anlasmaSil` (K-161)
+
+The row stays. DURUM becomes Silindi. Unpaid instalments are copied to SİLİNENLER. A paid instalment, or a tahsilat that points at this anlaşma, refuses the command.
+
+- **Girdi:** `{ kayitNo: string; neden: string }`.
+- **Doğrulama:** unknown → `anlasma_yok`. Already Silindi → `anlasma_silinmis`. Blank `neden` → `zorunlu_alan`. Any TAKSİTLER row of this anlaşma with DURUM Ödendi or a TAHSİLAT NO → `odenmis_taksit_var`. Any TAHSILAT row whose ANLAŞMA NO is this kayıt → `tahsilat_bagli`.
+- **Plan:** `yaz` ANLAŞMA DURUM → "Silindi". For each unpaid instalment, `sil` mod `silinenler` (the source instalment row stays; a copy goes to SİLİNENLER with NEDEN the given reason). Paid instalments are not in the plan because the command already refused.
+- **kirli:** the anlaşma row and each unpaid instalment.
+- **Geri al:** DURUM back to Aktif, and the SİLİNENLER copies are not a second delete; the inverse marks those copies' purpose in the activity line and does not remove them. The unpaid instalment rows stay as they were.
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| L1 | G, A-0201-k1 with instalment 1 Ödendi and 2–3 Bekliyor, no tahsilat pointing at it besides the paid one | `{kayitNo:"A-0201-k1", neden:"Yanlış müvekkil"}` | Red `odenmis_taksit_var` |
+| L2 | an anlaşma A-0300 with three Bekliyor instalments and no tahsilat | `{kayitNo:"A-0300", neden:"Yanlış müvekkil"}` | DURUM Aktif→Silindi; three SİLİNENLER copies; the three source rows stay |
+| L3 | A-0300 already Silindi | L2 input | Red `anlasma_silinmis` |
+| L4 | A-0300 and T-0700 ANLAŞMA NO A-0300 | L2 input | Red `tahsilat_bagli` |
+
+### 3.9 Anlaşmalar buttons (K-171)
+
+These are screen jobs. They do not add a writer. Each one calls a command that already exists.
+
+| Button | When | What it opens |
+|---|---|---|
+| Ödendi olarak işaretle | instalment is Bekliyor or Gecikti, anlaşma is Aktif | `tahsilatKaydet` with müvekkil, dosya, net = the instalment tutar, anlaşma no, taksit no, tür the lawyer picks, tarih the lawyer picks. The button does not invent "Vekâlet ücreti" or today's date. |
+| Kalanı gir | the same unpaid instalment | the same `tahsilatKaydet` sheet, pre-filled, so the lawyer can type a smaller net |
+| Hatırlat | instalment Gecikti and the dosya exists | a Gmail draft only (`gmail.taslakOlustur`), konu "Ödeme hatırlatması", then `yazismaKaydet`. Never a send. |
+| AAÜT | the anlaşma tutar is below the local Resmî tablolar minimum | the line "AAÜT altında · <asgari> · <tablo tarihi>". The comparison is local. No model call. Sample tables show "Önce resmî değerleri girin" and no minimum (D-44). |
+
+**Örnekler**
+
+| # | Given | Input | Expected |
+|---|---|---|---|
+| N1 | instalment 2 Bekliyor, tutar 1000000 | Ödendi olarak işaretle, tarih 2026-11-23, tür "Dosya ücreti" | the `tahsilatKaydet` input carries that tarih, tür, net 1000000, taksit no 2 |
+| N2 | the same instalment | Kalanı gir | the sheet opens with net empty and the instalment no filled |
+| N3 | instalment Gecikti, dosya D-0118 | Hatırlat | one Gmail draft; `yazismaKaydet`; no send |
+| N4 | tutar below the local minimum dated 2026-01-01 | the card | the line includes "AAÜT altında" and "01.01.2026" |
+| N5 | only sample tariff rows | the card | "Önce resmî değerleri girin"; no "AAÜT altında" |
 
 ### Fixture G
 
@@ -266,7 +306,7 @@ The grid as a derived view (K-117), planned in the same plan as the ledger row (
 
 Examples: K1 (add, W7 free), K13 (block full), D1 (amount), D2 (month move), D3 (differs), S1 (remove), S4 (remove of a
 differing pair). A year without a tab is opened by a numbered format step (copy of the latest earlier year tab, payments
-cleared, at most next year) before the plan (Açık sorular G-2).
+cleared, at most next year) before the plan (§7 G-2).
 
 ### 5.3 `taksitPlaniKontrol(liste, tutar)` and `taksitPlani(store, anlasma, liste)` (K-118, K-166)
 
@@ -308,8 +348,7 @@ Defaults built; Y-20, Y-23, Y-25 settle the owner rules:
   is written without its pair until then (`izgara_yil_yok` → `izgaraYerlestir`). Confirm this order is acceptable for K-117
   ("the app keeps the grid filled").
 - **G-3 `tahsilatDuzenle` of ANLAŞMA NO / TAKSİT NO** refused (delete and re-add). Confirm.
-- **G-4 `anlasmaSil` / "Pasifleştir"** have no old action (EKRAN-GOREVLERI screen 5 "NO ACTION YET"). Not specified here;
-  DURUM Aktif / Pasif / Silindi is read from the sheet.
+- **G-4 `anlasmaSil`** is §3.8. The four Anlaşmalar buttons are §3.9. "Pasifleştir" is not a separate command: DURUM Silindi is the retirement.
 - **G-5 Aylık danışmanlık plan text** needs a start day / e-SMM günü not in the old action inputs.
 - **G-6 AAÜT column** is derived from the Resmî tablolar (Q-26, local per Q-27); its function belongs to the `ayar` /
   Hukuk slice. This slice only calls it.
