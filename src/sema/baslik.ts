@@ -1,0 +1,46 @@
+import { baslikNorm } from "../cekirdek/metin";
+
+/** One field and the headings that mean it. The office's column order is not used. */
+export interface AlanBaslik {
+  alan: string;
+  basliklar: readonly string[];
+}
+
+export interface SutunEslesme {
+  alan: string;
+  sutun: number;
+  baslik: string;
+}
+
+export type BaslikSonuc =
+  | { ok: true; eslesen: SutunEslesme[]; bilinmeyen: number[] }
+  | { ok: false; neden: "yinelenen"; baslik: string };
+
+/** Map a heading row to fields. A repeated heading makes the whole row unusable. */
+export function baslikEsle(satir: readonly string[], alanlar: readonly AlanBaslik[]): BaslikSonuc {
+  const aranan = new Map<string, string>();
+  for (const alan of alanlar) {
+    for (const baslik of alan.basliklar) aranan.set(baslikNorm(baslik), alan.alan);
+  }
+  const eslesen: SutunEslesme[] = [];
+  const bilinmeyen: number[] = [];
+  const gorulen = new Map<string, number>();
+  const alanSutun = new Map<string, number>();
+  for (let i = 0; i < satir.length; i++) {
+    const ham = satir[i] ?? "";
+    const anahtar = baslikNorm(ham);
+    if (!anahtar) continue;
+    const once = gorulen.get(anahtar);
+    if (once !== undefined) return { ok: false, neden: "yinelenen", baslik: ham };
+    gorulen.set(anahtar, i);
+    const alan = aranan.get(anahtar);
+    if (!alan) {
+      bilinmeyen.push(i);
+      continue;
+    }
+    if (alanSutun.has(alan)) return { ok: false, neden: "yinelenen", baslik: ham };
+    alanSutun.set(alan, i);
+    eslesen.push({ alan, sutun: i, baslik: ham });
+  }
+  return { ok: true, eslesen, bilinmeyen };
+}

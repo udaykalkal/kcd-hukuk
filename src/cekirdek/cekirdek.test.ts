@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kurusOku, kurusTopla, liraMetni, type Kurus } from "./para";
-import { bugun } from "./tarih";
+import { bugun, hafta, saatOku, tarihOku, uzunTarih } from "./tarih";
 import { hataMetni } from "./hata";
 
 const k = (n: number) => n as Kurus;
@@ -52,6 +52,50 @@ describe("bugun", () => {
   it("uses Istanbul time, not the device's", () => {
     expect(bugun(new Date("2026-11-22T21:30:00Z"))).toBe("2026-11-23");
     expect(bugun(new Date("2026-11-22T20:59:00Z"))).toBe("2026-11-22");
+  });
+});
+
+describe("uzunTarih", () => {
+  it("names the Istanbul weekday", () => {
+    expect(uzunTarih(new Date("2026-11-22T07:00:00Z"))).toMatch(/22 Kasım 2026/);
+    expect(uzunTarih(new Date("2026-11-22T07:00:00Z")).toLocaleLowerCase("tr")).toContain("pazar");
+  });
+});
+
+describe("hafta", () => {
+  it("starts on Monday and marks today", () => {
+    const gunler = hafta(new Date("2026-11-22T07:00:00Z"));
+    expect(gunler.map((g) => g.iso)).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+    expect(gunler[6]?.bugunMu).toBe(true);
+    expect(gunler[5]?.haftaSonu).toBe(true);
+  });
+});
+
+describe("tarihOku", () => {
+  it("reads a serial, a Turkish date, and refuses an impossible day", () => {
+    expect(tarihOku(2)).toEqual({ ok: true, deger: "1900-01-01" });
+    expect(tarihOku("22.11.2026")).toEqual({ ok: true, deger: "2026-11-22" });
+    expect(tarihOku("22/11/26")).toEqual({ ok: true, deger: "2026-11-22" });
+    expect(tarihOku("22.11.70")).toEqual({ ok: true, deger: "1970-11-22" });
+    expect(tarihOku("31.02.2026").ok).toBe(false);
+  });
+});
+
+describe("saatOku", () => {
+  it("reads a fraction and clock text", () => {
+    expect(saatOku(0.5)).toEqual({ ok: true, deger: "12:00" });
+    expect(saatOku(30 / 86_400)).toEqual({ ok: true, deger: "00:00" });
+    expect(saatOku("00:00:30")).toEqual({ ok: true, deger: "00:00" });
+    expect(saatOku("9:05")).toEqual({ ok: true, deger: "09:05" });
+    expect(saatOku("24:00").ok).toBe(false);
   });
 });
 

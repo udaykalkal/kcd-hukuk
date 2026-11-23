@@ -1,0 +1,57 @@
+import { temizMetin, temizMi, type Temiz } from "../cekirdek/temiz";
+import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+
+export interface ModelSecenek {
+  model?: string;
+  modelTier: string;
+  effort?: string;
+}
+
+export interface ModelYanit {
+  metin: string;
+  model: string;
+  kullanim?: { girdi: number; cikti: number };
+}
+
+/** What both the page host and the fake implement. The screen never calls this. */
+export interface ClaudeHost {
+  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal): Promise<{ text: string; model?: string }>;
+}
+
+export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: ClaudeHost, sinyal?: AbortSignal): Promise<Sonuc<ModelYanit>> {
+  if (!temizMi(govde)) return red("temiz_degil");
+  if (sinyal?.aborted) return red("claude_durduruldu");
+  try {
+    const yanit = await host.sample(temizMetin(govde), secenek, sinyal);
+    if (sinyal?.aborted) return red("claude_durduruldu");
+    return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude" });
+  } catch (e) {
+    if (sinyal?.aborted) return red("claude_durduruldu");
+    const ad = e instanceof Error ? e.message : "";
+    if (/limit|429|quota/i.test(ad)) return red("claude_limit");
+    return red("claude_ulasilamadi");
+  }
+}
+
+/** The Claude artifact host. Absent here, so a call fails closed. */
+export function sayfaClaude(): ClaudeHost {
+  return {
+    async sample(istem, secenek, sinyal) {
+      const k = (globalThis as { claude?: { use?: (ad: string) => { sample?: ClaudeHost["sample"] } } }).claude;
+      const sample = k?.use?.("sample")?.sample;
+      if (typeof sample !== "function") throw new Error("claude_yok");
+      return sample(istem, secenek, sinyal);
+    },
+  };
+}
+
+export function sahteClaude(metin = "Tamam"): ClaudeHost & { istemler: string[] } {
+  const istemler: string[] = [];
+  return {
+    istemler,
+    async sample(istem) {
+      istemler.push(istem);
+      return { text: metin, model: "sahte" };
+    },
+  };
+}
