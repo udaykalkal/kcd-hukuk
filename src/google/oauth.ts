@@ -55,7 +55,7 @@ export function ayarOku(girdi: { istemciId?: string; istemciSirri?: string }, yo
   return tamam(sir ? { istemciId: id, istemciSirri: sir, yonlendirme } : { istemciId: id, yonlendirme });
 }
 
-function base64Url(bayt: Uint8Array): string {
+export function base64Url(bayt: Uint8Array): string {
   let s = "";
   for (const b of bayt) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

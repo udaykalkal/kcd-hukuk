@@ -108,6 +108,8 @@ export const HATA_METNI = {
   klasor_yok: "Dosyanın Drive klasörü henüz açılmadı.",
   klasor_bulunamadi: "Drive klasörü bulunamadı: seçin ya da geri getirin.",
   drive_bos_degil: "Boş olmayan Drive öğesi çöpe atılmaz.",
+  eposta_gecersiz: "E-posta eksik görünüyor.",
+  taslak_olusmadi: "Gmail taslağı oluşturulamadı.",
   izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
