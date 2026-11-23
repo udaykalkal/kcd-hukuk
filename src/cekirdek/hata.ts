@@ -129,6 +129,8 @@ export const HATA_METNI = {
   klasor_disi: "Bu klasör KCD dışında.",
   gizli_alan: "PIN, şifre veya anahtar bu alana yazılmaz.",
   bicim_yok: "Bu biçimde dışa aktarılamıyor: {bicim}.",
+  onay_kelimesi_yanlis: "Onay için “DEFTERE TAŞI” yazılmalı.",
+  profil_yok: "Onayı bu cihazda seçili etkin profil vermeli.",
   izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
