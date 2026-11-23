@@ -1,0 +1,72 @@
+import type { HataKodu } from "../cekirdek/hata";
+import { alintiDogrula, kapsamSatiri } from "../gizlilik/denet";
+import { hazirla, type IstekDosya, type RaporTuru } from "../gizlilik/hazirla";
+
+export type BelgeIs = "cevap" | "rapor" | "yaz";
+
+const CUMLE: Record<BelgeIs, string> = {
+  cevap: "Hiç belge seçilmedi. Yalnız dosya bilgileriyle yanıtlansın mı?",
+  rapor: "Hiç belge seçilmedi. Yalnız dosya bilgileriyle hazırlansın mı?",
+  yaz: "Hiç belge seçilmedi. Yalnız dosya bilgileriyle yazılsın mı?",
+};
+
+export interface BelgeDosyasi {
+  id: string;
+  ad: string;
+  metin: string;
+  isaretli: boolean;
+  okunamadi?: boolean;
+}
+
+export interface BelgeIstegiGirdi {
+  is: BelgeIs;
+  soru: string;
+  dosya?: IstekDosya;
+  belgeler: BelgeDosyasi[];
+  acikBelge?: { ad: string; metin: string };
+  talimat?: string;
+  onay: boolean;
+  deneme: boolean;
+  simdi: string;
+  kim: string;
+  alintilar?: string[];
+}
+
+export type BelgeIstegiSonuc =
+  | { durum: "sor"; cumle: string }
+  | { durum: "hazir"; iz: string; kapsam: string; alintilar: { metin: string; sonuc: "dogrulandi" | "dogrulanamadi" }[] }
+  | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
+
+/** Prepares Sor, Rapor, or Yaz and stops. It never calls a model. */
+export function belgeIstegi(girdi: BelgeIstegiGirdi): BelgeIstegiSonuc {
+  if (girdi.deneme) return { durum: "red", kod: "deneme_yasak" };
+  if (!girdi.soru.trim()) return { durum: "red", kod: "soru_bos" };
+  const secili = girdi.belgeler.some((b) => b.isaretli);
+  if (!secili && !girdi.onay) return { durum: "sor", cumle: CUMLE[girdi.is] };
+
+  const okunan = girdi.belgeler.filter((b) => b.isaretli && !b.okunamadi);
+  const rapor: RaporTuru | undefined = girdi.is === "rapor" ? "Durum" : undefined;
+  const hazir = hazirla({
+    is: girdi.is,
+    soru: girdi.soru,
+    belgeler: okunan.map((b) => ({ id: b.id, ad: b.ad, metin: b.metin, isaretli: true })),
+    gizlenecekTutarlar: [],
+    simdi: girdi.simdi,
+    kim: girdi.kim,
+    ...(girdi.dosya ? { dosya: girdi.dosya } : {}),
+    ...(girdi.acikBelge ? { acikBelge: girdi.acikBelge } : {}),
+    ...(girdi.talimat ? { talimat: girdi.talimat } : {}),
+    ...(rapor ? { rapor } : {}),
+  });
+  if (!hazir.ok) return hazir.p ? { durum: "red", kod: hazir.kod, p: hazir.p } : { durum: "red", kod: hazir.kod };
+
+  const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(hazir.deger.iz)?.[1] ?? 0);
+  const kapsam = kapsamSatiri({
+    okunan: girdi.belgeler.filter((b) => b.isaretli).map((b) => (b.okunamadi ? { ad: b.ad, okunamadi: true as const } : { ad: b.ad })),
+    secilmeyen: girdi.belgeler.filter((b) => !b.isaretli).length,
+    gizlenenTutar,
+  });
+  const govde = okunan.map((b) => b.metin).join("\n");
+  const alintilar = (girdi.alintilar ?? []).map((metin) => ({ metin, sonuc: alintiDogrula(metin, govde) }));
+  return { durum: "hazir", iz: hazir.deger.iz, kapsam, alintilar };
+}

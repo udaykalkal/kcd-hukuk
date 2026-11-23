@@ -68,5 +68,51 @@ describe("hesaplaGoster", () => {
     );
     expect(yasal.ok).toBe(true);
     expect(yasal.adimlar.length).toBeGreaterThan(1);
+    expect(elle.ikinci).toBe("1.020,38 TL");
+    expect(elle.ikinciAlt).toBe("basit faiz · 365 gün");
+  });
+
+  it("names the first yürürlük day and asks for the earlier period", () => {
+    const sonuc = hesaplaGoster(
+      "faiz",
+      { ana: "1.000,00", baslangic: "01.01.2026", bitis: "01.04.2026", tur: "yasal" },
+      { yasalGun: "01.03.2026", yasalOran: "24" },
+    );
+    expect(sonuc.ok).toBe(false);
+    expect(sonuc.metin).toContain("01.03.2026");
+    expect(sonuc.metin).toContain("daha erken dönemi ekleyin");
+  });
+
+  it("applies every yürürlük row already stored, unless a typed row replaces them", () => {
+    const tablo = hesaplaGoster(
+      "faiz",
+      { ana: "1.000,00", baslangic: "01.01.2026", bitis: "01.04.2026", tur: "yasal" },
+      {
+        yasalSatirlar: [
+          { gun: "01.01.2026", oran: "24" },
+          { gun: "01.03.2026", oran: "30" },
+        ],
+      },
+    );
+    expect(tablo.ok).toBe(true);
+    expect(tablo.adimlar.filter((s) => s.includes("%")).length).toBe(2);
+    const elle = hesaplaGoster(
+      "faiz",
+      { ana: "1.000,00", baslangic: "01.01.2026", bitis: "01.02.2026", tur: "yasal" },
+      { yasalGun: "01.01.2026", yasalOran: "24" },
+      [{ gun: "01.01.2026", oran: "12" }],
+    );
+    expect(elle.adimlar.join(" ")).toContain("%12");
+    expect(elle.adimlar.join(" ")).not.toContain("%24");
+  });
+
+  it("names the commercial default the old screen used", () => {
+    const sonuc = hesaplaGoster(
+      "faiz",
+      { ana: "1.000,00", baslangic: "01.01.2026", bitis: "01.02.2026", tur: "ttk" },
+      { ttkGun: "01.01.2026", ttkOran: "24" },
+    );
+    expect(sonuc.alt).toContain("ticari temerrüt");
+    expect(sonuc.ikinciAlt).toBe("basit faiz · 365 gün");
   });
 });

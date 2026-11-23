@@ -59,6 +59,9 @@ export interface HesapGorunum {
   metin: string;
   buyuk?: string;
   alt?: string;
+  /** Second figure. Faiz uses it for anapara + interest. */
+  ikinci?: string;
+  ikinciAlt?: string;
   adimlar: string[];
 }
 
@@ -68,8 +71,11 @@ function ret(metin: string): HesapGorunum {
   return { ok: false, metin, adimlar: [] };
 }
 
-function goster(buyuk: string, alt: string, adimlar: string[]): HesapGorunum {
-  return { ok: true, metin: "", buyuk, alt, adimlar };
+function goster(buyuk: string, alt: string, adimlar: string[], ikinci?: string, ikinciAlt?: string): HesapGorunum {
+  const gorunum: HesapGorunum = { ok: true, metin: "", buyuk, alt, adimlar };
+  if (ikinci !== undefined) gorunum.ikinci = ikinci;
+  if (ikinciAlt !== undefined) gorunum.ikinciAlt = ikinciAlt;
+  return gorunum;
 }
 
 function hataMetni(kod: HesapKodu): string {
@@ -97,6 +103,11 @@ function oranAl(metin: string | undefined, etiket: string): { bos: true } | { bo
   return { bos: false, deger: okunan };
 }
 
+export interface FaizDonemGirdisi {
+  gun: string;
+  oran: string;
+}
+
 /** Office tariff cells. Blank means the table has not been entered. The case form does not carry these. */
 export interface ResmiGirdi {
   aautMaktu?: string;
@@ -117,11 +128,33 @@ export interface ResmiGirdi {
   ticariOran?: string;
   ttkGun?: string;
   ttkOran?: string;
+  /** Every yürürlük row the lawyer typed. No sample rates are stored here. */
+  yasalSatirlar?: readonly FaizDonemGirdisi[];
+  ticariSatirlar?: readonly FaizDonemGirdisi[];
+  ttkSatirlar?: readonly FaizDonemGirdisi[];
 }
 
-export interface FaizDonemGirdisi {
-  gun: string;
-  oran: string;
+/** Rows already on the resmî table. A typed Hesapla row is passed separately and wins. */
+export function faizTablosu(tur: string, tablo: ResmiGirdi): FaizDonemGirdisi[] {
+  const liste = tur === "ticari" ? tablo.ticariSatirlar : tur === "ttk" ? tablo.ttkSatirlar : tablo.yasalSatirlar;
+  const dolu = (liste ?? []).filter((d) => !bos(d.gun) || !bos(d.oran));
+  if (dolu.length > 0) return dolu;
+  const gun = tur === "ticari" ? tablo.ticariGun : tur === "ttk" ? tablo.ttkGun : tablo.yasalGun;
+  const oran = tur === "ticari" ? tablo.ticariOran : tur === "ttk" ? tablo.ttkOran : tablo.yasalOran;
+  if (!bos(gun) || !bos(oran)) return [{ gun: gun ?? "", oran: oran ?? "" }];
+  return [];
+}
+
+function trGun(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  return `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+}
+
+function faizHatasi(kod: HesapKodu, p?: Record<string, string>): string {
+  if (kod === "oran_oncesi" && p?.tarih) {
+    return `İlk yürürlük ${trGun(p.tarih)}. Faiz bu günden önce başlıyorsa daha erken dönemi ekleyin.`;
+  }
+  return hataMetni(kod);
 }
 
 function eksik(parcalar: readonly { bos: boolean; ad: string }[]): string | null {
@@ -252,20 +285,17 @@ function faizGoster(alan: Record<string, string>, tablo: ResmiGirdi, donemler: r
   if ("hata" in ana) return ret(ana.hata);
   if (bos(alan.baslangic) || bos(alan.bitis)) return ret("Başlangıç ve bitiş tarihini yazın.");
   const tur = alan.tur === "ticari" || alan.tur === "ttk" || alan.tur === "elle" ? alan.tur : "yasal";
+  const ad = tur === "ticari" ? "Ticari avans faizi" : tur === "ttk" ? "TTK m. 1530 · ticari temerrüt" : "Yasal faiz";
   if (tur === "elle") {
     const oran = oranAl(hucre(alan, "oran", undefined), "Yıllık oranı");
     if ("hata" in oran) return ret(oran.hata);
     if (oran.bos) return ret("Yıllık oranı yazın.");
     const sonuc = faizHesapla(ana.deger, alan.baslangic ?? "", alan.bitis ?? "", [{ a: alan.baslangic ?? "", b: oran.deger }], "Elle oran");
-    if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
-    return goster(tlMetni(sonuc.deger.faiz), `Anapara ile toplam ${tlMetni(sonuc.deger.toplam)} · ${sonuc.deger.gun} gün`, sonuc.adimlar);
+    if (!sonuc.ok) return ret(faizHatasi(sonuc.kod, sonuc.p));
+    return goster(tlMetni(sonuc.deger.faiz), `${sonuc.deger.gun} gün · Elle oran`, sonuc.adimlar, tlMetni(sonuc.deger.toplam), "basit faiz · 365 gün");
   }
-  const ad = tur === "ticari" ? "Ticari avans faizi" : tur === "ttk" ? "TTK m. 1530" : "Yasal faiz";
-  const tabloGun = tur === "ticari" ? tablo.ticariGun : tur === "ttk" ? tablo.ttkGun : tablo.yasalGun;
-  const tabloOran = tur === "ticari" ? tablo.ticariOran : tur === "ttk" ? tablo.ttkOran : tablo.yasalOran;
-  const satirlar = (donemler && donemler.length > 0 ? donemler : [{ gun: tabloGun ?? "", oran: tabloOran ?? "" }]).filter(
-    (d) => !bos(d.gun) || !bos(d.oran),
-  );
+  const kaynak = donemler === undefined ? faizTablosu(tur, tablo) : donemler;
+  const satirlar = kaynak.filter((d) => !bos(d.gun) || !bos(d.oran));
   if (satirlar.length === 0) return ret("Yürürlük gününü ve yıllık oranı yazın. Oran değiştiyse bir dönem daha ekleyin.");
   const okunan = satirlar.map((d) => {
     const oran = oranAl(d.oran, "Yıllık oranı");
@@ -283,6 +313,6 @@ function faizGoster(alan: Record<string, string>, tablo: ResmiGirdi, donemler: r
     okunan.filter((s): s is { a: string; b: number } => "a" in s),
     ad,
   );
-  if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
-  return goster(tlMetni(sonuc.deger.faiz), `Anapara ile toplam ${tlMetni(sonuc.deger.toplam)} · ${sonuc.deger.gun} gün`, sonuc.adimlar);
+  if (!sonuc.ok) return ret(faizHatasi(sonuc.kod, sonuc.p));
+  return goster(tlMetni(sonuc.deger.faiz), `${sonuc.deger.gun} gün · ${ad}`, sonuc.adimlar, tlMetni(sonuc.deger.toplam), "basit faiz · 365 gün");
 }
