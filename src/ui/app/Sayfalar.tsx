@@ -10,6 +10,7 @@ import { BelgeSayfa } from "../ekranlar/belge/BelgeSayfa";
 import { mesajEkle, sohbetDinle, sohbetOku } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
+import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
 import { Bugun } from "../ekranlar/bugun/Bugun";
 import { TakvimSayfa } from "../ekranlar/takvim/TakvimSayfa";
@@ -26,7 +27,7 @@ export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude
   if (yer === "dosyalar" && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} />;
   if (yer === "dosyalar") return <Dosyalar okuma={okuma} />;
   if (yer === "takvim") return <TakvimSayfa simdi={simdi} durusmalar={durusmaSatirlari(okuma?.durusmalar, okuma?.emekli)} durum={listeDurumu("durusma", okuma?.durusmalar)} />;
-  if (yer === "belgeler") return <Belgeler />;
+  if (yer === "belgeler") return <Belgeler simdi={simdi} />;
   if (yer === "asistan") return <Asistan giris={giris} simdi={simdi} />;
   if (yer === "hukuk") return <HukukSayfa okuma={okuma} simdi={simdi} />;
   return <MaliSayfa simdi={simdi} />;
@@ -168,7 +169,7 @@ function Dosyalar({ okuma }: { okuma: OfisIzgara | null }) {
 }
 
 
-function Belgeler() {
+function Belgeler({ simdi }: { simdi: Date }) {
   const [sekme, setSekme] = useState<"Belgeler" | "Şablonlar">("Belgeler");
   return (
     <div className="page">
@@ -180,11 +181,13 @@ function Belgeler() {
         </div>
         <button type="button" className="btn primary" disabled title="Yeni belge bir dosyadan açılır."><Ikon ad="plus" />Yeni belge</button>
       </div>
-      <div className="empty">
-        <div className="art neutral"><Ikon ad="file" /></div>
-        <h3>{sekme === "Belgeler" ? "Kayıtlı belge yok" : "Şablon klasörü bağlı değil"}</h3>
-        <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
-      </div>
+      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : (
+        <div className="empty">
+          <div className="art neutral"><Ikon ad="file" /></div>
+          <h3>Şablon klasörü bağlı değil</h3>
+          <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
+        </div>
+      )}
     </div>
   );
 }
