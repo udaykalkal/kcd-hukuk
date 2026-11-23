@@ -7,6 +7,7 @@ import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
+import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
@@ -58,6 +59,12 @@ export const KOMUTLAR = {
   ozetKaydet,
   emsalEkle,
   emsalCikar,
+  tahsilatKaydet,
+  tahsilatDuzenle,
+  tahsilatSil,
+  anlasmaKaydet,
+  taksitDegistir,
+  anlasmaSil,
   hataKaydet,
 } as const;
 
@@ -135,6 +142,21 @@ function emekliKume(d: DosyaIcerik | undefined): Set<string> {
  * What the planners read, built from the files as this session holds them. A file or tab that is not readable stops
  * the command with the reason; nothing is planned on a store that is only partly there.
  */
+function gelirTablolari(m: Magaza): DosyaDeposu["gelirTablolari"] {
+  const d = m.dosyalar.gelir;
+  const cikti: { -readonly [K in keyof DosyaDeposu["gelirTablolari"]]: Tablo } = {};
+  for (const [ad, tur] of [["tahsilat", TUR.tahsilat], ["anlasma", TUR.anlasma], ["taksit", TUR.taksit]] as const) {
+    const t = d?.tablolar.find((x) => x.sekme.tur === tur && x.okuma && x.hata === null);
+    const tanim = turTanimiAl("gelir", tur);
+    if (!d || !t?.okuma || !tanim) continue;
+    const eksik = new Set(t.okuma.eksikAlanlar);
+    // a schema with no stamp column (TAKSİTLER) is not stamped
+    if (!tanim.alanlar.some((a) => a.alan === "guncelleme")) eksik.add("guncelleme");
+    cikti[ad] = { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik };
+  }
+  return cikti;
+}
+
 function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
   const d = m.dosyalar.uygulama;
   const al = (tur: string): Tablo | undefined => {
@@ -216,7 +238,8 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     eskiMasraf: new Set(Object.values(b.sekmeler).flatMap((l) => l.flatMap((x) => x.muvekkil.map(kayitAnahtari)))),
     pasif,
     kayitTablolari: kayitTablolari(m),
-    seriTavan: { YZ: b.numaralar.YZ ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
+    gelirTablolari: gelirTablolari(m),
+    seriTavan: { YZ: b.numaralar.YZ ?? 0, T: b.numaralar.T ?? 0, A: b.numaralar.A ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
     digerTablolar: digerTablolar(m),
     tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0, E: b.numaralar.E ?? 0 },
     burolar: b.burolar.map((x) => x.kod),

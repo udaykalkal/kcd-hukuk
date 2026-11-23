@@ -1,6 +1,7 @@
 import type { Deger } from "../../cekirdek/kayit";
 import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
+import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "../../sema/gelir";
 import { EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
@@ -40,7 +41,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -64,6 +65,11 @@ export interface SahteSecenek {
   hata?: Satir[];
   /** Leaves the yazışma tab out, as an office that has not got it yet. */
   yazismaYok?: boolean;
+  tahsilat?: Satir[];
+  anlasma?: Satir[];
+  taksit?: Satir[];
+  /** Leaves the TAKSİTLER tab out. */
+  taksitYok?: boolean;
   /** Links held by tabs this store does not build (notes, tahsilat…), and the rest of the extras. */
   digerReferanslar?: Referans[];
   eskiMasraf?: string[];
@@ -126,6 +132,11 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ozet: tabloYap("fUyg", SEKME.ozet, OZET_ALAN, s.ozet ?? []),
       emsal: tabloYap("fUyg", SEKME.emsal, EMSAL_ALAN, s.emsal ?? []),
       hata: tabloYap("fUyg", SEKME.hata, HATA_ALAN, s.hata ?? []),
+    },
+    gelirTablolari: {
+      tahsilat: tabloYap("fGelir", SEKME.tahsilat, TAHSILAT_ALAN, s.tahsilat ?? []),
+      anlasma: tabloYap("fGelir", SEKME.anlasma, ANLASMA_ALAN, s.anlasma ?? []),
+      ...(s.taksitYok ? {} : { taksit: { ...tabloYap("fGelir", SEKME.taksit, TAKSIT_ALAN, s.taksit ?? []), eksik: new Set(["guncelleme"]) } }),
     },
     seriTavan: {},
     digerTablolar: [],

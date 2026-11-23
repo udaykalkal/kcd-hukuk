@@ -45,6 +45,8 @@ export interface DosyaDeposu {
   cihazEki: string;
   /** The tabs of the application-records file that the kayıt commands write (yazışma, özet, emsal, hata). */
   kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata", Tablo>>>;
+  /** The tabs of the gelir file the money commands write. A tab whose schema has no stamp column says so in `eksik`. */
+  gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
   /** The floors of the numbers made for those tabs, by prefix (`YZ`, `EM`, `HT`). */
   seriTavan: Readonly<Record<string, number>>;
   /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */

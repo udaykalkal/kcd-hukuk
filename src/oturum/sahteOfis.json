@@ -420,7 +420,31 @@
   "sekmeler": {
    "KCD Tahsilatlar": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH",
+     "AY",
+     "MÜVEKKİL",
+     "MÜVEKKİL NO",
+     "DOSYA NO",
+     "AÇIKLAMA",
+     "NET (TL)",
+     "BRÜT (TL)",
+     "KDV",
+     "STOPAJ",
+     "PARA BİRİMİ",
+     "DÖVİZ TUTARI",
+     "KUR",
+     "e-SMM",
+     "ÖDEME ŞEKLİ",
+     "SORUMLU",
+     "AY TABLOSU HÜCRESİ",
+     "DURUM",
+     "SON GÜNCELLEME",
+     "MAKBUZ",
+     "NOT",
+     "ANLAŞMA NO",
+     "TAKSİT NO",
+     "DÖVİZ BRÜT"
     ]
    ],
    "SİLİNENLER": [
@@ -432,6 +456,40 @@
      "KAYNAK SATIR",
      "KCD NO",
      "ÖZET"
+    ]
+   ],
+   "KCD Anlaşmalar": [
+    [
+     "KCD NO",
+     "MÜVEKKİL",
+     "MÜVEKKİL NO",
+     "DOSYA NO",
+     "TÜR",
+     "AÇIKLAMA",
+     "TUTAR",
+     "PARA BİRİMİ",
+     "NET / BRÜT",
+     "KDV",
+     "STOPAJ",
+     "ÖDEME PLANI",
+     "AAÜT",
+     "DURUM",
+     "SORUMLU",
+     "SON GÜNCELLEME",
+     "NOT",
+     "SÖZLEŞME",
+     "SÖZLEŞME TARİHİ",
+     "e-SMM GÜNÜ"
+    ]
+   ],
+   "TAKSİTLER": [
+    [
+     "ANLAŞMA NO",
+     "TAKSİT NO",
+     "VADE",
+     "TUTAR",
+     "DURUM",
+     "TAHSİLAT NO"
     ]
    ]
   },
