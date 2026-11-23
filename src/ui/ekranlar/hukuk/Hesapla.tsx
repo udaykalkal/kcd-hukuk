@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
-import { useResmi } from "./oranlar";
+import { faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 
 const ARACLAR: { id: HesapAraci; ad: string }[] = [
   { id: "aaut", ad: "AAÜT" }, // katman: baslik-degil
@@ -22,13 +21,13 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
   faiz: { ana: "", baslangic: "", bitis: "", tur: "yasal", oran: "" },
 };
 
-export function HesaplaKart() {
-  const tablo = useResmi();
+export function HesaplaKart({ tablo }: { tablo: ResmiGirdi }) {
   const [arac, setArac] = useState<HesapAraci>("aaut");
   const [girdi, setGirdi] = useState(BOS);
   const [donem, setDonem] = useState<FaizDonemGirdisi[]>([{ gun: "", oran: "" }]);
+  const [elleDonem, setElleDonem] = useState(false);
   const alan = girdi[arac];
-  const sonuc = hesaplaGoster(arac, alan, tablo, arac === "faiz" ? donemGorunen(alan, donem, tablo) : undefined);
+  const sonuc = hesaplaGoster(arac, alan, tablo, arac === "faiz" && elleDonem ? donem : undefined);
 
   function yaz(ad: string, deger: string) {
     setGirdi((once) => ({ ...once, [arac]: { ...once[arac], [ad]: deger } }));
@@ -48,13 +47,20 @@ export function HesaplaKart() {
           ))}
         </div>
         <div className="sh-form">
-          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} donem={donem} setDonem={setDonem} />
+          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} donem={donem} setDonem={setDonem} elleDonem={elleDonem} setElleDonem={setElleDonem} />
         </div>
         {sonuc.metin ? <p className="err" role="status">{sonuc.metin}</p> : null}
         {sonuc.ok && sonuc.buyuk ? (
           <div className="big-dates" aria-live="polite">
             <p className="bd-v">{sonuc.buyuk}</p>
             {sonuc.alt ? <p className="small muted">{sonuc.alt}</p> : null}
+            {sonuc.ikinci ? (
+              <>
+                <p className="small muted">Anapara ile toplam</p>
+                <p className="bd-v">{sonuc.ikinci}</p>
+                {sonuc.ikinciAlt ? <p className="small muted">{sonuc.ikinciAlt}</p> : null}
+              </>
+            ) : null}
             <ol>
               {sonuc.adimlar.map((satir) => (
                 <li key={satir}>{satir}</li>
@@ -62,20 +68,10 @@ export function HesaplaKart() {
             </ol>
           </div>
         ) : null}
-        <p className="small faint">Hesap bu ekranda yapılır. Resmî tabloda kayıtlı bir değer boş alana gelir; burada yazdığınız sayı bu hesaba aittir. Kaydedilmedi.</p>
+        <p className="small faint">Hesap bu ekranda yapılır. Boş dönem kutusu resmî tablodaki yürürlük satırlarını kullanır; burada yazdığınız sayı o satırın yerine geçer. Kaydedilmedi.</p>
       </div>
     </section>
   );
-}
-
-function donemGorunen(alan: Record<string, string>, donem: FaizDonemGirdisi[], tablo: ResmiGirdi): FaizDonemGirdisi[] {
-  const dolu = donem.some((d) => d.gun.trim() !== "" || d.oran.trim() !== "");
-  if (dolu || alan.tur === "elle" || donem.length > 1) return donem;
-  const tur = alan.tur === "ticari" || alan.tur === "ttk" ? alan.tur : "yasal";
-  const gun = tur === "ticari" ? tablo.ticariGun : tur === "ttk" ? tablo.ttkGun : tablo.yasalGun;
-  const oran = tur === "ticari" ? tablo.ticariOran : tur === "ttk" ? tablo.ttkOran : tablo.yasalOran;
-  if ((gun && gun.trim()) || (oran && oran.trim())) return [{ gun: gun ?? "", oran: oran ?? "" }];
-  return donem;
 }
 
 function Alan({ ad, etiket, deger, yaz, not }: { ad: string; etiket: string; deger: string; yaz: (ad: string, deger: string) => void; not?: string }) {
@@ -95,6 +91,8 @@ function Alanlar({
   tablo,
   donem,
   setDonem,
+  elleDonem,
+  setElleDonem,
 }: {
   arac: HesapAraci;
   deger: (ad: string, yedek?: string) => string;
@@ -102,6 +100,8 @@ function Alanlar({
   tablo: ResmiGirdi;
   donem: FaizDonemGirdisi[];
   setDonem: (d: FaizDonemGirdisi[]) => void;
+  elleDonem: boolean;
+  setElleDonem: (v: boolean) => void;
 }) {
   if (arac === "aaut") {
     return (
@@ -173,26 +173,57 @@ function Alanlar({
       <Alan ad="bitis" etiket="Bitiş" deger={deger("bitis")} yaz={yaz} not="Örnek 22.11.2026" />
       <div className="field">
         <label htmlFor="hk-tur">Faiz türü</label>
-        <select id="hk-tur" className="select" value={tur} onChange={(e) => yaz("tur", e.target.value)}>
+        <select id="hk-tur" className="select" value={tur} onChange={(e) => { yaz("tur", e.target.value); setElleDonem(false); setDonem([{ gun: "", oran: "" }]); }}>
           <option value="yasal">Yasal faiz</option>
           <option value="ticari">Ticari avans faizi</option>
-          <option value="ttk">TTK m. 1530</option>
+          <option value="ttk">TTK m. 1530 · ticari temerrüt</option>
           <option value="elle">Elle oran</option>
         </select>
       </div>
       {tur === "elle" ? <Alan ad="oran" etiket="Yıllık oran (%)" deger={deger("oran")} yaz={yaz} not="Örnek 24" /> : (
-        <>
-          {donem.map((satir, i) => (
-            <div className="field" key={`donem-${i}`}>
-              <label htmlFor={`hk-donem-gun-${i}`}>Dönem {i + 1} yürürlük</label>
-              <input id={`hk-donem-gun-${i}`} className="input" value={satir.gun} onChange={(e) => setDonem(donem.map((d, n) => (n === i ? { ...d, gun: e.target.value } : d)))} />
-              <label htmlFor={`hk-donem-oran-${i}`}>Dönem {i + 1} yıllık oran (%)</label>
-              <input id={`hk-donem-oran-${i}`} className="input" inputMode="decimal" value={satir.oran} onChange={(e) => setDonem(donem.map((d, n) => (n === i ? { ...d, oran: e.target.value } : d)))} />
-            </div>
-          ))}
-          <button type="button" className="btn ghost sm" onClick={() => setDonem([...donem, { gun: "", oran: "" }])}>Dönem ekle</button>
-        </>
+        <Donemler tur={tur} tablo={tablo} donem={donem} setDonem={setDonem} elleDonem={elleDonem} setElleDonem={setElleDonem} />
       )}
+    </>
+  );
+}
+
+function Donemler({
+  tur,
+  tablo,
+  donem,
+  setDonem,
+  elleDonem,
+  setElleDonem,
+}: {
+  tur: string;
+  tablo: ResmiGirdi;
+  donem: FaizDonemGirdisi[];
+  setDonem: (d: FaizDonemGirdisi[]) => void;
+  elleDonem: boolean;
+  setElleDonem: (v: boolean) => void;
+}) {
+  const tablodan = faizTablosu(tur, tablo);
+  const gorunen = elleDonem ? donem : tablodan.length > 0 ? tablodan : [{ gun: "", oran: "" }];
+
+  function hucreYaz(i: number, anahtar: "gun" | "oran", deger: string) {
+    const taban = gorunen.map((s) => ({ ...s }));
+    const satir = taban[i] ?? { gun: "", oran: "" };
+    taban[i] = { ...satir, [anahtar]: deger };
+    setElleDonem(true);
+    setDonem(taban);
+  }
+
+  return (
+    <>
+      {gorunen.map((satir, i) => (
+        <div className="field" key={`donem-${i}`}>
+          <label htmlFor={`hk-donem-gun-${i}`}>Dönem {i + 1} yürürlük</label>
+          <input id={`hk-donem-gun-${i}`} className="input" value={satir.gun} onChange={(e) => hucreYaz(i, "gun", e.target.value)} />
+          <label htmlFor={`hk-donem-oran-${i}`}>Dönem {i + 1} yıllık oran (%)</label>
+          <input id={`hk-donem-oran-${i}`} className="input" inputMode="decimal" value={satir.oran} onChange={(e) => hucreYaz(i, "oran", e.target.value)} />
+        </div>
+      ))}
+      <button type="button" className="btn ghost sm" onClick={() => { setElleDonem(true); setDonem([...gorunen, { gun: "", oran: "" }]); }}>Dönem ekle</button>
     </>
   );
 }

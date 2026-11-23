@@ -1,0 +1,76 @@
+import { useState, useSyncExternalStore } from "react";
+import { dosyaGorevleri, dosyaNotlari } from "../../../alan/kayit/sorgular";
+import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { kayitSatiri } from "../../kayitDurumu";
+import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
+
+const KAPALI = kayitSatiri({ tur: "kapali" });
+
+export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara | null }) {
+  const surum = useSyncExternalStore(isTaslakDinle, isTaslakSurum, isTaslakSurum);
+  const [gorev, setGorev] = useState("");
+  const [not, setNot] = useState("");
+  const okunanGorev = dosyaGorevleri(okuma?.gorevler, dosyaNo, okuma?.emekli);
+  const okunanNot = dosyaNotlari(okuma?.notlar, dosyaNo, okuma?.emekli);
+  const yerelG = yerelGorevler(dosyaNo);
+  const yerelN = yerelNotlar(dosyaNo);
+  void surum;
+
+  return (
+    <div>
+      <p role="status">{KAPALI}</p>
+      <section aria-label="Görev">
+        <h3 className="card-t">Görev</h3>
+        {okunanGorev.length === 0 && yerelG.length === 0 ? <p>Bu okumada görev satırı yok.</p> : null}
+        <ul className="rows">
+          {okunanGorev.map((s) => (
+            <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.gorev}</span></li>
+          ))}
+          {yerelG.map((s) => (
+            <li key={s.id} className="row"><span>{s.metin}</span><span className="small">{KAPALI}</span></li>
+          ))}
+        </ul>
+        <div className="btn-row">
+          <label className="sr-only" htmlFor="is-gorev">Görev</label>
+          <input id="is-gorev" className="input" value={gorev} onChange={(e) => setGorev(e.target.value)} />
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              yerelGorevEkle(dosyaNo, gorev);
+              setGorev("");
+            }}
+          >
+            Görevi tut
+          </button>
+        </div>
+      </section>
+      <section aria-label="Not">
+        <h3 className="card-t">Not</h3>
+        {okunanNot.length === 0 && yerelN.length === 0 ? <p>Bu okumada not satırı yok.</p> : null}
+        <ul className="rows">
+          {okunanNot.map((s) => (
+            <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.metin}</span></li>
+          ))}
+          {yerelN.map((s) => (
+            <li key={s.id} className="row"><span>{s.metin}</span><span className="small">{KAPALI}</span></li>
+          ))}
+        </ul>
+        <div className="btn-row">
+          <label className="sr-only" htmlFor="is-not">Not</label>
+          <input id="is-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              yerelNotEkle(dosyaNo, not);
+              setNot("");
+            }}
+          >
+            Notu tut
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

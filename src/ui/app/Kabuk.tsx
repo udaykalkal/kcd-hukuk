@@ -1,7 +1,237 @@
-export function Kabuk() {
+import { Fragment, useEffect, useRef, useState } from "react";
+import { bugun, uzunTarih } from "../../cekirdek/tarih";
+import { bellekDustu } from "../../servis/acik";
+import { taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
+import type { OfisIzgara } from "../../alan/dosya/sorgular";
+import { sayfaOrtami } from "../../servis/ortam";
+import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
+import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
+import { GirisEkrani } from "./Giris";
+import { Ikon, type IkonAd } from "./Ikon";
+import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
+import { Sayfa } from "./Sayfalar";
+import { YeniMenu } from "./YeniMenu";
+
+const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
+  { id: "bugun", ikon: "sun" },
+  { id: "dosyalar", ikon: "folder" },
+  { id: "takvim", ikon: "calendar" },
+  { id: "belgeler", ikon: "file" },
+  { id: "mali", ikon: "coins" },
+  { id: "hukuk", ikon: "scale" },
+  { id: "asistan", ikon: "spark" },
+];
+
+const TELEFON: { id: Exclude<Yer, "ayarlar" | "hukuk">; ikon: IkonAd }[] = [
+  { id: "bugun", ikon: "sun" },
+  { id: "dosyalar", ikon: "folder" },
+  { id: "takvim", ikon: "calendar" },
+  { id: "belgeler", ikon: "file" },
+  { id: "mali", ikon: "coins" },
+];
+
+function rayOku(): boolean {
+  try {
+    return localStorage.getItem("kcd2:ray") === "dar";
+  } catch {
+    return false;
+  }
+}
+
+export function Kabuk({ simdi }: { simdi: Date }) {
+  const [yer, setYer] = useState<Yer>(() => yerOku(location.hash));
+  const [adres, setAdres] = useState(() => location.hash);
+  const [tercih, setTercih] = useState<Tercih>(() => tercihYukle());
+  const [anahtarVar, setAnahtarVar] = useState(() => anahtarVarMi());
+  const [dar, setDar] = useState(rayOku);
+  const [ara, setAra] = useState(false);
+  const [sorgu, setSorgu] = useState("");
+  const [okuma, setOkuma] = useState<OfisIzgara | null>(null);
+  const [yeni, setYeni] = useState(false);
+  const [yeniKalem, setYeniKalem] = useState("");
+  const kisiOnce = useRef(tercih.kisi);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    fetch("/okuma.json")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v: OfisIzgara | null) => setOkuma(v && Array.isArray(v.davalar) ? v : null))
+      .catch(() => setOkuma(null));
+  }, []);
+
+  useEffect(() => {
+    const dinle = () => { setYer(yerOku(location.hash)); setAdres(location.hash); };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
+
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setAra(true);
+      }
+      if (e.key === "Escape") { setAra(false); setYeni(false); }
+    };
+    window.addEventListener("keydown", tus);
+    return () => window.removeEventListener("keydown", tus);
+  }, []);
+
+  useEffect(() => {
+    const iso = bugun(simdi);
+    let son = "";
+    try {
+      son = localStorage.getItem("kcd2:bellekGun") ?? "";
+    } catch {
+      son = "";
+    }
+    if (bellekDustu(son, iso)) taslaklariTemizle();
+    try {
+      localStorage.setItem("kcd2:bellekGun", iso);
+    } catch {
+      /* this session only */
+    }
+  }, [simdi]);
+
+  useEffect(() => {
+    if (kisiOnce.current === tercih.kisi) return;
+    kisiOnce.current = tercih.kisi;
+    taslaklariTemizle();
+  }, [tercih.kisi]);
+
+  useEffect(() => {
+    const kok = document.documentElement;
+    if (tercih.tema === "acik") kok.dataset.theme = "light";
+    else if (tercih.tema === "koyu") kok.dataset.theme = "dark";
+    else delete kok.dataset.theme;
+    tercihKaydet(tercih);
+  }, [tercih]);
+
+  function git(sonraki: Yer) {
+    location.hash = sonraki;
+    setYer(sonraki);
+    setAra(false);
+  }
+
+  function ray(daralt: boolean) {
+    setDar(daralt);
+    try {
+      localStorage.setItem("kcd2:ray", daralt ? "dar" : "genis");
+    } catch {
+      /* this session only */
+    }
+  }
+
+  const bulunan = MENU.filter((m) => YER_ADI[m.id].toLocaleLowerCase("tr").includes(sorgu.trim().toLocaleLowerCase("tr")));
+  const claude = sayfaOrtami() === "claude";
+  if (tercih.giris === "sor" || (tercih.giris === "claude" && !claude)) {
+    return <GirisEkrani tercih={tercih} claude={claude} onTercih={setTercih} onAnahtar={setAnahtarVar} />;
+  }
+
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">KCD Hukuk</h1>
-    </main>
+    <>
+      <div className={dar ? "app rail-min" : "app"}>
+        <nav className="rail" aria-label="Ana menü">
+          <div className="rail-top">
+            <span className="brand">
+              <span className="mark" aria-hidden="true">K</span>
+              <span className="brand-name">KCD Hukuk</span>
+            </span>
+            <button type="button" className="btn ghost icon sm rail-collapse" aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"} onClick={() => ray(!dar)}>
+              <Ikon ad={dar ? "railExpand" : "railCollapse"} sm />
+            </button>
+          </div>
+          <button type="button" className="rail-search" aria-label="Ara veya komut" onClick={() => setAra(true)}>
+            <Ikon ad="search" />
+            <span className="lbl">Ara veya komut</span>
+            <span className="kbd">⌘K</span>
+          </button>
+          <div className="nav">
+            {MENU.map((m) => (
+              <Fragment key={m.id}>
+                {m.id === "asistan" ? <div className="nav-gap" aria-hidden="true" /> : null}
+                <a href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} title={YER_ADI[m.id]} onClick={() => setYer(m.id)}>
+                  <Ikon ad={m.ikon} />
+                  <span className="lbl">{YER_ADI[m.id]}</span>
+                </a>
+              </Fragment>
+            ))}
+          </div>
+          <div className="rail-bottom">
+            <button type="button" className="profile" aria-label="Ayarlar ve profil" onClick={() => git("ayarlar")}>
+              <span className="av lg">·</span>
+              <span className="who">
+                <b>{tercih.kisi || "Bu bilgisayar"}</b>
+                <span>Ayarlar ve profil</span>
+              </span>
+            </button>
+            <div className="proto-tag">{okuma ? "Tablolar okundu" : "Bağlı değil"}</div>
+          </div>
+        </nav>
+        <div className="shell-main">
+          <header className="topbar">
+            <h1>{YER_ADI[yer]}</h1>
+            <div className="tb-r">
+              <button type="button" className={okuma ? "chip lg sync office" : "chip warn lg sync office"} onClick={() => git("ayarlar")}>
+                <Ikon ad={okuma ? "check" : "cloudOff"} />
+                <span className="desk-txt">{okuma ? "Tablolar okundu" : "Bağlı değil"}</span>
+              </button>
+              <button type="button" className="btn desk-only" onClick={() => { setYeniKalem(""); setYeni(true); }}>
+                <Ikon ad="plus" />
+                Yeni
+              </button>
+            </div>
+          </header>
+          <main className={yer === "asistan" ? "view fill" : "view"}>
+            {yer === "ayarlar" ? (
+              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={okuma !== null} onTercih={setTercih} onAnahtar={setAnahtarVar} />
+            ) : (
+              <Sayfa key={tercih.kisi} yer={yer} tarih={uzunTarih(simdi)} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
+            )}
+          </main>
+        </div>
+      </div>
+      <nav className="tabbar" aria-label="Sekmeler">
+        <a href="#bugun" aria-current={yer === "bugun" ? "page" : undefined} onClick={() => setYer("bugun")}>
+          <Ikon ad="sun" />
+          <span>Bugün</span>
+        </a>
+        <a href="#dosyalar" aria-current={yer === "dosyalar" ? "page" : undefined} onClick={() => setYer("dosyalar")}>
+          <Ikon ad="folder" />
+          <span>Dosyalar</span>
+        </a>
+        <span className="fab-slot">
+          <a href="#asistan" className="fab" aria-label="Asistan" aria-current={yer === "asistan" ? "page" : undefined} onClick={() => setYer("asistan")}>
+            <Ikon ad="spark" />
+          </a>
+        </span>
+        {TELEFON.slice(2).map((m) => (
+          <a key={m.id} href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} onClick={() => setYer(m.id)}>
+            <Ikon ad={m.ikon} />
+            <span>{YER_ADI[m.id]}</span>
+          </a>
+        ))}
+      </nav>
+      {ara ? (
+        <div className="scrim" onClick={() => setAra(false)}>
+          <div className="cmd" role="dialog" aria-label="Ara veya komut" onClick={(e) => e.stopPropagation()}>
+            <div className="cmd-q">
+              <Ikon ad="search" />
+              <input className="input" autoFocus placeholder="Sayfa ara" aria-label="Sayfa ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
+            </div>
+            <div className="menu">
+              <button type="button" className="mi" onClick={() => { setAra(false); setYeniKalem("Dosya"); setYeni(true); }}>Yeni dosya</button>
+              {bulunan.map((m) => (
+                <button key={m.id} type="button" className="mi" onClick={() => git(m.id)}>
+                  <Ikon ad={m.ikon} />
+                  <span>{YER_ADI[m.id]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <YeniMenu acik={yeni} baslangic={yeniKalem} onKapat={() => setYeni(false)} />
+    </>
   );
 }

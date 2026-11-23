@@ -1,1 +1,35 @@
-@import "tailwindcss";
+@import "./gorunum/tokens.css";
+@import "./gorunum/components.css";
+@import "./gorunum/shell.css";
+@import "./gorunum/screens.css";
+
+#kok { height: 100%; }
+.grid tbody tr.acilir { cursor: pointer; }
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--scrim);
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  padding: 12vh 16px 16px;
+}
+.cmd-q { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: var(--hair) solid var(--line); }
+.cmd-q .input { border: 0; box-shadow: none; height: 36px; }
+.cmd .mi { width: 100%; }
+.gate {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background: var(--canvas);
+}
+.gate-in { width: min(920px, 100%); display: grid; gap: 16px; }
+.gate-in h1 { margin: 0; font-size: var(--fs-26); }
+.gate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.gate-card { display: grid; gap: 10px; align-content: start; padding: 16px; }
+.gate-card h2 { margin: 0; font-size: var(--fs-16); }
+.gate-card p { margin: 0; }
+.gate .warn { color: var(--danger, #9b2c2c); margin: 0; }
+@media (max-width: 720px) { .gate-grid { grid-template-columns: 1fr; } }

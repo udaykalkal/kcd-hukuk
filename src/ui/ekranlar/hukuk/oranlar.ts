@@ -1,24 +1,16 @@
-import { useSyncExternalStore } from "react";
-import type { ResmiGirdi } from "../../../servis/hesapla";
+import type { FaizDonemGirdisi, ResmiGirdi } from "../../../servis/hesapla";
 
-let tablo: ResmiGirdi = {};
-const dinleyici = new Set<() => void>();
+type ResmiHucre = Exclude<keyof ResmiGirdi, "yasalSatirlar" | "ticariSatirlar" | "ttkSatirlar">;
 
-export function resmiOku(): ResmiGirdi {
-  return tablo;
+/** A new table object. The Hukuk screen holds the only copy. */
+export function hucreYaz(tablo: ResmiGirdi, alan: ResmiHucre, deger: string): ResmiGirdi {
+  return { ...tablo, [alan]: deger };
 }
 
-export function resmiYaz(alan: keyof ResmiGirdi, deger: string): void {
-  tablo = { ...tablo, [alan]: deger };
-  for (const dinle of dinleyici) dinle();
-}
-
-export function useResmi(): ResmiGirdi {
-  return useSyncExternalStore(
-    (dinle) => {
-      dinleyici.add(dinle);
-      return () => dinleyici.delete(dinle);
-    },
-    resmiOku,
-  );
+export function satirlarYaz(tablo: ResmiGirdi, tur: "yasal" | "ticari" | "ttk", satirlar: FaizDonemGirdisi[]): ResmiGirdi {
+  const ilk = satirlar[0];
+  const gun = tur === "ticari" ? "ticariGun" : tur === "ttk" ? "ttkGun" : "yasalGun";
+  const oran = tur === "ticari" ? "ticariOran" : tur === "ttk" ? "ttkOran" : "yasalOran";
+  const liste = tur === "ticari" ? "ticariSatirlar" : tur === "ttk" ? "ttkSatirlar" : "yasalSatirlar";
+  return { ...tablo, [liste]: satirlar, [gun]: ilk?.gun ?? "", [oran]: ilk?.oran ?? "" };
 }
