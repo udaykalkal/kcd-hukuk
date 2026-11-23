@@ -55,13 +55,13 @@ in-app confirmation of each deadline rule (item 4) stays a lawyer's action in th
 | Drive places | Q-40: AYARLAR `driveYerleri` | K-073 |
 | New columns | Q-04 ALACAK TUTARI (İCRA), Q-14 DAVA DEĞERİ (DAVALAR) are added to the format steps | K-101 list |
 
-## Sheet inventory (22.11.2026)
+## Dated facts (22.11.2026)
 
-Facts from the read that day. They are not rules.
+Taken out of `docs/MIMARI.md`. They are not rules. Y-29…Y-37 stay free for the approved defaults.
 
-- The `KCD HESAPLAR` header row is frozen, and its data rows are empty. Adding this workbook did not modify the other six workbooks.
-- The local read cache was refreshed from these sheets.
-- Some Masraf source rows were removed after they were archived.
+| # | Fact |
+|---|---|
+| Y-38 | On 22.11.2026 the `KCD HESAPLAR` header row was frozen and its data rows were empty. Adding that workbook did not modify the other six workbooks. The local read cache was refreshed from these sheets. Some Masraf source rows were removed after they were archived. |
 
 ## Still to check against the old documents during Phase 0
 

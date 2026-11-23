@@ -68,7 +68,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       there, with tests). Delete the gallery's import of the old mock data. Split `Izgara.tsx` (970 lines) into files
       under 400 lines. Run component tests in jsdom (`// @vitest-environment jsdom` at the top of each `.test.tsx`).
       Exit: `npm run tam`.
-- [ ] **1.2 Heading and cell reading.** Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
+- [ ] **1.2 Heading and cell reading.** EXISTS — verify. Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
       collapse spaces, Turkish capitals). `src/cekirdek/tarih.ts`: read a cell date (dd.mm.yyyy text and Sheets
       serial numbers), write the SON GÜNCELLEME stamp. Rules: `docs/sozlesme/genel.md`. Exit: `npm run tam`.
 - [ ] **1.3 Schema types and every tab.** Branch `faz1/sema`. `src/sema/tip.ts`: the field types, writers, privacy
@@ -113,7 +113,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
 
 ## Phase 2 — Writing
 
-- [ ] **2.1 Plan and executor.** Branch `faz2/yurutucu`. `src/veri/plan.ts` (`Adim`, `Plan` from `docs/MIMARI.md`
+- [ ] **2.1 Plan and executor.** Plan type EXISTS — verify. Branch `faz2/yurutucu`. `src/veri/plan.ts` (`Adim`, `Plan` from `docs/MIMARI.md`
       §3) and `src/veri/yurutucu.ts`, the executor of §4. Tests on the fake sheets plug, once for all commands:
       success; conflict on one cell writes nothing in that file; retry when already applied → `yazildi`; partial
       across two files → `kismen`; read-back mismatch → retried; undo runs the inverse plan and conflicts if the
@@ -148,14 +148,14 @@ For each slice below, one branch `faz3/<slice>`:
 | # | Slice | Spec | Old UI folder (markup only) |
 |---|---|---|---|
 | [ ] 3.1 | `durusma` + Calendar reconciler (`src/oturum/takip.ts`, `src/google/calendar.ts`). B-09 is this slice: a Calendar change comes back as a proposal and is not applied (Y-19). | `durusma.md` | `features/takvim` |
-| [ ] 3.2 | `sure` (calculator in `src/cekirdek/sure.ts`) + tebligat | `sure.md` | `ortak/hesap`, `ortak/sheets/SureSheet.tsx` |
-| [ ] 3.3 | `kayitlar`: görev, not, yazışma, özet, emsal, etkinlik | `kayitlar.md` | `features/dosya` |
+| [ ] 3.2 | `sure` (calculator in `src/cekirdek/sure.ts`) + tebligat. EXISTS — verify. | `sure.md` | `ortak/hesap`, `ortak/sheets/SureSheet.tsx` |
+| [ ] 3.3 | `kayitlar`: görev, not EXISTS — verify; yazışma, özet, emsal, etkinlik | `kayitlar.md` | `features/dosya` |
 | [ ] 3.4 | `bugun` (queries only) | `bugun.md` | `features/bugun` |
 | [ ] 3.5 | `gelir`: TAHSILAT, ANLAŞMA, TAKSİTLER, year grid | `gelir.md` | `features/mali`, `ortak/mali` |
 | [ ] 3.6 | `masraf`: MASRAF DEFTERİ; the one-time conversion as a separate tool | `masraf.md` | `features/mali` |
 | [ ] 3.7 | `belge`: Drive (`src/google/drive.ts`), templates, PDF / Word / UDF export in `src/servis/` | `belge.md` | `features/belgeler` |
 | [ ] 3.8 | `src/gizlilik/` + Asistan (`src/google/claude.ts`, `src/google/gmail.ts` drafts only) | `asistan.md` | `features/asistan` |
-| [ ] 3.9 | `hukuk`: calculators, Resmî tablolar, Gündem (İçtihat waits for the case-law service; Mevzuat out of scope) | `hukuk.md` | `features/hukuk` |
+| [ ] 3.9 | `hukuk`: calculators EXISTS — verify; Resmî tablolar, Gündem (İçtihat waits for the case-law service; Mevzuat out of scope) | `hukuk.md` | `features/hukuk` |
 | [ ] 3.10 | `ayar`: settings, team, connection status, Denetim | `ayar.md` | `features/ayarlar` |
 
 - [ ] **3.11 Slice gaps the table does not name.** One branch `faz3/bosluklar`. Do not write the live 2026 masraf

@@ -17,8 +17,7 @@ The lawyer's morning page (K-004, K-005, EKRAN-GOREVLERI screen 1):
 - **ONE inbox "Karar bekleyen · N"** with tabs **İşim · n / Veri · n** (K-157). No other attention system exists
   (K-015: Sorunlar, Gözcü, Veri denetimi, Kontrol lists, "Önce bunlar", Dikkat are dropped).
 - **Ajanda** (today, with a now-line, and a "Yarın" sub-list), **Süreler** (open, by last day), **Görevler** (open).
-- Dropped from the old Bugün: Hukuk gündemi card (lives in Hukuk only, K-184), "Haftalık özeti önizle" (K-229), Gözcü
-  and Drive Kontrol lines (K-015).
+- The morning summary and the 3-day reminder are Gmail drafts created on the lawyer's first connect of the day, never a send (K-229, Q-30). The weekly e-mail is dropped ("Haftalık özeti önizle"). Hukuk gündemi lives in Hukuk only (K-184). Gözcü and Drive Kontrol lines are dropped (K-015).
 - Not connected: tiles "—", cards blank, the connect panel over the page; after the connect the cards fill as their
   tables arrive, the inbox last (K-028, K-029).
 

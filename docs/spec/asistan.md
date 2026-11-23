@@ -44,6 +44,8 @@ owning slice with the result. K-208: a proposal enters a document or a sheet onl
 | e-posta text | "Gmail taslağı yap" | `gmail.taslakOlustur` (plug), then `yazismaKaydet` | `kayitlar.md` §3.7 |
 | the chat itself | "Drive'a kaydet" | `belgeKaydet` with TÜR "Asistan sohbeti" (docx via `disaAktar`) | `belge.md` §3.1 |
 | emsal card | – | waits for `ictihat` (Y-09): refused `ictihat_yok` | – |
+| morning summary | none: created on the lawyer's first connect of the day | `gmail.taslakOlustur` | draft only; never a send (K-229, Q-30) |
+| 3-day reminder | none: the same first connect, for a deadline three days away | `gmail.taslakOlustur` | draft only; never a send (K-229, Q-30) |
 
 The rule the screens obey, tested once in `servis/asistan`: a reply never reaches a command without a button press; a
 plan is never built from a model reply directly.
@@ -212,7 +214,8 @@ value) and for `cevap` when it is not `high`. Defaults of a new conversation: Op
   method and the size check fails on a send tool name (MIMARI §11). Drafts are never deleted (MIMARI §7). The sender address
   is E-POSTA `ofis gmail adresi` (`baglanti-dosyasi.md`). A text with `uygulamaDiliVar` ≠ `[]` is refused `uygulama_dili`.
 - Document text for the picker comes from `servis/belgeOku` (text layers only, `belge.md` §5); a scan or image is `okunamadi` (§6 A-02).
-- The morning summary and reminder drafts of Q-30 are not built: Bugün dropped them (`bugun.md`, K-229).
+- The morning summary and the 3-day reminder are Gmail drafts created on the lawyer's first connect of the day, never a send (K-229, Q-30).
+- The weekly e-mail is dropped.
 
 ## 6. Açık sorular
 
