@@ -12,6 +12,7 @@ import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncele
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
+import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
@@ -63,6 +64,14 @@ export const KOMUTLAR = {
   ozetKaydet,
   emsalEkle,
   emsalCikar,
+  ayarYaz,
+  ekipEkle,
+  ekipDuzenle,
+  ekipPasifYap,
+  buroProfiliKaydet,
+  driveYeriDegistir,
+  ofisTalimatiKaydet,
+  uslupOrnegiEkle,
   resmiTabloSatirEkle,
   resmiTabloSatirDuzelt,
   resmiTabloGuncelIsaretle,
@@ -216,7 +225,7 @@ function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
     return d && t?.okuma ? { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } : undefined;
   };
   const cikti: { -readonly [K in keyof DosyaDeposu["kayitTablolari"]]: Tablo } = {};
-  for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata], ["belge", TUR.belge]] as const) {
+  for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata], ["belge", TUR.belge], ["gorev", TUR.gorev]] as const) {
     const t = al(tur);
     if (t) cikti[ad] = t;
   }
@@ -291,6 +300,7 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     pasif,
     kayitTablolari: kayitTablolari(m),
     gelirTablolari: gelirTablolari(m),
+    yabanciKlasorler: new Set(b.klasorler.filter((k) => k.buro !== b.anaBuro).map((k) => k.id)),
     ...(m.baglantiDosyasi ? { baglantiTablolari: baglantiTablolariKur(m) as NonNullable<DosyaDeposu["baglantiTablolari"]> } : {}),
     ...(masrafDeposu(m) ? { masraf: masrafDeposu(m) as NonNullable<DosyaDeposu["masraf"]> } : {}),
     seriTavan: { BK: b.numaralar.BK ?? 0, X: b.numaralar.X ?? 0, YZ: b.numaralar.YZ ?? 0, T: b.numaralar.T ?? 0, A: b.numaralar.A ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },

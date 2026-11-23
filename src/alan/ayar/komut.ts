@@ -1,0 +1,232 @@
+import { baslikNorm } from "../../cekirdek/metin";
+import type { KayitNo } from "../../cekirdek/kayit";
+import { TUR } from "../../sema/tur";
+import type { Adim } from "../../veri/plan";
+import { damgala, kapaliMi, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
+import { damga, reddet, tcVarMi, type KomutSonuc } from "../ortak";
+
+const yok = (ad: string): KomutSonuc => reddet("sekme_yok", undefined, { sekme: ad });
+
+function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], tablolar: Tablo[], etkinlik: string): KomutSonuc {
+  return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] }, uyarilar: [], etkinlik };
+}
+
+const ayarTablosu = (ctx: Baglam): Tablo | undefined => ctx.depo.baglantiTablolari?.ayar;
+const ekipTablosu = (ctx: Baglam): Tablo | undefined => ctx.depo.baglantiTablolari?.ekip;
+const ayarSatiri = (t: Tablo, anahtar: string) => t.kayitlar.find((k) => baslikNorm(k.kayitNo) === baslikNorm(anahtar));
+
+/** The stored JSON of a key, or undefined when there is none or it does not parse. */
+export function ayarDegeri(ctx: Baglam, anahtar: string): unknown {
+  const t = ayarTablosu(ctx);
+  const k = t ? ayarSatiri(t, anahtar) : undefined;
+  const ham = k ? metin(k, "deger").trim() : "";
+  if (!ham) return undefined;
+  try {
+    return JSON.parse(ham) as unknown;
+  } catch {
+    return ham;
+  }
+}
+
+const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+const bool = (x: unknown) => typeof x === "boolean";
+
+/** The shape of every known key (docs/spec/ayar.md §5); an unknown key is kept as it is. */
+function sekilKontrol(anahtar: string, d: unknown): boolean {
+  if (anahtar === "otomatikKilit") return d === 5 || d === 15 || d === 60;
+  if (anahtar === "driveYerleri") return nesne(d) && Object.values(d).every((v) => typeof v === "string");
+  if (/^sureKuralOnayi\./.test(anahtar)) return d === "evet" || d === "hayir";
+  if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);
+  if (anahtar === "uslupOrnekleri") return Array.isArray(d);
+  if (/^buroProfili\./.test(anahtar)) return nesne(d);
+  if (/^takvimBuro\./.test(anahtar)) return typeof d === "string";
+  if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz") return bool(d);
+  return true;
+}
+
+const ESIK = 20000;
+
+/** One AYARLAR row written as a whole: a new key is added, a present one has its DEĞER replaced. */
+function ayarPlani(ctx: Baglam, komutId: string, ad: string, anahtar: string, json: string, etkinlik: string): KomutSonuc {
+  const t = ayarTablosu(ctx);
+  if (!t) return yok(TUR.ayar);
+  const k = ayarSatiri(t, anahtar);
+  if (k) {
+    const adim = yazAdimi(t, k, { deger: json });
+    if (!adim) return reddet("degisiklik_yok");
+    return plan(ctx, komutId, ad, [adim], [t], etkinlik);
+  }
+  return plan(ctx, komutId, ad, [{ tur: "ekle", sekme: { dosya: t.dosya, sekmeId: t.sekmeId }, kayitNo: anahtar as KayitNo, degerler: { anahtar, deger: json } }], [t], etkinlik);
+}
+
+/** `deger` is JSON text; plain text that is not JSON is stored as a JSON string. */
+function jsonOku(deger: string): unknown {
+  try {
+    return JSON.parse(deger) as unknown;
+  } catch {
+    return deger;
+  }
+}
+
+export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; deger: string }): KomutSonuc {
+  const anahtar = g.anahtar.trim();
+  if (!anahtar) return reddet("zorunlu_alan", ["anahtar"]);
+  if (g.deger.length > ESIK) return reddet("deger_buyuk", ["deger"]);
+  const d = jsonOku(g.deger.trim());
+  const t = ayarTablosu(ctx);
+  const k = t ? ayarSatiri(t, anahtar) : undefined;
+  const hedef = k ? k.kayitNo : anahtar;
+  if (!sekilKontrol(hedef, d)) return reddet("deger_gecersiz", ["deger"]);
+  const json = JSON.stringify(d);
+  if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");
+  return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef}`);
+}
+
+const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
+const PIN_GIBI = /^\d{4,6}$|\bsk-[\w-]+/i;
+
+function ekipAlanKontrol(ctx: Baglam, alan: string, deger: string): KomutSonuc | null {
+  const v = deger.trim();
+  if (tcVarMi(v)) return reddet("tc_kimlik_yasak", [alan]);
+  if (PIN_GIBI.test(v)) return reddet("gizli_alan", [alan]);
+  if (alan === "rol" && v !== "" && !ROLLER.includes(v) && v.length >= 40) return reddet("gecersiz_secim", ["rol"]);
+  if (alan === "buro" && v !== "" && !ctx.depo.burolar.includes(v)) return reddet("gecersiz_secim", ["buro"]);
+  if (alan === "eposta" && v !== "" && !v.includes("@")) return reddet("eposta_gecersiz", ["eposta"]);
+  return null;
+}
+
+export interface EkipEkleGirdi {
+  komutId: string;
+  kisaAd: string;
+  ad: string;
+  rol?: string;
+  buro?: string;
+  eposta?: string;
+  gelirKisaltmasi?: string;
+}
+
+const ALAN_ESLE: Record<string, string> = { ad: "ad", rol: "rol", buro: "buro", eposta: "eposta", gelirKisaltmasi: "gelir" };
+
+export function ekipEkle(ctx: Baglam, g: EkipEkleGirdi): KomutSonuc {
+  const t = ekipTablosu(ctx);
+  if (!g.kisaAd.trim() || !g.ad.trim()) return reddet("zorunlu_alan", [g.kisaAd.trim() ? "ad" : "kisaAd"]);
+  for (const [alan, v] of [["kisaAd", g.kisaAd], ["ad", g.ad], ["rol", g.rol ?? ""], ["buro", g.buro ?? ""], ["eposta", g.eposta ?? ""], ["gelirKisaltmasi", g.gelirKisaltmasi ?? ""]] as const) {
+    const r = ekipAlanKontrol(ctx, alan, v);
+    if (r) return r;
+  }
+  if (!t) return yok(TUR.ekip);
+  if (t.kayitlar.some((k) => baslikNorm(k.kayitNo) === baslikNorm(g.kisaAd))) return reddet("ekip_var");
+  const degerler: Record<string, string> = { kisa: g.kisaAd.trim(), ad: g.ad.trim(), aktif: "E" };
+  for (const [alan, v] of [["rol", g.rol], ["buro", g.buro], ["eposta", g.eposta], ["gelir", g.gelirKisaltmasi]] as const) if (v?.trim()) degerler[alan] = v.trim();
+  return plan(ctx, g.komutId, "Ekibe kişi eklendi", [{ tur: "ekle", sekme: { dosya: t.dosya, sekmeId: t.sekmeId }, kayitNo: g.kisaAd.trim() as KayitNo, degerler }], [t], `Ekibe kişi eklendi · ${g.kisaAd.trim()}`);
+}
+
+const aktifMi = (k: { alanlar: Record<string, { deger: unknown; ham: string } | undefined> }): boolean => /^e/i.test((k.alanlar.aktif?.ham ?? "").trim());
+
+export function ekipDuzenle(ctx: Baglam, g: { komutId: string; kisaAd: string; alan: string; deger: string }): KomutSonuc {
+  const t = ekipTablosu(ctx);
+  const k = t?.kayitlar.find((x) => baslikNorm(x.kayitNo) === baslikNorm(g.kisaAd));
+  if (!t || !k) return reddet("ekip_yok");
+  if (!aktifMi(k)) return reddet("ekip_pasif");
+  const hedef = ALAN_ESLE[g.alan];
+  if (!hedef) return reddet("gecersiz_secim", ["alan"]);
+  if (g.alan === "ad" && !g.deger.trim()) return reddet("zorunlu_alan", ["ad"]);
+  const r = ekipAlanKontrol(ctx, g.alan, g.deger);
+  if (r) return r;
+  const adim = yazAdimi(t, k, { [hedef]: g.deger.trim() });
+  if (!adim) return reddet("degisiklik_yok");
+  return plan(ctx, g.komutId, "Kişi bilgisi düzeltildi", [adim], [t], `Kişi bilgisi düzeltildi · ${k.kayitNo} · ${g.alan}`);
+}
+
+/**
+ * A person leaves the team: the open dosyalar and the open görevler they carry go to the successor, then AKTİF becomes H,
+ * all in one plan. Closed dosyalar and completed görevler are not rewritten.
+ */
+export function ekipPasifYap(ctx: Baglam, g: { komutId: string; kisaAd: string; halef: string }): KomutSonuc {
+  const t = ekipTablosu(ctx);
+  const k = t?.kayitlar.find((x) => baslikNorm(x.kayitNo) === baslikNorm(g.kisaAd));
+  if (!t || !k) return reddet("ekip_yok");
+  if (!aktifMi(k)) return reddet("ekip_pasif");
+  const aktifler = t.kayitlar.filter(aktifMi);
+  if (aktifler.length <= 1) return reddet("son_aktif_uye");
+  const h = t.kayitlar.find((x) => baslikNorm(x.kayitNo) === baslikNorm(g.halef));
+  if (!h || !aktifMi(h) || h === k) return reddet("halef_yok");
+  const adimlar: Adim[] = [];
+  const tablolar: Tablo[] = [t];
+  const ayni = (v: string) => baslikNorm(v) === baslikNorm(k.kayitNo);
+  for (const d of Object.values(ctx.depo.dosyalar)) {
+    for (const satir of d.kayitlar) {
+      if (kapaliMi(satir) || !ayni(metin(satir, "sorumlu"))) continue;
+      adimlar.push({ tur: "yaz", ref: refOf(d, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: h.kayitNo }] });
+      if (!tablolar.includes(d)) tablolar.push(d);
+    }
+  }
+  const gorev = ctx.depo.kayitTablolari.gorev;
+  if (gorev) {
+    for (const satir of gorev.kayitlar) {
+      if (/^tamamland/i.test(metin(satir, "durum").trim()) || !ayni(metin(satir, "sorumlu"))) continue;
+      adimlar.push({ tur: "yaz", ref: refOf(gorev, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: h.kayitNo }] });
+      if (!tablolar.includes(gorev)) tablolar.push(gorev);
+    }
+  }
+  adimlar.push({ tur: "yaz", ref: refOf(t, k.kayitNo), hucreler: [{ alan: "aktif", once: metin(k, "aktif"), sonra: "H" }] });
+  return plan(ctx, g.komutId, "Kişi pasif yapıldı", adimlar, tablolar, `Kişi pasif yapıldı · ${k.kayitNo} → ${h.kayitNo}`);
+}
+
+const DRIVE_ID = /^[\w-]{6,}$/;
+const DRIVE_YERLERI = ["müvekkil", "dosya", "sablon", "emsal", "tebligat", "sohbet", "dosyasiz"];
+
+export function buroProfiliKaydet(ctx: Baglam, g: { komutId: string; kod: string; tamAd?: string; vekil?: string; antet?: string; logo?: string }): KomutSonuc {
+  if (!ctx.depo.burolar.includes(g.kod)) return reddet("buro_yok");
+  if (g.logo !== undefined && g.logo !== "" && !DRIVE_ID.test(g.logo)) return reddet("logo_gecersiz", ["logo"]);
+  const anahtar = `buroProfili.${g.kod}`;
+  const onceki = ayarDegeri(ctx, anahtar);
+  const eski = nesne(onceki) ? onceki : {};
+  const yeni: Record<string, unknown> = { ...eski };
+  for (const alan of ["tamAd", "vekil", "antet", "logo"] as const) {
+    const v = g[alan];
+    if (v !== undefined) yeni[alan] = v.trim();
+  }
+  if (JSON.stringify(yeni) === JSON.stringify(eski)) return reddet("degisiklik_yok");
+  return ayarPlani(ctx, g.komutId, "Büro profili kaydedildi", anahtar, JSON.stringify(yeni), `Büro profili kaydedildi · ${g.kod}`);
+}
+
+export function driveYeriDegistir(ctx: Baglam, g: { komutId: string; yer: string; klasorId: string }): KomutSonuc {
+  if (!DRIVE_YERLERI.includes(g.yer)) return reddet("gecersiz_secim", ["yer"]);
+  const id = g.klasorId.trim();
+  if (!id) return reddet("zorunlu_alan", ["klasorId"]);
+  if (ctx.depo.yabanciKlasorler?.has(id)) return reddet("klasor_disi", ["klasorId"]);
+  const onceki = ayarDegeri(ctx, "driveYerleri");
+  const eski = nesne(onceki) ? onceki : {};
+  if (eski[g.yer] === id) return reddet("degisiklik_yok");
+  return ayarPlani(ctx, g.komutId, "Drive yeri kaydedildi", "driveYerleri", JSON.stringify({ ...eski, [g.yer]: id }), `Drive yeri kaydedildi · ${g.yer}`);
+}
+
+const TALIMAT_ESIK = 8000;
+const SURUM = 5;
+
+/** The office instruction keeps the five versions before it inside the one cell. */
+export function ofisTalimatiKaydet(ctx: Baglam, g: { komutId: string; metin: string }): KomutSonuc {
+  if (g.metin.length > TALIMAT_ESIK) return reddet("deger_buyuk", ["metin"]);
+  const onceki = ayarDegeri(ctx, "ofisTalimati");
+  const eski = nesne(onceki) && typeof onceki.guncel === "string" && Array.isArray(onceki.onceki) ? { guncel: onceki.guncel, onceki: onceki.onceki as unknown[] } : null;
+  if ((eski?.guncel ?? "") === g.metin) return reddet("degisiklik_yok");
+  const z = damga(ctx.simdi, "").split(" · ")[0] ?? "";
+  const gecmis = eski && eski.guncel !== "" ? [{ metin: eski.guncel, kim: ctx.kim, at: z }, ...eski.onceki] : (eski?.onceki ?? []);
+  return ayarPlani(ctx, g.komutId, "Ofis talimatı kaydedildi", "ofisTalimati", JSON.stringify({ guncel: g.metin, onceki: gecmis.slice(0, SURUM) }), "Ofis talimatı kaydedildi");
+}
+
+export function uslupOrnegiEkle(ctx: Baglam, g: { komutId: string; tur: string; metin: string; kaynak?: string }): KomutSonuc {
+  if (!g.tur.trim() || !g.metin.trim()) return reddet("zorunlu_alan", [g.tur.trim() ? "metin" : "tur"]);
+  if (tcVarMi(g.metin)) return reddet("tc_kimlik_yasak", ["metin"]);
+  if (g.kaynak !== undefined && g.kaynak !== "") {
+    const var_ = Object.values(ctx.depo.dosyalar).some((d) => d.kayitlar.some((k) => baslikNorm(k.kayitNo) === baslikNorm(g.kaynak ?? "")));
+    if (!var_) return reddet("kayit_yok", ["kaynak"]);
+  }
+  const onceki = ayarDegeri(ctx, "uslupOrnekleri");
+  const liste = Array.isArray(onceki) ? onceki : [];
+  if (liste.some((x) => nesne(x) && x.tur === g.tur.trim() && x.metin === g.metin.trim())) return reddet("ayni_kayit");
+  const z = damga(ctx.simdi, "").split(" · ")[0] ?? "";
+  const yeni = { tur: g.tur.trim(), metin: g.metin.trim(), ...(g.kaynak ? { kaynak: g.kaynak } : {}), kim: ctx.kim, at: z };
+  return ayarPlani(ctx, g.komutId, "Üslup örneği eklendi", "uslupOrnekleri", JSON.stringify([...liste, yeni]), "Üslup örneği eklendi");
+}

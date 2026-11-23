@@ -1,0 +1,154 @@
+import { describe, expect, it } from "vitest";
+import { SEKME, baglam, eklenen, hucreler, type SahteSecenek } from "../dosya/sahteDepo";
+import type { KomutSonuc } from "../ortak";
+import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "./komut";
+
+/** The fixed store of docs/spec/ayar.md §3. */
+const S: SahteSecenek = {
+  ayar: [{ anahtar: "otomatikKilit", deger: "15" }],
+  ekip: [
+    { kisa: "AY", ad: "Ayşe Örnek", rol: "Avukat", aktif: "E", buro: "KCD" },
+    { kisa: "SK", ad: "Selim Kaya", rol: "Ortak", aktif: "E", buro: "KCD" },
+  ],
+  yabanciKlasorler: ["ayh-kok"],
+};
+const g = (s: SahteSecenek = {}) => baglam({ ...S, ...s });
+const plan = (r: KomutSonuc) => {
+  if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${r.kod}`);
+  return r;
+};
+const kod = (r: KomutSonuc) => (r.durum === "reddedildi" ? { kod: r.kod, alanlar: r.alanlar } : { kod: "plan" });
+const deger = (r: KomutSonuc): unknown => {
+  const a = plan(r).plan.adimlar[0];
+  if (a?.tur === "ekle") return JSON.parse(String(a.degerler.deger));
+  if (a?.tur === "yaz") return JSON.parse(String(a.hucreler.find((h) => h.alan === "deger")?.sonra));
+  throw new Error("adım yok");
+};
+
+describe("ayarYaz", () => {
+  it("Y1: a present key has its value replaced", () => {
+    expect(hucreler(plan(ayarYaz(g(), { komutId: "k", anahtar: "otomatikKilit", deger: "60" })).plan, SEKME.ayar, "otomatikKilit")).toEqual({ deger: ["15", "60"] });
+  });
+  it("Y3: a new key is added", () => {
+    expect(eklenen(plan(ayarYaz(g(), { komutId: "k", anahtar: "masrafCanliYaz", deger: "false" })).plan, SEKME.ayar)).toEqual({ kayitNo: "masrafCanliYaz", degerler: { anahtar: "masrafCanliYaz", deger: "false" } });
+  });
+  it("the key's spelling folds onto the existing row; plain text is stored as a JSON string", () => {
+    expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "OTOMATİKKİLİT", deger: "5" })).plan.adimlar[0]).toMatchObject({ tur: "yaz", ref: { kayitNo: "otomatikKilit" } });
+    expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "takvimBuro.KCD", deger: "kcd-takvim" }))).toBe("kcd-takvim");
+  });
+  it.each([
+    ["Y2 the same value", { anahtar: "otomatikKilit", deger: "15" }, "degisiklik_yok", undefined],
+    ["Y4 a blank key", { anahtar: "", deger: "1" }, "zorunlu_alan", ["anahtar"]],
+    ["Y5 a lock time that is not offered", { anahtar: "otomatikKilit", deger: "7" }, "deger_gecersiz", ["deger"]],
+    ["a value too large", { anahtar: "x", deger: "a".repeat(20001) }, "deger_buyuk", ["deger"]],
+    ["a switch that is not true or false", { anahtar: "sabahOzeti", deger: "belki" }, "deger_gecersiz", ["deger"]],
+  ])("%s is refused", (_a, girdi, beklenen, alanlar) => {
+    expect(kod(ayarYaz(g(), { komutId: "k", ...girdi }))).toEqual({ kod: beklenen, alanlar });
+  });
+  it("an unknown key is kept as it is", () => {
+    expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "benimAyarim", deger: "{\"a\":1}" })).plan.adimlar[0]).toMatchObject({ tur: "ekle" });
+  });
+});
+
+describe("ekipEkle, ekipDuzenle", () => {
+  it("E1: a new person, active, with no PIN", () => {
+    expect(eklenen(plan(ekipEkle(g(), { komutId: "k", kisaAd: "MK", ad: "Meriç Korkmaz", rol: "Stajyer", buro: "KCD", eposta: "m@ornek.test" })).plan, SEKME.ekip)?.degerler).toEqual({ kisa: "MK", ad: "Meriç Korkmaz", aktif: "E", rol: "Stajyer", buro: "KCD", eposta: "m@ornek.test" });
+  });
+  it.each([
+    ["E2 a short name already there, any case", { kisaAd: "ay", ad: "Başka" }, "ekip_var"],
+    ["E3 an address with no @", { kisaAd: "MK", ad: "Meriç", eposta: "yok" }, "eposta_gecersiz"],
+    ["E4 a short name that looks like a PIN", { kisaAd: "1234", ad: "Dört" }, "gizli_alan"],
+    ["a büro that is not bound", { kisaAd: "MK", ad: "Meriç", buro: "XYZ" }, "gecersiz_secim"],
+    ["an 11-digit number", { kisaAd: "MK", ad: "Meriç 12345678901" }, "tc_kimlik_yasak"],
+    ["a blank name", { kisaAd: "MK", ad: " " }, "zorunlu_alan"],
+  ])("%s is refused", (_a, girdi, beklenen) => {
+    expect(kod(ekipEkle(g(), { komutId: "k", ...girdi })).kod).toBe(beklenen);
+  });
+  it("D1–D3", () => {
+    expect(hucreler(plan(ekipDuzenle(g(), { komutId: "k", kisaAd: "AY", alan: "gelirKisaltmasi", deger: "AY" })).plan, SEKME.ekip, "AY")).toEqual({ gelir: ["", "AY"] });
+    expect(kod(ekipDuzenle(g(), { komutId: "k", kisaAd: "YOK", alan: "ad", deger: "X" })).kod).toBe("ekip_yok");
+    const pasif = g({ ekip: [{ kisa: "AY", ad: "Ayşe", aktif: "H" }] });
+    expect(kod(ekipDuzenle(pasif, { komutId: "k", kisaAd: "AY", alan: "ad", deger: "Yeni" })).kod).toBe("ekip_pasif");
+    expect(kod(ekipDuzenle(g(), { komutId: "k", kisaAd: "AY", alan: "ad", deger: "Ayşe Örnek" })).kod).toBe("degisiklik_yok");
+  });
+});
+
+describe("ekipPasifYap", () => {
+  const P1: SahteSecenek = {
+    dava: [{ kayit: "D-0118", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "02.03.2026" }, { kayit: "D-0119", buro: "KCD", durum: "Kapandı", sorumlu: "AY", acilis: "02.03.2026" }],
+    gorev: [{ kayit: "G-0001", durum: "Açık", sorumlu: "AY" }, { kayit: "G-0002", durum: "Tamamlandı", sorumlu: "AY" }],
+  };
+  it("P1: open dosya and open görev go to the successor, the closed and completed stay, AKTİF becomes H", () => {
+    const r = plan(ekipPasifYap(g(P1), { komutId: "k", kisaAd: "AY", halef: "SK" })).plan;
+    expect(hucreler(r, SEKME.dava, "D-0118")).toEqual({ sorumlu: ["AY", "SK"] });
+    expect(hucreler(r, SEKME.dava, "D-0119")).toEqual({});
+    expect(hucreler(r, SEKME.gorev, "G-0001")).toEqual({ sorumlu: ["AY", "SK"] });
+    expect(hucreler(r, SEKME.gorev, "G-0002")).toEqual({});
+    expect(hucreler(r, SEKME.ekip, "AY")).toEqual({ aktif: ["E", "H"] });
+    expect(r.adimlar.at(-1)).toMatchObject({ ref: { kayitNo: "AY" } });
+  });
+  it("P2–P4", () => {
+    expect(kod(ekipPasifYap(g({ ekip: [{ kisa: "AY", ad: "A", aktif: "E" }, { kisa: "SK", ad: "S", aktif: "H" }] }), { komutId: "k", kisaAd: "AY", halef: "SK" })).kod).toBe("son_aktif_uye");
+    expect(kod(ekipPasifYap(g(), { komutId: "k", kisaAd: "AY", halef: "AY" })).kod).toBe("halef_yok");
+    expect(kod(ekipPasifYap(g(), { komutId: "k", kisaAd: "AY", halef: "YOK" })).kod).toBe("halef_yok");
+    expect(kod(ekipPasifYap(g({ ekip: [{ kisa: "AY", ad: "A", aktif: "H" }, { kisa: "SK", ad: "S", aktif: "E" }] }), { komutId: "k", kisaAd: "AY", halef: "SK" })).kod).toBe("ekip_pasif");
+    expect(kod(ekipPasifYap(g(), { komutId: "k", kisaAd: "ZZ", halef: "SK" })).kod).toBe("ekip_yok");
+  });
+});
+
+describe("buroProfiliKaydet", () => {
+  it("B1, B2: a profile, then its logo cleared with the rest kept", () => {
+    expect(deger(buroProfiliKaydet(g(), { komutId: "k", kod: "KCD", tamAd: "KCD Hukuk", vekil: "Av. Ayşe Örnek" }))).toEqual({ tamAd: "KCD Hukuk", vekil: "Av. Ayşe Örnek" });
+    const var_ = g({ ayar: [...S.ayar!, { anahtar: "buroProfili.KCD", deger: JSON.stringify({ tamAd: "KCD Hukuk", vekil: "Av. Ayşe Örnek", logo: "drv-logo-1" }) }] });
+    expect(deger(buroProfiliKaydet(var_, { komutId: "k", kod: "KCD", logo: "" }))).toEqual({ tamAd: "KCD Hukuk", vekil: "Av. Ayşe Örnek", logo: "" });
+  });
+  it("B3 and the rest", () => {
+    expect(kod(buroProfiliKaydet(g(), { komutId: "k", kod: "YOK" })).kod).toBe("buro_yok");
+    expect(kod(buroProfiliKaydet(g(), { komutId: "k", kod: "KCD", logo: "bir yazi" })).kod).toBe("logo_gecersiz");
+    expect(kod(buroProfiliKaydet(g(), { komutId: "k", kod: "KCD" })).kod).toBe("degisiklik_yok");
+  });
+});
+
+describe("driveYeriDegistir", () => {
+  it("R1–R3", () => {
+    expect(deger(driveYeriDegistir(g(), { komutId: "k", yer: "sablon", klasorId: "kcd-sablon-1" }))).toEqual({ sablon: "kcd-sablon-1" });
+    const var_ = g({ ayar: [...S.ayar!, { anahtar: "driveYerleri", deger: "{\"sablon\":\"kcd-sablon-1\"}" }] });
+    expect(kod(driveYeriDegistir(var_, { komutId: "k", yer: "sablon", klasorId: "ayh-kok" })).kod).toBe("klasor_disi");
+    expect(kod(driveYeriDegistir(var_, { komutId: "k", yer: "sablon", klasorId: "kcd-sablon-1" })).kod).toBe("degisiklik_yok");
+    expect(deger(driveYeriDegistir(var_, { komutId: "k", yer: "emsal", klasorId: "kcd-emsal-1" }))).toEqual({ sablon: "kcd-sablon-1", emsal: "kcd-emsal-1" });
+    expect(kod(driveYeriDegistir(g(), { komutId: "k", yer: "baska", klasorId: "x" })).kod).toBe("gecersiz_secim");
+  });
+});
+
+describe("ofisTalimatiKaydet, uslupOrnegiEkle", () => {
+  const talimat = (guncel: string, onceki: unknown[] = []): SahteSecenek => ({ ayar: [...S.ayar!, { anahtar: "ofisTalimati", deger: JSON.stringify({ guncel, onceki }) }] });
+  it("T1: the first instruction has no earlier version", () => {
+    expect(deger(ofisTalimatiKaydet(g(), { komutId: "k", metin: "Kısa cümle." }))).toEqual({ guncel: "Kısa cümle.", onceki: [] });
+  });
+  it("T2: the sixth distinct text drops the oldest of the earlier versions", () => {
+    let s = g();
+    let son: { guncel: string; onceki: { metin: string }[] } = { guncel: "", onceki: [] };
+    for (let i = 1; i <= 7; i++) {
+      son = deger(ofisTalimatiKaydet(s, { komutId: "k", metin: `Metin ${i}` })) as typeof son;
+      s = g(talimat(son.guncel, son.onceki));
+    }
+    expect(son.guncel).toBe("Metin 7");
+    expect(son.onceki).toHaveLength(5);
+    expect(son.onceki[0]?.metin).toBe("Metin 6");
+    expect(son.onceki.some((x) => x.metin === "Metin 1")).toBe(false);
+  });
+  it("T3 and size", () => {
+    expect(kod(ofisTalimatiKaydet(g(talimat("Kısa cümle.")), { komutId: "k", metin: "Kısa cümle." })).kod).toBe("degisiklik_yok");
+    expect(kod(ofisTalimatiKaydet(g(), { komutId: "k", metin: "a".repeat(8001) })).kod).toBe("deger_buyuk");
+  });
+  it("U1–U3", () => {
+    const r = deger(uslupOrnegiEkle(g({ dava: [{ kayit: "D-0118", buro: "KCD", durum: "Derdest", acilis: "02.03.2026" }] }), { komutId: "k", tur: "Cevap", metin: "Sayın mahkeme,", kaynak: "D-0118" })) as { tur: string; kim: string }[];
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ tur: "Cevap", kim: "AY" });
+    const var_ = g({ ayar: [...S.ayar!, { anahtar: "uslupOrnekleri", deger: JSON.stringify(r) }] });
+    expect(kod(uslupOrnegiEkle(var_, { komutId: "k", tur: "Cevap", metin: "Sayın mahkeme," })).kod).toBe("ayni_kayit");
+    expect(kod(uslupOrnegiEkle(g(), { komutId: "k", tur: "Cevap", metin: "" })).kod).toBe("zorunlu_alan");
+    expect(kod(uslupOrnegiEkle(g(), { komutId: "k", tur: "Cevap", metin: "x 12345678901" })).kod).toBe("tc_kimlik_yasak");
+    expect(kod(uslupOrnegiEkle(g(), { komutId: "k", tur: "Cevap", metin: "x", kaynak: "D-9999" })).kod).toBe("kayit_yok");
+  });
+});

@@ -57,11 +57,13 @@ export interface DosyaDeposu {
   /** The device tag of new hearing numbers (`E-0612-k2`). */
   cihazEki: string;
   /** The tabs of the application-records file that the kayıt commands write (yazışma, özet, emsal, hata). */
-  kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata" | "belge", Tablo>>>;
+  kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata" | "belge" | "gorev", Tablo>>>;
   /** The tabs of the gelir file the money commands write. A tab whose schema has no stamp column says so in `eksik`. */
   gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
   /** The masraf ledger and what its commands check. Absent when the file has no ledger tab. */
   masraf?: MasrafDeposu;
+  /** Drive folder ids bound for another büro: a place may never point at one (docs/spec/ayar.md §3.6). */
+  yabanciKlasorler?: ReadonlySet<string>;
   /** The connection file's AYARLAR and EKİP rows: settings, team and the Resmî tablolar. Absent when the file has not got them. */
   baglantiTablolari?: Readonly<Partial<Record<"ayar" | "ekip", Tablo>>>;
   /** The floors of the numbers made for those tabs, by prefix (`YZ`, `EM`, `HT`). */

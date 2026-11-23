@@ -3,8 +3,8 @@ import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
 import { MASRAF_DEFTER_ALAN } from "../../sema/masraf";
 import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "../../sema/gelir";
-import { AYAR_ALAN } from "../../sema/baglanti";
-import { BELGE_ALAN, EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
+import { AYAR_ALAN, EKIP_ALAN } from "../../sema/baglanti";
+import { BELGE_ALAN, EMSAL_ALAN, GOREV_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
 import { kurusOku } from "../../cekirdek/para";
@@ -43,7 +43,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15, belge: 16, ayar: 17 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15, belge: 16, ayar: 17, ekip: 18, gorev: 19 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -68,6 +68,12 @@ export interface SahteSecenek {
   belge?: Satir[];
   /** Rows of the connection file's AYARLAR (`anahtar`, `deger`); `ayarYok` leaves the connection tabs out. */
   ayar?: Satir[];
+  /** Rows of the connection file's EKİP (field names: kisa, ad, rol, buro, eposta, aktif, gelir). */
+  ekip?: Satir[];
+  /** Rows of GÖREVLER (field names: kayit, durum, sorumlu, dosyaNo). */
+  gorev?: Satir[];
+  /** Drive folder ids of another büro. */
+  yabanciKlasorler?: string[];
   ayarYok?: boolean;
   /** Leaves the BELGE KAYITLARI tab out. */
   belgeYok?: boolean;
@@ -146,6 +152,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ozet: tabloYap("fUyg", SEKME.ozet, OZET_ALAN, s.ozet ?? []),
       emsal: tabloYap("fUyg", SEKME.emsal, EMSAL_ALAN, s.emsal ?? []),
       hata: tabloYap("fUyg", SEKME.hata, HATA_ALAN, s.hata ?? []),
+      gorev: tabloYap("fUyg", SEKME.gorev, GOREV_ALAN, s.gorev ?? []),
       ...(s.belgeYok ? {} : { belge: tabloYap("fUyg", SEKME.belge, BELGE_ALAN, s.belge ?? []) }),
     },
     gelirTablolari: {
@@ -154,7 +161,8 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ...(s.taksitYok ? {} : { taksit: { ...tabloYap("fGelir", SEKME.taksit, TAKSIT_ALAN, s.taksit ?? []), eksik: new Set(["guncelleme"]) } }),
     },
     ...(s.masrafYok ? {} : { masraf: { defter: tabloYap("fMasraf", SEKME.masraf, MASRAF_DEFTER_ALAN, s.masraf ?? []), yazilabilir: !s.masrafKapali, eskiSekmede: new Set(s.eskiMasraf ?? []), ...(s.bakiyeSatiri ? { bakiyeSatiri: new Set(s.bakiyeSatiri) } : {}), odeyenler: ["Büro", "Müvekkil", "AYH", "Ahmet Kaya (şahsen)", "Selin Ak (şahsen)"] } }),
-    ...(s.ayarYok ? {} : { baglantiTablolari: { ayar: { ...tabloYap("fBag", SEKME.ayar, AYAR_ALAN, (s.ayar ?? []).map((r) => ({ ...r, kayit: r.anahtar ?? "" }))), eksik: new Set(["guncelleme"]) } } }),
+    ...(s.ayarYok ? {} : { baglantiTablolari: { ayar: { ...tabloYap("fBag", SEKME.ayar, AYAR_ALAN, (s.ayar ?? []).map((r) => ({ ...r, kayit: r.anahtar ?? "" }))), eksik: new Set(["guncelleme"]) }, ekip: { ...tabloYap("fBag", SEKME.ekip, EKIP_ALAN, (s.ekip ?? []).map((r) => ({ ...r, kayit: r.kisa ?? "" }))), eksik: new Set(["guncelleme"]) } } }),
+    yabanciKlasorler: new Set(s.yabanciKlasorler ?? []),
     seriTavan: {},
     digerTablolar: [],
   };
