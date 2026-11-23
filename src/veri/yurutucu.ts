@@ -8,7 +8,7 @@ import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir, yazilacak } from "./hucre";
 import type { Adim, Plan } from "./plan";
 import { adres, hucre, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
-import { satirYeterli } from "./izgara";
+import { izgaraYeterli } from "./izgara";
 
 export type { SekmeBaglami };
 
@@ -61,7 +61,7 @@ type DosyaSonuc =
 const DENEME = 3;
 const hata = (kod: HataKodu, p?: Record<string, string>): Red => (p ? { kod, p } : { kod });
 
-function dosyaAnahtari(a: Adim): string {
+export function dosyaAnahtari(a: Adim): string {
   return a.tur === "yaz" || a.tur === "sil" || a.tur === "tasi" ? a.ref.dosya : a.tur === "ekle" ? a.sekme.dosya : a.dosya;
 }
 
@@ -304,7 +304,7 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     if (sin.cakismalar.length) return { durum: "cakisma", cakismalar: sin.cakismalar };
     if (sin.duzenlemeler.length === 0) return { durum: "yazildi", yazilan };
 
-    const yer = await satirYeterli(g.sheets, dosya, sin.duzenlemeler);
+    const yer = await izgaraYeterli(g.sheets, dosya, sin.duzenlemeler);
     if (yer) return { durum: "bekliyor", kod: yer, yazilan };
 
     const tablar = new Map<number, SekmeBaglami>();

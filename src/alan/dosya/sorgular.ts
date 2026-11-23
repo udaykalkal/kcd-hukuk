@@ -164,3 +164,6 @@ export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string
   }
   return bulunan;
 }
+
+/** What a screen asks about a status word: is it closed, is a client passive. */
+export { kapandiMi, pasifMi } from "../../sema/durumlar";

@@ -7,7 +7,8 @@ import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
 import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { baglamKur } from "./komut";
-import { komutKos, type KomutYaniti } from "./komutKos";
+import { geriKur } from "./geri";
+import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
@@ -80,6 +81,10 @@ export interface Oturum {
    * warnings and the activity line. A refusal is plain data and writes nothing.
    */
   komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;
+  /** A new command id: made once per press by `useKomut`, so a repeated press or a retry is the same command (K-046). */
+  komutNo(): string;
+  /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
+  geriAl(komutId: string): Promise<Yanit>;
   /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
   bekleyenDene(id?: string): Promise<void>;
   /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
@@ -144,6 +149,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
   const sheetsAl = async (): Promise<SheetsPlug | null> => aktifSheets ?? (d.isaretci ? await k.sheets(d.isaretci.id) : null);
 
+  const geri = geriKur();
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
@@ -152,6 +158,11 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
     const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
+    if (y.durum === "yazildi") geri.koy(plan);
+    if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
+      const yeni = await dokunulanlariYenile(m, plan, bp);
+      if (yeni && d.magaza === m) yap({ magaza: yeni });
+    }
     return y;
   };
 
@@ -247,6 +258,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (!sonKapi(secenek?.onay, "kes")) return false;
       nesil++;
       aktifSheets = null;
+      geri.temizle();
       yap({ asama: "bos", ilerleme: null, magaza: null, red: null });
       return true;
     },
@@ -254,6 +266,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     async profiliDegistir(secenek) {
       if (!sonKapi(secenek?.onay, "profil")) return false;
       cihazMetni.olay("profil_degisti", k.simdi());
+      geri.temizle();
       await profilSil(k.depo);
       yap({ profil: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
@@ -264,12 +277,20 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       nesil++;
       aktifSheets = null;
       cihazMetni.olay("cikis", k.simdi());
+      geri.temizle();
       await profilSil(k.depo);
       yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
     },
 
     komutCalistir: (plan) => calistir(plan),
+    komutNo: () => k.uuid(),
+
+    async geriAl(komutId) {
+      const ters = geri.ters(komutId, k.simdi().toISOString());
+      if (!ters) return { durum: "reddedildi", kod: "geri_yok" };
+      return calistir(ters);
+    },
 
     komut: (ad, girdi) =>
       komutKos(

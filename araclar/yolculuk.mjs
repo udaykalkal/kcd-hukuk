@@ -59,6 +59,32 @@ async function ayarlarBaglanti(sayfa) {
   await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
 }
 
+/** A device that is connected and has a person at the keyboard (the made-up office, person AY). */
+async function baglanVeKisi(sayfa) {
+  await kapiyiGec(sayfa);
+  await ayarlarBaglanti(sayfa);
+  await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+  await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+  await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+  await sayfa.getByText("Tablolara bağlı.").waitFor();
+  await sayfa.getByLabel("E-posta").fill("ayse@example.test");
+  await sayfa.getByLabel("Şifre").fill("gizli1");
+  await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+  await sayfa.getByText("Çalışan:").waitFor();
+}
+
+/** On the page of D-0001: İşlemler → Kapat → the reason → the form's button. */
+async function dosyayiKapat(sayfa, adres, neden) {
+  const u = new URL(sayfa.url());
+  u.hash = "#dosyalar?k=D-0001";
+  await sayfa.goto(u.toString());
+  await sayfa.getByRole("button", { name: "İşlemler" }).click();
+  await sayfa.getByRole("button", { name: "Kapat", exact: true }).click();
+  const form = sayfa.getByRole("dialog", { name: "Dosyayı kapat" });
+  await form.getByLabel("Neden").fill(neden);
+  await form.getByRole("button", { name: "Kapat", exact: true }).click();
+}
+
 /** Each journey: a name and a function (browser, address). It throws on the first thing that is not true. */
 const YOLCULUKLAR = [
   {
@@ -182,6 +208,72 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("status").filter({ hasText: /Okunuyor · \d+ \/ / }).waitFor();
       bekle(await sayfa.getByRole("button", { name: "Tablolara bağlan" }).isDisabled(), "okurken düğme kapalı olmalı");
       await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "bir form hücresine ulaşır, Geri al onu geri koyar",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      await dosyayiKapat(sayfa, adres, "Sulh");
+      const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
+      await bildirim.waitFor();
+      bekle(((await bildirim.textContent()) ?? "").includes("Kaydedildi"), "Kaydedildi demeli");
+      await sayfa.locator(".dh-chips").getByText("Kapandı").waitFor();
+      await sayfa.getByRole("button", { name: "Geri al" }).click();
+      await sayfa.getByText("Geri alındı").waitFor();
+      await sayfa.locator(".dh-chips").getByText("Derdest").waitFor();
+      bekle((await sayfa.getByRole("button", { name: "Geri al" }).count()) === 0, "geri alınanın geri alması sunulmamalı");
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "başkası hücreyi değiştirmiş: çakışma gösterilir, Tablodakini koru bırakır",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      await sayfa.evaluate(() => localStorage.setItem("kcd2:sahte:elle", JSON.stringify([{ rol: "dosya", sekme: "DAVALAR", satir: 2, sutun: 4, deger: "İstinaf" }])));
+      await dosyayiKapat(sayfa, adres, "Sulh");
+      const uyari = sayfa.getByRole("alert", { name: "Komut sonucu" });
+      await uyari.waitFor();
+      const metin = (await uyari.textContent()) ?? "";
+      bekle(metin.includes('tabloda "İstinaf"') && metin.includes('sizin "Kapandı"'), "iki değer de görünmeli");
+      bekle((await sayfa.locator(".dh-chips").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
+      await sayfa.getByRole("button", { name: "Tablodakini koru" }).click();
+      await uyari.waitFor({ state: "detached" });
+      await sayfa.locator(".dh-chips").getByText("İstinaf").waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "ağ yok: değişiklik listeye girer, sayfa yenilenince listede durur, ağ gelince yazılır",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      await sayfa.evaluate(() => localStorage.setItem("kcd2:sahte:yazHatasi", "1"));
+      await dosyayiKapat(sayfa, adres, "Sulh");
+      const bildirim = sayfa.getByRole("alert", { name: "Komut sonucu" });
+      await bildirim.waitFor();
+      bekle(((await bildirim.textContent()) ?? "").includes("Yazılamadı, listeye alındı"), "listeye alındı demeli");
+      // the page is closed and opened again: the pointer, the person and the waiting list are on this device
+      await sayfa.evaluate(() => localStorage.removeItem("kcd2:sahte:yazHatasi"));
+      await sayfa.reload();
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });
+      await panel.waitFor();
+      bekle(((await panel.textContent()) ?? "").includes("D-0001 · durum → Kapandı"), "liste yenilemeden sonra da durmalı");
+      await panel.getByRole("button", { name: "Yeniden dene" }).click();
+      await panel.waitFor({ state: "detached" });
+      const u = new URL(sayfa.url());
+      u.hash = "#dosyalar?k=D-0001";
+      await sayfa.goto(u.toString());
+      await sayfa.locator(".dh-chips").getByText("Kapandı").waitFor();
       await baglam.close();
       return sorunlar;
     },

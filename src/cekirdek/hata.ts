@@ -22,6 +22,7 @@ export const HATA_METNI = {
   salt_okunur: "Bu tablo şu an yalnız okunabilir: {sekme}",
   bagli_degil: "Önce tablolara bağlanın.",
   kisi_secilmedi: "Önce kim olduğunuzu seçin.",
+  geri_yok: "Geri alınacak bir işlem yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
   dogrulanamadi: "Yazıldı ama geri okunamadı; yeniden denenecek.",

@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
 import { DosyaSayfa } from "./Dosya";
 import { SureBlok } from "./SureBlok";
 
@@ -33,7 +35,11 @@ afterEach(() => cleanup());
 
 describe("süre block on the case page", () => {
   it("says the süre list was not read when the cache has no süre tab", () => {
-    render(<DosyaSayfa no="D-0118" okuma={ofis("")} simdi={SAAT} giris="sor" />);
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <DosyaSayfa no="D-0118" okuma={ofis("")} simdi={SAAT} giris="sor" />
+      </OturumSaglayici>,
+    );
     const blok = screen.getByRole("region", { name: "Süre" });
     expect(within(blok).getByText("Süre listesi okunmadı.")).toBeTruthy();
     expect(within(blok).queryByText("E-0700")).toBeNull();

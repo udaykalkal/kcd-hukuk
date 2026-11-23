@@ -3,6 +3,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
 import type { SheetsPlug } from "../google/sheets";
 import type { Plan } from "../veri/plan";
+import { dosyaAnahtari } from "../veri/yurutucu";
 import { dosyaOku, type Magaza } from "./baglan";
 import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
 
@@ -36,7 +37,16 @@ const AZAMI_DENEME = 3;
 
 const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null });
 
-async function yenile(b: KosuBaglami, m: Magaza, sheets: SheetsPlug, roller: readonly string[]): Promise<{ m: Magaza } | { kod: HataKodu }> {
+/** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */
+export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug): Promise<Magaza | null> {
+  const idler = new Set(plan.adimlar.map(dosyaAnahtari));
+  const roller = Object.entries(m.dosyalar).filter(([, d]) => idler.has(d.id)).map(([rol]) => rol);
+  if (!m.baglanti || roller.length === 0) return null;
+  const y = await yenile(null, m, sheets, roller);
+  return "m" in y ? y.m : null;
+}
+
+async function yenile(b: KosuBaglami | null, m: Magaza, sheets: SheetsPlug, roller: readonly string[]): Promise<{ m: Magaza } | { kod: HataKodu }> {
   const bag = m.baglanti;
   if (!bag) return { kod: "bagli_degil" };
   const dosyalar = { ...m.dosyalar };
@@ -47,7 +57,7 @@ async function yenile(b: KosuBaglami, m: Magaza, sheets: SheetsPlug, roller: rea
     dosyalar[rol] = r.dosya;
   }
   const yeni = { ...m, dosyalar };
-  b.magazaYaz(yeni);
+  b?.magazaYaz(yeni);
   return { m: yeni };
 }
 

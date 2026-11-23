@@ -44,6 +44,11 @@ function tabloAl(d: DosyaIcerik | undefined, tur: string): Sonuc<{ t: TabloIceri
   return tamam({ t, tablo: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } });
 }
 
+/** A retired kayıt stays in its tab (removal copies) but is no longer a live row: no planner sees it, counts leave it out. */
+function canli(t: Tablo, emekli: ReadonlySet<string>): Tablo {
+  return { ...t, kayitlar: t.kayitlar.filter((k) => !emekli.has(kayitAnahtari(k.kayitNo))) };
+}
+
 function emekliKume(d: DosyaIcerik | undefined): Set<string> {
   const t = d?.tablolar.find((x) => x.sekme.tur === TUR.silinen);
   return t?.okuma ? emekliNumaralar(t.okuma) : new Set();
@@ -57,21 +62,23 @@ export function depoKur(m: Magaza): Sonuc<DosyaDeposu> {
   const b = m.baglanti;
   if (!b) return red("bagli_degil");
   const dosya = m.dosyalar.dosya;
+  const emekli = { dosya: emekliKume(dosya), muvekkil: emekliKume(m.dosyalar.muvekkil) };
   const dosyalar = {} as Record<DosyaTuru, Tablo>;
   for (const tur of DOSYA_TURLERI) {
     const s = tabloAl(dosya, TUR[tur]);
     if (!s.ok) return s;
-    dosyalar[tur] = s.deger.tablo;
+    dosyalar[tur] = canli(s.deger.tablo, emekli.dosya);
   }
   const muv = tabloAl(m.dosyalar.muvekkil, TUR.muvekkil);
   if (!muv.ok) return muv;
   const dur = tabloAl(m.dosyalar.durusma, TUR.durusma);
+  const durEmekli = emekliKume(m.dosyalar.durusma);
   const ekip = b.ekip.filter((e) => e.aktif).map((e) => e.kisa);
   return tamam({
     dosyalar,
-    muvekkil: muv.deger.tablo,
-    ...(dur.ok ? { durusma: dur.deger.tablo } : {}),
-    emekli: { dosya: emekliKume(dosya), muvekkil: emekliKume(m.dosyalar.muvekkil) },
+    muvekkil: canli(muv.deger.tablo, emekli.muvekkil),
+    ...(dur.ok ? { durusma: canli(dur.deger.tablo, durEmekli) } : {}),
+    emekli,
     tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0 },
     burolar: b.burolar.map((x) => x.kod),
     anaBuro: b.anaBuro,

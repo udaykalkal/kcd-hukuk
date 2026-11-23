@@ -66,6 +66,21 @@ describe("waiting list panel", () => {
     expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")[1]?.[3]).toBe("İstinaf");
   });
 
+  it("the wait runs out on screen: Yeniden dene appears by itself", async () => {
+    const t = await bekleyenli();
+    // the page's clock starts at the session's fake time, so the 2 s back-off is really ahead
+    const basla = Date.now();
+    const sahteSimdi = () => new Date("2026-11-23T07:00:00Z").getTime() + (Date.now() - basla);
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <BekleyenPaneli simdi={sahteSimdi} />
+      </OturumSaglayici>,
+    );
+    await screen.findByRole("region", { name: "Yazılmayı bekleyenler" });
+    expect(screen.queryByRole("button", { name: "Yeniden dene" })).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Yeniden dene" })).toBeTruthy(), { timeout: 5000 });
+  });
+
   it("Vazgeç needs a second click", async () => {
     const t = await bekleyenli();
     panel(t);

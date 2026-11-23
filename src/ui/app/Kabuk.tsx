@@ -5,6 +5,7 @@ import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { bekleyenCip } from "../../oturum/bekleyen";
 import { ofisIzgara } from "../../oturum/ortak";
 import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
+import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
@@ -273,6 +274,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         </div>
       ) : null}
       <OturumSonuDialog />
+      <KomutBildirimi />
       <YeniMenu acik={yeni} baslangic={yeniKalem} onKapat={() => setYeni(false)} />
     </>
   );

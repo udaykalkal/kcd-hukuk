@@ -221,4 +221,59 @@ describe("session commands", () => {
       'MÜVEKKİLLER r4 KAYNAK: "" → "uygulama"',
     ].sort());
   });
+
+  it("Geri al: the cells go back, and the screens see the sheet as it is again", async () => {
+    const { o, goruntu } = await kur();
+    const once = goruntu();
+    const y = await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    expect(y.yanit.durum).toBe("yazildi");
+    const dava = () => o.al().magaza?.dosyalar.dosya?.tablolar.find((t) => t.sekme.tur === "DAVALAR")?.okuma?.kayitlar.find((r) => r.kayitNo === "D-0118");
+    expect(dava()?.alanlar.durum?.ham).toBe("Kapandı");
+    expect((await o.geriAl("k2")).durum).toBe("yazildi");
+    expect(fark(once, goruntu())).toEqual([]);
+    expect(dava()?.alanlar.durum?.ham).toBe("Derdest");
+    expect(await o.geriAl("k2")).toEqual({ durum: "reddedildi", kod: "geri_yok" });
+  });
+
+  it("Geri al conflicts when someone changed the cell since, and writes nothing", async () => {
+    const { o, sheets, goruntu } = await kur();
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    const baslik = (sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[0] ?? []).indexOf("KAPANIŞ NEDENİ");
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 2, baslik + 1, "Elle değişti");
+    const once = goruntu();
+    expect((await o.geriAl("k2")).durum).toBe("cakisma");
+    expect(fark(once, goruntu())).toEqual([]);
+  });
+
+  it("Geri al of a new dosya retires the number and puts the client's count back", async () => {
+    const { o, sheets } = await kur();
+    await ac(o);
+    expect((await o.geriAl("k1")).durum).toBe("yazildi");
+    const m = sheets.hucreler(SAHTE_DOSYA.muvekkil as string, "MÜVEKKİLLER");
+    const i = (m[0] ?? []).indexOf("DERDEST DOSYA");
+    expect(m[1]?.[i]).toBe("2");
+    const silinen = sheets.hucreler(SAHTE_DOSYA.dosya as string, "SİLİNENLER");
+    expect(silinen.some((r) => r.includes("D-1140"))).toBe(true);
+  });
+
+  it("forgets what can be undone when the person changes", async () => {
+    const { o } = await kur();
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    await o.profiliDegistir({ onay: true });
+    expect(await o.geriAl("k2")).toEqual({ durum: "reddedildi", kod: "geri_yok" });
+  });
+
+  it("a retired row is not a live one: planners do not find it and the counts leave it out", async () => {
+    const { o, sheets } = await kur();
+    const silinen = sheets.hucreler(SAHTE_DOSYA.dosya as string, "SİLİNENLER");
+    const kayitSutun = (silinen[0] ?? []).indexOf("KCD NO") + 1;
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "SİLİNENLER", silinen.length + 1, kayitSutun, "D-0119");
+    await o.baglan();
+    expect((await o.komut("dosyaKapat", { komutId: "k5", dosya: "D-0119", neden: "x" })).yanit).toMatchObject({ durum: "reddedildi", kod: "kayit_yok" });
+    const y = await ac(o);
+    expect(y.yanit.durum).toBe("yazildi");
+    const m = sheets.hucreler(SAHTE_DOSYA.muvekkil as string, "MÜVEKKİLLER");
+    expect(m[1]?.[(m[0] ?? []).indexOf("TOPLAM DOSYA")]).toBe("3");
+    expect(m[1]?.[(m[0] ?? []).indexOf("DERDEST DOSYA")]).toBe("2");
+  });
 });

@@ -5,11 +5,21 @@
    "MÜVEKKİLLER": [
     [
      "KCD NO",
-     "AD / UNVAN"
+     "AD / UNVAN",
+     "DURUM",
+     "DERDEST DOSYA",
+     "TOPLAM DOSYA",
+     "PASİF NEDENİ",
+     "SON GÜNCELLEME"
     ],
     [
      "M-0001",
-     "Kurgu Ltd"
+     "Kurgu Ltd",
+     "Aktif",
+     "1",
+     "1",
+     "",
+     ""
     ]
    ],
    "SİLİNENLER": [
@@ -37,19 +47,28 @@
      "KCD NO",
      "MÜVEKKİL",
      "MÜVEKKİL NO",
-     "DURUM"
+     "DURUM",
+     "KAPANIŞ TARİHİ",
+     "KAPANIŞ NEDENİ",
+     "SON GÜNCELLEME"
     ],
     [
      "D-0001",
      "Kurgu Ltd",
      "M-0001",
-     "Derdest"
+     "Derdest",
+     "",
+     "",
+     ""
     ],
     [
      "D-0002",
      "Kurgu Ltd",
      "M-0001",
-     "Kapandı"
+     "Kapandı",
+     "",
+     "",
+     ""
     ]
    ],
    "İCRA": [

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { dosyaBul, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { durusmaGorunen } from "../../../servis/goster";
 import { baslikNorm } from "../../../cekirdek/metin";
 import { bugun } from "../../../cekirdek/tarih";
@@ -11,8 +11,12 @@ import { YeniBelge } from "../belge/YeniBelge";
 import type { Giris } from "../ayarlar/tercih";
 import { Ikon } from "../../app/Ikon";
 import { kayitSatiri } from "../../kayitDurumu";
+import { useKomut, useOturum } from "../../kancalar";
 import { IsBlok } from "./IsBlok";
+import { NedenFormu } from "./NedenFormu";
 import { SureBlok, sureTablosu } from "./SureBlok";
+
+const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
 
 const TUR_AD: Record<DosyaTur, string> = {
   dava: "Dava",
@@ -53,11 +57,15 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const [sekme, setSekme] = useState<Sekme>("belgeler");
   const [panel, setPanel] = useState<"bilgi" | "agent" | "belge">("bilgi");
   const [menu, setMenu] = useState(false);
+  const [form, setForm] = useState<"kapat" | "ac" | null>(null);
+  const o = useOturum();
+  const komut = useKomut();
   const menuKutu = useRef<HTMLDivElement>(null);
+  const acilirKutu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menu) return;
     const kapat = (e: MouseEvent) => {
-      if (menuKutu.current && e.target instanceof Node && menuKutu.current.contains(e.target)) return;
+      if (e.target instanceof Node && (menuKutu.current?.contains(e.target) || acilirKutu.current?.contains(e.target))) return;
       setMenu(false);
     };
     const tus = (e: KeyboardEvent) => {
@@ -85,6 +93,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
     );
   }
   const { tur, satir } = bulunan;
+  const yazabilir = o.magaza !== null && o.profil !== null;
+  const kapali = kapandiMi(hucre(satir, "durum"));
   const adimlar = ASAMA[tur];
   const asama = hucre(satir, "asama");
   const sira = adimlar.findIndex((ad) => baslikNorm(ad) === baslikNorm(asama));
@@ -98,6 +108,18 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
 
   return (
     <div className="split dosya-split">
+      {form ? (
+        <NedenFormu
+          baslik={form === "kapat" ? "Dosyayı kapat" : "Dosyayı yeniden aç"}
+          dugme={form === "kapat" ? "Kapat" : "Yeniden aç"}
+          mesgul={komut.calisiyor}
+          onGonder={async (neden) => {
+            const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: hucre(satir, "kayit"), neden }) : komut.calistir("dosyaYenidenAc", { dosya: hucre(satir, "kayit"), neden }));
+            return y !== null && y.yanit.durum !== "reddedildi";
+          }}
+          onKapat={() => setForm(null)}
+        />
+      ) : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
           <div className="dh-row">
@@ -124,9 +146,11 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             </div>
           </div>
           {menu ? (
-            <div className="pop open" role="menu" style={{ position: "absolute", right: 24, top: 8, zIndex: 30 }}>
+            <div className="pop open" role="menu" ref={acilirKutu} style={{ position: "absolute", right: 24, top: 8, zIndex: 30 }}>
               <div className="menu">
-                {["Kapat", "Yeniden aç", "Türünü değiştir", "Müvekkili değiştir", "Büroyu değiştir"].map((ad) => (
+                <button type="button" className="mi" disabled={!yazabilir || kapali} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { setMenu(false); setForm("kapat"); }}>Kapat</button>
+                <button type="button" className="mi" disabled={!yazabilir || !kapali} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { setMenu(false); setForm("ac"); }}>Yeniden aç</button>
+                {["Türünü değiştir", "Müvekkili değiştir", "Büroyu değiştir"].map((ad) => (
                   <button key={ad} type="button" className="mi" disabled title="Yazma kapali">{ad}</button>
                 ))}
                 <div className="menu-sep" />

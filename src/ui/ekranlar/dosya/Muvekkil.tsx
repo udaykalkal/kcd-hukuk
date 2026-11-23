@@ -1,7 +1,13 @@
-import { muvekkilBul, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { useState } from "react";
+import { useKomut, useOturum } from "../../kancalar";
+import { NedenFormu } from "./NedenFormu";
+import { muvekkilBul, pasifMi, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 
 export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | null }) {
   const m = muvekkilBul(okuma, no);
+  const o = useOturum();
+  const komut = useKomut();
+  const [form, setForm] = useState(false);
   if (!m) {
     return (
       <div className="page">
@@ -13,8 +19,21 @@ export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | n
     );
   }
   const dosyalar = muvekkilinDosyalari(okuma, m.kayit ?? no);
+  const yazabilir = o.magaza !== null && o.profil !== null;
   return (
     <div className="page muv-page">
+      {form ? (
+        <NedenFormu
+          baslik="Müvekkili pasif yap"
+          dugme="Pasif yap"
+          mesgul={komut.calisiyor}
+          onGonder={async (neden) => {
+            const y = await komut.calistir("muvekkilPasifYap", { m: m.kayit ?? no, neden });
+            return y !== null && y.yanit.durum !== "reddedildi";
+          }}
+          onKapat={() => setForm(false)}
+        />
+      ) : null}
       <div className="dh-row">
         <div className="dh">
           <div className="dh-crumb small muted"><a href="#dosyalar">Dosyalar</a> · {m.tur || "Müvekkil"}</div>
@@ -28,6 +47,11 @@ export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | n
         <div className="dh-tools">
           <button type="button" className="btn" disabled title="Yazma kapalı.">Tahsilat ekle</button>
           <button type="button" className="btn" disabled title="Yazma kapalı.">Yeni dosya</button>
+          {pasifMi(m.durum ?? "") ? (
+            <button type="button" className="btn" disabled={!yazabilir || komut.calisiyor} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => void komut.calistir("muvekkilAktifYap", { m: m.kayit ?? no, neden: "" })}>Aktif yap</button>
+          ) : (
+            <button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => setForm(true)}>Pasif yap</button>
+          )}
         </div>
       </div>
       <div className="muv-cols">

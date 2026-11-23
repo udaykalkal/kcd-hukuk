@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { Oturum, OturumDurumu } from "../../oturum/oturum";
+import { BildirimSaglayici } from "./Bildirim";
 
 const Baglam = createContext<Oturum | null>(null);
 
@@ -8,7 +9,11 @@ export function OturumSaglayici({ oturum, children }: { oturum: Oturum; children
   useEffect(() => {
     void oturum.ac();
   }, [oturum]);
-  return <Baglam.Provider value={oturum}>{children}</Baglam.Provider>;
+  return (
+    <Baglam.Provider value={oturum}>
+      <BildirimSaglayici>{children}</BildirimSaglayici>
+    </Baglam.Provider>
+  );
 }
 
 export interface OturumGorunumu extends OturumDurumu {

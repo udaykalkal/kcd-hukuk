@@ -20,7 +20,9 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms.
+ * `yavas` every read waits 300 ms. While the page is open a journey changes the weather through browser storage:
+ * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
+ * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
 export function sahteKaynak(arama: string): OturumKaynagi {
   const secenek = (new URLSearchParams(arama).get("sahte") ?? "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -29,19 +31,37 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   sahteOfisKur(f, haric);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
-  const plug: SheetsPlug = yavas
-    ? {
-        ...f,
-        bilgi: async (d) => {
-          await bekle(300);
-          return f.bilgi(d);
-        },
-        okuCok: async (d, a) => {
-          await bekle(300);
-          return f.okuCok(d, a);
-        },
+  const havayiUygula = (): { yazHatasi: boolean } => {
+    const depo = tarayici();
+    try {
+      const elle = depo?.getItem("kcd2:sahte:elle");
+      if (elle) {
+        depo?.removeItem("kcd2:sahte:elle");
+        for (const e of JSON.parse(elle) as { rol: string; sekme: string; satir: number; sutun: number; deger: string }[]) f.elleYaz(SAHTE_DOSYA[e.rol] ?? "", e.sekme, e.satir, e.sutun, e.deger);
       }
-    : f;
+      return { yazHatasi: depo?.getItem("kcd2:sahte:yazHatasi") === "1" };
+    } catch {
+      return { yazHatasi: false };
+    }
+  };
+  const plug: SheetsPlug = {
+    ...f,
+    bilgi: async (d) => {
+      if (yavas) await bekle(300);
+      havayiUygula();
+      return f.bilgi(d);
+    },
+    oku: async (d, a) => {
+      havayiUygula();
+      return f.oku(d, a);
+    },
+    okuCok: async (d, a) => {
+      if (yavas) await bekle(300);
+      havayiUygula();
+      return f.okuCok(d, a);
+    },
+    yaz: async (d, a, v) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yaz(d, a, v)),
+  };
   return {
     depo: depoTarayici(tarayici),
     cihaz: cihazIdAl(),

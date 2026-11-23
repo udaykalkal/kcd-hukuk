@@ -256,6 +256,16 @@ describe("new rows", () => {
 describe("removal copies, it never deletes", () => {
   const sil = (kayit: string, neden?: string): Adim => ({ tur: "sil", ref: { dosya: A, sekmeId: DAVA, kayitNo: no(kayit) }, mod: "silinenler", ...(neden ? { neden } : {}) });
 
+  it("a source row wider than the log tab: the log tab grows its columns, then the copy is written and verified", async () => {
+    const f = sheetsSahte();
+    const genis = [...BASLIK, ...Array.from({ length: 30 }, (_, i) => `EK ${i}`)];
+    const satir = ["D-0001", "Ada", "Derdest", "", "", "", ...Array.from({ length: 30 }, (_, i) => `v${i}`)];
+    f.dosyaKur(A, "A", { DAVALAR: [genis, satir], SİLİNENLER: [SIL_BASLIK] }, { sekmeIdleri: { DAVALAR: DAVA, SİLİNENLER: SIL } });
+    const y = await yurut({ plan: plan([sil("D-0001")]), sheets: f, baglam });
+    expect(y.durum).toBe("yazildi");
+    expect((f.hucreler(A, "SİLİNENLER")[1] ?? []).slice(-2)).toEqual(["v28", "v29"]);
+  });
+
   it("appends a copy to SİLİNENLER and leaves the source row where it is", async () => {
     const f = kur();
     const y = await yurut({ plan: plan([sil("D-0002", "Yanlış giriş")]), sheets: f, baglam });

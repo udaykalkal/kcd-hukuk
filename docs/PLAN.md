@@ -212,9 +212,16 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       `bildirilmemisGelismeler`; the label mirrors on GÖREVLER / SÜRELER / TEBLİGAT / ÖZET / NOTLAR (K-095) and the
       "open süre and görev" part of the `acik_is_kaldi` warning, which need the kayıtlar and süre stores (3.3, 3.4); the
       ETKİNLİK line is returned with the answer but written only with 3.3. Exit: `npm run tam`.
-- [ ] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut`, `useBekleyen`, one renderer for
-      `Yanit` (toast, conflict, undo). Journeys: a form reaches its cell, undo, conflict, second device, waiting list
-      across a reload. Exit: `npm run tam`.
+- [x] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut` (one command id per press, a press while
+      running is ignored), `useBekleyen` (the waiting list with a clock that runs out on screen), and one renderer for
+      every answer (`KomutBildirimi`: written + Geri al, refused, waiting, partly written, conflict with Benimkini yaz /
+      Tablodakini koru). `oturum.geriAl` runs the stored inverse; after every write or conflict the touched files are
+      read again so the page shows the sheet. First real forms: Kapat / Yeniden aç on the dosya page, Pasif yap / Aktif
+      yap on the müvekkil page. Browser journeys: a form reaches its cell and Geri al puts it back; a hand edit is shown
+      as a conflict; no network, reload, retry. Not done: a true second device (the fake office is one page's memory;
+      it needs two real sessions on one sheet, Phase 5) and the other forms (Phase 3 slices). Found and fixed on the
+      way: the İşlemler menu closed on mouse-down so its items never fired in a real browser; a retired row was still
+      counted and found by planners; copying a wide row into SİLİNENLER failed on a tab with fewer columns.
 - [ ] **2.6 Who changed a cell.** Branch `faz2/kim-degistirdi`. D-12. A field another device changed is marked with who
       and when. Reason: §10 re-reads the changed kayıt no and does not name the person on the cell. Exit: `npm run tam`.
 - [ ] **2.7 Yeni and the palette.** Branch `faz2/yeni-palet`. D-54. "Yeni" opens its sheet on every screen, and so does

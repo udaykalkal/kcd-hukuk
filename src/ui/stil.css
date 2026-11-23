@@ -33,3 +33,22 @@
 .gate-card p { margin: 0; }
 .gate .warn { color: var(--danger, #9b2c2c); margin: 0; }
 @media (max-width: 720px) { .gate-grid { grid-template-columns: 1fr; } }
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  width: min(420px, calc(100vw - 32px));
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: var(--hair) solid var(--line-strong);
+  border-left-width: 4px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-overlay);
+}
+.toast-tamam { border-left-color: var(--good); }
+.toast-bekliyor, .toast-kismen { border-left-color: var(--warn); background: var(--warn-wash); }
+.toast-hata, .toast-cakisma { border-left-color: var(--bad); background: var(--bad-wash); }
+.toast p { margin: 0; }
