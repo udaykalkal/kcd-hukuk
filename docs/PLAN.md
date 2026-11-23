@@ -91,8 +91,8 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       source once per connect (Y-41); `src/google/anahtar.ts` is the model plug by API key. Tests cover artifact only,
       local page, the mix, an export-only connector, a missing sign-in, a named source, and nothing available.
       Exit: `npm run tam`.
-- **Live-sheet mapping audit (23.11.2026, headings only, no values).** Every column of every tab of the nine
-      workbooks maps to exactly one schema field: 23 tabs, no unknown column, no schema field missing (the
+- **Live-sheet mapping audit (23.11.2026, headings only, no values).** Every column of every tab of the seven
+      workbooks in `10- OFİS TABLOLARI` maps to exactly one schema field: 23 tabs, no unknown column, no schema field missing (the
       `<büro> KLASÖRÜ` placeholder is the dynamic heading for KCD KLASÖRÜ and AYH KLASÖRÜ). Facts steps 1.6 and 1.7
       must honour: NOTLAR has its headings on row 2 (row 1 is the KVKK line); the Gelir file already has a `2027`
       grid tab, so year tabs are found by title pattern and `GELIR_YIL_SEKME` is not a list of allowed years; the
