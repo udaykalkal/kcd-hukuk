@@ -55,8 +55,17 @@ async function kapiyiGec(sayfa) {
 async function ayarlarBaglanti(sayfa) {
   const u = new URL(sayfa.url());
   u.hash = "#ayarlar";
-  await sayfa.goto(u.toString());
-  await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
+  // right after a reload the page may still be starting and take the route back to its first page: ask again
+  for (let deneme = 1; ; deneme++) {
+    await sayfa.goto(u.toString());
+    try {
+      await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click({ timeout: deneme < 3 ? 4000 : 15000 });
+      return;
+    } catch (e) {
+      if (deneme >= 3) throw e;
+      await sayfa.reload();
+    }
+  }
 }
 
 /** A device that is connected and has a person at the keyboard (the made-up office, person AY). */
@@ -265,11 +274,16 @@ const YOLCULUKLAR = [
       await ayarlarBaglanti(sayfa);
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
       await sayfa.getByText("Tablolara bağlı.").waitFor();
+      // the list survives the reload; once the page is connected again the network is back, so the page may already
+      // have written the item by itself before the panel is looked at: both are right, the dosya page decides
       const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });
-      await panel.waitFor();
-      bekle(((await panel.textContent()) ?? "").includes("D-0001 · durum → Kapandı"), "liste yenilemeden sonra da durmalı");
-      await panel.getByRole("button", { name: "Yeniden dene" }).click();
-      await panel.waitFor({ state: "detached" });
+      const goruldu = await panel.waitFor({ timeout: 4000 }).then(() => true, () => false);
+      if (goruldu) {
+        bekle(((await panel.textContent()) ?? "").includes("D-0001 · durum → Kapandı"), "liste yenilemeden sonra da durmalı");
+        // the button opens after the list's own countdown; if the page writes the item first, the panel leaves by itself
+        await panel.getByRole("button", { name: "Yeniden dene" }).click().catch(() => undefined);
+        await panel.waitFor({ state: "detached" });
+      }
       const u = new URL(sayfa.url());
       u.hash = "#dosyalar?k=D-0001";
       await sayfa.goto(u.toString());
@@ -352,6 +366,7 @@ async function main() {
   for (const [ad, motor] of TARAYICILAR) {
     const tarayici = await motor.launch();
     for (const y of YOLCULUKLAR) {
+      if (process.env.YOLCULUK_AD && !y.ad.includes(process.env.YOLCULUK_AD)) continue;
       const basla = Date.now();
       try {
         const sorunlar = await y.calis(tarayici, adres);
@@ -359,7 +374,7 @@ async function main() {
         console.log(`  ✓ ${ad} · ${y.ad} (${Date.now() - basla} ms)`);
       } catch (e) {
         hata++;
-        console.error(`  ✗ ${ad} · ${y.ad}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+        console.error(`  ✗ ${ad} · ${y.ad}: ${e instanceof Error ? (process.env.YOLCULUK_AYRINTI ? e.message : e.message.split("\n")[0]) : e}`);
       }
     }
     await tarayici.close();

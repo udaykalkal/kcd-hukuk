@@ -2,6 +2,7 @@ import { useOturum } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { BekleyenPaneli } from "../baglan/Bekleyen";
 import { DuzenPaneli } from "../baglan/Duzen";
+import { BuroEkip } from "./BuroEkip";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -83,7 +84,7 @@ export function Ayarlar({
       <div className="set-body">
         <h2 className="page-title">{sayfa?.ad}</h2>
         {tercih.sayfa === "ben" ? <Ben tercih={tercih} onTercih={onTercih} /> : null}
-        {tercih.sayfa === "buro" ? <Buro /> : null}
+        {tercih.sayfa === "buro" ? <BuroEkip /> : null}
         {tercih.sayfa === "asistan" ? (
           <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
         ) : null}
@@ -130,25 +131,6 @@ function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => vo
             ))}
           </div>
         </Satir>
-      </Grup>
-    </>
-  );
-}
-
-function Buro() {
-  return (
-    <>
-      <Grup baslik="Büro profili">
-        <Satir ad="Büro adı" aciklama="Antet ve belgelerde görünür">
-          <button type="button" className="btn ghost sm" disabled title="Bağlantı dosyasına yazılmaz.">Düzenle</button>
-        </Satir>
-        <Satir ad="Vekil bilgisi" aciklama="Ad, sicil, baro">
-          <button type="button" className="btn ghost sm" disabled title="Bağlantı dosyasına yazılmaz.">Düzenle</button>
-        </Satir>
-        <Satir ad="Adres" aciklama="Bağlantı dosyasına yazılır" />
-      </Grup>
-      <Grup baslik="Ekip">
-        <div className="set-note">Herkes her şeyi görür ve yapar. Kişiye özel yetki yoktur. Liste, bağlantı dosyasındaki ekip sayfasından okunur.</div>
       </Grup>
     </>
   );
