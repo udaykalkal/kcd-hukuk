@@ -278,6 +278,31 @@ const YOLCULUKLAR = [
       return sorunlar;
     },
   },
+  {
+    ad: "Yeni müvekkil: menüden açılır, satırına ulaşır, sonucu söyler",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      const u = new URL(sayfa.url());
+      u.hash = "#dosyalar";
+      await sayfa.goto(u.toString());
+      await sayfa.getByRole("button", { name: "Yeni", exact: true }).click();
+      const menu = sayfa.getByRole("dialog", { name: "Yeni" });
+      await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
+      const form = menu.getByRole("form", { name: "Yeni müvekkil" });
+      await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
+      await form.getByRole("button", { name: "Müvekkili ekle" }).click();
+      const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
+      await bildirim.waitFor();
+      bekle(((await bildirim.textContent()) ?? "").includes("Müvekkil eklendi · M-0289"), "yeni numarayı söylemeli");
+      await menu.waitFor({ state: "detached" });
+      u.hash = "#dosyalar?m=M-0289";
+      await sayfa.goto(u.toString());
+      await sayfa.getByRole("heading", { name: "Mavi Gıda A.Ş." }).waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
 ];
 
 const TARAYICILAR = [

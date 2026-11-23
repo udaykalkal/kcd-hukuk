@@ -160,3 +160,18 @@ describe("who changed a cell", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 });
+
+describe("Yeni from the keyboard", () => {
+  it("n opens Yeni, but not while typing", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
+    cleanup();
+    ac(t);
+    const kutu = document.createElement("input");
+    document.body.appendChild(kutu);
+    fireEvent.keyDown(kutu, { key: "n" });
+    expect(screen.queryByRole("dialog", { name: "Yeni" })).toBeNull();
+  });
+});

@@ -229,8 +229,12 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       ("Başka biri değiştirdi · SK · 23.11.2026 09:30 · önce: …", button Tamam). Marks live in memory and are forgotten
       on Çıkış, a change of person and a disconnect. Not done: marks on the other pages (they come with their slices),
       reading the name from ETKİNLİK (3.3), a re-read that is not caused by this person's write (4.x peers).
-- [ ] **2.7 Yeni and the palette.** Branch `faz2/yeni-palet`. D-54. "Yeni" opens its sheet on every screen, and so does
-      the palette. Reason: no earlier step builds that menu. Exit: `npm run tam`.
+- [x] **2.7 Yeni and the palette.** Branch `faz2/yeni-palet`. `YeniMenu` is wired to commands: Yeni dosya (four kinds,
+      the client, the court, esas, other side; a typed confirmation lifts the same-dosya and conflict refusals) and Yeni
+      müvekkil (name, kind, phone, e-mail, vergi no). `n` opens Yeni except while typing or with a layer open; the
+      palette lists Yeni dosya and Yeni müvekkil. The other kinds are listed and shut ("kendi bölümüyle gelir"): their
+      forms come with Phase 3 slices. Not done: `/takvim`, `/eposta`, `/süre` in the palette (their forms do not exist
+      yet, 3.x); the other global keys (`g` then a letter, `/`, `?`) belong to the shell step 4.1.
 
 ## Phase 3 — One slice at a time
 

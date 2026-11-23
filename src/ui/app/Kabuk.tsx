@@ -99,6 +99,12 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         setAra(true);
       }
       if (e.key === "Escape") { setAra(false); setYeni(false); }
+      // `n` opens Yeni, but never while the lawyer is typing or a layer is open (docs/spec/kabuk.md §4)
+      const yazarken = e.target instanceof HTMLElement && (["input", "textarea", "select"].includes(e.target.tagName.toLowerCase()) || e.target.isContentEditable);
+      if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !yazarken && !document.querySelector(".scrim")) {
+        setYeniKalem("");
+        setYeni(true);
+      }
     };
     window.addEventListener("keydown", tus);
     return () => window.removeEventListener("keydown", tus);
@@ -263,6 +269,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             </div>
             <div className="menu">
               <button type="button" className="mi" onClick={() => { setAra(false); setYeniKalem("Dosya"); setYeni(true); }}>Yeni dosya</button>
+              <button type="button" className="mi" onClick={() => { setAra(false); setYeniKalem("Müvekkil"); setYeni(true); }}>Yeni müvekkil</button>
               {bulunan.map((m) => (
                 <button key={m.id} type="button" className="mi" onClick={() => git(m.id)}>
                   <Ikon ad={m.ikon} />

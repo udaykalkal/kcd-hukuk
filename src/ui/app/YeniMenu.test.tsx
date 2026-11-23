@@ -1,16 +1,87 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../oturum/sahteOturum";
+import { OturumSaglayici } from "../kancalar";
 import { YeniMenu } from "./YeniMenu";
 
 afterEach(cleanup);
 
+async function hazir(kisi = true): Promise<SahteOturum> {
+  const t = sahteOturum();
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  if (kisi) await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+
+function menu(t: SahteOturum, kapat = () => undefined, baslangic = "") {
+  return render(
+    <OturumSaglayici oturum={t.oturum}>
+      <YeniMenu acik baslangic={baslangic} onKapat={kapat} />
+    </OturumSaglayici>,
+  );
+}
+
 describe("Yeni", () => {
-  it("opens a sheet and does not say it saved", () => {
-    render(<YeniMenu acik baslangic="" onKapat={() => undefined} />);
-    fireEvent.click(screen.getByRole("button", { name: "Dosya" }));
-    expect(screen.getByRole("status").textContent).toContain("Kaydedilmedi");
-    expect(screen.getByRole("status").textContent).toContain("Dosya");
-    expect((document.body.textContent ?? "").includes("Kaydedildi.")).toBe(false);
+  it("lists every kind; only the ones with a form can be opened", async () => {
+    const t = await hazir();
+    menu(t);
+    expect((screen.getByRole("button", { name: "Dosya" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Müvekkil" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: "Süre" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("writes nothing and shows no form until a person is chosen", async () => {
+    const t = await hazir(false);
+    menu(t, () => undefined, "Dosya");
+    expect(screen.getByRole("status").textContent).toContain("kim olduğunuzu seçin");
+    expect(screen.queryByRole("form", { name: "Yeni dosya" })).toBeNull();
+  });
+
+  it("Yeni müvekkil reaches its row with the next M- number and closes", async () => {
+    const t = await hazir();
+    let kapandi = false;
+    menu(t, () => void (kapandi = true), "Müvekkil");
+    const f = screen.getByRole("form", { name: "Yeni müvekkil" });
+    fireEvent.change(within(f).getByLabelText("Ad / unvan"), { target: { value: "Mavi Gıda A.Ş." } });
+    await act(async () => {
+      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili ekle" }));
+    });
+    await waitFor(() => expect(kapandi).toBe(true));
+    const m = t.sheets.hucreler(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER");
+    expect(m[2]?.slice(0, 2)).toEqual(["M-0289", "Mavi Gıda A.Ş."]);
+  });
+
+  it("Yeni dosya reaches its row; the same court and esas again asks for a typed confirmation", async () => {
+    const t = await hazir();
+    menu(t, () => undefined, "Dosya");
+    const f = screen.getByRole("form", { name: "Yeni dosya" });
+    const doldur = () => {
+      fireEvent.change(within(f).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
+      fireEvent.change(within(f).getByLabelText("Esas no"), { target: { value: "2026/77" } });
+    };
+    doldur();
+    await act(async () => {
+      fireEvent.click(within(f).getByRole("button", { name: "Dosyayı aç" }));
+    });
+    await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")[3]?.[0]).toBe("D-1140"));
+    cleanup();
+    menu(t, () => undefined, "Dosya");
+    const g = screen.getByRole("form", { name: "Yeni dosya" });
+    fireEvent.change(within(g).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
+    fireEvent.change(within(g).getByLabelText("Esas no"), { target: { value: "2026/77" } });
+    await act(async () => {
+      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı aç" }));
+    });
+    const kutu = await within(g).findByRole("checkbox");
+    expect((within(g).getByRole("button", { name: "Dosyayı aç" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")).toHaveLength(4);
+    fireEvent.click(kutu);
+    await act(async () => {
+      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı aç" }));
+    });
+    await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")[4]?.[0]).toBe("D-1141"));
   });
 });
