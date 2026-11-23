@@ -222,8 +222,13 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       it needs two real sessions on one sheet, Phase 5) and the other forms (Phase 3 slices). Found and fixed on the
       way: the İşlemler menu closed on mouse-down so its items never fired in a real browser; a retired row was still
       counted and found by planners; copying a wide row into SİLİNENLER failed on a tab with fewer columns.
-- [ ] **2.6 Who changed a cell.** Branch `faz2/kim-degistirdi`. D-12. A field another device changed is marked with who
-      and when. Reason: §10 re-reads the changed kayıt no and does not name the person on the cell. Exit: `npm run tam`.
+- [x] **2.6 Who changed a cell.** Branch `faz2/kim-degistirdi`. `oturum/degisim.ts`: after the files a command touched
+      are read again, a cell that holds something else than before and was not written by that command is a mark
+      (kayıt no, field, before, after, who, when). Who and when come from the row's SON GÜNCELLEME stamp, because no
+      ETKİNLİK line is written yet (3.3); a row the command wrote itself names nobody. The dosya page marks the field
+      ("Başka biri değiştirdi · SK · 23.11.2026 09:30 · önce: …", button Tamam). Marks live in memory and are forgotten
+      on Çıkış, a change of person and a disconnect. Not done: marks on the other pages (they come with their slices),
+      reading the name from ETKİNLİK (3.3), a re-read that is not caused by this person's write (4.x peers).
 - [ ] **2.7 Yeni and the palette.** Branch `faz2/yeni-palet`. D-54. "Yeni" opens its sheet on every screen, and so does
       the palette. Reason: no earlier step builds that menu. Exit: `npm run tam`.
 

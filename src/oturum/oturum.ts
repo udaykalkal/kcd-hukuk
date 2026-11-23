@@ -7,6 +7,7 @@ import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
 import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { baglamKur } from "./komut";
+import { degisimleriBirlestir, type Degisim } from "./degisim";
 import { geriKur } from "./geri";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
@@ -39,6 +40,8 @@ export interface OturumDurumu {
   asama: OturumAsamasi;
   ilerleme: { okunan: number; toplam: number } | null;
   magaza: Magaza | null;
+  /** Cells that someone else changed since this session read them (kept in memory; "Tamam" on a mark removes it). */
+  degisimler: readonly Degisim[];
   /** The last refusal of a session operation, in plain data. Cleared by the next operation. */
   red: Red | null;
   /** This device's waiting list: changes that did not reach the sheet yet (K-039). */
@@ -81,6 +84,8 @@ export interface Oturum {
    * warnings and the activity line. A refusal is plain data and writes nothing.
    */
   komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;
+  /** "Tamam" on a mark: the person has seen that the cell was changed by someone else. */
+  degisimiKapat(anahtar: string): void;
   /** A new command id: made once per press by `useKomut`, so a repeated press or a retry is the same command (K-046). */
   komutNo(): string;
   /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
@@ -107,7 +112,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 export function oturumKur(k: OturumKaynagi): Oturum {
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
@@ -161,7 +166,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     if (y.durum === "yazildi") geri.koy(plan);
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);
-      if (yeni && d.magaza === m) yap({ magaza: yeni });
+      if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan) });
     }
     return y;
   };
@@ -259,7 +264,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       nesil++;
       aktifSheets = null;
       geri.temizle();
-      yap({ asama: "bos", ilerleme: null, magaza: null, red: null });
+      yap({ asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null });
       return true;
     },
 
@@ -268,7 +273,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       cihazMetni.olay("profil_degisti", k.simdi());
       geri.temizle();
       await profilSil(k.depo);
-      yap({ profil: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      yap({ profil: null, degisimler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
     },
 
@@ -279,12 +284,13 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       cihazMetni.olay("cikis", k.simdi());
       geri.temizle();
       await profilSil(k.depo);
-      yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
     },
 
     komutCalistir: (plan) => calistir(plan),
     komutNo: () => k.uuid(),
+    degisimiKapat: (a) => yap({ degisimler: d.degisimler.filter((x) => x.anahtar !== a) }),
 
     async geriAl(komutId) {
       const ters = geri.ters(komutId, k.simdi().toISOString());

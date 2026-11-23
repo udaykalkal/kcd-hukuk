@@ -144,3 +144,19 @@ describe("no network", () => {
     expect(t.oturum.al().bekleyen).toHaveLength(1);
   });
 });
+
+describe("who changed a cell", () => {
+  it("a field someone else changed is marked on the page, and Tamam removes the mark", async () => {
+    const t = await hazir();
+    ac(t);
+    t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Başka Ltd");
+    await kapat("Sulh");
+    const not = await screen.findByRole("note");
+    expect(not.textContent).toContain("Başka biri değiştirdi");
+    expect(not.textContent).toContain("önce: Kurgu Ltd");
+    await act(async () => {
+      fireEvent.click(within(not).getByRole("button", { name: "Tamam" }));
+    });
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+});

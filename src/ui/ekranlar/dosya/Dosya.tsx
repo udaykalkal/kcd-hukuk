@@ -13,6 +13,7 @@ import { Ikon } from "../../app/Ikon";
 import { kayitSatiri } from "../../kayitDurumu";
 import { useKomut, useOturum } from "../../kancalar";
 import { IsBlok } from "./IsBlok";
+import { DegisimDD } from "./DegisimDD";
 import { NedenFormu } from "./NedenFormu";
 import { SureBlok, sureTablosu } from "./SureBlok";
 
@@ -257,13 +258,13 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               <h3 className="insp-t">Kayıt</h3>
               <dl className="kv">
                 <dt>Kayıt no</dt><dd className="num">{hucre(satir, "kayit")}</dd>
-                <dt>Konu</dt><dd>{hucre(satir, "konu")}</dd>
-                <dt>Durum</dt><dd>{hucre(satir, "durum")}</dd>
+                <dt>Konu</dt><DegisimDD no={hucre(satir, "kayit")} alan="konu">{hucre(satir, "konu")}</DegisimDD>
+                <dt>Durum</dt><DegisimDD no={hucre(satir, "kayit")} alan="durum">{hucre(satir, "durum")}</DegisimDD>
                 <dt>Hangi aşamada</dt><dd>{asama}</dd>
                 <dt>Süreli iş</dt><dd>{sureli}</dd>
-                <dt>Sorumlu</dt><dd>{hucre(satir, "sorumlu")}</dd>
-                <dt>Büro</dt><dd>{hucre(satir, "buro")}</dd>
-                <dt>Açılış</dt><dd className="num">{hucre(satir, "acilis")}</dd>
+                <dt>Sorumlu</dt><DegisimDD no={hucre(satir, "kayit")} alan="sorumlu">{hucre(satir, "sorumlu")}</DegisimDD>
+                <dt>Büro</dt><DegisimDD no={hucre(satir, "kayit")} alan="buro">{hucre(satir, "buro")}</DegisimDD>
+                <dt>Açılış</dt><DegisimDD no={hucre(satir, "kayit")} alan="acilis" sinif="num">{hucre(satir, "acilis")}</DegisimDD>
                 <dt>Bağlı dosya</dt><dd>{hucre(satir, "bagli")}</dd>
                 <dt>Önceki dosya</dt><dd>{hucre(satir, "onceki")}</dd>
                 <dt>Drive klasörü</dt><dd>{hucre(satir, "drive")}</dd>
@@ -272,18 +273,18 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             <section className="insp-sec">
               <h3 className="insp-t">Taraflar</h3>
               <dl className="kv">
-                <dt>Müvekkil</dt><dd>{hucre(satir, "muvekkil")}</dd>
-                <dt>Sıfat</dt><dd>{hucre(satir, "sifat")}</dd>
-                <dt>{KARSI[tur]}</dt><dd>{hucre(satir, "karsi")}</dd>
+                <dt>Müvekkil</dt><DegisimDD no={hucre(satir, "kayit")} alan="muvekkil">{hucre(satir, "muvekkil")}</DegisimDD>
+                <dt>Sıfat</dt><DegisimDD no={hucre(satir, "kayit")} alan="sifat">{hucre(satir, "sifat")}</DegisimDD>
+                <dt>{KARSI[tur]}</dt><DegisimDD no={hucre(satir, "kayit")} alan="karsi">{hucre(satir, "karsi")}</DegisimDD>
               </dl>
             </section>
             <section className="insp-sec">
               <h3 className="insp-t">{MERCI[tur]}</h3>
               <dl className="kv">
-                <dt>{MERCI[tur]}</dt><dd>{hucre(satir, "merci")}</dd>
-                <dt>Esas no</dt><dd className="num">{hucre(satir, "esas")}</dd>
+                <dt>{MERCI[tur]}</dt><DegisimDD no={hucre(satir, "kayit")} alan="merci">{hucre(satir, "merci")}</DegisimDD>
+                <dt>Esas no</dt><DegisimDD no={hucre(satir, "kayit")} alan="esas" sinif="num">{hucre(satir, "esas")}</DegisimDD>
                 <dt>Teminat</dt><dd>{[hucre(satir, "teminatTur"), hucre(satir, "teminat")].filter(Boolean).join(" · ")}</dd>
-                <dt>Not</dt><dd>{hucre(satir, "not")}</dd>
+                <dt>Not</dt><DegisimDD no={hucre(satir, "kayit")} alan="not">{hucre(satir, "not")}</DegisimDD>
               </dl>
             </section>
           </div>

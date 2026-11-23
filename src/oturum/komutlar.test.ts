@@ -276,4 +276,34 @@ describe("session commands", () => {
     expect(m[1]?.[(m[0] ?? []).indexOf("TOPLAM DOSYA")]).toBe("3");
     expect(m[1]?.[(m[0] ?? []).indexOf("DERDEST DOSYA")]).toBe("2");
   });
+
+  it("a cell someone else changed in a row this command did not touch is marked with who and when from the row's stamp", async () => {
+    const { o, sheets } = await kur();
+    const baslik = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[0] ?? [];
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 3, baslik.indexOf("KARŞI TARAF") + 1, "Yeni Ltd");
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 3, baslik.indexOf("SON GÜNCELLEME") + 1, "23.11.2026 09:30 · SK");
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    const d = o.al().degisimler;
+    expect(d.map((x) => [x.kayitNo, x.alan, x.once, x.sonra, x.kim, x.saat])).toEqual([["D-0119", "karsi", "Başka A.Ş.", "Yeni Ltd", "SK", "23.11.2026 09:30"]]);
+    o.degisimiKapat(d[0]?.anahtar ?? "");
+    expect(o.al().degisimler).toEqual([]);
+  });
+
+  it("the person's own cells are never marked, and a row this command wrote does not name anyone", async () => {
+    const { o, sheets } = await kur();
+    const baslik = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[0] ?? [];
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 2, baslik.indexOf("KARŞI TARAF") + 1, "Elle");
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    expect(o.al().degisimler.map((x) => [x.alan, x.kim])).toEqual([["karsi", null]]);
+  });
+
+  it("forgets the marks when the person changes", async () => {
+    const { o, sheets } = await kur();
+    const baslik = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[0] ?? [];
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 3, baslik.indexOf("KARŞI TARAF") + 1, "Yeni Ltd");
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    expect(o.al().degisimler).toHaveLength(1);
+    await o.profiliDegistir({ onay: true });
+    expect(o.al().degisimler).toEqual([]);
+  });
 });

@@ -4,3 +4,4 @@ export { useSorgu } from "./useSorgu";
 export { useKomut } from "./useKomut";
 export { useBekleyen } from "./useBekleyen";
 export { useBildirim, type Bildirim } from "./Bildirim";
+export { useDegisim } from "./useDegisim";
