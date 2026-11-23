@@ -9,13 +9,20 @@ import { kayitSatiri } from "../../kayitDurumu";
 import { Emsal } from "./Emsal";
 import { Gundem } from "./Gundem";
 import { HesaplaKart } from "./Hesapla";
+import { resmiGirdiKur, resmiTabloGorunumu } from "../../../servis/resmiGirdi";
+import { useOturum } from "../../kancalar";
 import { ResmiTablolar } from "./ResmiTablolar";
+import { ResmiTablolarKayitli } from "./ResmiTablolarKayitli";
 
 const HUKUK = ["Süre hesabı", "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"] as const;
 
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const [sekme, setSekme] = useState<(typeof HUKUK)[number]>("Süre hesabı");
-  const [tablo, setTablo] = useState<ResmiGirdi>({});
+  const o = useOturum();
+  const [yerel, setTablo] = useState<ResmiGirdi>({});
+  // connected: the tables are the office's, kept in the connection file; not connected: the typed values stay on this page
+  const kayitli = o.magaza !== null && o.profil !== null && resmiTabloGorunumu(o.magaza) !== null;
+  const tablo = kayitli && o.magaza ? resmiGirdiKur(o.magaza) : yerel;
   return (
     <div className="page hukuk">
       <div className="tabs-row">
@@ -25,7 +32,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
           ))}
         </div>
       </div>
-      {sekme === "Süre hesabı" ? <Sure simdi={simdi} /> : sekme === "Hesapla" ? <HesaplaKart tablo={tablo} /> : sekme === "Emsal" ? <Emsal okuma={okuma} /> : sekme === "Resmî tablolar" ? <ResmiTablolar tablo={tablo} onTablo={setTablo} /> : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : (
+      {sekme === "Süre hesabı" ? <Sure simdi={simdi} /> : sekme === "Hesapla" ? <HesaplaKart tablo={tablo} /> : sekme === "Emsal" ? <Emsal okuma={okuma} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : (
         <div className="empty">
           <h3>{sekme}</h3>
           <p>İçtihat arama servisi henüz yok.</p>
