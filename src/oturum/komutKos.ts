@@ -84,7 +84,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
   if (!sheets) return red("giris_yok");
   const okuma = b.butceli(sheets);
   // a removal or a merge is planned on every file: a link made by another device a minute ago must not be missed
-  const roller = TAM_YENILEME.includes(ad) ? Object.keys(m.dosyalar) : (YENILENEN[ad] ?? []);
+  const roller = TAM_YENILEME.includes(ad) ? Object.keys(m.dosyalar) : ad === "masrafEkle" || ad === "makbuzdanMasraf" ? [...Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")), "muvekkil", "dosya"] : (YENILENEN[ad] ?? []);
 
   for (let deneme = 1; deneme <= AZAMI_DENEME; deneme++) {
     if (roller.length) {

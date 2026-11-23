@@ -1,6 +1,7 @@
 import type { Deger } from "../../cekirdek/kayit";
 import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
+import { MASRAF_DEFTER_ALAN } from "../../sema/masraf";
 import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "../../sema/gelir";
 import { EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
@@ -41,7 +42,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -73,6 +74,12 @@ export interface SahteSecenek {
   /** Links held by tabs this store does not build (notes, tahsilat…), and the rest of the extras. */
   digerReferanslar?: Referans[];
   eskiMasraf?: string[];
+  /** Rows of the masraf ledger; `masrafYok` leaves the ledger out, `masrafKapali` is the live file (no writer opens). */
+  masraf?: Satir[];
+  masrafYok?: boolean;
+  masrafKapali?: boolean;
+  /** Clients with a row in MÜVEKKİL BAKİYELERİ (default: not read). */
+  bakiyeSatiri?: string[];
   pasif?: PasifKayit[];
 }
 
@@ -138,6 +145,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       anlasma: tabloYap("fGelir", SEKME.anlasma, ANLASMA_ALAN, s.anlasma ?? []),
       ...(s.taksitYok ? {} : { taksit: { ...tabloYap("fGelir", SEKME.taksit, TAKSIT_ALAN, s.taksit ?? []), eksik: new Set(["guncelleme"]) } }),
     },
+    ...(s.masrafYok ? {} : { masraf: { defter: tabloYap("fMasraf", SEKME.masraf, MASRAF_DEFTER_ALAN, s.masraf ?? []), yazilabilir: !s.masrafKapali, eskiSekmede: new Set(s.eskiMasraf ?? []), ...(s.bakiyeSatiri ? { bakiyeSatiri: new Set(s.bakiyeSatiri) } : {}), odeyenler: ["Büro", "Müvekkil", "AYH", "Ahmet Kaya (şahsen)", "Selin Ak (şahsen)"] } }),
     seriTavan: {},
     digerTablolar: [],
   };

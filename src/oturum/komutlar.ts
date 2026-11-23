@@ -8,12 +8,14 @@ import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
 import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
+import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
+import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
-import { TUR, turTanimiAl } from "../sema/tur";
+import { MASRAF_YARDIMCI, TUR, turTanimiAl } from "../sema/tur";
 import { sureBelirle, sureIptal, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
@@ -59,6 +61,13 @@ export const KOMUTLAR = {
   ozetKaydet,
   emsalEkle,
   emsalCikar,
+  masrafEkle,
+  masrafDuzenle,
+  masrafSil,
+  masrafSilmeyiKaldir,
+  avukataOdendi,
+  masrafIncelendi,
+  makbuzdanMasraf,
   tahsilatKaydet,
   tahsilatDuzenle,
   tahsilatSil,
@@ -157,6 +166,28 @@ function gelirTablolari(m: Magaza): DosyaDeposu["gelirTablolari"] {
   return cikti;
 }
 
+/**
+ * The masraf ledger of the newest year that has one, and what the masraf commands check on it. The live 2026 ledger is
+ * writable only when `masrafCanliYaz` is on in AYARLAR (Y-30); a copy under any other name is.
+ */
+function masrafDeposu(m: Magaza): DosyaDeposu["masraf"] {
+  const b = m.baglanti;
+  if (!b) return undefined;
+  const rol = Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort().reverse().find((r) => m.dosyalar[r]?.tablolar.some((t) => t.sekme.tur === TUR.masraf && t.okuma && t.hata === null));
+  const d = rol ? m.dosyalar[rol] : undefined;
+  const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
+  if (!rol || !d || !t?.okuma) return undefined;
+  const ad = b.tablolar[rol]?.ad ?? "";
+  const yazilabilir = ad !== CANLI_MASRAF_DEFTERI || b.ayarlar.masrafCanliYaz === true;
+  const eski = new Set((b.sekmeler[rol] ?? []).filter((x) => !MASRAF_YARDIMCI.has(x.tur)).flatMap((x) => x.muvekkil.map(kayitAnahtari)));
+  return {
+    defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) },
+    yazilabilir,
+    eskiSekmede: eski,
+    odeyenler: ["Büro", "Müvekkil", ...b.burolar.map((x) => x.kod).filter((k) => k !== b.anaBuro), ...b.ekip.filter((e) => e.aktif).map((e) => `${e.ad} (şahsen)`)],
+  };
+}
+
 function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
   const d = m.dosyalar.uygulama;
   const al = (tur: string): Tablo | undefined => {
@@ -239,7 +270,8 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     pasif,
     kayitTablolari: kayitTablolari(m),
     gelirTablolari: gelirTablolari(m),
-    seriTavan: { YZ: b.numaralar.YZ ?? 0, T: b.numaralar.T ?? 0, A: b.numaralar.A ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
+    ...(masrafDeposu(m) ? { masraf: masrafDeposu(m) as NonNullable<DosyaDeposu["masraf"]> } : {}),
+    seriTavan: { X: b.numaralar.X ?? 0, YZ: b.numaralar.YZ ?? 0, T: b.numaralar.T ?? 0, A: b.numaralar.A ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
     digerTablolar: digerTablolar(m),
     tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0, E: b.numaralar.E ?? 0 },
     burolar: b.burolar.map((x) => x.kod),

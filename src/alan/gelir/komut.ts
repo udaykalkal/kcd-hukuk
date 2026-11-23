@@ -1,7 +1,7 @@
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import type { Kurus } from "../../cekirdek/para";
 import type { Adim, Hucre } from "../../veri/plan";
-import { baglantilar, damgala, dosyaBul, metin, muvekkilBul, refOf, type Baglam, type Tablo } from "../dosya/depo";
+import { baglantilar, damgala, dosyaBul, metin, muvekkilBul, refOf, yeniNo, type Baglam, type Tablo } from "../dosya/depo";
 import { paraHucre, reddet, tarihGecerli, trTarih, type KomutSonuc } from "../ortak";
 import { TUR } from "../../sema/tur";
 import { odemePlaniOzeti, taksitPlaniKontrol } from "./sorgular";
@@ -21,12 +21,6 @@ const kurus = (v: unknown): number => (typeof v === "number" ? v : 0);
 
 function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], tablolar: Tablo[], etkinlik: string, uyarilar: Uyari[] = []): KomutSonuc {
   return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] }, uyarilar, etkinlik };
-}
-
-function seri(ctx: Baglam, onek: "T" | "A", t: Tablo): string {
-  let en = ctx.depo.seriTavan[onek] ?? 0;
-  for (const k of t.kayitlar) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(k.kayitNo)?.[1] ?? 0));
-  return `${onek}-${String(en + 1).padStart(4, "0")}-${ctx.depo.cihazEki}`;
 }
 
 /** An amount in kuruş: an integer above zero, or the refusal naming the field. */
@@ -107,7 +101,7 @@ export function tahsilatKaydet(ctx: Baglam, g: TahsilatGirdi): KomutSonuc {
     if (odendi(metin(taksitSatiri, "durum"), metin(taksitSatiri, "tahsilat"))) return reddet("taksit_odenmis");
   }
   if (!t) return yok(TUR.tahsilat);
-  const no = seri(ctx, "T", t);
+  const no = yeniNo(ctx, "T", t);
   const para = (v: number | undefined): string | undefined => (v === undefined ? undefined : paraHucre(v));
   const aylik = ayAdi(g.tarih);
   const degerler: Record<string, string> = { kayit: no, tarih: trTarih(g.tarih), ay: aylik, muvekkil: metin(m, "ad"), muvekkilNo: m.kayitNo, net: paraHucre(g.net), durum: "Geçerli" };
@@ -294,7 +288,7 @@ export function anlasmaKaydet(ctx: Baglam, g: AnlasmaGirdi): KomutSonuc {
   }
   if (!a) return yok(TUR.anlasma);
   const adimlar: Adim[] = [];
-  const no = mevcut ? mevcut.kayitNo : seri(ctx, "A", a);
+  const no = mevcut ? mevcut.kayitNo : yeniNo(ctx, "A", a);
   if (mevcut) {
     if (g.tutar !== undefined && g.tutar !== kurus(mevcut.alanlar.tutar?.deger) && !g.taksitler && ta) {
       const toplam = ta.kayitlar.filter((x) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(no)).reduce((s, x) => s + kurus(x.alanlar.tutar?.deger), 0);

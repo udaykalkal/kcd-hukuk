@@ -18,6 +18,19 @@ export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
 export const DOSYA_TURLERI: readonly DosyaTuru[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
 
 /** What the dosya and müvekkil planners read. Built from the session's store, after a fresh read of the sheet (D-62). */
+/** What the masraf commands read (docs/spec/masraf.md §3). */
+export interface MasrafDeposu {
+  defter: Tablo;
+  /** False for the live 2026 ledger until the owner turns `masrafCanliYaz` on (Y-30): every writer refuses. */
+  yazilabilir: boolean;
+  /** Clients whose lines are still in an old tab of their own (M-3). */
+  eskiSekmede: ReadonlySet<string>;
+  /** Clients that have a row in MÜVEKKİL BAKİYELERİ; undefined when that tab is not read. */
+  bakiyeSatiri?: ReadonlySet<string>;
+  /** The ÖDEYEN list: Büro, Müvekkil, the partner büro codes and `<ad> (şahsen)` for each active team member. */
+  odeyenler: readonly string[];
+}
+
 export interface DosyaDeposu {
   dosyalar: Record<DosyaTuru, Tablo>;
   muvekkil: Tablo;
@@ -47,6 +60,8 @@ export interface DosyaDeposu {
   kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata", Tablo>>>;
   /** The tabs of the gelir file the money commands write. A tab whose schema has no stamp column says so in `eksik`. */
   gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
+  /** The masraf ledger and what its commands check. Absent when the file has no ledger tab. */
+  masraf?: MasrafDeposu;
   /** The floors of the numbers made for those tabs, by prefix (`YZ`, `EM`, `HT`). */
   seriTavan: Readonly<Record<string, number>>;
   /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */
@@ -186,3 +201,10 @@ export function sayilar(depo: DosyaDeposu, m: string | readonly string[], haric:
 }
 
 export const kapaliMi = (k: OkunanKayit): boolean => kapandiMi(metin(k, "durum"));
+
+/** The next number of a prefix: above the floor and every row of the tab, with this device's tag. */
+export function yeniNo(ctx: Baglam, onek: string, t: Tablo): string {
+  let en = ctx.depo.seriTavan[onek] ?? 0;
+  for (const k of t.kayitlar) en = Math.max(en, Number(new RegExp(`^${onek}-(\\d+)`, "i").exec(k.kayitNo)?.[1] ?? 0));
+  return `${onek}-${String(en + 1).padStart(4, "0")}-${ctx.depo.cihazEki}`;
+}

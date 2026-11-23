@@ -78,6 +78,9 @@ export function gelirSekmeleri(sekmeler: readonly { sekmeId: number; ad: string 
   return cikti;
 }
 
+/** The tab kinds of a masraf file that are not an old client tab (helper tabs, the ledger, the removal log). */
+export const MASRAF_YARDIMCI: ReadonlySet<string> = new Set(["MASRAF_DEFTERI", "MUVEKKIL_BAKIYELERI", "MUVEKKIL_EKSTRESI", "MUTABAKAT", "SILINENLER"]);
+
 /** Tab kind words the session and the screens look up by name. */
 export const TUR = {
   dava: "DAVALAR",

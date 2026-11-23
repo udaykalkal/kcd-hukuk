@@ -501,11 +501,49 @@
    "MASRAF DEFTERİ": [
     [
      "KCD NO",
-     "GELİR"
+     "TARİH",
+     "MÜVEKKİL NO",
+     "MÜVEKKİL",
+     "DOSYA NO",
+     "NEVİ",
+     "AÇIKLAMA",
+     "GELİR",
+     "GİDER",
+     "ÖDEYEN",
+     "AVUKATA ÖDENDİ",
+     "TAHSİL EDİLECEK",
+     "YARGILAMA GİDERİ",
+     "BELGE DURUMU",
+     "MAKBUZ",
+     "SORUMLU",
+     "DURUM",
+     "SON GÜNCELLEME",
+     "KAYNAK SEKME",
+     "KAYNAK SATIR",
+     "UYARI"
     ],
     [
      "X-0001-k7z",
-     "500,00"
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "500,00",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     ""
     ]
    ],
    "MÜVEKKİL BAKİYELERİ": [

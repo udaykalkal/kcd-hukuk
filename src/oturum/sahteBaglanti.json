@@ -431,6 +431,10 @@
   [
    "ANAHTAR",
    "DEĞER"
+  ],
+  [
+   "masrafCanliYaz",
+   "true"
   ]
  ],
  "EKİP": [
