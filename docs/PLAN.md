@@ -184,8 +184,19 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       "Tablodakini koru" and "Vazgeç" (needs the kayıtlar slice, 3.3); a connect costs about 14 requests, more than a
       refresh's share when three or more devices are active, so the connect is not budgeted yet (decide with the
       0b probe numbers).
-- [ ] **2.3 Format steps.** Branch `faz2/duzen`. `src/veri/duzen.ts`: the numbered steps of
+- [x] **2.3 Format steps.** Branch `faz2/duzen`. `src/veri/duzen.ts`: the numbered steps of
       `docs/sozlesme/genel.md`, each recognised by its effect and recorded per file in `kcd-duzen`. Exit: `npm run tam`.
+      Built: the table of the 77 steps as data (`src/sema/duzen.ts`), recognition by effect, plan (read only) and apply
+      one batch per step with a read-back that proves the effect, that no heading moved and no cell changed
+      (`src/veri/duzen.ts`, `duzenIstek.ts`), a structure read on the Sheets plug (`yapi`: freeze, dropdowns, formats,
+      protection, metadata) in the fake and both adapters, the session methods and the "Tablo düzeni" panel with the
+      one named-person confirm (Y-44: new columns far right only). Proved on the fake with three mutations.
+      Not done, with where it goes: step 1/11/25/35/63 (row metadata) wait for the 0b probe by design; the bağlantı
+      dosyası steps 76–78 are in the table but the session does not yet feed that file in (the new file already has
+      those columns); one ETKİNLİK line per step needs the kayıtlar slice (3.3); a file that records an unknown step is
+      refused for the run but the reader does not yet open it read-only; the per-file lease comes with 3.1. The
+      request shapes (protected ranges, validation, metadata through the connector) are the documented ones but
+      unproven until the 0b probe and the first run on a copy.
 - [ ] **2.4 Dosya and müvekkil commands.** Branch `faz2/alan-dosya`. Every command in `docs/spec/dosya.md` as a
       pure planner in `src/alan/dosya/` and `src/alan/muvekkil/`; one test per "Örnekler" row. `oturum` exposes the
       command list and runs a command by name. Exit: `npm run tam`.

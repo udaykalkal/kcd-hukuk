@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { araligiOku, araligiYaz, sutunAd, sutunNo } from "./a1";
 import { hataKodu, sheetsBaglayici, sheetsClaude, type AracCagir } from "./sheets";
 import { sheetsSahte } from "./sheets.sahte";
-import { DOSYA, TABLO, sozlesme } from "./sheets.sozlesme";
+import { DOSYA, TABLO, sozlesme, yapiJson } from "./sheets.sozlesme";
 
 sozlesme("fake", () => {
   const f = sheetsSahte();
@@ -30,6 +30,7 @@ function sahteBaglayici() {
       if (!y.ok) throw new Error("Range exceeds grid limits");
       return { updatedCells: 1 };
     }
+    if (arac === "get_spreadsheet" && girdi.includeGridData === true) return { content: yapiJson(f.yapiOku(id)) };
     if (arac === "get_spreadsheet") {
       const b = await f.bilgi(id);
       if (!b.ok) throw new Error("hata");
@@ -41,7 +42,8 @@ function sahteBaglayici() {
       };
     }
     if (arac === "update_spreadsheet") {
-      await f.duzenle(id, girdi.requests as never);
+      const r = await f.duzenle(id, girdi.requests as never);
+      if (!r.ok) throw new Error("Invalid requests");
       return {};
     }
     throw new Error(`unknown tool ${arac}`);

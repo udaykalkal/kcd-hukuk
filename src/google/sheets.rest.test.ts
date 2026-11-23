@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Getir, GetirYanit } from "./oauth";
 import { sheetsRest } from "./sheets.rest";
 import { sheetsSahte } from "./sheets.sahte";
-import { DOSYA, TABLO, sozlesme } from "./sheets.sozlesme";
+import { DOSYA, TABLO, sozlesme, yapiJson } from "./sheets.sozlesme";
 
 function yanit(status: number, govde: unknown): GetirYanit {
   return { status, json: async () => govde };
@@ -28,8 +28,8 @@ function sahteSunucu() {
     const parca = u.pathname.split("/");
     const dosya = decodeURIComponent((parca[3] ?? "").replace(/:batchUpdate$/, ""));
     if (u.pathname.endsWith(":batchUpdate")) {
-      await f.duzenle(dosya, (init.body ? (JSON.parse(init.body) as { requests: object[] }).requests : []) as never);
-      return yanit(200, {});
+      const r = await f.duzenle(dosya, (init.body ? (JSON.parse(init.body) as { requests: object[] }).requests : []) as never);
+      return r.ok ? yanit(200, {}) : yanit(400, { error: { message: "Invalid requests" } });
     }
     if (parca[4] === "values:batchGet") {
       const aralar = u.searchParams.getAll("ranges");
@@ -50,6 +50,7 @@ function sahteSunucu() {
       const y = await f.yaz(dosya, aralik, (JSON.parse(init.body ?? "{}") as { values: never }).values);
       return y.ok ? yanit(200, { updatedCells: 1 }) : yanit(400, { error: { message: "Range exceeds grid limits" } });
     }
+    if (u.searchParams.get("includeGridData") === "true") return yanit(200, yapiJson(f.yapiOku(dosya)));
     const b = await f.bilgi(dosya);
     if (!b.ok) return yanit(404, { error: { message: "not found" } });
     return yanit(200, {

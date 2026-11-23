@@ -90,6 +90,7 @@ export function butceliPlug(plug: SheetsPlug, butce: Butce, simdi: () => number,
     yaz: (d, a, v) => kapi(() => plug.yaz(d, a, v)),
     bilgi: (d) => kapi(() => plug.bilgi(d)),
     duzenle: (d, i) => kapi(() => plug.duzenle(d, i)),
+    yapi: (d) => kapi(() => plug.yapi(d)),
   };
 }
 

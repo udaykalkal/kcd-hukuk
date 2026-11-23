@@ -7,6 +7,8 @@ import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
 import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { baglamKur } from "./komut";
+import { duzenGirdileri } from "./duzenGirdi";
+import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiSec as kisiSecKarar } from "./kisi";
@@ -42,6 +44,8 @@ export interface OturumDurumu {
   bekleyenKalici: boolean;
   /** Set when Çıkış, a change of person or a disconnect was asked while changes wait: the end-of-session dialog (K-040). */
   oturumSonu: OturumSonuOzeti | null;
+  /** The format run: what it would do (read only), then what it did. Never started by opening the app (K-097). */
+  duzen: { plan: DosyaPlani[] | null; sonuc: { dosya: string; sonuclar: BirimSonuc[] }[] | null; calisiyor: boolean };
   /** Which operation the dialog is holding back, so "Vazgeç ve kapat" can ask for that one again. */
   oturumSonuIslem: "cikis" | "kes" | "profil" | null;
   /** This device's name in the app database. */
@@ -79,6 +83,10 @@ export interface Oturum {
   tablodakiniKoru(id: string): Promise<Red | null>;
   /** "Forma dön": closes the end-of-session dialog. */
   oturumSonuIptal(): void;
+  /** "Tablo düzenini denetle": plans the format steps of every bound office file. Reads, never writes. */
+  duzenPlani(): Promise<void>;
+  /** Applies the plan. Needs a chosen person who types their own short name as the one confirm (K-097). */
+  duzenUygula(onaylayan: string): Promise<void>;
   /** Heartbeat of this device in the app database, and the count of active devices that sets the request share. */
   nabiz(): Promise<void>;
   /** Where screens register their in-memory chats and drafts. The session clears them on the rules of B-31. */
@@ -87,7 +95,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel" };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 export function oturumKur(k: OturumKaynagi): Oturum {
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
@@ -285,6 +293,36 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (o.durum !== "cakisma") return { kod: "cakisma_degil" };
       await bekleyen.sil(id);
       return null;
+    },
+
+    async duzenPlani() {
+      const m = d.magaza;
+      const sheets = await sheetsAl();
+      if (!m || !sheets) return yap({ red: { kod: m ? "giris_yok" : "bagli_degil" } });
+      yap({ duzen: { plan: null, sonuc: null, calisiyor: true }, red: null });
+      const planlar: DosyaPlani[] = [];
+      for (const g of duzenGirdileri(m)) {
+        const p = await duzenPlanla(sheets, g);
+        if (!p.ok) return yap({ duzen: { plan: null, sonuc: null, calisiyor: false }, red: { kod: p.kod } });
+        planlar.push(p.deger);
+      }
+      yap({ duzen: { plan: planlar, sonuc: null, calisiyor: false } });
+    },
+
+    async duzenUygula(onaylayan) {
+      const plan = d.duzen.plan;
+      const sheets = await sheetsAl();
+      if (!plan || !sheets || !d.profil) return yap({ red: { kod: !d.profil ? "kayit_yok" : "bagli_degil" } });
+      if (onaylayan.trim().toLowerCase() !== d.profil.kisa.toLowerCase()) return yap({ red: { kod: "onay_gerekli" } });
+      yap({ duzen: { plan, sonuc: null, calisiyor: true }, red: null });
+      const sonuc: { dosya: string; sonuclar: BirimSonuc[] }[] = [];
+      let kimlik = 2_000_000 + (k.simdi().getTime() % 1_000_000);
+      for (const p of plan) {
+        const r = await duzenUygula(sheets, p, () => ++kimlik);
+        sonuc.push({ dosya: p.girdi.dosya, sonuclar: r.sonuclar });
+        if (r.red) return yap({ duzen: { plan, sonuc, calisiyor: false }, red: { kod: r.red } });
+      }
+      yap({ duzen: { plan: null, sonuc, calisiyor: false } });
     },
 
     oturumSonuIptal: () => yap({ oturumSonu: null, oturumSonuIslem: null }),

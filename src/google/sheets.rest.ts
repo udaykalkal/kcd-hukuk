@@ -1,7 +1,7 @@
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { Getir, GetirYanit } from "./oauth";
-import type { DosyaBilgi, SheetsPlug } from "./sheets";
+import { yapiCoz, type DosyaBilgi, type SheetsPlug } from "./sheets";
 
 const TABAN = "https://sheets.googleapis.com/v4/spreadsheets";
 
@@ -87,6 +87,16 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
         })),
       };
       return tamam(b);
+    },
+
+    async yapi(dosya) {
+      const adlar = await cagir("get", `${yol(dosya)}?fields=${encodeURIComponent("sheets.properties.title")}`);
+      if (!adlar.ok) return adlar;
+      const liste = ((adlar.deger as { sheets?: { properties?: { title?: string } }[] } | null)?.sheets ?? []).map((x) => `'${(x.properties?.title ?? "").replace(/'/g, "''")}'!A2:BZ2`);
+      const alan = encodeURIComponent("developerMetadata,sheets(properties,protectedRanges,developerMetadata,data(rowData(values(dataValidation,userEnteredFormat.numberFormat))))");
+      const q = liste.map((a) => `ranges=${encodeURIComponent(a)}`).join("&");
+      const s = await cagir("get", `${yol(dosya)}?includeGridData=true&fields=${alan}${q ? `&${q}` : ""}`);
+      return s.ok ? tamam(yapiCoz(s.deger)) : s;
     },
 
     async duzenle(dosya, istekler) {

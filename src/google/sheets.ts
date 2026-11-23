@@ -9,6 +9,35 @@ export interface SekmeBilgi {
   sutun: number;
 }
 
+/** A protected range of one tab. Columns are 0-based, end exclusive. */
+export interface KorumaYapisi {
+  aciklama: string;
+  yalnizUyari: boolean;
+  baslangicSutun: number;
+  bitisSutun: number;
+}
+
+/** What a tab is dressed with, beyond its cells: the facts a format step is recognised by. */
+export interface SekmeYapisi {
+  sekmeId: number;
+  ad: string;
+  donukSatir: number;
+  sutunSayisi: number;
+  korumalar: KorumaYapisi[];
+  /** Columns whose first data row has a validation, and whether it is a dropdown list. */
+  dogrulamalar: { sutun: number; liste: boolean; sert: boolean }[];
+  /** Number format pattern of the first data row, by column (only columns that have one). */
+  bicimler: Record<number, string>;
+  /** Developer metadata of this tab by key. */
+  meta: Record<string, string>;
+}
+
+export interface DosyaYapisi {
+  /** Developer metadata of the whole file by key (`kcd-duzen`). */
+  meta: Record<string, string>;
+  sekmeler: SekmeYapisi[];
+}
+
 export interface DosyaBilgi {
   ad: string;
   /** The file's own spreadsheet locale and time zone, when the service says. `tr_TR` and `Europe/Istanbul` are required. */
@@ -30,6 +59,8 @@ export interface SheetsPlug {
   bilgi(dosya: string): Promise<Sonuc<DosyaBilgi>>;
   /** Structure requests (add a tab, formatting). The request objects are the service's own shape. */
   duzenle(dosya: string, istekler: readonly object[]): Promise<Sonuc<void>>;
+  /** Freeze, protection, dropdowns, number formats and metadata of every tab: what a format step is recognised by. */
+  yapi(dosya: string): Promise<Sonuc<DosyaYapisi>>;
 }
 
 /** What a host gives the adapter: one function that calls a named tool of the Sheets connector. */
@@ -111,6 +142,21 @@ export function sheetsBaglayici(cagir: AracCagir): SheetsPlug {
       sar(async () => {
         await cagir("update_spreadsheet", { spreadsheetId: dosya, requests: istekler });
       }),
+    yapi: (dosya) =>
+      sar(async () => {
+        const kisa = govdeAc(await cagir("get_spreadsheet", { spreadsheetId: dosya, fields: ["sheets.properties.title"] })) as { sheets?: { properties?: { title?: string } }[] } | undefined;
+        const araliklar = (kisa?.sheets ?? []).map((x) => `'${(x.properties?.title ?? "").replace(/'/g, "''")}'!A2:BZ2`);
+        const g = govdeAc(
+          await cagir("get_spreadsheet", {
+            spreadsheetId: dosya,
+            includeGridData: true,
+            ranges: araliklar,
+            fields: ["developerMetadata", "sheets.properties", "sheets.protectedRanges", "sheets.developerMetadata", "sheets.data.rowData.values.dataValidation", "sheets.data.rowData.values.userEnteredFormat.numberFormat"],
+          }),
+        );
+        if (!g || typeof g !== "object") throw new Error("get_spreadsheet: empty");
+        return yapiCoz(g);
+      }),
   };
 }
 
@@ -123,4 +169,50 @@ export function sheetsClaude(): SheetsPlug {
     return arac0(SAYFA_ADI, arac, girdi);
   };
   return sheetsBaglayici(cagir);
+}
+
+type Json = Record<string, unknown>;
+const dizi = (x: unknown): Json[] => (Array.isArray(x) ? (x as Json[]) : []);
+const sayi = (x: unknown, yedek = 0): number => (typeof x === "number" ? x : yedek);
+
+function metaToplu(x: unknown): Record<string, string> {
+  const o: Record<string, string> = {};
+  for (const m of dizi(x)) if (typeof m.metadataKey === "string") o[m.metadataKey] = typeof m.metadataValue === "string" ? m.metadataValue : "";
+  return o;
+}
+
+/** Turns the service's description of a spreadsheet (fields mask of the format run) into `DosyaYapisi`. Pure. */
+export function yapiCoz(g: unknown): DosyaYapisi {
+  const kok = (g ?? {}) as Json;
+  const sekmeler: SekmeYapisi[] = dizi(kok.sheets).map((sh) => {
+    const ozellik = (sh.properties ?? {}) as Json;
+    const izgara = (ozellik.gridProperties ?? {}) as Json;
+    const satir = dizi(dizi(sh.data)[0]?.rowData)[0];
+    const hucreler = dizi(satir?.values);
+    const dogrulamalar: SekmeYapisi["dogrulamalar"] = [];
+    const bicimler: Record<number, string> = {};
+    hucreler.forEach((h, i) => {
+      const v = h.dataValidation as Json | undefined;
+      if (v) {
+        const kosul = (v.condition ?? {}) as Json;
+        dogrulamalar.push({ sutun: i, liste: kosul.type === "ONE_OF_LIST", sert: v.strict === true }); // katman: baslik-degil
+      }
+      const f = ((h.userEnteredFormat ?? {}) as Json).numberFormat as Json | undefined;
+      if (f && typeof f.pattern === "string") bicimler[i] = f.pattern;
+    });
+    return {
+      sekmeId: sayi(ozellik.sheetId),
+      ad: typeof ozellik.title === "string" ? ozellik.title : "",
+      donukSatir: sayi(izgara.frozenRowCount),
+      sutunSayisi: sayi(izgara.columnCount),
+      korumalar: dizi(sh.protectedRanges).map((r) => {
+        const aralik = (r.range ?? {}) as Json;
+        return { aciklama: typeof r.description === "string" ? r.description : "", yalnizUyari: r.warningOnly === true, baslangicSutun: sayi(aralik.startColumnIndex), bitisSutun: sayi(aralik.endColumnIndex, sayi(aralik.startColumnIndex) + 1) };
+      }),
+      dogrulamalar,
+      bicimler,
+      meta: metaToplu(sh.developerMetadata),
+    };
+  });
+  return { meta: metaToplu(kok.developerMetadata), sekmeler };
 }

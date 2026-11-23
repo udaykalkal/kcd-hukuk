@@ -1,6 +1,7 @@
 import { useOturum } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { BekleyenPaneli } from "../baglan/Bekleyen";
+import { DuzenPaneli } from "../baglan/Duzen";
 import { useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -231,6 +232,7 @@ function Baglanti({ anahtarVar, tablolarOkundu }: { anahtarVar: boolean; tablola
     <>
       <BaglanPaneli />
       <BekleyenPaneli simdi={() => Date.now()} />
+      <DuzenPaneli />
       <Grup baslik="Bağlantılar">
         {ISLER.map(([ad, aciklama]) => (
           <div className="set-row" key={ad}>

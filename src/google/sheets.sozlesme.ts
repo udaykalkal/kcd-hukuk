@@ -1,8 +1,30 @@
 import { describe, expect, it } from "vitest";
-import type { SheetsPlug } from "./sheets";
+import type { DosyaYapisi, SheetsPlug } from "./sheets";
 
 export const DOSYA = "dosya-1";
 export const TABLO = { liste: [["no", "AD"], ["D-0001", "Ali"], ["D-0002", ""]] };
+
+/** The service's JSON for a structure read, built from what the fake knows: lets the adapter stubs answer like Google. */
+export function yapiJson(y: DosyaYapisi): unknown {
+  const kv = (m: Record<string, string>) => Object.entries(m).map(([metadataKey, metadataValue]) => ({ metadataKey, metadataValue }));
+  return {
+    developerMetadata: kv(y.meta),
+    sheets: y.sekmeler.map((t) => {
+      const uzun = Math.max(-1, ...t.dogrulamalar.map((x) => x.sutun), ...Object.keys(t.bicimler).map(Number));
+      const values = Array.from({ length: uzun + 1 }, (_, c) => {
+        const dv = t.dogrulamalar.find((x) => x.sutun === c);
+        const bicim = t.bicimler[c];
+        return { ...(dv ? { dataValidation: { condition: { type: dv.liste ? "ONE_OF_LIST" : "CUSTOM_FORMULA" }, strict: dv.sert } } : {}), ...(bicim ? { userEnteredFormat: { numberFormat: { type: "TEXT", pattern: bicim } } } : {}) }; // katman: baslik-degil
+      });
+      return {
+        properties: { sheetId: t.sekmeId, title: t.ad, gridProperties: { frozenRowCount: t.donukSatir, columnCount: t.sutunSayisi } },
+        protectedRanges: t.korumalar.map((k) => ({ range: { sheetId: t.sekmeId, startColumnIndex: k.baslangicSutun, endColumnIndex: k.bitisSutun }, description: k.aciklama, warningOnly: k.yalnizUyari })),
+        developerMetadata: kv(t.meta),
+        data: [{ rowData: [{ values }] }],
+      };
+    }),
+  };
+}
 
 /** The one contract every sheets plug obeys. Run against the fake, the connector adapter, and a real runtime when present. */
 export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () => void; hataVer: (k: "kota" | "baglanti_yok") => void }) {
@@ -70,6 +92,53 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
       hazir();
       await plug.yaz(DOSYA, "'liste'!B2", [["'=1+1"]]);
       expect(await plug.oku(DOSYA, "'liste'!B2")).toEqual({ ok: true, deger: [["=1+1"]] });
+    });
+
+    it("reports what a batch dressed a tab with: freeze, dropdown, number format, protection and metadata", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const b = await plug.bilgi(DOSYA);
+      const id = b.ok ? (b.deger.sekmeler[0]?.sekmeId ?? 0) : 0;
+      const yaz = await plug.duzenle(DOSYA, [
+        { updateSheetProperties: { properties: { sheetId: id, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } },
+        { setDataValidation: { range: { sheetId: id, startRowIndex: 1, endRowIndex: 1000, startColumnIndex: 1, endColumnIndex: 2 }, rule: { condition: { type: "ONE_OF_LIST", values: [{ userEnteredValue: "a" }, { userEnteredValue: "b" }] }, strict: false } } }, // katman: baslik-degil
+        { repeatCell: { range: { sheetId: id, startRowIndex: 1, endRowIndex: 1000, startColumnIndex: 0, endColumnIndex: 1 }, cell: { userEnteredFormat: { numberFormat: { type: "TEXT", pattern: "@" } } }, fields: "userEnteredFormat.numberFormat" } }, // katman: baslik-degil
+        { addProtectedRange: { protectedRange: { range: { sheetId: id, startColumnIndex: 0, endColumnIndex: 1 }, description: "kcd-duzen: x", warningOnly: true } } },
+        { createDeveloperMetadata: { developerMetadata: { metadataKey: "kcd-duzen", metadataValue: '{"v":1}', location: { spreadsheet: true }, visibility: "DOCUMENT" } } }, // katman: baslik-degil
+      ]);
+      expect(yaz.ok).toBe(true);
+      const y = await plug.yapi(DOSYA);
+      expect(y.ok).toBe(true);
+      if (!y.ok) return;
+      expect(y.deger.meta).toEqual({ "kcd-duzen": '{"v":1}' });
+      const t = y.deger.sekmeler.find((x) => x.sekmeId === id);
+      expect(t?.donukSatir).toBe(1);
+      expect(t?.dogrulamalar).toEqual([{ sutun: 1, liste: true, sert: false }]);
+      expect(t?.bicimler[0]).toBe("@");
+      expect(t?.korumalar).toEqual([{ aciklama: "kcd-duzen: x", yalnizUyari: true, baslangicSutun: 0, bitisSutun: 1 }]);
+    });
+
+    it("updates a metadata entry in place and writes a heading cell through a batch", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const b = await plug.bilgi(DOSYA);
+      const id = b.ok ? (b.deger.sekmeler[0]?.sekmeId ?? 0) : 0;
+      await plug.duzenle(DOSYA, [{ createDeveloperMetadata: { developerMetadata: { metadataKey: "k", metadataValue: "1", location: { spreadsheet: true }, visibility: "DOCUMENT" } } }]); // katman: baslik-degil
+      expect((await plug.duzenle(DOSYA, [{ updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataKey: "k", locationType: "SPREADSHEET" } }], developerMetadata: { metadataValue: "2" }, fields: "metadataValue" } }, { updateCells: { start: { sheetId: id, rowIndex: 0, columnIndex: 2 }, rows: [{ values: [{ userEnteredValue: { stringValue: "YENİ" } }] }], fields: "userEnteredValue" } }])).ok).toBe(true); // katman: baslik-degil
+      const y = await plug.yapi(DOSYA);
+      expect(y.ok && y.deger.meta.k).toBe("2");
+      expect(await plug.oku(DOSYA, "'liste'!C1")).toEqual({ ok: true, deger: [["YENİ"]] }); // katman: baslik-degil
+    });
+
+    it("applies none of a batch when one request is refused", async () => {
+      const { plug, hazir } = uret();
+      hazir();
+      const b = await plug.bilgi(DOSYA);
+      const id = b.ok ? (b.deger.sekmeler[0]?.sekmeId ?? 0) : 0;
+      const r = await plug.duzenle(DOSYA, [{ updateSheetProperties: { properties: { sheetId: id, gridProperties: { frozenRowCount: 2 } }, fields: "gridProperties.frozenRowCount" } }, { updateSheetProperties: { properties: { sheetId: 99999, gridProperties: { frozenRowCount: 1 } }, fields: "gridProperties.frozenRowCount" } }]);
+      expect(r.ok).toBe(false);
+      const y = await plug.yapi(DOSYA);
+      expect(y.ok && y.deger.sekmeler.find((x) => x.sekmeId === id)?.donukSatir).toBe(0);
     });
 
     it("lists the tabs with their numeric ids", async () => {
