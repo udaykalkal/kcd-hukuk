@@ -101,9 +101,13 @@ The first host that reads and writes is the local page on each laptop. The Mac a
 - [x] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
       `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
       (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.
-- [ ] **1.6 Read path.** Branch `faz1/veri-oku`. `src/veri/oku.ts`: `(sema, hucreler) → { kayitlar, sorunlar }`
+- [x] **1.6 Read path.** Branch `faz1/veri-oku`. `src/veri/oku.ts`: `(sema, hucreler) → { kayitlar, sorunlar }`
       with the integrity rules of the contract (duplicate heading → tab read-only; duplicate kayıt no → rows
       read-only; row without a number → inbox item). Tests on hand-made cell grids. Exit: `npm run tam`.
+      Built as `kayitlariOku` in `src/veri/oku.ts` (the old string reader `sema/oku.ts` stays until step 1.8 moves the
+      queries onto it). Checked on the 22.11 local read cache: 1,035 rows in six tabs, all read, no problem found.
+      Open: a plug that returns formatted text cannot tell a number cell from text that looks like a number, so the
+      "amount typed as text" inbox item (genel §6.2) waits for the Masraf slice and the 0b probe.
 - [ ] **1.7 Session: connect and profile.** Branch `faz1/oturum-baglan`. `src/oturum/`: the connection-file
       pointer, reading the connection file (`docs/sozlesme/baglanti-dosyasi.md`), reading every tab into the store,
       the person at the keyboard, chosen by e-mail and password (Y-27, `docs/MIMARI.md` §1, `docs/spec/oturum.md`). That choice is not authentication. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security. Tests on the fake plugs. Exit: `npm run tam`.

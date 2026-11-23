@@ -25,7 +25,7 @@ export type BaslikSonuc =
 export function baslikEsle(satir: readonly string[], alanlar: readonly AlanBaslik[]): BaslikSonuc {
   const aranan = new Map<string, string>();
   for (const alan of alanlar) {
-    for (const baslik of alan.basliklar) aranan.set(baslikNorm(baslik), alan.alan);
+    for (const baslik of [...alan.basliklar, ...(alan.takma ?? [])]) aranan.set(baslikNorm(baslik), alan.alan);
   }
   const eslesen: SutunEslesme[] = [];
   const bilinmeyen: number[] = [];
@@ -48,4 +48,46 @@ export function baslikEsle(satir: readonly string[], alanlar: readonly AlanBasli
     eslesen.push({ alan, sutun: i, baslik: ham });
   }
   return { ok: true, eslesen, bilinmeyen };
+}
+
+export interface GevsekEsleme {
+  /** The first column of each field wins. */
+  eslesen: SutunEslesme[];
+  bilinmeyen: number[];
+  /** Headings that appear twice, or two columns that mean the same field. Non-empty makes the tab read-only. */
+  yinelenen: string[];
+}
+
+/** Like `baslikEsle`, but a repeated heading does not stop the read: the tab can still be shown, read-only. */
+export function baslikEsleGevsek(satir: readonly string[], alanlar: readonly AlanBaslik[]): GevsekEsleme {
+  const aranan = new Map<string, string>();
+  for (const alan of alanlar) {
+    for (const baslik of [...alan.basliklar, ...(alan.takma ?? [])]) aranan.set(baslikNorm(baslik), alan.alan);
+  }
+  const eslesen: SutunEslesme[] = [];
+  const bilinmeyen: number[] = [];
+  const yinelenen: string[] = [];
+  const gorulen = new Set<string>();
+  const alanSutun = new Set<string>();
+  satir.forEach((ham, i) => {
+    const anahtar = baslikNorm(ham ?? "");
+    if (!anahtar) return;
+    if (gorulen.has(anahtar)) {
+      yinelenen.push(ham);
+      return;
+    }
+    gorulen.add(anahtar);
+    const alan = aranan.get(anahtar);
+    if (!alan) {
+      bilinmeyen.push(i);
+      return;
+    }
+    if (alanSutun.has(alan)) {
+      yinelenen.push(ham);
+      return;
+    }
+    alanSutun.add(alan);
+    eslesen.push({ alan, sutun: i, baslik: ham });
+  });
+  return { eslesen, bilinmeyen, yinelenen };
 }
