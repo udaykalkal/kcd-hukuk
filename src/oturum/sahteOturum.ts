@@ -1,4 +1,5 @@
 import { depoSahte, type SahteDepo } from "../google/depo.sahte";
+import type { SheetsPlug } from "../google/sheets";
 import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import { oturumKur, type Oturum } from "./oturum";
 import { sahteOfisKur } from "./sahteOfis";
@@ -7,6 +8,8 @@ export interface SahteOturum {
   oturum: Oturum;
   sheets: SahteSheets;
   depo: SahteDepo;
+  /** Weather for tests: `yazHatasi` makes every write fail with "no network". */
+  hava: { yazHatasi: boolean };
 }
 
 /**
@@ -18,6 +21,8 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   sahteOfisKur(sheets, secenek.haric ?? []);
   const depo = depoSahte();
   let n = 0;
-  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : sheets), simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}` });
-  return { oturum, sheets, depo };
+  const hava = { yazHatasi: false };
+  const plug: SheetsPlug = { ...sheets, yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yaz(d, a, v)) };
+  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, cihaz: "test" });
+  return { oturum, sheets, depo, hava };
 }

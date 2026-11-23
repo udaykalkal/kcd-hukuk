@@ -12,6 +12,8 @@ import { baglantiCoz, type Baglanti, type BaglantiSorunu, type SekmeBaglama, typ
 /** One tab of one bound file, as this session read it. */
 export interface TabloIcerik {
   sekme: SekmeBaglama;
+  /** The tab's title in the file right now. A renamed tab keeps its sheet id; writes address it by this title. */
+  baslik: string | null;
   /** Records and findings, for a tab whose kind has a schema. */
   okuma: TabloOkuma | null;
   /** The raw cells as read (heading row first, from sheet row 1). Always kept: grids and formula views are only cells. */
@@ -107,10 +109,10 @@ async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{
 
   const sorunlar: Magaza["sorunlar"] = [];
   const tablolar: TabloIcerik[] = bulunan.map((x) => {
-    if (x.baslik === null) return { sekme: x.s, okuma: null, ham: null, hata: "sekme_yok" as const };
+    if (x.baslik === null) return { sekme: x.s, baslik: null, okuma: null, ham: null, hata: "sekme_yok" as const };
     const grid = oku?.ok ? (oku.deger[okunacak.findIndex((o) => o.s === x.s)] ?? []) : [];
     const tanim = turTanimiAl(rol, x.s.tur);
-    if (!tanim) return { sekme: x.s, okuma: null, ham: grid, hata: null };
+    if (!tanim) return { sekme: x.s, baslik: x.baslik, okuma: null, ham: grid, hata: null };
     const okuma = kayitlariOku(grid, tanim.alanlar, {
       baslikSatiri: x.s.baslikSatiri,
       veriBaslangici: x.s.veriBaslangici,
@@ -118,7 +120,7 @@ async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{
       ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}),
     });
     for (const sorun of okuma.sorunlar) sorunlar.push({ rol, tablo: x.s.ad, sorun });
-    return { sekme: x.s, okuma, ham: grid, hata: null };
+    return { sekme: x.s, baslik: x.baslik, okuma, ham: grid, hata: null };
   });
   return { dosya: { rol, id: t.id, tablolar, hata: null, localeSorunu: false }, sorunlar };
 }

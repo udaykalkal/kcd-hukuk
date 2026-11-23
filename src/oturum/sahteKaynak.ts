@@ -2,6 +2,7 @@ import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import { sheetsSahte } from "../google/sheets.sahte";
 import type { SheetsPlug } from "../google/sheets";
 import type { OturumKaynagi } from "./oturum";
+import { cihazIdAl } from "./uretim";
 import { SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 
 function tarayici(): TarayiciDepo | null {
@@ -43,6 +44,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     : f;
   return {
     depo: depoTarayici(tarayici),
+    cihaz: cihazIdAl(),
     simdi: () => new Date(),
     uuid: () => crypto.randomUUID(),
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),

@@ -1,7 +1,12 @@
-import type { Red } from "../cekirdek/yanit";
-import type { Depo } from "../google/depo";
+import type { Red, Yanit } from "../cekirdek/yanit";
+import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
+import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGozlemi } from "../veri/butce";
+import type { Plan } from "../veri/plan";
+import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
+import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
+import { baglamKur } from "./komut";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiSec as kisiSecKarar } from "./kisi";
@@ -13,8 +18,10 @@ export interface OturumKaynagi {
   sheets: (baglantiDosyasi: string) => Promise<SheetsPlug | null>;
   simdi: () => Date;
   uuid: () => string;
-  /** Items of earlier sessions waiting on this device (K-041). The waiting list itself arrives in step 2.2. */
-  oncekiBekleyen?: () => Promise<number>;
+  /** This device's name in the shared app database (kept in browser storage). Default "yerel". */
+  cihaz?: string;
+  /** Forms that are open and unsaved, counted in the end-of-session dialog (K-040). */
+  kirliFormlar?: () => string[];
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -29,6 +36,16 @@ export interface OturumDurumu {
   magaza: Magaza | null;
   /** The last refusal of a session operation, in plain data. Cleared by the next operation. */
   red: Red | null;
+  /** This device's waiting list: changes that did not reach the sheet yet (K-039). */
+  bekleyen: readonly BekleyenOge[];
+  /** False when the list could not be stored in the app database: it is only in memory and closing the page must warn (D-65). */
+  bekleyenKalici: boolean;
+  /** Set when Çıkış, a change of person or a disconnect was asked while changes wait: the end-of-session dialog (K-040). */
+  oturumSonu: OturumSonuOzeti | null;
+  /** Which operation the dialog is holding back, so "Vazgeç ve kapat" can ask for that one again. */
+  oturumSonuIslem: "cikis" | "kes" | "profil" | null;
+  /** This device's name in the app database. */
+  cihaz: string;
 }
 
 export interface Oturum {
@@ -42,21 +59,38 @@ export interface Oturum {
   baglan(): Promise<void>;
   /** Choose who is at the keyboard (Y-27: this selects, it does not authenticate). Needs a connected store. */
   kisiSec(eposta: string, sifre: string): Promise<void>;
-  /** Back to the empty shell; the pointer and profile stay on the device. */
-  baglantiyiKes(): void;
-  profiliDegistir(): Promise<void>;
+  /**
+   * Back to the empty shell; the pointer and profile stay on the device. With changes waiting it opens the end-of-session
+   * dialog first (`oturumSonu`) and does nothing until asked again with `onay` (K-040). Returns whether it went ahead.
+   */
+  baglantiyiKes(secenek?: { onay?: boolean }): boolean;
+  profiliDegistir(secenek?: { onay?: boolean }): Promise<boolean>;
   /** "Çıkış yap": empties the shell, forgets the person on this device, clears chats and drafts (Q-08). The pointer stays. */
-  cikisYap(): Promise<void>;
+  cikisYap(secenek?: { onay?: boolean }): Promise<boolean>;
+  /** Runs a command's plan through the executor. A wait or a conflict goes on the waiting list; a success clears it. */
+  komutCalistir(plan: Plan): Promise<Yanit>;
+  /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
+  bekleyenDene(id?: string): Promise<void>;
+  /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
+  bekleyenVazgec(idler: string[], onay: boolean): Promise<Red | null>;
+  /** A conflict answered with my value: written over what the sheet holds now. */
+  benimkiniYaz(id: string): Promise<Yanit | Red>;
+  /** A conflict answered by keeping the sheet's value: the item goes. (Its activity line comes with the kayıtlar slice.) */
+  tablodakiniKoru(id: string): Promise<Red | null>;
+  /** "Forma dön": closes the end-of-session dialog. */
+  oturumSonuIptal(): void;
+  /** Heartbeat of this device in the app database, and the count of active devices that sets the request share. */
+  nabiz(): Promise<void>;
   /** Where screens register their in-memory chats and drafts. The session clears them on the rules of B-31. */
   cihazMetni: CihazMetni;
   /** The clock: drops chats and drafts older than 30 days. The page calls it now and then. */
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel" };
 
 export function oturumKur(k: OturumKaynagi): Oturum {
-  let d: OturumDurumu = ILK;
+  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
   const yap = (y: Partial<OturumDurumu>) => {
@@ -65,8 +99,49 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   };
   /** A newer read must not be overwritten by an older one that finishes late. */
   let nesil = 0;
+  const cihaz = k.cihaz ?? "yerel";
+  const bekleyen = bekleyenKur(cihazDeposu(k.depo, cihaz), cihaz);
+  bekleyen.abone(() => yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() }));
+  let aktifSheets: SheetsPlug | null = null;
+  let aktif = 1;
+  let kalpler = new Map<string, KalpGozlemi>();
+  let sayac = 0;
+  const butce = butceKur(() => aktif);
+  const simdiMs = () => k.simdi().getTime();
+  const kim = () => d.profil?.kisa ?? "";
+  const benimOgeler = () => bekleyen.liste().filter((o) => o.cihaz === cihaz);
 
-  return {
+  /**
+   * End-of-session guard (K-040): with changes waiting, ask first. Asked again with `onay`, the waiting items are given
+   * up (the dialog's "Vazgeç ve kapat") and the operation goes ahead.
+   */
+  const sonKapi = (onay: boolean | undefined, islem: "cikis" | "kes" | "profil"): boolean => {
+    const benim = benimOgeler();
+    const formlar = k.kirliFormlar?.() ?? [];
+    if (!onay && benim.length + formlar.length > 0) {
+      yap({ oturumSonu: oturumSonuOzeti(bekleyen.liste(), formlar, kim(), cihaz, simdiMs()), oturumSonuIslem: islem });
+      return false;
+    }
+    if (onay) for (const o of benim) void bekleyen.sil(o.id);
+    yap({ oturumSonu: null, oturumSonuIslem: null });
+    return true;
+  };
+
+  const sheetsAl = async (): Promise<SheetsPlug | null> => aktifSheets ?? (d.isaretci ? await k.sheets(d.isaretci.id) : null);
+
+  const calistir = async (plan: Plan): Promise<Yanit> => {
+    const m = d.magaza;
+    if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
+    const sheets = await sheetsAl();
+    if (!sheets) return { durum: "reddedildi", kod: "giris_yok" };
+    const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
+    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
+    await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
+    return y;
+  };
+
+  const oturumRef = {} as Oturum;
+  const oturum: Oturum = {
     cihazMetni,
     zamanKontrolu: () => cihazMetni.olay("zaman", k.simdi()),
     al: () => d,
@@ -77,7 +152,8 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
     async ac() {
       const [i, p] = await Promise.all([isaretciOku(k.depo), profilOku(k.depo)]);
-      const onceki = k.oncekiBekleyen ? await k.oncekiBekleyen() : 0;
+      await bekleyen.yukle();
+      const onceki = bekleyen.liste().filter((o) => o.oncekiOturum && o.cihaz === cihaz).length;
       cihazMetni.olay("acilis", k.simdi());
       yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null });
     },
@@ -116,7 +192,10 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         },
       });
       if (bu !== nesil) return;
+      aktifSheets = m.durum === "bagli" ? sheets : null;
       yap({ asama: m.durum === "bagli" ? "bagli" : m.durum, ilerleme: null, magaza: m.durum === "bagli" ? m : null, red: m.hatalar[0] ?? null });
+      // the waiting list is replayed only now that the store is connected
+      if (m.durum === "bagli") await oturumRef.bekleyenDene();
     },
 
     async kisiSec(eposta, sifre) {
@@ -149,22 +228,77 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       yap({ profil: s.deger, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: s.deger }, 0) });
     },
 
-    baglantiyiKes() {
+    baglantiyiKes(secenek) {
+      if (!sonKapi(secenek?.onay, "kes")) return false;
       nesil++;
+      aktifSheets = null;
       yap({ asama: "bos", ilerleme: null, magaza: null, red: null });
+      return true;
     },
 
-    async profiliDegistir() {
+    async profiliDegistir(secenek) {
+      if (!sonKapi(secenek?.onay, "profil")) return false;
       cihazMetni.olay("profil_degisti", k.simdi());
       await profilSil(k.depo);
       yap({ profil: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      return true;
     },
 
-    async cikisYap() {
+    async cikisYap(secenek) {
+      if (!sonKapi(secenek?.onay, "cikis")) return false;
       nesil++;
+      aktifSheets = null;
       cihazMetni.olay("cikis", k.simdi());
       await profilSil(k.depo);
       yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      return true;
+    },
+
+    komutCalistir: calistir,
+
+    async bekleyenDene(id) {
+      if (!d.magaza) return;
+      const secili = id ? bekleyen.liste().filter((o) => o.id === id) : bekleyen.liste().filter((o) => yenidenDenenebilir(o, simdiMs()));
+      for (const o of secili) await calistir(o.plan);
+    },
+
+    async bekleyenVazgec(idler, onay) {
+      const r = vazgecKontrol(bekleyen.liste(), idler, onay, kim(), cihaz);
+      if ("kod" in r) return { kod: r.kod };
+      for (const o of r.ogeler) await bekleyen.sil(o.id);
+      return null;
+    },
+
+    async benimkiniYaz(id) {
+      const o = bekleyen.liste().find((x) => x.id === id);
+      const r = benimkiniYazPlani(o, kim(), cihaz, `${id}~benim`, k.simdi().toISOString());
+      if ("kod" in r) return { kod: r.kod };
+      const y = await calistir(r.plan);
+      if (y.durum === "yazildi") await bekleyen.sil(id);
+      return y;
+    },
+
+    async tablodakiniKoru(id) {
+      const o = bekleyen.liste().find((x) => x.id === id);
+      if (!o) return { kod: "kayit_yok" };
+      if (o.kim !== kim() || o.cihaz !== cihaz) return { kod: "baskasinin" };
+      if (o.durum !== "cakisma") return { kod: "cakisma_degil" };
+      await bekleyen.sil(id);
+      return null;
+    },
+
+    oturumSonuIptal: () => yap({ oturumSonu: null, oturumSonuIslem: null }),
+
+    async nabiz() {
+      sayac++;
+      await k.depo.yaz(`cihazlar/${cihaz}`, { kim: kim(), sayac, saat: k.simdi().toISOString() });
+      const l = await k.depo.liste("cihazlar");
+      if (!l.ok) return;
+      const simdi = l.deger.map((x) => ({ cihaz: x.yol.split("/")[1] ?? "", sayac: Number((x.deger as { sayac?: number } | null)?.sayac ?? 0) }));
+      kalpler = kalpleriGuncelle(kalpler, simdi, simdiMs());
+      aktif = aktifCihazSayisi(kalpler, cihaz, simdiMs());
     },
   };
+  Object.assign(oturumRef, oturum);
+  return oturum;
 }

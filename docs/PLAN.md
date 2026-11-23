@@ -171,8 +171,19 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       bulk > 20 rows in chunks with progress, refusing a merged cell (D-61) and tab deletion (K-137), formula writes
       in tr_TR only (K-087/088), and D-/M- numbers taken from the sheet inside the checked write. Each lands with the
       step that needs it (2.3 `sekmeAc`, 3.1 `tasi`, 3.5 grid steps) or here. Exit: `npm run tam`.
-- [ ] **2.2 Waiting list and quota.** Branch `faz2/bekleyen`. `src/oturum/bekleyen.ts` (plans kept in `depo` per
+- [x] **2.2 Waiting list and quota.** Branch `faz2/bekleyen`. `src/oturum/bekleyen.ts` (plans kept in `depo` per
       device, replayed only after Bağlan), `src/veri/butce.ts` (`docs/MIMARI.md` §10). Exit: `npm run tam`.
+      Built: `src/veri/butce.ts` (share 48 ÷ active devices, saves > refresh > background, back-off 2…60 s or Google's
+      number, a budgeted plug, heartbeats judged by this device's own clock), `src/oturum/bekleyen.ts` (items under
+      this device in the app database, memory when it fails, reasons in Turkish, the list, the amber chip, giving up
+      with a second click, "Benimkini yaz"), `src/oturum/komut.ts`, and on the session `komutCalistir`, `bekleyenDene`,
+      the end-of-session guard (Çıkış, change of person, disconnect), replay after Bağlan, `nabiz`. UI: the panel in
+      Ayarlar › Bağlantı ve durum, the dialog, the chip, the close warning when the list is only in memory.
+      Open, each with the step that needs it: the lease for one-at-a-time background jobs (D-60) comes with the
+      follow-up reconciler (3.1); the "yazılmayı bekliyor" mark on a row (D-63) with 2.5; the ETKİNLİK lines of
+      "Tablodakini koru" and "Vazgeç" (needs the kayıtlar slice, 3.3); a connect costs about 14 requests, more than a
+      refresh's share when three or more devices are active, so the connect is not budgeted yet (decide with the
+      0b probe numbers).
 - [ ] **2.3 Format steps.** Branch `faz2/duzen`. `src/veri/duzen.ts`: the numbered steps of
       `docs/sozlesme/genel.md`, each recognised by its effect and recorded per file in `kcd-duzen`. Exit: `npm run tam`.
 - [ ] **2.4 Dosya and müvekkil commands.** Branch `faz2/alan-dosya`. Every command in `docs/spec/dosya.md` as a

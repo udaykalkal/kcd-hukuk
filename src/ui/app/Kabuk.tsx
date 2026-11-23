@@ -2,7 +2,9 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { bugun, uzunTarih } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
+import { bekleyenCip } from "../../oturum/bekleyen";
 import { ofisIzgara } from "../../oturum/ortak";
+import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
@@ -67,6 +69,22 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     };
   }, [cihazMetni, zamanKontrolu]);
 
+  // this device's heartbeat sets how many requests it may make (MIMARI §10); a list that is only in memory warns on close (D-65)
+  const { nabiz } = oturum.islem;
+  useEffect(() => {
+    if (oturum.asama !== "bagli") return;
+    void nabiz();
+    const saat = setInterval(() => void nabiz(), 60_000);
+    return () => clearInterval(saat);
+  }, [oturum.asama, nabiz]);
+
+  useEffect(() => {
+    if (oturum.bekleyen.length === 0 || oturum.bekleyenKalici) return;
+    const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", uyar);
+    return () => window.removeEventListener("beforeunload", uyar);
+  }, [oturum.bekleyen.length, oturum.bekleyenKalici]);
+
   useEffect(() => {
     const dinle = () => { setYer(yerOku(location.hash)); setAdres(location.hash); };
     window.addEventListener("hashchange", dinle);
@@ -130,6 +148,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     }
   }
 
+  const cip = bekleyenCip(oturum.bekleyen, oturum.cihaz, Date.now());
   const durumMetni =
     oturum.asama === "okunuyor"
       ? `Okunuyor · ${oturum.ilerleme?.okunan ?? 0} / ${oturum.ilerleme?.toplam || "—"}`
@@ -188,6 +207,12 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <header className="topbar">
             <h1>{YER_ADI[yer]}</h1>
             <div className="tb-r">
+              {cip ? (
+                <button type="button" className="chip warn lg" onClick={() => { location.hash = "ayarlar"; }}>
+                  <Ikon ad="cloudOff" />
+                  <span className="desk-txt">{cip.metin}</span>
+                </button>
+              ) : null}
               <button type="button" className={okuma ? "chip lg sync office" : "chip warn lg sync office"} onClick={() => git("ayarlar")}>
                 <Ikon ad={okuma ? "check" : "cloudOff"} />
                 <span className="desk-txt">{durumMetni}</span>
@@ -247,6 +272,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           </div>
         </div>
       ) : null}
+      <OturumSonuDialog />
       <YeniMenu acik={yeni} baslangic={yeniKalem} onKapat={() => setYeni(false)} />
     </>
   );
