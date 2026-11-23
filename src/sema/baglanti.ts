@@ -94,3 +94,27 @@ export const BAGLANTI_SEKME = {
   etkin: ETKIN_SUTUN,
   eposta: EPOSTA_SUTUN,
 } as const;
+
+/** The titles of the connection file's tabs. Found by folded title, never by position. */
+export const BAGLANTI_SEKME_AD = {
+  surum: "SÜRÜM",
+  buro: "BÜROLAR",
+  klasor: "KLASÖRLER",
+  tablo: "TABLOLAR",
+  sekme: "SEKMELER",
+  takvim: "TAKVİMLER",
+  numara: "NUMARALAR",
+  ayar: "AYARLAR",
+  ekip: "EKİP",
+  etkin: "ETKİN",
+  eposta: "E-POSTA",
+} as const;
+
+/** TABLOLAR roles, folded, and the canonical key each one gets. `masraf:<yyyy>` is matched by pattern. */
+export const TABLO_ROLLERI: Readonly<Record<string, string>> = {
+  DOSYA: "dosya",
+  DURUSMA: "durusma",
+  MUVEKKIL: "muvekkil",
+  GELIR: "gelir",
+  "UYGULAMA KAYITLARI": "uygulama",
+};
