@@ -100,7 +100,7 @@ const sayfaAdi = (s: string): string => `'${s.replace(/'/g, "''")}'`;
  * MUTABAKAT: one row per converted tab (tr_TR, `;` separators): the old sums and last balance, the ledger sums by KAYNAK
  * SEKME, and the differences, every one of which must read 0,00 (K-110). Pure text; the caller writes it.
  */
-export function mutabakatFormulleri(sekmeler: readonly string[], defterSayfa = "MASRAF DEFTERİ", sutun = { sekme: "S", gelir: "H", gider: "I" }): string[][] {
+export function mutabakatFormulleri(sekmeler: readonly string[], defterSayfa = "MASRAF DEFTERİ", sutun = { sekme: "S", gelir: "H", gider: "I" }): string[][] { // katman: baslik-degil
   return sekmeler.map((ad, i) => {
     const r = i + 2;
     const eski = sayfaAdi(ad);
