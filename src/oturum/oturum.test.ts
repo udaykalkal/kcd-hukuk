@@ -71,7 +71,7 @@ describe("session", () => {
     const g = ofisIzgara(o.al().magaza);
     expect(g?.davalar).toHaveLength(3);
     expect(g?.emekli).toEqual(["D-0002"]);
-    expect(g?.notlar?.[0]).toEqual(["KCD NO", "NOT"]);
+    expect(g?.notlar?.[0]).toEqual(["KCD NO", "TARİH", "KİM", "KAYIT", "KAYIT ADI", "NOT", "TÜR", "AYRINTI", "SON GÜNCELLEME"]);
   });
 
   it("says Google is not signed in when no source can serve", async () => {

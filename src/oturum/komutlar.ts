@@ -6,6 +6,7 @@ import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type 
 import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
+import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
@@ -16,7 +17,11 @@ import { sureBelirle, sureIptal, sureTamamla, tebligatKaydet, type SureBelirleGi
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
+import { gorevDuzenle, gorevEkle, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
+import { notEkle } from "../alan/kayit/not";
+import type { KayitDeposu, PlanSonuc } from "../alan/kayit/tipler";
 import { alanlaraCevir } from "./baslikCevir";
+import { kayitDeposuKur } from "./kayitDepo";
 import { sureDeposuKur } from "./sureDepo";
 import { emekliNumaralar } from "../veri/oku";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
@@ -49,6 +54,11 @@ export const KOMUTLAR = {
   durusmaIptal,
   durusmaTakvimKimligiYaz,
   bitenGecir,
+  yazismaKaydet,
+  ozetKaydet,
+  emsalEkle,
+  emsalCikar,
+  hataKaydet,
 } as const;
 
 type MagazaliKomut<G> = (ctx: Baglam, m: Magaza, g: G & { komutId: string }) => KomutSonuc;
@@ -70,7 +80,27 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
   };
 }
 
+/** The same for the görev, toplantı and not planners, which answer a `PlanSonuc` and read a `KayitDeposu`. */
+function kayitMagazali<G>(f: (depo: KayitDeposu, g: G, simdi: Date, kim: string) => PlanSonuc): MagazaliKomut<G> {
+  return (ctx, m, g) => {
+    const depo = kayitDeposuKur(m, ctx.kim, ctx.depo.cihazEki);
+    if (!depo.ok) return { durum: "reddedildi", kod: depo.kod, ...(depo.p ? { p: depo.p } : {}) };
+    const s = f(depo.deger, g, ctx.simdi, ctx.kim);
+    if (s.durum === "reddedildi") return { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) };
+    const p = alanlaraCevir({ ...s.plan, komutId: g.komutId }, m);
+    if ("kod" in p) return { durum: "reddedildi", kod: p.kod, ...(p.p ? { p: p.p } : {}) };
+    const no = p.adimlar.map((x) => (x.tur === "ekle" ? x.kayitNo : x.tur === "yaz" || x.tur === "sil" ? x.ref.kayitNo : "")).find(Boolean) ?? "";
+    return { durum: "plan", plan: p, uyarilar: [], etkinlik: `${s.plan.ad} · ${no}` };
+  };
+}
+
 export const MAGAZALI = {
+  gorevEkle: kayitMagazali<Parameters<typeof gorevEkle>[1]>(gorevEkle),
+  gorevDuzenle: kayitMagazali<Parameters<typeof gorevDuzenle>[1]>(gorevDuzenle),
+  gorevTamamla: kayitMagazali<Parameters<typeof gorevTamamla>[1]>(gorevTamamla),
+  gorevSil: kayitMagazali<Parameters<typeof gorevSil>[1]>(gorevSil),
+  toplantiEkle: kayitMagazali<Parameters<typeof toplantiEkle>[1]>(toplantiEkle),
+  notEkle: kayitMagazali<Parameters<typeof notEkle>[1]>(notEkle),
   sureBelirle: magazali<SureBelirleGirdi>(sureBelirle),
   sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
   sureIptal: magazali<SureIptalGirdi>(sureIptal),
@@ -105,6 +135,20 @@ function emekliKume(d: DosyaIcerik | undefined): Set<string> {
  * What the planners read, built from the files as this session holds them. A file or tab that is not readable stops
  * the command with the reason; nothing is planned on a store that is only partly there.
  */
+function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
+  const d = m.dosyalar.uygulama;
+  const al = (tur: string): Tablo | undefined => {
+    const t = d?.tablolar.find((x) => x.sekme.tur === tur && x.okuma && x.hata === null);
+    return d && t?.okuma ? { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } : undefined;
+  };
+  const cikti: { -readonly [K in keyof DosyaDeposu["kayitTablolari"]]: Tablo } = {};
+  for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata]] as const) {
+    const t = al(tur);
+    if (t) cikti[ad] = t;
+  }
+  return cikti;
+}
+
 /** The readable tabs the dosya and müvekkil tabs are not: their rows can be rewritten by a merge. */
 function digerTablolar(m: Magaza): Tablo[] {
   const cikti: Tablo[] = [];
@@ -171,6 +215,8 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     referanslar: referanslariTopla(m),
     eskiMasraf: new Set(Object.values(b.sekmeler).flatMap((l) => l.flatMap((x) => x.muvekkil.map(kayitAnahtari)))),
     pasif,
+    kayitTablolari: kayitTablolari(m),
+    seriTavan: { YZ: b.numaralar.YZ ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
     digerTablolar: digerTablolar(m),
     tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0, E: b.numaralar.E ?? 0 },
     burolar: b.burolar.map((x) => x.kod),

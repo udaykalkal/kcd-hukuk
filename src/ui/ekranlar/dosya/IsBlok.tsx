@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { dosyaGorevleri, dosyaNotlari } from "../../../alan/kayit/sorgular";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { useKomut, useOturum } from "../../kancalar";
 import { kayitSatiri } from "../../kayitDurumu";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
 
@@ -8,6 +9,9 @@ const KAPALI = kayitSatiri({ tur: "kapali" });
 
 export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara | null }) {
   const surum = useSyncExternalStore(isTaslakDinle, isTaslakSurum, isTaslakSurum);
+  const o = useOturum();
+  const komut = useKomut();
+  const yazabilir = o.magaza !== null && o.profil !== null;
   const [gorev, setGorev] = useState("");
   const [not, setNot] = useState("");
   const okunanGorev = dosyaGorevleri(okuma?.gorevler, dosyaNo, okuma?.emekli);
@@ -18,7 +22,7 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
 
   return (
     <div>
-      <p role="status">{KAPALI}</p>
+      {yazabilir ? null : <p role="status">{KAPALI}</p>}
       <section aria-label="Görev">
         <h3 className="card-t">Görev</h3>
         {okunanGorev.length === 0 && yerelG.length === 0 ? <p>Bu okumada görev satırı yok.</p> : null}
@@ -27,7 +31,7 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
             <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.gorev}</span></li>
           ))}
           {yerelG.map((s) => (
-            <li key={s.id} className="row"><span>{s.metin}</span><span className="small">{KAPALI}</span></li>
+            <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
           ))}
         </ul>
         <div className="btn-row">
@@ -36,12 +40,19 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
           <button
             type="button"
             className="btn sm"
+            disabled={komut.calisiyor}
             onClick={() => {
-              yerelGorevEkle(dosyaNo, gorev);
-              setGorev("");
+              if (!yazabilir) {
+                yerelGorevEkle(dosyaNo, gorev);
+                setGorev("");
+                return;
+              }
+              void komut.calistir("gorevEkle", { is: gorev, dosya: dosyaNo }).then((y) => {
+                if (y && y.yanit.durum !== "reddedildi") setGorev("");
+              });
             }}
           >
-            Görevi tut
+            {yazabilir ? "Görevi ekle" : "Görevi tut"}
           </button>
         </div>
       </section>
@@ -53,7 +64,7 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
             <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.metin}</span></li>
           ))}
           {yerelN.map((s) => (
-            <li key={s.id} className="row"><span>{s.metin}</span><span className="small">{KAPALI}</span></li>
+            <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
           ))}
         </ul>
         <div className="btn-row">
@@ -62,12 +73,19 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
           <button
             type="button"
             className="btn sm"
+            disabled={komut.calisiyor}
             onClick={() => {
-              yerelNotEkle(dosyaNo, not);
-              setNot("");
+              if (!yazabilir) {
+                yerelNotEkle(dosyaNo, not);
+                setNot("");
+                return;
+              }
+              void komut.calistir("notEkle", { dosya: dosyaNo, metin: not }).then((y) => {
+                if (y && y.yanit.durum !== "reddedildi") setNot("");
+              });
             }}
           >
-            Notu tut
+            {yazabilir ? "Notu ekle" : "Notu tut"}
           </button>
         </div>
       </section>

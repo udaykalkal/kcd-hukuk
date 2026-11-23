@@ -1,6 +1,7 @@
 import type { Deger } from "../../cekirdek/kayit";
 import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
+import { EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
 import { kurusOku } from "../../cekirdek/para";
@@ -39,7 +40,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -57,6 +58,12 @@ export interface SahteSecenek {
   biten?: Satir[];
   bitenYok?: boolean;
   ekipEposta?: Record<string, string>;
+  yazisma?: Satir[];
+  ozet?: Satir[];
+  emsal?: Satir[];
+  hata?: Satir[];
+  /** Leaves the yazışma tab out, as an office that has not got it yet. */
+  yazismaYok?: boolean;
   /** Links held by tabs this store does not build (notes, tahsilat…), and the rest of the extras. */
   digerReferanslar?: Referans[];
   eskiMasraf?: string[];
@@ -114,6 +121,13 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
     ],
     eskiMasraf: new Set(s.eskiMasraf ?? []),
     pasif: s.pasif ?? [],
+    kayitTablolari: {
+      ...(s.yazismaYok ? {} : { yazisma: tabloYap("fUyg", SEKME.yazisma, YAZISMA_ALAN, s.yazisma ?? []) }),
+      ozet: tabloYap("fUyg", SEKME.ozet, OZET_ALAN, s.ozet ?? []),
+      emsal: tabloYap("fUyg", SEKME.emsal, EMSAL_ALAN, s.emsal ?? []),
+      hata: tabloYap("fUyg", SEKME.hata, HATA_ALAN, s.hata ?? []),
+    },
+    seriTavan: {},
     digerTablolar: [],
   };
 }

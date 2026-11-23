@@ -196,3 +196,19 @@ describe("Süre from the dosya page", () => {
     expect(g[1]?.[(g[0] ?? []).indexOf("KURAL")]).toBe("hmk_kesin");
   });
 });
+
+describe("Görev and Not from the dosya page", () => {
+  it("a görev written from the İş tab reaches GÖREVLER and shows in the list", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.change(await screen.findByLabelText("Görev", { selector: "input" }), { target: { value: "Bilirkişi raporunu oku" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Görevi ekle" }));
+    });
+    await waitFor(() => expect(t.sheets.hucreler("uygulamaKayitlariId0001", "GÖREVLER")).toHaveLength(2));
+    const g = t.sheets.hucreler("uygulamaKayitlariId0001", "GÖREVLER");
+    expect(g[1]?.[(g[0] ?? []).indexOf("GÖREV")]).toBe("Bilirkişi raporunu oku");
+    expect(await screen.findByText("Bilirkişi raporunu oku")).toBeTruthy();
+  });
+});

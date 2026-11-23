@@ -43,6 +43,10 @@ export interface DosyaDeposu {
   ekipEposta: Readonly<Record<string, string>>;
   /** The device tag of new hearing numbers (`E-0612-k2`). */
   cihazEki: string;
+  /** The tabs of the application-records file that the kayıt commands write (yazışma, özet, emsal, hata). */
+  kayitTablolari: Readonly<Partial<Record<"yazisma" | "ozet" | "emsal" | "hata", Tablo>>>;
+  /** The floors of the numbers made for those tabs, by prefix (`YZ`, `EM`, `HT`). */
+  seriTavan: Readonly<Record<string, number>>;
   /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */
   digerTablolar: readonly Tablo[];
 }

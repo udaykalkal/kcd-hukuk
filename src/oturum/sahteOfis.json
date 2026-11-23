@@ -247,7 +247,25 @@
   "sekmeler": {
    "GÖREVLER": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DURUM",
+     "SON TARİH",
+     "SAAT",
+     "GÖREV",
+     "DOSYA",
+     "DOSYA NO",
+     "MÜVEKKİL NO",
+     "SORUMLU",
+     "ATAYAN",
+     "OLUŞTURMA",
+     "TAMAMLANMA",
+     "KAYNAK",
+     "NOT",
+     "AYRINTI",
+     "SON GÜNCELLEME",
+     "BİTİŞ",
+     "TÜR",
+     "BELGE"
     ]
    ],
    "NOTLAR": [
@@ -256,11 +274,14 @@
     ],
     [
      "KCD NO",
-     "NOT"
-    ],
-    [
-     "N-0001-k7z",
-     "merhaba"
+     "TARİH",
+     "KİM",
+     "KAYIT",
+     "KAYIT ADI",
+     "NOT",
+     "TÜR",
+     "AYRINTI",
+     "SON GÜNCELLEME"
     ]
    ],
    "SÜRELER": [
@@ -309,7 +330,14 @@
    ],
    "ÖZET": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DOSYA NO",
+     "DOSYA",
+     "ÖZET",
+     "DÜZENLEYEN",
+     "TARİH",
+     "AYRINTI",
+     "SON GÜNCELLEME"
     ]
    ],
    "ETKİNLİK": [
@@ -324,7 +352,13 @@
    ],
    "EMSALLER": [
     [
-     "KCD NO"
+     "KCD NO",
+     "DOSYA NO",
+     "KÜNYE",
+     "BAĞLANTI",
+     "LEHE / ALEYHE",
+     "NOT",
+     "SON GÜNCELLEME"
     ]
    ],
    "BELGE KAYITLARI": [
@@ -334,12 +368,25 @@
    ],
    "YAZIŞMALAR": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH",
+     "YÖN",
+     "MÜVEKKİL NO",
+     "DOSYA NO",
+     "KANAL",
+     "KONU",
+     "KİM",
+     "SON GÜNCELLEME"
     ]
    ],
    "HATALAR": [
     [
-     "KCD NO"
+     "KCD NO",
+     "TARİH-SAAT",
+     "CİHAZ",
+     "SÜRÜM",
+     "YER",
+     "HATA"
     ]
    ],
    "SİLİNENLER": [

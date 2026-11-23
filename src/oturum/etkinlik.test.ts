@@ -53,3 +53,31 @@ describe("the activity line", () => {
     expect(sheets.hucreler(UYG, "ETKİNLİK")).toHaveLength(1);
   });
 });
+
+describe("the other kayıt commands through the session", () => {
+  it("a yazışma reaches its tab with the next number, and leaves its activity line", async () => {
+    const { o, sheets } = await kur();
+    const y = await o.komut("yazismaKaydet", { komutId: "y1", m: "M-0007", dosya: "D-0118", konu: "Duruşma sonucu", kanal: "E-posta" });
+    expect(y.yanit.durum).toBe("yazildi");
+    const g = sheets.hucreler(UYG, "YAZIŞMALAR") as string[][];
+    expect(satirlar(g)[0]).toMatchObject({ "MÜVEKKİL NO": "M-0007", "DOSYA NO": "D-0118", KONU: "Duruşma sonucu", YÖN: "Giden", KİM: "AY" });
+    expect(sheets.hucreler(UYG, "ETKİNLİK")).toHaveLength(2);
+  });
+
+  it("an error row carries a code and a place and has no activity line of its own", async () => {
+    const { o, sheets } = await kur();
+    const y = await o.komut("hataKaydet", { komutId: "h1", yer: "veri/yurutucu", kod: "dogrulanamadi", surum: "2.0.0" });
+    expect(y.yanit).toMatchObject({ durum: "yazildi" });
+    expect(satirlar(sheets.hucreler(UYG, "HATALAR") as string[][])[0]).toMatchObject({ YER: "veri/yurutucu", HATA: "dogrulanamadi", SÜRÜM: "2.0.0" });
+    expect(sheets.hucreler(UYG, "ETKİNLİK")).toHaveLength(1);
+  });
+
+  it("a summary is written once per dosya and then changed in place", async () => {
+    const { o, sheets } = await kur();
+    await o.komut("ozetKaydet", { komutId: "z1", dosya: "D-0118", metin: "İlk özet" });
+    await o.komut("ozetKaydet", { komutId: "z2", dosya: "D-0118", metin: "İkinci özet" });
+    const e = satirlar(sheets.hucreler(UYG, "ÖZET") as string[][]);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toMatchObject({ "KCD NO": "OZ-D-0118", ÖZET: "İkinci özet" });
+  });
+});
