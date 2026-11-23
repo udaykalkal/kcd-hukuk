@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { arabuluculukSatirlari, davaSatirlari, durusmaGun, durusmaSatirlari, durusmaSonra, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../alan/dosya/sorgular";
-import { gorevSatirlari } from "../../alan/kayit/sorgular";
+import { arabuluculukSatirlari, davaSatirlari, durusmaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../alan/dosya/sorgular";
 import { baslikNorm } from "../../cekirdek/metin";
 import { bugun } from "../../cekirdek/tarih";
 import { hataMetni } from "../../cekirdek/hata";
@@ -12,17 +11,17 @@ import { mesajEkle, sohbetDinle, sohbetOku } from "../ekranlar/belge/sohbetDurum
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
+import { Bugun } from "../ekranlar/bugun/Bugun";
 import { TakvimSayfa } from "../ekranlar/takvim/TakvimSayfa";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
-import { bosMetin } from "./bosMetin";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
-export function Sayfa({ yer, tarih, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; tarih: string; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
+export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
   if (belge && (yer === "belgeler" || yer === "dosyalar")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} deneme={giris === "deneme"} />;
-  if (yer === "bugun") return <Bugun tarih={tarih} simdi={simdi} okuma={okuma} />;
+  if (yer === "bugun") return <Bugun simdi={simdi} />;
   if (yer === "dosyalar" && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} giris={giris} />;
   if (yer === "dosyalar" && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} />;
   if (yer === "dosyalar") return <Dosyalar okuma={okuma} />;
@@ -31,118 +30,6 @@ export function Sayfa({ yer, tarih, simdi, okuma, kayit, belge, giris }: { yer: 
   if (yer === "asistan") return <Asistan giris={giris} simdi={simdi} />;
   if (yer === "hukuk") return <HukukSayfa okuma={okuma} simdi={simdi} />;
   return <MaliSayfa okuma={okuma} />;
-}
-
-function Bugun({ tarih, simdi, okuma }: { tarih: string; simdi: Date; okuma: OfisIzgara | null }) {
-  const [kim, setKim] = useState<"benim" | "herkes">("herkes");
-  const [kutu, setKutu] = useState<"is" | "veri">("is");
-  const [gorevAcik, setGorevAcik] = useState(false);
-  const [gorevYazi, setGorevYazi] = useState("");
-  const [yerelGorev, setYerelGorev] = useState<string[]>([]);
-  const gorevler = gorevSatirlari(okuma?.gorevler, okuma?.emekli);
-  const iso = bugun(simdi);
-  const durusmalar = durusmaSatirlari(okuma?.durusmalar, okuma?.emekli);
-  const durusmaDurum = listeDurumu("durusma", okuma?.durusmalar);
-  const bugunku = durusmaGun(durusmalar, iso);
-  const sonra = durusmaSonra(durusmalar, iso);
-  const kutular = [
-    [bugunku.length ? String(bugunku.length) : "—", "Bugün", bugunku.length ? "Duruşma listesinden" : bosMetin(durusmaDurum, "Bugün duruşma yok")],
-    ["—", "Süre · 14 gün", "yok"],
-    ["—", "Görev", "bugün yok"],
-    [sonra.length ? String(sonra.length) : "—", "Yaklaşan", sonra.length ? "Duruşma listesinden" : bosMetin(durusmaDurum, "Kalan kayıt yok")],
-  ];
-  return (
-    <div className="page bugun">
-      <div className="page-h">
-        <div className="grow">
-          <h2>İyi günler</h2>
-          <p>{tarih} · {kim === "herkes" ? "herkesin işi" : "yalnız benim işim"}</p>
-        </div>
-        <div className="seg" role="group" aria-label="Kimin işleri">
-          <button type="button" aria-pressed={kim === "benim"} onClick={() => setKim("benim")}>Benim</button>
-          <button type="button" aria-pressed={kim === "herkes"} onClick={() => setKim("herkes")}>Herkes</button>
-        </div>
-      </div>
-      <div className="tiles">
-        {kutular.map(([n, ad, alt]) => (
-          <a className="tile" href="#bugun" key={ad}>
-            <span className="n num">{n}</span>
-            <span className="tl-txt">
-              <span className="eyebrow">{ad}</span>
-              <span className="s">{alt}</span>
-            </span>
-          </a>
-        ))}
-      </div>
-      <div className="bugun-cols">
-        <div className="col-main">
-          <section className="card inbox">
-            <div className="card-h">
-              <h2 className="card-t">Karar bekleyen<span className="count">0</span></h2>
-              <span className="grow" />
-              <div className="seg" role="tablist" aria-label="Karar bekleyen filtresi">
-                <button type="button" role="tab" aria-selected={kutu === "is"} onClick={() => setKutu("is")}>İşim<span className="count">0</span></button>
-                <button type="button" role="tab" aria-selected={kutu === "veri"} onClick={() => setKutu("veri")}>Veri<span className="count">0</span></button>
-              </div>
-            </div>
-            <div className="empty">
-              <div className="art"><Ikon ad="check" /></div>
-              <h3>{kutu === "is" ? "İş tarafında karar bekleyen yok" : "Veri tarafında karar bekleyen yok"}</h3>
-              <p>Tablolara bağlanınca duruşma sonucu, takvim farkı ve silinen satır burada sorulur.</p>
-            </div>
-          </section>
-          <section className="card">
-            <div className="card-h">
-              <h2 className="card-t">Ajanda<span className="count">bugün 0</span></h2>
-              <span className="grow" />
-              <a className="btn ghost sm" href="#takvim">Takvim<Ikon ad="chevR" sm /></a>
-            </div>
-            <div className="card-b">
-              <ol className="tl">
-                {bugunku.length === 0 ? <li className="tl-now"><span className="num">—</span><i /></li> : bugunku.map((d) => (
-                  <li key={d.kayit || d.saat} className="tl-now">
-                    <span className="num">{d.saat || "—"}</span>
-                    {d.dosya ? <a href={`#dosyalar?k=${encodeURIComponent(d.dosya)}`}>{d.mahkeme || d.dosya}</a> : <span>{d.mahkeme}</span>}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
-        </div>
-        <div className="col-side">
-          <section className="card">
-            <div className="card-h"><h2 className="card-t">Süreler<span className="count">0</span></h2></div>
-            <div className="card-b"><p className="small muted">Açık süre yok.</p></div>
-          </section>
-          <section className="card">
-            <div className="card-h">
-              <h2 className="card-t">Görevler<span className="count">{gorevler.length + yerelGorev.length}</span></h2>
-              <span className="grow" />
-              <button type="button" className="btn ghost sm" onClick={() => setGorevAcik((v) => !v)}><Ikon ad="plus" sm />Görev</button>
-            </div>
-            <div className="card-b">
-              {okuma?.gorevler ? null : <p className="small muted">Görev listesi bu okumada yok.</p>}
-              <ul className="rows">
-                {gorevler.map((s) => (
-                  <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.gorev}</span></li>
-                ))}
-                {yerelGorev.map((metin, i) => (
-                  <li key={`yerel-${i}`} className="row"><span>{metin}</span><span className="small">{kayitSatiri({ tur: "kapali" })}</span></li>
-                ))}
-              </ul>
-              {gorevAcik ? (
-                <div className="btn-row">
-                  <label className="sr-only" htmlFor="bugun-gorev">Görev</label>
-                  <input id="bugun-gorev" className="input" value={gorevYazi} onChange={(e) => setGorevYazi(e.target.value)} />
-                  <button type="button" className="btn sm" onClick={() => { const y = gorevYazi.trim(); if (!y) return; setYerelGorev((l) => [...l, y]); setGorevYazi(""); }}>{kayitSatiri({ tur: "kapali" })}</button>
-                </div>
-              ) : null}
-            </div>
-          </section>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 const DOSYA = ["Davalar", "İcra", "Soruşturma", "Arabuluculuk", "Müvekkiller"] as const;

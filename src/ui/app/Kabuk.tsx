@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { bugun, uzunTarih } from "../../cekirdek/tarih";
+import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { bekleyenCip } from "../../oturum/bekleyen";
@@ -234,7 +234,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             {yer === "ayarlar" ? (
               <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={okuma !== null} onTercih={setTercih} onAnahtar={setAnahtarVar} />
             ) : (
-              <Sayfa key={tercih.kisi} yer={yer} tarih={uzunTarih(simdi)} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
+              <Sayfa key={tercih.kisi} yer={yer} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
             )}
           </main>
         </div>
