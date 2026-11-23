@@ -87,6 +87,10 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       does not itself read a cell. No client secret in the repository. This step is not done by calling the live API.
       Built here: `src/google/oauth.ts` (PKCE, token refresh, settings) and `src/google/sheets.rest.ts`; the Drive REST
       adapter joins in 3.7 on the same token. Exit: `npm run tam`.
+- [x] **1.4c Plug resolver (artifact, API, or both).** Branch `faz1/plug-sec`. `src/google/plug.ts` picks each plug's
+      source once per connect (Y-41); `src/google/anahtar.ts` is the model plug by API key. Tests cover artifact only,
+      local page, the mix, an export-only connector, a missing sign-in, a named source, and nothing available.
+      Exit: `npm run tam`.
 - [ ] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
       `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
       (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.

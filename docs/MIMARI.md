@@ -14,6 +14,8 @@ A Claude artifact fills the plugs through `window.claude.use("mcp").callTool` on
 
 Codex can show the page. It has no in-page Google bridge. The Google plugins of Codex run in the Codex session, not in the published HTML, so that page does not fill the plugs and cannot write Sheets or Drive.
 
+Each plug is filled from its own source, chosen once at connect (`google/plug.ts`, Y-41): Sheets from the Claude connectors or the Google sign-in, the model from `claude.use("sample")` or an API key. A page may use one source for Sheets and another for the model. A source that cannot prove itself ready is passed over and its reason shown; a plug nobody can fill stays empty.
+
 The Mac application, the Windows application and the local page fill the plugs by the office Google sign-in. The local page reaches Sheets and Drive through a Google Cloud OAuth client, a token store on that computer, and a REST adapter in `src/google/`. `window.claude.use` is only the Claude host. `google/ortam.ts` returning `"uygulama"` does not itself read a cell.
 
 E-POSTA and ŞİFRE select who is at the keyboard. That selection is not authentication: reading the password requires the Google sign-in, which is a different credential, and the password is plaintext. Colleagues who can open the office sheets can read the passwords and the keys. PIN (4–6 digits, salted SHA-256, readable by the office) is only a lock screen, not security, and it is not the login. Each person has a profile. A person may have several keys and picks one in settings.
