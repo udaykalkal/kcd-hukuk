@@ -19,6 +19,21 @@ export function bugun(simdi: Date): IsoTarih {
   return `${p.year}-${p.month}-${p.day}` as IsoTarih;
 }
 
+/** `GG.AA.YYYY SS:DD · <KISA AD>` for SON GÜNCELLEME (docs/sozlesme/genel.md §4). */
+export function guncellemeDamgasi(simdi: Date, kisaAd: string): string {
+  const [yil, ay, gun] = bugun(simdi).split("-");
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Istanbul",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  const parca = Object.fromEntries(fmt.formatToParts(simdi).map((x) => [x.type, x.value]));
+  let saat = `${parca.hour ?? "00"}:${parca.minute ?? "00"}`;
+  if (saat.startsWith("24")) saat = `00:${saat.slice(3)}`;
+  return `${gun}.${ay}.${yil} ${saat} · ${kisaAd.trim()}`;
+}
+
 const UZUN = new Intl.DateTimeFormat("tr-TR", {
   timeZone: "Europe/Istanbul",
   weekday: "long",

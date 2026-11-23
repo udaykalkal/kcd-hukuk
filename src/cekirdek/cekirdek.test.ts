@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kurusOku, kurusTopla, liraMetni, type Kurus } from "./para";
-import { bugun, hafta, saatOku, tarihOku, uzunTarih } from "./tarih";
+import { bugun, guncellemeDamgasi, hafta, saatOku, tarihOku, uzunTarih } from "./tarih";
 import { hataMetni } from "./hata";
 
 const k = (n: number) => n as Kurus;
@@ -17,6 +17,7 @@ describe("kurusOku", () => {
     ["1250", 125000],
     ["1.250", 125000],
     ["1.250.000,00 TL", 125000000],
+    ["250.000,00", 25000000],
     ["12,30 ₺", 1230],
     ["-12,30", -1230],
   ])("%s → %d kuruş", (girdi, beklenen) => {
@@ -27,7 +28,7 @@ describe("kurusOku", () => {
     expect(kurusOku(girdi)).toEqual({ ok: false, kod: "para_ondalik" });
   });
 
-  it.each(["", "abc", "1,250.50", "12.34", "1.25,00", Number.NaN, Infinity, 1e21])("refuses unreadable input: %s", (girdi) => {
+  it.each(["", "abc", "1,250.50", "12.34", "1500.50", "1.25,00", Number.NaN, Infinity, 1e21])("refuses unreadable input: %s", (girdi) => {
     expect(kurusOku(girdi)).toEqual({ ok: false, kod: "para_gecersiz" });
   });
 });
@@ -83,9 +84,17 @@ describe("tarihOku", () => {
   it("reads a serial, a Turkish date, and refuses an impossible day", () => {
     expect(tarihOku(2)).toEqual({ ok: true, deger: "1900-01-01" });
     expect(tarihOku("22.11.2026")).toEqual({ ok: true, deger: "2026-11-22" });
+    expect(tarihOku("5.3.2026")).toEqual({ ok: true, deger: "2026-03-05" });
+    expect(tarihOku("2026-03-05")).toEqual({ ok: true, deger: "2026-03-05" });
     expect(tarihOku("22/11/26")).toEqual({ ok: true, deger: "2026-11-22" });
     expect(tarihOku("22.11.70")).toEqual({ ok: true, deger: "1970-11-22" });
     expect(tarihOku("31.02.2026").ok).toBe(false);
+  });
+});
+
+describe("SON GÜNCELLEME", () => {
+  it("writes the Istanbul stamp with the short name", () => {
+    expect(guncellemeDamgasi(new Date("2026-11-14T07:42:00Z"), "DA1")).toBe("14.11.2026 10:42 · DA1");
   });
 });
 

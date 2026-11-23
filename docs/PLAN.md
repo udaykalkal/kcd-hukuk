@@ -68,7 +68,7 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       there, with tests). Delete the gallery's import of the old mock data. Split `Izgara.tsx` (970 lines) into files
       under 400 lines. Run component tests in jsdom (`// @vitest-environment jsdom` at the top of each `.test.tsx`).
       Exit: `npm run tam`.
-- [ ] **1.2 Heading and cell reading.** EXISTS — verify. Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
+- [x] **1.2 Heading and cell reading.** EXISTS — verify. Branch `faz1/metin`. `src/cekirdek/metin.ts`: heading normalisation (trim,
       collapse spaces, Turkish capitals). `src/cekirdek/tarih.ts`: read a cell date (dd.mm.yyyy text and Sheets
       serial numbers), write the SON GÜNCELLEME stamp. Rules: `docs/sozlesme/genel.md`. Exit: `npm run tam`.
 - [ ] **1.3 Schema types and every tab.** Branch `faz1/sema`. `src/sema/tip.ts`: the field types, writers, privacy
