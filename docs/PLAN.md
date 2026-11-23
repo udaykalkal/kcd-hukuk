@@ -81,11 +81,12 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       `src/app/102-kapi-sheets.js:42-80`), and `src/google/sheets.sahte.ts`, an in-memory fake. One contract test
       file runs against the fake; it also runs against the real adapter when a real runtime is present. Every
       result is `Sonuc`; quota and network errors map to `kota` / `baglanti_yok`. Exit: `npm run tam`.
-- [ ] **1.4b Local page Google access.** Branch `faz1/google-yerel`. The local page is the first host. It reaches
+- [x] **1.4b Local page Google access.** Branch `faz1/google-yerel`. The local page is the first host. It reaches
       Sheets and Drive through a Google Cloud OAuth client, a token store on that computer, and a REST adapter in
       `src/google/`. `window.claude.use` is only the Claude host (step 1.4). `google/ortam.ts` returning `"uygulama"`
       does not itself read a cell. No client secret in the repository. This step is not done by calling the live API.
-      Exit: `npm run tam`.
+      Built here: `src/google/oauth.ts` (PKCE, token refresh, settings) and `src/google/sheets.rest.ts`; the Drive REST
+      adapter joins in 3.7 on the same token. Exit: `npm run tam`.
 - [ ] **1.5 App database plug.** Branch `faz1/google-depo`. `src/google/depo.ts`: browser storage (keys prefixed
       `kcd2:`, every call may throw) and the app db (`claude.use("db")`), every key namespaced by device id
       (`docs/MIMARI.md` §8). Fake and contract test as in 1.4. Exit: `npm run tam`.

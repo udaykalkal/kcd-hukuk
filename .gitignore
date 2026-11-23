@@ -4,3 +4,5 @@ dist/
 *.tsbuildinfo
 .kcd/
 dist-sahte/
+.env.local
+.env.*.local

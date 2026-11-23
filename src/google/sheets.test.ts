@@ -1,65 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { araligiOku, araligiYaz, sutunAd, sutunNo } from "./a1";
-import { hataKodu, sheetsBaglayici, sheetsClaude, type AracCagir, type SheetsPlug } from "./sheets";
+import { hataKodu, sheetsBaglayici, sheetsClaude, type AracCagir } from "./sheets";
 import { sheetsSahte } from "./sheets.sahte";
-
-const DOSYA = "dosya-1";
-const TABLO = { LISTE: [["KCD NO", "AD"], ["D-0001", "Ali"], ["D-0002", ""]] };
-
-/** The one contract every sheets plug obeys. Run against the fake, the connector adapter, and a real runtime when present. */
-function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () => void; hataVer: (k: "kota" | "baglanti_yok") => void }) {
-  describe(`sheets contract: ${ad}`, () => {
-    it("reads a range and keeps what the sheet holds", async () => {
-      const { plug, hazir } = uret();
-      hazir();
-      const s = await plug.oku(DOSYA, "'LISTE'!A1:B3");
-      expect(s).toEqual({ ok: true, deger: [["KCD NO", "AD"], ["D-0001", "Ali"], ["D-0002"]] });
-    });
-
-    it("reads an open range down to the last filled row", async () => {
-      const { plug, hazir } = uret();
-      hazir();
-      const s = await plug.oku(DOSYA, "'LISTE'!A2:B");
-      expect(s).toEqual({ ok: true, deger: [["D-0001", "Ali"], ["D-0002"]] });
-    });
-
-    it("writes cells and reads them back", async () => {
-      const { plug, hazir } = uret();
-      hazir();
-      expect(await plug.yaz(DOSYA, "'LISTE'!B3", [["Veli"]])).toEqual({ ok: true, deger: undefined });
-      expect(await plug.oku(DOSYA, "'LISTE'!B3")).toEqual({ ok: true, deger: [["Veli"]] });
-    });
-
-    it("lists the tabs with their numeric ids", async () => {
-      const { plug, hazir } = uret();
-      hazir();
-      const s = await plug.bilgi(DOSYA);
-      expect(s.ok).toBe(true);
-      if (s.ok) {
-        expect(s.deger.ad).toBe("Deneme");
-        expect(s.deger.sekmeler.map((x) => x.ad)).toEqual(["LISTE"]);
-        expect(typeof s.deger.sekmeler[0]?.sekmeId).toBe("number");
-      }
-    });
-
-    it("adds a tab through a structure request", async () => {
-      const { plug, hazir } = uret();
-      hazir();
-      expect((await plug.duzenle(DOSYA, [{ addSheet: { properties: { title: "YENI" } } }])).ok).toBe(true);
-      const s = await plug.bilgi(DOSYA);
-      expect(s.ok && s.deger.sekmeler.map((x) => x.ad)).toEqual(["LISTE", "YENI"]);
-    });
-
-    it("maps a quota failure to kota and a network failure to baglanti_yok", async () => {
-      const { plug, hazir, hataVer } = uret();
-      hazir();
-      hataVer("kota");
-      expect(await plug.oku(DOSYA, "'LISTE'!A1")).toEqual({ ok: false, kod: "kota" });
-      hataVer("baglanti_yok");
-      expect(await plug.oku(DOSYA, "'LISTE'!A1")).toEqual({ ok: false, kod: "baglanti_yok" });
-    });
-  });
-}
+import { DOSYA, TABLO, sozlesme } from "./sheets.sozlesme";
 
 sozlesme("fake", () => {
   const f = sheetsSahte();

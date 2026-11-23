@@ -1,0 +1,85 @@
+import type { Deger } from "../cekirdek/kayit";
+import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import type { Getir, GetirYanit } from "./oauth";
+import type { DosyaBilgi, SheetsPlug } from "./sheets";
+
+const TABAN = "https://sheets.googleapis.com/v4/spreadsheets";
+
+type Jetonlu = () => Promise<Sonuc<string>>;
+
+/**
+ * The Sheets plug for the local page: Google's REST API with the signed-in person's token. A cell written as the
+ * lawyer reads it ("250.000,00", "22.11.2026") goes in as typed text, parsed like the Sheets screen does (Y-28).
+ */
+export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
+  async function cagir(yontem: string, adres: string, govde?: unknown): Promise<Sonuc<unknown>> {
+    const t = await jeton();
+    if (!t.ok) return t;
+    let y: GetirYanit;
+    try {
+      y = await getir(adres, {
+        method: yontem,
+        headers: { authorization: `Bearer ${t.deger}`, ...(govde === undefined ? {} : { "content-type": "application/json" }) },
+        ...(govde === undefined ? {} : { body: JSON.stringify(govde) }),
+      });
+    } catch {
+      return red("baglanti_yok");
+    }
+    let g: unknown = null;
+    try {
+      g = await y.json();
+    } catch {
+      /* an empty body is fine for a write */
+    }
+    if (y.status >= 200 && y.status < 300) return tamam(g);
+    if (y.status === 401) return red("giris_yok");
+    const ileti = (g as { error?: { message?: string; status?: string } } | null)?.error;
+    if (y.status === 429 || /rate.?limit|quota/i.test(`${ileti?.message ?? ""} ${ileti?.status ?? ""}`)) return red("kota");
+    if (y.status === 400 && /unable to parse range|not found/i.test(ileti?.message ?? "")) return red("aralik_gecersiz", { aralik: ileti?.message ?? "" });
+    return red("baglanti_yok");
+  }
+
+  const yol = (dosya: string) => `${TABAN}/${encodeURIComponent(dosya)}`;
+
+  return {
+    async oku(dosya, aralik) {
+      const s = await cagir("get", `${yol(dosya)}/values/${encodeURIComponent(aralik)}`);
+      if (!s.ok) return s;
+      const v = (s.deger as { values?: unknown } | null)?.values;
+      if (v === undefined) return tamam([]);
+      if (!Array.isArray(v)) return red("baglanti_yok");
+      return tamam(v.map((r) => (Array.isArray(r) ? r.map((h) => (h === null || h === undefined ? "" : (h as Deger))) : [])));
+    },
+
+    async yaz(dosya, aralik, degerler) {
+      const s = await cagir("put", `${yol(dosya)}/values/${encodeURIComponent(aralik)}?valueInputOption=USER_ENTERED`, {
+        range: aralik,
+        values: degerler,
+      });
+      return s.ok ? tamam(undefined) : s;
+    },
+
+    async bilgi(dosya) {
+      const alan = encodeURIComponent("properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))");
+      const s = await cagir("get", `${yol(dosya)}?fields=${alan}`);
+      if (!s.ok) return s;
+      const g = s.deger as { properties?: { title?: string }; sheets?: { properties?: { sheetId?: number; title?: string; gridProperties?: { rowCount?: number; columnCount?: number } } }[] } | null;
+      if (!g || !Array.isArray(g.sheets)) return red("baglanti_yok");
+      const b: DosyaBilgi = {
+        ad: g.properties?.title ?? "",
+        sekmeler: g.sheets.map((x) => ({
+          sekmeId: x.properties?.sheetId ?? 0,
+          ad: x.properties?.title ?? "",
+          satir: x.properties?.gridProperties?.rowCount ?? 0,
+          sutun: x.properties?.gridProperties?.columnCount ?? 0,
+        })),
+      };
+      return tamam(b);
+    },
+
+    async duzenle(dosya, istekler) {
+      const s = await cagir("post", `${yol(dosya)}:batchUpdate`, { requests: istekler });
+      return s.ok ? tamam(undefined) : s;
+    },
+  };
+}
