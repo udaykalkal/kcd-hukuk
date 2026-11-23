@@ -21,6 +21,8 @@ export interface Duzenleme {
   ref: RowRef | null;
   /** The emptying half of a move: written after everything else, and proved by the cell being empty at its row. */
   temizle?: boolean;
+  /** A cell of a year grid, found by position: no row identity to check. */
+  izgara?: boolean;
 }
 
 export function araliklar(d: readonly Duzenleme[]): { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] {

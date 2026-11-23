@@ -300,8 +300,4 @@ describe("removal copies, it never deletes", () => {
     expect((await yurut({ plan: plan([yaz(A, "D-0002", ["durum", "Derdest", "x"])]), sheets: f, baglam })).durum).toBe("yazildi");
   });
 
-  it("the removal of the durum kind is not built yet and says so", async () => {
-    const y = await yurut({ plan: plan([{ tur: "sil", ref: { dosya: A, sekmeId: DAVA, kayitNo: no("D-0002") }, mod: "durum" }]), sheets: kur(), baglam });
-    expect(y).toEqual({ durum: "reddedildi", kod: "adim_desteklenmiyor", p: { adim: "sil (durum)" } });
-  });
 });

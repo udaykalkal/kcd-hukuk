@@ -21,7 +21,7 @@ export type Adim =
   | { tur: "sil"; ref: RowRef; mod: "silinenler" | "durum" | "temizle"; /** The reason written to SİLİNENLER (default "Silindi"). `temizle` is the second half of a move: the row is emptied, nothing is logged. */ neden?: string }
   | { tur: "tasi"; ref: RowRef; hedef: SekmeRef }
   | { tur: "sekmeAc"; dosya: string; ad: string; sema: string }
-  | { tur: "hucre"; dosya: string; sekmeId: number; adres: string; once: Deger; sonra: Deger }
+  | { tur: "hucre"; dosya: string; sekmeId: number; adres: string; once: Deger; sonra: Deger; /** The field type, so 1.250,50 and 1250.5 compare as one amount. */ turu?: string }
   | { tur: "satirAc"; dosya: string; sekmeId: number; satir: number };
 
 export interface Plan {

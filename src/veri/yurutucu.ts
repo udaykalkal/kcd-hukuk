@@ -7,8 +7,9 @@ import type { SheetsPlug } from "../google/sheets";
 import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir } from "./hucre";
 import type { Adim, Plan } from "./plan";
-import { adres, hucre, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
+import { adres, hucre, kimlikParcasi, satirAnahtari, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
 import { araliklar, type Duzenleme } from "./duzenleme";
+import { ozelAdimlar } from "./ozelAdimlar";
 import { izgaraYeterli } from "./izgara";
 
 export type { SekmeBaglami };
@@ -94,13 +95,12 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   for (const a of adimlar) {
     if (a.tur === "yaz" || a.tur === "sil") {
       if (!gerek(a.ref.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
-      if (a.tur === "sil" && a.mod !== "temizle") {
-        if (a.mod !== "silinenler") return { ...cikti, red: hata("adim_desteklenmiyor", { adim: "sil (durum)" }) };
-        silinenGerek = true;
-      }
+      if (a.tur === "sil" && a.mod === "silinenler") silinenGerek = true;
     } else if (a.tur === "ekle") {
       if (!gerek(a.sekme.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
       silinenGerek = true;
+    } else if (a.tur === "hucre") {
+      if (!gerek(a.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
     } else {
       return { ...cikti, red: hata("adim_desteklenmiyor", { adim: a.tur }) };
     }
@@ -112,8 +112,8 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   if (!o.ok) return { ...cikti, bekle: o.kod };
   const anlik = new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const));
   const silinen = silinenSb ? anlik.get(silinenSb.sekmeId) : undefined;
-  for (const x of o.deger) if (x.yinelenen || x.kayitKol === null) return { ...cikti, red: hata("salt_okunur", { sekme: x.sb.ad }) };
-  const emekli = (no: string): boolean => !!silinen && silinen.satirlar.has(kayitAnahtari(no));
+  for (const x of o.deger) if (x.yinelenen || (x.kayitKol === null && x.sb.izgara !== true)) return { ...cikti, red: hata("salt_okunur", { sekme: x.sb.ad }) };
+  const emekli = (no: string): boolean => !!silinen && !no.includes("/") && silinen.satirlar.has(kayitAnahtari(no));
   const eklenenSatir = new Map<number, number>();
   let silinenSatir = silinen ? silinen.sonNumarali : 0;
   if (silinen) {
@@ -122,7 +122,7 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   }
 
   const satirBul = (sb: SekmeAnlik, no: string): number | Red => {
-    const r = sb.satirlar.get(kayitAnahtari(no));
+    const r = sb.satirlar.get(satirAnahtari(sb.sb, no));
     if (!r) return hata("kayit_yok");
     if (r.length > 1) return hata("salt_okunur", { sekme: sb.sb.ad });
     return r[0] ?? 0;
@@ -161,7 +161,7 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     if (a.tur !== "ekle") continue;
     const t = anlik.get(a.sekme.sekmeId);
     if (!t || t.kayitKol === null) return { ...cikti, red: hata("bagli_degil") };
-    const var_ = t.satirlar.get(kayitAnahtari(a.kayitNo));
+    const var_ = t.satirlar.get(satirAnahtari(t.sb, a.kayitNo));
     const istenen: [string, Deger][] = Object.entries(a.degerler);
     for (const [alan] of istenen) if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
     if (var_ || emekli(a.kayitNo)) {
@@ -190,7 +190,9 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     }
     const satir = eklenenSatir.get(a.sekme.sekmeId) ?? t.sonNumarali + 1;
     eklenenSatir.set(a.sekme.sekmeId, satir + 1);
-    const hucreler: [string, Deger][] = [[t.sb.kayitAlani, a.kayitNo], ...istenen.filter(([alan]) => alan !== t.sb.kayitAlani)];
+    const [kimlik0 = "", kimlik1 = ""] = a.kayitNo.split("/");
+    const kimlikler: [string, Deger][] = t.sb.bilesik ? [[t.sb.bilesik[0], kimlik0], [t.sb.bilesik[1], kimlik1]] : [[t.sb.kayitAlani, a.kayitNo]];
+    const hucreler: [string, Deger][] = [...kimlikler, ...istenen.filter(([alan]) => !kimlikler.some(([k]) => k === alan))];
     for (const [alan, v] of hucreler) {
       const kol = t.kolon.get(alan);
       if (kol === undefined) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
@@ -203,27 +205,12 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     }
   }
 
-  // sil (temizle): the second half of a move. A row that is already gone was moved on an earlier attempt.
-  for (const a of adimlar) {
-    if (a.tur !== "sil" || a.mod !== "temizle") continue;
-    const src = anlik.get(a.ref.sekmeId);
-    if (!src) return { ...cikti, red: hata("bagli_degil") };
-    const r = src.satirlar.get(kayitAnahtari(a.ref.kayitNo));
-    if (!r) continue;
-    if (r.length > 1) return { ...cikti, red: hata("salt_okunur", { sekme: src.sb.ad }) };
-    const satir = r[0] ?? 0;
-    const alanlar = [...src.kolon.entries()];
-    (src.grid[satir - src.sb.baslikSatiri] ?? []).forEach((v, i) => {
-      const alan = alanlar.find(([, k]) => k === i)?.[0] ?? `kolon${i}`;
-      const tur = tanim(src.sb, alan)?.tur;
-      if (kanonik(tur, v) === "") return;
-      cikti.duzenlemeler.push({ tab: src.sb, satir, sutun: i, alan, tur, sonra: "", beklenen: "", eski: kanonik(tur, v), kayitNo: a.ref.kayitNo, kimlik: "numara", yeni: false, ref: a.ref, temizle: true });
-    });
-  }
+  const ek = ozelAdimlar(adimlar, anlik, satirBul, dosya, cikti);
+  if (ek) return { ...cikti, red: ek };
 
   // sil (silinenler): copy the whole row into SİLİNENLER; the source row stays
   for (const a of adimlar) {
-    if (a.tur !== "sil" || a.mod === "temizle" || !silinen) continue;
+    if (a.tur !== "sil" || a.mod !== "silinenler" || !silinen) continue;
     const src = anlik.get(a.ref.sekmeId);
     if (!src) return { ...cikti, red: hata("bagli_degil") };
     const satir = satirBul(src, a.ref.kayitNo);
@@ -265,8 +252,8 @@ async function bekcisi(sheets: SheetsPlug, dosya: string, d: readonly Duzenleme[
   d.forEach((e, i) => {
     const veri: Deger = s.deger[2 * i]?.[0]?.[0] ?? "";
     const kimlik: Deger = s.deger[2 * i + 1]?.[0]?.[0] ?? "";
-    const beklenenKimlik = e.yeni ? "" : kayitAnahtari(e.kayitNo);
-    const kimlikAyni = kayitAnahtari(String(kimlik ?? "")) === beklenenKimlik;
+    const beklenenKimlik = e.yeni ? "" : kayitAnahtari(kimlikParcasi(e.kayitNo));
+    const kimlikAyni = e.izgara === true || kayitAnahtari(String(kimlik ?? "")) === beklenenKimlik;
     const veriAyni = !(karsilastirilir(e.tur) || e.yeni) || kanonik(e.tur, veri) === e.eski;
     if (!kimlikAyni || !veriAyni) cakismalar.push({ ref: refDe(e, dosya), alan: e.alan, tablodaki: veri, benimki: e.sonra });
   });
@@ -289,7 +276,7 @@ async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boo
     if (!a) return false;
     let satir = e.satir;
     if (e.kimlik === "numara" && !e.temizle) {
-      const r = a.satirlar.get(kayitAnahtari(e.kayitNo));
+      const r = a.satirlar.get(satirAnahtari(a.sb, e.kayitNo));
       if (!r || r.length !== 1) return false;
       satir = r[0] ?? 0;
     }
