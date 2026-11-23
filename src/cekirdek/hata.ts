@@ -131,6 +131,7 @@ export const HATA_METNI = {
   bicim_yok: "Bu biçimde dışa aktarılamıyor: {bicim}.",
   onay_kelimesi_yanlis: "Onay için “DEFTERE TAŞI” yazılmalı.",
   profil_yok: "Onayı bu cihazda seçili etkin profil vermeli.",
+  sekme_tasinamaz: "Bu sekme taşınamaz: {neden}.",
   izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
