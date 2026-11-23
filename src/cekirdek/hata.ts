@@ -128,6 +128,7 @@ export const HATA_METNI = {
   logo_gecersiz: "Logo bir Drive dosyası olmalı, ya da boş kalmalı.",
   klasor_disi: "Bu klasör KCD dışında.",
   gizli_alan: "PIN, şifre veya anahtar bu alana yazılmaz.",
+  bicim_yok: "Bu biçimde dışa aktarılamıyor: {bicim}.",
   izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
