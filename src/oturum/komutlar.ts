@@ -2,12 +2,15 @@ import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Red, Sonuc } from "../cekirdek/yanit";
 import { red, tamam } from "../cekirdek/yanit";
 import { bildirimGerekmiyor, dosyaBuroTasi, dosyaDurumIlerlet, dosyaKapat, dosyaYenidenAc } from "../alan/dosya/durum";
-import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type Tablo } from "../alan/dosya/depo";
+import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type Referans, type Tablo } from "../alan/dosya/depo";
+import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
+import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
+import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
-import { TUR } from "../sema/tur";
+import { TUR, turTanimiAl } from "../sema/tur";
 import { emekliNumaralar } from "../veri/oku";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 
@@ -28,6 +31,10 @@ export const KOMUTLAR = {
   muvekkilPasifYap,
   muvekkilAktifYap,
   farkliKisiler,
+  dosyaSil,
+  muvekkilSil,
+  kayitGeriGetir,
+  muvekkilBirlestir,
 } as const;
 
 export type KomutAdi = keyof typeof KOMUTLAR;
@@ -58,7 +65,36 @@ function emekliKume(d: DosyaIcerik | undefined): Set<string> {
  * What the planners read, built from the files as this session holds them. A file or tab that is not readable stops
  * the command with the reason; nothing is planned on a store that is only partly there.
  */
-export function depoKur(m: Magaza): Sonuc<DosyaDeposu> {
+/** The readable tabs the dosya and müvekkil tabs are not: their rows can be rewritten by a merge. */
+function digerTablolar(m: Magaza): Tablo[] {
+  const cikti: Tablo[] = [];
+  for (const [rol, d] of Object.entries(m.dosyalar)) {
+    for (const t of d.tablolar) {
+      if (!turTanimiAl(rol, t.sekme.tur) || !t.okuma || t.sekme.tur === TUR.silinen) continue;
+      if ((rol === "dosya" && DOSYA_TURLERI.some((x) => TUR[x] === t.sekme.tur)) || (rol === "muvekkil" && t.sekme.tur === TUR.muvekkil)) continue;
+      cikti.push({ dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) });
+    }
+  }
+  return cikti;
+}
+
+/** Every link of every live row of every readable tab of every bound file (retired rows are not live). */
+function referanslariTopla(m: Magaza): Referans[] {
+  const emekli = new Set<string>();
+  for (const d of Object.values(m.dosyalar)) for (const x of emekliKume(d)) emekli.add(x);
+  const cikti: Referans[] = [];
+  for (const [rol, d] of Object.entries(m.dosyalar)) {
+    for (const t of d.tablolar) {
+      const tanim = turTanimiAl(rol, t.sekme.tur);
+      if (!tanim || !t.okuma || t.sekme.tur === TUR.silinen) continue;
+      const canliKayit = t.okuma.kayitlar.filter((k) => !emekli.has(kayitAnahtari(k.kayitNo)));
+      cikti.push(...referansCikar(t.sekme.tur, d.id, t.sekme.sheetId, tanim.alanlar, canliKayit));
+    }
+  }
+  return cikti;
+}
+
+export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = []): Sonuc<DosyaDeposu> {
   const b = m.baglanti;
   if (!b) return red("bagli_degil");
   const dosya = m.dosyalar.dosya;
@@ -79,6 +115,10 @@ export function depoKur(m: Magaza): Sonuc<DosyaDeposu> {
     muvekkil: canli(muv.deger.tablo, emekli.muvekkil),
     ...(dur.ok ? { durusma: canli(dur.deger.tablo, durEmekli) } : {}),
     emekli,
+    referanslar: referanslariTopla(m),
+    eskiMasraf: new Set(Object.values(b.sekmeler).flatMap((l) => l.flatMap((x) => x.muvekkil.map(kayitAnahtari)))),
+    pasif,
+    digerTablolar: digerTablolar(m),
     tavan: { D: b.numaralar.D ?? 0, M: b.numaralar.M ?? 0 },
     burolar: b.burolar.map((x) => x.kod),
     anaBuro: b.anaBuro,

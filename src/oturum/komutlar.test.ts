@@ -6,6 +6,8 @@ import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
 import type { AlanBaslik } from "../sema/baslik";
 import veri from "./sahteOfis.json";
+import { birlestirmeOnizle } from "../alan/muvekkil/birlestir";
+import { depoKur } from "./komutlar";
 import { oturumKur, type Oturum } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 
@@ -24,7 +26,7 @@ interface Kurulum {
 }
 
 /** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
-async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets): Promise<Kurulum> {
+async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[] } = {}): Promise<Kurulum> {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets);
   const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
@@ -34,7 +36,7 @@ async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) =>
     sheets.dosyaKur(id, d.ad, { ...d.sekmeler, ...degis }, { sekmeIdleri: d.idler });
   };
   koy(SAHTE_DOSYA.dosya as string, {
-    DAVALAR: grid(DAVA_ALAN, SABIT.dava),
+    DAVALAR: grid(DAVA_ALAN, ek.dava ?? SABIT.dava),
     "İCRA": grid(ICRA_ALAN, SABIT.icra, eksik.icra),
     "SORUŞTURMA": grid(SORUSTURMA_ALAN, []),
     ARABULUCULUK: grid(ARABULUCULUK_ALAN, []),
@@ -147,7 +149,7 @@ describe("session commands", () => {
     const { o, goruntu } = await kur({}, (s) => ({ ...s, yaz: async (d, a, v) => { yazmalar.n++; return s.yaz(d, a, v); }, duzenle: async (d, i) => { yazmalar.n++; return s.duzenle(d, i); } }));
     const once = goruntu();
     const y = await ac(o, { tur: "ceza" });
-    expect(y).toEqual({ yanit: { durum: "reddedildi", kod: "gecersiz_secim", alanlar: ["tur"] }, uyarilar: [], etkinlik: null });
+    expect(y).toEqual({ yanit: { durum: "reddedildi", kod: "gecersiz_secim", alanlar: ["tur"] }, uyarilar: [], etkinlik: null, geriAlinabilir: false });
     expect(fark(once, goruntu())).toEqual([]);
     expect(yazmalar.n).toBe(0);
     expect(o.al().bekleyen).toEqual([]);
@@ -305,5 +307,63 @@ describe("session commands", () => {
     expect(o.al().degisimler).toHaveLength(1);
     await o.profiliDegistir({ onay: true });
     expect(o.al().degisimler).toEqual([]);
+  });
+
+  it("removes a client nothing points at, and refuses one that has dosyalar", async () => {
+    const { o, sheets } = await kur();
+    expect((await o.komut("muvekkilSil", { komutId: "k6", kayitNo: "M-0007", neden: "x", onayKelimesi: "SİL" })).yanit).toMatchObject({ durum: "reddedildi", kod: "bagimli_var", p: { sayi: "3", turler: "davalar, icra" } });
+    const y = await o.komut("muvekkilSil", { komutId: "k7", kayitNo: "M-0009", neden: "Yanlış girildi", onayKelimesi: "SİL" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(y.geriAlinabilir).toBe(false);
+    const log = sheets.hucreler(SAHTE_DOSYA.muvekkil as string, "SİLİNENLER");
+    expect(log.at(-1)).toEqual(expect.arrayContaining(["Yanlış girildi", "M-0009"]));
+    expect(o.al().magaza && depoKur(o.al().magaza as never)).toMatchObject({ ok: true });
+    expect((await o.komut("muvekkilSil", { komutId: "k8", kayitNo: "M-0009", neden: "x", onayKelimesi: "SİL" })).yanit).toMatchObject({ kod: "kayit_yok" });
+  });
+
+  it("merges two clients across the files: links and labels first, the absorbed row retired last", async () => {
+    const d0150 = { kayit: "D-0150", buro: "KCD", durum: "Derdest", merci: "İst. 1. Asliye", muvekkil: "Örnek Yapı A.Ş.", muvekkilNo: "M-0009" };
+    const { o, sheets, goruntu } = await kur({}, undefined, { dava: [...SABIT.dava, d0150] });
+    const once = goruntu();
+    const m = o.al().magaza;
+    const depo = m ? depoKur(m) : null;
+    const imza = depo?.ok ? birlestirmeOnizle(depo.deger, "M-0007", "M-0009").imza : "";
+    expect((await o.komut("muvekkilBirlestir", { komutId: "k9", kalan: "M-0007", yutulan: "M-0009", imza: "eski" })).yanit).toMatchObject({ kod: "liste_degisti" });
+    const y = await o.komut("muvekkilBirlestir", { komutId: "k9", kalan: "M-0007", yutulan: "M-0009", imza });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(fark(once, goruntu()).filter((x) => !x.startsWith("SİLİNENLER"))).toEqual(
+      [
+        'DAVALAR r4 MÜVEKKİL NO: "M-0009" → "M-0007"',
+        'DAVALAR r4 MÜVEKKİL: "Örnek Yapı A.Ş." → "Kurgu Ltd"',
+        'MÜVEKKİLLER r2 DİĞER ADLAR: "" → "Örnek Yapı A.Ş."',
+        'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "3"',
+        'MÜVEKKİLLER r2 TOPLAM DOSYA: "3" → "4"',
+      ].sort(),
+    );
+    expect(sheets.hucreler(SAHTE_DOSYA.muvekkil as string, "SİLİNENLER").at(-1)).toEqual(expect.arrayContaining(["BİRLEŞTİ → M-0007", "M-0009"]));
+  });
+
+  it("a row that vanished from the sheet can be written back from what was last read", async () => {
+    const { o, sheets, goruntu } = await kur();
+    const once = goruntu();
+    const satir = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[2] ?? [];
+    satir.forEach((_, i) => sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 3, i + 1, ""));
+    await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    expect(o.al().pasifler.map((p) => p.kayitNo)).toEqual(["D-0119"]);
+    const y = await o.komut("kayitGeriGetir", { komutId: "k10", tur: "dosya", kayitNo: "D-0119" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(o.al().pasifler).toEqual([]);
+    const davalar = (g: Izgara) => (g[`${SAHTE_DOSYA.dosya}/DAVALAR`] ?? []).map((r) => r.slice(0, 12).join("|"));
+    expect(davalar(goruntu())[2]).toBe(davalar(once)[2]?.replace(/\|[^|]*$/, (m) => m) ?? "");
+  });
+
+  it("a removal looks at every file again: a hearing another device added a minute ago stops it", async () => {
+    const { o, sheets } = await kur();
+    const d = SAHTE_DOSYA.durusma as string;
+    const baslik = sheets.hucreler(d, "DURUŞMALAR")[0] ?? [];
+    sheets.elleYaz(d, "DURUŞMALAR", 3, baslik.indexOf("KCD NO") + 1, "E-0900-k2");
+    sheets.elleYaz(d, "DURUŞMALAR", 3, baslik.indexOf("DOSYA KCD NO") + 1, "D-0119");
+    const y = await o.komut("dosyaSil", { komutId: "k11", kayitNo: "D-0119", neden: "x", onayKelimesi: "SİL" });
+    expect(y.yanit).toMatchObject({ durum: "reddedildi", kod: "bagimli_var", p: { sayi: "1", turler: "durusmalar" } });
   });
 });

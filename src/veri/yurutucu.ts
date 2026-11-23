@@ -354,9 +354,9 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
   const onBekle = onlar.find((x) => x.bekle)?.bekle;
   if (onBekle) return { durum: "bekliyor", komutId, kod: onBekle };
 
-  // Files that create or retire records go first; a file is written only after every file before it was written and
+  // Files that create records go first; a file is written only after every file before it was written and
   // verified, so a number taken at the last moment cannot leave a client's count changed without its dosya.
-  const yeniKayit = (l: readonly Adim[]) => Number(l.some((x) => x.tur === "ekle" || x.tur === "sil"));
+  const yeniKayit = (l: readonly Adim[]) => Number(l.some((x) => x.tur === "ekle"));
   const sirali = [...dosyalar].sort(([, a], [, b]) => yeniKayit(b) - yeniKayit(a));
   const sonuclar: [string, DosyaSonuc][] = [];
   for (const [dosya, adimlar] of sirali) {

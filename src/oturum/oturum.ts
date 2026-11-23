@@ -7,7 +7,8 @@ import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
 import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { baglamKur } from "./komut";
-import { degisimleriBirlestir, type Degisim } from "./degisim";
+import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisim";
+import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
@@ -42,6 +43,8 @@ export interface OturumDurumu {
   magaza: Magaza | null;
   /** Cells that someone else changed since this session read them (kept in memory; "Tamam" on a mark removes it). */
   degisimler: readonly Degisim[];
+  /** Records whose row vanished from the sheet since they were read: "Geri getir" can write them back (K-069). */
+  pasifler: readonly PasifKayit[];
   /** The last refusal of a session operation, in plain data. Cleared by the next operation. */
   red: Red | null;
   /** This device's waiting list: changes that did not reach the sheet yet (K-039). */
@@ -112,7 +115,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 export function oturumKur(k: OturumKaynagi): Oturum {
   let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
@@ -166,7 +169,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     if (y.durum === "yazildi") geri.koy(plan);
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);
-      if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan) });
+      if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
     }
     return y;
   };
@@ -264,7 +267,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       nesil++;
       aktifSheets = null;
       geri.temizle();
-      yap({ asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null });
+      yap({ asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null });
       return true;
     },
 
@@ -273,7 +276,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       cihazMetni.olay("profil_degisti", k.simdi());
       geri.temizle();
       await profilSil(k.depo);
-      yap({ profil: null, degisimler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      yap({ profil: null, degisimler: [], pasifler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
     },
 
@@ -284,7 +287,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       cihazMetni.olay("cikis", k.simdi());
       geri.temizle();
       await profilSil(k.depo);
-      yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      yap({ profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
       return true;
     },
 
@@ -307,6 +310,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           butceli: (s) => butceliPlug(s, butce, simdiMs, () => "kayit"),
           kim,
           simdi: k.simdi,
+          pasif: () => d.pasifler,
           calistir,
         },
         ad,

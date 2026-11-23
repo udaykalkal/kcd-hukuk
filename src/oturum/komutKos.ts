@@ -2,8 +2,9 @@ import { bugun } from "../cekirdek/tarih";
 import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
 import type { SheetsPlug } from "../google/sheets";
+import type { PasifKayit } from "../alan/dosya/depo";
 import type { Plan } from "../veri/plan";
-import { dosyaAnahtari } from "../veri/yurutucu";
+import { dosyaAnahtari, geriPlan } from "../veri/yurutucu";
 import { dosyaOku, type Magaza } from "./baglan";
 import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
 
@@ -12,6 +13,8 @@ export interface KomutYaniti {
   yanit: Yanit;
   uyarilar: { kod: HataKodu; p?: Record<string, string> }[];
   etkinlik: string | null;
+  /** The written plan has an inverse: "Geri al" is offered. A removal has none yet. */
+  geriAlinabilir: boolean;
 }
 
 /** What the runner needs from the session. */
@@ -23,6 +26,8 @@ export interface KosuBaglami {
   butceli(s: SheetsPlug): SheetsPlug;
   kim(): string;
   simdi(): Date;
+  /** Records whose row vanished since they were read. */
+  pasif(): readonly PasifKayit[];
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
   calistir(plan: Plan, kaydet: boolean): Promise<Yanit>;
 }
@@ -33,9 +38,11 @@ export interface KosuBaglami {
  */
 export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"] };
 
+const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilBirlestir"];
+
 const AZAMI_DENEME = 3;
 
-const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null });
+const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false });
 
 /** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */
 export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug): Promise<Magaza | null> {
@@ -73,7 +80,8 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
   const sheets = await b.sheets();
   if (!sheets) return red("giris_yok");
   const okuma = b.butceli(sheets);
-  const roller = YENILENEN[ad] ?? [];
+  // a removal or a merge is planned on every file: a link made by another device a minute ago must not be missed
+  const roller = TAM_YENILEME.includes(ad) ? Object.keys(m.dosyalar) : (YENILENEN[ad] ?? []);
 
   for (let deneme = 1; deneme <= AZAMI_DENEME; deneme++) {
     if (roller.length) {
@@ -81,16 +89,17 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
       if ("kod" in y) return red(y.kod);
       m = y.m;
     }
-    const depo = depoKur(m);
+    const depo = depoKur(m, b.pasif());
     if (!depo.ok) return red(depo.kod, depo.p);
     const simdi = b.simdi();
     const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi);
-    if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null };
+    if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
     const yanit = await b.calistir(s.plan, sonDeneme);
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
     if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
-    return { yanit, uyarilar: s.uyarilar, etkinlik: yanit.durum === "yazildi" ? s.etkinlik : null };
+    const yazildi = yanit.durum === "yazildi";
+    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null };
   }
   return red("bagli_degil");
 }

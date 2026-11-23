@@ -31,6 +31,38 @@ export interface DosyaDeposu {
   anaBuro: string;
   /** Short names of active team members. */
   ekip: readonly string[];
+  /** Every link to another record held by a live row of any bound tab (docs/spec/dosya.md §3.12, §3.14). */
+  referanslar: readonly Referans[];
+  /** Clients that have an old per-client masraf tab: they cannot be merged (K-094). */
+  eskiMasraf: ReadonlySet<string>;
+  /** Records whose row vanished from the sheet since this session read it (K-069): they can be brought back. */
+  pasif: readonly PasifKayit[];
+  /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */
+  digerTablolar: readonly Tablo[];
+}
+
+/** One live row's link field and the kayıt nos in it (canonical), with the label next to it when the row has one. */
+export interface Referans {
+  /** The tab kind word (`DAVALAR`, `NOTLAR`…). */
+  sekme: string;
+  dosya: string;
+  sekmeId: number;
+  kayitNo: string;
+  alan: string;
+  numaralar: readonly string[];
+  /** The cell as it reads, so a plan can compare and rewrite it. */
+  ham: string;
+  /** The `muvekkil` name label of the row, when it has one. */
+  etiket: string | null;
+}
+
+export interface PasifKayit {
+  tur: "dosya" | "muvekkil";
+  kayitNo: string;
+  dosya: string;
+  sekmeId: number;
+  /** The cells as last read, by field. */
+  degerler: Readonly<Record<string, string>>;
 }
 
 export interface Baglam {
@@ -125,13 +157,14 @@ export function sonrakiNo(onek: "D" | "M", depo: DosyaDeposu): string {
  * The müvekkil's counts: open dosyalar (Derdest, İstinaf, Yargıtay, Karara çıktı) and all. A dosya listing several clients
  * counts for each; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted (docs/sozlesme/muvekkil-listesi.md).
  */
-export function sayilar(depo: DosyaDeposu, m: string): { derdest: number; toplam: number } {
-  const a = kayitAnahtari(m);
+export function sayilar(depo: DosyaDeposu, m: string | readonly string[], haric: ReadonlySet<string> = new Set()): { derdest: number; toplam: number } {
+  const a = new Set((typeof m === "string" ? [m] : m).map(kayitAnahtari));
   let derdest = 0;
   let toplam = 0;
   for (const tur of DOSYA_TURLERI) {
     for (const k of depo.dosyalar[tur].kayitlar) {
-      if (!baglantilar(k, "muvekkilNo").some((x) => kayitAnahtari(x) === a)) continue;
+      if (haric.has(kayitAnahtari(k.kayitNo))) continue;
+      if (!baglantilar(k, "muvekkilNo").some((x) => a.has(kayitAnahtari(x)))) continue;
       if (tur === "arabuluculuk" && arabulucuMu(metin(k, "sifat"))) continue;
       toplam++;
       if (!kapandiMi(metin(k, "durum"))) derdest++;

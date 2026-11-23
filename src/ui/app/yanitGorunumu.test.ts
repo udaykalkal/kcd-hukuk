@@ -3,7 +3,7 @@ import type { KomutYaniti } from "../../oturum/komutKos";
 import { yanitGorunumu } from "./yanitGorunumu";
 
 const b = (yaniti: KomutYaniti, geri = false) => ({ komutId: "k1", ad: "dosyaKapat", yaniti, geri });
-const ky = (yanit: KomutYaniti["yanit"], uyarilar: KomutYaniti["uyarilar"] = [], etkinlik: string | null = null): KomutYaniti => ({ yanit, uyarilar, etkinlik });
+const ky = (yanit: KomutYaniti["yanit"], uyarilar: KomutYaniti["uyarilar"] = [], etkinlik: string | null = null, geriAlinabilir = true): KomutYaniti => ({ yanit, uyarilar, etkinlik, geriAlinabilir });
 
 describe("yanitGorunumu", () => {
   it("a written command says so, shows its activity line and the warnings, and offers Geri al", () => {

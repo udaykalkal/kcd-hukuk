@@ -1,4 +1,6 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
+import { DOSYA_TURLERI, type PasifKayit } from "../alan/dosya/depo";
+import { TUR } from "../sema/tur";
 import type { Plan } from "../veri/plan";
 import type { Magaza } from "./baglan";
 
@@ -74,4 +76,40 @@ export function degisimleriBirlestir(mevcut: readonly Degisim[], onceki: Magaza,
   const yeni = degisimBul(onceki, sonraki, plan);
   const anahtarlar = new Set(yeni.map((d) => d.anahtar));
   return [...mevcut.filter((d) => !anahtarlar.has(d.anahtar)), ...yeni];
+}
+
+/**
+ * Records whose row is gone from a file that was read again, and was not retired in SİLİNENLER: this session may bring
+ * them back (K-069). Only dosyalar and müvekkiller; the cells are the ones last read. A record that is live again leaves the list.
+ */
+export function pasifleriBirlestir(mevcut: readonly PasifKayit[], onceki: Magaza, sonraki: Magaza): PasifKayit[] {
+  const emekli = new Set<string>();
+  const canli = new Set<string>();
+  for (const d of Object.values(sonraki.dosyalar)) {
+    for (const t of d.tablolar) {
+      for (const k of t.okuma?.kayitlar ?? []) (t.sekme.tur === TUR.silinen ? emekli : canli).add(kayitAnahtari(k.alanlar.kayit?.ham ?? k.kayitNo));
+    }
+  }
+  const yeni: PasifKayit[] = [];
+  const izle: [string, string, "dosya" | "muvekkil"][] = [...DOSYA_TURLERI.map((t): [string, string, "dosya" | "muvekkil"] => ["dosya", TUR[t], "dosya"]), ["muvekkil", TUR.muvekkil, "muvekkil"]];
+  for (const [rol, tur, pasifTur] of izle) {
+    const eski = onceki.dosyalar[rol];
+    const yeniD = sonraki.dosyalar[rol];
+    if (!eski || !yeniD || yeniD.hata) continue;
+    for (const t of eski.tablolar.filter((x) => x.sekme.tur === tur && x.okuma)) {
+      const n = yeniD.tablolar.find((x) => x.sekme.sheetId === t.sekme.sheetId);
+      if (!n?.okuma) continue;
+      const kalan = new Set(n.okuma.kayitlar.map((k) => kayitAnahtari(k.kayitNo)));
+      for (const k of t.okuma?.kayitlar ?? []) {
+        const a = kayitAnahtari(k.kayitNo);
+        if (kalan.has(a) || emekli.has(a)) continue;
+        const degerler: Record<string, string> = {};
+        for (const [alan, v] of Object.entries(k.alanlar)) if (v.ham !== "") degerler[alan] = v.ham;
+        yeni.push({ tur: pasifTur, kayitNo: k.kayitNo, dosya: eski.id, sekmeId: t.sekme.sheetId, degerler });
+      }
+    }
+  }
+  const anahtar = (p: PasifKayit) => `${p.tur}|${kayitAnahtari(p.kayitNo)}`;
+  const yeniAnahtar = new Set(yeni.map(anahtar));
+  return [...mevcut.filter((p) => !yeniAnahtar.has(anahtar(p)) && !canli.has(kayitAnahtari(p.kayitNo))), ...yeni];
 }

@@ -206,12 +206,21 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       comes from, plans, runs the plan, plans again with the next number when someone took it. Executor hardened on the
       way (Y-45). Not done, moved to 2.4b: see there. Deviations from the spec rows, each recorded in Y-45:
       `karar` does not change DERDEST DOSYA; the soruşturma first stage is the sheet's word `Şikayet / ihbar`.
-- [ ] **2.4b Rest of the dosya spec.** Branch `faz2/alan-dosya-kalan`. `dosyaTurDegistir` (needs the executor's `ekle`
-      into another tab of the same file, then `sil` with a reason: both exist), `muvekkilBirlestir`, `dosyaSil` /
-      `muvekkilSil`, `kayitGeriGetir`; the queries `durumSatiri`, `siradakiAdim`, `birlestirmeOnizle`, `olayOnerileri`,
-      `bildirilmemisGelismeler`; the label mirrors on GÖREVLER / SÜRELER / TEBLİGAT / ÖZET / NOTLAR (K-095) and the
-      "open süre and görev" part of the `acik_is_kaldi` warning, which need the kayıtlar and süre stores (3.3, 3.4); the
-      ETKİNLİK line is returned with the answer but written only with 3.3. Exit: `npm run tam`.
+- [x] **2.4b Rest of the dosya spec.** Branch `faz2/alan-dosya-kalan`. Done: `dosyaSil`, `muvekkilSil` (refused while any live
+      row of any tab points at the record, the dependents found by the links in every bound file), `kayitGeriGetir`
+      (a row that vanished while the session was open is written back from what was last read), `muvekkilBirlestir` with
+      `birlestirmeOnizle` (links and labels in every tab first, the absorbed row retired last; the signature of the
+      preview must match), `durumSatiri`, `olayOnerileri`. Removals and merges plan on every file read again. "Geri al" is
+      offered only where the plan has an inverse (a removal has none yet). Moved to 2.4c: see there.
+- [ ] **2.4c Left of the dosya spec.** Branch `faz2/alan-dosya-kalan2`. (1) `dosyaTurDegistir` is blocked by a rule that
+      contradicts itself: a retired number hides every row that carries it, so `ekle` into the new tab followed by `sil`
+      of the old row hides the new row too. Needs one decision (Y-47 proposal: a SİLİNENLER row hides only the row of
+      its KAYNAK SEKME, so the same number can live on in another tab) and the reader, `emekliNumaralar`, the executor
+      and the UI grid to follow it. (2) `deneme` removal that takes the record's dependents with it, and "Geri al" of a
+      removal: need each slice's removal rule (Phase 3). (3) `siradakiAdim`, `bildirilmemisGelismeler`, the label
+      mirrors on GÖREVLER / SÜRELER / TEBLİGAT / ÖZET / NOTLAR and the open süre / görev part of `acik_is_kaldi`: need
+      the kayıtlar and süre slices (3.3, 3.4). (4) `tazele_gerekli`: the refresh before a merge makes it unnecessary;
+      the 60-second read time is not kept. Exit: `npm run tam`.
 - [x] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut` (one command id per press, a press while
       running is ignored), `useBekleyen` (the waiting list with a clock that runs out on screen), and one renderer for
       every answer (`KomutBildirimi`: written + Geri al, refused, waiting, partly written, conflict with Benimkini yaz /

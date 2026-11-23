@@ -29,7 +29,7 @@ export function yanitGorunumu(b: Bildirim): YanitGorunumu {
       tur: "tamam",
       baslik: b.geri ? "Geri alındı" : "Kaydedildi",
       satirlar: [...(b.geri || !etkinlik ? [] : [etkinlik]), ...uyarilar.map((u) => hataMetni(u.kod, u.p))],
-      geriAl: !b.geri,
+      geriAl: !b.geri && b.yaniti.geriAlinabilir,
       bekleyenId: null,
     };
   }

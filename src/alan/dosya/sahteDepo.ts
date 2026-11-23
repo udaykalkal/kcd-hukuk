@@ -1,5 +1,6 @@
 import type { Deger } from "../../cekirdek/kayit";
 import type { AlanBaslik } from "../../sema/baslik";
+import { TUR } from "../../sema/tur";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
 import { kurusOku } from "../../cekirdek/para";
@@ -7,7 +8,8 @@ import { tarihOku } from "../../cekirdek/tarih";
 import type { Okunan } from "../../veri/deger";
 import type { OkunanKayit } from "../../veri/oku";
 import type { Plan } from "../../veri/plan";
-import type { Baglam, DosyaDeposu, Tablo } from "./depo";
+import type { Baglam, DosyaDeposu, PasifKayit, Referans, Tablo } from "./depo";
+import { referansCikar } from "./referans";
 
 /** Test store for the dosya and müvekkil planners: tabs built the way the read path builds them, from field-name rows. */
 export type Satir = Record<string, string>;
@@ -49,6 +51,10 @@ export interface SahteSecenek {
   eksik?: Partial<Record<"dava" | "icra" | "sorusturma" | "arabuluculuk" | "muvekkil", string[]>>;
   emekliDosya?: string[];
   tavan?: { D: number; M: number };
+  /** Links held by tabs this store does not build (notes, tahsilat…), and the rest of the extras. */
+  digerReferanslar?: Referans[];
+  eskiMasraf?: string[];
+  pasif?: PasifKayit[];
 }
 
 /**
@@ -70,20 +76,34 @@ export const SABIT: Required<Pick<SahteSecenek, "dava" | "icra" | "muvekkil" | "
 
 export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
   const e = s.eksik ?? {};
+  const dava = tabloYap("fDosya", SEKME.dava, DAVA_ALAN, s.dava ?? SABIT.dava, e.dava);
+  const icra = tabloYap("fDosya", SEKME.icra, ICRA_ALAN, s.icra ?? SABIT.icra, e.icra);
+  const sorusturma = tabloYap("fDosya", SEKME.sorusturma, SORUSTURMA_ALAN, s.sorusturma ?? [], e.sorusturma);
+  const arabuluculuk = tabloYap("fDosya", SEKME.arabuluculuk, ARABULUCULUK_ALAN, s.arabuluculuk ?? [], e.arabuluculuk);
+  const muvekkil = tabloYap("fMuv", SEKME.muvekkil, MUVEKKIL_ALAN, s.muvekkil ?? SABIT.muvekkil, e.muvekkil);
+  const durusma = tabloYap("fDur", SEKME.durusma, DURUSMA_ALAN, s.durusma ?? SABIT.durusma);
+  const ref = (sekme: string, t: Tablo, alanlar: readonly AlanBaslik[]) => referansCikar(sekme, t.dosya, t.sekmeId, alanlar, t.kayitlar);
   return {
-    dosyalar: {
-      dava: tabloYap("fDosya", SEKME.dava, DAVA_ALAN, s.dava ?? SABIT.dava, e.dava),
-      icra: tabloYap("fDosya", SEKME.icra, ICRA_ALAN, s.icra ?? SABIT.icra, e.icra),
-      sorusturma: tabloYap("fDosya", SEKME.sorusturma, SORUSTURMA_ALAN, s.sorusturma ?? [], e.sorusturma),
-      arabuluculuk: tabloYap("fDosya", SEKME.arabuluculuk, ARABULUCULUK_ALAN, s.arabuluculuk ?? [], e.arabuluculuk),
-    },
-    muvekkil: tabloYap("fMuv", SEKME.muvekkil, MUVEKKIL_ALAN, s.muvekkil ?? SABIT.muvekkil, e.muvekkil),
-    durusma: tabloYap("fDur", SEKME.durusma, DURUSMA_ALAN, s.durusma ?? SABIT.durusma),
+    dosyalar: { dava, icra, sorusturma, arabuluculuk },
+    muvekkil,
+    durusma,
     emekli: { dosya: new Set(s.emekliDosya ?? []), muvekkil: new Set() },
     tavan: s.tavan ?? { D: 0, M: 0 },
     burolar: ["KCD", "AYH"],
     anaBuro: "KCD",
     ekip: ["AY", "SK"],
+    referanslar: [
+      ...ref(TUR.dava, dava, DAVA_ALAN),
+      ...ref(TUR.icra, icra, ICRA_ALAN),
+      ...ref(TUR.sorusturma, sorusturma, SORUSTURMA_ALAN),
+      ...ref(TUR.arabuluculuk, arabuluculuk, ARABULUCULUK_ALAN),
+      ...ref(TUR.muvekkil, muvekkil, MUVEKKIL_ALAN),
+      ...ref(TUR.durusma, durusma, DURUSMA_ALAN),
+      ...(s.digerReferanslar ?? []),
+    ],
+    eskiMasraf: new Set(s.eskiMasraf ?? []),
+    pasif: s.pasif ?? [],
+    digerTablolar: [],
   };
 }
 

@@ -42,7 +42,7 @@ export function useKomut() {
       setCalisiyor(true);
       try {
         const yanit = await islem.geriAl(komutId);
-        koy({ komutId: yanit.durum === "reddedildi" ? komutId : `${komutId}~geri`, ad: "geriAl", yaniti: { yanit, uyarilar: [], etkinlik: null }, geri: true });
+        koy({ komutId: yanit.durum === "reddedildi" ? komutId : `${komutId}~geri`, ad: "geriAl", yaniti: { yanit, uyarilar: [], etkinlik: null, geriAlinabilir: false }, geri: true });
       } finally {
         mesgul.current = false;
         setCalisiyor(false);
