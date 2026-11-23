@@ -42,6 +42,8 @@ export interface JetonDeposu {
 export interface GetirYanit {
   status: number;
   json(): Promise<unknown>;
+  /** The raw body, for a file download. Absent on a stub that only answers JSON. */
+  arrayBuffer?(): Promise<ArrayBuffer>;
 }
 export type Getir = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<GetirYanit>;
 
