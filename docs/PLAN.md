@@ -137,9 +137,15 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       down shows nothing, no source says "Google girişi yapılmadı", one missing file blanks only itself, progress
       ticks while reading. Every journey also fails on a console error, a page error or any request that is not the
       page. A mutation check (stop hiding retired rows) turned the first journey red.
-- [ ] **1.10 Dry-connect report.** Branch `faz1/kuru-baglan`. Problem kinds and counts in the office's sheets, no
+- [x] **1.10 Dry-connect report.** Branch `faz1/kuru-baglan`. Problem kinds and counts in the office's sheets, no
       values (`docs/spec/ayar.md`). Exit: `npm run tam`; then the owner opens copies of the real sheets read-only in
       Safari.
+      Built: `baglantiDurumu` and `raporMetni` (`src/oturum/durum.ts`) and the "Kuru bağlantı raporu" in the connect
+      panel with "Raporu kopyala": files, tabs, rows, kinds and counts of problems, unknown setting keys by name, the
+      Masraf ledger by counts. Never a cell value (tested). Run over the 22.11 cache of the three list files: 1,035
+      rows, 0 findings. Found on the way: the new connection file did not bind the Masraf SİLİNENLER tab (added to
+      SEKMELER row 29), so retired ledger numbers were invisible. Still for the owner: open copies of the real
+      sheets and press the button; that needs the Google sign-in screen or a Claude page (open items in 1.8).
 - [ ] **1.11 Device text.** Branch `faz1/cihaz-temiz`. B-31. Chats and drafts on this computer are cleared on Çıkış,
       on a profile change, and when older than 30 days. The waiting list stays until the end-of-session dialog.
       Reason: refresh already drops memory (§8); Çıkış, profile change and 30 days are not a step yet. OCR is not rebuilt. Exit: `npm run tam`.

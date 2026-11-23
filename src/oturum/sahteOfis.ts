@@ -1,5 +1,6 @@
 import type { Deger } from "../cekirdek/kayit";
 import type { SahteSheets } from "../google/sheets.sahte";
+import baglanti from "./sahteBaglanti.json";
 import veri from "./sahteOfis.json";
 
 interface SahteDosyaTanimi {
@@ -14,6 +15,7 @@ export const SAHTE_BAGLANTI_DOSYASI = "baglantiDosyasiId000001";
 /** Fills a fake Sheets plug with the connection file, the six office workbooks and the login workbook. */
 /** `haric` leaves some files out, to test a file Google cannot find. */
 export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = []): void {
+  f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", baglanti as unknown as Record<string, Deger[][]>);
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) if (!haric.includes(id)) f.dosyaKur(id, d.ad, d.sekmeler, { sekmeIdleri: d.idler });
 }
 

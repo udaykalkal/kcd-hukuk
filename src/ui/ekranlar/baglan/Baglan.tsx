@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { DosyaIcerik } from "../../../oturum/baglan";
-import { useOturum } from "../../kancalar";
+import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
+import { useOturum, useSorgu } from "../../kancalar";
 
 const DOSYA_AD: Record<string, string> = {
   muvekkil: "Müvekkiller",
@@ -37,6 +38,55 @@ function DosyaSatiri({ d, onYeniden }: { d: DosyaIcerik; onYeniden: () => void }
   );
 }
 
+const DURUM = (m: Parameters<typeof baglantiDurumu>[0]) => baglantiDurumu(m);
+
+/**
+ * The dry-connect report: what bound, how many rows, and the kinds and counts of problems. No cell values: the tabs
+ * hold names and amounts, so this can be read aloud or sent to support as it is.
+ */
+function KuruRapor({ r }: { r: Rapor }) {
+  const [kopyalandi, setKopyalandi] = useState<null | boolean>(null);
+  const sorunlu = r.tablolar.filter((t) => t.saltOkunur || t.hata || t.eksikAlanlar.length > 0 || t.bilinmeyenSutun > 0);
+  async function kopyala() {
+    try {
+      await navigator.clipboard.writeText(raporMetni(r));
+      setKopyalandi(true);
+    } catch {
+      setKopyalandi(false);
+    }
+  }
+  return (
+    <section aria-label="Kuru bağlantı raporu">
+      <h3>Kuru bağlantı raporu</h3>
+      <p className="small">{r.toplam.dosya} dosya · {r.toplam.tablo} tablo · {r.toplam.satir} satır · {r.toplam.sorun} bulgu</p>
+      {r.sorunTurleri.length === 0 ? <p className="small muted">Okumada sorun bulunmadı.</p> : (
+        <ul className="set-list">
+          {r.sorunTurleri.map((t) => (
+            <li key={t.tur} className="set-row"><span className="set-n">{SORUN_METNI[t.tur] ?? t.tur}</span><span className="set-status">{t.sayi}</span></li>
+          ))}
+        </ul>
+      )}
+      {sorunlu.length > 0 ? (
+        <ul className="set-list">
+          {sorunlu.map((t) => (
+            <li key={`${t.dosya}/${t.ad}`} className="set-row">
+              <span className="set-n">{t.ad}</span>
+              <span className="set-status">
+                {[t.saltOkunur ? "yalnız okunur" : "", t.hata ? "bulunamadı" : "", t.eksikAlanlar.length ? `${t.eksikAlanlar.length} alan eksik` : "", t.bilinmeyenSutun ? `${t.bilinmeyenSutun} tanınmayan sütun` : ""].filter(Boolean).join(" · ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {r.taninmayan.length > 0 ? <p className="small">Tanınmayan ayar anahtarı: {r.taninmayan.join(", ")}</p> : null}
+      {r.masrafRaporu ? <p className="small">Masraf defteri: {r.masrafRaporu.okunan} satır · {r.masrafRaporu.emekli} emekli · {r.masrafRaporu.numarasiz} numarasız</p> : null}
+      <button type="button" className="btn ghost sm" onClick={() => void kopyala()}>Raporu kopyala</button>
+      {kopyalandi === true ? <span role="status" className="small"> Kopyalandı.</span> : null}
+      {kopyalandi === false ? <span role="alert" className="small bad"> Kopyalanamadı; rapor ekranda.</span> : null}
+    </section>
+  );
+}
+
 /**
  * The connect panel (docs/spec/oturum.md §1): choose the connection file once, press «Tablolara bağlan», watch the
  * strip tick, then say who is at the keyboard. E-mail and password select the person; they do not authenticate.
@@ -48,6 +98,7 @@ export function BaglanPaneli() {
   const [sifre, setSifre] = useState("");
   const okunuyor = o.asama === "okunuyor";
   const m = o.magaza;
+  const rapor = useSorgu(DURUM);
 
   if (!o.isaretci) {
     return (
@@ -88,9 +139,7 @@ export function BaglanPaneli() {
                 <DosyaSatiri key={d.rol} d={d} onYeniden={() => void o.islem.baglan()} />
               ))}
             </ul>
-            {m.sorunlar.length + m.baglantiSorunlari.length > 0 ? (
-              <p className="small muted">{m.sorunlar.length + m.baglantiSorunlari.length} bulgu · Bugün ekranında karar bekleyenler arasında.</p>
-            ) : null}
+            <KuruRapor r={rapor} />
           </>
         ) : null}
         {m && !o.profil ? (

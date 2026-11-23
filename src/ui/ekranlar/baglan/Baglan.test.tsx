@@ -56,6 +56,35 @@ describe("connect panel", () => {
     expect((document.body.textContent ?? "").includes("gizli1")).toBe(false);
   });
 
+  it("shows the dry-connect report with totals and no cell values", async () => {
+    const { o } = kur();
+    await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await o.baglan();
+    await ac(o);
+    const r = screen.getByRole("region", { name: "Kuru bağlantı raporu" });
+    expect(r.textContent).toContain("6 dosya");
+    expect(r.textContent).toContain("0 bulgu");
+    expect(r.textContent).toContain("Okumada sorun bulunmadı.");
+    expect(r.textContent).toContain("Masraf defteri: 1 satır · 0 emekli · 0 numarasız");
+    expect(r.textContent).not.toContain("Kurgu Ltd");
+    expect(screen.getByRole("button", { name: "Raporu kopyala" })).toBeTruthy();
+  });
+
+  it("copies the report text when asked, and says when it could not", async () => {
+    const { o } = kur();
+    await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await o.baglan();
+    await ac(o);
+    let yazilan = "";
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => void (yazilan = t) }, configurable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Raporu kopyala" }));
+    await screen.findByText(/Kopyalandı/);
+    expect(yazilan).toContain("Tablolara bağlı: 6 dosya");
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => Promise.reject(new Error("izin yok")) }, configurable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Raporu kopyala" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Kopyalanamadı");
+  });
+
   it("selects the person with e-mail and password and then shows who works", async () => {
     const { o } = kur();
     await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);

@@ -78,6 +78,9 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
       await sayfa.getByText("Tablolara bağlı.").waitFor();
       bekle((await sayfa.getByText("Dosya listesi").count()) > 0, "dosya listesi satırı");
+      const rapor = sayfa.getByRole("region", { name: "Kuru bağlantı raporu" });
+      await rapor.waitFor();
+      bekle(((await rapor.textContent()) ?? "").includes("0 bulgu"), "temiz ofiste kuru rapor 0 bulgu demeli");
       // the person at the keyboard
       await sayfa.getByLabel("E-posta").fill("ayse@example.test");
       await sayfa.getByLabel("Şifre").fill("yanlis1");

@@ -66,6 +66,12 @@ describe("heading row and identity", () => {
     expect(s.tabloSaltOkunur).toBe(true);
   });
 
+  it("does not call a per-büro heading family missing", () => {
+    const s = kayitlariOku([["MÜVEKKİL NO", "AD / UNVAN"], ["M-0001", "Ada"]], MUVEKKIL_ALAN);
+    expect(s.eksikAlanlar).not.toContain("buroKlasoru");
+    expect(s.eksikAlanlar).toContain("telefon");
+  });
+
   it("lists columns without a field and fields without a column, without inventing either", () => {
     const s = kayitlariOku([["KCD NO", "OFİSİN KENDİ SÜTUNU"], ["D-0001", "x"]], DAVA_ALAN);
     expect(s.bilinmeyenSutunlar).toEqual([{ sutun: 1, baslik: "OFİSİN KENDİ SÜTUNU" }]);

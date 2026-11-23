@@ -80,7 +80,8 @@ export function kayitlariOku(hucreler: readonly (readonly Deger[])[], alanlar: r
     kayitlar: [],
     sorunlar,
     tabloSaltOkunur: false,
-    eksikAlanlar: alanlar.map((a) => a.alan).filter((a) => !bulunan.has(a)),
+    // A heading with a placeholder (`<büro> KLASÖRÜ`) is a family of columns, one per büro: it is never "missing" as a whole.
+    eksikAlanlar: alanlar.filter((a) => !bulunan.has(a.alan) && !a.basliklar.some((b) => b.includes("<"))).map((a) => a.alan),
     bilinmeyenSutunlar: es.bilinmeyen.map((i) => ({ sutun: i, baslik: String(baslikHam[i] ?? "") })),
   };
 
