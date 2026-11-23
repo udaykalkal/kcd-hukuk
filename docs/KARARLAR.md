@@ -55,6 +55,22 @@ in-app confirmation of each deadline rule (item 4) stays a lawyer's action in th
 | Drive places | Q-40: AYARLAR `driveYerleri` | K-073 |
 | New columns | Q-04 ALACAK TUTARI (İCRA), Q-14 DAVA DEĞERİ (DAVALAR) are added to the format steps | K-101 list |
 
+## Approved defaults (owner, 23.11.2026)
+
+The owner approved every default in `docs/TESLIM-PLANI.md` §4. D-1 is Y-29 through D-9 is Y-37.
+
+| # | Decision |
+|---|---|
+| Y-29 | OCR and dictation are not rebuilt. A scan is listed "okunamadı: taranmış" before any Claude run. Dictation is not built. |
+| Y-30 | Every masraf command is built and proved on a copy. The live 2026 ledger write stays off behind `masrafCanliYaz`, default false. The owner turns it on at cutover. |
+| Y-31 | The local page uses Google OAuth for Sheets, Drive, Calendar and Gmail compose. The client id is entered in settings or `.env.local`. No client secret is stored in the repository. The Claude host stays a second adapter. |
+| Y-32 | The dry count of values that exist only in the old app's database runs in the carry-over step. If that count is zero, the carry-over run is skipped. |
+| Y-33 | The morning summary and the 3-day reminder are Gmail drafts on the lawyer's first connect of the day. They are never a send. The weekly e-mail stays dropped. |
+| Y-34 | The pointer to a bağlantı dosyası decides which file set is bound. A copy set has its own bağlantı dosyası. There is no "active copy" button. |
+| Y-35 | This delivery builds the local page only. Mac and Windows wrappers wait until the owner picks them. An iPhone install is not built. Codex has no Google bridge. |
+| Y-36 | E-mail and password select who is at the keyboard. That is not authentication. No extra login is built. |
+| Y-37 | A lawyer confirms each of the 27 deadline rules inside Hukuk › Süre kuralları. The rules ship "Onay bekliyor". |
+
 ## Dated facts (22.11.2026)
 
 Taken out of `docs/MIMARI.md`. They are not rules. Y-29…Y-37 stay free for the approved defaults.
