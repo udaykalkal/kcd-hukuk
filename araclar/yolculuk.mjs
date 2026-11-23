@@ -1,0 +1,220 @@
+// Browser journeys on the FAKE build (docs/MIMARI.md §11): `dist-sahte/index.html` served from a local port, run in
+// WebKit and Chromium one after the other. Never two browser suites at once. Run after `vite build --mode sahte --outDir dist-sahte`.
+import { createServer } from "node:http";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, webkit } from "playwright";
+
+const KOK = join(dirname(fileURLToPath(import.meta.url)), "..", "dist-sahte");
+const SURE_SINIRI = 15_000;
+
+/** Serves the one built file. Nothing else exists, so any other request is a failure. */
+function sunucu() {
+  const sayfa = readFileSync(join(KOK, "index.html"));
+  const s = createServer((istek, yanit) => {
+    const yol = (istek.url ?? "/").split("?")[0];
+    if (yol === "/" || yol === "/index.html") {
+      yanit.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      yanit.end(sayfa);
+    } else {
+      yanit.writeHead(404);
+      yanit.end();
+    }
+  });
+  return new Promise((coz) => s.listen(0, "127.0.0.1", () => coz({ s, adres: `http://127.0.0.1:${s.address().port}/` })));
+}
+
+function bekle(kosul, ad) {
+  if (!kosul) throw new Error(`BEKLENEN OLMADI: ${ad}`);
+}
+
+/**
+ * Opens a fresh device (empty storage), gathers console errors, page errors and every request that is not the page itself.
+ * @param {import("playwright").Browser} tarayici
+ */
+async function yeniCihaz(tarayici, adres, arama = "") {
+  const baglam = await tarayici.newContext({ viewport: { width: 1280, height: 900 } });
+  const sayfa = await baglam.newPage();
+  sayfa.setDefaultTimeout(SURE_SINIRI);
+  const sorunlar = [];
+  sayfa.on("console", (m) => m.type() === "error" && sorunlar.push(`konsol: ${m.text()}`));
+  sayfa.on("pageerror", (e) => sorunlar.push(`sayfa hatası: ${e.message}`));
+  sayfa.on("request", (r) => {
+    if (!r.url().startsWith(adres) && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) sorunlar.push(`dış istek: ${r.url()}`);
+  });
+  await sayfa.goto(`${adres}${arama}`);
+  return { baglam, sayfa, sorunlar };
+}
+
+/** The gate of a new device: "Nasıl açalım?" → Büroyu aç (no model). */
+async function kapiyiGec(sayfa) {
+  await sayfa.getByRole("button", { name: "Büroyu aç" }).click();
+}
+
+async function ayarlarBaglanti(sayfa) {
+  const u = new URL(sayfa.url());
+  u.hash = "#ayarlar";
+  await sayfa.goto(u.toString());
+  await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
+}
+
+/** Each journey: a name and a function (browser, address). It throws on the first thing that is not true. */
+const YOLCULUKLAR = [
+  {
+    ad: "yeni cihaz → Bağlan → Dosyalar ofisin dosyalarını gösterir",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await kapiyiGec(sayfa);
+      // empty start: no rows, chip says not connected, nothing requested from Google
+      await sayfa.goto(`${adres}#dosyalar`);
+      bekle((await sayfa.getByText("D-0001").count()) === 0, "bağlanmadan satır görünmemeli");
+      bekle((await sayfa.getByText("Bağlı değil").count()) > 0, "çip 'Bağlı değil' demeli");
+      // choose the connection file by pasting its link, then connect
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("https://docs.google.com/spreadsheets/d/baglantiDosyasiId000001/edit");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      bekle((await sayfa.getByText("D-0001").count()) === 0, "dosya seçmek bağlamaz");
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      bekle((await sayfa.getByText("Dosya listesi").count()) > 0, "dosya listesi satırı");
+      // the person at the keyboard
+      await sayfa.getByLabel("E-posta").fill("ayse@example.test");
+      await sayfa.getByLabel("Şifre").fill("yanlis1");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("alert").waitFor();
+      await sayfa.getByLabel("Şifre").fill("gizli1");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByText("Çalışan:").waitFor();
+      // Dosyalar shows the office's file, and the retired one stays hidden
+      await sayfa.goto(`${adres}#dosyalar`);
+      await sayfa.getByText("D-0001").first().waitFor();
+      bekle((await sayfa.getByText("D-0002").count()) === 0, "silinenler tablosundaki D-0002 görünmemeli");
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "yenileme: işaretçi ve kişi hatırlanır, tablolar boşalır",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await kapiyiGec(sayfa);
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByLabel("E-posta").fill("ayse@example.test");
+      await sayfa.getByLabel("Şifre").fill("gizli1");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByText("Çalışan:").waitFor();
+      await sayfa.reload();
+      await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).waitFor();
+      bekle((await sayfa.getByText("Bağlantı dosyasını seçin").count()) === 0, "işaretçi hatırlanmalı");
+      bekle((await sayfa.getByLabel("Bağlantı dosyası bağlantısı").count()) === 0, "dosya yeniden sorulmamalı");
+      await sayfa.goto(`${adres}#dosyalar`);
+      bekle((await sayfa.getByText("D-0001").count()) === 0, "yenileme tabloları boşaltmalı, kendiliğinden bağlanmamalı");
+      const depo = await sayfa.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+      bekle(!depo.includes("gizli1"), "şifre cihazda saklanmamalı");
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "Google'a ulaşılamıyor: hiçbir şey gösterilmez",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=ulasilamaz");
+      await kapiyiGec(sayfa);
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByText(/Tablolara ulaşılamadı/).first().waitFor();
+      await sayfa.goto(`${adres}?sahte=ulasilamaz#dosyalar`);
+      bekle((await sayfa.getByText("D-0001").count()) === 0, "satır görünmemeli");
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "Sheets'e kimse hizmet edemiyor: Google girişi yapılmadı",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=kaynakYok");
+      await kapiyiGec(sayfa);
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByText("Google girişi yapılmadı.").first().waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "bir dosya bulunamıyor: yalnız o dosya boş kalır, yeniden denenebilir",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=haric:gelir");
+      await kapiyiGec(sayfa);
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      const gelir = sayfa.locator("li", { hasText: "Gelir" });
+      await gelir.getByRole("button", { name: "Yeniden dene" }).waitFor();
+      bekle(((await sayfa.locator("li", { hasText: "Dosya listesi" }).textContent()) ?? "").includes("satır"), "öteki dosyalar okunmalı");
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "okuma sürerken 'Okunuyor · n / m' görünür ve düğme kapanır",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=yavas");
+      await kapiyiGec(sayfa);
+      await ayarlarBaglanti(sayfa);
+      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
+      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
+      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByRole("status").filter({ hasText: /Okunuyor · \d+ \/ / }).waitFor();
+      bekle(await sayfa.getByRole("button", { name: "Tablolara bağlan" }).isDisabled(), "okurken düğme kapalı olmalı");
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+];
+
+const TARAYICILAR = [
+  ["webkit", webkit],
+  ["chromium", chromium],
+];
+
+async function main() {
+  if (!existsSync(join(KOK, "index.html"))) {
+    console.error("dist-sahte/index.html yok: önce `vite build --mode sahte --outDir dist-sahte`");
+    process.exit(2);
+  }
+  const { s, adres } = await sunucu();
+  let hata = 0;
+  for (const [ad, motor] of TARAYICILAR) {
+    const tarayici = await motor.launch();
+    for (const y of YOLCULUKLAR) {
+      const basla = Date.now();
+      try {
+        const sorunlar = await y.calis(tarayici, adres);
+        if (sorunlar.length) throw new Error(sorunlar.join(" | "));
+        console.log(`  ✓ ${ad} · ${y.ad} (${Date.now() - basla} ms)`);
+      } catch (e) {
+        hata++;
+        console.error(`  ✗ ${ad} · ${y.ad}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+      }
+    }
+    await tarayici.close();
+  }
+  s.close();
+  console.log(hata ? `YOLCULUK: ${hata} başarısız` : `YOLCULUK: ${YOLCULUKLAR.length * TARAYICILAR.length} yolculuk geçti`);
+  process.exit(hata ? 1 : 0);
+}
+
+await main();

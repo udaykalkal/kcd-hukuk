@@ -9,7 +9,9 @@
     "dev": "vite",
     "test": "vitest",
     "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && vitest run\"",
-    "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs\""
+    "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs\"",
+    "sahte": "vite build --mode sahte --outDir dist-sahte",
+    "yolculuk": "node araclar/sureli.mjs 180 \"npm run sahte && node araclar/yolculuk.mjs\""
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
@@ -19,6 +21,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "28.1.0",
+    "playwright": "1.64.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",

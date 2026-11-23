@@ -126,11 +126,17 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       `ofisIzgara`; each slice moves to the parsed records in its own step. Open: the Google sign-in screen for the
       local page (the REST adapter exists, no screen asks for the sign-in), so a local page without Claude shows
       "Google girişi yapılmadı" until step 1.9's fake build or that screen exists.
-- [ ] **1.9 Browser journeys.** Branch `faz1/yolculuk`. Add Playwright (old version 1.64.1). A second build,
+- [x] **1.9 Browser journeys.** Branch `faz1/yolculuk`. Add Playwright (old version 1.64.1). A second build,
       `vite build --mode sahte --outDir dist-sahte`, wires the fake plugs. The published `dist/` never contains
       them, and `araclar/boyut.mjs` checks that. `araclar/yolculuk.mjs` runs the journeys in WebKit and Chromium on
       `dist-sahte/index.html`; add it to `npm run tam`. First journey: fresh device → Bağlan → Dosyalar shows the
       fake office's files. Exit: `npm run tam` under 10 minutes.
+      Built: `src/oturum/sahteKaynak.ts` (fake build only; the branch on the build mode is folded away in `dist/`,
+      and `araclar/boyut.mjs` refuses the made-up office there), Playwright 1.64.1, six journeys in WebKit and
+      Chromium: new device → Bağlan → Dosyalar, reload remembers the pointer and the person but not the rows, Google
+      down shows nothing, no source says "Google girişi yapılmadı", one missing file blanks only itself, progress
+      ticks while reading. Every journey also fails on a console error, a page error or any request that is not the
+      page. A mutation check (stop hiding retired rows) turned the first journey red.
 - [ ] **1.10 Dry-connect report.** Branch `faz1/kuru-baglan`. Problem kinds and counts in the office's sheets, no
       values (`docs/spec/ayar.md`). Exit: `npm run tam`; then the owner opens copies of the real sheets read-only in
       Safari.

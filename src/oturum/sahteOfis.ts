@@ -16,3 +16,13 @@ export const SAHTE_BAGLANTI_DOSYASI = "baglantiDosyasiId000001";
 export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = []): void {
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) if (!haric.includes(id)) f.dosyaKur(id, d.ad, d.sekmeler, { sekmeIdleri: d.idler });
 }
+
+/** The fake office's files by role, so a test or a journey can leave one out. */
+export const SAHTE_DOSYA: Readonly<Record<string, string>> = {
+  muvekkil: "muvekkilListesiId00001",
+  dosya: "dosyaListesiId0000001",
+  durusma: "durusmaListesiId000001",
+  uygulama: "uygulamaKayitlariId0001",
+  gelir: "gelirTablosuId00000001",
+  masraf: "masraf2026DefteriId0001",
+};

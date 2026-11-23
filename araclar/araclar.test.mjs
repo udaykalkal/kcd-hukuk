@@ -71,6 +71,12 @@ describe("boyut", () => {
     expect(sayfaDenetle("a".repeat(3_670_017)).hatalar[0]).toMatch(/sınır/);
   });
 
+  it("refuses the made-up office in the published page", () => {
+    expect(sayfaDenetle('["ayse@example.test"]').hatalar.join(" ")).toMatch(/sahte ofis/);
+    expect(sayfaDenetle("Kurgu Ltd").hatalar.join(" ")).toMatch(/sahte ofis/);
+    expect(sayfaDenetle("const a = sahteKaynak(x)").hatalar.join(" ")).toMatch(/sahte/);
+  });
+
   it("refuses the dev sheet cache and a gazette host", () => {
     expect(sayfaDenetle('fetch("/okuma.json")').hatalar.join(" ")).toMatch(/okuma/);
     expect(sayfaDenetle("https://www.resmigazete.gov.tr/eskiler/a.htm").hatalar.join(" ")).toMatch(/gazete|dış/);

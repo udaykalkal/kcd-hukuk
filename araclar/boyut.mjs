@@ -16,6 +16,8 @@ export function sayfaDenetle(sayfa) {
   if (sahte) hatalar.push(`sahte veri adı yayın sayfasında: ${[...new Set(sahte)].slice(0, 5).join(", ")}`);
   const gonder = sayfa.match(/\b(send_email|send_message|send_draft)\b/g);
   if (gonder) hatalar.push(`Gmail gönderme aracı: ${[...new Set(gonder)].join(", ")}`);
+  const kurgu = sayfa.match(/example\.test|Kurgu Ltd|baglantiDosyasiId000001|\bsahteOfis|\bsahteKaynak|\bsahteOturum/g);
+  if (kurgu) hatalar.push(`sahte ofis yayın sayfasında: ${[...new Set(kurgu)].slice(0, 5).join(", ")}`);
   if (sayfa.includes("/okuma.json")) hatalar.push("geliştirme okuması yayın sayfasında: /okuma.json");
   if (/resmigazete\.gov\.tr/i.test(sayfa)) hatalar.push("gazete adresi yayın sayfasında");
   return { bayt, hatalar };
