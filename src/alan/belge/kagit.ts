@@ -1,10 +1,11 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import { red, tamam, type Sonuc } from "../../cekirdek/yanit";
+import { KANALLAR, TARAF } from "../../sema/yazi";
 
 export const SABLONLAR = ["Dilekçe", "Sözleşme", "Talep", "İhtarname", "Şablonsuz"] as const;
 export type Sablon = (typeof SABLONLAR)[number];
 
-export const KANALLAR = ["UYAP", "E-posta", "Elden"] as const; // katman: baslik-degil
+export { KANALLAR };
 export type Kanal = (typeof KANALLAR)[number];
 
 export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
@@ -78,22 +79,22 @@ function taraflar(d: KagitDosya): { bir: string; iki: string; unvan: string; adB
   const karsi = dolu(d.karsi, "karşı taraf");
   if (d.tur === "icra") {
     return ters
-      ? { bir: "ALACAKLI", iki: "BORÇLU", unvan: "Borçlu vekili", adBir: karsi, adIki: biz } // katman: baslik-degil
-      : { bir: "ALACAKLI", iki: "BORÇLU", unvan: "Alacaklı vekili", adBir: biz, adIki: karsi }; // katman: baslik-degil
+      ? { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Borçlu vekili", adBir: karsi, adIki: biz }
+      : { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Alacaklı vekili", adBir: biz, adIki: karsi };
   }
   if (d.tur === "sorusturma") {
     return ters
-      ? { bir: "MÜŞTEKİ", iki: "ŞÜPHELİ", unvan: "Şüpheli vekili", adBir: karsi, adIki: biz } // katman: baslik-degil
-      : { bir: "MÜŞTEKİ", iki: "ŞÜPHELİ", unvan: "Müşteki vekili", adBir: biz, adIki: karsi }; // katman: baslik-degil
+      ? { bir: TARAF.musteki, iki: TARAF.supheli, unvan: "Şüpheli vekili", adBir: karsi, adIki: biz }
+      : { bir: TARAF.musteki, iki: TARAF.supheli, unvan: "Müşteki vekili", adBir: biz, adIki: karsi };
   }
   if (d.tur === "arabuluculuk") {
     return ters
-      ? { bir: "KARŞI TARAF", iki: "BAŞVURAN", unvan: "Karşı taraf vekili", adBir: karsi, adIki: biz } // katman: baslik-degil
-      : { bir: "BAŞVURAN", iki: "KARŞI TARAF", unvan: "Başvuran vekili", adBir: biz, adIki: karsi }; // katman: baslik-degil
+      ? { bir: TARAF.karsi, iki: TARAF.basvuran, unvan: "Karşı taraf vekili", adBir: karsi, adIki: biz }
+      : { bir: TARAF.basvuran, iki: TARAF.karsi, unvan: "Başvuran vekili", adBir: biz, adIki: karsi };
   }
   return ters
-    ? { bir: "DAVACI", iki: "DAVALI", unvan: "Davalı vekili", adBir: karsi, adIki: biz } // katman: baslik-degil
-    : { bir: "DAVACI", iki: "DAVALI", unvan: "Davacı vekili", adBir: biz, adIki: karsi }; // katman: baslik-degil
+    ? { bir: TARAF.davaci, iki: TARAF.davali, unvan: "Davalı vekili", adBir: karsi, adIki: biz }
+    : { bir: TARAF.davaci, iki: TARAF.davali, unvan: "Davacı vekili", adBir: biz, adIki: karsi };
 }
 
 function mahkeme(d: KagitDosya): string {
@@ -119,16 +120,16 @@ export function kagitKur(id: string, dosya: KagitDosya, sablon: Sablon, talimat:
   const a1 = `1. ${bosluk("açıklama")}`;
   const paragraflar: Paragraf[] = [
     { id: "mahkeme", rol: "baslik", metin: mahkeme(dosya) },
-    { id: "dosya", rol: "taraf", metin: `DOSYA NO: ${dolu(dosya.esas, "dosya no")}` }, // katman: baslik-degil
+    { id: "dosya", rol: "taraf", metin: `DOSYA NO: ${dolu(dosya.esas, "dosya no")}` },
     { id: "taraf1", rol: "taraf", metin: `${taraf.bir}: ${taraf.adBir}` },
-    { id: "vekil", rol: "taraf", metin: `VEKİLİ: ${dolu(dosya.sorumlu, "vekil")}` }, // katman: baslik-degil
+    { id: "vekil", rol: "taraf", metin: `VEKİLİ: ${dolu(dosya.sorumlu, "vekil")}` },
     { id: "taraf2", rol: "taraf", metin: `${taraf.iki}: ${taraf.adIki}` },
-    { id: "konu", rol: "taraf", metin: `KONU: ${dolu(dosya.konu, "konu")}` }, // katman: baslik-degil
-    { id: "acik", rol: "bolum", metin: "AÇIKLAMALAR" }, // katman: baslik-degil
+    { id: "konu", rol: "taraf", metin: `KONU: ${dolu(dosya.konu, "konu")}` },
+    { id: "acik", rol: "bolum", metin: TARAF.aciklamalar },
     { id: "a1", rol: "madde", metin: a1 },
     { id: "a2", rol: "madde", metin: `2. ${bosluk("açıklama")}` },
     { id: "a3", rol: "madde", metin: `3. ${bosluk("ilgili tarih")}` },
-    { id: "sonuc-b", rol: "bolum", metin: "SONUÇ VE İSTEM" }, // katman: baslik-degil
+    { id: "sonuc-b", rol: "bolum", metin: TARAF.sonuc },
     { id: "sonuc", rol: "govde", metin: bosluk("sonuç ve istem") },
     { id: "imza", rol: "imza", metin: `${taraf.unvan}\n${dolu(dosya.sorumlu, "vekil")}` },
   ];

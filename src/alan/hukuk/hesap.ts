@@ -1,4 +1,5 @@
 import { liraMetni, type Kurus } from "../../cekirdek/para";
+import { AAUT } from "../../sema/yazi";
 
 /** Rates are yüzde binde: 38% = 38 000. At most three decimals, so the value is an integer. */
 export type Yb = number & { readonly __b: "yb" };
@@ -23,7 +24,7 @@ export interface HesapRed {
 
 export type HesapSonuc<T> = { ok: true; deger: T; adimlar: string[] } | HesapRed;
 
-const AAUT_TABLO = "AAÜT"; // katman: baslik-degil
+const AAUT_TABLO = AAUT;
 const SINIR = BigInt(Number.MAX_SAFE_INTEGER);
 
 export function hesapRed(kod: HesapKodu, ek?: { alanlar?: string[]; p?: Record<string, string> }): HesapRed {

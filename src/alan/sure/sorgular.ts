@@ -1,5 +1,6 @@
 import { hataMetni, type HataKodu } from "../../cekirdek/hata";
 import { baslikNorm } from "../../cekirdek/metin";
+import { KANUNI_GECTI, KELIME } from "../../sema/yazi";
 import { tarihOku } from "../../cekirdek/tarih";
 import {
   gunFark,
@@ -39,7 +40,6 @@ export interface Kutu {
   metin: string;
 }
 
-const KANUNI_GECTI = "KANUNİ SON GÜN GEÇMİŞ"; // katman: baslik-degil
 
 function kelimeler(metin: string): Set<string> {
   return new Set(baslikNorm(metin).split(" ").filter(Boolean));
@@ -62,8 +62,8 @@ export function ivediOnerisi(depo: SureDeposu, dosyaNo: string): boolean {
   if (!d) return false;
   const tur = kelimeler(`${d.davaTuru} ${d.konu}`);
   const sifat = kelimeler(d.sifat);
-  if (tur.has("IS") && sifat.has("ISCI") && sifat.has("DAVACI")) return true; // katman: baslik-degil
-  if (tur.has("NAFAKA") || tur.has("VELAYET") || tur.has("CEKISMESIZ")) return true; // katman: baslik-degil
+  if (tur.has("IS") && sifat.has(KELIME.isci) && sifat.has(KELIME.davaci)) return true;
+  if (tur.has(KELIME.nafaka) || tur.has(KELIME.velayet) || tur.has(KELIME.cekismesiz)) return true;
   return false;
 }
 

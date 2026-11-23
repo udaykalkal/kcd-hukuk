@@ -1,3 +1,5 @@
+import { GUVENLI_SON } from "../sema/yazi";
+
 /** Quote check, client-letter language, coverage line, and model choice. */
 
 export interface Okunan {
@@ -34,7 +36,8 @@ export function alintiDogrula(alinti: string, belgeMetni: string): "dogrulandi" 
 }
 
 const KAYIT = /(?:YZ|EM|OZ|BK|[MDEGNT])-\d{4}(?:-[A-Za-z0-9]+)?(?!\d)/g;
-const SABIT = ["[DOLDURULACAK", "Onay bekliyor", "Kaydedilmedi", "GÜVENLİ SON GÜN", "kayıt no"]; // katman: baslik-degil
+
+const SABIT = ["[DOLDURULACAK", "Onay bekliyor", "Kaydedilmedi", GUVENLI_SON, "kayıt no"];
 
 export function uygulamaDiliVar(metin: string): string[] {
   const bulunan: { i: number; t: string }[] = [];

@@ -47,7 +47,7 @@ export function BelgePencere({
 }) {
   const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : "kontrol");
   const [alan, setAlan] = useState<Record<string, string>>({});
-  const [kanal, setKanal] = useState<Kanal>("UYAP"); // katman: baslik-degil
+  const [kanal, setKanal] = useState<Kanal>(KANALLAR[0]);
   const [tarih, setTarih] = useState(tr(simdi));
   const [gonder, setGonder] = useState(false);
   const [uyari, setUyari] = useState("");

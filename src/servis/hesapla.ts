@@ -1,4 +1,5 @@
 import { kurusOku, type Kurus } from "../cekirdek/para";
+export { AAUT } from "../sema/yazi";
 import {
   aaut,
   arabuluculuk,

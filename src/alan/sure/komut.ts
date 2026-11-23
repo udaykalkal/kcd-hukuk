@@ -16,6 +16,7 @@ import {
   type SureGirdisi,
   type TebligTuru,
 } from "../../cekirdek/sure";
+import { KANAL_UETS, ROL_AVUKAT } from "../../sema/yazi";
 import { H } from "./baslik";
 import type { SureDeposu, SureSatiri } from "./depo";
 import { enErkenMetin, kapaliDurum, projeksiyon, sureliAdim, type SureGorunum } from "./is";
@@ -23,7 +24,6 @@ import { noYap, type Adim, type Hucre, type SurePlan } from "./plan";
 import { istanbulDamga } from "./saat";
 
 const KAYNAKLAR = new Set(["uygulama", "elle"]);
-const KANAL_UETS = "UETS"; // katman: baslik-degil
 
 export interface SureBelirleGirdi {
   kayitNo?: string;
@@ -347,7 +347,7 @@ export function tebligatKaydet(depo: SureDeposu, girdi: TebligatGirdi, simdi: Da
 export function sureKuraliOnayla(depo: SureDeposu, girdi: { kuralId: string }, simdi: Date, kim: string): SurePlan | Reddet {
   if (!kuralBul(girdi.kuralId)) return red("kural_yok");
   const kisi = depo.ekip.find((e) => e.ad === kim.trim());
-  if (!kisi || baslikNorm(kisi.rol) !== "AVUKAT") return red("avukat_degil"); // katman: baslik-degil
+  if (!kisi || baslikNorm(kisi.rol) !== ROL_AVUKAT) return red("avukat_degil");
   const anahtar = `sureKuralOnayi.${girdi.kuralId}`;
   if (depo.ayarlar.some((a) => a.anahtar === anahtar)) return red("degisiklik_yok");
   const damga = istanbulDamga(simdi);

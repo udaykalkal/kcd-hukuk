@@ -65,7 +65,7 @@ export const HATA_METNI = {
   kural_uyarisi: "{metin}",
   ek_sure_istenebilir: "Ek süre istenebilir (HMK m. 127); verilen ek süreyi ayrıca kaydedin.",
   onay_bekliyor: "Onay bekliyor: bu kural henüz bir avukat tarafından onaylanmadı.",
-  kanuni_son_gun_gecmis: "KANUNİ SON GÜN ({tarih}) GEÇMİŞ: tarihi belgeden kontrol edin.", // katman: baslik-degil
+  kanuni_son_gun_gecmis: "KANUNİ SON GÜN ({tarih}) GEÇMİŞ: tarihi belgeden kontrol edin.",
   guvenli_gun_gecmis: "Güvenli son gün geçti; kanuni son gün {tarih}. Hemen işlem yapın.",
   sure_yaklasiyor: "{baslik} · {dosya}: güvenli son gün {tarih} ({gun} gün)",
   sure_gecti: "Güvenli son gün geçti; kanuni son gün {tarih}",

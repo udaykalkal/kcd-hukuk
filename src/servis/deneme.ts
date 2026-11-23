@@ -1,4 +1,5 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import { ISTEK_YONTEM } from "../sema/yazi";
 import { denemeKabul } from "../gizlilik/deneme";
 import { hazirla } from "../gizlilik/hazirla";
 
@@ -19,7 +20,7 @@ export async function denemeSor(soru: string, anahtar: string, simdi = ""): Prom
   let yanit: Response;
   try {
     yanit = await fetch("/deneme", {
-      method: "POST", // katman: baslik-degil
+      method: ISTEK_YONTEM,
       headers: { "content-type": "application/json", authorization: `Bearer ${anahtar.trim()}` },
       body: JSON.stringify({ istem: hazir.deger.govde.istem }),
     });

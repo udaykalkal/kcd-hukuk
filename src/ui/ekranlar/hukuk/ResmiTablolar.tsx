@@ -4,8 +4,8 @@ import { hucreYaz, satirlarYaz } from "./oranlar";
 type ResmiHucre = Exclude<keyof ResmiGirdi, "yasalSatirlar" | "ticariSatirlar" | "ttkSatirlar">;
 
 const SATIRLAR: { alan: ResmiHucre; etiket: string; hint: string }[] = [
-  { alan: "aautMaktu", etiket: "AAÜT maktu asgari", hint: "20.000,00" }, // katman: baslik-degil
-  { alan: "aautOran", etiket: "AAÜT nispi oran (%)", hint: "6" }, // katman: baslik-degil
+  { alan: "aautMaktu", etiket: "AAÜT maktu asgari", hint: "20.000,00" },
+  { alan: "aautOran", etiket: "AAÜT nispi oran (%)", hint: "6" },
   { alan: "arbAsgari", etiket: "Arabuluculuk asgari", hint: "0,00" },
   { alan: "arbOran", etiket: "Arabuluculuk nispi (%)", hint: "6" },
   { alan: "blkTaban", etiket: "Bilirkişi taban", hint: "0,00" },

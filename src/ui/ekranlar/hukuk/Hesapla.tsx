@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
+import { AAUT, faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 
 const ARACLAR: { id: HesapAraci; ad: string }[] = [
-  { id: "aaut", ad: "AAÜT" }, // katman: baslik-degil
+  { id: "aaut", ad: AAUT },
   { id: "arabuluculuk", ad: "Arabuluculuk ücreti" },
   { id: "bilirkisi", ad: "Bilirkişi ücreti" },
   { id: "gecikme", ad: "Gecikme zammı" },
