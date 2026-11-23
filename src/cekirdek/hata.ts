@@ -10,6 +10,8 @@ export const HATA_METNI = {
   okuma_uyusmaz: "Yazılan hücre okununca uyuşmuyor.",
   kota: "Google istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
   baglanti_yok: "Google'a ulaşılamıyor.",
+  sekme_yok: "Sekme bulunamadı: {sekme}.",
+  aralik_gecersiz: "Hücre aralığı okunamadı: {aralik}.",
   deneme_kapandi: "Deneme adresi artık yok.",
   gazete_okunamadi: "Resmî Gazete okunamadı.",
   gazete_yok: "Bu tarihte Resmî Gazete yayımlanmadı.",
