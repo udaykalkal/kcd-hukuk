@@ -1,0 +1,143 @@
+import { kayitAnahtari, type KayitNo, type RowRef } from "../../cekirdek/kayit";
+import type { OkunanKayit } from "../../veri/oku";
+import type { Adim, Hucre } from "../../veri/plan";
+import { arabulucuMu, kapandiMi } from "../../sema/durumlar";
+import { damga } from "../ortak";
+
+/** One tab as a planner sees it: the records read, where the tab lives, and which fields it has no column for. */
+export interface Tablo {
+  /** The Drive id of the file and the tab's numeric sheet id: what a plan's references hold. */
+  dosya: string;
+  sekmeId: number;
+  kayitlar: readonly OkunanKayit[];
+  /** Fields of the schema with no column in the sheet: a plan that writes one is refused with `sutun_yok`. */
+  eksik: ReadonlySet<string>;
+}
+
+export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
+export const DOSYA_TURLERI: readonly DosyaTuru[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
+
+/** What the dosya and müvekkil planners read. Built from the session's store, after a fresh read of the sheet (D-62). */
+export interface DosyaDeposu {
+  dosyalar: Record<DosyaTuru, Tablo>;
+  muvekkil: Tablo;
+  /** Hearing rows, for the mirrors of K-095 (future rows only are rewritten). */
+  durusma?: Tablo;
+  /** Kayıt nos retired in each file's SİLİNENLER: never issued again. */
+  emekli: { dosya: ReadonlySet<string>; muvekkil: ReadonlySet<string> };
+  /** The NUMARALAR floors. */
+  tavan: { D: number; M: number };
+  burolar: readonly string[];
+  anaBuro: string;
+  /** Short names of active team members. */
+  ekip: readonly string[];
+}
+
+export interface Baglam {
+  simdi: Date;
+  kim: string;
+  /** Today in Istanbul, `YYYY-AA-GG`. */
+  bugun: string;
+  depo: DosyaDeposu;
+}
+
+export interface Bulunan {
+  kayit: OkunanKayit;
+  tablo: Tablo;
+  tur: DosyaTuru;
+}
+
+export const metin = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
+
+export function dosyaBul(depo: DosyaDeposu, no: string): Bulunan | null {
+  const a = kayitAnahtari(no);
+  for (const tur of DOSYA_TURLERI) {
+    const kayit = depo.dosyalar[tur].kayitlar.find((k) => kayitAnahtari(k.kayitNo) === a);
+    if (kayit) return { kayit, tablo: depo.dosyalar[tur], tur };
+  }
+  return null;
+}
+
+export function muvekkilBul(depo: DosyaDeposu, no: string): OkunanKayit | null {
+  const a = kayitAnahtari(no);
+  return depo.muvekkil.kayitlar.find((k) => kayitAnahtari(k.kayitNo) === a) ?? null;
+}
+
+/** The numbers of a link cell (`M-0037; M-0038`), main client first. */
+export function baglantilar(k: OkunanKayit, alan: string): string[] {
+  const d = k.alanlar[alan]?.deger;
+  return Array.isArray(d) ? d.map(String) : metin(k, alan) ? metin(k, alan).split(/[\s;,]+/).filter(Boolean) : [];
+}
+
+export const refOf = (t: Tablo, no: string): RowRef => ({ dosya: t.dosya, sekmeId: t.sekmeId, kayitNo: no as KayitNo });
+
+/** A cell as the plan's `once`: the text the sheet shows now (empty cell → empty text). */
+export const once = (k: OkunanKayit, alan: string): string => metin(k, alan);
+
+/** `yaz` of one row's cells. A cell that already holds the value is left out. */
+export function yazAdimi(t: Tablo, k: OkunanKayit, degisiklikler: Record<string, string>): Adim | null {
+  const hucreler: Hucre[] = [];
+  for (const [alan, sonra] of Object.entries(degisiklikler)) {
+    const eski = once(k, alan);
+    if (eski === sonra) continue;
+    hucreler.push({ alan, once: eski, sonra });
+  }
+  return hucreler.length ? { tur: "yaz", ref: refOf(t, k.kayitNo), hucreler } : null;
+}
+
+/** The stamp on every touched row whose tab has the column; a stamp is written, never compared. */
+export function damgala(adimlar: Adim[], tablolar: readonly Tablo[], ctx: Baglam): Adim[] {
+  const stamp = damga(ctx.simdi, ctx.kim);
+  return adimlar.map((a) => {
+    if (a.tur === "yaz") {
+      const t = tablolar.find((x) => x.dosya === a.ref.dosya && x.sekmeId === a.ref.sekmeId);
+      if (!t || t.eksik.has("guncelleme") || a.hucreler.some((h) => h.alan === "guncelleme")) return a;
+      const k = t.kayitlar.find((x) => kayitAnahtari(x.kayitNo) === kayitAnahtari(a.ref.kayitNo));
+      return { ...a, hucreler: [...a.hucreler, { alan: "guncelleme", once: k ? once(k, "guncelleme") : "", sonra: stamp }] };
+    }
+    if (a.tur === "ekle") {
+      const t = tablolar.find((x) => x.dosya === a.sekme.dosya && x.sekmeId === a.sekme.sekmeId);
+      if (!t || t.eksik.has("guncelleme")) return a;
+      return { ...a, degerler: { ...a.degerler, guncelleme: stamp } };
+    }
+    return a;
+  });
+}
+
+/** Next number of a prefix: one past the highest of the live rows, the retired numbers and the NUMARALAR floor (docs/sozlesme/genel.md §2.2). */
+export function sonrakiNo(onek: "D" | "M", depo: DosyaDeposu): string {
+  const sayilar: number[] = [onek === "D" ? depo.tavan.D : depo.tavan.M];
+  const al = (n: string) => {
+    const m = new RegExp(`^${onek}-(\\d+)`, "i").exec(n.trim());
+    if (m?.[1]) sayilar.push(Number(m[1]));
+  };
+  if (onek === "D") {
+    for (const tur of DOSYA_TURLERI) for (const k of depo.dosyalar[tur].kayitlar) al(k.kayitNo);
+    for (const n of depo.emekli.dosya) al(n);
+  } else {
+    for (const k of depo.muvekkil.kayitlar) al(k.kayitNo);
+    for (const n of depo.emekli.muvekkil) al(n);
+  }
+  return `${onek}-${String(Math.max(...sayilar) + 1).padStart(4, "0")}`;
+}
+
+/**
+ * The müvekkil's counts: open dosyalar (Derdest, İstinaf, Yargıtay, Karara çıktı) and all. A dosya listing several clients
+ * counts for each; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted (docs/sozlesme/muvekkil-listesi.md).
+ */
+export function sayilar(depo: DosyaDeposu, m: string): { derdest: number; toplam: number } {
+  const a = kayitAnahtari(m);
+  let derdest = 0;
+  let toplam = 0;
+  for (const tur of DOSYA_TURLERI) {
+    for (const k of depo.dosyalar[tur].kayitlar) {
+      if (!baglantilar(k, "muvekkilNo").some((x) => kayitAnahtari(x) === a)) continue;
+      if (tur === "arabuluculuk" && arabulucuMu(metin(k, "sifat"))) continue;
+      toplam++;
+      if (!kapandiMi(metin(k, "durum"))) derdest++;
+    }
+  }
+  return { derdest, toplam };
+}
+
+export const kapaliMi = (k: OkunanKayit): boolean => kapandiMi(metin(k, "durum"));

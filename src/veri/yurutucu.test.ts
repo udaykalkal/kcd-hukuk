@@ -1,50 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { Deger, KayitNo } from "../cekirdek/kayit";
+import type { Deger } from "../cekirdek/kayit";
 import type { SheetsPlug } from "../google/sheets";
-import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
-import { DAVA_ALAN } from "../sema/listeler";
-import { SILINEN_ALAN } from "../sema/silinen";
-import type { Adim, Plan } from "./plan";
-import { geriPlan, yurut, type SekmeBaglami, type YurutucuBaglami } from "./yurutucu";
-
-const A = "dosyaA0000000001";
-const B = "dosyaB0000000001";
-const DAVA = 11;
-const SIL = 12;
-const no = (s: string) => s as KayitNo;
-const BASLIK = ["KCD NO", "MÜVEKKİL", "DURUM", "DAVA DEĞERİ", "SON GÜNCELLEME", "ESAS NO"];
-const SIL_BASLIK = ["SİLİNME TARİHİ", "SİLEN", "NEDEN", "KAYNAK SEKME", "KAYNAK SATIR", "KCD NO", "ÖZET"];
-
-function sb(dosyaId: string, sekmeId: number, ad: string, alanlar: SekmeBaglami["alanlar"], kayitAlani = "kayit"): SekmeBaglami {
-  return { dosyaId, sekmeId, ad, baslikSatiri: 1, veriBaslangici: 2, alanlar, kayitAlani };
-}
-const baglam: YurutucuBaglami = {
-  sekme: (d, id) => (id === DAVA && (d === A || d === B) ? sb(d, DAVA, "DAVALAR", DAVA_ALAN) : id === SIL ? sb(d, SIL, "SİLİNENLER", SILINEN_ALAN) : null),
-  silinen: (d) => sb(d, SIL, "SİLİNENLER", SILINEN_ALAN),
-};
-
-function satirlar(): Deger[][] {
-  return [BASLIK, ["D-0001", "Ada", "Derdest", "1.000,00", "", "2026/1"], ["D-0002", "Ali", "Derdest", "2.000,00", "", "2026/2"], ["D-0003", "Ayşe", "Kapandı", "", "", ""]];
-}
-
-function kur(): SahteSheets {
-  const f = sheetsSahte();
-  f.dosyaKur(A, "A", { DAVALAR: satirlar(), SİLİNENLER: [SIL_BASLIK] }, { sekmeIdleri: { DAVALAR: DAVA, SİLİNENLER: SIL } });
-  f.dosyaKur(B, "B", { DAVALAR: satirlar(), SİLİNENLER: [SIL_BASLIK] }, { sekmeIdleri: { DAVALAR: DAVA, SİLİNENLER: SIL } });
-  return f;
-}
-
-function plan(adimlar: Adim[], ad = "deneme"): Plan {
-  return { komutId: "k1", ad, kim: "AY", at: "2026-11-23T10:00", adimlar, kirli: [] };
-}
-const yaz = (dosya: string, kayit: string, ...h: [string, Deger, Deger][]): Adim => ({ tur: "yaz", ref: { dosya, sekmeId: DAVA, kayitNo: no(kayit) }, hucreler: h.map(([alan, once, sonra]) => ({ alan, once, sonra })) });
-const hucreAl = (f: SahteSheets, dosya: string, sekme: string, satir: number, sutun: number): Deger => f.hucreler(dosya, sekme)[satir - 1]?.[sutun - 1] ?? "";
-
-/** Counts every write call. */
-function sayac(f: SahteSheets): { plug: SheetsPlug; yazlar: string[] } {
-  const yazlar: string[] = [];
-  return { yazlar, plug: { ...f, yaz: async (d, a, v) => { yazlar.push(a); return f.yaz(d, a, v); } } };
-}
+import { sheetsSahte } from "../google/sheets.sahte";
+import type { Adim } from "./plan";
+import { A, B, DAVA, SIL, SIL_BASLIK, BASLIK, baglam, hucreAl, kur, no, plan, satirlar, sayac, yaz } from "./yurutucu.yardim";
+import { yurut } from "./yurutucu";
 
 describe("success and retry", () => {
   it("writes the cell, reads it back and says yazildi, touching nothing else", async () => {
@@ -214,40 +174,6 @@ describe("refusals before any write", () => {
   });
 });
 
-describe("two files", () => {
-  it("one file written and verified, the other waiting on Google: partly written", async () => {
-    const f = kur();
-    let bOkuma = 0;
-    const plug: SheetsPlug = { ...f, okuCok: async (d, a) => (d === B && bOkuma++ >= 1 ? { ok: false, kod: "kota" } : f.okuCok(d, a)) };
-    const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"]), yaz(B, "D-0001", ["durum", "Derdest", "İstinaf"])]);
-    const y = await yurut({ plan: p, sheets: plug, baglam });
-    expect(y).toMatchObject({ durum: "kismen", kod: "kota" });
-    expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("İstinaf");
-    expect(hucreAl(f, B, "DAVALAR", 2, 3)).toBe("Derdest");
-  });
-
-  it("one file conflicts, the other is written: partly written, and running again finishes it", async () => {
-    const f = kur();
-    f.elleYaz(B, "DAVALAR", 2, 3, "başkası");
-    const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"]), yaz(B, "D-0001", ["durum", "Derdest", "İstinaf"])]);
-    expect(await yurut({ plan: p, sheets: f, baglam })).toEqual({ durum: "kismen", komutId: "k1", kod: "cakisma" });
-    expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("İstinaf");
-    expect(hucreAl(f, B, "DAVALAR", 2, 3)).toBe("başkası");
-    f.elleYaz(B, "DAVALAR", 2, 3, "Derdest");
-    expect(await yurut({ plan: p, sheets: f, baglam })).toEqual({ durum: "yazildi", komutId: "k1" });
-    expect(hucreAl(f, B, "DAVALAR", 2, 3)).toBe("İstinaf");
-  });
-
-  it("all files in conflict: a conflict, nothing written", async () => {
-    const f = kur();
-    f.elleYaz(A, "DAVALAR", 2, 3, "x");
-    f.elleYaz(B, "DAVALAR", 2, 3, "y");
-    const y = await yurut({ plan: plan([yaz(A, "D-0001", ["durum", "Derdest", "İ"]), yaz(B, "D-0001", ["durum", "Derdest", "İ"])]), sheets: f, baglam });
-    expect(y.durum).toBe("cakisma");
-    if (y.durum === "cakisma") expect(y.cakismalar).toHaveLength(2);
-  });
-});
-
 describe("google trouble", () => {
   it("a quota error on the first read waits, and nothing is written", async () => {
     const f = kur();
@@ -369,39 +295,3 @@ describe("removal copies, it never deletes", () => {
     expect(y).toEqual({ durum: "reddedildi", kod: "adim_desteklenmiyor", p: { adim: "sil (durum)" } });
   });
 });
-
-describe("undo", () => {
-  it("runs the inverse plan as a normal command and restores the cells", async () => {
-    const f = kur();
-    const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"], ["muvekkil", "Ada", "Ada Yeni"])]);
-    await yurut({ plan: p, sheets: f, baglam });
-    const geri = geriPlan(p, "2026-11-23T11:00");
-    expect(geri?.komutId).toBe("k1~geri");
-    expect((await yurut({ plan: geri as Plan, sheets: f, baglam })).durum).toBe("yazildi");
-    expect(f.hucreler(A, "DAVALAR")).toEqual(satirlar());
-  });
-
-  it("conflicts when the cells changed since", async () => {
-    const f = kur();
-    const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"])]);
-    await yurut({ plan: p, sheets: f, baglam });
-    f.elleYaz(A, "DAVALAR", 2, 3, "Yargıtay");
-    expect((await yurut({ plan: geriPlan(p, "2026-11-23T11:00") as Plan, sheets: f, baglam })).durum).toBe("cakisma");
-    expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("Yargıtay");
-  });
-
-  it("undoes a new record by retiring it into SİLİNENLER, leaving its row", async () => {
-    const f = kur();
-    const p = plan([{ tur: "ekle", sekme: { dosya: A, sekmeId: DAVA }, kayitNo: no("D-0004"), degerler: { muvekkil: "Yeni" } }]);
-    await yurut({ plan: p, sheets: f, baglam });
-    expect((await yurut({ plan: geriPlan(p, "2026-11-23T11:00") as Plan, sheets: f, baglam })).durum).toBe("yazildi");
-    expect(f.hucreler(A, "DAVALAR")[4]?.[0]).toBe("D-0004");
-    expect(f.hucreler(A, "SİLİNENLER")[1]?.[2]).toBe("Geri alındı");
-  });
-
-  it("has no inverse for a step that cannot be undone", () => {
-    const p = plan([{ tur: "sil", ref: { dosya: A, sekmeId: DAVA, kayitNo: no("D-0001") }, mod: "silinenler" }]);
-    expect(geriPlan(p, "x")).toBeNull();
-  });
-});
-

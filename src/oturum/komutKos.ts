@@ -1,0 +1,86 @@
+import { bugun } from "../cekirdek/tarih";
+import type { HataKodu } from "../cekirdek/hata";
+import type { Yanit } from "../cekirdek/yanit";
+import type { SheetsPlug } from "../google/sheets";
+import type { Plan } from "../veri/plan";
+import { dosyaOku, type Magaza } from "./baglan";
+import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
+
+/** What a command answered: the executor's answer, the warnings that travel with it, and its one activity line. */
+export interface KomutYaniti {
+  yanit: Yanit;
+  uyarilar: { kod: HataKodu; p?: Record<string, string> }[];
+  etkinlik: string | null;
+}
+
+/** What the runner needs from the session. */
+export interface KosuBaglami {
+  magaza(): Magaza | null;
+  magazaYaz(m: Magaza): void;
+  sheets(): Promise<SheetsPlug | null>;
+  /** The plug with the request budget on it. */
+  butceli(s: SheetsPlug): SheetsPlug;
+  kim(): string;
+  simdi(): Date;
+  /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
+  calistir(plan: Plan, kaydet: boolean): Promise<Yanit>;
+}
+
+/**
+ * The files re-read before a command that takes a new number, so the number comes from the sheet as it is now (D-62).
+ * Other commands plan on the store and the executor compares every cell it touches right before writing.
+ */
+export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"] };
+
+const AZAMI_DENEME = 3;
+
+const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null });
+
+async function yenile(b: KosuBaglami, m: Magaza, sheets: SheetsPlug, roller: readonly string[]): Promise<{ m: Magaza } | { kod: HataKodu }> {
+  const bag = m.baglanti;
+  if (!bag) return { kod: "bagli_degil" };
+  const dosyalar = { ...m.dosyalar };
+  for (const rol of roller) {
+    if (!bag.tablolar[rol]) continue;
+    const r = await dosyaOku(sheets, bag, rol);
+    if (r.dosya.hata) return { kod: r.dosya.hata };
+    dosyalar[rol] = r.dosya;
+  }
+  const yeni = { ...m, dosyalar };
+  b.magazaYaz(yeni);
+  return { m: yeni };
+}
+
+/**
+ * One command by name: re-reads what the number comes from, plans on that store, runs the plan through the executor.
+ * When another device took the number in between, the store is read again and the command is planned once more with
+ * the next number, up to three times; nothing of the lost attempt is kept on the waiting list.
+ */
+export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Promise<KomutYaniti> {
+  let m = b.magaza();
+  if (!m) return red("bagli_degil");
+  if (!b.kim()) return red("kisi_secilmedi");
+  const sheets = await b.sheets();
+  if (!sheets) return red("giris_yok");
+  const okuma = b.butceli(sheets);
+  const roller = YENILENEN[ad] ?? [];
+
+  for (let deneme = 1; deneme <= AZAMI_DENEME; deneme++) {
+    if (roller.length) {
+      const y = await yenile(b, m, okuma, roller);
+      if ("kod" in y) return red(y.kod);
+      m = y.m;
+    }
+    const depo = depoKur(m);
+    if (!depo.ok) return red(depo.kod, depo.p);
+    const simdi = b.simdi();
+    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi);
+    if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null };
+    const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
+    const yanit = await b.calistir(s.plan, sonDeneme);
+    if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
+    if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
+    return { yanit, uyarilar: s.uyarilar, etkinlik: yanit.durum === "yazildi" ? s.etkinlik : null };
+  }
+  return red("bagli_degil");
+}

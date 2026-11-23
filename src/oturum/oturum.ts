@@ -7,6 +7,8 @@ import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, type Magaza } from "./baglan";
 import { benimkiniYazPlani, bekleyenKur, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { baglamKur } from "./komut";
+import { komutKos, type KomutYaniti } from "./komutKos";
+import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
@@ -73,6 +75,11 @@ export interface Oturum {
   cikisYap(secenek?: { onay?: boolean }): Promise<boolean>;
   /** Runs a command's plan through the executor. A wait or a conflict goes on the waiting list; a success clears it. */
   komutCalistir(plan: Plan): Promise<Yanit>;
+  /**
+   * A command by name (docs/spec/dosya.md §3): plans on the store, runs the plan, answers the executor's answer with the
+   * warnings and the activity line. A refusal is plain data and writes nothing.
+   */
+  komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;
   /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
   bekleyenDene(id?: string): Promise<void>;
   /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
@@ -137,14 +144,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
   const sheetsAl = async (): Promise<SheetsPlug | null> => aktifSheets ?? (d.isaretci ? await k.sheets(d.isaretci.id) : null);
 
-  const calistir = async (plan: Plan): Promise<Yanit> => {
+  const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
     const sheets = await sheetsAl();
     if (!sheets) return { durum: "reddedildi", kod: "giris_yok" };
     const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
     const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
-    await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
+    if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
     return y;
   };
 
@@ -262,7 +269,22 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       return true;
     },
 
-    komutCalistir: calistir,
+    komutCalistir: (plan) => calistir(plan),
+
+    komut: (ad, girdi) =>
+      komutKos(
+        {
+          magaza: () => d.magaza,
+          magazaYaz: (m) => yap({ magaza: m }),
+          sheets: sheetsAl,
+          butceli: (s) => butceliPlug(s, butce, simdiMs, () => "kayit"),
+          kim,
+          simdi: k.simdi,
+          calistir,
+        },
+        ad,
+        girdi,
+      ),
 
     async bekleyenDene(id) {
       if (!d.magaza) return;

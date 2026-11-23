@@ -89,7 +89,7 @@ async function havuz<T>(isler: readonly (() => Promise<T>)[], en: number): Promi
 
 const yerelDogru = (b: DosyaBilgi): boolean => (b.locale === undefined || b.locale === "tr_TR") && (b.saatDilimi === undefined || b.saatDilimi === "Europe/Istanbul");
 
-async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{ dosya: DosyaIcerik; sorunlar: Magaza["sorunlar"] }> {
+export async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{ dosya: DosyaIcerik; sorunlar: Magaza["sorunlar"] }> {
   const t = b.tablolar[rol];
   const bos = (hata: HataKodu | null, localeSorunu = false): DosyaIcerik => ({ rol, id: t?.id ?? "", tablolar: [], hata, localeSorunu });
   if (!t) return { dosya: bos("baglanti_rol_yok"), sorunlar: [] };

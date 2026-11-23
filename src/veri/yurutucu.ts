@@ -8,6 +8,7 @@ import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir, yazilacak } from "./hucre";
 import type { Adim, Plan } from "./plan";
 import { adres, hucre, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
+import { satirYeterli } from "./izgara";
 
 export type { SekmeBaglami };
 
@@ -273,21 +274,6 @@ interface Sonuc2 {
   bekle?: HataKodu;
 }
 
-async function satirYeterli(sheets: SheetsPlug, dosya: string, d: readonly Duzenleme[]): Promise<HataKodu | null> {
-  const b = await sheets.bilgi(dosya);
-  if (!b.ok) return b.kod;
-  const istek: object[] = [];
-  const gerek = new Map<number, number>();
-  for (const e of d) gerek.set(e.tab.sekmeId, Math.max(gerek.get(e.tab.sekmeId) ?? 0, e.satir));
-  for (const [id, satir] of gerek) {
-    const t = b.deger.sekmeler.find((x) => x.sekmeId === id);
-    if (t && satir > t.satir) istek.push({ appendDimension: { sheetId: id, dimension: "ROWS", length: satir - t.satir + 50 } }); // katman: baslik-degil
-  }
-  if (istek.length === 0) return null;
-  const y = await sheets.duzenle(dosya, istek);
-  return y.ok ? null : y.kod;
-}
-
 async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boolean | HataKodu> {
   const tablar = new Map<number, SekmeBaglami>();
   for (const e of d) tablar.set(e.tab.sekmeId, e.tab);
@@ -345,7 +331,7 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
 /**
  * The one executor (docs/MIMARI.md §4). Per spreadsheet file: read, check every `once`, re-read the touched cells
  * right before writing, write those cells only, read back, and say `yazildi` only when the read-back matches. A
- * conflict in a file writes nothing in that file. A step this executor does not know yet refuses the whole plan
+ * conflict in a file writes nothing in that file, and a conflict found before the first write stops every file. A step this executor does not know yet refuses the whole plan
  * before anything is written. Running a plan again is safe: a cell that already holds `sonra` is left alone.
  */
 export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
@@ -361,9 +347,23 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
     if (s.red) return { durum: "reddedildi", kod: s.red.kod, ...(s.red.p ? { p: s.red.p } : {}) };
     ilkler.set(dosya, s);
   }
+  // A conflict or a failed read in ANY file stops the whole plan before the first write: a new dosya and its client's
+  // counts are never left half done.
+  const onlar = [...ilkler.values()];
+  if (onlar.some((x) => x.cakismalar.length)) return { durum: "cakisma", komutId, cakismalar: onlar.flatMap((x) => x.cakismalar) };
+  const onBekle = onlar.find((x) => x.bekle)?.bekle;
+  if (onBekle) return { durum: "bekliyor", komutId, kod: onBekle };
 
+  // Files that create or retire records go first; a file is written only after every file before it was written and
+  // verified, so a number taken at the last moment cannot leave a client's count changed without its dosya.
+  const yeniKayit = (l: readonly Adim[]) => Number(l.some((x) => x.tur === "ekle" || x.tur === "sil"));
+  const sirali = [...dosyalar].sort(([, a], [, b]) => yeniKayit(b) - yeniKayit(a));
   const sonuclar: [string, DosyaSonuc][] = [];
-  for (const [dosya, adimlar] of dosyalar) sonuclar.push([dosya, await dosyaUygula(g, dosya, adimlar, ilkler.get(dosya) ?? { duzenlemeler: [], cakismalar: [] })]);
+  for (const [dosya, adimlar] of sirali) {
+    const x = await dosyaUygula(g, dosya, adimlar, ilkler.get(dosya) ?? { duzenlemeler: [], cakismalar: [] });
+    sonuclar.push([dosya, x]);
+    if (x.durum !== "yazildi") break;
+  }
 
   const reddi = sonuclar.find(([, x]) => x.durum === "reddedildi");
   if (reddi && reddi[1].durum === "reddedildi") return { durum: "reddedildi", kod: reddi[1].red.kod, ...(reddi[1].red.p ? { p: reddi[1].red.p } : {}) };

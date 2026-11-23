@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+import { SABIT, type Satir } from "../alan/dosya/sahteDepo";
+import type { Deger } from "../cekirdek/kayit";
+import { depoSahte } from "../google/depo.sahte";
+import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
+import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
+import type { AlanBaslik } from "../sema/baslik";
+import veri from "./sahteOfis.json";
+import { oturumKur, type Oturum } from "./oturum";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
+
+type Izgara = Record<string, Deger[][]>;
+
+function grid(alanlar: readonly AlanBaslik[], satirlar: Satir[], eksik: string[] = []): Deger[][] {
+  const s = alanlar.filter((a) => !a.basliklar.some((b) => b.includes("<")) && !eksik.includes(a.alan));
+  return [s.map((a) => a.basliklar[0] ?? ""), ...satirlar.map((r) => s.map((a) => r[a.alan] ?? ""))];
+}
+
+interface Kurulum {
+  sheets: SahteSheets;
+  o: Oturum;
+  /** All cells of the three command files, tab by tab. */
+  goruntu(): Izgara;
+}
+
+/** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
+async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets): Promise<Kurulum> {
+  const sheets = sheetsSahte();
+  sahteOfisKur(sheets);
+  const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
+  const koy = (id: string, degis: Izgara) => {
+    const d = idler[id];
+    if (!d) throw new Error(id);
+    sheets.dosyaKur(id, d.ad, { ...d.sekmeler, ...degis }, { sekmeIdleri: d.idler });
+  };
+  koy(SAHTE_DOSYA.dosya as string, {
+    DAVALAR: grid(DAVA_ALAN, SABIT.dava),
+    "İCRA": grid(ICRA_ALAN, SABIT.icra, eksik.icra),
+    "SORUŞTURMA": grid(SORUSTURMA_ALAN, []),
+    ARABULUCULUK: grid(ARABULUCULUK_ALAN, []),
+  });
+  koy(SAHTE_DOSYA.muvekkil as string, { "MÜVEKKİLLER": grid(MUVEKKIL_ALAN, SABIT.muvekkil) });
+  koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma) });
+  const kaynak = sarmal ? sarmal(sheets) : sheets;
+  let n = 0;
+  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}` });
+  await o.ac();
+  await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await o.baglan();
+  await o.kisiSec("ayse@example.test", "gizli1");
+  const goruntu = (): Izgara => {
+    const c: Izgara = {};
+    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR"]]] as const) {
+      for (const s of sekmeler) c[`${rol}/${s}`] = sheets.hucreler(rol as string, s);
+    }
+    return c;
+  };
+  return { sheets, o, goruntu };
+}
+
+/** Cell by cell: where the cells of two views differ, by tab, row and heading. */
+function fark(once: Izgara, sonra: Izgara): string[] {
+  const cikti: string[] = [];
+  for (const [ad, onceki] of Object.entries(once)) {
+    const sonraki = sonra[ad] ?? [];
+    const baslik = sonraki[0] ?? onceki[0] ?? [];
+    const sat = Math.max(onceki.length, sonraki.length);
+    for (let r = 0; r < sat; r++) {
+      const w = Math.max(onceki[r]?.length ?? 0, sonraki[r]?.length ?? 0);
+      for (let c = 0; c < w; c++) {
+        const a = String(onceki[r]?.[c] ?? "");
+        const b = String(sonraki[r]?.[c] ?? "");
+        if (a !== b) cikti.push(`${ad.split("/")[1]} r${r + 1} ${String(baslik[c] ?? c)}: "${a}" → "${b}"`);
+      }
+    }
+  }
+  return cikti.filter((x) => !x.includes("SON GÜNCELLEME")).sort();
+}
+
+const ac = (o: Oturum, p: object = {}) => o.komut("dosyaAc", { komutId: "k1", tur: "dava", m: "M-0007", mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77", karsi: "Mavi A.Ş.", ...p });
+
+describe("session commands", () => {
+  it("opens a dosya: a numbered row after the last one, the client's counts, the stamp, nothing else", async () => {
+    const { o, goruntu } = await kur();
+    const once = goruntu();
+    const y = await ac(o);
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(y.etkinlik).toBe("Dosya açıldı · D-1140");
+    expect(fark(once, goruntu())).toEqual([
+      'DAVALAR r4 KCD NO: "" → "D-1140"',
+      'DAVALAR r4 BÜRO: "" → "KCD"',
+      'DAVALAR r4 DURUM: "" → "Derdest"',
+      'DAVALAR r4 SORUMLU AVUKAT: "" → "AY"',
+      'DAVALAR r4 DAVA TARİHİ: "" → "23.11.2026"',
+      'DAVALAR r4 MAHKEME: "" → "İst. 5. Asliye Ticaret"',
+      'DAVALAR r4 ESAS NO: "" → "2026/77"',
+      'DAVALAR r4 MÜVEKKİL: "" → "Kurgu Ltd"',
+      'DAVALAR r4 MÜVEKKİL NO: "" → "M-0007"',
+      'DAVALAR r4 KARŞI TARAF: "" → "Mavi A.Ş."',
+      'DAVALAR r4 ÇATIŞMA KONTROLÜ: "" → "temiz · AY · 23.11.2026"',
+      'DAVALAR r4 KAYNAK: "" → "uygulama"',
+      'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "3"',
+      'MÜVEKKİLLER r2 TOPLAM DOSYA: "3" → "4"',
+    ].sort());
+    expect(o.al().bekleyen).toEqual([]);
+  });
+
+  it("stamps the new row and the client's row with the person and the time", async () => {
+    const { o, goruntu } = await kur();
+    await ac(o);
+    const g = goruntu();
+    const davalar = g[`${SAHTE_DOSYA.dosya}/DAVALAR`] ?? [];
+    const i = (davalar[0] ?? []).indexOf("SON GÜNCELLEME");
+    expect(String(davalar[3]?.[i])).toMatch(/^23\.11\.2026 \d\d:\d\d · AY$/);
+    const m = g[`${SAHTE_DOSYA.muvekkil}/MÜVEKKİLLER`] ?? [];
+    expect(String(m[1]?.[(m[0] ?? []).indexOf("SON GÜNCELLEME")])).toMatch(/· AY$/);
+  });
+
+  it("another device took the number between the read and the write: planned again with the next one, once", async () => {
+    let okunan = 0;
+    const kapilan: { s: SahteSheets | null } = { s: null };
+    const { o, sheets, goruntu } = await kur({}, (s) => {
+      kapilan.s = s;
+      return {
+        ...s,
+        okuCok: async (dosya, araliklar) => {
+          const r = await s.okuCok(dosya, araliklar);
+          // the first re-read of the dosya file is the command's refresh; right after it, someone else takes D-1140
+          if (dosya === SAHTE_DOSYA.dosya && araliklar.length === 1 && ++okunan === 1) s.elleYaz(dosya, "DAVALAR", 4, 1, "D-1140");
+          return r;
+        },
+      };
+    });
+    const once = goruntu();
+    const y = await ac(o);
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(y.etkinlik).toBe("Dosya açıldı · D-1141");
+    const davalar = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
+    expect(davalar.map((r) => r[0])).toEqual(["KCD NO", "D-0118", "D-0119", "D-1140", "D-1141"]);
+    expect(davalar[3]?.slice(1).every((h) => h === "")).toBe(true);
+    expect(fark(once, goruntu()).filter((x) => x.startsWith("MÜVEKKİLLER"))).toEqual(['MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "3"', 'MÜVEKKİLLER r2 TOPLAM DOSYA: "3" → "4"']);
+    expect(o.al().bekleyen).toEqual([]);
+  });
+
+  it("a refusal is plain data and the sheet is not touched", async () => {
+    const yazmalar = { n: 0 };
+    const { o, goruntu } = await kur({}, (s) => ({ ...s, yaz: async (d, a, v) => { yazmalar.n++; return s.yaz(d, a, v); }, duzenle: async (d, i) => { yazmalar.n++; return s.duzenle(d, i); } }));
+    const once = goruntu();
+    const y = await ac(o, { tur: "ceza" });
+    expect(y).toEqual({ yanit: { durum: "reddedildi", kod: "gecersiz_secim", alanlar: ["tur"] }, uyarilar: [], etkinlik: null });
+    expect(fark(once, goruntu())).toEqual([]);
+    expect(yazmalar.n).toBe(0);
+    expect(o.al().bekleyen).toEqual([]);
+  });
+
+  it("a column the tab does not have stops the command before anything is written", async () => {
+    const { o, goruntu } = await kur({ icra: ["alacak"] });
+    const once = goruntu();
+    const y = await ac(o, { tur: "icra", mahkeme: "İst. 4. İcra", esas: undefined, karsi: undefined, alacak: 100 });
+    expect(y.yanit).toMatchObject({ durum: "reddedildi", kod: "sutun_yok" });
+    expect(fark(once, goruntu())).toEqual([]);
+  });
+
+  it("closes a dosya: the three cells and the client's count, with the warning for the hearing", async () => {
+    const { o, goruntu } = await kur();
+    const once = goruntu();
+    const y = await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(y.uyarilar).toEqual([{ kod: "acik_is_kaldi" }]);
+    expect(fark(once, goruntu())).toEqual([
+      'DAVALAR r2 DURUM: "Derdest" → "Kapandı"',
+      'DAVALAR r2 KAPANIŞ TARİHİ: "" → "23.11.2026"',
+      'DAVALAR r2 KAPANIŞ NEDENİ: "" → "Sulh"',
+      'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "1"',
+    ].sort());
+  });
+
+  it("a cell someone else changed after the store was read is a conflict, not an overwrite", async () => {
+    const { o, sheets, goruntu } = await kur();
+    const baslik = (sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR")[0] ?? []).indexOf("KARŞI TARAF");
+    sheets.elleYaz(SAHTE_DOSYA.dosya as string, "DAVALAR", 2, baslik + 1, "Elle değişti");
+    const once = goruntu();
+    const y = await o.komut("dosyaAlanDuzenle", { komutId: "k3", dosya: "D-0118", alan: "karsi", deger: "Deneme Ltd. Şti." });
+    expect(y.yanit.durum).toBe("cakisma");
+    expect(fark(once, goruntu())).toEqual([]);
+    expect(o.al().bekleyen).toHaveLength(1);
+  });
+
+  it("answers a name that is not a command, and a store that is not connected", async () => {
+    const { o } = await kur();
+    expect((await (o as unknown as { komut(a: string, g: object): ReturnType<Oturum["komut"]> }).komut("yok", {})).yanit).toEqual({ durum: "reddedildi", kod: "komut_yok", p: { komut: "yok" } });
+    const bos = oturumKur({ depo: depoSahte(), sheets: async () => null, simdi: () => new Date(), uuid: () => "u" });
+    expect((await bos.komut("dosyaKapat", { komutId: "k", dosya: "D-1", neden: "x" })).yanit).toMatchObject({ durum: "reddedildi", kod: "bagli_degil" });
+  });
+
+  it("needs a person at the keyboard", async () => {
+    const sheets = sheetsSahte();
+    sahteOfisKur(sheets);
+    const o = oturumKur({ depo: depoSahte(), sheets: async () => sheets, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => "u" });
+    await o.ac();
+    await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await o.baglan();
+    expect((await o.komut("dosyaKapat", { komutId: "k", dosya: "D-0001", neden: "x" })).yanit).toMatchObject({ kod: "kisi_secilmedi" });
+  });
+
+  it("adds a müvekkil with the next M- number after the floor", async () => {
+    const { o, goruntu } = await kur();
+    const once = goruntu();
+    const y = await o.komut("muvekkilEkle", { komutId: "k4", ad: "Mavi Gıda A.Ş.", tur: "Tüzel kişi", vkn: "0123456789" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(fark(once, goruntu())).toEqual([
+      'MÜVEKKİLLER r4 KCD NO: "" → "M-0289"',
+      'MÜVEKKİLLER r4 AD / UNVAN: "" → "Mavi Gıda A.Ş."',
+      'MÜVEKKİLLER r4 TÜR: "" → "Tüzel kişi"',
+      'MÜVEKKİLLER r4 DERDEST DOSYA: "" → "0"',
+      'MÜVEKKİLLER r4 TOPLAM DOSYA: "" → "0"',
+      'MÜVEKKİLLER r4 SORUMLU AVUKAT: "" → "AY"',
+      'MÜVEKKİLLER r4 VERGİ NO: "" → "0123456789"',
+      'MÜVEKKİLLER r4 DURUM: "" → "Aktif"',
+      'MÜVEKKİLLER r4 BÜRO: "" → "KCD"',
+      'MÜVEKKİLLER r4 KAYNAK: "" → "uygulama"',
+    ].sort());
+  });
+});

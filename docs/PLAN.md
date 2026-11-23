@@ -197,9 +197,21 @@ The first host that reads and writes is the local page on each laptop. The Mac a
       refused for the run but the reader does not yet open it read-only; the per-file lease comes with 3.1. The
       request shapes (protected ranges, validation, metadata through the connector) are the documented ones but
       unproven until the 0b probe and the first run on a copy.
-- [ ] **2.4 Dosya and müvekkil commands.** Branch `faz2/alan-dosya`. Every command in `docs/spec/dosya.md` as a
-      pure planner in `src/alan/dosya/` and `src/alan/muvekkil/`; one test per "Örnekler" row. `oturum` exposes the
-      command list and runs a command by name. Exit: `npm run tam`.
+- [x] **2.4 Dosya and müvekkil commands.** Branch `faz2/alan-dosya`. Pure planners in `src/alan/dosya/` (`komut.ts`
+      dosyaAc and dosyaAlanDuzenle, `durum.ts` dosyaDurumIlerlet, dosyaKapat, dosyaYenidenAc, dosyaBuroTasi,
+      bildirimGerekmiyor) and `src/alan/muvekkil/komut.ts` (muvekkilEkle, muvekkilAlanDuzenle, muvekkilPasifYap,
+      muvekkilAktifYap, farkliKisiler); one test per "Örnekler" row of those commands (`ac.test.ts`, `duzenle.test.ts`,
+      `durum.test.ts`, `muvekkil/komut.test.ts`), then through the real session on the fake office
+      (`oturum/komutlar.test.ts`). `oturum.komut(ad, girdi)` runs a command by name: re-reads the files a new number
+      comes from, plans, runs the plan, plans again with the next number when someone took it. Executor hardened on the
+      way (Y-45). Not done, moved to 2.4b: see there. Deviations from the spec rows, each recorded in Y-45:
+      `karar` does not change DERDEST DOSYA; the soruşturma first stage is the sheet's word `Şikayet / ihbar`.
+- [ ] **2.4b Rest of the dosya spec.** Branch `faz2/alan-dosya-kalan`. `dosyaTurDegistir` (needs the executor's `ekle`
+      into another tab of the same file, then `sil` with a reason: both exist), `muvekkilBirlestir`, `dosyaSil` /
+      `muvekkilSil`, `kayitGeriGetir`; the queries `durumSatiri`, `siradakiAdim`, `birlestirmeOnizle`, `olayOnerileri`,
+      `bildirilmemisGelismeler`; the label mirrors on GÖREVLER / SÜRELER / TEBLİGAT / ÖZET / NOTLAR (K-095) and the
+      "open süre and görev" part of the `acik_is_kaldi` warning, which need the kayıtlar and süre stores (3.3, 3.4); the
+      ETKİNLİK line is returned with the answer but written only with 3.3. Exit: `npm run tam`.
 - [ ] **2.5 Writing from the screens.** Branch `faz2/ekranlar-yaz`. `useKomut`, `useBekleyen`, one renderer for
       `Yanit` (toast, conflict, undo). Journeys: a form reaches its cell, undo, conflict, second device, waiting list
       across a reload. Exit: `npm run tam`.
