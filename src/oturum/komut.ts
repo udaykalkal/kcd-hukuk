@@ -21,13 +21,14 @@ function baglamlaSekme(d: DosyaIcerik, t: TabloIcerik): SekmeBaglami | null {
  * tab's present title for the ranges. Nothing here reads a sheet.
  */
 export function baglamKur(m: Magaza): YurutucuBaglami {
-  const dosyaBul = (id: string): DosyaIcerik | undefined => Object.values(m.dosyalar).find((d) => d.id === id);
+  const dosyaBul = (id: string): DosyaIcerik | undefined => [...Object.values(m.dosyalar), ...(m.baglantiDosyasi ? [m.baglantiDosyasi] : [])].find((d) => d.id === id);
   return {
     sekme(dosya, sekmeId) {
       const d = dosyaBul(dosya);
       const t = d?.tablolar.find((x) => x.sekme.sheetId === sekmeId);
       return d && t ? baglamlaSekme(d, t) : null;
     },
+    silinenYok: (dosya) => m.baglantiDosyasi?.id === dosya,
     silinen(dosya) {
       const d = dosyaBul(dosya);
       const t = d?.tablolar.find((x) => x.sekme.tur === TUR.silinen);

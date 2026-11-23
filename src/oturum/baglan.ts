@@ -5,7 +5,7 @@ import type { Red } from "../cekirdek/yanit";
 import type { DosyaBilgi, SheetsPlug } from "../google/sheets";
 import { sekmeAdi } from "../google/a1";
 import { BAGLANTI_SEKME_AD } from "../sema/baglanti";
-import { gelirSekmeleri, turTanimiAl } from "../sema/tur";
+import { gelirSekmeleri, TUR, turTanimiAl } from "../sema/tur";
 import { kayitlariOku, type Sorun, type TabloOkuma } from "../veri/oku";
 import { baglantiCoz, type Baglanti, type BaglantiSorunu, type SekmeBaglama, type Sekmeler } from "./baglanti";
 
@@ -43,6 +43,13 @@ export interface Magaza {
   dosyalar: Record<string, DosyaIcerik>;
   /** Findings of every tab read, each with its place. */
   sorunlar: { rol: string; tablo: string; sorun: Sorun }[];
+  /**
+   * The connection file's AYARLAR and EKİP as writable tabs (role `baglanti`): the settings, the team and the Resmî
+   * tablolar are rows of these. Absent when the file lacks them.
+   */
+  baglantiDosyasi?: DosyaIcerik;
+  /** The installation number this session bound with, kept so a re-read of the connection file binds the same way. */
+  kurulumNo?: string;
   /** Files that read blank. A table appears only when its read passed (K-029). */
   basarisiz: string[];
 }
@@ -125,6 +132,49 @@ export async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Pr
   return { dosya: { rol, id: t.id, tablolar, hata: null, localeSorunu: false }, sorunlar };
 }
 
+/** The connection file's cells and tab list, or the Magaza that says why it could not be read. */
+async function baglantiHamOku(sheets: SheetsPlug, id: string): Promise<{ b0: { deger: DosyaBilgi }; sekmeler: Sekmeler } | { magaza: Magaza }> {
+  const b0 = await sheets.bilgi(id);
+  if (!b0.ok) return { magaza: { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: b0.kod }] } };
+  if (!yerelDogru(b0.deger)) return { magaza: { ...BOS, durum: "baglanti_hatali", hatalar: [{ kod: "baglanti_locale", p: { rol: "bağlantı" } }] } };
+  const adlar = Object.values(BAGLANTI_SEKME_AD);
+  const varOlan = adlar.filter((a) => b0.deger.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(a)));
+  const bagOku = varOlan.length ? await sheets.okuCok(id, varOlan.map((a) => `${sekmeAdi(a)}!A1:Z500`)) : null;
+  if (bagOku && !bagOku.ok) return { magaza: { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: bagOku.kod }] } };
+  const sekmeler: Sekmeler = {};
+  varOlan.forEach((a, i) => {
+    sekmeler[a] = bagOku?.ok ? (bagOku.deger[i] ?? []) : [];
+  });
+  return { b0, sekmeler };
+}
+
+/**
+ * After a write to the connection file: its tabs are read again and bound again, so the screens and the next plan see
+ * what the sheet holds. The files themselves are not touched.
+ */
+export async function baglantiyiYenile(m: Magaza, sheets: SheetsPlug, id: string): Promise<Magaza | null> {
+  const on = await baglantiHamOku(sheets, id);
+  if ("magaza" in on) return null;
+  const coz = baglantiCoz(on.sekmeler, m.kurulumNo ?? "");
+  if (!coz.ok) return null;
+  return { ...m, baglanti: coz.deger, baglantiSorunlari: coz.sorunlar, baglantiDosyasi: baglantiTablolari(id, on.sekmeler, on.b0.deger) };
+}
+
+/** The connection file's writable tabs, built from the cells already read and the file's sheet ids. */
+export function baglantiTablolari(id: string, sekmeler: Sekmeler, bilgi: DosyaBilgi): DosyaIcerik {
+  const tablolar: TabloIcerik[] = [];
+  for (const [tur, ad] of [[TUR.ayar, BAGLANTI_SEKME_AD.ayar], [TUR.ekip, BAGLANTI_SEKME_AD.ekip]] as const) {
+    const baslik = bilgi.sekmeler.find((x) => baslikNorm(x.ad) === baslikNorm(ad));
+    const anahtar = Object.keys(sekmeler).find((k) => baslikNorm(k) === baslikNorm(ad));
+    const tanim = turTanimiAl("baglanti", tur);
+    if (!baslik || !anahtar || !tanim) continue;
+    const grid = sekmeler[anahtar] ?? [];
+    const okuma = kayitlariOku(grid, tanim.alanlar, { baslikSatiri: 1, veriBaslangici: 2 });
+    tablolar.push({ sekme: { sheetId: baslik.sekmeId, ad: baslik.ad, tur, baslikSatiri: 1, veriBaslangici: 2, muvekkil: [] }, baslik: baslik.ad, okuma, ham: grid.map((r) => [...r]), hata: null });
+  }
+  return { rol: "baglanti", id, tablolar, hata: null, localeSorunu: false };
+}
+
 /**
  * The "Tablolara bağlan" read. Reads the connection file, binds it, then every bound file in order, at most two in
  * flight, one batched request per file. Google unreachable at the connection file shows nothing at all (K-031). A
@@ -135,18 +185,9 @@ export async function baglan(g: BaglanGirdi): Promise<Magaza> {
   let okunan = 0;
   const ilerle = (toplam: number) => g.ilerleme?.(++okunan, toplam);
 
-  const b0 = await sheets.bilgi(g.baglantiDosyasi);
-  if (!b0.ok) return { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: b0.kod }] };
-  if (!yerelDogru(b0.deger)) return { ...BOS, durum: "baglanti_hatali", hatalar: [{ kod: "baglanti_locale", p: { rol: "bağlantı" } }] };
-
-  const adlar = Object.values(BAGLANTI_SEKME_AD);
-  const varOlan = adlar.filter((a) => b0.deger.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(a)));
-  const bagOku = varOlan.length ? await sheets.okuCok(g.baglantiDosyasi, varOlan.map((a) => `${sekmeAdi(a)}!A1:Z500`)) : null;
-  if (bagOku && !bagOku.ok) return { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: bagOku.kod }] };
-  const sekmeler: Sekmeler = {};
-  varOlan.forEach((a, i) => {
-    sekmeler[a] = bagOku?.ok ? (bagOku.deger[i] ?? []) : [];
-  });
+  const on = await baglantiHamOku(sheets, g.baglantiDosyasi);
+  if ("magaza" in on) return on.magaza;
+  const { b0, sekmeler } = on;
 
   const coz = baglantiCoz(sekmeler, g.kurulumNo ?? "");
   if (!coz.ok) return { ...BOS, durum: "baglanti_hatali", hatalar: coz.hatalar };
@@ -172,5 +213,6 @@ export async function baglan(g: BaglanGirdi): Promise<Magaza> {
     sorunlar.push(...r.sorunlar);
     if (r.dosya.hata) basarisiz.push(r.dosya.rol);
   }
-  return { durum: "bagli", baglanti: b, hatalar: [], baglantiSorunlari: coz.sorunlar, dosyalar, sorunlar, basarisiz };
+  const baglantiDosyasi = baglantiTablolari(g.baglantiDosyasi, sekmeler, b0.deger);
+  return { durum: "bagli", baglanti: b, hatalar: [], baglantiSorunlari: coz.sorunlar, dosyalar, sorunlar, basarisiz, baglantiDosyasi, kurulumNo: g.kurulumNo ?? "" };
 }

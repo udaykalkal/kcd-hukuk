@@ -118,3 +118,12 @@ export const TABLO_ROLLERI: Readonly<Record<string, string>> = {
   GELIR: "gelir",
   "UYGULAMA KAYITLARI": "uygulama",
 };
+
+import type { AlanBaslik } from "./baslik";
+
+/** The schemas the executor writes the connection file's AYARLAR and EKİP by: every cell is plain text, the first field is the row's key. */
+const yaz = (sutunlar: readonly Sutun[], anahtar: string): readonly AlanBaslik[] =>
+  sutunlar.map((x) => ({ alan: x.alan, basliklar: [x.baslik], takma: x.takma, tur: x.alan === anahtar ? "kayitNo" : "metin", yazar: x.yazar, gizlilik: x.gizlilik }));
+
+export const AYAR_ALAN: readonly AlanBaslik[] = yaz(AYAR_SUTUN, "anahtar");
+export const EKIP_ALAN: readonly AlanBaslik[] = yaz(EKIP_SUTUN, "kisa");

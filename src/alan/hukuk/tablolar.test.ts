@@ -1,0 +1,125 @@
+import { describe, expect, it } from "vitest";
+import { SEKME, baglam, eklenen, sahteDepo, type SahteSecenek } from "../dosya/sahteDepo";
+import type { KomutSonuc } from "../ortak";
+import { aautKarsilastir, resmiTablo, resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, tabloListesi } from "./tablolar";
+
+const FAIZ = { v: 1, satirlar: [{ a: "2026-01-01", b: 24000 }], elle: null, gecmis: [] };
+const ayar = (ad: string, j: unknown): SahteSecenek => ({ ayar: [{ anahtar: `resmiTablo.${ad}`, deger: typeof j === "string" ? j : JSON.stringify(j) }] });
+const g = (s: SahteSecenek = {}) => baglam(s);
+const plan = (r: KomutSonuc) => {
+  if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${r.kod}`);
+  return r;
+};
+const kod = (r: KomutSonuc) => (r.durum === "reddedildi" ? { kod: r.kod, alanlar: r.alanlar } : { kod: "plan" });
+/** The written DEĞER, parsed. */
+const yazilan = (r: KomutSonuc): { v: number; satirlar: { a: string; b: unknown }[]; elle: unknown; gecmis: { z: string; kim: string; ne: string }[] } => {
+  const a = plan(r).plan.adimlar[0];
+  if (a?.tur === "ekle") return JSON.parse(String(a.degerler.deger));
+  if (a?.tur === "yaz") return JSON.parse(String(a.hucreler.find((h) => h.alan === "deger")?.sonra));
+  throw new Error("adım yok");
+};
+
+describe("resmiTabloSatirEkle", () => {
+  it("a first row of a dated table is a new AYARLAR row", () => {
+    const r = resmiTabloSatirEkle(g(), { komutId: "k", tablo: "yasal-faiz", a: "01.01.2026", b: "24" });
+    expect(plan(r).plan.adimlar[0]).toMatchObject({ tur: "ekle", kayitNo: "resmiTablo.yasal-faiz" });
+    expect(eklenen(plan(r).plan, SEKME.ayar)?.degerler.anahtar).toBe("resmiTablo.yasal-faiz");
+    expect(yazilan(r)).toEqual({ v: 1, satirlar: [{ a: "2026-01-01", b: 24000 }], elle: null, gecmis: [{ z: "23.11.2026 10:00", kim: "AY", ne: "Eklendi: 01.01.2026 · %24,00" }] });
+  });
+  it("a second row goes after the first and the history entry goes first", () => {
+    const r = resmiTabloSatirEkle(g(ayar("yasal-faiz", FAIZ)), { komutId: "k", tablo: "yasal-faiz", a: "01.04.2026", b: "36,5" });
+    const j = yazilan(r);
+    expect(j.satirlar).toEqual([{ a: "2026-01-01", b: 24000 }, { a: "2026-04-01", b: 36500 }]);
+    expect(j.gecmis[0]?.ne).toBe("Eklendi: 01.04.2026 · %36,50");
+    expect(plan(r).plan.adimlar[0]).toMatchObject({ tur: "yaz" });
+  });
+  it("a parameter table takes a named value: money as kuruş, a rate as yüzde binde", () => {
+    expect(yazilan(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "aaut", a: "Maktu asgari ücret", b: "20.000,00" })).satirlar).toEqual([{ a: "Maktu asgari ücret", b: 2000000 }]);
+    expect(yazilan(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "aaut", a: "Nispi oran", b: "6" })).satirlar).toEqual([{ a: "Nispi oran", b: 6000 }]);
+  });
+  it.each([
+    ["an unknown table", { tablo: "yok" }, "tablo_yok", undefined],
+    ["a table of the program's own data", { tablo: "adli-tatil" }, "tablo_salt_okunur", undefined],
+    ["a date that is not one", { a: "31.02.2026" }, "gecersiz_tarih", ["a"]],
+    ["a rate that is text", { b: "abc" }, "oran_gecersiz", ["b"]],
+    ["a rate of zero", { b: "0" }, "oran_gecersiz", ["b"]],
+    ["a rate of four decimals", { b: "24,5555" }, "oran_gecersiz", ["b"]],
+    ["a blank key", { a: " " }, "zorunlu_alan", ["a"]],
+  ])("%s is refused", (_a, ek, beklenen, alanlar) => {
+    expect(kod(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "yasal-faiz", a: "01.01.2026", b: "24", ...ek }))).toEqual({ kod: beklenen, alanlar });
+  });
+  it("parameter refusals and a repeated row", () => {
+    expect(kod(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "aaut", a: "Başka", b: "1" })).kod).toBe("deger_adi_yok");
+    expect(kod(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "aaut", a: "Maktu asgari ücret", b: "-5" }))).toEqual({ kod: "tutar_gecersiz", alanlar: ["b"] });
+    expect(kod(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "aaut", a: "Maktu asgari ücret", b: "10,555" })).kod).toBe("tutar_gecersiz");
+    expect(kod(resmiTabloSatirEkle(g(ayar("yasal-faiz", FAIZ)), { komutId: "k", tablo: "yasal-faiz", a: "01.01.2026", b: "30" })).kod).toBe("satir_var");
+  });
+  it("an unreadable stored value is treated as none: the row replaces it", () => {
+    const r = resmiTabloSatirEkle(g(ayar("yasal-faiz", "not json")), { komutId: "k", tablo: "yasal-faiz", a: "01.01.2026", b: "24" });
+    const a = plan(r).plan.adimlar[0];
+    expect(a).toMatchObject({ tur: "yaz" });
+    expect(a?.tur === "yaz" && a.hucreler[0]?.once).toBe("not json");
+    expect(yazilan(r).satirlar).toHaveLength(1);
+  });
+  it("an office whose connection file has no AYARLAR tab says so", () => {
+    expect(kod(resmiTabloSatirEkle(g({ ayarYok: true }), { komutId: "k", tablo: "yasal-faiz", a: "01.01.2026", b: "24" })).kod).toBe("sekme_yok");
+  });
+});
+
+describe("resmiTabloSatirDuzelt", () => {
+  const D = (ek: object) => ({ komutId: "k", tablo: "yasal-faiz", eskiA: "2026-01-01", a: "01.01.2026", b: "25", ...ek });
+  it("a rate is corrected and the history says from what to what", () => {
+    const j = yazilan(resmiTabloSatirDuzelt(g(ayar("yasal-faiz", FAIZ)), D({})));
+    expect(j.satirlar).toEqual([{ a: "2026-01-01", b: 25000 }]);
+    expect(j.gecmis[0]?.ne).toBe("Düzeltildi: 01.01.2026 · %24,00 → 01.01.2026 · %25,00");
+  });
+  it("the date is the key: a row moves to another date", () => {
+    expect(yazilan(resmiTabloSatirDuzelt(g(ayar("yasal-faiz", FAIZ)), D({ a: "15.01.2026", b: "24" }))).satirlar).toEqual([{ a: "2026-01-15", b: 24000 }]);
+  });
+  it("refusals", () => {
+    const iki = { ...FAIZ, satirlar: [...FAIZ.satirlar, { a: "2026-04-01", b: 30000 }] };
+    expect(kod(resmiTabloSatirDuzelt(g(ayar("yasal-faiz", iki)), D({ eskiA: "2026-04-01", b: "30" }))).kod).toBe("satir_var");
+    expect(kod(resmiTabloSatirDuzelt(g(ayar("yasal-faiz", FAIZ)), D({ eskiA: "2027-01-01", a: "01.01.2027" }))).kod).toBe("satir_yok");
+    expect(kod(resmiTabloSatirDuzelt(g(ayar("yasal-faiz", FAIZ)), D({ b: "24" }))).kod).toBe("degisiklik_yok");
+    expect(kod(resmiTabloSatirDuzelt(g(), D({ tablo: "adli-tatil" }))).kod).toBe("tablo_salt_okunur");
+  });
+});
+
+describe("resmiTabloGuncelIsaretle", () => {
+  it("stamps the table as current by hand; an earlier stamp is replaced and both are in the history", () => {
+    const j = yazilan(resmiTabloGuncelIsaretle(g(ayar("aaut", { v: 1, satirlar: [{ a: "Maktu asgari ücret", b: 2000000 }], elle: { kim: "SK", z: "22.11.2026 09:00" }, gecmis: [{ z: "22.11.2026 09:00", kim: "SK", ne: "Elle güncel olarak işaretlendi" }] })), { komutId: "k", tablo: "aaut" }));
+    expect(j.elle).toEqual({ kim: "AY", z: "23.11.2026 10:00" });
+    expect(j.gecmis.map((x) => x.ne)).toEqual(["Elle güncel olarak işaretlendi", "Elle güncel olarak işaretlendi"]);
+  });
+  it("an empty table cannot be called current; an unknown table is refused", () => {
+    expect(kod(resmiTabloGuncelIsaretle(g(), { komutId: "k", tablo: "aaut" })).kod).toBe("tablo_bos");
+    expect(kod(resmiTabloGuncelIsaretle(g(), { komutId: "k", tablo: "yok" })).kod).toBe("tablo_yok");
+  });
+});
+
+describe("queries", () => {
+  it("resmiTablo: no row, a stored value in reading order, a broken value", () => {
+    expect(resmiTablo(sahteDepo(), "aaut")).toMatchObject({ satirlar: [], elle: null, gecmis: [], kayitli: false, bozuk: false });
+    const t = resmiTablo(sahteDepo(ayar("yasal-faiz", { v: 1, satirlar: [{ a: "2026-04-01", b: 36500 }, { a: "2026-01-01", b: 24000 }], elle: null, gecmis: [] })), "yasal-faiz");
+    expect(t?.kayitli).toBe(true);
+    expect(t?.satirlar.map((s) => s.a)).toEqual(["2026-01-01", "2026-04-01"]);
+    expect(resmiTablo(sahteDepo(ayar("yasal-faiz", "not json")), "yasal-faiz")).toMatchObject({ kayitli: false, bozuk: true, satirlar: [] });
+    expect(resmiTablo(sahteDepo(ayar("yasal-faiz", { v: 2, satirlar: [], gecmis: [] })), "yasal-faiz")).toMatchObject({ kayitli: false, bozuk: true });
+    expect(resmiTablo(sahteDepo(), "bilinmeyen")).toBeNull();
+  });
+  it("aautKarsilastir: below, equal, no table, no amount, the newest history day", () => {
+    const aaut = (elle: object | null, gecmis: object[] = []) => resmiTablo(sahteDepo(ayar("aaut", { v: 1, satirlar: [{ a: "Maktu asgari ücret", b: 2000000 }], elle, gecmis })), "aaut");
+    expect(aautKarsilastir(1500000, aaut({ kim: "AY", z: "23.11.2026 10:00" }))).toEqual({ tur: "alti", asgari: 2000000, tarih: "2026-11-23" });
+    expect(aautKarsilastir(2000000, aaut({ kim: "AY", z: "23.11.2026 10:00" }))).toMatchObject({ tur: "ustunde" });
+    expect(aautKarsilastir(1500000, resmiTablo(sahteDepo(), "aaut"))).toEqual({ tur: "yok" });
+    expect(aautKarsilastir(null, aaut({ kim: "AY", z: "23.11.2026 10:00" }))).toEqual({ tur: "yok" });
+    expect(aautKarsilastir(2500000, aaut(null, [{ z: "20.11.2026 07:00", kim: "AY", ne: "x" }]))).toEqual({ tur: "ustunde", asgari: 2000000, tarih: "2026-11-20" });
+  });
+  it("tabloListesi: values missing, stored, an empty stored list, the read-only tables", () => {
+    const l = tabloListesi(sahteDepo(ayar("aaut", { v: 1, satirlar: [{ a: "Nispi oran", b: 6000 }], elle: null, gecmis: [{ z: "23.11.2026 10:00", kim: "AY", ne: "x" }] })));
+    expect(l.find((x) => x.ad === "aaut")).toMatchObject({ durum: "Kayıtlı", son: "23.11.2026 10:00" });
+    expect(l.find((x) => x.ad === "yasal-faiz")).toMatchObject({ durum: "Değer yok" });
+    expect(l.find((x) => x.ad === "adli-tatil")).toMatchObject({ salt: true, durum: "Kayıtlı" });
+    expect(tabloListesi(sahteDepo(ayar("aaut", { v: 1, satirlar: [], elle: null, gecmis: [] }))).find((x) => x.ad === "aaut")?.durum).toBe("Değer yok");
+  });
+});

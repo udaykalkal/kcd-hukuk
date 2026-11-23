@@ -3,6 +3,7 @@ import type { AlanBaslik } from "./baslik";
 import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "./gelir";
 import { BELGE_ALAN, EMSAL_ALAN, ETKINLIK_ALAN, GOREV_ALAN, HATA_ALAN, NOT_ALAN, OZET_ALAN, SURE_ALAN, TEBLIGAT_ALAN, YAZISMA_ALAN } from "./kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "./listeler";
+import { AYAR_ALAN, EKIP_ALAN } from "./baglanti";
 import { MASRAF_DEFTER_ALAN } from "./masraf";
 import { SILINEN_ALAN, SILINEN_GELIR_ALAN } from "./silinen";
 
@@ -41,6 +42,8 @@ export const TUR_TANIMI: Readonly<Record<string, TurTanimi>> = {
   ANLASMA: T(ANLASMA_ALAN),
   TAKSITLER: T(TAKSIT_ALAN, true, ["anlasma", "taksit"]),
   MASRAF_DEFTERI: T(MASRAF_DEFTER_ALAN),
+  AYARLAR: T(AYAR_ALAN),
+  EKIP: T(EKIP_ALAN),
 };
 
 const GELIR_SILINEN: TurTanimi = T(SILINEN_GELIR_ALAN, false);
@@ -105,4 +108,6 @@ export const TUR = {
   emsal: "EMSALLER",
   masraf: "MASRAF_DEFTERI",
   silinen: "SILINENLER",
+  ayar: "AYARLAR",
+  ekip: "EKIP",
 } as const;

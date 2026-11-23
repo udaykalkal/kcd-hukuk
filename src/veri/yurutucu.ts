@@ -19,6 +19,8 @@ export interface YurutucuBaglami {
   sekme(dosya: string, sekmeId: number): SekmeBaglami | null;
   /** The file's SİLİNENLER tab: retired numbers live there, and a removal copies a row into it. */
   silinen(dosya: string): SekmeBaglami | null;
+  /** A file that keeps no removal log and never deletes a row (the connection file): a new row needs no SİLİNENLER to check. */
+  silinenYok?(dosya: string): boolean;
 }
 
 export interface YurutucuGirdi {
@@ -92,13 +94,15 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     return sb;
   };
   let silinenGerek = false;
+  let silinenSart = false;
   for (const a of adimlar) {
     if (a.tur === "yaz" || a.tur === "sil") {
       if (!gerek(a.ref.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
-      if (a.tur === "sil" && a.mod === "silinenler") silinenGerek = true;
+      if (a.tur === "sil" && a.mod === "silinenler") silinenGerek = silinenSart = true;
     } else if (a.tur === "ekle") {
       if (!gerek(a.sekme.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
       silinenGerek = true;
+      if (!baglam.silinenYok?.(dosya)) silinenSart = true;
     } else if (a.tur === "hucre") {
       if (!gerek(a.sekmeId)) return { ...cikti, red: hata("bagli_degil") };
     } else {
@@ -106,7 +110,7 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     }
   }
   const silinenSb = silinenGerek ? baglam.silinen(dosya) : null;
-  if (silinenGerek && !silinenSb) return { ...cikti, red: hata("salt_okunur", { sekme: SILINEN_SEKME_AD }) };
+  if (silinenSart && !silinenSb) return { ...cikti, red: hata("salt_okunur", { sekme: SILINEN_SEKME_AD }) };
   const okunacak = [...sekmeler.values(), ...(silinenSb ? [silinenSb] : [])];
   const o = await sekmeleriOku(sheets, okunacak);
   if (!o.ok) return { ...cikti, bekle: o.kod };

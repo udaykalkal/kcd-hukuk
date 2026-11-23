@@ -11,6 +11,7 @@ import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
+import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
@@ -62,6 +63,9 @@ export const KOMUTLAR = {
   ozetKaydet,
   emsalEkle,
   emsalCikar,
+  resmiTabloSatirEkle,
+  resmiTabloSatirDuzelt,
+  resmiTabloGuncelIsaretle,
   belgeKaydet,
   belgeGonderildi,
   belgeAlanDuzenle,
@@ -193,6 +197,18 @@ function masrafDeposu(m: Magaza): DosyaDeposu["masraf"] {
   };
 }
 
+/** The connection file's AYARLAR and EKİP. Neither has a stamp column, so no plan stamps them. */
+function baglantiTablolariKur(m: Magaza): DosyaDeposu["baglantiTablolari"] {
+  const d = m.baglantiDosyasi;
+  if (!d) return undefined;
+  const cikti: { -readonly [K in "ayar" | "ekip"]?: Tablo } = {};
+  for (const [ad, tur] of [["ayar", TUR.ayar], ["ekip", TUR.ekip]] as const) {
+    const t = d.tablolar.find((x) => x.sekme.tur === tur && x.okuma && x.hata === null);
+    if (t?.okuma) cikti[ad] = { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set([...t.okuma.eksikAlanlar, "guncelleme"]) };
+  }
+  return cikti;
+}
+
 function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
   const d = m.dosyalar.uygulama;
   const al = (tur: string): Tablo | undefined => {
@@ -275,6 +291,7 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     pasif,
     kayitTablolari: kayitTablolari(m),
     gelirTablolari: gelirTablolari(m),
+    ...(m.baglantiDosyasi ? { baglantiTablolari: baglantiTablolariKur(m) as NonNullable<DosyaDeposu["baglantiTablolari"]> } : {}),
     ...(masrafDeposu(m) ? { masraf: masrafDeposu(m) as NonNullable<DosyaDeposu["masraf"]> } : {}),
     seriTavan: { BK: b.numaralar.BK ?? 0, X: b.numaralar.X ?? 0, YZ: b.numaralar.YZ ?? 0, T: b.numaralar.T ?? 0, A: b.numaralar.A ?? 0, EM: b.numaralar.EM ?? 0, HT: b.numaralar.HT ?? 0, OZ: 0 },
     digerTablolar: digerTablolar(m),

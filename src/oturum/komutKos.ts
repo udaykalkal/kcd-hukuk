@@ -5,7 +5,7 @@ import type { SheetsPlug } from "../google/sheets";
 import type { PasifKayit } from "../alan/dosya/depo";
 import type { Plan } from "../veri/plan";
 import { dosyaAnahtari, geriPlan } from "../veri/yurutucu";
-import { dosyaOku, type Magaza } from "./baglan";
+import { baglantiyiYenile, dosyaOku, type Magaza } from "./baglan";
 import { etkinlikAdimi } from "./etkinlik";
 import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
 
@@ -51,24 +51,42 @@ const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit
 export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug): Promise<Magaza | null> {
   const idler = new Set(plan.adimlar.map(dosyaAnahtari));
   const roller = Object.entries(m.dosyalar).filter(([, d]) => idler.has(d.id)).map(([rol]) => rol);
-  if (!m.baglanti || roller.length === 0) return null;
-  const y = await yenile(null, m, sheets, roller);
-  return "m" in y ? y.m : null;
+  if (!m.baglanti) return null;
+  let yeni: Magaza | null = null;
+  if (roller.length > 0) {
+    const y = await yenile(null, m, sheets, roller);
+    yeni = "m" in y ? y.m : null;
+  }
+  // the connection file is not one of the bound files: its tabs are bound again from the sheet
+  if (m.baglantiDosyasi && idler.has(m.baglantiDosyasi.id)) {
+    const b = await baglantiyiYenile(yeni ?? m, sheets, m.baglantiDosyasi.id);
+    if (b) yeni = b;
+  }
+  return yeni;
 }
 
 async function yenile(b: KosuBaglami | null, m: Magaza, sheets: SheetsPlug, roller: readonly string[]): Promise<{ m: Magaza } | { kod: HataKodu }> {
   const bag = m.baglanti;
   if (!bag) return { kod: "bagli_degil" };
   const dosyalar = { ...m.dosyalar };
+  let yeni: Magaza = m;
   for (const rol of roller) {
+    // the connection file (settings, team, Resmî tablolar) is read again as a whole
+    if (rol === "baglanti") {
+      if (!m.baglantiDosyasi) continue;
+      const n = await baglantiyiYenile(yeni, sheets, m.baglantiDosyasi.id);
+      if (!n) return { kod: "baglanti_yok" };
+      yeni = n;
+      continue;
+    }
     if (!bag.tablolar[rol]) continue;
     const r = await dosyaOku(sheets, bag, rol);
     if (r.dosya.hata) return { kod: r.dosya.hata };
     dosyalar[rol] = r.dosya;
   }
-  const yeni = { ...m, dosyalar };
-  b?.magazaYaz(yeni);
-  return { m: yeni };
+  const son = { ...yeni, dosyalar };
+  b?.magazaYaz(son);
+  return { m: son };
 }
 
 /**
@@ -104,7 +122,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
     if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
     const yazildi = yanit.durum === "yazildi";
-    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null };
+    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
   }
   return red("bagli_degil");
 }

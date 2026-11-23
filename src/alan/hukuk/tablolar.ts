@@ -1,0 +1,215 @@
+import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
+import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
+import { tarihOku } from "../../cekirdek/tarih";
+import { TUR } from "../../sema/tur";
+import type { Adim } from "../../veri/plan";
+import { damga, reddet, trTarih, type KomutSonuc } from "../ortak";
+import { damgala, metin, refOf, yazAdimi, type Baglam, type DosyaDeposu } from "../dosya/depo";
+
+export type TabloTuru = "oran" | "parametre";
+export type DegerTuru = "tl" | "yuzde";
+
+export interface TabloTanimi {
+  ad: string;
+  baslik: string;
+  tur: TabloTuru;
+  /** For a parameter table: the value names and what each holds. */
+  degerler?: readonly { ad: string; tur: DegerTuru }[];
+  salt?: boolean;
+}
+
+/** The office's reference tables (docs/spec/hukuk.md §3). They ship empty: no figure is ever computed from a sample value (K-313). */
+export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
+  { ad: "yasal-faiz", baslik: "Yasal faiz", tur: "oran" },
+  { ad: "ticari-avans", baslik: "Ticari avans faizi", tur: "oran" },
+  { ad: "ttk-1530", baslik: "TTK 1530 faizi", tur: "oran" },
+  { ad: "aaut", baslik: "AAÜT", tur: "parametre", degerler: [{ ad: "Maktu asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] }, // katman: baslik-degil
+  { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", tur: "parametre", degerler: [{ ad: "Asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] },
+  { ad: "bilirkisi", baslik: "Bilirkişi ücreti", tur: "parametre", degerler: [{ ad: "Taban ücret", tur: "tl" }, { ad: "Saat ücreti", tur: "tl" }] },
+  { ad: "gecikme-zammi", baslik: "Gecikme zammı", tur: "parametre", degerler: [{ ad: "6183 aylık oran", tur: "yuzde" }, { ad: "VUK aylık oran", tur: "yuzde" }, { ad: "5510 aylık oran", tur: "yuzde" }] },
+  { ad: "infaz", baslik: "İnfaz", tur: "parametre", degerler: [{ ad: "Koşullu salıverilme oranı", tur: "yuzde" }] },
+  { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", tur: "parametre", degerler: [{ ad: "Kıdem tazminatı tavanı", tur: "tl" }] },
+  { ad: "asgari-ucret", baslik: "Asgari ücret", tur: "parametre", degerler: [{ ad: "Brüt asgari ücret", tur: "tl" }] },
+  { ad: "adli-tatil", baslik: "Adli tatil", tur: "oran", salt: true },
+  { ad: "resmi-tatil", baslik: "Resmî tatil", tur: "oran", salt: true },
+];
+
+export interface ResmiSatir {
+  a: string;
+  b: number | string;
+}
+export interface ResmiTablo {
+  tanim: TabloTanimi;
+  satirlar: ResmiSatir[];
+  elle: { kim: string; z: string } | null;
+  gecmis: { z: string; kim: string; ne: string }[];
+  /** The AYARLAR value is there and has the stored shape. */
+  kayitli: boolean;
+  /** A value is there but cannot be read: an inbox item, never a crash. */
+  bozuk: boolean;
+}
+
+const anahtar = (ad: string): string => `resmiTablo.${ad}`;
+const tanimBul = (ad: string): TabloTanimi | undefined => RESMI_TABLOLAR.find((t) => t.ad === ad);
+
+function ayarSatiri(depo: DosyaDeposu, ad: string) {
+  return depo.baglantiTablolari?.ayar?.kayitlar.find((k) => kayitAnahtari(k.kayitNo) === kayitAnahtari(anahtar(ad)));
+}
+
+function coz(ham: string): { ok: true; deger: Omit<ResmiTablo, "tanim" | "kayitli" | "bozuk"> } | { ok: false } {
+  let j: unknown;
+  try {
+    j = JSON.parse(ham);
+  } catch {
+    return { ok: false };
+  }
+  if (!j || typeof j !== "object") return { ok: false };
+  const o = j as { v?: unknown; satirlar?: unknown; elle?: unknown; gecmis?: unknown };
+  if (o.v !== 1 || !Array.isArray(o.satirlar) || !Array.isArray(o.gecmis)) return { ok: false };
+  const satirlar: ResmiSatir[] = [];
+  for (const s of o.satirlar as { a?: unknown; b?: unknown }[]) {
+    if (typeof s?.a !== "string" || !(typeof s.b === "number" || typeof s.b === "string")) return { ok: false };
+    satirlar.push({ a: s.a, b: s.b });
+  }
+  const gecmis: ResmiTablo["gecmis"] = [];
+  for (const g of o.gecmis as { z?: unknown; kim?: unknown; ne?: unknown }[]) {
+    if (typeof g?.z !== "string" || typeof g.kim !== "string" || typeof g.ne !== "string") return { ok: false };
+    gecmis.push({ z: g.z, kim: g.kim, ne: g.ne });
+  }
+  const e = o.elle as { kim?: unknown; z?: unknown } | null;
+  const elle = e && typeof e.kim === "string" && typeof e.z === "string" ? { kim: e.kim, z: e.z } : null;
+  if (o.elle !== null && o.elle !== undefined && !elle) return { ok: false };
+  return { ok: true, deger: { satirlar, elle, gecmis } };
+}
+
+/** A table as the office keeps it; no stored value, or a broken one, is an empty table (never default rows). */
+export function resmiTablo(depo: DosyaDeposu, ad: string): ResmiTablo | null {
+  const tanim = tanimBul(ad);
+  if (!tanim) return null;
+  const k = ayarSatiri(depo, ad);
+  const ham = k ? metin(k, "deger").trim() : "";
+  const bos = { satirlar: [], elle: null, gecmis: [] };
+  if (!ham) return { tanim, ...bos, kayitli: false, bozuk: false };
+  const c = coz(ham);
+  if (!c.ok) return { tanim, ...bos, kayitli: false, bozuk: true };
+  const satirlar = tanim.tur === "oran" ? [...c.deger.satirlar].sort((x, y) => x.a.localeCompare(y.a)) : c.deger.satirlar;
+  return { tanim, ...c.deger, satirlar, kayitli: true, bozuk: false };
+}
+
+export function aautKarsilastir(tutar: number | null, tablo: ResmiTablo | null): { tur: "yok" } | { tur: "alti" | "ustunde"; asgari: Kurus; tarih: string } {
+  const maktu = tablo?.satirlar.find((s) => s.a === "Maktu asgari ücret");
+  if (!tablo || tutar === null || typeof maktu?.b !== "number") return { tur: "yok" };
+  const z = tablo.elle?.z ?? tablo.gecmis[0]?.z ?? "";
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(z);
+  return { tur: tutar < maktu.b ? "alti" : "ustunde", asgari: maktu.b as Kurus, tarih: m ? `${m[3]}-${m[2]}-${m[1]}` : "" };
+}
+
+export function tabloListesi(depo: DosyaDeposu): { ad: string; baslik: string; tur: TabloTuru; salt: boolean; durum: "Değer yok" | "Kayıtlı"; son?: string }[] {
+  return RESMI_TABLOLAR.map((t) => {
+    if (t.salt) return { ad: t.ad, baslik: t.baslik, tur: t.tur, salt: true, durum: "Kayıtlı" as const };
+    const r = resmiTablo(depo, t.ad);
+    const son = r?.gecmis[0]?.z;
+    return { ad: t.ad, baslik: t.baslik, tur: t.tur, salt: false, durum: r && r.satirlar.length > 0 ? ("Kayıtlı" as const) : ("Değer yok" as const), ...(son ? { son } : {}) };
+  });
+}
+
+/** A rate typed as `36,5` or `24`: yüzde binde, more than zero, at most three decimals. */
+function oranOku(g: string): number | null {
+  const m = /^(\d+)(?:[,.](\d{1,3}))?$/.exec(g.trim());
+  if (!m) return null;
+  const yb = Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
+  return yb > 0 ? yb : null;
+}
+function oranMetni(yb: number): string {
+  const t = (yb / 1000).toFixed(3).replace(".", ",");
+  return `%${yb % 10 === 0 ? t.slice(0, -1) : t}`;
+}
+function degerMetni(tur: DegerTuru, b: number | string): string {
+  if (typeof b !== "number") return String(b);
+  return tur === "yuzde" ? oranMetni(b) : liraMetni(b as Kurus);
+}
+
+interface Girdi {
+  a: string;
+  b: string;
+}
+
+/** The key and the number of one typed row, checked against the table's kind. */
+function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; goster: string } | KomutSonuc {
+  if (!g.a.trim() || !g.b.trim()) return reddet("zorunlu_alan", [g.a.trim() ? "b" : "a"]);
+  if (t.tur === "oran") {
+    const d = tarihOku(g.a.trim());
+    if (!d.ok) return reddet("gecersiz_tarih", ["a"]);
+    const yb = oranOku(g.b);
+    if (yb === null) return reddet("oran_gecersiz", ["b"]);
+    return { a: d.deger, b: yb, goster: `${trTarih(d.deger)} · ${oranMetni(yb)}` };
+  }
+  const v = t.degerler?.find((x) => x.ad === g.a.trim());
+  if (!v) return reddet("deger_adi_yok", ["a"]);
+  if (v.tur === "yuzde") {
+    const yb = oranOku(g.b);
+    if (yb === null) return reddet("oran_gecersiz", ["b"]);
+    return { a: v.ad, b: yb, goster: `${v.ad} · ${oranMetni(yb)}` };
+  }
+  const k = kurusOku(g.b.trim());
+  if (!k.ok || k.deger <= 0) return reddet("tutar_gecersiz", ["b"]);
+  return { a: v.ad, b: k.deger, goster: `${v.ad} · ${degerMetni("tl", k.deger)}` };
+}
+const hata = (x: ReturnType<typeof satirKontrol>): x is KomutSonuc => "durum" in x;
+
+function yaz(ctx: Baglam, komutId: string, ad: string, t: TabloTanimi, yeni: { satirlar: ResmiSatir[]; elle: ResmiTablo["elle"]; gecmis: ResmiTablo["gecmis"] }, etkinlik: string): KomutSonuc {
+  const ayar = ctx.depo.baglantiTablolari?.ayar;
+  if (!ayar) return reddet("sekme_yok", undefined, { sekme: TUR.ayar });
+  const json = JSON.stringify({ v: 1, satirlar: yeni.satirlar, elle: yeni.elle, gecmis: yeni.gecmis });
+  const k = ayarSatiri(ctx.depo, t.ad);
+  const adimlar: Adim[] = k
+    ? [yazAdimi(ayar, k, { deger: json }) ?? { tur: "yaz", ref: refOf(ayar, k.kayitNo), hucreler: [] }]
+    : [{ tur: "ekle", sekme: { dosya: ayar.dosya, sekmeId: ayar.sekmeId }, kayitNo: anahtar(t.ad) as KayitNo, degerler: { anahtar: anahtar(t.ad), deger: json } }];
+  return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, [ayar], ctx), kirli: [] }, uyarilar: [], etkinlik };
+}
+
+const simdiMetni = (ctx: Baglam): string => damga(ctx.simdi, "").split(" · ")[0] ?? "";
+
+function tabloAl(ctx: Baglam, ad: string): { t: TabloTanimi; r: ResmiTablo } | KomutSonuc {
+  const t = tanimBul(ad);
+  if (!t) return reddet("tablo_yok");
+  if (t.salt) return reddet("tablo_salt_okunur");
+  const r = resmiTablo(ctx.depo, ad);
+  return r ? { t, r } : reddet("tablo_yok");
+}
+const hataT = (x: ReturnType<typeof tabloAl>): x is KomutSonuc => "durum" in x;
+
+export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  const s = satirKontrol(x.t, g);
+  if (hata(s)) return s;
+  if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
+  const satirlar = [...x.r.satirlar, { a: s.a, b: s.b }];
+  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: `Eklendi: ${s.goster}` }, ...x.r.gecmis] }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
+}
+
+export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: string; eskiA: string; a: string; b: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  const s = satirKontrol(x.t, g);
+  if (hata(s)) return s;
+  const eski = x.r.satirlar.find((r) => r.a === g.eskiA);
+  if (!eski) return reddet("satir_yok");
+  if (s.a !== g.eskiA && x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
+  if (s.a === eski.a && s.b === eski.b) return reddet("degisiklik_yok");
+  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranMetni(Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === eski.a)?.tur ?? "tl", eski.b)}`;
+  const satirlar = x.r.satirlar.map((r) => (r.a === g.eskiA ? { a: s.a, b: s.b } : r));
+  if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
+  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: `Düzeltildi: ${eskiGoster} → ${s.goster}` }, ...x.r.gecmis] }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
+}
+
+export function resmiTabloGuncelIsaretle(ctx: Baglam, g: { komutId: string; tablo: string }): KomutSonuc {
+  const x = tabloAl(ctx, g.tablo);
+  if (hataT(x)) return x;
+  if (x.r.satirlar.length === 0) return reddet("tablo_bos");
+  const z = simdiMetni(ctx);
+  return yaz(ctx, g.komutId, "Resmî tablo güncel işaretlendi", x.t, { satirlar: x.r.satirlar, elle: { kim: ctx.kim, z }, gecmis: [{ z, kim: ctx.kim, ne: "Elle güncel olarak işaretlendi" }, ...x.r.gecmis] }, `Resmî tablo güncel işaretlendi · ${x.t.baslik}`);
+}
+

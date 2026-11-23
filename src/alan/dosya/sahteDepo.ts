@@ -3,6 +3,7 @@ import type { AlanBaslik } from "../../sema/baslik";
 import { TUR } from "../../sema/tur";
 import { MASRAF_DEFTER_ALAN } from "../../sema/masraf";
 import { ANLASMA_ALAN, TAHSILAT_ALAN, TAKSIT_ALAN } from "../../sema/gelir";
+import { AYAR_ALAN } from "../../sema/baglanti";
 import { BELGE_ALAN, EMSAL_ALAN, HATA_ALAN, OZET_ALAN, YAZISMA_ALAN } from "../../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { kayitNoDuzelt } from "../../cekirdek/kayit";
@@ -42,7 +43,7 @@ export function tabloYap(dosya: string, sekmeId: number, alanlar: readonly AlanB
   return { dosya, sekmeId, kayitlar, eksik: new Set(eksik) };
 }
 
-export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15, belge: 16 } as const;
+export const SEKME = { dava: 1, icra: 2, sorusturma: 3, arabuluculuk: 4, muvekkil: 5, durusma: 6, biten: 7, yazisma: 8, ozet: 9, emsal: 10, hata: 11, tahsilat: 12, anlasma: 13, taksit: 14, masraf: 15, belge: 16, ayar: 17 } as const;
 
 export interface SahteSecenek {
   dava?: Satir[];
@@ -65,6 +66,9 @@ export interface SahteSecenek {
   emsal?: Satir[];
   hata?: Satir[];
   belge?: Satir[];
+  /** Rows of the connection file's AYARLAR (`anahtar`, `deger`); `ayarYok` leaves the connection tabs out. */
+  ayar?: Satir[];
+  ayarYok?: boolean;
   /** Leaves the BELGE KAYITLARI tab out. */
   belgeYok?: boolean;
   /** Leaves the yazışma tab out, as an office that has not got it yet. */
@@ -150,6 +154,7 @@ export function sahteDepo(s: SahteSecenek = {}): DosyaDeposu {
       ...(s.taksitYok ? {} : { taksit: { ...tabloYap("fGelir", SEKME.taksit, TAKSIT_ALAN, s.taksit ?? []), eksik: new Set(["guncelleme"]) } }),
     },
     ...(s.masrafYok ? {} : { masraf: { defter: tabloYap("fMasraf", SEKME.masraf, MASRAF_DEFTER_ALAN, s.masraf ?? []), yazilabilir: !s.masrafKapali, eskiSekmede: new Set(s.eskiMasraf ?? []), ...(s.bakiyeSatiri ? { bakiyeSatiri: new Set(s.bakiyeSatiri) } : {}), odeyenler: ["Büro", "Müvekkil", "AYH", "Ahmet Kaya (şahsen)", "Selin Ak (şahsen)"] } }),
+    ...(s.ayarYok ? {} : { baglantiTablolari: { ayar: { ...tabloYap("fBag", SEKME.ayar, AYAR_ALAN, (s.ayar ?? []).map((r) => ({ ...r, kayit: r.anahtar ?? "" }))), eksik: new Set(["guncelleme"]) } } }),
     seriTavan: {},
     digerTablolar: [],
   };

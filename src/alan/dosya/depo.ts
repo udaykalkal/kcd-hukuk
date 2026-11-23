@@ -62,6 +62,8 @@ export interface DosyaDeposu {
   gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
   /** The masraf ledger and what its commands check. Absent when the file has no ledger tab. */
   masraf?: MasrafDeposu;
+  /** The connection file's AYARLAR and EKİP rows: settings, team and the Resmî tablolar. Absent when the file has not got them. */
+  baglantiTablolari?: Readonly<Partial<Record<"ayar" | "ekip", Tablo>>>;
   /** The floors of the numbers made for those tabs, by prefix (`YZ`, `EM`, `HT`). */
   seriTavan: Readonly<Record<string, number>>;
   /** The other readable tabs (notes, tahsilat…), so a plan that rewrites their rows can stamp them. */
