@@ -70,88 +70,80 @@ export function selamlama(v: BugunVeri, p: Parametre): { ad: string; tarihUzun: 
   };
 }
 
-export interface AjandaSatir {
+export interface Satir {
+  tur: "durusma" | "sure" | "toplanti" | "gorev" | "arabuluculuk";
   saat: string;
-  tur: "durusma" | "toplanti" | "arabuluculuk";
   baslik: string;
+  alt: string;
   dosya?: string;
-  gecti: boolean;
-  sonucGirilmeli: boolean;
+  /** Short name of the person in charge (the record's, else its dosya's). */
+  sorumlu: string;
+  acil: "kirmizi" | "sari" | "";
+  kayitNo: string;
+  /** A hearing of today or earlier with no result: the row offers "Sonucu gir". */
+  sonucGirilmeli?: boolean;
 }
 
-/** Today's and tomorrow's hearings and meetings in time order, rows with no time first; `simdiKonum` is where the now-line goes. */
-export function ajanda(v: BugunVeri, p: Parametre): { bugun: AjandaSatir[]; yarin: AjandaSatir[]; simdiKonum: number } {
-  const { gun, saat: simdiSaat } = yerel(p.simdi);
-  const yarin = gunEkle(gun, 1);
+export interface IkiHafta {
+  gunler: { gun: string; etiket: "Bugün" | "Yarın" | ""; satirlar: Satir[] }[];
+  geciken: Satir[];
+  sayilar: { bugun: number; buHafta: number; sure14: number; geciken: number };
+  /** Hearings with no result entered, and findings in the data: counted from the one inbox. */
+  eskiDurusma: number;
+  veriBulgu: number;
+}
+
+const SIRA_TUR: Record<Satir["tur"], number> = { durusma: 0, arabuluculuk: 0, toplanti: 0, sure: 1, gorev: 2 };
+
+/** Today and the next 14 days, day by day, plus what is overdue; the one source of the morning page's agenda. */
+export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
+  const { gun: bugun } = yerel(p.simdi);
   const arabuluculuk = new Set(v.dosyalar.filter((d) => d.tur === "arabuluculuk").map((d) => d.kayitNo));
-  const satirlar = (tarih: string): AjandaSatir[] => {
-    const cikti: AjandaSatir[] = [];
-    for (const d of v.durusmalar) {
-      if (d.tarih !== tarih || !gorunur(v, p, "", d.dosya)) continue;
-      const gecti = tarih === gun && d.saat !== "" && d.saat < simdiSaat;
-      cikti.push({ saat: d.saat, tur: "durusma", baslik: `Duruşma · ${d.mahkeme || d.dosya}`, dosya: d.dosya, gecti, sonucGirilmeli: gecti && !d.sonuclu });
-    }
-    for (const g of v.gorevler) {
-      if (g.tur !== "Toplantı" || g.son !== tarih || kapali(g.durum) || !gorunur(v, p, g.sorumlu, g.dosya)) continue;
-      const gecti = tarih === gun && g.saat !== "" && g.saat < simdiSaat;
-      cikti.push({ saat: g.saat, tur: arabuluculuk.has(g.dosya) ? "arabuluculuk" : "toplanti", baslik: g.is, ...(g.dosya ? { dosya: g.dosya } : {}), gecti, sonucGirilmeli: false });
-    }
-    return cikti.sort((a, b) => a.saat.localeCompare(b.saat));
+  const dosyaAlt = (no: string): string => {
+    const d = v.dosyalar.find((x) => x.kayitNo === no);
+    const muvekkil = v.muvekkiller.find((m) => m.kayitNo === d?.muvekkilNo)?.ad ?? "";
+    return [muvekkil, d?.konu ?? "", no].filter((x) => x !== "").join(" · ");
   };
-  const bugunSatirlari = satirlar(gun);
-  const konum = bugunSatirlari.filter((s) => s.saat !== "" && s.saat < simdiSaat).length + bugunSatirlari.filter((s) => s.saat === "").length;
-  return { bugun: bugunSatirlari, yarin: satirlar(yarin), simdiKonum: konum };
-}
+  const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();
+  const hepsi: { gun: string; satir: Satir }[] = [];
 
-export interface SureSatir {
-  kayitNo: string;
-  baslik: string;
-  dosya: string;
-  sonGun: string;
-  guvenliSonGun: string;
-  kalanGun: number;
-  ton: "hata" | "uyari" | "notr";
-  isaret: string | null;
-}
+  for (const d of v.durusmalar) {
+    if (d.tarih === "" || !gorunur(v, p, "", d.dosya)) continue;
+    hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme || d.dosya, alt: dosyaAlt(d.dosya), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu } });
+  }
+  for (const s of v.sureler) {
+    const gun = sonKontrol(s);
+    if (kapali(s.durum) || gun === "" || !gorunur(v, p, s.sorumlu, s.dosya)) continue;
+    const kalan = gunFarki(bugun, gun);
+    const alt = [s.sonGun !== "" && s.sonGun !== gun ? `Son gün ${trGun(s.sonGun).slice(0, 5)}` : "", s.dosya].filter((x) => x !== "").join(" · ");
+    hepsi.push({ gun, satir: { tur: "sure", saat: "", baslik: s.baslik, alt, ...(s.dosya ? { dosya: s.dosya } : {}), sorumlu: kimin(s.sorumlu, s.dosya), acil: kalan <= 3 ? "kirmizi" : kalan <= 7 ? "sari" : "", kayitNo: s.kayitNo } });
+  }
+  for (const g of v.gorevler) {
+    if (kapali(g.durum) || g.son === "" || !gorunur(v, p, g.sorumlu, g.dosya)) continue;
+    const toplanti = g.tur === "Toplantı";
+    hepsi.push({ gun: g.son, satir: { tur: toplanti ? (arabuluculuk.has(g.dosya) ? "arabuluculuk" : "toplanti") : "gorev", saat: g.saat, baslik: g.is, alt: g.dosya, ...(g.dosya ? { dosya: g.dosya } : {}), sorumlu: kimin(g.sorumlu, g.dosya), acil: "", kayitNo: g.kayitNo } });
+  }
 
-/** Open süreler by their safe last day; red when it is 3 days away or less, amber at 7. */
-export function bugunSureleri(v: BugunVeri, p: Parametre): SureSatir[] {
-  const { gun } = yerel(p.simdi);
-  return v.sureler
-    .filter((s) => !kapali(s.durum) && gorunur(v, p, s.sorumlu, s.dosya))
-    .sort((a, b) => sonKontrol(a).localeCompare(sonKontrol(b)) || a.sonGun.localeCompare(b.sonGun))
-    .map((s) => {
-      const kalan = gunFarki(gun, sonKontrol(s));
-      return {
-        kayitNo: s.kayitNo,
-        baslik: s.baslik,
-        dosya: s.dosya,
-        sonGun: s.sonGun,
-        guvenliSonGun: s.guvenli,
-        kalanGun: kalan,
-        ton: kalan <= 3 ? "hata" : kalan <= 7 ? "uyari" : "notr",
-        isaret: s.sureKaynagi === "elle" ? `Elle belirlendi · ${s.kim} · ${s.neZaman.slice(0, 10)}` : null,
-      };
-    });
-}
+  const sirala = (a: Satir, b: Satir): number => (a.saat === "" ? 1 : 0) - (b.saat === "" ? 1 : 0) || a.saat.localeCompare(b.saat) || SIRA_TUR[a.tur] - SIRA_TUR[b.tur];
+  const gunler = Array.from({ length: 15 }, (_, i) => {
+    const gun = gunEkle(bugun, i);
+    return { gun, etiket: (i === 0 ? "Bugün" : i === 1 ? "Yarın" : "") as "Bugün" | "Yarın" | "", satirlar: hepsi.filter((h) => h.gun === gun).map((h) => h.satir).sort(sirala) };
+  });
+  const geciken = hepsi
+    .filter((h) => h.gun < bugun && (h.satir.tur === "sure" || h.satir.tur === "gorev"))
+    .sort((a, b) => a.gun.localeCompare(b.gun))
+    .map((h) => ({ ...h.satir, acil: "kirmizi" as const, alt: [`${gunFarki(h.gun, bugun)} gün gecikti`, h.satir.tur === "sure" ? h.satir.alt : (h.satir.dosya ?? "")].filter((x) => x !== "").join(" · ") }));
 
-export interface GorevSatir {
-  kayitNo: string;
-  is: string;
-  son?: string;
-  saat?: string;
-  dosya?: string;
-  gecikti: boolean;
-}
-
-/** Open görevler (meetings are in the agenda), by day then hour, empty days last; the first 6 and a count of the rest. */
-export function bugunGorevleri(v: BugunVeri, p: Parametre): { satirlar: GorevSatir[]; fazlasi: number } {
-  const { gun } = yerel(p.simdi);
-  const hepsi = v.gorevler
-    .filter((g) => !kapali(g.durum) && g.tur !== "Toplantı" && gorunur(v, p, g.sorumlu, g.dosya))
-    .sort((a, b) => (a.son === "" ? 1 : 0) - (b.son === "" ? 1 : 0) || a.son.localeCompare(b.son) || a.saat.localeCompare(b.saat));
-  const satirlar = hepsi.slice(0, 6).map((g) => ({ kayitNo: g.kayitNo, is: g.is, ...(g.son ? { son: g.son } : {}), ...(g.saat ? { saat: g.saat } : {}), ...(g.dosya ? { dosya: g.dosya } : {}), gecikti: g.son !== "" && g.son < gun }));
-  return { satirlar, fazlasi: Math.max(0, hepsi.length - 6) };
+  const haftaSonuna = (7 - new Date(`${bugun}T12:00:00Z`).getUTCDay()) % 7;
+  const say = (tur: Satir["tur"] | null, n: number): number => gunler.slice(0, n + 1).reduce((t, g) => t + g.satirlar.filter((s) => tur === null || s.tur === tur).length, 0);
+  const kutu = gelenKutusu(v, p);
+  return {
+    gunler,
+    geciken,
+    sayilar: { bugun: say(null, 0), buHafta: say(null, haftaSonuna), sure14: say("sure", 14), geciken: geciken.length },
+    eskiDurusma: kutu.filter((k) => k.tur === "sonuc").length,
+    veriBulgu: kutu.filter((k) => k.sinif === "veri").length,
+  };
 }
 
 export type KutuTuru = "sonuc" | "sure-yaklasiyor" | "bildirilmedi" | "siradaki-yok" | "tablo-degisti" | "bekleyen-takildi" | "satir-silindi" | "numara-yok" | "numara-iki-kez" | "baslik-sorunu" | "okunamadi" | "muvekkil-yok" | "ayni-muvekkil";
@@ -219,27 +211,4 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
     if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${a.ad}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilBirlestir" }] });
   }
   return cikti.sort((x, y) => (x.sinif === y.sinif ? 0 : x.sinif === "isim" ? -1 : 1) || SIRA.indexOf(x.tur) - SIRA.indexOf(y.tur));
-}
-
-export interface Kutucuk {
-  sayi: number;
-  alt: string;
-  ton: "notr" | "uyari" | "hata";
-}
-
-export function kutucuklar(v: BugunVeri, p: Parametre): { bugun: Kutucuk; sure14: Kutucuk; gorev: Kutucuk; kararBekleyen: Kutucuk } {
-  const { gun, saat } = yerel(p.simdi);
-  const a = ajanda(v, p);
-  const siradaki = a.bugun.find((s) => s.saat !== "" && s.saat >= saat);
-  const sureler = bugunSureleri(v, p).filter((s) => s.kalanGun <= 14);
-  const gorevler = v.gorevler.filter((g) => !kapali(g.durum) && g.tur !== "Toplantı" && gorunur(v, p, g.sorumlu, g.dosya));
-  const kutu = gelenKutusu(v, p);
-  const isim = kutu.filter((k) => k.sinif === "isim").length;
-  const yakin = sureler[0];
-  return {
-    bugun: { sayi: a.bugun.length, alt: siradaki ? `${siradaki.saat} ${siradaki.baslik}` : "Kalan kayıt yok", ton: "notr" },
-    sure14: { sayi: sureler.length, alt: yakin ? `en yakın ${trGun(yakin.guvenliSonGun || yakin.sonGun)} · ${yakin.baslik}` : "Açık süre yok", ton: yakin && yakin.kalanGun <= 3 ? "hata" : "notr" },
-    gorev: { sayi: gorevler.length, alt: gorevler.some((g) => g.son === gun) ? `${gorevler.filter((g) => g.son === gun).length} tanesi bugün` : "bugün yok", ton: "notr" },
-    kararBekleyen: { sayi: kutu.length, alt: `${isim} iş · ${kutu.length - isim} veri`, ton: kutu.length > 0 ? "uyari" : "notr" },
-  };
 }
