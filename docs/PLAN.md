@@ -31,7 +31,13 @@ search engine in use (SQLite's full-text index) must read the whole list of ever
 before it can rank them, and the machine's disk is the cheapest, slowest kind. A faster disk alone would not be
 enough (three to four times at best, and it costs money). The fix that is: rebuild the index with a search engine made
 for "the best ten out of millions" (it skips most of each list), split by year so recent decisions are tried first.
-That is a rebuild of `hizmet/ictihat` and some hours of machine time inside the trial credit; no new service. Until
+That is a rebuild of `hizmet/ictihat` and some hours of machine time inside the trial credit; no new service. **Done the same evening:** the service now searches with tantivy 0.27 (25 tests; the
+SQLite file keeps the texts); on the machine the small AYM source was rebuilt and answers in 0.03 s; **the Yargıtay
+rebuild was started in the background** (`/var/lib/ictihat/yeniden-dizinle.log`, expected one and a half to three
+hours, restartable with the same command: `cd /opt/ictihat && sudo KCD_ICTIHAT_KLASOR=/var/lib/ictihat
+./venv/bin/python ictihat.py yeniden-dizinle yargitay`). When it ends: restart the service (`sudo systemctl restart
+ictihat`), check `/durum` says tantivy for yargitay, time five new questions after emptying the machine's file cache,
+then free the old index with `--fts-sil`, rebuild aym_bb the same way, and only then load Emsal and Danıştay. Until
 then: AYM searches are fast; Yargıtay is offered but slow; Emsal and Danıştay are not loaded; the machine stays at its
 present size (shrinking it would make this worse).
 
@@ -548,7 +554,12 @@ when all eight have an answer and what was found is fixed or listed:
 - [~] **5.2 İçtihat screen.** Built 24.11.2026 (tests pass; not yet looked at on the hosted site). Search first (one box, court and year filters, source chips); results with künye, date and
       the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
       for the yönetici only, folded away.
-- [ ] **5.3a İçtihat within reach on every working page** (owner, 24.11.2026: "İçtihat falan gibi bir şey de var, o sayfada da
+- [~] **5.3a İçtihat within reach on every working page** — built and published 24.11.2026; walked on the hosted site
+      at desktop width from the Asistan page: the "İçtihat" button beside "Belge seç" opens the window, a search on the
+      AYM sources answered at once (20 results), a decision opened beside the results with find-in-text and "Künyeyi
+      kopyala", "Sohbete ekle" put it in the composer as "⚖ <künye>". Not yet tried: sending a request with a decision
+      as a source; "Dilekçeye ekle" from the Belge window; narrow width; ⌘K and Bugün entries are not built.
+      Original task: (owner, 24.11.2026: "İçtihat falan gibi bir şey de var, o sayfada da
       bakabilmek için bir düşün"). A lawyer should not leave the page they work on to look up a decision. One shared
       "İçtihat" side panel (the search and decision view of Hukuk › İçtihat as a component) opens from: the Asistan
       page (a button beside "Belge seç"), the dosya's Agent panel, the Belge window (a tab again, this time working),
