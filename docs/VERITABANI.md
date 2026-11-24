@@ -198,10 +198,29 @@ not cut; Masraf by müvekkil and dosya, not yet passed on, not yet collected) ar
 
 ### 8.4 The calendars and the to-do lists
 
-Sources: the office's calendars bound today in TAKVİMLER for its two bürolar (the owner wrote "AYD and KYC"; the
-connection file names the bürolar KCD and AYH — to confirm which calendars are meant), and the to-do lists (Google
-Tasks). Tasks belong to a person, so each lawyer's list can be read only after that lawyer's one-time Google consent
-(task 4a.7, with calendar and mail); the office account's own list can be read at once.
+Sources: the three calendars of the office account (table below). Each lawyer's own calendar and Google Tasks can be
+added later after that lawyer's one-time consent (task 4a.7); they are not needed for the office's work.
+
+**What the calendars really are (looked at 24.11.2026 in the office account, a few entries of each).** The owner
+meant the three calendars of the office account, not Google Tasks:
+
+| Calendar | Holds | How an entry looks |
+|---|---|---|
+| **KCD- Duruşmalar & Toplantılar** | hearings and meetings, with an hour | "İst. Anadolu 21 Sulh Hukuk Mhk- 2023/1701 (… vesayet)": court, esas, a hint of the client or subject in brackets |
+| **KCD- To-Do List** | work to do, as all-day entries that often span several days | "<client> - Tanık Beyanına Karşı Beyan Dlk." from the 10th to the 25th: the span is the period, its last day the deadline; others read "Görev · …" |
+| **AYH-Takvim** | the AYH büro's deadlines, all-day spans | "Asena - Bakırköy 15. İş Mah. 2025/270 Esas - Tanık Beyanına Karşı Beyan - …": the lawyer's first name, court, esas, what is due; sometimes "D.T. 18.11.2026" in the text |
+
+So the "to-do list" is a calendar, readable with the office's one approval (no per-person consent needed for it).
+Many entries carry a stamp of the old program in their text ("— kcdAI —", "Sorumlu: …", "Dosya: …", and an id such as
+`hea-…` for a hearing or `tsk-…` for a task): the import reads the stamp first, because it names the dosya and the
+kind exactly, and it is how an entry the old program made is recognised as the same hearing or task already in the
+sheets. Rules the samples add:
+- a timed entry in "Duruşmalar & Toplantılar" with a court and an esas is a duruşma; without them, a toplantı;
+- an all-day entry spanning several days is a **süre**: its first day is the start, the day before its end is the
+  last day (Google stores the end as the day after); a one-day all-day entry is a görev;
+- a first name before the first dash ("Asena -", "Ahmet-") is the responsible lawyer;
+- court names are abbreviated every which way ("Mhk", "Mah.", "İst.", "Bakirkoy"): matching folds letters and expands
+  the usual abbreviations before comparing with the dosya's court and esas.
 
 **Bringing in.** Every event from 30 days before T onwards (and all future ones) is read and sorted:
 - *duruşma / keşif / inceleme*: the title or text carries a court and an esas number → matched to the dosya by court +
