@@ -21,6 +21,12 @@ Rules:
   no paid model as a default, no new Cloud service, no larger machine, no billing upgrade. A paid model is used only
   through a key a person added and a model they chose. Anything else that costs money is proposed with its cost and
   waits for the owner's yes.
+- Nothing is called done from tests alone (owner, 24.11.2026, said more than once: "check everything, every component, every
+  screen; think as an end user, like a lawyer"). Before a screen, pop-up or component is reported as done, the main session
+  opens it in a real browser on the copies and uses it as the lawyer would: the WHOLE page it sits in, not only the changed
+  part; desktop and narrow width; every button, menu, drop-down and pop-up on it opened once; an empty case and a full
+  case; the result looked for in the sheet or in Drive. What was not looked at is said plainly, never implied. The list of
+  screens and their state is `docs/PLAN.md` "Screen walk".
 - Token use is kept low (owner, 24.11.2026). Well-specified implementation goes to a cheaper model; the main session designs,
   briefs and verifies. Read by search and line range, not whole large files. Checks write to a log; read the exit code and
   the tail. Reports are short.

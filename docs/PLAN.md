@@ -408,6 +408,34 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
 7. **Proof.** Each row of the screen's checklist tried on the copies by the main session, at desktop and phone
    width, before it is called done.
 
+**Screen walk** (owner, 24.11.2026: "you will have to check everything, every component, every screen, think as an
+end user like a lawyer"). Every screen and every pop-up below is walked by the main session in a real browser on the
+copies, as a lawyer doing that screen's job, at desktop and at narrow width, opening every control once. A line is
+ticked only when the whole page was looked at, not the part that changed. State on 24.11.2026:
+
+| Screen / pop-up | Rebuilt | Walked whole, desktop | Walked narrow | Open points |
+|---|---|---|---|---|
+| Sign-in pages (relay) | logo added | no | no | — |
+| Bugün | in progress (5.6) | no | no | — |
+| Dosyalar list | first pass | yes (earlier) | yes (earlier) | filters take a third of the width (5.5b) |
+| Dosya page | yes (5.4) | yes | no | Mali, Geçmiş placeholders; subfolders for the Agent |
+| Dosya › Agent panel | yes (5.4b) | yes (hosted) | no | pre-ticked documents, Emsal bul |
+| Belge window | yes (5.4c) | page mode yes | no | dock mode, Agent rewrite, İndir, Yazdır, Sunuldu not yet tried |
+| Asistan page | in progress | **no — the owner found it broken** (empty Sohbetler column, squeezed conversation, a stray draft, a sentence twice) | no | being rebuilt |
+| Yeni (dosya, müvekkil) | window done | yes | no | six kinds without a form |
+| Takvim (+ kayıt, sonuç pop-ups) | pop-ups only | pop-up only | no | whole screen (5.7) |
+| Belgeler list | no | no | no | — |
+| Mali (+ tahsilat, anlaşma, masraf pop-ups) | pop-ups only | no | no | dashboards (5.8) |
+| Müvekkil page | no | no | no | — |
+| Hukuk › Süre hesabı, Hesapla | no | no | no | calculators (5.9) |
+| Hukuk › İçtihat (+ karar window) | yes (5.2) | search and results yes | no | karar window, find-in-text, kaynaklar not tried |
+| Hukuk › Emsal, Resmî tablolar, Gündem | no | no | no | — |
+| Ayarlar › Ben, Büro ve ekip | no | no | no | photos |
+| Ayarlar › Asistan (keys) | yes (5.1b) | yes (local) | no | "Dene" with a real key |
+| Ayarlar › Bağlantı ve durum | no | seen once | no | becomes Veri ve eşitleme with the database |
+| Ara / komut (⌘K) | no | no | no | — |
+| Notice card (bottom right) | words fixed | no | no | closes itself after "done" |
+
 - [x] **5.1 Dilekçe chain.** Proved on the hosted site 24.11.2026 with the office's NVIDIA key
       (`nemotron-3-ultra`): one UDF picked from Drive (search 3 s) → "Dilekçe ya da belge yaz" → the draft arrived
       as it was written (first text after about 50 s, 9,862 characters, finished in under 4 minutes) → "Belge olarak
