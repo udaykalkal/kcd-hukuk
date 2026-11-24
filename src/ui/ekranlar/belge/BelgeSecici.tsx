@@ -17,17 +17,17 @@ interface Hata {
 }
 
 /** A folder cell may hold a Drive link or a bare id: either way the id. */
-function klasorKimligi(deger: string): string {
+export function klasorKimligi(deger: string): string {
   const t = deger.trim();
   return /\/folders\/([A-Za-z0-9_-]{10,})/.exec(t)?.[1] ?? t;
 }
 
-function tarihMetni(iso: string): string {
+export function tarihMetni(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
 }
 
-function boyutMetni(b: number): string {
+export function boyutMetni(b: number): string {
   if (b <= 0) return "";
   if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} KB`;
   return `${(b / (1024 * 1024)).toLocaleString("tr", { maximumFractionDigits: 1 })} MB`;

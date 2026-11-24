@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { durusmaGorunen } from "../../../servis/goster";
-import { baslikNorm } from "../../../cekirdek/metin";
+import { durumTonu } from "../../../alan/dosya/sorguListe";
+import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { bugun } from "../../../cekirdek/tarih";
+import { sureGorunum } from "../../../servis/sureGorunum";
 import { AgentKutu } from "../belge/AgentKutu";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
 import type { Giris } from "../ayarlar/tercih";
-import { Ikon } from "../../app/Ikon";
-import { kayitSatiri } from "../../kayitDurumu";
 import { useKomut, useOturum } from "../../kancalar";
+import { AsamaCubugu } from "./AsamaCubugu";
+import { DosyaBilgiler } from "./DosyaBilgiler";
+import { DriveListesi, klasorAdresi } from "./DriveListesi";
 import { IsBlok } from "./IsBlok";
-import { DegisimDD } from "./DegisimDD";
 import { NedenFormu } from "./NedenFormu";
+import { OzetKart } from "./OzetKart";
+import { siradakiler } from "./siradaki";
 import { SureBlok, sureTablosu } from "./SureBlok";
 
 const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
@@ -94,18 +97,58 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
     );
   }
   const { tur, satir } = bulunan;
+  const kayit = hucre(satir, "kayit");
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kapali = kapandiMi(hucre(satir, "durum"));
-  const adimlar = ASAMA[tur];
   const asama = hucre(satir, "asama");
-  const sira = adimlar.findIndex((ad) => baslikNorm(ad) === baslikNorm(asama));
-  const konu = hucre(satir, "konu") || hucre(satir, "kayit");
+  const konu = hucre(satir, "konu") || kayit;
   const muvekkil = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).find((m) => m.ad === hucre(satir, "muvekkil"));
-  const sonraki = hucre(satir, "sonraki");
   const sureli = hucre(satir, "sureli");
-  const durusmalar = durusmaSonra(durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), hucre(satir, "kayit")), bugun(simdi));
+  const gun = bugun(simdi);
+  const durusmalar = durusmaSonra(durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit), gun);
+  const sureler = sureTablosu(okuma);
+  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, gun);
+  const ilk = sira[0];
   const kagit = kagitDosyasi(tur, satir);
-  const taslak = taslaklar.find((t) => t.id === taslakId) ?? taslaklarDosya(hucre(satir, "kayit"))[0];
+  const taslak = taslaklar.find((t) => t.id === taslakId) ?? taslaklarDosya(kayit)[0];
+  const yazilanlar = taslaklarDosya(kayit);
+  const drive = hucre(satir, "drive");
+  const durum = hucre(satir, "durum");
+  const bolumler = [
+    {
+      baslik: "Kayıt",
+      alanlar: [
+        { etiket: "Kayıt no", deger: kayit, sinif: "num" },
+        { etiket: "Konu", deger: hucre(satir, "konu"), alan: "konu" },
+        { etiket: "Durum", deger: durum, alan: "durum" },
+        { etiket: "Hangi aşamada", deger: asama },
+        { etiket: "Süreli iş", deger: sureli },
+        { etiket: "Sorumlu", deger: hucre(satir, "sorumlu"), alan: "sorumlu" },
+        { etiket: "Büro", deger: hucre(satir, "buro"), alan: "buro" },
+        { etiket: "Açılış", deger: hucre(satir, "acilis"), alan: "acilis", sinif: "num" },
+        { etiket: "Bağlı dosya", deger: hucre(satir, "bagli") },
+        { etiket: "Önceki dosya", deger: hucre(satir, "onceki") },
+        { etiket: "Drive", deger: drive, baglanti: true },
+      ],
+    },
+    {
+      baslik: "Taraflar",
+      alanlar: [
+        { etiket: "Müvekkil", deger: hucre(satir, "muvekkil"), alan: "muvekkil" },
+        { etiket: "Sıfat", deger: hucre(satir, "sifat"), alan: "sifat" },
+        { etiket: KARSI[tur], deger: hucre(satir, "karsi"), alan: "karsi", uzun: true },
+      ],
+    },
+    {
+      baslik: MERCI[tur],
+      alanlar: [
+        { etiket: MERCI[tur], deger: hucre(satir, "merci"), alan: "merci" },
+        { etiket: "Esas no", deger: hucre(satir, "esas"), alan: "esas", sinif: "num" },
+        { etiket: "Teminat", deger: [hucre(satir, "teminatTur"), hucre(satir, "teminat")].filter(Boolean).join(" · ") },
+        { etiket: "Not", deger: hucre(satir, "not"), alan: "not", uzun: true },
+      ],
+    },
+  ];
 
   return (
     <div className="split dosya-split">
@@ -115,7 +158,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           dugme={form === "kapat" ? "Kapat" : "Yeniden aç"}
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
-            const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: hucre(satir, "kayit"), neden }) : komut.calistir("dosyaYenidenAc", { dosya: hucre(satir, "kayit"), neden }));
+            const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden }));
             return y !== null && y.yanit.durum !== "reddedildi";
           }}
           onKapat={() => setForm(null)}
@@ -132,72 +175,55 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               </div>
               <h2 className="dh-title serif">{konu}</h2>
               <div className="dh-meta">
-                <span className="ellipsis-2">{hucre(satir, "merci")} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{hucre(satir, "kayit")}</span></span>
+                <span className="ellipsis-2">{hucre(satir, "merci")} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{kayit}</span></span>
               </div>
               <div className="dh-chips">
                 <span className="chip">{TUR_AD[tur]}</span>
                 {hucre(satir, "buro") ? <span className="chip">{hucre(satir, "buro")}</span> : null}
-                {hucre(satir, "durum") ? <span className="chip">{hucre(satir, "durum")}</span> : null}
+                {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
                 {hucre(satir, "sorumlu") ? <span className="chip">{hucre(satir, "sorumlu")}</span> : null}
               </div>
+              {ilk ? <p className={`dy-siradaki dl2-s-${ilk.ton}`}>Sıradaki: {ilk.zaman} {ilk.ne}</p> : null}
             </div>
             <div className="dh-tools" ref={menuKutu}>
-              <button type="button" className="btn" disabled title="Yazma kapalı. Taslak oluşturulmaz.">Müvekkile yaz</button>
+              {drive ? <a className="btn" href={klasorAdresi(drive)} target="_blank" rel="noopener">Klasörü Drive’da aç</a> : null}
               <button type="button" className="btn" aria-expanded={menu} aria-haspopup="menu" onClick={() => setMenu((v) => !v)}>İşlemler</button>
             </div>
           </div>
           {menu ? (
-            <div className="pop open" role="menu" ref={acilirKutu} style={{ position: "absolute", right: 24, top: 8, zIndex: 30 }}>
+            <div className="pop open dy-menu" role="menu" ref={acilirKutu}>
               <div className="menu">
                 <button type="button" className="mi" disabled={!yazabilir || kapali} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { setMenu(false); setForm("kapat"); }}>Kapat</button>
                 <button type="button" className="mi" disabled={!yazabilir || !kapali} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { setMenu(false); setForm("ac"); }}>Yeniden aç</button>
-                {["Türünü değiştir", "Müvekkili değiştir", "Büroyu değiştir"].map((ad) => (
-                  <button key={ad} type="button" className="mi" disabled title="Yazma kapali">{ad}</button>
-                ))}
-                <div className="menu-sep" />
-                <button type="button" className="mi" disabled title="Klasör listesi bu okumada yok.">Klasörü Drive’da aç</button>
-                <button type="button" className="mi" disabled title="Tablo bu ekrandan açılmaz.">Tabloda aç</button>
               </div>
             </div>
           ) : null}
-          <div className="status">
-            <ol className="steps" aria-label={asama ? `Durum: ${asama}` : "Durum"}>
-              {adimlar.map((ad, i) => (
-                <li key={ad} className={sira < 0 ? "step" : i < sira ? "step done" : i === sira ? "step cur" : "step"} aria-current={i === sira ? "step" : undefined}>
-                  <span className="mk">{i < sira ? <Ikon ad="check" sm /> : null}</span>
-                  <span className="lbl">{ad}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="next-act">
-              <span className="small muted">Sıradaki adım</span>
-              <button type="button" className="btn" disabled title="Yazma kapali">{sureli || "Belge yazılmaz"}</button>
-            </div>
+          <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} />
+          <div className="status dy-durum">
+            <AsamaCubugu adimlar={ASAMA[tur]} asama={asama} />
           </div>
-          <section className="card next-card">
+          <section className="card next-card" aria-label="Sıradaki">
             <div className="card-h">
               <h3 className="card-t">Sıradaki</h3>
               <span className="grow" />
-              <button type="button" className="btn ghost sm" disabled title="Yazma kapalı.">Görev</button>
+              <button type="button" className="btn ghost sm" onClick={() => setSekme("is")}>Görev</button>
             </div>
             <div className="card-b">
-              {durusmalar.length || sonraki || sureli ? (
+              {sira.length ? (
                 <ul className="rows nx-list">
-                  {durusmalar.map((d) => (
-                    <li key={d.kayit || d.tarih} className="row tall nx">
-                      <span className="when num">{d.tarih} {d.saat}</span>
-                      <span className="main"><span className="t">{d.mahkeme || "Duruşma"}</span><span className="s num">{[d.esas, durusmaGorunen(d)].filter(Boolean).join(" · ")}</span></span>
+                  {sira.map((r) => (
+                    <li key={r.anahtar} className="row tall nx">
+                      <span className={`when num dl2-s-${r.ton}`}>{r.zaman}</span>
+                      <span className="main"><span className="t">{r.ne}</span>{r.alt ? <span className="s num">{r.alt}</span> : null}</span>
                     </li>
                   ))}
-                  {sonraki && durusmalar.length === 0 ? <li className="row tall nx"><span className="when num">{sonraki}</span><span className="main"><span className="t">Sonraki tarih</span></span></li> : null}
-                  {sureli ? <li className="row tall nx"><span className="main"><span className="t">{sureli}</span><span className="s">Süreli iş</span></span></li> : null}
                 </ul>
               ) : (
-                <div className="empty compact"><p>Yaklaşan duruşma, süre ya da görev yok.</p></div>
+                <div className="empty compact"><p>Yaklaşan duruşma ya da süre yok.</p></div>
               )}
             </div>
           </section>
-          <SureBlok dosyaNo={hucre(satir, "kayit")} sureli={sureli} sureler={sureTablosu(okuma)} simdi={simdi} tur={tur} />
+          <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} simdi={simdi} tur={tur} />
           <div className="tabs" role="tablist" aria-label="Dosya sekmeleri">
             {([
               ["belgeler", "Belgeler"],
@@ -212,27 +238,28 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             {sekme === "belgeler" ? (
               <div>
                 <div className="bel-head">
-                  <span className="small">{hucre(satir, "drive") || "Drive klasörü bu satırda boş."}</span>
+                  <h3 className="card-t">Dosya klasörü</h3>
                   <span className="grow" />
-                  <span className="small">{kayitSatiri({ tur: "kapali" })}</span>
-                  <button type="button" className="btn ghost sm" disabled title="Yazma kapalı. Dosya yüklenmez.">Belge yükle</button>
                   <button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button>
                 </div>
-                {taslaklarDosya(hucre(satir, "kayit")).length ? (
+                <DriveListesi klasor={drive} />
+                <h3 className="card-t dy-alt-baslik">Bu dosyada yazılanlar</h3>
+                {yazilanlar.length ? (
                   <ul className="rows">
-                    {taslaklarDosya(hucre(satir, "kayit")).map((t) => (
+                    {yazilanlar.map((t) => (
                       <li key={t.id} className="row">
                         <button type="button" className="btn ghost sm" onClick={() => { setTaslakId(t.id); setPanel("belge"); }}>{t.ad}</button>
-                        <span className="chip">{kayitSatiri({ tur: "kapali" })}</span>
-                        <a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(hucre(satir, "kayit"))}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>
+                        <span className="grow" />
+                        <a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>
                       </li>
                     ))}
                   </ul>
-                ) : null}
-                <div className="empty compact"><p>Klasördeki belgeler bu okumada listelenmedi. İşaretlenmeyen belge modele gitmez.</p></div>
+                ) : (
+                  <p className="muted">Bu dosyada henüz yazılmış belge yok.</p>
+                )}
               </div>
             ) : null}
-            {sekme === "is" ? <IsBlok dosyaNo={hucre(satir, "kayit")} okuma={okuma} /> : null}
+            {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} /> : null}
             {sekme === "mali" ? (
               <div className="stat-row">
                 <div className="stat"><span className="eyebrow">Ücret anlaşması</span><span className="v num">—</span></div>
@@ -244,7 +271,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           </div>
         </div>
       </div>
-      <aside className="dock insp panel" style={{ width: 380 }} aria-label="Dosya paneli">
+      <aside className="dock insp panel dy-yan" aria-label="Dosya paneli">
         <div className="panel-h">
           <span className="seg" role="tablist" aria-label="Panel">
             <button type="button" role="tab" aria-selected={panel === "bilgi"} onClick={() => setPanel("bilgi")}>Bilgiler</button>
@@ -253,41 +280,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           </span>
         </div>
         {panel === "bilgi" ? (
-          <div className="panel-b insp-b">
-            <section className="insp-sec">
-              <h3 className="insp-t">Kayıt</h3>
-              <dl className="kv">
-                <dt>Kayıt no</dt><dd className="num">{hucre(satir, "kayit")}</dd>
-                <dt>Konu</dt><DegisimDD no={hucre(satir, "kayit")} alan="konu">{hucre(satir, "konu")}</DegisimDD>
-                <dt>Durum</dt><DegisimDD no={hucre(satir, "kayit")} alan="durum">{hucre(satir, "durum")}</DegisimDD>
-                <dt>Hangi aşamada</dt><dd>{asama}</dd>
-                <dt>Süreli iş</dt><dd>{sureli}</dd>
-                <dt>Sorumlu</dt><DegisimDD no={hucre(satir, "kayit")} alan="sorumlu">{hucre(satir, "sorumlu")}</DegisimDD>
-                <dt>Büro</dt><DegisimDD no={hucre(satir, "kayit")} alan="buro">{hucre(satir, "buro")}</DegisimDD>
-                <dt>Açılış</dt><DegisimDD no={hucre(satir, "kayit")} alan="acilis" sinif="num">{hucre(satir, "acilis")}</DegisimDD>
-                <dt>Bağlı dosya</dt><dd>{hucre(satir, "bagli")}</dd>
-                <dt>Önceki dosya</dt><dd>{hucre(satir, "onceki")}</dd>
-                <dt>Drive klasörü</dt><dd>{hucre(satir, "drive")}</dd>
-              </dl>
-            </section>
-            <section className="insp-sec">
-              <h3 className="insp-t">Taraflar</h3>
-              <dl className="kv">
-                <dt>Müvekkil</dt><DegisimDD no={hucre(satir, "kayit")} alan="muvekkil">{hucre(satir, "muvekkil")}</DegisimDD>
-                <dt>Sıfat</dt><DegisimDD no={hucre(satir, "kayit")} alan="sifat">{hucre(satir, "sifat")}</DegisimDD>
-                <dt>{KARSI[tur]}</dt><DegisimDD no={hucre(satir, "kayit")} alan="karsi">{hucre(satir, "karsi")}</DegisimDD>
-              </dl>
-            </section>
-            <section className="insp-sec">
-              <h3 className="insp-t">{MERCI[tur]}</h3>
-              <dl className="kv">
-                <dt>{MERCI[tur]}</dt><DegisimDD no={hucre(satir, "kayit")} alan="merci">{hucre(satir, "merci")}</DegisimDD>
-                <dt>Esas no</dt><DegisimDD no={hucre(satir, "kayit")} alan="esas" sinif="num">{hucre(satir, "esas")}</DegisimDD>
-                <dt>Teminat</dt><dd>{[hucre(satir, "teminatTur"), hucre(satir, "teminat")].filter(Boolean).join(" · ")}</dd>
-                <dt>Not</dt><DegisimDD no={hucre(satir, "kayit")} alan="not">{hucre(satir, "not")}</DegisimDD>
-              </dl>
-            </section>
-          </div>
+          <DosyaBilgiler no={kayit} bolumler={bolumler} />
         ) : panel === "agent" ? (
           <div className="panel-b">
             <p className="small muted">
@@ -295,10 +288,10 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 ? "Bu dosya deneme hattına gitmez. Deneme sorusu dosyasız Asistan’da sorulur."
                 : "İşaretlenmeyen belge gitmez. İstek hazırlanır ve ağ çağrısı yapılmaz."}
             </p>
-            <AgentKutu deneme={giris === "deneme"} simdi={bugun(simdi)} kim="oturum" dosya={agentDosyasi(kagit)} />
+            <AgentKutu deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} />
           </div>
         ) : taslak ? (
-          <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={bugun(simdi)} kim="oturum" dosya={agentDosyasi(kagit)} onKapat={() => setPanel("bilgi")} />
+          <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} onKapat={() => setPanel("bilgi")} />
         ) : (
           <div className="panel-b"><div className="empty compact"><p>Bu dosyada taslak yok.</p><button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button></div></div>
         )}
@@ -306,13 +299,13 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
       {yeni ? (
         <YeniBelge
           dosya={kagit}
-          zaman={bugun(simdi)}
+          zaman={gun}
           kim="oturum"
           onKapat={() => setYeni(false)}
           onAc={(id) => {
             setYeni(false);
             setTaslakId(id);
-            location.hash = `dosyalar?k=${encodeURIComponent(hucre(satir, "kayit"))}&b=${encodeURIComponent(id)}`;
+            location.hash = `dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(id)}`;
           }}
         />
       ) : null}

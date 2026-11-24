@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from "react";
+import type { DosyaOzeti } from "../../../alan/kayit/sorguOzet";
+import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import { gunYaz } from "../../../cekirdek/sure";
+import { bugun } from "../../../cekirdek/tarih";
+import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
+import { useKomut, useOturum } from "../../kancalar";
+
+interface Red {
+  kod: HataKodu;
+  p?: Record<string, string>;
+}
+
+/**
+ * "Dava özeti": the one summary kept with the dosya. It is shown as saved; the lawyer edits it by hand, or has the Agent
+ * write a draft from the dosya's Drive folder. A draft only lands in the edit box: nothing is written to a sheet until
+ * the lawyer presses Kaydet.
+ */
+export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; klasor: string; okunan: DosyaOzeti | null; simdi: Date }) {
+  const o = useOturum();
+  const komut = useKomut();
+  const yazabilir = o.magaza !== null && o.profil !== null;
+  const modelli = o.modelli;
+  // what was saved from this page: shown until the next read brings the same row back
+  const [yerel, setYerel] = useState<DosyaOzeti | null>(null);
+  const mevcut = yerel ?? okunan;
+  const [duzen, setDuzen] = useState(false);
+  const [metin, setMetin] = useState("");
+  const [onceki, setOnceki] = useState<string | null>(null);
+  const [notlar, setNotlar] = useState<string[]>([]);
+  const [red, setRed] = useState<Red | null>(null);
+  const [yaziyor, setYaziyor] = useState(false);
+  const [akan, setAkan] = useState("");
+  const [gecen, setGecen] = useState(0);
+  const durdurucu = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!yaziyor) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [yaziyor]);
+
+  function ac() {
+    setMetin(mevcut?.metin ?? "");
+    setNotlar([]);
+    setRed(null);
+    setDuzen(true);
+  }
+
+  function vazgec() {
+    setDuzen(false);
+    setOnceki(null);
+    setNotlar([]);
+    setRed(null);
+  }
+
+  async function kaydet() {
+    const y = await komut.calistir("ozetKaydet", { dosya: dosyaNo, metin });
+    if (y === null) return;
+    if (y.yanit.durum === "reddedildi") {
+      setRed({ kod: y.yanit.kod, ...(y.yanit.p ? { p: y.yanit.p } : {}) });
+      return;
+    }
+    setYerel({ metin: metin.trim(), duzenleyen: o.profil?.kisa ?? "", tarih: gunYaz(bugun(simdi)) });
+    vazgec();
+  }
+
+  async function agentYaz() {
+    if (yaziyor) return;
+    const eski = mevcut?.metin ?? "";
+    setRed(null);
+    setNotlar([]);
+    setYaziyor(true);
+    setAkan("");
+    const kes = new AbortController();
+    durdurucu.current = kes;
+    let toplanan = "";
+    try {
+      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+      if (s.durum === "yanit") {
+        const k = ozetSinirla(s.metin);
+        setMetin(k.metin);
+        setOnceki(eski || null);
+        setNotlar([`Agent yazdı · ${s.okunan.length} belge okundu. Okuyup düzeltin, sonra Kaydet.`, ...(k.kisaltildi ? ["Özet 2.000 karaktere kısaltıldı."] : [])]);
+        setDuzen(true);
+      } else if (s.durum === "okunamadi") {
+        setNotlar([`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((b) => b.ad).join("; ")}`]);
+      } else if (s.kod === "claude_durduruldu") {
+        setNotlar(["Durduruldu. Özet yazılmadı."]);
+      } else {
+        setRed({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
+      }
+    } finally {
+      durdurucu.current = null;
+      setAkan("");
+      setYaziyor(false);
+    }
+  }
+
+  const agentVar = modelli && yazabilir;
+
+  return (
+    <section className="card dy-ozet" aria-label="Dava özeti">
+      <div className="card-h">
+        <h3 className="card-t">Dava özeti</h3>
+        <span className="grow" />
+        {!duzen && !yaziyor && agentVar ? (
+          <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
+        ) : null}
+        {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>Düzenle</button> : null}
+      </div>
+      <div className="card-b">
+        {yaziyor ? (
+          <div className="dy-akan">
+            {akan ? <p className="dy-ozet-metin muted">{akan}</p> : null}
+            <div className="dy-akan-alt">
+              <span role="status">{akan ? "Yazıyor…" : "Yanıt bekleniyor…"} {gecen} sn</span>
+              <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
+            </div>
+          </div>
+        ) : duzen ? (
+          <div className="dy-duzen">
+            {onceki ? (
+              <div className="dy-onceki">
+                <span className="eyebrow">Önceki özet</span>
+                <p className="dy-ozet-metin">{onceki}</p>
+              </div>
+            ) : null}
+            {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
+            <label className="sr-only" htmlFor="dy-ozet-giris">Dava özeti</label>
+            <textarea id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
+            <div className="dy-duzen-alt">
+              <span className="small muted num">{[...metin].length} / {OZET_SINIRI}</span>
+              <span className="grow" />
+              <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={vazgec}>Vazgeç</button>
+              <button type="button" className="btn sm primary" disabled={komut.calisiyor || metin.trim() === ""} onClick={() => void kaydet()}>Kaydet</button>
+            </div>
+          </div>
+        ) : mevcut ? (
+          <>
+            <p className="dy-ozet-metin">{mevcut.metin}</p>
+            {mevcut.duzenleyen || mevcut.tarih ? <p className="small muted dy-imza">{[mevcut.duzenleyen, mevcut.tarih].filter(Boolean).join(" · ")}</p> : null}
+          </>
+        ) : (
+          <p className="muted">Bu dosya için özet yazılmadı.</p>
+        )}
+        {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
+        {red ? <p role="alert" className="small dy-hata">{hataMetni(red.kod, red.p)}</p> : null}
+      </div>
+    </section>
+  );
+}

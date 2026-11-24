@@ -17,6 +17,9 @@ export interface OfisIzgara {
   emsaller?: string[][];
   /** MASRAF DEFTERİ when that grid was in the read. Absent means it was not read. */
   masraf?: string[][];
+  /** SÜRELER and ÖZET of the office's own records, when those grids were in the read. Absent means not read. */
+  sureler?: string[][];
+  ozetler?: string[][];
 }
 
 export type ListeTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk" | "muvekkil" | "durusma";

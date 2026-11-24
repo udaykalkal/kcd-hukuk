@@ -122,37 +122,37 @@ export function SureBlok({
         ) : (
           <p>Süre listesi okunmadı.</p>
         )}
-        <div className="btn-row" style={{ marginTop: 12 }}>
-          <label>
-            Kural
-            <select value={kuralId} onChange={(e) => setKuralId(e.target.value)}>
+        <div className="pencere-2 dy-sure-form">
+          <label className="dy-alan">
+            <span>Kural</span>
+            <select className="select" value={kuralId} onChange={(e) => setKuralId(e.target.value)}>
               <option value="">Seçin</option>
               {SURE_KURALLARI.map((k) => (
                 <option key={k.id} value={k.id}>{k.ad}</option>
               ))}
             </select>
           </label>
-          <label>
-            Tebliğ türü
-            <select value={tebligat} onChange={(e) => setTebligat(e.target.value as TebligTuru)}>
+          <label className="dy-alan">
+            <span>Tebliğ türü</span>
+            <select className="select" value={tebligat} onChange={(e) => setTebligat(e.target.value as TebligTuru)}>
               {TEBLIG.map((t) => (
                 <option key={t.id} value={t.id}>{t.ad}</option>
               ))}
             </select>
           </label>
-          <label>
-            Tebliğ günü
-            <input type="date" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} />
+          <label className="dy-alan">
+            <span>Tebliğ günü</span>
+            <input className="input" type="date" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} />
           </label>
           {secilen?.n === null ? (
             <>
-              <label>
-                Belgede yazan süre
-                <input type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} />
+              <label className="dy-alan">
+                <span>Belgede yazan süre</span>
+                <input className="input" type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} />
               </label>
-              <label>
-                Birim
-                <select value={birim} onChange={(e) => setBirim(e.target.value as Birim)}>
+              <label className="dy-alan">
+                <span>Birim</span>
+                <select className="select" value={birim} onChange={(e) => setBirim(e.target.value as Birim)}>
                   {BIRIM.map((b) => (
                     <option key={b.id} value={b.id}>{b.ad}</option>
                   ))}
@@ -160,13 +160,14 @@ export function SureBlok({
               </label>
             </>
           ) : null}
-          <label>
-            <input type="checkbox" checked={ivedi} onChange={(e) => setIvedi(e.target.checked)} /> Adli tatilde görülen iş
-          </label>
-          <label>
-            <input type="checkbox" checked={tutuklu} onChange={(e) => setTutuklu(e.target.checked)} /> Tutuklu
-          </label>
-          <button type="button" className="btn sm" onClick={yeniden}>Yeniden hesapla</button>
+          <div className="dy-secenekler">
+            <label className="dy-onay">
+              <input type="checkbox" checked={ivedi} onChange={(e) => setIvedi(e.target.checked)} /> Adli tatilde görülen iş
+            </label>
+            <label className="dy-onay">
+              <input type="checkbox" checked={tutuklu} onChange={(e) => setTutuklu(e.target.checked)} /> Tutuklu
+            </label>
+          </div>
         </div>
         {sonuc && hesapMi(sonuc) ? (
           <div>
@@ -201,10 +202,11 @@ export function SureBlok({
         {gorunum.cumle ? <p>Yazılacak cümle: <span>{gorunum.cumle}</span>. Yazılmadı.</p> : null}
         {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
         {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
-        <div className="btn-row">
+        <div className="dy-form-alt">
+          <button type="button" className="btn sm" onClick={yeniden}>Yeniden hesapla</button>
           <button
             type="button"
-            className="btn sm"
+            className="btn sm primary"
             disabled={!yazabilir || !sonuc || !hesapMi(sonuc) || !secilen || komut.calisiyor}
             title={yazabilir ? "Hesaplanan süreyi dosyaya yazar" : YAZMA}
             onClick={() => {
@@ -227,9 +229,6 @@ export function SureBlok({
           >
             Kaydet
           </button>
-          <button type="button" className="btn sm" disabled title={YAZMA}>Yapıldı</button>
-          <button type="button" className="btn sm" disabled title={YAZMA}>UYAP'a verildi</button>
-          <button type="button" className="btn sm" disabled title={YAZMA}>Takvime ekle</button>
         </div>
       </div>
     </section>

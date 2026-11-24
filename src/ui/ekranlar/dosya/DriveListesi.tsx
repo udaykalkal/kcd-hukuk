@@ -1,0 +1,99 @@
+import { useCallback, useEffect, useState } from "react";
+import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
+import type { BelgeOgesi } from "../../../oturum/oturum";
+import { Ikon } from "../../app/Ikon";
+import { useOturum } from "../../kancalar";
+import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
+
+/** The address that opens a Drive folder in the browser: the cell's own link, or one built from a bare id. */
+export function klasorAdresi(deger: string): string {
+  const t = deger.trim();
+  if (/^https?:\/\//i.test(t)) return t;
+  return `https://drive.google.com/drive/folders/${klasorKimligi(t)}`;
+}
+
+const dosyaAdresi = (id: string) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+
+interface Hata {
+  kod: HataKodu;
+  p?: Record<string, string>;
+}
+
+/**
+ * The files of the dosya's Drive folder, listed in place. A folder row opens that folder here; "‹ Üst klasör" goes back
+ * (never above the dosya's own folder); a file opens in Drive in a new tab. Reading only.
+ */
+export function DriveListesi({ klasor }: { klasor: string }) {
+  const { belgeli, islem } = useOturum();
+  const kok = klasor.trim() ? klasorKimligi(klasor) : "";
+  const [yigin, setYigin] = useState<string[]>([]);
+  const [ogeler, setOgeler] = useState<BelgeOgesi[] | null>(null);
+  const [hata, setHata] = useState<Hata | null>(null);
+  const [deneme, setDeneme] = useState(0);
+  const simdiki = yigin[yigin.length - 1] ?? kok;
+
+  useEffect(() => {
+    setYigin([]);
+  }, [kok]);
+
+  useEffect(() => {
+    if (!belgeli || !simdiki) return;
+    let iptal = false;
+    setOgeler(null);
+    setHata(null);
+    void islem.belgeListesi(simdiki).then((s) => {
+      if (iptal) return;
+      if (s.ok) setOgeler(s.deger.ogeler);
+      else setHata({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [belgeli, simdiki, islem, deneme]);
+
+  const yenidenDene = useCallback(() => setDeneme((n) => n + 1), []);
+
+  if (!kok) return <p className="muted dy-bel-bos">Bu dosyaya Drive klasörü bağlanmamış.</p>;
+  if (!belgeli) return null;
+  const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? a.ad.localeCompare(b.ad, "tr") : a.tur === "klasor" ? -1 : 1));
+  return (
+    <div className="dy-bel">
+      {hata ? (
+        <div className="dy-bel-bos">
+          <p role="alert">{hataMetni(hata.kod, hata.p)}</p>
+          <button type="button" className="btn sm" onClick={yenidenDene}>Yeniden dene</button>
+        </div>
+      ) : ogeler === null ? (
+        <p role="status" className="muted dy-bel-bos">Belgeler okunuyor…</p>
+      ) : (
+        <ul className="dy-bel-liste">
+          {yigin.length > 0 ? (
+            <li className="dy-bel-satir">
+              <button type="button" className="dy-bel-ac" onClick={() => setYigin((y) => y.slice(0, -1))}>
+                <span className="dy-bel-ad">‹ Üst klasör</span>
+              </button>
+            </li>
+          ) : null}
+          {sirali.length === 0 ? <li className="muted dy-bel-bos">Bu klasörde belge yok.</li> : null}
+          {sirali.map((o) => (
+            <li key={o.id} className="dy-bel-satir">
+              {o.tur === "klasor" ? (
+                <button type="button" className="dy-bel-ac" onClick={() => setYigin((y) => [...y, o.id])}>
+                  <span className="dy-bel-ikon dy-bel-klasor"><Ikon ad="folder" sm /></span>
+                  <span className="dy-bel-ad">{o.ad}</span>
+                  <span className="dy-bel-not">{tarihMetni(o.degisti)}</span>
+                </button>
+              ) : (
+                <a className="dy-bel-ac" href={dosyaAdresi(o.id)} target="_blank" rel="noopener">
+                  <span className="dy-bel-ikon"><Ikon ad="file" sm /></span>
+                  <span className="dy-bel-ad">{o.ad}</span>
+                  <span className="dy-bel-not">{[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}</span>
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
