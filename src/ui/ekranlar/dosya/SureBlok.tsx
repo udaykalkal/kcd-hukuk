@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { sureNolulari } from "../../../alan/kayit/sorgular";
 import { gunYaz, hesapMi } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
 import { useKomut, useOturum } from "../../kancalar";
+import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
 const YAZMA = "Yazma kapalı. Bir kopya revizyon kontrolünü kanıtlayana kadar yazılmaz.";
@@ -40,6 +42,8 @@ export function SureBlok({
   tur?: DosyaTuru;
 }) {
   const [formAcik, setFormAcik] = useState(!kapaliBasla);
+  // a süre marked done here stays in the list, struck through, until the page is left
+  const [yapilan, setYapilan] = useState<Readonly<Record<string, { baslik: string; gun: string }>>>({});
   const h = useSureHesap(simdi);
   const o = useOturum();
   const komut = useKomut();
@@ -47,7 +51,8 @@ export function SureBlok({
   const gun = bugun(simdi);
   const { sonuc, secilen } = h;
   const ek: HesapSatiri | null = sonuc && hesapMi(sonuc) && secilen ? { sonGun: sonuc.kanuni, baslik: secilen.ad } : null;
-  const gorunum = sureGorunum(sureler, dosyaNo, gun, sureli, ek, tur);
+  const ham = sureGorunum(sureler, dosyaNo, gun, sureli, ek, tur);
+  const gorunum = { ...ham, acik: sureNolulari(ham.acik, sureler, dosyaNo) };
 
   return (
     <section className="card" aria-label="Süre">
@@ -60,13 +65,20 @@ export function SureBlok({
         {gorunum.okundu ? (
           gorunum.salt ? (
             <p>Süre listesi okundu; yinelenen başlık yüzünden satır gösterilmez.</p>
-          ) : gorunum.acik.length ? (
+          ) : gorunum.acik.length || Object.keys(yapilan).length ? (
             <ul className="rows">
               {gorunum.acik.map((s) => (
-                <li key={s.kayitNo || s.baslik} className="row">
-                  <span>{s.baslik}</span>
+                <li key={s.kayitNo || s.baslik} className="row ke-satir">
+                  <span className="ke-baslik">{s.baslik}</span>
                   <span className="num">{gunYaz(s.guvenli)}</span>
                   <span className="small muted">{s.guvenli === s.sonGun ? "Son gün aynı" : `Son gün ${gunYaz(s.sonGun)}`}</span>
+                  {s.kayitNo ? <KayitEylemleri tur="sure" kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
+                </li>
+              ))}
+              {Object.entries(yapilan).filter(([no]) => !gorunum.acik.some((s) => s.kayitNo === no)).map(([no, y]) => (
+                <li key={no} className="row ke-satir ke-bitti-satir">
+                  <span className="ke-baslik">{y.baslik}</span>
+                  <span className="small muted">Yapıldı {y.gun.slice(8, 10)}.{y.gun.slice(5, 7)}</span>
                 </li>
               ))}
             </ul>

@@ -1,6 +1,6 @@
-export { gorevDuzenle, gorevEkle, gorevSil, gorevTamamla, toplantiEkle } from "./gorev";
+export { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "./gorev";
 export type { GorevDuzenGirdi, GorevEkleGirdi, ToplantiGirdi } from "./gorev";
-export { notEkle } from "./not";
+export { notDuzenle, notEkle, notKaldir } from "./not";
 export type { NotGirdi } from "./not";
 export { etkinlikSatiri } from "./etkinlik";
 export { denetimKaydi, dosyaGecmisi, gorevListesi, notlar, toplantiMetni, toplantiTarihleri } from "./sorgular";

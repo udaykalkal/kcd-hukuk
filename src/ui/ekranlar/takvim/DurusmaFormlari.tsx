@@ -4,6 +4,15 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { useKomut, useSorgu } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 
+/** What the edit forms of a duruşma start from. */
+export interface DurusmaIlk {
+  tarih: string;
+  saat: string;
+  sekil: string;
+  yer: string;
+  not: string;
+}
+
 /** The refusal that a typed "Yine de kaydet" lifts: a Saturday, a Sunday, an odd hour or year. */
 const OLAGAN_DISI = "durusma_olagan_disi";
 
@@ -11,16 +20,27 @@ const OLAGAN_DISI = "durusma_olagan_disi";
  * The fields of "Yeni duruşma" (Takvim kaydı sheet): which day and hour and how; the court, the parties and the subject
  * come from the dosya. The place that draws it brings the dosya (a drop-down on Takvim, the chosen card in "Yeni").
  */
-export function DurusmaFormu({ dosya, ust, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & YeniFormOz) {
+export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" } } & YeniFormOz) {
   const komut = useKomut();
-  const [tarih, setTarih] = useState("");
-  const [saat, setSaat] = useState("");
-  const [sekil, setSekil] = useState("Fiziki");
+  const [tarih, setTarih] = useState(ilk?.tarih ?? "");
+  const [saat, setSaat] = useState(ilk?.saat ?? "");
+  const [sekil, setSekil] = useState(ilk?.sekil || "Fiziki");
+  const [yer, setYer] = useState(ilk?.yer ?? "");
+  const [not, setNot] = useState(ilk?.not ?? "");
   const [onayla, setOnayla] = useState(false);
   const [sor, setSor] = useState(false);
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
+    if (duzenle) {
+      const y = duzenle.mod === "tarih"
+        ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
+        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not } });
+      if (!y) return;
+      if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+      else if (y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
+      return;
+    }
     const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
@@ -36,25 +56,43 @@ export function DurusmaFormu({ dosya, ust, onBitti, onKapat, ardisik, onArdisik 
   }
 
   return (
-    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni duruşma">
+    <form onSubmit={(e) => void gonder(e)} aria-label={duzenle ? (duzenle.mod === "tarih" ? "Duruşmanın tarihini değiştir" : "Duruşmayı düzenle") : "Yeni duruşma"}>
       {ust}
-      <div className="pencere-2">
-        <div>
-          <label className="small" htmlFor="dk-tarih">Tarih</label>
-          <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+      {!duzenle || duzenle.mod === "tarih" ? (
+        <div className="pencere-2">
+          <div>
+            <label className="small" htmlFor="dk-tarih">Tarih</label>
+            <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          </div>
+          <div>
+            <label className="small" htmlFor="dk-saat">Saat</label>
+            <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+          </div>
         </div>
-        <div>
-          <label className="small" htmlFor="dk-saat">Saat</label>
-          <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
-        </div>
-      </div>
-      <label className="small" htmlFor="dk-sekil">Duruşma şekli</label>
-      <select id="dk-sekil" className="select" value={sekil} onChange={(e) => setSekil(e.target.value)}>
-        <option>Fiziki</option>
-        <option>e-Duruşma</option>
-      </select>
+      ) : null}
+      {duzenle?.mod === "alan" ? (
+        <>
+          <label className="small" htmlFor="dk-yer">Mahkeme / yer</label>
+          <input id="dk-yer" className="input" value={yer} onChange={(e) => setYer(e.target.value)} />
+        </>
+      ) : null}
+      {!duzenle || duzenle.mod === "alan" ? (
+        <>
+          <label className="small" htmlFor="dk-sekil">Duruşma şekli</label>
+          <select id="dk-sekil" className="select" value={sekil} onChange={(e) => setSekil(e.target.value)}>
+            <option>Fiziki</option>
+            <option>e-Duruşma</option>
+          </select>
+        </>
+      ) : null}
+      {duzenle?.mod === "alan" ? (
+        <>
+          <label className="small" htmlFor="dk-not">Not</label>
+          <input id="dk-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+        </>
+      ) : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <FormAlt dugme="Duruşmayı ekle" mesgul={komut.calisiyor} devre={(sor && !onayla) || !dosya} ipucu="Önce hangi dosya olduğunu seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı ekle"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }

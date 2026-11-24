@@ -305,6 +305,19 @@ export function gorevTamamla(store: KayitDeposu, girdi: { komutId: string; gorev
   });
 }
 
+/** Takes a completed görev (or toplantı) back to open: the status and the completion day are cleared. A cancelled one is not reopened here. */
+export function gorevGeriAl(store: KayitDeposu, girdi: { komutId: string; gorev: string }, simdi: Date, kim: string): PlanSonuc {
+  const g = gorevBul(store, girdi.gorev);
+  if (!g) return reddet("kayit_yok");
+  if (durumKat(g.durum) !== "tamam") return reddet("degisiklik_yok");
+  const an = anlik(simdi);
+  const no = kayitNo(g.kayitNo);
+  const r = ref(store.uygulamaId, store.sekmeId.gorev, no);
+  const hucreler: Hucre[] = [{ alan: B.durum, once: bos(g.durum) ? null : g.durum.trim(), sonra: ACIK }];
+  if (!bos(g.tamamlanma)) hucreler.push({ alan: B.tamamlanma, once: (g.tamamlanma ?? "").trim(), sonra: "" });
+  return planKur({ komutId: girdi.komutId, ad: "gorevGeriAl", kim, at: an.yazi, adimlar: [yaz(r, hucreler)], kirli: [r] });
+}
+
 export function gorevSil(store: KayitDeposu, girdi: { komutId: string; gorev: string; neden: string }, simdi: Date, kim: string): PlanSonuc {
   const g = gorevBul(store, girdi.gorev);
   if (!g) return reddet("kayit_yok");

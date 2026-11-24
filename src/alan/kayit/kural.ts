@@ -77,9 +77,22 @@ export function muvekkilBul(store: KayitDeposu, no: string | null | undefined) {
   return store.muvekkiller.find((m) => katla(m.kayitNo) === f);
 }
 
+/** A kayıt whose number is in SİLİNENLER is retired: its row may still be in the tab, but no command acts on it. */
+export function emekliMi(store: KayitDeposu, no: string): boolean {
+  const f = katla(no);
+  return (store.emekli ?? []).some((e) => katla(e) === f);
+}
+
 export function gorevBul(store: KayitDeposu, no: string) {
   const f = katla(no);
+  if (emekliMi(store, no)) return undefined;
   return store.gorevler.find((g) => katla(g.kayitNo) === f);
+}
+
+export function notBul(store: KayitDeposu, no: string) {
+  const f = katla(no);
+  if (emekliMi(store, no)) return undefined;
+  return store.notlar.find((n) => katla(n.kayitNo) === f);
 }
 
 /** mahkeme + esas, otherwise the title. */

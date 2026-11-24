@@ -1,0 +1,201 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
+import { kayitDetayi } from "../../../alan/kayit/sorgular";
+import { bugun, tarihOku } from "../../../cekirdek/tarih";
+import { ofisIzgara } from "../../../oturum/ortak";
+import { Pencere } from "../../ds";
+import { useKomut, useOturum, useSorgu } from "../../kancalar";
+import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
+import { SureFormu } from "../dosya/SureFormlari";
+import { DurusmaFormu, SonucFormu } from "../takvim/DurusmaFormlari";
+import { AcilirMenu } from "./AcilirMenu";
+
+export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
+
+const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+
+/** The words of each kind: the window titles and the sentence that asks before a removal. */
+const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; not: string }> = {
+  gorev: { duzenle: "Görevi düzenle", kaldir: "Görevi kaldır", soru: "Bu görev kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
+  toplanti: { duzenle: "Toplantıyı düzenle", kaldir: "Toplantıyı kaldır", soru: "Bu toplantı kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
+  not: { duzenle: "Notu düzenle", kaldir: "Notu kaldır", soru: "Bu not kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
+  sure: { duzenle: "Süreyi düzenle", kaldir: "Süreyi kaldır", soru: "Bu süre kaldırılsın mı?", not: "İptal edildi diye işaretlenir; satır silinmez. Hemen \"Geri al\" ile döndürebilirsiniz." },
+  durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Arşive taşınır; kayıt silinmez." },
+};
+
+/** A reason is needed for a süre and a duruşma (three letters at least); for the rest it may stay empty. */
+const NEDEN_ZORUNLU: ReadonlySet<EylemTuru> = new Set(["sure", "durusma"]);
+
+type Pen = "duzenle" | "kaldir" | "tasi" | "sonuc" | "yapildi" | null;
+
+/** A record the page may have shown as done in this visit: a tick that should stay on screen, struck through, until the page is left. */
+export type EylemSonucu = "tamam" | "acik" | "kaldirildi";
+
+const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.test((d ?? "").trim().toLocaleLowerCase("tr"));
+
+/**
+ * What can be done to one görev, toplantı, not, süre or duruşma from wherever it is shown: finish it (a tick, "Yapıldı"
+ * or "Sonucu gir"), and under "⋯" correct it ("Düzenle", with the same form "Yeni" uses), move a hearing's day, or remove it.
+ * Removing never destroys the record: it goes to the archive tab with who, when and why (a süre is marked cancelled).
+ */
+export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti }: { tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
+  const o = useOturum();
+  const komut = useKomut();
+  const okuma = useSorgu(ofisIzgara);
+  const yazabilir = o.magaza !== null && o.profil !== null;
+  const [pen, setPen] = useState<Pen>(null);
+  const [neden, setNeden] = useState("");
+  const [uyap, setUyap] = useState(false);
+  const kapat = () => setPen(null);
+  const gun = bugun(simdi ?? new Date());
+
+  const emekli = okuma?.emekli;
+  const gorev = tur === "gorev" || tur === "toplanti" ? kayitDetayi(okuma?.gorevler, "gorev", kayitNo, emekli) : undefined;
+  const not = tur === "not" ? kayitDetayi(okuma?.notlar, "not", kayitNo, emekli) : undefined;
+  const sure = tur === "sure" ? kayitDetayi(okuma?.sureler, "sure", kayitNo, emekli) : undefined;
+  const hearing = tur === "durusma" ? durusmaSatirlari(okuma?.durusmalar, emekli).find((d) => d.kayit === kayitNo) : undefined;
+  const tamam = yapildi || kapaliMi(durum || gorev?.durum || sure?.durum);
+  const durusmaGunu = hearing ? (tarihOku(hearing.tarih ?? "").ok ? (tarihOku(hearing.tarih ?? "") as { deger: string }).deger : "") : "";
+  const sonucluMu = hearing ? (hearing.sonuc ?? "") !== "" || (hearing.sonucTur ?? "") !== "" : false;
+  const sonucIstenir = tur === "durusma" && durusmaGunu !== "" && durusmaGunu <= gun && !sonucluMu;
+  const tasinamaz = durusmaGunu !== "" && durusmaGunu <= gun ? "Geçmiş duruşmanın günü değiştirilemez; sonucunu girin." : sonucluMu ? "Sonucu girilmiş duruşma taşınamaz." : "";
+  const ad = baslik || kayitNo;
+  const soz = SOZ[tur];
+  const gerekli = NEDEN_ZORUNLU.has(tur);
+  const nedenYeter = !gerekli || neden.trim().length >= 3;
+
+  async function bitir(ad2: "gorevTamamla" | "gorevGeriAl", s: EylemSonucu) {
+    const y = await komut.calistir(ad2, { gorev: kayitNo });
+    if (y && y.yanit.durum !== "reddedildi") onDegisti?.(s);
+  }
+
+  async function sureYapildi(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("sureTamamla", { kayitNo, ...(uyap ? { uyap: true } : {}) });
+    if (y && y.yanit.durum !== "reddedildi") {
+      kapat();
+      onDegisti?.("tamam");
+    }
+  }
+
+  async function kaldir(e: FormEvent) {
+    e.preventDefault();
+    const n = neden.trim();
+    const y =
+      tur === "gorev" || tur === "toplanti" ? await komut.calistir("gorevSil", { gorev: kayitNo, neden: n || "Kaldırıldı" })
+      : tur === "not" ? await komut.calistir("notKaldir", { not: kayitNo, ...(n ? { neden: n } : {}) })
+      : tur === "sure" ? await komut.calistir("sureIptal", { kayitNo, neden: n })
+      : await komut.calistir("durusmaIptal", { kayitNo, neden: n });
+    if (y && y.yanit.durum !== "reddedildi") {
+      kapat();
+      setNeden("");
+      onDegisti?.("kaldirildi");
+    }
+  }
+
+  const ac = (p: Pen) => () => {
+    setNeden("");
+    setUyap(false);
+    setPen(p);
+  };
+
+  let tamamla: ReactNode = null;
+  if (tur === "gorev") {
+    tamamla = (
+      <input
+        type="checkbox"
+        className="bg-onay ke-onay"
+        checked={tamam}
+        disabled={!yazabilir || komut.calisiyor}
+        title={yazabilir ? undefined : YAZMA_KAPALI}
+        aria-label={`${ad} tamamlandı`}
+        onChange={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}
+      />
+    );
+  } else if (tur === "toplanti") {
+    tamamla = (
+      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || komut.calisiyor} aria-pressed={tamam} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_KAPALI} aria-label={`${ad} yapıldı`} onClick={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}>
+        Yapıldı
+      </button>
+    );
+  } else if (tur === "sure") {
+    tamamla = (
+      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || tamam} title={yazabilir ? undefined : YAZMA_KAPALI} aria-label={`${ad} yapıldı`} onClick={ac("yapildi")}>
+        Yapıldı
+      </button>
+    );
+  } else if (sonucIstenir) {
+    tamamla = (
+      <button type="button" className="chip warn sm ke-sonuc" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={ac("sonuc")}>
+        Sonucu gir
+      </button>
+    );
+  }
+
+  return (
+    <span className="ke-eylem">
+      {tamamla}
+      <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_KAPALI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
+        {(menuKapat) => (
+          <>
+            <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</button>
+            {tur === "durusma" ? (
+              <button type="button" role="menuitem" className="mi" disabled={tasinamaz !== ""} title={tasinamaz || undefined} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</button>
+            ) : null}
+            <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
+          </>
+        )}
+      </AcilirMenu>
+      {createPortal(
+        <>
+      {pen === "duzenle" ? (
+        <Pencere baslik={soz.duzenle} onKapat={kapat} disKapatir={false}>
+          {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "not" ? <NotFormu dosya={dosya} muvekkil="" ilk={{ metin: not?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "sure" ? <SureFormu dosya={dosya} simdi={simdi ?? new Date()} ilk={{ baslik: sure?.tur ?? baslik, sonGun: sure?.son ?? "", guvenli: sure?.guvenli ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "durusma" ? <DurusmaFormu dosya={dosya} ilk={{ tarih: "", saat: "", sekil: hearing?.sekil ?? "", yer: hearing?.mahkeme ?? "", not: hearing?.not ?? "" }} duzenle={{ kayitNo, mod: "alan" }} onBitti={kapat} onKapat={kapat} /> : null}
+        </Pencere>
+      ) : null}
+      {pen === "tasi" ? (
+        <Pencere baslik="Duruşmanın tarihini değiştir" onKapat={kapat} disKapatir={false}>
+          <DurusmaFormu dosya={dosya} ilk={{ tarih: durusmaGunu, saat: hearing?.saat ?? "", sekil: "", yer: "", not: "" }} duzenle={{ kayitNo, mod: "tarih" }} onBitti={kapat} onKapat={kapat} />
+        </Pencere>
+      ) : null}
+      {pen === "sonuc" ? (
+        <Pencere baslik="Duruşma sonucu" onKapat={kapat} disKapatir={false}>
+          <SonucFormu kayitNo={kayitNo} onKapat={kapat} />
+        </Pencere>
+      ) : null}
+      {pen === "yapildi" ? (
+        <Pencere baslik="Süre yapıldı" boyut="dar" onKapat={kapat}>
+          <form onSubmit={(e) => void sureYapildi(e)} aria-label="Süre yapıldı">
+            <p className="small">{ad}</p>
+            <label className="small"><input type="checkbox" checked={uyap} onChange={(e) => setUyap(e.target.checked)} /> UYAP'a verildi</label>
+            <div className="btn-row">
+              <button type="submit" className="btn primary" disabled={komut.calisiyor}>Yapıldı</button>
+              <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
+            </div>
+          </form>
+        </Pencere>
+      ) : null}
+      {pen === "kaldir" ? (
+        <Pencere baslik={soz.kaldir} boyut="dar" onKapat={kapat}>
+          <form onSubmit={(e) => void kaldir(e)} aria-label={soz.kaldir}>
+            <p>{soz.soru} {soz.not}</p>
+            <label className="small" htmlFor="ke-neden">{gerekli ? "Neden" : "Neden (isteğe bağlı)"}</label>
+            <input id="ke-neden" className="input" value={neden} onChange={(e) => setNeden(e.target.value)} />
+            <div className="btn-row">
+              <button type="submit" className="btn primary" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
+              <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
+            </div>
+          </form>
+        </Pencere>
+      ) : null}
+        </>,
+        document.body,
+      )}
+    </span>
+  );
+}

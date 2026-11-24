@@ -1,9 +1,9 @@
 import type { RowRef } from "../../cekirdek/kayit";
 import { B, T } from "./basliklar";
 import { gorevHucreleri } from "./gorev";
-import { anlik, dosyaBul, dosyaEtiketi, ekipKisa, isoGun, muvekkilBul, siradakiNo, tcVar } from "./kural";
-import { ekle, planKur, reddet, ref, sekme } from "./plan";
-import type { KayitDeposu, PlanSonuc } from "./tipler";
+import { anlik, dosyaBul, dosyaEtiketi, ekipKisa, isoGun, kayitNo, muvekkilBul, notBul, siradakiNo, tcVar } from "./kural";
+import { ekle, hucre, planKur, reddet, ref, sekme, sil, yaz } from "./plan";
+import type { Hucre, KayitDeposu, PlanSonuc } from "./tipler";
 
 export interface NotGirdi {
   komutId: string;
@@ -87,4 +87,27 @@ export function notEkle(store: KayitDeposu, girdi: NotGirdi, simdi: Date, kim: s
     if (geriGun) kirli.push(ref(store.uygulamaId, store.sekmeId.gorev, gno));
   }
   return planKur({ komutId: girdi.komutId, ad: "notEkle", kim, at: an.yazi, adimlar, kirli });
+}
+
+/** The words of a note are corrected in place; who wrote it, when and where it belongs stay as they were. */
+export function notDuzenle(store: KayitDeposu, girdi: { komutId: string; not: string; metin: string }, simdi: Date, kim: string): PlanSonuc {
+  const n = notBul(store, girdi.not);
+  if (!n) return reddet("kayit_yok");
+  const metin = girdi.metin.trim();
+  if (!metin) return reddet("zorunlu_alan", "metin");
+  if (tcVar(metin)) return reddet("tc_kimlik_yasak", "metin");
+  const hucreler: Hucre[] = [];
+  hucre(hucreler, B.not, n.metin, metin);
+  if (hucreler.length === 0) return reddet("degisiklik_yok");
+  const r = ref(store.uygulamaId, store.sekmeId.not, kayitNo(n.kayitNo));
+  return planKur({ komutId: girdi.komutId, ad: "notDuzenle", kim, at: anlik(simdi).yazi, adimlar: [yaz(r, hucreler)], kirli: [] });
+}
+
+/** "Kaldır" on a note: a copy goes to SİLİNENLER with who, when and why; the row is not deleted and its number is retired. */
+export function notKaldir(store: KayitDeposu, girdi: { komutId: string; not: string; neden?: string }, simdi: Date, kim: string): PlanSonuc {
+  const n = notBul(store, girdi.not);
+  if (!n) return reddet("kayit_yok");
+  const neden = (girdi.neden ?? "").trim() || "Kaldırıldı";
+  const r = ref(store.uygulamaId, store.sekmeId.not, kayitNo(n.kayitNo));
+  return planKur({ komutId: girdi.komutId, ad: "notKaldir", kim, at: anlik(simdi).yazi, adimlar: [sil(r, neden)], kirli: [] });
 }

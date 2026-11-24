@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kayitNo } from "./kural";
-import { notEkle } from "./not";
+import { notDuzenle, notEkle, notKaldir } from "./not";
 import { notlar } from "./sorgular";
 import { ETIKET, SIMDI, depo, nDepo, plan, red } from "./sabit.test";
 import type { Adim } from "./tipler";
@@ -94,5 +94,41 @@ describe("notlar", () => {
       { dosya: "D-0118" },
     );
     expect(liste.map((n) => n.kayitNo)).toEqual(["N-0002-k7", "N-0001-k7"]);
+  });
+});
+
+const NOTLU = (ust: Partial<Parameters<typeof depo>[0]> = {}) =>
+  depo({ notlar: [{ kayitNo: kayitNo("N-0001-k2"), tarih: "2026-11-20 09:00", kim: "AY", kayit: kayitNo("D-0118"), kayitAdi: ETIKET, metin: "İlk söz", tur: "not" }], ...ust });
+
+describe("notDuzenle", () => {
+  it("yalnız notun sözlerini değiştirir", () => {
+    const p = plan(notDuzenle(NOTLU(), { komutId: "k", not: "N-0001-k2", metin: "  Yeni söz " }, SIMDI, "AY"));
+    expect(p.ad).toBe("notDuzenle");
+    expect(p.adimlar).toHaveLength(1);
+    expect(p.adimlar[0]).toMatchObject({ tur: "yaz", ref: { kayitNo: "N-0001-k2", sekmeId: 12 }, hucreler: [{ alan: "NOT", once: "İlk söz", sonra: "Yeni söz" }] });
+  });
+
+  it("boş metni, aynı metni, 11 haneli kimliği ve olmayan notu reddeder", () => {
+    red(notDuzenle(NOTLU(), { komutId: "k", not: "N-0001-k2", metin: "  " }, SIMDI, "AY"), "zorunlu_alan", "metin");
+    red(notDuzenle(NOTLU(), { komutId: "k", not: "N-0001-k2", metin: "İlk söz" }, SIMDI, "AY"), "degisiklik_yok");
+    red(notDuzenle(NOTLU(), { komutId: "k", not: "N-0001-k2", metin: "TC 12345678901" }, SIMDI, "AY"), "tc_kimlik_yasak", "metin");
+    red(notDuzenle(NOTLU(), { komutId: "k", not: "N-0999-k2", metin: "x" }, SIMDI, "AY"), "kayit_yok");
+  });
+
+  it("kaldırılmış notu düzenlemez", () => {
+    red(notDuzenle(NOTLU({ emekli: ["N-0001-k2"] }), { komutId: "k", not: "N-0001-k2", metin: "x" }, SIMDI, "AY"), "kayit_yok");
+  });
+});
+
+describe("notKaldir", () => {
+  it("notu silinenlere kopyalar; satır silinmez; neden yoksa 'Kaldırıldı' yazılır", () => {
+    const p = plan(notKaldir(NOTLU(), { komutId: "k", not: "N-0001-k2", neden: "Yanlış dosya" }, SIMDI, "AY"));
+    expect(p.adimlar).toEqual([{ tur: "sil", ref: { dosya: "uygulama", sekmeId: 12, kayitNo: "N-0001-k2" }, mod: "silinenler", neden: "Yanlış dosya" }]);
+    expect(plan(notKaldir(NOTLU(), { komutId: "k", not: "N-0001-k2" }, SIMDI, "AY")).adimlar[0]).toMatchObject({ neden: "Kaldırıldı" });
+  });
+
+  it("olmayan ve zaten kaldırılmış notu reddeder", () => {
+    red(notKaldir(NOTLU(), { komutId: "k", not: "N-0999-k2" }, SIMDI, "AY"), "kayit_yok");
+    red(notKaldir(NOTLU({ emekli: ["N-0001-k2"] }), { komutId: "k", not: "N-0001-k2" }, SIMDI, "AY"), "kayit_yok");
   });
 });

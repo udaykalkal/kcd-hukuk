@@ -3,11 +3,12 @@ import { dosyaGorevleri, dosyaNotlari } from "../../../alan/kayit/sorgular";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSatiri } from "../../kayitDurumu";
+import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
 
 const KAPALI = kayitSatiri({ tur: "kapali" });
 
-export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara | null }) {
+export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: OfisIzgara | null; simdi?: Date }) {
   const surum = useSyncExternalStore(isTaslakDinle, isTaslakSurum, isTaslakSurum);
   const o = useOturum();
   const komut = useKomut();
@@ -28,7 +29,11 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
         {okunanGorev.length === 0 && yerelG.length === 0 ? <p>Bu okumada görev satırı yok.</p> : null}
         <ul className="rows">
           {okunanGorev.map((s) => (
-            <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.gorev}</span></li>
+            <li key={s.kayit} className={`row ke-satir${/^(tamam|yapıld|iptal)/i.test(s.durum.trim().toLocaleLowerCase("tr")) ? " ke-bitti-satir" : ""}`}>
+              <span className="num">{s.kayit}</span>
+              <span className="ke-baslik">{s.gorev}{s.tamamlanma ? <span className="small muted"> · tamamlandı {s.tamamlanma}</span> : null}</span>
+              <KayitEylemleri tur={s.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={s.kayit} baslik={s.gorev} dosya={dosyaNo} durum={s.durum} simdi={simdi} />
+            </li>
           ))}
           {yerelG.map((s) => (
             <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
@@ -61,7 +66,11 @@ export function IsBlok({ dosyaNo, okuma }: { dosyaNo: string; okuma: OfisIzgara 
         {okunanNot.length === 0 && yerelN.length === 0 ? <p>Bu okumada not satırı yok.</p> : null}
         <ul className="rows">
           {okunanNot.map((s) => (
-            <li key={s.kayit} className="row"><span className="num">{s.kayit}</span><span>{s.metin}</span></li>
+            <li key={s.kayit} className="row ke-satir">
+              <span className="num">{s.kayit}</span>
+              <span className="ke-baslik">{s.metin}</span>
+              <KayitEylemleri tur="not" kayitNo={s.kayit} baslik={s.metin.slice(0, 40)} dosya={dosyaNo} simdi={simdi} />
+            </li>
           ))}
           {yerelN.map((s) => (
             <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>

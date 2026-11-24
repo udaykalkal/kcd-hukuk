@@ -8,6 +8,7 @@ import { bugun, hafta } from "../../../cekirdek/tarih";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
 import { Pencere } from "../../ds";
+import { KayitEylemleri } from "../ortak/KayitEylemleri";
 
 const TAKVIM_TUR = ["Duruşma", "Süre", "Görev", "Toplantı", "Arabuluculuk"] as const;
 
@@ -106,6 +107,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
                   {d.dosya ? <a className="t" href={`#dosyalar?k=${encodeURIComponent(d.dosya)}`}>{d.mahkeme || d.dosya}</a> : <span className="t">{d.mahkeme}</span>}
                   <span className="s num">{d.esas} · {d.dosya}</span>
                 </span>
+                {d.kayit ? <KayitEylemleri tur="durusma" kayitNo={d.kayit} baslik={d.mahkeme || d.dosya || d.kayit} dosya={d.dosya ?? ""} simdi={simdi} /> : null}
               </li>
             ))}
           </ul>

@@ -8,6 +8,9 @@ export type SiraTonu = "acil" | "yakin" | "normal";
 
 export interface SiraSatiri {
   anahtar: string;
+  /** What the row is, and its own kayıt no; empty for the "sonraki" cell, which is no record. */
+  tur: "durusma" | "sure" | "sonraki";
+  kayit: string;
   /** The date (and time) as the office reads it. */
   zaman: string;
   ne: string;
@@ -35,6 +38,8 @@ export function siradakiler(
     const gun = b.gun ?? 9999;
     satirlar.push({
       anahtar: `d-${d.kayit || d.tarih}-${d.saat ?? ""}`,
+      tur: "durusma",
+      kayit: d.kayit ?? "",
       zaman: [d.tarih, d.saat].filter(Boolean).join(" "),
       ne: d.mahkeme ? `Duruşma · ${d.mahkeme}` : "Duruşma",
       alt: [d.esas, durusmaGorunen(d)].filter(Boolean).join(" · "),
@@ -45,12 +50,14 @@ export function siradakiler(
   const b = sonrakiBilgi(sonrakiHucre, bugunIso);
   if (durusmalar.length === 0 && b.ton !== "yok" && b.ton !== "gecmis") {
     const gun = b.gun ?? 9999;
-    satirlar.push({ anahtar: "sonraki", zaman: sonrakiHucre.trim(), ne: "Sonraki tarih", alt: b.alt, ton: b.gun === null ? "normal" : ton(gun), gun });
+    satirlar.push({ anahtar: "sonraki", tur: "sonraki", kayit: "", zaman: sonrakiHucre.trim(), ne: "Sonraki tarih", alt: b.alt, ton: b.gun === null ? "normal" : ton(gun), gun });
   }
   for (const s of sureler) {
     const iso = s.guvenli || s.sonGun;
     satirlar.push({
       anahtar: `s-${s.kayitNo || s.baslik}`,
+      tur: "sure",
+      kayit: s.kayitNo,
       zaman: gunYaz(iso),
       ne: `Süre · ${s.baslik}`,
       alt: s.kalanGun < 0 ? `${-s.kalanGun} gün geçti` : s.kalanGun === 0 ? "Bugün son gün" : `${s.kalanGun} gün kaldı`,
