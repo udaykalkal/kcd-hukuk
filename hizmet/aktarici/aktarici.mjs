@@ -603,6 +603,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
   const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
+  /** The gazette pages already fetched, by the day that was asked for. */
+  const gazeteler = new Map();
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
@@ -987,6 +989,33 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         return yanit(res, hataDurumu(kod), { kod });
       }
+    }
+
+    // ---- Resmî Gazete: the day's public issue page, fetched once and kept; the page itself picks the titles out ----
+    if (yol === `${KOK}/gazete`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const istenen = u.searchParams.get("gun") ?? "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(istenen)) return yanit(res, 400, { kod: "gazete_okunamadi" });
+      if (gazeteler.has(istenen)) return yanit(res, 200, gazeteler.get(istenen));
+      // no issue on a weekend or holiday: the last one before it, at most six days back
+      let gun = istenen;
+      for (let i = 0; i < 6; i++) {
+        const [yil, ay, no] = gun.split("-");
+        try {
+          const y = await getir(`https://www.resmigazete.gov.tr/eskiler/${yil}/${ay}/${yil}${ay}${no}.htm`, { signal: AbortSignal.timeout(20_000) });
+          if (y.status === 200) {
+            const bayt = Buffer.from(await y.arrayBuffer()).subarray(0, 2_000_000);
+            const sonuc = { tarih: gun, govde: bayt.toString("base64") };
+            gazeteler.set(istenen, sonuc);
+            if (gazeteler.size > 12) gazeteler.delete(gazeteler.keys().next().value);
+            return yanit(res, 200, sonuc);
+          }
+        } catch {
+          return yanit(res, 502, { kod: "gazete_okunamadi" });
+        }
+        gun = new Date(new Date(`${gun}T12:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
+      }
+      return yanit(res, 404, { kod: "gazete_yok" });
     }
 
     // ---- case-law search: one machine of the office holds the decisions; this is its only door ----

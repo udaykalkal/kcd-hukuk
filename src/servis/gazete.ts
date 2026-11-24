@@ -160,15 +160,30 @@ export type GazeteSonuc =
   | { ok: true; tarih: string; maddeler: GazeteMadde[] }
   | { ok: false; metin: string };
 
-/** The dev page reads `/gazete`. The published page has no gazette host and does not ask. */
+/** The relay's gazette route: the day's public issue page as it is; the titles are picked out here. */
+const AKTARICI_GAZETE = "/aktarici/gazete";
+
+function baytlar(b64: string): Uint8Array {
+  const ikili = atob(b64);
+  const b = new Uint8Array(ikili.length);
+  for (let i = 0; i < ikili.length; i++) b[i] = ikili.charCodeAt(i);
+  return b;
+}
+
+/**
+ * The dev page reads `/gazete` (titles already picked out). A page served by the office relay asks the relay for the
+ * issue page and picks the titles out itself. A page with neither says it cannot read the gazette.
+ */
 export async function gazeteGetir(gun: string, gelistirme = true, getir: typeof fetch = fetch): Promise<GazeteSonuc> {
-  if (!gelistirme) return { ok: false, metin: "Resmî Gazete bu sayfada okunamıyor." };
   try {
-    const yanit = await getir(`/gazete?gun=${encodeURIComponent(gun)}`);
-    const govde = (await yanit.json().catch(() => null)) as { kod?: string; tarih?: string; maddeler?: GazeteMadde[] } | null;
+    const yanit = await getir(gelistirme ? `/gazete?gun=${encodeURIComponent(gun)}` : `${AKTARICI_GAZETE}?gun=${encodeURIComponent(gun)}`);
+    const govde = (await yanit.json().catch(() => null)) as { kod?: string; tarih?: string; maddeler?: GazeteMadde[]; govde?: string } | null;
     if (!yanit.ok) {
       if (govde?.kod === "gazete_yok") return { ok: false, metin: "Bu tarihte Resmî Gazete yayımlanmadı." };
-      return { ok: false, metin: "Resmî Gazete okunamadı." };
+      return { ok: false, metin: yanit.status === 404 || yanit.status === 401 ? "Resmî Gazete bu sayfada okunamıyor." : "Resmî Gazete okunamadı." };
+    }
+    if (govde && typeof govde.tarih === "string" && typeof govde.govde === "string") {
+      return { ok: true, tarih: govde.tarih, maddeler: gazeteAyikla(gazeteMetni(baytlar(govde.govde)), govde.tarih) };
     }
     if (!govde || !Array.isArray(govde.maddeler) || typeof govde.tarih !== "string") return { ok: false, metin: "Resmî Gazete okunamadı." };
     return { ok: true, tarih: govde.tarih, maddeler: govde.maddeler };

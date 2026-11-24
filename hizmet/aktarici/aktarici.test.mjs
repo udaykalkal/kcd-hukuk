@@ -737,3 +737,26 @@ test("birden çok anahtar: yan yana eklenir, tek tek kaldırılır, soru hangi a
   assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", anahtar: "kendi:k1", model: "a-model" })).status, 409);
   await new Promise((r) => sunucu.close(r));
 });
+
+test("Resmî Gazete: günün sayfası bir kez alınır; hafta sonu bir önceki sayıya gider; giriş ister", async () => {
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: [] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const istenen = [];
+  const getir = async (adres) => {
+    istenen.push(adres);
+    return adres.endsWith("/2026/11/20261120.htm") ? new Response("<html>cuma</html>") : new Response("yok", { status: 404 });
+  };
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const al = (gun, kim = "uye@example.test") => fetch(`${taban}/aktarici/gazete?gun=${gun}`, { headers: kim ? cerez(kim) : {} });
+  assert.equal((await al("2026-11-22", null)).status, 401);
+  assert.equal((await al("22.11.2026")).status, 400);
+  const y = await (await al("2026-11-22")).json(); // a Sunday: Saturday has none, Friday has
+  assert.deepEqual([y.tarih, Buffer.from(y.govde, "base64").toString()], ["2026-11-20", "<html>cuma</html>"]);
+  assert.deepEqual(istenen.map((a) => a.slice(-12)), ["20261122.htm", "20261121.htm", "20261120.htm"]);
+  await al("2026-11-22");
+  assert.equal(istenen.length, 3); // kept, not fetched again
+  await new Promise((r) => sunucu.close(r));
+});
