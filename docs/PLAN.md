@@ -463,13 +463,19 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
       card lists the open süreler and "Süre ekle" unfolds the calculator. Left: the Agent reads only the 12 newest
       files at the top of the folder (subfolders such as "1- Dilekçelerimiz" are not read yet); Mali and Geçmiş tabs
       are still placeholders; applying the summary's stage to the stage line; phone width not looked at; upload.
-- [ ] **5.4b The Agent panel inside a dosya** (owner's screenshot, 24.11.2026: "it doesn't give anything if I need to
-      write a dilekçe or use a şablon"). Today the panel is the old stub that prepares a request and sends nothing.
-      It becomes the real Agent, already knowing the dosya: quick actions on top ("Dilekçe yaz", "Şablonla yaz", "Bu
-      belgeyi özetle", "Süreleri çıkar", "Emsal bul", "Müvekkile yaz"); the dosya's own documents listed to tick
-      (the ones opened or ticked in Belgeler are pre-ticked); şablon picker; the answer streams; "Belge olarak aç"
-      opens the writing window beside the case and "Drive'a kaydet" saves into this dosya's folder with its BELGE
-      KAYITLARI row. No sentence about network calls or prepared requests.
+- [~] **5.4b The Agent panel inside a dosya.** Built 24.11.2026: the old stub is gone; one conversation component
+      serves the Asistan page and the dosya; quick actions (Dilekçe yaz, Şablonla yaz, Belgeleri özetle, Süreleri
+      çıkar, Eksikleri bul, Müvekkile yaz) fill the box without sending; the dosya's Drive documents are ticked in
+      place; the answer streams; "Belge olarak aç" lands in the dosya's Belge tab tagged with the dosya. **Proved on
+      the hosted site** on D-0347: two documents ticked, "Dilekçe yaz", a draft with the dosya's court, esas no and
+      parties streamed in about 2.5 minutes and opened in the Belge tab. "Drive'a kaydet" was NOT pressed there: this
+      dosya's folder is a real client folder (the save itself is proved in 5.1 on the test folder). Left:
+      - the **Belge window** still carries old lines ("Kaydedilmedi. Yazma kapalı.", "Yazma kapalı. Kopya üzerinde…",
+        a "Klasör" box saying "Dosya yüklenmedi", a disabled "Yazdır"): its own pass, with the standard above;
+      - the document list in the panel is short while space below it is empty (it should take the free height);
+      - documents opened or ticked in Belgeler are not pre-ticked; no "Emsal bul" yet (5.3);
+      - a test dosya with its own test Drive folder on the copies, so saving from a dosya can be proved without
+        touching a client's folder.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
