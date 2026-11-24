@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { BekleyenEylem } from "../../../oturum/bekleyen";
+import { Pencere } from "../../ds";
 import { useBekleyen, useOturum } from "../../kancalar";
 
 const ETIKET: Record<BekleyenEylem, string> = {
@@ -67,9 +68,9 @@ export function OturumSonuDialog() {
   }
 
   return (
-    <div className="scrim">
-      <div className="cmd" role="dialog" aria-label="Oturum sonu">
-        <h3>Tabloya yazılmamış {s.n} değişiklik var</h3>
+    <Pencere baslik="Oturum sonu" onKapat={() => { setIkinci(false); o.islem.oturumSonuIptal(); }} disKapatir={false}>
+      <div className="pencere-form">
+        <p><strong>Tabloya yazılmamış {s.n} değişiklik var</strong></p>
         <ul>
           {s.satirlar.map((x, i) => (
             <li key={`${x.id}-${i}`}>{x.kayitNo} · {x.alan} — {x.nedenMetni}</li>
@@ -83,6 +84,6 @@ export function OturumSonuDialog() {
           <button type="button" className="btn" onClick={() => void kapat()}>{ikinci ? "Emin misiniz? Kaybolur ve geri getirilemez." : "Vazgeç ve kapat"}</button>
         </div>
       </div>
-    </div>
+    </Pencere>
   );
 }

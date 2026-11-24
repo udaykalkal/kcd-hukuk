@@ -345,18 +345,18 @@ running into each other, drop-downs drawn by the browser. "Yeni" was the worst c
   corner is dragged to resize, and the size a person gives a window is remembered on that device. On a phone it is a
   full-width sheet from the bottom.
 - "Yeni" moved onto it: what is being added is a row of tabs, the form sits under it, buttons at the bottom right.
-- Every other pop-up (takvim, mali, belge, büro, neden, resmî tablolar, içtihat, oturum sonu) gets the same form layout,
-  resize corner and scroll from the shared stylesheet without being rewritten yet.
+- Every other pop-up (takvim, duruşma sonucu, mali, belge, belge seçici, büro, neden, resmî tablolar, içtihat kararı,
+  oturum sonu) moved onto the same window; short pairs of fields (date and time, amount and date) sit side by side.
+  Looked at on the copies: Yeni, Takvim kaydı, Okunacak belgeler.
 - Every drop-down in the program now has one look (also the ones that had no style at all).
 - Asistan: the empty middle column that only said "Kaydedilmedi. Yazma kapalı." is gone; the document pane appears
   when a draft is opened as a document, and can be dragged wider.
 
 **Left (in order).**
-1. Move each remaining pop-up onto `Pencere` (title bar and close button everywhere, remembered size). Eleven files.
-2. Side panels and split screens: every divider draggable, widths remembered (dosya page, belge window, Asistan).
-3. A pass per screen with a checklist here: every pop-up and drop-down opened at desktop and phone width, long lists
+1. Side panels and split screens: every divider draggable, widths remembered (dosya page, belge window, Asistan).
+2. A pass per screen with a checklist here: every pop-up and drop-down opened at desktop and phone width, long lists
    scroll inside the window, the keyboard works (Tab order, Enter sends, Escape closes), nothing is cut off.
-4. Dead entries removed or built: the six "Yeni" kinds without a form, every button that says "Yazma kapalı".
+3. Dead entries removed or built: the six "Yeni" kinds without a form, every button that says "Yazma kapalı".
 
 ## 4g. One sign-in that connects everything (owner, 24.11.2026)
 

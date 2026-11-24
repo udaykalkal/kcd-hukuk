@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
+import { Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 
 type Acik = { tur: "ekle"; ad: string } | { tur: "duzelt"; ad: string; a: string; b: string } | null;
@@ -17,13 +18,12 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
     if (y && y.yanit.durum !== "reddedildi") onKapat();
   }
   return (
-    <div className="scrim">
-      <form className="cmd" role="dialog" aria-label={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onSubmit={(e) => void gonder(e)}>
-        <h3>{tablo.tanim.baslik}</h3>
+    <Pencere baslik={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onKapat={onKapat} disKapatir={false}>
+      <form aria-label={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onSubmit={(e) => void gonder(e)}>
         {parametre ? (
           <>
             <label className="small" htmlFor="rt-a">Değer</label>
-            <select id="rt-a" value={a} disabled={duzelt} onChange={(e) => setA(e.target.value)}>
+            <select id="rt-a" className="select" value={a} disabled={duzelt} onChange={(e) => setA(e.target.value)}>
               {(tablo.tanim.degerler ?? []).map((v) => <option key={v.ad} value={v.ad}>{v.ad}</option>)}
             </select>
           </>
@@ -40,7 +40,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
-    </div>
+    </Pencere>
   );
 }
 

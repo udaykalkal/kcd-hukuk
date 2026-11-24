@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
+import { Pencere } from "../../ds";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { ictihatAktarici, ictihatRest, type AramaIstegi, type IctihatAyar, type IctihatPlug, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 
@@ -189,13 +190,9 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
         <p className="small muted">Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın.</p>
       </div>
       {acik ? (
-        <div className="scrim">
-          <div className="cmd" role="dialog" aria-label={acik.ad}>
-            <h3>{acik.ad}</h3>
-            <pre style={{ whiteSpace: "pre-wrap", maxHeight: "60vh", overflow: "auto" }}>{acik.metin}</pre>
-            <div className="btn-row"><button type="button" className="btn" onClick={() => setAcik(null)}>Kapat</button></div>
-          </div>
-        </div>
+        <Pencere baslik={acik.ad} onKapat={() => setAcik(null)} boyut="genis">
+          <pre className="pencere-metin">{acik.metin}</pre>
+        </Pencere>
       ) : null}
     </section>
   );

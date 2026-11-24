@@ -7,6 +7,7 @@ import { DurusmaEkleFormu, SonucFormu } from "./DurusmaFormlari";
 import { bugun, hafta } from "../../../cekirdek/tarih";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
+import { Pencere } from "../../ds";
 
 const TAKVIM_TUR = ["Duruşma", "Süre", "Görev", "Toplantı", "Arabuluculuk"] as const;
 
@@ -65,11 +66,9 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
         </section>
       ) : null}
       {form ? (
-        <div className="scrim" onClick={() => setForm(null)}>
-          <div className="cmd" role="dialog" aria-label={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onClick={(e) => e.stopPropagation()}>
-            {form.tur === "ekle" ? <DurusmaEkleFormu onKapat={() => setForm(null)} /> : <SonucFormu kayitNo={form.kayitNo} onKapat={() => setForm(null)} />}
-          </div>
-        </div>
+        <Pencere baslik={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onKapat={() => setForm(null)} disKapatir={false}>
+          {form.tur === "ekle" ? <DurusmaEkleFormu onKapat={() => setForm(null)} /> : <SonucFormu kayitNo={form.kayitNo} onKapat={() => setForm(null)} />}
+        </Pencere>
       ) : null}
       <div className="tk-kinds">
         {TAKVIM_TUR.map((ad) => (

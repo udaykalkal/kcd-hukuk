@@ -29,15 +29,21 @@ export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni duruşma">
       <label className="small" htmlFor="dk-dosya">Dosya</label>
-      <select id="dk-dosya" value={dosya || (dosyalar[0]?.kayit ?? "")} onChange={(e) => setDosya(e.target.value)}>
+      <select id="dk-dosya" className="select" value={dosya || (dosyalar[0]?.kayit ?? "")} onChange={(e) => setDosya(e.target.value)}>
         {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {d.merci}</option>)}
       </select>
-      <label className="small" htmlFor="dk-tarih">Tarih</label>
-      <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-      <label className="small" htmlFor="dk-saat">Saat</label>
-      <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="dk-tarih">Tarih</label>
+          <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="dk-saat">Saat</label>
+          <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+        </div>
+      </div>
       <label className="small" htmlFor="dk-sekil">Duruşma şekli</label>
-      <select id="dk-sekil" value={sekil} onChange={(e) => setSekil(e.target.value)}>
+      <select id="dk-sekil" className="select" value={sekil} onChange={(e) => setSekil(e.target.value)}>
         <option>Fiziki</option>
         <option>e-Duruşma</option>
       </select>
@@ -68,7 +74,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   }
 
   return (
-    <div role="group" aria-label="Duruşma sonucu">
+    <div role="group" aria-label="Duruşma sonucu" className="pencere-form">
       <p className="small">Adım {adim} / 3</p>
       {adim === 1 ? (
         <fieldset>
@@ -85,7 +91,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
           {tur === "Karar" ? (
             <>
               <label className="small" htmlFor="sf-lehe">Lehe / aleyhe</label>
-              <select id="sf-lehe" value={lehe} onChange={(e) => setLehe(e.target.value)}>
+              <select id="sf-lehe" className="select" value={lehe} onChange={(e) => setLehe(e.target.value)}>
                 <option value="">—</option>
                 <option>Lehe</option>
                 <option>Kısmen</option>

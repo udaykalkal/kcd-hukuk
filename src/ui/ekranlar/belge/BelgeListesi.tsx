@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { belgeGorunumu, type BelgeSatiri } from "../../../oturum/belgeVeri";
 import { Ikon } from "../../app/Ikon";
+import { Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { taslaklarOku } from "./taslakDurum";
 
@@ -14,16 +15,15 @@ function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children }: { basli
     if (await onGonder()) onKapat();
   }
   return (
-    <div className="scrim">
-      <form className="cmd" role="dialog" aria-label={baslik} onSubmit={(e) => void gonder(e)}>
-        <h3>{baslik}</h3>
+    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
+      <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
         {children}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={mesgul}>{dugme}</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
-    </div>
+    </Pencere>
   );
 }
 
@@ -37,10 +37,16 @@ function GonderildiFormu({ satir, bugun, onKapat }: { satir: BelgeSatiri; bugun:
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
       <p className="small">{satir.ad}. Gmail yalnız taslak yapar; gönderildiğini siz işaretlersiniz.</p>
-      <label className="small" htmlFor="bg-kanal">Kanal</label>
-      <input id="bg-kanal" className="input" placeholder="UYAP, e-posta, posta…" value={kanal} onChange={(e) => setKanal(e.target.value)} />
-      <label className="small" htmlFor="bg-tarih">Tarih</label>
-      <input id="bg-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="bg-kanal">Kanal</label>
+          <input id="bg-kanal" className="input" placeholder="UYAP, e-posta, posta…" value={kanal} onChange={(e) => setKanal(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="bg-tarih">Tarih</label>
+          <input id="bg-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+      </div>
     </Cerceve>
   );
 }
@@ -59,7 +65,7 @@ function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => v
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
       <label className="small" htmlFor="bd-alan">Alan</label>
-      <select id="bd-alan" value={alan} onChange={(e) => sec(e.target.value)}>
+      <select id="bd-alan" className="select" value={alan} onChange={(e) => sec(e.target.value)}>
         <option value="ad">Ad</option>
         <option value="tur">Tür</option>
         <option value="dosya">Dosya (boş = dosyasız)</option>
@@ -94,7 +100,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
     <>
       <div className="toolbar">
         <input className="input" aria-label="Belge ara" placeholder="Ara" value={arama} onChange={(e) => setArama(e.target.value)} />
-        <select aria-label="Durum" value={durum} onChange={(e) => setDurum(e.target.value)}>
+        <select className="select" aria-label="Durum" value={durum} onChange={(e) => setDurum(e.target.value)}>
           <option value="">Tümü</option>
           <option value="Kaydedilmedi">Kaydedilmedi</option>
           <option value="Taslak">Taslak</option>

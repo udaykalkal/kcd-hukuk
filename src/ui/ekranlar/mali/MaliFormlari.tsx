@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bol, kurusOku, type Kurus } from "../../../cekirdek/para";
+import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
 export interface Secenek {
@@ -22,9 +23,8 @@ function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: {
     if (await onGonder()) onKapat();
   }
   return (
-    <div className="scrim">
-      <form className="cmd" role="dialog" aria-label={baslik} onSubmit={(e) => void gonder(e)}>
-        <h3>{baslik}</h3>
+    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
+      <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
         {children}
         {hata ? <p className="small" role="alert">{hata}</p> : null}
         <div className="btn-row">
@@ -32,7 +32,7 @@ function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: {
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
-    </div>
+    </Pencere>
   );
 }
 
@@ -40,7 +40,7 @@ function MuvekkilSecimi({ id, muvekkiller, deger, onDegis }: { id: string; muvek
   return (
     <>
       <label className="small" htmlFor={id}>Müvekkil</label>
-      <select id={id} value={deger || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => onDegis(e.target.value)}>
+      <select id={id} className="select" value={deger || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => onDegis(e.target.value)}>
         {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{x.ad} · {x.kayit}</option>)}
       </select>
     </>
@@ -86,12 +86,18 @@ export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller
     <Cerceve baslik="Tahsilat ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
       {on?.anlasma ? <p className="small muted">Anlaşma {on.anlasma} · taksit {on.taksit}</p> : null}
       <MuvekkilSecimi id="th-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
-      <label className="small" htmlFor="th-tarih">Tarih</label>
-      <input id="th-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-      <label className="small" htmlFor="th-tutar">Tutar (TL)</label>
-      <input id="th-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} placeholder="12.500,00" />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="th-tarih">Tarih</label>
+          <input id="th-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="th-tutar">Tutar (TL)</label>
+          <input id="th-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} placeholder="12.500,00" />
+        </div>
+      </div>
       <label className="small" htmlFor="th-yontem">Ödeme şekli</label>
-      <select id="th-yontem" value={yontem} onChange={(e) => setYontem(e.target.value)}>
+      <select id="th-yontem" className="select" value={yontem} onChange={(e) => setYontem(e.target.value)}>
         {YONTEM.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
       <label className="small" htmlFor="th-aciklama">Açıklama</label>
@@ -132,15 +138,21 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
     <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
       <MuvekkilSecimi id="ah-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
       <label className="small" htmlFor="ah-tur">Tür</label>
-      <select id="ah-tur" value={tur} onChange={(e) => setTur(e.target.value)}>
+      <select id="ah-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value)}>
         {ANLASMA_TURU.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
       <label className="small" htmlFor="ah-tutar">Toplam tutar (TL)</label>
       <input id="ah-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} />
-      <label className="small" htmlFor="ah-adet">Taksit sayısı</label>
-      <input id="ah-adet" className="input" inputMode="numeric" value={adet} onChange={(e) => setAdet(e.target.value)} />
-      <label className="small" htmlFor="ah-ilk">İlk vade</label>
-      <input id="ah-ilk" className="input" type="date" value={ilk} onChange={(e) => setIlk(e.target.value)} />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="ah-adet">Taksit sayısı</label>
+          <input id="ah-adet" className="input" inputMode="numeric" value={adet} onChange={(e) => setAdet(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="ah-ilk">İlk vade</label>
+          <input id="ah-ilk" className="input" type="date" value={ilk} onChange={(e) => setIlk(e.target.value)} />
+        </div>
+      </div>
     </Cerceve>
   );
 }
@@ -168,14 +180,20 @@ export function MasrafFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sece
     <Cerceve baslik="Masraf ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
       <MuvekkilSecimi id="mh-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
       <label className="small" htmlFor="mh-nevi">Nevi</label>
-      <select id="mh-nevi" value={nevi} onChange={(e) => setNevi(e.target.value)}>
+      <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>
         <option value="Masraf">Masraf</option>
         <option value="Avans">Avans</option>
       </select>
-      <label className="small" htmlFor="mh-tarih">Tarih</label>
-      <input id="mh-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-      <label className="small" htmlFor="mh-tutar">Tutar (TL)</label>
-      <input id="mh-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="mh-tarih">Tarih</label>
+          <input id="mh-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="mh-tutar">Tutar (TL)</label>
+          <input id="mh-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} />
+        </div>
+      </div>
       <label className="small" htmlFor="mh-aciklama">Açıklama</label>
       <input id="mh-aciklama" className="input" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
     </Cerceve>

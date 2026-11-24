@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeKlasoru, BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { BELGE_AZAMI } from "../../../servis/asistanIste";
 import { Ikon } from "../../app/Ikon";
+import { Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 export interface SeciliBelge {
@@ -61,9 +62,6 @@ export function BelgeSecici({
   const [hata, setHata] = useState<Hata | null>(null);
   const [sorgu, setSorgu] = useState("");
   const [sonuclar, setSonuclar] = useState<BelgeOgesi[] | null>(null);
-  const kutu = useRef<HTMLDivElement>(null);
-
-  useEffect(() => kutu.current?.focus(), []);
 
   // The roots: shown as the start list, or used to find the root a role names.
   useEffect(() => {
@@ -199,26 +197,8 @@ export function BelgeSecici({
   const klasordeyiz = klasorId !== null && veri !== null;
 
   return (
-    <div className="bs-scrim">
-      <div
-        ref={kutu}
-        className="bs-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label={baslik}
-        tabIndex={-1}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            onKapat();
-          }
-        }}
-      >
-        <div className="bs-ust">
-          <b className="bs-baslik">{baslik}</b>
-          <button type="button" className="btn sm" onClick={onKapat}>Kapat</button>
-        </div>
-
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="genis">
+      <div className="bs-govde">
         <div className="bs-araclar">
           <form
             className="bs-ara"
@@ -233,7 +213,7 @@ export function BelgeSecici({
           </form>
           {muvekkiller && muvekkiller.length > 0 ? (
             <select
-              className="input bs-mv"
+              className="select bs-mv"
               aria-label="Müvekkil klasörü"
               value=""
               onChange={(e) => {
@@ -313,6 +293,6 @@ export function BelgeSecici({
           <button type="button" className="btn primary sm" onClick={onKapat}>Tamam</button>
         </div>
       </div>
-    </div>
+    </Pencere>
   );
 }

@@ -49,7 +49,7 @@ export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", 
       <div ref={kutu} className={`cmd pencere ${boyut}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
         <header className="pencere-h">
           <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>
-          <button type="button" className="btn ghost icon" aria-label="Kapat" onClick={onKapat}>✕</button>
+          <button type="button" className="btn ghost icon" aria-label="Pencereyi kapat" title="Kapat (Esc)" onClick={onKapat}>✕</button>
         </header>
         <div className="pencere-g">{children}</div>
       </div>

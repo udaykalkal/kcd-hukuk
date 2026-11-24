@@ -37,6 +37,15 @@ describe("Büro ve ekip", () => {
     expect(screen.queryByRole("button", { name: "Kişi ekle" })).toBeNull();
   });
 
+  it("the add-person window closes with its Kapat button", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("button", { name: "Kişi ekle" }));
+    const f = await screen.findByRole("dialog", { name: "Kişi ekle" });
+    fireEvent.click(within(f).getByRole("button", { name: "Pencereyi kapat" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Kişi ekle" })).toBeNull());
+  });
+
   it("a person is added to the team and shows in the list", async () => {
     const t = await hazir();
     ac(t);

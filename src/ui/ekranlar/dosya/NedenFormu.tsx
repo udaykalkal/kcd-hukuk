@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Pencere } from "../../ds";
 
 /**
  * A small form that asks for one reason and hands it to a command (Kapat, Yeniden aç, Pasif yap). It closes when the
@@ -7,10 +8,8 @@ import { useState } from "react";
 export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat }: { baslik: string; dugme: string; mesgul: boolean; onGonder: (neden: string) => Promise<boolean>; onKapat: () => void }) {
   const [neden, setNeden] = useState("");
   return (
-    <div className="scrim">
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="dar" disKapatir={false}>
       <form
-        className="cmd"
-        role="dialog"
         aria-label={baslik}
         onSubmit={(e) => {
           e.preventDefault();
@@ -19,7 +18,6 @@ export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat }: { basli
           });
         }}
       >
-        <h3>{baslik}</h3>
         <label className="small" htmlFor="neden-girdi">Neden</label>
         <input id="neden-girdi" className="input" autoFocus value={neden} onChange={(e) => setNeden(e.target.value)} />
         <div className="btn-row">
@@ -27,6 +25,6 @@ export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat }: { basli
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
-    </div>
+    </Pencere>
   );
 }

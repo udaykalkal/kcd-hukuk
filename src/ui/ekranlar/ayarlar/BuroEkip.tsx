@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../oturum/ayarVeri";
+import { Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
@@ -7,22 +8,21 @@ const ALANLAR = [["ad", "Ad"], ["rol", "Rol"], ["buro", "Büro"], ["eposta", "E-
 
 type Acik = { tur: "ekle" } | { tur: "duzenle"; kisa: string } | { tur: "pasif"; kisa: string } | { tur: "profil"; kod: string } | null;
 
-function Pencere({ baslik, onKapat, onGonder, mesgul, dugme, children }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; mesgul: boolean; dugme: string; children: ReactNode }) {
+function Cerceve({ baslik, onKapat, onGonder, mesgul, dugme, children }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; mesgul: boolean; dugme: string; children: ReactNode }) {
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (await onGonder()) onKapat();
   }
   return (
-    <div className="scrim">
-      <form className="cmd" role="dialog" aria-label={baslik} onSubmit={(e) => void gonder(e)}>
-        <h3>{baslik}</h3>
+    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
+      <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
         {children}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={mesgul}>{dugme}</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
-    </div>
+    </Pencere>
   );
 }
 
@@ -43,18 +43,18 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
   const [buro, setBuro] = useState(burolar.find((b) => b.ana)?.kod ?? burolar[0]?.kod ?? "");
   const [eposta, setEposta] = useState("");
   return (
-    <Pencere baslik="Kişi ekle" onKapat={onKapat} mesgul={komut.calisiyor} dugme="Ekle" onGonder={async () => {
+    <Cerceve baslik="Kişi ekle" onKapat={onKapat} mesgul={komut.calisiyor} dugme="Ekle" onGonder={async () => {
       const y = await komut.calistir("ekipEkle", { kisaAd: kisa, ad, rol, buro, ...(eposta.trim() ? { eposta: eposta.trim() } : {}) });
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
       <Alan id="ee-kisa" ad="Kısa ad" deger={kisa} onDegis={setKisa} />
       <Alan id="ee-ad" ad="Ad soyad" deger={ad} onDegis={setAd} />
       <label className="small" htmlFor="ee-rol">Rol</label>
-      <select id="ee-rol" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select>
+      <select id="ee-rol" className="select" value={rol} onChange={(e) => setRol(e.target.value)}>{ROLLER.map((r) => <option key={r} value={r}>{r}</option>)}</select>
       <label className="small" htmlFor="ee-buro">Büro</label>
-      <select id="ee-buro" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select>
+      <select id="ee-buro" className="select" value={buro} onChange={(e) => setBuro(e.target.value)}>{burolar.map((b) => <option key={b.kod} value={b.kod}>{b.kod}</option>)}</select>
       <Alan id="ee-eposta" ad="E-posta" deger={eposta} onDegis={setEposta} />
-    </Pencere>
+    </Cerceve>
   );
 }
 
@@ -63,14 +63,14 @@ function EkipDuzenleFormu({ kisa, onKapat }: { kisa: string; onKapat: () => void
   const [alan, setAlan] = useState<string>("ad");
   const [deger, setDeger] = useState("");
   return (
-    <Pencere baslik={`${kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
+    <Cerceve baslik={`${kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
       const y = await komut.calistir("ekipDuzenle", { kisaAd: kisa, alan, deger });
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
       <label className="small" htmlFor="ed-alan">Alan</label>
-      <select id="ed-alan" value={alan} onChange={(e) => setAlan(e.target.value)}>{ALANLAR.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</select>
+      <select id="ed-alan" className="select" value={alan} onChange={(e) => setAlan(e.target.value)}>{ALANLAR.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</select>
       <Alan id="ed-deger" ad="Yeni değer" deger={deger} onDegis={setDeger} />
-    </Pencere>
+    </Cerceve>
   );
 }
 
@@ -79,14 +79,14 @@ function PasifFormu({ kisa, ekip, onKapat }: { kisa: string; ekip: EkipSatiri[];
   const adaylar = ekip.filter((e) => e.aktif && e.kisa !== kisa);
   const [halef, setHalef] = useState(adaylar[0]?.kisa ?? "");
   return (
-    <Pencere baslik={`${kisa} · pasif yap`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Pasif yap" onGonder={async () => {
+    <Cerceve baslik={`${kisa} · pasif yap`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Pasif yap" onGonder={async () => {
       const y = await komut.calistir("ekipPasifYap", { kisaAd: kisa, halef });
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
       <p className="small">Açık dosyalar ve açık görevler bu kişiye geçer; kapalı dosyalara ve tamamlanmış görevlere dokunulmaz.</p>
       <label className="small" htmlFor="ep-halef">Açık işler kime geçsin?</label>
-      <select id="ep-halef" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select>
-    </Pencere>
+      <select id="ep-halef" className="select" value={halef} onChange={(e) => setHalef(e.target.value)}>{adaylar.map((e) => <option key={e.kisa} value={e.kisa}>{e.ad || e.kisa} · {e.kisa}</option>)}</select>
+    </Cerceve>
   );
 }
 
@@ -97,7 +97,7 @@ function ProfilFormu({ profil, onKapat }: { profil: BuroProfili; onKapat: () => 
   const [antet, setAntet] = useState(profil.antet);
   const [logo, setLogo] = useState(profil.logo);
   return (
-    <Pencere baslik={`${profil.kod} · büro profili`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
+    <Cerceve baslik={`${profil.kod} · büro profili`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
       const y = await komut.calistir("buroProfiliKaydet", { kod: profil.kod, tamAd, vekil, antet, logo });
       return !!y && y.yanit.durum !== "reddedildi";
     }}>
@@ -105,7 +105,7 @@ function ProfilFormu({ profil, onKapat }: { profil: BuroProfili; onKapat: () => 
       <Alan id="bp-vekil" ad="Vekil satırı" deger={vekil} onDegis={setVekil} />
       <Alan id="bp-antet" ad="Antet" deger={antet} onDegis={setAntet} />
       <Alan id="bp-logo" ad="Logo (Drive dosya kimliği, boş olabilir)" deger={logo} onDegis={setLogo} />
-    </Pencere>
+    </Cerceve>
   );
 }
 

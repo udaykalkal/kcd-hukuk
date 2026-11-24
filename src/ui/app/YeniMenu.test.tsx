@@ -32,7 +32,7 @@ describe("Yeni", () => {
     const pencere = screen.getByRole("dialog", { name: "Yeni" });
     expect(within(pencere).getByRole("heading", { name: "Yeni" })).toBeTruthy();
     expect(pencere.className).toContain("pencere");
-    fireEvent.click(within(pencere).getByRole("button", { name: "Kapat" }));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Pencereyi kapat" }));
     expect(kapandi).toBe(1);
   });
 

@@ -917,16 +917,14 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .dl2-satir > .dl2-pill, .dl2-satir > .dl2-tarih { display: none; }
 }
 
-/* Belge seçici (bs-) */
-.bs-scrim { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: var(--s-4); background: var(--scrim); overflow: hidden; }
-.bs-panel { display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: 80vh; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); overflow: hidden; outline: none; }
-.bs-ust, .bs-araclar, .bs-alt, .bs-yol { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: var(--s-2) var(--s-3); }
-.bs-ust { justify-content: space-between; border-bottom: 1px solid var(--line); }
+/* Belge seçici (bs-): the body of a shared Pencere */
+.bs-govde { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.bs-araclar, .bs-alt, .bs-yol { display: flex; align-items: center; gap: var(--s-2); min-width: 0; padding: var(--s-2) var(--s-3); }
 .bs-araclar { flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .bs-ara { display: flex; flex: 1 1 220px; gap: var(--s-2); min-width: 0; }
 .bs-ara .input { flex: 1; min-width: 0; }
 .bs-mv { flex: 0 1 200px; min-width: 0; }
-.bs-liste { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.bs-liste { flex: 1; min-height: 120px; max-height: 55vh; overflow-y: auto; overflow-x: hidden; }
 .bs-ogeler { list-style: none; margin: 0; padding: 0; }
 .bs-satir { border-bottom: 1px solid var(--line); }
 .bs-satir:last-child { border-bottom: 0; }
@@ -943,8 +941,6 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .bs-say { font-weight: var(--w-600); }
 .bs-bosluk { flex: 1; }
 @media (max-width: 699px) {
-  .bs-scrim { padding: 0; }
-  .bs-panel { max-width: none; max-height: none; height: 100%; border-radius: 0; border: 0; }
   .bs-not { white-space: normal; }
 }
 
