@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, ekipEpostalari, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, ekipEpostalari, ofisDeposu, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -153,4 +153,37 @@ test("Google ile giriş: EKİP'te aktif olan girer, olmayan giremez; yalnız kim
   // a state is good for one use
   assert.equal((await fetch(`${a.taban}/aktarici/geri?code=k&state=uydurma`, { redirect: "manual" })).status, 400);
   await a.kapat();
+});
+
+test("bulutta ofis onayı gizli kasada durur: hizmetin kendi kimliğiyle okunur ve yazılır", async () => {
+  const istekler = [];
+  let kasa = null;
+  const getir = async (adres, init = {}) => {
+    istekler.push({ adres, yontem: init.method ?? "GET", yetki: init.headers?.authorization });
+    if (adres.includes("metadata.google.internal")) return new Response(adres.endsWith("project-id") ? "proje-1" : JSON.stringify({ access_token: "hizmet-jetonu" }));
+    if (adres.endsWith("/versions/latest:access")) return kasa === null ? new Response("{}", { status: 404 }) : new Response(JSON.stringify({ payload: { data: Buffer.from(kasa).toString("base64") } }));
+    if (adres.endsWith(":addVersion")) {
+      kasa = Buffer.from(JSON.parse(init.body).payload.data, "base64").toString("utf8");
+      return new Response("{}");
+    }
+    return new Response("{}", { status: 500 });
+  };
+  const d = ofisDeposu({ jetonYolu: "/yok/jeton.json", gizliAd: "kcd-ofis", getir });
+  assert.equal(await d.oku(), null);
+  await d.yaz("yenileme-1");
+  assert.equal(kasa, "yenileme-1");
+  assert.equal(await ofisDeposu({ jetonYolu: "/yok", gizliAd: "kcd-ofis", getir }).oku(), "yenileme-1");
+  const gizli = istekler.filter((x) => x.adres.includes("secretmanager"));
+  assert.ok(gizli.every((x) => x.adres.startsWith("https://secretmanager.googleapis.com/v1/projects/proje-1/secrets/kcd-ofis") && x.yetki === "Bearer hizmet-jetonu"));
+});
+
+test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async () => {
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  const { sunucu, yonlendirme } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, adres: "https://kcd.example.test/", getir: async () => new Response("{}") });
+  assert.equal(yonlendirme, "https://kcd.example.test/aktarici/geri");
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/oturum/cikis`, { redirect: "manual" });
+  assert.match(y.headers.get("set-cookie"), /; Secure$/);
+  await new Promise((r) => sunucu.close(r));
 });

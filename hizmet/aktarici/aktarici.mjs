@@ -120,10 +120,47 @@ function jsonYaz(yol, deger) {
   chmodSync(yol, 0o600);
 }
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch } = {}) {
+/**
+ * Where the office approval is kept. On a developer's computer: a file. On Google Cloud Run the disk is wiped at every
+ * restart, so it is a secret in Secret Manager, read and written with the service's own identity (no key file anywhere).
+ */
+export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
+  let bellek; // undefined = not read yet
+  if (!gizliAd) {
+    return {
+      oku: async () => jsonOku(jetonYolu)?.yenileme ?? null,
+      yaz: async (yenileme) => jsonYaz(jetonYolu, { yenileme, alindi: new Date().toISOString() }),
+    };
+  }
+  const META = "http://metadata.google.internal/computeMetadata/v1";
+  const meta = async (yol) => (await getir(`${META}/${yol}`, { headers: { "metadata-flavor": "Google" } })).text();
+  const cagir = async (yol, init = {}) => {
+    const t = JSON.parse(await meta("instance/service-accounts/default/token")).access_token;
+    const proje = await meta("project/project-id");
+    return getir(`https://secretmanager.googleapis.com/v1/projects/${proje}/secrets/${gizliAd}${yol}`, { ...init, headers: { authorization: `Bearer ${t}`, "content-type": "application/json" } });
+  };
+  return {
+    async oku() {
+      if (bellek !== undefined) return bellek;
+      const y = await cagir("/versions/latest:access");
+      if (y.status === 404) return (bellek = null);
+      if (y.status !== 200) return null; // unreachable now: do not remember "none"
+      const g = await y.json();
+      return (bellek = Buffer.from(g.payload?.data ?? "", "base64").toString("utf8") || null);
+    },
+    async yaz(yenileme) {
+      const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(yenileme).toString("base64") } }) });
+      if (y.status !== 200) throw new Error("gizli_yazilamadi");
+      bellek = yenileme;
+    },
+  };
+}
+
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI } = {}) {
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
-  const kendi = `http://localhost:${port}`;
+  const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
+  const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
   const yonlendirme = `${kendi}${KOK}/geri`;
   const durumlar = new Map(); // state → "ofis" | "kisi"
   let erisim = null; // { deger, bitis }
@@ -142,7 +179,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
-      jsonYaz(ayarYolu, { ...(jsonOku(ayarYolu) ?? {}), oturumSirri: a.oturumSirri });
+      try {
+        jsonYaz(ayarYolu, { ...(jsonOku(ayarYolu) ?? {}), oturumSirri: a.oturumSirri });
+      } catch {
+        /* a read-only disk: the secret lives as long as this process; a host sets KCD_OTURUM_SIRRI */
+      }
     }
     return a;
   };
@@ -163,7 +204,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
     return ekip.epostalar.includes(kucuk(eposta));
   }
-  const jeton = () => jsonOku(jetonYolu);
 
   async function jetonIste(govde) {
     const a = ayar();
@@ -178,9 +218,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
   async function erisimAl() {
     if (erisim && erisim.bitis - 60_000 > Date.now()) return erisim.deger;
-    const j = jeton();
-    if (!j?.yenileme) return null;
-    const g = await jetonIste({ grant_type: "refresh_token", refresh_token: j.yenileme });
+    const yenileme = await ofis.oku();
+    if (!yenileme) return null;
+    const g = await jetonIste({ grant_type: "refresh_token", refresh_token: yenileme });
     if (!g) return null;
     erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
     return erisim.deger;
@@ -225,7 +265,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return yanit(res, 200, readFileSync(sayfa, "utf8"));
     }
     if (yol === `${KOK}/durum`) {
-      return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(jeton()?.yenileme), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });
+      return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(await ofis.oku()), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });
     }
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
@@ -260,7 +300,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
       if (!g?.refresh_token) return yanit(res, 400, "<p>Google kalıcı izin vermedi. Yeniden deneyin.</p>");
-      jsonYaz(jetonYolu, { yenileme: g.refresh_token, alindi: new Date().toISOString() });
+      await ofis.yaz(g.refresh_token);
       erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
       res.writeHead(302, { location: "/" });
       return res.end();
@@ -297,7 +337,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { sunucu, kendi, yonlendirme } = aktariciKur();
-  sunucu.listen(PORT, "localhost", () => {
+  // on a host (an address is given) every interface is listened on; on a developer's computer only this machine
+  sunucu.listen(PORT, process.env.KCD_ADRES ? "0.0.0.0" : "localhost", () => {
     console.log(`KCD aktarıcı: ${kendi}\nGoogle girişi: ${kendi}${KOK}/giris\nYönlendirme adresi (Google'a kayıtlı olmalı): ${yonlendirme}`);
   });
 }

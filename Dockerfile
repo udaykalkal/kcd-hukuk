@@ -1,0 +1,16 @@
+# KCD Hukuk on Google Cloud Run: builds the page, then runs the relay that serves it (docs/KURULUM-VE-BAKIM.md §4).
+FROM node:24-slim AS derleme
+WORKDIR /is
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+COPY index.html tsconfig.json vite.config.ts ./
+COPY src ./src
+RUN npx vite build
+
+FROM node:24-slim
+WORKDIR /uygulama
+ENV NODE_ENV=production KCD_AKTARICI_SAYFA=/uygulama/dist/index.html KCD_AKTARICI_VERI=/tmp/kcd
+COPY hizmet/aktarici/aktarici.mjs ./aktarici.mjs
+COPY --from=derleme /is/dist/index.html ./dist/index.html
+USER node
+CMD ["node", "aktarici.mjs"]
