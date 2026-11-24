@@ -49,14 +49,20 @@ describe("gazeteAyikla", () => {
     expect(madde?.tur).toBe("Yönetmelik");
   });
 
-  it("does not ask a host when the page is published", async () => {
-    let cagri = 0;
-    const getir: typeof fetch = () => {
-      cagri += 1;
-      return Promise.resolve(new Response("{}"));
+  it("a published page asks the office relay for the issue page and picks the titles out itself", async () => {
+    const adresler: string[] = [];
+    const sayfa = btoa("<html><body><p>yok</p></body></html>");
+    const getir: typeof fetch = (adres) => {
+      adresler.push(String(adres));
+      return Promise.resolve(new Response(JSON.stringify({ tarih: "2026-11-20", govde: sayfa })));
     };
     const sonuc = await gazeteGetir("2026-11-22", false, getir);
-    expect(sonuc.ok).toBe(false);
-    expect(cagri).toBe(0);
+    expect(adresler).toEqual(["/aktarici/gazete?gun=2026-11-22"]);
+    expect(sonuc).toEqual({ ok: true, tarih: "2026-11-20", maddeler: [] });
+  });
+
+  it("a page with no relay behind it says the gazette cannot be read there", async () => {
+    const yok: typeof fetch = () => Promise.resolve(new Response("{}", { status: 404 }));
+    expect(await gazeteGetir("2026-11-22", false, yok)).toEqual({ ok: false, metin: "Resmî Gazete bu sayfada okunamıyor." });
   });
 });
