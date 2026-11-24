@@ -29,8 +29,8 @@ describe("görev ve not on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.click(screen.getByRole("tab", { name: "İş" }));
-    expect(screen.getByText("Bu okumada görev satırı yok.")).toBeTruthy();
-    expect(screen.getByText("Bu okumada not satırı yok.")).toBeTruthy();
+    expect(screen.getByText("Bu dosyada açık görev yok.")).toBeTruthy();
+    expect(screen.getByText("Bu dosyada not yok.")).toBeTruthy();
     expect(screen.getAllByText("Kaydedilmedi. Yazma kapalı.").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole("textbox", { name: "Görev" }), { target: { value: "Dilekçeyi hazırla" } });
     fireEvent.click(screen.getByRole("button", { name: "Görevi tut" }));

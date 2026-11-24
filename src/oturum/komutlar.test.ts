@@ -5,7 +5,7 @@ import type { SahteSheets } from "../google/sheets.sahte";
 import { depoSahte } from "../google/depo.sahte";
 import { sheetsSahte } from "../google/sheets.sahte";
 import { takvimSahte } from "../google/takvim.sahte";
-import { depoKur } from "./komutlar";
+import { MAGAZALI, depoKur, olayAdi } from "./komutlar";
 import { oturumKur, type Oturum } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 import { fark, kur, type Izgara } from "./sahteKur";
@@ -392,5 +392,16 @@ describe("session commands", () => {
       expect(takvim.olaylar("ayh@group.calendar.example.test")).toEqual([]);
       expect(o.al().takvim).toMatchObject({ durum: "bekliyor" });
     });
+  });
+});
+
+describe("notice names", () => {
+  it("no command wrapped by magazali / kayitMagazali shows its raw plan name in a notice", () => {
+    for (const ad of [...Object.keys(MAGAZALI), "sureKuraliOnayla"]) {
+      const metin = olayAdi(ad);
+      expect(metin, ad).not.toBe(ad);
+      expect(metin, ad).not.toMatch(/^[a-zçğıöşü]+[A-Z]/);
+      expect(metin, ad).toMatch(/^[A-ZÇĞİÖŞÜ]/);
+    }
   });
 });

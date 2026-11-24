@@ -247,13 +247,14 @@ export function gorevDuzenle(store: KayitDeposu, girdi: GorevDuzenGirdi, simdi: 
   }, g.sorumlu ?? "");
   if (!normMu(n)) return n;
   const hucreler: Hucre[] = [];
+  // a cleared cell is written as "": a null value is skipped by Sheets and the old text would stay
   hucre(hucreler, B.gorev, g.is, n.is);
-  hucre(hucreler, B.son, g.son ?? null, n.son);
-  hucre(hucreler, B.saat, g.saat ?? null, n.saat);
-  hucre(hucreler, B.bitis, g.bitis ?? null, n.bitis);
-  hucre(hucreler, B.tur, g.tur ?? null, n.tur);
-  hucre(hucreler, B.belge, g.belge ?? null, n.belge);
-  hucre(hucreler, B.not, g.not ?? null, n.not);
+  hucre(hucreler, B.son, g.son ?? null, n.son ?? "");
+  hucre(hucreler, B.saat, g.saat ?? null, n.saat ?? "");
+  hucre(hucreler, B.bitis, g.bitis ?? null, n.bitis ?? "");
+  hucre(hucreler, B.tur, g.tur ?? null, n.tur ?? "");
+  hucre(hucreler, B.belge, g.belge ?? null, n.belge ?? "");
+  hucre(hucreler, B.not, g.not ?? null, n.not ?? "");
   hucre(hucreler, B.sorumlu, g.sorumlu, n.sorumlu);
   hucre(hucreler, B.dosyaNo, g.dosyaNo ?? null, n.dosyaNo);
   hucre(hucreler, B.dosya, eskiEtiket(store, g), n.etiket);

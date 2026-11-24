@@ -10,6 +10,7 @@ import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
 import { DurusmaFormu, SonucFormu } from "../takvim/DurusmaFormlari";
 import { AcilirMenu } from "./AcilirMenu";
+import { KayitKunyesi } from "./KayitKunyesi";
 
 export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
 
@@ -63,6 +64,15 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
   const ad = baslik || kayitNo;
   const soz = SOZ[tur];
   const gerekli = NEDEN_ZORUNLU.has(tur);
+  // the line under every window's title: which record it acts on
+  const kunye = (
+    <KayitKunyesi
+      baslik={ad}
+      dosya={tur === "sure" ? (sure?.dosyaNo ?? dosya) : tur === "not" ? (not?.kayit ?? dosya) : (gorev?.dosyaNo ?? dosya)}
+      gun={tur === "durusma" ? durusmaGunu : tur === "gorev" || tur === "toplanti" ? gorev?.son : tur === "sure" ? sure?.son : undefined}
+      saat={tur === "durusma" ? hearing?.saat : tur === "gorev" || tur === "toplanti" ? gorev?.saat : undefined}
+    />
+  );
   const nedenYeter = !gerekli || neden.trim().length >= 3;
 
   async function bitir(ad2: "gorevTamamla" | "gorevGeriAl", s: EylemSonucu) {
@@ -151,7 +161,8 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         <>
       {pen === "duzenle" ? (
         <Pencere baslik={soz.duzenle} onKapat={kapat} disKapatir={false}>
-          {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {kunye}
+          {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "not" ? <NotFormu dosya={dosya} muvekkil="" ilk={{ metin: not?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "sure" ? <SureFormu dosya={dosya} simdi={simdi ?? new Date()} ilk={{ baslik: sure?.tur ?? baslik, sonGun: sure?.son ?? "", guvenli: sure?.guvenli ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
@@ -160,18 +171,20 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       ) : null}
       {pen === "tasi" ? (
         <Pencere baslik="Duruşmanın tarihini değiştir" onKapat={kapat} disKapatir={false}>
+          {kunye}
           <DurusmaFormu dosya={dosya} ilk={{ tarih: durusmaGunu, saat: hearing?.saat ?? "", sekil: "", yer: "", not: "" }} duzenle={{ kayitNo, mod: "tarih" }} onBitti={kapat} onKapat={kapat} />
         </Pencere>
       ) : null}
       {pen === "sonuc" ? (
         <Pencere baslik="Duruşma sonucu" onKapat={kapat} disKapatir={false}>
+          {kunye}
           <SonucFormu kayitNo={kayitNo} onKapat={kapat} />
         </Pencere>
       ) : null}
       {pen === "yapildi" ? (
         <Pencere baslik="Süre yapıldı" boyut="dar" onKapat={kapat}>
+          {kunye}
           <form onSubmit={(e) => void sureYapildi(e)} aria-label="Süre yapıldı">
-            <p className="small">{ad}</p>
             <label className="small"><input type="checkbox" checked={uyap} onChange={(e) => setUyap(e.target.checked)} /> UYAP'a verildi</label>
             <div className="btn-row">
               <button type="submit" className="btn primary" disabled={komut.calisiyor}>Yapıldı</button>
@@ -182,6 +195,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       ) : null}
       {pen === "kaldir" ? (
         <Pencere baslik={soz.kaldir} boyut="dar" onKapat={kapat}>
+          {kunye}
           <form onSubmit={(e) => void kaldir(e)} aria-label={soz.kaldir}>
             <p>{soz.soru} {soz.not}</p>
             <label className="small" htmlFor="ke-neden">{gerekli ? "Neden" : "Neden (isteğe bağlı)"}</label>

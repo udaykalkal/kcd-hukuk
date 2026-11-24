@@ -119,8 +119,9 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
 const OLAY_ADI: Record<string, string> = {
   gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı",
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
+  sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
-const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
+export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 
 /** The same for the görev, toplantı and not planners, which answer a `PlanSonuc` and read a `KayitDeposu`. */
 function kayitMagazali<G>(f: (depo: KayitDeposu, g: G, simdi: Date, kim: string) => PlanSonuc): MagazaliKomut<G> {
