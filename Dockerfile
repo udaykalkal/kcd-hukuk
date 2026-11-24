@@ -2,7 +2,8 @@
 FROM node:24-slim AS derleme
 WORKDIR /is
 COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+# not `npm ci`: the lock file is written on a Mac and lacks the Linux-only optional packages
+RUN npm install --ignore-scripts --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 RUN npx vite build

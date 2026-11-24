@@ -97,6 +97,74 @@ Denetim list as a download.
 Not chosen: an office computer as the server, per-lawyer Google approval in the browser, the Claude artifact as the
 product, Google Workspace (owner: personal accounts only), a host outside Google (owner: Google Cloud).
 
+## 4b. Keys, Asistan and Agent, templates, case-law search (owner, 24.11.2026; design, not built)
+
+### Where API keys live
+
+One place, at the relay, never in a sheet and never in a browser.
+
+| Key | Who sets it | Where in the program | Used when |
+|---|---|---|---|
+| A person's own model key | that person | Ayarlar › Asistan › "Anahtarım" | that person asks the Asistan or the Agent something |
+| The office model key | an owner | Ayarlar › Yönetim › "Ofis anahtarları" | a person without their own key asks |
+| Other office keys (case-law service, any later provider) | an owner | the same panel | by the relay only |
+
+Rules: a key is typed once and sent to the relay over HTTPS; it is stored encrypted in Firestore under the person's e-mail
+(or under "ofis"); it is never sent back, the screen shows only the provider, the last four characters and the date; "Dene"
+makes one tiny test call and says whether the key works; "Kaldır" deletes it. A person's key is used only for that person.
+The relay keeps a count of calls and tokens per person per day, never the text. `KCD HESAPLAR › ANAHTARLAR` is retired.
+
+### How Asistan and the Agent work on this host
+
+1. The lawyer opens **Asistan** (whole office or one dosya) or the **Agent** dock on a Dosya page (the same conversation,
+   fixed to that dosya), and picks the job: Sor, Rapor, Yaz, Düzenle, Eksik, Araştır, E-posta.
+2. **Okunacak belgeler:** the dosya's Drive folder is listed through the relay; nothing is ticked by default; only ticked
+   files are read, and the screen shows the running total.
+3. The page builds the request and passes it through the **privacy gate** (`gizlilik/hazirla`): unticked documents, scans,
+   Gelir amounts and bare 11-digit numbers do not go out; a refused request says why and nothing is sent.
+4. The cleaned request goes to the relay (`/aktarici/model`). The relay picks the key (the person's own, else the
+   office's), calls the model, and passes the answer back. It stores neither the question nor the answer.
+5. The answer is a **proposal**: text with sources. Quotes are checked against the documents read ("doğrulandı" /
+   "doğrulanamadı"), and a coverage line says what was read, what was not, and that amounts were hidden.
+6. Nothing is written until the lawyer presses a button: "Belge olarak aç" (a draft in the editor), "Görev yap", "Süre
+   öner", "Özet olarak kaydet", "Müvekkile yaz" (opens the mail text to copy or send from the lawyer's own mail). Each
+   button runs the ordinary command of the record's own slice, with the same guards as any hand entry.
+7. Chats live in memory and are cleared on Çıkış; nothing of a conversation is stored at the relay or in a sheet.
+
+To build: the relay's model route and key store, the Drive source through the relay, then the screens' wiring. The privacy
+gate, the quote check, the coverage line and the request builder already exist with tests.
+
+### Templates (Şablonlar)
+
+- Templates are ordinary files in one Drive folder of the office ("uygulama şablonları" in the connection file). Adding a
+  template is dropping a Word, UDF or text file there, or "Şablon ekle" in the program. No template is stored in the program.
+- Belgeler › Şablonlar lists them live through the relay: "Bununla yaz" opens the text as a draft tied to a dosya (or
+  "Dosyasız"); "Listeden kaldır" hides one (to change: office-wide instead of per device).
+- **Filling:** fields the sheet already knows (client, other side, court, esas no, lawyer, today) are filled by the
+  program itself, exactly, without a model. "Şablonla yaz" then asks the Asistan only for the free text, as a proposal.
+- **Out:** Word, UDF and PDF; "Drive'a kaydet" puts the file in the dosya's folder and adds the BELGE KAYITLARI row;
+  "Gönderildi" records UYAP, e-posta or elden with the date. The program never files on UYAP itself.
+- To check before relying on it: a UDF made by the program opened in the UYAP editor, and a Word file opened in Word.
+
+### Case-law search (İçtihat) on Google Cloud, connected for everyone
+
+The data is the open set of 11 million decisions on Hugging Face. No lawyer downloads anything.
+
+- **One small machine in the same Google Cloud project** (Compute Engine, about 50 GB disk, no public address) runs the
+  search service that already exists and has tests (`hizmet/ictihat/`). It downloads the data from Hugging Face itself,
+  once, and builds the index on its disk.
+- **The relay is the only door:** `/aktarici/ictihat/…` checks the lawyer's sign-in, adds the service's key (held in
+  Secret Manager) and passes the search on over the project's private network. The key and the machine's address never
+  reach a browser.
+- **In the program:** Hukuk › İçtihat is a search box that just works for every signed-in member; the connect form and
+  the download list disappear for lawyers. Choosing which sources are loaded moves to the owner's panel.
+- Only the lawyer's search words go there, never a client name or a document (the existing rule). If the machine is down,
+  the tab says so and the rest of the program is untouched.
+- Rough cost: 15–25 USD a month for the machine and disk. Order: Danıştay, AYM and Emsal first (about 9 GB), measure, then
+  Yargıtay (12–22 GB).
+- Alternative to weigh later: Google BigQuery could hold the decisions with no machine at all and very low cost, but its
+  text search has no relevance ranking of the kind lawyers expect; unverified, so the built service comes first.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed
@@ -252,3 +320,22 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   of the 15 requests).
 - **Billing linked by the owner:** a free-trial billing account, about ₺14,951 credit, 90 days. When the trial ends Google
   stops the services unless the account is upgraded to a full account: upgrade before **22.02.2027**.
+- **Source off the Mac:** private repository `github.com/udaykalkal/kcd-hukuk` (owner's GitHub account `udaykalkal`), `main`
+  pushed. No secret is in it (scanned before the push).
+- **Google's command-line tool installed on the Mac** (Homebrew `gcloud-cli`), signed in as the office account, project
+  `kcd-hukuk-515707`.
+- **Google Cloud, done by commands (all repeatable):** services enabled (Cloud Run, Cloud Build, Artifact Registry, Secret
+  Manager); secrets `kcd-istemci-sirri`, `kcd-oturum-sirri`, `kcd-ofis-jetonu` (the last is written by the relay when the
+  owner approves); service identity `kcd-aktarici@kcd-hukuk-515707.iam.gserviceaccount.com` with read access to the three and
+  write access to the last; the project's build account given `roles/run.builder` (a new project refuses to build without it).
+- **Live on Cloud Run:** service `kcd-hukuk`, region `europe-west1`, at most one instance, sleeping when unused. Address
+  **https://kcd-hukuk-17788212540.europe-west1.run.app**. Bound to the test copies (`deneme`), owner `asenadogan@gmail.com`.
+  Return address added to the sign-in client. Checked from outside: the page gives only the sign-in screen, a table request
+  without sign-in answers 401, the office approval without an owner's sign-in answers 403.
+- **Publishing from now on:** `npm run yayinla` (every check, the relay tests, then the deploy; settings on the service are
+  kept). Two build failures on the way, both fixed: the build account's permission, and the lock file written on a Mac
+  lacking Linux-only packages (the container uses `npm install`).
+- Still on the Mac only: the two files in `hizmet/aktarici/veri/` (the local test relay's settings and approval). They are
+  not needed by the hosted program.
+- Owner's further asks recorded as designs in §4b: the key store, the Asistan and Agent flow, templates, and the case-law
+  search on Google Cloud.
