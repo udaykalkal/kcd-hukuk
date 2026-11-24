@@ -38,8 +38,13 @@ and 2 below are done; resume at step 3.
 5. Then down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b),
    Takvim (5.7), Emsal while writing (5.3), calculators (5.9), Mali (5.8), UYAP tab (5.5).
 
-**Waiting for the owner:** yes/no to switching the office database (Firestore) on, and the other three decisions in
-`docs/KURULUM-VE-BAKIM.md` §4h-b; upload of `tasarim/logo/google-onay-120.png` on Google's Branding page; the office's
+**The owner said yes to the office database (24.11.2026, last message).** It is switched on and empty: Firestore
+`(default)` in europe-west1, delete protection on, reachable only by the relay's account, budget alert 100 TRY a month
+(`docs/KURULUM-VE-BAKIM.md` §4h-b). Next for 4a.8: stage 1, the store's shape from the schema and the analysis of the
+bağlantı dosyası, written and agreed before any code.
+
+**Waiting for the owner:** the other three decisions in `docs/KURULUM-VE-BAKIM.md` §4h-b (the cut-off rule, how long
+conversations and history are kept, the read-only settings sheet); upload of `tasarim/logo/google-onay-120.png` on Google's Branding page; the office's
 confirmation of the deadline rules (5.11).
 
 **Test data on the copies:** test dosya D-9001 with its own test Drive folder; test folder "DENEME · dosyasız

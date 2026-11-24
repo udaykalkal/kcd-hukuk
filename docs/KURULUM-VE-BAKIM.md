@@ -515,7 +515,15 @@ new Cloud service and waits for the owner's yes** (`AGENTS.md`).
 
 ### What must be decided before building
 
-1. Yes to switching Firestore on (expected cost: nothing).
+**Decided 24.11.2026 (owner: "yes we can switch").** Done the same evening: Firestore service enabled in
+`kcd-hukuk-515707`; the database `(default)` created in **europe-west1 (Belgium)**, the same region as the hosted
+service, native mode, **delete protection on, point-in-time recovery off** (that is a paid extra); the hosted service's
+own account `kcd-aktarici@` given the database-user role, so only the relay can reach it and no browser can; a budget
+alert "KCD Hukuk · düşük uyarı" of 100 TRY a month on the project with e-mails to the billing owner at 10, 50 and 100
+percent (it counts what would really be charged, after the trial credit). The database is empty; nothing in the
+program uses it yet. The location cannot be changed later.
+
+1. ~~Yes to switching Firestore on~~ — yes (above).
 2. The cut-off rule: from that day the sheets are protected and nobody types into them.
 3. How long conversations and history are kept (proposal: conversations 30 days, history for the life of the dosya).
 4. Whether the office wants the read-only settings sheet.
