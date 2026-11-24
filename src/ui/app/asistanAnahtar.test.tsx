@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { sahteClaude } from "../../google/claude";
 import { isaretciSec } from "../../oturum/isaretci";
 import type { AnahtarKasasi } from "../../oturum/oturum";
 import { sahteOturum } from "../../oturum/sahteOturum";
@@ -22,7 +21,9 @@ afterEach(cleanup);
 
 describe("Asistan on a host that holds the key (Y-50)", () => {
   it("a typed question is sent through the session and the answer is shown; no key is asked on the page", async () => {
-    const model = sahteClaude("Zamanaşımı beş yıldır.");
+    // a stand-in model: the screens may not import the plugs (docs/MIMARI.md §2)
+    const istemler: string[] = [];
+    const model = { istemler, sample: async (istem: string) => (istemler.push(istem), { text: "Zamanaşımı beş yıldır.", model: "sahte" }) };
     const t = sahteOturum({ kimlik: "ayse@example.test", model });
     await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
     location.hash = "#asistan";
