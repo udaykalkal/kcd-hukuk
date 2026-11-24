@@ -6,3 +6,6 @@ dist/
 dist-sahte/
 .env.local
 .env.*.local
+hizmet/ictihat/ictihat_veri/
+__pycache__/
+*.pyc
