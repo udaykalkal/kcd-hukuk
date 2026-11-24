@@ -955,7 +955,7 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .as2-x:hover { color: var(--ink); }
 
 /* ===================== içtihat screen: search first, sources folded at the bottom ===================== */
-.ic { display: flex; flex-direction: column; gap: var(--s-4); }
+.ic-ekran { display: flex; flex-direction: column; gap: var(--s-4); }
 .ic-ara { display: flex; flex-direction: column; gap: var(--s-3); }
 .ic-kutu { display: flex; gap: var(--s-2); }
 .ic-q { flex: 1 1 auto; height: 40px; font-size: var(--fs-14); }

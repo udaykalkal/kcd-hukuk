@@ -25,8 +25,9 @@ function ayarYaz(a: IctihatAyar | null): void {
 
 const gb = (mb: number): string => (mb >= 1000 ? `${(mb / 1000).toFixed(1).replace(".", ",")} GB` : `${mb} MB`);
 const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
-const kunye = (k: { mahkeme: string; kaynak?: string; esas: string; karar: string; tarih: string }): string =>
-  `${k.mahkeme || k.kaynak || ""} · ${k.esas} E., ${k.karar} K.${k.tarih ? ` · ${trGun(k.tarih)}` : ""}`;
+/** A decision's heading. A decision without a court line is named by its source's own name, never by its code. */
+const kunye = (k: { mahkeme: string; kaynak?: string; esas: string; karar: string; tarih: string }, adlar?: ReadonlyMap<string, string>): string =>
+  `${k.mahkeme || (k.kaynak ? (adlar?.get(k.kaynak) ?? k.kaynak) : "")} · ${k.esas} E., ${k.karar} K.${k.tarih ? ` · ${trGun(k.tarih)}` : ""}`;
 const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 function Baglan({ onBaglan }: { onBaglan: (a: IctihatAyar) => void }) {
@@ -152,6 +153,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   }, [ofis]);
   const plug = useMemo(() => verilen ?? (ofis ? ictihatAktarici((u, i) => fetch(u, i)) : ayar ? ictihatRest(ayar, (u, i) => fetch(u, i)) : null), [verilen, ayar, ofis]);
   const [kaynaklar, setKaynaklar] = useState<KaynakDurumu[] | null>(null);
+  const adlar = new Map((kaynaklar ?? []).map((x) => [x.kaynak, x.ad] as const));
   const [hata, setHata] = useState("");
   const [q, setQ] = useState("");
   const [mahkeme, setMahkeme] = useState("");
@@ -212,7 +214,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
 
   async function ac(k: KararOzeti) {
     const r = await plug?.karar(k.kimlik);
-    if (r?.ok) setAcik({ ad: kunye(k), metin: r.deger.metin });
+    if (r?.ok) setAcik({ ad: kunye(k, adlar), metin: r.deger.metin });
     else if (r) setHata(hataMetni(r.kod, r.p ?? {}));
   }
 
@@ -228,7 +230,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
         <h3 className="card-t">İçtihat</h3>
         {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); setKaynaklar(null); setSonuc(null); }}>Bağlantıyı değiştir</button> : null}
       </div>
-      <div className="card-b ic">
+      <div className="card-b ic-ekran">
         {hata ? <p className="small" role="alert">{hata}</p> : null}
         {hazirlar.length > 0 ? (
           <form className="ic-ara" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>
@@ -263,7 +265,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
                   {sonuc.map((k) => (
                     <li key={k.kimlik}>
                       <button type="button" className="ic-satir" aria-label="Kararı aç" onClick={() => void ac(k)}>
-                        <strong className="ic-kunye">{kunye(k)}</strong>
+                        <strong className="ic-kunye">{kunye(k, adlar)}</strong>
                         <span className="ic-parca">{k.parca}</span>
                       </button>
                     </li>
