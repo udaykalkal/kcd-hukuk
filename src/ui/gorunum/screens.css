@@ -1193,3 +1193,12 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ks-kart-t { font-size: var(--fs-13); font-weight: var(--w-600); }
 .ks-kart-d { margin: 0; }
 .ks-kart-d .rows { margin: 0; }
+
+/* ---- Record actions (ke-): finish, correct, move or remove a record from wherever it is shown ---- */
+.ke-eylem { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s-2); flex: none; margin-left: auto; }
+.ke-menu { min-width: 28px; padding: 0 var(--s-2); font-weight: var(--w-600); letter-spacing: .06em; }
+.ke-yap, .ke-sonuc { white-space: nowrap; }
+.ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }
+.ke-satir { align-items: center; gap: var(--s-2); }
+.ke-baslik { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.ke-bitti-satir :is(.bg-t, .ke-baslik, .t) { text-decoration: line-through; color: var(--ink-3); }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
+import { sureNolulari } from "../../../alan/kayit/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
 import { AsistanKonusma } from "../asistan/AsistanKonusma";
@@ -14,6 +15,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { AsamaCubugu } from "./AsamaCubugu";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DriveListesi, klasorAdresi } from "./DriveListesi";
+import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { IsBlok } from "./IsBlok";
 import { NedenFormu } from "./NedenFormu";
 import { OzetKart } from "./OzetKart";
@@ -109,7 +111,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const gun = bugun(simdi);
   const durusmalar = durusmaSonra(durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit), gun);
   const sureler = sureTablosu(okuma);
-  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, gun);
+  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), gun);
   const ilk = sira[0];
   const kagit = kagitDosyasi(tur, satir);
   const taslak = taslaklar.find((t) => t.id === taslakId) ?? taslaklarDosya(kayit)[0];
@@ -217,6 +219,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                     <li key={r.anahtar} className="row tall nx">
                       <span className={`when num dl2-s-${r.ton}`}>{r.zaman}</span>
                       <span className="main"><span className="t">{r.ne}</span>{r.alt ? <span className="s num">{r.alt}</span> : null}</span>
+                      {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ne} dosya={kayit} simdi={simdi} /> : null}
                     </li>
                   ))}
                 </ul>
@@ -261,7 +264,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 )}
               </div>
             ) : null}
-            {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} /> : null}
+            {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
             {sekme === "mali" ? (
               <div className="stat-row">
                 <div className="stat"><span className="eyebrow">Ücret anlaşması</span><span className="v num">—</span></div>

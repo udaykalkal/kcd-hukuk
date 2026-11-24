@@ -7,7 +7,7 @@ import { disaAktar, type Bicim } from "../../../servis/disaAktar";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
-import { AcilirMenu } from "./AcilirMenu";
+import { AcilirMenu } from "../ortak/AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import { BelgeParagraf, type AgentAkisi, type ParagrafIslemleri } from "./BelgeParagraf";

@@ -23,8 +23,8 @@ import { sureBelirle, sureIptal, sureTamamla, tebligatKaydet, type SureBelirleGi
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
-import { gorevDuzenle, gorevEkle, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
-import { notEkle } from "../alan/kayit/not";
+import { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
+import { notDuzenle, notEkle, notKaldir } from "../alan/kayit/not";
 import type { KayitDeposu, PlanSonuc } from "../alan/kayit/tipler";
 import { alanlaraCevir } from "./baslikCevir";
 import { kayitDeposuKur } from "./kayitDepo";
@@ -133,9 +133,12 @@ export const MAGAZALI = {
   gorevEkle: kayitMagazali<Parameters<typeof gorevEkle>[1]>(gorevEkle),
   gorevDuzenle: kayitMagazali<Parameters<typeof gorevDuzenle>[1]>(gorevDuzenle),
   gorevTamamla: kayitMagazali<Parameters<typeof gorevTamamla>[1]>(gorevTamamla),
+  gorevGeriAl: kayitMagazali<Parameters<typeof gorevGeriAl>[1]>(gorevGeriAl),
   gorevSil: kayitMagazali<Parameters<typeof gorevSil>[1]>(gorevSil),
   toplantiEkle: kayitMagazali<Parameters<typeof toplantiEkle>[1]>(toplantiEkle),
   notEkle: kayitMagazali<Parameters<typeof notEkle>[1]>(notEkle),
+  notDuzenle: kayitMagazali<Parameters<typeof notDuzenle>[1]>(notDuzenle),
+  notKaldir: kayitMagazali<Parameters<typeof notKaldir>[1]>(notKaldir),
   sureBelirle: magazali<SureBelirleGirdi>(sureBelirle),
   sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
   sureIptal: magazali<SureIptalGirdi>(sureIptal),

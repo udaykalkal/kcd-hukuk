@@ -4,8 +4,54 @@ import { useKomut } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
+/** What the edit form of a süre starts from. */
+export interface SureIlk {
+  baslik: string;
+  sonGun: string;
+  guvenli: string;
+}
+
+/** "Yeni süre", or with `duzenle` the correction of an existing one (its last day and safe day, by hand, with the reason). */
+export function SureFormu({ ilk, duzenle, ...yeni }: { dosya: string; simdi: Date; ilk?: SureIlk; duzenle?: string } & YeniFormOz) {
+  if (duzenle) return <SureDuzenleFormu kayitNo={duzenle} ilk={ilk} onBitti={yeni.onBitti} onKapat={yeni.onKapat} />;
+  return <SureYeniFormu {...yeni} />;
+}
+
+/** The days of a süre are corrected by hand; the program says so by asking for the reason, which `sureBelirle` keeps on the row. */
+function SureDuzenleFormu({ kayitNo, ilk, onBitti, onKapat }: { kayitNo: string; ilk: SureIlk | undefined; onBitti: YeniFormOz["onBitti"]; onKapat: () => void }) {
+  const komut = useKomut();
+  const [son, setSon] = useState(ilk?.sonGun ?? "");
+  const [guvenli, setGuvenli] = useState(ilk?.guvenli ?? "");
+  const [neden, setNeden] = useState("");
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("sureBelirle", { kayitNo, kaynak: "elle", sonGun: son, ...(guvenli ? { guvenli } : {}), neden: neden.trim() });
+    if (y && y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Süreyi düzenle">
+      {ilk?.baslik ? <p className="small"><strong>{ilk.baslik}</strong></p> : null}
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="sd-son">Son gün</label>
+          <input id="sd-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="sd-guvenli">Güvenli son gün</label>
+          <input id="sd-guvenli" className="input" type="date" value={guvenli} onChange={(e) => setGuvenli(e.target.value)} />
+        </div>
+      </div>
+      <label className="small" htmlFor="sd-neden">Neden değiştiriyorsunuz?</label>
+      <input id="sd-neden" className="input" value={neden} onChange={(e) => setNeden(e.target.value)} />
+      <FormAlt dugme="Kaydet" mesgul={komut.calisiyor} devre={!son || neden.trim().length < 3} ipucu="Son günü ve değiştirme nedenini (en az 3 harf) yazın." onKapat={onKapat} />
+    </form>
+  );
+}
+
 /** "Yeni süre": the rule and the day of service give the last day, shown with its arithmetic before anything is saved. */
-export function SureFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
+function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
   const komut = useKomut();
   const h = useSureHesap(simdi, undefined, true);
   const girdi = h.girdi(dosya);

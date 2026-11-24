@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gorevDuzenle, gorevEkle, gorevSil, gorevTamamla } from "./gorev";
+import { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla } from "./gorev";
 import { kayitNo } from "./kural";
 import { gorevListesi } from "./sorgular";
 import { ETIKET, SIMDI, depo, gDepo, plan, red, adimEkle } from "./sabit.test";
@@ -223,6 +223,61 @@ describe("gorevSil", () => {
   it("tamamlanmış görevi siler", () => {
     const p = plan(gorevSil(depo(), { komutId: "k", gorev: "G-0041-k2", neden: "Yanlış" }, SIMDI, "AY"));
     expect(p.kirli.map((k) => k.kayitNo)).toEqual(["G-0041-k2"]);
+  });
+});
+
+describe("gorevGeriAl", () => {
+  it("tamamlanmış görevi açığa döndürür ve tamamlanma gününü siler", () => {
+    const temel = depo();
+    const p = plan(
+      gorevGeriAl(
+        depo({ gorevler: [...temel.gorevler, { kayitNo: kayitNo("G-0044-k2"), is: "Bitti", durum: "Tamamlandı", tamamlanma: "2026-11-20", sorumlu: "AY" }] }),
+        { komutId: "k", gorev: "G-0044-k2" },
+        SIMDI,
+        "AY",
+      ),
+    );
+    expect(p.ad).toBe("gorevGeriAl");
+    expect(p.adimlar[0]).toMatchObject({
+      tur: "yaz",
+      hucreler: [
+        { alan: "DURUM", once: "Tamamlandı", sonra: "Açık" },
+        { alan: "TAMAMLANMA", once: "2026-11-20", sonra: "" },
+      ],
+    });
+  });
+
+  it("açık görevde değişecek bir şey yok der", () => {
+    red(gorevGeriAl(depo(), { komutId: "k", gorev: "G-0040-k2" }, SIMDI, "AY"), "degisiklik_yok");
+  });
+
+  it("iptal edilmişi açmaz", () => {
+    const temel = depo();
+    red(gorevGeriAl(depo({ gorevler: [...temel.gorevler, { kayitNo: kayitNo("G-0045-k2"), is: "X", durum: "İptal", sorumlu: "AY" }] }), { komutId: "k", gorev: "G-0045-k2" }, SIMDI, "AY"), "degisiklik_yok");
+  });
+
+  it("olmayanı reddeder", () => {
+    red(gorevGeriAl(depo(), { komutId: "k", gorev: "G-0999-k2" }, SIMDI, "AY"), "kayit_yok");
+  });
+});
+
+describe("silinmiş görev", () => {
+  it("SİLİNENLER'de olan görev üzerinde hiçbir komut çalışmaz", () => {
+    const d = depo({ emekli: ["G-0040-k2"] });
+    red(gorevTamamla(d, { komutId: "k", gorev: "G-0040-k2" }, SIMDI, "AY"), "kayit_yok");
+    red(gorevDuzenle(d, { komutId: "k", gorev: "G-0040-k2", alanlar: { is: "Y" } }, SIMDI, "AY"), "kayit_yok");
+    red(gorevSil(d, { komutId: "k", gorev: "G-0040-k2", neden: "x" }, SIMDI, "AY"), "kayit_yok");
+  });
+});
+
+describe("toplantı satırı görev komutlarıyla düzenlenir, tamamlanır, kaldırılır", () => {
+  it("toplantının günü ve saati gorevDuzenle ile değişir; yapıldı ve kaldırma görevinkiyle aynıdır", () => {
+    const temel = depo();
+    const d = depo({ gorevler: [...temel.gorevler, { kayitNo: kayitNo("G-0046-k2"), is: "Müvekkille toplantı", durum: "Açık", son: "2026-11-25", saat: "10:00", tur: "Toplantı", sorumlu: "AY" }] });
+    const p = plan(gorevDuzenle(d, { komutId: "k", gorev: "G-0046-k2", alanlar: { son: "2026-11-26", saat: "11:30" } }, SIMDI, "AY"));
+    expect(p.adimlar[0]).toMatchObject({ hucreler: [{ alan: "SON TARİH", once: "2026-11-25", sonra: "2026-11-26" }, { alan: "SAAT", once: "10:00", sonra: "11:30" }] });
+    expect(plan(gorevTamamla(d, { komutId: "k", gorev: "G-0046-k2" }, SIMDI, "AY")).adimlar[0]).toMatchObject({ tur: "yaz" });
+    expect(plan(gorevSil(d, { komutId: "k", gorev: "G-0046-k2", neden: "İptal oldu" }, SIMDI, "AY")).adimlar[0]).toMatchObject({ tur: "sil", mod: "silinenler" });
   });
 });
 

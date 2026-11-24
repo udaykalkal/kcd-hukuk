@@ -1,6 +1,7 @@
+import { kayitAnahtari } from "../../cekirdek/kayit";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { AlanBaslik } from "../../sema/baslik";
-import { GOREV_ALAN, NOT_ALAN } from "../../sema/kayitlar";
+import { GOREV_ALAN, NOT_ALAN, SURE_ALAN } from "../../sema/kayitlar";
 import { tabloOku } from "../../sema/oku";
 import { anlik, bos, durumKat, ggAa, katla, saatNorm } from "./kural";
 import type { EtkinlikKaydi, KayitDeposu } from "./tipler";
@@ -234,6 +235,10 @@ export interface DosyaGorev {
   kayit: string;
   gorev: string;
   durum: string;
+  /** "Toplantı" for a meeting row. */
+  tur: string;
+  /** The day it was finished, as the sheet shows it; empty while open. */
+  tamamlanma: string;
 }
 
 export interface DosyaNot {
@@ -245,7 +250,7 @@ function emekliKume(emekli?: readonly string[]): Set<string> {
   const kume = new Set<string>();
   for (const no of emekli ?? []) {
     const n = no.trim();
-    if (n) kume.add(n);
+    if (n) kume.add(kayitAnahtari(n));
   }
   return kume;
 }
@@ -261,22 +266,61 @@ function izgara(grid: string[][] | undefined, alanlar: readonly AlanBaslik[], ki
 export function gorevSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): DosyaGorev[] {
   const kume = emekliKume(emekli);
   return izgara(grid, GOREV_ALAN, "kayit")
-    .filter((s) => !kume.has(s.kayit ?? ""))
-    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "" }));
+    .filter((s) => !kume.has(kayitAnahtari(s.kayit ?? "")))
+    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "" }));
 }
 
 /** Rows already in the read cache. A missing grid is empty; nothing is invented. */
 export function dosyaGorevleri(grid: string[][] | undefined, dosyaNo: string, emekli?: readonly string[]): DosyaGorev[] {
   const kume = emekliKume(emekli);
   return izgara(grid, GOREV_ALAN, "kayit")
-    .filter((s) => s.dosyaNo === dosyaNo && !kume.has(s.kayit ?? ""))
-    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "" }));
+    .filter((s) => s.dosyaNo === dosyaNo && !kume.has(kayitAnahtari(s.kayit ?? "")))
+    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "" }));
 }
 
 /** NOTLAR may keep a notice on row 1. The note's own kayıt no is KCD NO; KAYIT is the case. */
 export function dosyaNotlari(grid: string[][] | undefined, dosyaNo: string, emekli?: readonly string[]): DosyaNot[] {
   const kume = emekliKume(emekli);
   return izgara(grid, NOT_ALAN, "no")
-    .filter((s) => s.kayit === dosyaNo && !kume.has(s.no ?? ""))
+    .filter((s) => s.kayit === dosyaNo && !kume.has(kayitAnahtari(s.no ?? "")))
     .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "" }));
+}
+
+/** A date as the sheet shows it (GG.AA.YYYY or already YYYY-AA-GG) as the day a date field takes; "" when it is neither. */
+function gunMetni(s: string | undefined): string {
+  const t = (s ?? "").trim();
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(t);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return /^\d{4}-\d{2}-\d{2}/.test(t) ? t.slice(0, 10) : "";
+}
+
+export type KayitDetayTuru = "gorev" | "not" | "sure";
+
+/**
+ * One live row of the görev, not or süre tab with its fields by name, days as `YYYY-AA-GG`: what an edit form starts
+ * from. A retired number or a number that is not in the read gives `undefined`.
+ */
+export function kayitDetayi(grid: string[][] | undefined, tur: KayitDetayTuru, no: string, emekli?: readonly string[]): Record<string, string> | undefined {
+  if (emekliKume(emekli).has(kayitAnahtari(no))) return undefined;
+  const alanlar = tur === "gorev" ? GOREV_ALAN : tur === "not" ? NOT_ALAN : SURE_ALAN;
+  const kimlik = tur === "not" ? "no" : "kayit";
+  const satir = izgara(grid, alanlar, kimlik).find((s) => (s[kimlik] ?? "") === no);
+  if (!satir) return undefined;
+  const cikti: Record<string, string> = { ...satir };
+  for (const a of ["son", "bitis", "guvenli", "tamamlanma"]) if (a in cikti) cikti[a] = gunMetni(cikti[a]);
+  return cikti;
+}
+
+/**
+ * The open süre rows of a dosya with their own kayıt no filled in from the SÜRELER grid. The older süre reader looks for a
+ * "KAYIT NO" heading and the office's sheet says "KCD NO", so its rows come without a number; a row is found here by its
+ * title and last day.
+ */
+export function sureNolulari<T extends { kayitNo: string; baslik: string; sonGun: string }>(acik: readonly T[], grid: string[][] | undefined, dosyaNo: string): T[] {
+  const satirlar = izgara(grid, SURE_ALAN, "kayit").filter((s) => s.dosyaNo === dosyaNo);
+  return acik.map((a) => {
+    if (a.kayitNo) return a;
+    const s = satirlar.find((x) => x.tur === a.baslik && gunMetni(x.son) === a.sonGun);
+    return s?.kayit ? { ...a, kayitNo: s.kayit } : a;
+  });
 }
