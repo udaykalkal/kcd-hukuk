@@ -244,7 +244,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                   <span className="grow" />
                   <button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button>
                 </div>
-                <DriveListesi klasor={drive} />
+                <DriveListesi klasor={drive} dosya={kayit} />
                 <h3 className="card-t dy-alt-baslik">Bu dosyada yazılanlar</h3>
                 {yazilanlar.length ? (
                   <ul className="rows">

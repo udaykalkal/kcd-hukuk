@@ -15,7 +15,7 @@ import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } 
 import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
-import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "../alan/muvekkil/komut";
+import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
 import { MASRAF_YARDIMCI, TUR, turTanimiAl } from "../sema/tur";
@@ -47,6 +47,7 @@ export const KOMUTLAR = {
   muvekkilEkle,
   muvekkilAlanDuzenle,
   muvekkilPasifYap,
+  muvekkilKlasorBagla,
   muvekkilAktifYap,
   farkliKisiler,
   dosyaSil,

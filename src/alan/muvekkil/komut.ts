@@ -155,6 +155,29 @@ export function muvekkilAlanDuzenle(ctx: Baglam, g: MuvekkilDuzenleGirdi): Komut
   };
 }
 
+export interface MuvekkilKlasorGirdi {
+  komutId: string;
+  kayit: string;
+  /** A Drive folder link or its bare id. */
+  klasor: string;
+}
+
+/** The Drive folder of a müvekkil, written into its one cell after the program opened the folder. */
+export function muvekkilKlasorBagla(ctx: Baglam, g: MuvekkilKlasorGirdi): KomutSonuc {
+  const m = muvekkilBul(ctx.depo, g.kayit);
+  if (!m) return reddet("kayit_yok");
+  const deger = g.klasor.trim();
+  if (!/^https:\/\/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/[A-Za-z0-9_-]{10,}(?:[?#/].*)?$/.test(deger) && !/^[A-Za-z0-9_-]{10,}$/.test(deger)) return reddet("klasor_gecersiz", ["klasor"]);
+  const adim = yazAdimi(ctx.depo.muvekkil, m, { drive: deger });
+  if (!adim) return reddet("degisiklik_yok");
+  return {
+    durum: "plan",
+    plan: { komutId: g.komutId, ad: "Müvekkil klasörü bağlandı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala([adim], [ctx.depo.muvekkil], ctx), kirli: [] },
+    uyarilar: [],
+    etkinlik: `Müvekkil klasörü bağlandı · ${g.kayit}`,
+  };
+}
+
 export interface PasifGirdi {
   komutId: string;
   m: string;

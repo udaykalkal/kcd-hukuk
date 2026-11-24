@@ -22,7 +22,7 @@ import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
@@ -175,6 +175,8 @@ export interface Oturum {
   belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
   belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
+  /** Opens a folder with its subfolders under a folder the office may write (or finds the one of that name). */
+  belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -441,6 +443,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
+    belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),

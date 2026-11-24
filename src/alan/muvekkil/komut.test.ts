@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SABIT, SEKME, baglam, eklenen, hucreler, type Satir } from "../dosya/sahteDepo";
 import type { KomutSonuc } from "../ortak";
-import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilPasifYap } from "./komut";
+import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "./komut";
 
 function plan(r: KomutSonuc) {
   if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${r.kod}`);
@@ -156,5 +156,25 @@ describe("farkliKisiler", () => {
     ["an unknown row", () => farkliKisiler(baglam({ muvekkil: ikiAyse() }), { komutId: "k", a: "M-0011", b: "M-0099" }), "kayit_yok"],
   ])("refuses %s", (_ad, calistir, beklenen) => {
     expect(kod(calistir()).kod).toBe(beklenen);
+  });
+});
+
+describe("muvekkilKlasorBagla", () => {
+  const BAG = "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMn";
+  it("writes the link into the one cell of that row", () => {
+    const r = plan(muvekkilKlasorBagla(baglam(), { komutId: "k", kayit: "M-0007", klasor: ` ${BAG} ` }));
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toMatchObject({ drive: ["", BAG] });
+    expect(Object.keys(hucreler(r.plan, SEKME.muvekkil, "M-0007")).filter((a) => a !== "guncelleme")).toEqual(["drive"]);
+  });
+
+  it("takes a bare folder id too", () => {
+    const r = plan(muvekkilKlasorBagla(baglam(), { komutId: "k", kayit: "M-0007", klasor: "1AbCdEfGhIjKlMn" }));
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toMatchObject({ drive: ["", "1AbCdEfGhIjKlMn"] });
+  });
+
+  it("refuses an unknown record, a value that is not a folder, and the same value again", () => {
+    expect(kod(muvekkilKlasorBagla(baglam(), { komutId: "k", kayit: "M-9999", klasor: BAG })).kod).toBe("kayit_yok");
+    expect(kod(muvekkilKlasorBagla(baglam(), { komutId: "k", kayit: "M-0007", klasor: "https://example.com/x" }))).toMatchObject({ kod: "klasor_gecersiz", alanlar: ["klasor"] });
+    expect(kod(muvekkilKlasorBagla(baglam({ muvekkil: m7({ drive: BAG }) }), { komutId: "k", kayit: "M-0007", klasor: BAG })).kod).toBe("degisiklik_yok");
   });
 });

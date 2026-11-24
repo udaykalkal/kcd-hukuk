@@ -233,4 +233,35 @@ describe("documents through the relay", () => {
     expect((await d.kopyala("yeni1", "k", "x")).ok).toBe(false);
     expect(await driveAktarici(async () => yanit(403, { kod: "salt_okunur" })).yukle({ ad: "x", ust: "k1klasor00000001", bayt: new Uint8Array([1]), mime: "x/y" })).toEqual({ ok: false, kod: "klasor_disi" });
   });
+
+  it("opens a folder with subfolders: the request, and the answer read as plain data", async () => {
+    const govdeler: { url: string; govde: Record<string, unknown> }[] = [];
+    const b = belgeAktarici(async (url, init) => {
+      govdeler.push({ url, govde: JSON.parse(init.body ?? "{}") as Record<string, unknown> });
+      return yanit(200, { id: "yeniklasor0001", ad: "D-1 · Konu", yeni: true, adres: "https://drive.google.com/drive/folders/yeniklasor0001", alt: [{ id: "alt0000000001", ad: "1- Dilekçelerimiz", yeni: true }, { ad: "kimliksiz" }] });
+    });
+    const s = await b.klasorAc?.({ ust: "https://drive.google.com/drive/folders/k1klasor00000001", ad: " D-1 · Konu ", alt: ["1- Dilekçelerimiz", " "] });
+    expect(s).toEqual({ ok: true, deger: { id: "yeniklasor0001", ad: "D-1 · Konu", yeni: true, adres: "https://drive.google.com/drive/folders/yeniklasor0001", alt: [{ id: "alt0000000001", ad: "1- Dilekçelerimiz", yeni: true }] } });
+    expect(govdeler).toEqual([{ url: "/aktarici/belge/klasor", govde: { ust: "k1klasor00000001", ad: "D-1 · Konu", alt: ["1- Dilekçelerimiz"] } }]);
+  });
+
+  it("each refusal of the folder route has its own answer", async () => {
+    const dene = (status: number, kod?: string) => belgeAktarici(async () => yanit(status, kod ? { kod } : {})).klasorAc?.({ ust: "k1klasor00000001", ad: "X" });
+    expect(await dene(400, "klasor_yok")).toEqual({ ok: false, kod: "klasor_yok" });
+    expect(await dene(400, "belge_bos")).toEqual({ ok: false, kod: "klasor_adi_bos" });
+    expect(await dene(401, "giris_yok")).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await dene(403, "izin_yok")).toEqual({ ok: false, kod: "klasor_izin_yok" });
+    expect(await dene(403, "salt_okunur")).toEqual({ ok: false, kod: "klasor_salt_okunur" });
+    expect(await dene(404, "klasor_bulunamadi")).toEqual({ ok: false, kod: "klasor_bulunamadi" });
+    expect(await dene(502, "baglanti_yok")).toEqual({ ok: false, kod: "baglanti_yok" });
+    expect(await belgeAktarici(async () => { throw new Error("ag"); }).klasorAc?.({ ust: "k1klasor00000001", ad: "X" })).toEqual({ ok: false, kod: "baglanti_yok" });
+  });
+
+  it("asks nothing of the relay for a missing parent or an empty name", async () => {
+    let cagri = 0;
+    const b = belgeAktarici(async () => { cagri += 1; return yanit(200, {}); });
+    expect(await b.klasorAc?.({ ust: "", ad: "X" })).toEqual({ ok: false, kod: "klasor_yok" });
+    expect(await b.klasorAc?.({ ust: "k1klasor00000001", ad: "  " })).toEqual({ ok: false, kod: "klasor_adi_bos" });
+    expect(cagri).toBe(0);
+  });
 });
