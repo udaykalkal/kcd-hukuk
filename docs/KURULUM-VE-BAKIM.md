@@ -597,3 +597,35 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   article and called the payment by a wrong name despite the directions: the choice of model matters for legal work, and
   every answer needs the lawyer's check.
 - Gelir and Masraf studied on the copies and a redesign written (§4c).
+
+**24.11.2026, evening**
+- **Owner's working rule:** routine work may go to a Sonnet agent to save tokens; the main session writes the brief, keeps
+  design and everything security-sensitive, and verifies each result itself (reads the diff, runs `npm run tam` by exit
+  code, tries it in a browser on the copies) before it is merged.
+- **Shared summer tones** in `src/ui/gorunum/tokens.css` (light and dark): warm sand canvas, sea green as the one accent,
+  leaf green / amber / terracotta for good / warning / bad, and seven named tones (`--ton-deniz, gok, kum, yaprak, gul,
+  kiremit, tas`). Every screen and pop-up that used the old blue accent took the new tones at once.
+- **Dosyalar list rebuilt** (sketch approved by the owner; built by a Sonnet agent from a written brief, verified by the
+  main session). Logic in `src/alan/dosya/sorguListe.ts` (9 tests), screen in `src/ui/ekranlar/dosya/DosyaListesi.tsx`
+  (8 tests). Checklist, each tried on the copies at `localhost` in a real browser:
+  - [x] counts on the five tabs (Davalar 400 · İcra 271 · Soruşturma 23 · Arabuluculuk 40 · Müvekkiller 246)
+  - [x] a row shows client and subject, other side, court, esas, stage, status in colour, next hearing, lawyer's initials
+  - [x] today's and tomorrow's hearings first, in the urgent tone ("Bugün 10:30", "Yarın 12:00")
+  - [x] the row never exceeds the window (was 3,307 px in a 996 px area; now page width = window width at 1280 and at 375)
+  - [x] status filter with counts: İstinaf → 80 of 400
+  - [x] Satır, Kart and Pano show the same cases
+  - [x] phone width: filters collapse into a "Filtreler" button; no sideways scroll
+  - [ ] not yet tried by hand: "Benim dosyalarım", "Bu hafta duruşmalı", "Süresi yaklaşan", the lawyer and office filters,
+        sorting by client, the İcra / Soruşturma / Arabuluculuk / Müvekkiller tabs, opening a case from a card or the board
+  - Fixed on the way: a client is now found by its number; a filter that matches nothing says so instead of "Önce
+    tablolara bağlanın".
+- **Relay: documents, scoped (built and tested by the main session; not yet used by a screen).** The open pass-through
+  to Drive and Calendar is removed. New read-only routes for signed-in members: the folders bound in KLASÖRLER, the
+  contents of a folder, a search by file name, and the text of a file. Everything is checked by walking up to a bound
+  folder: a folder or file outside them is refused even by its id, so the rest of the office account stays invisible.
+  Text comes from Google Docs directly, from UYAP `.udf` files by the relay's own reader, and from Word files, PDFs and
+  scans by letting Drive convert a temporary copy that is removed whatever happens. A file with no text answers
+  "okunamadı".
+- **Relay: case-law route** (`/aktarici/ictihat/…`): members search and read; only an owner starts or removes a source;
+  the search machine's address and key never reach a page. Waiting for the machine itself (cost to be approved).
+- Relay tests: 21.

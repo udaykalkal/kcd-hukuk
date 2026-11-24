@@ -4,6 +4,7 @@
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
 import { createServer } from "node:http";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,8 +44,6 @@ export const KAPSAMLAR = [
 /** The only places a request may be passed on to. Anything else is refused before Google is called. */
 const HEDEFLER = [
   { on: `${KOK}/sheets/`, taban: "https://sheets.googleapis.com/", izin: /^v4\/spreadsheets\/[A-Za-z0-9_-]+(\/values(\/[^/]+|:batchGet|:batchUpdate)|:batchUpdate)?$/ },
-  { on: `${KOK}/drive/`, taban: "https://www.googleapis.com/drive/", izin: /^v3\/files(\/[A-Za-z0-9_-]+(\/copy)?)?$/ },
-  { on: `${KOK}/takvim/`, taban: "https://www.googleapis.com/calendar/", izin: /^v3\/calendars\/[^/]+\/events(\/[^/]+)?$/ },
 ];
 
 /** `/aktarici/sheets/v4/spreadsheets/ID/values/A1?x=1` → the Google address, or null when the path is not allowed. */
@@ -60,6 +59,62 @@ export function hedefAdres(yolVeSorgu) {
   }
   return null;
 }
+
+// ---------- documents: the office's own Drive folders only ----------
+
+/** KLASÖRLER rows of the connection file (first row = headings) → the folders the office has bound, with their role. */
+export function klasorKokleri(satirlar) {
+  const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
+  const i = (...adlar) => bas.findIndex((x) => adlar.includes(x));
+  const rol = i("ROL"), buro = i("BÜRO", "BURO"), id = i("KLASÖR ID", "KLASOR ID"), ad = i("AD BAĞLANDIĞI ANDA", "AD BAGLANDIGI ANDA"), yazma = i("YAZMA");
+  if (id < 0) return [];
+  return satirlar.slice(1).filter((r) => /^[A-Za-z0-9_-]{10,}$/.test(String(r[id] ?? "").trim())).map((r) => ({
+    id: String(r[id]).trim(),
+    rol: rol >= 0 ? String(r[rol] ?? "").trim() : "",
+    buro: buro >= 0 ? String(r[buro] ?? "").trim() : "",
+    ad: ad >= 0 ? String(r[ad] ?? "").trim() : "",
+    yazma: !(yazma >= 0 && String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR").startsWith("Y")),
+  }));
+}
+
+/** One named entry of a zip archive (a UYAP .udf is one), or null. Stored and deflated entries only. */
+export function zipOku(tampon, ad) {
+  const b = Buffer.from(tampon);
+  let son = -1;
+  for (let i = b.length - 22; i >= 0 && i >= b.length - 66000; i--) if (b.readUInt32LE(i) === 0x06054b50) { son = i; break; }
+  if (son < 0) return null;
+  const adet = b.readUInt16LE(son + 10);
+  let k = b.readUInt32LE(son + 16);
+  for (let n = 0; n < adet && k + 46 <= b.length; n++) {
+    if (b.readUInt32LE(k) !== 0x02014b50) return null;
+    const yontem = b.readUInt16LE(k + 10), boyut = b.readUInt32LE(k + 20), adUz = b.readUInt16LE(k + 28), ekUz = b.readUInt16LE(k + 30), yorumUz = b.readUInt16LE(k + 32), yerel = b.readUInt32LE(k + 42);
+    const adi = b.toString("utf8", k + 46, k + 46 + adUz);
+    if (adi === ad) {
+      const bas = yerel + 30 + b.readUInt16LE(yerel + 26) + b.readUInt16LE(yerel + 28);
+      const veri = b.subarray(bas, bas + boyut);
+      try {
+        return yontem === 0 ? Buffer.from(veri) : yontem === 8 ? inflateRawSync(veri) : null;
+      } catch {
+        return null;
+      }
+    }
+    k += 46 + adUz + ekUz + yorumUz;
+  }
+  return null;
+}
+
+/** The readable text of a UYAP document (.udf): the text block of its content.xml. */
+export function udfMetni(tampon) {
+  const x = zipOku(tampon, "content.xml")?.toString("utf8");
+  if (!x) return "";
+  const c = /<content>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/content>/.exec(x);
+  return (c ? c[1] : x.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
+}
+
+const GDOC = "application/vnd.google-apps.document";
+const KLASOR = "application/vnd.google-apps.folder";
+const METIN_SINIRI = 300_000;
+const DOSYA_SINIRI = 25_000_000;
 
 /** The spreadsheet a Sheets path touches, for the per-file allow-list. */
 export function tabloKimligi(yol) {
@@ -396,6 +451,83 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
   const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
+
+  // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
+  const DRIVE = "https://www.googleapis.com/drive/v3/files";
+  let kokler = null; // { liste, bitis }
+  const ust = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
+  const driveIste = async (adres, init = {}) => {
+    const t = await erisimAl();
+    if (!t) throw { kod: "giris_yok" };
+    return getir(adres, { ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
+  };
+  async function koklerAl() {
+    if (kokler && kokler.bitis > Date.now()) return kokler.liste;
+    const a = ayar();
+    if (!a.baglanti) return [];
+    const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}`);
+    if (y.status !== 200) return kokler?.liste ?? [];
+    kokler = { liste: klasorKokleri((await y.json()).values ?? []), bitis: Date.now() + 300_000 };
+    return kokler.liste;
+  }
+  async function bilgiAl(id) {
+    if (ust.has(id)) return ust.get(id);
+    const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?fields=id,name,mimeType,parents,size,modifiedTime,trashed&supportsAllDrives=true`);
+    if (y.status !== 200) return null;
+    const g = await y.json();
+    if (g.trashed) return null;
+    const b = { ad: g.name ?? "", mime: g.mimeType ?? "", ust: Array.isArray(g.parents) ? (g.parents[0] ?? null) : null, boyut: Number(g.size ?? 0), degisti: g.modifiedTime ?? "" };
+    ust.set(id, b);
+    return b;
+  }
+  /** The bound folder this id lies under (itself included), found by walking up; null = outside the office's folders. */
+  async function kokuBul(id) {
+    const liste = await koklerAl();
+    let simdiki = id;
+    for (let n = 0; n < 16 && simdiki; n++) {
+      const kok = liste.find((k) => k.id === simdiki);
+      if (kok) return kok;
+      simdiki = (await bilgiAl(simdiki))?.ust ?? null;
+    }
+    return null;
+  }
+  const ogeYap = (f) => ({ id: f.id, ad: f.name ?? "", tur: f.mimeType === KLASOR ? "klasor" : "dosya", mime: f.mimeType ?? "", boyut: Number(f.size ?? 0), degisti: f.modifiedTime ?? "" });
+  const tirnak = (x) => String(x).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+
+  /** The text of one file. PDFs, Word files and scans are read by letting Drive convert a temporary copy, removed at once. */
+  async function metinOku(id) {
+    const b = await bilgiAl(id);
+    if (!b || !(await kokuBul(id))) throw { kod: "izin_yok" };
+    if (b.mime === KLASOR) throw { kod: "okunamadi" };
+    if (b.boyut > DOSYA_SINIRI) throw { kod: "buyuk" };
+    const disa = async (gid) => {
+      const y = await driveIste(`${DRIVE}/${encodeURIComponent(gid)}/export?mimeType=${encodeURIComponent("text/plain")}`);
+      return y.status === 200 ? await y.text() : "";
+    };
+    let metin = "";
+    if (b.mime === GDOC) metin = await disa(id);
+    else if (/\.udf$/i.test(b.ad)) {
+      const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
+      if (y.status === 200) metin = udfMetni(Buffer.from(await y.arrayBuffer()));
+    } else if (b.mime.startsWith("text/")) {
+      const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
+      if (y.status === 200) metin = await y.text();
+    } else {
+      const k = await driveIste(`${DRIVE}/${encodeURIComponent(id)}/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: `kcd-gecici-${Date.now()}`, mimeType: GDOC }) });
+      const gecici = k.status === 200 ? (await k.json()).id : null;
+      if (gecici) {
+        try {
+          metin = await disa(gecici);
+        } finally {
+          // the copy exists only to be read: it is removed whatever happened
+          await driveIste(`${DRIVE}/${encodeURIComponent(gecici)}?supportsAllDrives=true`, { method: "DELETE" }).catch(() => undefined);
+        }
+      }
+    }
+    metin = metin.replace(/^\uFEFF/, "").trim();
+    if (!metin) throw { kod: "okunamadi" };
+    return { id, ad: b.ad, metin: metin.slice(0, METIN_SINIRI), kisaltildi: metin.length > METIN_SINIRI };
+  }
   const kullanim = new Map(); // "gün|e-posta" → { cagri, girdi, cikti }: counts only, never a word of the text
   const yonlendirme = `${kendi}${KOK}/geri`;
   const durumlar = new Map(); // state → "ofis" | "kisi"
@@ -640,6 +772,75 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         return yanit(res, hataDurumu(kod), { kod });
+      }
+    }
+
+    // ---- case-law search: one machine of the office holds the decisions; this is its only door ----
+    if (yol.startsWith(`${KOK}/ictihat/`)) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
+      const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
+      if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });
+      const uc = yol.slice(`${KOK}/ictihat`.length);
+      const yontem = req.method ?? "GET";
+      // members search and read; which sources are loaded is the owner's business
+      const okuma = yontem === "GET" && ["/ara", "/karar", "/durum"].includes(uc);
+      const yonetim = yontem === "POST" && ["/indir", "/kaldir"].includes(uc);
+      if (!okuma && !yonetim) return yanit(res, 404, { kod: "adres_yok" });
+      if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      try {
+        const govde = yonetim ? await govdeOku(req) : undefined;
+        const y = await getir(`${taban}${uc}${u.search}`, { method: yontem, headers: { authorization: `Bearer ${anahtar}`, ...(yonetim ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
+        const b = Buffer.from(await y.arrayBuffer());
+        res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+        return res.end(b);
+      } catch {
+        return yanit(res, 502, { kod: "ictihat_ulasilamadi" });
+      }
+    }
+
+    // ---- documents in the office's Drive folders: signed-in members, read only here ----
+    if (yol.startsWith(`${KOK}/belge/`)) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
+      try {
+        if (yol === `${KOK}/belge/kokler`) return yanit(res, 200, { kokler: await koklerAl() });
+        if (yol === `${KOK}/belge/liste`) {
+          const klasor = u.searchParams.get("klasor") ?? "";
+          const kok = /^[A-Za-z0-9_-]{10,}$/.test(klasor) ? await kokuBul(klasor) : null;
+          if (!kok) return yanit(res, 403, { kod: "izin_yok" });
+          const b = (await koklerAl()).find((k) => k.id === klasor) ?? (await bilgiAl(klasor));
+          const y = await driveIste(`${DRIVE}?q=${encodeURIComponent(`'${tirnak(klasor)}' in parents and trashed = false`)}&fields=${encodeURIComponent("files(id,name,mimeType,size,modifiedTime)")}&orderBy=folder,name&pageSize=300&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+          if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
+          const ogeler = ((await y.json()).files ?? []).map(ogeYap);
+          for (const o of ogeler) if (!ust.has(o.id)) ust.set(o.id, { ad: o.ad, mime: o.mime, ust: klasor, boyut: o.boyut, degisti: o.degisti });
+          const ustu = klasor === kok.id ? null : ((await bilgiAl(klasor))?.ust ?? null);
+          return yanit(res, 200, { klasor: { id: klasor, ad: b?.ad ?? "", ust: ustu, kok: { id: kok.id, ad: kok.ad, rol: kok.rol, buro: kok.buro, yazma: kok.yazma } }, ogeler });
+        }
+        if (yol === `${KOK}/belge/ara`) {
+          const q = (u.searchParams.get("q") ?? "").trim();
+          if (q.length < 2) return yanit(res, 200, { ogeler: [] });
+          const y = await driveIste(`${DRIVE}?q=${encodeURIComponent(`name contains '${tirnak(q)}' and trashed = false and mimeType != '${KLASOR}'`)}&fields=${encodeURIComponent("files(id,name,mimeType,size,modifiedTime,parents)")}&pageSize=60&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+          if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
+          const ogeler = [];
+          for (const f of (await y.json()).files ?? []) {
+            const ebeveyn = Array.isArray(f.parents) ? (f.parents[0] ?? null) : null;
+            ust.set(f.id, { ad: f.name ?? "", mime: f.mimeType ?? "", ust: ebeveyn, boyut: Number(f.size ?? 0), degisti: f.modifiedTime ?? "" });
+            // only what lies under a bound folder is shown: the rest of the account stays invisible
+            if (ebeveyn && (await kokuBul(ebeveyn))) ogeler.push({ ...ogeYap(f), klasor: ebeveyn, klasorAd: (await bilgiAl(ebeveyn))?.ad ?? "" });
+            if (ogeler.length >= 40) break;
+          }
+          return yanit(res, 200, { ogeler });
+        }
+        if (yol === `${KOK}/belge/metin`) {
+          const id = u.searchParams.get("id") ?? "";
+          if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) return yanit(res, 400, { kod: "izin_yok" });
+          return yanit(res, 200, await metinOku(id));
+        }
+        return yanit(res, 404, { kod: "adres_yok" });
+      } catch (e) {
+        const kod = e && typeof e.kod === "string" ? e.kod : "baglanti_yok";
+        return yanit(res, kod === "giris_yok" ? 401 : kod === "izin_yok" ? 403 : kod === "okunamadi" || kod === "buyuk" ? 422 : 502, { kod });
       }
     }
 

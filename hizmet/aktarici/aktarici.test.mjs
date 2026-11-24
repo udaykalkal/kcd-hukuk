@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, ekipEpostalari, kurulumEkle, ofisDeposu, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { deflateRawSync } from "node:zlib";
+import { aktariciKur, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -14,7 +15,11 @@ test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc/../../../oauth2/token"), null);
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc/developerMetadata:search"), null);
   assert.equal(hedefAdres("/aktarici/gmail/v1/users/me/messages/send"), null);
+  // Drive and Calendar have no pass-through at all: Drive is reached only through the scoped document routes
   assert.equal(hedefAdres("/aktarici/drive/v3/files/abc/permissions"), null);
+  assert.equal(hedefAdres("/aktarici/drive/v3/files"), null);
+  assert.equal(hedefAdres("/aktarici/drive/v3/files/abc"), null);
+  assert.equal(hedefAdres("/aktarici/takvim/v3/calendars/x/events"), null);
   assert.equal(hedefAdres("/baska"), null);
 });
 
@@ -351,4 +356,165 @@ test("model hataları sayfaya düz kodla döner", async () => {
     assert.deepEqual(await y.json(), { kod });
     await new Promise((r) => sunucu.close(r));
   }
+});
+
+// ---------- documents ----------
+
+/** A one-entry zip, stored or deflated, for the UDF reader. */
+function zipYap(ad, icerik, sikistir) {
+  const veri = Buffer.from(icerik, "utf8");
+  const govde = sikistir ? deflateRawSync(veri) : veri;
+  const adB = Buffer.from(ad, "utf8");
+  const yerel = Buffer.alloc(30);
+  yerel.writeUInt32LE(0x04034b50, 0); yerel.writeUInt16LE(sikistir ? 8 : 0, 8); yerel.writeUInt32LE(govde.length, 18); yerel.writeUInt32LE(veri.length, 22); yerel.writeUInt16LE(adB.length, 26);
+  const merkez = Buffer.alloc(46);
+  merkez.writeUInt32LE(0x02014b50, 0); merkez.writeUInt16LE(sikistir ? 8 : 0, 10); merkez.writeUInt32LE(govde.length, 20); merkez.writeUInt32LE(veri.length, 24); merkez.writeUInt16LE(adB.length, 28); merkez.writeUInt32LE(0, 42);
+  const son = Buffer.alloc(22);
+  son.writeUInt32LE(0x06054b50, 0); son.writeUInt16LE(1, 8); son.writeUInt16LE(1, 10); son.writeUInt32LE(46 + adB.length, 12); son.writeUInt32LE(30 + adB.length + govde.length, 16);
+  return Buffer.concat([yerel, adB, govde, merkez, adB, son]);
+}
+
+test("KLASÖRLER: bağlı klasörler rolü ve yazma izniyle okunur; kimliği bozuk satır atlanır", () => {
+  const k = klasorKokleri([
+    ["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"],
+    ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"],
+    ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"],
+    ["bozuk", "KCD", "kisa", "x", "VAR"],
+  ]);
+  assert.deepEqual(k, [
+    { id: "kokKCD0000000001", rol: "müvekkil kökü", buro: "KCD", ad: "Müvekkiller", yazma: true },
+    { id: "kokAYH0000000001", rol: "müvekkil kökü", buro: "AYH", ad: "AYH", yazma: false },
+  ]);
+  assert.deepEqual(klasorKokleri([["ROL"]]), []);
+});
+
+test("UYAP belgesi (.udf): metin, sıkıştırılmış ya da düz zip içinden okunur", () => {
+  const xml = '<?xml version="1.0"?><template><content><![CDATA[SAYIN MAHKEMEYE\nDavacı vekili beyanıdır.]]></content><elements><paragraph/></elements></template>';
+  for (const sikistir of [true, false]) assert.equal(udfMetni(zipYap("content.xml", xml, sikistir)), "SAYIN MAHKEMEYE\nDavacı vekili beyanıdır.");
+  assert.equal(udfMetni(zipYap("baska.xml", xml, true)), "");
+  assert.equal(udfMetni(Buffer.from("zip değil")), "");
+  assert.equal(zipOku(zipYap("a.txt", "merhaba", true), "a.txt").toString("utf8"), "merhaba");
+});
+
+/** A stand-in Drive: folders and files with parents, plus the connection file's KLASÖRLER tab. */
+function sahteDrive() {
+  const D = {
+    kokKCD0000000001: { name: "Müvekkiller", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
+    muvekkilA00000001: { name: "Örnek Tekstil", mimeType: "application/vnd.google-apps.folder", parents: ["kokKCD0000000001"] },
+    dosyaKlasor000001: { name: "2026-93 İşçilik", mimeType: "application/vnd.google-apps.folder", parents: ["muvekkilA00000001"] },
+    belgeGdoc00000001: { name: "Cevap dilekçesi", mimeType: "application/vnd.google-apps.document", parents: ["dosyaKlasor000001"], metin: "Cevap dilekçesi metni" },
+    belgePdf000000001: { name: "Bilirkişi raporu.pdf", mimeType: "application/pdf", parents: ["dosyaKlasor000001"], size: "2048", ocr: "Taranmış rapor metni" },
+    belgeUdf000000001: { name: "Tensip.udf", mimeType: "application/octet-stream", parents: ["dosyaKlasor000001"], govde: zipYap("content.xml", "<content><![CDATA[Tensip zaptı]]></content>", true) },
+    belgeBos000000001: { name: "Boş tarama.pdf", mimeType: "application/pdf", parents: ["dosyaKlasor000001"], ocr: "" },
+    ozelKlasor0000001: { name: "Kişisel", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
+    ozelBelge00000001: { name: "Kişisel rapor.pdf", mimeType: "application/pdf", parents: ["ozelKlasor0000001"], ocr: "gizli" },
+  };
+  const kayit = { kopya: [], silinen: [], istek: [] };
+  let n = 0;
+  const j = (g, status = 200) => new Response(JSON.stringify(g), { status });
+  const getir = async (adres, init = {}) => {
+    const u = new URL(adres);
+    kayit.istek.push(`${init.method ?? "GET"} ${u.pathname}`);
+    if (u.host === "oauth2.googleapis.com") return j({ access_token: "ofis", expires_in: 3600 });
+    if (u.host === "sheets.googleapis.com") return j({ values: [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"]] });
+    const p = u.pathname.replace("/drive/v3/files", "").split("/").filter(Boolean);
+    if (p.length === 0) {
+      const q = u.searchParams.get("q") ?? "";
+      const icinde = /^'([^']+)' in parents/.exec(q)?.[1];
+      const ad = /name contains '([^']+)'/.exec(q)?.[1];
+      const files = Object.entries(D).filter(([, f]) => (icinde ? f.parents[0] === icinde : ad ? f.name.toLocaleLowerCase("tr").includes(ad.toLocaleLowerCase("tr")) && !f.mimeType.endsWith("folder") : false)).map(([id, f]) => ({ id, name: f.name, mimeType: f.mimeType, size: f.size, parents: f.parents }));
+      return j({ files });
+    }
+    const f = D[p[0]];
+    if (!f) return j({ error: {} }, 404);
+    if (p[1] === "copy") {
+      const id = `geciciKopya00000${++n}`;
+      D[id] = { name: "gecici", mimeType: "application/vnd.google-apps.document", parents: f.parents, metin: f.ocr ?? "" };
+      kayit.kopya.push(id);
+      return j({ id });
+    }
+    if (p[1] === "export") return new Response(f.metin ?? "");
+    if ((init.method ?? "GET") === "DELETE") {
+      kayit.silinen.push(p[0]);
+      delete D[p[0]];
+      return new Response(null, { status: 204 });
+    }
+    if (u.searchParams.get("alt") === "media") return new Response(f.govde ?? f.metin ?? "");
+    return j({ id: p[0], name: f.name, mimeType: f.mimeType, parents: f.parents, size: f.size });
+  };
+  return { getir, kayit };
+}
+
+test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aranır ve okunur; hesabın geri kalanı görünmez", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, d.getir);
+  const al = async (yol, kim = "uye@example.test") => {
+    const y = await fetch(a.taban + yol, { headers: kim ? cerez(kim) : {} });
+    return { durum: y.status, g: await y.json() };
+  };
+  assert.equal((await al("/aktarici/belge/kokler", null)).durum, 401);
+  assert.deepEqual((await al("/aktarici/belge/kokler")).g.kokler.map((k) => k.ad), ["Müvekkiller"]);
+
+  const kok = await al("/aktarici/belge/liste?klasor=kokKCD0000000001");
+  assert.deepEqual(kok.g.ogeler.map((o) => [o.ad, o.tur]), [["Örnek Tekstil", "klasor"]]);
+  assert.equal(kok.g.klasor.ust, null);
+  const ic = await al("/aktarici/belge/liste?klasor=dosyaKlasor000001");
+  assert.deepEqual(ic.g.ogeler.map((o) => o.ad).sort(), ["Bilirkişi raporu.pdf", "Boş tarama.pdf", "Cevap dilekçesi", "Tensip.udf"]);
+  assert.deepEqual([ic.g.klasor.ad, ic.g.klasor.ust, ic.g.klasor.kok.ad], ["2026-93 İşçilik", "muvekkilA00000001", "Müvekkiller"]);
+  // a folder outside the bound ones, and the account's own root, are refused
+  assert.equal((await al("/aktarici/belge/liste?klasor=ozelKlasor0000001")).durum, 403);
+  assert.equal((await al("/aktarici/belge/liste?klasor=hesapKoku")).durum, 403);
+
+  // search runs over the whole account at Google but shows only what lies under a bound folder
+  const ara = await al("/aktarici/belge/ara?q=rapor");
+  assert.deepEqual(ara.g.ogeler.map((o) => [o.ad, o.klasorAd]), [["Bilirkişi raporu.pdf", "2026-93 İşçilik"]]);
+  assert.deepEqual((await al("/aktarici/belge/ara?q=r")).g.ogeler, []);
+
+  // reading: a Google Doc directly; a PDF through a temporary copy that is always removed; a UYAP file by itself
+  assert.deepEqual((await al("/aktarici/belge/metin?id=belgeGdoc00000001")).g, { id: "belgeGdoc00000001", ad: "Cevap dilekçesi", metin: "Cevap dilekçesi metni", kisaltildi: false });
+  assert.equal(d.kayit.kopya.length, 0);
+  assert.equal((await al("/aktarici/belge/metin?id=belgePdf000000001")).g.metin, "Taranmış rapor metni");
+  assert.equal(d.kayit.kopya.length, 1);
+  assert.deepEqual(d.kayit.silinen, d.kayit.kopya);
+  assert.equal((await al("/aktarici/belge/metin?id=belgeUdf000000001")).g.metin, "Tensip zaptı");
+  // a scan with no text says so, and its temporary copy is removed too
+  const bos = await al("/aktarici/belge/metin?id=belgeBos000000001");
+  assert.deepEqual([bos.durum, bos.g], [422, { kod: "okunamadi" }]);
+  assert.deepEqual(d.kayit.silinen, d.kayit.kopya);
+  // a file outside the bound folders cannot be read even by its id; no copy is made of it
+  const ozel = await al("/aktarici/belge/metin?id=ozelBelge00000001");
+  assert.deepEqual([ozel.durum, ozel.g], [403, { kod: "izin_yok" }]);
+  assert.equal(d.kayit.kopya.length, 2);
+  // nothing here writes: only GET is accepted, and the only DELETE ever sent was for the relay's own temporary copies
+  assert.equal((await fetch(`${a.taban}/aktarici/belge/metin?id=belgeGdoc00000001`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
+  assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 2);
+  await a.kapat();
+});
+
+test("içtihat: üye arar ve okur, kaynakları yalnız yönetici yönetir; hizmetin anahtarı ve adresi sayfaya gitmez", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push({ adres, yontem: init.method ?? "GET", yetki: init.headers?.authorization });
+    if (String(adres).includes("/ara")) return new Response(JSON.stringify({ donen: 1, sonuclar: [{ kimlik: "aym:1", mahkeme: "AYM" }] }));
+    return new Response(JSON.stringify({ tamam: true }));
+  };
+  const yok = await kur({ istemciId: "i", istemciSirri: "s" }, { yenileme: "r" }, getir);
+  assert.equal((await fetch(`${yok.taban}/aktarici/ictihat/ara?q=kira`, { headers: cerez("uye@example.test") })).status, 503);
+  await yok.kapat();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"], ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "gizli-ictihat-anahtari" }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/ara?q=kira`)).status, 401);
+  const y = await fetch(`${a.taban}/aktarici/ictihat/ara?q=kira%20tespiti&kaynak=aym_norm`, { headers: h("uye@example.test") });
+  assert.equal(y.status, 200);
+  const metin = await y.text();
+  assert.match(metin, /aym:1/);
+  assert.deepEqual(giden.at(-1), { adres: "http://ictihat.ic:8765/ara?q=kira%20tespiti&kaynak=aym_norm", yontem: "GET", yetki: "Bearer gizli-ictihat-anahtari" });
+  assert.equal(metin.includes("gizli-ictihat-anahtari") || metin.includes("ictihat.ic"), false);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/indir`, { method: "POST", headers: h("uye@example.test"), body: JSON.stringify({ kaynak: "aym_norm" }) })).status, 403);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/indir`, { method: "POST", headers: h("sahip@example.test"), body: JSON.stringify({ kaynak: "aym_norm" }) })).status, 200);
+  assert.equal(giden.at(-1).adres, "http://ictihat.ic:8765/indir");
+  // anything else on that machine is not reachable through the relay
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/anahtar`, { headers: h("sahip@example.test") })).status, 404);
+  assert.equal((await fetch(`${a.taban}/aktarici/ictihat/ara`, { method: "POST", headers: h("sahip@example.test"), body: "{}" })).status, 404);
+  await a.kapat();
 });

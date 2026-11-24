@@ -1,6 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { arabuluculukSatirlari, davaSatirlari, durusmaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../alan/dosya/sorgular";
-import { baslikNorm } from "../../cekirdek/metin";
+import { durusmaSatirlari, listeDurumu, type OfisIzgara } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { hataMetni } from "../../cekirdek/hata";
 import { denemeSor } from "../../servis/deneme";
@@ -14,6 +13,7 @@ import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
 import { Bugun } from "../ekranlar/bugun/Bugun";
 import { TakvimSayfa } from "../ekranlar/takvim/TakvimSayfa";
+import { DosyaListesi } from "../ekranlar/dosya/DosyaListesi";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
@@ -27,149 +27,13 @@ export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude
   if (yer === "bugun") return <Bugun simdi={simdi} />;
   if (yer === "dosyalar" && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} giris={giris} />;
   if (yer === "dosyalar" && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} />;
-  if (yer === "dosyalar") return <Dosyalar okuma={okuma} />;
+  if (yer === "dosyalar") return <DosyaListesi okuma={okuma} simdi={simdi} />;
   if (yer === "takvim") return <TakvimSayfa simdi={simdi} durusmalar={durusmaSatirlari(okuma?.durusmalar, okuma?.emekli)} durum={listeDurumu("durusma", okuma?.durusmalar)} />;
   if (yer === "belgeler") return <Belgeler simdi={simdi} />;
   if (yer === "asistan") return <Asistan giris={giris} simdi={simdi} />;
   if (yer === "hukuk") return <HukukSayfa okuma={okuma} simdi={simdi} />;
   return <MaliSayfa simdi={simdi} />;
 }
-
-const DOSYA = ["Davalar", "İcra", "Soruşturma", "Arabuluculuk", "Müvekkiller"] as const;
-const BASLIK: Record<(typeof DOSYA)[number], string[]> = {
-  Davalar: ["Kayıt no", "Müvekkil", "Karşı taraf", "Merci", "Esas no", "Durum", "Sorumlu", "Sonraki duruşma", "Süreli iş"],
-  İcra: ["Kayıt no", "Müvekkil", "Borçlu", "İcra dairesi", "Dosya no", "Durum", "Sorumlu", "Mektup teslimi", "Süreli iş"],
-  Soruşturma: ["Kayıt no", "Müvekkil", "Karşı taraf", "Savcılık", "Soruşturma no", "Durum", "Sorumlu"],
-  Arabuluculuk: ["Kayıt no", "Müvekkil", "Karşı taraf", "Arabuluculuk bürosu", "Büro no", "Durum", "Sorumlu", "Toplantı"],
-  Müvekkiller: ["Ad", "Tür", "Telefon", "E-posta", "Derdest", "Toplam", "Sorumlu"],
-};
-
-const ANAHTAR: Record<(typeof DOSYA)[number], string[]> = {
-  Davalar: ["kayit", "muvekkil", "karsi", "merci", "esas", "durum", "sorumlu", "sonraki", "sureli"],
-  İcra: ["kayit", "muvekkil", "karsi", "merci", "esas", "durum", "sorumlu", "sonraki", "sureli"],
-  Soruşturma: ["kayit", "muvekkil", "karsi", "merci", "esas", "durum", "sorumlu"],
-  Arabuluculuk: ["kayit", "muvekkil", "karsi", "merci", "esas", "durum", "sorumlu", "sonraki"],
-  Müvekkiller: ["ad", "tur", "telefon", "eposta", "derdest", "toplam", "sorumlu"],
-};
-
-function secenekler(degerler: readonly (string | undefined)[]): string[] {
-  const kume = new Set<string>();
-  for (const deger of degerler) {
-    const s = deger?.trim() ?? "";
-    if (s) kume.add(s);
-  }
-  return [...kume].sort((a, b) => a.localeCompare(b, "tr"));
-}
-
-function satirlar(sekme: (typeof DOSYA)[number], okuma: OfisIzgara | null): Record<string, string>[] {
-  if (!okuma) return [];
-  const emekli = okuma.emekli;
-  if (sekme === "Davalar") return davaSatirlari(okuma.davalar, emekli);
-  if (sekme === "İcra") return icraSatirlari(okuma.icra, emekli);
-  if (sekme === "Soruşturma") return sorusturmaSatirlari(okuma.sorusturma, emekli);
-  if (sekme === "Arabuluculuk") return arabuluculukSatirlari(okuma.arabuluculuk, emekli);
-  return muvekkilSatirlari(okuma.muvekkiller, emekli);
-}
-
-function sekmeDurumu(sekme: (typeof DOSYA)[number], okuma: OfisIzgara | null) {
-  if (!okuma) return listeDurumu("dava", undefined);
-  if (sekme === "Davalar") return listeDurumu("dava", okuma.davalar);
-  if (sekme === "İcra") return listeDurumu("icra", okuma.icra);
-  if (sekme === "Soruşturma") return listeDurumu("sorusturma", okuma.sorusturma);
-  if (sekme === "Arabuluculuk") return listeDurumu("arabuluculuk", okuma.arabuluculuk);
-  return listeDurumu("muvekkil", okuma.muvekkiller);
-}
-
-function Dosyalar({ okuma }: { okuma: OfisIzgara | null }) {
-  const [sekme, setSekme] = useState<(typeof DOSYA)[number]>("Davalar");
-  const [sorgu, setSorgu] = useState("");
-  const [durum, setDurum] = useState("Tümü");
-  const [sorumlu, setSorumlu] = useState("Tümü");
-  const baslik = BASLIK[sekme];
-  const anahtar = ANAHTAR[sekme];
-  const q = baslikNorm(sorgu);
-  const ham = satirlar(sekme, okuma);
-  const durumlar = secenekler(ham.map((s) => s.durum));
-  const sorumlular = secenekler(ham.map((s) => s.sorumlu));
-  const kayitlar = ham.filter((s) => {
-    if (durum !== "Tümü" && s.durum !== durum) return false;
-    if (sorumlu !== "Tümü" && s.sorumlu !== sorumlu) return false;
-    return !q || anahtar.some((k) => baslikNorm(s[k] ?? "").includes(q));
-  });
-  return (
-    <div className="page">
-      <div className="tabs" role="tablist">
-        {DOSYA.map((ad) => (
-          <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => { setSekme(ad); setDurum("Tümü"); setSorumlu("Tümü"); }}>{ad}</button>
-        ))}
-      </div>
-      <div className="toolbar dl-tools">
-        <div className="input-icon dl-q">
-          <Ikon ad="search" />
-          <input className="input" type="search" placeholder="Kayıt no, müvekkil, esas no" aria-label="Hızlı filtre" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
-        </div>
-        <label className="chip lg filter">Durum
-          <select aria-label="Durum" value={durum} onChange={(e) => setDurum(e.target.value)}>
-            <option>Tümü</option>
-            {durumlar.map((d) => <option key={d}>{d}</option>)}
-          </select>
-        </label>
-        <label className="chip lg filter">Sorumlu
-          <select aria-label="Sorumlu" value={sorumlu} onChange={(e) => setSorumlu(e.target.value)}>
-            <option>Tümü</option>
-            {sorumlular.map((d) => <option key={d}>{d}</option>)}
-          </select>
-        </label>
-        <span className="grow" />
-        <span className="small faint num">{kayitlar.length} {sekme === "Müvekkiller" ? "müvekkil" : "dosya"}</span>
-      </div>
-      <div className="grid-box">
-        <table className="grid">
-          <thead>
-            <tr>
-              {baslik.map((ad) => (
-                <th key={ad}><div className="th">{ad}</div></th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {kayitlar.length === 0 ? (
-              <tr>
-                <td colSpan={baslik.length}>
-                  <div className="empty">
-                    <div className="art neutral"><Ikon ad="folder" /></div>
-                    {sekmeDurumu(sekme, okuma).durum === "salt_okunur" ? (
-                      <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
-                    ) : (
-                      <>
-                        <h3>Önce tablolara bağlanın</h3>
-                        <p>Kayıtlar her açılışta tablodan okunur. Bu cihazda kopyası tutulmaz.</p>
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ) : kayitlar.map((satir, i) => {
-              const no = sekme === "Müvekkiller" ? satir.kayit : satir.kayit;
-              const href = no ? `#dosyalar?${sekme === "Müvekkiller" ? "m" : "k"}=${encodeURIComponent(no)}` : "";
-              return (
-                <tr key={`${no ?? ""}-${i}`} className={href ? "acilir" : undefined} onClick={() => { if (href) location.hash = href.slice(1); }}>
-                  {anahtar.map((k, n) => (
-                    <td key={k} className={n === 0 ? "key" : undefined}>
-                      {satir[k] ?? ""}
-                      {n === 0 && href ? <span className="row-open">Aç</span> : null}
-                    </td>
-                  ))}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 
 function Belgeler({ simdi }: { simdi: Date }) {
   const [sekme, setSekme] = useState<"Belgeler" | "Şablonlar">("Belgeler");
