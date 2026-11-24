@@ -1,0 +1,137 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isaretciSec } from "../../../oturum/isaretci";
+import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+
+type BelgeKaynagi = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["belgeler"]>;
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+import { sohbetDeposu } from "../belge/sohbetDurum";
+import { taslaklariTemizle } from "../belge/taslakDurum";
+
+const BAGLANTI = "baglantiDosyasiId000001";
+const AN = new Date("2026-11-23T07:00:00Z");
+
+const KOK: BelgeKoku = { id: "kok1", ad: "Büro Dosyaları", rol: "dosyalar", buro: "KCD", yazma: true };
+const SABLON_KOK: BelgeKoku = { id: "kok2", ad: "Şablonlar", rol: "uygulama şablonları", buro: "KCD", yazma: false };
+const dosya = (id: string, ad: string): BelgeOgesi => ({ id, ad, tur: "dosya", mime: "application/pdf", boyut: 1024, degisti: "2026-11-02T10:00:00Z" });
+const METIN: Record<string, string> = {
+  b1: "Bilirkişi raporuna göre alacak hesaplanmıştır.",
+  s1: "SAYIN MAHKEMEYE şablon düzeni",
+};
+
+function kaynak(okunamayan: string[] = []): BelgeKaynagi & { okunan: string[] } {
+  const okunan: string[] = [];
+  return {
+    okunan,
+    kokler: async () => ({ ok: true, deger: [KOK, SABLON_KOK] }),
+    liste: async (id) =>
+      id === "kok2"
+        ? { ok: true, deger: { klasor: { id, ad: "Şablonlar", ust: null, kok: SABLON_KOK }, ogeler: [dosya("s1", "Cevap şablonu.docx")] } }
+        : { ok: true, deger: { klasor: { id, ad: "Büro Dosyaları", ust: null, kok: KOK }, ogeler: [dosya("b1", "Bilirkişi raporu.pdf")] } },
+    ara: async () => ({ ok: true, deger: [] }),
+    metin: async (id) => {
+      okunan.push(id);
+      return okunamayan.includes(id) ? { ok: false, kod: "belge_metinsiz" } : { ok: true, deger: { id, ad: id, metin: METIN[id] ?? "", kisaltildi: false } };
+    },
+  };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sohbetDeposu.temizle();
+  taslaklariTemizle();
+  location.hash = "";
+});
+afterEach(cleanup);
+
+async function kur(model: { sample: (istem: string) => Promise<{ text: string; model: string }> }, belgeler?: BelgeKaynagi) {
+  const t = sahteOturum({ kimlik: "ayse@example.test", model, ...(belgeler ? { belgeler } : {}) });
+  await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+  location.hash = "#asistan";
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={AN} />
+    </OturumSaglayici>,
+  );
+  await act(async () => {
+    await t.oturum.ac();
+  });
+  await waitFor(() => expect(t.oturum.al().profil?.kisa).toBe("AY"));
+  await screen.findByLabelText("Asistana yazın");
+}
+
+async function belgeSec() {
+  fireEvent.click(await screen.findByRole("button", { name: "Belge seç" }));
+  fireEvent.click(await screen.findByText("Büro Dosyaları"));
+  fireEvent.click(await screen.findByLabelText("Bilirkişi raporu.pdf"));
+  fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+}
+
+async function gonder(soru: string) {
+  fireEvent.change(screen.getByLabelText("Asistana yazın"), { target: { value: soru } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+  });
+}
+
+describe("Asistan with documents", () => {
+  it("a dilekçe with a ticked document and a template: both texts reach the model, the answer offers 'Belge olarak aç'", async () => {
+    const istemler: string[] = [];
+    await kur({ sample: async (i) => (istemler.push(i), { text: "Cevap dilekçesi metni", model: "sahte-model" }) }, kaynak());
+    fireEvent.change(screen.getByLabelText("İş"), { target: { value: "yaz" } });
+    await belgeSec();
+    expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Şablon seç" }));
+    fireEvent.click(await screen.findByLabelText("Cevap şablonu.docx"));
+    expect(await screen.findByText(/Şablon: Cevap şablonu\.docx/)).toBeTruthy();
+    await gonder("Cevap dilekçesi yaz.");
+    expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
+    expect(istemler).toHaveLength(1);
+    expect(istemler[0]).toContain("Bilirkişi raporuna göre");
+    expect(istemler[0]).toContain("SAYIN MAHKEMEYE şablon düzeni");
+    expect(screen.getByText(/sahte-model/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Belge olarak aç" })).toBeTruthy();
+  });
+
+  it("'Belge olarak aç' puts the answer text into the document pane", async () => {
+    await kur({ sample: async () => ({ text: "Birinci paragraf metni.\n\nİkinci paragraf metni.", model: "sahte" }) }, kaynak());
+    fireEvent.change(screen.getByLabelText("İş"), { target: { value: "yaz" } });
+    await gonder("Bir belge yaz.");
+    fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
+    const bolme = screen.getByRole("complementary", { name: "Belge penceresi" });
+    await waitFor(() => expect(bolme.textContent).toContain("İkinci paragraf metni."));
+    expect(bolme.textContent).toContain("Birinci paragraf metni.");
+  });
+
+  it("an unreadable document: the request is not sent and the names are listed", async () => {
+    const istemler: string[] = [];
+    await kur({ sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) }, kaynak(["b1"]));
+    await belgeSec();
+    await gonder("Özetle.");
+    expect(await screen.findByText(/okunamadı; istek gönderilmedi: Bilirkişi raporu\.pdf/)).toBeTruthy();
+    expect(istemler).toHaveLength(0);
+  });
+
+  it("while the model is pending 'Yanıt bekleniyor…' shows and the send button is disabled", async () => {
+    let bitir: (y: { text: string; model: string }) => void = () => undefined;
+    await kur({ sample: () => new Promise((coz) => (bitir = coz)) }, kaynak());
+    await gonder("Bir soru.");
+    expect((await screen.findByText("Yanıt bekleniyor…")).getAttribute("role")).toBe("status");
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => {
+      bitir({ text: "Geldi.", model: "sahte" });
+    });
+    expect(await screen.findByText("Geldi.")).toBeTruthy();
+    expect(screen.queryByText("Yanıt bekleniyor…")).toBeNull();
+  });
+
+  it("without documents on the host there is no 'Belge seç' but a plain question works", async () => {
+    await kur({ sample: async () => ({ text: "Düz yanıt.", model: "sahte" }) });
+    expect(screen.queryByRole("button", { name: "Belge seç" })).toBeNull();
+    await gonder("Düz soru?");
+    expect(await screen.findByText("Düz yanıt.")).toBeTruthy();
+  });
+});

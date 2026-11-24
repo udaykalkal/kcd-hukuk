@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { aktariciKur, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -418,7 +418,7 @@ function sahteDrive() {
     const u = new URL(adres);
     kayit.istek.push(`${init.method ?? "GET"} ${u.pathname}`);
     if (u.host === "oauth2.googleapis.com") return j({ access_token: "ofis", expires_in: 3600 });
-    if (u.host === "sheets.googleapis.com") return j({ values: [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"], ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"]] });
+    if (u.host === "sheets.googleapis.com") return j({ values: [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"], ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"], ["mali yeri (D-2)", "KCD", "ozelKlasor0000001", "Gelir (özel)", "VAR"], ["yedekler", "KCD", "yedekKlasor000001", "Yedekler", "VAR"]] });
     if (u.pathname === "/upload/drive/v3/files") {
       const govde = Buffer.from(init.body).toString("utf8");
       const meta = JSON.parse(/\r\n\r\n(\{.*?\})\r\n--/s.exec(govde)[1]);
@@ -433,6 +433,11 @@ function sahteDrive() {
       const icinde = /^'([^']+)' in parents/.exec(q)?.[1];
       const ad = /name contains '([^']+)'/.exec(q)?.[1];
       const files = Object.entries(D).filter(([, f]) => (icinde ? f.parents[0] === icinde : ad ? f.name.toLocaleLowerCase("tr").includes(ad.toLocaleLowerCase("tr")) && !f.mimeType.endsWith("folder") : false)).map(([id, f]) => ({ id, name: f.name, mimeType: f.mimeType, size: f.size, parents: f.parents }));
+      // long folders come in pages of two here, as Google pages them
+      if (icinde && files.length > 2) {
+        const bas = Number(u.searchParams.get("pageToken") ?? 0);
+        return j({ files: files.slice(bas, bas + 2), ...(bas + 2 < files.length ? { nextPageToken: String(bas + 2) } : {}) });
+      }
       return j({ files });
     }
     const f = D[p[0]];
@@ -469,8 +474,11 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   assert.deepEqual(kok.g.ogeler.map((o) => [o.ad, o.tur]), [["Örnek Tekstil", "klasor"]]);
   assert.equal(kok.g.klasor.ust, null);
   const ic = await al("/aktarici/belge/liste?klasor=dosyaKlasor000001");
-  assert.deepEqual(ic.g.ogeler.map((o) => o.ad).sort(), ["Bilirkişi raporu.pdf", "Boş tarama.pdf", "Cevap dilekçesi", "Tensip.udf"]);
+  assert.deepEqual(ic.g.ogeler.map((o) => o.ad).sort(), ["Bilirkişi raporu.pdf", "Boş tarama.pdf", "Cevap dilekçesi", "Tensip.udf"]); // four items, read over two pages
   assert.deepEqual([ic.g.klasor.ad, ic.g.klasor.ust, ic.g.klasor.kok.ad], ["2026-93 İşçilik", "muvekkilA00000001", "Müvekkiller"]);
+  // the private income folder and the backups are bound in KLASÖRLER but are not for picking documents: not offered, not listable
+  assert.equal((await al("/aktarici/belge/kokler")).g.kokler.some((k) => /Gelir|Yedek/.test(k.ad)), false);
+  assert.equal((await al("/aktarici/belge/liste?klasor=yedekKlasor000001")).durum, 403);
   // a folder outside the bound ones, and the account's own root, are refused
   assert.equal((await al("/aktarici/belge/liste?klasor=ozelKlasor0000001")).durum, 403);
   assert.equal((await al("/aktarici/belge/liste?klasor=hesapKoku")).durum, 403);
@@ -558,4 +566,10 @@ test("belge kaydet: yalnız büronun yazabildiği klasöre YENİ dosya; AYH'ye, 
   assert.equal((await yaz({ klasor: "dosyaKlasor000001", ad: "x.docx", icerik }, "uye@example.test", "https://kotu.example")).status, 403);
   assert.equal(d.kayit.yuklenen.length, 2);
   await a.kapat();
+});
+
+test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => {
+  const asili = (_adres, init) => new Promise((_, reddet) => init.signal.addEventListener("abort", () => reddet(init.signal.reason)));
+  await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: asili, sure: 30 }), (e) => e.kod === "zaman_asimi");
+  await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: async () => { throw new Error("ağ"); }, sure: 30 }), (e) => e.kod === "ulasilamadi");
 });

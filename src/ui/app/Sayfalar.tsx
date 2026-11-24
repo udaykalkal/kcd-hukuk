@@ -1,13 +1,9 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { durusmaSatirlari, listeDurumu, type OfisIzgara } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
-import { hataMetni } from "../../cekirdek/hata";
-import { denemeSor } from "../../servis/deneme";
-import { anahtarOku, type Giris } from "../ekranlar/ayarlar/tercih";
-import { BelgePencere } from "../ekranlar/belge/BelgePencere";
 import { BelgeSayfa } from "../ekranlar/belge/BelgeSayfa";
-import { mesajEkle, sohbetDinle, sohbetOku } from "../ekranlar/belge/sohbetDurum";
-import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
+import type { Giris } from "../ekranlar/ayarlar/tercih";
+import { Asistan } from "../ekranlar/asistan/AsistanSayfa";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
@@ -18,8 +14,6 @@ import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
 import { Ikon } from "./Ikon";
-import { useOturum } from "../kancalar";
-import { ModelSecici } from "../ekranlar/ayarlar/Ayarlar";
 import type { KayitAdres, Yer } from "./rota";
 
 export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
@@ -57,104 +51,3 @@ function Belgeler({ simdi }: { simdi: Date }) {
     </div>
   );
 }
-
-const ORNEK = [
-  ["Cevap dilekçesi yaz", "Seçili dosyanın belgelerinden"],
-  ["Süreleri çıkar", "İşaretlenen evraktan"],
-  ["Müvekkile not yaz", "Taslak, siz gönderirsiniz"],
-  ["Eksik belgeyi söyle", "Yalnızca okunan dosyalar"],
-];
-
-function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
-  const [yazi, setYazi] = useState("");
-  const mesaj = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
-  const [gonderiliyor, setGonderiliyor] = useState(false);
-  const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
-  const belge = taslaklar[0];
-  const oturum = useOturum();
-  const deneme = giris === "deneme";
-  const modelli = oturum.modelli;
-  const acik = deneme || modelli;
-  const not = modelli
-    ? "Soru gizlilik kapısından geçer: gelir tutarları ve 11 haneli numaralar gitmez. Model sayfaya ve tabloya yazmaz."
-    : giris === "agentsiz"
-    ? "Bu oturumda model yok. Soru gönderilmez."
-    : giris === "deneme"
-      ? "Deneme hattı. Dosya, esas, belge, müvekkil adı ve kimlik numarası gitmez."
-      : giris === "claude"
-        ? "Model, Claude sayfasının hesabı. Dosya sorusu gizlilik kapısından geçince gider."
-        : "Anahtar bu bilgisayarda. Dosya ve belge, gizlilik kapısı kurulunca gider.";
-
-  async function gonder() {
-    const soru = yazi;
-    if (!acik || gonderiliyor) return;
-    setYazi("");
-    setGonderiliyor(true);
-    mesajEkle("ben", soru, simdi.getTime());
-    if (modelli) {
-      const s = await oturum.islem.asistanSor(soru);
-      mesajEkle("model", s.ok ? s.deger.metin : s.kod === "anahtar_red" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p), Date.now());
-    } else {
-      const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
-      mesajEkle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
-    }
-    setGonderiliyor(false);
-  }
-
-  return (
-    <div className="split as-split">
-      <aside className="as-list" aria-label="Sohbetler">
-        <div className="as-list-h"><b>Sohbetler</b></div>
-        <p className="small faint" style={{ padding: "8px 12px" }}>{mesaj.length ? "Bu oturum" : "Henüz sohbet yok."} Sohbet yalnız bellekte durur. Sayfa yenilenince, çıkışta, kişi değişince ve 30 günden sonra silinir.</p>
-      </aside>
-      <aside className="as-list" aria-label="Belge penceresi">
-        {belge ? (
-          <BelgePencere taslak={belge} mode="dock" deneme={deneme} simdi={bugun(simdi)} kim="oturum" />
-        ) : (
-          <p role="status">{kayitSatiri({ tur: "kapali" })}</p>
-        )}
-      </aside>
-      <div className="pane grow as-main">
-        <div className="as-ctx">
-          <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
-          {modelli ? <ModelSecici dar /> : null}
-          <span className="small faint">{not}</span>
-        </div>
-        <div className="as-msgs">
-          {mesaj.length === 0 ? (
-            <div className="as-hello">
-              <h2>Ne yapalım?</h2>
-              <p className="muted">{not} Model sayfaya yazmaz.</p>
-              <div className="ex-grid">
-                {ORNEK.map(([t, s]) => (
-                  <button key={t} type="button" className="ex" disabled={!acik || !t} title={acik ? "Soruyu kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => { if (t) setYazi(t); }}>
-                    <span className="t">{t}</span>
-                    <span className="s">{s}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="card-b">
-              {mesaj.map((m, i) => (
-                <p key={i} className={m.kim === "ben" ? "" : "muted"}>{m.metin}</p>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="as-comp">
-          <div className="composer big">
-            <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
-            <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
-            <div className="composer-b">
-              <button type="button" className="btn ghost icon sm" disabled title="Belge, gizlilik kapısından geçmeden gitmez." aria-label="Dosya ekle"><Ikon ad="paperclip" sm /></button>
-              <span className="grow" />
-              <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-

@@ -111,6 +111,12 @@ export function udfMetni(tampon) {
   return (c ? c[1] : x.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
 }
 
+/**
+ * The bound folders a member may browse, read and save into. The office's private income folder, its backups and the
+ * program's own folder are bound in KLASÖRLER too, but they are not places to pick a case document from.
+ */
+export const BELGE_ROLLERI = ["müvekkil kökü", "arabuluculuk kökü", "uygulama şablonları", "UYAP gelen", "dosyasız çalışmalar"];
+
 const GDOC = "application/vnd.google-apps.document";
 const KLASOR = "application/vnd.google-apps.folder";
 const METIN_SINIRI = 300_000;
@@ -357,7 +363,10 @@ export function tabanGecerli(adres) {
 const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SAGLAYICILAR[kayit.saglayici]?.taban) ?? "";
 
 /** One question to a service of the common chat-completions shape. Throws `{ kod }` like `modelCagir`. */
-export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = fetch }) {
+/** How long one answer may take before the lawyer is told the model did not answer (a few large models stay silent). */
+export const MODEL_SURESI_MS = 180_000;
+
+export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = fetch, sure = MODEL_SURESI_MS }) {
   // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
   // unset means the highest this shape knows
   const eforu = efor === "low" || efor === "medium" ? efor : "high";
@@ -366,13 +375,14 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
+      signal: AbortSignal.timeout(sure),
     });
   let y;
   try {
     y = await gonder(eforu ? { reasoning_effort: eforu } : {});
     if (eforu && (y.status === 400 || y.status === 422)) y = await gonder({});
-  } catch {
-    throw { kod: "ulasilamadi" };
+  } catch (e) {
+    throw { kod: e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi" };
   }
   if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
   if (y.status === 429) throw { kod: "limit" };
@@ -467,7 +477,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.baglanti) return [];
     const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}`);
     if (y.status !== 200) return kokler?.liste ?? [];
-    kokler = { liste: klasorKokleri((await y.json()).values ?? []), bitis: Date.now() + 300_000 };
+    const rol = (x) => x.toLocaleLowerCase("tr-TR");
+    kokler = { liste: klasorKokleri((await y.json()).values ?? []).filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
   async function bilgiAl(id) {
@@ -708,7 +719,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         return yanit(res, 200, { kullanim: [...kullanim].map(([k, v]) => ({ gun: k.split("|")[0], kisi: k.split("|")[1], ...v })) });
       }
-      const hataDurumu = (kod) => (kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" || kod === "model_yok" || kod === "model_sec" ? 422 : 502);
+      const hataDurumu = (kod) => (kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" || kod === "model_yok" || kod === "model_sec" ? 422 : kod === "zaman_asimi" ? 504 : 502);
       const kapsam = u.searchParams.get("kapsam") === "ofis" ? "ofis" : "kendi";
       const kim = kapsam === "ofis" ? "ofis" : kisi;
       if (yol === `${KOK}/anahtar`) {
@@ -842,9 +853,17 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           const kok = /^[A-Za-z0-9_-]{10,}$/.test(klasor) ? await kokuBul(klasor) : null;
           if (!kok) return yanit(res, 403, { kod: "izin_yok" });
           const b = (await koklerAl()).find((k) => k.id === klasor) ?? (await bilgiAl(klasor));
-          const y = await driveIste(`${DRIVE}?q=${encodeURIComponent(`'${tirnak(klasor)}' in parents and trashed = false`)}&fields=${encodeURIComponent("files(id,name,mimeType,size,modifiedTime)")}&orderBy=folder,name&pageSize=300&supportsAllDrives=true&includeItemsFromAllDrives=true`);
-          if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
-          const ogeler = ((await y.json()).files ?? []).map(ogeYap);
+          // Google answers a long folder in pages: every page is read (a client root holds hundreds of folders)
+          const ogeler = [];
+          let sayfa = "";
+          for (let n = 0; n < 10; n++) {
+            const y = await driveIste(`${DRIVE}?q=${encodeURIComponent(`'${tirnak(klasor)}' in parents and trashed = false`)}&fields=${encodeURIComponent("nextPageToken,files(id,name,mimeType,size,modifiedTime)")}&orderBy=folder,name&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true${sayfa ? `&pageToken=${encodeURIComponent(sayfa)}` : ""}`);
+            if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
+            const g2 = await y.json();
+            ogeler.push(...(g2.files ?? []).map(ogeYap));
+            sayfa = g2.nextPageToken ?? "";
+            if (!sayfa) break;
+          }
           for (const o of ogeler) if (!ust.has(o.id)) ust.set(o.id, { ad: o.ad, mime: o.mime, ust: klasor, boyut: o.boyut, degisti: o.degisti });
           const ustu = klasor === kok.id ? null : ((await bilgiAl(klasor))?.ust ?? null);
           return yanit(res, 200, { klasor: { id: klasor, ad: b?.ad ?? "", ust: ustu, kok: { id: kok.id, ad: kok.ad, rol: kok.rol, buro: kok.buro, yazma: kok.yazma } }, ogeler });
