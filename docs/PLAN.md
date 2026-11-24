@@ -395,6 +395,19 @@ at desktop and phone width → merge.
       a long answer) did not finish in the 3-minute limit. The relay should pass the provider's stream to the page:
       the lawyer sees the text appear, "Durdur" stops it, and the limit becomes "no new text for 60 s" instead of 3
       minutes in all. Only after this (or with a faster provider's key) can 5.1 be proved to the end.
+- [ ] **5.1c Built-in Gemini from the office's own Google Cloud** (owner, 24.11.2026: "because it is on Google Cloud,
+      can it have built-in Gemini with the users' Gmail accounts?"). Assessment: **yes for the office, no for a
+      personal Gmail subscription.** (a) The program's own Cloud project can call Gemini through Vertex AI with the
+      relay's service account: no key for anyone to paste, every signed-in member has it at once, it is billed to the
+      project (the trial credit covers it), a European region can be chosen, and on this paid route Google states the
+      content is not used to train its models. This becomes "Ofis modeli (Gemini)" at the top of the model list, the
+      default when no key is stored. (b) A lawyer's own Gmail account or Gemini subscription cannot be used by a
+      program: that subscription is for Google's own apps and gives no program access. A person can still make a free
+      key in Google AI Studio and add it under Anahtarlar, but the free tier may use what is sent to improve Google's
+      products, so it must not be used with client documents; the screen says so. To do: enable Vertex AI in
+      `kcd-hukuk-515707`, give `kcd-aktarici@` the Vertex user role, add the provider to the relay (streamed, same
+      route), a monthly spending limit with an alert, and time the models on the dilekçe test. Model names, prices,
+      regions and the data terms are checked against Google's current pages before it is built.
 - [ ] **5.1b Several API keys at once** (owner, 24.11.2026: "add multiple API keys and remove them easily"). Ayarlar ›
       Anahtarlar is a list: each key shows provider, a name the person gives it, last four characters, when it was
       added, "Dene" and "Kaldır"; "Anahtar ekle" adds another without replacing. Office keys (yönetici) and personal
