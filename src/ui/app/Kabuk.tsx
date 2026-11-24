@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
@@ -17,6 +17,7 @@ import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { Sayfa } from "./Sayfalar";
 import { YeniMenu } from "./YeniMenu";
+import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 
 const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
   { id: "bugun", ikon: "sun" },
@@ -56,7 +57,19 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const okuma = useSorgu(ofisIzgara);
   const [yeni, setYeni] = useState(false);
   const [yeniKalem, setYeniKalem] = useState("");
+  const [yeniBaglami, setYeniBaglami] = useState<YeniBaglami>({});
   const kisiOnce = useRef(tercih.kisi);
+
+  // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
+  const kay = yer === "dosyalar" ? kayitOku(adres) : null;
+  const rotaBaglami = useRef<YeniBaglami>({});
+  rotaBaglami.current = kay ? (kay.tur === "dosya" ? { dosya: kay.no } : { muvekkil: kay.no }) : {};
+  const yeniAc = useCallback((kalem = "", baglam?: YeniBaglami) => {
+    setYeniKalem(kalem);
+    setYeniBaglami(baglam ?? rotaBaglami.current);
+    setYeni(true);
+  }, []);
+  const yeniErisimi = useMemo(() => ({ ac: yeniAc }), [yeniAc]);
 
   // Chats and drafts live in memory on this computer; the session clears them on Çıkış, a change of person and after 30 days (B-31).
   const { cihazMetni, zamanKontrolu } = oturum.islem;
@@ -103,13 +116,12 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       // `n` opens Yeni, but never while the lawyer is typing or a layer is open (docs/spec/kabuk.md §4)
       const yazarken = e.target instanceof HTMLElement && (["input", "textarea", "select"].includes(e.target.tagName.toLowerCase()) || e.target.isContentEditable);
       if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !yazarken && !document.querySelector(".scrim")) {
-        setYeniKalem("");
-        setYeni(true);
+        yeniAc();
       }
     };
     window.addEventListener("keydown", tus);
     return () => window.removeEventListener("keydown", tus);
-  }, []);
+  }, [yeniAc]);
 
   useEffect(() => {
     const iso = bugun(simdi);
@@ -173,7 +185,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   }
 
   return (
-    <>
+    <YeniBaglam.Provider value={yeniErisimi}>
       <div className={dar ? "app rail-min" : "app"}>
         <nav className="rail" aria-label="Ana menü">
           <div className="rail-top">
@@ -226,7 +238,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
                 <Ikon ad={okuma ? "check" : "cloudOff"} />
                 <span className="desk-txt">{durumMetni}</span>
               </button>
-              <button type="button" className="btn desk-only" onClick={() => { setYeniKalem(""); setYeni(true); }}>
+              <button type="button" className="btn desk-only" onClick={() => yeniAc()}>
                 <Ikon ad="plus" />
                 Yeni
               </button>
@@ -270,8 +282,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
               <input className="input" autoFocus placeholder="Sayfa ara" aria-label="Sayfa ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
             </div>
             <div className="menu">
-              <button type="button" className="mi" onClick={() => { setAra(false); setYeniKalem("Dosya"); setYeni(true); }}>Yeni dosya</button>
-              <button type="button" className="mi" onClick={() => { setAra(false); setYeniKalem("Müvekkil"); setYeni(true); }}>Yeni müvekkil</button>
+              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Dosya"); }}>Yeni dosya</button>
+              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Müvekkil"); }}>Yeni müvekkil</button>
               {bulunan.map((m) => (
                 <button key={m.id} type="button" className="mi" onClick={() => git(m.id)}>
                   <Ikon ad={m.ikon} />
@@ -284,7 +296,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       ) : null}
       <OturumSonuDialog />
       <KomutBildirimi />
-      <YeniMenu acik={yeni} baslangic={yeniKalem} onKapat={() => setYeni(false)} />
-    </>
+      <YeniMenu acik={yeni} baslangic={yeniKalem} baglam={yeniBaglami} simdi={simdi} onKapat={() => setYeni(false)} />
+    </YeniBaglam.Provider>
   );
 }

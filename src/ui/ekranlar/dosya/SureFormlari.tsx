@@ -1,0 +1,100 @@
+import { useState, type FormEvent } from "react";
+import type { TebligTuru } from "../../../cekirdek/sure";
+import { useKomut } from "../../kancalar";
+import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
+
+/** "Yeni süre": the rule and the day of service give the last day, shown with its arithmetic before anything is saved. */
+export function SureFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
+  const komut = useKomut();
+  const h = useSureHesap(simdi, undefined, true);
+  const girdi = h.girdi(dosya);
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    if (!girdi) return;
+    const y = await komut.calistir("sureBelirle", girdi);
+    if (!y || y.yanit.durum === "reddedildi") return;
+    if (ardisik) h.sifirla();
+    onBitti({ etkinlik: y.etkinlik });
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni süre">
+      <SureAlanlari h={h} />
+      <div className="yn-hesap">
+        <button type="button" className="btn sm" disabled={!h.kuralId} onClick={h.hesapla}>Son günü hesapla</button>
+      </div>
+      <SureSonucu h={h} />
+      <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? "Önce son günü hesaplayın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}
+
+/** The channels of a tebligat as the command reads them; "Fiziki" and any word it does not know count as a paper service. */
+const UETS = "uets".toLocaleUpperCase("en");
+const KANALLAR: { ad: string; tur: TebligTuru }[] = [
+  { ad: "Fiziki", tur: "fiziki" },
+  { ad: UETS, tur: "uets" },
+  { ad: "Tefhim", tur: "tefhim" },
+  { ad: "Muhtar / kapıya yapıştırma", tur: "muhtar" },
+];
+
+/** "Yeni tebligat": the day it arrived, what it is about, the channel; the süre it starts can be calculated in the same go. */
+export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
+  const komut = useKomut();
+  const [tarih, setTarih] = useState("");
+  const [konu, setKonu] = useState("");
+  const [kanal, setKanal] = useState("Fiziki");
+  const [evrak, setEvrak] = useState(false);
+  const [sureli, setSureli] = useState(false);
+  const tur = KANALLAR.find((k) => k.ad === kanal)?.tur ?? "fiziki";
+  const h = useSureHesap(simdi, { baslangic: tarih, tebligat: tur }, true);
+  const sure = sureli ? h.girdi(dosya) : null;
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("tebligatKaydet", { dosya, tebligTarihi: tarih, konu, kanal, evrakKontrol: evrak, ...(sure ? { sure } : {}) });
+    if (!y || y.yanit.durum === "reddedildi") return;
+    if (ardisik) {
+      setKonu("");
+      setEvrak(false);
+      setSureli(false);
+      h.sifirla();
+    }
+    onBitti({ etkinlik: y.etkinlik });
+  }
+
+  const eksik = !dosya ? "Önce hangi dosya olduğunu seçin." : !tarih || !konu.trim() ? "Tebliğ gününü ve konusunu yazın." : !evrak ? "Evrakı kontrol ettiğinizi işaretleyin." : sureli && !sure ? "Süreyi hesaplayın ya da seçimi kaldırın." : "";
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni tebligat">
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="tb-tarih">Tebliğ günü</label>
+          <input id="tb-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="tb-kanal">Nasıl geldi?</label>
+          <select id="tb-kanal" className="select" value={kanal} onChange={(e) => setKanal(e.target.value)}>
+            {KANALLAR.map((k) => <option key={k.ad} value={k.ad}>{k.ad}</option>)}
+          </select>
+        </div>
+      </div>
+      <label className="small" htmlFor="tb-konu">Konu</label>
+      <input id="tb-konu" className="input" value={konu} onChange={(e) => setKonu(e.target.value)} />
+      <label className="small"><input type="checkbox" checked={evrak} onChange={(e) => setEvrak(e.target.checked)} /> Evraktan kontrol ettim</label>
+      <label className="small"><input type="checkbox" checked={sureli} onChange={(e) => setSureli(e.target.checked)} /> Bu tebligatla bir süre başlıyor</label>
+      {sureli ? (
+        <>
+          <SureAlanlari h={h} tebligGizle />
+          <div className="yn-hesap">
+            <button type="button" className="btn sm" disabled={!h.kuralId || !tarih} onClick={h.hesapla}>Son günü hesapla</button>
+          </div>
+          <SureSonucu h={h} />
+        </>
+      ) : null}
+      <FormAlt dugme="Tebligatı kaydet" mesgul={komut.calisiyor} devre={eksik !== ""} ipucu={eksik} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}

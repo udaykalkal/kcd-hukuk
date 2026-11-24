@@ -36,12 +36,12 @@ describe("Yeni", () => {
     expect(kapandi).toBe(1);
   });
 
-  it("lists every kind; only the ones with a form can be opened", async () => {
+  it("lists the eleven kinds in order and none of them is greyed out (a kind is listed only when its form works)", async () => {
     const t = await hazir();
     menu(t);
-    expect((screen.getByRole("button", { name: "Dosya" }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: "Müvekkil" }) as HTMLButtonElement).disabled).toBe(false);
-    expect((screen.getByRole("button", { name: "Süre" }) as HTMLButtonElement).disabled).toBe(true);
+    const sira = within(screen.getByRole("group", { name: "Ne eklenecek" })).getAllByRole("button") as HTMLButtonElement[];
+    expect(sira.map((b) => b.textContent)).toEqual(["Dosya", "Müvekkil", "Duruşma", "Görev", "Toplantı", "Süre", "Not", "Tahsilat", "Masraf", "Tebligat", "Belge"]);
+    expect(sira.some((b) => b.disabled)).toBe(false);
   });
 
   it("writes nothing and shows no form until a person is chosen", async () => {
@@ -86,7 +86,8 @@ describe("Yeni", () => {
     await act(async () => {
       fireEvent.click(within(g).getByRole("button", { name: "Dosyayı aç" }));
     });
-    const kutu = await within(g).findByRole("checkbox");
+    // the form also holds "Kaydedince bir tane daha ekle", so the confirmation is found by its words
+    const kutu = await within(g).findByRole("checkbox", { name: /Yine de aç/ });
     expect((within(g).getByRole("button", { name: "Dosyayı aç" }) as HTMLButtonElement).disabled).toBe(true);
     expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")).toHaveLength(4);
     fireEvent.click(kutu);

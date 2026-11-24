@@ -2,16 +2,17 @@ import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { useKomut, useSorgu } from "../../kancalar";
+import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 
 /** The refusal that a typed "Yine de kaydet" lifts: a Saturday, a Sunday, an odd hour or year. */
 const OLAGAN_DISI = "durusma_olagan_disi";
 
-/** "Yeni duruşma" (Takvim kaydı sheet): which dosya, which day and hour; the court, the parties and the subject come from the dosya. */
-export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
+/**
+ * The fields of "Yeni duruşma" (Takvim kaydı sheet): which day and hour and how; the court, the parties and the subject
+ * come from the dosya. The place that draws it brings the dosya (a drop-down on Takvim, the chosen card in "Yeni").
+ */
+export function DurusmaFormu({ dosya, ust, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & YeniFormOz) {
   const komut = useKomut();
-  const okuma = useSorgu(ofisIzgara);
-  const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
-  const [dosya, setDosya] = useState("");
   const [tarih, setTarih] = useState("");
   const [saat, setSaat] = useState("");
   const [sekil, setSekil] = useState("Fiziki");
@@ -20,18 +21,23 @@ export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const y = await komut.calistir("durusmaEkle", { dosya: dosya || (dosyalar[0]?.kayit ?? ""), tarih, ...(saat ? { saat } : {}), sekil, ...(onayla ? { kuskuOnay: true } : {}) });
+    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
-    else if (y.yanit.durum !== "reddedildi") onKapat();
+    else if (y.yanit.durum !== "reddedildi") {
+      // "bir tane daha": the day stays, the hour is asked again
+      if (ardisik) {
+        setSaat("");
+        setSor(false);
+        setOnayla(false);
+      }
+      onBitti({ etkinlik: y.etkinlik });
+    }
   }
 
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni duruşma">
-      <label className="small" htmlFor="dk-dosya">Dosya</label>
-      <select id="dk-dosya" className="select" value={dosya || (dosyalar[0]?.kayit ?? "")} onChange={(e) => setDosya(e.target.value)}>
-        {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {d.merci}</option>)}
-      </select>
+      {ust}
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="dk-tarih">Tarih</label>
@@ -48,11 +54,31 @@ export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
         <option>e-Duruşma</option>
       </select>
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || (sor && !onayla)}>Duruşmayı ekle</button>
-        <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-      </div>
+      <FormAlt dugme="Duruşmayı ekle" mesgul={komut.calisiyor} devre={(sor && !onayla) || !dosya} ipucu="Önce hangi dosya olduğunu seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
+  );
+}
+
+/** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
+export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
+  const okuma = useSorgu(ofisIzgara);
+  const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
+  const [dosya, setDosya] = useState("");
+  const secili = dosya || (dosyalar[0]?.kayit ?? "");
+  return (
+    <DurusmaFormu
+      dosya={secili}
+      ust={
+        <>
+          <label className="small" htmlFor="dk-dosya">Dosya</label>
+          <select id="dk-dosya" className="select" value={secili} onChange={(e) => setDosya(e.target.value)}>
+            {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {d.merci}</option>)}
+          </select>
+        </>
+      }
+      onBitti={onKapat}
+      onKapat={onKapat}
+    />
   );
 }
 

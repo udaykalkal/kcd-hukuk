@@ -1,0 +1,92 @@
+import { useState, type FormEvent } from "react";
+import { useKomut } from "../../kancalar";
+import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+
+/** "Yeni görev": what is to be done and by which day. A görev is tied to a dosya when one is chosen, to nothing otherwise. */
+export function GorevFormu({ dosya, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & YeniFormOz) {
+  const komut = useKomut();
+  const [is, setIs] = useState("");
+  const [son, setSon] = useState("");
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}) });
+    if (!y || y.yanit.durum === "reddedildi") return;
+    // "bir tane daha": the day stays, the words are asked again
+    if (ardisik) setIs("");
+    onBitti({ etkinlik: y.etkinlik });
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni görev">
+      <label className="small" htmlFor="gf-is">Ne yapılacak?</label>
+      <input id="gf-is" className="input" value={is} onChange={(e) => setIs(e.target.value)} />
+      <label className="small" htmlFor="gf-son">Son gün</label>
+      <input id="gf-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
+      <FormAlt dugme="Görevi ekle" mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}
+
+/** "Yeni toplantı": a title, the day and the hour (the command stores a toplantı as a görev of that kind). */
+export function ToplantiFormu({ dosya, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & YeniFormOz) {
+  const komut = useKomut();
+  const [baslik, setBaslik] = useState("");
+  const [tarih, setTarih] = useState("");
+  const [saat, setSaat] = useState("");
+  const [not, setNot] = useState("");
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, ...(dosya ? { dosya } : {}), ...(not.trim() ? { not: not.trim() } : {}) });
+    if (!y || y.yanit.durum === "reddedildi") return;
+    if (ardisik) {
+      setBaslik("");
+      setSaat("");
+      setNot("");
+    }
+    onBitti({ etkinlik: y.etkinlik });
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni toplantı">
+      <label className="small" htmlFor="tf-baslik">Toplantı</label>
+      <input id="tf-baslik" className="input" value={baslik} onChange={(e) => setBaslik(e.target.value)} />
+      <div className="pencere-2">
+        <div>
+          <label className="small" htmlFor="tf-tarih">Tarih</label>
+          <input id="tf-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+        </div>
+        <div>
+          <label className="small" htmlFor="tf-saat">Saat</label>
+          <input id="tf-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+        </div>
+      </div>
+      <label className="small" htmlFor="tf-not">Not</label>
+      <input id="tf-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+      <FormAlt dugme="Toplantıyı ekle" mesgul={komut.calisiyor} devre={!baslik.trim() || !tarih || !saat} ipucu="Toplantının adını, gününü ve saatini yazın." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}
+
+/** "Yeni not": the text, kept on the dosya or on the müvekkil it was chosen for. */
+export function NotFormu({ dosya, muvekkil, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; muvekkil: string } & YeniFormOz) {
+  const komut = useKomut();
+  const [metin, setMetin] = useState("");
+
+  async function gonder(e: FormEvent) {
+    e.preventDefault();
+    const y = await komut.calistir("notEkle", dosya ? { dosya, metin } : { m: muvekkil, metin });
+    if (!y || y.yanit.durum === "reddedildi") return;
+    if (ardisik) setMetin("");
+    onBitti({ etkinlik: y.etkinlik });
+  }
+
+  return (
+    <form onSubmit={(e) => void gonder(e)} aria-label="Yeni not">
+      <label className="small" htmlFor="nf-metin">Not</label>
+      <textarea id="nf-metin" className="textarea" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} />
+      <FormAlt dugme="Notu ekle" mesgul={komut.calisiyor} devre={(!dosya && !muvekkil) || !metin.trim()} ipucu="Önce dosyayı veya müvekkili seçin, sonra notu yazın." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}
