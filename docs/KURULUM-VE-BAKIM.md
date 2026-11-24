@@ -429,6 +429,106 @@ copies: (a) import the copies into the store with a cleaning report (every cell 
 (b) run the whole program and its 22 journeys on the store; (c) run the nightly write to the copy sheets for a week and
 compare cell by cell each morning. Only then decide. Until that decision nothing here changes how the program works.
 
+## 4i. Thought through as a lawyer: emsal while writing, UYAP, and every screen's life cycle (owner, 24.11.2026)
+
+The owner: "think like a real lawyer… all screens would be used by real people… clean, flawless, complete, with logic
+and life cycle." This section is the design; the tasks are in `docs/PLAN.md` Phase 5.
+
+### A. Emsal karar while writing a dilekçe
+
+What a lawyer does by hand today: reads the file, names the legal question, searches, opens twenty decisions, keeps
+three, copies the künye and one passage, and worries whether the quote is exact and whether a contrary decision exists.
+The program does the same steps, in the open, and the lawyer decides at each one.
+
+1. **"Emsal bul"** in the document window (and in the Agent panel of a dosya). The Agent reads the draft and the
+   dosya's summary and states the **legal questions** it sees (two to four), each with the search words it will use.
+   No names, no identity numbers: the search words pass the privacy gate. The lawyer edits or adds a question.
+2. **Search** in the office's own machine (Yargıtay, then Emsal, Danıştay, AYM). About thirty candidates per question.
+3. **Suitability 0–100** for each candidate, from a fixed rubric so that scores mean the same thing every time:
+   same legal question 40 · similar facts 25 · weight of the court (İBK and HGK above a daire, a daire above BAM, BAM
+   above a local court; the right daire for this kind of case) 15 · how recent 10 · how clearly reasoned and quotable
+   10. Beside the score: one sentence of why, and **lehe / aleyhe / nötr** for our side. Contrary decisions are shown,
+   not hidden: a lawyer must know them. The score is the model's estimate and is labelled so.
+4. **Open the whole decision** beside the draft. Künye on top (daire, esas, karar, tarih). The passage the Agent
+   found relevant is highlighted and scrolled to; "sonraki ilgili bölüm" steps through the others; a find box
+   searches the text. A passage is highlighted only if it is found word for word in the stored text.
+5. **"Dilekçeye ekle"**: the lawyer selects text (or takes the highlighted passage) and it goes in at the cursor, in
+   the office's citation form: künye, then the passage in quotation marks, unchanged. The program, not the model,
+   copies the words. A summary in the lawyer's own sentence can be asked for separately and is never put in quotes.
+6. **The draft remembers its citations.** Before saving or exporting, **"Atıf kontrolü"** re-reads every cited
+   decision: the künye exists, the quoted words are still found exactly. Anything that fails is marked in the draft.
+7. **Kept for next time.** A decision that was used is saved to the dosya's Emsal list and to the office's Emsal
+   library with its legal question as a tag, so the next similar case starts from the office's own choices.
+
+Life cycle of a candidate: *aday → incelendi → eklendi* or *elendi* (with one word why). Honest limits, shown on the
+screen: the collection is not every decision; a later İBK or a change of law can overrule what is found; the lawyer
+reads the decision before relying on it.
+
+### B. UYAP
+
+**What is possible.** UYAP gives lawyers no program interface. The Avukat Portal is entered with e-imza or mobil imza,
+which the program must never hold. So "connecting UYAP" cannot mean a server that logs in for the lawyer. It can mean
+three things, and the tab shows which of them each person has.
+
+| Level | How it connects | What the lawyer does | State |
+|---|---|---|---|
+| 1. Bring in | Files downloaded from UYAP (evrak .udf / .pdf, a dosya's zip, safahat) dropped on the UYAP tab or into the "UYAP Gelen" Drive folder | Download in UYAP, drop here | Always available; build first |
+| 2. Browser add-on | An add-on in the lawyer's own browser. While the lawyer is in the Avukat Portal it offers "KCD'ye gönder" for the dosya, evrak, safahat and duruşma lists on the page | Install once; sign in to UYAP as always | After checking UYAP's terms of use; UYAP page changes can break it |
+| 3. e-Tebligat notice | The lawyer's mail (reading mail is decided, §4g) is watched for UETS "tebligat geldi" notices | Nothing | After §4g |
+
+**The UYAP tab** (always there; a line at the top says "Bağlantınız: dosya getirerek / eklenti kurulu / e-tebligat
+bildirimi açık"):
+- **Gelen**: everything brought in, newest first, with its state.
+- **Tebligatlar**: each with the date it arrived, the date it counts as served, and the last day of the period.
+- **Duruşma farkları**: where UYAP's hearing dates differ from the office's duruşma list.
+- **Gönderilecekler**: drafts ready to be filed.
+
+**Life cycle of an incoming paper.**
+1. *Geldi*: the file is read (UDF text directly; PDF and scans through Drive).
+2. *Tanındı*: court, esas no, kind of paper (tensip, bilirkişi raporu, cevap dilekçesi, ara karar, gerekçeli karar,
+   tebligat, duruşma zaptı), its date. Shown for correction.
+3. *Eşleşti*: matched to a dosya by court and esas no. No match: "Hangi dosya?" with the closest ones, or "Yeni dosya aç".
+4. *Öneriler*, each one a tick box, nothing written before the lawyer confirms:
+   - file it in the dosya's Drive folder under the office's naming;
+   - a **süre** from the office's deadline rules (cevap 2 hafta, istinaf 2 hafta, bilirkişi raporuna itiraz 2 hafta,
+     …) counted from the service date, with the rule named;
+   - for e-tebligat: served at the end of the fifth day after it reached the address; the period starts then. The
+     screen shows both dates and the arithmetic;
+   - the next hearing date into the duruşma list and the calendar;
+   - a görev for the responsible lawyer; a short summary of the paper in the dosya's history.
+5. *Onaylandı → dosyalandı*: written in one command, undoable, logged.
+6. *Kapandı* when its süre is done or it needed none.
+
+**Life cycle of an outgoing dilekçe.** *Taslak* → *kontrol* (empty fields, Atıf kontrolü, attachments listed) → *UDF
+hazır* ("UYAP'a yüklemek için indir"; the lawyer signs and files in UYAP) → *sunuldu* (the lawyer marks the date and
+evrak number, or the add-on reads it) → the next expected step becomes a watch item (karşı tarafın cevabı, tensip).
+
+**Never:** the program does not sign, does not file, does not keep UYAP passwords, e-imza PINs or sessions.
+
+These statements about UYAP and UETS rules are from general knowledge; the periods and the fifth-day rule are
+confirmed against the office's 27 deadline rules and current law before they are built.
+
+### C. Every screen, by what a lawyer comes to do
+
+| Screen | Why the lawyer opens it | The item's life | Must never happen |
+|---|---|---|---|
+| **Bugün** | "What must I do today, what is about to be missed?" | A due item: yaklaşıyor → bugün → gecikti → yapıldı / ertelendi (with reason) | Six hundred old hearings drowning today's two; a missed süre not on top |
+| **Dosyalar** | Find a case in seconds; see which need attention | açıldı → derdest → karar → istinaf / temyiz → kesinleşti → kapandı → arşiv | A closed case looking open; the same case twice |
+| **Dosya** | Everything about one case and the next step | Belgeler, süreler, duruşmalar, görevler, mali, geçmiş, each with its own life | A button that does nothing; a document that cannot be opened in place |
+| **Müvekkil** | Who they are, their cases, what they owe | aday → müvekkil → pasif; çatışma kontrolü at the start | A conflict of interest noticed after the vekâlet |
+| **Takvim** | Hearings and deadlines by day and week; who goes | planlandı → hazırlık → yapıldı → sonucu girildi (ertelendi → new date) | A hearing without its result; two lawyers in two cities at one hour unnoticed |
+| **Belgeler** | Write, find, send | taslak → kontrol → son hâl → imzalandı / sunuldu → tebliğ | A quote that is not in the source; a draft lost on refresh |
+| **Mali** | Who paid, who owes, what the office spent | anlaşma → taksit / tahsilat → makbuz (e-SMM) → kapandı; masraf: yapıldı → müvekkile yansıtıldı → tahsil edildi | Money typed twice; a makbuz not cut and not noticed |
+| **Hukuk** | Find law and decisions; calculate | arama → karar → emsale kayıt; hesap → dosyaya kayıt | A calculation on an outdated rate without saying so |
+| **Asistan / Agent** | "Read these and write / check / find" | soru → belgeler → taslak → kontrol → belge olarak aç → kaydet | An answer that invents a decision or a date; a failure with no reason |
+| **UYAP** | Bring in what the court sent; send what we wrote | §B above | A tebligat seen late; a süre counted from the wrong day |
+| **Büro / Ayarlar** | People, permissions, keys, what is connected | davet → üye → pasif | Someone who left still able to sign in |
+
+**How each screen is finished.** One screen at a time: (1) the lawyer's tasks on it written as a checklist here;
+(2) a sketch agreed with the owner where the layout changes; (3) built (cheaper model, from a full brief); (4) every
+row of the checklist tried on the copies at desktop and phone width by the main session; (5) merged only when the sheet
+or Drive shows the result.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed

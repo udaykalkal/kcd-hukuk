@@ -364,6 +364,30 @@ For each slice below, one branch `faz3/<slice>`:
 - [ ] **4a.8 Middle store, proof only** (§4h): Firestore import of the copies with a cleaning report, the journeys on the store, a week of nightly writes compared cell by cell. A decision of the owner follows; `docs/MIMARI.md` changes only then.
 - [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
 
+## Phase 5 — Every screen as a lawyer uses it (owner, 24.11.2026; design in `docs/KURULUM-VE-BAKIM.md` §4i)
+
+One screen at a time, in this order. Each task: checklist in the note → brief → build → every row tried on the copies
+at desktop and phone width → merge.
+
+- [~] **5.1 Dilekçe chain.** Picker, Asistan with documents and template, open as a document: built. Left: a draft on
+      the hosted site, save to Drive, the BELGE KAYITLARI row; saving a document that has no dosya.
+- [ ] **5.2 İçtihat screen.** Search first (one box, court and year filters, source chips); results with künye, date and
+      the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
+      for the yönetici only, folded away.
+- [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
+      lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
+      the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
+- [ ] **5.4 Dosya page.** Header, stage line, Belgeler listed in place, İş / Mali / Geçmiş working, the writing
+      window beside the case, no "Yazma kapalı".
+- [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
+      görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
+- [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.
+- [ ] **5.7 Takvim.** Week and month that show hearings and deadlines; result entry; clashes.
+- [ ] **5.8 Mali.** New Gelir sheet, Gelir and Masraf dashboards (§4c).
+- [ ] **5.9 Müvekkil, Belgeler, Hukuk (Hesapla, Resmî tablolar), Büro / Ayarlar, profile photos.**
+- [ ] **5.10 UYAP level 2 and 3**: browser add-on after checking UYAP's terms; e-tebligat notices from mail (after 4a.7).
+- [ ] **5.11 Deadline rules confirmed** by the office (27 rules, the e-tebligat fifth-day rule) before 5.5 writes a süre.
+
 ## Separate project — case-law search (not in this repository)
 
 A search service over `mrfg/turkish-court-decisions` (`docs/KARARLAR.md` Y-09), reached by an MCP connector:
