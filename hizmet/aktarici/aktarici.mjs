@@ -1078,6 +1078,41 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           const f = await y.json();
           return yanit(res, 200, { id: f.id, name: f.name ?? ad, mimeType: f.mimeType ?? mime, webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${f.id}/view` });
         }
+        // a NEW folder (and, if asked, its standard subfolders) under a folder the office may write. Asking twice for the
+        // same name gives the folder that is already there: a müvekkil or dosya never gets two folders.
+        if (yol === `${KOK}/belge/klasor`) {
+          if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          let g = null;
+          try {
+            g = JSON.parse((await govdeOku(req)).toString("utf8"));
+          } catch {
+            /* refused below */
+          }
+          const ustId = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(String(g?.ust ?? ""))?.[1] ?? String(g?.ust ?? "").trim();
+          const adTemiz = (x) => String(x ?? "").replace(/[\\/\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+          const ad = adTemiz(g?.ad);
+          const altlar = Array.isArray(g?.alt) ? g.alt.map(adTemiz).filter(Boolean).slice(0, 8) : [];
+          if (!/^[A-Za-z0-9_-]{10,}$/.test(ustId)) return yanit(res, 400, { kod: "klasor_yok" });
+          if (!ad) return yanit(res, 400, { kod: "belge_bos" });
+          const kok = await kokuBul(ustId);
+          if (!kok) return yanit(res, 403, { kod: "izin_yok" });
+          if (!kok.yazma) return yanit(res, 403, { kod: "salt_okunur" });
+          const bulYaDaAc = async (ebeveyn, isim) => {
+            const q = `'${ebeveyn}' in parents and name = '${tirnak(isim)}' and mimeType = '${KLASOR}' and trashed = false`;
+            const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id,name)")}&pageSize=2&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+            if (v.status !== 200) throw { kod: v.status === 404 ? "klasor_bulunamadi" : "baglanti_yok" };
+            const var_ = ((await v.json()).files ?? [])[0];
+            if (var_) return { id: var_.id, ad: var_.name ?? isim, yeni: false };
+            const y = await driveIste(`${DRIVE}?fields=id,name&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: isim, mimeType: KLASOR, parents: [ebeveyn] }) });
+            if (y.status !== 200) throw { kod: y.status === 404 ? "klasor_bulunamadi" : "baglanti_yok" };
+            const f = await y.json();
+            return { id: f.id, ad: f.name ?? isim, yeni: true };
+          };
+          const ana = await bulYaDaAc(ustId, ad);
+          const alt = [];
+          for (const isim of altlar) alt.push(await bulYaDaAc(ana.id, isim));
+          return yanit(res, 200, { id: ana.id, ad: ana.ad, yeni: ana.yeni, adres: `https://drive.google.com/drive/folders/${ana.id}`, alt });
+        }
         if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
         if (yol === `${KOK}/belge/kokler`) return yanit(res, 200, { kokler: await koklerAl() });
         if (yol === `${KOK}/belge/liste`) {

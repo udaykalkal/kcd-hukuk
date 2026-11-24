@@ -428,6 +428,19 @@ function sahteDrive() {
       return j({ id, name: meta.name, mimeType: "application/x-yeni" });
     }
     const p = u.pathname.replace("/drive/v3/files", "").split("/").filter(Boolean);
+    if (p.length === 0 && (init.method ?? "GET") === "POST") {
+      const meta = JSON.parse(init.body);
+      const id = `yeniKlasor000000${++n}`;
+      D[id] = { name: meta.name, mimeType: meta.mimeType, parents: meta.parents };
+      kayit.acilan = [...(kayit.acilan ?? []), { id, ad: meta.name, ust: meta.parents[0] }];
+      return j({ id, name: meta.name });
+    }
+    if (p.length === 0 && / and name = '/.test(u.searchParams.get("q") ?? "")) {
+      const q = u.searchParams.get("q");
+      const ebeveyn = /^'([^']+)' in parents/.exec(q)[1];
+      const isim = / and name = '((?:[^'\\]|\\.)*)'/.exec(q)[1].replace(/\\(.)/g, "$1");
+      return j({ files: Object.entries(D).filter(([, f]) => f.parents[0] === ebeveyn && f.name === isim && f.mimeType.endsWith("folder")).map(([id, f]) => ({ id, name: f.name })) });
+    }
     if (p.length === 0) {
       const q = u.searchParams.get("q") ?? "";
       const icinde = /^'([^']+)' in parents/.exec(q)?.[1];
@@ -759,4 +772,35 @@ test("Resmî Gazete: günün sayfası bir kez alınır; hafta sonu bir önceki s
   await al("2026-11-22");
   assert.equal(istenen.length, 3); // kept, not fetched again
   await new Promise((r) => sunucu.close(r));
+});
+
+test("klasör aç: müvekkil ya da dosya klasörü yazılabilen kökün altında açılır, alt klasörleriyle; aynı adla ikinci kez açılmaz", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, d.getir);
+  const ac = (govde, kim = "uye@example.test", origin = "http://localhost:0") => fetch(`${a.taban}/aktarici/belge/klasor`, { method: "POST", headers: { ...(kim ? cerez(kim) : {}), origin, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const y = await ac({ ust: "https://drive.google.com/drive/folders/muvekkilA00000001", ad: "D-0500 · Kira tespiti / 2026-12", alt: ["1- Dilekçelerimiz", "2- Duruşma Tutanakları"] });
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  // a slash cannot be in a folder name; everything else stays as typed
+  assert.deepEqual([g.ad, g.yeni, g.adres, g.alt.map((x) => [x.ad, x.yeni])], ["D-0500 · Kira tespiti 2026-12", true, `https://drive.google.com/drive/folders/${g.id}`, [["1- Dilekçelerimiz", true], ["2- Duruşma Tutanakları", true]]]);
+  assert.deepEqual(d.kayit.acilan.map((x) => [x.ad, x.ust]), [["D-0500 · Kira tespiti 2026-12", "muvekkilA00000001"], ["1- Dilekçelerimiz", g.id], ["2- Duruşma Tutanakları", g.id]]);
+  // asked again: the same folder, nothing new
+  const g2 = await (await ac({ ust: "muvekkilA00000001", ad: "D-0500 · Kira tespiti / 2026-12", alt: ["1- Dilekçelerimiz"] })).json();
+  assert.deepEqual([g2.id, g2.yeni, g2.alt[0].yeni, d.kayit.acilan.length], [g.id, false, false, 3]);
+  // the new folder lies under a bound root, so a document can be saved into it at once
+  const kayitY = await fetch(`${a.taban}/aktarici/belge/kaydet`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" }, body: JSON.stringify({ klasor: g.id, ad: "x.docx", icerik: Buffer.from("BELGE İÇERİĞİ").toString("base64") }) });
+  assert.equal(kayitY.status, 200);
+  for (const [govde, durum, kod] of [
+    [{ ust: "ayhKlasor00000001", ad: "x" }, 403, "salt_okunur"],
+    [{ ust: "ozelKlasor0000001", ad: "x" }, 403, "izin_yok"],
+    [{ ust: "", ad: "x" }, 400, "klasor_yok"],
+    [{ ust: "muvekkilA00000001", ad: " / " }, 400, "belge_bos"],
+  ]) {
+    const r = await ac(govde);
+    assert.deepEqual([r.status, (await r.json()).kod], [durum, kod]);
+  }
+  assert.equal((await ac({ ust: "muvekkilA00000001", ad: "x" }, null)).status, 401);
+  assert.equal((await ac({ ust: "muvekkilA00000001", ad: "x" }, "uye@example.test", "https://kotu.example")).status, 403);
+  assert.equal(d.kayit.acilan.length, 3);
+  await a.kapat();
 });

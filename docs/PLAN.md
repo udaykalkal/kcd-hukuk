@@ -14,7 +14,11 @@ service). Their audits are in `docs/KURULUM-VE-BAKIM.md` §4j with what is still
 and empty (§4h-b).
 
 **Next steps, in order:**
-1. Database stage 1 is written and waits for the owner's reading: `docs/VERITABANI.md` (the shape, the bağlantı
+0. (owner, 24.11.2026 night: "you make decisions and solve these") — the five database decisions are taken
+   (`docs/VERITABANI.md` §7); the plain-text leftover is removed from the browser whenever the page runs behind the
+   relay (`src/oturum/eskiKalinti.ts`; the old chooser code itself goes with 4a.5); **new requirement: a new müvekkil
+   or dosya gets its number, its Drive folder and the link in the sheet by itself** (task 5.4d below).
+1. Database stage 1 is written; next is stage 2 (the import of the copies with a cleaning report): `docs/VERITABANI.md` (the shape, the bağlantı
    dosyası tab by tab, numbering, what leaves the browser, eight things to settle, five decisions), built on
    `docs/VERITABANI-ENVANTER.md` (every field). Found on the way and to do now: `kcd2:profiller` and `kcd2:yz` keep
    passwords and API keys in plain text in the browser from before Google sign-in — remove (4a.5).
@@ -611,6 +615,15 @@ when all eight have an answer and what was found is fixed or listed:
       folder and row BK-0002 with D-9001 in BELGE KAYITLARI. Left: the first saved file says v2 (should be v1);
       "Agent'a düzelt", İndir (UDF, PDF), Yazdır and "Sunuldu" tried on the hosted site; dock and phone width looked
       at; drafts still live only on this device until saved (the database fixes that).
+- [~] **5.4d New müvekkil / new dosya: number, folder and link by themselves** (owner, 24.11.2026). The number is taken
+      automatically today (highest + 1; becomes a transaction with the database). New: on "Müvekkili ekle" a folder
+      "<M-no> <ad>" is opened under the office's müvekkil kökü; on "Dosyayı aç" a folder "<D-no> · <konu or mahkeme and
+      esas>" is opened inside that müvekkil's folder with the office's standard subfolders ("1- Dilekçelerimiz",
+      "2- Duruşma Tutanakları", "3- Mahkeme Kararları", "4- Müzekkere Cevapları"); the folder's link is written into the
+      row's DRIVE KLASÖRÜ cell in the same step; the confirmation says what was made with a link; if Drive refuses,
+      the record is still saved and the screen offers "Klasörü şimdi aç". Existing records without a folder get the
+      same button on their page. Relay: `POST /aktarici/belge/klasor` (only under a writable bound folder, the same
+      name is never opened twice) — built and tested 24.11.2026. Page flow: in progress.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold

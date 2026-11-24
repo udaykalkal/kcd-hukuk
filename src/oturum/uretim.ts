@@ -1,4 +1,5 @@
 import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, sheetsAktarici } from "../google/aktarici";
+import { eskiSirlariSil } from "./eskiKalinti";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
@@ -40,6 +41,8 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
   const depo = depoTarayici(tarayici);
   const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
   const aktarici = ortam() === "claude" ? null : await aktariciDurumu(getir);
+  // behind the relay nobody types a password or a key into the page: what an older version left in this browser goes
+  if (aktarici) eskiSirlariSil(typeof localStorage === "undefined" ? null : localStorage);
   if (aktarici?.baglanti) {
     const eski = await isaretciOku(depo);
     if (eski.ok && !eski.deger) await isaretciSec(depo, aktarici.baglanti, uuid, new Date());

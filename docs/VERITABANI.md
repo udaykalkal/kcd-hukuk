@@ -1,6 +1,6 @@
 # The office database: stage 1, its shape (proposal for the owner, 24.11.2026)
 
-Status: **proposal, nothing built.** The database is switched on and empty (Firestore `(default)`, europe-west1, only
+Status: **decided (see §7), nothing built yet.** The database is switched on and empty (Firestore `(default)`, europe-west1, only
 the relay can reach it; `docs/KURULUM-VE-BAKIM.md` §4h-b). This document is stage 1 of `docs/PLAN.md` 4a.8: the shape of
 the store and what happens to the bağlantı dosyası. The field-by-field inventory it is built from is
 `docs/VERITABANI-ENVANTER.md` (8 workbooks, about 45 tabs, 23 kinds of record, 451 fields, read from `src/sema` and
@@ -134,13 +134,18 @@ in `silinenler`.
 7. Gelir, Masraf and TAKSİTLER are read-only in code today; their writers are built on the database, not on the sheets.
 8. KARARLAR exists in the real file without a schema; confirm it is dropped.
 
-## 7. What the owner decides here
+## 7. Decisions (24.11.2026: the owner handed them over — "you make decisions and solve these")
 
-1. The collections of §2 as the shape (yes / change).
-2. The bağlantı dosyası's fate of §3, and whether to keep a read-only settings sheet.
-3. New numbers without a device tag (§4).
-4. Retention: conversations 30 days; history for the life of the dosya; backups 30 daily and 12 monthly.
-5. From the cut-off day the sheets are protected and written only by the nightly run.
+1. **The shape of §2 is the shape.** One collection per kind of record; the new collections as listed.
+2. **The bağlantı dosyası goes as in §3.** A read-only sheet "KCD AYARLAR (kopya)" IS written by the nightly run: it
+   costs nothing and lets the office see its settings where it is used to looking.
+3. **New numbers carry no device tag** (`E-0509`, not `E-0509-k2`); existing numbers are untouched.
+4. **Retention:** Asistan conversations 30 days; drafts until saved or deleted by the lawyer; the history of a record
+   for the life of its dosya; nightly reports 90 days; backups 30 daily and 12 monthly.
+5. **The cut-off rule:** from that day the sheets are protected against typing and written only by the nightly run;
+   a change someone still makes in a sheet is found the next night and shown to the yönetici to accept or discard.
+
+These stand unless the owner changes them. `docs/MIMARI.md` is updated to say so when stage 2 starts.
 
 ## 8. What comes after this document is agreed
 
