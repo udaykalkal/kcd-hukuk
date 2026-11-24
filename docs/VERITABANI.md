@@ -246,6 +246,21 @@ katılım (Drive incelemesi — kontrol edin)" that restate a hearing; at the im
 the program updates the event. A change made directly in Google Calendar (a hearing moved) is picked up and shown as
 "Takvimde değişmiş: 10:30 → 11:15 · Kabul et / Geri al"; it is never applied silently to a court date.
 
+**Which calendar an entry goes to (owner, 24.11.2026: "we would need to write to those calendars depending on what
+we select as büro, KCD or AYH, for görev, meetings, duruşma, whatever is actionable").** In real use the program
+writes to the office's real calendars; the read-only binding is only how the test copies are set up.
+
+| Büro of the record | Duruşma, toplantı | Görev, süre, tebligat deadline |
+|---|---|---|
+| KCD | KCD- Duruşmalar & Toplantılar | KCD- To-Do List |
+| AYH | AYH-Takvim | AYH-Takvim |
+
+The büro comes from the dosya (or the müvekkil); a record tied to neither asks "Hangi büro?" in the form, with the
+person's own büro pre-chosen. The table lives in settings (today TAKVİMLER, later `ayarlar.takvimler`) and is edited
+in Ayarlar › Büro, so a calendar can be added or swapped without a programmer. **To do at the cut-over:** in the real
+connection file AYH's calendar is marked YAZMA = YOK today (the old program only read it); it is set to VAR on the
+owner's word, since AYH work is to be written there too.
+
 **Making events from the program.**
 - Every duruşma, süre, görev and toplantı has "Takvime ekle / Takvimde" with: which office calendar, and **who** — me,
   one or more teammates (they are added as guests, so it appears in their own calendars and phones), and outside
