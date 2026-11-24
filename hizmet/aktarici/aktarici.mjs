@@ -107,12 +107,30 @@ const SAYFA_KABUGU = (ileti, dugme) =>
 <p style="margin-top:2em"><a href="/aktarici/oturum/cikis" style="color:#777;font-size:.9em">Başka hesapla giriş yap</a></p></main></body></html>`;
 const DUGME = (adres, metin) => `<a href="${adres}" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">${metin}</a>`;
 
+/** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
+const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk · Gizlilik</title>
+<body style="font:16px/1.55 system-ui;margin:0;background:#f6f5f2;color:#1c1c1a"><main style="max-width:40em;margin:0 auto;padding:2.5em 1.2em">
+<h1 style="font-size:1.5em">KCD Hukuk · Gizlilik</h1>
+<p>KCD Hukuk, KCD hukuk bürosunun kendi ekibi için kullandığı büro programıdır. Herkese açık bir hizmet değildir; yalnız büronun ekip listesindeki kişiler girebilir.</p>
+<h2 style="font-size:1.1em">Girişte Google'dan ne istenir</h2>
+<p>Ekip üyesi girerken yalnız kimliği (Google hesabının e-posta adresi) istenir. Bu adres, kişinin ekip listesinde olup olmadığını denetlemek için kullanılır. Üyenin kendi Drive'ına, e-postasına ya da takvimine erişim istenmez.</p>
+<h2 style="font-size:1.1em">Büro verileri nerede durur</h2>
+<p>Kayıtlar büronun kendi Google hesabındaki Google E-Tablolar, Drive ve Takvim'de durur. Program bu hesaba, büro yöneticisinin bir kez verdiği onayla erişir; tabloları okur ve ekip üyelerinin yaptığı değişiklikleri yazar. Program kayıtların kopyasını kendi tarafında saklamaz.</p>
+<h2 style="font-size:1.1em">Kimlerle paylaşılır</h2>
+<p>Veriler satılmaz, reklam için kullanılmaz ve üçüncü kişilerle paylaşılmaz. Program Google Cloud üzerinde çalışır; istekler buradan geçer ve saklanmaz.</p>
+<h2 style="font-size:1.1em">Erişimi kaldırma</h2>
+<p>Büro yöneticisi, Google hesabının "Üçüncü taraf erişimi" sayfasından programın erişimini dilediği an kaldırabilir. Bir ekip üyesinin girişi, ekip listesinden çıkarılmasıyla sona erer.</p>
+<h2 style="font-size:1.1em">İletişim</h2>
+<p>Sorular için büro yöneticisine başvurun.</p>
+<p style="margin-top:2em"><a href="/" style="color:#1c1c1a">Giriş sayfasına dön</a></p></main></body></html>`;
+
 const GIRIS_SAYFASI = (ileti) =>
   `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
 <body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
 <main style="max-width:22em;padding:2em;text-align:center"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
 <p style="color:#555;margin:0 0 1.6em">${ileti}</p>
-<a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a></main></body></html>`;
+<a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a>
+<p style="margin-top:2.5em;font-size:.9em;color:#777">KCD hukuk bürosunun ekibi için büro programı · <a href="/gizlilik" style="color:#777">Gizlilik</a></p></main></body></html>`;
 
 function jsonOku(yol) {
   try {
@@ -266,6 +284,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       res.end();
     };
 
+    if (yol === "/gizlilik") return yanit(res, 200, GIZLILIK_SAYFASI);
     // The page itself is given only to a signed-in member: a stranger gets the sign-in page and nothing of the program.
     if (yol === "/" || yol === "/index.html") {
       if (!kisi) return yanit(res, 200, GIRIS_SAYFASI("Devam etmek için ofis ekibindeki Google hesabınızla giriş yapın."));

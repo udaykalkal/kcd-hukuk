@@ -198,3 +198,13 @@ test("giriş var, ofis onayı yok: yönetici onay düğmesini, üye bekleme ilet
   assert.doesNotMatch(uye, /aktarici\/giris"/);
   await a.kapat();
 });
+
+test("gizlilik sayfası herkese açıktır ve giriş sayfasından bağlanır; başka hiçbir şey açılmaz", async () => {
+  const a = await kur({ istemciId: "i", istemciSirri: "s" }, { yenileme: "r" }, async () => new Response("{}"));
+  const g = await fetch(`${a.taban}/gizlilik`);
+  assert.equal(g.status, 200);
+  assert.match(await g.text(), /yalnız kimliği/);
+  assert.match(await (await fetch(`${a.taban}/`)).text(), /href="\/gizlilik"/);
+  assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc`)).status, 401);
+  await a.kapat();
+});
