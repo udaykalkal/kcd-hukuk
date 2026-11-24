@@ -147,9 +147,115 @@ in `silinenler`.
 
 These stand unless the owner changes them. `docs/MIMARI.md` is updated to say so when stage 2 starts.
 
-## 8. What comes after this document is agreed
+## 8. The starting data set, the calendars, and the end of the sheets (owner, 24.11.2026 night)
 
-Stage 2: the import of the copies with a cleaning report (every cell that had to be interpreted, listed). Stage 3: the
-program on the database behind the same commands. Stage 4: the nightly write to the sheets with read-back, and the
-daily backup to "9- KCDAI / Yedekler". Then a week on the copies, the rehearsal, and the cut-off day (`docs/PLAN.md`
-4a.8).
+The owner: build the starting database from the sheets; what lies before today is history, not work ("sonuç
+girilmedi" on old hearings and the data findings are noise); from today onwards everything matters and every record
+should be complete; the same for Gelir and Masraf with their dashboards; pick up everything from the two office
+calendars and the to-do lists; no duplicates between the calendar and görevler; events can be made from the program
+for me or teammates; and once the database is complete the sheets are no longer relevant.
+
+### 8.1 One line in time: the devir günü (T)
+
+Everything is imported; T only decides what is *work* and what is *history*.
+
+| Kind | Before T | From T on |
+|---|---|---|
+| Müvekkiller, dosyalar | all imported in full (they are the office's memory); closed ones as closed | — |
+| Duruşmalar | imported as history; one without a result gets `sonuç: devir öncesi, girilmemiş` and raises nothing | active: appear on Bugün and Takvim, ask for their result afterwards |
+| Görevler | done ones as done; open ones whose day has passed are **archived as "devir öncesi"**, not shown as Geciken | active |
+| Süreler | passed ones archived the same way | active |
+| Notlar, yazışmalar, emsaller, belge kayıtları, özetler | all imported | — |
+| Gelir (anlaşma, taksit, tahsilat, makbuz), Masraf | all years imported: the dashboards need the history | — |
+| Data findings (the 395) | settled once in the import's cleaning report, never shown on Bugün | new ones are prevented by typed fields |
+
+**The one safeguard.** Throwing away "noise" must not throw away a live obligation. The import therefore produces a
+short list for the lawyers to glance at once: open süreler whose last day fell in the 30 days before T, open görevler
+of the last 14 days, and hearings of the last 14 days without a result. Each can be revived with one click; the rest
+stay archived.
+
+### 8.2 Complete records ("fill all the relevant details")
+
+After the import an **enrichment pass** fills what the sheets left empty, from what the office already has:
+- the next hearing of a dosya from the duruşma list and the calendars;
+- the Drive folder, found by the dosya's number or esas under the müvekkil's folder, linked (never created twice);
+- müvekkil links repaired where a name was typed instead of a number; the responsible lawyer from the dosya's history;
+- court names and esas numbers written one way ("İstanbul 3. Asliye Ticaret Mahkemesi", "2025/385");
+- stage and a first Dava özeti proposed by the Agent from the dosya's documents — as proposals a lawyer accepts.
+
+Every active dosya gets a **completeness line** (what is missing: müvekkil link, court, esas, responsible lawyer, Drive
+folder, next step, ücret anlaşması) and the office gets one worklist "Eksik bilgiler", most important first. Nothing is
+invented: a field is filled only from a source that is named beside it.
+
+### 8.3 Gelir and Masraf
+
+Imported in full with the typed shape of §2: each tahsilat with its date, amount in kuruş, KDV and stopaj apart, the
+müvekkil and (where known) the dosya, e-SMM as cut / not cut / not needed with number and date; each masraf with who
+paid, for which dosya, passed on or not, collected or not. The import proves itself with a **reconciliation**: totals
+per month and per müvekkil from the database beside the sheets' own totals, every difference listed with its cells.
+The dashboards (`docs/KURULUM-VE-BAKIM.md` §4c: Gelir by year and month with comparisons, open receivables, makbuz
+not cut; Masraf by müvekkil and dosya, not yet passed on, not yet collected) are built on the database, not on sheets.
+
+### 8.4 The calendars and the to-do lists
+
+Sources: the office's calendars bound today in TAKVİMLER for its two bürolar (the owner wrote "AYD and KYC"; the
+connection file names the bürolar KCD and AYH — to confirm which calendars are meant), and the to-do lists (Google
+Tasks). Tasks belong to a person, so each lawyer's list can be read only after that lawyer's one-time Google consent
+(task 4a.7, with calendar and mail); the office account's own list can be read at once.
+
+**Bringing in.** Every event from 30 days before T onwards (and all future ones) is read and sorted:
+- *duruşma / keşif / inceleme*: the title or text carries a court and an esas number → matched to the dosya by court +
+  esas, else by müvekkil name; becomes a `durusma` (or is linked to the one already there);
+- *süre*: "son gün", "süre", a deadline wording → `sure`;
+- *toplantı*: has guests, a place or a meeting link → `gorev` of kind toplantı with its people;
+- *görev / hatırlatma*: the rest, and every to-do item → `gorev`.
+What cannot be matched to a dosya or müvekkil goes to one inbox ("Eşleşmeyen takvim kayıtları") for a person to place
+or dismiss; nothing is guessed.
+
+**No duplicates, by construction.**
+1. A record and its calendar event are tied by the event's id, stored on the record; from then on they are one thing.
+2. Every event the program creates is stamped (a private property holding the record's number): the program never
+   brings its own events back in as new.
+3. Before a calendar item becomes a new record it is compared with what exists — same dosya, same day, same hour for a
+   hearing; same dosya, same day and the same words (folded, without dates) for a görev. A match is linked, not copied.
+4. The same hearing in both office calendars, or on a lawyer's own calendar and the office's, is one record with
+   several event ids.
+The copies show why this matters: the sheet already holds dozens of görevler such as "11.11.2026 09:35 duruşmasına
+katılım (Drive incelemesi — kontrol edin)" that restate a hearing; at the import these are folded into their hearing.
+
+**Which side is right.** The program's record is the truth; the calendar is how it is shown outside. A change made in
+the program updates the event. A change made directly in Google Calendar (a hearing moved) is picked up and shown as
+"Takvimde değişmiş: 10:30 → 11:15 · Kabul et / Geri al"; it is never applied silently to a court date.
+
+**Making events from the program.**
+- Every duruşma, süre, görev and toplantı has "Takvime ekle / Takvimde" with: which office calendar, and **who** — me,
+  one or more teammates (they are added as guests, so it appears in their own calendars and phones), and outside
+  e-mails for a toplantı.
+- "Yeni › Toplantı / Etkinlik": title, day and hour, place or video link, people, the dosya or müvekkil it belongs to,
+  reminder.
+- A new duruşma is put on the office calendar by default with the responsible lawyer as guest; a süre is put as an
+  all-day entry on its safe day with a reminder three days and one day before.
+- Removing or finishing the record removes or closes the event; a person removed from the record is removed as guest.
+
+### 8.5 When the database is complete: the sheets end
+
+This replaces the earlier plan of writing back into the office's old sheets every night.
+
+1. **Before the devir günü** the import can be run again and again on the copies, then on the real sheets, until the
+   cleaning report and the reconciliation are clean. The sheets are still what the office uses.
+2. **On the devir günü** the last import runs, the office checks the short lists of §8.1, and the program switches to
+   the database. The old sheets are locked (view only) and kept as the archive; nothing reads them again.
+3. **From then on** nothing is imported from or written to those sheets. What remains is the **nightly backup**: a new,
+   dated, readable workbook in "9- KCDAI / Yedekler" (one tab per kind of record, plain columns), plus the settings
+   tab, 30 daily and 12 monthly kept. It is for people and for recovery; the program never reads it, except in a
+   deliberate, rehearsed "Yedekten geri yükle".
+4. **Removed from the program at that point:** reading and writing sheets from the page, the bağlantı dosyası and its
+   eleven tabs, the waiting list and the conflict handling made for cells, the "tablo düzeni" format step, the
+   Sheets allow-list of the relay. `docs/MIMARI.md` is rewritten for it. The importer stays as a tool.
+
+## 9. What comes after
+
+Stage 2: the importer on the copies (§8.1) with its cleaning report, the three short lists and the Gelir / Masraf
+reconciliation. Stage 3: the enrichment pass and the completeness worklist (§8.2). Stage 4: the program on the database
+behind the same commands. Stage 5: calendars in both directions (§8.4). Stage 6: the nightly backup workbook and a
+rehearsed restore. Then a week on the copies with the team, and the devir günü (`docs/PLAN.md` 4a.8).

@@ -412,6 +412,18 @@ For each slice below, one branch `faz3/<slice>`:
 - [~] **4a.4 Hosting and the lawyers' login** — done 24.11.2026: Google sign-in checked against EKİP, Cloud Run, secrets, private repository, `npm run yayinla` (log in `docs/KURULUM-VE-BAKIM.md` §8). Left: Google app to production, publish from the repository without the Mac, Drive / Calendar / model / key store / control panel / İçtihat through the relay (§4b). Original line: (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
 - [~] **4a.6 Pop-ups, drop-downs and windows** (`docs/KURULUM-VE-BAKIM.md` §4f). Done 24.11.2026: `src/ui/ds/Pencere.tsx`, every pop-up on it, one form layout and one drop-down look. Left: draggable dividers with remembered widths, a checklist per screen at desktop and phone width.
 - [ ] **4a.7 One sign-in connects everything** (§4g): office calendar through the relay; first sign-in asks once for the person's own calendar and mail-send; Ayarlar shows and removes the connection.
+- [ ] **4a.8+ (owner, 24.11.2026 night — supersedes the stage list below where they differ; design in
+      `docs/VERITABANI.md` §8)**: (a) the starting data set from the sheets with a devir günü: everything imported,
+      old open items archived as history, three short lists so nothing live is lost; (b) records completed by an
+      enrichment pass and an "Eksik bilgiler" worklist; (c) Gelir and Masraf imported in full with a reconciliation,
+      dashboards on the database; (d) the office calendars and the to-do lists brought in as duruşma / süre / toplantı
+      / görev, with no duplicates (event id on the record, the program's own stamp, matching before creating), the
+      program's record as the truth and calendar changes shown for acceptance; (e) "Takvime ekle" on every duruşma,
+      süre, görev and toplantı for me or teammates, and "Yeni › Toplantı / Etkinlik"; (f) **when the database is
+      complete the sheets end**: no nightly write-back into the old sheets, they are locked as the archive; a dated
+      backup workbook goes to "9- KCDAI / Yedekler" every night; the Sheets path, the bağlantı dosyası and the cell
+      conflict machinery are removed from the program. To confirm with the owner: which calendars "AYD and KYC" are
+      (the connection file's bürolar are KCD and AYH).
 - [ ] **4a.8 Office database, built toward a cut-off day** (§4h and the full design in §4h-b: every collection, what is
       new in it, the relay as its only door, the bağlantı dosyası tab by tab, the new Ayarlar, cost, and the four
       decisions the owner makes first; owner, 24.11.2026: "maybe one day the whole team
