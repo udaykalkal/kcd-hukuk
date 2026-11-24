@@ -87,6 +87,12 @@ Four contract rows disagreed. The winner is the one the contract's own wording s
 | Y-46 | A written command can be undone from its answer (`Geri al`) for as long as the session lives: the inverse plan is kept in memory only and forgotten on Çıkış, a change of person and a disconnect. Undo conflicts per cell like any command. After a write, a partial write or a conflict the touched files are read again, so a screen never shows what the sheet no longer holds. A retired kayıt (in SİLİNENLER) is not a live row for any planner or count. |
 | Y-47 | Open for the owner: "type change" (`dosyaTurDegistir`) cannot work while a number in SİLİNENLER hides every row that carries it. Proposal: a SİLİNENLER row hides only the row of its KAYNAK SEKME. Until decided the command is not built and nothing else depends on it. Also decided while building the removals: a record is refused removal while any live row of any bound tab links to it; a merge writes the other rows first and retires the absorbed client last, so a stop half way leaves two clients and never a dangling link. |
 
+## Hosting (owner, 24.11.2026)
+
+| # | Decision |
+|---|---|
+| Y-48 | The people who use the program are lawyers with no technical knowledge: nothing may ask them for a client id, a key, a token, an address or an install. The product host is therefore the page served by a small relay (`hizmet/aktarici/`). The relay holds the office Google access (one approval by the owner, on the office account) and passes the page's Sheets, Drive and Calendar requests on; it stores no record. The page holds no Google token. Lawyers stay on personal Google accounts; no Workspace. The sheets stay the database. This replaces "there is no office server" (MIMARI §1) and Y-31 (sign-in in the page), and it demotes the Claude artifact from product host to an optional one; its code stays until the relay has passed on copies. First proof runs on the owner's Mac (`http://localhost:8787`), with the Google app in testing mode; hosting, the lawyers' own login, the write lock and one batched write per file are the steps after it. |
+
 ## Dated facts (22.11.2026)
 
 Taken out of `docs/MIMARI.md`. They are not rules. Y-29…Y-37 stay free for the approved defaults.

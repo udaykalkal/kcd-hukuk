@@ -1,8 +1,11 @@
+import { aktariciDurumu, sheetsAktarici } from "../google/aktarici";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
+import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
 import { driveClaude } from "../google/drive";
 import { plugKur } from "../google/plug";
 import { sheetsClaude } from "../google/sheets";
+import { isaretciOku, isaretciSec } from "./isaretci";
 import type { OturumKaynagi } from "./oturum";
 
 /** This device's name in the shared app database, made once and kept in browser storage (`kcd2:cihazId`). */
@@ -26,21 +29,31 @@ function tarayici(): TarayiciDepo | null {
   }
 }
 
+const getir: Getir = (url, init) => fetch(url, init);
+
 /**
- * What the real page gives the session. Sheets comes from the Claude connectors when the page is open inside Claude.
- * The Google sign-in source joins here when its sign-in screen exists; until then the local page answers
- * "Google girişi yapılmadı" instead of showing anything.
+ * What the real page gives the session. Inside Claude, Sheets comes from the Claude connectors. Served by the relay
+ * (docs/KARARLAR.md Y-48), Sheets goes through the relay and the connection file is the one the relay names, so
+ * nobody types an id, a key or a token. Anywhere else the page answers "Google girişi yapılmadı".
  */
-export function uretimKaynagi(): OturumKaynagi {
+export async function uretimKaynagi(): Promise<OturumKaynagi> {
+  const depo = depoTarayici(tarayici);
+  const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
+  const aktarici = ortam() === "claude" ? null : await aktariciDurumu(getir);
+  if (aktarici?.baglanti) {
+    const eski = await isaretciOku(depo);
+    if (eski.ok && !eski.deger) await isaretciSec(depo, aktarici.baglanti, uuid, new Date());
+  }
   return {
-    depo: depoTarayici(tarayici),
+    depo,
     cihaz: cihazIdAl(),
     simdi: () => new Date(),
-    uuid: () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now())),
+    uuid,
     async drive() {
       return ortam() === "claude" ? driveClaude() : null;
     },
     async sheets(dosya) {
+      if (aktarici) return aktarici.giris ? sheetsAktarici(getir) : null;
       if (ortam() !== "claude") return null;
       const p = await plugKur({ dosya, sheets: { claude: sheetsClaude(), rest: null }, restKod: "giris_yok", claudeModel: null, anahtarModel: null });
       return p.sheets.plug;

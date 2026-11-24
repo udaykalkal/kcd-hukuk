@@ -352,6 +352,14 @@ For each slice below, one branch `faz3/<slice>`:
 - [ ] 4.3 Format run on the real files; publish `dist/index.html` as the artifact.
 - [ ] 4.4 When every other step is ticked: delete the old folder (`rm -rf ~/Documents/KCD\ Hukuk\ 1.0`); its history stays on GitHub (udaykalkal/kcd-hukuk-yeni).
 
+## Phase 4a — Relay host (Y-48)
+
+- [ ] **4a.1 Relay proof on copies.** Branch `faz4/aktarici`. `hizmet/aktarici/aktarici.mjs` (serves `dist/index.html`, Google approval once, passes only allowed Sheets / Drive / Calendar paths on, refuses a write from another site, optional per-file allow-list; `node --test hizmet/aktarici/aktarici.test.mjs`), `src/google/aktarici.ts` (the page finds the relay and sends its Sheets calls there), `src/oturum/uretim.ts` (the relay names the connection file, so nobody pastes an id). Exit: `npm run tam`, then on copies of the office sheets: connect, read every file, one write and its undo.
+- [ ] **4a.2 One batched write per file** (`values:batchUpdate` in the plug; today one request per range can stop half way).
+- [ ] **4a.3 Write lock per file in the relay** (closes the gap between the last re-read and the write, and two devices taking the same new number).
+- [ ] **4a.4 Hosting and the lawyers' login** (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
+- [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
+
 ## Separate project — case-law search (not in this repository)
 
 A search service over `mrfg/turkish-court-decisions` (`docs/KARARLAR.md` Y-09), reached by an MCP connector:

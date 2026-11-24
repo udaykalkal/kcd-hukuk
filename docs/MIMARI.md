@@ -4,7 +4,7 @@ The one architecture file. Folder notes link here; they do not repeat it.
 
 ## 1. What the program is
 
-One inlined HTML page. There is no office server and no public website. Every lawyer's laptop reads and writes the same workbooks. The sheets are the only shared record, so a cell written on one laptop is the cell the others read. Lawyers also edit the sheets by hand. Sync is two-way (§4).
+One inlined HTML page, served by a small relay that holds the office Google access and stores no record (`hizmet/aktarici/`, `docs/KARARLAR.md` Y-48; this is the product host and it wins over the host paragraphs below where they differ). There is no office database and no public website. Every lawyer's laptop reads and writes the same workbooks. The sheets are the only shared record, so a cell written on one laptop is the cell the others read. Lawyers also edit the sheets by hand. Sync is two-way (§4).
 
 The page is the Mac application, the Windows application, the local page, a Claude artifact, or a Codex artifact. An iPhone install is this same page added to the home screen from Safari. A raw GitHub download of an unsigned iPhone package is not a host. This repository has no iOS project. A person uses whichever of these hosts they have.
 

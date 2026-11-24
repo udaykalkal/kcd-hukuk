@@ -11,7 +11,7 @@ type Jetonlu = () => Promise<Sonuc<string>>;
  * The Sheets plug for the local page: Google's REST API with the signed-in person's token. A cell written as the
  * lawyer reads it ("250.000,00", "22.11.2026") goes in as typed text, parsed like the Sheets screen does (Y-28).
  */
-export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
+export function sheetsRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN): SheetsPlug {
   async function cagir(yontem: string, adres: string, govde?: unknown): Promise<Sonuc<unknown>> {
     const t = await jeton();
     if (!t.ok) return t;
@@ -39,7 +39,7 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir): SheetsPlug {
     return red("baglanti_yok");
   }
 
-  const yol = (dosya: string) => `${TABAN}/${encodeURIComponent(dosya)}`;
+  const yol = (dosya: string) => `${taban}/${encodeURIComponent(dosya)}`;
 
   return {
     async oku(dosya, aralik) {
