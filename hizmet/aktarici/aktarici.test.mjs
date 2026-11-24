@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { aktariciKur, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -831,4 +831,49 @@ test("GÜVENLİK KURALI: program hiçbir dosyayı silemez; silen ya da çöpe at
     [D, { method: "POST", body: JSON.stringify({ name: "Yeni klasör", mimeType: "application/vnd.google-apps.folder" }) }],
     [`${D}/abc`, { method: "PATCH", body: JSON.stringify({ trashed: false, name: "x" }) }],
   ]) assert.equal(silmeIstegiMi(adres, init), false, `${init.method ?? "GET"} ${adres}`);
+});
+
+test("takvim: yalnız büronun bağladığı takvimler; yazma yalnız YAZMA=VAR olana; kaldırma 'iptal' olarak gider, DELETE gitmez", async () => {
+  assert.deepEqual(takvimSatirlari([["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "kcd@example.test", "VAR"], ["AYH", "duruşma", "ayh@group.calendar.google.com", "YOK"], ["KCD", "görev", "x", "VAR"]]), [
+    { id: "kcd@example.test", buro: "KCD", rol: "duruşma", yazma: true },
+    { id: "ayh@group.calendar.google.com", buro: "AYH", rol: "duruşma", yazma: false },
+  ]);
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    const u = new URL(adres);
+    if (u.host === "oauth2.googleapis.com") return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    if (u.host === "sheets.googleapis.com") return new Response(JSON.stringify({ values: [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "kcd@example.test", "VAR"], ["AYH", "duruşma", "ayh@group.calendar.google.com", "YOK"]] }));
+    giden.push({ yontem: init.method ?? "GET", adres: `${u.pathname}${u.search}`, govde: init.body ? JSON.parse(Buffer.from(init.body).toString("utf8")) : null, yetki: init.headers?.authorization });
+    return new Response(JSON.stringify({ id: "olay1", items: [] }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, getir);
+  const ist = (yol, yontem = "GET", govde, kim = "uye@example.test", origin = "http://localhost:0") => fetch(a.taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const K = "/aktarici/takvim/v3/calendars/kcd%40example.test/events";
+  const A = "/aktarici/takvim/v3/calendars/ayh%40group.calendar.google.com/events";
+
+  assert.equal((await ist(K, "GET", null, null)).status, 401);
+  assert.deepEqual((await (await ist("/aktarici/takvim")).json()).takvimler.map((t) => [t.id, t.yazma]), [["kcd@example.test", true], ["ayh@group.calendar.google.com", false]]);
+  // reading a bound calendar, with the page's own query passed on and the office's token (never the page's)
+  assert.equal((await ist(`${K}?timeMin=2026-11-24T00%3A00%3A00Z&singleEvents=true`)).status, 200);
+  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).yetki], ["GET", "/calendar/v3/calendars/kcd%40example.test/events?timeMin=2026-11-24T00%3A00%3A00Z&singleEvents=true", "Bearer ofis"]);
+  // a calendar the office did not bind: refused before Google is asked
+  const once = giden.length;
+  assert.deepEqual([(await ist("/aktarici/takvim/v3/calendars/baskasi%40example.test/events")).status, giden.length], [403, once]);
+  // writing where it is allowed
+  assert.equal((await ist(K, "POST", { summary: "Duruşma" })).status, 200);
+  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).govde], ["POST", { summary: "Duruşma" }]);
+  assert.equal((await ist(`${K}/olay1`, "PATCH", { summary: "Yeni saat" })).status, 200);
+  // removing: the entry is cancelled (it stays in the calendar's bin); no DELETE ever leaves the relay
+  assert.equal((await ist(`${K}/olay1`, "DELETE")).status, 200);
+  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).govde], ["PATCH", "/calendar/v3/calendars/kcd%40example.test/events/olay1", { status: "cancelled" }]);
+  assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
+  // a read-only calendar can be read, never written
+  assert.equal((await ist(A)).status, 200);
+  for (const [yol, yontem] of [[A, "POST"], [`${A}/olay1`, "PATCH"], [`${A}/olay1`, "DELETE"]]) assert.deepEqual([(await ist(yol, yontem, { summary: "x" })).status], [403]);
+  // shapes that are not an event call, and another site
+  assert.equal((await ist(`${K}/olay1`, "POST", { summary: "x" })).status, 405);
+  assert.equal((await ist(K, "PATCH", { summary: "x" })).status, 405);
+  assert.equal((await ist("/aktarici/takvim/v3/calendars/kcd%40example.test/acl")).status, 404);
+  assert.equal((await ist(K, "POST", { summary: "x" }, "uye@example.test", "https://kotu.example")).status, 403);
+  await a.kapat();
 });

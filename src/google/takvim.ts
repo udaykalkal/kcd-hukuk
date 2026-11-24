@@ -66,7 +66,7 @@ function govde(g: TakvimGirdi): Google {
 }
 
 /** The Calendar plug for the local page: Google's REST API with the signed-in person's token. */
-export function takvimRest(jeton: Jetonlu, getir: Getir): TakvimPlug {
+export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN): TakvimPlug {
   async function cagir(yontem: string, adres: string, gov?: unknown): Promise<Sonuc<unknown> & { status?: number }> {
     const t = await jeton();
     if (!t.ok) return t;
@@ -89,7 +89,7 @@ export function takvimRest(jeton: Jetonlu, getir: Getir): TakvimPlug {
     if (y.status === 429 || /rate.?limit|quota/i.test(`${ileti?.message ?? ""} ${ileti?.status ?? ""}`)) return red("kota");
     return red("baglanti_yok");
   }
-  const yol = (takvim: string) => `${TABAN}/${encodeURIComponent(takvim)}/events`;
+  const yol = (takvim: string) => `${taban}/${encodeURIComponent(takvim)}/events`;
   const sorgu = (p: Record<string, string>) => new URLSearchParams(p).toString();
 
   async function sayfalar(takvim: string, p: Record<string, string>): Promise<Sonuc<TakvimOlay[]>> {

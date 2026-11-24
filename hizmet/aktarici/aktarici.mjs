@@ -75,6 +75,21 @@ export function silmeIstegiMi(adres, init = {}) {
   return /"trashed"\s*:\s*true/i.test(govde);
 }
 
+/** TAKVİMLER rows of the connection file (first row = headings) → the calendars the office bound: id, büro, role, write or not. */
+export function takvimSatirlari(satirlar) {
+  const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
+  const i = (...adlar) => bas.findIndex((x) => adlar.includes(x));
+  const id = i("TAKVİM ID", "TAKVIM ID"), buro = i("BÜRO", "BURO"), rol = i("ROL"), yazma = i("YAZMA");
+  if (id < 0) return [];
+  return satirlar.slice(1).filter((r) => String(r[id] ?? "").trim().length >= 5).map((r) => ({
+    id: String(r[id]).trim(),
+    buro: buro >= 0 ? String(r[buro] ?? "").trim() : "",
+    rol: rol >= 0 ? String(r[rol] ?? "").trim() : "",
+    // a calendar is written only when the office says so in plain words: anything else is read-only
+    yazma: yazma >= 0 && String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR") === "VAR",
+  }));
+}
+
 export function klasorKokleri(satirlar) {
   const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
   const i = (...adlar) => bas.findIndex((x) => adlar.includes(x));
@@ -642,6 +657,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     kokler = { liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
+  let takvimKaydi = null; // { liste, bitis }
+  async function takvimlerAl() {
+    if (takvimKaydi && takvimKaydi.bitis > Date.now()) return takvimKaydi.liste;
+    const a = ayar();
+    if (!a.baglanti) return [];
+    const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("TAKVİMLER!A1:Z50")}`);
+    if (y.status !== 200) return takvimKaydi?.liste ?? [];
+    takvimKaydi = { liste: takvimSatirlari((await y.json()).values ?? []), bitis: Date.now() + 300_000 };
+    return takvimKaydi.liste;
+  }
   const yolda = new Map();
   function bilgiAl(id) {
     if (ust.has(id)) return Promise.resolve(ust.get(id));
@@ -1192,6 +1217,39 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const kod = e && typeof e.kod === "string" ? e.kod : "baglanti_yok";
         return yanit(res, kod === "giris_yok" ? 401 : kod === "izin_yok" ? 403 : kod === "okunamadi" || kod === "buyuk" ? 422 : 502, { kod });
       }
+    }
+
+    // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----
+    if (yol === `${KOK}/takvim` || yol.startsWith(`${KOK}/takvim/`)) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const takvimler = await takvimlerAl();
+      // the list itself, for the page: which calendars exist, for which büro and role, writable or not
+      if (yol === `${KOK}/takvim`) return yanit(res, 200, { takvimler });
+      const m = /^\/takvim\/v3\/calendars\/([^/]+)\/events(?:\/([A-Za-z0-9_-]{1,1024}))?$/.exec(yol.slice(KOK.length));
+      if (!m) return yanit(res, 404, { kod: "adres_yok" });
+      let takvimId;
+      try {
+        takvimId = decodeURIComponent(m[1]);
+      } catch {
+        return yanit(res, 404, { kod: "adres_yok" });
+      }
+      const tk = takvimler.find((x) => x.id === takvimId);
+      if (!tk) return yanit(res, 403, { kod: "takvim_izinli_degil" });
+      const yontem = (req.method ?? "GET").toUpperCase();
+      const olay = m[2] ?? null;
+      const yazar = yontem !== "GET";
+      if (!["GET", "POST", "PATCH", "DELETE"].includes(yontem) || (yontem === "POST") !== (yazar && !olay)) return yanit(res, 405, { kod: "yontem_yok" });
+      if (yazar && !tk.yazma) return yanit(res, 403, { kod: "salt_okunur" });
+      const t = await erisimAl();
+      if (!t) return yanit(res, 401, { kod: "giris_yok" });
+      const govde = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
+      // removing an entry is sent as "cancelled": Google keeps a cancelled entry in the calendar's bin, so it can be brought back
+      const gonder = yontem === "DELETE" ? { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) } : { method: yontem, ...(govde && govde.length ? { body: govde } : {}) };
+      const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${u.search}`;
+      const y = await getir(hedefT, { ...gonder, headers: { authorization: `Bearer ${t}`, ...(gonder.body ? { "content-type": "application/json" } : {}) } });
+      const b = Buffer.from(await y.arrayBuffer());
+      res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
+      return void res.end(b);
     }
 
     const hedef = hedefAdres(yol + u.search);

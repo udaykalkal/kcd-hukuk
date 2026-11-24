@@ -1,4 +1,5 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import { takvimRest, type TakvimPlug } from "./takvim";
 import type { ClaudeHost } from "./claude";
 import { bayttanBase64, ogeOku, type DrivePlug } from "./drive";
 import type { Getir } from "./oauth";
@@ -425,4 +426,13 @@ export function driveAktarici(getir: Getir, kok = ""): DrivePlug {
     kopyala: async () => red("salt_okunur", { sekme: "Drive" }),
     copeAt: async () => red("salt_okunur", { sekme: "Drive" }),
   };
+}
+
+/**
+ * Calendar through the office relay: the same calls as Google's own, sent to the relay, which adds the office's
+ * permission, lets through only the calendars the office bound, refuses a write to a read-only one, and turns a removal
+ * into a cancellation (nothing is deleted). The page holds no token.
+ */
+export function takvimAktarici(getir: Getir, kok = ""): TakvimPlug {
+  return takvimRest(async () => tamam("aktarici"), getir, `${kok}${AKTARICI_YOLU}/takvim/v3/calendars`);
 }

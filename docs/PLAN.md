@@ -705,6 +705,15 @@ when all eight have an answer and what was found is fixed or listed:
       - *How it is checked:* a table of timings per screen and action on the copies (open, first use, each save), a
         target beside each (open under 2 s, a save under 1 s felt, a list under 300 ms), and the same table again
         after each change.
+- [~] **Calendar through the relay (package 1, slice C)** — built 24.11.2026: the relay's calendar door (only the
+      calendars bound in TAKVİMLER; a write only where YAZMA says VAR; a removal is sent as "cancelled", no DELETE
+      leaves the relay) and the page's calendar client through it, wired into the hosted page. Checked on the local
+      copies against the real calendars **read-only**: KCD duruşma 27 entries in a ten-week window (26 with an hour,
+      19 carrying the old program's stamp), KCD görev 2, AYH 4 (3 multi-day); a write to a read-only calendar is
+      refused (403). **In both copied connection files the office calendars are now marked YAZMA = YOK**, so no test
+      can put an entry into a real calendar. Left: a test calendar ("KCD DENEME", made by the owner in Google Calendar
+      and bound in the copies) to prove writing, guests and cancelling; then the import of §8.4 as a preview list;
+      "Takvime ekle" on görev, süre and toplantı; changes made in Google Calendar shown as proposals.
 - [ ] **5.4f Edit, complete, remove: every record, from wherever it is shown** (owner, 24.11.2026 night: "ability to
       remove, edit or mark complete a görev, a meeting, a duruşma, a calendar event"). On Bugün, Takvim, the dosya's İş
       tab and in search, each görev, toplantı, duruşma, süre and not has the same three actions:

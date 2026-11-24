@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, sheetsAktarici } from "./aktarici";
+import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, sheetsAktarici, takvimAktarici } from "./aktarici";
 import { sor } from "./claude";
 import { temizYap } from "../cekirdek/temiz";
 import type { Getir } from "./oauth";
@@ -263,5 +263,19 @@ describe("documents through the relay", () => {
     expect(await b.klasorAc?.({ ust: "", ad: "X" })).toEqual({ ok: false, kod: "klasor_yok" });
     expect(await b.klasorAc?.({ ust: "k1klasor00000001", ad: "  " })).toEqual({ ok: false, kod: "klasor_adi_bos" });
     expect(cagri).toBe(0);
+  });
+});
+
+describe("calendar through the relay", () => {
+  it("sends Google's own event calls to the relay's calendar door and holds no token of its own", async () => {
+    const istekler: { url: string; yontem: string; yetki: string | undefined }[] = [];
+    const getir: Getir = async (url, init) => {
+      istekler.push({ url, yontem: init.method, yetki: init.headers.authorization });
+      return { status: 200, json: async () => ({ id: "olay1", items: [] }) };
+    };
+    const t = takvimAktarici(getir);
+    expect(await t.listele("kcd@example.test", "2026-11-24", "2026-12-08")).toMatchObject({ ok: true });
+    expect(istekler[0]?.url.startsWith("/aktarici/takvim/v3/calendars/kcd%40example.test/events?")).toBe(true);
+    expect(istekler[0]?.yetki).toBe("Bearer aktarici");
   });
 });
