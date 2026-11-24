@@ -49,6 +49,7 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   // the answer while it is being written, the seconds waited, and the handle that stops it
   const [akan, setAkan] = useState("");
+  const [dusunuyor, setDusunuyor] = useState(false);
   const [gecen, setGecen] = useState(0);
   const durdurucu = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -99,7 +100,8 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
         durdurucu.current = kes;
         let toplanan = "";
         setAkan("");
-        const s = await asistanIste(oturum.islem, istek, bugun(simdi), { parca: (p) => { toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+        setDusunuyor(false);
+        const s = await asistanIste(oturum.islem, istek, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
         if (s.durum === "red" && s.kod === "claude_durduruldu") {
           // what was written before Durdur is kept as it is, marked unfinished
           yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
@@ -177,7 +179,7 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
                 <div className="as2-mesaj as2-akan">
                   {akan ? <p className="muted">{akan}</p> : null}
                   <div className="as2-alt">
-                    <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+                    <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
                     <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
                   </div>
                 </div>

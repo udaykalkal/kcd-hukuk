@@ -413,13 +413,15 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
 /** How long a streamed answer may stay silent before it is given up, and how long it may run in all. */
 export const AKIS_BOSLUK_MS = 60_000;
 export const AKIS_TOPLAM_MS = 900_000;
+/** How long a model may think without writing a single word of the answer. */
+export const AKIS_ILK_METIN_MS = 240_000;
 
 /**
  * The same question, answered piece by piece: `yaz(parca)` gets every piece of text as the provider sends it, so a
  * long draft is seen while it is written. The limit is silence (`bosluk`), not the length of the answer. `sinyal`
  * stops it from outside (the lawyer pressed Durdur or closed the page). Throws `{ kod }` like `uyumluCagir`.
  */
-export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS }) {
+export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusun, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS, ilkMetin = AKIS_ILK_METIN_MS }) {
   const eforu = efor === "low" || efor === "medium" ? efor : "high";
   const kes = new AbortController();
   let neden = "";
@@ -428,8 +430,11 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, siny
   if (sinyal?.aborted) throw { kod: "durduruldu" };
   sinyal?.addEventListener("abort", disaridan, { once: true });
   const hepsi = setTimeout(() => durdur("zaman_asimi"), toplam);
-  let sessiz = setTimeout(() => durdur("zaman_asimi"), bosluk);
+  // the silence limit starts with the model's first sign of life; until then `ilkMetin` is the limit
+  let sessiz = null;
   const canli = () => { clearTimeout(sessiz); sessiz = setTimeout(() => durdur("zaman_asimi"), bosluk); };
+  // thinking keeps the line alive, but an answer that never starts is given up
+  const ilk = setTimeout(() => durdur("zaman_asimi"), ilkMetin);
   const gonder = (ek) =>
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
@@ -447,7 +452,6 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, siny
       const coz = new TextDecoder();
       let artan = "";
       for await (const parca of y.body) {
-        canli();
         artan += coz.decode(parca, { stream: true });
         let i;
         while ((i = artan.indexOf("\n")) >= 0) {
@@ -460,8 +464,11 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, siny
           try { g = JSON.parse(veri); } catch { continue; }
           if (typeof g?.model === "string") gercekModel = g.model;
           if (g?.usage) kullanim = { girdi: g.usage.prompt_tokens ?? 0, cikti: g.usage.completion_tokens ?? 0 };
-          const d = g?.choices?.[0]?.delta?.content;
-          if (typeof d === "string" && d) { text += d; yaz?.(d); }
+          const delta = g?.choices?.[0]?.delta;
+          const d = delta?.content;
+          // only what the model itself sends counts as life: a provider's empty keep-alive lines do not
+          if (typeof d === "string" && d) { canli(); clearTimeout(ilk); text += d; yaz?.(d); }
+          else if (delta && (delta.reasoning_content || delta.reasoning)) { canli(); dusun?.(); }
         }
       }
     }
@@ -472,6 +479,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, siny
   } finally {
     clearTimeout(hepsi);
     clearTimeout(sessiz);
+    clearTimeout(ilk);
     sinyal?.removeEventListener("abort", disaridan);
   }
   const kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
@@ -509,7 +517,7 @@ export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 /** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
 export const VARSAYILAN_EFOR = "max";
 
-export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR, yaz, sinyal }) {
+export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const istemci = new Anthropic({ apiKey: anahtar });
   let ileti;
@@ -526,6 +534,7 @@ export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR
       sinyal ? { signal: sinyal } : undefined,
     );
     if (yaz) akis.on("text", (parca) => yaz(parca));
+    if (dusun) akis.on("thinking", () => dusun());
     ileti = await akis.finalMessage();
   } catch (e) {
     if (sinyal?.aborted) throw { kod: "durduruldu" };
@@ -889,7 +898,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const nabiz = setInterval(() => satir({ c: 1 }), 10_000);
         satir({ c: 1 });
         try {
-          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => satir({ p }), sinyal: kes.signal });
+          let sonDusun = 0;
+          const dusun = () => { if (Date.now() - sonDusun > 2000) { sonDusun = Date.now(); satir({ d: 1 }); } };
+          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => satir({ p }), dusun, sinyal: kes.signal });
           say(y);
           satir({ bitti: true, model: y.model });
         } catch (e) {

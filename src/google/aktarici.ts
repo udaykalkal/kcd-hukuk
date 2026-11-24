@@ -44,7 +44,8 @@ export function sheetsAktarici(getir: Getir, kok = ""): SheetsPlug {
  * `ClaudeHost`, so `sor` still demands a `Temiz` body first.
  */
 /**
- * A streamed answer of the relay: one JSON object per line. `{"p": piece}` is text, `{"c":1}` only says the line is
+ * A streamed answer of the relay: one JSON object per line. `{"p": piece}` is text, `{"d":1}` says the model is
+ * thinking (handed over as an empty piece), `{"c":1}` only says the line is
  * alive, `{"bitti":true,"model":…}` ends it well, `{"kod":…}` ends it with the reason. A stream that just stops is a
  * lost connection, never a finished answer.
  */
@@ -70,7 +71,8 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
       if (typeof o.p === "string") {
         text += o.p;
         parcaGeldi(o.p);
-      } else if (typeof o.kod === "string") throw new Error(o.kod);
+      } else if ("d" in o) parcaGeldi("");
+      else if (typeof o.kod === "string") throw new Error(o.kod);
       else if (o.bitti === true) return { text, ...(typeof o.model === "string" ? { model: o.model } : {}) };
     }
     if (done) throw new Error("ulasilamadi");

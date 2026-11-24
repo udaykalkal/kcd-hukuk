@@ -5,7 +5,7 @@ export interface ModelSecenek {
   model?: string;
   modelTier: string;
   effort?: string;
-  /** Called with each piece of the answer as it is written, where the host can stream. */
+  /** Called with each piece of the answer as it is written, where the host can stream. An empty piece = thinking. */
   akis?: (parca: string) => void;
 }
 

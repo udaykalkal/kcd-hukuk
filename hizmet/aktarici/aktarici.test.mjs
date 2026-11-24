@@ -642,3 +642,38 @@ test("akan yanıt susarsa kesilir, dışarıdan durdurulabilir, boş biterse sö
   await assert.rejects(() => uyumluAkis({ ...ortak, getir: sseAkisi(["data: [DONE]\n\n"]) }), (e) => e.kod === "bos_yanit");
   await assert.rejects(() => uyumluAkis({ ...ortak, getir: async () => new Response("{}", { status: 401 }) }), (e) => e.kod === "anahtar_red");
 });
+
+test("düşünen model canlı sayılır ve bildirilir; hiç yazmaya başlamayan yanıt bırakılır", async () => {
+  const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x" };
+  let dusundu = 0;
+  const dusunce = veri({ choices: [{ delta: { reasoning_content: "…" } }] });
+  const r = await uyumluAkis({ ...ortak, dusun: () => (dusundu += 1), getir: sseAkisi([dusunce, dusunce, veri({ choices: [{ delta: { content: "tamam" } }] })]) });
+  assert.deepEqual([r.text, dusundu], ["tamam", 2]);
+  // thinking forever without a word: given up at the first-text limit, not kept alive by the thinking
+  const surekli = (_adres, init) => {
+    const kod = new TextEncoder();
+    let t;
+    const body = new ReadableStream({
+      start(c) {
+        t = setInterval(() => c.enqueue(kod.encode(dusunce)), 5);
+        init.signal.addEventListener("abort", () => { clearInterval(t); c.error(init.signal.reason); });
+      },
+    });
+    return Promise.resolve(new Response(body, { status: 200 }));
+  };
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: surekli, bosluk: 1000, ilkMetin: 60 }), (e) => e.kod === "zaman_asimi");
+  // a provider's empty keep-alive lines are not life
+  const bosSatir = (_adres, init) => {
+    const kod = new TextEncoder();
+    let t;
+    const body = new ReadableStream({
+      start(c) {
+        c.enqueue(kod.encode(veri({ choices: [{ delta: { content: "a" } }] })));
+        t = setInterval(() => c.enqueue(kod.encode(": keep-alive\n\n")), 5);
+        init.signal.addEventListener("abort", () => { clearInterval(t); c.error(init.signal.reason); });
+      },
+    });
+    return Promise.resolve(new Response(body, { status: 200 }));
+  };
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: bosSatir, bosluk: 50, ilkMetin: 5000 }), (e) => e.kod === "zaman_asimi");
+});

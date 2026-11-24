@@ -31,6 +31,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
   const [red, setRed] = useState<Red | null>(null);
   const [yaziyor, setYaziyor] = useState(false);
   const [akan, setAkan] = useState("");
+  const [dusunuyor, setDusunuyor] = useState(false);
   const [gecen, setGecen] = useState(0);
   const durdurucu = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -72,11 +73,12 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
     setNotlar([]);
     setYaziyor(true);
     setAkan("");
+        setDusunuyor(false);
     const kes = new AbortController();
     durdurucu.current = kes;
     let toplanan = "";
     try {
-      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+      const s = await dosyaOzetiIste(o.islem, { dosyaNo, klasor, ...(eski ? { onceki: eski } : {}) }, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
       if (s.durum === "yanit") {
         const k = ozetSinirla(s.metin);
         setMetin(k.metin);
@@ -114,7 +116,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
           <div className="dy-akan">
             {akan ? <p className="dy-ozet-metin muted">{akan}</p> : null}
             <div className="dy-akan-alt">
-              <span role="status">{akan ? "Yazıyor…" : "Yanıt bekleniyor…"} {gecen} sn</span>
+              <span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"} {gecen} sn</span>
               <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
             </div>
           </div>

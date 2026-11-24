@@ -44,7 +44,7 @@ jobs:
           service_account: kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
       - name: Yayınla
-        run: gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --quiet
+        run: gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet
       - name: Yayını yokla
         run: |
           test "$(curl -s -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200

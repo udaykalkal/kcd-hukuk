@@ -363,7 +363,14 @@ For each slice below, one branch `faz3/<slice>`:
 - [ ] **4a.7 One sign-in connects everything** (§4g): office calendar through the relay; first sign-in asks once for the person's own calendar and mail-send; Ayarlar shows and removes the connection.
 - [ ] **4a.8 Office database, built toward a cut-off day** (§4h; owner, 24.11.2026: "maybe one day the whole team
       decides on a cut-off and starts using just the app… build it carefully"). Stages, each proved before the next:
-      (1) the store's shape written from the schema (every kind of record, its fields, its history); (2) import of the
+      (1) the store's shape written from the schema: **a collection for every tab the office has today, with every
+      field typed** (dates as dates, money as kuruş, yes/no as yes/no, links to a dosya or müvekkil as links, who and
+      when on every change), designed for the fewest reads per screen; with it an **analysis of the bağlantı dosyası**:
+      today that sheet tells the program which sheets, tabs, folders, calendars, people and settings exist. With a
+      database, people, settings, folders and numbering move into the database; what remains of the connection file is
+      only the list of sheets the nightly run writes to, and it may not need to be a sheet at all. The analysis lists
+      each of its tabs (SÜRÜM, BÜROLAR, KLASÖRLER, TABLOLAR, SEKMELER, TAKVİMLER, NUMARALAR, AYARLAR, EKİP, ETKİN,
+      E-POSTA) with where it goes and why, and is agreed before anything is built; (2) import of the
       copies with a cleaning report; (3) the program reads and writes the store behind the same commands, all journeys
       green on it; (4) nightly write to the sheets with read-back and a morning report, "Şimdi eşitle"; (5) a week on
       the copies, compared cell by cell every morning; (6) rehearsal with the team; (7) **cut-off day**: the sheets are
@@ -425,7 +432,11 @@ at desktop and phone width → merge.
       summaries), süre form laid out, the dosya's Drive folder listed in place (folders open in place, files open in
       Drive), "Bu dosyada yazılanlar", side panel with filled fields only and a short Drive link, no dead buttons.
       **Dava özeti**: Düzenle → Kaydet wrote the summary to the copy and it came back after a reload with who and
-      when. Left: "Özeti yaz / Güncelle" with a real model on the hosted site; the Agent reads only the 12 newest
+      when. Tried "Güncelle" on the hosted site: the six documents were read in 6 s, then the request
+      died at exactly 5 minutes with no text. Two causes, both fixed 24.11.2026: the hosting cut every request at 300 s
+      (now 900 s, also in the publish commands), and the model chosen in that browser thought without ever writing
+      (the screen now says "Model düşünüyor…", and an answer that has not started after 4 minutes is given up with
+      the reason). Left: a finished Agent summary on the hosted site with a model that writes; the Agent reads only the 12 newest
       files at the top of the folder (subfolders such as "1- Dilekçelerimiz" are not read yet); Mali and Geçmiş tabs
       are still placeholders; applying the summary's stage to the stage line; phone width not looked at; upload.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
