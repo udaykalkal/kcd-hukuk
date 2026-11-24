@@ -14,6 +14,8 @@ export interface AktariciDurumu {
   giris: boolean;
   /** The connection file the relay is set up for, so nobody pastes an id. */
   baglanti: string | null;
+  /** The e-mail of the person signed in at the relay with Google, or null. */
+  kisi: string | null;
 }
 
 /** Is this page served by a relay? Anything but a clear yes is "no": a plain static host answers with the page or a 404. */
@@ -21,9 +23,9 @@ export async function aktariciDurumu(getir: Getir, kok = ""): Promise<AktariciDu
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/durum`, { method: "get", headers: {} });
     if (y.status !== 200) return null;
-    const g = (await y.json()) as { aktarici?: unknown; giris?: unknown; baglanti?: unknown } | null;
+    const g = (await y.json()) as { aktarici?: unknown; giris?: unknown; baglanti?: unknown; kisi?: unknown } | null;
     if (!g || g.aktarici !== true) return null;
-    return { giris: g.giris === true, baglanti: typeof g.baglanti === "string" && g.baglanti ? g.baglanti : null };
+    return { giris: g.giris === true, baglanti: typeof g.baglanti === "string" && g.baglanti ? g.baglanti : null, kisi: typeof g.kisi === "string" && g.kisi ? g.kisi : null };
   } catch {
     return null;
   }

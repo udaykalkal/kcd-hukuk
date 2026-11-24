@@ -3,7 +3,7 @@
 // One file, no packages. It stores no record: only the office sign-in (veri/jeton.json) and its settings (veri/ayar.json).
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
 import { createServer } from "node:http";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,6 +52,60 @@ export function kaynakUygun(yontem, origin, kendi) {
   return origin === kendi;
 }
 
+const b64 = (s) => Buffer.from(s).toString("base64url");
+
+/** The sign-in cookie: who it is and until when, signed with the relay's own secret. Nobody can make one without it. */
+export function oturumImzala(sir, eposta, bitis) {
+  const govde = b64(JSON.stringify({ e: eposta, b: bitis }));
+  return `${govde}.${createHmac("sha256", sir).update(govde).digest("base64url")}`;
+}
+
+/** The e-mail in a valid, unexpired cookie, else null. */
+export function oturumOku(sir, cerez, simdi) {
+  const [govde, imza] = String(cerez ?? "").split(".");
+  if (!govde || !imza || !sir) return null;
+  const beklenen = createHmac("sha256", sir).update(govde).digest();
+  let gelen;
+  try {
+    gelen = Buffer.from(imza, "base64url");
+  } catch {
+    return null;
+  }
+  if (gelen.length !== beklenen.length || !timingSafeEqual(gelen, beklenen)) return null;
+  try {
+    const o = JSON.parse(Buffer.from(govde, "base64url").toString("utf8"));
+    return typeof o.e === "string" && typeof o.b === "number" && o.b > simdi ? o.e : null;
+  } catch {
+    return null;
+  }
+}
+
+const kucuk = (s) => String(s ?? "").trim().toLowerCase();
+
+/** EKİP rows (first row = headings) → the e-mails of the active members. A row is active unless AKTİF starts with H. */
+export function ekipEpostalari(satirlar) {
+  const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
+  const e = bas.findIndex((x) => x === "E-POSTA" || x === "E POSTA");
+  const a = bas.findIndex((x) => x === "AKTİF" || x === "AKTIF");
+  if (e < 0) return [];
+  return satirlar.slice(1).filter((r) => kucuk(r[e]) && !(a >= 0 && kucuk(r[a]).startsWith("h"))).map((r) => kucuk(r[e]));
+}
+
+function cerezOku(baslik, ad) {
+  for (const p of String(baslik ?? "").split(";")) {
+    const [k, ...v] = p.trim().split("=");
+    if (k === ad) return v.join("=");
+  }
+  return null;
+}
+
+const GIRIS_SAYFASI = (ileti) =>
+  `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
+<body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
+<main style="max-width:22em;padding:2em;text-align:center"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
+<p style="color:#555;margin:0 0 1.6em">${ileti}</p>
+<a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a></main></body></html>`;
+
 function jsonOku(yol) {
   try {
     return JSON.parse(readFileSync(yol, "utf8"));
@@ -71,10 +125,44 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const jetonYolu = join(veri, "jeton.json");
   const kendi = `http://localhost:${port}`;
   const yonlendirme = `${kendi}${KOK}/geri`;
-  const durumlar = new Set();
+  const durumlar = new Map(); // state → "ofis" | "kisi"
   let erisim = null; // { deger, bitis }
+  let ekip = null; // { epostalar, bitis }
+  const OTURUM_SURESI = 30 * 24 * 3600 * 1000;
 
-  const ayar = () => jsonOku(ayarYolu) ?? {};
+  /** Settings come from the environment on a host and from veri/ayar.json on a developer's computer; the cookie secret is made once. */
+  const ayar = () => {
+    const a = jsonOku(ayarYolu) ?? {};
+    const e = process.env;
+    if (e.KCD_ISTEMCI_ID) a.istemciId = e.KCD_ISTEMCI_ID;
+    if (e.KCD_ISTEMCI_SIRRI) a.istemciSirri = e.KCD_ISTEMCI_SIRRI;
+    if (e.KCD_BAGLANTI) a.baglanti = e.KCD_BAGLANTI;
+    if (e.KCD_TABLOLAR) a.tablolar = e.KCD_TABLOLAR.split(",").map((x) => x.trim()).filter(Boolean);
+    if (e.KCD_YONETICILER) a.yoneticiler = e.KCD_YONETICILER.split(",").map((x) => x.trim()).filter(Boolean);
+    if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
+    if (!a.oturumSirri) {
+      a.oturumSirri = randomBytes(32).toString("base64url");
+      jsonYaz(ayarYolu, { ...(jsonOku(ayarYolu) ?? {}), oturumSirri: a.oturumSirri });
+    }
+    return a;
+  };
+  const yoneticiMi = (eposta) => (ayar().yoneticiler ?? []).map(kucuk).includes(kucuk(eposta));
+
+  /** Who may sign in: the owner(s) named in the settings, and every active EKİP row of the connection file (read at most once a minute). */
+  async function izinliMi(eposta) {
+    if (yoneticiMi(eposta)) return true;
+    const a = ayar();
+    if (!a.baglanti) return false;
+    if (!ekip || ekip.bitis < Date.now()) {
+      const t = await erisimAl();
+      if (!t) return false;
+      const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` } });
+      const g = await y.json().catch(() => ({}));
+      if (y.status !== 200) return false;
+      ekip = { epostalar: ekipEpostalari(g.values ?? []), bitis: Date.now() + 60_000 };
+    }
+    return ekip.epostalar.includes(kucuk(eposta));
+  }
   const jeton = () => jsonOku(jetonYolu);
 
   async function jetonIste(govde) {
@@ -119,29 +207,58 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const u = new URL(req.url ?? "/", kendi);
     const yol = u.pathname;
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
+    const a = ayar();
+    const kisi = oturumOku(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), Date.now());
+    const cerez = (deger, omur) => `kcd_o=${deger}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
+    const googleaGit = (tur, kapsam, ek) => {
+      const durum = randomBytes(16).toString("hex");
+      durumlar.set(durum, tur);
+      const p = new URLSearchParams({ client_id: a.istemciId, redirect_uri: yonlendirme, response_type: "code", scope: kapsam, state: durum, ...ek });
+      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}` });
+      res.end();
+    };
 
+    // The page itself is given only to a signed-in member: a stranger gets the sign-in page and nothing of the program.
     if (yol === "/" || yol === "/index.html") {
+      if (!kisi) return yanit(res, 200, GIRIS_SAYFASI("Devam etmek için ofis ekibindeki Google hesabınızla giriş yapın."));
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
       return yanit(res, 200, readFileSync(sayfa, "utf8"));
     }
     if (yol === `${KOK}/durum`) {
-      const a = ayar();
-      return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(jeton()?.yenileme), baglanti: a.baglanti ?? null });
+      return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(jeton()?.yenileme), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });
     }
-    if (yol === `${KOK}/giris`) {
-      const a = ayar();
-      if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: veri/ayar.json içinde istemciId ve istemciSirri yok.</p>");
-      const durum = randomBytes(16).toString("hex");
-      durumlar.add(durum);
-      const p = new URLSearchParams({ client_id: a.istemciId, redirect_uri: yonlendirme, response_type: "code", scope: KAPSAMLAR.join(" "), state: durum, access_type: "offline", prompt: "consent" });
-      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}` });
+    if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
+    // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
+    if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    if (yol === `${KOK}/oturum/cikis`) {
+      res.writeHead(302, { location: "/", "set-cookie": cerez("", 0) });
       return res.end();
+    }
+    // The office account approves once; only an owner named in the settings may start it.
+    if (yol === `${KOK}/giris`) {
+      if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
+      return googleaGit("ofis", KAPSAMLAR.join(" "), { access_type: "offline", prompt: "consent" });
     }
     if (yol === `${KOK}/geri`) {
       const durum = u.searchParams.get("state") ?? "";
       const kod = u.searchParams.get("code");
-      if (!kod || !durumlar.delete(durum)) return yanit(res, 400, "<p>Google girişi tamamlanmadı. Yeniden deneyin.</p>");
+      const tur = durumlar.get(durum);
+      if (!kod || !tur) return yanit(res, 400, GIRIS_SAYFASI("Google girişi tamamlanmadı. Yeniden deneyin."));
+      durumlar.delete(durum);
       const g = await jetonIste({ grant_type: "authorization_code", code: kod, redirect_uri: yonlendirme });
+      if (tur === "kisi") {
+        let k = null;
+        try {
+          k = JSON.parse(Buffer.from(String(g?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
+        } catch {
+          /* no identity → refused below */
+        }
+        const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
+        if (!eposta || !(await izinliMi(eposta))) return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
+        res.writeHead(302, { location: "/", "set-cookie": cerez(oturumImzala(a.oturumSirri, eposta, Date.now() + OTURUM_SURESI), OTURUM_SURESI / 1000) });
+        return res.end();
+      }
+      if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
       if (!g?.refresh_token) return yanit(res, 400, "<p>Google kalıcı izin vermedi. Yeniden deneyin.</p>");
       jsonYaz(jetonYolu, { yenileme: g.refresh_token, alindi: new Date().toISOString() });
       erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
@@ -151,7 +268,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
     const hedef = hedefAdres(yol + u.search);
     if (!hedef) return yanit(res, 404, { kod: "adres_yok" });
-    const izinli = ayar().tablolar;
+    if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+    const izinli = a.tablolar;
     const tablo = tabloKimligi(yol);
     if (Array.isArray(izinli) && tablo && !izinli.includes(tablo)) return yanit(res, 403, { kod: "tablo_izinli_degil" });
     const t = await erisimAl();

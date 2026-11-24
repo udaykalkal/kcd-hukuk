@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, hedefAdres, kaynakUygun, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, ekipEpostalari, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -32,9 +32,12 @@ test("yazma yalnız sayfanın kendi kaynağından kabul edilir", () => {
   assert.equal(kaynakUygun("POST", "https://kotu.example", kendi), false);
 });
 
+const SIR = "deneme-sirri";
+const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}` });
+
 async function kur(ayar, jeton, getir) {
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify(ayar));
+  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, ...ayar }));
   if (jeton) writeFileSync(join(veri, "jeton.json"), JSON.stringify(jeton));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -48,11 +51,11 @@ test("giriş yokken Google çağrılmaz, 401 döner", async () => {
     cagri++;
     return new Response("{}");
   });
-  const y = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc`);
+  const y = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc`, { headers: cerez("uye@example.test") });
   assert.equal(y.status, 401);
   assert.equal(cagri, 0);
   const d = await (await fetch(`${a.taban}/aktarici/durum`)).json();
-  assert.deepEqual(d, { aktarici: true, kurulu: true, giris: false, baglanti: null });
+  assert.deepEqual(d, { aktarici: true, kurulu: true, giris: false, baglanti: null, kisi: null, yonetici: false });
   await a.kapat();
 });
 
@@ -64,15 +67,90 @@ test("giriş varken istek ofis jetonuyla aktarılır; sayfanın gönderdiği yet
     return new Response(JSON.stringify({ values: [["a"]] }), { headers: { "content-type": "application/json" } });
   };
   const a = await kur({ istemciId: "i", istemciSirri: "s", tablolar: ["abc"] }, { yenileme: "r" }, getir);
-  const y = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc/values/A1`, { headers: { authorization: "Bearer sayfadan" } });
+  const y = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc/values/A1`, { headers: { authorization: "Bearer sayfadan", ...cerez("uye@example.test") } });
   assert.equal(y.status, 200);
   assert.deepEqual(await y.json(), { values: [["a"]] });
   assert.equal(gorulen.at(-1).adres, "https://sheets.googleapis.com/v4/spreadsheets/abc/values/A1");
   assert.equal(gorulen.at(-1).yetki, "Bearer ofis-erisim");
-  const red = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/baska/values/A1`);
+  const red = await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/baska/values/A1`, { headers: cerez("uye@example.test") });
   assert.equal(red.status, 403);
   // the stored sign-in is never sent back to the page
   assert.equal(JSON.stringify(await (await fetch(`${a.taban}/aktarici/durum`)).json()).includes("yenileme"), false);
   assert.equal(JSON.parse(readFileSync(join(a.veri, "jeton.json"), "utf8")).yenileme, "r");
+  await a.kapat();
+});
+
+test("giriş çerezi: imzasız, değiştirilmiş ya da süresi geçmiş çerez kimse değildir", () => {
+  const c = oturumImzala(SIR, "uye@example.test", 2000);
+  assert.equal(oturumOku(SIR, c, 1000), "uye@example.test");
+  assert.equal(oturumOku(SIR, c, 3000), null);
+  assert.equal(oturumOku("baska-sir", c, 1000), null);
+  const [govde, imza] = c.split(".");
+  const sahte = Buffer.from(JSON.stringify({ e: "yabanci@example.test", b: 9e15 })).toString("base64url");
+  assert.equal(oturumOku(SIR, `${sahte}.${imza}`, 1000), null);
+  assert.equal(oturumOku(SIR, govde, 1000), null);
+  assert.equal(oturumOku(SIR, "", 1000), null);
+});
+
+test("EKİP: yalnız aktif üyelerin e-postaları", () => {
+  const satirlar = [
+    ["KISA AD", "AD", "E-POSTA", "AKTİF"],
+    ["AY", "Ayşe", "Ayse@Example.test ", "Evet"],
+    ["BK", "Burak", "burak@example.test", "Hayır"],
+    ["CD", "Can", "", "Evet"],
+    ["EF", "Elif", "elif@example.test"],
+  ];
+  assert.deepEqual(ekipEpostalari(satirlar), ["ayse@example.test", "elif@example.test"]);
+  assert.deepEqual(ekipEpostalari([["KISA AD", "AD"]]), []);
+});
+
+test("girişsiz: program sayfası verilmez, tablo isteği 401, ofis onayı başlatılamaz", async () => {
+  let cagri = 0;
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, async () => {
+    cagri++;
+    return new Response("{}");
+  });
+  const sayfa = await (await fetch(`${a.taban}/`)).text();
+  assert.match(sayfa, /Google ile giriş yap/);
+  assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc`)).status, 401);
+  assert.equal((await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual" })).status, 403);
+  assert.equal((await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("uye@example.test") })).status, 403);
+  const sahip = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
+  assert.equal(sahip.status, 302);
+  assert.match(sahip.headers.get("location"), /accounts\.google\.com.*spreadsheets/);
+  assert.equal(cagri, 0);
+  await a.kapat();
+});
+
+test("Google ile giriş: EKİP'te aktif olan girer, olmayan giremez; yalnız kimlik istenir", async () => {
+  const kimlik = (eposta, dogru = true, aud = "i") => `x.${Buffer.from(JSON.stringify({ aud, email: eposta, email_verified: dogru })).toString("base64url")}.y`;
+  let sonraki = "";
+  const getir = async (adres, init) => {
+    if (adres.includes("oauth2.googleapis.com")) {
+      if (String(init.body).includes("authorization_code")) return new Response(JSON.stringify({ access_token: "kisi", id_token: sonraki }));
+      return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    }
+    return new Response(JSON.stringify({ values: [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"], ["BK", "burak@example.test", "Hayır"]] }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, getir);
+  const dene = async (jeton) => {
+    const ilk = await fetch(`${a.taban}/aktarici/oturum/giris`, { redirect: "manual" });
+    const konum = new URL(ilk.headers.get("location"));
+    assert.equal(konum.searchParams.get("scope"), "openid email");
+    sonraki = jeton;
+    return fetch(`${a.taban}/aktarici/geri?code=k&state=${konum.searchParams.get("state")}`, { redirect: "manual" });
+  };
+  const giren = await dene(kimlik("Ayse@example.test"));
+  assert.equal(giren.status, 302);
+  const c = giren.headers.get("set-cookie");
+  assert.match(c, /kcd_o=.+HttpOnly; SameSite=Lax/);
+  assert.equal(oturumOku(SIR, /kcd_o=([^;]+)/.exec(c)[1], Date.now()), "ayse@example.test");
+  for (const j of [kimlik("burak@example.test"), kimlik("yabanci@example.test"), kimlik("ayse@example.test", false), kimlik("ayse@example.test", true, "baska-istemci"), "bozuk"]) {
+    const y = await dene(j);
+    assert.equal(y.status, 403);
+    assert.equal(y.headers.get("set-cookie"), null);
+  }
+  // a state is good for one use
+  assert.equal((await fetch(`${a.taban}/aktarici/geri?code=k&state=uydurma`, { redirect: "manual" })).status, 400);
   await a.kapat();
 });

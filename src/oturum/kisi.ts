@@ -81,6 +81,16 @@ export function kisiSec(hesaplar: readonly Hesap[], ekip: readonly EkipUyesi[], 
 }
 
 /**
+ * Pure. The host has already proved this e-mail (the relay's Google sign-in, Y-49): the active EKİP row of that e-mail is
+ * the person. No password is involved. `kayit_yok` when there is no such active row.
+ */
+export function kisiKimlikten(ekip: readonly EkipUyesi[], eposta: string): Sonuc<Profil> {
+  const e = eposta.trim();
+  const uye = e === "" ? undefined : ekip.find((u) => u.aktif && u.eposta !== "" && ayniEposta(u.eposta, e));
+  return uye ? tamam({ eposta: uye.eposta, kisa: uye.kisa }) : red("kayit_yok");
+}
+
+/**
  * The person's API key for the model plug: the first row of this e-mail on the wanted line (`ofis` by default),
  * optionally narrowed to one provider name. A key is only ever returned to the model adapter, never shown or logged.
  */

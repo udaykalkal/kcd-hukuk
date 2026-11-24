@@ -52,24 +52,50 @@ If the Google Cloud project itself is ever changed (the other project, another G
 client id and secret go into the relay settings and the office account approves once more. Nothing in the sheets changes
 and the lawyers notice nothing. The same single step repairs a lost approval (below).
 
-## 4. Recommended hosting
+## 4. Target: everything on Google Cloud, nothing on one computer (owner, 24.11.2026, Y-50)
 
-- **Relay and page: a managed "serverless" host (Cloudflare Workers).** There is no machine to patch or restart, HTTPS and
-  the address are handled, the free tier covers an office of this size, and a per-file write lock is a built-in feature
-  there. The relay is one small file; moving it from this Mac to that host is a rewrite of its outer shell, not of its rules.
-  Client data passes through in transit and is not stored; logging of request bodies stays off.
-- **Login: "Sign in with Google", identity only.** That permission class shows no warning. The relay accepts a person only
-  when their e-mail is an active row of EKİP in the connection file. No password is stored anywhere; `KCD HESAPLAR`
-  (plaintext passwords and keys) is retired.
-- **Model (Asistan): one office key held by the relay.** Lawyers type no key. The privacy gate in the page stays as it is.
-- **İçtihat: separate, optional, later.** It holds only public court decisions, so it can sit on one small rented server
-  without touching client data. If it is down, the office program still works. Lawyers see a search box only.
-- **Two copies of the deployment: `deneme` (bound to the copies) and `canlı` (bound to the real sheets).** A new version
-  goes to `deneme` first.
+The owner's rule: a computer can crash or be replaced, so neither the running program nor its source may depend on the Mac.
 
-Not chosen: running the relay on an office computer (it must be on, reachable and patched), per-lawyer Google approval in
-the browser (warning screens, weekly re-approval in testing mode), the Claude artifact as the product (a paid seat per
-lawyer, connector shapes outside our control), Google Workspace (owner's decision, 24.11.2026: personal accounts only).
+| Piece | Where it lives | Notes |
+|---|---|---|
+| The relay and the page | **Google Cloud Run**, in the project `kcd-hukuk-515707` | no machine to patch; HTTPS and an address (`…run.app`) included; one instance, so the per-file write lock is simple; expected to stay inside the free allowance at this size |
+| Secrets (Google client, cookie secret, office model key) | **Secret Manager** | never in the code, never in the page |
+| The office approval and each person's own model key | **Firestore** (encrypted at rest), written only by the relay | a person's key is never sent back to a browser |
+| Building and publishing | **Cloud Build**: a change to the source builds, runs every check, and publishes; a failed check publishes nothing | no tool has to be installed on any computer |
+| The records | the office's Google Sheets, as today | unchanged |
+| The source code | a private repository that Cloud Build watches | see "Source" below |
+| Weekly backup of the workbooks | a scheduled Cloud Run job copying into the `yedekler` Drive folder | last 8 kept |
+
+**Needed from the owner before this can be switched on:** a billing account linked to the Google Cloud project (Google
+asks for a card even when the usage stays free; checked 24.11.2026: "This project has no billing account"). Only the
+owner can enter it.
+
+**Source.** Google's own code hosting is, to our knowledge, closed to new customers, and its replacement is priced for
+large companies. The practical home for the source is a private GitHub repository (free), which Cloud Build watches. This
+also lets the work continue from any computer or from a cloud session if the Mac is gone. Until it exists, the source is
+on the Mac only: that is the one piece still at risk today. (Owner decision Y-43 already foresaw a private repository.)
+
+**Sign-in (built 24.11.2026, Y-49).** The relay gives the program only to a signed-in member. "Google ile giriş yap" asks
+Google for identity only (no access to the person's Drive, mail or calendar). The e-mail must be an active row of EKİP in
+the connection file, or an owner named in the relay settings. The page then knows who is at the keyboard and connects by
+itself: no e-mail and password box, no "Tablolara bağlan" press. `KCD HESAPLAR` is no longer read on this host. While the
+Google app is in testing mode every member must also be listed as a tester in Google Cloud; after "Publish app" that list
+is not needed.
+
+**Each person's own model key (to build).** Ayarlar › Asistan › "Anahtarım": the person pastes their key once. It goes to
+the relay, is stored under their e-mail, and is used only by the relay when that person asks the Asistan something. It
+can be replaced or removed, never read back. If the office sets one shared key, people without their own use that one.
+
+**Control panel for the owner (to build), Ayarlar › Yönetim, owners only:**
+who is in the team and when each last signed in; end one person's sessions or everyone's; switch the whole office to
+read-only in one click; state of the office Google connection and "renew"; which connection file is bound (`deneme` or
+`canlı`); the running version and "go back to the previous one"; "back up now"; requests and model use per person; the
+Denetim list as a download.
+
+**İçtihat** stays separate and last: one small machine in the same Google Cloud project, public decisions only.
+
+Not chosen: an office computer as the server, per-lawyer Google approval in the browser, the Claude artifact as the
+product, Google Workspace (owner: personal accounts only), a host outside Google (owner: Google Cloud).
 
 ## 5. How it is maintained
 
@@ -192,4 +218,27 @@ MÜVEKKİL") was left in the copied client list.
 7. **Remove what the relay replaced (4a.5)** and rehearse a normal office day on the copies (plan 4.2) before the real sheets.
 8. İçtihat on its own small server, last.
 
-Steps 1–3 need no new account and no decision from the owner. Step 4 needs the hosting account and the office address.
+Steps 1–3 need no new account and no decision from the owner. Step 4 needs billing on the Google Cloud project and the
+private repository (§4).
+
+## 11. The whole programme (owner, 24.11.2026: "test and audit almost everything, improve everything")
+
+Work is done in this order; each line ends with a check a lawyer could repeat on the copies.
+
+| Stage | What | Done when |
+|---|---|---|
+| A. Foundation | Sign-in with Google (built), Cloud Run, Cloud Build, secrets, backup, the owner's control panel, each person's model key | a new computer needs only a browser; the Mac can be switched off |
+| B. Trust | Fast and whole writes, the per-file lock, the data-reading defects (§9: 1–6, 9) | a command takes under 2 seconds; two people cannot overwrite each other; Bugün shows tens of items |
+| C. Every screen, one by one | Bugün, Dosyalar, Dosya, Müvekkil, Takvim, Mali (Gelir, Anlaşma, Masraf), Belgeler, Hukuk, Asistan, Ayarlar: for each, every button either works on the copies or is removed; every "Yazma kapalı" stub is finished or taken out | a written checklist per screen in this file, each row tried on the copies and ticked |
+| D. Outside services | Drive (documents, folders), Calendar (hearings), the model (Asistan, privacy gate), Word and UDF files opened in Word and in the UYAP editor | each proved on test folders and a test calendar |
+| E. Devices | Two people at once, an iPhone, a Windows laptop, a slow connection, a lost connection | the waiting list and conflict screens behave as written |
+| F. Law | The 27 deadline rules confirmed by a lawyer; the calculators checked against known cases | each rule marked confirmed in the program |
+| G. Rehearsal and go-live | A normal office day on the copies; then the real sheets read-only for a week; then writing, Masraf last | plan 4.2–4.3 |
+
+- **Evening:** the owner set the target: everything on Google Cloud, sign-in with Google, each person's own model key, a
+  control panel, and a full audit of every screen (§4, §11). Checked: the Google Cloud project has no billing account;
+  this Mac has no `gcloud` and no Docker, so publishing has to run in Cloud Build.
+- **Sign-in built and tested (9 relay tests, 6 new program tests):** signed cookie, EKİP check, the program page withheld
+  from a stranger, owner-only office approval, person chosen from the proved e-mail, connect at open. Relay settings now
+  also come from the environment (`KCD_ISTEMCI_ID`, `KCD_ISTEMCI_SIRRI`, `KCD_BAGLANTI`, `KCD_TABLOLAR`,
+  `KCD_YONETICILER`, `KCD_OTURUM_SIRRI`), which is what Cloud Run will use. Owner named locally: `asenadogan@gmail.com`.

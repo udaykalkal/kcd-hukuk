@@ -6,8 +6,8 @@ const yanit = (status: number, govde: unknown) => ({ status, json: async () => g
 
 describe("aktarıcı", () => {
   it("durum: yalnız açık bir evet aktarıcıdır", async () => {
-    expect(await aktariciDurumu(async () => yanit(200, { aktarici: true, giris: true, baglanti: "abc" }))).toEqual({ giris: true, baglanti: "abc" });
-    expect(await aktariciDurumu(async () => yanit(200, { aktarici: true }))).toEqual({ giris: false, baglanti: null });
+    expect(await aktariciDurumu(async () => yanit(200, { aktarici: true, giris: true, baglanti: "abc" }))).toEqual({ giris: true, baglanti: "abc", kisi: null });
+    expect(await aktariciDurumu(async () => yanit(200, { aktarici: true, kisi: "a@example.test" }))).toEqual({ giris: false, baglanti: null, kisi: "a@example.test" });
     expect(await aktariciDurumu(async () => yanit(404, {}))).toBeNull();
     expect(await aktariciDurumu(async () => yanit(200, { baska: 1 }))).toBeNull();
     expect(

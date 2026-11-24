@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sheetsSahte } from "../google/sheets.sahte";
 import { HESAP_DOSYASI } from "../sema/hesap";
 import type { EkipUyesi } from "./baglanti";
-import { anahtarlarOku, hesapDosyasiOku, hesaplarOku, kisiSec, modelAnahtari } from "./kisi";
+import { anahtarlarOku, hesapDosyasiOku, hesaplarOku, kisiKimlikten, kisiSec, modelAnahtari } from "./kisi";
 
 const HESAPLAR = [{ eposta: "ayse@example.test", ad: "Ayşe Örnek", sifre: "gizli1" }, { eposta: "selim@example.test", ad: "Selim Kaya", sifre: "gizli2" }, { eposta: "pasif@example.test", ad: "Pasif", sifre: "gizli3" }, { eposta: "ekipsiz@example.test", ad: "Ekipsiz", sifre: "gizli4" }];
 const UYE = (kisa: string, eposta: string, aktif = true): EkipUyesi => ({ kisa, gelir: "", ad: kisa, rol: "Avukat", buro: "KCD", eposta, aktif, pin: null });
@@ -34,6 +34,18 @@ describe("kisiSec", () => {
 
   it("never matches a team row that has no e-mail", () => {
     expect(kisiSec([{ eposta: "x@example.test", ad: "", sifre: "gizli1" }], [UYE("ZZ", "")], { eposta: "x@example.test", sifre: "gizli1" })).toEqual({ ok: false, kod: "kayit_yok" });
+  });
+});
+
+describe("kisiKimlikten", () => {
+  it("the host has already proved the e-mail: the active team row of that e-mail is the person, no password", () => {
+    expect(kisiKimlikten(EKIP, " ayse@example.TEST ")).toEqual({ ok: true, deger: { eposta: "Ayse@Example.test", kisa: "AY" } });
+  });
+
+  it("refuses an e-mail with no active team row, and never matches an empty e-mail", () => {
+    expect(kisiKimlikten(EKIP, "pasif@example.test")).toEqual({ ok: false, kod: "kayit_yok" });
+    expect(kisiKimlikten(EKIP, "kimse@example.test")).toEqual({ ok: false, kod: "kayit_yok" });
+    expect(kisiKimlikten([UYE("ZZ", "")], "")).toEqual({ ok: false, kod: "kayit_yok" });
   });
 });
 

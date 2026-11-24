@@ -52,6 +52,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
     async drive() {
       return ortam() === "claude" ? driveClaude() : null;
     },
+    ...(aktarici ? { kimlik: async () => aktarici.kisi, otomatikBaglan: aktarici.giris && aktarici.kisi !== null } : {}),
     async sheets(dosya) {
       if (aktarici) return aktarici.giris ? sheetsAktarici(getir) : null;
       if (ortam() !== "claude") return null;

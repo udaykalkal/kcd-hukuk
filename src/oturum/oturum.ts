@@ -21,7 +21,7 @@ import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../v
 import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
-import { hesapDosyasiOku, kisiSec as kisiSecKarar } from "./kisi";
+import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */
 export interface OturumKaynagi {
@@ -40,6 +40,10 @@ export interface OturumKaynagi {
   bekle?: (ms: number) => Promise<void>;
   /** Forms that are open and unsaved, counted in the end-of-session dialog (K-040). */
   kirliFormlar?: () => string[];
+  /** The e-mail the host has proved for whoever is at the keyboard (the relay's Google sign-in, Y-49), or null. */
+  kimlik?: () => Promise<string | null>;
+  /** The host already knows the file and the person: connect at open, so nobody presses "Tablolara bağlan" (Y-49). */
+  otomatikBaglan?: boolean;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -211,6 +215,21 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     }
   };
 
+  /** The host proved an e-mail: that team member is the person. A stranger to EKİP stays nobody, with the reason. */
+  const kimliktenSec = async (ekip: Parameters<typeof kisiKimlikten>[0]): Promise<void> => {
+    const eposta = await k.kimlik?.();
+    if (!eposta) return;
+    const s = kisiKimlikten(ekip, eposta);
+    if (!s.ok) {
+      await profilSil(k.depo);
+      yap({ profil: null, red: { kod: s.kod }, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: null }, 0) });
+      return;
+    }
+    await profilYaz(k.depo, s.deger);
+    if (d.profil && d.profil.eposta.toLowerCase() !== s.deger.eposta.toLowerCase()) cihazMetni.olay("profil_degisti", k.simdi());
+    yap({ profil: s.deger, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: s.deger }, 0) });
+  };
+
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
@@ -246,6 +265,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const onceki = bekleyen.liste().filter((o) => o.oncekiOturum && o.cihaz === cihaz).length;
       cihazMetni.olay("acilis", k.simdi());
       yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null });
+      if (k.otomatikBaglan && d.isaretci) await oturumRef.baglan();
     },
 
     async dosyaSec(girdi) {
@@ -284,6 +304,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (bu !== nesil) return;
       aktifSheets = m.durum === "bagli" ? sheets : null;
       yap({ asama: m.durum === "bagli" ? "bagli" : m.durum, ilerleme: null, magaza: m.durum === "bagli" ? m : null, red: m.hatalar[0] ?? null });
+      if (m.durum === "bagli" && k.kimlik && m.baglanti) await kimliktenSec(m.baglanti.ekip);
       // the waiting list is replayed only now that the store is connected
       if (m.durum === "bagli") await oturumRef.bekleyenDene();
     },
