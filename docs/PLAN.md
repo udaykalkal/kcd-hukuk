@@ -377,15 +377,16 @@ For each slice below, one branch `faz3/<slice>`:
 One screen at a time, in this order. Each task: checklist in the note → brief → build → every row tried on the copies
 at desktop and phone width → merge.
 
-- [~] **5.1 Dilekçe chain.** Picker, Asistan with documents and template, open as a document: built. Tried on the hosted
-      site 24.11.2026 with the office's NVIDIA key: picking and reading the document work (Drive search 27 s → 3 s after
-      the fix); the small model returned an empty answer after about 3 minutes and a large one had not answered after 4.
-      The program now retries once, shares one 3-minute limit, and says which of the three happened. **Blocked on a
-      model that answers**: a draft, "Belge olarak aç", save to Drive and the BELGE KAYITLARI row are still unproved.
-      Ready for it: a test folder "DENEME · dosyasız çalışmalar" bound in the copied connection file, so a test save
-      never lands in a real client folder. Also left: waiting time shown in seconds with a "Durdur" button; the real
-      connection file has no place for documents without a dosya.
-- [~] **5.1a Answers that arrive as they are written (streaming).** Built 24.11.2026 (relay and page, Durdur, seconds shown; limit is 60 s of silence, 15 minutes in all); to be proved on the hosted site. Found 24.11.2026: with the NVIDIA key a short
+- [x] **5.1 Dilekçe chain.** Proved on the hosted site 24.11.2026 with the office's NVIDIA key
+      (`nemotron-3-ultra`): one UDF picked from Drive (search 3 s) → "Dilekçe ya da belge yaz" → the draft arrived
+      as it was written (first text after about 50 s, 9,862 characters, finished in under 4 minutes) → "Belge olarak
+      aç" → "Drive'a kaydet" → a 19 KB .docx in the test folder "DENEME · dosyasız çalışmalar" and row BK-0001 in
+      BELGE KAYITLARI of the copy (Taslak, who, when). Left for the Belge window's own pass (5.4): it still shows
+      "Kaydedilmedi. Yazma kapalı." beside "Drive'a kaydedildi"; the file is named after the question instead of the
+      kind of paper; the window is cramped beside the conversation; the draft's quality and its citations are the
+      model's and are not yet checked by anything (5.3 Atıf kontrolü); the real connection file has no place bound
+      for documents without a dosya.
+- [~] **5.1a Answers that arrive as they are written (streaming).** Built 24.11.2026 (relay and page, Durdur, seconds shown; limit is 60 s of silence, 15 minutes in all); proved on the hosted site with 5.1. Found 24.11.2026: with the NVIDIA key a short
       question is answered in 16 s by `nemotron-3-ultra`, but a real dilekçe request (the document, the instructions,
       a long answer) did not finish in the 3-minute limit. The relay should pass the provider's stream to the page:
       the lawyer sees the text appear, "Durdur" stops it, and the limit becomes "no new text for 60 s" instead of 3
