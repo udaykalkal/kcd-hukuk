@@ -722,8 +722,11 @@ when all eight have an answer and what was found is fixed or listed:
       copies against the real calendars **read-only**: KCD duruşma 27 entries in a ten-week window (26 with an hour,
       19 carrying the old program's stamp), KCD görev 2, AYH 4 (3 multi-day); a write to a read-only calendar is
       refused (403). **In both copied connection files the office calendars are now marked YAZMA = YOK**, so no test
-      can put an entry into a real calendar. Left: a test calendar ("KCD DENEME", made by the owner in Google Calendar
-      and bound in the copies) to prove writing, guests and cancelling; then the import of §8.4 as a preview list;
+      can put an entry into a real calendar. **Writing proved 24.11.2026 on the owner's new test calendar "KCD DENEME"**
+      (bound in both copied connection files as the KCD büro's writable calendar; the real calendars stay bound
+      read-only under AYH and a made-up büro "ASIL"): through the relay an entry was created with a guest and the
+      program's stamp, moved to another hour, found again by its stamp, cancelled, and no longer shows in the
+      calendar. Left: then the import of §8.4 as a preview list;
       "Takvime ekle" on görev, süre and toplantı; changes made in Google Calendar shown as proposals.
 - [ ] **5.4f Edit, complete, remove: every record, from wherever it is shown** (owner, 24.11.2026 night: "ability to
       remove, edit or mark complete a görev, a meeting, a duruşma, a calendar event"). On Bugün, Takvim, the dosya's İş
