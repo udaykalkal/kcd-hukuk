@@ -429,6 +429,97 @@ copies: (a) import the copies into the store with a cleaning report (every cell 
 (b) run the whole program and its 22 journeys on the store; (c) run the nightly write to the copy sheets for a week and
 compare cell by cell each morning. Only then decide. Until that decision nothing here changes how the program works.
 
+## 4h-b. The office database in full: what it holds, and what it does to Ayarlar and the bağlantı dosyası (owner, 24.11.2026; design, nothing built)
+
+### What is stored
+
+**1. Everything the sheets hold today, one collection per tab, every field typed.**
+
+| Today (sheet · tabs) | In the database |
+|---|---|
+| OFİS DOSYA LİSTESİ · davalar, icra, soruşturma, arabuluculuk, emekli | `dosyalar` (one collection, a kind field), each with its sides, court, esas, status, stage, lawyer, Drive folder, links to müvekkil and to earlier / related dosya |
+| MÜVEKKİL LİSTESİ | `muvekkiller` (person or company, contact, status, conflict notes) |
+| DURUŞMA LİSTESİ | `durusmalar` (date and hour as a real time, court, dosya, who goes, result, next date) |
+| OFİS GELİR TABLOSU | `anlasmalar`, `taksitler`, `tahsilatlar`, `makbuzlar` (money in kuruş, e-SMM as cut / not cut / not needed) |
+| MASRAF DEFTERİ | `masraflar` (who paid, for which dosya, passed on to the client or not, collected or not) |
+| KCD UYGULAMA KAYITLARI · 11 tabs | `gorevler`, `notlar`, `sureler`, `toplantilar`, `ozetler`, `emsaller`, `belgeKayitlari`, `yazismalar`, `tebligatlar`, `resmiTablolar`, `islemGunlugu` |
+
+**2. What the bağlantı dosyası holds today** (see below): offices, people, folders, calendars, numbering, settings.
+
+**3. What has no proper home today** and is lost or stuck on one device:
+
+| New in the database | Today |
+|---|---|
+| Each person's choices: model and effort, saved views and filters, window sizes, light / dark | In that one browser; gone on another device |
+| Profile: name, role, photo (the picture itself in Drive, its link here) | No photos; role in a sheet |
+| Asistan conversations, per dosya, kept 30 days | In memory; gone on refresh |
+| Drafts being written (autosaved every few seconds) | "Sayfa yenilenince silinir" |
+| Agent results: dava özeti with its sources, emsal candidates with their scores, the citations of a draft | Only the summary text |
+| The history of every record: who changed what, before and after, with undo | A log tab, partial |
+| UYAP inbox items and their states; tebligat follow-up | Nothing |
+| Reminders and what was shown to whom | Nothing |
+| Model use per person and day; sign-ins | Relay memory, lost at restart |
+| Hukuki gündem of each day; rate and tariff tables with their dates | A sheet tab / nothing |
+| The nightly run: what was written to which sheet, the comparison result, the backup's size and row counts, hand edits found | Does not exist |
+| Numbering (the next D-, M-, E- number), taken inside one transaction | A sheet cell; two devices can take the same number |
+
+**Never in the database:** API keys and Google permissions (Secret Manager; the database keeps only name, provider,
+last four characters, who, when); the documents themselves (Drive; the database keeps name, kind, date, link, which
+dosya); the case-law collection (its own machine).
+
+### How the program reaches it
+
+Only the relay talks to the database, with its own service account; a browser can never read it directly. This moves
+the permission rules (who may see income, who may change the team) from the browser to the server, where they cannot
+be bypassed. A change made on one device is pushed to the others. The Sheets calls of the page disappear; Sheets are
+written only by the nightly run.
+
+### What happens to the bağlantı dosyası
+
+Today the program cannot start without it: it says which sheets, tabs, folders, calendars, people and settings exist.
+
+| Its tab | Where it goes | Why |
+|---|---|---|
+| SÜRÜM | The database's own version number | Upgrades are applied by the program, in order |
+| BÜROLAR | `burolar` | A setting, edited in Ayarlar |
+| EKİP, E-POSTA | `kisiler` | Sign-in is checked here; adding a lawyer by Gmail is instant |
+| ETKİN | Dropped; presence comes from live connections | It was a workaround |
+| KLASÖRLER | `ayarlar.klasorler` | Which Drive folders the office uses, and for what |
+| TAKVİMLER | `ayarlar.takvimler` | Same |
+| NUMARALAR | Counters inside the database | Safe numbering |
+| AYARLAR | `ayarlar` | One place |
+| TABLOLAR, SEKMELER | `esitlemeHaritasi`: which collection is written to which sheet and tab at night | The only part that still concerns sheets |
+
+So after the cut-off day the bağlantı dosyası is **not needed to run the program**. Until then it is the source the
+import reads. Afterwards the nightly run may write a read-only sheet "KCD AYARLAR (kopya)" so the office can still see
+its settings in a sheet; nothing reads it.
+
+### What happens to Ayarlar
+
+| Today | With the database |
+|---|---|
+| **Bağlantı ve durum**: "Tablolara bağlan", "Yeniden oku", 6 files · 36 tabs report, "Tablo düzenini denetle", profile switch | **Veri ve eşitleme**: the database's state; last night's run per sheet (written, compared, differences); "Şimdi eşitle"; last backup (date, size, rows) and "Yedekten geri yükle" for the yönetici; hand edits found in a sheet, each to accept or discard; data findings, each fixed in place |
+| **Büro ve ekip**: reads and writes the EKİP sheet | Same screen on the database: add by Gmail, role, office, photo, make passive; takes effect at once |
+| **Ben** | Profile and photo; own choices that follow the person to every device; what is connected (Gmail, calendar) with "Bağlantımı kaldır" |
+| **Asistan** | Keys (as now), office instruction, style samples, own model use |
+| — | **Yönetim** (yönetici only): who signed in, model use per person, the history of changes with undo, the cut-off day steps, spending against the free limits |
+| "Bu bilgisayarın anahtarı", pasting a connection file, "Nasıl açalım?" | Gone |
+
+### Cost and the no-bill rule
+
+Firestore's always-free allowance (1 GB stored, 50,000 reads and 20,000 writes a day) is far above four lawyers' use:
+a working day is estimated at a few thousand reads and a few hundred writes. Because the project has billing switched
+on for the trial, anything beyond the free allowance would be charged, so: a budget alert at a very low amount, a
+daily count shown in Yönetim, and reads designed per screen (one query, not one per row). **Switching Firestore on is a
+new Cloud service and waits for the owner's yes** (`AGENTS.md`).
+
+### What must be decided before building
+
+1. Yes to switching Firestore on (expected cost: nothing).
+2. The cut-off rule: from that day the sheets are protected and nobody types into them.
+3. How long conversations and history are kept (proposal: conversations 30 days, history for the life of the dosya).
+4. Whether the office wants the read-only settings sheet.
+
 ## 4i. Thought through as a lawyer: emsal while writing, UYAP, and every screen's life cycle (owner, 24.11.2026)
 
 The owner: "think like a real lawyer… all screens would be used by real people… clean, flawless, complete, with logic

@@ -361,7 +361,9 @@ For each slice below, one branch `faz3/<slice>`:
 - [~] **4a.4 Hosting and the lawyers' login** — done 24.11.2026: Google sign-in checked against EKİP, Cloud Run, secrets, private repository, `npm run yayinla` (log in `docs/KURULUM-VE-BAKIM.md` §8). Left: Google app to production, publish from the repository without the Mac, Drive / Calendar / model / key store / control panel / İçtihat through the relay (§4b). Original line: (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
 - [~] **4a.6 Pop-ups, drop-downs and windows** (`docs/KURULUM-VE-BAKIM.md` §4f). Done 24.11.2026: `src/ui/ds/Pencere.tsx`, every pop-up on it, one form layout and one drop-down look. Left: draggable dividers with remembered widths, a checklist per screen at desktop and phone width.
 - [ ] **4a.7 One sign-in connects everything** (§4g): office calendar through the relay; first sign-in asks once for the person's own calendar and mail-send; Ayarlar shows and removes the connection.
-- [ ] **4a.8 Office database, built toward a cut-off day** (§4h; owner, 24.11.2026: "maybe one day the whole team
+- [ ] **4a.8 Office database, built toward a cut-off day** (§4h and the full design in §4h-b: every collection, what is
+      new in it, the relay as its only door, the bağlantı dosyası tab by tab, the new Ayarlar, cost, and the four
+      decisions the owner makes first; owner, 24.11.2026: "maybe one day the whole team
       decides on a cut-off and starts using just the app… build it carefully"). Stages, each proved before the next:
       (1) the store's shape written from the schema: **a collection for every tab the office has today, with every
       field typed** (dates as dates, money as kuruş, yes/no as yes/no, links to a dosya or müvekkil as links, who and
