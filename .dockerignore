@@ -11,3 +11,4 @@ hizmet/ictihat
 docs
 *.tsbuildinfo
 .DS_Store
+.github

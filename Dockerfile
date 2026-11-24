@@ -12,6 +12,7 @@ FROM node:24-slim
 WORKDIR /uygulama
 ENV NODE_ENV=production KCD_AKTARICI_SAYFA=/uygulama/dist/index.html KCD_AKTARICI_VERI=/tmp/kcd
 COPY hizmet/aktarici/aktarici.mjs ./aktarici.mjs
+COPY hizmet/aktarici/simge ./simge
 COPY --from=derleme /is/dist/index.html ./dist/index.html
 USER node
 CMD ["node", "aktarici.mjs"]

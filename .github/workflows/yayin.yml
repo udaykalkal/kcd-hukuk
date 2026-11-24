@@ -1,0 +1,47 @@
+# Every change on main: all checks, then publish to Google Cloud Run. A failed check publishes nothing.
+# No key is stored here: GitHub proves which repository and branch it is, and Google Cloud trusts only this one
+# (docs/KURULUM-VE-BAKIM.md §4).
+name: Denetle ve yayınla
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: yayin
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  yayin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # not `npm ci`: the lock file is written on a Mac and lacks the Linux-only optional packages
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Bütün denetimler
+        run: npm run tam
+      - name: Aktarıcı testleri
+        run: node --test hizmet/aktarici/aktarici.test.mjs
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/17788212540/locations/global/workloadIdentityPools/github/providers/github
+          service_account: kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Yayınla
+        run: gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --quiet
+      - name: Yayını yokla
+        run: |
+          test "$(curl -s -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
+          curl -s https://kcd-hukuk-17788212540.europe-west1.run.app/aktarici/durum | grep -q '"aktarici":true'

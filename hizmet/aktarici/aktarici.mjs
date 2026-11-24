@@ -11,6 +11,26 @@ import { fileURLToPath } from "node:url";
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
 const SAYFA = process.env.KCD_AKTARICI_SAYFA ?? join(BURASI, "..", "..", "dist", "index.html");
+const SIMGE = process.env.KCD_AKTARICI_SIMGE ?? join(BURASI, "simge");
+
+/** What lets a browser "install" the page as an app: its own window and an icon on the desktop, dock or home screen. */
+export const KURULUM_BILDIRIMI = {
+  name: "KCD Hukuk",
+  short_name: "KCD Hukuk",
+  lang: "tr",
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  background_color: "#f6f5f2",
+  theme_color: "#1c1c1a",
+  icons: [
+    { src: "/simge-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+    { src: "/simge-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+  ],
+};
+const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link rel="apple-touch-icon" href="/simge-180.png"><link rel="icon" href="/simge-192.png"><meta name="theme-color" content="#1c1c1a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KCD Hukuk">`;
+/** Puts the install tags into a page's head. The built page itself stays untouched, so it also runs where there is no relay. */
+export const kurulumEkle = (html) => (html.includes("</head>") ? html.replace("</head>", `${KURULUM_BASLIGI}</head>`) : html.replace("<body", `${KURULUM_BASLIGI}<body`));
 const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
 const KOK = "/aktarici";
 
@@ -253,7 +273,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
 
   function yanit(res, kod, govde, basliklar = {}) {
-    const b = typeof govde === "string" ? govde : JSON.stringify(govde);
+    const b = typeof govde === "string" ? (govde.startsWith("<!doctype") ? kurulumEkle(govde) : govde) : JSON.stringify(govde);
     res.writeHead(kod, { "content-type": typeof govde === "string" ? "text/html; charset=utf-8" : "application/json; charset=utf-8", "cache-control": "no-store", ...basliklar });
     res.end(b);
   }
@@ -285,6 +305,18 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     };
 
     if (yol === "/gizlilik") return yanit(res, 200, GIZLILIK_SAYFASI);
+    // public: the install manifest and the icons (no office data in them)
+    if (yol === "/kurulum.webmanifest") {
+      res.writeHead(200, { "content-type": "application/manifest+json; charset=utf-8", "cache-control": "public, max-age=3600" });
+      return res.end(JSON.stringify(KURULUM_BILDIRIMI));
+    }
+    const simge = /^\/(simge-(?:180|192|512)\.png)$/.exec(yol)?.[1];
+    if (simge) {
+      const dosya = join(SIMGE, simge);
+      if (!existsSync(dosya)) return yanit(res, 404, { kod: "adres_yok" });
+      res.writeHead(200, { "content-type": "image/png", "cache-control": "public, max-age=86400" });
+      return res.end(readFileSync(dosya));
+    }
     // The page itself is given only to a signed-in member: a stranger gets the sign-in page and nothing of the program.
     if (yol === "/" || yol === "/index.html") {
       if (!kisi) return yanit(res, 200, GIRIS_SAYFASI("Devam etmek için ofis ekibindeki Google hesabınızla giriş yapın."));
@@ -295,7 +327,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           : yanit(res, 200, SAYFA_KABUGU("Ofis bağlantısı henüz kurulmadı. Yöneticiniz onayladığında program açılacak.", DUGME("/", "Yeniden dene")));
       }
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
-      return yanit(res, 200, readFileSync(sayfa, "utf8"));
+      return yanit(res, 200, kurulumEkle(readFileSync(sayfa, "utf8")));
     }
     if (yol === `${KOK}/durum`) {
       return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(await ofis.oku()), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, ekipEpostalari, ofisDeposu, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, ekipEpostalari, kurulumEkle, ofisDeposu, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -207,4 +207,31 @@ test("gizlilik sayfası herkese açıktır ve giriş sayfasından bağlanır; ba
   assert.match(await (await fetch(`${a.taban}/`)).text(), /href="\/gizlilik"/);
   assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/abc`)).status, 401);
   await a.kapat();
+});
+
+test("kurulabilir: bildirim ve simgeler herkese açık, giriş sayfası ve program sayfası onlara bağlanır", async () => {
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  writeFileSync(join(veri, "sayfa.html"), "<!doctype html><html><head><title>KCD Hukuk</title></head><body>program</body></html>");
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "sayfa.html"), port: 0, getir: async () => new Response("{}") });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const b = await fetch(`${taban}/kurulum.webmanifest`);
+  assert.equal(b.status, 200);
+  const j = await b.json();
+  assert.equal(j.display, "standalone");
+  assert.equal(j.name, "KCD Hukuk");
+  for (const i of [...j.icons.map((x) => x.src), "/simge-180.png"]) {
+    const y = await fetch(taban + i);
+    assert.equal(y.status, 200, i);
+    assert.equal(y.headers.get("content-type"), "image/png");
+    assert.deepEqual([...new Uint8Array(await y.arrayBuffer()).slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  }
+  assert.equal((await fetch(`${taban}/simge-999.png`)).status, 404);
+  assert.match(await (await fetch(`${taban}/`)).text(), /rel="manifest" href="\/kurulum\.webmanifest"/);
+  const program = await (await fetch(`${taban}/`, { headers: cerez("uye@example.test") })).text();
+  assert.match(program, /rel="manifest"[^]*<\/head><body>program/);
+  assert.equal(kurulumEkle("<p>x</p>"), "<p>x</p>");
+  await new Promise((r) => sunucu.close(r));
 });
