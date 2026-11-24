@@ -137,3 +137,59 @@ Google: nothing new with personal accounts.
      message is readable. The button works when pressed.
   5. The Müvekkiller quick filter does not find a client by its number (M-0120), and its empty state says "Önce tablolara
      bağlanın" while connected.
+
+## 9. Test on the live copies (24.11.2026): what works and what does not
+
+Done in the browser on the page served by the relay, against the copies. One made-up client (M-0289, "DENEME AKTARICI
+MÜVEKKİL") was left in the copied client list.
+
+**Works**
+
+- Connect with nothing typed; all six files read (36 tabs, 2,450 rows) in a few seconds; the page keeps no copy.
+- Bugün, Dosyalar, the Dosya page, the Müvekkil page, Mali (Gelir, Anlaşmalar, Masraf), Belgeler, Hukuk, Ayarlar and the
+  Denetim list all open on real data without an error in the browser console.
+- Writes through the full guard: make a client passive, undo it, add a client (the number came from the sheet and the
+  NUMARALAR floor: 288 → M-0289), each with its ETKİNLİK line and its SON GÜNCELLEME stamp.
+- A hand edit behind the page is caught as a conflict and nothing is overwritten.
+- The relay refuses the real workbooks, any address outside its list, and a write from another site.
+
+**Does not work yet, or is wrong (each is a task; a defect starts with a failing test)**
+
+| # | Finding | Kind |
+|---|---|---|
+| 1 | **Speed.** One command = about 20 requests in strict sequence, 14 seconds. Google itself answers in about 0.3 s; the rest is the program pacing itself (about 0.8 s per request) and reading the whole client tab (119 KB) five times in one command | design |
+| 2 | **Half-written row possible.** One row's cells go out as three separate writes | design (4a.2) |
+| 3 | **391 false "unreadable value" items.** The e-SMM column of KCD Tahsilatlar holds a word such as "Kesilmedi"; the schema reads it as yes/no. The other 4: 3 in MASRAF DEFTERİ, 1 in the Gelir SİLİNENLER, not yet looked at | defect (schema) |
+| 4 | **Bugün is flooded.** "Karar bekleyen" shows 1,012 items: 617 are old hearings without a result (back to 2024) and 395 are finding 3. A lawyer cannot use an inbox of a thousand lines; old hearings need one bulk decision or a cut-off date | product rule |
+| 5 | **Gelir shows "Son 12 ay: 0,00 TL".** The real ledger rows have AY (for example "Ocak 2026") and an empty TARİH; the totals are computed from TARİH only | defect |
+| 6 | **Takvim week view** lists 221 result-pending hearings whatever the week, titled by their raw number ("E-0062-q7w") without court, client or date | defect |
+| 7 | **Dosyalar list** is 3,307 px wide in a 996 px area: the long client names push court, esas, status and next hearing off the screen | defect (layout) |
+| 8 | **The green "saved" message is invisible** (white on white), never closes by itself and follows the person from page to page; its "Geri al" works but cannot be seen | defect |
+| 9 | **Undo is not in the activity log.** "Geri al" and "Tablodakini koru" write no ETKİNLİK line, so the log still says the client was made passive | defect (audit) |
+| 10 | **Yeni menu:** Görev, Duruşma, Not, Süre, Tahsilat and Belge do nothing and say nothing; only Dosya and Müvekkil open. The Yeni müvekkil form is unstyled | unfinished |
+| 11 | **"Yazma kapalı" stubs** on the Dosya page (Müvekkile yaz, Belge yükle, süre buttons), the Hukuk süre calculator's save, Asistan (no model source) and "Süre listesi okunmadı" although SÜRELER is read | unfinished |
+| 12 | Müvekkiller quick filter does not find a client by number; its empty state says "Önce tablolara bağlanın" while connected | defect |
+| 13 | On a phone the Gelir amount column is off the screen | defect (layout) |
+| 14 | The person picker still asks for the `KCD HESAPLAR` e-mail and password | replaced by 4a.4 |
+
+**Not exercised in this pass:** new dosya, hearing, görev, tahsilat, anlaşma and masraf writes; Drive, Calendar and the model
+(no source on the relay page yet); two devices at once; a real phone; the format run ("Tablo düzeni").
+
+## 10. Improvement plan, in order
+
+1. **Make a write fast and whole (findings 1, 2).** Read only the touched rows instead of whole tabs, drop the pacing between
+   requests of one command, send one batched write per file, and let the relay hold a short lock per file while a command
+   runs. Target: a command in under 2 seconds, about 5 requests. This also closes the two-devices gap (4a.2, 4a.3).
+2. **Fix what makes the real data look wrong (3, 5, 6, 4).** e-SMM words, totals from AY when TARİH is empty, the Takvim week
+   list, and a rule for old hearings without a result. After this, Bugün should show tens of items, not a thousand.
+3. **Fix what a lawyer sees first (7, 8, 12, 13, 9).** List widths, the invisible message, the filter, the phone column, the
+   undo line in the log.
+4. **Login and hosting (4a.4, finding 14).** "Sign in with Google" checked against EKİP, the relay on a managed host, the
+   `deneme` and `canlı` copies, one publish command, the weekly backup, Google app to production.
+5. **Wire the remaining sources through the relay:** Drive (documents), Calendar (hearings), the model (Asistan). Before
+   that, point the copied connection file's folders and calendars at test places.
+6. **Finish the unfinished entry points (10, 11)** and exercise every write kind on the copies, then two devices and a phone.
+7. **Remove what the relay replaced (4a.5)** and rehearse a normal office day on the copies (plan 4.2) before the real sheets.
+8. İçtihat on its own small server, last.
+
+Steps 1–3 need no new account and no decision from the owner. Step 4 needs the hosting account and the office address.
