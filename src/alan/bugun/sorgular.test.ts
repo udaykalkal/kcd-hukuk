@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ajanda, benimMi, bugunGorevleri, bugunSureleri, gelenKutusu, kutucuklar, selamlama, type BugunVeri, type Parametre } from "./sorgular";
+import { benimMi, gelenKutusu, ikiHafta, selamlama, type BugunVeri, type Parametre } from "./sorgular";
 
 const an = (iso: string) => new Date(new Date(`${iso}:00Z`).getTime() - 3 * 3_600_000);
 const BOS: BugunVeri = { kim: "AY", ad: "Ayşe", dosyalar: [], durusmalar: [], sureler: [], gorevler: [], muvekkiller: [], etkinlikler: [], sonGiden: {}, bildirimGerekmiyor: {}, bekleyenler: [], sorunlar: [], pasifler: [] };
@@ -27,49 +27,6 @@ describe("selamlama", () => {
   });
   it("no open süre leaves the clause out", () => {
     expect(selamlama(veri(), P("2026-11-23T10:00")).enYakinSure).toBeNull();
-  });
-});
-
-describe("ajanda", () => {
-  it("in time order with the now-line between the past and the coming ones", () => {
-    const v = veri({ durusmalar: [durusma("E1", "2026-11-23", "09:30"), durusma("E2", "2026-11-23", "14:00")], gorevler: [gorev("G1", "2026-11-23", { tur: "Toplantı", saat: "11:00" })] });
-    const a = ajanda(v, P("2026-11-23T10:00"));
-    expect(a.bugun.map((s) => [s.saat, s.gecti, s.sonucGirilmeli])).toEqual([["09:30", true, true], ["11:00", false, false], ["14:00", false, false]]);
-    expect(a.simdiKonum).toBe(1);
-  });
-  it("tomorrow is its own list; Benim keeps only my dosyalar", () => {
-    const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0200", sorumlu: "SK" }], durusmalar: [durusma("E1", "2026-11-24", "10:00"), { ...durusma("E2", "2026-11-24", "11:00"), dosya: "D-0200" }] });
-    expect(ajanda(v, P("2026-11-23T10:00")).yarin).toHaveLength(2);
-    expect(ajanda(v, P("2026-11-23T10:00", { filtre: "benim" })).yarin).toHaveLength(1);
-  });
-});
-
-describe("bugunSureleri", () => {
-  it("today is red and says 0; a closed one is left out", () => {
-    const v = veri({ sureler: [sure("S1", "2026-11-23"), sure("S2", "2026-11-23", { durum: "Yapıldı" })] });
-    expect(bugunSureleri(v, P("2026-11-23T10:00")).map((s) => [s.kayitNo, s.kalanGun, s.ton])).toEqual([["S1", 0, "hata"]]);
-  });
-  it("with no safe day the last day sorts and colours it: 7 days is amber", () => {
-    const v = veri({ sureler: [sure("S1", "", { sonGun: "2026-11-30" })] });
-    expect(bugunSureleri(v, P("2026-11-23T10:00"))[0]).toMatchObject({ kalanGun: 7, ton: "uyari" });
-  });
-  it("a hand-set süre says who set it and when", () => {
-    const v = veri({ sureler: [sure("S1", "2026-12-17", { sureKaynagi: "elle", kim: "SK", neZaman: "2026-11-20T10:00" })] });
-    expect(bugunSureleri(v, P("2026-11-23T10:00"))[0]?.isaret).toBe("Elle belirlendi · SK · 2026-11-20");
-  });
-});
-
-describe("bugunGorevleri", () => {
-  it("by day, the late one marked, empty days last, meetings out", () => {
-    const v = veri({ gorevler: [gorev("G3", ""), gorev("G2", "2026-11-23"), gorev("G1", "2026-11-20"), gorev("G4", "2026-11-23", { tur: "Toplantı" })] });
-    const g = bugunGorevleri(v, P("2026-11-23T10:00"));
-    expect(g.satirlar.map((s) => [s.kayitNo, s.gecikti])).toEqual([["G1", true], ["G2", false], ["G3", false]]);
-  });
-  it("the first six and a count of the rest", () => {
-    const v = veri({ gorevler: Array.from({ length: 8 }, (_, i) => gorev(`G${i}`, `2026-12-0${i + 1}`)) });
-    const g = bugunGorevleri(v, P("2026-11-23T10:00"));
-    expect(g.satirlar).toHaveLength(6);
-    expect(g.fazlasi).toBe(2);
   });
 });
 
@@ -122,19 +79,71 @@ describe("gelenKutusu", () => {
   });
 });
 
-describe("kutucuklar", () => {
-  it("the four tiles", () => {
-    const v = veri({ sureler: [sure("S1", "2026-11-25"), sure("S2", "2026-12-10"), sure("S3", "2026-12-20")], gorevler: [gorev("G1", "2026-11-23"), gorev("G2", "2026-12-05")], durusmalar: [durusma("E1", "2026-11-23", "14:00")] });
-    const k = kutucuklar(v, P("2026-11-23T10:00"));
-    // the rule (14 days) wins over the spec example, which counts a süre 17 days away
-    expect(k.sure14).toMatchObject({ sayi: 1, alt: "en yakın 25.11.2026 · Süre", ton: "hata" });
-    expect(k.gorev).toEqual({ sayi: 2, alt: "1 tanesi bugün", ton: "notr" });
-    expect(k.bugun).toEqual({ sayi: 1, alt: "14:00 Duruşma · İst. 3. Asliye Hukuk", ton: "notr" });
-    expect(k.kararBekleyen).toMatchObject({ sayi: 1, alt: "1 iş · 0 veri", ton: "uyari" });
+
+describe("ikiHafta", () => {
+  const S = "2026-11-23T10:00";
+  it("15 days from today; rows land on their day, labelled Bugün and Yarın", () => {
+    const v = veri({ durusmalar: [durusma("E1", "2026-11-23", "09:30"), durusma("E2", "2026-12-07", "10:00"), durusma("E3", "2026-12-08", "10:00")], gorevler: [gorev("G1", "2026-11-24")] });
+    const r = ikiHafta(v, P(S));
+    expect(r.gunler).toHaveLength(15);
+    expect(r.gunler[0]).toMatchObject({ gun: "2026-11-23", etiket: "Bugün" });
+    expect(r.gunler[1]).toMatchObject({ gun: "2026-11-24", etiket: "Yarın" });
+    expect(r.gunler[2]?.etiket).toBe("");
+    expect(r.gunler[14]?.gun).toBe("2026-12-07");
+    expect(r.gunler[0]?.satirlar.map((x) => x.kayitNo)).toEqual(["E1"]);
+    expect(r.gunler[1]?.satirlar.map((x) => x.kayitNo)).toEqual(["G1"]);
+    expect(r.gunler[14]?.satirlar.map((x) => x.kayitNo)).toEqual(["E2"]);
   });
-  it("nothing to do says so", () => {
-    const k = kutucuklar(veri({ gorevler: [gorev("G1", "2026-12-20")] }), P("2026-11-23T10:00"));
-    expect(k.bugun.alt).toBe("Kalan kayıt yok");
-    expect(k.kararBekleyen).toEqual({ sayi: 0, alt: "0 iş · 0 veri", ton: "notr" });
+  it("a hearing says court, müvekkil and dosya; an arabuluculuk dosya and a meeting görev get their kinds", () => {
+    const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0132", tur: "arabuluculuk" }], durusmalar: [durusma("E1", "2026-11-23", "09:30")], gorevler: [gorev("G1", "2026-11-23", { tur: "Toplantı", saat: "11:00", dosya: "D-0132" }), gorev("G2", "2026-11-23", { tur: "Toplantı", saat: "12:00" })] });
+    const s = ikiHafta(v, P(S)).gunler[0]?.satirlar ?? [];
+    expect(s[0]).toMatchObject({ tur: "durusma", baslik: "İst. 3. Asliye Hukuk", alt: "Kurgu Ltd · D-0118", dosya: "D-0118", sorumlu: "AY", sonucGirilmeli: true });
+    expect(s.map((x) => x.tur)).toEqual(["durusma", "arabuluculuk", "toplanti"]);
+  });
+  it("inside a day: rows with an hour by hour, then süre, then görev", () => {
+    const v = veri({ gorevler: [gorev("G1", "2026-11-23"), gorev("G2", "2026-11-23", { tur: "Toplantı", saat: "15:00" })], sureler: [sure("S1", "2026-11-23")], durusmalar: [durusma("E1", "2026-11-23", "09:30")] });
+    expect(ikiHafta(v, P(S)).gunler[0]?.satirlar.map((x) => x.kayitNo)).toEqual(["E1", "G2", "S1", "G1"]);
+  });
+  it("a süre sits on its safe day and names the last day when it differs; urgency 3 and 7 days", () => {
+    const v = veri({ sureler: [sure("S1", "2026-11-26", { sonGun: "2026-11-28" }), sure("S2", "2026-11-30"), sure("S3", "2026-12-05")] });
+    const r = ikiHafta(v, P(S));
+    expect(r.gunler[3]?.satirlar[0]).toMatchObject({ kayitNo: "S1", acil: "kirmizi", alt: "Son gün 28.11 · D-0118" });
+    expect(r.gunler[7]?.satirlar[0]).toMatchObject({ kayitNo: "S2", acil: "sari" });
+    expect(r.gunler[12]?.satirlar[0]).toMatchObject({ kayitNo: "S3", acil: "" });
+  });
+  it("a süre with no safe day falls back to its last day", () => {
+    const v = veri({ sureler: [sure("S1", "", { sonGun: "2026-11-25" })] });
+    expect(ikiHafta(v, P(S)).gunler[2]?.satirlar[0]?.kayitNo).toBe("S1");
+  });
+  it("closed süre and görev are absent", () => {
+    const v = veri({ sureler: [sure("S1", "2026-11-24", { durum: "Tamamlandı" })], gorevler: [gorev("G1", "2026-11-24", { durum: "Tamamlandı" })] });
+    const r = ikiHafta(v, P(S));
+    expect(r.gunler[1]?.satirlar).toEqual([]);
+    expect(r.sayilar).toMatchObject({ sure14: 0, geciken: 0 });
+  });
+  it("overdue süre and görev go to geciken, most overdue first, with days late", () => {
+    const v = veri({ sureler: [sure("S1", "2026-11-21")], gorevler: [gorev("G1", "2026-11-18"), gorev("G2", "2026-11-22", { tur: "Toplantı" })] });
+    const r = ikiHafta(v, P(S));
+    expect(r.geciken.map((x) => [x.kayitNo, x.acil, x.alt])).toEqual([["G1", "kirmizi", "5 gün gecikti · D-0118"], ["S1", "kirmizi", "2 gün gecikti · D-0118"]]);
+    expect(r.sayilar.geciken).toBe(2);
+  });
+  it("Benim keeps my dosyalar; Herkes shows the person in charge", () => {
+    const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0200", sorumlu: "SK" }], gorevler: [gorev("G1", "2026-11-23"), gorev("G2", "2026-11-23", { dosya: "D-0200", sorumlu: "" })] });
+    expect(ikiHafta(v, P(S, { filtre: "benim" })).gunler[0]?.satirlar.map((x) => x.kayitNo)).toEqual(["G1"]);
+    const hepsi = ikiHafta(v, P(S)).gunler[0]?.satirlar ?? [];
+    expect(hepsi.map((x) => x.sorumlu)).toEqual(["AY", "SK"]);
+  });
+  it("counts: today, until Sunday, süre in 14 days, overdue; Monday 23.11 has Sunday on the 29th", () => {
+    const v = veri({ durusmalar: [durusma("E1", "2026-11-23", "09:30"), durusma("E2", "2026-11-29", "09:30"), durusma("E3", "2026-11-30", "09:30")], sureler: [sure("S1", "2026-12-07"), sure("S2", "2026-12-08"), sure("S3", "2026-11-20")] });
+    expect(ikiHafta(v, P(S)).sayilar).toEqual({ bugun: 1, buHafta: 2, sure14: 1, geciken: 1 });
+  });
+  it("old-hearing and data counts equal what the inbox gives", () => {
+    const v = veri({ durusmalar: [durusma("E1", "2026-11-20", "09:30"), durusma("E2", "2026-11-19", "09:30", true)], sorunlar: [{ tur: "numara_yok", yer: "x", sekme: "DAVALAR", satir: 4 }], muvekkiller: [] });
+    const r = ikiHafta(v, P(S));
+    const kutu = gelenKutusu(v, P(S));
+    expect(r.eskiDurusma).toBe(kutu.filter((k) => k.tur === "sonuc").length);
+    expect(r.eskiDurusma).toBe(1);
+    expect(r.veriBulgu).toBe(kutu.filter((k) => k.sinif === "veri").length);
+    expect(r.veriBulgu).toBe(2);
   });
 });

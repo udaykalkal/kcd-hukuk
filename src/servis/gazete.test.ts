@@ -49,14 +49,14 @@ describe("gazeteAyikla", () => {
     expect(madde?.tur).toBe("Yönetmelik");
   });
 
-  it("does not ask a host when the page is published", async () => {
-    let cagri = 0;
-    const getir: typeof fetch = () => {
-      cagri += 1;
-      return Promise.resolve(new Response("{}"));
+  it("when the page is published it asks only the office relay, never a host", async () => {
+    const adresler: string[] = [];
+    const getir: typeof fetch = (girdi) => {
+      adresler.push(String(girdi));
+      return Promise.resolve(new Response("{}", { status: 404 }));
     };
     const sonuc = await gazeteGetir("2026-11-22", false, getir);
     expect(sonuc.ok).toBe(false);
-    expect(cagri).toBe(0);
+    expect(adresler).toEqual(["/aktarici/gazete?gun=2026-11-22"]);
   });
 });
