@@ -359,6 +359,9 @@ For each slice below, one branch `faz3/<slice>`:
 - [x] **4a.2 One batched write per file** (`values:batchUpdate` in the plug; today one request per range can stop half way).
 - [ ] **4a.3 Write lock per file in the relay** (closes the gap between the last re-read and the write, and two devices taking the same new number).
 - [~] **4a.4 Hosting and the lawyers' login** — done 24.11.2026: Google sign-in checked against EKİP, Cloud Run, secrets, private repository, `npm run yayinla` (log in `docs/KURULUM-VE-BAKIM.md` §8). Left: Google app to production, publish from the repository without the Mac, Drive / Calendar / model / key store / control panel / İçtihat through the relay (§4b). Original line: (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
+- [~] **4a.6 Pop-ups, drop-downs and windows** (`docs/KURULUM-VE-BAKIM.md` §4f). Done 24.11.2026: `src/ui/ds/Pencere.tsx`, "Yeni" on it, one form layout and one drop-down look for every pop-up. Left: the other eleven pop-ups onto `Pencere`, draggable dividers with remembered widths, a checklist per screen at desktop and phone width.
+- [ ] **4a.7 One sign-in connects everything** (§4g): office calendar through the relay; first sign-in asks once for the person's own calendar and mail-send; Ayarlar shows and removes the connection.
+- [ ] **4a.8 Middle store, proof only** (§4h): Firestore import of the copies with a cleaning report, the journeys on the store, a week of nightly writes compared cell by cell. A decision of the owner follows; `docs/MIMARI.md` changes only then.
 - [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
 
 ## Separate project — case-law search (not in this repository)

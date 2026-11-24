@@ -1,0 +1,58 @@
+import { useEffect, useRef, type ReactNode } from "react";
+
+const ANAHTAR = "kcd2:pencere:";
+
+function kayitliBoy(ad: string): { en: number; boy: number } | null {
+  try {
+    const h = JSON.parse(localStorage.getItem(ANAHTAR + ad) ?? "null") as { en?: unknown; boy?: unknown } | null;
+    return h && typeof h.en === "number" && typeof h.boy === "number" ? { en: h.en, boy: h.boy } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The one pop-up window of the program: a title, a close button, a body that scrolls, and a corner the lawyer drags to
+ * resize it. The size a person gives a window is kept on that device under the window's title. Escape and a click
+ * outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click.
+ */
+export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", disKapatir = true }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: "dar" | "orta" | "genis"; disKapatir?: boolean }) {
+  const kutu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = kutu.current;
+    if (!el) return;
+    const k = kayitliBoy(baslik);
+    if (k) {
+      el.style.width = `${k.en}px`;
+      el.style.height = `${k.boy}px`;
+    }
+    if (typeof ResizeObserver === "undefined") return;
+    let ilk = true;
+    const izle = new ResizeObserver(() => {
+      if (ilk) { ilk = false; return; }
+      // only a size the person set by hand carries an inline style
+      if (!el.style.width) return;
+      try {
+        localStorage.setItem(ANAHTAR + baslik, JSON.stringify({ en: Math.round(el.offsetWidth), boy: Math.round(el.offsetHeight) }));
+      } catch { /* a full or closed store only loses the remembered size */ }
+    });
+    izle.observe(el);
+    return () => izle.disconnect();
+  }, [baslik]);
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => { if (e.key === "Escape") onKapat(); };
+    window.addEventListener("keydown", tus);
+    return () => window.removeEventListener("keydown", tus);
+  }, [onKapat]);
+  return (
+    <div className="scrim" onClick={disKapatir ? onKapat : undefined}>
+      <div ref={kutu} className={`cmd pencere ${boyut}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
+        <header className="pencere-h">
+          <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>
+          <button type="button" className="btn ghost icon" aria-label="Kapat" onClick={onKapat}>✕</button>
+        </header>
+        <div className="pencere-g">{children}</div>
+      </div>
+    </div>
+  );
+}

@@ -335,6 +335,94 @@ BELGE KAYITLARI row appears.
 **On a design tool (Sketch, Figma):** not needed to get there. The program already has its own design system in code;
 the work is applying it. Sketches are drawn here and agreed before a screen is rebuilt.
 
+## 4f. Pop-ups, drop-downs and windows on every screen (owner, 24.11.2026: "fix all screens, all pop-ups, everything able to be resized easily")
+
+**What was wrong.** Every pop-up was the same bare box: no title bar, no close button, no padding, labels and fields
+running into each other, drop-downs drawn by the browser. "Yeni" was the worst case (the owner's screenshot).
+
+**Done 24.11.2026.**
+- One shared window, `src/ui/ds/Pencere.tsx`: title, close button, Escape closes, the body scrolls, the bottom-right
+  corner is dragged to resize, and the size a person gives a window is remembered on that device. On a phone it is a
+  full-width sheet from the bottom.
+- "Yeni" moved onto it: what is being added is a row of tabs, the form sits under it, buttons at the bottom right.
+- Every other pop-up (takvim, mali, belge, büro, neden, resmî tablolar, içtihat, oturum sonu) gets the same form layout,
+  resize corner and scroll from the shared stylesheet without being rewritten yet.
+- Every drop-down in the program now has one look (also the ones that had no style at all).
+- Asistan: the empty middle column that only said "Kaydedilmedi. Yazma kapalı." is gone; the document pane appears
+  when a draft is opened as a document, and can be dragged wider.
+
+**Left (in order).**
+1. Move each remaining pop-up onto `Pencere` (title bar and close button everywhere, remembered size). Eleven files.
+2. Side panels and split screens: every divider draggable, widths remembered (dosya page, belge window, Asistan).
+3. A pass per screen with a checklist here: every pop-up and drop-down opened at desktop and phone width, long lists
+   scroll inside the window, the keyboard works (Tab order, Enter sends, Escape closes), nothing is cut off.
+4. Dead entries removed or built: the six "Yeni" kinds without a form, every button that says "Yazma kapalı".
+
+## 4g. One sign-in that connects everything (owner, 24.11.2026)
+
+**The wish.** A lawyer signs in once with Google and Drive, Gmail, Calendar and Sheets are all there; at sign-out it
+all goes away.
+
+**Where it stands.** Sheets and Drive already work this way: the lawyer signs in with Google (identity only), and the
+office's one approval, held by the relay, serves the office's sheets and folders to every signed-in member. Nobody
+connects anything. Sign-out clears the session; nothing stays in the browser.
+
+**What is missing, and the design.**
+- **Office calendar** (hearings, deadlines): add Calendar to the office approval. The owner approves once more; every
+  member then has it at sign-in. No per-person step.
+- **Each lawyer's own Gmail and own calendar**: these belong to the person, so Google asks that person once. The
+  design is one Google screen at the very first sign-in that asks for everything together (identity + own calendar +
+  mail); the relay keeps that person's permission on Google Cloud (Secret Manager), never in the browser. Every later
+  sign-in is one click with no questions. Sign-out ends the session and the relay stops using the permission;
+  "Bağlantımı kaldır" in Ayarlar revokes it at Google for good.
+- **Cost of mail access.** Reading mail is a class of permission Google treats as "restricted". Without Google's paid
+  security review the app stays "unverified": it works, limited to 100 people, and each lawyer sees Google's warning
+  page once at first sign-in. Sending mail only is a lighter class. So the first decision is what mail is for:
+  *send from the program* (light), or *read incoming mail* such as tebligat notices (restricted). Start with send +
+  calendar; add reading only if the UYAP/UETS plan (§4d) needs it.
+
+**Order.** Office calendar through the relay → the one-screen first sign-in with own calendar and mail-send → Ayarlar
+shows what is connected, with one button to remove it.
+
+## 4h. A middle store between the program and the sheets (owner's thought, 24.11.2026; assessed, not built)
+
+**The thought.** Keep the day's work in a fast store on Google Cloud; once a night, at 00:00, write everything to the
+Google Sheets, carefully and completely.
+
+**Assessment: feasible, free at this size, and it would remove most of today's weak points.**
+
+| Today (sheets are the store) | With a middle store |
+|---|---|
+| Opening reads 6 files, 36 tabs | One read, well under a second |
+| A write takes about 4 s and can meet a conflict | A write takes a fraction of a second; the store locks properly |
+| Two devices can take the same new number (4a.3) | Cannot happen: numbering is one transaction |
+| Sheets' request budget can refuse | Not involved during the day |
+| Loose cells ("Kesilmedi" read as yes/no, text in number columns) | Cleaned once on the way in, typed from then on |
+| No live update between devices | A change shows on the other screen at once |
+
+**What it would be.** Firestore in the same Google Cloud project, in Europe. The always-free allowance (1 GB,
+50,000 reads and 20,000 writes a day) is far above this office's use (about 2,500 rows in all). Cloud Scheduler (three
+jobs free) starts the nightly run. Nothing new for a lawyer to see or sign in to.
+
+**The nightly run, built so it cannot half-finish.** (1) Take a snapshot of the store. (2) Read each sheet. (3) If a
+sheet was changed by hand since last night, stop for that sheet and list the differences for the owner; never
+overwrite. (4) Write only the changed rows, one batch per file. (5) Read the sheet back and compare every cell with the
+snapshot. (6) Record the result; any difference shows as a banner to the owner in the morning and the run repeats. A
+"Şimdi eşitle" button does the same on demand, so the sheets need not be a day behind when someone wants them.
+
+**The one rule that makes "perfect" possible.** The program becomes the only writer; the sheets become the office's
+readable ledger and backup, protected against typing. If people keep editing the sheets by hand, every night has
+conflicts to judge, and no design makes that flawless. Hand edits can still be brought in on purpose ("Tablodan al").
+
+**What it costs.** It replaces the data layer (`src/veri`, the executor, conflict handling) and changes the rule in
+`docs/MIMARI.md` that the sheets are the source of truth. The screens, the commands and the rules of the office stay.
+It is a phase of its own, not a patch.
+
+**Recommendation.** Do it, after the screens are finished and before the office moves over, in three proofs on the
+copies: (a) import the copies into the store with a cleaning report (every cell that had to be interpreted is listed);
+(b) run the whole program and its 22 journeys on the store; (c) run the nightly write to the copy sheets for a week and
+compare cell by cell each morning. Only then decide. Until that decision nothing here changes how the program works.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed

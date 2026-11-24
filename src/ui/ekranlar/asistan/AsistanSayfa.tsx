@@ -5,7 +5,6 @@ import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis
 import { denemeSor } from "../../../servis/deneme";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
-import { kayitSatiri } from "../../kayitDurumu";
 import { ModelSecici } from "../ayarlar/Ayarlar";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgePencere } from "../belge/BelgePencere";
@@ -113,13 +112,11 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
         <div className="as-list-h"><b>Sohbetler</b></div>
         <p className="small faint" style={{ padding: "8px 12px" }}>{mesaj.length ? "Bu oturum" : "Henüz sohbet yok."} Sohbet yalnız bellekte durur. Sayfa yenilenince, çıkışta, kişi değişince ve 30 günden sonra silinir.</p>
       </aside>
-      <aside className="as-list" aria-label="Belge penceresi">
-        {belge ? (
+      {belge ? (
+        <aside className="as-list as-belge" aria-label="Belge penceresi">
           <BelgePencere taslak={belge} mode="dock" deneme={deneme} simdi={bugun(simdi)} kim="oturum" />
-        ) : (
-          <p role="status">{kayitSatiri({ tur: "kapali" })}</p>
-        )}
-      </aside>
+        </aside>
+      ) : null}
       <div className="pane grow as-main">
         <div className="as-ctx">
           <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>

@@ -25,6 +25,17 @@ function menu(t: SahteOturum, kapat = () => undefined, baslangic = "") {
 }
 
 describe("Yeni", () => {
+  it("is a window with its title and a close button", async () => {
+    const t = await hazir();
+    let kapandi = 0;
+    menu(t, () => { kapandi += 1; }, "Dosya");
+    const pencere = screen.getByRole("dialog", { name: "Yeni" });
+    expect(within(pencere).getByRole("heading", { name: "Yeni" })).toBeTruthy();
+    expect(pencere.className).toContain("pencere");
+    fireEvent.click(within(pencere).getByRole("button", { name: "Kapat" }));
+    expect(kapandi).toBe(1);
+  });
+
   it("lists every kind; only the ones with a form can be opened", async () => {
     const t = await hazir();
     menu(t);

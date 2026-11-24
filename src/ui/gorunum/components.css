@@ -471,3 +471,47 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 .grid tr.grp:hover td { background: var(--raised); }
 .grid tr.grp { cursor: default; }
 .grp-t { margin-right: 6px; }
+
+/* ---- Pop-up windows: one look for every one of them (Pencere, and the older form boxes until they move to it) ---- */
+.scrim { overflow: auto; }
+.scrim > .cmd {
+  width: min(560px, 100%); max-width: calc(100vw - 24px); min-width: min(320px, 100%);
+  max-height: calc(100dvh - 14vh); min-height: 120px; overflow: auto; resize: both;
+}
+.scrim > .cmd.dar { width: min(420px, 100%); }
+.scrim > .cmd.genis { width: min(880px, 100%); }
+.pencere-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: var(--s-2); min-height: 52px; padding: 8px var(--s-3) 8px var(--s-5); background: var(--surface); border-bottom: var(--hair) solid var(--line); flex: none; }
+.pencere-h h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
+.pencere-h .sub { display: block; font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-2); margin-top: 1px; }
+.pencere-g { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pencere-g > p { margin: 0; padding: var(--s-4) var(--s-5); }
+/* tabs at the top of a window ("Yeni": what is being added) */
+.menu.sekme { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: var(--s-3) var(--s-5); border-bottom: var(--hair) solid var(--line); background: var(--raised); }
+.menu.sekme .mi { width: auto; height: 30px; padding: 0 12px; border: var(--hair) solid var(--line-strong); border-radius: 999px; background: var(--surface); }
+.menu.sekme .mi[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-ink); font-weight: var(--w-500); }
+.menu.sekme .mi:disabled { opacity: .45; cursor: not-allowed; }
+/* a form inside any pop-up: each label over its field, the buttons at the bottom right */
+.scrim form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; padding: var(--s-4) var(--s-5) var(--s-5); }
+.scrim form > h3 { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-600); }
+.scrim form label { display: block; margin-top: var(--s-2); font-size: var(--fs-12); font-weight: var(--w-500); color: var(--ink-2); }
+.scrim form label:has(input[type="checkbox"]), .scrim form label:has(input[type="radio"]) { display: flex; align-items: center; gap: 8px; font-size: var(--fs-13); font-weight: var(--w-400); color: var(--ink); }
+.scrim form > .btn-row { margin-top: var(--s-4); padding-top: var(--s-3); border-top: var(--hair) solid var(--line); justify-content: flex-start; flex-direction: row-reverse; }
+.scrim form [role="alert"] { color: var(--bad); }
+/* every drop-down and text box looks the same, with or without a class */
+select:not([class]), textarea:not([class]), .scrim form input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+  width: 100%; height: var(--h-ctl); padding: 0 10px; border-radius: var(--r-ctl); min-width: 0;
+  border: var(--hair) solid var(--line-strong); background-color: var(--surface); color: var(--ink); font-size: var(--fs-13);
+}
+select:not([class]) { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+textarea:not([class]) { height: auto; min-height: 88px; padding: 8px 10px; resize: vertical; line-height: 1.45; }
+select:not([class]):hover, textarea:not([class]):hover { border-color: var(--ink-3); }
+select:not([class]):focus, textarea:not([class]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
+@media (max-width: 719px) {
+  .scrim { padding: 8px; align-items: end; }
+  .scrim > .cmd { width: 100%; max-height: calc(100dvh - 16px); resize: none; }
+  .scrim form select, .scrim form input, .scrim form textarea { font-size: 16px; height: 40px; }
+}
+/* a drop-down that carries the text-box class still shows its arrow */
+select.input { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+/* the document a draft was opened as sits beside the conversation, wide enough to read, and can be dragged wider */
+.as-list.as-belge { width: min(46%, 640px); min-width: 320px; resize: horizontal; overflow: auto; background: var(--surface); }
