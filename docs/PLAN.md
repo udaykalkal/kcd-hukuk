@@ -740,7 +740,13 @@ when all eight have an answer and what was found is fixed or listed:
       program's stamp, moved to another hour, found again by its stamp, cancelled, and no longer shows in the
       calendar. Left: then the import of §8.4 as a preview list;
       "Takvime ekle" on görev, süre and toplantı; changes made in Google Calendar shown as proposals.
-- [ ] **5.4f Edit, complete, remove: every record, from wherever it is shown** (owner, 24.11.2026 night: "ability to
+- [~] **5.4f Edit, complete, remove: every record, from wherever it is shown** — built and published 24.11.2026 night
+      (one row component `KayitEylemleri` on Bugün, the dosya page and the Takvim list). Walked on the copies: Bugün
+      görev tick / un-tick / Düzenle / Kaldır at desktop, Düzenle window and menu at phone width; dosya İş tab add and
+      tick; süre add and Yapıldı; duruşma windows opened, not saved. Not walked: not actions, süre Düzenle / Kaldır,
+      Takvim list, the live site. Open: the calendar choice (helper building it), "Arşivden geri getir" for removed
+      görev / not / duruşma (no Geri al today), week and month views of Takvim, labels of the süre calculator are not
+      tied to their fields and it stays open after a save. Original task: (owner, 24.11.2026 night: "ability to
       remove, edit or mark complete a görev, a meeting, a duruşma, a calendar event"). On Bugün, Takvim, the dosya's İş
       tab and in search, each görev, toplantı, duruşma, süre and not has the same three actions:
       - **Tamamla** in one click (a görev ticked; a toplantı "yapıldı"; a süre "yapıldı / UYAP'a verildi" with its
