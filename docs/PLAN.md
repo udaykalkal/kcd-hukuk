@@ -476,6 +476,17 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
       - documents opened or ticked in Belgeler are not pre-ticked; no "Emsal bul" yet (5.3);
       - a test dosya with its own test Drive folder on the copies, so saving from a dosya can be proved without
         touching a client's folder.
+- [~] **5.4c Belge window** (owner chose it next, 24.11.2026). Built and tried on the copies on the test dosya D-9001:
+      the paper is editable paragraph by paragraph (text, role, add, move, remove); "Agent'a düzelt" on a paragraph
+      with a real model and an old / new diff; actions "Drive'a kaydet" (asks Word or UYAP .udf, says which folder),
+      "İndir" (Word, UDF, PDF), a real "Yazdır", "⋯" with "Sunuldu olarak işaretle" and delete; one status chip
+      (Taslak · bu cihazda / Drive'da · v / Sunuldu); Kontrol lists empty placeholders and letters outside Turkish;
+      drafts named after the kind of paper; every "Yazma kapalı" line, the Klasör box and the empty tabs are gone.
+      **Proved:** a new Talep draft in D-9001 came prefilled from the dosya (court, esas, sides), a paragraph was
+      edited, "Drive'a kaydet" wrote a .docx named "<date> <client> <esas> <title> v2" into the dosya's own test
+      folder and row BK-0002 with D-9001 in BELGE KAYITLARI. Left: the first saved file says v2 (should be v1);
+      "Agent'a düzelt", İndir (UDF, PDF), Yazdır and "Sunuldu" tried on the hosted site; dock and phone width looked
+      at; drafts still live only on this device until saved (the database fixes that).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
