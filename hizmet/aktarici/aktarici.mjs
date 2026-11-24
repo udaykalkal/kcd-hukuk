@@ -377,20 +377,34 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
       signal: AbortSignal.timeout(sure),
     });
-  let y;
+  const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
+  let y, g = null, text = null;
   try {
-    y = await gonder(eforu ? { reasoning_effort: eforu } : {});
-    if (eforu && (y.status === 400 || y.status === 422)) y = await gonder({});
+    y = await gonder({ reasoning_effort: eforu });
+    if (y.status === 400 || y.status === 422) y = await gonder({});
+    // one stumble of the provider is tried again, plainly
+    if (y.status >= 500) y = await gonder({});
+    if (y.status === 200) {
+      g = await y.json().catch(() => null);
+      text = metni(g);
+      // a thinking model can spend its whole answer on thinking: ask once more without the effort setting
+      if (text === null) {
+        y = await gonder({});
+        g = y.status === 200 ? await y.json().catch(() => null) : null;
+        text = metni(g);
+      }
+    }
   } catch (e) {
-    throw { kod: e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi" };
+    const kod = e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
+    console.log(`model: ${kod} · ${model}`);
+    throw { kod };
   }
-  if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
-  if (y.status === 429) throw { kod: "limit" };
-  if (y.status === 400 || y.status === 404 || y.status === 422) throw { kod: "model_yok" };
-  if (y.status !== 200) throw { kod: "ulasilamadi" };
-  const g = await y.json().catch(() => null);
-  const text = g?.choices?.[0]?.message?.content;
-  if (typeof text !== "string") throw { kod: "ulasilamadi" };
+  const kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 ? "limit" : y.status === 400 || y.status === 404 || y.status === 422 ? "model_yok" : y.status >= 500 ? "saglayici_hata" : y.status !== 200 ? "ulasilamadi" : text === null ? "bos_yanit" : null;
+  if (kod) {
+    // the reason is kept for whoever looks after the service; never the key, never the text
+    console.log(`model: ${kod} · ${model} · durum ${y.status}${g?.choices?.[0]?.finish_reason ? ` · ${g.choices[0].finish_reason}` : ""}`);
+    throw { kod };
+  }
   return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
 }
 
@@ -402,7 +416,9 @@ export async function modelListesi(kayit, getir = fetch) {
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
     if (y.status !== 200) return [];
     const g = await y.json();
-    return (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string").sort().slice(0, 400);
+    // only models that write text: search, speech, image and filter models cannot answer a lawyer
+    const yazmaz = /embed|rerank|retriev|detector|guard|safety|pii|whisper|tts|speech|audio|asr|ocr|parse|clip|vision-encoder|video|image|diffusion|starcoder|codegen|translate|moderation|dall-e|sora/i;
+    return (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string" && !yazmaz.test(x)).sort().slice(0, 400);
   } catch (e) {
     if (e?.kod) throw e;
     return [];
@@ -481,8 +497,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     kokler = { liste: klasorKokleri((await y.json()).values ?? []).filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
-  async function bilgiAl(id) {
-    if (ust.has(id)) return ust.get(id);
+  const yolda = new Map();
+  function bilgiAl(id) {
+    if (ust.has(id)) return Promise.resolve(ust.get(id));
+    if (!yolda.has(id)) yolda.set(id, bilgiGetir(id).finally(() => yolda.delete(id)));
+    return yolda.get(id);
+  }
+  async function bilgiGetir(id) {
     const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?fields=id,name,mimeType,parents,size,modifiedTime,trashed&supportsAllDrives=true`);
     if (y.status !== 200) return null;
     const g = await y.json();
@@ -873,15 +894,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           if (q.length < 2) return yanit(res, 200, { ogeler: [] });
           const y = await driveIste(`${DRIVE}?q=${encodeURIComponent(`name contains '${tirnak(q)}' and trashed = false and mimeType != '${KLASOR}'`)}&fields=${encodeURIComponent("files(id,name,mimeType,size,modifiedTime,parents)")}&pageSize=60&supportsAllDrives=true&includeItemsFromAllDrives=true`);
           if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
-          const ogeler = [];
-          for (const f of (await y.json()).files ?? []) {
+          // only what lies under a bound folder is shown: the rest of the account stays invisible
+          const bakilan = await Promise.all(((await y.json()).files ?? []).map(async (f) => {
             const ebeveyn = Array.isArray(f.parents) ? (f.parents[0] ?? null) : null;
             ust.set(f.id, { ad: f.name ?? "", mime: f.mimeType ?? "", ust: ebeveyn, boyut: Number(f.size ?? 0), degisti: f.modifiedTime ?? "" });
-            // only what lies under a bound folder is shown: the rest of the account stays invisible
-            if (ebeveyn && (await kokuBul(ebeveyn))) ogeler.push({ ...ogeYap(f), klasor: ebeveyn, klasorAd: (await bilgiAl(ebeveyn))?.ad ?? "" });
-            if (ogeler.length >= 40) break;
-          }
-          return yanit(res, 200, { ogeler });
+            return ebeveyn && (await kokuBul(ebeveyn)) ? { ...ogeYap(f), klasor: ebeveyn, klasorAd: (await bilgiAl(ebeveyn))?.ad ?? "" } : null;
+          }));
+          return yanit(res, 200, { ogeler: bakilan.filter(Boolean).slice(0, 40) });
         }
         if (yol === `${KOK}/belge/metin`) {
           const id = u.searchParams.get("id") ?? "";

@@ -32,6 +32,9 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
     if (/model_sec/.test(ad)) return red("model_sec");
     if (/model_yok/.test(ad)) return red("model_yok");
     if (/model_reddetti/.test(ad)) return red("model_reddetti");
+    if (/zaman_asimi/.test(ad)) return red("model_zaman_asimi");
+    if (/bos_yanit/.test(ad)) return red("model_bos_yanit");
+    if (/saglayici_hata/.test(ad)) return red("model_saglayici_hata");
     if (/limit|429|quota/i.test(ad)) return red("claude_limit");
     return red("claude_ulasilamadi");
   }

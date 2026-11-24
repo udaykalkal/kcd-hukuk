@@ -54,7 +54,8 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       if (y.status === 401 || y.status === 409) throw new Error("anahtar_red");
       if (y.status === 429) throw new Error("429 limit");
       if (y.status === 422) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "model_yok"));
-      if (y.status !== 200) throw new Error("ulasilamadi");
+      // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"
+      if (y.status !== 200) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "ulasilamadi"));
       const g = (await y.json()) as { text?: unknown; model?: unknown };
       return { text: typeof g.text === "string" ? g.text : "", ...(typeof g.model === "string" ? { model: g.model } : {}) };
     },

@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { aktariciKur, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -572,4 +572,28 @@ test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => 
   const asili = (_adres, init) => new Promise((_, reddet) => init.signal.addEventListener("abort", () => reddet(init.signal.reason)));
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: asili, sure: 30 }), (e) => e.kod === "zaman_asimi");
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: async () => { throw new Error("ağ"); }, sure: 30 }), (e) => e.kod === "ulasilamadi");
+});
+
+test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
+  const govdeler = [];
+  const bos = { choices: [{ message: { content: null, reasoning_content: "…" }, finish_reason: "length" }] };
+  const dolu = { choices: [{ message: { content: "taslak" } }], model: "m" };
+  const sirayla = (...yanitlar) => async (_adres, init) => {
+    govdeler.push(JSON.parse(init.body));
+    const [durum, g] = yanitlar.shift();
+    return new Response(JSON.stringify(g), { status: durum });
+  };
+  const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", sure: 1000 };
+  const r = await uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, dolu]) });
+  assert.equal(r.text, "taslak");
+  assert.equal("reasoning_effort" in govdeler[1], false);
+  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([200, bos], [200, bos]) }), (e) => e.kod === "bos_yanit");
+  await assert.rejects(() => uyumluCagir({ ...ortak, getir: sirayla([500, {}], [503, {}]) }), (e) => e.kod === "saglayici_hata");
+  // one stumble of the provider is tried again
+  assert.equal((await uyumluCagir({ ...ortak, getir: sirayla([502, {}], [200, dolu]) })).text, "taslak");
+});
+
+test("model listesinde yalnız yazı yazan modeller kalır", async () => {
+  const getir = async () => new Response(JSON.stringify({ data: ["meta/llama-4-70b-instruct", "nvidia/embed-qa-4", "nvidia/ai-synthetic-video-detector", "fastino/gliner2-pii", "nvidia/rerank-qa-mistral-4b", "openai/whisper-large-v3", "mistralai/mistral-large-4"].map((id) => ({ id })) }), { status: 200 });
+  assert.deepEqual(await modelListesi({ saglayici: "nvidia", anahtar: "k" }, getir), ["meta/llama-4-70b-instruct", "mistralai/mistral-large-4"]);
 });
