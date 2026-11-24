@@ -369,9 +369,15 @@ For each slice below, one branch `faz3/<slice>`:
 One screen at a time, in this order. Each task: checklist in the note → brief → build → every row tried on the copies
 at desktop and phone width → merge.
 
-- [~] **5.1 Dilekçe chain.** Picker, Asistan with documents and template, open as a document: built. Left: a draft on
-      the hosted site, save to Drive, the BELGE KAYITLARI row; saving a document that has no dosya.
-- [ ] **5.2 İçtihat screen.** Search first (one box, court and year filters, source chips); results with künye, date and
+- [~] **5.1 Dilekçe chain.** Picker, Asistan with documents and template, open as a document: built. Tried on the hosted
+      site 24.11.2026 with the office's NVIDIA key: picking and reading the document work (Drive search 27 s → 3 s after
+      the fix); the small model returned an empty answer after about 3 minutes and a large one had not answered after 4.
+      The program now retries once, shares one 3-minute limit, and says which of the three happened. **Blocked on a
+      model that answers**: a draft, "Belge olarak aç", save to Drive and the BELGE KAYITLARI row are still unproved.
+      Ready for it: a test folder "DENEME · dosyasız çalışmalar" bound in the copied connection file, so a test save
+      never lands in a real client folder. Also left: waiting time shown in seconds with a "Durdur" button; the real
+      connection file has no place for documents without a dosya.
+- [~] **5.2 İçtihat screen.** Built 24.11.2026 (tests pass; not yet looked at on the hosted site). Search first (one box, court and year filters, source chips); results with künye, date and
       the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
       for the yönetici only, folded away.
 - [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
