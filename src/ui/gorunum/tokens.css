@@ -51,27 +51,37 @@
   --sheet-w: 480px;
 
   /* color — light */
-  --canvas: #F4F5F7;
+  /* Summer tones (owner, 24.11.2026: "summer colours, nothing hard on the eye, the same tones on every screen").
+     Warm sand canvas, sea green as the one accent, leaf green / amber / terracotta for good / warning / bad. */
+  --canvas: #F6F4EE;
   --surface: #FFFFFF;
-  --raised: #FBFBFC;
-  --ink: #14171F;
-  --ink-2: #4A5160;
-  --ink-3: #687080;          /* brief: #7A8190 — darkened to keep text ≥ 4.5:1 on canvas */
-  --line: #E2E5EA;
-  --line-strong: #CBD0D8;
-  --accent: #2A4FD0;
-  --accent-wash: #ECF0FC;
-  --accent-line: #C5D1F5;
-  --good: #1E7A4C;
-  --good-wash: #E7F4ED;
-  --warn: #9A6200;
-  --warn-wash: #FBF2DF;
-  --bad: #B4281E;
-  --bad-wash: #FBEBE9;
+  --raised: #FBFAF6;
+  --ink: #1F2421;
+  --ink-2: #4C524D;
+  --ink-3: #6B716B;
+  --line: #E6E2D8;
+  --line-strong: #CFCABC;
+  --accent: #0F6E56;
+  --accent-wash: #E1F5EE;
+  --accent-line: #9FE1CB;
+  --good: #3B6D11;
+  --good-wash: #EAF3DE;
+  --warn: #854F0B;
+  --warn-wash: #FAEEDA;
+  --bad: #993C1D;
+  --bad-wash: #FAECE7;
+  /* the named tones every screen shares: a status, a kind of case, a stage */
+  --ton-deniz: #0F6E56;   --ton-deniz-wash: #E1F5EE;
+  --ton-gok: #185FA5;     --ton-gok-wash: #E6F1FB;
+  --ton-kum: #854F0B;     --ton-kum-wash: #FAEEDA;
+  --ton-yaprak: #3B6D11;  --ton-yaprak-wash: #EAF3DE;
+  --ton-gul: #993556;     --ton-gul-wash: #FBEAF0;
+  --ton-kiremit: #993C1D; --ton-kiremit-wash: #FAECE7;
+  --ton-tas: #5F5E5A;     --ton-tas-wash: #F1EFE8;
   --on-ink: #FFFFFF;          /* text on the ink-filled primary */
   --hover: rgba(20, 23, 31, .045);
   --press: rgba(20, 23, 31, .08);
-  --select: #EEF2FD;
+  --select: #E9F6F1;
   --gap-fill: #FCEBC4;        /* [DOLDURULACAK] highlight */
   --gap-line: #D9A441;
   --scrim: rgba(15, 17, 21, .28);
@@ -91,27 +101,34 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #0F1115;
-    --surface: #171A20;
-    --raised: #1D2128;
-    --ink: #E9EBEF;
-    --ink-2: #AEB4C0;
-    --ink-3: #868D9B;
-    --line: #262B33;
-    --line-strong: #363C47;
-    --accent: #8CA6FF;
-    --accent-wash: #1C2440;
-    --accent-line: #34437A;
-    --good: #5CC792;
-    --good-wash: #142A1F;
-    --warn: #E0B15A;
-    --warn-wash: #2C2414;
-    --bad: #F08A80;
-    --bad-wash: #331A1A;
+    --canvas: #121411;
+    --surface: #1A1D19;
+    --raised: #20241F;
+    --ink: #ECEDE8;
+    --ink-2: #B4B8AE;
+    --ink-3: #8C9186;
+    --line: #2A2E28;
+    --line-strong: #3A3F37;
+    --accent: #5DCAA5;
+    --accent-wash: #0B2C24;
+    --accent-line: #0F6E56;
+    --good: #97C459;
+    --good-wash: #1B2A0E;
+    --warn: #EF9F27;
+    --warn-wash: #2E2209;
+    --bad: #F0997B;
+    --bad-wash: #331B12;
+    --ton-deniz: #5DCAA5;   --ton-deniz-wash: #0B2C24;
+    --ton-gok: #85B7EB;     --ton-gok-wash: #0A2440;
+    --ton-kum: #EF9F27;     --ton-kum-wash: #2E2209;
+    --ton-yaprak: #97C459;  --ton-yaprak-wash: #1B2A0E;
+    --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
+    --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
+    --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
     --on-ink: #0F1115;
     --hover: rgba(233, 235, 239, .05);
     --press: rgba(233, 235, 239, .09);
-    --select: #1D2438;
+    --select: #12302A;
     --gap-fill: #4A3A16;
     --gap-line: #B88B2E;
     --scrim: rgba(0, 0, 0, .5);
@@ -123,27 +140,34 @@
 }
 
 :root[data-theme="dark"] {
-  --canvas: #0F1115;
-  --surface: #171A20;
-  --raised: #1D2128;
-  --ink: #E9EBEF;
-  --ink-2: #AEB4C0;
-  --ink-3: #868D9B;
-  --line: #262B33;
-  --line-strong: #363C47;
-  --accent: #8CA6FF;
-  --accent-wash: #1C2440;
-  --accent-line: #34437A;
-  --good: #5CC792;
-  --good-wash: #142A1F;
-  --warn: #E0B15A;
-  --warn-wash: #2C2414;
-  --bad: #F08A80;
-  --bad-wash: #331A1A;
+  --canvas: #121411;
+  --surface: #1A1D19;
+  --raised: #20241F;
+  --ink: #ECEDE8;
+  --ink-2: #B4B8AE;
+  --ink-3: #8C9186;
+  --line: #2A2E28;
+  --line-strong: #3A3F37;
+  --accent: #5DCAA5;
+  --accent-wash: #0B2C24;
+  --accent-line: #0F6E56;
+  --good: #97C459;
+  --good-wash: #1B2A0E;
+  --warn: #EF9F27;
+  --warn-wash: #2E2209;
+  --bad: #F0997B;
+  --bad-wash: #331B12;
+  --ton-deniz: #5DCAA5;   --ton-deniz-wash: #0B2C24;
+  --ton-gok: #85B7EB;     --ton-gok-wash: #0A2440;
+  --ton-kum: #EF9F27;     --ton-kum-wash: #2E2209;
+  --ton-yaprak: #97C459;  --ton-yaprak-wash: #1B2A0E;
+  --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
+  --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
+  --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
   --on-ink: #0F1115;
   --hover: rgba(233, 235, 239, .05);
   --press: rgba(233, 235, 239, .09);
-  --select: #1D2438;
+  --select: #12302A;
   --gap-fill: #4A3A16;
   --gap-line: #B88B2E;
   --scrim: rgba(0, 0, 0, .5);
