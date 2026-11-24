@@ -255,6 +255,21 @@ writes to the office's real calendars; the read-only binding is only how the tes
 | KCD | KCD- Duruşmalar & Toplantılar | KCD- To-Do List |
 | AYH | AYH-Takvim | AYH-Takvim |
 
+**Every entry says what it is (owner: "AYH-Takvim: all AYH things can go there, but marking what kind of event it
+is").** Because one calendar can hold every kind, the kind is the first word of the title and also the entry's
+colour, in both bürolar:
+
+| Kind | Title | Colour in Google Calendar |
+|---|---|---|
+| Duruşma | "Duruşma · <mahkeme> <esas> · <müvekkil>" with the hour | red |
+| Toplantı | "Toplantı · <konu> · <müvekkil or dosya>" with the hour | blue |
+| Süre | "Süre · <ne> · <dosya>" all day on the safe last day ("son gün <tarih>" in the text) | orange |
+| Görev | "Görev · <ne> · <dosya>" all day on its due day | grey-green |
+| Tebligat | "Tebligat · <tür> · <dosya>" on the day it counts as served | yellow |
+
+The text of the entry carries the dosya line, the responsible lawyer and a link back to the record in the program.
+When the import reads the calendars, the same first word (and the old program's "Görev ·" titles) tells the kind.
+
 The büro comes from the dosya (or the müvekkil); a record tied to neither asks "Hangi büro?" in the form, with the
 person's own büro pre-chosen. The table lives in settings (today TAKVİMLER, later `ayarlar.takvimler`) and is edited
 in Ayarlar › Büro, so a calendar can be added or swapped without a programmer. **To do at the cut-over:** in the real
