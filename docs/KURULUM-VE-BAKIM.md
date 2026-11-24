@@ -681,6 +681,52 @@ from a real (closed) file before it is offered, and its tests keep that example.
 row of the checklist tried on the copies at desktop and phone width by the main session; (5) merged only when the sheet
 or Drive shows the result.
 
+## 4j. Audits, screen by screen (the eight questions of `docs/PLAN.md`)
+
+### Bugün (walked 24.11.2026: local copies at desktop and phone width; hosted at desktop)
+
+1. **Logic.** A day's rows come from duruşmalar (their date), süreler (the safe last day, else the last day), görevler
+   (their due day); a closed süre or görev is absent; "Benim" = I am responsible for the record or its dosya, or nobody
+   is. Urgency: red at three days or less, amber at seven. *Open:* the default is whatever the person chose last; a
+   new person starts on "Benim" — to confirm. A toplantı is told from a görev by its kind; no toplantı existed on the
+   copies to see it. A hearing shows the court as its title: the müvekkil would be more useful first — to change.
+2. **Flow.** A row opens its dosya; a görev is ticked in place; "Sonucu gir" on today's hearings. *Missing:* nothing
+   leads from a hearing to preparing it (the dosya's Agent); no "yeni görev / süre" from this screen.
+3. **Integrations.** Sheets (through the page's one read); Resmî Gazete through the relay — worked on the hosted site;
+   on a weekend it shows the last issue; unreachable shows the service's own sentence. Calendar is not read here yet.
+4. **Redundancy.** Takvim shows the same hearings by week: Bugün is the list of what is mine and near, Takvim the
+   calendar of everything — both stay, but the row and its colours must be one component (today two). Hukuk › Gündem
+   shows the same gazette in full: Bugün links to it.
+5. **Data.** The only write is ticking a görev (a command, undoable, logged). Counts are counted from the same rows
+   that are shown.
+6. **Edge cases.** No rows: one sentence. Eight overdue rows: folded to five. The copies hold many görevler made
+   automatically long ago ("… duruşmasına katılım (Drive incelemesi — kontrol edin)") that are all overdue: a matter of
+   cleaning the data, proposed as a bulk "kapat" on the work-off screen. 619 old hearings without a result: one line.
+7. **Permissions and privacy.** Everyone sees everyone's agenda under "Herkes" (the office is four people; to
+   confirm). Nothing leaves the office: the gazette request carries only a date.
+8. **Speed.** Opens with the page's read; the gazette is a second request (kept by the relay for the day).
+
+### Asistan page (walked 24.11.2026: local at desktop and phone width; hosted at desktop with the NVIDIA key)
+
+1. **Logic.** A request = job + the lawyer's sentence + ticked documents + optional şablon; the privacy gate removes
+   income amounts and 11-digit numbers before anything is sent; the draft is named after the kind of paper
+   ("Kira Bedelinin Tespiti Davası Dilekçesi" on the test).
+2. **Flow.** Six cards fill the box without sending → Gönder → the answer streams → "Belge olarak aç" splits the page →
+   edit, save → "Belgeyi kapat" returns to the conversation. All walked on the hosted site; the request took about
+   90 s. *Missing:* choosing a dosya as the context from here ("Bağlam: tüm büro" is fixed), so a draft made here goes
+   to the "dosyasız" folder.
+3. **Integrations.** Model (answer, slow, empty, stopped, no key — each has its sentence); Drive picker; Drive save.
+4. **Redundancy.** The same conversation component serves the dosya's Agent panel; the cards are the same six. The
+   page is for work that belongs to no dosya yet; with a dosya chosen it should hand over to that dosya's panel
+   instead of being a second way to do the same thing — to build with the dosya chooser.
+5. **Data.** Nothing is written until "Drive'a kaydet". The conversation lives in memory and is gone on refresh (the
+   database stores it).
+6. **Edge cases.** No key: a clear line and a link to Ayarlar. In the split view the model drop-down is cut short at
+   1280 px — to tidy. Fifteen documents is the limit, said in words.
+7. **Permissions and privacy.** What leaves the office: the request text and the text of ticked documents, to the
+   provider of the chosen key, after the gate. The note under the composer says so once.
+8. **Speed.** The page itself is instant; the model decides the rest (first words 50–90 s with the NVIDIA model).
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed

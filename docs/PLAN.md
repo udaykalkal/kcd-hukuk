@@ -7,41 +7,19 @@ The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`)
 **Live on the hosted site** (`main`, published): streaming answers, multiple API keys, the navy KCD logo, the Dosya
 page with Dava özeti, the dosya's Agent panel, the rebuilt Belge window, the İçtihat screen, the readable notice card.
 
-**Not published yet — on local branch `faz5/bugun`** (checkout `~/Documents/KCD Hukuk 2.0`):
-1. Resmî Gazete through the relay (`/aktarici/gazete`), with its relay test; `src/servis/gazete.test.ts` adapted
-   (uncommitted edit; `npm run tam` was running when we stopped — rerun it, judge by exit code).
-2. The Asistan page rebuild (branch `faz5/asistan-sayfa`, merged into `faz5/bugun`): one centred conversation, no
-   "Sohbetler" column, six quick cards, the document opens only on "Belge olarak aç". **Not yet walked in a browser.**
-3. The rule and plan commits: "Screen walk" table, "Audit of each screen" (eight questions), the day's journeys.
-
-**Still being built by a helper when we stopped:** the Bugün screen (brief: task 5.6; expected branch
-`faz5/bugun-ekran` in a worktree under `.claude/worktrees/`). If the branch does not exist, the brief is in 5.6 and
-the query `ikiHafta` is to be written in `src/alan/bugun/sorgular.ts`.
-
-**Update, last thing before the owner closed the computer:** the Bugün rebuild (`faz5/bugun-ekran`) and the Asistan
-page are both merged into `faz5/bugun`; `npm run tam` exit 0; the branch is pushed to GitHub as a backup (not `main`,
-so nothing of it is published). First look on the local relay at desktop width: the Asistan page is one clean centred
-column with six cards; Bugün shows Geciken, then day blocks with duruşma and görev rows, and Hukuki gündem with the
-real Resmî Gazete of the day. Already seen and to fix: gündem titles are matched to dosyalar that have nothing to do
-with them (a university regulation tagged with D-0458, D-0494 "+5"); Geciken is long and pushes today down (fold it
-after five rows); neither screen walked at narrow width; none of the eight audit questions answered yet. So steps 1
-and 2 below are done; resume at step 3.
+**Published since (the owner said "you do it, I am busy"):** Bugün rebuilt, the Asistan page rebuilt, Resmî Gazete
+through the relay. Both screens walked on the local copies at desktop and phone width and on the hosted site at
+desktop (a real request sent, opened as a document in the split view, closed again; the gazette shown from the hosted
+service). Their audits are in `docs/KURULUM-VE-BAKIM.md` §4j with what is still open. The office database is switched on
+and empty (§4h-b).
 
 **Next steps, in order:**
-1. `npm run tam` and the relay tests on `faz5/bugun`; commit the gazette test.
-2. Merge `faz5/bugun-ekran` if it exists (expect a small conflict at the end of `src/ui/gorunum/screens.css`: keep both).
-3. Walk the Asistan page and Bugün whole, desktop and narrow, on the local relay (`.claude/launch.json` config
-   `kcd-aktarici`, port 8787; sign a test session with `oturumImzala` from `hizmet/aktarici/veri/ayar.json`); answer the
-   eight audit questions for each; fix what is found.
-4. Merge to `main`, push (publishes itself), then walk both on the hosted site with the NVIDIA key
-   (model `nvidia/nemotron-3-ultra-550b-a55b`).
-5. Then down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b),
-   Takvim (5.7), Emsal while writing (5.3), calculators (5.9), Mali (5.8), UYAP tab (5.5).
-
-**The owner said yes to the office database (24.11.2026, last message).** It is switched on and empty: Firestore
-`(default)` in europe-west1, delete protection on, reachable only by the relay's account, budget alert 100 TRY a month
-(`docs/KURULUM-VE-BAKIM.md` §4h-b). Next for 4a.8: stage 1, the store's shape from the schema and the analysis of the
-bağlantı dosyası, written and agreed before any code.
+1. Database stage 1: the store's shape and the bağlantı dosyası analysis, from the inventory of the schema
+   (a helper wrote it to the session's scratch folder; if it is gone, redo it from `src/sema` and `src/oturum/baglanti.ts`).
+2. The open points of §4j: müvekkil first on a hearing row; one shared agenda row for Bugün and Takvim; a dosya chooser
+   on the Asistan page; the split view's top row.
+3. Down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b), Takvim
+   (5.7), Emsal while writing (5.3), calculators (5.9), Mali (5.8), UYAP tab (5.5).
 
 **Waiting for the owner:** the other three decisions in `docs/KURULUM-VE-BAKIM.md` §4h-b (the cut-off rule, how long
 conversations and history are kept, the read-only settings sheet); upload of `tasarim/logo/google-onay-120.png` on Google's Branding page; the office's
@@ -501,12 +479,12 @@ when all eight have an answer and what was found is fixed or listed:
 | Screen / pop-up | Rebuilt | Walked whole, desktop | Walked narrow | Open points |
 |---|---|---|---|---|
 | Sign-in pages (relay) | logo added | no | no | — |
-| Bugün | yes (5.6) | yes (local, real data) | yes (local) | audit questions; "Benim" default; old auto-made görevler fill Geciken; gündem sources beyond Resmî Gazete |
+| Bugün | yes (5.6) | yes (local and hosted) | yes (local) | audit questions; "Benim" default; old auto-made görevler fill Geciken; gündem sources beyond Resmî Gazete |
 | Dosyalar list | first pass | yes (earlier) | yes (earlier) | filters take a third of the width (5.5b) |
 | Dosya page | yes (5.4) | yes | no | Mali, Geçmiş placeholders; subfolders for the Agent |
 | Dosya › Agent panel | yes (5.4b) | yes (hosted) | no | pre-ticked documents, Emsal bul |
 | Belge window | yes (5.4c) | page mode yes | no | dock mode, Agent rewrite, İndir, Yazdır, Sunuldu not yet tried |
-| Asistan page | yes | yes (local, empty state) | yes (local, empty state) | with a model: send, stream, open a document, split and divider, "Belgeyi kapat" — on the hosted site |
+| Asistan page | yes | yes (hosted, with a real request) | empty state only | dosya chooser; split view's top row; audit in §4j |
 | Yeni (dosya, müvekkil) | window done | yes | no | six kinds without a form |
 | Takvim (+ kayıt, sonuç pop-ups) | pop-ups only | pop-up only | no | whole screen (5.7) |
 | Belgeler list | no | no | no | — |
