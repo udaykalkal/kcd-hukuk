@@ -26,21 +26,14 @@ const RAPORLAR: readonly Rapor[] = ["Durum", "İnceleme", "Karşılaştır", "Kr
 /** The jobs whose answer is a paper the lawyer may open as a draft. */
 const BELGE_ISLERI: readonly AsistanIs[] = ["yaz", "rapor", "eposta"];
 
-const ORNEK: readonly (readonly [string, string, AsistanIs])[] = [
-  ["Cevap dilekçesi yaz", "Seçili dosyanın belgelerinden", "yaz"],
-  ["Süreleri çıkar", "İşaretlenen evraktan", "takvim"],
-  ["Müvekkile not yaz", "Taslak, siz gönderirsiniz", "eposta"],
-  ["Eksik belgeyi söyle", "Yalnızca okunan dosyalar", "eksik"],
-];
-
 /** The quick actions of a dosya: the job, whether the şablon picker opens, and the sentence put in the box. */
-const HIZLI: readonly { ad: string; is: AsistanIs; sablon?: true; cumle: string }[] = [
-  { ad: "Dilekçe yaz", is: "yaz", cumle: "Bu dosya için dilekçe yaz: " },
-  { ad: "Şablonla yaz", is: "yaz", sablon: true, cumle: "Seçtiğim şablonla bu dosya için yaz: " },
-  { ad: "Belgeleri özetle", is: "cevap", cumle: "İşaretlediğim belgeleri özetle: " },
-  { ad: "Süreleri çıkar", is: "takvim", cumle: "İşaretlediğim belgelerden süreleri ve tarihleri çıkar: " },
-  { ad: "Eksikleri bul", is: "eksik", cumle: "Bu dosyada eksik olan belge ve bilgileri bul: " },
-  { ad: "Müvekkile yaz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
+const HIZLI: readonly { ad: string; ne: string; is: AsistanIs; sablon?: true; cumle: string }[] = [
+  { ad: "Dilekçe yaz", ne: "Seçtiğiniz belgelerden", is: "yaz", cumle: "Bu dosya için dilekçe yaz: " },
+  { ad: "Şablonla yaz", ne: "Bir şablon ve belgeler", is: "yaz", sablon: true, cumle: "Seçtiğim şablonla bu dosya için yaz: " },
+  { ad: "Belgeleri özetle", ne: "İşaretlediğiniz belgeler", is: "cevap", cumle: "İşaretlediğim belgeleri özetle: " },
+  { ad: "Süreleri çıkar", ne: "Belgelerdeki tarihler", is: "takvim", cumle: "İşaretlediğim belgelerden süreleri ve tarihleri çıkar: " },
+  { ad: "Eksikleri bul", ne: "Okunan belgeler", is: "eksik", cumle: "Bu dosyada eksik olan belge ve bilgileri bul: " },
+  { ad: "Müvekkile yaz", ne: "Taslak; siz gönderirsiniz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
 ];
 
 /** What sits under an answer: the scope line, the model, and whether it may become a draft. */
@@ -111,7 +104,7 @@ export function AsistanKonusma({
   const kutu = useRef<HTMLTextAreaElement>(null);
   const [odak, setOdak] = useState(0);
   const not = modelli
-    ? "Soru gizlilik kapısından geçer: gelir tutarları ve 11 haneli numaralar gitmez. Model sayfaya ve tabloya yazmaz."
+    ? "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur."
     : giris === "agentsiz"
     ? "Bu oturumda model yok. Soru gönderilmez."
     : giris === "deneme"
@@ -332,19 +325,18 @@ export function AsistanKonusma({
     <div className="pane grow as-main">
       <div className="as-ctx">
         <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
+        <span className="as3-ust-bos" />
         {modelli ? <ModelSecici dar /> : null}
-        <span className="small faint">{not}</span>
       </div>
       <div className="as-msgs">
         {mesaj.length === 0 ? (
-          <div className="as-hello">
+          <div className="as3-hello">
             <h2>Ne yapalım?</h2>
-            <p className="muted">{not} Model sayfaya yazmaz.</p>
-            <div className="ex-grid">
-              {ORNEK.map(([t, s, j]) => (
-                <button key={t} type="button" className="ex" disabled={!acik} title={acik ? "Soruyu kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => { setYazi(t); if (modelli) setIs(j); }}>
-                  <span className="t">{t}</span>
-                  <span className="s">{s}</span>
+            <div className="as3-kartlar">
+              {HIZLI.map((h) => (
+                <button key={h.ad} type="button" className="as3-kart" disabled={!acik || gonderiliyor} title={acik ? "Kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => hizliIs(h)}>
+                  <span className="t">{h.ad}</span>
+                  <span className="s">{h.ne}</span>
                 </button>
               ))}
             </div>
@@ -372,6 +364,7 @@ export function AsistanKonusma({
             <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
           </div>
         </div>
+        <p className="as3-ozel">{not}</p>
       </div>
     </div>
     {secimler}

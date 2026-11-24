@@ -9,7 +9,7 @@ type BelgeKaynagi = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 import { sohbetDeposu } from "../belge/sohbetDurum";
-import { taslaklariTemizle } from "../belge/taslakDurum";
+import { taslakMetinden, taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 
 const BAGLANTI = "baglantiDosyasiId000001";
 const AN = new Date("2026-11-23T07:00:00Z");
@@ -157,5 +157,43 @@ describe("Asistan with documents", () => {
     expect(screen.queryByRole("button", { name: "Belge seç" })).toBeNull();
     await gonder("Düz soru?");
     expect(await screen.findByText("Düz yanıt.")).toBeTruthy();
+  });
+});
+
+describe("Asistan page layout", () => {
+  const sahte = { sample: async () => ({ text: "Birinci paragraf.\n\nİkinci paragraf.", model: "sahte" }) };
+
+  it("has no 'Sohbetler' region and the privacy sentence occurs exactly once", async () => {
+    await kur(sahte, kaynak());
+    expect(screen.queryByLabelText("Sohbetler")).toBeNull();
+    expect(screen.queryByText("Sohbetler")).toBeNull();
+    const cumle = "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur.";
+    expect(document.body.textContent?.split(cumle).length).toBe(2);
+  });
+
+  it("shows six quick actions; clicking one fills the box and sends nothing", async () => {
+    const istemler: string[] = [];
+    await kur({ sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) }, kaynak());
+    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Belgeleri özetle", "Süreleri çıkar", "Eksikleri bul", "Müvekkile yaz"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^Müvekkile yaz/ }));
+    expect((screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement).value).toContain("Müvekkile");
+    expect((screen.getByLabelText("İş") as HTMLSelectElement).value).toBe("eposta");
+    expect(istemler).toHaveLength(0);
+  });
+
+  it("no document pane on load even with a draft in the store; 'Belge olarak aç' opens it, 'Belgeyi kapat' hides it, the draft stays", async () => {
+    taslakMetinden("Eski", "Başka bir taslak.", "2026-11-01T00:00:00Z", "AY");
+    await kur(sahte, kaynak());
+    expect(screen.queryByRole("complementary", { name: "Belge penceresi" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("İş"), { target: { value: "yaz" } });
+    await gonder("Bir belge yaz.");
+    fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
+    expect(await screen.findByRole("complementary", { name: "Belge penceresi" })).toBeTruthy();
+    const sayi = taslaklarOku().length;
+    fireEvent.click(screen.getByRole("button", { name: "Belgeyi kapat" }));
+    expect(screen.queryByRole("complementary", { name: "Belge penceresi" })).toBeNull();
+    expect(taslaklarOku().length).toBe(sayi);
   });
 });
