@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BelgeKaynagi, BelgeKoku } from "../google/aktarici";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../oturum/sahteOfis";
 import { belgeKlasorDeposuSahte, sahteOturum } from "../oturum/sahteOturum";
-import { DOSYA_ALT_KLASORLERI, dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc } from "./kayitKlasoru";
+import { DOSYA_ALT_KLASORLERI, dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, BAGLANTI_BEKLEMELERI_MS, zaman } from "./kayitKlasoru";
 
 const kok = (id: string, rol: string, buro: string, yazma = true): BelgeKoku => ({ id, ad: id, rol, buro, yazma });
 const KOKLER = [kok("kok-ankara-0001", "Müvekkil Kökü", "ANK"), kok("kok-istanbul-001", "müvekkil kökü", "KCD"), kok("kok-sablonlar-01", "uygulama şablonları", "KCD", false)];
@@ -125,5 +125,36 @@ describe("dosyaKlasoruAc", () => {
     await ciplak.oturum.kisiSec("ayse@example.test", "gizli1");
     const s = await dosyaKlasoruAc(ciplak.oturum, G);
     expect(s).toMatchObject({ ok: true, deger: { bagli: false } });
+  });
+});
+
+describe("a link write the request budget refused", () => {
+  it("is tried again in the background after a wait and lands; the answer says it will be written", async () => {
+    const beklenen: number[] = [];
+    const asil = zaman.bekle;
+    zaman.bekle = async (ms) => void beklenen.push(ms);
+    try {
+      const yanitlar = [{ durum: "reddedildi", kod: "kota" }, { durum: "reddedildi", kod: "kota" }, { durum: "yazildi" }];
+      const komutlar: unknown[] = [];
+      let n = 0;
+      const oturum = {
+        belgeKokleri: async () => ({ ok: true as const, deger: [{ id: "kok-1", ad: "Müvekkiller", rol: "müvekkil kökü", buro: "KCD", yazma: true }] }),
+        belgeKlasorAc: async (g: { ad: string }) => ({ ok: true as const, deger: { id: "k-1", ad: g.ad, yeni: true, adres: "https://drive.google.com/drive/folders/k-1", alt: [] } }),
+        komut: async (_ad: string, girdi: unknown) => {
+          komutlar.push(girdi);
+          return { yanit: yanitlar[Math.min(n++, yanitlar.length - 1)] };
+        },
+        komutNo: () => `k${n}`,
+      };
+      const s = await muvekkilKlasoruAc(oturum as never, { muvekkilNo: "M-0001", ad: "Kurgu Ltd", buro: "KCD" });
+      expect(s.ok && s.deger.bekliyor).toBe(true);
+      // the background tries run to the end without anybody waiting for them
+      await new Promise((r) => setTimeout(r, 0));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(komutlar).toHaveLength(3);
+      expect(beklenen).toEqual([BAGLANTI_BEKLEMELERI_MS[0], BAGLANTI_BEKLEMELERI_MS[1]]);
+    } finally {
+      zaman.bekle = asil;
+    }
   });
 });

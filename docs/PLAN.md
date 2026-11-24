@@ -471,6 +471,23 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
 7. **Proof.** Each row of the screen's checklist tried on the copies by the main session, at desktop and phone
    width, before it is called done.
 
+**Work packages: what is built together** (owner, 24.11.2026 night: "check which requirements are similar, do them
+together, and then proceed accordingly"). The tasks below stay as they are; this is the order and the grouping.
+
+| # | Package | Tasks in it | Why together |
+|---|---|---|---|
+| 1 | **Kayıtlar ve takvim** — add, edit, complete, remove anything, and the calendar | 5.4e "Yeni" adds everything · 5.4f edit / complete / remove · 5.7 Takvim · one shared agenda row for Bugün and Takvim (§4j) · "Takvime ekle" for me or teammates · reading the three office calendars without duplicates (`VERITABANI.md` §8.4) · 5.4d folder link (finishing) | one set of forms and one row component serve every screen; the calendar is the same records seen from outside |
+| 2 | **Veritabanı** — the office's data in one fast place | 4a.8 and 4a.8+ (shape, import with the devir günü, enrichment, reconciliation, the program on the database, nightly backup to KCD AI, the sheets end) · 5.8 Gelir and Masraf dashboards · 5.13 speed pass · safe numbering · conversations and drafts kept · 4a.3 (falls away) | everything slow or fragile today comes from the sheets; dashboards and speed need the database |
+| 3 | **Yazım ve araştırma** — from a question to a filed paper | 5.3 emsal with scoring and Atıf kontrolü · 5.3a İçtihat panel (rest) · the case-law engine and loading Emsal and Danıştay · Belge window leftovers (5.4c) · dosya Agent leftovers (5.4b) · foreign-letter and citation checks | one flow: draft → check → cite → save → file |
+| 4 | **UYAP ve süreler** — what the court sends and what it starts | 5.5 UYAP tab · 5.10 add-on and e-tebligat · 5.11 deadline rules confirmed · reading mail (part of 4a.7) | a tebligat is useless without the right süre, and the süre rules need the office's confirmation once |
+| 5 | **Hesaplamalar ve resmî tablolar** | 5.9c every calculator · 5.9d tables by connector · Hukuk › Süre hesabı merged with the dosya's süre (§4j redundancy) | a calculator is only as right as its table |
+| 6 | **Kişiler, giriş ve yönetim** | 4a.7 one sign-in · profile photos, Büro ve ekip · Yönetim panel · 4a.5 old sign-in code removed · 5.1c | all are about who a person is and what they may do |
+| 7 | **Kalan ekranlar** | 5.5b Dosyalar filters · Müvekkil page · Belgeler list · Ayarlar · ⌘K · sign-in pages; each walked and audited | small, independent; done between the packages |
+
+Order: **1 now** (it is what lawyers do most every day, and its forms are reused by the database), then **2** (the
+root of speed and of the dashboards), then 3, 4, 5, 6, with 7 in between. Every piece is walked and audited before it
+is called done.
+
 **Screen walk** (owner, 24.11.2026: "you will have to check everything, every component, every screen, think as an
 end user like a lawyer"). Every screen and every pop-up below is walked by the main session in a real browser on the
 copies, as a lawyer doing that screen's job, at desktop and at narrow width, opening every control once. A line is
@@ -688,6 +705,18 @@ when all eight have an answer and what was found is fixed or listed:
       - *How it is checked:* a table of timings per screen and action on the copies (open, first use, each save), a
         target beside each (open under 2 s, a save under 1 s felt, a list under 300 ms), and the same table again
         after each change.
+- [ ] **5.4f Edit, complete, remove: every record, from wherever it is shown** (owner, 24.11.2026 night: "ability to
+      remove, edit or mark complete a görev, a meeting, a duruşma, a calendar event"). On Bugün, Takvim, the dosya's İş
+      tab and in search, each görev, toplantı, duruşma, süre and not has the same three actions:
+      - **Tamamla** in one click (a görev ticked; a toplantı "yapıldı"; a süre "yapıldı / UYAP'a verildi" with its
+        date; a duruşma asks for its result and the next date, which becomes the next hearing);
+      - **Düzenle** opens the same form "Yeni" uses, filled in (day, hour, people, text, dosya);
+      - **Kaldır** asks once, with a reason for a duruşma or süre; the record is never destroyed: it moves to the
+        archive with who, when and why, keeps its number, and can be brought back ("Geri al" at once, "Arşivden geri
+        getir" later).
+      Each of the three also changes the calendar entry tied to the record (moved, marked done, removed, guests told),
+      and a change made in Google Calendar comes back as a proposal (`docs/VERITABANI.md` §8.4). A removed record is
+      a data matter and is allowed; **files are never deleted** (the safety rule).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold

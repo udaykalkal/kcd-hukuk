@@ -32,10 +32,34 @@ export function klasorBasligi(g: { konu?: string | undefined; mahkeme?: string |
   return t.length > KLASOR_BASLIK_SINIRI ? t.slice(0, KLASOR_BASLIK_SINIRI).trim() : t;
 }
 
+/** How long to wait before each further try of a link write the request budget refused (the budget's window is a minute). */
+export const BAGLANTI_BEKLEMELERI_MS = [20_000, 30_000, 45_000] as const;
+
+/** Test seam: how the service waits. */
+export const zaman = { bekle: (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms)) };
+
+const yazildiMi = (y: { durum: string; kod?: string }): boolean => y.durum === "yazildi" || y.durum === "bekliyor" || (y.durum === "reddedildi" && y.kod === "degisiklik_yok");
+
+/**
+ * Writes the folder's link into the record. A write that waits (`bekliyor`) is on the waiting list and is made by
+ * itself. A write the request budget REFUSED (the minute's share was used by the record's own save) is not lost
+ * either: it is tried again in the background after a wait, up to three times, while the lawyer goes on working. The
+ * answer says `bekliyor` in both cases, so the screen says "birazdan yazılacak" and that is true.
+ */
 async function baglaYaz(oturum: KlasorOturumu, ad: "dosyaAlanDuzenle" | "muvekkilKlasorBagla", girdi: Record<string, unknown>): Promise<{ bagli: boolean; bekliyor: boolean }> {
-  const y = await oturum.komut(ad, { ...girdi, komutId: oturum.komutNo() } as never);
-  const bekliyor = y.yanit.durum === "bekliyor";
-  return { bagli: y.yanit.durum === "yazildi" || bekliyor || (y.yanit.durum === "reddedildi" && y.yanit.kod === "degisiklik_yok"), bekliyor };
+  const dene = async () => (await oturum.komut(ad, { ...girdi, komutId: oturum.komutNo() } as never)).yanit as { durum: string; kod?: string };
+  const y = await dene();
+  if (y.durum === "reddedildi" && y.kod === "kota") {
+    void (async () => {
+      for (const ms of BAGLANTI_BEKLEMELERI_MS) {
+        await zaman.bekle(ms);
+        const t = await dene();
+        if (!(t.durum === "reddedildi" && t.kod === "kota")) return;
+      }
+    })();
+    return { bagli: true, bekliyor: true };
+  }
+  return { bagli: yazildiMi(y), bekliyor: y.durum === "bekliyor" };
 }
 
 /** The root a müvekkil's folder goes under: the büro's own "müvekkil kökü", else the first writable one. */
