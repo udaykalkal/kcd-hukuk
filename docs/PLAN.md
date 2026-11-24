@@ -377,6 +377,15 @@ at desktop and phone width → merge.
       Ready for it: a test folder "DENEME · dosyasız çalışmalar" bound in the copied connection file, so a test save
       never lands in a real client folder. Also left: waiting time shown in seconds with a "Durdur" button; the real
       connection file has no place for documents without a dosya.
+- [ ] **5.1b Several API keys at once** (owner, 24.11.2026: "add multiple API keys and remove them easily"). Ayarlar ›
+      Anahtarlar is a list: each key shows provider, a name the person gives it, last four characters, when it was
+      added, "Dene" and "Kaldır"; "Anahtar ekle" adds another without replacing. Office keys (yönetici) and personal
+      keys are two lists. The model drop-down groups models by key ("NVIDIA · …", "Anthropic · …") so switching
+      provider is one choice. Removing a key in use falls back to the next one and says so. Relay: the store keeps a
+      list per person and per office; a key is never sent back to the browser. On the hosted site with the NVIDIA key
+      (24.11.2026, short question): `nvidia/nemotron-3-ultra-550b-a55b` 16 s, `nemotron-3.5-super-vl-120b` 27 s,
+      `nemotron-3.5-bolt-e4b` 4 s; gemma-4, minimax, mistral-large, kimi and glm gave nothing in 40 s. So the
+      drop-down should also show, per model, whether it answered when last tried.
 - [~] **5.2 İçtihat screen.** Built 24.11.2026 (tests pass; not yet looked at on the hosted site). Search first (one box, court and year filters, source chips); results with künye, date and
       the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
       for the yönetici only, folded away.
