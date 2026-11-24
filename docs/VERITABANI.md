@@ -286,6 +286,37 @@ owner's word, since AYH work is to be written there too.
   all-day entry on its safe day with a reminder three days and one day before.
 - Removing or finishing the record removes or closes the event; a person removed from the record is removed as guest.
 
+#### The calendar choice on each record (owner, 24.11.2026: "option to add or not to calendar as well")
+
+Every add and edit window of a duruşma, toplantı, görev and süre has one line, **Takvime ekle**: on or off, and who
+is invited.
+
+| Kind | Default | Who is invited by default |
+|---|---|---|
+| Duruşma | on | the people in "Katılan" |
+| Toplantı | on | the sorumlu, plus the teammates chosen |
+| Süre | on (all-day, on the safe last day) | the sorumlu of the dosya |
+| Görev with a day | as the person last chose | the sorumlu |
+| Görev without a day | off, and the line says a day is needed | — |
+
+How it works, in one mechanism for all four kinds (the hearing reconciler of `docs/MIMARI.md` §7, widened):
+
+- The record is the truth; the calendar entry is made equal to it. A command only marks the record dirty; the
+  reconciler creates, moves, renames or cancels the entry afterwards. A failed Calendar call never undoes a save: the
+  record stays dirty and is tried again, and the row shows "Takvime yazılamadı · yeniden dene".
+- The record keeps its choice and its entry in one cell (TAKVİM KİMLİĞİ) until the database holds them as fields:
+  empty = no entry (for a duruşma: default, entry wanted); `yok` = switched off; `ekle` = wanted, not written yet;
+  otherwise the entry's id. Extra invited teammates follow after `|` as short names.
+- Which calendar: the büro of the dosya and the kind (table above in this section). A record with no dosya uses the
+  büro of the person.
+- The entry: title starting with the kind, the kind's colour, description with büro, dosya and the marker line
+  `KCD-ID: <kayıt no>/m-<kind>`, by which a lost id is found again and by which an import never doubles it.
+- Tamamla: a görev's entry gets "✓ " before its title; a süre's and a toplantı's stays as it is. Kaldır or switching
+  the line off: the entry is cancelled (cancelled, not destroyed), only when it carries our marker.
+- Changing the day in the program moves the entry and guests are told once. Changing it in Google Calendar does not
+  change the record: it comes to Gelen kutusu as a proposal.
+- On each row a small calendar mark shows the state: in calendar, waiting, off.
+
 ### 8.5 When the database is complete: the sheets end
 
 This replaces the earlier plan of writing back into the office's old sheets every night.
