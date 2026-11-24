@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Logo } from "./Logo";
 import { hataMetni } from "../../cekirdek/hata";
 import { profilGiris, profilleriKaydet, profilleriYukle, type Giris, type Tercih } from "../ekranlar/ayarlar/tercih";
 
@@ -44,7 +45,7 @@ export function GirisEkrani({
   return (
     <div className="gate">
       <div className="gate-in">
-        <span className="mark" aria-hidden="true">K</span>
+        <Logo boy={56} />
         <h1 className="serif">Nasıl açalım?</h1>
         <p className="muted">Her kişinin kendi hesabı vardır. Giriş e-posta ve şifredir. PIN sorulmaz. Model, ayarlardan o kişinin anahtarları arasından seçilir.</p>
         <div className="gate-grid">

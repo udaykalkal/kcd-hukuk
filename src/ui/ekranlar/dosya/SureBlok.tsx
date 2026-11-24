@@ -56,13 +56,17 @@ export function SureBlok({
   sureler,
   simdi,
   tur = "dava",
+  kapaliBasla = false,
 }: {
+  /** On the dosya page the calculator stays folded until the lawyer asks for it ("Süre ekle"). */
+  kapaliBasla?: boolean;
   dosyaNo: string;
   sureli: string;
   sureler: string[][] | undefined;
   simdi: Date;
   tur?: DosyaTuru;
 }) {
+  const [formAcik, setFormAcik] = useState(!kapaliBasla);
   const [kuralId, setKuralId] = useState("");
   const [tebligat, setTebligat] = useState<TebligTuru>("fiziki");
   const [baslangic, setBaslangic] = useState("");
@@ -100,6 +104,7 @@ export function SureBlok({
     <section className="card" aria-label="Süre">
       <div className="card-h">
         <h3 className="card-t">Süre</h3>
+        {kapaliBasla ? <button type="button" className="btn ghost sm" aria-expanded={formAcik} onClick={() => setFormAcik(!formAcik)}>{formAcik ? "Hesabı kapat" : "Süre ekle"}</button> : null}
         {yazabilir ? null : <span className="small">{YAZMA}</span>}
       </div>
       <div className="card-b">
@@ -122,6 +127,8 @@ export function SureBlok({
         ) : (
           <p>Süre listesi okunmadı.</p>
         )}
+        {formAcik ? (
+        <>
         <div className="pencere-2 dy-sure-form">
           <label className="dy-alan">
             <span>Kural</span>
@@ -230,6 +237,8 @@ export function SureBlok({
             Kaydet
           </button>
         </div>
+        </>
+        ) : null}
       </div>
     </section>
   );

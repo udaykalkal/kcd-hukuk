@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<rect width="512" height="512" rx="108" fill="#141B2D"/>
+<text x="262" y="302" text-anchor="middle" font-family="'Iowan Old Style','Palatino','Palatino Linotype',Georgia,serif" font-size="172" letter-spacing="14" fill="#F4F1EA">KCD</text>
+<g stroke="#F4F1EA" stroke-width="6"><line x1="256" y1="140" x2="420" y2="140"/><line x1="92" y1="372" x2="256" y2="372"/></g>
+</svg>

@@ -388,6 +388,24 @@ For each slice below, one branch `faz3/<slice>`:
 One screen at a time, in this order. Each task: checklist in the note → brief → build → every row tried on the copies
 at desktop and phone width → merge.
 
+**The standard every screen and every pop-up is held to** (owner, 24.11.2026: "think as a real lawyer working all day;
+all space is important real estate; every pop-up with its business logic and flow; colours, fonts, logic for each").
+Before a screen or pop-up is built or rebuilt, these are written down for it and checked after:
+1. **The job.** What the lawyer came to do here, in one sentence, and the three things done most often. Those three
+   are reachable in one click and take the most space.
+2. **The flow.** Where the lawyer comes from, what happens after each action, where they land next; no dead end, no
+   control that does nothing, no explanation of the program's inner workings on the screen.
+3. **The life cycle** of what the screen shows (its states, who moves it on, what must never happen).
+4. **Space.** Nothing permanent that is used rarely: filters, calculators and forms fold away or open in a window;
+   empty fields are not listed; the working area gets the width. At phone width the same job is still possible.
+5. **The Agent on that screen** does that screen's work: on a dosya it writes a dilekçe from the dosya's documents
+   with a şablon, summarises, finds emsal, extracts dates; on Takvim it prepares a hearing; on Mali it explains a
+   balance. It never shows a request that goes nowhere.
+6. **One look.** The shared tones for status and urgency, the serif for titles and paper, the same buttons, chips,
+   windows and drop-downs everywhere; text in the lawyer's words.
+7. **Proof.** Each row of the screen's checklist tried on the copies by the main session, at desktop and phone
+   width, before it is called done.
+
 - [x] **5.1 Dilekçe chain.** Proved on the hosted site 24.11.2026 with the office's NVIDIA key
       (`nemotron-3-ultra`): one UDF picked from Drive (search 3 s) → "Dilekçe ya da belge yaz" → the draft arrived
       as it was written (first text after about 50 s, 9,862 characters, finished in under 4 minutes) → "Belge olarak
@@ -412,15 +430,14 @@ at desktop and phone width → merge.
       Facts kept for that day: it needs no key, works for every signed-in member, a European region can be chosen;
       a lawyer's own Gmail or Gemini subscription cannot be used by a program; a free AI Studio key can be added
       like any other key but must not be used with client documents (the free tier may use what is sent).
-- [ ] **5.1b Several API keys at once** (owner, 24.11.2026: "add multiple API keys and remove them easily"). Ayarlar ›
-      Anahtarlar is a list: each key shows provider, a name the person gives it, last four characters, when it was
-      added, "Dene" and "Kaldır"; "Anahtar ekle" adds another without replacing. Office keys (yönetici) and personal
-      keys are two lists. The model drop-down groups models by key ("NVIDIA · …", "Anthropic · …") so switching
-      provider is one choice. Removing a key in use falls back to the next one and says so. Relay: the store keeps a
-      list per person and per office; a key is never sent back to the browser. On the hosted site with the NVIDIA key
-      (24.11.2026, short question): `nvidia/nemotron-3-ultra-550b-a55b` 16 s, `nemotron-3.5-super-vl-120b` 27 s,
-      `nemotron-3.5-bolt-e4b` 4 s; gemma-4, minimax, mistral-large, kimi and glm gave nothing in 40 s. So the
-      drop-down should also show, per model, whether it answered when last tried.
+- [~] **5.1b Several API keys at once** (owner, 24.11.2026). Built: the relay keeps up to 8 keys per person and for
+      the office (keys saved earlier still work), a key is added beside the others and removed one at a time, a
+      question names its key, nobody can use another person's key; Ayarlar › Anahtarlar shows two lists with "Anahtar
+      ekle", "Dene", "Kaldır"; the model drop-down is grouped by key. **Where keys live (owner asked): in Google Secret
+      Manager of the office's own Cloud project (`kcd-anahtarlar`), encrypted; never in the browser, a sheet, a log or
+      a backup; after adding, nobody can read one back. They do NOT move into the office database**, because the
+      database is written to the sheets nightly and backed up to Drive in readable form; the database keeps only the
+      name, provider, last four characters, who added it and when. Left: per model "answered when last tried".
 - [~] **5.2 İçtihat screen.** Built 24.11.2026 (tests pass; not yet looked at on the hosted site). Search first (one box, court and year filters, source chips); results with künye, date and
       the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
       for the yönetici only, folded away.
@@ -440,11 +457,22 @@ at desktop and phone width → merge.
       within 90 s, a 1,862-character summary in the asked order with dates and the documents named arrived in about
       2 minutes and landed in the edit box unsaved with "Agent yazdı · 6 belge okundu". One defect of the model seen:
       a Korean word inside the Turkish text. So every model answer gets a check before it is shown as finished:
-      letters outside the Turkish and Latin alphabets are marked for the lawyer (part of 5.3's controls). Left: the Agent reads only the 12 newest
+      letters outside the Turkish and Latin alphabets are marked for the lawyer (part of 5.3's controls). The süre calculator no longer sits open on the page (owner: "why is the süre calculator there?"): the
+      card lists the open süreler and "Süre ekle" unfolds the calculator. Left: the Agent reads only the 12 newest
       files at the top of the folder (subfolders such as "1- Dilekçelerimiz" are not read yet); Mali and Geçmiş tabs
       are still placeholders; applying the summary's stage to the stage line; phone width not looked at; upload.
+- [ ] **5.4b The Agent panel inside a dosya** (owner's screenshot, 24.11.2026: "it doesn't give anything if I need to
+      write a dilekçe or use a şablon"). Today the panel is the old stub that prepares a request and sends nothing.
+      It becomes the real Agent, already knowing the dosya: quick actions on top ("Dilekçe yaz", "Şablonla yaz", "Bu
+      belgeyi özetle", "Süreleri çıkar", "Emsal bul", "Müvekkile yaz"); the dosya's own documents listed to tick
+      (the ones opened or ticked in Belgeler are pre-ticked); şablon picker; the answer streams; "Belge olarak aç"
+      opens the writing window beside the case and "Drive'a kaydet" saves into this dosya's folder with its BELGE
+      KAYITLARI row. No sentence about network calls or prepared requests.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
+- [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
+      behind a "Filtreler" button; active filters show as chips above the list, each removable; the saved views stay
+      as a short row of chips; the list takes the full width.
 - [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.
 - [ ] **5.7 Takvim.** Week and month that show hearings and deadlines; result entry; clashes.
 - [ ] **5.8 Mali.** New Gelir sheet, Gelir and Masraf dashboards (§4c).
@@ -457,6 +485,10 @@ at desktop and phone width → merge.
       tazminat (destekten yoksun kalma, iş göremezlik), değer kaybı, miras payı, infaz, arabuluculuk ücreti. Every
       rate comes from Resmî tablolar with its yürürlük date; a table that is out of date says so on the result.
 - [ ] **5.9b Müvekkil, Belgeler, Resmî tablolar, Büro / Ayarlar, profile photos.**
+- [~] **5.12 Logo** (owner chose A · Lacivert, 24.11.2026): K C D together in serif on the firm's navy with the two
+      rules of the firm's wordmark. In: app icons (180, 192, 512), the mark inside the program and on its entry
+      screen, the relay's sign-in pages. Sources in `tasarim/logo/`. Left: upload `google-onay-120.png` on Google's
+      Branding page (owner's account).
 - [ ] **5.10 UYAP level 2 and 3**: browser add-on after checking UYAP's terms; e-tebligat notices from mail (after 4a.7).
 - [ ] **5.11 Deadline rules confirmed** by the office (27 rules, the e-tebligat fifth-day rule) before 5.5 writes a süre.
 

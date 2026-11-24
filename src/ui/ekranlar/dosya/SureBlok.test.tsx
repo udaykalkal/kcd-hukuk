@@ -44,6 +44,9 @@ describe("süre block on the case page", () => {
     expect(within(blok).getByText("Süre listesi okunmadı.")).toBeTruthy();
     expect(within(blok).queryByText("E-0700")).toBeNull();
     expect(within(blok).queryByText("İstinaf")).toBeNull();
+    // the calculator is folded on the dosya page; opened, its Kaydet stays off without a connection
+    expect(within(blok).queryByLabelText("Kural")).toBeNull();
+    fireEvent.click(within(blok).getByRole("button", { name: "Süre ekle" }));
     expect(screen.getByRole("button", { name: "Kaydet" }).hasAttribute("disabled")).toBe(true);
   });
 

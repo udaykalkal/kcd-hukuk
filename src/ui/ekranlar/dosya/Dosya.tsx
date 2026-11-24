@@ -223,7 +223,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               )}
             </div>
           </section>
-          <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} simdi={simdi} tur={tur} />
+          <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} simdi={simdi} tur={tur} kapaliBasla />
           <div className="tabs" role="tablist" aria-label="Dosya sekmeleri">
             {([
               ["belgeler", "Belgeler"],

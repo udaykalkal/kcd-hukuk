@@ -182,6 +182,8 @@ describe("Süre from the dosya page", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "İş" }).catch(() => document.body));
     const sure = await screen.findByRole("region", { name: "Süre" });
+    // on the dosya page the calculator is folded until asked for
+    fireEvent.click(within(sure).getByRole("button", { name: "Süre ekle" }));
     fireEvent.change(within(sure).getByLabelText("Kural"), { target: { value: "hmk_kesin" } });
     fireEvent.change(within(sure).getByLabelText("Tebliğ günü"), { target: { value: "2026-12-03" } });
     const n = within(sure).queryByLabelText("Belgede yazan süre");

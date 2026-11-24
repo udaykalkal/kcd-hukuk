@@ -23,13 +23,13 @@ export const KURULUM_BILDIRIMI = {
   scope: "/",
   display: "standalone",
   background_color: "#f6f5f2",
-  theme_color: "#1c1c1a",
+  theme_color: "#141b2d",
   icons: [
     { src: "/simge-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
     { src: "/simge-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" },
   ],
 };
-const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link rel="apple-touch-icon" href="/simge-180.png"><link rel="icon" href="/simge-192.png"><meta name="theme-color" content="#1c1c1a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KCD Hukuk">`;
+const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link rel="apple-touch-icon" href="/simge-180.png"><link rel="icon" href="/simge-192.png"><meta name="theme-color" content="#141b2d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KCD Hukuk">`;
 /** Puts the install tags into a page's head. The built page itself stays untouched, so it also runs where there is no relay. */
 export const kurulumEkle = (html) => (html.includes("</head>") ? html.replace("</head>", `${KURULUM_BASLIGI}</head>`) : html.replace("<body", `${KURULUM_BASLIGI}<body`));
 const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
@@ -183,7 +183,7 @@ function cerezOku(baslik, ad) {
 const SAYFA_KABUGU = (ileti, dugme) =>
   `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
 <body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
-<main style="max-width:24em;padding:2em;text-align:center"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
+<main style="max-width:24em;padding:2em;text-align:center"><img src="/simge-192.png" alt="" width="72" height="72" style="border-radius:16px;margin-bottom:.8em"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
 <p style="color:#555;margin:0 0 1.6em">${ileti}</p>${dugme}
 <p style="margin-top:2em"><a href="/aktarici/oturum/cikis" style="color:#777;font-size:.9em">Başka hesapla giriş yap</a></p></main></body></html>`;
 const DUGME = (adres, metin) => `<a href="${adres}" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">${metin}</a>`;
@@ -208,7 +208,7 @@ const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><
 const GIRIS_SAYFASI = (ileti) =>
   `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
 <body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
-<main style="max-width:22em;padding:2em;text-align:center"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
+<main style="max-width:22em;padding:2em;text-align:center"><img src="/simge-192.png" alt="" width="72" height="72" style="border-radius:16px;margin-bottom:.8em"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
 <p style="color:#555;margin:0 0 1.6em">${ileti}</p>
 <a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a>
 <p style="margin-top:2.5em;font-size:.9em;color:#777">KCD hukuk bürosunun ekibi için büro programı · <a href="/gizlilik" style="color:#777">Gizlilik</a></p></main></body></html>`;

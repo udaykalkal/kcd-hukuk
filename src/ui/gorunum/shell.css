@@ -113,3 +113,4 @@
   .choices.two { grid-template-columns: 1fr; }
   .split > .splitter { display: none; }
 }
+.logo { flex: none; display: block; border-radius: 22%; }

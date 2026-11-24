@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from "react";
+import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
@@ -177,7 +178,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         <nav className="rail" aria-label="Ana menü">
           <div className="rail-top">
             <span className="brand">
-              <span className="mark" aria-hidden="true">K</span>
+              <Logo boy={28} />
               <span className="brand-name">KCD Hukuk</span>
             </span>
             <button type="button" className="btn ghost icon sm rail-collapse" aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"} onClick={() => ray(!dar)}>
