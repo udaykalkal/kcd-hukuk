@@ -436,7 +436,11 @@ at desktop and phone width → merge.
       died at exactly 5 minutes with no text. Two causes, both fixed 24.11.2026: the hosting cut every request at 300 s
       (now 900 s, also in the publish commands), and the model chosen in that browser thought without ever writing
       (the screen now says "Model düşünüyor…", and an answer that has not started after 4 minutes is given up with
-      the reason). Left: a finished Agent summary on the hosted site with a model that writes; the Agent reads only the 12 newest
+      the reason). Proved after the fixes with `nemotron-3-ultra` (effort Orta): text began
+      within 90 s, a 1,862-character summary in the asked order with dates and the documents named arrived in about
+      2 minutes and landed in the edit box unsaved with "Agent yazdı · 6 belge okundu". One defect of the model seen:
+      a Korean word inside the Turkish text. So every model answer gets a check before it is shown as finished:
+      letters outside the Turkish and Latin alphabets are marked for the lawyer (part of 5.3's controls). Left: the Agent reads only the 12 newest
       files at the top of the folder (subfolders such as "1- Dilekçelerimiz" are not read yet); Mali and Geçmiş tabs
       are still placeholders; applying the summary's stage to the stage line; phone width not looked at; upload.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
