@@ -122,3 +122,18 @@ Google: nothing new with personal accounts.
   at before the real sheets (which tabs, which columns; a reader gap or real data).
 - Drive folders and calendars in the copied connection file are still the real ones. The relay page has no Drive or
   Calendar source yet, so nothing can reach them; they must be pointed at test places before those sources are wired.
+- **Write proof on the copies (client M-0120 of the copied MÜVEKKİL LİSTESİ), all through the page and the relay:**
+  "Pasif yap" wrote DURUM, PASİF NEDENİ and the stamp, read back, and added its ETKİNLİK line; the sheet held the values.
+  "Geri al" put the row back. A cell of the same row changed directly in the sheet behind the page was caught as a
+  conflict ("Tablodaki değer siz okuduktan sonra değişmiş"), nothing was written, and "Tablodakini koru" kept the sheet.
+  A write sent with another site's origin was refused by the relay (403). The real client list stayed refused (403).
+- **Found during the proof, to fix before the real sheets:**
+  1. 395 unreadable values in the dry-connect report (above).
+  2. One command took about 20 seconds: roughly 14 requests, paced by the request budget. Fewer re-reads and one batched
+     write (plan 4a.2) are needed for the program to feel instant.
+  3. The three cells of one row went out as three separate writes (seen in the network list); a stop between them would
+     leave half a row. Plan 4a.2.
+  4. The green "Kaydedildi" message and its "Geri al" button are drawn white on white in a real browser; the red conflict
+     message is readable. The button works when pressed.
+  5. The Müvekkiller quick filter does not find a client by its number (M-0120), and its empty state says "Önce tablolara
+     bağlanın" while connected.
