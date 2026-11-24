@@ -242,14 +242,37 @@ def baslat(kaynak):
     t.start()
 
 
+_SAYI = {}
+
+
+def karar_sayisi(kaynak):
+    """Bir paketteki karar sayısı. Paket değişmedikçe bir kez sayılır ve hatırlanır: milyonlarca satırlık bir pakette
+    COUNT(*) dakikalar sürer ve durum sorgusunu kilitler. Satırlar sırayla eklendiği için en büyük satır numarası
+    sayıya eşittir ve anında okunur."""
+    yol = paket_yolu(kaynak)
+    try:
+        iz = (os.path.getmtime(yol), os.path.getsize(yol))
+    except OSError:
+        return None
+    onceki = _SAYI.get(kaynak)
+    if onceki and onceki[0] == iz:
+        return onceki[1]
+    try:
+        c = sqlite3.connect(f"file:{yol}?mode=ro", uri=True, timeout=5)
+        n = c.execute("SELECT MAX(rowid) FROM belge").fetchone()[0] or 0
+        c.close()
+    except sqlite3.Error:
+        return None
+    _SAYI[kaynak] = (iz, n)
+    return n
+
+
 def durum():
     cikti = []
     for k, b in KAYNAKLAR.items():
         d = {"kaynak": k, **b, "hazir": k in paketler(), "is": IS.get(k, {"durum": "hazir" if k in paketler() else "yok"})}
         if d["hazir"]:
-            c = sqlite3.connect(paket_yolu(k))
-            d["indirilen_karar"] = c.execute("SELECT COUNT(*) FROM belge").fetchone()[0]
-            c.close()
+            d["indirilen_karar"] = karar_sayisi(k)
             d["disk_mb"] = round(os.path.getsize(paket_yolu(k)) / 1e6)
         cikti.append(d)
     return cikti

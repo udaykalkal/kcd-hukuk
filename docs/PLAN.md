@@ -23,6 +23,18 @@ and empty (§4h-b).
 3. Down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b), Takvim
    (5.7), Emsal while writing (5.3), calculators (5.9), Mali (5.8), UYAP tab (5.5).
 
+**Case-law machine, found 24.11.2026 evening.** Yargıtay finished loading: 9,820,145 decisions, a 20.5 GB index.
+The status check counted every row each time and hung the İçtihat screen; fixed (the count is read instantly and
+remembered; the fixed file is on the machine and in its start-up data). **Searching Yargıtay is too slow to use:** a
+new question took 122 s and another did not finish in 170 s; only a repeated question is fast (1.4 s). Cause: the
+search engine in use (SQLite's full-text index) must read the whole list of every decision containing each word
+before it can rank them, and the machine's disk is the cheapest, slowest kind. A faster disk alone would not be
+enough (three to four times at best, and it costs money). The fix that is: rebuild the index with a search engine made
+for "the best ten out of millions" (it skips most of each list), split by year so recent decisions are tried first.
+That is a rebuild of `hizmet/ictihat` and some hours of machine time inside the trial credit; no new service. Until
+then: AYM searches are fast; Yargıtay is offered but slow; Emsal and Danıştay are not loaded; the machine stays at its
+present size (shrinking it would make this worse).
+
 **Waiting for the owner:** the other three decisions in `docs/KURULUM-VE-BAKIM.md` §4h-b (the cut-off rule, how long
 conversations and history are kept, the read-only settings sheet); upload of `tasarim/logo/google-onay-120.png` on Google's Branding page; the office's
 confirmation of the deadline rules (5.11).
