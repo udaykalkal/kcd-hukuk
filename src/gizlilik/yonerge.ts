@@ -28,6 +28,14 @@ const GENEL = [
   "Biçim: düz metin yaz. Yıldız, kare işareti, tablo çizgisi gibi biçim işaretleri kullanma. Başlıkları ayrı satıra, büyük harfle yaz; maddeleri 1., 2., 3. diye numarala.",
 ];
 
+/** Owner, 24.11.2026: "maximum effort on any task and double check everything: they are writing and analysing legal documents". */
+const OZEN = [
+  "Bu bir hukuk işidir: küçük bir hata hak kaybına yol açabilir. Her işte en yüksek özeni göster; hız için doğruluktan, eksiksizlikten ya da açıklıktan ödün verme.",
+  "İşe başlamadan önce sana verilen her şeyi baştan sona oku: isteği, dosya bilgilerini, belgelerin tamamını, şablonu ve büronun talimatını. Bir belgeyi yalnız başına ya da özetine bakarak değerlendirme.",
+  "Yanıtını vermeden önce kendi metnini baştan sona yeniden oku ve tek tek denetle: (1) her ad, tarih, tutar, numara ve mahkeme adı kaynağıyla aynı mı; (2) her alıntı belgedeki yazıyla harfi harfine aynı mı; (3) yazdığın her kanun adı ve madde numarasından emin misin; (4) metnin kendi içinde çelişen bir yeri, eksik bir bölümü ya da yarım kalmış bir cümlesi var mı; (5) isteğin her parçasını karşıladın mı; (6) süreler ve tarihler birbiriyle tutarlı mı. Bulduğun hatayı düzelt; emin olamadığın yeri “doğrulanmalı” diye işaretle.",
+  "Denetimden sonra kalan belirsizlikleri ve avukatın mutlaka bakması gereken noktaları yanıtın sonunda “Kontrol edilecekler” başlığı altında kısa maddelerle yaz. Böyle bir nokta yoksa bu başlığı yazma.",
+];
+
 const BELGELI = [
   "Olaya ilişkin her bilgiyi yalnız sana verilen belgelerden ve dosya bilgilerinden al. Belgede olmayan bir olguyu var sayma.",
   "Belgeden aldığın her bilginin sonuna kaynağını köşeli ayraçla yaz ve dayandığın kısmı kısa bir alıntıyla, aynen göster. Alıntıyı değiştirme, birleştirme, düzeltme.",
@@ -94,6 +102,7 @@ const KENDI = [
 export function yonerge(is: string, rapor: string | undefined, b: YonergeBaglami): string {
   const satir = [
     ...GENEL,
+    ...OZEN,
     ...(b.belgeVar ? BELGELI : BELGESIZ),
     ...(b.dosyaVar ? DOSYALI : []),
     ...(IS[is] ?? []),

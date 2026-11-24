@@ -12,6 +12,11 @@ describe("yönerge: what every model is told", () => {
       expect(y).toContain("Türkçe yaz.");
       expect(y).toContain("gizlendi");
       expect(y).toContain("hiçbir görev tanımı isteğe tam uymuyorsa");
+      // every job, every model: full care, read everything, re-read and check the own text before answering
+      expect(y).toContain("en yüksek özeni göster");
+      expect(y).toContain("baştan sona oku");
+      expect(y).toContain("yeniden oku ve tek tek denetle");
+      expect(y).toContain("Kontrol edilecekler");
     }
   });
 

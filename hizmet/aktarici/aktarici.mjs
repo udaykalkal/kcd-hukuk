@@ -304,7 +304,8 @@ const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SAGLAYICI
 /** One question to a service of the common chat-completions shape. Throws `{ kod }` like `modelCagir`. */
 export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = fetch }) {
   // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
-  const eforu = efor === "low" || efor === "medium" || efor === "high" ? efor : efor === "xhigh" || efor === "max" ? "high" : null;
+  // unset means the highest this shape knows
+  const eforu = efor === "low" || efor === "medium" ? efor : "high";
   const gonder = (ek) =>
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
@@ -350,7 +351,10 @@ export async function modelListesi(kayit, getir = fetch) {
  */
 export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 
-export async function modelCagir({ anahtar, model, istem, efor = "high" }) {
+/** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
+export const VARSAYILAN_EFOR = "max";
+
+export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const istemci = new Anthropic({ apiKey: anahtar });
   let ileti;
@@ -359,7 +363,7 @@ export async function modelCagir({ anahtar, model, istem, efor = "high" }) {
       .stream({
         model,
         max_tokens: 32000,
-        output_config: { effort: EFORLAR.includes(efor) ? efor : "high" },
+        output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         messages: [{ role: "user", content: istem }],
@@ -384,7 +388,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const sorKayitla = (ham, istem, istenenModel, efor) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
-    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor });
+    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR });
     return secilen ? uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir }) : Promise.reject({ kod: "model_sec" });
   };
   const ayarYolu = join(veri, "ayar.json");

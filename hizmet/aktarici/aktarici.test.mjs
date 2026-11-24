@@ -291,6 +291,11 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   const y = await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model", efor: "xhigh" });
   assert.deepEqual(await y.json(), { text: "Uyumlu yanıt", model: "a-model" });
   assert.deepEqual(disari.at(-1), { adres: "https://integrate.api.nvidia.com/v1/chat/completions", yetki: `Bearer ${N}`, govde: { model: "a-model", messages: [{ role: "user", content: "Soru" }], max_tokens: 8000, reasoning_effort: "high" } });
+  // nothing chosen in the dropdown: the highest effort, on both kinds of provider
+  await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
+  assert.equal(disari.at(-1).govde.reasoning_effort, "high");
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
+  assert.equal(cagrilar.at(-1).efor, "max");
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
   assert.equal(disari.at(-1).govde.reasoning_effort, undefined);
@@ -309,7 +314,7 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
 
   assert.equal((await ist("/aktarici/kullanim", "GET", "uye@example.test")).status, 403);
   const ku = (await (await ist("/aktarici/kullanim", "GET", "sahip@example.test")).json()).kullanim;
-  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri]), [["uye@example.test", 2], ["baska@example.test", 3]]);
+  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri]), [["uye@example.test", 3], ["baska@example.test", 4]]);
   assert.equal(JSON.stringify(ku).includes("Merhaba"), false); // counts only
 
   assert.equal((await ist("/aktarici/anahtar", "DELETE", "uye@example.test")).status, 200);

@@ -253,6 +253,54 @@ A client's page then shows both: what they paid in fees and where their expense 
 3. The Masraf repairs on the copy; the Masraf dashboard.
 4. The owner checks the numbers against what the office knows; then the swap in `10- OFİS TABLOLARI`.
 
+## 4d. Full care, documents from Drive, and UYAP (owner, 24.11.2026)
+
+### Full care on every task (built)
+
+Every request to every model now also says: this is legal work and a small mistake can cost a right; read everything given
+before starting; before answering re-read the own text and check, one by one, every name, date, amount, number and court
+against its source, every quote letter for letter, every statute and article, contradictions and missing parts, whether
+every part of the request was met, and whether dates and deadlines agree; mark what stays uncertain; end with "Kontrol
+edilecekler" when something needs the lawyer's eye. The effort setting is the highest by default; the person may lower it
+in the dropdown. This costs more time and tokens per question, by the owner's choice.
+
+To add when documents are connected (next): the program's own second check, which does not rely on the model. The quote
+check that already exists (`alintiDogrula`) compares every quoted passage with the document it names and marks
+"doğrulanamadı" on the screen; a second pass can ask the model to review its own draft against the sources before the
+lawyer sees it.
+
+### Choosing documents from Drive when asking for a dilekçe (to build next)
+
+1. **Drive through the relay** (the address list already allows it): list a folder, search by name, read a file.
+2. **"Okunacak belgeler" picker** on Asistan and in "Yeni belge": opens at the dosya's own folder; a client switch shows
+   that client's folders and every dosya under them; search across the whole office Drive by file name; tick one or many,
+   from different folders and different clients; a running count and size; "Geçen seferki seçim". Nothing is ticked by
+   default, and only ticked files are read (the existing rule). The AYH folder stays read-only.
+3. **Reading the text:** Google Docs and Word files directly; PDFs, including scanned ones, by letting Google Drive itself
+   convert a temporary copy to text (Drive does the character recognition), so no reader has to be shipped in the page;
+   the temporary copy is removed at once. A file that gives no text is listed as "okunamadı" before anything is sent.
+4. **Templates** come from the office's template folder in the same picker ("Şablonla yaz").
+5. The request then carries the dosya's fields, the ticked documents and the template through the privacy gate, with the
+   directions for "write a document with a template", and the answer opens as a draft in the editor. The quote check runs
+   on the draft.
+
+### UYAP and tebligat (a plan in three steps; nothing built)
+
+UYAP's lawyer portal has no programme interface for an office to call: a lawyer signs in with e-imza, mobil imza or
+e-Devlet. Storing a lawyer's UYAP sign-in or signature in the program is ruled out. What can be done, safest first:
+
+1. **Bring in what UYAP gives the lawyer** (first): a downloaded evrak (UDF or PDF) or an exported list is dropped on the
+   dosya; the program reads the court, esas, document kind and dates, proposes the tebligat record and the deadline, and
+   the lawyer confirms with "Evraktan kontrol ettim" (the existing rule). No connection to UYAP at all.
+2. **A browser add-on as the "plug-in"** (second): while the lawyer is signed in to UYAP in their own browser, the add-on
+   reads the lists already on their screen (new evrak, tebligat, hearings, safahat) and hands them to the program, which
+   shows them under Bugün as items to accept. It never signs in, never clicks, never files anything. To check before
+   building: UYAP's terms of use on automated reading, and how stable its pages are.
+3. **UETS (PTT e-tebligat):** it notifies by e-mail and SMS; reading those notices from the office mailbox would give an
+   early warning, but needs a mail permission class the program does not hold today. Decide after steps 1 and 2.
+
+These facts about UYAP and UETS are from general knowledge and have not been checked against their current terms.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed

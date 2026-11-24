@@ -146,7 +146,7 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
   );
   const efor = (
     <select className="input" aria-label="Efor" value={secim.efor} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: e.target.value })}>
-      <option value="">Efor: varsayılan</option>
+      <option value="">Efor: en yüksek (varsayılan)</option>
       {sec.eforlar.map((x) => <option key={x} value={x}>{`Efor: ${EFOR_ADI[x] ?? x}`}</option>)}
     </select>
   );
