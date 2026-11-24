@@ -7,6 +7,7 @@ import { sureOnizle } from "../../../servis/sureOnizleme";
 import { Ikon } from "../../app/Ikon";
 import { kayitSatiri } from "../../kayitDurumu";
 import { Emsal } from "./Emsal";
+import { Ictihat } from "./Ictihat";
 import { Gundem } from "./Gundem";
 import { HesaplaKart } from "./Hesapla";
 import { resmiGirdiKur, resmiTabloGorunumu } from "../../../servis/resmiGirdi";
@@ -32,12 +33,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
           ))}
         </div>
       </div>
-      {sekme === "Süre hesabı" ? <Sure simdi={simdi} /> : sekme === "Hesapla" ? <HesaplaKart tablo={tablo} /> : sekme === "Emsal" ? <Emsal okuma={okuma} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : (
-        <div className="empty">
-          <h3>{sekme}</h3>
-          <p>İçtihat arama servisi henüz yok.</p>
-        </div>
-      )}
+      {sekme === "Süre hesabı" ? <Sure simdi={simdi} /> : sekme === "Hesapla" ? <HesaplaKart tablo={tablo} /> : sekme === "Emsal" ? <Emsal okuma={okuma} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : <Ictihat />}
     </div>
   );
 }
