@@ -668,7 +668,18 @@ when all eight have an answer and what was found is fixed or listed:
       the record is still saved and the screen offers "Klasörü şimdi aç". Existing records without a folder get the
       same button on their page. Relay: `POST /aktarici/belge/klasor` (only under a writable bound folder, the same
       name is never opened twice) — built and tested 24.11.2026. Page flow: in progress.
-- [ ] **5.4e "Yeni" adds everything** (owner, 24.11.2026 night, looking at the window: "ability to add masraf, görev,
+- [~] **5.4e — built 24.11.2026 and walked on the local copies:** eleven kinds (Dosya, Müvekkil, Duruşma, Görev,
+      Toplantı, Süre, Not, Tahsilat, Masraf, Tebligat, Belge), none greyed out; the picker with the chosen dosya's
+      details underneath; opened from a dosya page the dosya is pre-chosen; "Kaydedince bir tane daha ekle". Proved
+      in the browser: a Masraf saved from the window into the copied ledger (X-0745 for the test client); the window
+      at phone width. Found and fixed on the walk: **"Yeni" was hidden on a phone** (now a round plus in the top bar);
+      the copied expense ledger was closed to writing by `masrafCanliYaz` (switched on in the copies only). Not yet
+      tried in the browser: the other nine kinds' saves, keyboard use of the picker, "bir tane daha". Left from the
+      design: Görev and Toplantı cannot be tied to a müvekkil, and the forms do not ask öncelik, toplantı people and
+      place, which anlaşma a tahsilat pays, makbuz, who paid a masraf, yansıtılacak mı — the commands do not store
+      them yet (they come with the database's fuller records); "Takvime ekle"; Takvim's and Mali's own add buttons
+      still open their own pop-ups.
+- [ ] **5.4e "Yeni" adds everything (original task)** (owner, 24.11.2026 night, looking at the window: "ability to add masraf, görev,
       event etc., and the relevant details underneath once selected"). Today only Dosya and Müvekkil work; six kinds
       are greyed out and Masraf and Toplantı are not offered at all. The window becomes the one place to add anything:
       - **Kinds:** Dosya, Müvekkil, Duruşma, Görev, Toplantı / Etkinlik, Süre, Not, Tahsilat, Masraf, Tebligat, Belge.

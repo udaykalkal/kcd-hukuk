@@ -238,9 +238,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
                 <Ikon ad={okuma ? "check" : "cloudOff"} />
                 <span className="desk-txt">{durumMetni}</span>
               </button>
-              <button type="button" className="btn desk-only" onClick={() => yeniAc()}>
+              <button type="button" className="btn yeni-dugme" aria-label="Yeni" onClick={() => yeniAc()}>
                 <Ikon ad="plus" />
-                Yeni
+                <span className="yeni-yazi">Yeni</span>
               </button>
             </div>
           </header>
