@@ -5,7 +5,6 @@ import { ekranKaydi, kayitSatiri } from "../../kayitDurumu";
 import { disaAktar } from "../../../servis/disaAktar";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { useOturumOpsiyonel } from "../../kancalar";
-import { AgentKutu } from "./AgentKutu";
 import { taslakSil, taslakYaz } from "./taslakDurum";
 
 const YAZMA = "Yazma kapalı. Kopya üzerinde revizyon kontrolü doğrulanmadan dosya kaydedilmez.";
@@ -34,7 +33,6 @@ function tr(iso: string): string {
 export function BelgePencere({
   taslak,
   mode,
-  deneme,
   simdi,
   kim,
   dosya,
@@ -182,13 +180,6 @@ export function BelgePencere({
             <input id="oneri-in" className="input" value={oneriYazi} placeholder="Hangi paragraf değişsin?" onChange={(e) => setOneriYazi(e.target.value)} />
             <button type="button" className="btn sm" onClick={() => { if (oneriYazi.trim()) yaz(oneriKoy(taslak, oneriYazi)); }}>Öner</button>
           </div>
-          <AgentKutu
-            deneme={deneme}
-            simdi={simdi}
-            kim={kim}
-            {...(dosya ? { dosya } : {})}
-            acik={{ ad: taslak.ad, metin: taslak.paragraflar.map((p) => p.metin).join("\n") }}
-          />
         </div>
         <aside className="dw-panel" aria-label="Kontrol, kaynaklar, alanlar, sürümler">
           {mode === "page" ? (

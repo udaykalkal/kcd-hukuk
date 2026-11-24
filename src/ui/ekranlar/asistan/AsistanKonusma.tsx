@@ -1,0 +1,380 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { bugun } from "../../../cekirdek/tarih";
+import { hataMetni } from "../../../cekirdek/hata";
+import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
+import { denemeSor } from "../../../servis/deneme";
+import { Ikon } from "../../app/Ikon";
+import { useOturum } from "../../kancalar";
+import { ModelSecici } from "../ayarlar/ModelSecici";
+import { anahtarOku, type Giris } from "../ayarlar/tercih";
+import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
+import { mesajEkle, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
+import { DosyaBelgeleri } from "./DosyaBelgeleri";
+
+type Rapor = NonNullable<AsistanIstegi["rapor"]>;
+
+const ISLER: readonly (readonly [AsistanIs, string])[] = [
+  ["cevap", "Sor"],
+  ["yaz", "Dilekçe ya da belge yaz"],
+  ["rapor", "Rapor"],
+  ["eksik", "Eksikleri bul"],
+  ["arastir", "Belgelerde ara"],
+  ["eposta", "Müvekkile e-posta taslağı"],
+  ["takvim", "Tarih ve süreleri çıkar"],
+];
+const RAPORLAR: readonly Rapor[] = ["Durum", "İnceleme", "Karşılaştır", "Kronoloji"];
+/** The jobs whose answer is a paper the lawyer may open as a draft. */
+const BELGE_ISLERI: readonly AsistanIs[] = ["yaz", "rapor", "eposta"];
+
+const ORNEK: readonly (readonly [string, string, AsistanIs])[] = [
+  ["Cevap dilekçesi yaz", "Seçili dosyanın belgelerinden", "yaz"],
+  ["Süreleri çıkar", "İşaretlenen evraktan", "takvim"],
+  ["Müvekkile not yaz", "Taslak, siz gönderirsiniz", "eposta"],
+  ["Eksik belgeyi söyle", "Yalnızca okunan dosyalar", "eksik"],
+];
+
+/** The quick actions of a dosya: the job, whether the şablon picker opens, and the sentence put in the box. */
+const HIZLI: readonly { ad: string; is: AsistanIs; sablon?: true; cumle: string }[] = [
+  { ad: "Dilekçe yaz", is: "yaz", cumle: "Bu dosya için dilekçe yaz: " },
+  { ad: "Şablonla yaz", is: "yaz", sablon: true, cumle: "Seçtiğim şablonla bu dosya için yaz: " },
+  { ad: "Belgeleri özetle", is: "cevap", cumle: "İşaretlediğim belgeleri özetle: " },
+  { ad: "Süreleri çıkar", is: "takvim", cumle: "İşaretlediğim belgelerden süreleri ve tarihleri çıkar: " },
+  { ad: "Eksikleri bul", is: "eksik", cumle: "Bu dosyada eksik olan belge ve bilgileri bul: " },
+  { ad: "Müvekkile yaz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
+];
+
+/** What sits under an answer: the scope line, the model, and whether it may become a draft. */
+interface Ek {
+  metin: string;
+  kapsam: string;
+  model: string;
+  acilabilir: boolean;
+  baslik: string;
+}
+
+/** The dosya a conversation belongs to: its kayıt no, a short title and its Drive folder (empty when none is bound). */
+export interface KonusmaDosyasi {
+  kayitNo: string;
+  baslik: string;
+  klasor: string;
+}
+
+/**
+ * The working conversation with the model: messages, job, documents, şablon, the streamed answer, Durdur. On the Asistan
+ * page (no `dosya`) it keeps its messages in the shared chat store and has the page's own greeting. With a `dosya` it
+ * is the Agent of that dosya: quick actions, the dosya's own documents to tick, every request carries the kayıt no, and
+ * its messages stay in this component (so the page keeps it mounted while the dosya is open).
+ */
+export function AsistanKonusma({
+  giris,
+  simdi,
+  dosya,
+  onBelgeAc,
+}: {
+  giris: Giris;
+  simdi: Date;
+  dosya?: KonusmaDosyasi;
+  /** "Belge olarak aç": the page decides where the draft opens. */
+  onBelgeAc: (baslik: string, metin: string) => void;
+}) {
+  const [yazi, setYazi] = useState("");
+  const genel = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
+  const yerelListe = useRef<readonly Mesaj[]>([]);
+  const [, yenile] = useState(0);
+  const mesaj = dosya ? yerelListe.current : genel;
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  // the answer while it is being written, the seconds waited, and the handle that stops it
+  const [akan, setAkan] = useState("");
+  const [dusunuyor, setDusunuyor] = useState(false);
+  const [gecen, setGecen] = useState(0);
+  const durdurucu = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!gonderiliyor) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [gonderiliyor]);
+  const oturum = useOturum();
+  const deneme = giris === "deneme";
+  const modelli = oturum.modelli;
+  const belgeli = oturum.belgeli;
+  const acik = dosya ? modelli : deneme || modelli;
+  const [is, setIs] = useState<AsistanIs>("cevap");
+  const [rapor, setRapor] = useState<Rapor>("Durum");
+  const [belgeler, setBelgeler] = useState<readonly SeciliBelge[]>([]);
+  const [sablon, setSablon] = useState<SeciliBelge | null>(null);
+  const [secici, setSecici] = useState<"belge" | "sablon" | null>(null);
+  const [ekler, setEkler] = useState<Readonly<Record<number, Ek>>>({});
+  const [hizliAcik, setHizliAcik] = useState<boolean | null>(null);
+  const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
+  const [kopyalanan, setKopyalanan] = useState<number | null>(null);
+  const kutu = useRef<HTMLTextAreaElement>(null);
+  const [odak, setOdak] = useState(0);
+  const not = modelli
+    ? "Soru gizlilik kapısından geçer: gelir tutarları ve 11 haneli numaralar gitmez. Model sayfaya ve tabloya yazmaz."
+    : giris === "agentsiz"
+    ? "Bu oturumda model yok. Soru gönderilmez."
+    : giris === "deneme"
+      ? "Deneme hattı. Dosya, esas, belge, müvekkil adı ve kimlik numarası gitmez."
+      : giris === "claude"
+        ? "Model, Claude sayfasının hesabı. Dosya sorusu gizlilik kapısından geçince gider."
+        : "Anahtar bu bilgisayarda. Dosya ve belge, gizlilik kapısı kurulunca gider.";
+
+  // after a quick action the cursor goes to the end of the sentence put in the box
+  useEffect(() => {
+    if (odak === 0) return;
+    const k = kutu.current;
+    if (!k) return;
+    k.focus();
+    k.setSelectionRange(k.value.length, k.value.length);
+  }, [odak]);
+
+  function ekle(kim: Mesaj["kim"], metin: string, at: number) {
+    if (dosya) {
+      yerelListe.current = [...yerelListe.current, { kim, metin, at }];
+      yenile((n) => n + 1);
+    } else mesajEkle(kim, metin, at);
+  }
+  const uzunluk = () => (dosya ? yerelListe.current.length : sohbetOku().length);
+
+  function yanitEkle(metin: string, ek?: Ek) {
+    const yer = uzunluk();
+    ekle("model", metin, Date.now());
+    if (ek) setEkler((e) => ({ ...e, [yer]: ek }));
+  }
+
+  async function gonder() {
+    const soru = yazi;
+    if (!acik || gonderiliyor) return;
+    setYazi("");
+    setGonderiliyor(true);
+    ekle("ben", soru, simdi.getTime());
+    try {
+      if (modelli) {
+        const istek: AsistanIstegi = {
+          is,
+          soru,
+          belgeler,
+          ...(dosya ? { dosya: dosya.kayitNo } : {}),
+          ...(is === "rapor" ? { rapor } : {}),
+          ...(is === "yaz" && sablon ? { sablon } : {}),
+        };
+        const kes = new AbortController();
+        durdurucu.current = kes;
+        let toplanan = "";
+        setAkan("");
+        setDusunuyor(false);
+        const s = await asistanIste(oturum.islem, istek, bugun(simdi), { parca: (p) => { if (!p) { setDusunuyor(true); return; } toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+        if (s.durum === "red" && s.kod === "claude_durduruldu") {
+          // what was written before Durdur is kept as it is, marked unfinished
+          yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
+        } else if (s.durum === "yanit") {
+          yanitEkle(s.metin, { metin: s.metin, kapsam: s.kapsam, model: s.model, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
+        } else if (s.durum === "okunamadi") {
+          yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
+        } else {
+          yanitEkle(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));
+        }
+      } else {
+        const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
+        ekle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
+      }
+    } finally {
+      durdurucu.current = null;
+      setAkan("");
+      setGonderiliyor(false);
+    }
+  }
+
+  function hizliIs(h: (typeof HIZLI)[number]) {
+    setIs(h.is);
+    setYazi(h.cumle);
+    setOdak((n) => n + 1);
+    if (h.sablon && belgeli) setSecici("sablon");
+  }
+
+  async function kopyala(i: number, metin: string) {
+    try {
+      await navigator.clipboard.writeText(metin);
+      setKopyalanan(i);
+    } catch {
+      setKopyalanan(null);
+    }
+  }
+
+  const secimler = (
+    <>
+      {secici === "belge" ? <BelgeSecici baslik="Okunacak belgeler" secili={belgeler} onDegis={(y) => setBelgeler(y)} onKapat={() => setSecici(null)} /> : null}
+      {secici === "sablon" ? <BelgeSecici baslik="Şablon seç" tekli kokRolu="uygulama şablonları" secili={sablon ? [sablon] : []} onDegis={(y) => setSablon(y[0] ?? null)} onKapat={() => setSecici(null)} /> : null}
+    </>
+  );
+
+  const secenekler = modelli ? (
+    <div className="as2-secenek">
+      <select className="input" aria-label="İş" value={is} disabled={gonderiliyor} onChange={(e) => setIs(e.target.value as AsistanIs)}>
+        {ISLER.map(([k, ad]) => (
+          <option key={k} value={k}>{ad}</option>
+        ))}
+      </select>
+      {is === "rapor" ? (
+        <select className="input" aria-label="Rapor türü" value={rapor} disabled={gonderiliyor} onChange={(e) => setRapor(e.target.value as Rapor)}>
+          {RAPORLAR.map((r) => (
+            <option key={r} value={r}>{r}</option>
+          ))}
+        </select>
+      ) : null}
+      {belgeli && is === "yaz" ? <button type="button" className="btn sm" disabled={gonderiliyor} onClick={() => setSecici("sablon")}>Şablon seç</button> : null}
+    </div>
+  ) : null;
+
+  const cipler =
+    modelli && belgeli && (belgeler.length > 0 || (is === "yaz" && sablon)) ? (
+      <div className="as2-cipler">
+        {is === "yaz" && sablon ? (
+          <span className="chip">Şablon: {sablon.ad}<button type="button" className="as2-x" aria-label={`Şablonu kaldır: ${sablon.ad}`} onClick={() => setSablon(null)}>×</button></span>
+        ) : null}
+        {belgeler.map((b) => (
+          <span key={b.id} className="chip">{b.ad}<button type="button" className="as2-x" aria-label={`Kaldır: ${b.ad}`} onClick={() => setBelgeler(belgeler.filter((x) => x.id !== b.id))}>×</button></span>
+        ))}
+      </div>
+    ) : null;
+
+  const akanKutu =
+    modelli && gonderiliyor ? (
+      <div className="as2-mesaj as2-akan">
+        {akan ? <p className="muted">{akan}</p> : null}
+        <div className="as2-alt">
+          <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+          <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
+        </div>
+      </div>
+    ) : null;
+
+  function mesajlar() {
+    return mesaj.map((m, i) => {
+      const ek = ekler[i];
+      const burada = ek && ek.metin === m.metin ? ek : null;
+      const kopyalanabilir = dosya !== undefined && m.kim === "model";
+      return (
+        <div key={i} className="as2-mesaj">
+          <p className={m.kim === "ben" ? "" : "muted"}>{m.metin}</p>
+          {burada || kopyalanabilir ? (
+            <div className="as2-alt">
+              {burada ? <span className="as2-kapsam">{burada.kapsam} · {burada.model}</span> : null}
+              {burada?.acilabilir ? <button type="button" className="btn sm" onClick={() => onBelgeAc(burada.baslik, burada.metin)}>Belge olarak aç</button> : null}
+              {kopyalanabilir ? <button type="button" className="btn ghost sm" onClick={() => void kopyala(i, m.metin)}>{kopyalanan === i ? "Kopyalandı" : "Kopyala"}</button> : null}
+            </div>
+          ) : null}
+        </div>
+      );
+    });
+  }
+
+  if (dosya) {
+    if (!modelli) {
+      return (
+        <div className="ag-kok">
+          <p className="ag-yok">Model anahtarı yok. Ayarlar › Asistan’dan bir anahtar ekleyin. <a href="#ayarlar">Ayarlar</a></p>
+        </div>
+      );
+    }
+    const basladi = mesaj.length > 0 || gonderiliyor;
+    const hizli = hizliAcik ?? !basladi;
+    const bel = belgeAcik ?? !basladi;
+    return (
+      <>
+      <div className="ag-kok">
+        <div className="ag-ust">
+          <button type="button" className="ag-tog" aria-expanded={hizli} onClick={() => setHizliAcik(!hizli)}>
+            <Ikon ad={hizli ? "chevD" : "chevR"} sm />Hızlı işler
+          </button>
+          {hizli ? (
+            <div className="ag-hizli">
+              {HIZLI.map((h) => (
+                <button key={h.ad} type="button" className="btn sm" disabled={gonderiliyor} onClick={() => hizliIs(h)}>{h.ad}</button>
+              ))}
+            </div>
+          ) : null}
+          {belgeli ? (
+            <>
+              <button type="button" className="ag-tog" aria-expanded={bel} onClick={() => setBelgeAcik(!bel)}>
+                <Ikon ad={bel ? "chevD" : "chevR"} sm />{bel ? `Dosya belgeleri (${belgeler.length} seçili)` : `Belgeler (${belgeler.length})`}
+              </button>
+              {bel ? <DosyaBelgeleri klasor={dosya.klasor} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
+            </>
+          ) : null}
+        </div>
+        <div className="as-msgs ag-msgs">
+          {mesaj.length > 0 || gonderiliyor ? <div className="card-b">{mesajlar()}{akanKutu}</div> : null}
+        </div>
+        <div className="ag-alt">
+          {secenekler}
+          {cipler}
+          <div className="composer">
+            <label className="sr-only" htmlFor="ag-in">Agent’a yazın</label>
+            <textarea id="ag-in" ref={kutu} className="textarea" rows={3} placeholder="Ne yapalım? Bir hızlı iş seçin ya da yazın" value={yazi} disabled={gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
+            <div className="composer-b">
+              {belgeli ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button> : null}
+              <span className="small faint">Yalnız işaretlediğiniz belgeler okunur.</span>
+              <span className="grow" />
+              <button type="button" className="btn icon send" disabled={gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {secimler}
+      </>
+    );
+  }
+
+  return (
+    <>
+    <div className="pane grow as-main">
+      <div className="as-ctx">
+        <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
+        {modelli ? <ModelSecici dar /> : null}
+        <span className="small faint">{not}</span>
+      </div>
+      <div className="as-msgs">
+        {mesaj.length === 0 ? (
+          <div className="as-hello">
+            <h2>Ne yapalım?</h2>
+            <p className="muted">{not} Model sayfaya yazmaz.</p>
+            <div className="ex-grid">
+              {ORNEK.map(([t, s, j]) => (
+                <button key={t} type="button" className="ex" disabled={!acik} title={acik ? "Soruyu kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => { setYazi(t); if (modelli) setIs(j); }}>
+                  <span className="t">{t}</span>
+                  <span className="s">{s}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="card-b">
+            {mesajlar()}
+            {akanKutu}
+          </div>
+        )}
+      </div>
+      <div className="as-comp">
+        {secenekler}
+        {cipler}
+        <div className="composer big">
+          <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
+          <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
+          <div className="composer-b">
+            {modelli && belgeli ? (
+              <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button>
+            ) : (
+              <button type="button" className="btn ghost icon sm" disabled title="Belge, gizlilik kapısından geçmeden gitmez." aria-label="Dosya ekle"><Ikon ad="paperclip" sm /></button>
+            )}
+            <span className="grow" />
+            <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {secimler}
+    </>
+  );
+}

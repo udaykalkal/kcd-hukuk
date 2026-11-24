@@ -41,7 +41,7 @@ export function taslakAc(dosya: KagitDosya, sablon: Sablon, talimat: string, zam
 }
 
 /** An unsaved draft whose body is the given text: paragraphs are the blocks between blank lines, the first one heads the paper. */
-export function taslakMetinden(baslik: string, metin: string, zaman: string, kim: string): Taslak {
+export function taslakMetinden(baslik: string, metin: string, zaman: string, kim: string, dosyaNo = ""): Taslak {
   sira += 1;
   const bos: KagitDosya = { tur: "dava", kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
   const temel = kagitKur(`b${sira}`, bos, "Şablonsuz", baslik, zaman, kim);
@@ -49,7 +49,7 @@ export function taslakMetinden(baslik: string, metin: string, zaman: string, kim
   const paragraflar = (bloklar.length ? bloklar : [""]).map((m, i) => ({ id: `p${i + 1}`, rol: i === 0 ? ("baslik" as const) : ("govde" as const), metin: m }));
   const { oneri: _birak, ...kalan } = temel;
   void _birak;
-  const taslak: Taslak = { ...kalan, paragraflar, surumler: [{ no: 1, kim, ne: "Asistan yanıtı · taslak", zaman }] };
+  const taslak: Taslak = { ...kalan, ...(dosyaNo ? { dosyaNo } : {}), paragraflar, surumler: [{ no: 1, kim, ne: "Asistan yanıtı · taslak", zaman }] };
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
   yayin([taslak, ...liste]);
   return taslak;
