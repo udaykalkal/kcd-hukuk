@@ -2,6 +2,41 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
+## Where we stopped (24.11.2026, evening — the owner went offline; resume from here)
+
+**Live on the hosted site** (`main`, published): streaming answers, multiple API keys, the navy KCD logo, the Dosya
+page with Dava özeti, the dosya's Agent panel, the rebuilt Belge window, the İçtihat screen, the readable notice card.
+
+**Not published yet — on local branch `faz5/bugun`** (checkout `~/Documents/KCD Hukuk 2.0`):
+1. Resmî Gazete through the relay (`/aktarici/gazete`), with its relay test; `src/servis/gazete.test.ts` adapted
+   (uncommitted edit; `npm run tam` was running when we stopped — rerun it, judge by exit code).
+2. The Asistan page rebuild (branch `faz5/asistan-sayfa`, merged into `faz5/bugun`): one centred conversation, no
+   "Sohbetler" column, six quick cards, the document opens only on "Belge olarak aç". **Not yet walked in a browser.**
+3. The rule and plan commits: "Screen walk" table, "Audit of each screen" (eight questions), the day's journeys.
+
+**Still being built by a helper when we stopped:** the Bugün screen (brief: task 5.6; expected branch
+`faz5/bugun-ekran` in a worktree under `.claude/worktrees/`). If the branch does not exist, the brief is in 5.6 and
+the query `ikiHafta` is to be written in `src/alan/bugun/sorgular.ts`.
+
+**Next steps, in order:**
+1. `npm run tam` and the relay tests on `faz5/bugun`; commit the gazette test.
+2. Merge `faz5/bugun-ekran` if it exists (expect a small conflict at the end of `src/ui/gorunum/screens.css`: keep both).
+3. Walk the Asistan page and Bugün whole, desktop and narrow, on the local relay (`.claude/launch.json` config
+   `kcd-aktarici`, port 8787; sign a test session with `oturumImzala` from `hizmet/aktarici/veri/ayar.json`); answer the
+   eight audit questions for each; fix what is found.
+4. Merge to `main`, push (publishes itself), then walk both on the hosted site with the NVIDIA key
+   (model `nvidia/nemotron-3-ultra-550b-a55b`).
+5. Then down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b),
+   Takvim (5.7), Emsal while writing (5.3), calculators (5.9), Mali (5.8), UYAP tab (5.5).
+
+**Waiting for the owner:** yes/no to switching the office database (Firestore) on, and the other three decisions in
+`docs/KURULUM-VE-BAKIM.md` §4h-b; upload of `tasarim/logo/google-onay-120.png` on Google's Branding page; the office's
+confirmation of the deadline rules (5.11).
+
+**Test data on the copies:** test dosya D-9001 with its own test Drive folder; test folder "DENEME · dosyasız
+çalışmalar"; a test özet on D-0347; BELGE KAYITLARI rows BK-0001 and BK-0002. The case-law machine was at Yargıtay
+file 17 of 17 (still to do: check it finished, load Emsal then Danıştay, shrink the machine to e2-micro).
+
 ## How to do every step (the loop)
 
 ```bash
