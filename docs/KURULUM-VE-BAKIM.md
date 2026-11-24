@@ -339,3 +339,15 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   not needed by the hosted program.
 - Owner's further asks recorded as designs in §4b: the key store, the Asistan and Agent flow, templates, and the case-law
   search on Google Cloud.
+- **Defect found by the owner on the hosted copy, fixed:** a browser that had never opened the program showed the old
+  chooser "Nasıl açalım?" (e-mail and password) after a correct Google sign-in. The session now says the host proved the
+  person (`kimlikli`) and the shell skips the chooser. Test `ui/app/kimlikliAcilis.test.tsx` failed before the fix. Also new
+  at the relay: signed in but no office approval → an owner sees one button "Ofis bağlantısını onayla", a member sees that
+  the office connection is not set up yet.
+- **Hosted copy proved (revision 2 on Cloud Run):** the owner signed in with Google and approved the office connection
+  once; the approval is version 1 of the secret `kcd-ofis-jetonu`. The program opened connected to the copies and greeted
+  the person. "Pasif yap" and "Geri al" on client M-0120 through the hosted relay: 15 requests, 4.3 seconds, about 0.28 s
+  each. After a forced restart on a fresh instance the service still reports the office connection: the approval survives.
+- Open on the hosted copy: the Google app is still in testing mode (the approval lasts 7 days and only listed testers can
+  sign in) until the homepage and privacy page exist and "Publish app" is pressed; the program's own "Çıkış" does not yet
+  end the Google sign-in at the relay (`/aktarici/oturum/cikis` does).

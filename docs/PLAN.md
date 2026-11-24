@@ -358,7 +358,7 @@ For each slice below, one branch `faz3/<slice>`:
 - [ ] **4a.1b Findings of the live test.** The fourteen findings and the order of work are in `docs/KURULUM-VE-BAKIM.md` §9–§10. Each defect starts with a failing test. Order: speed and whole writes (with 4a.2, 4a.3), the data-reading defects (e-SMM, AY totals, Takvim week, old hearings), what a lawyer sees first, then 4a.4.
 - [x] **4a.2 One batched write per file** (`values:batchUpdate` in the plug; today one request per range can stop half way).
 - [ ] **4a.3 Write lock per file in the relay** (closes the gap between the last re-read and the write, and two devices taking the same new number).
-- [ ] **4a.4 Hosting and the lawyers' login** (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
+- [~] **4a.4 Hosting and the lawyers' login** — done 24.11.2026: Google sign-in checked against EKİP, Cloud Run, secrets, private repository, `npm run yayinla` (log in `docs/KURULUM-VE-BAKIM.md` §8). Left: Google app to production, publish from the repository without the Mac, Drive / Calendar / model / key store / control panel / İçtihat through the relay (§4b). Original line: (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
 - [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
 
 ## Separate project — case-law search (not in this repository)
