@@ -1,0 +1,295 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { hataMetni } from "../../../cekirdek/hata";
+import { Pencere } from "../../ds";
+import type { AramaIstegi, IctihatPlug, KararOzeti, KaynakDurumu } from "../../../servis/ictihat";
+
+const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
+/** A decision's heading. A decision without a court line is named by its source's own name, never by its code. */
+export const kunye = (k: { mahkeme: string; kaynak?: string; esas: string; karar: string; tarih: string }, adlar?: ReadonlyMap<string, string>): string =>
+  `${k.mahkeme || (k.kaynak ? (adlar?.get(k.kaynak) ?? k.kaynak) : "")} · ${k.esas} E., ${k.karar} K.${k.tarih ? ` · ${trGun(k.tarih)}` : ""}`;
+const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The list of sources of a service and the sentence to show when it cannot be read; read again every few seconds while a download runs. */
+export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurumu[] | null; hata: string; yenile: () => Promise<void>; sifirla: () => void } {
+  const [kaynaklar, setKaynaklar] = useState<KaynakDurumu[] | null>(null);
+  const [hata, setHata] = useState("");
+  const yenile = useCallback(async () => {
+    if (!plug) return;
+    const r = await plug.durum();
+    if (r.ok) {
+      setKaynaklar(r.deger);
+      setHata("");
+    } else {
+      setHata(hataMetni(r.kod, r.p ?? {}));
+      setKaynaklar(null);
+    }
+  }, [plug]);
+  useEffect(() => {
+    void yenile();
+  }, [yenile]);
+  const calisan = kaynaklar?.some((k) => k.is.durum === "iniyor" || k.is.durum === "indeksleniyor") ?? false;
+  useEffect(() => {
+    if (!calisan) return;
+    const t = setInterval(() => void yenile(), 3000);
+    return () => clearInterval(t);
+  }, [calisan, yenile]);
+  return { kaynaklar, hata, yenile, sifirla: () => setKaynaklar(null) };
+}
+
+/** What a screen hands to the decision view for its own buttons: the heading, the whole text and the words the lawyer selected in it. */
+export interface KararBilgisi {
+  ad: string;
+  metin: string;
+  secilen: string;
+}
+
+/** The whole decision: a find-in-text bar (matches highlighted, counted, stepped), a copy-the-citation button and the screen's own actions. */
+function KararGorunumu({ ad, metin, eylemler }: { ad: string; metin: string; eylemler?: (k: KararBilgisi) => ReactNode }) {
+  const [bul, setBul] = useState("");
+  const [sira, setSira] = useState(0);
+  const [kopyalandi, setKopyalandi] = useState(false);
+  const [secilen, setSecilen] = useState("");
+  const govde = useRef<HTMLDivElement>(null);
+  const parcalar = useMemo(() => {
+    const t = bul.trim();
+    return t ? metin.split(new RegExp(`(${regexKacir(t)})`, "gi")) : null;
+  }, [metin, bul]);
+  const adet = parcalar ? Math.floor(parcalar.length / 2) : 0;
+  const gecerli = adet ? Math.min(sira, adet - 1) : 0;
+  useEffect(() => {
+    govde.current?.querySelector<HTMLElement>("mark.su")?.scrollIntoView?.({ block: "center" });
+  }, [gecerli, bul]);
+  // the words selected inside the decision text, and only there
+  useEffect(() => {
+    if (!eylemler) return;
+    const oku = () => {
+      const s = window.getSelection?.();
+      const kutu = govde.current;
+      if (!s || !kutu || s.isCollapsed || !s.anchorNode || !s.focusNode || !kutu.contains(s.anchorNode) || !kutu.contains(s.focusNode)) {
+        setSecilen("");
+        return;
+      }
+      setSecilen(s.toString());
+    };
+    document.addEventListener("selectionchange", oku);
+    return () => document.removeEventListener("selectionchange", oku);
+  }, [eylemler]);
+  const git = (d: number) => setSira(adet ? (gecerli + d + adet) % adet : 0);
+  const kopyala = async () => {
+    try {
+      await navigator.clipboard.writeText(ad);
+      setKopyalandi(true);
+    } catch {
+      setKopyalandi(false);
+    }
+  };
+  let n = -1;
+  return (
+    <>
+      <div className="ic-arac">
+        <input className="input" aria-label="Metinde ara" placeholder="Metinde ara" value={bul} onChange={(e) => { setBul(e.target.value); setSira(0); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); git(e.shiftKey ? -1 : 1); } }} />
+        <span className="small muted" aria-label="Eşleşme sayısı">{bul.trim() ? `${adet ? gecerli + 1 : 0} / ${adet}` : ""}</span>
+        <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(-1)}>Önceki</button>
+        <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(1)}>Sonraki</button>
+        <button type="button" className="btn sm" onClick={() => void kopyala()}>Künyeyi kopyala</button>
+        {eylemler?.({ ad, metin, secilen })}
+        {kopyalandi ? <span className="small" role="status">Kopyalandı</span> : null}
+      </div>
+      <div ref={govde} className="ic-metin" data-karar-metni="">
+        {parcalar ? parcalar.map((p, i) => {
+          if (i % 2 === 0) return p;
+          n += 1;
+          return <mark key={i} className={n === gecerli ? "su" : undefined}>{p}</mark>;
+        }) : metin}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Search and decision view over the decisions of the İçtihat service: the search row, the filters, the source chips, the
+ * results, and the opened decision. The decision opens in its own window (`karar="pencere"`, the İçtihat page) or in a
+ * pane beside the results (`karar="yan"`, the side window of a working page). The screen adds its own buttons to the
+ * decision's toolbar through `eylemler`. Nothing here writes a sheet.
+ */
+export function IctihatArama({
+  plug,
+  kaynaklar,
+  hata = "",
+  karar = "pencere",
+  eylemler,
+  kaynakBolumu = true,
+}: {
+  plug: IctihatPlug;
+  kaynaklar: KaynakDurumu[] | null;
+  /** The sentence to show when the list of sources could not be read. */
+  hata?: string;
+  karar?: "pencere" | "yan";
+  eylemler?: (k: KararBilgisi) => ReactNode;
+  /** True where the page has its own "Kaynaklar (yönetici)" section the empty state may point to. */
+  kaynakBolumu?: boolean;
+}) {
+  const adlar = new Map((kaynaklar ?? []).map((x) => [x.kaynak, x.ad] as const));
+  const [q, setQ] = useState("");
+  const [mahkeme, setMahkeme] = useState("");
+  const [yilBas, setYilBas] = useState("");
+  const [yilSon, setYilSon] = useState("");
+  const [sonuc, setSonuc] = useState<KararOzeti[] | null>(null);
+  const [acik, setAcik] = useState<{ ad: string; metin: string } | null>(null);
+  const [aranior, setAraniyor] = useState(false);
+  const [gecen, setGecen] = useState(0);
+  const [aramaHata, setAramaHata] = useState("");
+  const [durduruldu, setDurduruldu] = useState(false);
+  const [acmaHata, setAcmaHata] = useState("");
+  // the sources picked as chips; empty means every ready source
+  const [secili, setSecili] = useState<string[]>([]);
+  const kes = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    if (!aranior) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [aranior]);
+  // a window closed in the middle of a search stops the request
+  useEffect(() => () => kes.current?.abort(), []);
+
+  const hazirlar = (kaynaklar ?? []).filter((k) => k.hazir);
+
+  async function ara(e: FormEvent) {
+    e.preventDefault();
+    if (!q.trim() || aranior) return;
+    const benim = new AbortController();
+    kes.current = benim;
+    setAraniyor(true);
+    setAramaHata("");
+    setDurduruldu(false);
+    const sec = secili.filter((x) => hazirlar.some((h) => h.kaynak === x));
+    const istek: AramaIstegi = { q, limit: 20, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
+    const r = await plug.ara(istek);
+    // a search the lawyer gave up on (Vazgeç) or replaced leaves nothing behind
+    if (kes.current !== benim || benim.signal.aborted) return;
+    kes.current = null;
+    setAraniyor(false);
+    if (r.ok) setSonuc(r.deger);
+    else {
+      setSonuc(null);
+      setAramaHata(hataMetni(r.kod, r.p ?? {}));
+    }
+  }
+
+  function vazgec() {
+    kes.current?.abort();
+    kes.current = null;
+    setAraniyor(false);
+    setDurduruldu(true);
+  }
+
+  async function ac(k: KararOzeti) {
+    const r = await plug.karar(k.kimlik);
+    if (r.ok) {
+      setAcik({ ad: kunye(k, adlar), metin: r.deger.metin });
+      setAcmaHata("");
+    } else setAcmaHata(hataMetni(r.kod, r.p ?? {}));
+  }
+
+  function cipDegistir(kaynak: string) {
+    const simdi = secili.length === 0 ? hazirlar.map((h) => h.kaynak) : secili;
+    const yeni = simdi.includes(kaynak) ? simdi.filter((x) => x !== kaynak) : [...simdi, kaynak];
+    setSecili(yeni.length === hazirlar.length || yeni.length === 0 ? [] : yeni);
+  }
+
+  const yanda = karar === "yan" && acik !== null;
+  const sonuclar = (
+    <div className="ic-sonuclar ia-sonuc">
+      {aranior ? (
+        <p className="ic-bos ia-bekle" role="status">
+          <span>Aranıyor…</span> <span>{gecen} sn</span>
+          <button type="button" className="btn sm" onClick={vazgec}>Vazgeç</button>
+        </p>
+      ) : aramaHata ? <p className="ic-bos" role="alert">Arama olmadı: {aramaHata}</p> : durduruldu ? <p className="ic-bos">Arama durduruldu.</p> : sonuc ? (
+        sonuc.length === 0 ? <p className="ic-bos">Bu aramayla karar bulunamadı.</p> : (
+          <>
+            <p className="small muted ic-adet">{sonuc.length.toLocaleString("tr-TR")} karar</p>
+            <ul aria-label="Sonuçlar" className="ic-liste">
+              {sonuc.map((k) => (
+                <li key={k.kimlik}>
+                  <button type="button" className="ic-satir" aria-label="Kararı aç" onClick={() => void ac(k)}>
+                    <strong className="ic-kunye">{kunye(k, adlar)}</strong>
+                    <span className="ic-parca">{k.parca}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      ) : kaynaklar && hazirlar.length === 0 ? (
+        <p className="ic-bos">{kaynakBolumu ? "Henüz aranabilir kaynak yok. Aramak için en az bir kaynağın indirilmesi gerekir; bu, aşağıdaki \"Kaynaklar (yönetici)\" bölümünden yapılır." : "Henüz aranabilir kaynak yok. Aramak için en az bir kaynağın indirilmesi gerekir; bunu yönetici Hukuk › İçtihat sayfasından yapar."}</p>
+      ) : hazirlar.length > 0 ? (
+        <p className="ic-bos">Henüz arama yapmadınız. Konu kelimelerini yazıp Ara'ya basın.</p>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className={yanda ? "ia-kok ia-yanda" : "ia-kok"}>
+      {hata || acmaHata ? <p className="small" role="alert">{hata || acmaHata}</p> : null}
+      {hazirlar.length > 0 ? (
+        <form className="ic-ara ia-ust" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>
+          <div className="ic-kutu">
+            <input className="input ic-q" aria-label="Ne arıyorsunuz" placeholder="Konu kelimeleri: ör. kira tespit emsal bedel" value={q} onChange={(e) => setQ(e.target.value)} />
+            <button type="submit" className="btn primary" disabled={aranior || !q.trim()}>Ara</button>
+          </div>
+          <div className="ic-suzgec">
+            <input className="input" aria-label="Mahkeme / daire" placeholder="Mahkeme / daire" value={mahkeme} onChange={(e) => setMahkeme(e.target.value)} />
+            <input className="input ic-yil" aria-label="En erken yıl" placeholder="En erken yıl" inputMode="numeric" value={yilBas} onChange={(e) => setYilBas(e.target.value)} />
+            <input className="input ic-yil" aria-label="En geç yıl" placeholder="En geç yıl" inputMode="numeric" value={yilSon} onChange={(e) => setYilSon(e.target.value)} />
+          </div>
+          <div className="ic-cipler" role="group" aria-label="Aranacak kaynaklar">
+            {(kaynaklar ?? []).map((k) => {
+              if (k.hazir) {
+                const acikMi = secili.length === 0 || secili.includes(k.kaynak);
+                return <button key={k.kaynak} type="button" className={`chip toggle lg${acikMi ? " accent" : ""}`} aria-pressed={acikMi} onClick={() => cipDegistir(k.kaynak)}>{k.ad}</button>;
+              }
+              const hazirlaniyor = k.is.durum === "iniyor" || k.is.durum === "indeksleniyor";
+              return <button key={k.kaynak} type="button" className="chip lg" disabled>{k.ad}{hazirlaniyor ? ` · hazırlanıyor ${k.is.dosya ?? 0}/${k.is.toplam ?? "?"}` : " · hazır değil"}</button>;
+            })}
+          </div>
+          <p className="small muted ic-yardim">Aramaya müvekkil adı ya da kimlik bilgisi yazmayın; konu kelimeleri yeter. "Tırnak içi" ifade aynen aranır; kelime ekleri hoşgörülür.</p>
+        </form>
+      ) : null}
+      {karar === "yan" ? (
+        <div className="ia-govde">
+          {sonuclar}
+          {acik ? (
+            <section className="ia-karar" aria-label="Karar">
+              <header className="ia-karar-h">
+                <strong className="ia-karar-ad">{acik.ad}</strong>
+                <button type="button" className="btn ghost sm" aria-label="Kararı kapat" onClick={() => setAcik(null)}>Kapat</button>
+              </header>
+              <KararGorunumu key={acik.ad} ad={acik.ad} metin={acik.metin} {...(eylemler ? { eylemler } : {})} />
+            </section>
+          ) : null}
+        </div>
+      ) : sonuclar}
+      <p className="small muted">Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın.</p>
+      {karar === "pencere" && acik ? (
+        <Pencere baslik={acik.ad} onKapat={() => setAcik(null)} boyut="genis">
+          <KararGorunumu ad={acik.ad} metin={acik.metin} {...(eylemler ? { eylemler } : {})} />
+        </Pencere>
+      ) : null}
+    </div>
+  );
+}
+
+/** The side window "İçtihat" of a working page: the search and the decision beside it, with the page's own buttons on a decision. */
+export function IctihatPenceresi({ plug, onKapat, eylemler }: { plug: IctihatPlug; onKapat: () => void; eylemler?: (k: KararBilgisi) => ReactNode }) {
+  const { kaynaklar, hata } = useKaynaklar(plug);
+  return (
+    <Pencere baslik="İçtihat" onKapat={onKapat} boyut="genis">
+      <div className="ia-pencere">
+        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} karar="yan" kaynakBolumu={false} {...(eylemler ? { eylemler } : {})} />
+      </div>
+    </Pencere>
+  );
+}

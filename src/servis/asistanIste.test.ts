@@ -78,4 +78,30 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     await t.oturum.ac();
     expect(await asistanIste(t.oturum, { is: "cevap", soru: "Soru", belgeler: [] }, BUGUN)).toEqual({ durum: "red", kod: "anahtar_yok" });
   });
+
+  it("extra sources (a decision) go to the model after the documents, are cut to the document limit, and are counted in the scope line", async () => {
+    const { oturum, istemler } = await kur(kaynak());
+    const uzun = `Karar başı. ${"x".repeat(30_000)}`;
+    const s = await asistanIste(oturum, { is: "cevap", soru: "Emsal göster.", belgeler: [{ id: "b1", ad: "Rapor.pdf" }, { id: "b2", ad: "Tanık.udf" }], ekKaynaklar: [{ ad: "Yargıtay 3. HD · 2025/10 E., 2026/5 K.", metin: "Kira bedelinin tespiti davasında kiracının itirazı yerindedir." }, { ad: "Uzun karar", metin: uzun }] }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    const istem = istemler[0] ?? "";
+    expect(istem).toContain("Yargıtay 3. HD · 2025/10 E., 2026/5 K.");
+    expect(istem).toContain("kiracının itirazı yerindedir");
+    expect(istem.indexOf("Bilirkişi raporuna göre")).toBeLessThan(istem.indexOf("kiracının itirazı yerindedir"));
+    expect(istem).not.toContain("x".repeat(25_001));
+    if (s.durum === "yanit") {
+      expect(s.kapsam).toContain("Okunan: 2 belge, 2 karar");
+      expect(s.kapsam).toContain("Kısaltıldı: Uzun karar");
+    }
+  });
+
+  it("extra sources count toward the document limit and a decision alone is enough to send", async () => {
+    const { oturum, istemler } = await kur(kaynak());
+    const cok = Array.from({ length: BELGE_AZAMI }, (_, i) => ({ id: `x${i}`, ad: `x${i}` }));
+    expect(await asistanIste(oturum, { is: "cevap", soru: "Soru", belgeler: cok, ekKaynaklar: [{ ad: "K", metin: "m" }] }, BUGUN)).toEqual({ durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } });
+    const s = await asistanIste(oturum, { is: "cevap", soru: "Soru", belgeler: [], ekKaynaklar: [{ ad: "K", metin: "Karar metni burada." }] }, BUGUN);
+    expect(s.durum).toBe("yanit");
+    expect(istemler[0]).toContain("Karar metni burada.");
+    if (s.durum === "yanit") expect(s.kapsam).toContain("Okunan: 0 belge, 1 karar (siz seçtiniz)");
+  });
 });

@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
 import { denemeSor } from "../../../servis/deneme";
+import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { mesajEkle, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
+import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 
 type Rapor = NonNullable<AsistanIstegi["rapor"]>;
@@ -63,12 +65,15 @@ export function AsistanKonusma({
   simdi,
   dosya,
   onBelgeAc,
+  ictihat,
 }: {
   giris: Giris;
   simdi: Date;
   dosya?: KonusmaDosyasi;
   /** "Belge olarak aç": the page decides where the draft opens. */
   onBelgeAc: (baslik: string, metin: string) => void;
+  /** The İçtihat service to search from the composer; by default the office relay's, when the session has it. */
+  ictihat?: IctihatPlug;
 }) {
   const [yazi, setYazi] = useState("");
   const genel = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
@@ -92,11 +97,15 @@ export function AsistanKonusma({
   const modelli = oturum.modelli;
   const belgeli = oturum.belgeli;
   const acik = dosya ? modelli : deneme || modelli;
+  const ictihatPlug = useMemo(() => ictihat ?? (oturum.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum.kimlikli]);
   const [is, setIs] = useState<AsistanIs>("cevap");
   const [rapor, setRapor] = useState<Rapor>("Durum");
   const [belgeler, setBelgeler] = useState<readonly SeciliBelge[]>([]);
   const [sablon, setSablon] = useState<SeciliBelge | null>(null);
   const [secici, setSecici] = useState<"belge" | "sablon" | null>(null);
+  // court decisions added to the request as sources (named by their künye), and the side window that finds them
+  const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
+  const [ictihatAcik, setIctihatAcik] = useState(false);
   const [ekler, setEkler] = useState<Readonly<Record<number, Ek>>>({});
   const [hizliAcik, setHizliAcik] = useState<boolean | null>(null);
   const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
@@ -151,6 +160,7 @@ export function AsistanKonusma({
           ...(dosya ? { dosya: dosya.kayitNo } : {}),
           ...(is === "rapor" ? { rapor } : {}),
           ...(is === "yaz" && sablon ? { sablon } : {}),
+          ...(kararlar.length ? { ekKaynaklar: kararlar } : {}),
         };
         const kes = new AbortController();
         durdurucu.current = kes;
@@ -199,6 +209,15 @@ export function AsistanKonusma({
     <>
       {secici === "belge" ? <BelgeSecici baslik="Okunacak belgeler" secili={belgeler} onDegis={(y) => setBelgeler(y)} onKapat={() => setSecici(null)} /> : null}
       {secici === "sablon" ? <BelgeSecici baslik="Şablon seç" tekli kokRolu="uygulama şablonları" secili={sablon ? [sablon] : []} onDegis={(y) => setSablon(y[0] ?? null)} onKapat={() => setSecici(null)} /> : null}
+      {ictihatAcik && ictihatPlug ? (
+        <IctihatPenceresi
+          plug={ictihatPlug}
+          onKapat={() => setIctihatAcik(false)}
+          eylemler={(k) => (
+            <button type="button" className="btn sm primary" onClick={() => { setKararlar((l) => (l.some((x) => x.ad === k.ad) ? l : [...l, { ad: k.ad, metin: k.metin }])); setIctihatAcik(false); }}>Sohbete ekle</button>
+          )}
+        />
+      ) : null}
     </>
   );
 
@@ -221,13 +240,16 @@ export function AsistanKonusma({
   ) : null;
 
   const cipler =
-    modelli && belgeli && (belgeler.length > 0 || (is === "yaz" && sablon)) ? (
+    modelli && ((belgeli && (belgeler.length > 0 || (is === "yaz" && sablon))) || kararlar.length > 0) ? (
       <div className="as2-cipler">
-        {is === "yaz" && sablon ? (
+        {belgeli && is === "yaz" && sablon ? (
           <span className="chip">Şablon: {sablon.ad}<button type="button" className="as2-x" aria-label={`Şablonu kaldır: ${sablon.ad}`} onClick={() => setSablon(null)}>×</button></span>
         ) : null}
-        {belgeler.map((b) => (
+        {belgeli ? belgeler.map((b) => (
           <span key={b.id} className="chip">{b.ad}<button type="button" className="as2-x" aria-label={`Kaldır: ${b.ad}`} onClick={() => setBelgeler(belgeler.filter((x) => x.id !== b.id))}>×</button></span>
+        )) : null}
+        {kararlar.map((k) => (
+          <span key={k.ad} className="chip">⚖ {k.ad}<button type="button" className="as2-x" aria-label={`Kararı kaldır: ${k.ad}`} onClick={() => setKararlar(kararlar.filter((x) => x.ad !== k.ad))}>×</button></span>
         ))}
       </div>
     ) : null;
@@ -308,6 +330,7 @@ export function AsistanKonusma({
             <textarea id="ag-in" ref={kutu} className="textarea" rows={3} placeholder="Ne yapalım? Bir hızlı iş seçin ya da yazın" value={yazi} disabled={gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
             <div className="composer-b">
               {belgeli ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button> : null}
+              {ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
               <span className="small faint">Yalnız işaretlediğiniz belgeler okunur.</span>
               <span className="grow" />
               <button type="button" className="btn icon send" disabled={gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
@@ -360,6 +383,7 @@ export function AsistanKonusma({
             ) : (
               <button type="button" className="btn ghost icon sm" disabled title="Belge, gizlilik kapısından geçmeden gitmez." aria-label="Dosya ekle"><Ikon ad="paperclip" sm /></button>
             )}
+            {modelli && ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
             <span className="grow" />
             <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
           </div>

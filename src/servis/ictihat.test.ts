@@ -16,6 +16,18 @@ describe("ictihatRest", () => {
     expect(url).toBe("http://127.0.0.1:8765/ara?q=kira%20bedeli&kaynak=emsal%2Cyargitay&mahkeme=ticaret&yil_bas=2020&limit=5");
     expect(yetki).toBe("Bearer k1");
   });
+  it("passes the abort signal on to the request and answers unreachable once it is aborted", async () => {
+    let verilen: AbortSignal | undefined;
+    const p = ictihatRest({ adres: "http://x", anahtar: "k" }, (_u, init) => {
+      verilen = init.signal;
+      return new Promise((_coz, red) => init.signal?.addEventListener("abort", () => red(new Error("abort"))));
+    });
+    const kes = new AbortController();
+    const bekle = p.ara({ q: "kira", sinyal: kes.signal });
+    expect(verilen).toBe(kes.signal);
+    kes.abort();
+    expect(await bekle).toMatchObject({ ok: false, kod: "ictihat_ulasilamiyor" });
+  });
   it("401 is a wrong key, 507 a full disk, anything else or no answer is unreachable", async () => {
     const yap = (s: number) => ictihatRest({ adres: "http://x", anahtar: "k" }, async () => cevap(s, {}));
     expect(await yap(401).durum()).toMatchObject({ ok: false, kod: "ictihat_yetkisiz" });

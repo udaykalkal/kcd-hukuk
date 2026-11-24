@@ -5,6 +5,7 @@ import {
   belgeAdiOner,
   bosluklarYeri,
   istekGibiMi,
+  kararAlintisiEkle,
   metniDegistir,
   paragrafEkle,
   paragrafSil,
@@ -137,5 +138,22 @@ describe("a draft made from an Agent answer", () => {
     expect(a.ad).toBe("Cevap Dilekçesi");
     const b = taslakMetinden("Elle yazılan ad", "metin", "2026-11-23T10:00:00Z", "ben");
     expect(b.ad).toBe("Elle yazılan ad");
+  });
+});
+
+describe("kararAlintisiEkle", () => {
+  const KUNYE = "Yargıtay 3. Hukuk Dairesi · 2025/10 E., 2026/5 K. · 12.01.2026";
+  it("adds one paragraph: künye first, then the selected words in quotes, white space collapsed and nothing else changed", () => {
+    const { taslak, id } = kararAlintisiEkle(T, KUNYE, "  Kira bedelinin \n tespiti  davasında\tkiracının itirazı yerindedir.  ");
+    expect(taslak.paragraflar).toHaveLength(4);
+    expect(metinler(taslak).slice(0, 3)).toEqual(metinler(T));
+    const son = taslak.paragraflar[3];
+    expect(son).toMatchObject({ id, rol: "govde" });
+    expect(son?.metin).toBe(`${KUNYE}: \u201cKira bedelinin tespiti davasında kiracının itirazı yerindedir.\u201d`);
+  });
+  it("goes after the given paragraph, or at the end when it is unknown; an empty selection adds nothing", () => {
+    expect(metinler(kararAlintisiEkle(T, "K", "x", "a").taslak)).toEqual(["Başlık", "K: \u201cx\u201d", "İkinci", "Üçüncü"]);
+    expect(metinler(kararAlintisiEkle(T, "K", "x", "yok").taslak).at(-1)).toBe("K: \u201cx\u201d");
+    expect(kararAlintisiEkle(T, "K", " \n ")).toEqual({ taslak: T, id: null });
   });
 });

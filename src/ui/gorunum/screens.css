@@ -949,6 +949,25 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .ic-suzgec .input, .ic-suzgec .input.ic-yil { flex: 1 1 100%; }
   .ic-kaynak { grid-template-columns: minmax(0, 1fr) auto; }
 }
+/* İçtihat side window and the shared search (ia-): results left, opened decision right; stacked under 900px of window width */
+.scrim > .cmd.genis:has(.ia-pencere) { width: min(1180px, 100%); }
+.ia-pencere { padding: var(--s-4) var(--s-5) var(--s-5); min-height: min(520px, 60dvh); }
+.ia-kok { container-type: inline-size; display: flex; flex-direction: column; gap: var(--s-4); }
+.scrim .ia-kok .ia-ust { display: flex; flex-direction: column; gap: var(--s-3); padding: 0; position: sticky; top: 52px; z-index: 1; background: var(--surface); padding-bottom: var(--s-3); }
+.ia-govde { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.ia-sonuc { min-width: 0; }
+.ia-bekle { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2); font-variant-numeric: tabular-nums; }
+.ia-karar { min-width: 0; border: var(--hair) solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.ia-karar-h { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-4); border-bottom: var(--hair) solid var(--line); background: var(--surface); }
+.ia-karar-ad { flex: 1; min-width: 0; font-weight: var(--w-600); overflow-wrap: anywhere; }
+.ia-karar .ic-arac { position: static; padding: var(--s-3) var(--s-4); }
+.ia-karar .ic-metin { margin: 0; max-width: none; }
+@container (min-width: 900px) {
+  .ia-yanda .ia-govde { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .ia-yanda .ia-sonuc, .ia-yanda .ia-karar { max-height: calc(100dvh - 34vh); overflow: auto; }
+  .ia-yanda .ia-karar { display: flex; flex-direction: column; }
+  .ia-yanda .ia-karar .ic-metin { overflow: auto; flex: 1; min-height: 0; }
+}
 .as2-mesaj p { white-space: pre-wrap; }
 .as2-akan { border-left: 2px solid var(--accent); padding-left: var(--s-3); }
 

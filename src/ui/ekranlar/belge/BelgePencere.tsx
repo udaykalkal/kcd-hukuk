@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { alanUygula, alanlar, gonderildiIsaretle, KANALLAR, oneriSil, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { disaAktar, type Bicim } from "../../../servis/disaAktar";
+import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturumOpsiyonel } from "../../kancalar";
+import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { AcilirMenu } from "./AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
@@ -12,6 +14,7 @@ import { BelgeParagraf, type AgentAkisi, type ParagrafIslemleri } from "./BelgeP
 import {
   adDegistir,
   bosluklarYeri,
+  kararAlintisiEkle,
   metniDegistir,
   paragrafEkle,
   paragrafSil,
@@ -42,6 +45,7 @@ export function BelgePencere({
   dosya,
   dosyadayiz = false,
   onKapat,
+  ictihat,
 }: {
   taslak: Taslak;
   mode: "dock" | "page";
@@ -52,8 +56,15 @@ export function BelgePencere({
   /** True where the window sits inside its own dosya's page: the dosya no is then not a link. */
   dosyadayiz?: boolean;
   onKapat?: () => void;
+  /** The İçtihat service to search from the window; by default the office relay's, when the session has it. */
+  ictihat?: IctihatPlug;
 }) {
   const oturum = useOturumOpsiyonel();
+  const ictihatPlug = useMemo(() => ictihat ?? (oturum?.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum?.kimlikli]);
+  const [ictihatAcik, setIctihatAcik] = useState(false);
+  // the paragraph that was last focused (the click inside the İçtihat window clears `odak`), and the new one to scroll to
+  const sonOdak = useRef<string | null>(null);
+  const [kaydir, setKaydir] = useState<string | null>(null);
   const baglandi = oturum?.magaza != null && oturum.profil != null;
   const modelli = oturum?.modelli === true;
   const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : "kontrol");
@@ -103,6 +114,27 @@ export function BelgePencere({
     document.addEventListener("mousedown", dis);
     return () => document.removeEventListener("mousedown", dis);
   }, []);
+
+  useEffect(() => {
+    if (odak) sonOdak.current = odak;
+  }, [odak]);
+  useEffect(() => {
+    if (!kaydir) return;
+    document.getElementById(`bw-${taslak.id}-${kaydir}`)?.scrollIntoView?.({ block: "center" });
+    setKaydir(null);
+  }, [kaydir, taslak.id]);
+
+  /** "Dilekçeye ekle": the selected words of the decision as one new paragraph, copied by the program, never rewritten. */
+  function karardanEkle(kunye: string, secilen: string) {
+    const t = guncel();
+    const sonra = sonOdak.current && t.paragraflar.some((p) => p.id === sonOdak.current) ? sonOdak.current : undefined;
+    const { taslak: yeni, id } = kararAlintisiEkle(t, kunye, secilen, sonra);
+    if (!id) return;
+    taslakYaz({ ...yeni, degisti: saat() });
+    sonOdak.current = id;
+    setIctihatAcik(false);
+    setKaydir(id);
+  }
 
   const paragraflar = () => guncel().paragraflar.map((p) => ({ metin: p.metin }));
 
@@ -307,6 +339,7 @@ export function BelgePencere({
           </button>
           {mode === "page" ? (
             <>
+              {ictihatPlug ? <button type="button" className="btn" onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
               <AcilirMenu etiket="İndir" sinif="btn bw-caret" baslik="Bilgisayara indir">{(kapat) => bicimMenu("", kapat)}</AcilirMenu>
               <button type="button" className="btn" onClick={() => yazdir(guncel())}>Yazdır</button>
             </>
@@ -321,6 +354,7 @@ export function BelgePencere({
                     <div className="menu-sep" />
                   </>
                 ) : null}
+                {ictihatPlug ? <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</button> : null}
                 <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</button>
                 {mode === "dock" ? (
                   <a role="menuitem" className="mi" href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</a>
@@ -425,6 +459,24 @@ export function BelgePencere({
           </div>
         </aside>
       </div>
+      {ictihatAcik && ictihatPlug ? (
+        <IctihatPenceresi
+          plug={ictihatPlug}
+          onKapat={() => setIctihatAcik(false)}
+          eylemler={(k) => (
+            <button
+              type="button"
+              className="btn sm primary"
+              disabled={!k.secilen.trim()}
+              title={k.secilen.trim() ? "Seçili bölümü dilekçeye yeni bir paragraf olarak ekler" : "Önce karardan bir bölüm seçin"}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => karardanEkle(k.ad, k.secilen)}
+            >
+              Dilekçeye ekle
+            </button>
+          )}
+        />
+      ) : null}
       {pencere === "drive" ? <DriveFormu taslak={taslak} bicim={bicim} onBicim={setBicim} onKaydet={() => void driveKaydet()} onKapat={() => setPencere(null)} /> : null}
       {pencere === "sunuldu" ? (
         <SunulduFormu kanal={kanal} onKanal={setKanal} tarih={tarih} onTarih={setTarih} evrak={evrak} onEvrak={setEvrak} hata={isaretHata} onIsaretle={isaretle} onKapat={() => setPencere(null)} />

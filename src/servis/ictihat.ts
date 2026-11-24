@@ -38,6 +38,8 @@ export interface AramaIstegi {
   yilSon?: number;
   limit?: number;
   atla?: number;
+  /** Aborts the request (the lawyer pressed Vazgeç): the answer is then an "unreachable" failure the screen ignores. */
+  sinyal?: AbortSignal;
 }
 
 /** The plug of the separate İçtihat search service (docs/KARARLAR.md Y-09). Nothing here writes a sheet. */
@@ -61,10 +63,10 @@ export function ictihatAktarici(getir: Getir): IctihatPlug {
 
 export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string): IctihatPlug {
   const taban = hazirTaban ?? adresTemizle(ayar.adres);
-  async function cagir(yontem: string, yol: string, govde?: unknown): Promise<Sonuc<unknown>> {
+  async function cagir(yontem: string, yol: string, govde?: unknown, sinyal?: AbortSignal): Promise<Sonuc<unknown>> {
     if (!taban) return red("ictihat_ayarsiz");
     try {
-      const y = await getir(`${taban}${yol}`, { method: yontem, headers: { ...(hazirTaban ? {} : { authorization: `Bearer ${ayar.anahtar}` }), ...(govde === undefined ? {} : { "content-type": "application/json" }) }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
+      const y = await getir(`${taban}${yol}`, { method: yontem, headers: { ...(hazirTaban ? {} : { authorization: `Bearer ${ayar.anahtar}` }), ...(govde === undefined ? {} : { "content-type": "application/json" }) }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }), ...(sinyal ? { signal: sinyal } : {}) });
       let g: unknown = null;
       try {
         g = await y.json();
@@ -90,7 +92,7 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
       return r.ok ? tamam(((r.deger as { kaynaklar?: KaynakDurumu[] }).kaynaklar ?? []) as KaynakDurumu[]) : r;
     },
     async ara(i) {
-      const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`);
+      const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`, undefined, i.sinyal);
       return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] }).sonuclar ?? []) as KararOzeti[]) : r;
     },
     async karar(kimlik) {

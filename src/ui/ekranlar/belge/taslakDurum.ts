@@ -155,6 +155,18 @@ export function paragrafEkle(t: Taslak, sonra: string): { taslak: Taslak; id: st
   return { taslak: { ...t, paragraflar }, id };
 }
 
+/**
+ * One new body paragraph holding a passage of a court decision: the künye first, then the passage in quotes. The words
+ * are the selected ones, only runs of white space are made single spaces. It goes after the given paragraph, at the end
+ * when that id is unknown or not given. An empty selection changes nothing (`id` is then null).
+ */
+export function kararAlintisiEkle(t: Taslak, kunye: string, secilen: string, sonra?: string): { taslak: Taslak; id: string | null } {
+  const parca = secilen.replace(/\s+/g, " ").trim();
+  if (!parca) return { taslak: t, id: null };
+  const { taslak: bos, id } = paragrafEkle(t, sonra ?? "");
+  return { taslak: { ...bos, paragraflar: bos.paragraflar.map((x) => (x.id === id ? { ...x, metin: `${kunye}: \u201c${parca}\u201d` } : x)) }, id };
+}
+
 /** Removes a paragraph; the last one is never removed. */
 export function paragrafSil(t: Taslak, id: string): Taslak {
   if (t.paragraflar.length <= 1 || !t.paragraflar.some((x) => x.id === id)) return t;

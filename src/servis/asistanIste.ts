@@ -1,6 +1,6 @@
 import type { HataKodu } from "../cekirdek/hata";
 import { kapsamSatiri } from "../gizlilik/denet";
-import type { RaporTuru } from "../gizlilik/hazirla";
+import { belgeButcesi, type RaporTuru } from "../gizlilik/hazirla";
 import { depoKur } from "../oturum/komutlar";
 import type { ModelAkisi, Oturum } from "../oturum/oturum";
 import { asistanBaglami } from "./asistan";
@@ -16,6 +16,8 @@ export interface AsistanIstegi {
   dosya?: string;
   /** The documents the lawyer ticked. Only these are read. */
   belgeler: readonly { id: string; ad: string }[];
+  /** Sources that are not Drive documents (a court decision the lawyer added); named by `ad`, read as given. */
+  ekKaynaklar?: readonly { ad: string; metin: string }[];
   /** The template chosen for "write with a template". */
   sablon?: { id: string; ad: string };
   /** The document open in the editor, for "edit". */
@@ -37,14 +39,22 @@ export const BELGE_AZAMI = 15;
  */
 export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string, akis?: ModelAkisi): Promise<AsistanSonucu> {
   if (!g.soru.trim()) return { durum: "red", kod: "soru_bos" };
-  if (g.belgeler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
+  const ekler = g.ekKaynaklar ?? [];
+  if (g.belgeler.length + ekler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
   const istenen = [...g.belgeler, ...(g.sablon ? [g.sablon] : [])];
   const okumalar = await Promise.all(istenen.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
   const okunamayan = okumalar.flatMap(({ b, s }) => (s.ok ? [] : [{ id: b.id, ad: b.ad, kod: s.kod }]));
   if (okunamayan.length > 0) return { durum: "okunamadi", okunamayan };
   const metinler = new Map(okumalar.map(({ b, s }) => [b.id, s.ok ? s.deger : null] as const));
   const belgeler = g.belgeler.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true }));
+  // an extra source is cut to the same per-document limit the gate applies to a document, and says so when it was
+  const ekKesik = ekler.map((e, i) => {
+    const b = belgeButcesi([{ id: `ek${i}`, metin: e.metin }], Number.MAX_SAFE_INTEGER).alinan[0];
+    return { id: `ek${i}`, ad: e.ad, metin: b?.metin ?? "", kisaltildi: b?.kisaltildi ?? false };
+  });
   const sablonMetni = g.sablon ? (metinler.get(g.sablon.id)?.metin ?? "") : "";
+
+  const tumBelgeler = [...belgeler, ...ekKesik.map((e) => ({ id: e.id, ad: e.ad, metin: e.metin, isaretli: true }))];
 
   const m = oturum.al().magaza;
   const depo = m && g.dosya ? depoKur(m) : null;
@@ -53,7 +63,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const y = await oturum.modelSor({
     is: g.is,
     soru: g.soru,
-    belgeler,
+    belgeler: tumBelgeler,
     ...(g.rapor ? { rapor: g.rapor } : {}),
     ...(dosya ? { dosya } : {}),
     ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),
@@ -66,7 +76,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     metin: y.deger.metin,
     model: y.deger.model,
     iz: y.deger.iz,
-    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), secilmeyen: 0, gizlenenTutar }),
+    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), ...(ekKesik.length ? { karar: ekKesik.map((e) => ({ ad: e.ad, ...(e.kisaltildi ? { kisaltildi: true } : {}) })) } : {}), secilmeyen: 0, gizlenenTutar }),
     okunan: g.belgeler.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: metinler.get(b.id)?.kisaltildi ?? false })),
   };
 }

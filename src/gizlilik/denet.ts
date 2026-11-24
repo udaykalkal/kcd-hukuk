@@ -8,11 +8,12 @@ export interface Okunan {
   okunamadi?: boolean;
 }
 
-export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number }): string {
+export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number }): string {
   const okunan = girdi.okunan.filter((b) => !b.okunamadi);
-  const kisaltildi = girdi.okunan.filter((b) => b.kisaltildi).map((b) => b.ad);
+  const kararlar = girdi.karar ?? [];
+  const kisaltildi = [...girdi.okunan, ...kararlar].filter((b) => b.kisaltildi).map((b) => b.ad);
   const okunamadi = girdi.okunan.filter((b) => b.okunamadi).map((b) => b.ad);
-  const parca = [`Okunan: ${okunan.length} belge${okunan.length > 0 ? " (siz seçtiniz)" : ""}`, `Seçilmeyen: ${girdi.secilmeyen}`];
+  const parca = [`Okunan: ${okunan.length} belge${kararlar.length ? `, ${kararlar.length} karar` : ""}${okunan.length + kararlar.length > 0 ? " (siz seçtiniz)" : ""}`, `Seçilmeyen: ${girdi.secilmeyen}`];
   if (kisaltildi.length) parca.push(`Kısaltıldı: ${kisaltildi.join(", ")}`);
   if (okunamadi.length) parca.push(`Okunamadı: ${okunamadi.join(", ")}`);
   if (girdi.gizlenenTutar > 0) parca.push("Belgede Gelir tutarı vardı; gizlendi");
