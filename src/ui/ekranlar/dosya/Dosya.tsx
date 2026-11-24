@@ -4,10 +4,10 @@ import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { AgentKutu } from "../belge/AgentKutu";
+import { AsistanKonusma } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
-import { taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
+import { taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
 import type { Giris } from "../ayarlar/tercih";
 import { useKomut, useOturum } from "../../kancalar";
@@ -84,6 +84,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   }, [menu]);
   const [yeni, setYeni] = useState(false);
   const [taslakId, setTaslakId] = useState<string | null>(null);
+  // the Agent is mounted when first opened and then kept (hidden), so its conversation survives the tab switches
+  const [agentAcildi, setAgentAcildi] = useState(false);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   if (!bulunan) {
     return (
@@ -275,22 +277,28 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         <div className="panel-h">
           <span className="seg" role="tablist" aria-label="Panel">
             <button type="button" role="tab" aria-selected={panel === "bilgi"} onClick={() => setPanel("bilgi")}>Bilgiler</button>
-            <button type="button" role="tab" aria-selected={panel === "agent"} onClick={() => setPanel("agent")}>Agent</button>
+            <button type="button" role="tab" aria-selected={panel === "agent"} onClick={() => { setPanel("agent"); setAgentAcildi(true); }}>Agent</button>
             <button type="button" role="tab" aria-selected={panel === "belge"} onClick={() => setPanel("belge")}>Belge</button>
           </span>
         </div>
+        {agentAcildi ? (
+          <div className="ag-sar" hidden={panel !== "agent"}>
+            <AsistanKonusma
+              key={kayit}
+              giris={giris}
+              simdi={simdi}
+              dosya={{ kayitNo: kayit, baslik: konu, klasor: drive }}
+              onBelgeAc={(baslik, metin) => {
+                const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
+                setTaslakId(t.id);
+                setPanel("belge");
+              }}
+            />
+          </div>
+        ) : null}
         {panel === "bilgi" ? (
           <DosyaBilgiler no={kayit} bolumler={bolumler} />
-        ) : panel === "agent" ? (
-          <div className="panel-b">
-            <p className="small muted">
-              {giris === "deneme"
-                ? "Bu dosya deneme hattına gitmez. Deneme sorusu dosyasız Asistan’da sorulur."
-                : "İşaretlenmeyen belge gitmez. İstek hazırlanır ve ağ çağrısı yapılmaz."}
-            </p>
-            <AgentKutu deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} />
-          </div>
-        ) : taslak ? (
+        ) : panel === "agent" ? null : taslak ? (
           <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} onKapat={() => setPanel("bilgi")} />
         ) : (
           <div className="panel-b"><div className="empty compact"><p>Bu dosyada taslak yok.</p><button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button></div></div>

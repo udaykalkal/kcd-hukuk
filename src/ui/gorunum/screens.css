@@ -1054,6 +1054,37 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .dy-bel-not { display: none; }
 }
 
+/* ===================== the Agent of a dosya (ag-) ===================== */
+.ag-sar { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-sar[hidden] { display: none; }
+.ag-kok { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ag-ust { flex: none; max-height: 50%; overflow: auto; padding: var(--s-2) var(--s-3); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: var(--s-2); }
+.ag-tog { display: inline-flex; align-items: center; gap: var(--s-1); align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--ink-2); font: inherit; font-size: var(--fs-12); font-weight: var(--w-600); cursor: pointer; }
+.ag-tog:hover { color: var(--ink); }
+.ag-hizli { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.ag-hizli .btn { justify-content: center; }
+.ag-belgeler { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.ag-belge-arac { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ag-belge-liste { list-style: none; margin: 0; padding: 0; border: var(--hair) solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.ag-belge-satir { border-top: var(--hair) solid var(--line); }
+.ag-belge-satir:first-child { border-top: 0; }
+.ag-belge-ac { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-1) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-size: var(--fs-13); cursor: pointer; }
+.ag-belge-ac:hover { background: var(--raised); }
+.ag-belge-bos { padding: var(--s-2) var(--s-3); }
+.ag-link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: var(--fs-12); cursor: pointer; }
+.ag-link:disabled { color: var(--ink-3); cursor: default; }
+.ag-msgs { flex: 1; min-height: 0; overflow: auto; }
+.ag-alt { flex: none; padding: var(--s-2) var(--s-3) var(--s-3); border-top: var(--hair) solid var(--line); background: var(--surface); }
+.ag-alt .as2-cipler { max-height: 72px; overflow: auto; }
+.ag-alt .composer-b { flex-wrap: wrap; }
+.ag-yok { margin: 0; padding: var(--s-4); color: var(--ink-2); }
+@media (max-width: 719px) {
+  .ag-sar { flex: none; }
+  .ag-kok { flex: none; }
+  .ag-ust { max-height: none; }
+  .ag-msgs { overflow: visible; }
+}
+
 /* Ayarlar › Anahtarlar */
 .an-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; display: inline-block; }
 .an-nokta.iyi { background: var(--good); }
