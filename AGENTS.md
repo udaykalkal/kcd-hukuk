@@ -27,6 +27,9 @@ Rules:
   part; desktop and narrow width; every button, menu, drop-down and pop-up on it opened once; an empty case and a full
   case; the result looked for in the sheet or in Drive. What was not looked at is said plainly, never implied. The list of
   screens and their state is `docs/PLAN.md` "Screen walk".
+- The walk is not only about looks (owner, 24.11.2026: "not just that: the logic, the flow, the integrations, redundancy,
+  everything"). For each screen the eight questions of `docs/PLAN.md` "Audit of each screen" are answered in writing:
+  logic, flow, integrations, redundancy, data, failure, permissions, speed.
 - Token use is kept low (owner, 24.11.2026). Well-specified implementation goes to a cheaper model; the main session designs,
   briefs and verifies. Read by search and line range, not whole large files. Checks write to a log; read the exit code and
   the tail. Reports are short.

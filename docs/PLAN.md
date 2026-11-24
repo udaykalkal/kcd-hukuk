@@ -413,6 +413,42 @@ end user like a lawyer"). Every screen and every pop-up below is walked by the m
 copies, as a lawyer doing that screen's job, at desktop and at narrow width, opening every control once. A line is
 ticked only when the whole page was looked at, not the part that changed. State on 24.11.2026:
 
+**Audit of each screen** (owner, 24.11.2026: "not just that: the logic, the flow, the integrations, redundancy,
+everything"). The walk answers eight questions for every screen and pop-up, in writing, in the note; a screen is done
+when all eight have an answer and what was found is fixed or listed:
+
+1. **Logic.** Is every rule right for a Turkish law office? Dates and periods (tatil, adli tatil, e-tebligat's fifth
+   day), money (kuruş, KDV, stopaj), numbering, status and stage changes, who is "Benim". Each rule checked against a
+   worked example from a real closed file, and kept as a test.
+2. **Flow.** Can the lawyer finish the job that brought them here without leaving, and does each action lead to the
+   next sensible place? The day's journeys are walked end to end across screens (list below), not screen by screen only.
+3. **Integrations.** Everything the screen touches outside itself, each tried in four states — works, slow, refused,
+   unreachable: Sheets (read, write, conflict, undo), Drive (list, read every file kind, save, open), Calendar, Gmail,
+   the model (answer, empty, slow, stopped, no key), the case-law machine, Resmî Gazete, later UYAP files. The screen
+   says what happened and what to do, in the lawyer's words, in every state.
+4. **Redundancy.** The same thing offered in two places or two ways; a sentence printed twice; two buttons with one
+   effect; screens that overlap (Asistan page and the dosya's Agent, Hukuk › Süre hesabı and the dosya's Süre, Belgeler
+   and a dosya's Belgeler, Takvim and Bugün); old code no screen uses any more. One way is kept, the rest removed.
+5. **Data.** What is written where; is it undoable and logged; what if two people do it at once; what if the page is
+   closed half way; does the sheet show exactly what the screen said.
+6. **Failure and edge cases.** Empty, one, a thousand rows; very long names; missing fields; a dosya without a Drive
+   folder; a müvekkil without a dosya; today at midnight and at year end.
+7. **Permissions and privacy.** Who may see and do this (income, team, office keys); what leaves the office (to a
+   model, to a provider) and whether the privacy gate covers it; nothing sensitive in an address, a log or a file name.
+8. **Speed.** How long opening and each action take on the copies, and how many requests; anything over two seconds
+   is explained or fixed.
+
+**The day's journeys, walked end to end** (each a line in the note with its result):
+- Morning: sign in → Bugün → open today's duruşma dosya → read the özet → prepare with the Agent.
+- A tebligat arrives: bring it in → it is matched to a dosya → süre proposed and confirmed → shows on Bugün and Takvim.
+- Write and file: dosya → Agent drafts from ticked documents and a şablon → edit in the Belge window → Atıf kontrolü →
+  save to Drive → download UDF → mark "Sunuldu" → the dosya's history shows it.
+- After a hearing: enter the result → next date → calendar → müvekkile bilgi notu.
+- New client and case: çatışma kontrolü → müvekkil → dosya → Drive folder → ücret anlaşması → first tahsilat → makbuz.
+- Month end: who owes what → reminders → masraf passed on → the Gelir and Masraf dashboards agree with the sheets.
+- Research: İçtihat search → open a decision → add to the dosya's Emsal → cite it in a draft.
+- Office: add a lawyer by Gmail → they sign in → see only what they should; remove them → they cannot sign in.
+
 | Screen / pop-up | Rebuilt | Walked whole, desktop | Walked narrow | Open points |
 |---|---|---|---|---|
 | Sign-in pages (relay) | logo added | no | no | — |
