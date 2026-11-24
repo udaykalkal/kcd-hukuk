@@ -1,5 +1,6 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { ClaudeHost } from "./claude";
+import { bayttanBase64, ogeOku, type DrivePlug } from "./drive";
 import type { Getir } from "./oauth";
 import type { SheetsPlug } from "./sheets";
 import { sheetsRest } from "./sheets.rest";
@@ -160,4 +161,138 @@ export async function anahtarDene(getir: Getir, secim: { model?: string; efor?: 
   } catch {
     return red("baglanti_yok");
   }
+}
+
+// ---------- documents in the office's Drive folders ----------
+
+/** A folder the office bound in the connection file: where browsing may start. */
+export interface BelgeKoku {
+  id: string;
+  ad: string;
+  rol: string;
+  buro: string;
+  yazma: boolean;
+}
+export interface BelgeOgesi {
+  id: string;
+  ad: string;
+  tur: "klasor" | "dosya";
+  mime: string;
+  boyut: number;
+  degisti: string;
+  /** In a search result: the folder the file lies in. */
+  klasor?: string;
+  klasorAd?: string;
+}
+export interface BelgeKlasoru {
+  id: string;
+  ad: string;
+  /** The folder above, or null at a bound folder: browsing never goes higher. */
+  ust: string | null;
+  kok: BelgeKoku;
+}
+export interface BelgeMetni {
+  id: string;
+  ad: string;
+  metin: string;
+  kisaltildi: boolean;
+}
+/** What the session needs to browse, search and read documents. Reading only; saving goes through the Drive plug. */
+export interface BelgeKaynagi {
+  kokler(): Promise<Sonuc<BelgeKoku[]>>;
+  liste(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
+  ara(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
+  metin(id: string): Promise<Sonuc<BelgeMetni>>;
+}
+
+const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
+const kokOku = (x: unknown): BelgeKoku => {
+  const o = (x ?? {}) as Record<string, unknown>;
+  return { id: yazi(o.id), ad: yazi(o.ad), rol: yazi(o.rol), buro: yazi(o.buro), yazma: o.yazma === true };
+};
+const ogeOkuB = (x: unknown): BelgeOgesi | null => {
+  const o = (x ?? {}) as Record<string, unknown>;
+  if (!yazi(o.id)) return null;
+  return { id: yazi(o.id), ad: yazi(o.ad), tur: o.tur === "klasor" ? "klasor" : "dosya", mime: yazi(o.mime), boyut: typeof o.boyut === "number" ? o.boyut : 0, degisti: yazi(o.degisti), ...(yazi(o.klasor) ? { klasor: yazi(o.klasor), klasorAd: yazi(o.klasorAd) } : {}) };
+};
+
+/** A folder cell holds a Drive link or a bare id: either way the id. */
+export function klasorKimligi(deger: string): string {
+  const t = deger.trim();
+  return /\/folders\/([A-Za-z0-9_-]{10,})/.exec(t)?.[1] ?? (/^[A-Za-z0-9_-]{10,}$/.test(t) ? t : "");
+}
+
+export function belgeAktarici(getir: Getir, kok = ""): BelgeKaynagi {
+  const al = async (yol: string): Promise<Sonuc<unknown>> => {
+    try {
+      const y = await getir(`${kok}${AKTARICI_YOLU}/belge/${yol}`, { method: "get", headers: {} });
+      if (y.status === 200) return tamam(await y.json());
+      if (y.status === 401) return red("giris_yok");
+      if (y.status === 403) return red("klasor_izin_yok");
+      if (y.status === 422) return red((await kodu(y)) === "buyuk" ? "belge_buyuk" : "belge_metinsiz");
+      return red("baglanti_yok");
+    } catch {
+      return red("baglanti_yok");
+    }
+  };
+  return {
+    async kokler() {
+      const s = await al("kokler");
+      return s.ok ? tamam((((s.deger as { kokler?: unknown[] }).kokler ?? []) as unknown[]).map(kokOku).filter((k) => k.id)) : s;
+    },
+    async liste(klasor) {
+      const id = klasorKimligi(klasor);
+      if (!id) return red("klasor_yok");
+      const s = await al(`liste?klasor=${encodeURIComponent(id)}`);
+      if (!s.ok) return s;
+      const g = s.deger as { klasor?: Record<string, unknown>; ogeler?: unknown[] };
+      const k = g.klasor ?? {};
+      return tamam({ klasor: { id: yazi(k.id), ad: yazi(k.ad), ust: yazi(k.ust) || null, kok: kokOku(k.kok) }, ogeler: (g.ogeler ?? []).flatMap((x) => ogeOkuB(x) ?? []) });
+    },
+    async ara(sorgu) {
+      const s = await al(`ara?q=${encodeURIComponent(sorgu.trim())}`);
+      return s.ok ? tamam((((s.deger as { ogeler?: unknown[] }).ogeler ?? []) as unknown[]).flatMap((x) => ogeOkuB(x) ?? [])) : s;
+    },
+    async metin(id) {
+      const s = await al(`metin?id=${encodeURIComponent(id)}`);
+      if (!s.ok) return s;
+      const g = s.deger as Record<string, unknown>;
+      return tamam({ id: yazi(g.id) || id, ad: yazi(g.ad), metin: yazi(g.metin), kisaltildi: g.kisaltildi === true });
+    },
+  };
+}
+
+/**
+ * The Drive plug through the relay: it can add a NEW file to a folder the office may write, and list a folder. It cannot
+ * replace, copy or remove anything; those answer `salt_okunur`.
+ */
+export function driveAktarici(getir: Getir, kok = ""): DrivePlug {
+  const kaynak = belgeAktarici(getir, kok);
+  return {
+    async yukle(g) {
+      const klasor = klasorKimligi(g.ust);
+      if (!klasor) return red("klasor_yok");
+      try {
+        const y = await getir(`${kok}${AKTARICI_YOLU}/belge/kaydet`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ klasor, ad: g.ad, mime: g.mime, icerik: bayttanBase64(g.bayt) }) });
+        if (y.status === 200) {
+          const o = ogeOku(await y.json());
+          return o ? tamam(o) : red("baglanti_yok");
+        }
+        if (y.status === 401) return red("giris_yok");
+        if (y.status === 404) return red("klasor_bulunamadi");
+        if (y.status === 403) return red((await kodu(y)) === "salt_okunur" ? "klasor_disi" : "klasor_izin_yok");
+        if (y.status === 422) return red("belge_buyuk");
+        return red("baglanti_yok");
+      } catch {
+        return red("baglanti_yok");
+      }
+    },
+    async listele(ust) {
+      const s = await kaynak.liste(ust);
+      return s.ok ? tamam(s.deger.ogeler.map((o) => ({ id: o.id, ad: o.ad, mime: o.mime, url: `https://drive.google.com/${o.tur === "klasor" ? "drive/folders" : "file/d"}/${o.id}` }))) : s;
+    },
+    oku: async () => red("salt_okunur", { sekme: "Drive" }),
+    kopyala: async () => red("salt_okunur", { sekme: "Drive" }),
+    copeAt: async () => red("salt_okunur", { sekme: "Drive" }),
+  };
 }

@@ -1,4 +1,4 @@
-import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, modelAktarici, modelSecenekleri, sheetsAktarici } from "../google/aktarici";
+import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, sheetsAktarici } from "../google/aktarici";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
@@ -50,6 +50,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
     simdi: () => new Date(),
     uuid,
     async drive() {
+      if (aktarici) return aktarici.giris ? driveAktarici(getir) : null;
       return ortam() === "claude" ? driveClaude() : null;
     },
     ...(aktarici
@@ -65,6 +66,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             dene: (secim: { model?: string; efor?: string }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
+          belgeler: belgeAktarici(getir),
         }
       : {}),
     async sheets(dosya) {

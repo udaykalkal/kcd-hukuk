@@ -1,4 +1,4 @@
-import { red, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
+import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
 import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGozlemi } from "../veri/butce";
@@ -22,13 +22,16 @@ import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
-import { hazirla } from "../gizlilik";
+import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
 import type { Kurus } from "../cekirdek/para";
 
-export type { AnahtarDurumu, AnahtarOzeti, ModelSecenekleri };
+export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelSecenekleri };
+
+/** What a screen or a service hands over for a model request; the session adds who, when, what to hide and the office instruction. */
+export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Pick<Istek, "rapor" | "dosya" | "acikBelge" | "sablon">>;
 
 /** The person's own choice for their questions, kept on this device. Empty = the key's default. */
 export interface ModelSecimi {
@@ -74,6 +77,8 @@ export interface OturumKaynagi {
   anahtarKasasi?: AnahtarKasasi;
   /** Where "Çıkış" must send the browser so the host's own sign-in ends too. */
   cikisAdresi?: string;
+  /** The office's Drive folders for browsing, searching and reading documents, when the host can reach them. */
+  belgeler?: BelgeKaynagi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -114,6 +119,8 @@ export interface OturumDurumu {
   cikisAdresi: string | null;
   /** The model and effort this person chose on this device. */
   modelSecimi: ModelSecimi;
+  /** This host can browse and read the office's Drive documents. */
+  belgeli: boolean;
 }
 
 export interface Oturum {
@@ -147,6 +154,15 @@ export interface Oturum {
    * not go out. The answer is text for the screen; nothing is written anywhere.
    */
   asistanSor(soru: string): Promise<Sonuc<ModelYanit>>;
+  /**
+   * Any model request (a question, a report, a document with a template, with or without a dosya and documents). It goes
+   * through the privacy gate with the office instruction, the amounts to hide and the person's model and effort.
+   */
+  modelSor(istek: ModelIstegi): Promise<Sonuc<ModelYanit & { iz: string }>>;
+  belgeKokleri(): Promise<Sonuc<BelgeKoku[]>>;
+  belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
+  belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
+  belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis"): Promise<Sonuc<void>>;
@@ -186,13 +202,13 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false, duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
 
 export function oturumKur(k: OturumKaynagi): Oturum {
-  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined, modelli: k.model !== undefined, cikisAdresi: k.cikisAdresi ?? null };
+  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined, modelli: k.model !== undefined, cikisAdresi: k.cikisAdresi ?? null, belgeli: k.belgeler !== undefined };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
   const yap = (y: Partial<OturumDurumu>) => {
@@ -393,17 +409,26 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
 
     async asistanSor(soru) {
+      const s = await oturumRef.modelSor({ is: "cevap", soru, belgeler: [] });
+      return s.ok ? tamam({ metin: s.deger.metin, model: s.deger.model }) : s;
+    },
+    async modelSor(istek) {
       const host = k.model?.() ?? null;
       if (!host) return red("anahtar_yok");
       if (!d.profil) return red("giris_yok");
-      // the office's own instruction (Ayarlar › Asistan) goes with every question, after the built-in directions
+      // the office's own instruction (Ayarlar › Asistan) goes with every request, after the built-in directions
       const t = d.magaza?.baglanti?.ayarlar.ofisTalimati as { guncel?: unknown } | undefined;
       const talimat = typeof t?.guncel === "string" ? t.guncel.trim() : "";
-      const h = hazirla({ is: "cevap", soru, belgeler: [], ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
+      const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       const s = d.modelSecimi;
-      return sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}) }, host);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}) }, host);
+      return y.ok ? tamam({ ...y.deger, iz: h.deger.iz }) : y;
     },
+    belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
+    belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),
+    belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
+    belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam) : red("anahtar_yok")),

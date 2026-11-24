@@ -802,8 +802,40 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // ---- documents in the office's Drive folders: signed-in members, read only here ----
     if (yol.startsWith(`${KOK}/belge/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
       try {
+        // the one write: a NEW file into a folder the office may write (never a replace, never a delete, never AYH)
+        if (yol === `${KOK}/belge/kaydet`) {
+          if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          let g = null;
+          try {
+            g = JSON.parse((await govdeOku(req)).toString("utf8"));
+          } catch {
+            /* refused below */
+          }
+          const klasor = /\/folders\/([A-Za-z0-9_-]{10,})/.exec(String(g?.klasor ?? ""))?.[1] ?? String(g?.klasor ?? "").trim();
+          const ad = String(g?.ad ?? "").replace(/[\\/\u0000-\u001f]/g, " ").trim().slice(0, 200);
+          if (!/^[A-Za-z0-9_-]{10,}$/.test(klasor)) return yanit(res, 400, { kod: "klasor_yok" });
+          if (!ad || typeof g?.icerik !== "string") return yanit(res, 400, { kod: "belge_bos" });
+          const kok = await kokuBul(klasor);
+          if (!kok) return yanit(res, 403, { kod: "izin_yok" });
+          if (!kok.yazma) return yanit(res, 403, { kod: "salt_okunur" });
+          const bayt = Buffer.from(g.icerik, "base64");
+          if (bayt.length === 0) return yanit(res, 400, { kod: "belge_bos" });
+          if (bayt.length > DOSYA_SINIRI) return yanit(res, 422, { kod: "buyuk" });
+          const sinir = `kcd${randomBytes(12).toString("hex")}`;
+          const mime = /^[\w.+-]+\/[\w.+-]+$/.test(String(g.mime ?? "")) ? g.mime : "application/octet-stream";
+          const govde = Buffer.concat([
+            Buffer.from(`--${sinir}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: ad, parents: [klasor] })}\r\n--${sinir}\r\nContent-Type: ${mime}\r\n\r\n`, "utf8"),
+            bayt,
+            Buffer.from(`\r\n--${sinir}--`, "utf8"),
+          ]);
+          const y = await driveIste("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,webViewLink&supportsAllDrives=true", { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinir}` }, body: govde });
+          if (y.status === 404) return yanit(res, 404, { kod: "klasor_bulunamadi" });
+          if (y.status !== 200) return yanit(res, 502, { kod: "baglanti_yok" });
+          const f = await y.json();
+          return yanit(res, 200, { id: f.id, name: f.name ?? ad, mimeType: f.mimeType ?? mime, webViewLink: f.webViewLink ?? `https://drive.google.com/file/d/${f.id}/view` });
+        }
+        if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
         if (yol === `${KOK}/belge/kokler`) return yanit(res, 200, { kokler: await koklerAl() });
         if (yol === `${KOK}/belge/liste`) {
           const klasor = u.searchParams.get("klasor") ?? "";

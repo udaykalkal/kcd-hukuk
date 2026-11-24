@@ -1,0 +1,72 @@
+import type { HataKodu } from "../cekirdek/hata";
+import { kapsamSatiri } from "../gizlilik/denet";
+import type { RaporTuru } from "../gizlilik/hazirla";
+import { depoKur } from "../oturum/komutlar";
+import type { Oturum } from "../oturum/oturum";
+import { asistanBaglami } from "./asistan";
+
+/** The jobs a lawyer may hand to the model from the Asistan screen or a dosya's Agent. */
+export type AsistanIs = "cevap" | "rapor" | "yaz" | "duzenle" | "eksik" | "arastir" | "eposta" | "takvim";
+
+export interface AsistanIstegi {
+  is: AsistanIs;
+  soru: string;
+  rapor?: RaporTuru;
+  /** The dosya's kayıt no: its whitelisted fields go with the request. */
+  dosya?: string;
+  /** The documents the lawyer ticked. Only these are read. */
+  belgeler: readonly { id: string; ad: string }[];
+  /** The template chosen for "write with a template". */
+  sablon?: { id: string; ad: string };
+  /** The document open in the editor, for "edit". */
+  acikBelge?: { ad: string; metin: string };
+}
+
+export type AsistanSonucu =
+  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[] }
+  /** A ticked document or the template could not be read: nothing was sent (a job never runs on half of what was chosen). */
+  | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[] }
+  | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
+
+/** At most this many documents in one request; the gate also limits the total text. */
+export const BELGE_AZAMI = 15;
+
+/**
+ * One request from start to answer: read every ticked document and the template, add the dosya's fields, pass the gate
+ * (through the session), ask the model. Nothing is written anywhere: the answer is a proposal for the screen.
+ */
+export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string): Promise<AsistanSonucu> {
+  if (!g.soru.trim()) return { durum: "red", kod: "soru_bos" };
+  if (g.belgeler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
+  const istenen = [...g.belgeler, ...(g.sablon ? [g.sablon] : [])];
+  const okumalar = await Promise.all(istenen.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
+  const okunamayan = okumalar.flatMap(({ b, s }) => (s.ok ? [] : [{ id: b.id, ad: b.ad, kod: s.kod }]));
+  if (okunamayan.length > 0) return { durum: "okunamadi", okunamayan };
+  const metinler = new Map(okumalar.map(({ b, s }) => [b.id, s.ok ? s.deger : null] as const));
+  const belgeler = g.belgeler.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true }));
+  const sablonMetni = g.sablon ? (metinler.get(g.sablon.id)?.metin ?? "") : "";
+
+  const m = oturum.al().magaza;
+  const depo = m && g.dosya ? depoKur(m) : null;
+  const dosya = depo?.ok ? asistanBaglami(depo.deger, undefined, bugun, g.dosya).dosya : undefined;
+
+  const y = await oturum.modelSor({
+    is: g.is,
+    soru: g.soru,
+    belgeler,
+    ...(g.rapor ? { rapor: g.rapor } : {}),
+    ...(dosya ? { dosya } : {}),
+    ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),
+    ...(g.acikBelge ? { acikBelge: g.acikBelge } : {}),
+  });
+  if (!y.ok) return y.p ? { durum: "red", kod: y.kod, p: y.p } : { durum: "red", kod: y.kod };
+  const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(y.deger.iz)?.[1] ?? 0);
+  return {
+    durum: "yanit",
+    metin: y.deger.metin,
+    model: y.deger.model,
+    iz: y.deger.iz,
+    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), secilmeyen: 0, gizlenenTutar }),
+    okunan: g.belgeler.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: metinler.get(b.id)?.kisaltildi ?? false })),
+  };
+}

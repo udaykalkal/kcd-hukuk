@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, modelAktarici, modelSecenekleri, sheetsAktarici } from "./aktarici";
+import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, sheetsAktarici } from "./aktarici";
 import { sor } from "./claude";
 import { temizYap } from "../cekirdek/temiz";
 import type { Getir } from "./oauth";
@@ -118,5 +118,55 @@ describe("model and keys through the relay", () => {
     expect(govdeler).toEqual([{ model: "a", efor: "low" }]);
     expect(await anahtarDene(async () => yanit(422, { kod: "model_yok" }))).toEqual({ ok: false, kod: "model_yok" });
     expect(await anahtarDene(async () => yanit(401, { kod: "anahtar_red" }))).toEqual({ ok: false, kod: "anahtar_red" });
+  });
+});
+
+describe("documents through the relay", () => {
+  it("a folder is asked by its id whether the sheet holds a link or an id", () => {
+    expect(klasorKimligi("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOp?usp=sharing")).toBe("1AbCdEfGhIjKlMnOp");
+    expect(klasorKimligi(" 1AbCdEfGhIjKlMnOp ")).toBe("1AbCdEfGhIjKlMnOp");
+    expect(klasorKimligi("kisa")).toBe("");
+    expect(klasorKimligi("")).toBe("");
+  });
+
+  it("lists a folder, searches, and reads a file's text", async () => {
+    const adresler: string[] = [];
+    const getir: Getir = async (url) => {
+      adresler.push(url);
+      if (url.includes("/liste")) return yanit(200, { klasor: { id: "k1klasor00000001", ad: "Dosya", ust: "ustklasor0000001", kok: { id: "kok", ad: "Müvekkiller", rol: "müvekkil kökü", buro: "KCD", yazma: true } }, ogeler: [{ id: "f1", ad: "Rapor.pdf", tur: "dosya", mime: "application/pdf", boyut: 10, degisti: "2026-11-20" }, { id: "a1", ad: "Alt", tur: "klasor" }, { ad: "kimliksiz" }] });
+      if (url.includes("/ara")) return yanit(200, { ogeler: [{ id: "f1", ad: "Rapor.pdf", tur: "dosya", klasor: "k1klasor00000001", klasorAd: "Dosya" }] });
+      if (url.includes("/metin")) return yanit(200, { id: "f1", ad: "Rapor.pdf", metin: "Metin", kisaltildi: true });
+      return yanit(200, { kokler: [{ id: "kok", ad: "Müvekkiller", rol: "müvekkil kökü", buro: "KCD", yazma: true }] });
+    };
+    const b = belgeAktarici(getir);
+    expect(await b.kokler()).toEqual({ ok: true, deger: [{ id: "kok", ad: "Müvekkiller", rol: "müvekkil kökü", buro: "KCD", yazma: true }] });
+    const l = await b.liste("https://drive.google.com/drive/folders/k1klasor00000001");
+    expect(l.ok && [l.deger.klasor.ust, l.deger.klasor.kok.ad, l.deger.ogeler.map((o) => [o.ad, o.tur])]).toEqual(["ustklasor0000001", "Müvekkiller", [["Rapor.pdf", "dosya"], ["Alt", "klasor"]]]);
+    expect(await b.ara(" rapor ")).toMatchObject({ ok: true, deger: [{ id: "f1", klasorAd: "Dosya" }] });
+    expect(await b.metin("f1")).toEqual({ ok: true, deger: { id: "f1", ad: "Rapor.pdf", metin: "Metin", kisaltildi: true } });
+    expect(adresler).toEqual(["/aktarici/belge/kokler", "/aktarici/belge/liste?klasor=k1klasor00000001", "/aktarici/belge/ara?q=rapor", "/aktarici/belge/metin?id=f1"]);
+    expect(await b.liste("")).toEqual({ ok: false, kod: "klasor_yok" });
+  });
+
+  it("outside the office's folders, a scan with no text, and a file too large each have their own answer", async () => {
+    expect(await belgeAktarici(async () => yanit(403, { kod: "izin_yok" })).liste("k1klasor00000001")).toEqual({ ok: false, kod: "klasor_izin_yok" });
+    expect(await belgeAktarici(async () => yanit(422, { kod: "okunamadi" })).metin("f1")).toEqual({ ok: false, kod: "belge_metinsiz" });
+    expect(await belgeAktarici(async () => yanit(422, { kod: "buyuk" })).metin("f1")).toEqual({ ok: false, kod: "belge_buyuk" });
+    expect(await belgeAktarici(async () => yanit(401, {})).kokler()).toEqual({ ok: false, kod: "giris_yok" });
+  });
+
+  it("the Drive plug adds a new file to the dosya's folder and can do nothing destructive", async () => {
+    const govdeler: { url: string; govde: Record<string, unknown> }[] = [];
+    const d = driveAktarici(async (url, init) => {
+      govdeler.push({ url, govde: JSON.parse(init.body ?? "{}") as Record<string, unknown> });
+      return yanit(200, { id: "yeni1", name: "Dilekçe.docx", mimeType: "x/y", webViewLink: "https://drive.google.com/file/d/yeni1/view" });
+    });
+    const y = await d.yukle({ ad: "Dilekçe.docx", ust: "https://drive.google.com/drive/folders/k1klasor00000001", bayt: new Uint8Array([104, 105]), mime: "x/y" });
+    expect(y).toEqual({ ok: true, deger: { id: "yeni1", ad: "Dilekçe.docx", mime: "x/y", url: "https://drive.google.com/file/d/yeni1/view" } });
+    expect(govdeler).toEqual([{ url: "/aktarici/belge/kaydet", govde: { klasor: "k1klasor00000001", ad: "Dilekçe.docx", mime: "x/y", icerik: "aGk=" } }]);
+    expect(await d.yukle({ ad: "x", ust: "", bayt: new Uint8Array([1]), mime: "x/y" })).toEqual({ ok: false, kod: "klasor_yok" });
+    expect((await d.copeAt("yeni1")).ok).toBe(false);
+    expect((await d.kopyala("yeni1", "k", "x")).ok).toBe(false);
+    expect(await driveAktarici(async () => yanit(403, { kod: "salt_okunur" })).yukle({ ad: "x", ust: "k1klasor00000001", bayt: new Uint8Array([1]), mime: "x/y" })).toEqual({ ok: false, kod: "klasor_disi" });
   });
 });

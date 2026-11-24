@@ -407,6 +407,8 @@ function sahteDrive() {
     belgeUdf000000001: { name: "Tensip.udf", mimeType: "application/octet-stream", parents: ["dosyaKlasor000001"], govde: zipYap("content.xml", "<content><![CDATA[Tensip zaptı]]></content>", true) },
     belgeBos000000001: { name: "Boş tarama.pdf", mimeType: "application/pdf", parents: ["dosyaKlasor000001"], ocr: "" },
     ozelKlasor0000001: { name: "Kişisel", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
+    kokAYH0000000001: { name: "AYH", mimeType: "application/vnd.google-apps.folder", parents: ["hesapKoku"] },
+    ayhKlasor00000001: { name: "AYH müvekkil", mimeType: "application/vnd.google-apps.folder", parents: ["kokAYH0000000001"] },
     ozelBelge00000001: { name: "Kişisel rapor.pdf", mimeType: "application/pdf", parents: ["ozelKlasor0000001"], ocr: "gizli" },
   };
   const kayit = { kopya: [], silinen: [], istek: [] };
@@ -416,7 +418,15 @@ function sahteDrive() {
     const u = new URL(adres);
     kayit.istek.push(`${init.method ?? "GET"} ${u.pathname}`);
     if (u.host === "oauth2.googleapis.com") return j({ access_token: "ofis", expires_in: 3600 });
-    if (u.host === "sheets.googleapis.com") return j({ values: [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"]] });
+    if (u.host === "sheets.googleapis.com") return j({ values: [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "kokKCD0000000001", "Müvekkiller", "VAR"], ["müvekkil kökü", "AYH", "kokAYH0000000001", "AYH", "YOK"]] });
+    if (u.pathname === "/upload/drive/v3/files") {
+      const govde = Buffer.from(init.body).toString("utf8");
+      const meta = JSON.parse(/\r\n\r\n(\{.*?\})\r\n--/s.exec(govde)[1]);
+      const id = `yeniBelge0000000${++n}`;
+      D[id] = { name: meta.name, mimeType: "application/x-yeni", parents: meta.parents, govde };
+      kayit.yuklenen = [...(kayit.yuklenen ?? []), { id, ad: meta.name, ust: meta.parents[0], tur: init.headers["content-type"].split(";")[0], icerikVar: govde.includes("BELGE İÇERİĞİ") }];
+      return j({ id, name: meta.name, mimeType: "application/x-yeni" });
+    }
     const p = u.pathname.replace("/drive/v3/files", "").split("/").filter(Boolean);
     if (p.length === 0) {
       const q = u.searchParams.get("q") ?? "";
@@ -453,7 +463,7 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
     return { durum: y.status, g: await y.json() };
   };
   assert.equal((await al("/aktarici/belge/kokler", null)).durum, 401);
-  assert.deepEqual((await al("/aktarici/belge/kokler")).g.kokler.map((k) => k.ad), ["Müvekkiller"]);
+  assert.deepEqual((await al("/aktarici/belge/kokler")).g.kokler.map((k) => [k.ad, k.yazma]), [["Müvekkiller", true], ["AYH", false]]);
 
   const kok = await al("/aktarici/belge/liste?klasor=kokKCD0000000001");
   assert.deepEqual(kok.g.ogeler.map((o) => [o.ad, o.tur]), [["Örnek Tekstil", "klasor"]]);
@@ -516,5 +526,36 @@ test("içtihat: üye arar ve okur, kaynakları yalnız yönetici yönetir; hizme
   // anything else on that machine is not reachable through the relay
   assert.equal((await fetch(`${a.taban}/aktarici/ictihat/anahtar`, { headers: h("sahip@example.test") })).status, 404);
   assert.equal((await fetch(`${a.taban}/aktarici/ictihat/ara`, { method: "POST", headers: h("sahip@example.test"), body: "{}" })).status, 404);
+  await a.kapat();
+});
+
+test("belge kaydet: yalnız büronun yazabildiği klasöre YENİ dosya; AYH'ye, bağlı olmayan klasöre ve başka siteden yazılmaz", async () => {
+  const d = sahteDrive();
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, d.getir);
+  const yaz = (govde, kim = "uye@example.test", origin = "http://localhost:0") => fetch(`${a.taban}/aktarici/belge/kaydet`, { method: "POST", headers: { ...(kim ? cerez(kim) : {}), origin, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const icerik = Buffer.from("BELGE İÇERİĞİ", "utf8").toString("base64");
+  // the dosya's folder is given as the sheet holds it: a Drive link
+  const y = await yaz({ klasor: "https://drive.google.com/drive/folders/dosyaKlasor000001", ad: "2026-11-24 Cevap dilekçesi v1.docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", icerik });
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.equal(g.name, "2026-11-24 Cevap dilekçesi v1.docx");
+  assert.match(g.webViewLink, /drive\.google\.com\/file\/d\/yeniBelge/);
+  assert.deepEqual(d.kayit.yuklenen, [{ id: g.id, ad: "2026-11-24 Cevap dilekçesi v1.docx", ust: "dosyaKlasor000001", tur: "multipart/related", icerikVar: true }]);
+  // the same name again is a second file, never a replace
+  assert.equal((await yaz({ klasor: "dosyaKlasor000001", ad: "2026-11-24 Cevap dilekçesi v1.docx", icerik })).status, 200);
+  assert.equal(d.kayit.yuklenen.length, 2);
+  for (const [govde, durum, kod] of [
+    [{ klasor: "ayhKlasor00000001", ad: "x.docx", icerik }, 403, "salt_okunur"],
+    [{ klasor: "ozelKlasor0000001", ad: "x.docx", icerik }, 403, "izin_yok"],
+    [{ klasor: "", ad: "x.docx", icerik }, 400, "klasor_yok"],
+    [{ klasor: "dosyaKlasor000001", ad: "", icerik }, 400, "belge_bos"],
+    [{ klasor: "dosyaKlasor000001", ad: "x.docx", icerik: "" }, 400, "belge_bos"],
+  ]) {
+    const r = await yaz(govde);
+    assert.deepEqual([r.status, (await r.json()).kod], [durum, kod]);
+  }
+  assert.equal((await yaz({ klasor: "dosyaKlasor000001", ad: "x.docx", icerik }, null)).status, 401);
+  assert.equal((await yaz({ klasor: "dosyaKlasor000001", ad: "x.docx", icerik }, "uye@example.test", "https://kotu.example")).status, 403);
+  assert.equal(d.kayit.yuklenen.length, 2);
   await a.kapat();
 });
