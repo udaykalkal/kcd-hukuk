@@ -21,7 +21,7 @@ describe("İçtihat", () => {
   it("nothing is searchable until a source is downloaded; the download shows its progress; then a search finds and opens a decision", async () => {
     const f = ictihatSahte();
     render(<Ictihat plug={f} />);
-    expect(await screen.findByText("Aramak için yukarıdan en az bir kaynak indirin.")).toBeTruthy();
+    expect(await screen.findByText(/Henüz aranabilir kaynak yok/)).toBeTruthy();
     expect(screen.queryByRole("form", { name: "İçtihat ara" })).toBeNull();
     const grup = await screen.findByRole("group", { name: "Yargıtay" });
     expect(within(grup).getByText(/3,3 GB/)).toBeTruthy();
@@ -37,8 +37,8 @@ describe("İçtihat", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ara" }));
     const liste = await screen.findByRole("list", { name: "Sonuçlar" });
     expect(within(liste).getByText(/3\. Hukuk Dairesi/)).toBeTruthy();
-    fireEvent.click(within(liste).getByRole("button", { name: "Kararı aç" }));
-    const d = await screen.findByRole("dialog");
+    fireEvent.click(within(liste).getAllByRole("button", { name: "Kararı aç" })[0]!);
+    const d = await screen.findByRole("dialog", { name: /3\. Hukuk Dairesi · 2025\/10 E\., 2026\/5 K\. · 12\.01\.2026/ });
     expect(d.textContent).toContain("kiracının itirazı yerindedir");
   });
 
@@ -57,5 +57,67 @@ describe("İçtihat", () => {
     const kopuk = { ...ictihatSahte(), durum: async () => ({ ok: false as const, kod: "ictihat_ulasilamiyor" as const }) };
     render(<Ictihat plug={kopuk} />);
     expect((await screen.findByRole("alert")).textContent).toContain("İçtihat hizmetine ulaşılamıyor");
+  });
+
+  async function hazirKur() {
+    const f = ictihatSahte();
+    await f.indir("yargitay");
+    f.ilerlet();
+    f.ilerlet();
+    return f;
+  }
+
+  it("Enter in the search box runs the search", async () => {
+    render(<Ictihat plug={await hazirKur()} />);
+    const kutu = await screen.findByLabelText("Ne arıyorsunuz");
+    fireEvent.change(kutu, { target: { value: "kira bedelinin" } });
+    fireEvent.submit(kutu.closest("form")!);
+    expect(await screen.findByRole("list", { name: "Sonuçlar" })).toBeTruthy();
+    expect(screen.getByText(/^\d+ karar$/)).toBeTruthy();
+  });
+
+  it("each state has its own sentence: not searched yet, waiting, failed, no source", async () => {
+    const f = await hazirKur();
+    let birak: () => void = () => undefined;
+    const yavas = { ...f, ara: (i: Parameters<typeof f.ara>[0]) => new Promise<Awaited<ReturnType<typeof f.ara>>>((coz) => { birak = () => void f.ara(i).then(coz); }) };
+    const { unmount } = render(<Ictihat plug={yavas} />);
+    expect(await screen.findByText(/Henüz arama yapmadınız/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    expect(await screen.findByText("Aranıyor…")).toBeTruthy();
+    await act(async () => { birak(); });
+    await waitFor(() => expect(screen.queryByText("Aranıyor…")).toBeNull());
+    unmount();
+
+    const bozuk = { ...f, ara: async () => ({ ok: false as const, kod: "ictihat_ulasilamiyor" as const }) };
+    render(<Ictihat plug={bozuk} />);
+    fireEvent.change(await screen.findByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Arama olmadı: İçtihat hizmetine ulaşılamıyor");
+    cleanup();
+
+    render(<Ictihat plug={ictihatSahte()} />);
+    expect(await screen.findByText(/Henüz aranabilir kaynak yok/)).toBeTruthy();
+  });
+
+  it("the decision window counts matches in the text", async () => {
+    render(<Ictihat plug={await hazirKur()} />);
+    fireEvent.change(await screen.findByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
+    fireEvent.click(within(liste).getAllByRole("button", { name: "Kararı aç" })[0]!);
+    const d = await screen.findByRole("dialog");
+    fireEvent.change(within(d).getByLabelText("Metinde ara"), { target: { value: "kira" } });
+    expect(within(d).getByLabelText("Eşleşme sayısı").textContent).toMatch(/^1 \/ [1-9]\d*$/);
+    expect(d.querySelectorAll("mark").length).toBeGreaterThan(0);
+    expect(within(d).getByRole("button", { name: "Künyeyi kopyala" })).toBeTruthy();
+  });
+
+  it("sources management sits in a closed details", async () => {
+    render(<Ictihat plug={await hazirKur()} />);
+    const ozet = await screen.findByText("Kaynaklar (yönetici)");
+    const det = ozet.closest("details")!;
+    expect(det.open).toBe(false);
+    expect(within(det).getByRole("group", { name: "Yargıtay" })).toBeTruthy();
   });
 });
