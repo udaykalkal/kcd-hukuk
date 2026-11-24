@@ -235,3 +235,64 @@ test("kurulabilir: bildirim ve simgeler herkese açık, giriş sayfası ve progr
   assert.equal(kurulumEkle("<p>x</p>"), "<p>x</p>");
   await new Promise((r) => sunucu.close(r));
 });
+
+test("anahtar kasası: kişi kendi anahtarını koyar, geri okuyamaz; ofis anahtarını yalnız yönetici koyar", async () => {
+  const cagrilar = [];
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const kendi = `http://localhost:0`;
+  const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: kendi, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const A = "sk-ant-deneme-anahtari-0001-ABCD";
+  const O = "sk-ant-ofis-anahtari-000002-WXYZ";
+
+  assert.equal((await ist("/aktarici/anahtar", "GET")).status, 401);
+  assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" })).status, 409); // no key anywhere
+  assert.equal((await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: "kisa" })).status, 400);
+  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "uye@example.test", { anahtar: O })).status, 403);
+
+  const k = await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: A });
+  assert.equal(k.status, 200);
+  const g = await (await ist("/aktarici/anahtar", "GET", "uye@example.test")).json();
+  assert.equal(g.kendi.son4, "ABCD");
+  assert.equal(g.ofis, null);
+  assert.equal(JSON.stringify(g).includes("deneme-anahtari"), false); // the key itself never comes back
+  assert.equal((await (await ist("/aktarici/anahtar", "GET", "baska@example.test")).json()).kendi, null); // nor to anyone else
+
+  const y = await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model" });
+  assert.deepEqual(await y.json(), { text: "Yanıt", model: "claude-opus-5-5" });
+  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba" });
+
+  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: O })).status, 200);
+  await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "claude-haiku-5-5" });
+  assert.deepEqual(cagrilar.at(-1), { anahtar: O, model: "claude-haiku-5-5", istem: "Soru" }); // no own key → the office's
+
+  assert.equal((await ist("/aktarici/kullanim", "GET", "uye@example.test")).status, 403);
+  const ku = (await (await ist("/aktarici/kullanim", "GET", "sahip@example.test")).json()).kullanim;
+  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri, x.girdi, x.cikti]), [["uye@example.test", 1, 10, 5], ["baska@example.test", 1, 10, 5]]);
+  assert.equal(JSON.stringify(ku).includes("Merhaba"), false); // counts only
+
+  assert.equal((await ist("/aktarici/anahtar", "DELETE", "uye@example.test")).status, 200);
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Yine" });
+  assert.equal(cagrilar.at(-1).anahtar, O);
+  // a write from another site is refused before anything is stored
+  assert.equal((await fetch(`${taban}/aktarici/anahtar`, { method: "PUT", headers: { ...cerez("uye@example.test"), origin: "https://kotu.example", "content-type": "application/json" }, body: JSON.stringify({ anahtar: A }) })).status, 403);
+  await new Promise((r) => sunucu.close(r));
+});
+
+test("model hataları sayfaya düz kodla döner", async () => {
+  for (const [kod, durum] of [["anahtar_red", 401], ["limit", 429], ["model_reddetti", 422], ["ulasilamadi", 502]]) {
+    const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+    writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+    writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { anahtar: "sk-ant-deneme-anahtari-0001-ABCD", tarih: "2026-11-24" } }));
+    const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), model: async () => { throw { kod }; } });
+    await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+    const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/model`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" }, body: JSON.stringify({ istem: "x" }) });
+    assert.equal(y.status, durum);
+    assert.deepEqual(await y.json(), { kod });
+    await new Promise((r) => sunucu.close(r));
+  }
+});

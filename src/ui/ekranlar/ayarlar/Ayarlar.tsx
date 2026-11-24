@@ -4,7 +4,8 @@ import { BekleyenPaneli } from "../baglan/Bekleyen";
 import { DuzenPaneli } from "../baglan/Duzen";
 import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import type { AnahtarDurumu } from "../../../oturum/oturum";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
 import { taslaklariTemizle } from "../belge/taslakDurum";
@@ -70,6 +71,7 @@ export function Ayarlar({
   onAnahtar: (varMi: boolean) => void;
   tablolarOkundu?: boolean;
 }) {
+  const kimlikli = useOturum().kimlikli;
   const sayfa = MENU.find((m) => m.id === tercih.sayfa) ?? MENU[0];
 
   return (
@@ -87,11 +89,96 @@ export function Ayarlar({
         {tercih.sayfa === "ben" ? <Ben tercih={tercih} onTercih={onTercih} /> : null}
         {tercih.sayfa === "buro" ? <BuroEkip /> : null}
         {tercih.sayfa === "asistan" ? (
-          <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
+          kimlikli ? <Anahtarim /> : <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
         ) : null}
         {tercih.sayfa === "baglanti" ? <Baglanti anahtarVar={anahtarVar} tablolarOkundu={tablolarOkundu} /> : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * The model key of the person, and the office's (owners only), kept at the host. A key is typed once and never shown
+ * again: the screen knows only its last four characters and the day it was saved.
+ */
+export function Anahtarim() {
+  const oturum = useOturum();
+  const [durum, setDurum] = useState<AnahtarDurumu | null>(null);
+  const [kendi, setKendi] = useState("");
+  const [ofis, setOfis] = useState("");
+  const [ileti, setIleti] = useState("");
+  const [mesgul, setMesgul] = useState(false);
+
+  async function yukle() {
+    const s = await oturum.islem.anahtarDurumu();
+    if (s.ok) setDurum(s.deger);
+    else setIleti(hataMetni(s.kod, s.p));
+  }
+  useEffect(() => {
+    void yukle();
+    // read once when the panel opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function kaydet(kapsam: "kendi" | "ofis") {
+    const deger = kapsam === "kendi" ? kendi : ofis;
+    if (!deger.trim() || mesgul) return;
+    setMesgul(true);
+    const s = await oturum.islem.anahtarKoy(deger, kapsam);
+    setMesgul(false);
+    if (!s.ok) {
+      setIleti(`Kaydedilmedi. ${hataMetni(s.kod, s.p)}`);
+      return;
+    }
+    if (kapsam === "kendi") setKendi("");
+    else setOfis("");
+    setIleti("Kaydedildi. Anahtar bir daha gösterilmez.");
+    await yukle();
+  }
+
+  async function kaldir(kapsam: "kendi" | "ofis") {
+    if (mesgul) return;
+    setMesgul(true);
+    const s = await oturum.islem.anahtarSil(kapsam);
+    setMesgul(false);
+    setIleti(s.ok ? "Kaldırıldı." : `Kaldırılmadı. ${hataMetni(s.kod, s.p)}`);
+    await yukle();
+  }
+
+  const ozet = (o: AnahtarDurumu["kendi"], yok: string) => (o ? `Kayıtlı · sonu …${o.son4} · ${o.tarih}` : yok);
+  return (
+    <Grup baslik="Model anahtarı">
+      <div className="set-row stack">
+        <div className="set-l">
+          <div className="set-lt">
+            <div className="set-label">Anahtarım</div>
+            <div className="set-desc">{ozet(durum?.kendi ?? null, "Yok. Ofis anahtarı varsa o kullanılır.")}</div>
+          </div>
+        </div>
+        <div className="set-c">
+          <input className="input" type="password" autoComplete="off" aria-label="Anahtarım" placeholder="Yeni anahtarı yapıştırın" value={kendi} onChange={(e) => setKendi(e.target.value)} />
+          <button type="button" className="btn primary" disabled={mesgul || !kendi.trim()} onClick={() => void kaydet("kendi")}>Kaydet</button>
+          <button type="button" className="btn ghost" disabled={mesgul || !durum?.kendi} onClick={() => void kaldir("kendi")}>Kaldır</button>
+        </div>
+      </div>
+      <div className="set-row stack">
+        <div className="set-l">
+          <div className="set-lt">
+            <div className="set-label">Ofis anahtarı</div>
+            <div className="set-desc">{ozet(durum?.ofis ?? null, "Yok.")} {durum?.yonetici ? "Kendi anahtarı olmayan herkes bunu kullanır." : "Yönetici belirler."}</div>
+          </div>
+        </div>
+        {durum?.yonetici ? (
+          <div className="set-c">
+            <input className="input" type="password" autoComplete="off" aria-label="Ofis anahtarı" placeholder="Ofis anahtarını yapıştırın" value={ofis} onChange={(e) => setOfis(e.target.value)} />
+            <button type="button" className="btn primary" disabled={mesgul || !ofis.trim()} onClick={() => void kaydet("ofis")}>Kaydet</button>
+            <button type="button" className="btn ghost" disabled={mesgul || !durum.ofis} onClick={() => void kaldir("ofis")}>Kaldır</button>
+          </div>
+        ) : null}
+      </div>
+      <Satir ad="Nerede durur" aciklama="Anahtar ofisin Google Cloud kasasında durur; bu cihazda ve tablolarda durmaz. Yalnız siz soru sorduğunuzda kullanılır." />
+      {ileti ? <p role="status" className="small" style={{ padding: "8px 12px" }}>{ileti}</p> : null}
+    </Grup>
   );
 }
 
@@ -108,8 +195,8 @@ function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => vo
         <Satir ad="Bu bilgisayar" aciklama="Ad, tablolar bağlanınca ekip satırından gelir">
           <button type="button" className="btn" disabled title="Ad tablodan okunur. Bu ekran yazmaz.">Profili değiştir</button>
         </Satir>
-        <Satir ad="Hesap" aciklama={tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz."}>
-          <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); }); }}>Çıkış</button>
+        <Satir ad="Hesap" aciklama={oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz."}>
+          <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); if (oturum.cikisAdresi) location.assign(oturum.cikisAdresi); }); }}>Çıkış</button>
         </Satir>
       </Grup>
       <Grup baslik="Görünüm">

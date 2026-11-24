@@ -170,14 +170,9 @@ function jsonYaz(yol, deger) {
  * Where the office approval is kept. On a developer's computer: a file. On Google Cloud Run the disk is wiped at every
  * restart, so it is a secret in Secret Manager, read and written with the service's own identity (no key file anywhere).
  */
-export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
+/** One secret in Google's Secret Manager, read and written with the service's own identity. The newest version is the value. */
+function gizliKasa(gizliAd, getir) {
   let bellek; // undefined = not read yet
-  if (!gizliAd) {
-    return {
-      oku: async () => jsonOku(jetonYolu)?.yenileme ?? null,
-      yaz: async (yenileme) => jsonYaz(jetonYolu, { yenileme, alindi: new Date().toISOString() }),
-    };
-  }
   const META = "http://metadata.google.internal/computeMetadata/v1";
   const meta = async (yol) => (await getir(`${META}/${yol}`, { headers: { "metadata-flavor": "Google" } })).text();
   const cagir = async (yol, init = {}) => {
@@ -194,19 +189,108 @@ export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
       const g = await y.json();
       return (bellek = Buffer.from(g.payload?.data ?? "", "base64").toString("utf8") || null);
     },
-    async yaz(yenileme) {
-      const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(yenileme).toString("base64") } }) });
+    async yaz(deger) {
+      const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(deger).toString("base64") } }) });
       if (y.status !== 200) throw new Error("gizli_yazilamadi");
-      bellek = yenileme;
+      const yeni = (await y.json().catch(() => ({}))).name ?? "";
+      // an older version would still hold a key someone replaced or removed: destroy every version but the new one
+      const l = await cagir("/versions?filter=state:ENABLED&pageSize=50");
+      if (l.status === 200) {
+        for (const v of (await l.json()).versions ?? []) {
+          if (v.name && v.name !== yeni) await cagir(`/versions/${v.name.split("/").pop()}:destroy`, { method: "POST", body: "{}" });
+        }
+      }
+      bellek = deger;
     },
   };
 }
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI } = {}) {
+export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
+  if (!gizliAd) {
+    return {
+      oku: async () => jsonOku(jetonYolu)?.yenileme ?? null,
+      yaz: async (yenileme) => jsonYaz(jetonYolu, { yenileme, alindi: new Date().toISOString() }),
+    };
+  }
+  return gizliKasa(gizliAd, getir);
+}
+
+/**
+ * Model keys, one per person and one for the office ("ofis"). A key goes in once and never comes out to a browser: the
+ * screens get only its last four characters and the day it was saved. On a developer's computer: a file; hosted: a secret.
+ */
+export function anahtarDeposu({ yol, gizliAd, getir }) {
+  const kasa = gizliAd ? gizliKasa(gizliAd, getir) : { oku: async () => (existsSync(yol) ? readFileSync(yol, "utf8") : null), yaz: async (d) => (mkdirSync(dirname(yol), { recursive: true }), writeFileSync(yol, d), chmodSync(yol, 0o600)) };
+  const hepsi = async () => {
+    try {
+      return JSON.parse((await kasa.oku()) ?? "{}");
+    } catch {
+      return {};
+    }
+  };
+  return {
+    async al(kim) {
+      return (await hepsi())[kucuk(kim)]?.anahtar ?? null;
+    },
+    async ozet(kim) {
+      const k = (await hepsi())[kucuk(kim)];
+      return k ? { son4: String(k.anahtar).slice(-4), tarih: k.tarih } : null;
+    },
+    async koy(kim, anahtar, simdi) {
+      const h = await hepsi();
+      h[kucuk(kim)] = { anahtar, tarih: simdi };
+      await kasa.yaz(JSON.stringify(h));
+    },
+    async sil(kim) {
+      const h = await hepsi();
+      if (!(kucuk(kim) in h)) return;
+      delete h[kucuk(kim)];
+      await kasa.yaz(JSON.stringify(h));
+    },
+  };
+}
+
+/** The models a page may ask for. Anything else falls back to the first. */
+export const MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
+
+/**
+ * One question to the model with one person's (or the office's) key, through the official SDK. Streams so a long
+ * answer cannot hit an HTTP timeout, and lets the API fall back to another model when a safety classifier declines.
+ * Throws `{ kod }` with one of: anahtar_red, limit, model_reddetti, ulasilamadi.
+ */
+export async function modelCagir({ anahtar, model, istem }) {
+  const { default: Anthropic } = await import("@anthropic-ai/sdk");
+  const istemci = new Anthropic({ apiKey: anahtar });
+  let ileti;
+  try {
+    ileti = await istemci.beta.messages
+      .stream({
+        model,
+        max_tokens: 32000,
+        output_config: { effort: "high" },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+        messages: [{ role: "user", content: istem }],
+      })
+      .finalMessage();
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
+    if (e instanceof Anthropic.RateLimitError) throw { kod: "limit" };
+    if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };
+    throw { kod: "ulasilamadi" };
+  }
+  if (ileti.stop_reason === "refusal") throw { kod: "model_reddetti" };
+  const text = ileti.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
+}
+
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir } = {}) {
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
   const ofis = ofisDeposu({ jetonYolu, gizliAd, getir });
+  const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
+  const kullanim = new Map(); // "gün|e-posta" → { cagri, girdi, cikti }: counts only, never a word of the text
   const yonlendirme = `${kendi}${KOK}/geri`;
   const durumlar = new Map(); // state → "ofis" | "kisi"
   let erisim = null; // { deger, bitis }
@@ -369,6 +453,54 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
       res.writeHead(302, { location: "/" });
       return res.end();
+    }
+
+    // ---- model keys and the model itself: signed-in members only ----
+    if (yol === `${KOK}/anahtar` || yol === `${KOK}/model` || yol === `${KOK}/kullanim`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const yontem = req.method ?? "GET";
+      const govdeJson = async () => {
+        try {
+          return JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+        } catch {
+          return null;
+        }
+      };
+      if (yol === `${KOK}/kullanim`) {
+        if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+        return yanit(res, 200, { kullanim: [...kullanim].map(([k, v]) => ({ gun: k.split("|")[0], kisi: k.split("|")[1], ...v })) });
+      }
+      if (yol === `${KOK}/anahtar`) {
+        const kapsam = (yontem === "GET" ? "kendi" : u.searchParams.get("kapsam")) === "ofis" ? "ofis" : "kendi";
+        if (yontem === "GET") return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), yonetici: yoneticiMi(kisi) });
+        if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+        const kim = kapsam === "ofis" ? "ofis" : kisi;
+        if (yontem === "DELETE") {
+          await anahtarlar.sil(kim);
+          return yanit(res, 200, { silindi: true });
+        }
+        if (yontem !== "PUT") return yanit(res, 405, { kod: "yontem_yok" });
+        const g = await govdeJson();
+        const a2 = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
+        if (a2.length < 20 || a2.length > 400 || /\s/.test(a2)) return yanit(res, 400, { kod: "anahtar_bicimi" });
+        await anahtarlar.koy(kim, a2, new Date().toISOString().slice(0, 10));
+        return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim) });
+      }
+      if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      const g = await govdeJson();
+      if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
+      const anahtar = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+      if (!anahtar) return yanit(res, 409, { kod: "anahtar_yok" });
+      try {
+        const y = await model({ anahtar, model: MODELLER.includes(g.model) ? g.model : MODELLER[0], istem: g.istem });
+        const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
+        const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
+        kullanim.set(k, { cagri: o.cagri + 1, girdi: o.girdi + (y.kullanim?.girdi ?? 0), cikti: o.cikti + (y.kullanim?.cikti ?? 0) });
+        return yanit(res, 200, { text: y.text, model: y.model });
+      } catch (e) {
+        const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+        return yanit(res, kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" ? 422 : 502, { kod });
+      }
     }
 
     const hedef = hedefAdres(yol + u.search);

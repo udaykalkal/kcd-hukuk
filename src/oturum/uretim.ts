@@ -1,4 +1,4 @@
-import { aktariciDurumu, sheetsAktarici } from "../google/aktarici";
+import { AKTARICI_YOLU, aktariciDurumu, anahtarDurumu, anahtarKoy, anahtarSil, modelAktarici, sheetsAktarici } from "../google/aktarici";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
@@ -52,7 +52,15 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
     async drive() {
       return ortam() === "claude" ? driveClaude() : null;
     },
-    ...(aktarici ? { kimlik: async () => aktarici.kisi, otomatikBaglan: aktarici.giris && aktarici.kisi !== null } : {}),
+    ...(aktarici
+      ? {
+          kimlik: async () => aktarici.kisi,
+          otomatikBaglan: aktarici.giris && aktarici.kisi !== null,
+          model: () => modelAktarici(getir),
+          anahtarKasasi: { durum: () => anahtarDurumu(getir), koy: (a: string, kapsam: "kendi" | "ofis") => anahtarKoy(getir, a, kapsam), sil: (kapsam: "kendi" | "ofis") => anahtarSil(getir, kapsam) },
+          cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
+        }
+      : {}),
     async sheets(dosya) {
       if (aktarici) return aktarici.giris ? sheetsAktarici(getir) : null;
       if (ortam() !== "claude") return null;

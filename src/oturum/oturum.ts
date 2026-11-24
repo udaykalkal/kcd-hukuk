@@ -1,4 +1,4 @@
-import type { Red, Yanit } from "../cekirdek/yanit";
+import { red, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
 import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGozlemi } from "../veri/butce";
@@ -22,6 +22,20 @@ import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
+import type { AnahtarDurumu, AnahtarOzeti } from "../google/aktarici";
+import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
+import { hazirla } from "../gizlilik";
+import { gizlenecekTutarlar } from "./gizlenecek";
+import type { Kurus } from "../cekirdek/para";
+
+export type { AnahtarDurumu, AnahtarOzeti };
+
+/** The host's key store (the relay): a key goes in once and only its last four characters ever come back. */
+export interface AnahtarKasasi {
+  durum(): Promise<Sonuc<AnahtarDurumu>>;
+  koy(anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
+  sil(kapsam: "kendi" | "ofis"): Promise<Sonuc<void>>;
+}
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */
 export interface OturumKaynagi {
@@ -44,6 +58,12 @@ export interface OturumKaynagi {
   kimlik?: () => Promise<string | null>;
   /** The host already knows the file and the person: connect at open, so nobody presses "Tablolara bağlan" (Y-49). */
   otomatikBaglan?: boolean;
+  /** The model source of this host (the relay adds the key), or null when there is none now. */
+  model?: () => ClaudeHost | null;
+  /** The host's key store, when it has one. */
+  anahtarKasasi?: AnahtarKasasi;
+  /** Where "Çıkış" must send the browser so the host's own sign-in ends too. */
+  cikisAdresi?: string;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -78,6 +98,10 @@ export interface OturumDurumu {
   cihaz: string;
   /** The host proves who is at the keyboard (the relay's Google sign-in, Y-49): no account chooser and no password box. */
   kimlikli: boolean;
+  /** This host can reach a model (the key lives at the host, never in the page). */
+  modelli: boolean;
+  /** Where the browser goes after "Çıkış" on this host, or null. */
+  cikisAdresi: string | null;
 }
 
 export interface Oturum {
@@ -106,6 +130,14 @@ export interface Oturum {
    * warnings and the activity line. A refusal is plain data and writes nothing.
    */
   komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;
+  /**
+   * A question to the model (Asistan, "Sor"). It passes the privacy gate first: Gelir amounts and bare 11-digit numbers do
+   * not go out. The answer is text for the screen; nothing is written anywhere.
+   */
+  asistanSor(soru: string): Promise<Sonuc<ModelYanit>>;
+  anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
+  anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis"): Promise<Sonuc<AnahtarOzeti | null>>;
+  anahtarSil(kapsam: "kendi" | "ofis"): Promise<Sonuc<void>>;
   /** "Tamam" on a mark: the person has seen that the cell was changed by someone else. */
   degisimiKapat(anahtar: string): void;
   /** "Google Takvim'e yaz" / "Onar": every upcoming hearing is made equal in Calendar again (D-23). */
@@ -138,13 +170,13 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
 
 export function oturumKur(k: OturumKaynagi): Oturum {
-  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined };
+  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined, modelli: k.model !== undefined, cikisAdresi: k.cikisAdresi ?? null };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
   const yap = (y: Partial<OturumDurumu>) => {
@@ -340,6 +372,18 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (d.profil && d.profil.eposta.toLowerCase() !== s.deger.eposta.toLowerCase()) cihazMetni.olay("profil_degisti", k.simdi());
       yap({ profil: s.deger, red: null, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: s.deger }, 0) });
     },
+
+    async asistanSor(soru) {
+      const host = k.model?.() ?? null;
+      if (!host) return red("anahtar_yok");
+      if (!d.profil) return red("giris_yok");
+      const h = hazirla({ is: "cevap", soru, belgeler: [], gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
+      if (!h.ok) return h;
+      return sor(h.deger.govde.istem, { modelTier: "default" }, host);
+    },
+    anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
+    anahtarKoy: async (anahtar, kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam) : red("anahtar_yok")),
+    anahtarSil: async (kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam) : red("anahtar_yok")),
 
     baglantiyiKes(secenek) {
       if (!sonKapi(secenek?.onay, "kes")) return false;

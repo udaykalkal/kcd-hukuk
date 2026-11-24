@@ -18,6 +18,7 @@ import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
 import { Ikon } from "./Ikon";
+import { useOturum } from "../kancalar";
 import type { KayitAdres, Yer } from "./rota";
 
 export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
@@ -205,8 +206,13 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const belge = taslaklar[0];
+  const oturum = useOturum();
   const deneme = giris === "deneme";
-  const not = giris === "agentsiz"
+  const modelli = oturum.modelli;
+  const acik = deneme || modelli;
+  const not = modelli
+    ? "Soru gizlilik kapısından geçer: gelir tutarları ve 11 haneli numaralar gitmez. Model sayfaya ve tabloya yazmaz."
+    : giris === "agentsiz"
     ? "Bu oturumda model yok. Soru gönderilmez."
     : giris === "deneme"
       ? "Deneme hattı. Dosya, esas, belge, müvekkil adı ve kimlik numarası gitmez."
@@ -216,12 +222,17 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
 
   async function gonder() {
     const soru = yazi;
-    if (!deneme || gonderiliyor) return;
+    if (!acik || gonderiliyor) return;
     setYazi("");
     setGonderiliyor(true);
     mesajEkle("ben", soru, simdi.getTime());
-    const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
-    mesajEkle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
+    if (modelli) {
+      const s = await oturum.islem.asistanSor(soru);
+      mesajEkle("model", s.ok ? s.deger.metin : s.kod === "anahtar_red" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p), Date.now());
+    } else {
+      const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
+      mesajEkle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
+    }
     setGonderiliyor(false);
   }
 
@@ -250,7 +261,7 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
               <p className="muted">{not} Model sayfaya yazmaz.</p>
               <div className="ex-grid">
                 {ORNEK.map(([t, s]) => (
-                  <button key={t} type="button" className="ex" disabled={!deneme || !t} title={deneme ? "Soruyu kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => { if (t) setYazi(t); }}>
+                  <button key={t} type="button" className="ex" disabled={!acik || !t} title={acik ? "Soruyu kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => { if (t) setYazi(t); }}>
                     <span className="t">{t}</span>
                     <span className="s">{s}</span>
                   </button>
@@ -268,11 +279,11 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
         <div className="as-comp">
           <div className="composer big">
             <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
-            <textarea id="as-in" className="textarea" rows={2} placeholder={deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!deneme || gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
+            <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
             <div className="composer-b">
               <button type="button" className="btn ghost icon sm" disabled title="Belge, gizlilik kapısından geçmeden gitmez." aria-label="Dosya ekle"><Ikon ad="paperclip" sm /></button>
               <span className="grow" />
-              <button type="button" className="btn icon send" disabled={!deneme || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
+              <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
             </div>
           </div>
         </div>

@@ -1,0 +1,8 @@
+{
+  "name": "kcd-aktarici",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0"
+  }
+}
