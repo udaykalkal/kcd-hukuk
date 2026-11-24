@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adresTemizle, ictihatRest, ictihatSahte } from "./ictihat";
+import { adresTemizle, ictihatAktarici, ictihatRest, ictihatSahte } from "./ictihat";
 
 describe("ictihatRest", () => {
   const cevap = (status: number, govde: unknown) => ({ status, json: async () => govde });
@@ -45,5 +45,22 @@ describe("ictihatSahte", () => {
     expect(r.ok && r.deger.map((x) => x.kimlik)).toEqual(["yargitay:1"]);
     await f.kaldir("yargitay");
     expect(await f.ara({ q: "kira" })).toEqual({ ok: true, deger: [] });
+  });
+});
+
+describe("through the office relay", () => {
+  it("asks the relay's own route and sends no key and no address of the search machine", async () => {
+    const istekler: { url: string; basliklar: Record<string, string> }[] = [];
+    const p = ictihatAktarici(async (url, init) => {
+      istekler.push({ url, basliklar: init.headers });
+      return { status: 200, json: async () => ({ sonuclar: [] }) };
+    });
+    expect(await p.ara({ q: "kira tespiti" })).toEqual({ ok: true, deger: [] });
+    expect(istekler).toEqual([{ url: "/aktarici/ictihat/ara?q=kira%20tespiti", basliklar: {} }]);
+  });
+
+  it("no search machine yet, or a member trying an owner's action, each say so", async () => {
+    expect(await ictihatAktarici(async () => ({ status: 503, json: async () => ({}) })).durum()).toEqual({ ok: false, kod: "ictihat_ayarsiz" });
+    expect(await ictihatAktarici(async () => ({ status: 403, json: async () => ({}) })).indir("yargitay")).toEqual({ ok: false, kod: "ictihat_yetkisiz" });
   });
 });

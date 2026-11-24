@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { ictihatRest, type AramaIstegi, type IctihatAyar, type IctihatPlug, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
+import { useOturumOpsiyonel } from "../../kancalar";
+import { ictihatAktarici, ictihatRest, type AramaIstegi, type IctihatAyar, type IctihatPlug, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 
 const ANAHTAR = "kcd2:ictihat";
 
@@ -39,7 +40,7 @@ function Baglan({ onBaglan }: { onBaglan: (a: IctihatAyar) => void }) {
   );
 }
 
-function Kaynaklar({ plug, kaynaklar, yenile }: { plug: IctihatPlug; kaynaklar: KaynakDurumu[]; yenile: () => void }) {
+function Kaynaklar({ plug, kaynaklar, yenile, ofis = false, yonetir = true }: { plug: IctihatPlug; kaynaklar: KaynakDurumu[]; yenile: () => void; ofis?: boolean; yonetir?: boolean }) {
   const [not, setNot] = useState("");
   const islem = async (is: () => ReturnType<IctihatPlug["indir"]>) => {
     const r = await is();
@@ -49,21 +50,21 @@ function Kaynaklar({ plug, kaynaklar, yenile }: { plug: IctihatPlug; kaynaklar: 
   return (
     <section aria-label="Kaynaklar" className="sh-form">
       <h4>Kaynaklar</h4>
-      <p className="small muted">Hangi kararların bu cihazda aranabileceğini siz seçersiniz. Her kaynak ayrı iner; diskte, indirilen boyutun birkaç katı yer tutar.</p>
+      <p className="small muted">{ofis ? (yonetir ? "Kararlar ofisin arama makinesinde durur. Hangi kaynakların yükleneceğini yönetici seçer." : "Kararlar ofisin arama makinesinde durur. Hazır olan kaynaklarda arama yapabilirsiniz.") : "Hangi kararların bu cihazda aranabileceğini siz seçersiniz. Her kaynak ayrı iner; diskte, indirilen boyutun birkaç katı yer tutar."}</p>
       {kaynaklar.map((k) => (
         <div key={k.kaynak} className="btn-row" role="group" aria-label={k.ad}>
           <span><strong>{k.ad}</strong> <span className="small muted">{k.karar.toLocaleString("tr-TR")} karar · {k.yil} · indirme {gb(k.indirme_mb)}</span></span>
           {k.hazir ? (
             <>
               <span className="small">Hazır · {(k.indirilen_karar ?? 0).toLocaleString("tr-TR")} karar{k.disk_mb ? ` · diskte ${gb(k.disk_mb)}` : ""}</span>
-              <button type="button" className="btn ghost sm" onClick={() => void islem(() => plug.kaldir(k.kaynak))}>Kaldır</button>
+              {yonetir ? <button type="button" className="btn ghost sm" onClick={() => void islem(() => plug.kaldir(k.kaynak))}>Kaldır</button> : null}
             </>
           ) : k.is.durum === "iniyor" || k.is.durum === "indeksleniyor" ? (
             <span className="small" role="status">{k.is.durum === "iniyor" ? "İniyor" : "Dizine alınıyor"} · dosya {k.is.dosya ?? 0}/{k.is.toplam ?? "?"}</span>
           ) : (
             <>
               {k.is.durum === "hata" ? <span className="small" role="alert">Olmadı: {k.is.hata}</span> : null}
-              <button type="button" className="btn sm" onClick={() => void islem(() => plug.indir(k.kaynak))}>{k.is.durum === "hata" ? "Yeniden dene" : "İndir"}</button>
+              {yonetir ? <button type="button" className="btn sm" onClick={() => void islem(() => plug.indir(k.kaynak))}>{k.is.durum === "hata" ? "Yeniden dene" : "İndir"}</button> : <span className="small muted">Yüklü değil</span>}
             </>
           )}
         </div>
@@ -76,7 +77,23 @@ function Kaynaklar({ plug, kaynaklar, yenile }: { plug: IctihatPlug; kaynaklar: 
 /** İçtihat: search over the decisions the office downloaded to its own İçtihat service (Y-09). Nothing here writes a sheet. */
 export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   const [ayar, setAyar] = useState<IctihatAyar | null>(ayarOku);
-  const plug = useMemo(() => verilen ?? (ayar ? ictihatRest(ayar, (u, i) => fetch(u, i)) : null), [verilen, ayar]);
+  const oturum = useOturumOpsiyonel();
+  // served by the office relay: the search is already connected for every signed-in member, nothing to type
+  const ofis = !verilen && oturum?.kimlikli === true;
+  const [yonetici, setYonetici] = useState(false);
+  useEffect(() => {
+    if (!ofis || !oturum) return;
+    let iptal = false;
+    void oturum.islem.anahtarDurumu().then((s) => {
+      if (!iptal && s.ok) setYonetici(s.deger.yonetici);
+    });
+    return () => {
+      iptal = true;
+    };
+    // asked once per open tab
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ofis]);
+  const plug = useMemo(() => verilen ?? (ofis ? ictihatAktarici((u, i) => fetch(u, i)) : ayar ? ictihatRest(ayar, (u, i) => fetch(u, i)) : null), [verilen, ayar, ofis]);
   const [kaynaklar, setKaynaklar] = useState<KaynakDurumu[] | null>(null);
   const [hata, setHata] = useState("");
   const [q, setQ] = useState("");
@@ -138,11 +155,11 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
     <section className="card sh">
       <div className="card-h">
         <h3 className="card-t">İçtihat</h3>
-        {!verilen ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); setKaynaklar(null); setSonuc(null); }}>Bağlantıyı değiştir</button> : null}
+        {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); setKaynaklar(null); setSonuc(null); }}>Bağlantıyı değiştir</button> : null}
       </div>
       <div className="card-b">
         {hata ? <p className="small" role="alert">{hata}</p> : null}
-        {kaynaklar ? <Kaynaklar plug={plug} kaynaklar={kaynaklar} yenile={() => void yenile()} /> : null}
+        {kaynaklar ? <Kaynaklar plug={plug} kaynaklar={kaynaklar} yenile={() => void yenile()} ofis={ofis} yonetir={!ofis || yonetici} /> : null}
         {kaynaklar && hazirlar.length === 0 ? <p className="small">Aramak için yukarıdan en az bir kaynak indirin.</p> : null}
         {hazirlar.length > 0 ? (
           <form className="sh-form" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>

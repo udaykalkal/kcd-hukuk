@@ -54,12 +54,17 @@ export function adresTemizle(a: string): string {
   return /^https?:\/\//i.test(t) ? t : t ? `http://${t}` : "";
 }
 
-export function ictihatRest(ayar: IctihatAyar, getir: Getir): IctihatPlug {
-  const taban = adresTemizle(ayar.adres);
+/** Through the office relay: no address and no key on the page; the relay knows the search machine and holds its key. */
+export function ictihatAktarici(getir: Getir): IctihatPlug {
+  return ictihatRest({ adres: "", anahtar: "" }, getir, "/aktarici/ictihat");
+}
+
+export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string): IctihatPlug {
+  const taban = hazirTaban ?? adresTemizle(ayar.adres);
   async function cagir(yontem: string, yol: string, govde?: unknown): Promise<Sonuc<unknown>> {
     if (!taban) return red("ictihat_ayarsiz");
     try {
-      const y = await getir(`${taban}${yol}`, { method: yontem, headers: { authorization: `Bearer ${ayar.anahtar}`, ...(govde === undefined ? {} : { "content-type": "application/json" }) }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
+      const y = await getir(`${taban}${yol}`, { method: yontem, headers: { ...(hazirTaban ? {} : { authorization: `Bearer ${ayar.anahtar}` }), ...(govde === undefined ? {} : { "content-type": "application/json" }) }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
       let g: unknown = null;
       try {
         g = await y.json();
@@ -67,7 +72,8 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir): IctihatPlug {
         /* an empty body */
       }
       if (y.status >= 200 && y.status < 300) return tamam(g);
-      if (y.status === 401) return red("ictihat_yetkisiz");
+      if (y.status === 401 || y.status === 403) return red("ictihat_yetkisiz");
+      if (y.status === 503) return red("ictihat_ayarsiz");
       if (y.status === 507) return red("ictihat_disk");
       return red("ictihat_ulasilamiyor");
     } catch {
