@@ -1,4 +1,4 @@
-import json, os, shutil, tempfile, threading, time, unittest, urllib.error, urllib.request
+import json, os, random, shutil, sqlite3, tempfile, threading, time, unittest, urllib.error, urllib.request
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -130,6 +130,8 @@ class Sunucu(Temel):
         self.assertEqual(y["yargitay"]["indirilen_karar"], 3)
         self.assertFalse(y["danistay"]["hazir"])
         self.assertEqual(self.git("/ara?q=kira&limit=abc")[0], 400)
+        self.assertEqual(y["yargitay"]["motor"], "tantivy")
+        self.assertNotIn("motor", y["danistay"])
 
     def test_kaldir_ve_bilinmeyen_kaynak(self):
         self.assertEqual(self.git("/indir", govde={"kaynak": "yok"})[0], 400)
@@ -160,6 +162,207 @@ class Indirme(Temel):
         self.assertEqual(ic.IS["emsal"]["durum"], "hata")
         self.assertIn("ağ yok", ic.IS["emsal"]["hata"])
         self.assertEqual(ic.paketler(), [])
+
+
+# ---------- tantivy motoru: birkaç yüz kararlık yapay paket ----------
+DOLGU = ["taraf", "dosya", "hakim", "mahkeme", "karar", "temyiz", "davali", "davaci", "vekil", "gider", "yargilama", "bilirkisi", "rapor", "delil", "tanik", "ifade", "itiraz", "sure", "ilam", "hukum"]
+YER = ["9. Hukuk Dairesi", "3. Hukuk Dairesi", "11. Ceza Dairesi", "Hukuk Genel Kurulu"]
+KIDEM = ["yargitay:101", "yargitay:18", "yargitay:251", "yargitay:6"]
+
+
+def yapay_kararlar(n=400, tohum=7):
+    """Dolgu kelimelerden n karar; aranan kelimeler yalnız bilerek yerleştirilen kararlarda geçer (sonuç kümeleri bilinir)."""
+    r = random.Random(tohum)
+    yerlesim = {  # karar sırası -> eklenecek yazı
+        5: "işçinin KIDEM TAZMİNATI istemi", 17: "kıdem tazminatının hesabı", 100: "ihbar ve kıdem tazminatı", 250: "kidem tazminatı alacağı kabul edildi",
+        7: "kira bedelinin tespiti istemi", 8: "kira bedeli tespit edildi kira kira kira", 9: "kiracının tespit talebi ve kira bedeli", 300: "kiralanan yerin tahliyesi",
+        40: "arabuluculuk dava şartıdır", 41: "dava şartı yokluğu", 42: "şart dava ayrı yazıldı", 43: "davanın şartı eksik",
+        60: "ONAMA kararı verildi", 61: "ıslah ve çürütme", 62: "ığdır ilçesi çağrı",
+    }
+    out = []
+    for i in range(n):
+        metin = " ".join(r.choice(DOLGU) for _ in range(30))
+        if i in yerlesim:
+            metin = metin[:80] + " " + yerlesim[i] + " " + metin[80:]
+        out.append((f"yargitay:{i + 1}", YER[i % 4], f"20{10 + i % 15}/{i}", f"20{11 + i % 15}/{i}", "2020-01-01", 2000 + i % 25, metin))
+    return out
+
+
+class MotorTemel(unittest.TestCase):
+    def setUp(self):
+        self.kok = tempfile.mkdtemp()
+        ic.KLASOR = os.path.join(self.kok, "veri")
+        ic.IS.clear()
+        self.eski_motor = ic.MOTOR
+        self.kararlar = yapay_kararlar()
+        self.yol = parquet_yaz(os.path.join(self.kok, "kaynak", "yargitay"), satirlar=self.kararlar)
+
+    def tearDown(self):
+        ic.MOTOR = self.eski_motor
+        ic._tv_unut("yargitay")
+        shutil.rmtree(self.kok, ignore_errors=True)
+
+    def eski_paket(self):
+        """Eski yolla (FTS5) kurulmuş, tamamlanmış paket."""
+        ic.MOTOR = "fts5"
+        ic.parquet_isle("yargitay", self.yol)
+        ic.paketi_tamamla("yargitay")
+        ic.MOTOR = self.eski_motor
+
+    def kimlikler(self, *a, **k):
+        return [x["kimlik"] for x in ic.ara(*a, **k)["sonuclar"]]
+
+    def sayi(self):
+        return ic._tv_dizin("yargitay", False).searcher().num_docs
+
+    def kesici(self, kacinci):
+        """kacinci kayıttan sonra KeyboardInterrupt atan ilerleme çağrısı (durdurmayı taklit eder)."""
+        sayac = []
+
+        def kes(n, son, ust):
+            sayac.append(son)
+            if len(sayac) == kacinci:
+                raise KeyboardInterrupt
+
+        return kes
+
+
+class TantivyMotoru(MotorTemel):
+    SORGULAR = [
+        ("kidem tazminati", {}),
+        ("KIDEM TAZMİNATI", {}),
+        ("kira bedelinin tespiti", {}),
+        ("kira*", {}),
+        ('"dava şartı"', {}),
+        ('"dava sarti" ve', {}),
+        ("dava sart", {}),
+        ("kidem kira", {"herhangi": True}),
+        ("islah cagri", {}),
+        ("ığdır", {}),
+        ("kira", {"mahkeme": "3. hukuk"}),
+        ("kira", {"mahkeme": "ceza"}),
+        ("kira tespit", {"yil_bas": 2010, "yil_son": 2012}),
+        ("kira", {"yil_son": 2005}),
+        ("kidem", {"yil_bas": 2024}),
+        ("onama", {}),
+    ]
+
+    def test_ayni_sonuc_kumesi_iki_motorda(self):
+        self.eski_paket()
+        ic.yeniden_dizinle("yargitay", cikti=lambda m: None, parti=60)
+        self.assertEqual(ic.motor_of("yargitay"), "tantivy")
+        for q, k in self.SORGULAR:
+            k = {"limit": 50, **k}
+            a, b = self.kimlikler(q, motor="fts5", **k), self.kimlikler(q, motor="tantivy", **k)
+            self.assertEqual(sorted(a), sorted(b), q)
+            self.assertLess(len(a), 50, q)
+        self.assertEqual(sorted(self.kimlikler("kidem tazminati", motor="tantivy", limit=50)), KIDEM)
+        self.assertEqual(len(self.kimlikler("hakim karar", motor="tantivy", limit=3)), 3)
+
+    def test_siralama_ilk_sonuc_ve_sonuc_sekli(self):
+        self.eski_paket()
+        ic.yeniden_dizinle("yargitay", cikti=lambda m: None)
+        for q in ("kira bedelinin tespiti", "kira"):
+            a, b = ic.ara(q, motor="fts5"), ic.ara(q, motor="tantivy")
+            # ön ekli kelimenin puanı FTS5'te tek terim, tantivy'de kelime başına: ilk ikinin sırası değişebilir, kümesi değişmez
+            self.assertEqual({x["kimlik"] for x in a["sonuclar"][:2]}, {x["kimlik"] for x in b["sonuclar"][:2]}, q)
+            self.assertEqual(a["sorgu"], b["sorgu"])
+        self.assertEqual(self.kimlikler("kidem tazminati", motor="fts5"), self.kimlikler("kidem tazminati", motor="tantivy"))
+        self.assertEqual(set(self.kimlikler("kira bedelinin tespiti", motor="tantivy", limit=2)), {"yargitay:9", "yargitay:10"})  # üç sözcüğün üçü de geçenler
+        r = ic.ara("kidem tazminati", motor="tantivy")["sonuclar"]
+        self.assertEqual(set(r[0]), {"kimlik", "kaynak", "mahkeme", "esas", "karar", "tarih", "parca", "uzunluk"})
+        self.assertTrue(all("tazmin" in x["parca"].lower() or "tazmin" in ic.katla(x["parca"]) for x in r))
+
+    def test_bos_ve_bilinmeyen_kaynak(self):
+        ic.parquet_isle("yargitay", self.yol)
+        ic.paketi_tamamla("yargitay")
+        self.assertEqual(ic.motor_of("yargitay"), "tantivy")
+        self.assertEqual(ic.ara("")["sonuclar"], [])
+        self.assertEqual(ic.ara("  !! ")["sonuclar"], [])
+        self.assertEqual(ic.ara("kira", ["danistay"])["sonuclar"], [])
+        self.assertEqual(ic.ara("zzzyok")["sonuclar"], [])
+        self.assertEqual(ic.ara("kira", mahkeme="ticaret")["sonuclar"], [])
+        self.assertEqual(len(ic.ara("kira*", limit=2, atla=1)["sonuclar"]), 2)
+
+    def test_yeni_paket_fts5_tablosu_olmadan_kurulur(self):
+        ic.parquet_isle("yargitay", self.yol)
+        ic.paketi_tamamla("yargitay")
+        d = sqlite3.connect(ic.paket_yolu("yargitay"))
+        self.assertIsNone(d.execute("SELECT 1 FROM sqlite_master WHERE name='ara'").fetchone())
+        d.close()
+        self.assertEqual(sorted(self.kimlikler("kidem tazminati", limit=50)), KIDEM)
+
+    def test_tamamlanmamis_tantivy_paketi_aranmaz(self):
+        ic.parquet_isle("yargitay", self.yol)
+        ic.dizini_surdur("yargitay")  # dizin kurulur ama paket tamamlanmadı
+        self.assertEqual(ic.paketler(), [])
+        self.assertEqual(ic.ara("kira")["sonuclar"], [])
+        ic.paketi_tamamla("yargitay")
+        self.assertEqual(ic.paketler(), ["yargitay"])
+
+    def test_yarim_dizin_eski_yoldan_aranir(self):
+        self.eski_paket()
+        with self.assertRaises(KeyboardInterrupt):
+            ic.dizini_surdur("yargitay", rapor=self.kesici(1), tamamla=True, parti=50)
+        self.assertEqual(ic.motor_of("yargitay"), "fts5")  # dizin tamam değil
+        self.assertEqual(sorted(self.kimlikler("kidem tazminati", limit=50)), KIDEM)
+        self.assertEqual(ic.durum()[0]["motor"], "fts5")
+
+    def test_yeniden_dizinle_durdurulup_surdurulur(self):
+        self.eski_paket()
+        with self.assertRaises(KeyboardInterrupt):
+            ic.dizini_surdur("yargitay", rapor=self.kesici(2), tamamla=True, parti=100)
+        self.assertEqual(ic._tv_durum("yargitay")["son"], 200)
+        self.assertEqual(self.sayi(), 200)
+        # kayıt yapılmış ama ilerleme dosyası yazılamadan durmuş gibi: bekleyen satır dizinde var
+        ic._tv_durum_yaz("yargitay", son=100, bekleyen=200)
+        mesajlar = []
+        ic.yeniden_dizinle("yargitay", cikti=mesajlar.append, parti=100)
+        self.assertEqual(self.sayi(), 400)  # çift kayıt yok, eksik yok
+        self.assertEqual(ic.motor_of("yargitay"), "tantivy")
+        self.assertTrue(any("tantivy dizini tamam" in m for m in mesajlar))
+        self.assertTrue(any("--fts-sil" in m for m in mesajlar))  # FTS5 silinmedi, ne yapılacağı yazıldı
+        self.assertEqual(ic.yeniden_dizinle("yargitay", cikti=lambda m: None), 0)  # bitmiş işi tekrar çalıştırmak bir şey eklemez
+        self.assertEqual(self.sayi(), 400)
+
+    def test_bekleyen_satir_dizinde_yoksa_bastan_islenir(self):
+        self.eski_paket()
+        with self.assertRaises(KeyboardInterrupt):
+            ic.dizini_surdur("yargitay", rapor=self.kesici(1), parti=100)
+        ic._tv_durum_yaz("yargitay", son=100, bekleyen=300)  # 300 hiç yazılmadı
+        ic.yeniden_dizinle("yargitay", cikti=lambda m: None, parti=100)
+        self.assertEqual(self.sayi(), 400)
+
+    def test_fts_sil_yer_acar_ve_arama_surer(self):
+        self.eski_paket()
+        mesajlar = []
+        onceki, ic.VACUUM_ESIK = ic.VACUUM_ESIK, 0
+        self.addCleanup(setattr, ic, "VACUUM_ESIK", onceki)
+        boy = os.path.getsize(ic.paket_yolu("yargitay"))
+        ic.yeniden_dizinle("yargitay", fts_sil=True, cikti=mesajlar.append)
+        self.assertLess(os.path.getsize(ic.paket_yolu("yargitay")), boy)
+        d = sqlite3.connect(ic.paket_yolu("yargitay"))
+        self.assertIsNone(d.execute("SELECT 1 FROM sqlite_master WHERE name='ara'").fetchone())
+        d.close()
+        self.assertTrue(any("VACUUM" in m for m in mesajlar))
+        self.assertEqual(sorted(self.kimlikler("kidem tazminati", limit=50)), KIDEM)
+        self.assertIsNotNone(ic.karar_getir("yargitay:6"))
+
+    def test_okuyucu_yeni_kayitla_yenilenir(self):
+        ic.parquet_isle("yargitay", self.yol)
+        ic.paketi_tamamla("yargitay")
+        self.assertEqual(self.kimlikler("zzzeklenen"), [])
+        yol2 = parquet_yaz(os.path.join(self.kok, "kaynak", "yargitay"), "y.parquet", [("yargitay:900", "9. Hukuk Dairesi", "1/1", "1/1", "2026-01-01", 2026, "zzzeklenen kelime")])
+        ic.parquet_isle("yargitay", yol2)
+        ic.paketi_tamamla("yargitay")
+        self.assertEqual(self.kimlikler("zzzeklenen"), ["yargitay:900"])
+
+    def test_durum_motoru_bildirir(self):
+        self.eski_paket()
+        self.assertEqual(ic.durum()[0]["motor"], "fts5")
+        ic.yeniden_dizinle("yargitay", cikti=lambda m: None)
+        self.assertEqual(ic.durum()[0]["motor"], "tantivy")
+        self.assertNotIn("motor", ic.durum()[1])  # kurulu olmayan kaynak
 
 
 if __name__ == "__main__":
