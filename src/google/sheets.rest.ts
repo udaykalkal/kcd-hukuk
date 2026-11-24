@@ -69,6 +69,15 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
       return s.ok ? tamam(undefined) : s;
     },
 
+    async yazCok(dosya, yazimlar) {
+      if (yazimlar.length === 0) return tamam(undefined);
+      const s = await cagir("post", `${yol(dosya)}/values:batchUpdate`, {
+        valueInputOption: "USER_ENTERED",
+        data: yazimlar.map((y) => ({ range: y.aralik, values: y.degerler })),
+      });
+      return s.ok ? tamam(undefined) : s;
+    },
+
     async bilgi(dosya) {
       const alan = encodeURIComponent("properties.title,properties.locale,properties.timeZone,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))");
       const s = await cagir("get", `${yol(dosya)}?fields=${alan}`);

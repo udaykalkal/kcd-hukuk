@@ -56,6 +56,11 @@ export interface SheetsPlug {
   /** Several ranges of one file in one answer, in the order asked. One failed range fails the whole read. */
   okuCok(dosya: string, araliklar: readonly string[]): Promise<Sonuc<Deger[][][]>>;
   yaz(dosya: string, aralik: string, degerler: Deger[][]): Promise<Sonuc<void>>;
+  /**
+   * Several ranges of one file in ONE request: all of them are written or none is. The executor sends a command's cells
+   * of a file this way, so a stop can never leave half a row.
+   */
+  yazCok(dosya: string, yazimlar: readonly { aralik: string; degerler: Deger[][] }[]): Promise<Sonuc<void>>;
   bilgi(dosya: string): Promise<Sonuc<DosyaBilgi>>;
   /** Structure requests (add a tab, formatting). The request objects are the service's own shape. */
   duzenle(dosya: string, istekler: readonly object[]): Promise<Sonuc<void>>;
@@ -119,6 +124,11 @@ export function sheetsBaglayici(cagir: AracCagir): SheetsPlug {
     yaz: (dosya, aralik, degerler) =>
       sar(async () => {
         await cagir("update_values", { spreadsheetId: dosya, range: aralik, values: degerler });
+      }),
+    // The connector has no batched value write: one call per range. Not all-or-nothing on this host.
+    yazCok: (dosya, yazimlar) =>
+      sar(async () => {
+        for (const y of yazimlar) await cagir("update_values", { spreadsheetId: dosya, range: y.aralik, values: y.degerler });
       }),
     bilgi: (dosya) =>
       sar(async () => {

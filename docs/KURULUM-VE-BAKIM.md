@@ -183,8 +183,8 @@ MÜVEKKİL") was left in the copied client list.
 
 | # | Finding | Kind |
 |---|---|---|
-| 1 | **Speed.** One command = about 20 requests in strict sequence, 14 seconds. Google itself answers in about 0.3 s; the rest is the program pacing itself (about 0.8 s per request) and reading the whole client tab (119 KB) five times in one command | design |
-| 2 | **Half-written row possible.** One row's cells go out as three separate writes | design (4a.2) |
+| 1 | **Speed.** One command = about 20 requests in strict sequence, 14 seconds, each request about 0.8 s. (Correction: the first note blamed the program's own pacing; the request budget does not pace, it only refuses. Why those requests took 0.8 s instead of the usual 0.27 s is not explained; a later run of the same command measured 0.27 s each.) The whole client tab (119 KB) is read five times in one command | design |
+| 2 | **Half-written row possible.** One row's cells go out as three separate writes. **Fixed 24.11.2026 (4a.2):** one batched request per file | design (4a.2) |
 | 3 | **391 false "unreadable value" items.** The e-SMM column of KCD Tahsilatlar holds a word such as "Kesilmedi"; the schema reads it as yes/no. The other 4: 3 in MASRAF DEFTERİ, 1 in the Gelir SİLİNENLER, not yet looked at | defect (schema) |
 | 4 | **Bugün is flooded.** "Karar bekleyen" shows 1,012 items: 617 are old hearings without a result (back to 2024) and 395 are finding 3. A lawyer cannot use an inbox of a thousand lines; old hearings need one bulk decision or a cut-off date | product rule |
 | 5 | **Gelir shows "Son 12 ay: 0,00 TL".** The real ledger rows have AY (for example "Ocak 2026") and an empty TARİH; the totals are computed from TARİH only | defect |
@@ -242,3 +242,13 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   from a stranger, owner-only office approval, person chosen from the proved e-mail, connect at open. Relay settings now
   also come from the environment (`KCD_ISTEMCI_ID`, `KCD_ISTEMCI_SIRRI`, `KCD_BAGLANTI`, `KCD_TABLOLAR`,
   `KCD_YONETICILER`, `KCD_OTURUM_SIRRI`), which is what Cloud Run will use. Owner named locally: `asenadogan@gmail.com`.
+- **Sign-in tried live:** "Google ile giriş yap" → the program opened already connected and greeted the person by name;
+  no password box, `KCD HESAPLAR` not read. Small flaw: while it connects by itself the first screen still says
+  "Tablolara bağlanın" for a few seconds instead of "okunuyor".
+- **4a.2 done: one write request per file.** The plug has `yazCok` (Google's batched value write); the executor sends all
+  cells of a file in one request. Measured on the copies, the same command ("Pasif yap"): 15 requests, 4.1 seconds, two
+  write requests (the client file and the activity file), down from 20 requests and 14 seconds. On the Claude-connector
+  adapter the batch is still one call per range (that host is being retired). Still to cut: the full-tab reads (about 11
+  of the 15 requests).
+- **Billing linked by the owner:** a free-trial billing account, about ₺14,951 credit, 90 days. When the trial ends Google
+  stops the services unless the account is upgraded to a full account: upgrade before **22.02.2027**.

@@ -27,6 +27,11 @@ function sahteSunucu() {
     const u = new URL(adres);
     const parca = u.pathname.split("/");
     const dosya = decodeURIComponent((parca[3] ?? "").replace(/:batchUpdate$/, ""));
+    if (parca[4] === "values:batchUpdate") {
+      const g = JSON.parse(init.body ?? "{}") as { data: { range: string; values: never }[] };
+      const y = await f.yazCok(decodeURIComponent(parca[3] ?? ""), g.data.map((x) => ({ aralik: x.range, degerler: x.values })));
+      return y.ok ? yanit(200, { totalUpdatedCells: 1 }) : yanit(400, { error: { message: "Unable to parse range" } });
+    }
     if (u.pathname.endsWith(":batchUpdate")) {
       const r = await f.duzenle(dosya, (init.body ? (JSON.parse(init.body) as { requests: object[] }).requests : []) as never);
       return r.ok ? yanit(200, {}) : yanit(400, { error: { message: "Invalid requests" } });
@@ -68,6 +73,22 @@ sozlesme("REST adapter over a stub Google", () => {
 });
 
 describe("REST adapter details", () => {
+  it("writes several ranges in one request, typed like the screen, and none of them when one is wrong", async () => {
+    const s = sahteSunucu();
+    s.f.dosyaKur(DOSYA, "Deneme", TABLO);
+    const plug = sheetsRest(async () => ({ ok: true, deger: "belirteç" }), s.getir);
+    expect(await plug.yazCok(DOSYA, [{ aralik: "'liste'!B2", degerler: [["Veli"]] }, { aralik: "'liste'!B3", degerler: [["Can"]] }])).toEqual({ ok: true, deger: undefined });
+    const son = s.istekler[s.istekler.length - 1];
+    expect(son?.yontem).toBe("post");
+    expect(son?.adres.endsWith(`/${DOSYA}/values:batchUpdate`)).toBe(true);
+    expect(son?.govde).toEqual({ valueInputOption: "USER_ENTERED", data: [{ range: "'liste'!B2", values: [["Veli"]] }, { range: "'liste'!B3", values: [["Can"]] }] });
+    expect(s.istekler).toHaveLength(1);
+    expect((await plug.yazCok(DOSYA, [{ aralik: "'liste'!B2", degerler: [["Bir"]] }, { aralik: "'yok'!A1", degerler: [["İki"]] }])).ok).toBe(false);
+    expect(s.f.hucreler(DOSYA, "liste")[1]?.[1]).toBe("Veli");
+    expect(await plug.yazCok(DOSYA, [])).toEqual({ ok: true, deger: undefined });
+    expect(s.istekler).toHaveLength(2);
+  });
+
   it("sends the token and writes typed text so the sheet parses it like the screen", async () => {
     const s = sahteSunucu();
     s.f.dosyaKur(DOSYA, "D", { T: [["a"]] });

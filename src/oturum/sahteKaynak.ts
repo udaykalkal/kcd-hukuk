@@ -63,6 +63,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
       return f.okuCok(d, a);
     },
     yaz: async (d, a, v) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yaz(d, a, v)),
+    yazCok: async (d, l) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yazCok(d, l)),
   };
   return {
     depo: depoTarayici(tarayici),

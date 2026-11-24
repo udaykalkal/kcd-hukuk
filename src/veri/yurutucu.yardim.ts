@@ -44,8 +44,17 @@ export function plan(adimlar: Adim[], ad = "deneme"): Plan {
 export const yaz = (dosya: string, kayit: string, ...h: [string, Deger, Deger][]): Adim => ({ tur: "yaz", ref: { dosya, sekmeId: DAVA, kayitNo: no(kayit) }, hucreler: h.map(([alan, once, sonra]) => ({ alan, once, sonra })) });
 export const hucreAl = (f: SahteSheets, dosya: string, sekme: string, satir: number, sutun: number): Deger => f.hucreler(dosya, sekme)[satir - 1]?.[sutun - 1] ?? "";
 
-/** Counts every write call. */
-export function sayac(f: SahteSheets): { plug: SheetsPlug; yazlar: string[] } {
+/** Counts every written range (`yazlar`) and every write request sent to the service (`istekler`). */
+export function sayac(f: SahteSheets): { plug: SheetsPlug; yazlar: string[]; istekler: string[][] } {
   const yazlar: string[] = [];
-  return { yazlar, plug: { ...f, yaz: async (d, a, v) => { yazlar.push(a); return f.yaz(d, a, v); } } };
+  const istekler: string[][] = [];
+  return {
+    yazlar,
+    istekler,
+    plug: {
+      ...f,
+      yaz: async (d, a, v) => { yazlar.push(a); istekler.push([a]); return f.yaz(d, a, v); },
+      yazCok: async (d, l) => { yazlar.push(...l.map((x) => x.aralik)); istekler.push(l.map((x) => x.aralik)); return f.yazCok(d, l); },
+    },
+  };
 }

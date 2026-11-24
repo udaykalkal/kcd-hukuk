@@ -151,6 +151,26 @@ export function sheetsSahte(): SahteSheets {
       return tamam(undefined);
     },
 
+    /** All or nothing, like the service's batched value write: every range is checked before the first cell changes. */
+    async yazCok(dosya, yazimlar) {
+      const k = hataMi();
+      if (k) return red(k);
+      for (const y of yazimlar) {
+        const a = araligiOku(y.aralik);
+        if (!a || a.sekme === null) return red("aralik_gecersiz", { aralik: y.aralik });
+        const { s } = al(dosya, a.sekme);
+        if (!s) return red("sekme_yok", { sekme: a.sekme });
+        const sonSatir = a.satir1 + y.degerler.length - 1;
+        const sonSutun = a.sutun1 + Math.max(0, ...y.degerler.map((r) => r.length)) - 1;
+        if (sonSatir > s.satirLimit || sonSutun > s.sutunLimit) return red("aralik_gecersiz", { aralik: y.aralik });
+      }
+      for (const y of yazimlar) {
+        const s = await this.yaz(dosya, y.aralik, y.degerler);
+        if (!s.ok) return s;
+      }
+      return tamam(undefined);
+    },
+
     async bilgi(dosya) {
       const k = hataMi();
       if (k) return red(k);

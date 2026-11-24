@@ -313,11 +313,10 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
 
     // the emptying half of a move comes last: a stop in between leaves the row in both tabs, never in neither
     const sirali = [...araliklar(sin.duzenlemeler.filter((e) => !e.temizle)), ...araliklar(sin.duzenlemeler.filter((e) => e.temizle))];
-    for (const r of sirali) {
-      const y = await g.sheets.yaz(dosya, `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, [r.degerler]);
-      if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
-      yazilan += r.degerler.length;
-    }
+    // one request for the whole file: every cell of this command lands or none does
+    const y = await g.sheets.yazCok(dosya, sirali.map((r) => ({ aralik: `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, degerler: [r.degerler] })));
+    if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
+    for (const r of sirali) yazilan += r.degerler.length;
     const d = await dogrula(g.sheets, sin.duzenlemeler);
     if (d === true) return { durum: "yazildi", yazilan };
     if (typeof d === "string") return { durum: "bekliyor", kod: d, yazilan };
