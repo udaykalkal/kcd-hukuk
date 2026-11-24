@@ -381,6 +381,12 @@ connects anything. Sign-out clears the session; nothing stays in the browser.
   *send from the program* (light), or *read incoming mail* such as tebligat notices (restricted). Start with send +
   calendar; add reading only if the UYAP/UETS plan (§4d) needs it.
 
+**Decided 24.11.2026 (owner): read and send.** The first sign-in asks for reading and sending mail and the person's
+calendar together. Consequences accepted with it: the app stays "unverified" (Google's warning page once per lawyer,
+at most 100 people) unless the paid security review is done later; the relay must hold each person's permission
+encrypted on Google Cloud and never hand mail to the browser beyond what the screen shows; mail text passes the same
+privacy gate as documents before it reaches a model.
+
 **Order.** Office calendar through the relay → the one-screen first sign-in with own calendar and mail-send → Ayarlar
 shows what is connected, with one button to remove it.
 

@@ -17,3 +17,6 @@ Rules:
 - `~/Documents/KCD Hukuk 1.0` (all "old" paths are relative to it) is read-only reference. Re-specify behaviour from it; never copy its globals or
   helpers by name.
 - The office's real sheets are touched only through copies until Phase 4.
+- Token use is kept low (owner, 24.11.2026). Well-specified implementation goes to a cheaper model; the main session designs,
+  briefs and verifies. Read by search and line range, not whole large files. Checks write to a log; read the exit code and
+  the tail. Reports are short.
