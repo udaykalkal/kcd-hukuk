@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
-import { gundemIlgili, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
@@ -58,12 +57,19 @@ type Gazete =
  * The morning page: what I have today and in the next two weeks (durusma, süre, meeting, görev), what is overdue, and
  * on the right the day's Resmî Gazete titles. It owns no command; a görev is ticked with the görev slice's command.
  */
+/** How many overdue rows show before "Tümünü göster". */
+const GECIKEN_ILK = 5;
+/** Titles about the laws and work of a law office: shown before the rest of the day's gazette. */
+const ONCELIKLI = /muhakeme|icra|iflas|avukat|baro|noter|hâkim|savcı|yargı|adalet|arabulucu|tebligat|harç|iş kanunu|borçlar|ticaret kanunu|tüketici|kira|infaz|ceza|vergi usul|kişisel veri|anayasa mahkemesi/i;
+
 export function Bugun({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const komut = useKomut();
   const [filtre, setFiltre] = useState<"benim" | "herkes">(tercihOku);
   const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
   const [eskiAcik, setEskiAcik] = useState(false);
+  // the overdue list never pushes today off the screen: five rows, the rest on request
+  const [gecikenAcik, setGecikenAcik] = useState(false);
   const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
   const [gazete, setGazete] = useState<Gazete>({ faz: "okunuyor" });
   const bagli = o.magaza !== null && o.profil !== null;
@@ -129,12 +135,13 @@ export function Bugun({ simdi }: { simdi: Date }) {
   }
   bosKapat();
 
-  const dosyalar: GundemDosya[] = veri.dosyalar.map((d) => ({ kayitNo: d.kayitNo, konu: d.konu, tur: d.tur, durum: d.durum }));
   const gundemSirali =
     gazete.faz === "hazir"
       ? gazete.maddeler
-          .map((m) => ({ m, ilgili: gundemIlgili({ konular: m.konular }, dosyalar) }))
-          .map((x, i) => ({ ...x, i, sira: x.ilgili.length > 0 ? 0 : x.m.bolum === "Yargı" ? 1 : 2 }))
+          // what a law office reads first: court decisions, then changes to the laws it works with every day. A title is
+          // not tied to single dosyalar here: matching a word of the title to a dosya's subject named cases that had
+          // nothing to do with it.
+          .map((m, i) => ({ m, i, sira: m.bolum === "Yargı" ? 0 : ONCELIKLI.test(m.baslik) ? 1 : 2 }))
           .sort((a, b) => a.sira - b.sira || a.i - b.i)
           .slice(0, GUNDEM_SINIR)
       : [];
@@ -189,7 +196,12 @@ export function Bugun({ simdi }: { simdi: Date }) {
           {h.geciken.length > 0 ? (
             <section className="card bg-geciken" id="bg-geciken" aria-label="Geciken">
               <div className="card-h"><h2 className="card-t">Geciken<span className="count">{h.geciken.length}</span></h2></div>
-              <ul className="bg-rows">{h.geciken.map((x) => satirGor(x, true))}</ul>
+              <ul className="bg-rows">{(gecikenAcik ? h.geciken : h.geciken.slice(0, GECIKEN_ILK)).map((x) => satirGor(x, true))}</ul>
+              {h.geciken.length > GECIKEN_ILK ? (
+                <button type="button" className="btn ghost sm bg-daha" aria-expanded={gecikenAcik} onClick={() => setGecikenAcik(!gecikenAcik)}>
+                  {gecikenAcik ? "Daha az göster" : `Tümünü göster (${h.geciken.length})`}
+                </button>
+              ) : null}
             </section>
           ) : null}
           <section className="bg-ajanda" aria-label="Ajanda">
@@ -252,16 +264,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün için başlık yok.</p> : null}
             {gundemSirali.length > 0 ? (
               <ul className="bg-gl">
-                {gundemSirali.map(({ m, ilgili }) => (
+                {gundemSirali.map(({ m, sira }) => (
                   <li key={m.id}>
                     <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
                     <span className="bg-gbas">{m.baslik}</span>
-                    {ilgili.length > 0 ? (
-                      <span className="bg-gchip">
-                        {ilgili.slice(0, 2).map((no) => <a key={no} className="chip accent sm" href={`#dosyalar?k=${encodeURIComponent(no)}`}>{no}</a>)}
-                        {ilgili.length > 2 ? <span className="small muted">+{ilgili.length - 2}</span> : null}
-                      </span>
-                    ) : null}
+                    {sira === 1 ? <span className="bg-gchip"><span className="chip accent sm">Büroyu ilgilendirebilir</span></span> : null}
                   </li>
                 ))}
               </ul>

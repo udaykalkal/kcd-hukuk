@@ -280,7 +280,9 @@
 .as3-ust-bos { flex: 1; }
 @media (max-width: 1099px) { .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 719px) {
-  .as3-kartlar { grid-template-columns: minmax(0, 1fr); }
+  /* two short cards per row on a phone: all six stay above the composer */
+  .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .as3-kart { padding: 10px 12px; }
   .as3-hello { padding-top: var(--s-6); }
   .as3-sayfa > .splitter { display: none; }
   .as3-belge { position: fixed; inset: 0; z-index: 55; width: auto !important; min-width: 0; border-left: 0; }
@@ -1153,3 +1155,4 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .bg-main { grid-column: 1 / -1; grid-row: 2; padding-left: 56px; }
   .bg-end { grid-column: 3; grid-row: 1; }
 }
+.bg-daha { margin: var(--s-2) var(--s-4) var(--s-3); }

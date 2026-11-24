@@ -501,12 +501,12 @@ when all eight have an answer and what was found is fixed or listed:
 | Screen / pop-up | Rebuilt | Walked whole, desktop | Walked narrow | Open points |
 |---|---|---|---|---|
 | Sign-in pages (relay) | logo added | no | no | — |
-| Bugün | in progress (5.6) | no | no | — |
+| Bugün | yes (5.6) | yes (local, real data) | yes (local) | audit questions; "Benim" default; old auto-made görevler fill Geciken; gündem sources beyond Resmî Gazete |
 | Dosyalar list | first pass | yes (earlier) | yes (earlier) | filters take a third of the width (5.5b) |
 | Dosya page | yes (5.4) | yes | no | Mali, Geçmiş placeholders; subfolders for the Agent |
 | Dosya › Agent panel | yes (5.4b) | yes (hosted) | no | pre-ticked documents, Emsal bul |
 | Belge window | yes (5.4c) | page mode yes | no | dock mode, Agent rewrite, İndir, Yazdır, Sunuldu not yet tried |
-| Asistan page | in progress | **no — the owner found it broken** (empty Sohbetler column, squeezed conversation, a stray draft, a sentence twice) | no | being rebuilt |
+| Asistan page | yes | yes (local, empty state) | yes (local, empty state) | with a model: send, stream, open a document, split and divider, "Belgeyi kapat" — on the hosted site |
 | Yeni (dosya, müvekkil) | window done | yes | no | six kinds without a form |
 | Takvim (+ kayıt, sonuç pop-ups) | pop-ups only | pop-up only | no | whole screen (5.7) |
 | Belgeler list | no | no | no | — |
