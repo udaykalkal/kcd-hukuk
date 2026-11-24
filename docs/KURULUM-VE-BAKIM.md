@@ -360,3 +360,9 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
 - The office approval given while the app was in testing mode is expected to keep its 7-day limit: the owner approves once
   more after publishing (`/aktarici/giris`). To confirm on or after **02.12.2026**: the hosted program still connects
   without a new approval. If it does not, the long-lived approval is not working as expected and must be looked at.
+- **Owner decisions, later items:** no Google data verification (not required as set up; only the owner sees the
+  warning). Own domain and branding verification: not now. **Desktop icon (later):** the plan is "install the page as an
+  app" from the browser (Chrome and Edge: Install; Safari: Add to Dock; iPhone: Add to Home Screen), which needs only a
+  small manifest and icons served by the relay. It opens in its own window, signs in with Google as usual and updates by
+  itself. A packaged wrapper (Electron or similar) is not planned: Google refuses its sign-in inside embedded windows, and
+  it would need paid signing certificates, installers and its own update channel.
