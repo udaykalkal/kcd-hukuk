@@ -165,6 +165,94 @@ The data is the open set of 11 million decisions on Hugging Face. No lawyer down
 - Alternative to weigh later: Google BigQuery could hold the decisions with no machine at all and very low cost, but its
   text search has no relevance ranking of the kind lawyers expect; unverified, so the built service comes first.
 
+## 4c. Gelir and Masraf: dashboards, and a simpler Gelir sheet (owner, 24.11.2026; design, not built)
+
+The owner: "for gelir and masraf we should have dashboards, a table alone makes no sense… we can change the sheet format…
+you can redo the sheets and then replace the ones in ofis tabloları". New sheets are built and filled in the test folder
+first; the office's files are swapped only on the owner's word.
+
+### What the data really is (read from the copies, values masked)
+
+**Gelir.** The truth today is the hand-kept year grid (tabs 2024–2027): twelve months side by side, each a list of "name,
+amount", about 11 payments a month, a SUM under each month and one year total. `KCD Tahsilatlar` (391 rows, 35 months) is
+a list made from that grid, and almost all of its 25 columns are empty: TARİH 0 of 391, DOSYA NO 0, MÜVEKKİL NO 1, KDV,
+STOPAJ, PARA BİRİMİ, DÖVİZ, ÖDEME ŞEKLİ, MAKBUZ, ANLAŞMA NO all 0, SORUMLU 51, e-SMM "Kesilmedi" on every row. Net and
+brüt are always equal. There are 133 different client names, typed freely, some with "(A)" for mediation. `KCD Anlaşmalar`
+and `TAKSİTLER` have no rows at all. So a payment today is three facts: the month, a name, an amount.
+
+**Masraf.** `MASRAF DEFTERİ` is already one clean ledger: 744 rows, every one with a client number, 742 with a date, 147
+money-in (advance) and 597 money-out (expense), 183 tied to a dosya. NEVİ is free text. BELGE DURUMU is used but untidy
+(VAR 603, YOK 74, also "YES", "NO", "yok", one sentence). ÖDEYEN, AVUKATA ÖDENDİ, TAHSİL EDİLECEK, YARGILAMA GİDERİ,
+MAKBUZ and SORUMLU are empty on every row. The helper tabs (balances per client, one client's statement, the
+reconciliation) work. About 37 old per-client tabs are still in the file as history.
+
+### Gelir: the new sheet
+
+One list, one row per payment, only columns somebody will fill:
+
+| Column | Notes |
+|---|---|
+| KCD NO | given by the program |
+| TARİH | the day; for the 391 old rows, the first day of their month, marked as "gün bilinmiyor" |
+| MÜVEKKİL NO · MÜVEKKİL | chosen from the client list, so a client's income can be added up; the 133 free names are matched once (by name) and the unmatched ones listed for the owner |
+| DOSYA NO | optional |
+| TÜR | Vekâlet ücreti · Arabuluculuk · Danışmanlık · Diğer ("(A)" in an old name becomes Arabuluculuk) |
+| TUTAR | one amount in TL (net and brüt were never different) |
+| AVUKAT | whose income it is, when the office wants that split |
+| MAKBUZ | Kesildi · Kesilmedi |
+| ÖDEME ŞEKLİ · NOT | optional |
+| KAYNAK · SON GÜNCELLEME | where an old row came from (the grid cell); the stamp |
+
+Gone: the year grid as the place where money is typed, the pointer column to it, the currency columns, separate KDV and
+STOPAJ columns, and the two empty tabs. The grid's look stays as a **view**: a tab "ÖZET" in the same file, made by
+formulas from the list (months down, years across, totals, change against last year), so the sheet is still readable on
+its own. Agreements and instalments come back later as their own small list, when the office starts recording them; they
+are what "expected against collected" needs.
+
+Proof before any swap: for every month of every year, the sum of the new list equals the SUM cell of the old grid (the
+same kind of reconciliation the Masraf move used).
+
+### Gelir: the dashboard (Mali › Gelir)
+
+1. **Now:** this month, last month and the change; this year so far against the same months of last year; the average of
+   the last 12 months; the best month.
+2. **Years side by side:** one line per year over the twelve months (and a cumulative view), so a slow or strong season shows.
+3. **Year × month table:** what the grid showed, with totals and year-on-year change. A click on a month opens its payments.
+4. **Clients:** the ten largest this year and overall with their share; how many clients paid each month; new against returning.
+5. **By type and by lawyer**, once those columns have values.
+6. **Receipts not issued:** how many payments and how much still say "Kesilmedi".
+7. Later: agreed against collected, and instalments overdue.
+
+Amounts never go to a model (the existing rule).
+
+### Masraf: what changes
+
+The ledger stays. Small repairs: BELGE DURUMU becomes VAR · YOK only (the stray values are corrected once); a KATEGORİ
+column is added beside the free NEVİ text (Harç · Gider avansı · Tebligat ve posta · Bilirkişi ve keşif · Vekâlet harcı
+ve pulu · Noter · İcra masrafı · Yol · Diğer), filled once by keywords and corrected by hand, so spending can be grouped;
+the six never-used columns are hidden, not deleted, until the office decides which it wants (ÖDEYEN is the useful one: it
+says when a lawyer paid from their own pocket); the old per-client tabs move to an archive file once the reconciliation
+shows no difference.
+
+### Masraf: the dashboard (Mali › Masraf)
+
+1. **Now:** money held for clients (the sum of positive balances), money clients owe (the sum of negative ones), how many
+   clients owe, spent this month, expenses without a document (count and amount).
+2. **Clients:** advance, expense, balance, last movement, and how long a debt has stood (0–30, 31–90, over 90 days),
+   largest debt first; "Ekstre" makes the statement for that client.
+3. **Over time:** spent against received by month, and year against year.
+4. **By category and by dosya:** where the money goes; the costs of one dosya in one place (for a costs claim).
+5. **To fix:** rows without a date, without a document, marked "İncelenecek".
+
+A client's page then shows both: what they paid in fees and where their expense balance stands.
+
+### Order
+
+1. The new Gelir file in the test folder, the 391 rows moved and reconciled; the ÖZET tab.
+2. The program reads the new list; the Gelir dashboard.
+3. The Masraf repairs on the copy; the Masraf dashboard.
+4. The owner checks the numbers against what the office knows; then the swap in `10- OFİS TABLOLARI`.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed
@@ -420,3 +508,10 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   treated alike.
 - A fault the shell test caught while this was built: the page's open step read the model choice in a separate, later
   read, so it could finish after "Bağlantı dosyasını seç" and put the old pointer back. All three reads are now one.
+- **Asistan proved live with a non-Anthropic key:** the NVIDIA key saved earlier was recognised without re-entry, 32
+  models came from NVIDIA's own list, "Dene" answered in 1.1 s, and a question typed on the Asistan screen came back
+  answered, with the chosen model remembered across a reload. Two things seen: a large model stayed silent for about a
+  minute (the screen needs a waiting sign and the relay a time limit), and the small model's answer named a wrong law and
+  article and called the payment by a wrong name despite the directions: the choice of model matters for legal work, and
+  every answer needs the lawyer's check.
+- Gelir and Masraf studied on the copies and a redesign written (§4c).
