@@ -29,6 +29,9 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
     if (sinyal?.aborted) return red("claude_durduruldu");
     const ad = e instanceof Error ? e.message : "";
     if (/anahtar_red/.test(ad)) return red("anahtar_red");
+    if (/model_sec/.test(ad)) return red("model_sec");
+    if (/model_yok/.test(ad)) return red("model_yok");
+    if (/model_reddetti/.test(ad)) return red("model_reddetti");
     if (/limit|429|quota/i.test(ad)) return red("claude_limit");
     return red("claude_ulasilamadi");
   }

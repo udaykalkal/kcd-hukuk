@@ -19,6 +19,7 @@ import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
 import { Ikon } from "./Ikon";
 import { useOturum } from "../kancalar";
+import { ModelSecici } from "../ekranlar/ayarlar/Ayarlar";
 import type { KayitAdres, Yer } from "./rota";
 
 export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
@@ -252,6 +253,7 @@ function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
       <div className="pane grow as-main">
         <div className="as-ctx">
           <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
+          {modelli ? <ModelSecici dar /> : null}
           <span className="small faint">{not}</span>
         </div>
         <div className="as-msgs">

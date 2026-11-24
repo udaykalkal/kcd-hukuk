@@ -236,50 +236,101 @@ test("kurulabilir: bildirim ve simgeler herkese açık, giriş sayfası ve progr
   await new Promise((r) => sunucu.close(r));
 });
 
-test("anahtar kasası: kişi kendi anahtarını koyar, geri okuyamaz; ofis anahtarını yalnız yönetici koyar", async () => {
+test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını koyar, geri okuyamaz; ofis anahtarını yalnız yönetici koyar", async () => {
   const cagrilar = [];
+  const disari = [];
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
+  const getir = async (adres, init = {}) => {
+    disari.push({ adres, yetki: init.headers?.authorization, govde: init.body ? JSON.parse(init.body) : null });
+    if (adres.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "z-model" }, { id: "a-model" }] }));
+    if (adres.endsWith("/chat/completions")) {
+      const g = JSON.parse(init.body);
+      if (g.reasoning_effort && g.model === "efor-sevmez") return new Response("{}", { status: 400 });
+      return new Response(JSON.stringify({ model: g.model, choices: [{ message: { content: "Uyumlu yanıt" } }], usage: { prompt_tokens: 7, completion_tokens: 3 } }));
+    }
+    return new Response("{}");
+  };
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
-  const kendi = `http://localhost:0`;
-  const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: kendi, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: "http://localhost:0", "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
   const A = "sk-ant-deneme-anahtari-0001-ABCD";
-  const O = "sk-ant-ofis-anahtari-000002-WXYZ";
+  const N = "nvapi-deneme-anahtari-000000002-WXYZ";
 
   assert.equal((await ist("/aktarici/anahtar", "GET")).status, 401);
   assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" })).status, 409); // no key anywhere
   assert.equal((await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: "kisa" })).status, 400);
-  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "uye@example.test", { anahtar: O })).status, 403);
+  assert.deepEqual(await (await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: "taninmayan-bir-anahtar-000000000" })).json(), { kod: "saglayici_sec" });
+  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "uye@example.test", { anahtar: N })).status, 403);
 
-  const k = await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: A });
-  assert.equal(k.status, 200);
+  // an Anthropic key is recognised by itself
+  const k = await (await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: A })).json();
+  assert.deepEqual([k.ozet.saglayici, k.ozet.son4], ["anthropic", "ABCD"]);
   const g = await (await ist("/aktarici/anahtar", "GET", "uye@example.test")).json();
-  assert.equal(g.kendi.son4, "ABCD");
   assert.equal(g.ofis, null);
+  assert.ok(g.saglayicilar.some((x) => x.id === "nvidia") && g.saglayicilar.some((x) => x.id === "openai") && g.saglayicilar.some((x) => x.id === "anthropic"));
   assert.equal(JSON.stringify(g).includes("deneme-anahtari"), false); // the key itself never comes back
   assert.equal((await (await ist("/aktarici/anahtar", "GET", "baska@example.test")).json()).kendi, null); // nor to anyone else
 
-  const y = await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model" });
-  assert.deepEqual(await y.json(), { text: "Yanıt", model: "claude-opus-5-5" });
-  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba" });
+  // the person chooses model and effort with each question; an unknown Claude name falls back to the default
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" });
+  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba", efor: "low" });
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "claude-haiku-5-5", efor: "max" });
+  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "max" });
+  assert.deepEqual((await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json()).modeller, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"]);
 
-  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: O })).status, 200);
-  await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "claude-haiku-5-5" });
-  assert.deepEqual(cagrilar.at(-1), { anahtar: O, model: "claude-haiku-5-5", istem: "Soru" }); // no own key → the office's
+  // the office key is NVIDIA's: recognised, its models come from NVIDIA, and questions go to NVIDIA's address
+  const o = await (await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: N })).json();
+  assert.equal(o.ozet.saglayici, "nvidia");
+  const m = await (await ist("/aktarici/anahtar/modeller", "GET", "baska@example.test")).json();
+  assert.deepEqual([m.saglayici, m.modeller], ["nvidia", ["a-model", "z-model"]]);
+  assert.equal(disari.at(-1).adres, "https://integrate.api.nvidia.com/v1/models");
+  assert.deepEqual(await (await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru" })).json(), { kod: "model_sec" }); // no model chosen yet
+  const y = await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model", efor: "xhigh" });
+  assert.deepEqual(await y.json(), { text: "Uyumlu yanıt", model: "a-model" });
+  assert.deepEqual(disari.at(-1), { adres: "https://integrate.api.nvidia.com/v1/chat/completions", yetki: `Bearer ${N}`, govde: { model: "a-model", messages: [{ role: "user", content: "Soru" }], max_tokens: 8000, reasoning_effort: "high" } });
+  // a model that refuses the effort field is asked again without it
+  assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
+  assert.equal(disari.at(-1).govde.reasoning_effort, undefined);
+  // "Dene" says whether the key and the chosen model work
+  assert.deepEqual(await (await ist("/aktarici/anahtar/dene", "POST", "baska@example.test", { model: "a-model" })).json(), { calisiyor: true, model: "a-model" });
+
+  // another address: owners only, https and a public host only
+  const D = "baska-saglayici-anahtari-00000001";
+  assert.equal((await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: D, saglayici: "diger", taban: "https://api.example.test/v1" })).status, 403);
+  for (const kotu of ["http://api.example.test/v1", "https://localhost/v1", "https://169.254.169.254/v1", "https://metadata.google.internal/v1", "https://ic-ag/v1"]) {
+    assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: D, saglayici: "diger", taban: kotu })).status, 400, kotu);
+  }
+  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: D, saglayici: "diger", taban: "https://api.example.test/v1", model: "ozel" })).status, 200);
+  await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru" });
+  assert.equal(disari.at(-1).adres, "https://api.example.test/v1/chat/completions");
 
   assert.equal((await ist("/aktarici/kullanim", "GET", "uye@example.test")).status, 403);
   const ku = (await (await ist("/aktarici/kullanim", "GET", "sahip@example.test")).json()).kullanim;
-  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri, x.girdi, x.cikti]), [["uye@example.test", 1, 10, 5], ["baska@example.test", 1, 10, 5]]);
+  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri]), [["uye@example.test", 2], ["baska@example.test", 3]]);
   assert.equal(JSON.stringify(ku).includes("Merhaba"), false); // counts only
 
   assert.equal((await ist("/aktarici/anahtar", "DELETE", "uye@example.test")).status, 200);
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Yine" });
-  assert.equal(cagrilar.at(-1).anahtar, O);
-  // a write from another site is refused before anything is stored
+  assert.equal(disari.at(-1).yetki, `Bearer ${D}`); // own key gone → the office's
   assert.equal((await fetch(`${taban}/aktarici/anahtar`, { method: "PUT", headers: { ...cerez("uye@example.test"), origin: "https://kotu.example", "content-type": "application/json" }, body: JSON.stringify({ anahtar: A }) })).status, 403);
+  await new Promise((r) => sunucu.close(r));
+});
+
+test("sağlayıcı sonradan eklendi: eski kayıt anahtarından tanınır", async () => {
+  const disari = [];
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtar: "nvapi-eski-kayit-000000000000-QQQQ", tarih: "2026-11-24" } }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async (adres) => (disari.push(adres), new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }))), model: async () => { throw new Error("Anthropic çağrılmamalı"); } });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const h = { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
+  assert.equal((await (await fetch(`${taban}/aktarici/anahtar`, { headers: h })).json()).ofis.saglayici, "nvidia");
+  assert.equal((await fetch(`${taban}/aktarici/model`, { method: "POST", headers: h, body: JSON.stringify({ istem: "x", model: "m" }) })).status, 200);
+  assert.equal(disari.at(-1), "https://integrate.api.nvidia.com/v1/chat/completions");
   await new Promise((r) => sunucu.close(r));
 });
 
@@ -287,7 +338,7 @@ test("model hataları sayfaya düz kodla döner", async () => {
   for (const [kod, durum] of [["anahtar_red", 401], ["limit", 429], ["model_reddetti", 422], ["ulasilamadi", 502]]) {
     const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
     writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
-    writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { anahtar: "sk-ant-deneme-anahtari-0001-ABCD", tarih: "2026-11-24" } }));
+    writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { saglayici: "anthropic", anahtar: "sk-ant-deneme-anahtari-0001-ABCD", tarih: "2026-11-24" } }));
     const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), model: async () => { throw { kod }; } });
     await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
     const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/model`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" }, body: JSON.stringify({ istem: "x" }) });

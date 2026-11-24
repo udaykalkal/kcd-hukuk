@@ -1,4 +1,4 @@
-import { AKTARICI_YOLU, aktariciDurumu, anahtarDurumu, anahtarKoy, anahtarSil, modelAktarici, sheetsAktarici } from "../google/aktarici";
+import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, modelAktarici, modelSecenekleri, sheetsAktarici } from "../google/aktarici";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
@@ -57,7 +57,13 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           kimlik: async () => aktarici.kisi,
           otomatikBaglan: aktarici.giris && aktarici.kisi !== null,
           model: () => modelAktarici(getir),
-          anahtarKasasi: { durum: () => anahtarDurumu(getir), koy: (a: string, kapsam: "kendi" | "ofis") => anahtarKoy(getir, a, kapsam), sil: (kapsam: "kendi" | "ofis") => anahtarSil(getir, kapsam) },
+          anahtarKasasi: {
+            durum: () => anahtarDurumu(getir),
+            koy: (a: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string }) => anahtarKoy(getir, a, kapsam, secenek ?? {}),
+            sil: (kapsam: "kendi" | "ofis") => anahtarSil(getir, kapsam),
+            modeller: () => modelSecenekleri(getir),
+            dene: (secim: { model?: string; efor?: string }) => anahtarDene(getir, secim),
+          },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
         }
       : {}),

@@ -229,17 +229,25 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
     }
   };
   return {
+    /** The whole record, for the relay's own use only: { saglayici, anahtar, model, taban?, tarih }. */
     async al(kim) {
-      return (await hepsi())[kucuk(kim)]?.anahtar ?? null;
+      return (await hepsi())[kucuk(kim)] ?? null;
     },
     async ozet(kim) {
       const k = (await hepsi())[kucuk(kim)];
-      return k ? { son4: String(k.anahtar).slice(-4), tarih: k.tarih } : null;
+      return k ? { saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih } : null;
     },
-    async koy(kim, anahtar, simdi) {
+    async koy(kim, kayit) {
       const h = await hepsi();
-      h[kucuk(kim)] = { anahtar, tarih: simdi };
+      h[kucuk(kim)] = kayit;
       await kasa.yaz(JSON.stringify(h));
+    },
+    async modelSec(kim, model) {
+      const h = await hepsi();
+      if (!h[kucuk(kim)]) return false;
+      h[kucuk(kim)] = { ...h[kucuk(kim)], model };
+      await kasa.yaz(JSON.stringify(h));
+      return true;
     },
     async sil(kim) {
       const h = await hepsi();
@@ -250,15 +258,99 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
   };
 }
 
-/** The models a page may ask for. Anything else falls back to the first. */
+/** The Claude models a key of Anthropic may use. The first is the default. */
 export const MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
+
+/**
+ * The providers a key may belong to (owner, 24.11.2026: "any key, not only Anthropic"). Anthropic is called through its
+ * own SDK. Every other one here speaks the common chat-completions shape at its own address; `onek` lets the relay
+ * recognise a key by how it begins. `diger` is any other service of that shape, at an address an owner types.
+ */
+export const SAGLAYICILAR = {
+  anthropic: { ad: "Anthropic (Claude)", onek: ["sk-ant-"], model: MODELLER[0] },
+  openai: { ad: "OpenAI", taban: "https://api.openai.com/v1", onek: ["sk-proj-", "sk-"] },
+  nvidia: { ad: "NVIDIA", taban: "https://integrate.api.nvidia.com/v1", onek: ["nvapi-"] },
+  google: { ad: "Google (Gemini)", taban: "https://generativelanguage.googleapis.com/v1beta/openai", onek: ["AIza"] },
+  openrouter: { ad: "OpenRouter", taban: "https://openrouter.ai/api/v1", onek: ["sk-or-"] },
+  groq: { ad: "Groq", taban: "https://api.groq.com/openai/v1", onek: ["gsk_"] },
+  mistral: { ad: "Mistral", taban: "https://api.mistral.ai/v1", onek: [] },
+  deepseek: { ad: "DeepSeek", taban: "https://api.deepseek.com/v1", onek: [] },
+  diger: { ad: "Başka (adresini yazın)", onek: [] },
+};
+
+/** Which provider a key looks like, by its beginning: the longest matching prefix wins. Null when it cannot be told. */
+export function saglayiciTani(anahtar) {
+  let en = null;
+  for (const [id, s] of Object.entries(SAGLAYICILAR)) for (const o of s.onek) if (anahtar.startsWith(o) && (!en || o.length > en.o.length)) en = { id, o };
+  return en?.id ?? null;
+}
+
+/** An address an owner typed for "diger": https only, a real host name, never this machine or a private network. */
+export function tabanGecerli(adres) {
+  let u;
+  try {
+    u = new URL(adres);
+  } catch {
+    return false;
+  }
+  const h = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password) return false;
+  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || h.startsWith("[")) return false;
+  return !/(^|\.)(localhost|internal|local|lan|home|corp)$/.test(h);
+}
+
+const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SAGLAYICILAR[kayit.saglayici]?.taban) ?? "";
+
+/** One question to a service of the common chat-completions shape. Throws `{ kod }` like `modelCagir`. */
+export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = fetch }) {
+  // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
+  const eforu = efor === "low" || efor === "medium" || efor === "high" ? efor : efor === "xhigh" || efor === "max" ? "high" : null;
+  const gonder = (ek) =>
+    getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
+    });
+  let y;
+  try {
+    y = await gonder(eforu ? { reasoning_effort: eforu } : {});
+    if (eforu && (y.status === 400 || y.status === 422)) y = await gonder({});
+  } catch {
+    throw { kod: "ulasilamadi" };
+  }
+  if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
+  if (y.status === 429) throw { kod: "limit" };
+  if (y.status === 400 || y.status === 404 || y.status === 422) throw { kod: "model_yok" };
+  if (y.status !== 200) throw { kod: "ulasilamadi" };
+  const g = await y.json().catch(() => null);
+  const text = g?.choices?.[0]?.message?.content;
+  if (typeof text !== "string") throw { kod: "ulasilamadi" };
+  return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
+}
+
+/** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
+export async function modelListesi(kayit, getir = fetch) {
+  if (kayit.saglayici === "anthropic") return MODELLER;
+  try {
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` } });
+    if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
+    if (y.status !== 200) return [];
+    const g = await y.json();
+    return (Array.isArray(g?.data) ? g.data : []).map((m) => m?.id).filter((x) => typeof x === "string").sort().slice(0, 400);
+  } catch (e) {
+    if (e?.kod) throw e;
+    return [];
+  }
+}
 
 /**
  * One question to the model with one person's (or the office's) key, through the official SDK. Streams so a long
  * answer cannot hit an HTTP timeout, and lets the API fall back to another model when a safety classifier declines.
  * Throws `{ kod }` with one of: anahtar_red, limit, model_reddetti, ulasilamadi.
  */
-export async function modelCagir({ anahtar, model, istem }) {
+export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
+
+export async function modelCagir({ anahtar, model, istem, efor = "high" }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const istemci = new Anthropic({ apiKey: anahtar });
   let ileti;
@@ -267,7 +359,7 @@ export async function modelCagir({ anahtar, model, istem }) {
       .stream({
         model,
         max_tokens: 32000,
-        output_config: { effort: "high" },
+        output_config: { effort: EFORLAR.includes(efor) ? efor : "high" },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         messages: [{ role: "user", content: istem }],
@@ -285,6 +377,16 @@ export async function modelCagir({ anahtar, model, istem }) {
 }
 
 export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir } = {}) {
+  /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
+  /** A record saved before providers existed has no provider: it is told from the key itself. */
+  const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
+  /** The person's own choice of model and effort comes with each question; the record's model is only the fallback. */
+  const sorKayitla = (ham, istem, istenenModel, efor) => {
+    const kayit = tam(ham);
+    const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
+    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor });
+    return secilen ? uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir }) : Promise.reject({ kod: "model_sec" });
+  };
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
@@ -456,7 +558,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
 
     // ---- model keys and the model itself: signed-in members only ----
-    if (yol === `${KOK}/anahtar` || yol === `${KOK}/model` || yol === `${KOK}/kullanim`) {
+    if (yol === `${KOK}/anahtar` || yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene` || yol === `${KOK}/model` || yol === `${KOK}/kullanim`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const yontem = req.method ?? "GET";
       const govdeJson = async () => {
@@ -470,36 +572,70 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         return yanit(res, 200, { kullanim: [...kullanim].map(([k, v]) => ({ gun: k.split("|")[0], kisi: k.split("|")[1], ...v })) });
       }
+      const hataDurumu = (kod) => (kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" || kod === "model_yok" || kod === "model_sec" ? 422 : 502);
+      const kapsam = u.searchParams.get("kapsam") === "ofis" ? "ofis" : "kendi";
+      const kim = kapsam === "ofis" ? "ofis" : kisi;
       if (yol === `${KOK}/anahtar`) {
-        const kapsam = (yontem === "GET" ? "kendi" : u.searchParams.get("kapsam")) === "ofis" ? "ofis" : "kendi";
-        if (yontem === "GET") return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), yonetici: yoneticiMi(kisi) });
+        if (yontem === "GET") {
+          return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+        }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-        const kim = kapsam === "ofis" ? "ofis" : kisi;
         if (yontem === "DELETE") {
           await anahtarlar.sil(kim);
           return yanit(res, 200, { silindi: true });
         }
         if (yontem !== "PUT") return yanit(res, 405, { kod: "yontem_yok" });
         const g = await govdeJson();
+        // only the model changes: the key stays where it is
+        if (g && g.anahtar === undefined && typeof g.model === "string") {
+          const m = g.model.trim();
+          if (!m || m.length > 200) return yanit(res, 400, { kod: "model_yok" });
+          return (await anahtarlar.modelSec(kim, m)) ? yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim) }) : yanit(res, 409, { kod: "anahtar_yok" });
+        }
         const a2 = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
         if (a2.length < 20 || a2.length > 400 || /\s/.test(a2)) return yanit(res, 400, { kod: "anahtar_bicimi" });
-        await anahtarlar.koy(kim, a2, new Date().toISOString().slice(0, 10));
+        const saglayici = typeof g.saglayici === "string" && g.saglayici in SAGLAYICILAR ? g.saglayici : saglayiciTani(a2);
+        if (!saglayici) return yanit(res, 400, { kod: "saglayici_sec" });
+        const kayit = { saglayici, anahtar: a2, model: typeof g.model === "string" ? g.model.trim().slice(0, 200) : (SAGLAYICILAR[saglayici].model ?? ""), tarih: new Date().toISOString().slice(0, 10) };
+        if (saglayici === "diger") {
+          // another address means the relay calls a place nobody vetted: owners only, and never a private one
+          if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim())) return yanit(res, 400, { kod: "adres_gecersiz" });
+          kayit.taban = g.taban.trim();
+        }
+        await anahtarlar.koy(kim, kayit);
         return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim) });
+      }
+      if (yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene`) {
+        // the key this person's questions would use: their own, else the office's
+        const ham = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+        if (!ham) return yanit(res, 409, { kod: "anahtar_yok" });
+        const kayit = tam(ham);
+        try {
+          if (yol.endsWith("/modeller")) return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir) });
+          if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+          const d = (await govdeJson()) ?? {};
+          const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, d.efor);
+          return yanit(res, 200, { calisiyor: true, model: y.model });
+        } catch (e) {
+          const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
+          return yanit(res, hataDurumu(kod), { kod });
+        }
       }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       const g = await govdeJson();
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
-      const anahtar = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
-      if (!anahtar) return yanit(res, 409, { kod: "anahtar_yok" });
+      const kayit = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+      if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
       try {
-        const y = await model({ anahtar, model: MODELLER.includes(g.model) ? g.model : MODELLER[0], istem: g.istem });
+        const y = await sorKayitla(kayit, g.istem, g.model, g.efor);
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
         kullanim.set(k, { cagri: o.cagri + 1, girdi: o.girdi + (y.kullanim?.girdi ?? 0), cikti: o.cikti + (y.kullanim?.cikti ?? 0) });
         return yanit(res, 200, { text: y.text, model: y.model });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
-        return yanit(res, kod === "anahtar_red" ? 401 : kod === "limit" ? 429 : kod === "model_reddetti" ? 422 : 502, { kod });
+        return yanit(res, hataDurumu(kod), { kod });
       }
     }
 
