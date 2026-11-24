@@ -727,6 +727,27 @@ or Drive shows the result.
    provider of the chosen key, after the gate. The note under the composer says so once.
 8. **Speed.** The page itself is instant; the model decides the rest (first words 50–90 s with the NVIDIA model).
 
+## 4k. Where everything runs and how the owner manages it (asked 24.11.2026)
+
+Everything runs inside **one Google Cloud project, "KCD Hukuk" (`kcd-hukuk-515707`)**, owned by the office account,
+reached at console.cloud.google.com with that account. Two things live outside it: the code (GitHub, private
+repository `udaykalkal/kcd-hukuk`) and the office's own files (Google Drive and Sheets).
+
+| What | Where in the console | What the owner can do there |
+|---|---|---|
+| The program itself (page + relay) | Cloud Run › service `kcd-hukuk` (europe-west1) | see it is up, read its log, go back to an earlier version ("Revisions" › "Manage traffic") |
+| Case-law search machine | Compute Engine › VM instances › `kcd-ictihat` | stop / start it (stopped, it uses almost no credit; İçtihat then says it cannot search) |
+| Office database | Firestore › `(default)` | look at the data once it is in use; never edit by hand |
+| Keys and permissions (Google approval, session secret, API keys) | Security › Secret Manager | see that they exist and when they changed; values are not meant to be opened or edited |
+| Sign-in screen (name, logo, who may sign in) | Google Auth Platform › Branding / Audience | upload the logo; the list of lawyers is NOT here, it is in the program (Ayarlar › Büro ve ekip) |
+| Money | Billing › Reports, Budgets & alerts | see what was spent from the credit; the 100 TRY alert; "Upgrade" is the only button that can ever lead to a charge |
+| Logs of everything | Logging › Logs Explorer | who signed in, errors, model calls (never their text) |
+| Publishing | GitHub › `udaykalkal/kcd-hukuk` › Actions | each change is checked and published there by itself; a red run means that change did not go live |
+
+Day to day none of this needs opening: the program's own **Yönetim** panel (planned, 4a.4) will show the same things
+in plain Turkish (is everything up, last publish, last night's sync and backup, use against the free limits, model use
+per person) with the two safe actions (stop / start the case-law machine, go back one version).
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed
