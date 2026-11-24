@@ -14,8 +14,10 @@ service). Their audits are in `docs/KURULUM-VE-BAKIM.md` §4j with what is still
 and empty (§4h-b).
 
 **Next steps, in order:**
-1. Database stage 1: the store's shape and the bağlantı dosyası analysis, from the inventory of the schema
-   (a helper wrote it to the session's scratch folder; if it is gone, redo it from `src/sema` and `src/oturum/baglanti.ts`).
+1. Database stage 1 is written and waits for the owner's reading: `docs/VERITABANI.md` (the shape, the bağlantı
+   dosyası tab by tab, numbering, what leaves the browser, eight things to settle, five decisions), built on
+   `docs/VERITABANI-ENVANTER.md` (every field). Found on the way and to do now: `kcd2:profiller` and `kcd2:yz` keep
+   passwords and API keys in plain text in the browser from before Google sign-in — remove (4a.5).
 2. The open points of §4j: müvekkil first on a hearing row; one shared agenda row for Bugün and Takvim; a dosya chooser
    on the Asistan page; the split view's top row.
 3. Down the "Screen walk" table: Belge window in dock mode and its untried actions, Dosyalar filters (5.5b), Takvim
@@ -534,6 +536,14 @@ when all eight have an answer and what was found is fixed or listed:
 - [~] **5.2 İçtihat screen.** Built 24.11.2026 (tests pass; not yet looked at on the hosted site). Search first (one box, court and year filters, source chips); results with künye, date and
       the matching lines; the whole decision in a window with find-in-text and "künyeyi kopyala"; sources management
       for the yönetici only, folded away.
+- [ ] **5.3a İçtihat within reach on every working page** (owner, 24.11.2026: "İçtihat falan gibi bir şey de var, o sayfada da
+      bakabilmek için bir düşün"). A lawyer should not leave the page they work on to look up a decision. One shared
+      "İçtihat" side panel (the search and decision view of Hukuk › İçtihat as a component) opens from: the Asistan
+      page (a button beside "Belge seç"), the dosya's Agent panel, the Belge window (a tab again, this time working),
+      and the ⌘K search ("içtihat: kira tespit"). In it: search, results with künye, the whole decision with
+      find-in-text, "Künyeyi kopyala", "Sohbete ekle" (the decision becomes one of the request's sources, so the Agent
+      can use and cite it), and inside the Belge window "Dilekçeye ekle" (verbatim, copied by the program). On Bugün,
+      the gündem later also lists new decisions of the high courts. First step of 5.3; built before the scoring.
 - [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
       lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
       the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
