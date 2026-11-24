@@ -524,6 +524,36 @@ confirmed against the office's 27 deadline rules and current law before they are
 | **UYAP** | Bring in what the court sent; send what we wrote | §B above | A tebligat seen late; a süre counted from the wrong day |
 | **Büro / Ayarlar** | People, permissions, keys, what is connected | davet → üye → pasif | Someone who left still able to sign in |
 
+### D. The Dosya page (owner's screenshot, 24.11.2026: "this screen is ugly… an Agent tab that summarises what this dava is about and what stage, once, saves it, and I can update it by hand")
+
+**What is wrong today.** The stage line is eight empty circles; "Süre listesi okunmadı" although it is read; the süre
+form is a row of loose boxes; Belgeler shows a bare Drive address and "Kaydedilmedi. Yazma kapalı."; the side panel is
+a long form of mostly empty lines; the Drive folder is a raw link running off the panel.
+
+**The page as a lawyer needs it.**
+- **Header**: what the case is, court and esas, status in colour, the responsible lawyer, and one line "Sıradaki:
+  24.11.2026 10:30 duruşma" in the urgency colour. Actions that work: Müvekkile yaz, Yeni belge, İşlemler.
+- **Dava özeti (new, at the top).** Written once by the Agent from the dosya's own documents and sheet rows, then
+  **saved with the dosya**, so it is there for everyone and costs nothing to show again. It says, in the office's
+  plain Turkish: what the dispute is and what is asked; who the sides are; what has happened so far in order; **the
+  stage now**; what comes next and by when; open risks and missing papers. Under it: who wrote it and when ("Agent ·
+  24.11.2026 · 6 belge okundu" or "Elle düzenlendi · GC · 25.11.2026").
+  - **"Özeti yaz"** when there is none; **"Güncelle"** later: the Agent reads only what is new since the last
+    summary and proposes the changed lines, shown as before / after; the lawyer accepts or edits.
+  - **"Düzenle"**: the lawyer changes the text by hand at any time; a hand edit is never overwritten without being
+    shown.
+  - The stage the summary names can be applied to the stage line with one click (the lawyer confirms).
+  - A note when new papers arrived after the summary: "Özetten sonra 2 yeni belge var · Güncelle".
+  - Kept in the office's own records (a row per dosya in KCD UYGULAMA KAYITLARI: text, date, author, the documents
+    it was based on), through a command like every other write, undoable.
+- **Stage line** as a real stepper with the current stage filled and dated.
+- **Belgeler** listed in place from the Drive folder (name, kind, date), open, tick for the Agent, upload, "Yeni
+  belge", "Şablonla yaz".
+- **İş**: süreler, görevler, notlar with working buttons; the süre form as a proper small window.
+- **Mali** and **Geçmiş** for this dosya.
+- **Side panel**: Bilgiler showing only filled fields (the rest behind "Tümünü göster / Düzenle"), **Agent** (ask
+  about this case; Emsal bul; the summary's source list), **Belge** (the writing window beside the case).
+
 **How each screen is finished.** One screen at a time: (1) the lawyer's tasks on it written as a checklist here;
 (2) a sketch agreed with the owner where the layout changes; (3) built (cheaper model, from a full brief); (4) every
 row of the checklist tried on the copies at desktop and phone width by the main session; (5) merged only when the sheet

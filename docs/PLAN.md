@@ -377,8 +377,10 @@ at desktop and phone width → merge.
 - [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
       lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
       the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
-- [ ] **5.4 Dosya page.** Header, stage line, Belgeler listed in place, İş / Mali / Geçmiş working, the writing
-      window beside the case, no "Yazma kapalı".
+- [ ] **5.4 Dosya page** (§4i D). Header with what comes next; **Dava özeti**: written once by the Agent from the
+      dosya's documents, saved with the dosya, "Güncelle" proposes changes from new papers, "Düzenle" by hand, the
+      stage applied to the stage line on confirmation; stage line as a stepper; Belgeler listed in place; İş / Mali /
+      Geçmiş working; side panel showing filled fields only; the writing window beside the case; no "Yazma kapalı".
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.
