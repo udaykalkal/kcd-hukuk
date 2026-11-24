@@ -351,3 +351,12 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
 - Open on the hosted copy: the Google app is still in testing mode (the approval lasts 7 days and only listed testers can
   sign in) until the homepage and privacy page exist and "Publish app" is pressed; the program's own "Çıkış" does not yet
   end the Google sign-in at the relay (`/aktarici/oturum/cikis` does).
+- **Google app published ("In production", unverified), owner's go-ahead 24.11.2026.** Before it: a public privacy page
+  at `/gizlilik` (linked from the sign-in page), home page and privacy link entered on the Branding page; Google had already
+  added the Cloud Run host as the authorized domain. Effect: any member in EKİP can sign in without being listed as a
+  tester; a stranger with a Google account reaches Google's screen but the relay refuses anyone not in EKİP. Google's
+  "app not verified" screen appears only for the office approval (Sheets, Drive, Calendar), which only the owner gives; a
+  member's sign-in asks for identity only. The cap of 100 approving users is far above the office's size.
+- The office approval given while the app was in testing mode is expected to keep its 7-day limit: the owner approves once
+  more after publishing (`/aktarici/giris`). To confirm on or after **02.12.2026**: the hosted program still connects
+  without a new approval. If it does not, the long-lived approval is not working as expected and must be looked at.
