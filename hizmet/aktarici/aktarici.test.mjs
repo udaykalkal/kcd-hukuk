@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { aktariciKur, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -608,4 +608,37 @@ test("yeniden denemeler tek bir süreyi paylaşır", async () => {
   const t = Date.now();
   await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: yavas, sure: 100 }), (e) => e.kod === "zaman_asimi");
   assert.ok(Date.now() - t < 180, "the second attempt got only what was left of the limit");
+});
+
+const sseAkisi = (parcalar, { sonraSus = false } = {}) => (_adres, init) => {
+  const kod = new TextEncoder();
+  const body = new ReadableStream({
+    start(c) {
+      for (const p of parcalar) c.enqueue(kod.encode(p));
+      if (sonraSus) init.signal.addEventListener("abort", () => c.error(init.signal.reason));
+      else c.close();
+    },
+  });
+  return Promise.resolve(new Response(body, { status: 200 }));
+};
+const veri = (o) => `data: ${JSON.stringify(o)}\n\n`;
+
+test("akan yanıt parça parça verilir; satır ortasından bölünmüş parça da okunur", async () => {
+  const gelen = [];
+  const a = veri({ model: "m-1", choices: [{ delta: { content: "Sayın " } }] });
+  const b = veri({ choices: [{ delta: { reasoning_content: "düşünüyor" } }] }) + veri({ choices: [{ delta: { content: "Mahkeme" } }], usage: { prompt_tokens: 7, completion_tokens: 2 } }) + "data: [DONE]\n\n";
+  const r = await uyumluAkis({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", yaz: (p) => gelen.push(p), getir: sseAkisi([a.slice(0, 20), a.slice(20) + b]) });
+  assert.deepEqual(gelen, ["Sayın ", "Mahkeme"]);
+  assert.deepEqual([r.text, r.model, r.kullanim], ["Sayın Mahkeme", "m-1", { girdi: 7, cikti: 2 }]);
+});
+
+test("akan yanıt susarsa kesilir, dışarıdan durdurulabilir, boş biterse söylenir", async () => {
+  const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x" };
+  const yarim = [veri({ choices: [{ delta: { content: "ya" } }] })];
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: sseAkisi(yarim, { sonraSus: true }), bosluk: 40 }), (e) => e.kod === "zaman_asimi");
+  const kes = new AbortController();
+  setTimeout(() => kes.abort(), 20);
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: sseAkisi(yarim, { sonraSus: true }), sinyal: kes.signal, bosluk: 5000 }), (e) => e.kod === "durduruldu");
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: sseAkisi(["data: [DONE]\n\n"]) }), (e) => e.kod === "bos_yanit");
+  await assert.rejects(() => uyumluAkis({ ...ortak, getir: async () => new Response("{}", { status: 401 }) }), (e) => e.kod === "anahtar_red");
 });

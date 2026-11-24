@@ -410,6 +410,78 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
   return { text, model: typeof g.model === "string" ? g.model : model, kullanim: { girdi: g.usage?.prompt_tokens ?? 0, cikti: g.usage?.completion_tokens ?? 0 } };
 }
 
+/** How long a streamed answer may stay silent before it is given up, and how long it may run in all. */
+export const AKIS_BOSLUK_MS = 60_000;
+export const AKIS_TOPLAM_MS = 900_000;
+
+/**
+ * The same question, answered piece by piece: `yaz(parca)` gets every piece of text as the provider sends it, so a
+ * long draft is seen while it is written. The limit is silence (`bosluk`), not the length of the answer. `sinyal`
+ * stops it from outside (the lawyer pressed Durdur or closed the page). Throws `{ kod }` like `uyumluCagir`.
+ */
+export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS }) {
+  const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const kes = new AbortController();
+  let neden = "";
+  const durdur = (n) => { if (!neden) neden = n; kes.abort(); };
+  const disaridan = () => durdur("durduruldu");
+  if (sinyal?.aborted) throw { kod: "durduruldu" };
+  sinyal?.addEventListener("abort", disaridan, { once: true });
+  const hepsi = setTimeout(() => durdur("zaman_asimi"), toplam);
+  let sessiz = setTimeout(() => durdur("zaman_asimi"), bosluk);
+  const canli = () => { clearTimeout(sessiz); sessiz = setTimeout(() => durdur("zaman_asimi"), bosluk); };
+  const gonder = (ek) =>
+    getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json", accept: "text/event-stream" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 16000, stream: true, ...ek }),
+      signal: kes.signal,
+    });
+  let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
+  try {
+    let y = await gonder({ reasoning_effort: eforu });
+    if (y.status === 400 || y.status === 422) y = await gonder({});
+    if (y.status >= 500) y = await gonder({});
+    durum = y.status;
+    if (y.status === 200 && y.body) {
+      const coz = new TextDecoder();
+      let artan = "";
+      for await (const parca of y.body) {
+        canli();
+        artan += coz.decode(parca, { stream: true });
+        let i;
+        while ((i = artan.indexOf("\n")) >= 0) {
+          const satir = artan.slice(0, i).trim();
+          artan = artan.slice(i + 1);
+          if (!satir.startsWith("data:")) continue;
+          const veri = satir.slice(5).trim();
+          if (!veri || veri === "[DONE]") continue;
+          let g = null;
+          try { g = JSON.parse(veri); } catch { continue; }
+          if (typeof g?.model === "string") gercekModel = g.model;
+          if (g?.usage) kullanim = { girdi: g.usage.prompt_tokens ?? 0, cikti: g.usage.completion_tokens ?? 0 };
+          const d = g?.choices?.[0]?.delta?.content;
+          if (typeof d === "string" && d) { text += d; yaz?.(d); }
+        }
+      }
+    }
+  } catch {
+    const kod = neden || "ulasilamadi";
+    console.log(`model akış: ${kod} · ${model} · ${text.length} karakter`);
+    throw { kod };
+  } finally {
+    clearTimeout(hepsi);
+    clearTimeout(sessiz);
+    sinyal?.removeEventListener("abort", disaridan);
+  }
+  const kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
+  if (kod) {
+    console.log(`model akış: ${kod} · ${model} · durum ${durum}`);
+    throw { kod };
+  }
+  return { text, model: gercekModel, kullanim };
+}
+
 /** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
 export async function modelListesi(kayit, getir = fetch) {
   if (kayit.saglayici === "anthropic") return MODELLER;
@@ -437,22 +509,26 @@ export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 /** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
 export const VARSAYILAN_EFOR = "max";
 
-export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR }) {
+export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR, yaz, sinyal }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const istemci = new Anthropic({ apiKey: anahtar });
   let ileti;
   try {
-    ileti = await istemci.beta.messages
-      .stream({
+    const akis = istemci.beta.messages.stream(
+      {
         model,
         max_tokens: 32000,
         output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
         messages: [{ role: "user", content: istem }],
-      })
-      .finalMessage();
+      },
+      sinyal ? { signal: sinyal } : undefined,
+    );
+    if (yaz) akis.on("text", (parca) => yaz(parca));
+    ileti = await akis.finalMessage();
   } catch (e) {
+    if (sinyal?.aborted) throw { kod: "durduruldu" };
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw { kod: "anahtar_red" };
     if (e instanceof Anthropic.RateLimitError) throw { kod: "limit" };
     if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };
@@ -468,11 +544,12 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
   /** The person's own choice of model and effort comes with each question; the record's model is only the fallback. */
-  const sorKayitla = (ham, istem, istenenModel, efor) => {
+  const sorKayitla = (ham, istem, istenenModel, efor, akis = null) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
-    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR });
-    return secilen ? uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir }) : Promise.reject({ kod: "model_sec" });
+    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+    if (!secilen) return Promise.reject({ kod: "model_sec" });
+    return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
   };
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
@@ -797,11 +874,35 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
       const kayit = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
       if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
-      try {
-        const y = await sorKayitla(kayit, g.istem, g.model, g.efor);
+      const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
         kullanim.set(k, { cagri: o.cagri + 1, girdi: o.girdi + (y.kullanim?.girdi ?? 0), cikti: o.cikti + (y.kullanim?.cikti ?? 0) });
+      };
+      if (g.akis === true) {
+        // one JSON object per line: {"p": piece} as the answer is written, {"c":1} while it is silent, then
+        // {"bitti":true,"model":…} or {"kod":…}. The status is 200 from the first byte; the last line says how it ended.
+        res.writeHead(200, { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no", "x-content-type-options": "nosniff" });
+        const satir = (o) => { if (!res.writableEnded) res.write(`${JSON.stringify(o)}\n`); };
+        const kes = new AbortController();
+        res.on("close", () => { if (!res.writableEnded) kes.abort(); });
+        const nabiz = setInterval(() => satir({ c: 1 }), 10_000);
+        satir({ c: 1 });
+        try {
+          const y = await sorKayitla(kayit, g.istem, g.model, g.efor, { yaz: (p) => satir({ p }), sinyal: kes.signal });
+          say(y);
+          satir({ bitti: true, model: y.model });
+        } catch (e) {
+          satir({ kod: e && typeof e.kod === "string" ? e.kod : "ulasilamadi" });
+        } finally {
+          clearInterval(nabiz);
+          res.end();
+        }
+        return;
+      }
+      try {
+        const y = await sorKayitla(kayit, g.istem, g.model, g.efor);
+        say(y);
         return yanit(res, 200, { text: y.text, model: y.model });
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";

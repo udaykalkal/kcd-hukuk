@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function kur(model: { sample: (istem: string) => Promise<{ text: string; model: string }> }, belgeler?: BelgeKaynagi) {
+async function kur(model: { sample: (istem: string, secenek: { akis?: (parca: string) => void }, sinyal?: AbortSignal) => Promise<{ text: string; model: string }> }, belgeler?: BelgeKaynagi) {
   const t = sahteOturum({ kimlik: "ayse@example.test", model, ...(belgeler ? { belgeler } : {}) });
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   location.hash = "#asistan";
@@ -126,6 +126,30 @@ describe("Asistan with documents", () => {
     });
     expect(await screen.findByText("Geldi.")).toBeTruthy();
     expect(screen.queryByText("Yanıt bekleniyor…")).toBeNull();
+  });
+
+  it("the answer shows while it is written; Durdur stops it and keeps what was written, marked unfinished", async () => {
+    let parca: (p: string) => void = () => undefined;
+    await kur({
+      sample: (_istem, secenek, sinyal) =>
+        new Promise<{ text: string; model: string }>((_coz, reddet) => {
+          parca = secenek.akis ?? parca;
+          sinyal?.addEventListener("abort", () => reddet(new Error("durduruldu")));
+        }),
+    }, kaynak());
+    await gonder("Uzun bir dilekçe yaz.");
+    await screen.findByText("Yanıt bekleniyor…");
+    await act(async () => {
+      parca("Sayın ");
+      parca("Mahkeme");
+    });
+    expect(await screen.findByText("Sayın Mahkeme")).toBeTruthy();
+    expect(screen.getByText("Yazıyor…").getAttribute("role")).toBe("status");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Durdur" }));
+    });
+    expect(await screen.findByText(/Sayın Mahkeme\s+\(Durduruldu\. Yanıt yarım\.\)/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
   });
 
   it("without documents on the host there is no 'Belge seç' but a plain question works", async () => {

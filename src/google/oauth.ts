@@ -44,8 +44,10 @@ export interface GetirYanit {
   json(): Promise<unknown>;
   /** The raw body, for a file download. Absent on a stub that only answers JSON. */
   arrayBuffer?(): Promise<ArrayBuffer>;
+  /** The body as it arrives, for an answer that is read piece by piece. Absent on a stub. */
+  body?: ReadableStream<Uint8Array> | null;
 }
-export type Getir = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<GetirYanit>;
+export type Getir = (url: string, init: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal }) => Promise<GetirYanit>;
 
 /** Settings → config. The id must look like a Google client id; the secret is optional. */
 export function ayarOku(girdi: { istemciId?: string; istemciSirri?: string }, yonlendirme: string): Sonuc<OAuthAyar> {

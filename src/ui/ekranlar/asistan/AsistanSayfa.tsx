@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
@@ -47,6 +47,16 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
   const [yazi, setYazi] = useState("");
   const mesaj = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
   const [gonderiliyor, setGonderiliyor] = useState(false);
+  // the answer while it is being written, the seconds waited, and the handle that stops it
+  const [akan, setAkan] = useState("");
+  const [gecen, setGecen] = useState(0);
+  const durdurucu = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!gonderiliyor) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [gonderiliyor]);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const belge = taslaklar[0];
   const oturum = useOturum();
@@ -85,8 +95,15 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
     try {
       if (modelli) {
         const istek: AsistanIstegi = { is, soru, belgeler, ...(is === "rapor" ? { rapor } : {}), ...(is === "yaz" && sablon ? { sablon } : {}) };
-        const s = await asistanIste(oturum.islem, istek, bugun(simdi));
-        if (s.durum === "yanit") {
+        const kes = new AbortController();
+        durdurucu.current = kes;
+        let toplanan = "";
+        setAkan("");
+        const s = await asistanIste(oturum.islem, istek, bugun(simdi), { parca: (p) => { toplanan += p; setAkan(toplanan); }, sinyal: kes.signal });
+        if (s.durum === "red" && s.kod === "claude_durduruldu") {
+          // what was written before Durdur is kept as it is, marked unfinished
+          yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
+        } else if (s.durum === "yanit") {
           yanitEkle(s.metin, { metin: s.metin, kapsam: s.kapsam, model: s.model, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
@@ -98,6 +115,8 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
         mesajEkle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
       }
     } finally {
+      durdurucu.current = null;
+      setAkan("");
       setGonderiliyor(false);
     }
   }
@@ -154,7 +173,15 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
                   </div>
                 );
               })}
-              {modelli && gonderiliyor ? <p role="status" className="muted">Yanıt bekleniyor…</p> : null}
+              {modelli && gonderiliyor ? (
+                <div className="as2-mesaj as2-akan">
+                  {akan ? <p className="muted">{akan}</p> : null}
+                  <div className="as2-alt">
+                    <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+                    <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           )}
         </div>

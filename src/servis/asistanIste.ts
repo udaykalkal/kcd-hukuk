@@ -2,7 +2,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import { kapsamSatiri } from "../gizlilik/denet";
 import type { RaporTuru } from "../gizlilik/hazirla";
 import { depoKur } from "../oturum/komutlar";
-import type { Oturum } from "../oturum/oturum";
+import type { ModelAkisi, Oturum } from "../oturum/oturum";
 import { asistanBaglami } from "./asistan";
 
 /** The jobs a lawyer may hand to the model from the Asistan screen or a dosya's Agent. */
@@ -35,7 +35,7 @@ export const BELGE_AZAMI = 15;
  * One request from start to answer: read every ticked document and the template, add the dosya's fields, pass the gate
  * (through the session), ask the model. Nothing is written anywhere: the answer is a proposal for the screen.
  */
-export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string): Promise<AsistanSonucu> {
+export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string, akis?: ModelAkisi): Promise<AsistanSonucu> {
   if (!g.soru.trim()) return { durum: "red", kod: "soru_bos" };
   if (g.belgeler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
   const istenen = [...g.belgeler, ...(g.sablon ? [g.sablon] : [])];
@@ -58,7 +58,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     ...(dosya ? { dosya } : {}),
     ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),
     ...(g.acikBelge ? { acikBelge: g.acikBelge } : {}),
-  });
+  }, akis);
   if (!y.ok) return y.p ? { durum: "red", kod: y.kod, p: y.p } : { durum: "red", kod: y.kod };
   const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(y.deger.iz)?.[1] ?? 0);
   return {

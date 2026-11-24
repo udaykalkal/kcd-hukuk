@@ -5,6 +5,8 @@ export interface ModelSecenek {
   model?: string;
   modelTier: string;
   effort?: string;
+  /** Called with each piece of the answer as it is written, where the host can stream. */
+  akis?: (parca: string) => void;
 }
 
 export interface ModelYanit {
@@ -32,6 +34,7 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
     if (/model_sec/.test(ad)) return red("model_sec");
     if (/model_yok/.test(ad)) return red("model_yok");
     if (/model_reddetti/.test(ad)) return red("model_reddetti");
+    if (/durduruldu/.test(ad)) return red("claude_durduruldu");
     if (/zaman_asimi/.test(ad)) return red("model_zaman_asimi");
     if (/bos_yanit/.test(ad)) return red("model_bos_yanit");
     if (/saglayici_hata/.test(ad)) return red("model_saglayici_hata");

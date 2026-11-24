@@ -43,19 +43,55 @@ export function sheetsAktarici(getir: Getir, kok = ""): SheetsPlug {
  * relay adds the person's own key (or the office's) and calls that key's provider. No key is ever in the page. It is a
  * `ClaudeHost`, so `sor` still demands a `Temiz` body first.
  */
+/**
+ * A streamed answer of the relay: one JSON object per line. `{"p": piece}` is text, `{"c":1}` only says the line is
+ * alive, `{"bitti":true,"model":…}` ends it well, `{"kod":…}` ends it with the reason. A stream that just stops is a
+ * lost connection, never a finished answer.
+ */
+async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: string) => void): Promise<{ text: string; model?: string }> {
+  const okur = govde.getReader();
+  const coz = new TextDecoder();
+  let artan = "";
+  let text = "";
+  for (;;) {
+    const { done, value } = await okur.read();
+    if (value) artan += coz.decode(value, { stream: true });
+    let i: number;
+    while ((i = artan.indexOf("\n")) >= 0) {
+      const satir = artan.slice(0, i).trim();
+      artan = artan.slice(i + 1);
+      if (!satir) continue;
+      let o: { p?: unknown; kod?: unknown; bitti?: unknown; model?: unknown };
+      try {
+        o = JSON.parse(satir) as typeof o;
+      } catch {
+        continue;
+      }
+      if (typeof o.p === "string") {
+        text += o.p;
+        parcaGeldi(o.p);
+      } else if (typeof o.kod === "string") throw new Error(o.kod);
+      else if (o.bitti === true) return { text, ...(typeof o.model === "string" ? { model: o.model } : {}) };
+    }
+    if (done) throw new Error("ulasilamadi");
+  }
+}
+
 export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
   return {
-    async sample(istem, secenek) {
+    async sample(istem, secenek, sinyal) {
       const y = await getir(`${kok}${AKTARICI_YOLU}/model`, {
         method: "post",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ istem, ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}) }),
+        body: JSON.stringify({ istem, ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.akis ? { akis: true } : {}) }),
+        ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) throw new Error("anahtar_red");
       if (y.status === 429) throw new Error("429 limit");
       if (y.status === 422) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "model_yok"));
       // the relay names why (zaman_asimi, bos_yanit, saglayici_hata): the lawyer is told that, not a bare "unreachable"
       if (y.status !== 200) throw new Error(String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "ulasilamadi"));
+      if (secenek.akis && y.body) return akisOku(y.body, secenek.akis);
       const g = (await y.json()) as { text?: unknown; model?: unknown };
       return { text: typeof g.text === "string" ? g.text : "", ...(typeof g.model === "string" ? { model: g.model } : {}) };
     },

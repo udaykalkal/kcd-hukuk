@@ -45,6 +45,27 @@ describe("aktarıcı", () => {
 });
 
 describe("model and keys through the relay", () => {
+  it("a streamed answer is handed over piece by piece; a named ending is the reason, a cut line is a lost connection", async () => {
+    const akis = (...satirlar: string[]): Getir => async () => ({
+      status: 200,
+      json: async () => ({}),
+      body: new ReadableStream<Uint8Array>({
+        start(c) {
+          for (const x of satirlar) c.enqueue(new TextEncoder().encode(x));
+          c.close();
+        },
+      }),
+    });
+    const parcalar: string[] = [];
+    const iyi = await sor(temizYap("Soru"), { modelTier: "default", akis: (p) => parcalar.push(p) }, modelAktarici(akis('{"c":1}\n{"p":"Sayın "}\n{"p":"Mah', 'keme"}\n{"bitti":true,"model":"m-1"}\n')));
+    expect(iyi).toEqual({ ok: true, deger: { metin: "Sayın Mahkeme", model: "m-1" } });
+    expect(parcalar).toEqual(["Sayın ", "Mahkeme"]);
+    const yarim = (satir: string) => sor(temizYap("Soru"), { modelTier: "default", akis: () => undefined }, modelAktarici(akis('{"p":"ya"}\n', satir)));
+    expect(await yarim('{"kod":"zaman_asimi"}\n')).toEqual({ ok: false, kod: "model_zaman_asimi" });
+    expect(await yarim('{"kod":"durduruldu"}\n')).toEqual({ ok: false, kod: "claude_durduruldu" });
+    expect(await yarim("")).toEqual({ ok: false, kod: "claude_ulasilamadi" });
+  });
+
   it("a cleaned question goes to the relay's model route; the page sends no key", async () => {
     const istekler: { url: string; govde: unknown; basliklar: Record<string, string> }[] = [];
     const getir: Getir = async (url, init) => {

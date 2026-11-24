@@ -988,3 +988,5 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .ic-suzgec .input, .ic-suzgec .input.ic-yil { flex: 1 1 100%; }
   .ic-kaynak { grid-template-columns: minmax(0, 1fr) auto; }
 }
+.as2-mesaj p { white-space: pre-wrap; }
+.as2-akan { border-left: 2px solid var(--accent); padding-left: var(--s-3); }

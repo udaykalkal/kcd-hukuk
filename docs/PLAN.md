@@ -377,7 +377,7 @@ at desktop and phone width → merge.
       Ready for it: a test folder "DENEME · dosyasız çalışmalar" bound in the copied connection file, so a test save
       never lands in a real client folder. Also left: waiting time shown in seconds with a "Durdur" button; the real
       connection file has no place for documents without a dosya.
-- [ ] **5.1a Answers that arrive as they are written (streaming).** Found 24.11.2026: with the NVIDIA key a short
+- [~] **5.1a Answers that arrive as they are written (streaming).** Built 24.11.2026 (relay and page, Durdur, seconds shown; limit is 60 s of silence, 15 minutes in all); to be proved on the hosted site. Found 24.11.2026: with the NVIDIA key a short
       question is answered in 16 s by `nemotron-3-ultra`, but a real dilekçe request (the document, the instructions,
       a long answer) did not finish in the 3-minute limit. The relay should pass the provider's stream to the page:
       the lawyer sees the text appear, "Durdur" stops it, and the limit becomes "no new text for 60 s" instead of 3

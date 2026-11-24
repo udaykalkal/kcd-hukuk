@@ -31,6 +31,11 @@ import type { Kurus } from "../cekirdek/para";
 export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelSecenekleri };
 
 /** What a screen or a service hands over for a model request; the session adds who, when, what to hide and the office instruction. */
+/** How a screen follows a model answer while it is written, and stops it. */
+export interface ModelAkisi {
+  parca?: (parca: string) => void;
+  sinyal?: AbortSignal;
+}
 export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Pick<Istek, "rapor" | "dosya" | "acikBelge" | "sablon">>;
 
 /** The person's own choice for their questions, kept on this device. Empty = the key's default. */
@@ -158,7 +163,8 @@ export interface Oturum {
    * Any model request (a question, a report, a document with a template, with or without a dosya and documents). It goes
    * through the privacy gate with the office instruction, the amounts to hide and the person's model and effort.
    */
-  modelSor(istek: ModelIstegi): Promise<Sonuc<ModelYanit & { iz: string }>>;
+  /** `akis.parca` gets the answer piece by piece where the host can stream; `akis.sinyal` stops the request. */
+  modelSor(istek: ModelIstegi, akis?: ModelAkisi): Promise<Sonuc<ModelYanit & { iz: string }>>;
   belgeKokleri(): Promise<Sonuc<BelgeKoku[]>>;
   belgeListesi(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
@@ -412,7 +418,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const s = await oturumRef.modelSor({ is: "cevap", soru, belgeler: [] });
       return s.ok ? tamam({ metin: s.deger.metin, model: s.deger.model }) : s;
     },
-    async modelSor(istek) {
+    async modelSor(istek, akis) {
       const host = k.model?.() ?? null;
       if (!host) return red("anahtar_yok");
       if (!d.profil) return red("giris_yok");
@@ -422,7 +428,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       const s = d.modelSecimi;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}) }, host);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(akis?.parca ? { akis: akis.parca } : {}) }, host, akis?.sinyal);
       return y.ok ? tamam({ ...y.deger, iz: h.deger.iz }) : y;
     },
     belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
