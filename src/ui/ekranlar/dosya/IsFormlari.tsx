@@ -10,19 +10,22 @@ export interface DuzenOz<T> {
 }
 
 /** "Yeni görev": what is to be done and by which day. A görev is tied to a dosya when one is chosen, to nothing otherwise. With `duzenle` the same fields correct an existing görev. */
-export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ is: string; son: string; sorumlu?: string }> & YeniFormOz) {
+export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ is: string; son: string; sorumlu?: string; saat?: string; not?: string }> & YeniFormOz) {
   const komut = useKomut();
   const o = useOturum();
   const [is, setIs] = useState(ilk?.is ?? "");
   const [son, setSon] = useState(ilk?.son ?? "");
   const [sorumlu, setSorumlu] = useState(ilk?.sorumlu ?? "");
+  const [saat, setSaat] = useState(ilk?.saat ?? "");
+  const [not, setNot] = useState(ilk?.not ?? "");
   const ekip = (o.magaza?.baglanti?.ekip ?? []).filter((e) => e.aktif).map((e) => e.kisa);
-  if (duzenle && sorumlu && !ekip.includes(sorumlu)) ekip.push(sorumlu);
+  // an old row may hold a value that is not a short name of the team (a full name): it stays selectable, marked as old
+  const eskiDeger = duzenle && ilk?.sorumlu !== undefined && ilk.sorumlu !== "" && !ekip.includes(ilk.sorumlu) ? ilk.sorumlu : "";
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (duzenle) {
-      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, ...(ilk?.sorumlu !== undefined ? { sorumlu } : {}) } });
+      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, saat, not, ...(ilk?.sorumlu !== undefined && sorumlu !== ilk.sorumlu ? { sorumlu } : {}) } });
       if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
       return;
     }
@@ -39,12 +42,26 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
       <input id="gf-is" className="input" value={is} onChange={(e) => setIs(e.target.value)} />
       <label className="small" htmlFor="gf-son">Son gün</label>
       <input id="gf-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
+      {duzenle ? (
+        <>
+          <label className="small" htmlFor="gf-saat">Saat (isteğe bağlı)</label>
+          <input id="gf-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+        </>
+      ) : null}
       {duzenle && ilk?.sorumlu !== undefined ? (
         <>
           <label className="small" htmlFor="gf-sorumlu">Sorumlu</label>
           <select id="gf-sorumlu" className="select" value={sorumlu} onChange={(e) => setSorumlu(e.target.value)}>
+            {ilk.sorumlu === "" ? <option value="">—</option> : null}
+            {eskiDeger ? <option value={eskiDeger}>{eskiDeger} (eski kayıt)</option> : null}
             {ekip.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
+        </>
+      ) : null}
+      {duzenle ? (
+        <>
+          <label className="small" htmlFor="gf-not">Not (isteğe bağlı)</label>
+          <textarea id="gf-not" className="textarea" rows={3} value={not} onChange={(e) => setNot(e.target.value)} />
         </>
       ) : null}
       <FormAlt dugme={duzenle ? "Kaydet" : "Görevi ekle"} mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />

@@ -239,11 +239,18 @@ export interface DosyaGorev {
   tur: string;
   /** The day it was finished, as the sheet shows it; empty while open. */
   tamamlanma: string;
+  /** The last day and the hour as the sheet shows them; empty when none. */
+  son: string;
+  saat: string;
+  sorumlu: string;
 }
 
 export interface DosyaNot {
   kayit: string;
   metin: string;
+  /** Who wrote it and when, as the sheet shows them. */
+  kim: string;
+  tarih: string;
 }
 
 function emekliKume(emekli?: readonly string[]): Set<string> {
@@ -267,7 +274,7 @@ export function gorevSatirlari(grid: string[][] | undefined, emekli?: readonly s
   const kume = emekliKume(emekli);
   return izgara(grid, GOREV_ALAN, "kayit")
     .filter((s) => !kume.has(kayitAnahtari(s.kayit ?? "")))
-    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "" }));
+    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "", son: s.son ?? "", saat: s.saat ?? "", sorumlu: s.sorumlu ?? "" }));
 }
 
 /** Rows already in the read cache. A missing grid is empty; nothing is invented. */
@@ -275,7 +282,7 @@ export function dosyaGorevleri(grid: string[][] | undefined, dosyaNo: string, em
   const kume = emekliKume(emekli);
   return izgara(grid, GOREV_ALAN, "kayit")
     .filter((s) => s.dosyaNo === dosyaNo && !kume.has(kayitAnahtari(s.kayit ?? "")))
-    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "" }));
+    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "", son: s.son ?? "", saat: s.saat ?? "", sorumlu: s.sorumlu ?? "" }));
 }
 
 /** NOTLAR may keep a notice on row 1. The note's own kayıt no is KCD NO; KAYIT is the case. */
@@ -283,7 +290,7 @@ export function dosyaNotlari(grid: string[][] | undefined, dosyaNo: string, emek
   const kume = emekliKume(emekli);
   return izgara(grid, NOT_ALAN, "no")
     .filter((s) => s.kayit === dosyaNo && !kume.has(kayitAnahtari(s.no ?? "")))
-    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "" }));
+    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "" }));
 }
 
 /** A date as the sheet shows it (GG.AA.YYYY or already YYYY-AA-GG) as the day a date field takes; "" when it is neither. */

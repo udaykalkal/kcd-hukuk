@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useBekleyen, useBildirim, useKomut } from "../kancalar";
 import { yanitGorunumu } from "./yanitGorunumu";
 
@@ -6,16 +7,36 @@ import { yanitGorunumu } from "./yanitGorunumu";
  * written, or in conflict with a hand edit (with "Benimkini yaz" / "Tablodakini koru"). Nothing else on a screen
  * shows an answer; a screen only calls `useKomut`.
  */
-export function KomutBildirimi() {
+/** How long a success notice stays before it closes itself; refusals, conflicts and waiting notices stay until closed. */
+export const BILDIRIM_SURESI = 8000;
+
+export function KomutBildirimi({ sure = BILDIRIM_SURESI }: { sure?: number }) {
   const { son, kapat } = useBildirim();
   const { geriAl, calisiyor } = useKomut();
   const liste = useBekleyen(() => Date.now());
+  // the pointer is over the notice or focus is inside it: the clock waits
+  const [durak, setDurak] = useState(false);
+  const tamamMi = son ? yanitGorunumu(son).tur === "tamam" : false;
+  useEffect(() => {
+    if (!son) setDurak(false);
+  }, [son]);
+  useEffect(() => {
+    if (!son || !tamamMi || durak) return undefined;
+    const t = setTimeout(kapat, sure);
+    return () => clearTimeout(t);
+    // a new answer (a new `son`) starts the clock again
+  }, [son, tamamMi, durak, sure, kapat]);
   if (!son) return null;
   const g = yanitGorunumu(son);
   const uyari = g.tur !== "tamam";
 
   return (
-    <div className={`toast toast-${g.tur}`} role={uyari ? "alert" : "status"} aria-label="Komut sonucu">
+    <div className={`toast toast-${g.tur}`} role={uyari ? "alert" : "status"} aria-label="Komut sonucu"
+      onMouseEnter={() => setDurak(true)}
+      onMouseLeave={() => setDurak(false)}
+      onFocus={() => setDurak(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurak(false); }}
+    >
       <strong>{g.baslik}</strong>
       {g.satirlar.map((s, i) => (
         <p key={i} className="small">{s}</p>

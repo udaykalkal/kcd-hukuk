@@ -133,6 +133,11 @@ describe("gorevDuzenle", () => {
     red(gorevDuzenle(depo(), { komutId: "k", gorev: "G-0040-k2", alanlar: { is: "" } }, SIMDI, "AY"), "zorunlu_alan", "is");
   });
 
+  it("boşaltılan son gün ve saat hücreye boş metin olarak yazılır (null Sheets'te atlanır)", () => {
+    const p = plan(gorevDuzenle(depo(), { komutId: "k", gorev: "G-0040-k2", alanlar: { son: "" } }, SIMDI, "AY"));
+    expect(p.adimlar[0]).toMatchObject({ tur: "yaz", hucreler: [{ alan: "SON TARİH", once: "2026-11-24", sonra: "" }] });
+  });
+
   it("aynı değeri reddeder", () => {
     red(gorevDuzenle(depo(), { komutId: "k", gorev: "G-0040-k2", alanlar: { son: "2026-11-24" } }, SIMDI, "AY"), "degisiklik_yok");
   });

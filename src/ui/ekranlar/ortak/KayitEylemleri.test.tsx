@@ -320,3 +320,108 @@ describe("Takvim: duruşma", () => {
     expect(satirlar(t, DUR, "DURUŞMALAR")).toHaveLength(1);
   });
 });
+
+describe("windows name their record; Görevi düzenle", () => {
+  it("every window of a görev says which record it acts on, under its title", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25", saat: "10:30" });
+    t.ileri(120_000);
+    ac(t, "#bugun");
+    await menudenSec("Dilekçeyi yaz", "Kaldır");
+    const kaldir = await screen.findByRole("dialog", { name: "Görevi kaldır" });
+    expect(within(kaldir).getByText("Dilekçeyi yaz · D-0001 · 25.11.2026 10:30")).toBeTruthy();
+    fireEvent.click(within(kaldir).getByRole("button", { name: "Vazgeç" }));
+    await menudenSec("Dilekçeyi yaz", "Düzenle");
+    const duzen = await screen.findByRole("dialog", { name: "Görevi düzenle" });
+    expect(within(duzen).getByText("Dilekçeyi yaz · D-0001 · 25.11.2026 10:30")).toBeTruthy();
+  });
+
+  it("a hearing's date window names the hearing with its day and hour", async () => {
+    const t = await hazir();
+    await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-12-10", saat: "10:00", sekil: "Fiziki" });
+    t.ileri(120_000);
+    ac(t, "#takvim");
+    fireEvent.click(await screen.findByRole("button", { name: "Liste" }));
+    fireEvent.click(await screen.findByRole("button", { name: / işlemleri$/ }));
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Tarihi değiştir" }));
+    });
+    const tasi = await screen.findByRole("dialog", { name: "Duruşmanın tarihini değiştir" });
+    expect(tasi.textContent).toContain("D-0001 · 10.12.2026 10:00");
+  });
+
+  it("Görevi düzenle also asks Saat and Not, writes them, and a cleared Son gün really empties the cell", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25" });
+    t.ileri(120_000);
+    ac(t, "#bugun");
+    await menudenSec("Dilekçeyi yaz", "Düzenle");
+    const pencere = await screen.findByRole("dialog", { name: "Görevi düzenle" });
+    fireEvent.change(within(pencere).getByLabelText("Saat (isteğe bağlı)"), { target: { value: "09:15" } });
+    fireEvent.change(within(pencere).getByLabelText("Not (isteğe bağlı)"), { target: { value: "Harç dekontu eklenecek" } });
+    await act(async () => {
+      fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
+    });
+    expect(satirlar(t, UYG, "GÖREVLER")[0]).toMatchObject({ SAAT: "09:15", NOT: "Harç dekontu eklenecek" });
+
+    await menudenSec("Dilekçeyi yaz", "Düzenle");
+    const ikinci = await screen.findByRole("dialog", { name: "Görevi düzenle" });
+    fireEvent.change(within(ikinci).getByLabelText("Son gün"), { target: { value: "" } });
+    fireEvent.change(within(ikinci).getByLabelText("Saat (isteğe bağlı)"), { target: { value: "" } });
+    await act(async () => {
+      fireEvent.click(within(ikinci).getByRole("button", { name: "Kaydet" }));
+    });
+    expect(satirlar(t, UYG, "GÖREVLER")[0]).toMatchObject({ SAAT: "", "SON TARİH": "" });
+  });
+
+  it("an old Sorumlu value stays selectable as '(eski kayıt)' and is not rewritten unless changed", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25" });
+    const g = t.sheets.hucreler(UYG, "GÖREVLER") as string[][];
+    const b = g.findIndex((r) => r.includes("KCD NO"));
+    t.sheets.elleYaz(UYG, "GÖREVLER", b + 2, (g[b] ?? []).indexOf("SORUMLU") + 1, "Ayşe Yılmaz");
+    // a later write makes the session read the tab again, with the hand-written old value in it
+    await t.oturum.komut("gorevEkle", { komutId: "g2", is: "Başka iş", dosya: "D-0001" });
+    t.ileri(120_000);
+    ac(t, "#bugun");
+    await menudenSec("Dilekçeyi yaz", "Düzenle");
+    const pencere = await screen.findByRole("dialog", { name: "Görevi düzenle" });
+    const sec = within(pencere).getByLabelText("Sorumlu") as HTMLSelectElement;
+    expect(sec.value).toBe("Ayşe Yılmaz");
+    expect(within(pencere).getByRole("option", { name: "Ayşe Yılmaz (eski kayıt)" })).toBeTruthy();
+    fireEvent.change(within(pencere).getByLabelText("Not (isteğe bağlı)"), { target: { value: "Not düştüm" } });
+    await act(async () => {
+      fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
+    });
+    expect(satirlar(t, UYG, "GÖREVLER")[0]).toMatchObject({ SORUMLU: "Ayşe Yılmaz", NOT: "Not düştüm" });
+  });
+});
+
+describe("Dosya sayfası: İş sekmesi satırları", () => {
+  it("a row shows the title, the last day with how late, who has it, and no record number; a done one says when", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Harç yatır", dosya: "D-0001", son: "2026-11-20" });
+    await t.oturum.komut("gorevEkle", { komutId: "g2", is: "Cevap yaz", dosya: "D-0001", son: "2026-11-30" });
+    await t.oturum.komut("toplantiEkle", { komutId: "t1", baslik: "Müvekkille görüşme", tarih: "2026-11-27", saat: "14:30", dosya: "D-0001" });
+    await t.oturum.komut("notEkle", { komutId: "n1", dosya: "D-0001", metin: "Müvekkil aradı" });
+    t.ileri(120_000);
+    ac(t, "#dosyalar?k=D-0001");
+    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    const harc = (await screen.findByText("Harç yatır")).closest("li") as HTMLElement;
+    expect(harc.textContent).toContain("son gün 20.11.2026 · 3 gün gecikti · AY");
+    expect(harc.textContent).not.toMatch(/G-0\d+/);
+    expect(harc.title).toMatch(/^G-0\d+/);
+    expect(harc.querySelector(".dy-is-gec")).not.toBeNull();
+    const cevap = screen.getByText("Cevap yaz").closest("li") as HTMLElement;
+    expect(cevap.textContent).toContain("son gün 30.11.2026 · AY");
+    expect(cevap.querySelector(".dy-is-gec")).toBeNull();
+    expect((screen.getByText("Müvekkille görüşme").closest("li") as HTMLElement).textContent).toContain("27.11.2026 14:30 · AY");
+    expect((screen.getByText("Müvekkil aradı").closest("li") as HTMLElement).textContent).toMatch(/AY · 23\.11\.2026/);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("checkbox", { name: "Cevap yaz tamamlandı" }));
+    });
+    const bitti = (await screen.findByText("Cevap yaz")).closest("li") as HTMLElement;
+    await waitFor(() => expect(bitti.textContent).toContain("Tamamlandı 23.11.2026"));
+    expect(bitti.className).toContain("ke-bitti-satir");
+  });
+});
