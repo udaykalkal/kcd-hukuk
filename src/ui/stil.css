@@ -52,3 +52,10 @@
 .toast-bekliyor, .toast-kismen { border-left-color: var(--warn); background: var(--warn-wash); }
 .toast-hata, .toast-cakisma { border-left-color: var(--bad); background: var(--bad-wash); }
 .toast p { margin: 0; }
+/* the notice is a light card: its words are dark (the older dark-toast rule made them white on white) */
+.toast { color: var(--ink); align-items: stretch; }
+.toast strong { font-weight: var(--w-600); }
+.toast button, .toast .btn { color: var(--ink); text-decoration: none; }
+.toast .btn.ghost { color: var(--ink-2); }
+.toast button:hover { background: var(--hover); }
+.toast .btn-row { justify-content: flex-end; }

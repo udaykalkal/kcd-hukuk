@@ -473,7 +473,26 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
       behind a "Filtreler" button; active filters show as chips above the list, each removable; the saved views stay
       as a short row of chips; the list takes the full width.
-- [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.
+- [ ] **5.6 Bugün, rebuilt** (owner, 24.11.2026: "so stupid, line by line. It should show what I have today and the next
+      two weeks: my meetings, my tasks, my süreler, my duruşma. On the right, hukuki gündem from Resmî Gazete and
+      other places"). The job: "what must I do today and what is coming?" in one look.
+      - **Left, wide: my agenda, today + 14 days, grouped by day.** "Bugün · Salı 24 Kasım", "Yarın", then each date.
+        Under a day, in time order, one line each with its kind in colour: duruşma (hour, court, dosya, who goes),
+        süre (last day, which rule, dosya; red at three days or less), toplantı, görev. A click opens the dosya; a görev
+        is ticked in place; a duruşma has "Hazırlık" (opens the dosya's Agent). Empty days fold into "3 gün boş".
+        "Benim / Herkes" switch; for Herkes each line shows the lawyer's initials.
+      - **On top, only when there is something: "Geciken"**: a süre or görev past its day, each needing a decision
+        (yapıldı, ertele with a reason).
+      - **Four numbers** that are true: bugün, bu hafta, 14 günde süre, geciken.
+      - **Not on this screen any more:** the 619 old hearings without a result become one line ("619 eski duruşmanın
+        sonucu girilmemiş · Toplu işle") that opens a work-off screen (by year, bulk "sonucu bilinmiyor / arşiv");
+        the 395 data findings move to Ayarlar › Bağlantı ve durum.
+      - **Right: Hukuki gündem.** Today's Resmî Gazete (laws, regulations, decisions; the office's practice areas
+        first), announcements of Yargıtay, Danıştay, AYM, and of the Barolar Birliği / İstanbul Barosu; each a headline
+        with source and date, opening the source; "Tümü" goes to Hukuk › Gündem. Fetched once a day by the relay and
+        kept; free. Which sources may be read by a program, and how, is checked on each source's own terms first.
+      - The bottom-right notice had white words on a white card (the empty box with "Kapat" in the owner's
+        screenshot): fixed 24.11.2026. A notice that only says "done" closes itself after a few seconds: to do.
 - [ ] **5.7 Takvim.** Week and month that show hearings and deadlines; result entry; clashes.
 - [ ] **5.8 Mali.** New Gelir sheet, Gelir and Masraf dashboards (§4c).
 - [ ] **5.9 Hesaplamalar, rebuilt** (owner, 24.11.2026: "not good, not detailed, and they should be"). Design in
