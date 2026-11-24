@@ -6,6 +6,10 @@ name: Denetle ve yayınla
 on:
   push:
     branches: [main]
+    # a change to the notes alone publishes nothing
+    paths-ignore:
+      - "docs/**"
+      - "AGENTS.md"
   workflow_dispatch:
 
 concurrency:
