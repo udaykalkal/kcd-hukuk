@@ -10,7 +10,7 @@ Python 3.9 veya üstü gerekir.
 
 ```bash
 python3 -m venv venv
-venv/bin/pip install pyarrow          # Windows: venv\Scripts\pip install pyarrow
+venv/bin/pip install -r requirements.txt   # pyarrow + tantivy
 ```
 
 ## Çalıştırma
@@ -56,6 +56,29 @@ venv/bin/python ictihat.py ara "kira bedelinin tespiti" --kaynak emsal
 - `"tırnak içi"` ifade aynen aranır.
 - Süzgeçler: `mahkeme=` (içinde geçen yazı), `yil_bas=`, `yil_son=`, `kaynak=`.
 - Sıralama BM25'tir; anlam araması (yapay zekâ ile benzerlik) **yoktur**.
+
+## Arama motoru: tantivy (büyük kaynaklar için)
+
+Yargıtay gibi milyonlarca kararlık kaynaklarda SQLite FTS5 yavaş diskte dakikalar sürer (BM25 sıralaması için her kelimenin tüm
+liste girişlerini okur). Bu yüzden arama, ilk N sonuç için yapılmış **tantivy** dizinine (`paket/<kaynak>.tantivy/`) taşındı.
+HTTP adresleri, sonuç şekli ve Türkçe sorgu kuralları aynıdır. SQLite dosyası künyeyi ve sıkıştırılmış karar metnini tutar
+(`/karar` ve sonuç parçaları oradan gelir); tantivy dizininde metin saklanmaz.
+
+- **Hangi kaynak hangi motorla?** `GET /durum` her hazır kaynak için `"motor": "tantivy"` veya `"fts5"` yazar. Tantivy dizini
+  **tamamlanmamışsa aranmaz**; kaynak eski FTS5 yoluyla aranmaya devam eder. Yeni indirilen kaynaklar baştan tantivy ile kurulur
+  (FTS5 tablosu oluşturulmaz). `KCD_ICTIHAT_MOTOR=fts5` yeni paketleri eski yolla kurar.
+- **Var olan paketi yeniden indirmeden dönüştürmek:** `venv/bin/python ictihat.py yeniden-dizinle yargitay`. Metni mevcut SQLite
+  dosyasından sırayla okur (sabit bellek), her 100.000 kararda ekrana ilerleme yazar ve kaydeder. Durdurulursa (Ctrl+C, kesinti)
+  aynı komut son kayıttan sürer. Bitince arama otomatik tantivy'ye geçer; eski FTS5 tablosu **silinmez** (yer açmak için aşağıya bakın).
+- **Eski FTS5 tablosunu silip yer açmak:** `venv/bin/python ictihat.py yeniden-dizinle yargitay --fts-sil`. FTS5 tablosunu düşürür ve
+  `VACUUM` yapar; VACUUM kalan verinin yaklaşık iki katı boş yer ister (yetmezse yapmaz, nedenini yazar; yer açıp yeniden çalıştırın).
+- **Kaynak kullanımı:** yazıcı bellek bütçesi 1 GB (`KCD_ICTIHAT_YIGIN`, bayt), 2 iş parçacığı (`KCD_ICTIHAT_IPLIK`); 8 GB makineye uyar.
+  Tantivy dizini metnin kabaca üçte biri kadar yer tutar (yapay ölçümde: 300.000 karar için 89 MB dizin, 241 MB SQLite).
+- **Ölçüm:** `venv/bin/python olcum.py [N]` yapay paket kurar, iki motorun kurulum süresini, boyunu ve gecikmesini yazar.
+
+Arama farkları (FTS5'e göre): eşleşen **küme aynıdır** (ön ek, tam ifade, mahkeme/yıl süzgeçleri, `herhangi=1`); **sıra** BM25 ile
+yine puana göredir ama ön ekli kelimeler farklı puanlanır (FTS5 ön eki tek terim sayar, tantivy ön eke açılan kelimeleri ayrı terim
+sayar), bu yüzden geniş sorgularda ilk 10 sıra değişebilir. Parçalar (snippet) aynıdır.
 
 ## Adresler (hepsi `Authorization: Bearer <anahtar>` ister; `/saglik` hariç)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """KCD İçtihat hizmeti: Türk mahkeme kararları (mrfg/turkish-court-decisions, CC0) üzerinde yerel tam metin arama.
 
-Tek dosya. Gerekli: Python 3.9+ ve `pip install pyarrow`. Veri kaynak kaynak indirilir (yargitay, danistay, emsal,
+Tek dosya. Gerekli: Python 3.9+ ve `pip install pyarrow tantivy`. Veri kaynak kaynak indirilir (yargitay, danistay, emsal,
 aym_norm, aym_bb); her kaynak kendi dosyasıdır, silmek o kaynağı kaldırır. Aramada Türkçe harfler düzleştirilir
 (ı/İ/ş/ğ/ü/ö/ç), kelimeler ek alır (kira* → kira, kirası, kiralayan), "tırnaklı" ifade tam eşleşir.
 Hiçbir şeyi dışarıya göndermez; yalnız indirirken huggingface.co'ya gider. Ayrıntı: README.md
@@ -40,11 +40,19 @@ def paketler():
     return [k for k in KAYNAKLAR if os.path.exists(paket_yolu(k)) and _hazir(k)]
 
 
+def _meta(d, k):
+    r = d.execute("SELECT v FROM meta WHERE k=?", (k,)).fetchone()
+    return r[0] if r else None
+
+
 def _hazir(kaynak):
+    """SQLite paketi tamamlanmış mı? Tantivy ile kurulan bir paket, dizini de bitmeden hazır sayılmaz."""
     try:
         d = sqlite3.connect(paket_yolu(kaynak))
         try:
-            return d.execute("SELECT v FROM meta WHERE k='tamam'").fetchone() is not None
+            if _meta(d, "tamam") is None:
+                return False
+            return _meta(d, "motor") != "tantivy" or bool(_tv_durum(kaynak).get("tamam"))
         finally:
             d.close()
     except sqlite3.Error:
@@ -57,14 +65,36 @@ def _ac(kaynak):
     d.executescript(
         """CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
         CREATE TABLE IF NOT EXISTS belge(id INTEGER PRIMARY KEY, kimlik TEXT UNIQUE, mahkeme TEXT, mahkeme_k TEXT, esas TEXT, karar TEXT, tarih TEXT, yil INT);
-        CREATE TABLE IF NOT EXISTS metin(id INTEGER PRIMARY KEY, z BLOB);
-        CREATE VIRTUAL TABLE IF NOT EXISTS ara USING fts5(metin, content='', tokenize='unicode61 remove_diacritics 0');"""
+        CREATE TABLE IF NOT EXISTS metin(id INTEGER PRIMARY KEY, z BLOB);"""
     )
     return d
 
 
+def _fts_var(d):
+    return d.execute("SELECT 1 FROM sqlite_master WHERE name='ara'").fetchone() is not None
+
+
+def _paket_motoru(d, kaynak):
+    """Yazılan paketin arama motoru. Boş pakette MOTOR ayarı; eski (FTS5) pakette, tantivy dizini yoksa FTS5 sürer."""
+    m = _meta(d, "motor")
+    if m:
+        return m
+    if _tv() is None:
+        m = "fts5"
+    elif _fts_var(d) and not os.path.isdir(_tv_yol(kaynak)):
+        m = "fts5" if d.execute("SELECT 1 FROM belge LIMIT 1").fetchone() else MOTOR
+    else:
+        m = MOTOR
+    if m == "fts5" and not _fts_var(d):
+        d.execute("CREATE VIRTUAL TABLE ara USING fts5(metin, content='', tokenize='unicode61 remove_diacritics 0')")
+    d.execute("INSERT OR REPLACE INTO meta VALUES('motor', ?)", (m,))
+    d.commit()
+    return m
+
+
 def parquet_isle(kaynak, yol, ilerle=None):
-    """Bir parquet dosyasını paketin içine alır: arama dizini + sıkıştırılmış metin. Aynı dosya iki kez işlenmez."""
+    """Bir parquet dosyasını paketin içine alır: künye + sıkıştırılmış metin (FTS5 paketinde arama dizini de). Aynı dosya iki kez
+    işlenmez. Tantivy dizini ayrıca `dizini_surdur` ile (SQLite'a işlenmiş satırlardan) kurulur."""
     import pyarrow.parquet as pq
 
     d = _ac(kaynak)
@@ -73,6 +103,7 @@ def parquet_isle(kaynak, yol, ilerle=None):
         d.close()
         return 0
     d.execute("PRAGMA journal_mode=WAL")
+    fts = _paket_motoru(d, kaynak) == "fts5"
     n = 0
     pf = pq.ParquetFile(yol)
     sutunlar = ["id", "court", "esas_no", "karar_no", "karar_tarihi", "year", "text"]
@@ -85,7 +116,8 @@ def parquet_isle(kaynak, yol, ilerle=None):
             mahkeme = tab["court"][i] if tab["court"][i] not in (None, "None") else ""
             d.execute("INSERT OR IGNORE INTO belge VALUES(?,?,?,?,?,?,?,?)", (sonid, tab["id"][i], mahkeme, katla(mahkeme), tab["esas_no"][i], tab["karar_no"][i], tab["karar_tarihi"][i], tab["year"][i]))
             d.execute("INSERT INTO metin VALUES(?,?)", (sonid, zlib.compress(metin.encode("utf-8"), 6)))
-            d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (sonid, katla(metin)))
+            if fts:
+                d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (sonid, katla(metin)))
             n += 1
         d.commit()
         if ilerle:
@@ -98,7 +130,12 @@ def parquet_isle(kaynak, yol, ilerle=None):
 
 def paketi_tamamla(kaynak):
     d = _ac(kaynak)
-    d.execute("INSERT INTO ara(ara) VALUES('optimize')")
+    if _paket_motoru(d, kaynak) == "tantivy":
+        d.close()
+        dizini_surdur(kaynak, tamamla=True)  # dizin bitmeden paket "tamam" sayılmaz
+        d = _ac(kaynak)
+    else:
+        d.execute("INSERT INTO ara(ara) VALUES('optimize')")
     d.execute("INSERT OR REPLACE INTO meta VALUES('tamam', ?)", (time.strftime("%Y-%m-%d %H:%M:%S"),))
     d.commit()
     d.close()
@@ -110,17 +147,26 @@ def kok(w):
     return w[: max(4, len(w) - 3)] if len(w) >= 6 else w
 
 
-def sorgu_kur(q, herhangi=False):
-    """Kullanıcının yazdığını FTS sorgusuna çevirir: tırnaklı ifade tam, kelime eki alır (>=3 harf), kısa kelime tam."""
-    parcalar = []
+def _parcala(q):
+    """Sorguyu parçalara ayırır: ("ifade", [kelime…]) tırnaklı, ("onek", kelime) ek alan (>=3 harf), ("tam", kelime) kısa kelime."""
+    p = []
     for t in re.findall(r'"[^"]+"|\S+', q or ""):
         if t.startswith('"'):
             kelimeler = re.findall(r"\w+", katla(t))
             if kelimeler:
-                parcalar.append('"' + " ".join(kelimeler) + '"')
+                p.append(("ifade", kelimeler))
             continue
         for w in re.findall(r"\w+", katla(t)):
-            parcalar.append(f'"{kok(w)}"*' if len(w) >= 3 else f'"{w}"')
+            p.append(("onek", w) if len(w) >= 3 else ("tam", w))
+    return p
+
+
+def sorgu_kur(q, herhangi=False):
+    """Kullanıcının yazdığını FTS sorgusuna çevirir: tırnaklı ifade tam, kelime eki alır (>=3 harf), kısa kelime tam.
+    Tantivy motoru aynı parçalardan (`_parcala`) kendi sorgusunu kurar; bu yazı yanıttaki "sorgu" alanı olarak kalır."""
+    parcalar = []
+    for tur, v in _parcala(q):
+        parcalar.append('"' + " ".join(v) + '"' if tur == "ifade" else f'"{kok(v)}"*' if tur == "onek" else f'"{v}"')
     return (" OR " if herhangi else " ").join(parcalar)
 
 
@@ -136,32 +182,278 @@ def _parca(metin, q, uzun=320):
     return ("…" if en > 0 else "") + s + ("…" if en + uzun < len(metin) else "")
 
 
-def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=10, atla=0, herhangi=False):
+# ---------- tantivy motoru ----------
+# Dizin: paket/<kaynak>.tantivy/. Alanlar: metin (katlanmış, dizinli, SAKLANMAZ; metnin kendisi SQLite'ta), kimlik (saklı),
+# rid (SQLite satır numarası, hızlı alan; sonuçtan SQLite'a dönüş anahtarı), yil (tam sayı, hızlı alan), mahkeme_k (katlanmış ad).
+# İlerleme dosyası ilerleme.json: {"son": işlenen son satır, "bekleyen": yazılmakta olan toplu işin son satırı, "tamam": bool}.
+MOTOR = os.environ.get("KCD_ICTIHAT_MOTOR", "tantivy")  # yeni paketler için: "tantivy" | "fts5"
+TV_YIGIN = int(os.environ.get("KCD_ICTIHAT_YIGIN", str(1_000_000_000)))  # yazıcı bellek bütçesi (bayt); 8 GB makinede 1 GB
+TV_IPLIK = int(os.environ.get("KCD_ICTIHAT_IPLIK", "2"))
+TV_PARTI = 100_000  # bu kadar kararda bir kaydedilir; yeniden başlatma bu noktadan sürer
+_TV_KOK = re.compile(r"[^\W_]+")  # dizinleme ile aynı kelime tanımı (harf/rakam; alt çizgi ayraçtır, FTS5 unicode61 gibi)
+TV_ONEK_PAY = 0.01  # bir ön ekin geçişlerinin bu payından azını taşıyan kelime biçimi puanlanmaz, yalnız eşleşir
+TV_ONEK_SINIR = 3000  # bir ön ek bu kadar farklı kelimeye açılırsa kelime listesi yerine düzenli ifade kullanılır (eşleşme aynı, puan sabit)
+_tv_mod = []
+_OKUYUCU = {}
+_okuyucu_kilit = threading.Lock()
+
+
+def _tv():
+    if not _tv_mod:
+        try:
+            import tantivy
+
+            _tv_mod.append(tantivy)
+        except ImportError:
+            _tv_mod.append(None)
+    return _tv_mod[0]
+
+
+def _tv_yol(kaynak):
+    return os.path.join(KLASOR, "paket", f"{kaynak}.tantivy")
+
+
+def _tv_durum(kaynak):
+    try:
+        with open(os.path.join(_tv_yol(kaynak), "ilerleme.json"), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _tv_durum_yaz(kaynak, **kw):
+    yol = os.path.join(_tv_yol(kaynak), "ilerleme.json")
+    st = _tv_durum(kaynak)
+    st.update(kw)
+    with open(yol + ".gecici", "w", encoding="utf-8") as f:
+        json.dump(st, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(yol + ".gecici", yol)
+
+
+def _tv_dizin(kaynak, yarat):
+    """Dizini açar (yarat=True ise yoksa kurar) ve çözümleyiciyi (kelime = harf/rakam dizisi; metin zaten katlanmış) tanıtır."""
+    tv = _tv()
+    yol = _tv_yol(kaynak)
+    if yarat:
+        os.makedirs(yol, exist_ok=True)
+        sb = tv.SchemaBuilder()
+        sb.add_text_field("metin", tokenizer_name="kcd", index_option="position")
+        sb.add_text_field("kimlik", stored=True, tokenizer_name="raw", index_option="basic")
+        sb.add_integer_field("rid", fast=True)
+        sb.add_integer_field("yil", indexed=True, fast=True)
+        sb.add_text_field("mahkeme_k", tokenizer_name="raw", index_option="basic")
+        ix = tv.Index(sb.build(), yol, reuse=True)
+    else:
+        ix = tv.Index.open(yol)
+    ix.register_tokenizer("kcd", tv.TextAnalyzerBuilder(tv.Tokenizer.regex(_TV_KOK.pattern)).filter(tv.Filter.remove_long(100)).build())
+    return ix
+
+
+def _tv_var_mi(ix, rid):
+    tv = _tv()
+    ix.reload()
+    s = ix.searcher()
+    return bool(s.search(tv.Query.range_query(ix.schema, "rid", tv.FieldType.Integer, rid, rid), 1, count=False).hits)
+
+
+def dizini_surdur(kaynak, rapor=None, tamamla=False, parti=None):
+    """SQLite paketindeki satırları (belge+metin, satır numarası sırasıyla, akarak) tantivy dizinine işler; kaldığı satırdan sürer.
+    Her `parti` kararda kaydeder (varsayılan 100.000) ve ilerleme dosyasını günceller. tamamla=True: bitince birleştirmeleri bekler
+    ve dizini "tamam" işaretler (ancak o zaman aranır). rapor(işlenen, son_satır, toplam_satır) her kayıtta çağrılır."""
+    tv = _tv()
+    if tv is None:
+        raise RuntimeError("tantivy kurulu değil: pip install tantivy")
+    parti = parti or TV_PARTI
+    ix = _tv_dizin(kaynak, True)
+    st = _tv_durum(kaynak)
+    son, bek = int(st.get("son", 0)), st.get("bekleyen")
+    if bek and int(bek) > son and _tv_var_mi(ix, int(bek)):
+        son = int(bek)  # kayıt yapılmış ama ilerleme dosyası yazılamadan durulmuş
+        _tv_durum_yaz(kaynak, son=son, bekleyen=None)
+    d = sqlite3.connect(f"file:{paket_yolu(kaynak)}?mode=ro", uri=True)
+    n = 0
+    try:
+        ust = d.execute("SELECT COALESCE(MAX(id),0) FROM belge").fetchone()[0]
+        if ust > son:
+            w = ix.writer(heap_size=TV_YIGIN, num_threads=TV_IPLIK)
+            try:
+                bekleyen, sonki = 0, son
+                for rid, kimlik, mk, yil, z in d.execute("SELECT b.id,b.kimlik,b.mahkeme_k,b.yil,m.z FROM belge b JOIN metin m ON m.id=b.id WHERE b.id>? ORDER BY b.id", (son,)):
+                    kw = dict(kimlik=kimlik, rid=rid, mahkeme_k=mk or "", metin=katla(zlib.decompress(z).decode("utf-8")))
+                    if yil is not None:
+                        kw["yil"] = int(yil)
+                    w.add_document(tv.Document(**kw))
+                    n += 1
+                    bekleyen += 1
+                    sonki = rid
+                    if bekleyen >= parti:
+                        _tv_durum_yaz(kaynak, son=son, bekleyen=sonki)
+                        w.commit()
+                        son, bekleyen = sonki, 0
+                        _tv_durum_yaz(kaynak, son=son, bekleyen=None)
+                        if rapor:
+                            rapor(n, son, ust)
+                if bekleyen:
+                    _tv_durum_yaz(kaynak, son=son, bekleyen=sonki)
+                    w.commit()
+                    son = sonki
+                    _tv_durum_yaz(kaynak, son=son, bekleyen=None)
+                    if rapor:
+                        rapor(n, son, ust)
+            except BaseException:
+                w.rollback()
+                raise
+            if tamamla:
+                w.wait_merging_threads()  # arka plandaki birleştirmeler bitsin
+        if tamamla:
+            _tv_durum_yaz(kaynak, son=son, bekleyen=None, tamam=time.strftime("%Y-%m-%d %H:%M:%S"))
+    finally:
+        d.close()
+    return n
+
+
+def motor_of(kaynak):
+    """Bu kaynak hangi motorla aranır: tantivy dizini tamamsa tantivy, yoksa FTS5."""
+    if _tv() is not None and _tv_durum(kaynak).get("tamam"):
+        return "tantivy"
+    return "fts5"
+
+
+def _tv_okuyucu(kaynak):
+    """Kaynak başına tek, süreç boyu açık okuyucu. Dizin değişince (meta.json) yeniden açılır."""
+    yol = os.path.join(_tv_yol(kaynak), "meta.json")
+    st = os.stat(yol)
+    iz = (st.st_mtime_ns, st.st_size)
+    with _okuyucu_kilit:
+        o = _OKUYUCU.get(kaynak)
+        if not o or o[0] != iz or o[3] != KLASOR:
+            o = (iz, _tv_dizin(kaynak, False), {}, KLASOR)
+            _OKUYUCU[kaynak] = o
+        return o
+
+
+def _tv_unut(kaynak):
+    with _okuyucu_kilit:
+        _OKUYUCU.pop(kaynak, None)
+
+
+def _tv_onek(ix, ara_, onbellek, p):
+    """Ön ek p ile başlayan kelimelerin sorgusu. Kelime sözlüğünden genişletilir (terms_with_prefix), böylece eşleşme tam ve
+    sınırlıdır. Puan: FTS5 ön eki tek terim sayar; burada da yalnız ön ekin geçişlerinin en az %TV_ONEK_PAY'ını taşıyan biçimler
+    (kira, kirası, kiracının…) BM25 ile puanlanır, seyrek biçimler (yazım hatası, nadir türev) yalnız eşleştirir: yoksa nadir bir
+    biçim, idf'i yüzünden sıralamayı bozar. Ön ek TV_ONEK_SINIR'dan çok kelimeye açılırsa eşleşmeyi düzenli ifade belirler."""
+    tv = _tv()
+    Q, O = tv.Query, tv.Occur
+    sema = ix.schema
+    if p not in onbellek:
+        if len(onbellek) > 2000:
+            onbellek.clear()
+        onbellek[p] = ara_.terms_with_prefix("metin", p, limit=TV_ONEK_SINIR)
+    terimler = onbellek[p]
+    if not terimler:
+        return Q.empty_query()
+    esik = TV_ONEK_PAY * sum(n for _t, n in terimler)
+    puanli = [(O.Should, Q.term_query(sema, "metin", t)) for t, n in terimler if n >= esik]
+    if len(terimler) >= TV_ONEK_SINIR:
+        return Q.boolean_query([(O.Must, Q.regex_query(sema, "metin", p + ".*"))] + puanli)
+    sade = [(O.Should, Q.const_score_query(Q.term_query(sema, "metin", t), 0.0)) for t, n in terimler if n < esik]
+    return Q.boolean_query(puanli + sade)
+
+
+def _tv_sorgu(ix, ara_, onbellek, q, herhangi, mahkeme, yil_bas, yil_son):
+    """FTS5 sorgusunun tantivy karşılığı. Ek alan kelime = ön ekle başlayan kelimelerin BM25 toplamı; tırnaklı ifade = tam kelime
+    dizisi (son kelime ek almaz); kısa kelime = tam kelime. Kelimeler VE ile, herhangi=1 ise VEYA ile bağlanır."""
+    tv = _tv()
+    sema = ix.schema
+    Q, O = tv.Query, tv.Occur
+    parcalar = []
+    for tur, v in _parcala(q):
+        if tur == "ifade":
+            toks, onek = _TV_KOK.findall(" ".join(v)), False
+        elif tur == "tam":
+            toks, onek = _TV_KOK.findall(v), False
+        else:
+            toks, onek = _TV_KOK.findall(kok(v)), True
+        if not toks:
+            continue
+        if len(toks) == 1:
+            parcalar.append(_tv_onek(ix, ara_, onbellek, toks[0]) if onek else Q.term_query(sema, "metin", toks[0]))
+        else:
+            parcalar.append(Q.phrase_prefix_query(sema, "metin", toks) if onek else Q.phrase_query(sema, "metin", toks))
+    if not parcalar:
+        return None
+    govde = Q.boolean_query([(O.Should if herhangi else O.Must, x) for x in parcalar])
+    kos = [(O.Must, govde)]
+    if mahkeme:
+        kac = "".join("\\" + c if c in "\\.+*?()|[]{}^$#&-~" else c for c in katla(mahkeme))
+        kos.append((O.Must, Q.const_score_query(Q.regex_query(sema, "mahkeme_k", ".*" + kac + ".*"), 0.0)))
+    if yil_bas or yil_son:
+        kos.append((O.Must, Q.const_score_query(Q.range_query(sema, "yil", tv.FieldType.Integer, int(yil_bas) if yil_bas else None, int(yil_son) if yil_son else None), 0.0)))
+    return Q.boolean_query(kos) if len(kos) > 1 else govde
+
+
+def _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
+    """İlk n sonuç: [(sıra anahtarı, kaynak, (id, kimlik, mahkeme, esas, karar, tarih))]. Anahtar küçük = iyi (FTS5 bm25 gibi)."""
+    _iz, ix, onbellek, _k = _tv_okuyucu(k)
+    s = ix.searcher()
+    sq = _tv_sorgu(ix, s, onbellek, q, herhangi, mahkeme, yil_bas, yil_son)
+    if sq is None:
+        return []
+    r = s.search(sq, n, count=False)
+    if not r.hits:
+        return []
+    rids = s.fast_field_values("rid", [h[1] for h in r.hits])
+    puan = {rid: -h[0] for rid, h in zip(rids, r.hits)}
+    d = sqlite3.connect(f"file:{paket_yolu(k)}?mode=ro", uri=True)
+    try:
+        satir = {x[0]: x for x in d.execute(f"SELECT id,kimlik,mahkeme,esas,karar,tarih FROM belge WHERE id IN ({','.join('?' * len(puan))})", list(puan))}
+    finally:
+        d.close()
+    return [(puan[rid], k, satir[rid]) for rid in rids if rid in satir]
+
+
+def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
+    d = sqlite3.connect(paket_yolu(k))
+    kos, par = ["ara MATCH ?"], [fts]
+    if mahkeme:
+        kos.append("b.mahkeme_k LIKE ?")
+        par.append(f"%{katla(mahkeme)}%")
+    if yil_bas:
+        kos.append("b.yil >= ?")
+        par.append(int(yil_bas))
+    if yil_son:
+        kos.append("b.yil <= ?")
+        par.append(int(yil_son))
+    sql = f"SELECT b.id,b.kimlik,b.mahkeme,b.esas,b.karar,b.tarih,bm25(ara) FROM ara JOIN belge b ON b.id=ara.rowid WHERE {' AND '.join(kos)} ORDER BY bm25(ara) LIMIT ?"
+    cikti = []
+    try:
+        for r in d.execute(sql, par + [n]):
+            cikti.append((r[6], k, r))
+    except sqlite3.OperationalError:
+        pass
+    finally:
+        d.close()
+    return cikti
+
+
+def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=10, atla=0, herhangi=False, motor=None):
+    """motor=None: her kaynak kendi motoruyla (tantivy dizini tamamsa tantivy, yoksa FTS5); "fts5"/"tantivy": zorla (karşılaştırma için)."""
     fts = sorgu_kur(q, herhangi)
     if not fts:
         return {"donen": 0, "sonuclar": [], "sorgu": ""}
-    sec = [k for k in (kaynaklar or paketler()) if k in paketler()]
+    hazir = paketler()
+    sec = [k for k in (kaynaklar or hazir) if k in hazir]
     tum = []
     for k in sec:
-        d = sqlite3.connect(paket_yolu(k))
-        kos, par = ["ara MATCH ?"], [fts]
-        if mahkeme:
-            kos.append("b.mahkeme_k LIKE ?")
-            par.append(f"%{katla(mahkeme)}%")
-        if yil_bas:
-            kos.append("b.yil >= ?")
-            par.append(int(yil_bas))
-        if yil_son:
-            kos.append("b.yil <= ?")
-            par.append(int(yil_son))
-        sql = f"SELECT b.id,b.kimlik,b.mahkeme,b.esas,b.karar,b.tarih,bm25(ara) FROM ara JOIN belge b ON b.id=ara.rowid WHERE {' AND '.join(kos)} ORDER BY bm25(ara) LIMIT ?"
-        try:
-            for r in d.execute(sql, par + [limit + atla]):
-                tum.append((r[6], k, r))
-        except sqlite3.OperationalError:
-            pass
-        finally:
-            d.close()
+        if (motor or motor_of(k)) == "tantivy":
+            try:
+                tum += _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, limit + atla)
+            except (OSError, ValueError, RuntimeError):
+                pass
+        else:
+            tum += _ara_fts(k, fts, mahkeme, yil_bas, yil_son, limit + atla)
     tum.sort(key=lambda x: x[0])
     sayfa = tum[atla : atla + limit]
     sonuc = []
@@ -204,6 +496,17 @@ def bos_alan_yeter(kaynak):
     return shutil.disk_usage(KLASOR if os.path.exists(KLASOR) else os.path.dirname(KLASOR)).free > KAYNAKLAR[kaynak]["indirme_mb"] * 4 * 1_000_000
 
 
+def _dizin_yetis(kaynak):
+    """Tantivy paketinde, SQLite'a işlenen satırları dizine de işler (FTS5 paketinde bir şey yapmaz)."""
+    d = _ac(kaynak)
+    try:
+        tv_mi = _paket_motoru(d, kaynak) == "tantivy"
+    finally:
+        d.close()
+    if tv_mi:
+        dizini_surdur(kaynak, rapor=lambda n, son, ust: IS[kaynak].update(dizinlenen=son, dizin_toplam=ust))
+
+
 def indir(kaynak, tut=False):
     """Bir kaynağı indirip dizine alır. Yarım kalırsa aynı komut kaldığı yerden sürdürür."""
     if kaynak not in KAYNAKLAR:
@@ -228,6 +531,7 @@ def indir(kaynak, tut=False):
                 os.replace(gecici, hedef)
             IS[kaynak]["durum"] = "indeksleniyor"
             parquet_isle(kaynak, hedef)
+            _dizin_yetis(kaynak)
             if not tut:
                 os.remove(hedef)
         paketi_tamamla(kaynak)
@@ -267,15 +571,87 @@ def karar_sayisi(kaynak):
     return n
 
 
+def _klasor_boyu(yol):
+    t = 0
+    for kok_, _alt, dosyalar in os.walk(yol):
+        for f in dosyalar:
+            try:
+                t += os.path.getsize(os.path.join(kok_, f))
+            except OSError:
+                pass
+    return t
+
+
 def durum():
     cikti = []
     for k, b in KAYNAKLAR.items():
         d = {"kaynak": k, **b, "hazir": k in paketler(), "is": IS.get(k, {"durum": "hazir" if k in paketler() else "yok"})}
         if d["hazir"]:
             d["indirilen_karar"] = karar_sayisi(k)
-            d["disk_mb"] = round(os.path.getsize(paket_yolu(k)) / 1e6)
+            d["motor"] = motor_of(k)
+            d["disk_mb"] = round(os.path.getsize(paket_yolu(k)) / 1e6) + (round(_klasor_boyu(_tv_yol(k)) / 1e6) if d["motor"] == "tantivy" else 0)
         cikti.append(d)
     return cikti
+
+
+VACUUM_ESIK = 100_000_000  # boşalan yer bundan azsa VACUUM yapılmaz
+
+
+def yeniden_dizinle(kaynak, fts_sil=False, cikti=print, parti=None):
+    """Hazır bir SQLite paketi için tantivy dizinini kurar: metni var olan dosyadan, satır sırasıyla, akarak okur (sabit bellek).
+    Durdurulursa aynı komut son kayıtlı satırdan sürer. Dizin bitene kadar arama eski (FTS5) yoldan sürer.
+    fts_sil: bitince eski FTS5 tablosunu siler ve VACUUM yapar (boş yer ister); varsayılan olarak silinmez."""
+    if _tv() is None:
+        raise SystemExit("tantivy kurulu değil: venv/bin/pip install -r requirements.txt")
+    if kaynak not in KAYNAKLAR or not os.path.exists(paket_yolu(kaynak)):
+        raise SystemExit(f"{kaynak}: paket yok")
+    d = _ac(kaynak)
+    tamam = _meta(d, "tamam")
+    d.close()
+    if tamam is None:
+        raise SystemExit(f"{kaynak}: paket tamamlanmamış (önce indirme bitsin)")
+    t0 = time.time()
+
+    def rapor(n, son, ust):
+        gecen = max(time.time() - t0, 1e-9)
+        cikti(f"{kaynak}: bu çalıştırmada {n:,} karar dizinlendi; satır {son:,}/{ust:,}; {gecen:,.0f} sn; {n / gecen:,.0f} karar/sn")
+
+    n = dizini_surdur(kaynak, rapor=rapor, tamamla=True, parti=parti)
+    d = _ac(kaynak)
+    d.execute("INSERT OR REPLACE INTO meta VALUES('motor','tantivy')")
+    d.commit()
+    var = _fts_var(d)
+    d.close()
+    _tv_unut(kaynak)
+    mb = lambda b: f"{b / 1e6:,.0f} MB"  # noqa: E731
+    klasor = os.path.dirname(paket_yolu(kaynak))
+    cikti(f"{kaynak}: tantivy dizini tamam ({n:,} karar bu çalıştırmada). Arama artık tantivy ile.")
+    cikti(f"  SQLite dosyası {mb(os.path.getsize(paket_yolu(kaynak)))}, tantivy dizini {mb(_klasor_boyu(_tv_yol(kaynak)))}, boş yer {mb(shutil.disk_usage(klasor).free)}")
+    if not fts_sil:
+        if var:
+            cikti(f"  Eski FTS5 tablosu duruyor (artık kullanılmıyor). Yer açmak için (VACUUM sırasında kalan verinin iki katı kadar boş yer gerekir):\n    venv/bin/python ictihat.py yeniden-dizinle {kaynak} --fts-sil")
+        return n
+    d = _ac(kaynak)
+    if var:
+        d.execute("DROP TABLE ara")
+        d.commit()
+    sayfa, bos_sayfa, toplam = (d.execute(f"PRAGMA {x}").fetchone()[0] for x in ("page_size", "freelist_count", "page_count"))
+    d.close()
+    if bos_sayfa * sayfa < VACUUM_ESIK:
+        cikti("  Silinecek/sıkıştırılacak bir şey yok.")
+        return n
+    gerek = (toplam - bos_sayfa) * sayfa * 2.2  # VACUUM geçici bir kopya yazar
+    bos = shutil.disk_usage(klasor).free
+    if bos < gerek:
+        cikti(f"  FTS5 silindi ama VACUUM yapılmadı: {mb(gerek)} boş yer gerekir, {mb(bos)} var. Yer açıp aynı komutu yeniden çalıştırın.")
+        return n
+    os.environ.setdefault("SQLITE_TMPDIR", klasor)  # geçici dosya /tmp yerine bu diske yazılsın
+    d = _ac(kaynak)
+    boy = os.path.getsize(paket_yolu(kaynak))
+    d.execute("VACUUM")
+    d.close()
+    cikti(f"  FTS5 silindi ve VACUUM yapıldı: SQLite dosyası {mb(boy)} → {mb(os.path.getsize(paket_yolu(kaynak)))}")
+    return n
 
 
 # ---------- HTTP ----------
@@ -378,6 +754,11 @@ class Isleyici(BaseHTTPRequestHandler):
             k = g.get("kaynak", "")
             if k in KAYNAKLAR and os.path.exists(paket_yolu(k)):
                 os.remove(paket_yolu(k))
+                for ek in ("-wal", "-shm"):
+                    if os.path.exists(paket_yolu(k) + ek):
+                        os.remove(paket_yolu(k) + ek)
+                _tv_unut(k)
+                shutil.rmtree(_tv_yol(k), ignore_errors=True)
                 IS.pop(k, None)
                 return self._yanit(200, {"kaldirildi": k})
             return self._yanit(404, {"hata": "paket yok"})
@@ -400,6 +781,10 @@ def main(argv=None):
     ind.add_argument("--tut", action="store_true", help="indirilen parquet dosyalarını silme")
     ic = s.add_parser("iceri", help="elindeki parquet dosyalarını kaynak klasör adına göre dizine alır (…/<kaynak>/x.parquet)")
     ic.add_argument("dosyalar", nargs="+")
+    yd = s.add_parser("yeniden-dizinle", help="hazır paket için tantivy arama dizinini kurar (indirmeden; durdurulursa sürer)")
+    yd.add_argument("kaynak", choices=list(KAYNAKLAR))
+    yd.add_argument("--fts-sil", action="store_true", help="bitince eski FTS5 tablosunu sil ve VACUUM yap (boş yer ister)")
+    yd.add_argument("--parti", type=int, default=None, help=argparse.SUPPRESS)
     ar = s.add_parser("ara", help="komut satırından arama")
     ar.add_argument("q")
     ar.add_argument("--kaynak", default="")
@@ -424,6 +809,8 @@ def main(argv=None):
                 sys.exit(f"{f}: klasör adı bir kaynak değil ({', '.join(KAYNAKLAR)})")
             print(f, parquet_isle(k, f), "karar", flush=True)
             paketi_tamamla(k)
+    elif a.komut == "yeniden-dizinle":
+        yeniden_dizinle(a.kaynak, a.fts_sil, lambda m: print(m, flush=True), a.parti)
     elif a.komut == "ara":
         r = ara(a.q, [x for x in a.kaynak.split(",") if x] or None, a.mahkeme, limit=a.limit)
         print(json.dumps(r, ensure_ascii=False, indent=1))
