@@ -361,7 +361,15 @@ For each slice below, one branch `faz3/<slice>`:
 - [~] **4a.4 Hosting and the lawyers' login** — done 24.11.2026: Google sign-in checked against EKİP, Cloud Run, secrets, private repository, `npm run yayinla` (log in `docs/KURULUM-VE-BAKIM.md` §8). Left: Google app to production, publish from the repository without the Mac, Drive / Calendar / model / key store / control panel / İçtihat through the relay (§4b). Original line: (allow-list of e-mails; Google app to production; Drive, Calendar and the model through the relay; İçtihat behind it).
 - [~] **4a.6 Pop-ups, drop-downs and windows** (`docs/KURULUM-VE-BAKIM.md` §4f). Done 24.11.2026: `src/ui/ds/Pencere.tsx`, every pop-up on it, one form layout and one drop-down look. Left: draggable dividers with remembered widths, a checklist per screen at desktop and phone width.
 - [ ] **4a.7 One sign-in connects everything** (§4g): office calendar through the relay; first sign-in asks once for the person's own calendar and mail-send; Ayarlar shows and removes the connection.
-- [ ] **4a.8 Middle store, proof only** (§4h): Firestore import of the copies with a cleaning report, the journeys on the store, a week of nightly writes compared cell by cell. A decision of the owner follows; `docs/MIMARI.md` changes only then.
+- [ ] **4a.8 Office database, built toward a cut-off day** (§4h; owner, 24.11.2026: "maybe one day the whole team
+      decides on a cut-off and starts using just the app… build it carefully"). Stages, each proved before the next:
+      (1) the store's shape written from the schema (every kind of record, its fields, its history); (2) import of the
+      copies with a cleaning report; (3) the program reads and writes the store behind the same commands, all journeys
+      green on it; (4) nightly write to the sheets with read-back and a morning report, "Şimdi eşitle"; (5) a week on
+      the copies, compared cell by cell every morning; (6) rehearsal with the team; (7) **cut-off day**: the sheets are
+      frozen and protected, the last import is checked by the office, from then on the program is the only writer and
+      the sheets are the nightly ledger and backup; (8) daily backup of the store kept 30 days, restore tried once.
+      Earlier wording: proof only: Firestore import of the copies with a cleaning report, the journeys on the store, a week of nightly writes compared cell by cell. A decision of the owner follows; `docs/MIMARI.md` changes only then.
 - [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
 
 ## Phase 5 — Every screen as a lawyer uses it (owner, 24.11.2026; design in `docs/KURULUM-VE-BAKIM.md` §4i)
@@ -406,7 +414,15 @@ at desktop and phone width → merge.
 - [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.
 - [ ] **5.7 Takvim.** Week and month that show hearings and deadlines; result entry; clashes.
 - [ ] **5.8 Mali.** New Gelir sheet, Gelir and Masraf dashboards (§4c).
-- [ ] **5.9 Müvekkil, Belgeler, Hukuk (Hesapla, Resmî tablolar), Büro / Ayarlar, profile photos.**
+- [ ] **5.9 Hesaplamalar, rebuilt** (owner, 24.11.2026: "not good, not detailed, and they should be"). Design in
+      `docs/KURULUM-VE-BAKIM.md` §4i E. One page per calculation; every result shows its steps line by line, the rate
+      or tariff used with its date, and can be saved to a dosya, copied as a paragraph for a dilekçe, or printed.
+      Order: faiz (yasal, ticari avans, değişen oranlarla dönem dönem) → işçilik alacakları (kıdem, ihbar, fazla
+      mesai, yıllık izin, UBGT; tavan and vergi/damga) → harç ve gider avansı → vekâlet ücreti (AAÜT, nispi and
+      maktu, icra) → icra dosya hesabı (tahsil harcı, takip sonrası faiz) → kira artışı (12 aylık TÜFE) → then
+      tazminat (destekten yoksun kalma, iş göremezlik), değer kaybı, miras payı, infaz, arabuluculuk ücreti. Every
+      rate comes from Resmî tablolar with its yürürlük date; a table that is out of date says so on the result.
+- [ ] **5.9b Müvekkil, Belgeler, Resmî tablolar, Büro / Ayarlar, profile photos.**
 - [ ] **5.10 UYAP level 2 and 3**: browser add-on after checking UYAP's terms; e-tebligat notices from mail (after 4a.7).
 - [ ] **5.11 Deadline rules confirmed** by the office (27 rules, the e-tebligat fifth-day rule) before 5.5 writes a süre.
 

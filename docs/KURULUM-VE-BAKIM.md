@@ -554,6 +554,29 @@ a long form of mostly empty lines; the Drive folder is a raw link running off th
 - **Side panel**: Bilgiler showing only filled fields (the rest behind "Tümünü göster / Düzenle"), **Agent** (ask
   about this case; Emsal bul; the summary's source list), **Belge** (the writing window beside the case).
 
+### E. Hesaplamalar (owner, 24.11.2026: "calculators are not good or detailed, and they should be")
+
+A lawyer does not trust a number without its working. Every calculation therefore has the same four parts:
+**inputs** asked in the order a lawyer thinks of them, with the dosya's own dates and amounts offered; **the working**
+shown line by line (each period, its rate, its days, its amount) so it can be checked and put in front of a court;
+**the basis** (which law, which tariff or rate table, in force from which date); and **what to do with it**: save to
+the dosya, copy as a paragraph for a dilekçe, print, or redo with one input changed.
+
+| Calculation | What "detailed" means here |
+|---|---|
+| Faiz | Yasal, ticari avans, sözleşme; rates that changed over time split into periods, each on its own line; partial payments deducted on their dates (TBK 100) |
+| İşçilik alacakları | Kıdem (tavan of the exit date, damga), ihbar (weeks by seniority, gelir and damga), fazla mesai, yıllık izin, UBGT; brüt and net; giydirilmiş ücret built from its parts |
+| Harç ve gider avansı | Başvurma, peşin, karar ve ilam, istinaf and temyiz; nispi and maktu by this year's tariff; what is paid now and what later |
+| Vekâlet ücreti | AAÜT of the year of the judgment: maktu by court, nispi by brackets shown bracket by bracket, icra, seri dava, kısmi kabul for both sides |
+| İcra dosya hesabı | Asıl alacak, takip öncesi and sonrası faiz, tahsil harcı by stage, vekâlet, masraf; partial collections in order; the balance on any date |
+| Kira artışı | Twelve-month TÜFE average of the renewal month; five-year rule; the new rent and the difference owed |
+| Tazminat | Destekten yoksun kalma and iş göremezlik with the life table and method named; değer kaybı; marked as an estimate that an expert will redo |
+| Others | Miras payı by heirs present, infaz and koşullu salıverme, arabuluculuk ücreti, zamanaşımı and hak düşürücü süre |
+
+Rates and tariffs live in Resmî tablolar with their yürürlük dates; a result made with a table that has not been
+updated for the date in question says so in red. Each formula is confirmed by the office against a worked example
+from a real (closed) file before it is offered, and its tests keep that example.
+
 **How each screen is finished.** One screen at a time: (1) the lawyer's tasks on it written as a checklist here;
 (2) a sketch agreed with the owner where the layout changes; (3) built (cheaper model, from a full brief); (4) every
 row of the checklist tried on the copies at desktop and phone width by the main session; (5) merged only when the sheet
