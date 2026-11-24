@@ -677,3 +677,63 @@ test("düşünen model canlı sayılır ve bildirilir; hiç yazmaya başlamayan 
   };
   await assert.rejects(() => uyumluAkis({ ...ortak, getir: bosSatir, bosluk: 50, ilkMetin: 5000 }), (e) => e.kod === "zaman_asimi");
 });
+
+test("birden çok anahtar: yan yana eklenir, tek tek kaldırılır, soru hangi anahtarla gideceğini söyler; başkasının anahtarı seçilemez", async () => {
+  const cagrilar = [];
+  const disari = [];
+  const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  // a key saved before lists existed: one record, no id
+  writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { saglayici: "nvidia", anahtar: "nvapi-eski-tek-anahtar-0000000001-EEEE", model: "a-model", tarih: "2026-11-01" } }));
+  const getir = async (adres, init = {}) => {
+    disari.push({ adres, yetki: init.headers?.authorization });
+    if (adres.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "a-model" }] }));
+    if (adres.endsWith("/chat/completions")) return new Response(JSON.stringify({ model: JSON.parse(init.body).model, choices: [{ message: { content: "Uyumlu yanıt" } }] }));
+    return new Response("{}");
+  };
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } }) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: "http://localhost:0", "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const A = "sk-ant-deneme-anahtari-0001-ABCD";
+
+  // the old single key is the first of the list
+  let d = await (await ist("/aktarici/anahtar", "GET", "uye@example.test")).json();
+  assert.deepEqual(d.kendiListe.map((k) => [k.id, k.saglayici, k.son4]), [["k1", "nvidia", "EEEE"]]);
+
+  // a second key beside it, with a name; the same key twice is refused; the key itself never comes back
+  const e = await (await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: A, ad: "Claude (benim)", ekle: true })).json();
+  assert.equal(e.liste.length, 2);
+  assert.deepEqual([e.liste[1].ad, e.liste[1].saglayici, e.liste[1].son4], ["Claude (benim)", "anthropic", "ABCD"]);
+  assert.equal(JSON.stringify(e).includes(A), false);
+  assert.deepEqual(await (await ist("/aktarici/anahtar", "PUT", "uye@example.test", { anahtar: A, ekle: true })).json(), { kod: "anahtar_var" });
+
+  // the model list comes grouped by key; a question names its key
+  const m = await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json();
+  assert.deepEqual(m.gruplar.map((g) => [g.anahtar, g.saglayici, g.modeller.length]), [["kendi:k1", "nvidia", 1], [`kendi:${e.id}`, "anthropic", 4]]);
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", anahtar: `kendi:${e.id}`, model: "claude-haiku-5-5" });
+  assert.equal(cagrilar.at(-1).anahtar, A);
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", anahtar: "kendi:k1", model: "a-model" });
+  assert.equal(disari.at(-1).yetki, "Bearer nvapi-eski-tek-anahtar-0000000001-EEEE");
+  // no key named: the first one
+  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", model: "a-model" });
+  assert.equal(disari.at(-1).adres, "https://integrate.api.nvidia.com/v1/chat/completions");
+
+  // another person cannot use it, by any name; a malformed name is refused, not ignored
+  assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", anahtar: `kendi:${e.id}`, model: "x" })).status, 409);
+  assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", anahtar: "uye@example.test:k1", model: "x" })).status, 409);
+
+  // the office's list is the yönetici's to change; everyone may use an office key
+  assert.equal((await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "uye@example.test", { anahtar: A, ekle: true })).status, 403);
+  const o = await (await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar: "nvapi-ofis-anahtari-00000000002-OOOO", ad: "Ofis NVIDIA", ekle: true })).json();
+  assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", anahtar: `ofis:${o.id}`, model: "a-model" })).status, 200);
+  assert.equal(disari.at(-1).yetki, "Bearer nvapi-ofis-anahtari-00000000002-OOOO");
+
+  // one key removed, the other stays; an unknown id says so
+  assert.equal((await ist("/aktarici/anahtar?id=yok1", "DELETE", "uye@example.test")).status, 404);
+  const s = await (await ist("/aktarici/anahtar?id=k1", "DELETE", "uye@example.test")).json();
+  assert.deepEqual(s.liste.map((k) => k.id), [e.id]);
+  assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Soru", anahtar: "kendi:k1", model: "a-model" })).status, 409);
+  await new Promise((r) => sunucu.close(r));
+});

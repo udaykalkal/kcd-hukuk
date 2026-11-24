@@ -289,35 +289,74 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       return {};
     }
   };
+  /**
+   * Every owner ("ofis" or a person's e-mail) holds a list of keys. A record written before lists existed is one
+   * key; it is read as a list of one. Each key: { id, ad, saglayici, anahtar, model, taban?, tarih }.
+   */
+  const listesi = (h, kim) => {
+    const k = h[kucuk(kim)];
+    if (!k) return [];
+    const ham = Array.isArray(k.anahtarlar) ? k.anahtarlar : k.anahtar ? [k] : [];
+    return ham.filter((x) => x && typeof x.anahtar === "string").map((x, i) => ({ ...x, id: typeof x.id === "string" && x.id ? x.id : `k${i + 1}`, ad: typeof x.ad === "string" ? x.ad : "" }));
+  };
+  const yaz = async (h, kim, liste) => {
+    if (liste.length) h[kucuk(kim)] = { anahtarlar: liste };
+    else delete h[kucuk(kim)];
+    await kasa.yaz(JSON.stringify(h));
+  };
+  const ozeti = (k) => ({ id: k.id, ad: k.ad, saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih });
   return {
-    /** The whole record, for the relay's own use only: { saglayici, anahtar, model, taban?, tarih }. */
-    async al(kim) {
-      return (await hepsi())[kucuk(kim)] ?? null;
+    /** One whole key, for the relay's own use only: the one with this id, else the owner's first. Never sent to a browser. */
+    async al(kim, id) {
+      const l = listesi(await hepsi(), kim);
+      return (id ? l.find((x) => x.id === id) : l[0]) ?? null;
     },
+    /** What a browser may know of the first key: never the key itself. */
     async ozet(kim) {
-      const k = (await hepsi())[kucuk(kim)];
-      return k ? { saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih } : null;
+      const l = listesi(await hepsi(), kim);
+      return l[0] ? ozeti(l[0]) : null;
     },
+    async ozetler(kim) {
+      return listesi(await hepsi(), kim).map(ozeti);
+    },
+    /** Adds a key beside the others. Refuses the same key twice and more than `ANAHTAR_AZAMI` for one owner. */
+    async ekle(kim, kayit) {
+      const h = await hepsi();
+      const l = listesi(h, kim);
+      if (l.some((x) => x.anahtar === kayit.anahtar)) return { kod: "anahtar_var" };
+      if (l.length >= ANAHTAR_AZAMI) return { kod: "anahtar_cok" };
+      const id = randomBytes(4).toString("hex");
+      await yaz(h, kim, [...l, { ...kayit, id }]);
+      return { id };
+    },
+    /** Replaces everything the owner has with this one key (the single-key behaviour older callers rely on). */
     async koy(kim, kayit) {
       const h = await hepsi();
-      h[kucuk(kim)] = kayit;
-      await kasa.yaz(JSON.stringify(h));
+      await yaz(h, kim, [{ ...kayit, id: typeof kayit.id === "string" && kayit.id ? kayit.id : randomBytes(4).toString("hex") }]);
     },
-    async modelSec(kim, model) {
+    async modelSec(kim, model, id) {
       const h = await hepsi();
-      if (!h[kucuk(kim)]) return false;
-      h[kucuk(kim)] = { ...h[kucuk(kim)], model };
-      await kasa.yaz(JSON.stringify(h));
+      const l = listesi(h, kim);
+      const hedef = id ? l.find((x) => x.id === id) : l[0];
+      if (!hedef) return false;
+      await yaz(h, kim, l.map((x) => (x === hedef ? { ...x, model } : x)));
       return true;
     },
-    async sil(kim) {
+    /** Removes one key by id; without an id, every key of the owner. */
+    async sil(kim, id) {
       const h = await hepsi();
-      if (!(kucuk(kim) in h)) return;
-      delete h[kucuk(kim)];
-      await kasa.yaz(JSON.stringify(h));
+      const l = listesi(h, kim);
+      if (!l.length) return false;
+      const kalan = id ? l.filter((x) => x.id !== id) : [];
+      if (kalan.length === l.length) return false;
+      await yaz(h, kim, kalan);
+      return true;
     },
   };
 }
+
+/** How many keys one owner may hold. */
+export const ANAHTAR_AZAMI = 8;
 
 /** The Claude models a key of Anthropic may use. The first is the default. */
 export const MODELLER = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"];
@@ -833,12 +872,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const kim = kapsam === "ofis" ? "ofis" : kisi;
       if (yol === `${KOK}/anahtar`) {
         if (yontem === "GET") {
-          return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+          return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), kendiListe: await anahtarlar.ozetler(kisi), ofisListe: await anahtarlar.ozetler("ofis"), azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+        const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
         if (yontem === "DELETE") {
-          await anahtarlar.sil(kim);
-          return yanit(res, 200, { silindi: true });
+          // ?id= removes that one key; without it, every key of this owner
+          const id = u.searchParams.get("id");
+          if (id !== null && !kimlik(id)) return yanit(res, 400, { kod: "anahtar_yok" });
+          const silindi = await anahtarlar.sil(kim, id ?? undefined);
+          return id !== null && !silindi ? yanit(res, 404, { kod: "anahtar_yok" }) : yanit(res, 200, { silindi: true, liste: await anahtarlar.ozetler(kim) });
         }
         if (yontem !== "PUT") return yanit(res, 405, { kod: "yontem_yok" });
         const g = await govdeJson();
@@ -846,31 +889,56 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (g && g.anahtar === undefined && typeof g.model === "string") {
           const m = g.model.trim();
           if (!m || m.length > 200) return yanit(res, 400, { kod: "model_yok" });
-          return (await anahtarlar.modelSec(kim, m)) ? yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim) }) : yanit(res, 409, { kod: "anahtar_yok" });
+          return (await anahtarlar.modelSec(kim, m, kimlik(g.id))) ? yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) }) : yanit(res, 409, { kod: "anahtar_yok" });
         }
         const a2 = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
         if (a2.length < 20 || a2.length > 400 || /\s/.test(a2)) return yanit(res, 400, { kod: "anahtar_bicimi" });
         const saglayici = typeof g.saglayici === "string" && g.saglayici in SAGLAYICILAR ? g.saglayici : saglayiciTani(a2);
         if (!saglayici) return yanit(res, 400, { kod: "saglayici_sec" });
-        const kayit = { saglayici, anahtar: a2, model: typeof g.model === "string" ? g.model.trim().slice(0, 200) : (SAGLAYICILAR[saglayici].model ?? ""), tarih: new Date().toISOString().slice(0, 10) };
+        const kayit = { saglayici, anahtar: a2, ad: typeof g.ad === "string" ? g.ad.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 40) : "", model: typeof g.model === "string" ? g.model.trim().slice(0, 200) : (SAGLAYICILAR[saglayici].model ?? ""), tarih: new Date().toISOString().slice(0, 10) };
         if (saglayici === "diger") {
           // another address means the relay calls a place nobody vetted: owners only, and never a private one
           if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
           if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim())) return yanit(res, 400, { kod: "adres_gecersiz" });
           kayit.taban = g.taban.trim();
         }
+        // "ekle": beside the keys already there; without it the old behaviour, this key replaces what the owner had
+        if (g.ekle === true) {
+          const e = await anahtarlar.ekle(kim, kayit);
+          if (e.kod) return yanit(res, 409, { kod: e.kod });
+          return yanit(res, 200, { kaydedildi: true, id: e.id, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) });
+        }
         await anahtarlar.koy(kim, kayit);
-        return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim) });
+        return yanit(res, 200, { kaydedildi: true, ozet: await anahtarlar.ozet(kim), liste: await anahtarlar.ozetler(kim) });
       }
+      /**
+       * The key a request names: "kendi:<id>" is one of this person's own, "ofis:<id>" one of the office's. Nobody can
+       * name another person's key. No name = the person's first key, else the office's first.
+       */
+      const anahtarBul = async (ref) => {
+        const m = typeof ref === "string" ? /^(kendi|ofis):([A-Za-z0-9]{1,16})$/.exec(ref) : null;
+        if (ref !== undefined && ref !== null && ref !== "" && !m) return null;
+        if (m) return anahtarlar.al(m[1] === "ofis" ? "ofis" : kisi, m[2]);
+        return (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+      };
       if (yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene`) {
-        // the key this person's questions would use: their own, else the office's
-        const ham = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+        const d = yontem === "POST" ? ((await govdeJson()) ?? {}) : {};
+        const ham = await anahtarBul(yontem === "POST" ? d.anahtar : u.searchParams.get("anahtar") ?? undefined);
         if (!ham) return yanit(res, 409, { kod: "anahtar_yok" });
         const kayit = tam(ham);
         try {
-          if (yol.endsWith("/modeller")) return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir) });
+          if (yol.endsWith("/modeller")) {
+            // every key this person may use, each with its own model list; a list that cannot be fetched is empty, not an error
+            const grup = async (kapsam, k) => {
+              const t = tam(k);
+              let modeller = [];
+              try { modeller = await modelListesi(t, getir); } catch { /* shown as a key without models */ }
+              return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
+            };
+            const hepsiK = [...(await Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id))))), ...(await Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))];
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir), gruplar: hepsiK });
+          }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-          const d = (await govdeJson()) ?? {};
           const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, d.efor);
           return yanit(res, 200, { calisiyor: true, model: y.model });
         } catch (e) {
@@ -881,7 +949,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       const g = await govdeJson();
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
-      const kayit = (await anahtarlar.al(kisi)) ?? (await anahtarlar.al("ofis"));
+      const kayit = await anahtarBul(g.anahtar);
       if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
