@@ -72,6 +72,9 @@ describe("session", () => {
     expect(g?.davalar).toHaveLength(3);
     expect(g?.emekli).toEqual(["D-0002"]);
     expect(g?.notlar?.[0]).toEqual(["KCD NO", "TARİH", "KİM", "KAYIT", "KAYIT ADI", "NOT", "TÜR", "AYRINTI", "SON GÜNCELLEME"]);
+    // the dosya page needs the deadlines and the saved summaries too: without them it says "Süre listesi okunmadı"
+    expect(g?.sureler?.[0]?.length).toBeGreaterThan(3);
+    expect(g?.ozetler?.[0]?.length).toBeGreaterThan(3);
   });
 
   it("says Google is not signed in when no source can serve", async () => {

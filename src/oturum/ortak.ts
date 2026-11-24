@@ -50,6 +50,10 @@ export function ofisIzgara(m: Magaza | null): OfisIzgara | null {
   const notlar = bul(m, "uygulama", TUR.not);
   const emsaller = bul(m, "uygulama", TUR.emsal);
   const masraf = bul(m, "masraf:2026", TUR.masraf);
+  const sureler = bul(m, "uygulama", TUR.sure);
+  const ozetler = bul(m, "uygulama", TUR.ozet);
+  if (sureler) cikti.sureler = sureler;
+  if (ozetler) cikti.ozetler = ozetler;
   if (gorevler) cikti.gorevler = gorevler;
   if (notlar) cikti.notlar = notlar;
   if (emsaller) cikti.emsaller = emsaller;

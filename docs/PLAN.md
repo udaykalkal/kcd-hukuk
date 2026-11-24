@@ -420,10 +420,14 @@ at desktop and phone width → merge.
 - [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
       lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
       the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
-- [ ] **5.4 Dosya page** (§4i D). Header with what comes next; **Dava özeti**: written once by the Agent from the
-      dosya's documents, saved with the dosya, "Güncelle" proposes changes from new papers, "Düzenle" by hand, the
-      stage applied to the stage line on confirmation; stage line as a stepper; Belgeler listed in place; İş / Mali /
-      Geçmiş working; side panel showing filled fields only; the writing window beside the case; no "Yazma kapalı".
+- [~] **5.4 Dosya page** (§4i D). Built 24.11.2026 and tried on the copies (desktop): header with status tone and
+      "Sıradaki", stage stepper, Sıradaki card, the süre list now read (the page's read lacked deadlines and
+      summaries), süre form laid out, the dosya's Drive folder listed in place (folders open in place, files open in
+      Drive), "Bu dosyada yazılanlar", side panel with filled fields only and a short Drive link, no dead buttons.
+      **Dava özeti**: Düzenle → Kaydet wrote the summary to the copy and it came back after a reload with who and
+      when. Left: "Özeti yaz / Güncelle" with a real model on the hosted site; the Agent reads only the 12 newest
+      files at the top of the folder (subfolders such as "1- Dilekçelerimiz" are not read yet); Mali and Geçmiş tabs
+      are still placeholders; applying the summary's stage to the stage line; phone width not looked at; upload.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.6 Bugün.** Today and what is about to be missed first; old hearings without result as one line to work off.

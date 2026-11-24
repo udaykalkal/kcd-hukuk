@@ -128,7 +128,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
             ) : null}
             {notlar.map((n) => <p key={n} className="small dy-not">{n}</p>)}
             <label className="sr-only" htmlFor="dy-ozet-giris">Dava özeti</label>
-            <textarea id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
+            <textarea autoFocus id="dy-ozet-giris" className="textarea" rows={10} maxLength={OZET_SINIRI} value={metin} onChange={(e) => setMetin(e.target.value)} />
             <div className="dy-duzen-alt">
               <span className="small muted num">{[...metin].length} / {OZET_SINIRI}</span>
               <span className="grow" />
