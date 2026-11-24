@@ -629,3 +629,25 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
 - **Relay: case-law route** (`/aktarici/ictihat/…`): members search and read; only an owner starts or removes a source;
   the search machine's address and key never reach a page. Waiting for the machine itself (cost to be approved).
 - Relay tests: 21.
+- **Case-law search hosted on Google Cloud (owner's go-ahead; "lowest cost, from the credits or free only").**
+  Machine `kcd-ictihat`, zone `us-central1-a` (the region of Google's always-free small machine), Debian 12, 60 GB plain
+  disk, no service identity, internal address `10.128.0.2`. It runs `hizmet/ictihat/ictihat.py` as a system service that
+  restarts by itself; its install script and the program travel in the machine's metadata, so recreating it is one command.
+  Its key is the secret `kcd-ictihat-anahtari`. Network: the project's wide-open SSH and remote-desktop rules were
+  **deleted**; SSH is possible only through Google's own tunnel (`gcloud compute ssh … --tunnel-through-iap`), and the
+  search port is reachable only from inside the project's private network. The hosted relay reaches it over that network
+  (Cloud Run direct VPC egress, private ranges only; `KCD_ICTIHAT_ADRES`, `KCD_ICTIHAT_ANAHTARI`).
+  Proved: the signed-in page asked the relay for the sources and got the machine's answer in 0.3 s; without sign-in 401.
+- **Loading order (owner: "Yargıtay is more important than Danıştay"):** Yargıtay first (9.8 million decisions, 17 data
+  files, started 24.11.2026 evening), the two Anayasa Mahkemesi sources alongside (small), then Emsal, then Danıştay.
+  For the load the machine is `e2-standard-2`; **to do when loading ends: stop it, set it to `e2-micro`, start it**, which
+  brings the running cost to about the disk alone (a few USD a month, taken from the trial credit). To measure then: the
+  time of a search on the small machine and plain disk; if it is too slow, a faster disk type is the fix.
+- **Billing note for the owner:** while the billing account is on the free trial nothing is charged to the card;
+  everything comes from the credit, and when the credit or the 90 days end Google stops the services. A real charge can
+  only begin after "Upgrade" is pressed in the console.
+- **İçtihat tab on the relay host:** no connect form; the search is there for every signed-in member; only an owner sees
+  "İndir" and "Kaldır" for sources.
+- **Team (owner):** four members today (Asena Doğan, Şelen Kolan, Gökçe Coşkuner, Ahmet Bayram), all in EKİP with an
+  e-mail. Adding a person with their Gmail in Ayarlar › Büro ve ekip is what gives them sign-in (the relay re-reads EKİP
+  within a minute). **To build:** a profile photo per member, uploaded in the same place.
