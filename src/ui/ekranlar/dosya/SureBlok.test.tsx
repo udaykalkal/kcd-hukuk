@@ -78,7 +78,7 @@ describe("süre block on the case page", () => {
     expect(screen.getByText("07.09.2026 HMK istinaf")).toBeTruthy();
     expect(screen.getByText(/Yazılmadı/)).toBeTruthy();
 
-    for (const ad of ["Kaydet", "Yapıldı", "Takvime ekle"]) {
+    for (const ad of ["Kaydet"]) {
       const dugme = screen.getByRole("button", { name: ad });
       expect(dugme.hasAttribute("disabled")).toBe(true);
       expect(dugme.getAttribute("title") ?? "").toMatch(YAZMA);
@@ -119,7 +119,7 @@ describe("süre block on the case page", () => {
     );
     const durum = () => screen.getByRole("status").textContent;
     expect(durum()).toBe("Kaydedilmedi. Yazma kapalı.");
-    for (const ad of ["Kaydet", "Yapıldı", "UYAP'a verildi", "Takvime ekle"]) {
+    for (const ad of ["Kaydet"]) {
       expect(screen.getByRole("button", { name: ad }).hasAttribute("disabled")).toBe(true);
     }
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
