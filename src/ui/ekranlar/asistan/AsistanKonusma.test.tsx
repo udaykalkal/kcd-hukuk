@@ -84,6 +84,19 @@ describe("Agent panel of a dosya", () => {
     expect(istemler).toHaveLength(0);
   });
 
+  it("Yeni sohbet clears the conversation", async () => {
+    await kur({ model: { sample: async () => ({ text: "İlk yanıt", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    const yeni = screen.getByRole("button", { name: "Yeni sohbet" }) as HTMLButtonElement;
+    expect(yeni.disabled).toBe(true);
+    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    await gonder();
+    expect(await screen.findByText("İlk yanıt")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yeni sohbet" }));
+    expect(screen.queryByText("İlk yanıt")).toBeNull();
+    expect(screen.queryByText("Özetle.")).toBeNull();
+  });
+
   it("Enter sends; Shift+Enter and an Enter while composing a letter do not", async () => {
     const istemler: string[] = [];
     await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yanıt geldi", model: "sahte" }) }, belgeler: kaynak() });

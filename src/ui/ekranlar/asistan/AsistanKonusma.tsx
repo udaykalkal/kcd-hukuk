@@ -9,7 +9,7 @@ import { useOturum } from "../../kancalar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
-import { mesajEkle, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
+import { mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 
@@ -138,6 +138,23 @@ export function AsistanKonusma({
     } else mesajEkle(kim, metin, at);
   }
   const uzunluk = () => (dosya ? yerelListe.current.length : sohbetOku().length);
+
+  /** "Yeni sohbet": the messages, the ticked documents and the added decisions go; the model and the job stay as chosen. Nothing was saved anywhere, so nothing is lost but the screen. */
+  function yeniSohbet() {
+    if (dosya) {
+      yerelListe.current = [];
+      yenile((n) => n + 1);
+    } else sohbetDeposu.temizle();
+    setEkler({});
+    setKararlar([]);
+    setBelgeler([]);
+    setSablon(null);
+    setYazi("");
+    setAkan("");
+  }
+  const yeniDugme = (
+    <button type="button" className="btn sm as3-yeni" disabled={gonderiliyor || mesaj.length === 0} title="Bu konuşmayı kapatıp boş bir sohbet başlatır" onClick={yeniSohbet}><Ikon ad="plus" sm />Yeni sohbet</button>
+  );
 
   function yanitEkle(metin: string, ek?: Ek) {
     const yer = uzunluk();
@@ -307,6 +324,7 @@ export function AsistanKonusma({
       <>
       <div className="ag-kok">
         <div className="ag-ust">
+          <div className="ag-arac">{modelli ? <ModelSecici dar /> : null}<span className="as3-ust-bos" />{yeniDugme}</div>
           <button type="button" className="ag-tog" aria-expanded={hizli} onClick={() => setHizliAcik(!hizli)}>
             <Ikon ad={hizli ? "chevD" : "chevR"} sm />Hızlı işler
           </button>
@@ -357,6 +375,7 @@ export function AsistanKonusma({
         <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
         <span className="as3-ust-bos" />
         {modelli ? <ModelSecici dar /> : null}
+        {yeniDugme}
       </div>
       <div className="as-msgs">
         {mesaj.length === 0 ? (

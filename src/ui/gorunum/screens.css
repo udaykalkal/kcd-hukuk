@@ -278,6 +278,9 @@
 .as3-kart .s { font-size: var(--fs-12); color: var(--ink-2); }
 .as3-ozel { margin: var(--s-2) auto 0; text-align: center; font-size: var(--fs-12); color: var(--ink-3); max-width: 720px; }
 .as3-ust-bos { flex: 1; }
+.as3-yeni { flex: none; white-space: nowrap; }
+.ag-arac { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.ag-arac .select, .ag-arac .input { min-width: 0; max-width: 100%; }
 @media (max-width: 1099px) { .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 719px) {
   /* two short cards per row on a phone: all six stay above the composer */
