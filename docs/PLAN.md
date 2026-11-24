@@ -18,6 +18,15 @@ page with Dava özeti, the dosya's Agent panel, the rebuilt Belge window, the İ
 `faz5/bugun-ekran` in a worktree under `.claude/worktrees/`). If the branch does not exist, the brief is in 5.6 and
 the query `ikiHafta` is to be written in `src/alan/bugun/sorgular.ts`.
 
+**Update, last thing before the owner closed the computer:** the Bugün rebuild (`faz5/bugun-ekran`) and the Asistan
+page are both merged into `faz5/bugun`; `npm run tam` exit 0; the branch is pushed to GitHub as a backup (not `main`,
+so nothing of it is published). First look on the local relay at desktop width: the Asistan page is one clean centred
+column with six cards; Bugün shows Geciken, then day blocks with duruşma and görev rows, and Hukuki gündem with the
+real Resmî Gazete of the day. Already seen and to fix: gündem titles are matched to dosyalar that have nothing to do
+with them (a university regulation tagged with D-0458, D-0494 "+5"); Geciken is long and pushes today down (fold it
+after five rows); neither screen walked at narrow width; none of the eight audit questions answered yet. So steps 1
+and 2 below are done; resume at step 3.
+
 **Next steps, in order:**
 1. `npm run tam` and the relay tests on `faz5/bugun`; commit the gazette test.
 2. Merge `faz5/bugun-ekran` if it exists (expect a small conflict at the end of `src/ui/gorunum/screens.css`: keep both).
