@@ -38,6 +38,8 @@ export interface Surum {
 export interface Gonderim {
   kanal: Kanal;
   tarih: string;
+  /** The evrak no the lawyer noted with the mark, if any. */
+  evrakNo?: string;
 }
 
 export interface Oneri {
@@ -45,6 +47,8 @@ export interface Oneri {
   eski: string;
   yeni: string;
   talimat: string;
+  /** Set when the Agent wrote the proposal: the model that answered ("" when it did not say). */
+  model?: string;
 }
 
 export interface Taslak {
@@ -57,6 +61,10 @@ export interface Taslak {
   surumler: Surum[];
   gonderim?: Gonderim;
   oneri?: Oneri;
+  /** The last file this draft was saved to in Drive. */
+  drive?: { no: number; url: string; ad: string };
+  /** When the draft was last changed on this device and not yet saved to Drive (a clock text, for the status chip). */
+  degisti?: string;
 }
 
 export function bosluk(etiket: string): string {

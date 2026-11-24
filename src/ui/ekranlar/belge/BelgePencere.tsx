@@ -1,41 +1,46 @@
-import { useState } from "react";
-import { alanUygula, alanlar, gonderildiIsaretle, KANALLAR, oneriKoy, oneriSil, uygula, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
+import { useEffect, useRef, useState } from "react";
+import { alanUygula, alanlar, gonderildiIsaretle, KANALLAR, oneriSil, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
-import { ekranKaydi, kayitSatiri } from "../../kayitDurumu";
-import { disaAktar } from "../../../servis/disaAktar";
+import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
+import { disaAktar, type Bicim } from "../../../servis/disaAktar";
 import { useOturumOpsiyonel } from "../../kancalar";
-import { taslakSil, taslakYaz } from "./taslakDurum";
+import { AcilirMenu } from "./AcilirMenu";
+import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
+import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
+import { BelgeParagraf, type AgentAkisi, type ParagrafIslemleri } from "./BelgeParagraf";
+import {
+  adDegistir,
+  bosluklarYeri,
+  metniDegistir,
+  paragrafEkle,
+  paragrafSil,
+  paragrafTasi,
+  rolDegistir,
+  surumEkle,
+  taslakBul,
+  taslakMetni,
+  taslakSil,
+  taslakYaz,
+  turkceDisiHarf,
+} from "./taslakDurum";
 
-const YAZMA = "Yazma kapalı. Kopya üzerinde revizyon kontrolü doğrulanmadan dosya kaydedilmez.";
-
-const SEKME = ["kontrol", "kaynak", "alan", "surum", "ictihat"] as const;
+const SEKME = ["kontrol", "alan", "surum"] as const;
 type Sekme = (typeof SEKME)[number] | "paper";
-const SEKME_AD: Record<Exclude<Sekme, "paper">, string> = {
-  kontrol: "Kontrol",
-  kaynak: "Kaynaklar",
-  alan: "Alanlar",
-  surum: "Sürümler",
-  ictihat: "İçtihat",
-};
+const SEKME_AD: Record<(typeof SEKME)[number], string> = { kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
 
-function parcala(metin: string) {
-  return metin.split(/(\[DOLDURULACAK:[^\]]+\])/g).map((p, i) => (
-    p.startsWith("[DOLDURULACAK:") ? <mark key={i} className="gap">{p}</mark> : <span key={i}>{p}</span>
-  ));
-}
-
-function tr(iso: string): string {
-  const [y, a, g] = iso.split("-");
-  return y && a && g ? `${g}.${a}.${y}` : iso;
-}
-
+/**
+ * The document window: a draft (written by the lawyer or the Agent) becomes a paper that is saved to Drive and filed.
+ * Every change of the paper goes to the draft store at once; a version is added when the paper is saved to Drive or
+ * when the lawyer takes one.
+ */
 export function BelgePencere({
   taslak,
   mode,
   simdi,
   kim,
   dosya,
+  dosyadayiz = false,
   onKapat,
 }: {
   taslak: Taslak;
@@ -44,107 +49,304 @@ export function BelgePencere({
   simdi: string;
   kim: string;
   dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string };
+  /** True where the window sits inside its own dosya's page: the dosya no is then not a link. */
+  dosyadayiz?: boolean;
   onKapat?: () => void;
 }) {
+  const oturum = useOturumOpsiyonel();
+  const baglandi = oturum?.magaza != null && oturum.profil != null;
+  const modelli = oturum?.modelli === true;
   const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : "kontrol");
   const [alan, setAlan] = useState<Record<string, string>>({});
+  const [duzenle, setDuzenle] = useState<string | null>(null);
+  const [odak, setOdak] = useState<string | null>(null);
+  const [adDuzeni, setAdDuzeni] = useState(false);
+  const [adYazi, setAdYazi] = useState("");
+  const [ileti, setIleti] = useState<{ hata: boolean; metin: string } | null>(null);
+  const [silSor, setSilSor] = useState(false);
+  const [pencere, setPencere] = useState<"drive" | "sunuldu" | null>(null);
+  const [bicim, setBicim] = useState<Bicim>("docx");
+  const [kaydediyor, setKaydediyor] = useState(false);
   const [kanal, setKanal] = useState<Kanal>(KANALLAR[0]);
   const [tarih, setTarih] = useState(tr(simdi));
-  const [gonder, setGonder] = useState(false);
-  const [uyari, setUyari] = useState("");
-  const [oneriYazi, setOneriYazi] = useState("");
-  const [klasor, setKlasor] = useState("");
-  const oturum = useOturumOpsiyonel();
-  const [driveDurum, setDriveDurum] = useState("");
-  const baglandi = oturum?.magaza != null && oturum.profil != null;
+  const [evrak, setEvrak] = useState("");
+  const [isaretHata, setIsaretHata] = useState("");
+  const [agent, setAgent] = useState<{ id: string; akan: string; dusunuyor: boolean } | null>(null);
+  const [agentHata, setAgentHata] = useState<{ id: string; metin: string } | null>(null);
+  const [gecen, setGecen] = useState(0);
+  const durdurucu = useRef<AbortController | null>(null);
+  const kagit = useRef<HTMLElement>(null);
   const bosluklar = alanlar(taslak);
-  const kayit = kayitSatiri(ekranKaydi(klasor));
   const panel = mode === "page" ? (gorunum === "paper" ? "kontrol" : gorunum) : gorunum;
 
-  function yaz(sonraki: Taslak) {
-    taslakYaz(sonraki);
+  /** The draft as it is in the store now: a click handler must not work on an older render's copy. */
+  const guncel = (): Taslak => taslakBul(taslak.id) ?? taslak;
+  /** A change made by the lawyer on this device: stored at once, no version. */
+  function degistir(f: (t: Taslak) => Taslak) {
+    const t = guncel();
+    const s = f(t);
+    if (s !== t) taslakYaz({ ...s, degisti: saat() });
   }
 
-  const paragraflar = taslak.paragraflar.map((p) => ({ metin: p.metin }));
+  useEffect(() => {
+    if (!agent) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [agent !== null]);
 
-  /** Word on this computer: a download, nothing is written to a sheet. */
-  function wordIndir() {
-    const r = disaAktar(paragraflar, "docx");
+  // a click outside the paper puts the paragraph row away
+  useEffect(() => {
+    const dis = (e: MouseEvent) => {
+      if (!kagit.current?.contains(e.target as Node)) setOdak(null);
+    };
+    document.addEventListener("mousedown", dis);
+    return () => document.removeEventListener("mousedown", dis);
+  }, []);
+
+  const paragraflar = () => guncel().paragraflar.map((p) => ({ metin: p.metin }));
+
+  function indir(b: Bicim) {
+    const r = disaAktar(paragraflar(), b);
     if (!r.ok) {
-      setUyari(hataMetni(r.kod, r.p ?? {}));
+      setIleti({ hata: true, metin: hataMetni(r.kod, r.p ?? {}) });
       return;
     }
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([new Uint8Array(r.deger)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
-    a.download = `${taslak.ad}.docx`;
+    a.href = URL.createObjectURL(new Blob([new Uint8Array(r.deger)], { type: MIME[b] }));
+    a.download = `${taslak.ad.replace(/[\\/:*?"<>|]/g, " ")}.${b}`;
     a.click();
     URL.revokeObjectURL(a.href);
   }
 
   async function driveKaydet() {
+    setPencere(null);
     if (!oturum) return;
-    const drive = await oturum.islem.drive();
-    if (!drive) {
-      setDriveDurum("Drive bağlı değil. Belge bu cihazda duruyor.");
-      return;
+    setKaydediyor(true);
+    try {
+      const drive = await oturum.islem.drive();
+      if (!drive) {
+        setIleti({ hata: true, metin: "Drive bağlı değil. Belge bu cihazda duruyor." });
+        return;
+      }
+      const t = guncel();
+      const no = (t.surumler[0]?.no ?? 0) + 1;
+      const r = await belgeyiDriveKaydet({
+        drive,
+        oturum: oturum.islem,
+        paragraflar: paragraflar(),
+        bicim,
+        baslik: t.ad,
+        surum: no,
+        tarih: simdi,
+        ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}),
+        ...(dosya?.muvekkil ? { muvekkil: dosya.muvekkil } : {}),
+        ...(dosya?.esas ? { esas: dosya.esas } : {}),
+      });
+      if (!r.ok) {
+        setIleti({ hata: true, metin: `Kaydedilmedi. ${hataMetni(r.kod, r.p ?? {})} Belge bu cihazda duruyor, yeniden deneyin.` });
+        return;
+      }
+      const { degisti, ...kalan } = surumEkle(guncel(), kim, `Drive'a kaydedildi · ${bicim}`, simdi);
+      void degisti;
+      taslakYaz({ ...kalan, drive: { no, url: r.deger.url, ad: r.deger.ad } });
+      setIleti({ hata: false, metin: `Drive'a kaydedildi: ${r.deger.ad}` });
+    } finally {
+      setKaydediyor(false);
     }
-    const r = await belgeyiDriveKaydet({ drive, oturum: oturum.islem, paragraflar, bicim: "docx", baslik: taslak.ad, surum: 1, tarih: simdi, ...(taslak.dosyaNo ? { dosya: taslak.dosyaNo } : {}), ...(dosya?.muvekkil ? { muvekkil: dosya.muvekkil } : {}), ...(dosya?.esas ? { esas: dosya.esas } : {}) });
-    setDriveDurum(r.ok ? `Drive'a kaydedildi: ${r.deger.ad}` : `Kaydedilmedi. ${hataMetni(r.kod, r.p ?? {})} Belge bu cihazda duruyor, yeniden deneyin.`);
   }
 
   function isaretle() {
-    const sonuc = gonderildiIsaretle(taslak, kanal, tarih, simdi, kim);
+    const sonuc = gonderildiIsaretle(guncel(), kanal, tarih, simdi, kim);
     if (!sonuc.ok) {
-      setUyari(hataMetni(sonuc.kod, sonuc.p ?? {}));
+      setIsaretHata(hataMetni(sonuc.kod, sonuc.p ?? {}));
       return;
     }
-    yaz(sonuc.deger);
-    setGonder(false);
-    setUyari("");
+    const g = sonuc.deger.gonderim;
+    taslakYaz(g && evrak.trim() ? { ...sonuc.deger, gonderim: { ...g, evrakNo: evrak.trim() } } : sonuc.deger);
+    setPencere(null);
+    setIsaretHata("");
   }
 
+  function adKaydet(yeni: string | null) {
+    setAdDuzeni(false);
+    if (yeni !== null) degistir((t) => adDegistir(t, yeni));
+  }
+
+  async function agentIste(id: string, talimat: string) {
+    if (!oturum || agent) return;
+    const t = guncel();
+    const p = t.paragraflar.find((x) => x.id === id);
+    if (!p) return;
+    const soru = `Aşağıdaki paragrafı şu talimata göre yeniden yaz: "${talimat}". Yalnız yeni paragrafı yaz; açıklama, başlık ya da tırnak ekleme.\n\nParagraf:\n${p.metin}`;
+    const kes = new AbortController();
+    durdurucu.current = kes;
+    let toplanan = "";
+    setAgent({ id, akan: "", dusunuyor: false });
+    setAgentHata(null);
+    try {
+      const s = await asistanIste(
+        oturum.islem,
+        { is: "yaz", soru, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}), acikBelge: { ad: t.ad, metin: taslakMetni(t) } },
+        simdi,
+        {
+          parca: (x) => {
+            if (!x) {
+              setAgent((a) => (a ? { ...a, dusunuyor: true } : a));
+              return;
+            }
+            toplanan += x;
+            setAgent((a) => (a ? { ...a, akan: toplanan } : a));
+          },
+          sinyal: kes.signal,
+        },
+      );
+      if (s.durum === "yanit") {
+        const yeni = s.metin.trim();
+        if (!yeni) setAgentHata({ id, metin: "Model boş yanıt verdi. Yeniden deneyin." });
+        else taslakYaz({ ...guncel(), oneri: { paragrafId: id, eski: p.metin, yeni, talimat, model: s.model } });
+      } else if (s.durum === "okunamadi") setAgentHata({ id, metin: "Belge okunamadı; istek gönderilmedi." });
+      else if (s.kod === "claude_durduruldu") setAgentHata({ id, metin: "Durduruldu." });
+      else setAgentHata({ id, metin: s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p) });
+    } finally {
+      durdurucu.current = null;
+      setAgent(null);
+    }
+  }
+
+  const akis: AgentAkisi | null = agent ? { akan: agent.akan, dusunuyor: agent.dusunuyor, gecen } : null;
+
+  const islem: ParagrafIslemleri = {
+    bitir(id, metin) {
+      setDuzenle((d) => (d === id ? null : d));
+      if (metin === null) return;
+      const yeni = metin.trim();
+      if (yeni === "" && guncel().paragraflar.length > 1) degistir((t) => paragrafSil(t, id));
+      else degistir((t) => metniDegistir(t, id, yeni));
+    },
+    duzenle: (id) => {
+      setDuzenle(id);
+      setOdak(id);
+    },
+    odakla: (id) => setOdak(id),
+    rol: (id, rol) => degistir((t) => rolDegistir(t, id, rol)),
+    tasi: (id, yon) => degistir((t) => paragrafTasi(t, id, yon)),
+    ekle(id) {
+      const { taslak: yeni, id: yid } = paragrafEkle(guncel(), id);
+      taslakYaz({ ...yeni, degisti: saat() });
+      setDuzenle(yid);
+      setOdak(yid);
+    },
+    agentIste: (id, talimat) => void agentIste(id, talimat),
+    durdur: () => durdurucu.current?.abort(),
+    uygula() {
+      const o = guncel().oneri;
+      if (o) degistir((t) => metniDegistir(t, o.paragrafId, o.yeni));
+    },
+    vazgec: () => taslakYaz(oneriSil(guncel())),
+  };
+
+  /** From the Kontrol list: show the paper, scroll to the paragraph and open it for typing. */
+  function git(id: string) {
+    if (mode === "dock") setGorunum("paper");
+    setOdak(id);
+    setDuzenle(id);
+  }
+
+  const yabanci = turkceDisiHarf(taslak);
+  const bos = bosluklarYeri(taslak);
+  const bicimMenu = (oncul: string, kapat: () => void) =>
+    BICIMLER.map(([b, ad]) => (
+      <button key={b} type="button" role="menuitem" className="mi" onClick={() => { kapat(); indir(b); }}>{oncul}{ad}</button>
+    ));
+  const dosyaAdresi = `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`;
+
+  const durumChip = taslak.gonderim ? (
+    <span className="chip good">Sunuldu · {taslak.gonderim.kanal} · {tr(taslak.gonderim.tarih)}</span>
+  ) : taslak.degisti ? (
+    <span className="chip">Taslak · bu cihazda {taslak.degisti}</span>
+  ) : taslak.drive ? (
+    <a className="chip good" href={taslak.drive.url} target="_blank" rel="noopener">Drive'da · v{taslak.drive.no}</a>
+  ) : (
+    <span className="chip">Taslak · bu cihazda</span>
+  );
+
   return (
-    <div className={mode === "page" ? "docwin is-page" : "docwin is-dock"} data-view={mode === "page" ? "paper" : gorunum}>
-      <div className="dw-h">
-        {mode === "page" ? <a className="btn ghost sm" href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`}>Dosyaya dön</a> : null}
+    <div className={mode === "page" ? "docwin is-page bw" : "docwin is-dock bw"} data-view={mode === "page" ? "paper" : gorunum}>
+      <div className="dw-h bw-h">
         <div className="dw-name">
-          <h2>{taslak.ad}</h2>
+          {adDuzeni ? (
+            <input
+              className="input bw-ad-in"
+              aria-label="Belge adı"
+              value={adYazi}
+              autoFocus
+              onChange={(e) => setAdYazi(e.target.value)}
+              onBlur={() => adKaydet(adYazi)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") adKaydet(adYazi);
+                else if (e.key === "Escape") {
+                  e.stopPropagation();
+                  adKaydet(null);
+                }
+              }}
+            />
+          ) : (
+            <h2 className="bw-ad">
+              <button type="button" className="bw-ad-d" title="Adı değiştirmek için tıklayın" onClick={() => { setAdYazi(taslak.ad); setAdDuzeni(true); }}>{taslak.ad}</button>
+            </h2>
+          )}
           <div className="dw-meta">
-            <span className="chip">{taslak.dosyaNo}</span>
-            <span className="chip">{taslak.sablon}</span>
-            <span className="chip" role="status">{kayit}</span>
-            {driveDurum ? <span className="chip" role="status">{driveDurum}</span> : null}
-            {taslak.gonderim ? <span className="chip">İşaret · {taslak.gonderim.kanal} · {tr(taslak.gonderim.tarih)}. Başvuru yapılmadı.</span> : null}
+            {taslak.dosyaNo ? (dosyadayiz ? <span className="chip">{taslak.dosyaNo}</span> : <a className="chip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
+            {durumChip}
           </div>
         </div>
-        <div className="dw-acts">
-          <button type="button" className="btn" onClick={wordIndir}>Dışa aktar (Word)</button>
-          <button type="button" className="btn" disabled={!baglandi} title={baglandi ? "" : "Önce tablolara bağlanın"} onClick={() => void driveKaydet()}>Drive’a kaydet</button>
-          <button type="button" className="btn" disabled title={YAZMA}>Yazdır</button>
-          <button type="button" className="btn" onClick={() => setGonder((v) => !v)}>Gönderildi</button>
-          <button type="button" className="btn" title={YAZMA}>Şablon ekle</button>
-          <button type="button" className="btn" onClick={() => { taslakSil(taslak.id); onKapat?.(); }}>Sil</button>
-          {mode === "dock" ? <a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</a> : null}
+        <div className="dw-acts bw-acts">
+          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce tablolara bağlanın"} onClick={() => setPencere("drive")}>
+            {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
+          </button>
+          {mode === "page" ? (
+            <>
+              <AcilirMenu etiket="İndir" sinif="btn bw-caret" baslik="Bilgisayara indir">{(kapat) => bicimMenu("", kapat)}</AcilirMenu>
+              <button type="button" className="btn" onClick={() => yazdir(guncel())}>Yazdır</button>
+            </>
+          ) : null}
+          <AcilirMenu etiket="⋯" sinif="btn icon" baslik="Diğer işlemler">
+            {(kapat) => (
+              <>
+                {mode === "dock" ? (
+                  <>
+                    {bicimMenu("İndir · ", kapat)}
+                    <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</button>
+                    <div className="menu-sep" />
+                  </>
+                ) : null}
+                <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</button>
+                {mode === "dock" ? (
+                  <a role="menuitem" className="mi" href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</a>
+                ) : taslak.dosyaNo ? (
+                  <a role="menuitem" className="mi" href={dosyaAdresi}>Dosyaya dön</a>
+                ) : null}
+                <div className="menu-sep" />
+                <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</button>
+              </>
+            )}
+          </AcilirMenu>
         </div>
       </div>
-      <p className="small muted" style={{ padding: "0 16px" }}>{YAZMA} Taslak yalnız bellekte durur. Sayfa yenilenince silinir.</p>
-      <div className="dw-ask">
-        <label htmlFor={`dw-klasor-${taslak.id}`}>Klasör</label>
-        <input id={`dw-klasor-${taslak.id}`} className="input" value={klasor} onChange={(e) => setKlasor(e.target.value)} />
-        <p className="small muted">{klasor.trim() ? "Seçilen klasör bellekte. Dosya yüklenmedi." : "Dosya yüklenmedi."}</p>
-      </div>
-      {gonder ? (
-        <div className="dw-ask">
-          <p>Bu bir işaret. UYAP’a başvuru yapılmadı ve e-posta gönderilmedi.</p>
-          <div className="seg" role="group" aria-label="Kanal">
-            {KANALLAR.map((k) => (
-              <button key={k} type="button" aria-pressed={kanal === k} onClick={() => setKanal(k)}>{k}</button>
-            ))}
+      {silSor ? (
+        <div className="dw-ask bw-sor">
+          <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>
+          <div className="btn-row">
+            <button type="button" className="btn sm danger" onClick={() => { taslakSil(taslak.id); setSilSor(false); onKapat?.(); }}>Sil</button>
+            <button type="button" className="btn ghost sm" onClick={() => setSilSor(false)}>Vazgeç</button>
           </div>
-          <label className="sr-only" htmlFor="gn-tarih">Tarih</label>
-          <input id="gn-tarih" className="input num" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-          {uyari ? <p className="err">{uyari}</p> : null}
-          <button type="button" className="btn sm" onClick={isaretle}>İşaretle</button>
+        </div>
+      ) : null}
+      {ileti ? (
+        <div className={ileti.hata ? "bw-ileti bad" : "bw-ileti"} role="status">
+          <span>{ileti.metin}</span>
+          <button type="button" className="btn ghost sm" aria-label="İletiyi kapat" onClick={() => setIleti(null)}>×</button>
         </div>
       ) : null}
       {mode === "dock" ? (
@@ -157,31 +359,26 @@ export function BelgePencere({
       ) : null}
       <div className="dw-body">
         <div className="dw-paper-wrap">
-          <article className="paper serif" aria-label="Belge metni">
-            {taslak.paragraflar.map((p) => (
-              <div key={p.id} className={taslak.oneri?.paragrafId === p.id ? "pb target" : "pb"}>
-                <p className={p.rol === "baslik" || p.rol === "bolum" ? "c" : p.rol === "imza" ? "r" : undefined}>{parcala(p.metin)}</p>
-                {taslak.oneri?.paragrafId === p.id ? (
-                  <div className="diff">
-                    <div className="diff-h"><span>Model çağrılmadı. Bu cümle sizin yazdığınız.</span></div>
-                    <div className="diff-old">{taslak.oneri.eski}</div>
-                    <div className="diff-new">{taslak.oneri.yeni}</div>
-                    <div className="btn-row">
-                      <button type="button" className="btn sm" onClick={() => yaz(uygula(taslak, kim, simdi))}>Uygula</button>
-                      <button type="button" className="btn ghost sm" onClick={() => yaz(oneriSil(taslak))}>Vazgeç</button>
-                    </div>
-                  </div>
-                ) : null}
-              </div>
+          <article ref={kagit} className="paper serif bw-kagit" aria-label="Belge metni">
+            {taslak.paragraflar.map((p, i) => (
+              <BelgeParagraf
+                key={p.id}
+                taslakId={taslak.id}
+                p={p}
+                sira={i}
+                adet={taslak.paragraflar.length}
+                duzenleniyor={duzenle === p.id}
+                odakta={odak === p.id}
+                modelli={modelli}
+                oneri={taslak.oneri}
+                akis={agent?.id === p.id ? akis : null}
+                hata={agentHata?.id === p.id ? agentHata.metin : ""}
+                islem={islem}
+              />
             ))}
           </article>
-          <div className="dw-ask">
-            <label className="sr-only" htmlFor="oneri-in">Paragraf önerisi</label>
-            <input id="oneri-in" className="input" value={oneriYazi} placeholder="Hangi paragraf değişsin?" onChange={(e) => setOneriYazi(e.target.value)} />
-            <button type="button" className="btn sm" onClick={() => { if (oneriYazi.trim()) yaz(oneriKoy(taslak, oneriYazi)); }}>Öner</button>
-          </div>
         </div>
-        <aside className="dw-panel" aria-label="Kontrol, kaynaklar, alanlar, sürümler">
+        <aside className="dw-panel" aria-label="Kontrol, alanlar, sürümler">
           {mode === "page" ? (
             <div className="tabs dw-tabs" role="tablist" aria-label="Belge paneli">
               {SEKME.map((id) => (
@@ -191,29 +388,47 @@ export function BelgePencere({
           ) : null}
           <div className="dw-panel-b" role="tabpanel">
             {panel === "kontrol" ? (
-              bosluklar.length ? (
-                <ul className="rows">{bosluklar.map((a) => <li key={a} className="row tall kt"><span className="kt-ic bad" /><span className="main"><span className="t">Boşluk: {a}</span></span></li>)}</ul>
+              bos.length || yabanci.length ? (
+                <ul className="rows bw-kontrol">
+                  {bos.map((b, i) => (
+                    <li key={`b${i}`}>
+                      <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
+                    </li>
+                  ))}
+                  {yabanci.map((y) => (
+                    <li key={`y${y.paragrafId}`}>
+                      <button type="button" className="bw-kt" onClick={() => git(y.paragrafId)}><span className="kt-ic warn" aria-hidden="true" /><span>Türkçe dışı harf: {y.kelime}</span></button>
+                    </li>
+                  ))}
+                </ul>
               ) : <div className="empty compact"><p>Kontrol edilecek bir şey yok.</p></div>
             ) : null}
-            {panel === "kaynak" ? <div className="empty compact"><p>İşaretlenen belge yok. Okunamayan tarama okunamadı olarak kalır.</p></div> : null}
             {panel === "alan" ? (
-              <div>
-                {bosluklar.map((a) => (
-                  <div key={a} className="field">
-                    <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
-                    <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
-                  </div>
-                ))}
-                <button type="button" className="btn sm" onClick={() => yaz(alanUygula(taslak, alan, kim, simdi))}>Alanları metne uygula</button>
-              </div>
+              bosluklar.length ? (
+                <div>
+                  {bosluklar.map((a) => (
+                    <div key={a} className="field">
+                      <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
+                      <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
+                    </div>
+                  ))}
+                  <button type="button" className="btn sm" onClick={() => degistir((t) => alanUygula(t, alan, kim, simdi))}>Alanları metne uygula</button>
+                </div>
+              ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
             ) : null}
             {panel === "surum" ? (
-              <ul className="rows">{taslak.surumler.map((s) => <li key={s.no} className="row tall"><span className="main"><span className="t">v{s.no} · {s.ne}</span><span className="s">{s.zaman}</span></span></li>)}</ul>
+              <div>
+                <ul className="rows">{taslak.surumler.map((s) => <li key={s.no} className="row tall"><span className="main"><span className="t">v{s.no} · {s.ne}</span><span className="s">{s.zaman}</span></span></li>)}</ul>
+                <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
+              </div>
             ) : null}
-            {panel === "ictihat" || panel === "paper" ? <div className="empty compact"><p>Karar arşivi bu sayfada yok.</p></div> : null}
           </div>
         </aside>
       </div>
+      {pencere === "drive" ? <DriveFormu taslak={taslak} bicim={bicim} onBicim={setBicim} onKaydet={() => void driveKaydet()} onKapat={() => setPencere(null)} /> : null}
+      {pencere === "sunuldu" ? (
+        <SunulduFormu kanal={kanal} onKanal={setKanal} tarih={tarih} onTarih={setTarih} evrak={evrak} onEvrak={setEvrak} hata={isaretHata} onIsaretle={isaretle} onKapat={() => setPencere(null)} />
+      ) : null}
     </div>
   );
 }

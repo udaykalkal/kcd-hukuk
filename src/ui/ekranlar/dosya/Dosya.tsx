@@ -299,7 +299,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         {panel === "bilgi" ? (
           <DosyaBilgiler no={kayit} bolumler={bolumler} />
         ) : panel === "agent" ? null : taslak ? (
-          <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} onKapat={() => setPanel("bilgi")} />
+          <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("bilgi")} />
         ) : (
           <div className="panel-b"><div className="empty compact"><p>Bu dosyada taslak yok.</p><button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button></div></div>
         )}
