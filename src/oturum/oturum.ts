@@ -76,6 +76,8 @@ export interface OturumDurumu {
   oturumSonuIslem: "cikis" | "kes" | "profil" | null;
   /** This device's name in the app database. */
   cihaz: string;
+  /** The host proves who is at the keyboard (the relay's Google sign-in, Y-49): no account chooser and no password box. */
+  kimlikli: boolean;
 }
 
 export interface Oturum {
@@ -136,13 +138,13 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, duzen: { plan: null, sonuc: null, calisiyor: false } };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
 
 export function oturumKur(k: OturumKaynagi): Oturum {
-  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel" };
+  let d: OturumDurumu = { ...ILK, cihaz: k.cihaz ?? "yerel", kimlikli: k.kimlik !== undefined };
   const cihazMetni = cihazMetniKur();
   const aboneler = new Set<() => void>();
   const yap = (y: Partial<OturumDurumu>) => {

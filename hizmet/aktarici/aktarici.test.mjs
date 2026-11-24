@@ -187,3 +187,14 @@ test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async
   assert.match(y.headers.get("set-cookie"), /; Secure$/);
   await new Promise((r) => sunucu.close(r));
 });
+
+test("giriş var, ofis onayı yok: yönetici onay düğmesini, üye bekleme iletisini görür; program verilmez", async () => {
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, null, async () => new Response("{}"));
+  const sahip = await (await fetch(`${a.taban}/`, { headers: cerez("sahip@example.test") })).text();
+  assert.match(sahip, /Ofis bağlantısını onayla/);
+  assert.match(sahip, /href="\/aktarici\/giris"/);
+  const uye = await (await fetch(`${a.taban}/`, { headers: cerez("uye@example.test") })).text();
+  assert.match(uye, /henüz kurulmadı/);
+  assert.doesNotMatch(uye, /aktarici\/giris"/);
+  await a.kapat();
+});

@@ -166,7 +166,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           : "Bağlı değil";
   const bulunan = MENU.filter((m) => YER_ADI[m.id].toLocaleLowerCase("tr").includes(sorgu.trim().toLocaleLowerCase("tr")));
   const claude = sayfaOrtami() === "claude";
-  if (tercih.giris === "sor" || (tercih.giris === "claude" && !claude)) {
+  // signed in at the host: the person is already known, so the old chooser ("Nasıl açalım?") is never shown
+  if (!oturum.kimlikli && (tercih.giris === "sor" || (tercih.giris === "claude" && !claude))) {
     return <GirisEkrani tercih={tercih} claude={claude} onTercih={setTercih} onAnahtar={setAnahtarVar} />;
   }
 
