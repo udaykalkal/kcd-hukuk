@@ -366,3 +366,28 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   small manifest and icons served by the relay. It opens in its own window, signs in with Google as usual and updates by
   itself. A packaged wrapper (Electron or similar) is not planned: Google refuses its sign-in inside embedded windows, and
   it would need paid signing certificates, installers and its own update channel.
+
+**24.11.2026, afternoon**
+- **Installable as an app.** The relay serves `/kurulum.webmanifest` and the icons (`hizmet/aktarici/simge/`, a serif K on
+  the program's dark colour) and puts the install tags into every page it serves; the built page itself is untouched.
+  Chrome and Edge show "Install", Safari "Add to Dock", iPhone "Add to Home Screen". Not yet tried on a real phone.
+- **Publishing is automatic from GitHub** (`.github/workflows/yayin.yml`): every change on `main` runs `npm run tam` and the
+  relay tests on GitHub's machine, then deploys to Cloud Run and probes the live address. A failed check publishes nothing.
+  No key is stored at GitHub: Google Cloud trusts only the repository `udaykalkal/kcd-hukuk`, branch `main` (workload
+  identity pool `github`), and lets it act as `kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com`, which can deploy and
+  nothing else. `npm run yayinla` from a computer still works and is no longer needed. First run: green, about 12 minutes.
+- **Key store and model route (built; not yet tried with a real key).** At the relay: `/aktarici/anahtar` (a person's own
+  key; the office key for owners; only the last four characters and the day ever come back), `/aktarici/model` (the person's
+  key, else the office's; models `claude-opus-5-5` by default, also `claude-sonnet-5-5`, `claude-haiku-5-5`,
+  `claude-fable-5-2`; through the official SDK, streamed, effort high, with the API's own fallback when a safety classifier
+  declines), `/aktarici/kullanim` (owners: calls and tokens per person per day, kept in memory until a restart, never any
+  text). Keys live in the secret `kcd-anahtarlar`; replacing or removing a key destroys the older versions of the secret.
+  Checked with a made-up key: the answer is "anahtar kabul edilmedi", as intended.
+- **Asistan connected for the first time.** Until today the screen sent a question only on the old trial line. Now, on
+  this host: Asistan → the session → the privacy gate (`hazirla`) → the relay → the model, and the answer is shown. This
+  first step is the plain question ("Sor") without a dosya's context or documents; those come with the Drive source.
+  Ayarlar › Asistan shows "Model anahtarı" (Anahtarım, Ofis anahtarı for owners) instead of the old per-device key list.
+- "Çıkış" now also ends the Google sign-in at the relay.
+- **A mistake, and what caught it:** one commit was merged and pushed while the full check was failing (a screen test
+  imported a plug, against the layer rule); the output had been filtered so the failure did not show. GitHub's run refused
+  to publish it and the next commit fixed it. Rule from now on: read the exit code of `npm run tam`, never a filtered view.
