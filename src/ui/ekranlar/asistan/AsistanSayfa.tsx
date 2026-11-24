@@ -5,7 +5,7 @@ import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis
 import { denemeSor } from "../../../servis/deneme";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
-import { ModelSecici } from "../ayarlar/Ayarlar";
+import { ModelSecici } from "../ayarlar/ModelSecici";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgePencere } from "../belge/BelgePencere";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";

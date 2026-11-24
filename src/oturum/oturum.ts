@@ -22,13 +22,13 @@ import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
-import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelSecenekleri } from "../google/aktarici";
+import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
 import type { Kurus } from "../cekirdek/para";
 
-export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelSecenekleri };
+export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
 
 /** What a screen or a service hands over for a model request; the session adds who, when, what to hide and the office instruction. */
 /** How a screen follows a model answer while it is written, and stops it. */
@@ -42,17 +42,23 @@ export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Pick
 export interface ModelSecimi {
   model: string;
   efor: string;
+  /** The key the person chose: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
+  anahtar?: string;
 }
+
+/** The model options as the session hands them on: with a notice once when the stored key was gone and the choice moved. */
+export type ModelSecenekleriOturum = ModelSecenekleri & { bildirim?: string };
 
 /** The host's key store (the relay): a key goes in once and only its last four characters ever come back. */
 export interface AnahtarKasasi {
   durum(): Promise<Sonuc<AnahtarDurumu>>;
-  koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
-  sil(kapsam: "kendi" | "ofis"): Promise<Sonuc<void>>;
-  /** The models of the key this person's questions would use, and the effort levels. */
+  koy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
+  /** One key by its id, or (no id) every key of that owner. */
+  sil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  /** The models of every key this person may use, and the effort levels. */
   modeller(): Promise<Sonuc<ModelSecenekleri>>;
   /** One tiny question with a choice: does it work? */
-  dene(secim: { model?: string; efor?: string }): Promise<Sonuc<{ model: string }>>;
+  dene(secim: { anahtar?: string; model?: string; efor?: string }): Promise<Sonuc<{ model: string }>>;
 }
 
 /** What the session needs from the outside. Screens never build this: the page does, once. */
@@ -170,9 +176,9 @@ export interface Oturum {
   belgeAra(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
   belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
-  anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
-  anahtarSil(kapsam: "kendi" | "ofis"): Promise<Sonuc<void>>;
-  modelSecenekleri(): Promise<Sonuc<ModelSecenekleri>>;
+  anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
+  anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
+  modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
   anahtarDene(secim?: Partial<ModelSecimi>): Promise<Sonuc<{ model: string }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
   modelSecimiYaz(secim: Partial<ModelSecimi>): Promise<void>;
@@ -339,7 +345,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const onceki = bekleyen.liste().filter((o) => o.oncekiOturum && o.cihaz === cihaz).length;
       cihazMetni.olay("acilis", k.simdi());
       const msd = (ms.ok ? ms.deger : null) as Partial<ModelSecimi> | null;
-      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "" } });
+      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) } });
       if (k.otomatikBaglan && d.isaretci) await oturumRef.baglan();
     },
 
@@ -428,7 +434,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       const s = d.modelSecimi;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(akis?.parca ? { akis: akis.parca } : {}) }, host, akis?.sinyal);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(s.anahtar ? { anahtar: s.anahtar } : {}), ...(akis?.parca ? { akis: akis.parca } : {}) }, host, akis?.sinyal);
       return y.ok ? tamam({ ...y.deger, iz: h.deger.iz }) : y;
     },
     belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
@@ -437,8 +443,19 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
-    anahtarSil: async (kapsam) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam) : red("anahtar_yok")),
-    modelSecenekleri: async () => (k.anahtarKasasi ? k.anahtarKasasi.modeller() : red("anahtar_yok")),
+    anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),
+    async modelSecenekleri() {
+      if (!k.anahtarKasasi) return red("anahtar_yok");
+      const s = await k.anahtarKasasi.modeller();
+      if (!s.ok) return s;
+      const secili = d.modelSecimi.anahtar;
+      const ilk = s.deger.gruplar[0];
+      if (!secili || !ilk || s.deger.gruplar.some((g) => g.anahtar === secili)) return s;
+      // the chosen key is gone: the first key and its default model take over, and the person is told once
+      // (the new choice is stored, so the next read finds nothing to say)
+      await oturumRef.modelSecimiYaz({ anahtar: ilk.anahtar, model: ilk.varsayilan });
+      return tamam({ ...s.deger, bildirim: `Seçili anahtar kaldırılmış; ${ilk.ad || ilk.saglayici} kullanılıyor.` });
+    },
     anahtarDene: async (secim) => (k.anahtarKasasi ? k.anahtarKasasi.dene({ ...d.modelSecimi, ...secim }) : red("anahtar_yok")),
     async modelSecimiYaz(secim) {
       const yeni = { ...d.modelSecimi, ...secim };

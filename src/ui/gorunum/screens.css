@@ -1053,3 +1053,12 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .dy-menu { right: var(--s-4); }
   .dy-bel-not { display: none; }
 }
+
+/* Ayarlar › Anahtarlar */
+.an-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; display: inline-block; }
+.an-nokta.iyi { background: var(--good); }
+.an-nokta.kotu { background: var(--bad); }
+.an-sonuc { color: var(--ink-2); max-width: 260px; }
+.an-form { display: grid; gap: var(--s-3); }
+.an-hata { color: var(--bad); }
+.an-dugmeler { display: flex; justify-content: flex-end; gap: var(--s-2); }

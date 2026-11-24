@@ -4,8 +4,8 @@ import { BekleyenPaneli } from "../baglan/Bekleyen";
 import { DuzenPaneli } from "../baglan/Duzen";
 import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
-import { useEffect, useState, type ReactNode } from "react";
-import type { AnahtarDurumu, ModelSecenekleri } from "../../../oturum/oturum";
+import { useState, type ReactNode } from "react";
+import { Anahtarlar } from "./Anahtarlar";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
 import { taslaklariTemizle } from "../belge/taslakDurum";
@@ -89,180 +89,11 @@ export function Ayarlar({
         {tercih.sayfa === "ben" ? <Ben tercih={tercih} onTercih={onTercih} /> : null}
         {tercih.sayfa === "buro" ? <BuroEkip /> : null}
         {tercih.sayfa === "asistan" ? (
-          kimlikli ? <Anahtarim /> : <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
+          kimlikli ? <Anahtarlar /> : <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
         ) : null}
         {tercih.sayfa === "baglanti" ? <Baglanti anahtarVar={anahtarVar} tablolarOkundu={tablolarOkundu} /> : null}
       </div>
     </div>
-  );
-}
-
-const EFOR_ADI: Record<string, string> = { low: "Düşük", medium: "Orta", high: "Yüksek", xhigh: "Çok yüksek", max: "En yüksek" };
-
-/**
- * The two dropdowns a person may change whenever they like: which model answers, and with how much effort. The models
- * are the ones their key's provider lists. The choice is kept on this device and used from the next question on.
- */
-export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele?: number }) {
-  const oturum = useOturum();
-  const [sec, setSec] = useState<ModelSecenekleri | null>(null);
-  const [ileti, setIleti] = useState("");
-  const [mesgul, setMesgul] = useState(false);
-  const secim = oturum.modelSecimi;
-
-  useEffect(() => {
-    let iptal = false;
-    void oturum.islem.modelSecenekleri().then((s) => {
-      if (iptal) return;
-      setSec(s.ok ? s.deger : null);
-      setIleti(s.ok ? "" : s.kod === "anahtar_yok" ? "Henüz anahtar yok." : hataMetni(s.kod, s.p));
-    });
-    return () => {
-      iptal = true;
-    };
-    // read when the panel opens and again after a key was saved or removed
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tazele]);
-
-  async function dene() {
-    if (mesgul) return;
-    setMesgul(true);
-    setIleti("Deneniyor…");
-    const s = await oturum.islem.anahtarDene();
-    setMesgul(false);
-    setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
-  }
-
-  if (!sec) return dar ? null : <p role="status" className="small faint" style={{ padding: "8px 12px" }}>{ileti || "Modeller okunuyor…"}</p>;
-  const etkin = secim.model || sec.varsayilan;
-  const liste = etkin && !sec.modeller.includes(etkin) ? [etkin, ...sec.modeller] : sec.modeller;
-  const model = liste.length ? (
-    <select className="input" aria-label="Model" value={etkin} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })}>
-      {etkin ? null : <option value="">Model seçin</option>}
-      {liste.map((m) => <option key={m} value={m}>{m}</option>)}
-    </select>
-  ) : (
-    <input className="input" aria-label="Model" placeholder="Model adını yazın" value={secim.model} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })} />
-  );
-  const efor = (
-    <select className="input" aria-label="Efor" value={secim.efor} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: e.target.value })}>
-      <option value="">Efor: en yüksek (varsayılan)</option>
-      {sec.eforlar.map((x) => <option key={x} value={x}>{`Efor: ${EFOR_ADI[x] ?? x}`}</option>)}
-    </select>
-  );
-  if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}</span>;
-  return (
-    <>
-      <div className="set-row stack">
-        <div className="set-l">
-          <div className="set-lt">
-            <div className="set-label">Model ve efor</div>
-            <div className="set-desc">Modeller anahtarın sağlayıcısından okunur. Seçim bu cihazda durur; istediğiniz an değiştirin. Efor her modelde yoktur; olmayan modelde yok sayılır.</div>
-          </div>
-        </div>
-        <div className="set-c">
-          {model}
-          {efor}
-          <button type="button" className="btn" disabled={mesgul} onClick={() => void dene()}>Dene</button>
-        </div>
-      </div>
-      {ileti ? <p role="status" className="small" style={{ padding: "8px 12px" }}>{ileti}</p> : null}
-    </>
-  );
-}
-
-/**
- * The model key of the person, and the office's (owners only), kept at the host. Any provider: the person picks it from
- * the list or lets the key speak for itself. A key is typed once and never shown again: the screen knows only the
- * provider, the last four characters and the day it was saved.
- */
-export function Anahtarim() {
-  const oturum = useOturum();
-  const [durum, setDurum] = useState<AnahtarDurumu | null>(null);
-  const [alan, setAlan] = useState({ kendi: "", ofis: "" });
-  const [sag, setSag] = useState({ kendi: "", ofis: "" });
-  const [taban, setTaban] = useState("");
-  const [ileti, setIleti] = useState("");
-  const [mesgul, setMesgul] = useState(false);
-  const [tazele, setTazele] = useState(0);
-
-  async function yukle() {
-    const s = await oturum.islem.anahtarDurumu();
-    if (s.ok) setDurum(s.deger);
-    else setIleti(hataMetni(s.kod, s.p));
-  }
-  useEffect(() => {
-    void yukle();
-    // read once when the panel opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function kaydet(kapsam: "kendi" | "ofis") {
-    const deger = alan[kapsam];
-    if (!deger.trim() || mesgul) return;
-    setMesgul(true);
-    const s = await oturum.islem.anahtarKoy(deger, kapsam, { ...(sag[kapsam] ? { saglayici: sag[kapsam] } : {}), ...(sag[kapsam] === "diger" && taban.trim() ? { taban: taban.trim() } : {}) });
-    setMesgul(false);
-    if (!s.ok) {
-      setIleti(`Kaydedilmedi. ${hataMetni(s.kod, s.p)}`);
-      return;
-    }
-    setAlan({ ...alan, [kapsam]: "" });
-    setIleti("Kaydedildi. Anahtar bir daha gösterilmez. Şimdi modeli seçin ve “Dene”ye basın.");
-    await oturum.islem.modelSecimiYaz({ model: "" });
-    await yukle();
-    setTazele((n) => n + 1);
-  }
-
-  async function kaldir(kapsam: "kendi" | "ofis") {
-    if (mesgul) return;
-    setMesgul(true);
-    const s = await oturum.islem.anahtarSil(kapsam);
-    setMesgul(false);
-    setIleti(s.ok ? "Kaldırıldı." : `Kaldırılmadı. ${hataMetni(s.kod, s.p)}`);
-    await oturum.islem.modelSecimiYaz({ model: "" });
-    await yukle();
-    setTazele((n) => n + 1);
-  }
-
-  const adi = (id: string) => durum?.saglayicilar.find((x) => x.id === id)?.ad ?? id;
-  const ozet = (o: AnahtarDurumu["kendi"], yok: string) => (o ? `Kayıtlı · ${adi(o.saglayici)} · sonu …${o.son4} · ${o.tarih}` : yok);
-  const satir = (kapsam: "kendi" | "ofis", ad: string, etiket: string) => (
-    <div className="set-c">
-      <select className="input" aria-label={`${ad} sağlayıcısı`} value={sag[kapsam]} onChange={(e) => setSag({ ...sag, [kapsam]: e.target.value })}>
-        <option value="">Sağlayıcı: anahtardan tanı</option>
-        {(durum?.saglayicilar ?? []).filter((x) => x.id !== "diger" || durum?.yonetici).map((x) => <option key={x.id} value={x.id}>{x.ad}</option>)}
-      </select>
-      <input className="input" type="password" autoComplete="off" aria-label={ad} placeholder={etiket} value={alan[kapsam]} onChange={(e) => setAlan({ ...alan, [kapsam]: e.target.value })} />
-      {sag[kapsam] === "diger" ? <input className="input" aria-label="Sağlayıcı adresi" placeholder="https://…/v1" value={taban} onChange={(e) => setTaban(e.target.value)} /> : null}
-      <button type="button" className="btn primary" disabled={mesgul || !alan[kapsam].trim()} onClick={() => void kaydet(kapsam)}>Kaydet</button>
-      <button type="button" className="btn ghost" disabled={mesgul || !durum?.[kapsam]} onClick={() => void kaldir(kapsam)}>Kaldır</button>
-    </div>
-  );
-  return (
-    <Grup baslik="Model anahtarı">
-      <div className="set-row stack">
-        <div className="set-l">
-          <div className="set-lt">
-            <div className="set-label">Anahtarım</div>
-            <div className="set-desc">{ozet(durum?.kendi ?? null, "Yok. Ofis anahtarı varsa o kullanılır.")}</div>
-          </div>
-        </div>
-        {satir("kendi", "Anahtarım", "Yeni anahtarı yapıştırın")}
-      </div>
-      <div className="set-row stack">
-        <div className="set-l">
-          <div className="set-lt">
-            <div className="set-label">Ofis anahtarı</div>
-            <div className="set-desc">{ozet(durum?.ofis ?? null, "Yok.")} {durum?.yonetici ? "Kendi anahtarı olmayan herkes bunu kullanır." : "Yönetici belirler."}</div>
-          </div>
-        </div>
-        {durum?.yonetici ? satir("ofis", "Ofis anahtarı", "Ofis anahtarını yapıştırın") : null}
-      </div>
-      <ModelSecici tazele={tazele} />
-      <Satir ad="Nerede durur" aciklama="Anahtar ofisin Google Cloud kasasında durur; bu cihazda ve tablolarda durmaz. Yalnız siz soru sorduğunuzda kullanılır. Sorunuz, seçtiğiniz sağlayıcıya gider." />
-      {ileti ? <p role="status" className="small" style={{ padding: "8px 12px" }}>{ileti}</p> : null}
-    </Grup>
   );
 }
 

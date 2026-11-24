@@ -2,9 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isaretciSec } from "../../oturum/isaretci";
-import type { AnahtarKasasi } from "../../oturum/oturum";
+import { anahtarKasasiSahte } from "../../oturum/sahteAnahtarKasasi";
 import { sahteOturum } from "../../oturum/sahteOturum";
-import { Anahtarim } from "../ekranlar/ayarlar/Ayarlar";
+import { Anahtarlar } from "../ekranlar/ayarlar/Anahtarlar";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { OturumSaglayici } from "../kancalar";
 import { Kabuk } from "./Kabuk";
@@ -58,82 +58,131 @@ describe("Asistan on a host that holds the key (Y-50)", () => {
   });
 });
 
-describe("Anahtarım, any provider", () => {
-  function kasaKur(yonetici: boolean) {
-    const cagri: string[] = [];
-    let kendi: { saglayici: string; model: string; son4: string; tarih: string } | null = null;
-    const kasa: AnahtarKasasi = {
-      durum: async () => ({ ok: true, deger: { kendi, ofis: null, yonetici, saglayicilar: [{ id: "anthropic", ad: "Anthropic (Claude)" }, { id: "nvidia", ad: "NVIDIA" }, { id: "openai", ad: "OpenAI" }, { id: "diger", ad: "Başka (adresini yazın)" }] } }),
-      koy: async (a, k, se) => {
-        cagri.push(`koy:${k}:${se?.saglayici ?? "tanı"}`);
-        if (k === "kendi") kendi = { saglayici: se?.saglayici ?? "nvidia", model: "", son4: a.slice(-4), tarih: "2026-11-24" };
-        return { ok: true, deger: kendi };
-      },
-      sil: async (k) => {
-        cagri.push(`sil:${k}`);
-        kendi = null;
-        return { ok: true, deger: undefined };
-      },
-      modeller: async () => (kendi ? { ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["meta/llama-a", "meta/llama-b"], eforlar: ["low", "medium", "high"] } } : { ok: false, kod: "anahtar_yok" }),
-      dene: async (se) => (cagri.push(`dene:${se.model ?? "-"}:${se.efor ?? "-"}`), { ok: true, deger: { model: se.model ?? "" } }),
-    };
-    return { kasa, cagri };
-  }
+const ANAHTAR_A = "nvapi-deneme-anahtari-000000002-WXYZ";
+const ANAHTAR_B = "sk-deneme-anahtari-000000003-QRST";
 
-  it("pick the provider, save the key once, then choose model and effort from dropdowns and test them", async () => {
-    const { kasa, cagri } = kasaKur(false);
-    const t = sahteOturum({ kimlik: "ayse@example.test", anahtarKasasi: kasa });
-    render(
-      <OturumSaglayici oturum={t.oturum}>
-        <Anahtarim />
-      </OturumSaglayici>,
-    );
-    expect(await screen.findByText(/Yok\. Ofis anahtarı varsa o kullanılır\./)).toBeTruthy();
-    const saglayici = (await screen.findByLabelText("Anahtarım sağlayıcısı")) as HTMLSelectElement;
-    await waitFor(() => expect([...saglayici.options].map((o) => o.text)).toEqual(["Sağlayıcı: anahtardan tanı", "Anthropic (Claude)", "NVIDIA", "OpenAI"]));
-    fireEvent.change(saglayici, { target: { value: "nvidia" } });
-    const alan = screen.getByLabelText("Anahtarım") as HTMLInputElement;
+function ayarKur(secenek: Parameters<typeof sahteOturum>[0]) {
+  const t = sahteOturum({ kimlik: "ayse@example.test", ...secenek });
+  const ekran = render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Anahtarlar />
+    </OturumSaglayici>,
+  );
+  return { t, ekran };
+}
+
+async function ekle(anahtar: string, ad: string, saglayici: string, dugme = "Anahtar ekle") {
+  fireEvent.click(await screen.findByRole("button", { name: dugme }));
+  const alan = (await screen.findByLabelText("Anahtar")) as HTMLInputElement;
+  fireEvent.change(screen.getByLabelText("Sağlayıcı"), { target: { value: saglayici } });
+  if (ad) fireEvent.change(screen.getByLabelText("Ad"), { target: { value: ad } });
+  fireEvent.change(alan, { target: { value: anahtar } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+  });
+  return alan;
+}
+
+describe("Ayarlar › Anahtarlar, several keys", () => {
+  it("empty states, the fixed note, then add a key in the window: it shows as a row and is never shown again", async () => {
+    const { t } = ayarKur({ anahtarlar: {} });
+    expect(await screen.findByText("Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır.")).toBeTruthy();
+    expect(screen.getByText("Model anahtarı yok. Asistan soru göndermez.")).toBeTruthy();
+    expect(screen.getByText(/Anahtarlar ofisin Google Cloud kasasında şifreli durur/)).toBeTruthy();
+    expect(screen.getByText("Ofis anahtarlarını yönetici yönetir.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
+    const alan = (await screen.findByLabelText("Anahtar")) as HTMLInputElement;
     expect(alan.type).toBe("password");
-    fireEvent.change(alan, { target: { value: "nvapi-deneme-anahtari-000000002-WXYZ" } });
-    await act(async () => {
-      fireEvent.click(screen.getAllByRole("button", { name: "Kaydet" })[0] as HTMLElement);
-    });
-    expect(await screen.findByText(/Kayıtlı · NVIDIA · sonu …WXYZ/)).toBeTruthy();
-    expect(alan.value).toBe("");
+    expect(alan.autocomplete).toBe("off");
+    expect((screen.getByLabelText("Ad") as HTMLInputElement).placeholder).toBe("ör. NVIDIA (ofis)");
+    const sag = screen.getByLabelText("Sağlayıcı") as HTMLSelectElement;
+    expect([...sag.options].map((o) => o.text)).toEqual(["Otomatik tanı", "Anthropic (Claude)", "Nvidia", "OpenAI"]);
+    fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
+    await ekle(ANAHTAR_A, "Benim NVIDIA", "nvidia");
+    expect(await screen.findByText("Benim NVIDIA")).toBeTruthy();
+    expect(screen.getByText(/Nvidia · …WXYZ · 2026-11-24/)).toBeTruthy();
+    expect(screen.queryByLabelText("Anahtar")).toBeNull();
     expect(document.body.textContent).not.toContain("deneme-anahtari");
-
-    // the provider's own models appear; the choice is kept by the session
-    const model = (await screen.findByLabelText("Model")) as HTMLSelectElement;
-    expect([...model.options].map((o) => o.value)).toEqual(["", "meta/llama-a", "meta/llama-b"]);
-    await act(async () => {
-      fireEvent.change(model, { target: { value: "meta/llama-b" } });
-    });
-    await act(async () => {
-      fireEvent.change(screen.getByLabelText("Efor"), { target: { value: "low" } });
-    });
-    expect(t.oturum.al().modelSecimi).toEqual({ model: "meta/llama-b", efor: "low" });
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Dene" }));
-    });
-    expect(await screen.findByText(/Çalışıyor · meta\/llama-b/)).toBeTruthy();
-    expect(cagri).toEqual(["koy:kendi:nvidia", "dene:meta/llama-b:low"]);
-    // a member cannot set the office key, and cannot point the relay at another address
-    expect(screen.queryByLabelText("Ofis anahtarı")).toBeNull();
-    expect(screen.getByText(/Yönetici belirler\./)).toBeTruthy();
+    expect(JSON.stringify({ ...localStorage })).not.toContain("deneme-anahtari");
+    expect(JSON.stringify(t.depo)).not.toContain("deneme-anahtari");
   });
 
-  it("an owner also gets the office key field and the 'another address' provider", async () => {
-    const { kasa } = kasaKur(true);
-    const t = sahteOturum({ kimlik: "ayse@example.test", anahtarKasasi: kasa });
-    render(
-      <OturumSaglayici oturum={t.oturum}>
-        <Anahtarim />
-      </OturumSaglayici>,
-    );
-    expect(await screen.findByLabelText("Ofis anahtarı")).toBeTruthy();
-    const s = screen.getByLabelText("Ofis anahtarı sağlayıcısı") as HTMLSelectElement;
-    await waitFor(() => expect([...s.options].some((o) => o.value === "diger")).toBe(true));
+  it("a refusal shows its text under the form and keeps everything typed, the key included", async () => {
+    ayarKur({ anahtarlar: { azami: 2, kendi: [{ anahtar: ANAHTAR_A }] } });
+    await screen.findByText(/…WXYZ/);
+    const alan = await ekle(ANAHTAR_A, "Yine", "nvidia");
+    expect(await screen.findByText("Bu anahtar zaten ekli.")).toBeTruthy();
+    expect(alan.value).toBe(ANAHTAR_A);
+    expect((screen.getByLabelText("Ad") as HTMLInputElement).value).toBe("Yine");
+    fireEvent.change(alan, { target: { value: ANAHTAR_B } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    });
+    expect(screen.queryByLabelText("Anahtar")).toBeNull();
+    await ekle("sk-uc-uncu-anahtar-000000004-LMNO", "", "openai");
+    expect(await screen.findByText("En çok 2 anahtar eklenebilir. Önce birini kaldırın.")).toBeTruthy();
+    expect((screen.getByLabelText("Anahtar") as HTMLInputElement).value).toBe("sk-uc-uncu-anahtar-000000004-LMNO");
+  });
+
+  it("Dene tries that key with its own model, Kaldır asks once and removes only that key", async () => {
+    const kasa = anahtarKasasiSahte({ kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }, { ad: "İkinci", saglayici: "openai", anahtar: ANAHTAR_B }] });
+    ayarKur({ anahtarKasasi: kasa });
+    await screen.findByText("İkinci");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "İkinci anahtarını dene" }));
+    });
+    expect(await screen.findByText("Çalışıyor · model-a")).toBeTruthy();
+    expect(kasa.cagri.at(-1)).toBe("dene:kendi:k2:-:-");
+    fireEvent.click(screen.getByRole("button", { name: "Birinci anahtarını kaldır" }));
+    expect(screen.getByText("Kaldırılsın mı?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.getByText("Birinci")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Birinci anahtarını kaldır" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Evet" }));
+    });
+    await waitFor(() => expect(screen.queryByText("Birinci")).toBeNull());
+    expect(screen.getByText("İkinci")).toBeTruthy();
+    expect(kasa.cagri.at(-1)).toBe("sil:kendi:k1");
+  });
+
+  it("office keys: a member sees them read-only, an owner manages them and may name another address", async () => {
+    const { ekran } = ayarKur({ anahtarlar: { ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
+    expect(await screen.findByText("Ofis NVIDIA")).toBeTruthy();
+    expect(screen.getByText("Ofis anahtarlarını yönetici yönetir.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ofis NVIDIA anahtarını/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
+    ekran.unmount();
+    cleanup();
+    ayarKur({ anahtarlar: { yonetici: true, ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
+    expect(await screen.findByRole("button", { name: "Ofis NVIDIA anahtarını dene" })).toBeTruthy();
+    expect(screen.queryByText("Ofis anahtarlarını yönetici yönetir.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ofis anahtarı ekle" }));
+    const s = (await screen.findByLabelText("Sağlayıcı")) as HTMLSelectElement;
     fireEvent.change(s, { target: { value: "diger" } });
     expect(await screen.findByLabelText("Sağlayıcı adresi")).toBeTruthy();
+  });
+
+  it("the model drop-down groups the models by key; the choice stores key and model; a removed key falls back once", async () => {
+    const { t } = ayarKur({ anahtarlar: { yonetici: true, kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }, { ad: "İkinci", saglayici: "openai", anahtar: ANAHTAR_B }], ofis: [{ ad: "Ofis", anahtar: "nvapi-ofis-anahtari-000000005-ABCD" }] } });
+    const model = (await screen.findByLabelText("Model")) as HTMLSelectElement;
+    expect([...model.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Birinci · nvidia", "İkinci · openai", "Ofis · nvidia"]);
+    await act(async () => {
+      fireEvent.change(model, { target: { value: "kendi:k2|model-b" } });
+    });
+    expect(t.oturum.al().modelSecimi).toEqual({ model: "model-b", efor: "", anahtar: "kendi:k2" });
+    fireEvent.click(screen.getByRole("button", { name: "İkinci anahtarını kaldır" }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Evet" }));
+    });
+    expect(await screen.findByText("Seçili anahtar kaldırılmış; Birinci kullanılıyor.")).toBeTruthy();
+    expect(t.oturum.al().modelSecimi).toMatchObject({ anahtar: "kendi:k1", model: "model-a" });
+  });
+
+  it("a key whose model list could not be read shows one disabled line", async () => {
+    ayarKur({ anahtarlar: { modeller: [], kendi: [{ ad: "Boş", anahtar: ANAHTAR_A }] } });
+    const model = (await screen.findByLabelText("Model")) as HTMLSelectElement;
+    const secenek = [...model.options].find((o) => o.text === "Model listesi alınamadı");
+    expect(secenek?.disabled).toBe(true);
   });
 });

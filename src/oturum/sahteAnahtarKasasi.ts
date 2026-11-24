@@ -1,0 +1,79 @@
+import type { AnahtarOzeti, ModelGrubu } from "../google/aktarici";
+import { red, tamam } from "../cekirdek/yanit";
+import type { AnahtarKasasi } from "./oturum";
+
+export interface AnahtarKasasiSecenegi {
+  yonetici?: boolean;
+  /** How many keys one owner may hold (default 3). */
+  azami?: number;
+  /** The models every fake key lists (default two). */
+  modeller?: string[];
+  /** Keys that are already there. */
+  kendi?: { ad?: string; saglayici?: string; anahtar: string }[];
+  ofis?: { ad?: string; saglayici?: string; anahtar: string }[];
+}
+
+export type SahteAnahtarKasasi = AnahtarKasasi & {
+  /** What was asked of the store, in order, without any key value. */
+  cagri: string[];
+};
+
+const SAGLAYICILAR = [
+  { id: "anthropic", ad: "Anthropic (Claude)" },
+  { id: "nvidia", ad: "Nvidia" },
+  { id: "openai", ad: "OpenAI" },
+  { id: "diger", ad: "Başka (adresini yazın)" },
+];
+
+/**
+ * An in-memory key store that behaves like the relay's: several keys per person and for the office, a limit, a refusal
+ * for the same key twice, owner-only office keys. It keeps key values only to tell a repeat; nothing is ever read back.
+ */
+export function anahtarKasasiSahte(secenek: AnahtarKasasiSecenegi = {}): SahteAnahtarKasasi {
+  const yonetici = secenek.yonetici ?? false;
+  const azami = secenek.azami ?? 3;
+  const modeller = secenek.modeller ?? ["model-a", "model-b"];
+  let n = 0;
+  type Kayit = AnahtarOzeti & { anahtar: string };
+  const yeni = (g: { ad?: string; saglayici?: string; anahtar: string }): Kayit => ({ id: `k${++n}`, ad: g.ad ?? "", saglayici: g.saglayici ?? "nvidia", model: "", son4: g.anahtar.slice(-4), tarih: "2026-11-24", anahtar: g.anahtar });
+  const depo: Record<"kendi" | "ofis", Kayit[]> = { kendi: (secenek.kendi ?? []).map(yeni), ofis: (secenek.ofis ?? []).map(yeni) };
+  const cagri: string[] = [];
+  const ozet = ({ anahtar: _anahtar, ...o }: Kayit): AnahtarOzeti => o;
+  const liste = (k: "kendi" | "ofis") => depo[k].map(ozet);
+  return {
+    cagri,
+    durum: async () => tamam({ kendi: liste("kendi")[0] ?? null, ofis: liste("ofis")[0] ?? null, kendiListe: liste("kendi"), ofisListe: liste("ofis"), azami, yonetici, saglayicilar: SAGLAYICILAR }),
+    koy: async (anahtar, kapsam, se) => {
+      cagri.push(`koy:${kapsam}:${se?.saglayici ?? "tanı"}:${se?.ad ?? "-"}`);
+      if (kapsam === "ofis" && !yonetici) return red("yonetici_degil");
+      if (anahtar.length < 20) return red("anahtar_red");
+      if (depo[kapsam].some((x) => x.anahtar === anahtar)) return red("anahtar_var");
+      if (depo[kapsam].length >= azami) return red("anahtar_cok");
+      const k = yeni({ anahtar, ...(se?.ad ? { ad: se.ad } : {}), ...(se?.saglayici ? { saglayici: se.saglayici } : {}) });
+      depo[kapsam].push(k);
+      return tamam(ozet(k));
+    },
+    sil: async (kapsam, id) => {
+      cagri.push(`sil:${kapsam}:${id ?? "-"}`);
+      if (kapsam === "ofis" && !yonetici) return red("yonetici_degil");
+      if (id === undefined) depo[kapsam] = [];
+      else {
+        if (!depo[kapsam].some((x) => x.id === id)) return red("anahtar_yok");
+        depo[kapsam] = depo[kapsam].filter((x) => x.id !== id);
+      }
+      return tamam(undefined);
+    },
+    modeller: async () => {
+      const gruplar: ModelGrubu[] = (["kendi", "ofis"] as const).flatMap((kapsam) => depo[kapsam].map((k) => ({ anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || k.saglayici, saglayici: k.saglayici, son4: k.son4, varsayilan: modeller[0] ?? "", modeller })));
+      if (!gruplar.length) return red("anahtar_yok");
+      const ilk = gruplar[0] as ModelGrubu;
+      return tamam({ saglayici: ilk.saglayici, varsayilan: ilk.varsayilan, modeller: ilk.modeller, eforlar: ["low", "medium", "high"], gruplar });
+    },
+    dene: async (se) => {
+      cagri.push(`dene:${se.anahtar || "-"}:${se.model || "-"}:${se.efor || "-"}`);
+      const [kapsam, id] = (se.anahtar ?? "").split(":");
+      if (se.anahtar && !(kapsam === "kendi" || kapsam === "ofis" ? depo[kapsam].some((x) => x.id === id) : false)) return red("anahtar_yok");
+      return tamam({ model: se.model || modeller[0] || "" });
+    },
+  };
+}

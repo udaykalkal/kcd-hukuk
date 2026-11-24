@@ -5,6 +5,8 @@ export interface ModelSecenek {
   model?: string;
   modelTier: string;
   effort?: string;
+  /** The key to use: "kendi:<id>" or "ofis:<id>". Absent = the person's first key, else the office's. */
+  anahtar?: string;
   /** Called with each piece of the answer as it is written, where the host can stream. An empty piece = thinking. */
   akis?: (parca: string) => void;
 }

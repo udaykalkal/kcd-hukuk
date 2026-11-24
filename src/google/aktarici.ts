@@ -85,7 +85,7 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
       const y = await getir(`${kok}${AKTARICI_YOLU}/model`, {
         method: "post",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ istem, ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.akis ? { akis: true } : {}) }),
+        body: JSON.stringify({ istem, ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) throw new Error("anahtar_red");
@@ -102,30 +102,52 @@ export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
 
 /** What a screen may know about a stored key: never the key itself. */
 export interface AnahtarOzeti {
+  /** The key's own id at the relay (empty from an old relay). */
+  id: string;
+  /** The name the person gave it, or empty. */
+  ad: string;
   saglayici: string;
   model: string;
   son4: string;
   tarih: string;
 }
 export interface AnahtarDurumu {
+  /** The first own key and the first office key, kept for old callers. */
   kendi: AnahtarOzeti | null;
   ofis: AnahtarOzeti | null;
+  kendiListe: AnahtarOzeti[];
+  ofisListe: AnahtarOzeti[];
+  /** How many keys one owner (a person, or the office) may hold. */
+  azami: number;
   yonetici: boolean;
   /** The providers a key may belong to, for the dropdown. */
   saglayicilar: { id: string; ad: string }[];
 }
-/** What the person may choose for their questions: the models of the key they would use, and the effort levels. */
+/** The models of one key this person may use. `anahtar` is the reference a request names: "kendi:<id>" or "ofis:<id>". */
+export interface ModelGrubu {
+  anahtar: string;
+  kapsam: "kendi" | "ofis";
+  ad: string;
+  saglayici: string;
+  son4: string;
+  varsayilan: string;
+  modeller: string[];
+}
+/** What the person may choose for their questions: the models of every key they may use, and the effort levels. */
 export interface ModelSecenekleri {
   saglayici: string;
   varsayilan: string;
   modeller: string[];
   eforlar: string[];
+  gruplar: ModelGrubu[];
 }
 
+const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
 const ozetOku = (v: unknown): AnahtarOzeti | null => {
   const o = v as Partial<AnahtarOzeti> | null;
-  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih } : null;
+  return o && typeof o.son4 === "string" && typeof o.tarih === "string" ? { id: typeof o.id === "string" ? o.id : "", ad: typeof o.ad === "string" ? o.ad : "", saglayici: typeof o.saglayici === "string" ? o.saglayici : "", model: typeof o.model === "string" ? o.model : "", son4: o.son4, tarih: o.tarih } : null;
 };
+const ozetListe = (v: unknown): AnahtarOzeti[] => (Array.isArray(v) ? v.flatMap((x) => ozetOku(x) ?? []) : []);
 const dizi = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const kodu = async (y: { json(): Promise<unknown> }): Promise<string> => String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "");
 
@@ -134,30 +156,41 @@ export async function anahtarDurumu(getir: Getir, kok = ""): Promise<Sonuc<Anaht
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar`, { method: "get", headers: {} });
     if (y.status === 401) return red("giris_yok");
     if (y.status !== 200) return red("baglanti_yok");
-    const g = (await y.json()) as { kendi?: unknown; ofis?: unknown; yonetici?: unknown; saglayicilar?: unknown };
+    const g = (await y.json()) as { kendi?: unknown; ofis?: unknown; kendiListe?: unknown; ofisListe?: unknown; azami?: unknown; yonetici?: unknown; saglayicilar?: unknown };
     const sag = Array.isArray(g.saglayicilar) ? g.saglayicilar.flatMap((x) => { const o = x as { id?: unknown; ad?: unknown } | null; return o && typeof o.id === "string" && typeof o.ad === "string" ? [{ id: o.id, ad: o.ad }] : []; }) : [];
-    return tamam({ kendi: ozetOku(g.kendi), ofis: ozetOku(g.ofis), yonetici: g.yonetici === true, saglayicilar: sag });
+    const kendi = ozetOku(g.kendi);
+    const ofis = ozetOku(g.ofis);
+    // an old relay sends only the first key of each owner: that is then the whole list
+    const kendiListe = Array.isArray(g.kendiListe) ? ozetListe(g.kendiListe) : kendi ? [kendi] : [];
+    const ofisListe = Array.isArray(g.ofisListe) ? ozetListe(g.ofisListe) : ofis ? [ofis] : [];
+    return tamam({ kendi, ofis, kendiListe, ofisListe, azami: typeof g.azami === "number" && g.azami > 0 ? g.azami : 1, yonetici: g.yonetici === true, saglayicilar: sag });
   } catch {
     return red("baglanti_yok");
   }
 }
 
 /**
- * Stores the person's own key, or the office's (owners only). The key leaves the page once and is never read back.
- * `saglayici` empty = let the relay tell the provider from the key; `taban` only for "diger".
+ * Adds a key of the person's own, or of the office (owners only), beside the others. The key leaves the page once and is
+ * never read back. `saglayici` empty = let the relay tell the provider from the key; `taban` only for "diger"; `ad` is the
+ * name the person gives it.
  */
-export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" | "ofis" = "kendi", secenek: { saglayici?: string; taban?: string } = {}, kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
+export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" | "ofis" = "kendi", secenek: { saglayici?: string; taban?: string; ad?: string } = {}, kok = ""): Promise<Sonuc<AnahtarOzeti | null>> {
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?kapsam=${kapsam}`, {
       method: "put",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ anahtar, ...(secenek.saglayici ? { saglayici: secenek.saglayici } : {}), ...(secenek.taban ? { taban: secenek.taban } : {}) }),
+      body: JSON.stringify({ anahtar, ekle: true, ...(secenek.ad?.trim() ? { ad: secenek.ad.trim() } : {}), ...(secenek.saglayici ? { saglayici: secenek.saglayici } : {}), ...(secenek.taban ? { taban: secenek.taban } : {}) }),
     });
     if (y.status === 400) {
       const k = await kodu(y);
       return red(k === "saglayici_sec" ? "saglayici_sec" : k === "adres_gecersiz" ? "adres_gecersiz" : "anahtar_red");
     }
     if (y.status === 401) return red("giris_yok");
+    if (y.status === 403) return red("yonetici_degil");
+    if (y.status === 409) {
+      const k = await kodu(y);
+      return red(k === "anahtar_var" ? "anahtar_var" : k === "anahtar_cok" ? "anahtar_cok" : "baglanti_yok");
+    }
     if (y.status !== 200) return red("baglanti_yok");
     return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));
   } catch {
@@ -165,33 +198,46 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
   }
 }
 
-export async function anahtarSil(getir: Getir, kapsam: "kendi" | "ofis" = "kendi", kok = ""): Promise<Sonuc<void>> {
+/** Removes one key by its id; without an id every key of that owner goes (the old behaviour). */
+export async function anahtarSil(getir: Getir, kapsam: "kendi" | "ofis" = "kendi", id?: string, kok = ""): Promise<Sonuc<void>> {
   try {
-    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?kapsam=${kapsam}`, { method: "delete", headers: {} });
-    return y.status === 200 ? tamam(undefined) : red(y.status === 401 ? "giris_yok" : "baglanti_yok");
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar?${id ? `id=${encodeURIComponent(id)}&` : ""}kapsam=${kapsam}`, { method: "delete", headers: {} });
+    if (y.status === 200) return tamam(undefined);
+    if (y.status === 404) return red("anahtar_yok");
+    if (y.status === 403) return red("yonetici_degil");
+    return red(y.status === 401 ? "giris_yok" : "baglanti_yok");
   } catch {
     return red("baglanti_yok");
   }
 }
 
-/** The models of the key this person's questions would use (asked from the provider), and the effort levels. */
+const grupOku = (v: unknown): ModelGrubu[] =>
+  Array.isArray(v)
+    ? v.flatMap((x) => {
+        const o = (x ?? {}) as Record<string, unknown>;
+        if (typeof o.anahtar !== "string" || !o.anahtar) return [];
+        return [{ anahtar: o.anahtar, kapsam: (o.kapsam === "ofis" ? "ofis" : "kendi") as "kendi" | "ofis", ad: yazi(o.ad), saglayici: yazi(o.saglayici), son4: yazi(o.son4), varsayilan: yazi(o.varsayilan), modeller: dizi(o.modeller) }];
+      })
+    : [];
+
+/** The models of every key this person may use (asked from the providers), and the effort levels. */
 export async function modelSecenekleri(getir: Getir, kok = ""): Promise<Sonuc<ModelSecenekleri>> {
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/modeller`, { method: "get", headers: {} });
     if (y.status === 409) return red("anahtar_yok");
     if (y.status === 401) return red((await kodu(y)) === "anahtar_red" ? "anahtar_red" : "giris_yok");
     if (y.status !== 200) return red("baglanti_yok");
-    const g = (await y.json()) as { saglayici?: unknown; varsayilan?: unknown; modeller?: unknown; eforlar?: unknown };
-    return tamam({ saglayici: typeof g.saglayici === "string" ? g.saglayici : "", varsayilan: typeof g.varsayilan === "string" ? g.varsayilan : "", modeller: dizi(g.modeller), eforlar: dizi(g.eforlar) });
+    const g = (await y.json()) as { saglayici?: unknown; varsayilan?: unknown; modeller?: unknown; eforlar?: unknown; gruplar?: unknown };
+    return tamam({ saglayici: yazi(g.saglayici), varsayilan: yazi(g.varsayilan), modeller: dizi(g.modeller), eforlar: dizi(g.eforlar), gruplar: grupOku(g.gruplar) });
   } catch {
     return red("baglanti_yok");
   }
 }
 
-/** One tiny question with the chosen model: says whether the key and the model work, and which model answered. */
-export async function anahtarDene(getir: Getir, secim: { model?: string; efor?: string } = {}, kok = ""): Promise<Sonuc<{ model: string }>> {
+/** One tiny question with the chosen key and model: says whether they work, and which model answered. */
+export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model?: string; efor?: string } = {}, kok = ""): Promise<Sonuc<{ model: string }>> {
   try {
-    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.model ? { model: secim.model } : {}), ...(secim.efor ? { efor: secim.efor } : {}) }) });
+    const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar/dene`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(secim.anahtar ? { anahtar: secim.anahtar } : {}), ...(secim.model ? { model: secim.model } : {}), ...(secim.efor ? { efor: secim.efor } : {}) }) });
     if (y.status === 200) return tamam({ model: String(((await y.json()) as { model?: unknown }).model ?? "") });
     if (y.status === 409) return red("anahtar_yok");
     if (y.status === 429) return red("claude_limit");
@@ -244,7 +290,6 @@ export interface BelgeKaynagi {
   metin(id: string): Promise<Sonuc<BelgeMetni>>;
 }
 
-const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
 const kokOku = (x: unknown): BelgeKoku => {
   const o = (x ?? {}) as Record<string, unknown>;
   return { id: yazi(o.id), ad: yazi(o.ad), rol: yazi(o.rol), buro: yazi(o.buro), yazma: o.yazma === true };

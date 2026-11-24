@@ -83,23 +83,65 @@ describe("Asistan through the session (Y-50)", () => {
   it("the key vault is reached only through the session", async () => {
     const cagri: string[] = [];
     const kasa: AnahtarKasasi = {
-      durum: async () => (cagri.push("durum"), { ok: true, deger: { kendi: { saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, yonetici: false, saglayicilar: [] } }),
-      koy: async (a, k, se) => (cagri.push(`koy:${k}:${a.length}:${se?.saglayici ?? "-"}`), { ok: true, deger: { saglayici: se?.saglayici ?? "", model: "", son4: a.slice(-4), tarih: "2026-11-24" } }),
-      sil: async (k) => (cagri.push(`sil:${k}`), { ok: true, deger: undefined }),
-      modeller: async () => (cagri.push("modeller"), { ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"] } }),
+      durum: async () => (cagri.push("durum"), { ok: true, deger: { kendi: { id: "k1", ad: "", saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, kendiListe: [], ofisListe: [], azami: 3, yonetici: false, saglayicilar: [] } }),
+      koy: async (a, k, se) => (cagri.push(`koy:${k}:${a.length}:${se?.saglayici ?? "-"}`), { ok: true, deger: { id: "k2", ad: se?.ad ?? "", saglayici: se?.saglayici ?? "", model: "", son4: a.slice(-4), tarih: "2026-11-24" } }),
+      sil: async (k, id) => (cagri.push(`sil:${k}:${id ?? "-"}`), { ok: true, deger: undefined }),
+      modeller: async () => (cagri.push("modeller"), { ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"], gruplar: [] } }),
       dene: async (se) => (cagri.push(`dene:${se.model ?? "-"}:${se.efor ?? "-"}`), { ok: true, deger: { model: se.model ?? "" } }),
     };
     const { oturum } = await kur({ kasa });
     expect(await oturum.anahtarDurumu()).toMatchObject({ ok: true, deger: { kendi: { son4: "ABCD" } } });
     expect(await oturum.anahtarKoy("  sk-ant-deneme-anahtari-0001-WXYZ  ", "kendi", { saglayici: "anthropic" })).toMatchObject({ ok: true, deger: { son4: "WXYZ", saglayici: "anthropic" } });
-    expect(await oturum.anahtarSil("ofis")).toEqual({ ok: true, deger: undefined });
+    expect(await oturum.anahtarSil("ofis", "k2")).toEqual({ ok: true, deger: undefined });
     expect(await oturum.modelSecenekleri()).toMatchObject({ ok: true, deger: { modeller: ["a", "b"] } });
     await oturum.modelSecimiYaz({ model: "b" });
     await oturum.modelSecimiYaz({ efor: "low" });
     expect(oturum.al().modelSecimi).toEqual({ model: "b", efor: "low" });
     await oturum.anahtarDene();
-    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis", "modeller", "dene:b:low"]);
+    expect(cagri).toEqual(["durum", "koy:kendi:32:anthropic", "sil:ofis:k2", "modeller", "dene:b:low"]);
     const yok = await kur();
     expect(await yok.oturum.anahtarDurumu()).toEqual({ ok: false, kod: "anahtar_yok" });
+  });
+
+  it("the chosen key goes with the question and is kept on this device", async () => {
+    const secenekler: unknown[] = [];
+    const sheets = sheetsSahte();
+    sahteOfisKur(sheets, []);
+    const depo = depoSahte();
+    await isaretciSec(depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    const kaynak = { depo, sheets: async () => sheets, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => "u1", cihaz: "test", kimlik: async () => "ayse@example.test", otomatikBaglan: true, model: () => ({ sample: async (_i: string, se: unknown) => (secenekler.push(se), { text: "ok" }) }) };
+    const ilk = oturumKur(kaynak);
+    await ilk.ac();
+    await ilk.modelSecimiYaz({ anahtar: "ofis:k2", model: "m1" });
+    await ilk.asistanSor("Soru");
+    expect(secenekler.at(-1)).toEqual({ modelTier: "default", model: "m1", anahtar: "ofis:k2" });
+    const sonra = oturumKur(kaynak);
+    await sonra.ac();
+    expect(sonra.al().modelSecimi).toEqual({ model: "m1", efor: "", anahtar: "ofis:k2" });
+  });
+
+  it("a stored choice naming a removed key falls back to the first key, once", async () => {
+    const grup = (anahtar: string, ad: string, varsayilan: string) => ({ anahtar, kapsam: "kendi" as const, ad, saglayici: "nvidia", son4: "ABCD", varsayilan, modeller: [varsayilan] });
+    let gruplar = [grup("kendi:k1", "Birinci", "m1"), grup("kendi:k2", "İkinci", "m2")];
+    const kasa: AnahtarKasasi = {
+      durum: async () => ({ ok: false, kod: "anahtar_yok" }),
+      koy: async () => ({ ok: true, deger: null }),
+      sil: async () => ({ ok: true, deger: undefined }),
+      modeller: async () => ({ ok: true, deger: { saglayici: "nvidia", varsayilan: "m1", modeller: ["m1"], eforlar: [], gruplar } }),
+      dene: async (se) => ({ ok: true, deger: { model: `${se.anahtar}|${se.model}` } }),
+    };
+    const { oturum } = await kur({ kasa });
+    await oturum.modelSecimiYaz({ anahtar: "kendi:k2", model: "m2" });
+    const once = await oturum.modelSecenekleri();
+    expect(once).toMatchObject({ ok: true, deger: { gruplar: [{ anahtar: "kendi:k1" }, { anahtar: "kendi:k2" }] } });
+    expect(once.ok && once.deger.bildirim).toBeUndefined();
+    gruplar = [grup("kendi:k1", "Birinci", "m1")];
+    const s = await oturum.modelSecenekleri();
+    expect(s).toMatchObject({ ok: true, deger: { bildirim: "Seçili anahtar kaldırılmış; Birinci kullanılıyor." } });
+    expect(oturum.al().modelSecimi).toMatchObject({ anahtar: "kendi:k1", model: "m1" });
+    const yine = await oturum.modelSecenekleri();
+    expect(yine.ok && yine.deger.bildirim).toBeUndefined();
+    // the test call carries the chosen key
+    expect(await oturum.anahtarDene()).toEqual({ ok: true, deger: { model: "kendi:k1|m1" } });
   });
 });

@@ -60,10 +60,10 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           model: () => modelAktarici(getir),
           anahtarKasasi: {
             durum: () => anahtarDurumu(getir),
-            koy: (a: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string }) => anahtarKoy(getir, a, kapsam, secenek ?? {}),
-            sil: (kapsam: "kendi" | "ofis") => anahtarSil(getir, kapsam),
+            koy: (a: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }) => anahtarKoy(getir, a, kapsam, secenek ?? {}),
+            sil: (kapsam: "kendi" | "ofis", id?: string) => anahtarSil(getir, kapsam, id),
             modeller: () => modelSecenekleri(getir),
-            dene: (secim: { model?: string; efor?: string }) => anahtarDene(getir, secim),
+            dene: (secim: { anahtar?: string; model?: string; efor?: string }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
           belgeler: belgeAktarici(getir),

@@ -106,39 +106,82 @@ describe("model and keys through the relay", () => {
     expect(await dene("model_reddetti")).toEqual({ ok: false, kod: "model_reddetti" });
   });
 
-  it("key status shows the provider, the last four characters and the day, never the key", async () => {
-    const d = await anahtarDurumu(async () => yanit(200, { kendi: { saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24", anahtar: "sizmamali" }, ofis: null, yonetici: true, saglayicilar: [{ id: "nvidia", ad: "NVIDIA" }, { id: 5 }] }));
-    expect(d).toEqual({ ok: true, deger: { kendi: { saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, yonetici: true, saglayicilar: [{ id: "nvidia", ad: "NVIDIA" }] } });
+  it("key status carries both lists and the limit, never the key", async () => {
+    const o = { id: "k1", ad: "NVIDIA (ofis)", saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" };
+    const d = await anahtarDurumu(async () => yanit(200, { kendi: { ...o, anahtar: "sizmamali" }, ofis: null, kendiListe: [{ ...o, anahtar: "sizmamali" }, { id: "k2", son4: "WXYZ", tarih: "2026-11-25" }, { son4: 5 }], ofisListe: [], azami: 3, yonetici: true, saglayicilar: [{ id: "nvidia", ad: "NVIDIA" }, { id: 5 }] }));
+    expect(d).toEqual({ ok: true, deger: { kendi: o, ofis: null, kendiListe: [o, { id: "k2", ad: "", saglayici: "", model: "", son4: "WXYZ", tarih: "2026-11-25" }], ofisListe: [], azami: 3, yonetici: true, saglayicilar: [{ id: "nvidia", ad: "NVIDIA" }] } });
+    // an old relay sends only the first key of each owner: that is the whole list
+    const eski = await anahtarDurumu(async () => yanit(200, { kendi: { saglayici: "nvidia", model: "", son4: "ABCD", tarih: "2026-11-24" }, ofis: null, yonetici: false, saglayicilar: [] }));
+    expect(eski).toMatchObject({ ok: true, deger: { kendiListe: [{ son4: "ABCD", id: "" }], ofisListe: [], azami: 1 } });
     expect(await anahtarDurumu(async () => yanit(401, {}))).toEqual({ ok: false, kod: "giris_yok" });
   });
 
-  it("stores a key with its provider (or lets the relay recognise it) and removes it", async () => {
+  it("adds a key beside the others with its name and provider (or lets the relay recognise it)", async () => {
     const istekler: { url: string; yontem: string; govde: unknown }[] = [];
     const getir: Getir = async (url, init) => {
       istekler.push({ url, yontem: init.method, govde: init.body ? JSON.parse(init.body) : null });
-      return yanit(200, { ozet: { saglayici: "openai", model: "", son4: "WXYZ", tarih: "2026-11-24" } });
+      return yanit(200, { kaydedildi: true, id: "k9", ozet: { id: "k9", ad: "Ofis", saglayici: "openai", model: "", son4: "WXYZ", tarih: "2026-11-24" }, liste: [] });
     };
-    expect(await anahtarKoy(getir, "sk-x", "ofis", { saglayici: "openai" })).toEqual({ ok: true, deger: { saglayici: "openai", model: "", son4: "WXYZ", tarih: "2026-11-24" } });
+    expect(await anahtarKoy(getir, "sk-x", "ofis", { saglayici: "openai", ad: " Ofis " })).toEqual({ ok: true, deger: { id: "k9", ad: "Ofis", saglayici: "openai", model: "", son4: "WXYZ", tarih: "2026-11-24" } });
     await anahtarKoy(getir, "bir-anahtar", "kendi", { saglayici: "diger", taban: "https://api.example.test/v1" });
-    expect(await anahtarSil(getir)).toEqual({ ok: true, deger: undefined });
+    await anahtarKoy(getir, "bir-anahtar");
     expect(istekler).toEqual([
-      { url: "/aktarici/anahtar?kapsam=ofis", yontem: "put", govde: { anahtar: "sk-x", saglayici: "openai" } },
-      { url: "/aktarici/anahtar?kapsam=kendi", yontem: "put", govde: { anahtar: "bir-anahtar", saglayici: "diger", taban: "https://api.example.test/v1" } },
-      { url: "/aktarici/anahtar?kapsam=kendi", yontem: "delete", govde: null },
+      { url: "/aktarici/anahtar?kapsam=ofis", yontem: "put", govde: { anahtar: "sk-x", ekle: true, ad: "Ofis", saglayici: "openai" } },
+      { url: "/aktarici/anahtar?kapsam=kendi", yontem: "put", govde: { anahtar: "bir-anahtar", ekle: true, saglayici: "diger", taban: "https://api.example.test/v1" } },
+      { url: "/aktarici/anahtar?kapsam=kendi", yontem: "put", govde: { anahtar: "bir-anahtar", ekle: true } },
     ]);
-    expect(await anahtarKoy(async () => yanit(400, {}), "kisa")).toEqual({ ok: false, kod: "anahtar_red" });
-    expect(await anahtarKoy(async () => yanit(400, { kod: "saglayici_sec" }), "taninmayan")).toEqual({ ok: false, kod: "saglayici_sec" });
-    expect(await anahtarKoy(async () => yanit(400, { kod: "adres_gecersiz" }), "x", "ofis", { saglayici: "diger", taban: "http://x" })).toEqual({ ok: false, kod: "adres_gecersiz" });
   });
 
-  it("lists the models of the key in use and tests a choice", async () => {
-    expect(await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b", 3], eforlar: ["low", "high"] }))).toEqual({ ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"] } });
+  it("each refusal of adding a key has its own code", async () => {
+    const koy = (status: number, govde: unknown, kapsam: "kendi" | "ofis" = "kendi") => anahtarKoy(async () => yanit(status, govde), "x", kapsam, {});
+    expect(await koy(400, {})).toEqual({ ok: false, kod: "anahtar_red" });
+    expect(await koy(400, { kod: "anahtar_bicimi" })).toEqual({ ok: false, kod: "anahtar_red" });
+    expect(await koy(400, { kod: "saglayici_sec" })).toEqual({ ok: false, kod: "saglayici_sec" });
+    expect(await koy(400, { kod: "adres_gecersiz" })).toEqual({ ok: false, kod: "adres_gecersiz" });
+    expect(await koy(403, { kod: "yonetici_degil" }, "ofis")).toEqual({ ok: false, kod: "yonetici_degil" });
+    expect(await koy(409, { kod: "anahtar_var" })).toEqual({ ok: false, kod: "anahtar_var" });
+    expect(await koy(409, { kod: "anahtar_cok" })).toEqual({ ok: false, kod: "anahtar_cok" });
+    expect(await koy(401, {})).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await koy(500, {})).toEqual({ ok: false, kod: "baglanti_yok" });
+  });
+
+  it("removes one key by id and scope, or (no id) all of an owner's", async () => {
+    const istekler: { url: string; yontem: string }[] = [];
+    const getir: Getir = async (url, init) => (istekler.push({ url, yontem: init.method }), yanit(200, { silindi: true, liste: [] }));
+    expect(await anahtarSil(getir, "ofis", "k2")).toEqual({ ok: true, deger: undefined });
+    expect(await anahtarSil(getir, "kendi", "a/b")).toEqual({ ok: true, deger: undefined });
+    expect(await anahtarSil(getir)).toEqual({ ok: true, deger: undefined });
+    expect(istekler).toEqual([
+      { url: "/aktarici/anahtar?id=k2&kapsam=ofis", yontem: "delete" },
+      { url: "/aktarici/anahtar?id=a%2Fb&kapsam=kendi", yontem: "delete" },
+      { url: "/aktarici/anahtar?kapsam=kendi", yontem: "delete" },
+    ]);
+    expect(await anahtarSil(async () => yanit(404, { kod: "anahtar_yok" }), "kendi", "zz")).toEqual({ ok: false, kod: "anahtar_yok" });
+    expect(await anahtarSil(async () => yanit(403, { kod: "yonetici_degil" }), "ofis", "k1")).toEqual({ ok: false, kod: "yonetici_degil" });
+    expect(await anahtarSil(async () => yanit(401, {}), "kendi", "k1")).toEqual({ ok: false, kod: "giris_yok" });
+    expect(await anahtarSil(async () => yanit(500, {}), "kendi", "k1")).toEqual({ ok: false, kod: "baglanti_yok" });
+  });
+
+  it("lists the models of every key this person may use, one group per key, and tests a choice", async () => {
+    const m = await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b", 3], eforlar: ["low", "high"], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b", 7] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }, { ad: "anahtarsız" }] }));
+    expect(m).toEqual({ ok: true, deger: { saglayici: "nvidia", varsayilan: "", modeller: ["a", "b"], eforlar: ["low", "high"], gruplar: [{ anahtar: "kendi:k1", kapsam: "kendi", ad: "Benim", saglayici: "nvidia", son4: "ABCD", varsayilan: "a", modeller: ["a", "b"] }, { anahtar: "ofis:k2", kapsam: "ofis", ad: "", saglayici: "openai", son4: "WXYZ", varsayilan: "", modeller: [] }] } });
+    expect(await modelSecenekleri(async () => yanit(200, { saglayici: "nvidia", modeller: ["a"] }))).toMatchObject({ ok: true, deger: { gruplar: [] } });
     expect(await modelSecenekleri(async () => yanit(409, {}))).toEqual({ ok: false, kod: "anahtar_yok" });
     const govdeler: unknown[] = [];
-    expect(await anahtarDene(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { calisiyor: true, model: "a" })), { model: "a", efor: "low" })).toEqual({ ok: true, deger: { model: "a" } });
-    expect(govdeler).toEqual([{ model: "a", efor: "low" }]);
+    expect(await anahtarDene(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}")), yanit(200, { calisiyor: true, model: "a" })), { anahtar: "ofis:k2", model: "a", efor: "low" })).toEqual({ ok: true, deger: { model: "a" } });
+    expect(govdeler).toEqual([{ anahtar: "ofis:k2", model: "a", efor: "low" }]);
     expect(await anahtarDene(async () => yanit(422, { kod: "model_yok" }))).toEqual({ ok: false, kod: "model_yok" });
     expect(await anahtarDene(async () => yanit(401, { kod: "anahtar_red" }))).toEqual({ ok: false, kod: "anahtar_red" });
+    expect(await anahtarDene(async () => yanit(409, { kod: "anahtar_yok" }), { anahtar: "kendi:yok" })).toEqual({ ok: false, kod: "anahtar_yok" });
+  });
+
+  it("a question names its key when the person chose one", async () => {
+    const govdeler: Record<string, unknown>[] = [];
+    const host = modelAktarici(async (_u, init) => (govdeler.push(JSON.parse(init.body ?? "{}") as Record<string, unknown>), yanit(200, { text: "Tamam", model: "a" })));
+    await sor(temizYap("Soru"), { modelTier: "default", model: "a", anahtar: "ofis:k2" }, host);
+    await sor(temizYap("Soru"), { modelTier: "default" }, host);
+    expect(govdeler[0]).toMatchObject({ model: "a", anahtar: "ofis:k2" });
+    expect(govdeler[1]).not.toHaveProperty("anahtar");
   });
 });
 
