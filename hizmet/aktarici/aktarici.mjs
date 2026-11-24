@@ -370,12 +370,14 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
   // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
   // unset means the highest this shape knows
   const eforu = efor === "low" || efor === "medium" ? efor : "high";
+  const bitis = Date.now() + sure;
   const gonder = (ek) =>
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
-      signal: AbortSignal.timeout(sure),
+      // every attempt shares one deadline: a retry never makes the lawyer wait longer than the limit
+      signal: AbortSignal.timeout(Math.max(1, bitis - Date.now())),
     });
   const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
   let y, g = null, text = null;
@@ -389,7 +391,7 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
       text = metni(g);
       // a thinking model can spend its whole answer on thinking: ask once more without the effort setting
       if (text === null) {
-        y = await gonder({});
+        y = await gonder({ max_tokens: 16000 });
         g = y.status === 200 ? await y.json().catch(() => null) : null;
         text = metni(g);
       }

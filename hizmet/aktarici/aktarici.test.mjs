@@ -597,3 +597,15 @@ test("model listesinde yalnız yazı yazan modeller kalır", async () => {
   const getir = async () => new Response(JSON.stringify({ data: ["meta/llama-4-70b-instruct", "nvidia/embed-qa-4", "nvidia/ai-synthetic-video-detector", "fastino/gliner2-pii", "nvidia/rerank-qa-mistral-4b", "openai/whisper-large-v3", "mistralai/mistral-large-4"].map((id) => ({ id })) }), { status: 200 });
   assert.deepEqual(await modelListesi({ saglayici: "nvidia", anahtar: "k" }, getir), ["meta/llama-4-70b-instruct", "mistralai/mistral-large-4"]);
 });
+
+test("yeniden denemeler tek bir süreyi paylaşır", async () => {
+  let n = 0;
+  const yavas = (_adres, init) => new Promise((coz, reddet) => {
+    n += 1;
+    init.signal.addEventListener("abort", () => reddet(init.signal.reason));
+    if (n === 1) setTimeout(() => coz(new Response("{}", { status: 500 })), 60);
+  });
+  const t = Date.now();
+  await assert.rejects(() => uyumluCagir({ taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x", getir: yavas, sure: 100 }), (e) => e.kod === "zaman_asimi");
+  assert.ok(Date.now() - t < 180, "the second attempt got only what was left of the limit");
+});
