@@ -28,3 +28,10 @@ export function useOturum(): OturumGorunumu {
   const d = useSyncExternalStore(o.abone, o.al, o.al);
   return { ...d, islem: o };
 }
+
+/** Like `useOturum`, but null outside a session (a window shown on its own). */
+export function useOturumOpsiyonel(): OturumGorunumu | null {
+  const o = useContext(Baglam);
+  const d = useSyncExternalStore(o ? o.abone : () => () => undefined, o ? o.al : () => null, o ? o.al : () => null);
+  return o && d ? { ...d, islem: o } : null;
+}

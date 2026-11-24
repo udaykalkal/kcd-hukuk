@@ -2,6 +2,9 @@ import { useState } from "react";
 import { alanUygula, alanlar, gonderildiIsaretle, KANALLAR, oneriKoy, oneriSil, uygula, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { ekranKaydi, kayitSatiri } from "../../kayitDurumu";
+import { disaAktar } from "../../../servis/disaAktar";
+import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
+import { useOturumOpsiyonel } from "../../kancalar";
 import { AgentKutu } from "./AgentKutu";
 import { taslakSil, taslakYaz } from "./taslakDurum";
 
@@ -53,12 +56,42 @@ export function BelgePencere({
   const [uyari, setUyari] = useState("");
   const [oneriYazi, setOneriYazi] = useState("");
   const [klasor, setKlasor] = useState("");
+  const oturum = useOturumOpsiyonel();
+  const [driveDurum, setDriveDurum] = useState("");
+  const baglandi = oturum?.magaza != null && oturum.profil != null;
   const bosluklar = alanlar(taslak);
   const kayit = kayitSatiri(ekranKaydi(klasor));
   const panel = mode === "page" ? (gorunum === "paper" ? "kontrol" : gorunum) : gorunum;
 
   function yaz(sonraki: Taslak) {
     taslakYaz(sonraki);
+  }
+
+  const paragraflar = taslak.paragraflar.map((p) => ({ metin: p.metin }));
+
+  /** Word on this computer: a download, nothing is written to a sheet. */
+  function wordIndir() {
+    const r = disaAktar(paragraflar, "docx");
+    if (!r.ok) {
+      setUyari(hataMetni(r.kod, r.p ?? {}));
+      return;
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([new Uint8Array(r.deger)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
+    a.download = `${taslak.ad}.docx`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function driveKaydet() {
+    if (!oturum) return;
+    const drive = await oturum.islem.drive();
+    if (!drive) {
+      setDriveDurum("Drive bağlı değil. Belge bu cihazda duruyor.");
+      return;
+    }
+    const r = await belgeyiDriveKaydet({ drive, oturum: oturum.islem, paragraflar, bicim: "docx", baslik: taslak.ad, surum: 1, tarih: simdi, ...(taslak.dosyaNo ? { dosya: taslak.dosyaNo } : {}), ...(dosya?.muvekkil ? { muvekkil: dosya.muvekkil } : {}), ...(dosya?.esas ? { esas: dosya.esas } : {}) });
+    setDriveDurum(r.ok ? `Drive'a kaydedildi: ${r.deger.ad}` : `Kaydedilmedi. ${hataMetni(r.kod, r.p ?? {})} Belge bu cihazda duruyor, yeniden deneyin.`);
   }
 
   function isaretle() {
@@ -82,12 +115,13 @@ export function BelgePencere({
             <span className="chip">{taslak.dosyaNo}</span>
             <span className="chip">{taslak.sablon}</span>
             <span className="chip" role="status">{kayit}</span>
+            {driveDurum ? <span className="chip" role="status">{driveDurum}</span> : null}
             {taslak.gonderim ? <span className="chip">İşaret · {taslak.gonderim.kanal} · {tr(taslak.gonderim.tarih)}. Başvuru yapılmadı.</span> : null}
           </div>
         </div>
         <div className="dw-acts">
-          <button type="button" className="btn" disabled title={YAZMA}>Dışa aktar</button>
-          <button type="button" className="btn" disabled title={YAZMA}>Drive’a kaydet</button>
+          <button type="button" className="btn" onClick={wordIndir}>Dışa aktar (Word)</button>
+          <button type="button" className="btn" disabled={!baglandi} title={baglandi ? "" : "Önce tablolara bağlanın"} onClick={() => void driveKaydet()}>Drive’a kaydet</button>
           <button type="button" className="btn" disabled title={YAZMA}>Yazdır</button>
           <button type="button" className="btn" onClick={() => setGonder((v) => !v)}>Gönderildi</button>
           <button type="button" className="btn" title={YAZMA}>Şablon ekle</button>

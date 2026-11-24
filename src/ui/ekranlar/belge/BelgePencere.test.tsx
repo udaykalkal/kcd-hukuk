@@ -58,9 +58,11 @@ describe("belge penceresi kayıt durumu", () => {
     expect(screen.getByRole("status").textContent).toBe("Kaydedilmedi. Yazma kapalı.");
     expect(govde()).toContain("Taslak yalnız bellekte durur. Sayfa yenilenince silinir.");
     expect(govde()).toMatch(/revizyon kontrolü doğrulanmadan/);
-    for (const ad of ["Dışa aktar", "Drive’a kaydet", "Yazdır"]) {
+    // not connected: nothing reaches Drive and nothing is printed; the Word download is a local file and stays open
+    for (const ad of ["Drive’a kaydet", "Yazdır"]) {
       expect(screen.getByRole("button", { name: ad }).hasAttribute("disabled")).toBe(true);
     }
+    expect(screen.getByRole("button", { name: "Dışa aktar (Word)" }).hasAttribute("disabled")).toBe(false);
     expect(govde().includes("Kaydedildi.")).toBe(false);
   });
 

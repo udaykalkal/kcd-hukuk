@@ -1,5 +1,6 @@
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import { ortam } from "../google/ortam";
+import { driveClaude } from "../google/drive";
 import { plugKur } from "../google/plug";
 import { sheetsClaude } from "../google/sheets";
 import type { OturumKaynagi } from "./oturum";
@@ -36,6 +37,9 @@ export function uretimKaynagi(): OturumKaynagi {
     cihaz: cihazIdAl(),
     simdi: () => new Date(),
     uuid: () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now())),
+    async drive() {
+      return ortam() === "claude" ? driveClaude() : null;
+    },
     async sheets(dosya) {
       if (ortam() !== "claude") return null;
       const p = await plugKur({ dosya, sheets: { claude: sheetsClaude(), rest: null }, restKod: "giris_yok", claudeModel: null, anahtarModel: null });

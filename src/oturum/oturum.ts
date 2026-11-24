@@ -12,6 +12,7 @@ import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisi
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
 import { kirliDurusmalar, takipKur, type TakvimDurumu } from "./takip";
+import type { DrivePlug } from "../google/drive";
 import type { TakvimPlug } from "../google/takvim";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
@@ -33,6 +34,8 @@ export interface OturumKaynagi {
   cihaz?: string;
   /** The Calendar source, or null when nobody can serve it (the chip then says so). Optional: a page with no Calendar still works. */
   takvim?: (baglantiDosyasi: string) => Promise<TakvimPlug | null>;
+  /** The Drive source, or null when nobody can serve it (documents then stay in memory). */
+  drive?: (baglantiDosyasi: string) => Promise<DrivePlug | null>;
   /** Waits this many milliseconds (default: a real timer). A test passes one that returns at once. */
   bekle?: (ms: number) => Promise<void>;
   /** Forms that are open and unsaved, counted in the end-of-session dialog (K-040). */
@@ -101,6 +104,8 @@ export interface Oturum {
   degisimiKapat(anahtar: string): void;
   /** "Google Takvim'e yaz" / "Onar": every upcoming hearing is made equal in Calendar again (D-23). */
   takvimiOnar(): Promise<void>;
+  /** The Drive plug of this connect, or null. */
+  drive(): Promise<DrivePlug | null>;
   /** A new command id: made once per press by `useKomut`, so a repeated press or a retry is the same command (K-046). */
   komutNo(): string;
   /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
@@ -344,6 +349,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
     komutCalistir: (plan) => calistir(plan),
     komutNo: () => k.uuid(),
+    drive: async () => (d.isaretci && k.drive ? await k.drive(d.isaretci.id) : null),
     async takvimiOnar() {
       yap({ takvim: await takip.onar() });
     },
