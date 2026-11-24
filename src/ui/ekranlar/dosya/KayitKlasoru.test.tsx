@@ -63,13 +63,13 @@ describe("Yeni dosya / Yeni müvekkil open the Drive folder by themselves", () =
     menu(t, "Dosya");
     await dosyaAc();
     const bildirim = await screen.findByRole("status", { name: "Komut sonucu" });
-    await waitFor(() => expect(within(bildirim).getByRole("link", { name: /Klasör açıldı: D-1140 · İst\. 5\. Asliye Ticaret 2026\/77/ })).toBeTruthy());
+    await waitFor(() => expect(within(bildirim).getByRole("link", { name: /Klasör açıldı: D-1140 · İst\. 5\. Asliye Ticaret 2026-77/ })).toBeTruthy());
     // the link writes follow the record's own write; one that waited for the request budget is made again from the waiting list
     t.ileri(61_000);
     await act(async () => {
       await t.oturum.bekleyenDene();
     });
-    expect(depo.klasorler.map((k) => k.ad)).toEqual(["M-0001 Kurgu Ltd", "D-1140 · İst. 5. Asliye Ticaret 2026/77", "1- Dilekçelerimiz", "2- Duruşma Tutanakları", "3- Mahkeme Kararları", "4- Müzekkere Cevapları"]);
+    expect(depo.klasorler.map((k) => k.ad)).toEqual(["M-0001 Kurgu Ltd", "D-1140 · İst. 5. Asliye Ticaret 2026-77", "1- Dilekçelerimiz", "2- Duruşma Tutanakları", "3- Mahkeme Kararları", "4- Müzekkere Cevapları"]);
     expect(dosyalar().find((s) => s[0] === "D-1140")?.[17]).toBe("https://drive.google.com/drive/folders/sahte-klasor-0002");
     expect(muvekkiller().find((s) => s[0] === "M-0001")?.[14]).toBe("https://drive.google.com/drive/folders/sahte-klasor-0001");
     expect(within(bildirim).getByRole("link").getAttribute("href")).toBe("https://drive.google.com/drive/folders/sahte-klasor-0002");

@@ -75,14 +75,9 @@ export function driveSahte(): SahteDrive {
       const x = canli(id);
       return x ? tamam(sade(yeni(ad, ust, x.mime, x.bayt))) : red("klasor_bulunamadi");
     },
-    async copeAt(id) {
-      const h = sira();
-      if (h) return red(h);
-      const x = canli(id);
-      if (!x) return red("klasor_bulunamadi");
-      if (x.mime === KLASOR_MIME ? cocuklar(id).length > 0 : x.bayt.length > 0) return red("drive_bos_degil");
-      x.copte = true;
-      return tamam(undefined);
+    async copeAt(_id) {
+      // SAFETY RULE (owner, 24.11.2026): the program never deletes or trashes a file, empty or not.
+      return red("silme_yasak");
     },
   };
 }

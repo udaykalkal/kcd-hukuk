@@ -74,16 +74,16 @@ function sozlesme(ad: string, uret: () => { plug: DrivePlug; f: SahteDrive }) {
       expect(c.ok && c.deger.ad).toBe("Cevap v1.docx");
       expect(f.ogeler().filter((x) => x.mime !== KLASOR_MIME)).toHaveLength(2);
     });
-    it("only an empty thing goes to the trash", async () => {
+    it("nothing ever goes to the trash: not a full folder, not a file, not even an empty folder (the owner's safety rule)", async () => {
       const { plug, f } = uret();
       f.klasorKur("k1");
       f.klasorKur("bos");
       const y = await plug.yukle({ ad: "a", ust: "k1", bayt: BAYT, mime: "a/b" });
-      expect(await plug.copeAt("k1")).toMatchObject({ ok: false, kod: "drive_bos_degil" });
-      expect(await plug.copeAt(y.ok ? y.deger.id : "")).toMatchObject({ ok: false, kod: "drive_bos_degil" });
-      expect(await plug.copeAt("bos")).toEqual({ ok: true, deger: undefined });
-      expect(f.copteki()).toEqual(["bos"]);
-      expect(await plug.listele("bos")).toMatchObject({ ok: false, kod: "klasor_bulunamadi" });
+      expect(await plug.copeAt("k1")).toEqual({ ok: false, kod: "silme_yasak" });
+      expect(await plug.copeAt(y.ok ? y.deger.id : "")).toEqual({ ok: false, kod: "silme_yasak" });
+      expect(await plug.copeAt("bos")).toEqual({ ok: false, kod: "silme_yasak" });
+      expect(f.copteki()).toEqual([]);
+      expect(await plug.listele("bos")).toMatchObject({ ok: true });
     });
     it("a quota or network failure is a code, not a throw", async () => {
       const { plug, f } = uret();

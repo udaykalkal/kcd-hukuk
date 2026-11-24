@@ -627,6 +627,18 @@ when all eight have an answer and what was found is fixed or listed:
       folder and row BK-0002 with D-9001 in BELGE KAYITLARI. Left: the first saved file says v2 (should be v1);
       "Agent'a düzelt", İndir (UDF, PDF), Yazdır and "Sunuldu" tried on the hosted site; dock and phone width looked
       at; drafts still live only on this device until saved (the database fixes that).
+- [x] **SAFETY RULE — the program never deletes a file** (owner, 24.11.2026 night: "ZERO chance… it can read files,
+      create new folders and save new files"). Built: the relay refuses every delete or trash request at the one
+      function all Drive calls pass through (tested with eight ways of asking); reading a PDF or Word file no longer
+      makes and removes a temporary copy — the converted copy is kept in "KCD Hukuk · okuma önbelleği" (which also
+      makes the second read instant); the page's old "trash an empty file" function always refuses. Rule written in
+      `AGENTS.md`.
+- [~] **5.4d (walked on the local copies 24.11.2026 with an isolated test client folder):** "Dosyayı aç" for the test
+      client made D-9002, the müvekkil folder "M-0289 …", inside it "D-9002 · <mahkeme> <esas>" with the four standard
+      subfolders, the notice showed "Klasör açıldı" with its link; the müvekkil's link was written to its sheet row;
+      **the dosya's link was still not in its row minutes later** ("bağlantı kayda birazdan yazılacak": the write
+      waited on the request budget) — to fix before this is called done; the whole step took about 35 s — to speed up
+      (the three sheet writes in one). Folder names now write an esas as 2026-77.
 - [~] **5.4d New müvekkil / new dosya: number, folder and link by themselves** (owner, 24.11.2026). The number is taken
       automatically today (highest + 1; becomes a transaction with the database). New: on "Müvekkili ekle" a folder
       "<M-no> <ad>" is opened under the office's müvekkil kökü; on "Dosyayı aç" a folder "<D-no> · <konu or mahkeme and
@@ -691,7 +703,42 @@ when all eight have an answer and what was found is fixed or listed:
       maktu, icra) → icra dosya hesabı (tahsil harcı, takip sonrası faiz) → kira artışı (12 aylık TÜFE) → then
       tazminat (destekten yoksun kalma, iş göremezlik), değer kaybı, miras payı, infaz, arabuluculuk ücreti. Every
       rate comes from Resmî tablolar with its yürürlük date; a table that is out of date says so on the result.
-- [ ] **5.9b Müvekkil, Belgeler, Resmî tablolar, Büro / Ayarlar, profile photos.**
+- [ ] **5.9c Every calculator, in full detail, by field of law** (owner, 24.11.2026 night: "calculators are all
+      incomplete… as much detail as possible for ceza, iş hukuku, corporate, every possible calculator, and correct").
+      Each one follows §4i E (inputs, the working line by line, the basis with its date, save / copy / print), is
+      checked against a worked example the office confirms, and is cross-checked during building against an
+      independent calculation. The catalogue:
+      - *Usul ve genel:* faiz (yasal, ticari avans, temerrüt, sözleşme; changing rates by period; partial payments by
+        TBK 100), süre hesabı (tatil, adli tatil, e-tebligat), harçlar (başvurma, peşin, karar ve ilam, istinaf,
+        temyiz), gider avansı, vekâlet ücreti (AAÜT: maktu, nispi, seri, kısmi kabul), karşı vekâlet, arabuluculuk
+        ücreti, bilirkişi ve tanık ücretleri, damga vergisi, kamu alacağında gecikme zammı.
+      - *İcra ve iflas:* dosya (kapak) hesabı on any date, takip öncesi ve sonrası faiz, tahsil ve cezaevi harcı by
+        stage, icra vekâlet ücreti, partial collections in order, nafaka ve kira takibi, ihale teminatı ve bedeli,
+        simple sıra cetveli.
+      - *İş hukuku:* kıdem (tavan, damga), ihbar, fazla mesai, hafta tatili, UBGT, yıllık izin, giydirilmiş ücret,
+        brüt ↔ net bordro, işe iade (boşta geçen süre, işe başlatmama), kötü niyet, ayrımcılık ve sendikal tazminat,
+        iş kazasında sürekli iş göremezlik ve destekten yoksun kalma (life table and method named), SGK rücu.
+      - *Ceza:* cezanın belirlenmesi in the order of TCK 61 (temel ceza, artırım, indirim, teşebbüs, iştirak,
+        zincirleme suç, yaş, takdiri indirim), adli para cezası (gün × miktar, çevirme), erteleme ve HAGB koşulları,
+        dava ve ceza zamanaşımı, infaz (koşullu salıverme oranı, denetimli serbestlik, mahsup, tekerrür), ön ödeme.
+      - *Aile ve miras:* nafaka artışı, katılma alacağı ve değer artış payı, miras payları by heirs present, saklı pay
+        ve tenkis, veraset ve intikal vergisi.
+      - *Kira ve taşınmaz:* kira artışı (twelve-month TÜFE), beş yıl sonrası tespit, ecrimisil, tahliye süreleri, tapu
+        harcı, değer artış kazancı, kamulaştırma bedeli faizi.
+      - *Tazminat, trafik, sigorta:* değer kaybı, araç mahrumiyeti, kusura göre paylaştırma, sigorta limiti.
+      - *Ticaret ve şirketler:* kuruluş ve sermaye artırımı giderleri, pay devrinde vergi ve harç, toplantı ve karar
+        nisapları (A.Ş., Ltd.), çağrı ve itiraz süreleri, yedek akçe ve kâr payı, tasfiye ve birleşme takvimi, çek /
+        senet zamanaşımı ve faizi, konkordato süreleri, marka ve patent süre ve harçları.
+      - *Vergi ve idare:* gecikme faizi ve zammı, vergi cezasında indirim, dava açma süreleri.
+- [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
+      in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
+      the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,
+      tebligat ve bilirkişi ücretleri), asgari ücret and kıdem tavanı, gelir vergisi dilimleri — each stored with its
+      in-force date and its source, shown to the yönetici as "yeni oran bulundu: onayla" before a calculator uses it.
+      To check first: which of these have an official data service and its terms and cost (nothing paid is switched
+      on); whether a legal-data connector (such as the one used while building) may be used by the program itself;
+      what must stay a once-a-year confirmed entry.
+- [ ] **5.9b Müvekkil, Belgeler, Büro / Ayarlar, profile photos.**
 - [~] **5.12 Logo** (owner chose A · Lacivert, 24.11.2026): K C D together in serif on the firm's navy with the two
       rules of the firm's wordmark. In: app icons (180, 192, 512), the mark inside the program and on its entry
       screen, the relay's sign-in pages. Sources in `tasarim/logo/`. Left: upload `google-onay-120.png` on Google's

@@ -27,7 +27,8 @@ const bosluk = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /** The title in a dosya folder's name: its subject, else "<mahkeme> <esas>", cut to 80 characters. */
 export function klasorBasligi(g: { konu?: string | undefined; mahkeme?: string | undefined; esas?: string | undefined }): string {
-  const t = bosluk(g.konu ?? "") || bosluk(`${g.mahkeme ?? ""} ${g.esas ?? ""}`);
+  // a folder name cannot hold "/" (Drive would take it; the relay turns it into a space): an esas "2026/77" reads "2026-77"
+  const t = (bosluk(g.konu ?? "") || bosluk(`${g.mahkeme ?? ""} ${g.esas ?? ""}`)).replace(/\s*\/\s*/g, "-");
   return t.length > KLASOR_BASLIK_SINIRI ? t.slice(0, KLASOR_BASLIK_SINIRI).trim() : t;
 }
 

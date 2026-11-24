@@ -108,6 +108,7 @@ export const HATA_METNI = {
   klasor_yok: "Dosyanın Drive klasörü henüz açılmadı.",
   klasor_bulunamadi: "Drive klasörü bulunamadı: seçin ya da geri getirin.",
   drive_bos_degil: "Boş olmayan Drive öğesi çöpe atılmaz.",
+  silme_yasak: "Program hiçbir dosyayı silmez. Silmek gerekiyorsa Google Drive'da kendiniz silin.",
   eposta_gecersiz: "E-posta eksik görünüyor.",
   taslak_olusmadi: "Gmail taslağı oluşturulamadı.",
   tablo_yok: "Bu tablo tanınmıyor.",

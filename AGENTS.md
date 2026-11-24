@@ -17,6 +17,10 @@ Rules:
 - `~/Documents/KCD Hukuk 1.0` (all "old" paths are relative to it) is read-only reference. Re-specify behaviour from it; never copy its globals or
   helpers by name.
 - The office's real sheets are touched only through copies until Phase 4.
+- SAFETY RULE: the program never deletes a file (owner, 24.11.2026: "never be able to delete a file from the app, ZERO chance").
+  No code path may delete or trash anything in Drive: the relay refuses every such request at the one function all Drive
+  calls pass through (`silmeIstegiMi`, with its test), and the page-side `copeAt` always answers `silme_yasak`. Do not add
+  a delete, a trash, an "empty", a temporary file that is removed afterwards, or a way around the guard, for any reason.
 - Nothing that can produce a bill is switched on by the program or by a coding session on its own (owner, 24.11.2026):
   no paid model as a default, no new Cloud service, no larger machine, no billing upgrade. A paid model is used only
   through a key a person added and a model they chose. Anything else that costs money is proposed with its cost and

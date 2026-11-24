@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { aktariciKur, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -439,7 +439,8 @@ function sahteDrive() {
       const q = u.searchParams.get("q");
       const ebeveyn = /^'([^']+)' in parents/.exec(q)[1];
       const isim = / and name = '((?:[^'\\]|\\.)*)'/.exec(q)[1].replace(/\\(.)/g, "$1");
-      return j({ files: Object.entries(D).filter(([, f]) => f.parents[0] === ebeveyn && f.name === isim && f.mimeType.endsWith("folder")).map(([id, f]) => ({ id, name: f.name })) });
+      const yalnizKlasor = /mimeType = /.test(q);
+      return j({ files: Object.entries(D).filter(([, f]) => f.parents[0] === ebeveyn && f.name === isim && (!yalnizKlasor || f.mimeType.endsWith("folder"))).map(([id, f]) => ({ id, name: f.name })) });
     }
     if (p.length === 0) {
       const q = u.searchParams.get("q") ?? "";
@@ -457,7 +458,8 @@ function sahteDrive() {
     if (!f) return j({ error: {} }, 404);
     if (p[1] === "copy") {
       const id = `geciciKopya00000${++n}`;
-      D[id] = { name: "gecici", mimeType: "application/vnd.google-apps.document", parents: f.parents, metin: f.ocr ?? "" };
+      const istenen = init.body ? JSON.parse(init.body) : {};
+      D[id] = { name: istenen.name ?? "gecici", mimeType: "application/vnd.google-apps.document", parents: istenen.parents ?? f.parents, metin: f.ocr ?? "" };
       kayit.kopya.push(id);
       return j({ id });
     }
@@ -501,24 +503,29 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   assert.deepEqual(ara.g.ogeler.map((o) => [o.ad, o.klasorAd]), [["Bilirkişi raporu.pdf", "2026-93 İşçilik"]]);
   assert.deepEqual((await al("/aktarici/belge/ara?q=r")).g.ogeler, []);
 
-  // reading: a Google Doc directly; a PDF through a temporary copy that is always removed; a UYAP file by itself
+  // reading: a Google Doc directly; a PDF through a converted copy that is KEPT in the reading cache (the program
+  // never deletes a file); a UYAP file by itself
   assert.deepEqual((await al("/aktarici/belge/metin?id=belgeGdoc00000001")).g, { id: "belgeGdoc00000001", ad: "Cevap dilekçesi", metin: "Cevap dilekçesi metni", kisaltildi: false });
   assert.equal(d.kayit.kopya.length, 0);
   assert.equal((await al("/aktarici/belge/metin?id=belgePdf000000001")).g.metin, "Taranmış rapor metni");
   assert.equal(d.kayit.kopya.length, 1);
-  assert.deepEqual(d.kayit.silinen, d.kayit.kopya);
+  assert.deepEqual(d.kayit.silinen, []);
+  // the same file again: read from the kept copy, no second copy
+  assert.equal((await al("/aktarici/belge/metin?id=belgePdf000000001")).g.metin, "Taranmış rapor metni");
+  assert.equal(d.kayit.kopya.length, 1);
   assert.equal((await al("/aktarici/belge/metin?id=belgeUdf000000001")).g.metin, "Tensip zaptı");
-  // a scan with no text says so, and its temporary copy is removed too
+  // a scan with no text says so; nothing is deleted then either
   const bos = await al("/aktarici/belge/metin?id=belgeBos000000001");
   assert.deepEqual([bos.durum, bos.g], [422, { kod: "okunamadi" }]);
-  assert.deepEqual(d.kayit.silinen, d.kayit.kopya);
+  assert.deepEqual(d.kayit.silinen, []);
+  assert.equal(d.kayit.istek.some((x) => x.startsWith("DELETE")), false);
   // a file outside the bound folders cannot be read even by its id; no copy is made of it
   const ozel = await al("/aktarici/belge/metin?id=ozelBelge00000001");
   assert.deepEqual([ozel.durum, ozel.g], [403, { kod: "izin_yok" }]);
   assert.equal(d.kayit.kopya.length, 2);
-  // nothing here writes: only GET is accepted, and the only DELETE ever sent was for the relay's own temporary copies
+  // only GET is accepted here, and no DELETE is ever sent to Drive: the program cannot delete a file
   assert.equal((await fetch(`${a.taban}/aktarici/belge/metin?id=belgeGdoc00000001`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
-  assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 2);
+  assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 0);
   await a.kapat();
 });
 
@@ -803,4 +810,25 @@ test("klasör aç: müvekkil ya da dosya klasörü yazılabilen kökün altında
   assert.equal((await ac({ ust: "muvekkilA00000001", ad: "x" }, "uye@example.test", "https://kotu.example")).status, 403);
   assert.equal(d.kayit.acilan.length, 3);
   await a.kapat();
+});
+
+test("GÜVENLİK KURALI: program hiçbir dosyayı silemez; silen ya da çöpe atan hiçbir istek aktarıcıdan çıkmaz", () => {
+  const D = "https://www.googleapis.com/drive/v3/files";
+  for (const [adres, init] of [
+    [`${D}/abc`, { method: "DELETE" }],
+    [`${D}/abc`, { method: "delete" }],
+    [`${D}/abc`, { method: "PATCH", body: JSON.stringify({ trashed: true }) }],
+    [`${D}/abc`, { method: "PATCH", body: '{ "name": "x", "trashed" : true }' }],
+    [`${D}/abc`, { method: "PATCH", body: Buffer.from('{"trashed":true}') }],
+    [`${D}/trash`, { method: "POST" }],
+    ["https://www.googleapis.com/drive/v2/files/abc/trash", { method: "POST" }],
+    ["https://www.googleapis.com/drive/v3/files/emptyTrash", {}],
+  ]) assert.equal(silmeIstegiMi(adres, init), true, `${init.method} ${adres}`);
+  for (const [adres, init] of [
+    [`${D}?q=${encodeURIComponent("'x' in parents and trashed = false")}`, {}],
+    [`${D}/abc?fields=id,name,trashed`, {}],
+    [`${D}/abc/copy`, { method: "POST", body: JSON.stringify({ name: "okuma", parents: ["k"] }) }],
+    [D, { method: "POST", body: JSON.stringify({ name: "Yeni klasör", mimeType: "application/vnd.google-apps.folder" }) }],
+    [`${D}/abc`, { method: "PATCH", body: JSON.stringify({ trashed: false, name: "x" }) }],
+  ]) assert.equal(silmeIstegiMi(adres, init), false, `${init.method ?? "GET"} ${adres}`);
 });

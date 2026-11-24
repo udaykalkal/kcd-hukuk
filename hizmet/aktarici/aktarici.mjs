@@ -63,6 +63,18 @@ export function hedefAdres(yolVeSorgu) {
 // ---------- documents: the office's own Drive folders only ----------
 
 /** KLASÖRLER rows of the connection file (first row = headings) → the folders the office has bound, with their role. */
+/**
+ * True for any request that would delete or trash something: the DELETE method, a body that sets `trashed`, or the
+ * trash endpoints. The relay refuses every one of these before it is sent (the owner's safety rule).
+ */
+export function silmeIstegiMi(adres, init = {}) {
+  const yontem = String(init.method ?? "GET").toUpperCase();
+  if (yontem === "DELETE") return true;
+  if (/\/trash(\b|$)|emptyTrash/i.test(String(adres))) return true;
+  const govde = typeof init.body === "string" ? init.body : Buffer.isBuffer(init.body) ? init.body.toString("utf8", 0, Math.min(init.body.length, 4000)) : "";
+  return /"trashed"\s*:\s*true/i.test(govde);
+}
+
 export function klasorKokleri(satirlar) {
   const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
   const i = (...adlar) => bas.findIndex((x) => adlar.includes(x));
@@ -612,6 +624,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   let kokler = null; // { liste, bitis }
   const ust = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
   const driveIste = async (adres, init = {}) => {
+    // SAFETY RULE (owner, 24.11.2026): the program can never delete a file. No request that deletes or trashes anything
+    // in Drive leaves this relay, whoever asks and for whatever reason.
+    if (silmeIstegiMi(adres, init)) throw { kod: "silme_yasak" };
     const t = await erisimAl();
     if (!t) throw { kod: "giris_yok" };
     return getir(adres, { ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
@@ -623,7 +638,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}`);
     if (y.status !== 200) return kokler?.liste ?? [];
     const rol = (x) => x.toLocaleLowerCase("tr-TR");
-    kokler = { liste: klasorKokleri((await y.json()).values ?? []).filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), bitis: Date.now() + 300_000 };
+    const hepsiK = klasorKokleri((await y.json()).values ?? []);
+    kokler = { liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
   const yolda = new Map();
@@ -655,7 +671,23 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const ogeYap = (f) => ({ id: f.id, ad: f.name ?? "", tur: f.mimeType === KLASOR ? "klasor" : "dosya", mime: f.mimeType ?? "", boyut: Number(f.size ?? 0), degisti: f.modifiedTime ?? "" });
   const tirnak = (x) => String(x).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 
-  /** The text of one file. PDFs, Word files and scans are read by letting Drive convert a temporary copy, removed at once. */
+  /** The folder where converted reading copies are kept: "okuma önbelleği" in the office's application folder, made once. */
+  let onbellekId = null;
+  async function okumaOnbellegi() {
+    if (onbellekId) return onbellekId;
+    await koklerAl();
+    const ebeveyn = kokler?.uygulama ?? "root";
+    const isim = "KCD Hukuk · okuma önbelleği";
+    const q = `'${ebeveyn}' in parents and name = '${tirnak(isim)}' and mimeType = '${KLASOR}' and trashed = false`;
+    const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+    const var_ = v.status === 200 ? ((await v.json()).files ?? [])[0] : null;
+    if (var_) return (onbellekId = var_.id);
+    const y = await driveIste(`${DRIVE}?fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: isim, mimeType: KLASOR, parents: [ebeveyn] }) });
+    if (y.status !== 200) throw { kod: "baglanti_yok" };
+    return (onbellekId = (await y.json()).id);
+  }
+
+  /** The text of one file. PDFs, Word files and scans are read from a converted copy kept in the reading cache. */
   async function metinOku(id) {
     const b = await bilgiAl(id);
     if (!b || !(await kokuBul(id))) throw { kod: "izin_yok" };
@@ -674,16 +706,18 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const y = await driveIste(`${DRIVE}/${encodeURIComponent(id)}?alt=media`);
       if (y.status === 200) metin = await y.text();
     } else {
-      const k = await driveIste(`${DRIVE}/${encodeURIComponent(id)}/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: `kcd-gecici-${Date.now()}`, mimeType: GDOC }) });
-      const gecici = k.status === 200 ? (await k.json()).id : null;
-      if (gecici) {
-        try {
-          metin = await disa(gecici);
-        } finally {
-          // the copy exists only to be read: it is removed whatever happened
-          await driveIste(`${DRIVE}/${encodeURIComponent(gecici)}?supportsAllDrives=true`, { method: "DELETE" }).catch(() => undefined);
-        }
+      // Drive reads a PDF, a Word file or a scan by converting a copy. That copy is KEPT in the office's own reading
+      // cache (nothing is ever deleted): the same file is then read at once the next time.
+      const onbellek = await okumaOnbellegi();
+      const adi = `okuma ${id} ${b.degisti || "0"}`;
+      const q = `'${onbellek}' in parents and name = '${tirnak(adi)}' and trashed = false`;
+      const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+      let kopya = v.status === 200 ? (((await v.json()).files ?? [])[0]?.id ?? null) : null;
+      if (!kopya) {
+        const k = await driveIste(`${DRIVE}/${encodeURIComponent(id)}/copy?ocrLanguage=tr&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: adi, mimeType: GDOC, parents: [onbellek] }) });
+        kopya = k.status === 200 ? (await k.json()).id : null;
       }
+      if (kopya) metin = await disa(kopya);
     }
     metin = metin.replace(/^\uFEFF/, "").trim();
     if (!metin) throw { kod: "okunamadi" };

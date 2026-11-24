@@ -106,21 +106,9 @@ export function driveBaglayici(cagir: AracCagir): DrivePlug {
       if (!ust.trim()) return red("klasor_yok");
       return sar(ust, async () => oge(await cagir("copy_file", { fileId: id, parentId: ust, title: ad })));
     },
-    async copeAt(id) {
-      const m = await sar(id, async () => nesne(await cagir("get_file_metadata", { fileId: id, excludeContentSnippets: true })));
-      if (!m.ok) return m;
-      const o = ogeOku(m.deger);
-      if (o?.mime === KLASOR_MIME) {
-        const c = await this.listele(id);
-        if (!c.ok) return c;
-        if (c.deger.length > 0) return red("drive_bos_degil");
-      } else {
-        const boyut = Number(nesne(m.deger).size ?? nesne(nesne(m.deger).payload).size ?? NaN);
-        if (!(boyut === 0)) return red("drive_bos_degil");
-      }
-      return sar(null, async () => {
-        await cagir("trash_file", { fileId: id });
-      });
+    async copeAt(_id) {
+      // SAFETY RULE (owner, 24.11.2026): the program never deletes or trashes a file, empty or not.
+      return red("silme_yasak");
     },
   };
 }
@@ -202,17 +190,9 @@ export function driveRest(jeton: Jetonlu, getir: Getir): DrivePlug {
       const o = rOge(r.deger.g);
       return o ? tamam(o) : red("baglanti_yok");
     },
-    async copeAt(id) {
-      const m = await cagir("GET", `${TABAN}/${encodeURIComponent(id)}?fields=${encodeURIComponent("id,name,mimeType,size")}`);
-      if (!m.ok) return m;
-      const o = nesne(m.deger.g);
-      if (o.mimeType === KLASOR_MIME) {
-        const c = await this.listele(id);
-        if (!c.ok) return c;
-        if (c.deger.length > 0) return red("drive_bos_degil");
-      } else if (Number(o.size ?? NaN) !== 0) return red("drive_bos_degil");
-      const r = await cagir("PATCH", `${TABAN}/${encodeURIComponent(id)}`, JSON.stringify({ trashed: true })); // katman: baslik-degil
-      return r.ok ? tamam(undefined) : r;
+    async copeAt(_id) {
+      // SAFETY RULE (owner, 24.11.2026): the program never deletes or trashes a file, empty or not.
+      return red("silme_yasak");
     },
   };
 }

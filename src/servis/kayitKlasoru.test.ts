@@ -31,7 +31,7 @@ async function kur(kokler: BelgeKoku[] = KOKLER) {
 describe("klasorBasligi", () => {
   it("takes the subject, else the court and esas, and cuts at 80 characters", () => {
     expect(klasorBasligi({ konu: "  Kira   tespiti ", mahkeme: "X", esas: "1" })).toBe("Kira tespiti");
-    expect(klasorBasligi({ mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77" })).toBe("İst. 5. Asliye Ticaret 2026/77");
+    expect(klasorBasligi({ mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77" })).toBe("İst. 5. Asliye Ticaret 2026-77");
     expect(klasorBasligi({ konu: "a".repeat(120) })).toHaveLength(80);
     expect(klasorBasligi({})).toBe("");
   });
