@@ -315,7 +315,7 @@ export function AsistanKonusma({
               <button type="button" className="ag-tog" aria-expanded={bel} onClick={() => setBelgeAcik(!bel)}>
                 <Ikon ad={bel ? "chevD" : "chevR"} sm />{bel ? `Dosya belgeleri (${belgeler.length} seçili)` : `Belgeler (${belgeler.length})`}
               </button>
-              {bel ? <DosyaBelgeleri klasor={dosya.klasor} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
+              {bel ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo}secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
             </>
           ) : null}
         </div>

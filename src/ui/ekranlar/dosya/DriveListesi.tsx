@@ -4,6 +4,7 @@ import type { BelgeOgesi } from "../../../oturum/oturum";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
+import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 
 /** The address that opens a Drive folder in the browser: the cell's own link, or one built from a bare id. */
 export function klasorAdresi(deger: string): string {
@@ -23,7 +24,7 @@ interface Hata {
  * The files of the dosya's Drive folder, listed in place. A folder row opens that folder here; "‹ Üst klasör" goes back
  * (never above the dosya's own folder); a file opens in Drive in a new tab. Reading only.
  */
-export function DriveListesi({ klasor }: { klasor: string }) {
+export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string }) {
   const { belgeli, islem } = useOturum();
   const kok = klasor.trim() ? klasorKimligi(klasor) : "";
   const [yigin, setYigin] = useState<string[]>([]);
@@ -53,7 +54,13 @@ export function DriveListesi({ klasor }: { klasor: string }) {
 
   const yenidenDene = useCallback(() => setDeneme((n) => n + 1), []);
 
-  if (!kok) return <p className="muted dy-bel-bos">Bu dosyaya Drive klasörü bağlanmamış.</p>;
+  if (!kok) {
+    return (
+      <p className="muted dy-bel-bos">
+        Bu dosyaya Drive klasörü bağlanmamış. {dosya ? <KlasoruSimdiAc dosya={dosya} /> : null}
+      </p>
+    );
+  }
   if (!belgeli) return null;
   const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? a.ad.localeCompare(b.ad, "tr") : a.tur === "klasor" ? -1 : 1));
   return (

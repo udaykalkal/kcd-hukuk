@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
+import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
+import { hataMetni } from "../../../cekirdek/hata";
+import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisIzgara } from "../../../oturum/ortak";
-import { useKomut, useSorgu } from "../../kancalar";
+import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
+import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -22,6 +25,18 @@ function onayIste(yanit: { durum: string; kod?: string }): Onay {
     : null;
 }
 
+/** The number a command put in its activity line: "Dosya açıldı · D-0123" gives "D-0123". */
+const yeniNo = (etkinlik: string | null): string => etkinlik?.split(" · ")[1]?.trim() ?? "";
+
+/** The first büro of a cell that may list several. */
+const ilkBuro = (v: string | undefined): string => (v ?? "").split(/[;,]/)[0]?.trim() ?? "";
+
+/** Says what became of the Drive folder under the command's answer; a refusal never takes the saved record back. */
+function klasorBildir(bildirim: ReturnType<typeof useBildirim>, s: Sonuc<KlasorSonucu>, nerede: string): void {
+  if (s.ok) bildirim.ekle({ metin: `Klasör açıldı: ${s.deger.ad}${s.deger.bagli ? (s.deger.bekliyor ? " (bağlantı kayda birazdan yazılacak)" : "") : " (bağlantısı kayda yazılamadı)"}`, adres: s.deger.adres });
+  else bildirim.ekle({ metin: `Kayıt eklendi; Drive klasörü açılamadı: ${hataMetni(s.kod, s.p)} ${nerede} yeniden deneyebilirsiniz.`, hata: true });
+}
+
 const secili = (v: string): string | undefined => (v.trim() ? v.trim() : undefined);
 
 /** "Yeni dosya": the four kinds, the client, the court; the rest of the columns are filled later on the dosya page. */
@@ -36,6 +51,9 @@ export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
   const [karsi, setKarsi] = useState("");
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
+  const [klasorde, setKlasorde] = useState(false);
+  const o = useOturum();
+  const bildirim = useBildirim();
   const merci = TURLER.find((t) => t[0] === tur)?.[2] ?? "Mahkeme";
 
   async function gonder(e: FormEvent) {
@@ -45,7 +63,19 @@ export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
     if (!y) return;
     setOnay(onayIste(y.yanit));
     setOnayli(false);
-    if (y.yanit.durum !== "reddedildi") onKapat();
+    if (y.yanit.durum === "reddedildi") return;
+    const no = yeniNo(y.etkinlik);
+    const kisi = muvekkiller.find((x) => x.kayit === girdi.m);
+    if (o.belgeli && no && kisi) {
+      setKlasorde(true);
+      try {
+        const s = await dosyaKlasoruAc(o.islem, { dosyaNo: no, baslik: klasorBasligi({ mahkeme, esas }), muvekkilNo: kisi.kayit ?? "", muvekkilAd: kisi.ad ?? "", buro: ilkBuro(kisi.buro), muvekkilKlasoru: kisi.drive ?? "" });
+        klasorBildir(bildirim, s, "Dosya sayfasından");
+      } finally {
+        setKlasorde(false);
+      }
+    }
+    onKapat();
   }
 
   return (
@@ -67,8 +97,9 @@ export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
+      {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
       <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || (onay !== null && !onayli)}>Dosyayı aç</button>
+        <button type="submit" className="btn primary" disabled={komut.calisiyor || klasorde || (onay !== null && !onayli)}>Dosyayı aç</button>
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
     </form>
@@ -85,6 +116,9 @@ export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
   const [vkn, setVkn] = useState("");
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
+  const [klasorde, setKlasorde] = useState(false);
+  const o = useOturum();
+  const bildirim = useBildirim();
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
@@ -93,7 +127,19 @@ export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
     if (!y) return;
     setOnay(onayIste(y.yanit));
     setOnayli(false);
-    if (y.yanit.durum !== "reddedildi") onKapat();
+    if (y.yanit.durum === "reddedildi") return;
+    const no = yeniNo(y.etkinlik);
+    if (o.belgeli && no) {
+      setKlasorde(true);
+      try {
+        const satir = muvekkilBul(ofisIzgara(o.islem.al().magaza), no);
+        const s = await muvekkilKlasoruAc(o.islem, { muvekkilNo: no, ad: ad.trim(), buro: ilkBuro(satir?.buro) });
+        klasorBildir(bildirim, s, "Müvekkil sayfasından");
+      } finally {
+        setKlasorde(false);
+      }
+    }
+    onKapat();
   }
 
   return (
@@ -118,8 +164,9 @@ export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}
+      {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
       <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || (onay !== null && !onayli)}>Müvekkili ekle</button>
+        <button type="submit" className="btn primary" disabled={komut.calisiyor || klasorde || (onay !== null && !onayli)}>Müvekkili ekle</button>
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
     </form>

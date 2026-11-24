@@ -20,6 +20,11 @@ export function KomutBildirimi() {
       {g.satirlar.map((s, i) => (
         <p key={i} className="small">{s}</p>
       ))}
+      {son.ek ? (
+        <p className="small" role={son.ek.hata ? "alert" : undefined}>
+          {son.ek.adres ? <a href={son.ek.adres} target="_blank" rel="noopener">{son.ek.metin}</a> : son.ek.metin}
+        </p>
+      ) : null}
       <div className="btn-row">
         {g.geriAl ? (
           <button type="button" className="btn sm" disabled={calisiyor} onClick={() => void geriAl(son.komutId)}>Geri al</button>

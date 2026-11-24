@@ -2,7 +2,8 @@ import { depoSahte, type SahteDepo } from "../google/depo.sahte";
 import type { SheetsPlug } from "../google/sheets";
 import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import { takvimSahte, type SahteTakvim } from "../google/takvim.sahte";
-import type { BelgeKaynagi } from "../google/aktarici";
+import { klasorKimligi, type BelgeKaynagi, type BelgeKlasorIstegi, type BelgeKlasorSonucu } from "../google/aktarici";
+import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { ClaudeHost } from "../google/claude";
 import { oturumKur, type AnahtarKasasi, type Oturum } from "./oturum";
 import { sahteOfisKur } from "./sahteOfis";
@@ -34,4 +35,40 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   const plug: SheetsPlug = { ...sheets, yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yaz(d, a, v)), yazCok: async (d, l) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yazCok(d, l)) };
   const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date(new Date("2026-11-23T07:00:00Z").getTime() + ek), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim), ...(secenek.kimlik ? { kimlik: async () => secenek.kimlik ?? null, otomatikBaglan: true } : {}), ...(secenek.model ? { model: () => secenek.model ?? null } : {}), ...(secenek.anahtarKasasi ? { anahtarKasasi: secenek.anahtarKasasi } : secenek.anahtarlar ? { anahtarKasasi: anahtarKasasiSahte(secenek.anahtarlar) } : {}), ...(secenek.belgeler ? { belgeler: secenek.belgeler } : {}) });
   return { oturum, sheets, depo, takvim, hava, ileri: (ms) => void (ek += ms) };
+}
+
+/** A folder made in the fake documents source: where it lies, its name and its id. */
+export interface SahteKlasor {
+  id: string;
+  ust: string;
+  ad: string;
+}
+
+/**
+ * The folder-making half of a fake documents source, kept in memory: a name under the same parent is made once and
+ * answers `yeni: false` afterwards, as the relay does. Spread `klasorAc` into a `BelgeKaynagi` fake; `klasorler` is what
+ * was made, in order.
+ */
+export function belgeKlasorDeposuSahte(): { klasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>; klasorler: SahteKlasor[]; reddet: { kod: "klasor_izin_yok" | "klasor_salt_okunur" | "baglanti_yok" | null } } {
+  const klasorler: SahteKlasor[] = [];
+  const reddet: { kod: "klasor_izin_yok" | "klasor_salt_okunur" | "baglanti_yok" | null } = { kod: null };
+  const ac = (ust: string, ad: string): { id: string; ad: string; yeni: boolean } => {
+    const var_ = klasorler.find((k) => k.ust === ust && k.ad === ad);
+    if (var_) return { id: var_.id, ad, yeni: false };
+    const k = { id: `sahte-klasor-${String(klasorler.length + 1).padStart(4, "0")}`, ust, ad };
+    klasorler.push(k);
+    return { id: k.id, ad, yeni: true };
+  };
+  return {
+    klasorler,
+    reddet,
+    async klasorAc(g) {
+      if (reddet.kod) return red(reddet.kod);
+      const ust = klasorKimligi(g.ust);
+      if (!ust) return red("klasor_yok");
+      if (!g.ad.trim()) return red("klasor_adi_bos");
+      const o = ac(ust, g.ad.trim());
+      return tamam({ ...o, adres: `https://drive.google.com/drive/folders/${o.id}`, alt: (g.alt ?? []).map((a) => ac(o.id, a.trim())) });
+    },
+  };
 }

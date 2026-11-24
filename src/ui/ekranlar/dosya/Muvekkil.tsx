@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useKomut, useOturum } from "../../kancalar";
 import { NedenFormu } from "./NedenFormu";
+import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { muvekkilBul, pasifMi, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 
 export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | null }) {
@@ -63,7 +64,7 @@ export function MuvekkilSayfa({ no, okuma }: { no: string; okuma: OfisIzgara | n
               <dt>E-posta</dt><dd>{m.eposta ?? ""}</dd>
               <dt>Adres</dt><dd>{m.adres ?? ""}</dd>
               <dt>Vergi no</dt><dd className="num">{m.vergi ?? ""}</dd>
-              <dt>Drive klasörü</dt><dd>{m.drive ?? ""}</dd>
+              <dt>Drive klasörü</dt><dd>{m.drive ? m.drive : <KlasoruSimdiAc muvekkil={m.kayit ?? no} />}</dd>
             </dl>
           </div>
         </section>

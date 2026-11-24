@@ -5,6 +5,7 @@ import { BELGE_AZAMI } from "../../../servis/asistanIste";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { boyutMetni, klasorKimligi, tarihMetni, type SeciliBelge } from "../belge/BelgeSecici";
+import { KlasoruSimdiAc } from "../dosya/KlasoruSimdiAc";
 
 interface Hata {
   kod: HataKodu;
@@ -17,12 +18,15 @@ interface Hata {
  */
 export function DosyaBelgeleri({
   klasor,
+  dosya,
   secili,
   onDegis,
   onBaska,
   kapali,
 }: {
   klasor: string;
+  /** The dosya's kayıt no: with it, a dosya without a folder offers "Klasörü şimdi aç". */
+  dosya?: string;
   secili: readonly SeciliBelge[];
   onDegis: (yeni: SeciliBelge[]) => void;
   /** Opens the picker for anything outside the dosya. */
@@ -95,7 +99,7 @@ export function DosyaBelgeleri({
   return (
     <div className="ag-belgeler">
       {!kok ? (
-        <p className="small muted">Bu dosyaya Drive klasörü bağlanmamış.</p>
+        <p className="small muted">Bu dosyaya Drive klasörü bağlanmamış. {dosya ? <KlasoruSimdiAc dosya={dosya} /> : null}</p>
       ) : hata ? (
         <div>
           <p role="alert" className="small">{hataMetni(hata.kod, hata.p)}</p>

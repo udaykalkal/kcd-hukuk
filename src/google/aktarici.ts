@@ -282,12 +282,30 @@ export interface BelgeMetni {
   metin: string;
   kisaltildi: boolean;
 }
+/** A folder the relay opened (or found by its name) and the subfolders asked for with it. */
+export interface BelgeKlasorSonucu {
+  id: string;
+  ad: string;
+  /** False when a folder of that name was already there: nothing was made twice. */
+  yeni: boolean;
+  adres: string;
+  alt: { id: string; ad: string; yeni: boolean }[];
+}
+export interface BelgeKlasorIstegi {
+  /** The folder it goes under: an id or a Drive folder link. */
+  ust: string;
+  ad: string;
+  /** Subfolders made inside it (up to 8). */
+  alt?: readonly string[];
+}
 /** What the session needs to browse, search and read documents. Reading only; saving goes through the Drive plug. */
 export interface BelgeKaynagi {
   kokler(): Promise<Sonuc<BelgeKoku[]>>;
   liste(klasor: string): Promise<Sonuc<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] }>>;
   ara(sorgu: string): Promise<Sonuc<BelgeOgesi[]>>;
   metin(id: string): Promise<Sonuc<BelgeMetni>>;
+  /** Opens a folder (with subfolders) under a folder the office may write; absent in sources that only read. */
+  klasorAc?(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
 }
 
 const kokOku = (x: unknown): BelgeKoku => {
@@ -342,6 +360,34 @@ export function belgeAktarici(getir: Getir, kok = ""): BelgeKaynagi {
       if (!s.ok) return s;
       const g = s.deger as Record<string, unknown>;
       return tamam({ id: yazi(g.id) || id, ad: yazi(g.ad), metin: yazi(g.metin), kisaltildi: g.kisaltildi === true });
+    },
+    async klasorAc(g) {
+      const ust = klasorKimligi(g.ust);
+      if (!ust) return red("klasor_yok");
+      const ad = g.ad.trim();
+      if (!ad) return red("klasor_adi_bos");
+      try {
+        const alt = (g.alt ?? []).map((a) => a.trim()).filter(Boolean);
+        const y = await getir(`${kok}${AKTARICI_YOLU}/belge/klasor`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ ust, ad, ...(alt.length ? { alt } : {}) }) });
+        if (y.status === 200) {
+          const o = (await y.json()) as Record<string, unknown>;
+          const id = yazi(o.id);
+          if (!id) return red("baglanti_yok");
+          const oku = (x: unknown) => {
+            const r = (x ?? {}) as Record<string, unknown>;
+            return { id: yazi(r.id), ad: yazi(r.ad), yeni: r.yeni === true };
+          };
+          return tamam({ id, ad: yazi(o.ad) || ad, yeni: o.yeni === true, adres: yazi(o.adres) || `https://drive.google.com/drive/folders/${id}`, alt: (Array.isArray(o.alt) ? o.alt : []).map(oku).filter((a) => a.id) });
+        }
+        if (y.status === 401) return red("giris_yok");
+        const k = await kodu(y);
+        if (y.status === 400) return red(k === "belge_bos" ? "klasor_adi_bos" : "klasor_yok");
+        if (y.status === 403) return red(k === "salt_okunur" ? "klasor_salt_okunur" : "klasor_izin_yok");
+        if (y.status === 404) return red("klasor_bulunamadi");
+        return red("baglanti_yok");
+      } catch {
+        return red("baglanti_yok");
+      }
     },
   };
 }
