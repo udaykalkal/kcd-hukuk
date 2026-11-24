@@ -106,6 +106,13 @@ class Sunucu(Temel):
             finally:
                 e.close()
 
+    def test_ana_sayfa_acik_ve_veri_icermez(self):
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/") as y:
+            html = y.read().decode("utf-8")
+        self.assertIn("çalışıyor", html)
+        self.assertNotIn("gizli", html)
+        self.assertNotIn("kıdem", html.lower())
+
     def test_saglik_acik_gerisi_anahtarli(self):
         self.assertEqual(self.git("/saglik", None), (200, {"ok": True}))
         self.assertEqual(self.git("/durum", None)[0], 401)

@@ -292,8 +292,27 @@ class Isleyici(BaseHTTPRequestHandler):
         h = self.headers.get("Authorization", "")
         return h.startswith("Bearer ") and hmac.compare_digest(h[7:], self.token)
 
+    def _sayfa(self):
+        hazir = paketler()
+        govde = (
+            "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+            "<title>KCD İçtihat hizmeti</title><body style='font:16px system-ui;max-width:40em;margin:3em auto;padding:0 1em'>"
+            "<h1>KCD İçtihat hizmeti çalışıyor</h1>"
+            f"<p>Hazır kaynaklar: <b>{', '.join(KAYNAKLAR[k]['ad'] for k in hazir) or 'henüz yok'}</b>.</p>"
+            "<p>Bu sayfada arama yoktur. Hizmet, KCD uygulamasının <b>Hukuk → İçtihat</b> sekmesinden kullanılır: oraya bu sayfanın adresini "
+            "ve sunucuyu başlatırken ekrana yazılan <b>erişim anahtarını</b> girin. Kaynak indirmek de oradan yapılır.</p>"
+            "<p style='color:#666'>Anahtar bu klasörde <code>ayar.json</code> dosyasındadır; kimseyle paylaşmayın.</p></body>"
+        ).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(govde)))
+        self.end_headers()
+        self.wfile.write(govde)
+
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path in ("/", "/index.html"):
+            return self._sayfa()
         if u.path == "/saglik":
             return self._yanit(200, {"ok": True})
         if not self._yetkili():
