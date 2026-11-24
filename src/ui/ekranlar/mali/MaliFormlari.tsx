@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bol, kurusOku, type Kurus } from "../../../cekirdek/para";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
+import { FormAlt, type YeniBitti, type YeniFormOz } from "../ortak/FormAlt";
 
 export interface Secenek {
   kayit: string;
@@ -17,21 +18,26 @@ export function ayEkle(iso: string, n: number): string {
   return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(g, son)).padStart(2, "0")}`;
 }
 
-function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; children: React.ReactNode; mesgul: boolean; dugme: string; hata: string }) {
+/** A form without its window: its fields, the words of a refusal, and the buttons. `onGonder` answers null when nothing was saved. */
+function FormKabi({ baslik, onGonder, onBasari, children, mesgul, dugme, hata, devre, ipucu, onKapat, ardisik, onArdisik }: { baslik: string; onGonder: () => Promise<YeniBitti | null>; onBasari: (b: YeniBitti) => void; children: ReactNode; mesgul: boolean; dugme: string; hata: string; devre?: boolean; ipucu?: string; onKapat: () => void; ardisik?: boolean | undefined; onArdisik?: ((v: boolean) => void) | undefined }) {
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    if (await onGonder()) onKapat();
+    const b = await onGonder();
+    if (b) onBasari(b);
   }
   return (
+    <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
+      {children}
+      {hata ? <p className="small" role="alert">{hata}</p> : null}
+      <FormAlt dugme={dugme} mesgul={mesgul} {...(devre !== undefined ? { devre } : {})} {...(ipucu ? { ipucu } : {})} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+    </form>
+  );
+}
+
+function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; children: ReactNode; mesgul: boolean; dugme: string; hata: string }) {
+  return (
     <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
-      <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
-        {children}
-        {hata ? <p className="small" role="alert">{hata}</p> : null}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={mesgul}>{dugme}</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-        </div>
-      </form>
+      <FormKabi baslik={baslik} onGonder={async () => ((await onGonder()) ? { etkinlik: null } : null)} onBasari={onKapat} mesgul={mesgul} dugme={dugme} hata={hata} onKapat={onKapat}>{children}</FormKabi>
     </Pencere>
   );
 }
@@ -65,27 +71,54 @@ const YONTEM = [["", "Belirtilmedi"], ["havale", "Havale / EFT"], ["nakit", "Nak
 
 /** "Tahsilat ekle", and "Ödendi" of one instalment (the same sheet, pre-filled): the lawyer picks the date and the way. */
 export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller: Secenek[]; bugun: string; on?: TahsilatOn; onKapat: () => void }) {
-  const komut = useKomut();
   const [m, setM] = useState(on?.muvekkil ?? "");
+  return (
+    <Pencere baslik="Tahsilat ekle" onKapat={onKapat} disKapatir={false}>
+      <TahsilatFormuGovde
+        muvekkil={m || (muvekkiller[0]?.kayit ?? "")}
+        bugun={bugun}
+        {...(on ? { on } : {})}
+        ust={
+          <>
+            {on?.anlasma ? <p className="small muted">Anlaşma {on.anlasma} · taksit {on.taksit}</p> : null}
+            <MuvekkilSecimi id="th-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
+          </>
+        }
+        onBitti={onKapat}
+        onKapat={onKapat}
+      />
+    </Pencere>
+  );
+}
+
+/** The fields of "Tahsilat ekle" for one müvekkil (and one dosya, when the payment is for it): amount, day, way, note. */
+export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, onKapat, ardisik, onArdisik }: { muvekkil: string; dosya?: string; bugun: string; on?: TahsilatOn } & YeniFormOz) {
+  const komut = useKomut();
   const [tarih, setTarih] = useState(bugun);
   const [tutar, setTutar] = useState(on?.tutar ?? "");
   const [yontem, setYontem] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [hata, setHata] = useState("");
-  async function gonder(): Promise<boolean> {
+  async function gonder(): Promise<YeniBitti | null> {
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
-      return false;
+      return null;
     }
-    const y = await komut.calistir("tahsilatKaydet", { muvekkil: m || (muvekkiller[0]?.kayit ?? ""), tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(on?.dosya ? { dosya: on.dosya } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}) });
+    const dosyaNo = on?.dosya ?? dosya;
+    const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}) });
     setHata("");
-    return !!y && y.yanit.durum !== "reddedildi";
+    if (!y || y.yanit.durum === "reddedildi") return null;
+    if (ardisik) {
+      setTutar("");
+      setYontem("");
+      setAciklama("");
+    }
+    return { etkinlik: y.etkinlik };
   }
   return (
-    <Cerceve baslik="Tahsilat ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
-      {on?.anlasma ? <p className="small muted">Anlaşma {on.anlasma} · taksit {on.taksit}</p> : null}
-      <MuvekkilSecimi id="th-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
+    <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+      {ust}
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="th-tarih">Tarih</label>
@@ -102,7 +135,7 @@ export function TahsilatFormu({ muvekkiller, bugun, on, onKapat }: { muvekkiller
       </select>
       <label className="small" htmlFor="th-aciklama">Açıklama</label>
       <input id="th-aciklama" className="input" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
-    </Cerceve>
+    </FormKabi>
   );
 }
 
@@ -159,26 +192,40 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
 
 /** "Masraf ekle": an expense or an advance of one client. */
 export function MasrafFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Secenek[]; bugun: string; onKapat: () => void }) {
-  const komut = useKomut();
   const [m, setM] = useState("");
+  return (
+    <Pencere baslik="Masraf ekle" onKapat={onKapat} disKapatir={false}>
+      <MasrafFormuGovde muvekkil={m || (muvekkiller[0]?.kayit ?? "")} bugun={bugun} ust={<MuvekkilSecimi id="mh-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />} onBitti={onKapat} onKapat={onKapat} />
+    </Pencere>
+  );
+}
+
+/** The fields of "Masraf ekle" for one müvekkil (and one dosya, when the expense is for it): nevi, day, amount, note. */
+export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat, ardisik, onArdisik }: { muvekkil: string; dosya?: string; bugun: string } & YeniFormOz) {
+  const komut = useKomut();
   const [tarih, setTarih] = useState(bugun);
   const [nevi, setNevi] = useState("Masraf");
   const [tutar, setTutar] = useState("");
   const [aciklama, setAciklama] = useState("");
   const [hata, setHata] = useState("");
-  async function gonder(): Promise<boolean> {
+  async function gonder(): Promise<YeniBitti | null> {
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
-      return false;
+      return null;
     }
-    const y = await komut.calistir("masrafEkle", { muvekkil: m || (muvekkiller[0]?.kayit ?? ""), tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}) });
+    const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}) });
     setHata("");
-    return !!y && y.yanit.durum !== "reddedildi";
+    if (!y || y.yanit.durum === "reddedildi") return null;
+    if (ardisik) {
+      setTutar("");
+      setAciklama("");
+    }
+    return { etkinlik: y.etkinlik };
   }
   return (
-    <Cerceve baslik="Masraf ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
-      <MuvekkilSecimi id="mh-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
+    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+      {ust}
       <label className="small" htmlFor="mh-nevi">Nevi</label>
       <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>
         <option value="Masraf">Masraf</option>
@@ -196,6 +243,6 @@ export function MasrafFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sece
       </div>
       <label className="small" htmlFor="mh-aciklama">Açıklama</label>
       <input id="mh-aciklama" className="input" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
-    </Cerceve>
+    </FormKabi>
   );
 }

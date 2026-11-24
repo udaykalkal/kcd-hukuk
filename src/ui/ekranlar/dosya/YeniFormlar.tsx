@@ -5,6 +5,7 @@ import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
 import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
+import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -40,7 +41,7 @@ function klasorBildir(bildirim: ReturnType<typeof useBildirim>, s: Sonuc<KlasorS
 const secili = (v: string): string | undefined => (v.trim() ? v.trim() : undefined);
 
 /** "Yeni dosya": the four kinds, the client, the court; the rest of the columns are filled later on the dosya page. */
-export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
+export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKapat: () => void } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
   const okuma = useSorgu(ofisIzgara);
   const muvekkiller = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => !pasifMi(m.durum ?? ""));
@@ -75,7 +76,14 @@ export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
         setKlasorde(false);
       }
     }
-    onKapat();
+    // "bir tane daha": the kind and the müvekkil stay, the court and the parties are asked again
+    if (ardisik) {
+      setMahkeme("");
+      setEsas("");
+      setKarsi("");
+    }
+    if (onBitti) onBitti({ etkinlik: y.etkinlik });
+    else onKapat();
   }
 
   return (
@@ -98,16 +106,13 @@ export function YeniDosyaFormu({ onKapat }: { onKapat: () => void }) {
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || klasorde || (onay !== null && !onayli)}>Dosyayı aç</button>
-        <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-      </div>
+      <FormAlt dugme="Dosyayı aç" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }
 
 /** "Yeni müvekkil": name, kind, and the contact lines the lawyer has at hand. */
-export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
+export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKapat: () => void } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
   const [ad, setAd] = useState("");
   const [tur, setTur] = useState("Gerçek kişi");
@@ -139,7 +144,14 @@ export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
         setKlasorde(false);
       }
     }
-    onKapat();
+    if (ardisik) {
+      setAd("");
+      setTel("");
+      setEposta("");
+      setVkn("");
+    }
+    if (onBitti) onBitti({ etkinlik: y.etkinlik });
+    else onKapat();
   }
 
   return (
@@ -165,10 +177,7 @@ export function YeniMuvekkilFormu({ onKapat }: { onKapat: () => void }) {
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <div className="btn-row">
-        <button type="submit" className="btn primary" disabled={komut.calisiyor || klasorde || (onay !== null && !onayli)}>Müvekkili ekle</button>
-        <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-      </div>
+      <FormAlt dugme="Müvekkili ekle" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }

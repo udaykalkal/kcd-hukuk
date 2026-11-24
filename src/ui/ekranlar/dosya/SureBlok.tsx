@@ -1,39 +1,12 @@
 import { useState } from "react";
-import { hataMetni } from "../../../cekirdek/hata";
-import {
-  adimMetni,
-  gunYaz,
-  hesapMi,
-  kuralBul,
-  SURE_KURALLARI,
-  sureHesapla,
-  TATIL_VERISI,
-  type Birim,
-  type Reddet,
-  type SureSonucu,
-  type TebligTuru,
-} from "../../../cekirdek/sure";
+import { gunYaz, hesapMi } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
 import { useKomut, useOturum } from "../../kancalar";
+import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
 const YAZMA = "Yazma kapalı. Bir kopya revizyon kontrolünü kanıtlayana kadar yazılmaz.";
-
-const TEBLIG: { id: TebligTuru; ad: string }[] = [
-  { id: "fiziki", ad: "Fiziki" },
-  { id: "uets", ad: "Uets" },
-  { id: "tefhim", ad: "Tefhim (duruşmada)" },
-  { id: "muhtar", ad: "Muhtara / kapıya yapıştırma" },
-];
-
-const BIRIM: { id: Birim; ad: string }[] = [
-  { id: "gun", ad: "gün" },
-  { id: "hafta", ad: "hafta" },
-  { id: "ay", ad: "ay" },
-  { id: "yil", ad: "yıl" },
-  { id: "isgunu", ad: "iş günü" },
-];
 
 type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
 
@@ -67,38 +40,14 @@ export function SureBlok({
   tur?: DosyaTuru;
 }) {
   const [formAcik, setFormAcik] = useState(!kapaliBasla);
-  const [kuralId, setKuralId] = useState("");
-  const [tebligat, setTebligat] = useState<TebligTuru>("fiziki");
-  const [baslangic, setBaslangic] = useState("");
-  const [ivedi, setIvedi] = useState(false);
-  const [tutuklu, setTutuklu] = useState(false);
-  const [n, setN] = useState("");
-  const [birim, setBirim] = useState<Birim>("gun");
-  const [sonuc, setSonuc] = useState<SureSonucu | Reddet | null>(null);
+  const h = useSureHesap(simdi);
   const o = useOturum();
   const komut = useKomut();
   const yazabilir = o.magaza !== null && o.profil !== null;
   const gun = bugun(simdi);
-  const secilen = kuralBul(kuralId);
+  const { sonuc, secilen } = h;
   const ek: HesapSatiri | null = sonuc && hesapMi(sonuc) && secilen ? { sonGun: sonuc.kanuni, baslik: secilen.ad } : null;
   const gorunum = sureGorunum(sureler, dosyaNo, gun, sureli, ek, tur);
-
-  function yeniden() {
-    const istek = {
-      kuralId,
-      baslangic,
-      tebligat,
-      bugun: gun,
-      ivedi,
-      tutuklu,
-    };
-    const sayi = Number(n);
-    if (secilen?.n === null && Number.isInteger(sayi) && sayi > 0) {
-      setSonuc(sureHesapla({ ...istek, n: sayi, birim }, SURE_KURALLARI, TATIL_VERISI));
-      return;
-    }
-    setSonuc(sureHesapla(istek, SURE_KURALLARI, TATIL_VERISI));
-  }
 
   return (
     <section className="card" aria-label="Süre">
@@ -129,109 +78,21 @@ export function SureBlok({
         )}
         {formAcik ? (
         <>
-        <div className="pencere-2 dy-sure-form">
-          <label className="dy-alan">
-            <span>Kural</span>
-            <select className="select" value={kuralId} onChange={(e) => setKuralId(e.target.value)}>
-              <option value="">Seçin</option>
-              {SURE_KURALLARI.map((k) => (
-                <option key={k.id} value={k.id}>{k.ad}</option>
-              ))}
-            </select>
-          </label>
-          <label className="dy-alan">
-            <span>Tebliğ türü</span>
-            <select className="select" value={tebligat} onChange={(e) => setTebligat(e.target.value as TebligTuru)}>
-              {TEBLIG.map((t) => (
-                <option key={t.id} value={t.id}>{t.ad}</option>
-              ))}
-            </select>
-          </label>
-          <label className="dy-alan">
-            <span>Tebliğ günü</span>
-            <input className="input" type="date" value={baslangic} onChange={(e) => setBaslangic(e.target.value)} />
-          </label>
-          {secilen?.n === null ? (
-            <>
-              <label className="dy-alan">
-                <span>Belgede yazan süre</span>
-                <input className="input" type="number" min={1} value={n} onChange={(e) => setN(e.target.value)} />
-              </label>
-              <label className="dy-alan">
-                <span>Birim</span>
-                <select className="select" value={birim} onChange={(e) => setBirim(e.target.value as Birim)}>
-                  {BIRIM.map((b) => (
-                    <option key={b.id} value={b.id}>{b.ad}</option>
-                  ))}
-                </select>
-              </label>
-            </>
-          ) : null}
-          <div className="dy-secenekler">
-            <label className="dy-onay">
-              <input type="checkbox" checked={ivedi} onChange={(e) => setIvedi(e.target.checked)} /> Adli tatilde görülen iş
-            </label>
-            <label className="dy-onay">
-              <input type="checkbox" checked={tutuklu} onChange={(e) => setTutuklu(e.target.checked)} /> Tutuklu
-            </label>
-          </div>
-        </div>
-        {sonuc && hesapMi(sonuc) ? (
-          <div>
-            <dl className="kv">
-              <dt>Güvenli son gün</dt>
-              <dd className="num">{gunYaz(sonuc.guvenli)}</dd>
-              <dt>Kanuni son gün</dt>
-              <dd className="num">{sonuc.kanuni === sonuc.guvenli ? `Kanuni son gün ${gunYaz(sonuc.kanuni)}` : gunYaz(sonuc.kanuni)}</dd>
-              <dt>Tebliğ</dt>
-              <dd className="num">{gunYaz(sonuc.teblig)}</dd>
-              <dt>Kural</dt>
-              <dd>{secilen ? `Kural: ${secilen.ad}` : ""}</dd>
-              {sonuc.tartismali ? (
-                <>
-                  <dt>Tartışmalı okuma</dt>
-                  <dd className="num">{gunYaz(sonuc.tartismali.tarih)}</dd>
-                </>
-              ) : null}
-            </dl>
-            <ul>
-              {sonuc.adimlar.map((adim, i) => (
-                <li key={`${adim.kod}-${i}`}>{adimMetni(adim)}</li>
-              ))}
-            </ul>
-            {sonuc.uyarilar.map((u, i) => (
-              <p key={`${u.kod}-${i}`}>{hataMetni(u.kod, u.p ?? {})}</p>
-            ))}
-          </div>
-        ) : sonuc ? (
-          <p>{hataMetni(sonuc.kod, sonuc.p ?? {})}</p>
-        ) : null}
+        <SureAlanlari h={h} />
+        <SureSonucu h={h} />
         {gorunum.cumle ? <p>Yazılacak cümle: <span>{gorunum.cumle}</span>. Yazılmadı.</p> : null}
         {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
         {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
         <div className="dy-form-alt">
-          <button type="button" className="btn sm" onClick={yeniden}>Yeniden hesapla</button>
+          <button type="button" className="btn sm" onClick={h.hesapla}>Yeniden hesapla</button>
           <button
             type="button"
             className="btn sm primary"
             disabled={!yazabilir || !sonuc || !hesapMi(sonuc) || !secilen || komut.calisiyor}
             title={yazabilir ? "Hesaplanan süreyi dosyaya yazar" : YAZMA}
             onClick={() => {
-              if (!sonuc || !hesapMi(sonuc) || !secilen) return;
-              const sayi = Number(n);
-              void komut.calistir("sureBelirle", {
-                kaynak: "uygulama",
-                dosya: dosyaNo,
-                kuralId,
-                baslik: secilen.ad,
-                baslangic,
-                sonGun: sonuc.kanuni,
-                guvenli: sonuc.guvenli,
-                tebligat,
-                ivedi,
-                tutuklu,
-                ...(secilen.n === null && Number.isInteger(sayi) && sayi > 0 ? { n: sayi, birim } : {}),
-              });
+              const girdi = h.girdi(dosyaNo);
+              if (girdi) void komut.calistir("sureBelirle", girdi);
             }}
           >
             Kaydet

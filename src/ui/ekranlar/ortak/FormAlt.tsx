@@ -1,0 +1,31 @@
+import type { ReactNode } from "react";
+
+/** What a form tells the window that holds it after a save: the command's activity line ("Görev eklendi · G-0123"). */
+export interface YeniBitti {
+  etkinlik: string | null;
+}
+
+/** What every form of the Yeni window receives; the old places that draw the same form leave the optional parts out. */
+export interface YeniFormOz {
+  /** Shown at the top of the form before its own fields (the old places put their dosya / müvekkil drop-down here). */
+  ust?: ReactNode;
+  onBitti: (b: YeniBitti) => void;
+  onKapat: () => void;
+  ardisik?: boolean;
+  onArdisik?: (v: boolean) => void;
+}
+
+/** The buttons at the foot of a form: save and cancel at the right, "bir tane daha" at the left (only in the Yeni window). */
+export function FormAlt({ dugme, mesgul, devre = false, onKapat, ardisik, onArdisik, ipucu }: { dugme: string; mesgul: boolean; devre?: boolean; onKapat: () => void; ardisik?: boolean | undefined; onArdisik?: ((v: boolean) => void) | undefined; ipucu?: string }) {
+  return (
+    <div className="btn-row">
+      <button type="submit" className="btn primary" disabled={mesgul || devre} title={devre ? ipucu : undefined}>{dugme}</button>
+      <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+      {onArdisik ? (
+        <label className="yn-bir-daha">
+          <input type="checkbox" checked={ardisik === true} onChange={(e) => onArdisik(e.target.checked)} /> Kaydedince bir tane daha ekle
+        </label>
+      ) : null}
+    </div>
+  );
+}

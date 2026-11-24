@@ -1,0 +1,18 @@
+import { createContext, useContext } from "react";
+
+/** The record a screen is on when it opens "Yeni": the form then starts with that dosya or müvekkil chosen. */
+export interface YeniBaglami {
+  dosya?: string;
+  muvekkil?: string;
+}
+
+export interface YeniErisimi {
+  /** Opens the Yeni window on one kind (empty: the lawyer picks), with the record already chosen when given. */
+  ac: (kalem?: string, baglam?: YeniBaglami) => void;
+}
+
+/** What `Kabuk` provides; a screen drawn on its own (a test, a gallery) gets a hook that does nothing. */
+export const YeniBaglam = createContext<YeniErisimi>({ ac: () => undefined });
+
+/** The one way a screen opens the Yeni window ("Duruşma ekle", "Masraf ekle" on a dosya page and the like). */
+export const useYeni = (): YeniErisimi => useContext(YeniBaglam);

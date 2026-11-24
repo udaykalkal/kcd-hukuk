@@ -1175,3 +1175,21 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .bg-end { grid-column: 3; grid-row: 1; }
 }
 .bg-daha { margin: var(--s-2) var(--s-4) var(--s-3); }
+
+/* ---- Yeni window: "Neyle ilgili?" (ks-) and the window's own parts (yn-) ---- */
+.yn-secici { padding: var(--s-4) var(--s-5) 0; }
+.pencere-g > p.yn-son { padding: var(--s-3) var(--s-5) 0; }
+.yn-hesap { display: flex; justify-content: flex-start; margin-top: var(--s-2); }
+.scrim .btn-row > label.yn-bir-daha.yn-bir-daha { margin: 0 auto 0 0; font-size: var(--fs-12); color: var(--ink-2); }
+.ks { display: flex; flex-direction: column; gap: 6px; }
+.ks > label { margin: 0; font-size: var(--fs-12); font-weight: var(--w-500); color: var(--ink-2); }
+.ks-liste { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); }
+.ks-o { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer; min-width: 0; }
+.ks-o.on, .ks-o:hover { background: var(--accent-wash); }
+.ks-o-t { font-size: var(--fs-13); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-o-a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ks-kart { border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--raised); padding: var(--s-3) var(--s-4); }
+.ks-kart-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
+.ks-kart-t { font-size: var(--fs-13); font-weight: var(--w-600); }
+.ks-kart-d { margin: 0; }
+.ks-kart-d .rows { margin: 0; }
