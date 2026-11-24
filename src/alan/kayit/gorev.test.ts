@@ -98,6 +98,13 @@ describe("gorevEkle", () => {
 });
 
 describe("gorevDuzenle", () => {
+  it("sorumlusu ekip listesinde olmayan eski bir görevin başka alanı düzeltilir; sorumlu hücresine dokunulmaz", () => {
+    const eski = depo({ ekip: [{ kisa: "GCB", aktif: true }] });
+    const p = plan(gorevDuzenle(eski, { komutId: "k", gorev: "G-0040-k2", alanlar: { son: "2026-11-26" } }, SIMDI, "GCB"));
+    expect(p.adimlar[0]).toMatchObject({ tur: "yaz", hucreler: [{ alan: "SON TARİH", sonra: "2026-11-26" }] });
+    red(gorevDuzenle(eski, { komutId: "k", gorev: "G-0040-k2", alanlar: { sorumlu: "ZZ" } }, SIMDI, "GCB"), "gecersiz_secim", "sorumlu");
+  });
+
   it("son tarihi değiştirir", () => {
     const p = plan(gorevDuzenle(depo(), { komutId: "k", gorev: "G-0040-k2", alanlar: { son: "2026-11-26" } }, SIMDI, "AY"));
     expect(p.adimlar[0]).toMatchObject({

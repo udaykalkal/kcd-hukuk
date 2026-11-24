@@ -107,7 +107,8 @@ export function gorevHucreleri(g: GorevHucre): Record<string, Deger> {
   return d;
 }
 
-function denetle(store: KayitDeposu, g: GorevAlan): PlanSonuc | Norm {
+/** `eskiSorumlu`: the value the row already holds. Old rows name people the team list no longer has (a full name, someone who left); correcting another field of such a row must not be refused, and must not rewrite that cell. */
+function denetle(store: KayitDeposu, g: GorevAlan, eskiSorumlu?: string): PlanSonuc | Norm {
   const is = g.is.trim();
   if (!is) return reddet("zorunlu_alan", "is");
   let dosyaNo: string | null = null;
@@ -129,7 +130,7 @@ function denetle(store: KayitDeposu, g: GorevAlan): PlanSonuc | Norm {
   if (saat.red) return saat.red;
   if (saat.deger && !son.deger) return reddet("zorunlu_alan", "son");
   if (son.deger && bitis.deger && bitis.deger < son.deger) return reddet("gecersiz_tarih", "bitis");
-  const sorumlu = ekipKisa(store, g.sorumlu);
+  const sorumlu = eskiSorumlu !== undefined && g.sorumlu === eskiSorumlu && eskiSorumlu.trim() ? eskiSorumlu : ekipKisa(store, g.sorumlu);
   if (!sorumlu) return reddet("gecersiz_secim", "sorumlu");
   if (g.turKontrol) return reddet("toplanti_komutu");
   const metinler: [string, string][] = [
@@ -243,7 +244,7 @@ export function gorevDuzenle(store: KayitDeposu, girdi: GorevDuzenGirdi, simdi: 
     belge: sec("belge", g.belge),
     not: sec("not", g.not),
     turKontrol: "tur" in girdi.alanlar && katla(girdi.alanlar.tur ?? "") === katla("Toplantı"),
-  });
+  }, g.sorumlu ?? "");
   if (!normMu(n)) return n;
   const hucreler: Hucre[] = [];
   hucre(hucreler, B.gorev, g.is, n.is);

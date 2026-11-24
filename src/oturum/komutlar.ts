@@ -111,9 +111,16 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
     const p = alanlaraCevir({ ...s, komutId: g.komutId }, m);
     if ("kod" in p) return { durum: "reddedildi", kod: p.kod, ...(p.p ? { p: p.p } : {}) };
     const no = p.adimlar.map((x) => (x.tur === "ekle" ? x.kayitNo : x.tur === "yaz" ? x.ref.kayitNo : "")).find(Boolean) ?? "";
-    return { durum: "plan", plan: p, uyarilar: s.uyarilar.map((kod) => ({ kod })), etkinlik: `${s.ad} · ${no}` };
+    return { durum: "plan", plan: p, uyarilar: s.uyarilar.map((kod) => ({ kod })), etkinlik: `${olayAdi(s.ad)} · ${no}` };
   };
 }
+
+/** What a görev, toplantı, not or süre command did, in the words the activity list and the "Kaydedildi" notice show. A name not listed is shown as it is. */
+const OLAY_ADI: Record<string, string> = {
+  gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı",
+  toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
+};
+const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 
 /** The same for the görev, toplantı and not planners, which answer a `PlanSonuc` and read a `KayitDeposu`. */
 function kayitMagazali<G>(f: (depo: KayitDeposu, g: G, simdi: Date, kim: string) => PlanSonuc): MagazaliKomut<G> {
@@ -125,7 +132,7 @@ function kayitMagazali<G>(f: (depo: KayitDeposu, g: G, simdi: Date, kim: string)
     const p = alanlaraCevir({ ...s.plan, komutId: g.komutId }, m);
     if ("kod" in p) return { durum: "reddedildi", kod: p.kod, ...(p.p ? { p: p.p } : {}) };
     const no = p.adimlar.map((x) => (x.tur === "ekle" ? x.kayitNo : x.tur === "yaz" || x.tur === "sil" ? x.ref.kayitNo : "")).find(Boolean) ?? "";
-    return { durum: "plan", plan: p, uyarilar: [], etkinlik: `${s.plan.ad} · ${no}` };
+    return { durum: "plan", plan: p, uyarilar: [], etkinlik: `${olayAdi(s.plan.ad)} · ${no}` };
   };
 }
 

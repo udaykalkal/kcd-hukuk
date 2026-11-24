@@ -82,7 +82,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
   const [gazete, setGazete] = useState<Gazete>({ faz: "okunuyor" });
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
-  const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string }>>>({});
+  const [yapilan, setYapilan] = useState<Readonly<Record<string, { satir: Satir; bolum: string; gun: string; sira: number }>>>({});
   const veri = useMemo(() => {
     if (!o.magaza || !o.profil) return null;
     const v = bugunVeriKur(o.magaza, { kim: o.profil.kisa, bekleyen: o.bekleyen, pasifler: o.pasifler });
@@ -165,18 +165,21 @@ export function Bugun({ simdi }: { simdi: Date }) {
           .slice(0, GUNDEM_SINIR)
       : [];
 
-  const hatirla = (x: Satir, bolum: string) => (r: EylemSonucu) =>
+  const hatirla = (x: Satir, bolum: string, sira: number) => (r: EylemSonucu) =>
     setYapilan((m) => {
       const { [x.kayitNo]: _, ...kalan } = m;
-      return r === "tamam" ? { ...kalan, [x.kayitNo]: { satir: x, bolum, gun: gunIso } } : kalan;
+      return r === "tamam" ? { ...kalan, [x.kayitNo]: { satir: x, bolum, gun: gunIso, sira } } : kalan;
     });
   /** The open rows of a part of the page, then the ones finished here that the sheet no longer lists as open. */
-  const yapilanlarla = (bolum: string, acik: readonly Satir[]): { satir: Satir; yapildi: boolean }[] => [
-    ...acik.map((satir) => ({ satir, yapildi: false })),
-    ...Object.values(yapilan).filter((y) => y.bolum === bolum && !acik.some((a) => a.kayitNo === y.satir.kayitNo)).map((y) => ({ satir: y.satir, yapildi: true })),
-  ];
+  const yapilanlarla = (bolum: string, acik: readonly Satir[]): { satir: Satir; yapildi: boolean }[] => {
+    const liste = acik.map((satir) => ({ satir, yapildi: false }));
+    // A finished row stays where it was: a row that jumps away under the hand makes the next tick land on another görev.
+    for (const y of Object.values(yapilan).filter((y) => y.bolum === bolum && !acik.some((a) => a.kayitNo === y.satir.kayitNo)).sort((a, b) => a.sira - b.sira))
+      liste.splice(Math.min(y.sira, liste.length), 0, { satir: y.satir, yapildi: true });
+    return liste;
+  };
 
-  function satirGor(x: Satir, bolum: string, yapildi = false) {
+  function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0) {
     const geciken = bolum === "geciken";
     const t = ton(x);
     const baslik = x.dosya ? <a className="bg-t bg-bag" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>{x.baslik}</a> : <span className="bg-t">{x.baslik}</span>;
@@ -188,7 +191,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         <span className="bg-end">
           {filtre === "herkes" && x.sorumlu ? <span className="bg-kim" title={x.sorumlu}>{bas(x.sorumlu)}</span> : null}
           {geciken && x.dosya ? <a className="btn ghost sm bg-ust" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>Dosyayı aç</a> : null}
-          <KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum)} />
+          <KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />
         </span>
       </li>
     );
@@ -226,7 +229,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           {h.geciken.length > 0 || Object.values(yapilan).some((y) => y.bolum === "geciken") ? (
             <section className="card bg-geciken" id="bg-geciken" aria-label="Geciken">
               <div className="card-h"><h2 className="card-t">Geciken<span className="count">{h.geciken.length}</span></h2></div>
-              <ul className="bg-rows">{yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, GECIKEN_ILK)).map((y) => satirGor(y.satir, "geciken", y.yapildi))}</ul>
+              <ul className="bg-rows">{yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, GECIKEN_ILK)).map((y, i) => satirGor(y.satir, "geciken", y.yapildi, i))}</ul>
               {h.geciken.length > GECIKEN_ILK ? (
                 <button type="button" className="btn ghost sm bg-daha" aria-expanded={gecikenAcik} onClick={() => setGecikenAcik(!gecikenAcik)}>
                   {gecikenAcik ? "Daha az göster" : `Tümünü göster (${h.geciken.length})`}
@@ -247,7 +250,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
                         {[0, 6].includes(haftaGunu(b.gun.gun)) ? <span className="bg-hs">hafta sonu</span> : null}
                         <span className="count">{b.gun.satirlar.length} kayıt</span>
                       </h3>
-                      <ul className="bg-rows">{yapilanlarla(b.gun.gun, b.gun.satirlar).map((y) => satirGor(y.satir, b.gun.gun, y.yapildi))}</ul>
+                      <ul className="bg-rows">{yapilanlarla(b.gun.gun, b.gun.satirlar).map((y, i) => satirGor(y.satir, b.gun.gun, y.yapildi, i))}</ul>
                     </div>
                   ),
                 )

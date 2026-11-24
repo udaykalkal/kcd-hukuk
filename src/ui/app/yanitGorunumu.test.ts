@@ -18,6 +18,12 @@ describe("yanitGorunumu", () => {
     expect(yanitGorunumu(b(ky({ durum: "yazildi", komutId: "k1~geri" }), true))).toMatchObject({ tur: "tamam", baslik: "Geri alındı", geriAl: false });
   });
 
+  it("a refusal whose sentence names the field fills it in, in the lawyer's word", () => {
+    const g = yanitGorunumu(b(ky({ durum: "reddedildi", kod: "gecersiz_secim", alanlar: ["sorumlu"] })));
+    expect(g.baslik).toBe("Sorumlu: listedeki değerlerden biri olmalı.");
+    expect(g.satirlar).toEqual([]);
+  });
+
   it("a refusal says why and names the fields", () => {
     const g = yanitGorunumu(b(ky({ durum: "reddedildi", kod: "zorunlu_alan", alanlar: ["neden"] })));
     expect(g.tur).toBe("hata");

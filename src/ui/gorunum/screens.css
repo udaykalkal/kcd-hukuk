@@ -1196,6 +1196,9 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 
 /* ---- Record actions (ke-): finish, correct, move or remove a record from wherever it is shown ---- */
 .ke-eylem { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s-2); flex: none; margin-left: auto; }
+/* An open menu lies over the rows beneath it, whose own controls are raised too. */
+.ke-eylem:has([aria-expanded="true"]) { z-index: 30; }
+.bg-row:has(.ke-eylem [aria-expanded="true"]) { position: relative; z-index: 30; }
 .ke-menu { min-width: 28px; padding: 0 var(--s-2); font-weight: var(--w-600); letter-spacing: .06em; }
 .ke-yap, .ke-sonuc { white-space: nowrap; }
 .ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }

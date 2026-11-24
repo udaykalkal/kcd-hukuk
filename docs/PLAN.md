@@ -600,6 +600,18 @@ when all eight have an answer and what was found is fixed or listed:
       find-in-text, "Künyeyi kopyala", "Sohbete ekle" (the decision becomes one of the request's sources, so the Agent
       can use and cite it), and inside the Belge window "Dilekçeye ekle" (verbatim, copied by the program). On Bugün,
       the gündem later also lists new decisions of the high courts. First step of 5.3; built before the scoring.
+- [ ] **5.3b Keeping the case-law set current, from the app** (owner, 24.11.2026: "2 new karars from Yargıtay got
+      added, how to add those to our data set from the app"). Three ways in, all ending in the same index:
+      (1) **Otomatik güncelleme**: the case-law machine asks each source nightly for what is newer than its last
+      decision and adds only those (no full reload); Hukuk › İçtihat › Kaynaklar shows per source the last decision
+      date, the last check and "Şimdi güncelle". (2) **Karar ekle** by a lawyer: paste the text, or pick a PDF / UDF
+      from Drive or the computer, or give the künye (daire, esas, karar, tarih) and let the program fetch it; the
+      program reads the künye from the text, shows it for correction, warns when the same esas/karar already exists
+      (no duplicates), and adds it to an "Ofis kararları" source that is searched with the rest and marked as such.
+      (3) From a dosya: a decision received in the dosya (UYAP or a saved belge) → "İçtihada ekle", tied to the dosya
+      and to its Emsal list. Added decisions are searchable within a minute, are kept in the nightly backup, and can
+      be corrected or withdrawn from search (archived, never deleted). Only people with write rights add; every
+      addition records who and when. No new paid service: runs on the existing machine.
 - [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
       lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
       the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
@@ -740,6 +752,11 @@ when all eight have an answer and what was found is fixed or listed:
       Each of the three also changes the calendar entry tied to the record (moved, marked done, removed, guests told),
       and a change made in Google Calendar comes back as a proposal (`docs/VERITABANI.md` §8.4). A removed record is
       a data matter and is allowed; **files are never deleted** (the safety rule).
+      **Calendar choice on every form** (owner, 24.11.2026 night, on the "Görevi düzenle" window: "option to add or
+      not to calendar as well"): each add and each edit window of a görev, toplantı, süre and duruşma has one line
+      "Takvime ekle" — on or off, and for whom (me, the sorumlu, chosen teammates). Default: on for duruşma and
+      toplantı, off for a görev without a day, as last chosen otherwise. On an edit the line shows whether the record
+      already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
