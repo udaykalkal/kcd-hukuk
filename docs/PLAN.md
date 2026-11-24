@@ -636,6 +636,26 @@ when all eight have an answer and what was found is fixed or listed:
       the record is still saved and the screen offers "Klasörü şimdi aç". Existing records without a folder get the
       same button on their page. Relay: `POST /aktarici/belge/klasor` (only under a writable bound folder, the same
       name is never opened twice) — built and tested 24.11.2026. Page flow: in progress.
+- [ ] **5.4e "Yeni" adds everything** (owner, 24.11.2026 night, looking at the window: "ability to add masraf, görev,
+      event etc., and the relevant details underneath once selected"). Today only Dosya and Müvekkil work; six kinds
+      are greyed out and Masraf and Toplantı are not offered at all. The window becomes the one place to add anything:
+      - **Kinds:** Dosya, Müvekkil, Duruşma, Görev, Toplantı / Etkinlik, Süre, Not, Tahsilat, Masraf, Tebligat, Belge.
+        No greyed-out kind: a kind is there when it works.
+      - **"Neyle ilgili?" first**, for every kind that belongs to a dosya or müvekkil: one search box (type a name, a
+        court, an esas or a number; not a list of 400), and once chosen **the details appear underneath**: for a
+        dosya its müvekkil, court and esas, status, next hearing, responsible lawyer; for a müvekkil its open dosyalar
+        and what it owes. Opened from inside a dosya or müvekkil page, it is already chosen.
+      - **Then the kind's own fields, only the relevant ones:** Duruşma (day, hour, court from the dosya, şekil, who
+        goes); Görev (what, due day, who, öncelik); Toplantı (title, day and hour, place or link, people, reminder);
+        Süre (rule, tebliğ day and kind → the last day shown with its arithmetic before saving); Not; Tahsilat (amount,
+        day, how, which anlaşma or taksit it pays, makbuz kesildi mi); Masraf (amount, day, kind, who paid, müvekkile
+        yansıtılacak mı); Tebligat (kind, arrival day → proposes the süre); Belge (kind, şablon → opens the Belge
+        window).
+      - **"Takvime ekle"** on Duruşma, Görev, Toplantı and Süre (for me or teammates), on by default for Duruşma.
+      - **After saving:** the notice says what was made with a link to it, and offers "Bir tane daha" for the same
+        kind and the same dosya (three masraf in a row is common).
+      - The forms that exist elsewhere (duruşma on Takvim, tahsilat / anlaşma / masraf on Mali, görev and not on the
+        dosya's İş tab, süre on the dosya) are the same components here, not second copies (audit question 4).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
