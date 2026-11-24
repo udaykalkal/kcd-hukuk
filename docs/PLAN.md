@@ -368,7 +368,11 @@ For each slice below, one branch `faz3/<slice>`:
       green on it; (4) nightly write to the sheets with read-back and a morning report, "Şimdi eşitle"; (5) a week on
       the copies, compared cell by cell every morning; (6) rehearsal with the team; (7) **cut-off day**: the sheets are
       frozen and protected, the last import is checked by the office, from then on the program is the only writer and
-      the sheets are the nightly ledger and backup; (8) daily backup of the store kept 30 days, restore tried once.
+      the sheets are the nightly ledger and backup; (8) **a daily backup of the whole database written to the office's KCD AI folder on Drive ("9- KCDAI", in a
+      "Yedekler" subfolder) — a requirement (owner, 24.11.2026)**: one dated file per night after the sync, readable
+      without the program (one sheet or JSON file per kind of record), 30 daily and 12 monthly copies kept, the
+      morning report says the backup's size and row counts, a missing or smaller-than-yesterday backup is a red
+      banner for the yönetici, and a restore from a backup is rehearsed on the copies before the cut-off day.
       Earlier wording: proof only: Firestore import of the copies with a cleaning report, the journeys on the store, a week of nightly writes compared cell by cell. A decision of the owner follows; `docs/MIMARI.md` changes only then.
 - [ ] **4a.5 Remove what the relay replaces** (connector adapters, plug resolver, `KCD HESAPLAR` passwords and keys), only after 4a.1–4a.4 passed.
 
