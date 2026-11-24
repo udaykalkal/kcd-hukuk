@@ -636,8 +636,11 @@ when all eight have an answer and what was found is fixed or listed:
 - [~] **5.4d (walked on the local copies 24.11.2026 with an isolated test client folder):** "Dosyayı aç" for the test
       client made D-9002, the müvekkil folder "M-0289 …", inside it "D-9002 · <mahkeme> <esas>" with the four standard
       subfolders, the notice showed "Klasör açıldı" with its link; the müvekkil's link was written to its sheet row;
-      **the dosya's link was still not in its row minutes later** ("bağlantı kayda birazdan yazılacak": the write
-      waited on the request budget) — to fix before this is called done; the whole step took about 35 s — to speed up
+      **the dosya's link was still not in its row minutes later** — cause found and fixed 24.11.2026: a save
+      that could not be written at once on a first attempt was answered "bekliyor" and then forgotten (never put on
+      the waiting list), and a waiting save was never retried unless someone pressed "Şimdi yaz". Now it is recorded
+      and retried by itself when its wait has passed (`src/oturum/komutKos.ts`, `oturum.ts`, test
+      `otomatikDene.test.ts`). This was a way to lose any save, not only this link; the whole step took about 35 s — to speed up
       (the three sheet writes in one). Folder names now write an esas as 2026-77.
 - [~] **5.4d New müvekkil / new dosya: number, folder and link by themselves** (owner, 24.11.2026). The number is taken
       automatically today (highest + 1; becomes a transaction with the database). New: on "Müvekkili ekle" a folder
@@ -668,6 +671,23 @@ when all eight have an answer and what was found is fixed or listed:
         kind and the same dosya (three masraf in a row is common).
       - The forms that exist elsewhere (duruşma on Takvim, tahsilat / anlaşma / masraf on Mali, görev and not on the
         dosya's İş tab, süre on the dosya) are the same components here, not second copies (audit question 4).
+- [ ] **5.13 Speed pass over the whole product** (owner, 24.11.2026 night: "check everything and make everything
+      faster… how it can feel and be faster"). Measured first, then fixed, one line per item in the note:
+      - *What is known already:* a save costs about a dozen Sheets requests and several seconds, and this device may
+        make 48 requests a minute, so the fifth save in a minute is refused; opening reads 6 files and 36 tabs every
+        time; a new dosya with its folder took 35 s; the first model words come after 50–90 s; Drive search was 27 s
+        and is 3 s; Yargıtay search was minutes and is being rebuilt.
+      - *Being faster:* the database removes the Sheets cost at its root (4a.8: a save in a fraction of a second, one
+        read to open); until then: fewer re-reads per save, the three writes of a new dosya in one, the reading cache
+        for PDFs (done), lists that draw only the rows on screen, the page file itself made smaller and cached by the
+        browser, model keys timed and the slow ones marked.
+      - *Feeling faster:* the screen changes at once and confirms after (a ticked görev, an added row) with a clear
+        undo if the save fails; skeletons instead of blank pages; the last view shown instantly from the browser's
+        copy while the fresh one loads; every wait over a second says what is happening and can be cancelled; no
+        action ever blocks typing.
+      - *How it is checked:* a table of timings per screen and action on the copies (open, first use, each save), a
+        target beside each (open under 2 s, a save under 1 s felt, a list under 300 ms), and the same table again
+        after each change.
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold

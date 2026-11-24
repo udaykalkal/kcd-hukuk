@@ -310,6 +310,21 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     yap({ profil: s.deger, acilis: acilisDurumu({ ok: true, deger: d.isaretci }, { ok: true, deger: s.deger }, 0) });
   };
 
+  let denemeSaati: ReturnType<typeof setTimeout> | null = null;
+  /** One timer for the whole waiting list: it fires when the earliest wait has passed, retries, and sets itself again. */
+  const sonraDene = (): void => {
+    if (denemeSaati !== null) return;
+    const sirada = bekleyen.liste().filter((o) => o.durum !== "cakisma");
+    if (sirada.length === 0) return;
+    const simdi = simdiMs();
+    // a wait the budget named is honoured; anything else (network) is tried every half minute
+    const enYakin = Math.min(...sirada.map((o) => o.sonraki ?? simdi + 30_000));
+    denemeSaati = setTimeout(() => {
+      denemeSaati = null;
+      void oturumRef.bekleyenDene().then(sonraDene, sonraDene);
+    }, Math.max(1_000, enYakin - simdi + 250));
+  };
+
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
     const m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
@@ -318,6 +333,9 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
     const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
+    // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
+    // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
+    if (y.durum === "bekliyor") sonraDene();
     if (y.durum === "yazildi") geri.koy(plan);
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);

@@ -121,9 +121,14 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     const ek = ad === "hataKaydet" ? null : etkinlikAdimi(m, s.plan, s.etkinlik, b.cihazEki(), simdi);
     if (ek) s.plan.adimlar.push(ek);
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
-    const yanit = await b.calistir(s.plan, sonDeneme);
+    let yanit = await b.calistir(s.plan, sonDeneme);
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
     if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
+    // a save that could not be written now (request budget, network) on an attempt that does not record: it was
+    // answered "bekliyor" and then forgotten, so the change was lost while the screen said it would be written
+    // (found 24.11.2026 with the dosya's Drive link). It is run once more as the recording attempt, which puts it on
+    // the waiting list if it still cannot be written.
+    else if ((yanit.durum === "bekliyor" || yanit.durum === "kismen") && !sonDeneme) yanit = await b.calistir(s.plan, true);
     const yazildi = yanit.durum === "yazildi";
     return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
   }
