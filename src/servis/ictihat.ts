@@ -28,6 +28,8 @@ export interface KararOzeti {
   tarih: string;
   parca: string;
   uzunluk: number;
+  /** How well the decision fits this search, 1–100; the list comes sorted by it. Absent from an older service. */
+  puan?: number;
 }
 
 export interface AramaIstegi {
@@ -143,7 +145,7 @@ export function ictihatSahte(): SahteIctihat {
     },
     async ara(i) {
       const w = i.q.toLocaleLowerCase("tr").split(/\s+/).filter(Boolean);
-      return tamam(kararlar.filter((k) => hazir.has(k.kaynak) && (!i.kaynak || i.kaynak.includes(k.kaynak)) && w.every((x) => k.metin.toLocaleLowerCase("tr").includes(x.slice(0, 4)))).map((k) => ({ kimlik: k.kimlik, kaynak: k.kaynak, mahkeme: k.mahkeme, esas: k.esas, karar: k.karar, tarih: k.tarih, parca: k.metin, uzunluk: k.metin.length })));
+      return tamam(kararlar.filter((k) => hazir.has(k.kaynak) && (!i.kaynak || i.kaynak.includes(k.kaynak)) && w.every((x) => k.metin.toLocaleLowerCase("tr").includes(x.slice(0, 4)))).map((k, sira) => ({ kimlik: k.kimlik, kaynak: k.kaynak, mahkeme: k.mahkeme, esas: k.esas, karar: k.karar, tarih: k.tarih, parca: k.metin, uzunluk: k.metin.length, puan: Math.max(1, 100 - 7 * sira) })));
     },
     async karar(kimlik) {
       const k = kararlar.find((x) => x.kimlik === kimlik);

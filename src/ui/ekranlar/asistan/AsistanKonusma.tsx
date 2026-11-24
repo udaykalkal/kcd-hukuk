@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
@@ -143,6 +143,13 @@ export function AsistanKonusma({
     const yer = uzunluk();
     ekle("model", metin, Date.now());
     if (ek) setEkler((e) => ({ ...e, [yer]: ek }));
+  }
+
+  /** Enter sends, Shift+Enter starts a new line; an Enter that only finishes composing a letter is left alone. */
+  function enterGonder(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    if (yazi.trim() && !gonderiliyor) void gonder();
   }
 
   async function gonder() {
@@ -327,7 +334,7 @@ export function AsistanKonusma({
           {cipler}
           <div className="composer">
             <label className="sr-only" htmlFor="ag-in">Agent’a yazın</label>
-            <textarea id="ag-in" ref={kutu} className="textarea" rows={3} placeholder="Ne yapalım? Bir hızlı iş seçin ya da yazın" value={yazi} disabled={gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
+            <textarea id="ag-in" ref={kutu} className="textarea" rows={3} placeholder="Ne yapalım? Bir hızlı iş seçin ya da yazın" value={yazi} disabled={gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
             <div className="composer-b">
               {belgeli ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button> : null}
               {ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
@@ -376,7 +383,7 @@ export function AsistanKonusma({
         {cipler}
         <div className="composer big">
           <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
-          <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} />
+          <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
           <div className="composer-b">
             {modelli && belgeli ? (
               <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button>

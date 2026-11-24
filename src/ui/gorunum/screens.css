@@ -934,6 +934,11 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ic-satir { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: var(--s-3) var(--s-4); border: 0; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
 .ic-satir:hover { background: var(--accent-wash); }
 .ic-kunye { font-weight: var(--w-600); }
+.ic-ust { display: flex; align-items: baseline; gap: var(--s-2); }
+.ic-puan { flex: none; min-width: 34px; padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: var(--w-600); text-align: center; font-variant-numeric: tabular-nums; }
+.ic-puan-yuksek { color: var(--good); background: var(--good-wash); }
+.ic-puan-orta { color: var(--ink-2); background: var(--surface-2); }
+.ic-puan-dusuk { color: var(--ink-3); background: var(--surface-2); }
 .ic-parca { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink-2); line-height: 1.5; }
 .ic-yonetim { border-top: var(--hair) solid var(--line); padding-top: var(--s-3); }
 .ic-yonetim summary { cursor: pointer; font-weight: var(--w-600); color: var(--ink-2); }

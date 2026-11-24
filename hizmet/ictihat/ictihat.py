@@ -438,31 +438,65 @@ def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
     return cikti
 
 
-def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=10, atla=0, herhangi=False, motor=None):
+ADAY_KATI = 3  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
+
+
+def _puan(metin, parcalar, oran):
+    """Bir kararın aramaya uygunluğu, 1-100: aranan kelime ve ifadelerin kaçı metinde geçiyor (50), kaynağının en iyi
+    sonucuna göre BM25 oranı (40), aranan kelimeler metinde birbirine yakın mı (10). Aynı sorguda kararları sıralar;
+    başka bir sorgunun puanıyla karşılaştırılmaz."""
+    if not parcalar:
+        return 1
+    k = katla(metin)
+    yerler = []
+    for tur, deger in parcalar:
+        if tur == "ifade":
+            i = k.find(" ".join(deger))
+        elif tur == "onek":
+            m = re.search(r"\b" + re.escape(kok(deger) if len(kok(deger)) >= 3 else deger), k)
+            i = m.start() if m else -1
+        else:
+            m = re.search(r"\b" + re.escape(deger) + r"\b", k)
+            i = m.start() if m else -1
+        if i >= 0:
+            yerler.append(i)
+    kapsama = len(yerler) / len(parcalar)
+    yakin = 1.0 if len(yerler) == len(parcalar) and (len(yerler) < 2 or max(yerler) - min(yerler) <= 400) else 0.0
+    return max(1, min(100, round(50 * kapsama + 40 * max(0.0, min(1.0, oran)) + 10 * yakin)))
+
+
+def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atla=0, herhangi=False, motor=None):
     """motor=None: her kaynak kendi motoruyla (tantivy dizini tamamsa tantivy, yoksa FTS5); "fts5"/"tantivy": zorla (karşılaştırma için)."""
     fts = sorgu_kur(q, herhangi)
     if not fts:
         return {"donen": 0, "sonuclar": [], "sorgu": ""}
     hazir = paketler()
     sec = [k for k in (kaynaklar or hazir) if k in hazir]
-    tum = []
+    parcalar = _parcala(q)
+    n = (limit + atla) * ADAY_KATI
+    adaylar = []
     for k in sec:
         if (motor or motor_of(k)) == "tantivy":
             try:
-                tum += _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, limit + atla)
+                bulunan = _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n)
             except (OSError, ValueError, RuntimeError):
-                pass
+                bulunan = []
         else:
-            tum += _ara_fts(k, fts, mahkeme, yil_bas, yil_son, limit + atla)
-    tum.sort(key=lambda x: x[0])
-    sayfa = tum[atla : atla + limit]
-    sonuc = []
-    for skor, k, r in sayfa:
+            bulunan = _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)
+        if not bulunan:
+            continue
+        # BM25 iki motorda da "küçük olan iyi" eksi sayıdır; kaynağın en iyisine oranlanır (kaynaklar arası ölçek farkı kalmaz)
+        ust = max(-x[0] for x in bulunan) or 1.0
         d = sqlite3.connect(paket_yolu(k))
-        z = d.execute("SELECT z FROM metin WHERE id=?", (r[0],)).fetchone()
+        for skor, _, r in bulunan:
+            z = d.execute("SELECT z FROM metin WHERE id=?", (r[0],)).fetchone()
+            metin = zlib.decompress(z[0]).decode("utf-8") if z else ""
+            adaylar.append((_puan(metin, parcalar, -skor / ust if ust > 0 else 0.0), skor, k, r, metin))
         d.close()
-        metin = zlib.decompress(z[0]).decode("utf-8") if z else ""
-        sonuc.append({"kimlik": r[1], "kaynak": k, "mahkeme": r[2], "esas": r[3], "karar": r[4], "tarih": r[5], "parca": _parca(metin, q), "uzunluk": len(metin)})
+    adaylar.sort(key=lambda x: (-x[0], x[1]))
+    sonuc = []
+    for puan, _, k, r, metin in adaylar[atla : atla + limit]:
+        sonuc.append({"kimlik": r[1], "kaynak": k, "mahkeme": r[2], "esas": r[3], "karar": r[4], "tarih": r[5], "puan": puan, "parca": _parca(metin, q), "uzunluk": len(metin)})
     return {"donen": len(sonuc), "sonuclar": sonuc, "sorgu": fts}
 
 
@@ -722,7 +756,7 @@ class Isleyici(BaseHTTPRequestHandler):
         if u.path == "/ara":
             kaynaklar = [x for x in q.get("kaynak", "").split(",") if x] or None
             try:
-                limit = max(1, min(50, int(q.get("limit", "10"))))
+                limit = max(1, min(50, int(q.get("limit", "15"))))
                 atla = max(0, int(q.get("atla", "0")))
             except ValueError:
                 return self._yanit(400, {"hata": "sayı geçersiz"})

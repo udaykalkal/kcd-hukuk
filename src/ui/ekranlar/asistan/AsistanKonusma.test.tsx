@@ -84,6 +84,21 @@ describe("Agent panel of a dosya", () => {
     expect(istemler).toHaveLength(0);
   });
 
+  it("Enter sends; Shift+Enter and an Enter while composing a letter do not", async () => {
+    const istemler: string[] = [];
+    await kur({ model: { sample: async (i) => (istemler.push(i), { text: "Yanıt geldi", model: "sahte" }) }, belgeler: kaynak() });
+    await agentAc();
+    fireEvent.change(kutu(), { target: { value: "Özetle." } });
+    fireEvent.keyDown(kutu(), { key: "Enter", shiftKey: true });
+    fireEvent.keyDown(kutu(), { key: "Enter", isComposing: true });
+    expect(istemler).toHaveLength(0);
+    await act(async () => {
+      fireEvent.keyDown(kutu(), { key: "Enter" });
+    });
+    expect(await screen.findByText("Yanıt geldi")).toBeTruthy();
+    expect(istemler).toHaveLength(1);
+  });
+
   it("ticked documents and the kayıt no reach the model; the stub's sentences are gone", async () => {
     const istemler: string[] = [];
     const k = kaynak();

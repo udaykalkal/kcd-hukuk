@@ -62,6 +62,26 @@ class Arama(Temel):
         self.assertEqual([x["kimlik"] for x in ic.ara("kira", mahkeme="3. hukuk", yil_son=2015)["sonuclar"]], ["yargitay:3"])
         self.assertEqual(ic.ara("kira", mahkeme="ticaret")["sonuclar"], [])
 
+    def test_puan_sirasi_ve_siniri(self):
+        """Her sonuç 1-100 arası bir uygunluk puanı taşır; liste puana göre iner; iki kelimeyi de içeren karar yalnız birini içerenin üstündedir."""
+        self.hazirla()
+        r = ic.ara("kira tespiti tahliye", herhangi=True)
+        puanlar = [x["puan"] for x in r["sonuclar"]]
+        self.assertEqual(len(puanlar), 2)
+        self.assertTrue(all(isinstance(p, int) and 1 <= p <= 100 for p in puanlar))
+        self.assertEqual(puanlar, sorted(puanlar, reverse=True))
+        self.assertGreater(puanlar[0], puanlar[1])
+        tek = ic.ara("kira tespiti")["sonuclar"]
+        self.assertEqual(tek[0]["kimlik"], "yargitay:2")
+        self.assertGreaterEqual(tek[0]["puan"], 90)
+
+    def test_varsayilan_en_iyi_on_bes(self):
+        cok = [(f"yargitay:{i}", "3. Hukuk Dairesi", f"2020/{i}", f"2021/{i}", "2021-03-01", 2021, "Kira bedelinin tespiti " + "ve tahliye " * (i % 4)) for i in range(1, 41)]
+        ic.parquet_isle("yargitay", parquet_yaz(os.path.join(self.kok, "kaynak", "cok"), satirlar=cok))
+        ic.paketi_tamamla("yargitay")
+        r = ic.ara("kira tespiti")
+        self.assertEqual(r["donen"], 15)
+
     def test_bos_ve_yok(self):
         self.hazirla()
         self.assertEqual(ic.ara("")["sonuclar"], [])
@@ -270,7 +290,7 @@ class TantivyMotoru(MotorTemel):
         self.assertEqual(self.kimlikler("kidem tazminati", motor="fts5"), self.kimlikler("kidem tazminati", motor="tantivy"))
         self.assertEqual(set(self.kimlikler("kira bedelinin tespiti", motor="tantivy", limit=2)), {"yargitay:9", "yargitay:10"})  # üç sözcüğün üçü de geçenler
         r = ic.ara("kidem tazminati", motor="tantivy")["sonuclar"]
-        self.assertEqual(set(r[0]), {"kimlik", "kaynak", "mahkeme", "esas", "karar", "tarih", "parca", "uzunluk"})
+        self.assertEqual(set(r[0]), {"kimlik", "kaynak", "mahkeme", "esas", "karar", "tarih", "puan", "parca", "uzunluk"})
         self.assertTrue(all("tazmin" in x["parca"].lower() or "tazmin" in ic.katla(x["parca"]) for x in r))
 
     def test_bos_ve_bilinmeyen_kaynak(self):

@@ -10,6 +10,9 @@ export const kunye = (k: { mahkeme: string; kaynak?: string; esas: string; karar
 const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** The list of sources of a service and the sentence to show when it cannot be read; read again every few seconds while a download runs. */
+/** A search shows its best fifteen decisions, scored and sorted (owner, 24.11.2026). */
+const EN_IYI = 15;
+
 export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurumu[] | null; hata: string; yenile: () => Promise<void>; sifirla: () => void } {
   const [kaynaklar, setKaynaklar] = useState<KaynakDurumu[] | null>(null);
   const [hata, setHata] = useState("");
@@ -165,7 +168,7 @@ export function IctihatArama({
     setAramaHata("");
     setDurduruldu(false);
     const sec = secili.filter((x) => hazirlar.some((h) => h.kaynak === x));
-    const istek: AramaIstegi = { q, limit: 20, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
+    const istek: AramaIstegi = { q, limit: EN_IYI, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
     const r = await plug.ara(istek);
     // a search the lawyer gave up on (Vazgeç) or replaced leaves nothing behind
     if (kes.current !== benim || benim.signal.aborted) return;
@@ -210,12 +213,12 @@ export function IctihatArama({
       ) : aramaHata ? <p className="ic-bos" role="alert">Arama olmadı: {aramaHata}</p> : durduruldu ? <p className="ic-bos">Arama durduruldu.</p> : sonuc ? (
         sonuc.length === 0 ? <p className="ic-bos">Bu aramayla karar bulunamadı.</p> : (
           <>
-            <p className="small muted ic-adet">{sonuc.length.toLocaleString("tr-TR")} karar</p>
+            <p className="small muted ic-adet">{sonuc.length < EN_IYI ? `${sonuc.length} karar` : `En uygun ${EN_IYI} karar`} · uygunluk puanına göre sıralı</p>
             <ul aria-label="Sonuçlar" className="ic-liste">
               {sonuc.map((k) => (
                 <li key={k.kimlik}>
                   <button type="button" className="ic-satir" aria-label="Kararı aç" onClick={() => void ac(k)}>
-                    <strong className="ic-kunye">{kunye(k, adlar)}</strong>
+                    <span className="ic-ust">{k.puan !== undefined ? <span className={`ic-puan ic-puan-${k.puan >= 80 ? "yuksek" : k.puan >= 55 ? "orta" : "dusuk"}`} title="Bu aramaya uygunluk puanı (100 üzerinden)" aria-label={`Uygunluk ${k.puan}`}>{k.puan}</span> : null}<strong className="ic-kunye">{kunye(k, adlar)}</strong></span>
                     <span className="ic-parca">{k.parca}</span>
                   </button>
                 </li>
