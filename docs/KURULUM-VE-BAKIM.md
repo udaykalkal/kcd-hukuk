@@ -301,6 +301,40 @@ e-Devlet. Storing a lawyer's UYAP sign-in or signature in the program is ruled o
 
 These facts about UYAP and UETS are from general knowledge and have not been checked against their current terms.
 
+## 4e. The screens: what is wrong and what to do (owner, 24.11.2026: "no tones, no colours, no groupings, no filters… a mess and unproved")
+
+**Diagnosis, from the code.** The design system is there and unused: colour tokens (`src/ui/gorunum/tokens.css`), coloured
+chips (`.chip.good / warn / bad / accent`), a büro badge. The screens draw every status as a plain grey chip. The Dosyalar
+list has nine columns (karşı taraf, merci, esas no, durum, sorumlu, sonraki duruşma, süreli iş) but the table is 3,307 px
+wide in a 996 px area, so only "Kayıt no" and "Müvekkil" are ever seen. There are two filters (durum, sorumlu), no
+grouping, no sort, no counts on the tabs. Inside a dosya, Belgeler shows a bare Drive link, several buttons say "Yazma
+kapalı", and "Süre listesi okunmadı" appears although the list is read.
+
+**Dosyalar list (sketch shown to the owner).** Counts on the tabs; one search over client, other side, court, esas and
+kayıt no; saved views as chips ("Benim dosyalarım", "Bu hafta duruşmalı", "Süresi yaklaşan") beside status chips; group
+by client (also by lawyer, court or status) with the group's count and what is coming up; sort by next hearing; each row
+two lines (what the case is and the other side; court and esas), a coloured status (Derdest blue, İstinaf / Yargıtay
+amber, Karara çıktı green, Kapandı grey), the next hearing with its urgency in colour (tomorrow red, within a week
+amber), and the lawyer's initials. On a phone the same rows stack as cards.
+
+**Dosya page.** A header that says at a glance what the case is, where it stands and what comes next (status in colour,
+next hearing, open deadline, lawyer); the stage line as a real stepper; then four working areas, each proved on the
+copies: **Belgeler** (the files of the dosya's Drive folder listed in place, open, upload, "Yeni belge", "Şablonla yaz",
+saved documents with their state), **İş** (tasks, notes, deadlines with their buttons working), **Mali** (this dosya's
+fees and expenses), **Geçmiş** (the activity line). The side panel keeps Bilgiler and the Agent, where documents are
+ticked and a draft is written into the editor and saved to the dosya's folder.
+
+**The same pass for every screen:** status and urgency in colour, counts, grouping, filters that match how the office
+looks for things, empty states that say what to do, nothing that says "Yazma kapalı".
+
+**How it is proved.** A checklist per screen in this file; every row tried on the copies in a real browser (and at phone
+width), ticked only when the sheet or the Drive folder shows the result. The dosya chain is the first one: open a dosya →
+see its Drive documents → tick some → ask for a dilekçe with a template → read the draft → save it to the folder → the
+BELGE KAYITLARI row appears.
+
+**On a design tool (Sketch, Figma):** not needed to get there. The program already has its own design system in code;
+the work is applying it. Sketches are drawn here and agreed before a screen is rebuilt.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed
