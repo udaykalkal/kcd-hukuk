@@ -70,6 +70,13 @@ describe.each(PALETLER)("palette %s", (ad) => {
     it("keeps the filled button's text at 4.5:1 on the accent", () => {
       expect(karsit(al(ORTAK, "--on-accent"), al(blk, "--accent"))).toBeGreaterThanOrEqual(4.5);
     });
+
+    it("keeps the text of the solid accent (the filled button, the rail, the chosen day) at 4.5:1, as bright as that allows", () => {
+      const dolu = al(blk, "--accent-solid");
+      expect(karsit(al(ORTAK, "--on-accent"), dolu)).toBeGreaterThanOrEqual(4.5);
+      // in light, no darker than the accessible text accent: the bright system colour, deepened only as far as white text needs
+      if (k === 0) expect(parlaklik(rgb(dolu))).toBeGreaterThanOrEqual(parlaklik(rgb(al(blk, "--accent"))) - 1e-9);
+    });
   });
 });
 
