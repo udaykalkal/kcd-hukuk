@@ -5,6 +5,7 @@ import { takvimSahte, type SahteTakvim } from "../google/takvim.sahte";
 import { klasorKimligi, type BelgeKaynagi, type BelgeKlasorIstegi, type BelgeKlasorSonucu } from "../google/aktarici";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { ClaudeHost } from "../google/claude";
+import type { VeritabaniKapisi } from "../google/aktariciDb";
 import { oturumKur, type AnahtarKasasi, type Oturum } from "./oturum";
 import { sahteOfisKur } from "./sahteOfis";
 import { anahtarKasasiSahte, type AnahtarKasasiSecenegi } from "./sahteAnahtarKasasi";
@@ -24,7 +25,7 @@ export interface SahteOturum {
  * A session over the made-up office and fake plugs: for component tests and the fake build of the browser
  * journeys. `kaynakYok` is a page nobody can serve Sheets to; `haric` leaves files out of the office.
  */
-export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly string[]; kimlik?: string; model?: ClaudeHost; anahtarKasasi?: AnahtarKasasi; anahtarlar?: AnahtarKasasiSecenegi; belgeler?: BelgeKaynagi; hizliBekle?: boolean } = {}): SahteOturum {
+export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly string[]; kimlik?: string; model?: ClaudeHost; anahtarKasasi?: AnahtarKasasi; anahtarlar?: AnahtarKasasiSecenegi; belgeler?: BelgeKaynagi; veritabani?: VeritabaniKapisi; hizliBekle?: boolean } = {}): SahteOturum {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets, secenek.haric ?? []);
   const depo = depoSahte();
@@ -33,7 +34,7 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   const hava = { yazHatasi: false };
   let ek = 0;
   const plug: SheetsPlug = { ...sheets, yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yaz(d, a, v)), yazCok: async (d, l) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yazCok(d, l)) };
-  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date(new Date("2026-11-23T07:00:00Z").getTime() + ek), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim), ...(secenek.hizliBekle ? { bekle: async (ms: number) => void (ek += ms) } : {}), ...(secenek.kimlik ? { kimlik: async () => secenek.kimlik ?? null, otomatikBaglan: true } : {}), ...(secenek.model ? { model: () => secenek.model ?? null } : {}), ...(secenek.anahtarKasasi ? { anahtarKasasi: secenek.anahtarKasasi } : secenek.anahtarlar ? { anahtarKasasi: anahtarKasasiSahte(secenek.anahtarlar) } : {}), ...(secenek.belgeler ? { belgeler: secenek.belgeler } : {}) });
+  const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date(new Date("2026-11-23T07:00:00Z").getTime() + ek), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim), ...(secenek.hizliBekle ? { bekle: async (ms: number) => void (ek += ms) } : {}), ...(secenek.kimlik ? { kimlik: async () => secenek.kimlik ?? null, otomatikBaglan: true } : {}), ...(secenek.model ? { model: () => secenek.model ?? null } : {}), ...(secenek.anahtarKasasi ? { anahtarKasasi: secenek.anahtarKasasi } : secenek.anahtarlar ? { anahtarKasasi: anahtarKasasiSahte(secenek.anahtarlar) } : {}), ...(secenek.belgeler ? { belgeler: secenek.belgeler } : {}), ...(secenek.veritabani ? { veritabani: secenek.veritabani } : {}) });
   return { oturum, sheets, depo, takvim, hava, ileri: (ms) => void (ek += ms) };
 }
 

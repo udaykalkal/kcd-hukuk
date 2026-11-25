@@ -23,6 +23,9 @@ const KURALLAR: Readonly<Record<YazimTuru, Readonly<Record<string, Kural>>>> = {
   sure: { sorumlu: "sorumlu", onaylayan: "sorumlu", tamamlayan: "sorumlu", kim: "sorumlu" },
 };
 
+/** The name of the writing rule a field is written by (`taraf`, `mahkeme`, `sorumlu` …), or null when it has none. */
+export const yazimKuralAdi = (tur: YazimTuru, alan: string): string | null => KURALLAR[tur][alan] ?? null;
+
 /** The fields of a kind that have a writing rule. */
 export const yazimAlanlari = (tur: YazimTuru): readonly string[] => Object.keys(KURALLAR[tur]);
 

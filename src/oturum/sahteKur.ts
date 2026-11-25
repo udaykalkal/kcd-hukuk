@@ -6,7 +6,9 @@ import type { SahteTakvim } from "../google/takvim.sahte";
 import { SURE_ALAN, TEBLIGAT_ALAN } from "../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
 import type { AlanBaslik } from "../sema/baslik";
+import type { VeritabaniKapisi } from "../google/aktariciDb";
 import veri from "./sahteOfis.json";
+import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { oturumKur, type Oturum } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 
@@ -26,7 +28,7 @@ export interface Kurulum {
 }
 
 /** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
-export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; simdi?: string; biten?: Satir[]; takvim?: SahteTakvim } = {}): Promise<Kurulum> {
+export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; simdi?: string; biten?: Satir[]; takvim?: SahteTakvim; veritabani?: VeritabaniKapisi; yonetici?: boolean } = {}): Promise<Kurulum> {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets);
   const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
@@ -48,7 +50,7 @@ export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteShe
   let n = 0;
   // the clock moves on a little at every reading, so the request budget (a minute) refills as it would in use
   let saat = 0;
-  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(new Date(ek.simdi ?? "2026-11-23T07:00:00Z").getTime() + 3000 * saat++), uuid: () => `u${++n}`, takvim: async () => ek.takvim ?? null });
+  const o = oturumKur({ depo: depoSahte(), sheets: async () => kaynak, simdi: () => new Date(new Date(ek.simdi ?? "2026-11-23T07:00:00Z").getTime() + 3000 * saat++), uuid: () => `u${++n}`, takvim: async () => ek.takvim ?? null, ...(ek.veritabani ? { veritabani: ek.veritabani } : {}), ...(ek.yonetici !== undefined ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: ek.yonetici }) } : {}) });
   await o.ac();
   await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await o.baglan();

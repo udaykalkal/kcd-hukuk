@@ -1,4 +1,5 @@
 import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici, sheetsAktarici } from "../google/aktarici";
+import { dbAktarici } from "../google/aktariciDb";
 import { eskiSirlariSil } from "./eskiKalinti";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
 import type { Getir } from "../google/oauth";
@@ -70,6 +71,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
           belgeler: belgeAktarici(getir),
+          veritabani: dbAktarici(getir),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there
           takvim: async () => (aktarici.giris ? takvimAktarici(getir) : null),
         }

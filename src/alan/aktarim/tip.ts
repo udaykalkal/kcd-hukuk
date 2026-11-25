@@ -1,0 +1,159 @@
+import type { OkunanKayit, Sorun } from "../../veri/oku";
+
+/** One plain record of the database: `id` and its typed fields. An empty field is absent, never "" or null. */
+export type Kayit = { id: string } & Record<string, unknown>;
+
+/** Where a record came from, so it can be traced back to its cell. */
+export interface Kaynak {
+  dosya: string;
+  sekme: string;
+  satir: number;
+}
+
+/** One tab of one workbook as the session read it. `tur` is the tab kind word of `sema/tur`. */
+export interface KaynakTablo {
+  /** The workbook's role (`dosya`, `muvekkil`, `masraf:2026` …). */
+  dosya: string;
+  /** The tab's title. */
+  sekme: string;
+  tur: string;
+  kayitlar: readonly OkunanKayit[];
+  /** The reader's findings of the tab; the rows without a number are told by these. */
+  sorunlar: readonly Sorun[];
+}
+
+export interface AktarimEkip {
+  kisa: string;
+  ad?: string;
+  gelir?: string;
+  rol?: string;
+  buro?: string;
+  eposta?: string;
+  aktif: boolean;
+}
+
+export interface AktarimBuro {
+  kod: string;
+  ad: string;
+  renk: string;
+  ana: boolean;
+}
+
+/** What the connection file holds that the database takes over. */
+export interface AktarimBaglanti {
+  burolar: readonly AktarimBuro[];
+  /** AYARLAR as the session parsed it: key → value. */
+  ayarlar: Readonly<Record<string, unknown>>;
+  /** NUMARALAR: series letter → hand-kept floor. */
+  numaralar: Readonly<Record<string, number>>;
+  klasorler?: readonly { rol: string; buro: string; id: string; ad: string; yazma: boolean }[];
+  takvimler?: Readonly<Record<string, { durusma?: string; gorev?: string }>>;
+  eposta?: Readonly<Record<string, string>>;
+}
+
+export interface AktarimGirdisi {
+  tablolar: readonly KaynakTablo[];
+  baglanti: AktarimBaglanti;
+  /** "YYYY-MM-DD": what is work and what is history is decided against this day. */
+  devirGunu: string;
+  ekip: readonly AktarimEkip[];
+}
+
+export interface Degisiklik {
+  id: string;
+  alan: string;
+  eski: string;
+  yeni: string;
+  kural: string;
+}
+
+export interface Soru {
+  id: string;
+  alan: string;
+  deger: string;
+  soru: string;
+  /** For a name that may be several people: the separate names the rules propose. */
+  oneri?: string[];
+}
+
+export interface KoleksiyonRaporu {
+  sayi: number;
+  degisiklikler: Degisiklik[];
+  sorular: Soru[];
+}
+
+export interface Yinelenen {
+  koleksiyon: string;
+  id: string;
+  /** Every row that carries the number; the first one was imported. */
+  kaynaklar: Kaynak[];
+  /** True when the rows hold the same values. */
+  ayniIcerik: boolean;
+}
+
+export interface KimlikCakismasi {
+  koleksiyon: string;
+  /** The id both would have had without the device tag. */
+  id: string;
+  /** The ids they were imported under (tags kept). */
+  yeniler: string[];
+}
+
+export interface KopukBaglanti {
+  koleksiyon: string;
+  id: string;
+  alan: string;
+  hedef: string;
+  hedefKoleksiyonlar: string[];
+  /** The target is a number the removal log has retired. */
+  silinmis: boolean;
+}
+
+export interface AtlananSatir {
+  koleksiyon: string;
+  kaynak: Kaynak;
+  neden: string;
+}
+
+export interface OkunmayanSekme {
+  dosya: string;
+  sekme: string;
+  neden: string;
+}
+
+export interface Rapor {
+  /** Records per collection. */
+  sayilar: Record<string, number>;
+  koleksiyonlar: Record<string, KoleksiyonRaporu>;
+  yinelenenler: Yinelenen[];
+  kimlikCakismalari: KimlikCakismasi[];
+  kopukBaglantilar: KopukBaglanti[];
+  atlananlar: AtlananSatir[];
+  /** Values typed from their usual text form (dates, hours, money, yes/no), counted by kind; only unusual spellings are lines. */
+  donusumler: Record<string, number>;
+  /** Fields filled with the sheet's documented default for an empty cell, counted by `koleksiyon.alan`. */
+  varsayilanlar: Record<string, number>;
+  okunmayanSekmeler: OkunmayanSekme[];
+  toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number };
+}
+
+export interface KisaListeSatiri {
+  id: string;
+  gun: string;
+  ozet: string;
+  dosya?: string;
+  sorumlu?: string;
+}
+
+/** The §8.1 safeguard: live obligations that the cut-off would otherwise archive unseen. */
+export interface KisaListeler {
+  sureler: KisaListeSatiri[];
+  gorevler: KisaListeSatiri[];
+  durusmalar: KisaListeSatiri[];
+}
+
+export interface AktarimSonucu {
+  koleksiyonlar: Record<string, Kayit[]>;
+  rapor: Rapor;
+  kisaListeler: KisaListeler;
+}
