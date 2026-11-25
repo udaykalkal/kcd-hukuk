@@ -124,17 +124,27 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 .field > label, .field > .label { font-size: var(--fs-13); font-weight: var(--w-500); color: var(--ink-2); }
 .field .hint { font-size: var(--fs-13); color: var(--ink-3); }
 .field .err { font-size: var(--fs-13); color: var(--bad); display: flex; gap: 4px; align-items: center; }
+/* one look for every native field, by element: with or without a class (zero specificity, so a layout class always wins) */
+:where(select, textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="date"], [type="time"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="datetime-local"], [type="month"])),
 .input, .select, .textarea {
   width: 100%; height: var(--h-ctl); padding: 0 10px; border-radius: var(--r-ctl);
-  border: var(--hair) solid transparent; background: var(--fill); color: var(--ink);
+  border: var(--hair) solid transparent; background-color: var(--fill); color: var(--ink);
   font-size: var(--fs-14); transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
   min-width: 0;
 }
-.input::placeholder, .textarea::placeholder { color: var(--ink-3); }
-.input:hover, .select:hover, .textarea:hover { background: var(--fill-hover); }
-.input:focus, .select:focus, .textarea:focus { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
+:where(select, textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="date"], [type="time"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="datetime-local"], [type="month"])):hover,
+.input:hover, .select:hover, .textarea:hover { background-color: var(--fill-hover); }
+:where(select, textarea, input:not([type]), input:is([type="text"], [type="search"], [type="number"], [type="date"], [type="time"], [type="email"], [type="tel"], [type="url"], [type="password"], [type="datetime-local"], [type="month"])):focus,
+.input:focus, .select:focus, .textarea:focus { background-color: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
+:where(select, textarea, input):disabled, .input:disabled, .select:disabled, .textarea:disabled { opacity: .5; cursor: not-allowed; }
+::placeholder { color: var(--ink-3); }
 .input[aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad-wash); }
-.select { appearance: none; -webkit-appearance: none; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+/* the kit chevron, drawn from the tokens */
+:where(select), .select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+/* the one size variant: a drop-down in a toolbar sizes to its text */
+.select.sm { width: auto; }
+/* check boxes and radio buttons take the look's accent */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
 .textarea { height: auto; min-height: 84px; padding: 8px 10px; resize: vertical; line-height: var(--lh); }
 .input-icon { position: relative; display: flex; align-items: center; }
 .input-icon > .ic { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
@@ -522,15 +532,6 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 /* the save row of a form stays at the bottom edge of the window while the form scrolls (the window is the scroll box) */
 .scrim :is(form, .pencere-form) > .btn-row { position: sticky; bottom: 0; z-index: 1; margin: var(--s-4) calc(-1 * var(--s-5)) calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5); background: var(--surface); border-top: var(--hair) solid var(--line); justify-content: flex-start; flex-direction: row-reverse; }
 .scrim :is(form, .pencere-form) [role="alert"] { color: var(--bad); }
-/* every drop-down and text box looks the same, with or without a class */
-select:not([class]), textarea:not([class]), .scrim form input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
-  width: 100%; height: var(--h-ctl); padding: 0 10px; border-radius: var(--r-ctl); min-width: 0;
-  border: var(--hair) solid var(--line-strong); background-color: var(--surface); color: var(--ink); font-size: var(--fs-14);
-}
-select:not([class]) { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
-textarea:not([class]) { height: auto; min-height: 88px; padding: 8px 10px; resize: vertical; line-height: 1.45; }
-select:not([class]):hover, textarea:not([class]):hover { border-color: var(--ink-3); }
-select:not([class]):focus, textarea:not([class]):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
 /* a long text (a court decision) read in a window */
 .pencere-metin { margin: 0; padding: var(--s-4) var(--s-5); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.55; }
 /* two short fields side by side (a date and a time, an amount and a currency) */
@@ -543,8 +544,5 @@ select:not([class]):focus, textarea:not([class]):focus { border-color: var(--acc
   .scrim > .cmd { width: 100%; max-height: calc(100dvh - 16px); resize: none; }
   .scrim form select, .scrim form input, .scrim form textarea { font-size: 16px; height: 40px; }
 }
-/* a drop-down that carries the text-box class still shows its arrow */
-select.input { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
-
 /* a link inside running text is told apart by more than colour (axe link-in-text-block) */
 p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }

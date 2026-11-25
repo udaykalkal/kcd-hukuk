@@ -72,7 +72,7 @@ export const MaliFiltre = ({ girdi, durum, guncelle }: { girdi: MaliGirdi | null
 export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) {
   return (
     <>
-      <select className="dl2-sira" aria-label="Dönem" value={durum.donem} onChange={(e) => guncelle({ donem: e.target.value as DonemId })}>
+      <select className="select sm" aria-label="Dönem" value={durum.donem} onChange={(e) => guncelle({ donem: e.target.value as DonemId })}>
         {DONEMLER.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
       </select>
       {durum.donem === "aralik" ? (

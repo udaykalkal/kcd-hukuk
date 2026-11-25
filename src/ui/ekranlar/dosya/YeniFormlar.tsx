@@ -90,11 +90,11 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni dosya">
       <label className="small" htmlFor="yd-tur">Tür</label>
-      <select id="yd-tur" value={tur} onChange={(e) => setTur(e.target.value as typeof tur)}>
+      <select id="yd-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value as typeof tur)}>
         {TURLER.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
       <label className="small" htmlFor="yd-m">Müvekkil</label>
-      <select id="yd-m" value={m || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => setM(e.target.value)}>
+      <select id="yd-m" className="select" value={m || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => setM(e.target.value)}>
         {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{x.ad} · {x.kayit}</option>)}
       </select>
       <label className="small" htmlFor="yd-merci">{merci}</label>
@@ -164,7 +164,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
       <input id="ym-ad" className="input" value={ad} onChange={(e) => setAd(e.target.value)} />
       <YazimNotu tur="muvekkil" alan="ad" deger={ad} />
       <label className="small" htmlFor="ym-tur">Tür</label>
-      <select id="ym-tur" value={tur} onChange={(e) => setTur(e.target.value)}>
+      <select id="ym-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value)}>
         <option>Gerçek kişi</option>
         <option>Tüzel kişi</option>
       </select>

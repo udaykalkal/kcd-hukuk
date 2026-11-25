@@ -237,7 +237,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
 
   const eforlar = sec.eforlar;
   const efor = eforVarMi(etkinModel, eforlar) ? (
-    <select className="input mm-efor" aria-label="Efor" value={eforSeviyesi(secim.efor, eforlar)} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: eforDegeri(e.target.value as EforSeviyesi, eforlar) })}>
+    <select className="select sm" aria-label="Efor" value={eforSeviyesi(secim.efor, eforlar)} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: eforDegeri(e.target.value as EforSeviyesi, eforlar) })}>
       {EFOR_SEVIYELERI.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
     </select>
   ) : null;
