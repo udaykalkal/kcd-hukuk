@@ -50,7 +50,15 @@ b. DONE 25.11 (needs a walk on the copies): "Dosyayı birleştir" in the Dosya �
    ledger stop the merge (the program never writes that ledger). Run in parts like the client merge (one undo). Merged dosyalar
    leave the lists and their number opens a "birleştirildi → D-xxxx" page. Walk: do one merge and one undo on a copy, with a
    hearing, a tahsilat row and a Drive folder.
-c. Asistan: model ids shown to lawyers → plain names chosen in Ayarlar (review "Asistan" section).
+c. DONE 25.11 (needs a walk with a real office key): Asistan model names. The owner names two models of the office's keys in
+   Ayarlar › Asistan ("Asistan modelleri": Hızlı, Ayrıntılı; AYARLAR key `asistanModelleri`); a lawyer then sees only a
+   Hızlı/Ayrıntılı switch (or "Model: Hızlı" in a dosya panel), no model id and no effort level; an answer's footer names the model
+   by the same word. With none named, the full picker stays as before. Walk: set both on a copy, ask one question each way.
+d0. DONE 25.11 (relay code, unit-tested on fakes; the live run waits for the laptop): the backup workbook writer
+   `hizmet/aktarici/yedek.mjs` + route `POST /aktarici/db/tablo/yedek` (yönetici only; body `ortam`, `klasor` = the Drive folder id of
+   "9- KCDAI / Yedekler"). One new workbook "KCD Yedek YYYY-AA-GG" per night, one tab per database tab, RAW text, never deletes
+   or overwrites (a same-named workbook means tonight is done). NOT built: the nightly trigger (needs Cloud Scheduler = deploy)
+   and the folder id setting in Ayarlar; pruning old backups (30 daily/12 monthly) is for a person, the program never deletes.
 d. Data side (section "Also pending from the earlier session of 25.11" below): everything there that does not need the
    office copies or Google can be built and unit-tested now (stage 3b typed copy kept current, nightly backup workbook
    code, drafts kept in the database, sign-in list from the database); the walks wait for the laptop.

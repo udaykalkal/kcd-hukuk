@@ -355,9 +355,40 @@ test("GÜVENLİK: tablo deposunda silme yoktur", async () => {
   assert.equal(/:batchDelete|deleteDocument/i.test(kaynak), false);
   // not even JavaScript's own delete operator or Map.delete: nothing in this file removes anything
   assert.equal(/\.delete\(|\bdelete\s+[\w$]/.test(kaynak.replace(/\/\/.*$/gm, "")), false);
+  // the backup writer holds to the same rule
+  const yedekKaynak = readFileSync(fileURLToPath(new URL("./yedek.mjs", import.meta.url)), "utf8").replace(/\/\/.*$/gm, "");
+  assert.equal(/DELETE|\.delete\(|\bdelete\s+[\w$]|deleteSheet|deleteDimension|trashed:\s*true/i.test(yedekKaynak), false);
   const { f, d } = await kur();
   await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["x"]]);
   await d.duzenle("deneme", DOSYA, "a", [{ addSheet: { properties: { title: "z" } } }]);
   assert.equal(f.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
-  assert.deepEqual(Object.keys(d).sort(), ["bilgi", "duzenle", "kopyala", "ofis", "oku", "okuCok", "yapi", "yaz", "yazCok"]);
+  assert.deepEqual(Object.keys(d).sort(), ["bilgi", "duzenle", "kopyala", "ofis", "oku", "okuCok", "yapi", "yaz", "yazCok", "yedekle"]);
+});
+
+test("yedek: only a yönetici asks for it; it reads the database and writes one new dated workbook to Google, nothing else", async () => {
+  const f = firestoreSahte();
+  const g = googleSahte({ sekmeler: { liste: LISTE, "Ali'nin": [["x"]] } });
+  const yazilan = [];
+  const getir = async (adres, init = {}) => {
+    if (adres.includes("/drive/v3/files") || (init.method === "POST" && adres.includes("sheets.googleapis.com"))) {
+      yazilan.push({ adres, yontem: init.method ?? "GET", govde: init.body ? JSON.parse(init.body) : null });
+      const c = (j) => ({ status: 200, json: async () => j });
+      if (adres.includes("files?q=")) return c({ files: [] });
+      if (adres.includes("/drive/v3/files")) return c({ id: "yedek-id" });
+      return c({});
+    }
+    if (adres.includes("fields=sheets.properties.sheetId")) return { status: 200, json: async () => ({ sheets: [{ properties: { sheetId: 0 } }] }) };
+    return g.getir(adres, init);
+  };
+  const kapi = veritabaniKapisi({ getir: f.getir, saat: () => GUN, canliAcik: () => false });
+  const d = tabloDeposu({ kapi, getir, jeton: async () => "google-jetonu", canliAcik: () => false, saat: () => GUN });
+  assert.equal((await d.kopyala("deneme", DOSYA, "y")).ok, true);
+  const uye = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "uye@ofis.test", yonetici: false, govde: { ortam: "deneme", klasor: "klasor-yedekler-123456" } });
+  assert.deepEqual([uye.durum, uye.govde.kod], [403, "yonetici_degil"]);
+  const y = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "yonetici@ofis.test", yonetici: true, govde: { ortam: "deneme", klasor: "klasor-yedekler-123456" } });
+  assert.equal(y.durum, 200, JSON.stringify(y.govde));
+  assert.deepEqual([y.govde.ad, y.govde.sekme, y.govde.zatenVar], ["KCD Yedek 2026-11-25", 2, false]);
+  assert.ok(yazilan.every((c) => c.yontem === "GET" || c.yontem === "POST"));
+  const yok = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "yonetici@ofis.test", yonetici: true, govde: { ortam: "deneme" } });
+  assert.deepEqual([yok.durum, yok.govde.kod], [404, "yedek_klasoru_yok"]);
 });

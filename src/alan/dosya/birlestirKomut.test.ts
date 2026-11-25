@@ -53,6 +53,11 @@ describe("dosyalariBirlestir", () => {
     expect(kod(dosyalariBirlestir(kur({ muvekkil: [M1, { ...M1, kayit: "M-0002" }], dava: [dava("D-0201"), dava("D-0202", { muvekkilNo: "M-0002" })] }), gir))).toBe("dosya_muvekkili_farkli");
   });
 
+  it("refuses to fold an open dosya into a closed one (its hearings would sit in a closed file)", () => {
+    expect(kod(dosyalariBirlestir(kur({ dava: [dava("D-0201", { durum: "Kapandı" }), dava("D-0202")] }), gir))).toBe("dosya_kapali_kalan");
+    expect(kod(dosyalariBirlestir(kur({ dava: [dava("D-0201"), dava("D-0202", { durum: "Kapandı" })] }), gir))).toBe("plan");
+  });
+
   it("stops while the masraf ledger, which the program does not write, holds lines of the going dosya", () => {
     const ctx = kur({ masrafKapali: true, digerReferanslar: [ref(TUR.masraf, "X-0001", "D-0202", "dosyaNo", SEKME.masraf, "fMasraf")] });
     const r = dosyalariBirlestir(ctx, gir);

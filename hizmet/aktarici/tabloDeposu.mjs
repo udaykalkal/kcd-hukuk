@@ -17,6 +17,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import { ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
+import { yedekYaz } from "./yedek.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
@@ -628,7 +629,23 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     });
   }
 
+  /** Tonight's backup workbook from what the database holds, into the given Drive folder (`yedek.mjs`). Reads the database, writes only Google. */
+  function yedekle(ortam, klasorId) {
+    return sar(async () => {
+      if (!ORTAMLAR.includes(ortam)) throw at("ortam_yok");
+      if (ortam === "canli" && !canliAcik()) throw at("canli_kapali");
+      try {
+        const c = await yukle(ortam);
+        return await yedekYaz({ getir, jeton, klasorId, dosyalar: c.dosyalar, zaman: saat() });
+      } catch (e) {
+        if (e && e.yedek) throw Object.assign(e, { tablo: e.yedek });
+        throw e;
+      }
+    });
+  }
+
   return {
+    yedekle,
     oku: (ortam, dosya, aralik) => okuCok(ortam, dosya, [aralik]),
     okuCok,
     yaz: (ortam, dosya, kim, aralik, degerler) => yazDeger(ortam, dosya, kim, [{ aralik, degerler }], "yaz"),
@@ -649,6 +666,10 @@ const DURUM = {
   silme_yasak: 403,
   tablo_izinli_degil: 403,
   kopya_okunamadi: 403,
+  yedek_yazilamadi: 403,
+  yedek_klasoru_yok: 404,
+  yedek_bos: 409,
+  yedek_cok_buyuk: 413,
   dosya_yok: 404,
   sekme_yok: 404,
   yeniden_dene: 409,
@@ -694,6 +715,9 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
     case "kopyala":
       if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
       return bicim(await deposu.kopyala(ortam, dosya, kisi));
+    case "yedek":
+      if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
+      return bicim(await deposu.yedekle(ortam, g.klasor));
     default:
       return { durum: 404, govde: { kod: "adres_yok" } };
   }

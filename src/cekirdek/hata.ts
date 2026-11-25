@@ -34,6 +34,7 @@ export const HATA_METNI = {
   zaten_birlestirildi: "{kayitNo} daha önce birleştirilmiş; yeniden birleştirilemez.",
   dosya_turu_farkli: "{kalan} ve {giden} farklı türde dosyalar; birleştirilemez.",
   dosya_muvekkili_farkli: "{kalan} ve {giden} farklı müvekkillerin dosyaları; birleştirilemez.",
+  dosya_kapali_kalan: "{kalan} kapalı, {giden} ise açık. Önce {kalan} dosyasını yeniden açın ya da kalacak dosya olarak diğerini seçin.",
   dosya_masraf_defterinde: "{giden} dosyasına bağlı {n} masraf satırı masraf defterinde duruyor ve program o defteri değiştirmez. Birleştirmeden önce onları {kalan} dosyasına elle taşıyın.",
   buro_farkli: "İki kayıt farklı büroların: {kalan} / {giden}. Yine de birleştirmek için onay verin.",
   birlestirme_alani_yok: "Bu alan birleştirmede seçilemez: {alan}.",

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { isaretciSec } from "../../../oturum/isaretci";
 import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
+import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
@@ -66,6 +67,27 @@ async function gonder() {
     fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
   });
 }
+
+describe("Agent panel: the office's two model names", () => {
+  it("shows 'Model: Hızlı' (or Ayrıntılı) instead of a model id once the office named its models", async () => {
+    const modeller = { hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } };
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Cevap", model: "claude-sonnet-4-5" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
+    const satirNo = (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length || 1) + 1;
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 1, "asistanModelleri");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify(modeller));
+    await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+    render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} giris="sor" /></OturumSaglayici>);
+    await act(async () => {
+      await t.oturum.ac();
+    });
+    await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    await agentAc();
+    const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
+    const satir = await within(panel).findByText(/^Model:/);
+    expect(satir.textContent).toMatch(/^Model: Hızlı · değiştir$/);
+    expect(panel.textContent).not.toContain("claude-");
+  });
+});
 
 describe("Agent panel of a dosya", () => {
   it("shows the model as one small line with a link to Ayarlar, no pickers, and the quick actions as the composer's first line", async () => {

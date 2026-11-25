@@ -92,7 +92,8 @@ describe("Asistan with documents", () => {
     expect(istemler).toHaveLength(1);
     expect(istemler[0]).toContain("Bilirkişi raporuna göre");
     expect(istemler[0]).toContain("SAYIN MAHKEMEYE şablon düzeni");
-    expect(screen.getByText(/sahte-model/)).toBeTruthy();
+    expect(document.querySelector(".as2-kapsam")?.textContent).toMatch(/· Sahte Model$/);
+    expect(screen.queryByText(/sahte-model/)).toBeNull();
     expect(screen.getByRole("button", { name: "Belge olarak aç" })).toBeTruthy();
   });
 

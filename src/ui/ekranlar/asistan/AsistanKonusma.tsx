@@ -1,3 +1,5 @@
+import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { modelEtiketi } from "../ayarlar/modelEtiket";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -329,7 +331,7 @@ export function AsistanKonusma({
           {m.kim === "ben" ? <p>{m.metin}</p> : <YanitMetni metin={m.metin} />}
           {burada || kopyalanabilir ? (
             <div className="as2-alt">
-              {burada ? <span className="as2-kapsam">{burada.kapsam} · {burada.model}</span> : null}
+              {burada ? <span className="as2-kapsam">{burada.kapsam} · {asistanModelAdi(oturum.magaza, burada.model) ?? (modelEtiketi(burada.model).etiket || burada.model)}</span> : null}
               {burada?.acilabilir ? <button type="button" className="btn sm" onClick={() => onBelgeAc(burada.baslik, burada.metin)}>Belge olarak aç</button> : null}
               {kopyalanabilir ? <button type="button" className="btn ghost sm" onClick={() => void kopyala(i, m.metin)}>{kopyalanan === i ? "Kopyalandı" : "Kopyala"}</button> : null}
             </div>

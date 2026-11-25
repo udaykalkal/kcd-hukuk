@@ -25,6 +25,17 @@ const deger = (r: KomutSonuc): unknown => {
   throw new Error("adım yok");
 };
 
+describe("ayarYaz: asistanModelleri", () => {
+  const yaz = (d: unknown) => kod(ayarYaz(g(), { komutId: "k", anahtar: "asistanModelleri", deger: JSON.stringify(d) })).kod;
+  it("takes the two named models, each with its key and model, and nothing else", () => {
+    expect(yaz({ hizli: { anahtar: "ofis:1", model: "a" }, ayrintili: { anahtar: "ofis:1", model: "b" } })).toBe("plan");
+    expect(yaz({ hizli: { anahtar: "ofis:1", model: "a" } })).toBe("plan");
+    expect(yaz({ hizli: { anahtar: "", model: "a" } })).toBe("deger_gecersiz");
+    expect(yaz({ orta: { anahtar: "ofis:1", model: "a" } })).toBe("deger_gecersiz");
+    expect(yaz("x")).toBe("deger_gecersiz");
+  });
+});
+
 describe("ayarYaz", () => {
   it("Y1: a present key has its value replaced", () => {
     expect(hucreler(plan(ayarYaz(g(), { komutId: "k", anahtar: "otomatikKilit", deger: "60" })).plan, SEKME.ayar, "otomatikKilit")).toEqual({ deger: ["15", "60"] });

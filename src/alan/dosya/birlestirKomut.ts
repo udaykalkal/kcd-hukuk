@@ -1,7 +1,7 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
 import { BIRLESTIRILDI, birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { Adim, Hucre } from "../../veri/plan";
-import { baglantilar, damgala, dosyaBul, DOSYA_TURLERI, metin, refOf, sayilar, yazAdimi, type Baglam, type Tablo } from "./depo";
+import { baglantilar, damgala, dosyaBul, DOSYA_TURLERI, kapaliMi, metin, refOf, sayilar, yazAdimi, type Baglam, type Tablo } from "./depo";
 import { BIRLESTIRME_PARCASI, baglantiDegistir, referansBul } from "./referans";
 import { reddet, trTarih, type KomutSonuc } from "../ortak";
 
@@ -36,6 +36,7 @@ export function dosyalariBirlestir(ctx: Baglam, g: DosyaBirlestirGirdi): KomutSo
   if (pasifMi(metin(kalan.kayit, "durum"))) return reddet("pasif_kayit", ["kalan"], { kayitNo: kalan.kayit.kayitNo });
   if (kalan.tur !== giden.tur) return reddet("dosya_turu_farkli", undefined, { kalan: kalan.kayit.kayitNo, giden: giden.kayit.kayitNo });
   if (musteriler(kalan.kayit) !== musteriler(giden.kayit)) return reddet("dosya_muvekkili_farkli", undefined, { kalan: kalan.kayit.kayitNo, giden: giden.kayit.kayitNo });
+  if (kapaliMi(kalan.kayit) && !kapaliMi(giden.kayit)) return reddet("dosya_kapali_kalan", undefined, { kalan: kalan.kayit.kayitNo, giden: giden.kayit.kayitNo });
   if (giden.tablo.eksik.has("not") || giden.tablo.eksik.has("durum")) return reddet("sutun_yok", undefined, { sutun: giden.tablo.eksik.has("not") ? "not" : "durum" });
 
   const kalanNo = kayitAnahtari(kalan.kayit.kayitNo);

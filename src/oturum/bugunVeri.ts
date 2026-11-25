@@ -1,5 +1,5 @@
 import type { BugunVeri } from "../alan/bugun/sorgular";
-import { pasifMi } from "../sema/durumlar";
+import { birlestirildiMi, pasifMi } from "../sema/durumlar";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit, Sorun } from "../veri/oku";
 import type { Magaza, TabloIcerik } from "./baglan";
@@ -39,7 +39,8 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
   const dosyalar: BugunVeri["dosyalar"] = [];
   const bildirimGerekmiyor: Record<string, string> = {};
   for (const [tur, ad] of [[TUR.dava, "dava"], [TUR.icra, "icra"], [TUR.sorusturma, "sorusturma"], [TUR.arabuluculuk, "arabuluculuk"]] as const) {
-    for (const k of satirlar(m, "dosya", tur)) {
+    // a dosya merged into another stays in its sheet but is on no screen
+    for (const k of satirlar(m, "dosya", tur).filter((x) => !birlestirildiMi(ham(x, "durum")))) {
       dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), karsi: ham(k, "karsi"), buro: ham(k, "buro") });
       const b = gun(k, "bildirim");
       if (b) bildirimGerekmiyor[k.kayitNo] = b;

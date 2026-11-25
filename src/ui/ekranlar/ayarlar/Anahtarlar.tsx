@@ -123,7 +123,7 @@ export function Anahtarlar() {
   const yonetici = durum?.yonetici === true;
   return (
     <>
-      <ModelSecici tazele={tazele} />
+      <ModelSecici tazele={tazele} ofisAdlandirma={durum?.yonetici === true} />
       <Kart
         baslik="Anahtarlarım"
         aciklama="Anahtarlar ofisin Google Cloud kasasında şifreli durur; tarayıcıya ve tablolara yazılmaz, eklendikten sonra kimse göremez."

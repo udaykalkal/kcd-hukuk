@@ -40,6 +40,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
+  if (anahtar === "asistanModelleri") return nesne(d) && Object.entries(d).every(([k, v]) => (k === "hizli" || k === "ayrintili") && nesne(v) && typeof v.anahtar === "string" && v.anahtar !== "" && typeof v.model === "string" && v.model !== "");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
   if (/^takvimBuro\./.test(anahtar)) return typeof d === "string";
   if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz" || anahtar === "denemeKayitlariGoster") return bool(d);

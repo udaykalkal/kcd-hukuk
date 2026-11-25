@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { baslikNorm as katla } from "../../../cekirdek/metin";
+import { asistanSecenekleri } from "../../../oturum/asistanModeller";
 import { favoriGecerli, favoriMi, type ModelFavorisi } from "../../../oturum/modelFavori";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
 import { Kart, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
+import { AsistanModelleri } from "./AsistanModelleri";
 import { grupAdresi } from "./gruplar";
 import { modelEtiketi } from "./modelEtiket";
 import { useModelFavorileri } from "./modelFavoriKanca";
@@ -138,9 +140,10 @@ function Favoriler({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
  * "Tüm modeller…" with every model of every key. With no favourite the key's default model stands, by its label. Effort is
  * three plain levels, shown only when the chosen model has an effort setting. The choice is kept on this device and used
  * from the next question on. `dar` is the compact form of the Asistan header; `satir` is the Agent panel's one small line,
- * which only names the choice made in Ayarlar and links there.
+ * which only names the choice made in Ayarlar and links there. When the office has named its two models, a lawyer's `dar` and `satir`
+ * forms show only "Hızlı" and "Ayrıntılı", never a model id or an effort level.
  */
-export function ModelSecici({ dar = false, satir = false, tazele = 0 }: { dar?: boolean; satir?: boolean; tazele?: number }) {
+export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdlandirma = false }: { dar?: boolean; satir?: boolean; tazele?: number; /** The person may name the office's two models (Hızlı, Ayrıntılı). */ ofisAdlandirma?: boolean }) {
   const oturum = useOturum();
   const fav = useModelFavorileri();
   const [sec, setSec] = useState<ModelSecenekleriOturum | null>(null);
@@ -165,6 +168,14 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0 }: { dar?: 
 
   const gruplar = useMemo(() => (sec ? gruplariAl(sec) : []), [sec]);
   const secimYaz = (anahtar: string, model: string) => void oturum.islem.modelSecimiYaz({ model, ...(anahtar ? { anahtar } : {}) });
+  const ofisSec = asistanSecenekleri(oturum.magaza);
+  const ofisSecili = ofisSec.find((x) => x.model === secim.model && x.anahtar === (secim.anahtar ?? ""));
+  const ilkOfis = ofisSec[0];
+  // the office named its models: a stored choice that is none of them is replaced by the first, so the words on screen are the model asked
+  useEffect(() => {
+    if ((dar || satir) && ilkOfis && !ofisSecili) secimYaz(ilkOfis.anahtar, ilkOfis.model);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dar, satir, ilkOfis?.model, ilkOfis?.anahtar, ofisSecili]);
 
   async function dene() {
     if (mesgul) return;
@@ -175,6 +186,15 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0 }: { dar?: 
     setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${modelEtiketi(s.deger.model).etiket || s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
   }
 
+  if ((dar || satir) && ofisSec.length > 0) {
+    if (satir) return <p className="ag-model small muted">Model: {(ofisSecili ?? ilkOfis)?.ad} · <a href={grupAdresi("asistan")}>değiştir</a></p>;
+    if (ofisSec.length === 1) return <span className="chip">{ofisSec[0]?.ad}</span>;
+    return (
+      <div className="seg" role="group" aria-label="Model">
+        {ofisSec.map((x) => <button key={x.id} type="button" aria-pressed={ofisSecili?.id === x.id} onClick={() => secimYaz(x.anahtar, x.model)}>{x.ad}</button>)}
+      </div>
+    );
+  }
   if (!sec) return dar || satir ? null : <Kart baslik="Model ve efor" aciklama="Modeller her anahtarın sağlayıcısından okunur." durum={<span role="status">{ileti || "Modeller okunuyor…"}</span>} />;
   const etkinGrup = gruplar.find((g) => g.anahtar === (secim.anahtar ?? "")) ?? gruplar[0];
   const etkinModel = secim.model || etkinGrup?.varsayilan || "";
@@ -246,6 +266,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0 }: { dar?: 
           {efor}
         </div>
       </Kart>
+      {ofisAdlandirma && gruplar.length ? <AsistanModelleri gruplar={gruplar} /> : null}
       {gruplar.length ? <Favoriler gruplar={gruplar} /> : null}
       {tum}
     </>
