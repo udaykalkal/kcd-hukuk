@@ -273,21 +273,27 @@ süre, tebligat, görev, toplantı, not, belge, özet and emsal reaches a müvek
 anlaşma, taksit, tahsilat and masraf has its müvekkil, and its dosya when the row names one. The first load is
 accepted only when the report line **"müvekkile bağlanamayan kayıt"** is 0 for every kind.
 
-**This replaces one decision of §8.2c:** a client label in Gelir or Masraf that fits no müvekkil is no longer left
-as a label. In order:
-1. exact name, then the name without its company kind, then a whole-word part that fits exactly one müvekkil
-   (as before);
-2. the row's own dosya, when it names one: that dosya's müvekkil;
-3. the label as a party of exactly one dosya (karşı taraf excluded): that dosya's müvekkil;
-4. the label fitting several müvekkil records that are themselves possible duplicates of one another: tied to the
-   oldest of them (lowest number) and the group listed under "olası çift müvekkil";
-5. otherwise the label **is** a client the office took money from or spent for and never entered: a müvekkil record
-   is created for it from the label (name by the naming rules, number from the müvekkil series, marked
-   `kaynak: "aktarım: gelir tablosu"` and `eksikBilgi: true`), and every row with that label is tied to it. Labels
-   that differ only in spelling, a title or a suffix ("Sadi", "Sadi Bey"; "Modavizyon", "Modavizyon Şube") become one
-   record with the others as its other names.
-Nothing is tied by guessing between two unrelated clients: step 4 applies only to records already flagged as likely
-the same.
+**Money rows are tied only when it is certain** (owner, 25.11.2026, correcting the first version of this section:
+"unmapped in gelir can stay as unmapped with the name, with the ability to map manually to a müvekkil or to create a
+new müvekkil from there; gelir and masraf are real money, every entry must be accurate"). For an anlaşma, taksit,
+tahsilat or masraf row:
+- **Tied by the program** only by (a) a müvekkil number in the row, (b) the exact name of one müvekkil (also without
+  its company kind, also among its other names), or (c) the row's own dosya number, whose müvekkil it takes.
+- **Everything else stays "Eşleşmemiş"**: the row keeps the name it was typed with (`muvekkilEtiketi`), has no
+  müvekkil link, and carries the program's **suggestion** when it has one (a whole-word part fitting one müvekkil;
+  a party of exactly one dosya; a group of likely-duplicate records) with the reason. A suggestion is never applied
+  by the program. No müvekkil record is created by the program.
+- **A person settles it**, in the program (Mali › Eşleşmemiş, and from the import's report): rows grouped by the
+  typed name with their count and total; for a group or a single row — "Müvekkile bağla" (pick the müvekkil; then,
+  optionally, one of **that müvekkil's** dosyalar, or "dosya seçmeden"), "Öneriyi kabul et", or "Yeni müvekkil
+  oluştur" (the Yeni müvekkil form filled with the name; the rows are tied to the new record). Every tie is an
+  ordinary command: who, when, undoable, in the history. A tie can be changed later the same way.
+- The dashboards show "Eşleşmemiş" as its own line with its total, so no money disappears from a sum and none is
+  credited to the wrong client. The load's check for money is: tied + eşleşmemiş = all rows, and the sums per year
+  equal the tables' — not "eşleşmemiş = 0".
+For the other kinds (dosya, duruşma, süre, görev, not, belge …) the rule above stands: they reach a müvekkil through
+their dosya; a dosya whose müvekkil cell fits no record is listed the same way ("Eşleşmemiş dosya") with the same
+three actions.
 
 **The müvekkil's whole picture.** For every müvekkil the import builds and checks an index: its dosyalar (open and
 closed), hearings (past with result, upcoming), süreler, görevler, notes, belgeler, anlaşmalar with their taksitler,

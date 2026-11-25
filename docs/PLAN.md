@@ -641,6 +641,12 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
+- [ ] **4a.9d Eşleşmemiş: money is tied only when certain, the rest by a person** (owner, 25.11.2026: "unmapped in
+      gelir can stay as unmapped with the name … ability to map manually to a müvekkil or create a new müvekkil …
+      matching with müvekkil plus a dosya under it, or just müvekkil"). `docs/VERITABANI.md` §8.2d (corrected). Import:
+      certain ties only, suggestions kept beside the row, nothing created. Program: Mali › Eşleşmemiş (grouped by
+      typed name with count and total; Müvekkile bağla with an optional dosya of that müvekkil; Öneriyi kabul et;
+      Yeni müvekkil oluştur), the same list for dosyalar with no müvekkil, "Eşleşmemiş" as its own line in the sums.
 - [ ] **4a.9c Everything mapped to its müvekkil** (owner, 25.11.2026: "map every detail for the müvekkil … mali,
       duruşma, gelir, masraf, everything … one clean full DB to start with"). Rule, the five steps for a label with no
       müvekkil, the müvekkil's index and the checks the load must pass: `docs/VERITABANI.md` §8.2d. Touches: the
