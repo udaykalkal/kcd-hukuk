@@ -9,8 +9,8 @@ export interface BugunVeri {
   /** Short name of the person at the keyboard, and the first word of their full name. */
   kim: string;
   ad: string;
-  dosyalar: { kayitNo: string; tur: string; sorumlu: string; durum: string; muvekkilNo: string; mahkeme: string; konu: string }[];
-  durusmalar: { kayitNo: string; dosya: string; tarih: string; saat: string; mahkeme: string; sonuclu: boolean }[];
+  dosyalar: { kayitNo: string; tur: string; sorumlu: string; durum: string; muvekkilNo: string; mahkeme: string; konu: string; esas?: string; buro?: string }[];
+  durusmalar: { kayitNo: string; dosya: string; tarih: string; saat: string; mahkeme: string; sonuclu: boolean; esas?: string; katilan?: string }[];
   sureler: { kayitNo: string; baslik: string; dosya: string; sonGun: string; guvenli: string; durum: string; sorumlu: string; sureKaynagi: string; kim: string; neZaman: string }[];
   gorevler: { kayitNo: string; is: string; son: string; saat: string; dosya: string; durum: string; sorumlu: string; tur: string }[];
   muvekkiller: { kayitNo: string; ad: string; aktif: boolean; farkli: string[] }[];

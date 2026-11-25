@@ -113,7 +113,7 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
 }
 
 /** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
-export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
+export function DurusmaEkleFormu({ onKapat, tarih }: { onKapat: () => void; tarih?: string }) {
   const okuma = useSorgu(ofisIzgara);
   const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
   const [dosya, setDosya] = useState("");
@@ -121,6 +121,7 @@ export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
   return (
     <DurusmaFormu
       dosya={secili}
+      {...(tarih ? { ilk: { tarih, saat: "", sekil: "", yer: "", not: "" } } : {})}
       ust={
         <>
           <label className="small" htmlFor="dk-dosya">Dosya</label>
