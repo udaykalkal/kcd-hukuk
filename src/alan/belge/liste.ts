@@ -2,6 +2,7 @@ import { kayitAnahtari } from "../../cekirdek/kayit";
 import { metin, type DosyaDeposu } from "../dosya/depo";
 import { dosyaBul } from "../dosya/depo";
 import { katla } from "../ortak";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** An unsaved draft of this session (it has no row yet). */
 export interface Taslak {
@@ -103,7 +104,7 @@ export function sablonListesi(sablonlar: readonly SablonDosyasi[], gizli: readon
   const ara = arama ? katla(arama) : "";
   return sablonlar
     .filter((s) => !gizli.includes(s.id) && (!ara || katla(`${s.ad} ${s.tur ?? ""}`).includes(ara)))
-    .sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+    .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }
 
 /** The name a document is saved under in Drive (docs/spec/belge.md §5). */

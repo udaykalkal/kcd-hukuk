@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from "react";
 import { SayfaliListe } from "../../ds";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 /** One question a rule could not decide: its kind, the value it was asked about and the line that tells where. */
 export interface KararSatiri {
@@ -18,7 +19,7 @@ interface TurGrubu {
   degerler: DegerGrubu[];
 }
 
-const sirala = <T,>(l: T[], say: (x: T) => number, ad: (x: T) => string): T[] => l.sort((x, y) => say(y) - say(x) || ad(x).localeCompare(ad(y), "tr"));
+const sirala = <T,>(l: T[], say: (x: T) => number, ad: (x: T) => string): T[] => l.sort((x, y) => say(y) - say(x) || trKarsilastir(ad(x), ad(y)));
 
 /** Kind of question → its distinct values with row counts → the lines; the most frequent first. */
 function grupla(sorular: readonly KararSatiri[]): TurGrubu[] {

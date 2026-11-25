@@ -2,6 +2,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import { kayitAnahtari } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
+import { trKarsilastir } from "../cekirdek/sirala";
 
 /**
  * The dry-connect report (docs/spec/ayar.md `baglantiDurumu`): which files bound, how many rows each tab has, and the
@@ -116,7 +117,7 @@ export function baglantiDurumu(m: Magaza | null, asama: string = "bos"): Rapor {
     isiklar: { ...BOS_ISIKLAR, tablolar: m.basarisiz.length === Object.keys(m.dosyalar).length ? "ulasilamiyor" : "bagli" },
     dosyalar,
     tablolar,
-    sorunTurleri: Object.entries(tur).map(([t, sayi]) => ({ tur: t, sayi })).sort((a, b) => b.sayi - a.sayi || a.tur.localeCompare(b.tur)),
+    sorunTurleri: Object.entries(tur).map(([t, sayi]) => ({ tur: t, sayi })).sort((a, b) => b.sayi - a.sayi || trKarsilastir(a.tur, b.tur)),
     taninmayan,
     masrafRaporu: masraf(m),
     toplam: { dosya: dosyalar.length, tablo: tablolar.length, satir: dosyalar.reduce((n, d) => n + d.satir, 0), sorun: sorunSayisi },
