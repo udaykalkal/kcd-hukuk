@@ -1,3 +1,4 @@
+import { donemYili } from "./donem";
 import type { Kayit } from "./tip";
 
 /** The müvekkil numbers a record is tied to: a list, or the one number of a single link. */
@@ -101,7 +102,7 @@ export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): 
   for (const d of k.durusmalar ?? []) for (const id of muvekkilleriOku(d)) al(id).durusmalar[d.devir === "devirOncesi" ? "gecmis" : "yaklasan"]++;
   for (const [kol, ad] of SAYILAN) for (const r of k[kol] ?? []) for (const id of ["anlasmalar", "taksitler"].includes(kol) ? hedefler(r) : muvekkilleriOku(r)) al(id).sayac[ad] = (al(id).sayac[ad] ?? 0) + 1;
   for (const r of k.tahsilatlar ?? []) {
-    const yil = gun(r.tarih)?.slice(0, 4) ?? "tarihsiz";
+    const yil = donemYili(r);
     for (const id of hedefler(r)) {
       const x = al(id);
       for (const [birim, kurus] of tahsilatTutarlari(r)) {

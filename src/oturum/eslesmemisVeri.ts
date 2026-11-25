@@ -43,7 +43,7 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
     const doviz = kurus(k, "doviz");
     const birim = paraBirimiTipla(ham(k, "paraBirimi"));
     if (doviz !== null && birim.durum === "deger" && birim.deger !== "TRY") tutar[birim.deger] = doviz;
-    satirlar.push({ tur: "tahsilat", ...ortak(k), ...notu("tahsilat", k, adT), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar });
+    satirlar.push({ tur: "tahsilat", ...ortak(k), ...notu("tahsilat", k, adT), ay: ham(k, "ay"), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar });
   }
   for (const k of kayitlar(m, "gelir", [TUR.anlasma])) {
     const t = kurus(k, "tutar");

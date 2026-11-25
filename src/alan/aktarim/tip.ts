@@ -253,6 +253,10 @@ export interface Rapor {
   denetimler: Denetim[];
   /** Money rows whose typed date was repaired, with their total per currency. */
   tarihiOnarilan: { satirlar: TarihOnarilan[]; toplam: Record<string, number> };
+  /** Tahsilat rows whose time is known only from the AY column (no TARİH), with their total per currency. */
+  sadeceAy: { satir: number; toplam: Record<string, number> };
+  /** Tahsilat rows whose TARİH and AY name different months: both kept, `donem` from TARİH. */
+  tarihAyUyusmuyor: { id: string; tarih: string; ay: string }[];
   /** Per kind: records tied to a müvekkil, and all records. */
   baglanti: Record<string, { bagli: number; toplam: number; eslesmemis?: number }>;
   /** Pairs of müvekkil records that may be one client. */

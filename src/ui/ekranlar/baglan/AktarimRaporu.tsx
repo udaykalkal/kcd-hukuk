@@ -236,6 +236,11 @@ export function DenetimSekmesi({ sonuc, onEslesmemis }: { sonuc: AktarimSonucu; 
           ))}
         </tbody>
       </table>
+      <p className="small">Yalnız ay yazılı tahsilat satırı (tarih yok, dönem aydan alındı): {say(sonuc.rapor.sadeceAy.satir)}{sonuc.rapor.sadeceAy.satir > 0 ? ` · toplam ${lira(sonuc.rapor.sadeceAy.toplam)}` : ""}</p>
+      <h4>Tarih ve ay uyuşmuyor: {say(sonuc.rapor.tarihAyUyusmuyor.length)}</h4>
+      {sonuc.rapor.tarihAyUyusmuyor.length === 0 ? <p className="small muted">Yok.</p> : (
+        <ul className="set-list" aria-label="Tarih ve ay uyuşmuyor">{sonuc.rapor.tarihAyUyusmuyor.slice(0, 50).map((r) => <li key={r.id} className="small">{r.id} · tarih {r.tarih} · ay “{r.ay}” (dönem tarihten)</li>)}</ul>
+      )}
       <h4>Tarihi onarılan para satırı: {say(onarilan.satirlar.length)}{onarilan.satirlar.length > 0 ? ` · toplam ${lira(onarilan.toplam)}` : ""}</h4>
       <p className="small muted">Yazılan tarih yazım kuralıyla okunabilen satırlar (ör. “22/072025”): yılı değişmiş olabilir.</p>
       {onarilan.satirlar.length === 0 ? <p className="small muted">Yok.</p> : (
