@@ -1,12 +1,14 @@
 import { Fragment, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
+import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { AAUT, faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
-import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
+import { ModulSayfasi } from "./ModulSayfasi";
 import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 
@@ -26,13 +28,19 @@ const GRUP_TONU: Record<string, ListeTon> = { "Usul ve genel": "deniz", "İcra v
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
   const [acik, setAcik] = useState<HesapAraci | null>(null);
+  const [modul, setModul] = useState<string | null>(null);
+  const secili = HESAP_MODULLERI.find((m) => m.id === modul);
+  if (secili) return <ModulSayfasi modul={secili} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setModul(null)} />;
   if (acik) return <HesapSayfasi arac={acik} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   return (
     <div className="hk-indeks">
-      {HESAP_GRUPLARI.filter((g) => g.var.length > 0).map((g) => (
+      {HESAP_GRUPLARI.filter((g) => g.var.length > 0 || HESAP_MODULLERI.some((m) => m.grup === g.ad)).map((g) => (
         <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
           {g.var.map((k) => (
             <ListeSatiri key={k.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
+          ))}
+          {HESAP_MODULLERI.filter((m) => m.grup === g.ad).map((m) => (
+            <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><Kapsul ton="kum">Ofis onayı bekliyor</Kapsul><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
           ))}
         </ListeKarti>
       ))}

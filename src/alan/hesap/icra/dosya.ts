@@ -1,0 +1,183 @@
+import { type Kurus } from "../../../cekirdek/para";
+import { faizHesapla } from "../../hukuk/faiz";
+import { kismiOdemeliFaiz } from "../usul/faizKismi";
+import { oranSecimiMi, oranSec, type FaizTuru } from "../usul/oranSec";
+import { ICRA_ADLARI, ICRA_HARC } from "../usul/tablolar";
+import {
+  dayanakSatiri,
+  eksikSonuc,
+  hata,
+  oranlaKurus,
+  tlMetni,
+  trGun,
+  yuzdeMetni,
+  type CiktiSatiri,
+  type HesapDonus,
+  type TabloOkuma,
+} from "../ortak";
+
+export type Evre = "once" | "sonra" | "satis";
+
+export const EVRELER: readonly { id: Evre; ad: string }[] = [
+  { id: "once", ad: "Haciz öncesi" },
+  { id: "sonra", ad: "Haciz sonrası" },
+  { id: "satis", ad: "Satıştan sonra" },
+];
+
+export interface Tahsilat {
+  /** ISO day. */
+  gun: string;
+  tutar: Kurus;
+  evre: Evre;
+}
+
+export interface DosyaGirdisi {
+  ana: Kurus;
+  faizTuru: FaizTuru;
+  /** Contract rate, yüzde binde (only for `sozlesme`). */
+  elleOran: number | null;
+  /** The day the interest runs from (vade, temerrüt); blank: no interest before the takip. */
+  faizBaslangic: string | null;
+  takipGunu: string;
+  hesapGunu: string;
+  /** İcra masrafları and the vekâlet ücreti typed or taken from their own calculators. */
+  masraf: Kurus | null;
+  vekalet: Kurus | null;
+  /** Add the table's başvurma and peşin harç to the masraf. */
+  acilisHarci: boolean;
+  tahsilatlar: readonly Tahsilat[];
+  /** The stage whose tahsil harcı applies to what is still owed at `hesapGunu`. */
+  bugunEvre: Evre;
+}
+
+const evreAdi = (e: Evre): string => EVRELER.find((x) => x.id === e)?.ad ?? e;
+const TAHSIL: Record<Evre, string> = { once: ICRA_ADLARI.tahsilOnce, sonra: ICRA_ADLARI.tahsilSonra, satis: ICRA_ADLARI.tahsilSatis };
+const HK = "492 s. Harçlar Kanunu";
+
+/** Rate of tahsil harcı plus cezaevi harcı for a stage, yüzde binde. */
+function harcOrani(okuma: TabloOkuma, e: Evre): number {
+  return (okuma.deger(ICRA_HARC, TAHSIL[e]) ?? 0) + (okuma.deger(ICRA_HARC, ICRA_ADLARI.cezaevi) ?? 0);
+}
+
+/** Tahsil harcı and cezaevi harcı of one collection at a stage: the harç is part of what is paid (see `icraDosyaHesabi`). */
+export function tahsilHarci(tutar: Kurus | null, evre: Evre, okuma: TabloOkuma, yil: string): HesapDonus {
+  const eksik = eksikSonuc(okuma, [{ tablo: ICRA_HARC, baslik: "İcra harçları", adlar: [TAHSIL[evre], ICRA_ADLARI.cezaevi] }], yil);
+  if (eksik) return eksik;
+  if (tutar === null) return { ok: false, metin: "", bekle: true };
+  const tahsil = okuma.deger(ICRA_HARC, TAHSIL[evre]) ?? 0;
+  const ceza = okuma.deger(ICRA_HARC, ICRA_ADLARI.cezaevi) ?? 0;
+  const alacak = oranlaKurus(tutar, 100_000, 100_000 + tahsil + ceza);
+  const t = oranlaKurus(tutar, tahsil, 100_000 + tahsil + ceza);
+  if (alacak === null || t === null) return hata("Tutar okunamadı.");
+  const c = (tutar - alacak - t) as Kurus;
+  const satirlar: CiktiSatiri[] = [
+    { metin: `Tahsil harcı oranı ${yuzdeMetni(tahsil)}, cezaevi harcı oranı ${yuzdeMetni(ceza)}`, kural: `${HK} · "${TAHSIL[evre]}" + "${ICRA_ADLARI.cezaevi}"` },
+    { metin: `Ödenen ${tlMetni(tutar)} içinde alacağa ${tlMetni(alacak)} = ${tlMetni(tutar)} / (1 + ${yuzdeMetni(tahsil + ceza)})`, kural: "Harç ödenen tutarın içindedir" },
+    { metin: `Tahsil harcı ${tlMetni(t)}, cezaevi harcı ${tlMetni(c)}`, kural: `${HK} · ${evreAdi(evre).toLocaleLowerCase("tr")}` },
+  ];
+  return { ok: true, cikti: { buyuk: tlMetni((t + c) as Kurus), alt: `${evreAdi(evre)} toplam harç`, ikinci: tlMetni(alacak), ikinciAlt: "Alacağa giden tutar", satirlar, dayanak: [dayanakSatiri(okuma, ICRA_HARC, "İcra harçları")], uyarilar: ["Harç, ödenen tutarın içinden ayrılacak biçimde hesaplandı; icra dairesinin dökümüyle karşılaştırın."] } };
+}
+
+/**
+ * The cover of an icra dosya on any day. Before the takip: the işlemiş faiz from the vade. After it: faiz on the principal
+ * still owed, and every collection imputed by TBK 100 (masraf and vekâlet first, then faiz, then principal) after its
+ * tahsil and cezaevi harcı. The harç is part of what the debtor pays: of a payment P, P × h / (1 + h) is harç and the
+ * rest goes to the debt, so paying the whole "toplam borç" clears the file exactly.
+ */
+export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string): HesapDonus {
+  const adlar = [
+    ...new Set([...g.tahsilatlar.map((t) => t.evre), g.bugunEvre].flatMap((e) => [TAHSIL[e]])),
+    ICRA_ADLARI.cezaevi,
+    ...(g.acilisHarci ? [ICRA_ADLARI.basvurma, ICRA_ADLARI.pesin] : []),
+  ];
+  const eksik = eksikSonuc(okuma, [{ tablo: ICRA_HARC, baslik: "İcra harçları", adlar }], yil);
+  if (eksik) return eksik;
+  if (g.hesapGunu < g.takipGunu) return hata("Hesap günü, takip gününden önce olamaz.");
+  if (g.faizBaslangic !== null && g.faizBaslangic > g.takipGunu) return hata("Faiz başlangıcı takip gününden sonra olamaz.");
+
+  const sec = oranSec(g.faizTuru, g.elleOran, g.faizBaslangic ?? g.takipGunu, okuma, yil);
+  if (!oranSecimiMi(sec)) return sec;
+  const satirlar: CiktiSatiri[] = [{ metin: `Asıl alacak ${tlMetni(g.ana)}`, kural: "Takip talebi" }];
+  const dayanak = [sec.dayanak, dayanakSatiri(okuma, ICRA_HARC, "İcra harçları")];
+  const uyarilar: string[] = [];
+
+  let onceki = 0 as Kurus;
+  if (g.faizBaslangic !== null && g.faizBaslangic < g.takipGunu) {
+    const s = faizHesapla(g.ana, g.faizBaslangic, g.takipGunu, sec.oranlar, sec.ad);
+    if (!s.ok) return s.kod === "oran_oncesi" ? hata(`Oran tablosunda ${trGun(s.p?.tarih ?? g.faizBaslangic)} öncesi için satır yok.`) : hata("Faiz hesaplanamadı.");
+    onceki = s.deger.faiz;
+    satirlar.push({ metin: `Takip öncesi işlemiş faiz: ${trGun(g.faizBaslangic)} - ${trGun(g.takipGunu)}, ${s.deger.gun} gün = ${tlMetni(onceki)}`, kural: `${sec.kural} · 365 gün üzerinden basit faiz` });
+  }
+
+  let masraf = (g.masraf ?? 0) + (g.vekalet ?? 0);
+  if (g.masraf !== null) satirlar.push({ metin: `İcra masrafları ${tlMetni(g.masraf)}`, kural: "Masraf dökümü" });
+  if (g.vekalet !== null) satirlar.push({ metin: `İcra vekâlet ücreti ${tlMetni(g.vekalet)}`, kural: "Avukatlık asgari ücret tarifesi" });
+  if (g.acilisHarci) {
+    const b = okuma.deger(ICRA_HARC, ICRA_ADLARI.basvurma) ?? 0;
+    const p = okuma.deger(ICRA_HARC, ICRA_ADLARI.pesin) ?? 0;
+    masraf += b + p;
+    satirlar.push({ metin: `Başvurma harcı ${tlMetni(b as Kurus)} + peşin harç ${tlMetni(p as Kurus)}`, kural: `${HK} · İcra harçları` });
+  }
+
+  // The harç of each collection, then the net amount goes through TBK 100.
+  const net: { gun: string; tutar: Kurus }[] = [];
+  let harcToplam = 0;
+  let tahsilToplam = 0;
+  for (const t of [...g.tahsilatlar].sort((a, b) => (a.gun < b.gun ? -1 : a.gun > b.gun ? 1 : 0))) {
+    if (t.gun <= g.takipGunu || t.gun > g.hesapGunu) return hata("Tahsilat günü, takip günü ile hesap günü arasında olmalı.");
+    const h = harcOrani(okuma, t.evre);
+    const alacakKismi = oranlaKurus(t.tutar, 100_000, 100_000 + h);
+    if (alacakKismi === null) return hata("Tutar okunamadı.");
+    const harc = (t.tutar - alacakKismi) as Kurus;
+    harcToplam += harc;
+    tahsilToplam += t.tutar;
+    net.push({ gun: t.gun, tutar: alacakKismi });
+    satirlar.push({ metin: `${trGun(t.gun)} tahsilat ${tlMetni(t.tutar)} (${evreAdi(t.evre).toLocaleLowerCase("tr")}): harç ${tlMetni(harc)} (${yuzdeMetni(h)}), alacağa ${tlMetni(alacakKismi)}`, kural: `${HK} · tahsil ve cezaevi harcı, ${evreAdi(t.evre).toLocaleLowerCase("tr")}` });
+  }
+
+  let kalanAna = g.ana;
+  let kalanFaiz = onceki;
+  let kalanMasraf = masraf as Kurus;
+  let fazla = 0 as Kurus;
+  if (g.hesapGunu > g.takipGunu) {
+    const k = kismiOdemeliFaiz({
+      ana: g.ana,
+      masraf: masraf as Kurus,
+      onFaiz: onceki,
+      baslangic: g.takipGunu,
+      bitis: g.hesapGunu,
+      oranlar: sec.oranlar,
+      tablo: sec.ad,
+      odemeler: net,
+    });
+    if (!k.ok) return k.kod === "oran_oncesi" ? hata("Oran tablosunda takip gününü kapsayan satır yok.") : hata("Tutar okunamadı.");
+    satirlar.push(...k.deger.satirlar.slice(1));
+    kalanAna = k.deger.kalanAna;
+    kalanFaiz = k.deger.kalanFaiz;
+    kalanMasraf = k.deger.kalanMasraf;
+    fazla = k.deger.fazlaOdeme;
+  }
+  if (fazla > 0) uyarilar.push(`Tahsilat borçtan ${tlMetni(fazla)} fazla; fazlası borçluya iade edilir.`);
+  const kalan = (kalanAna + kalanFaiz + kalanMasraf) as Kurus;
+  const h = harcOrani(okuma, g.bugunEvre);
+  const kalanHarc = oranlaKurus(kalan, h, 100_000);
+  if (kalanHarc === null) return hata("Tutar okunamadı.");
+  const toplam = (kalan + kalanHarc) as Kurus;
+  satirlar.push({ metin: `Kalan borç ${tlMetni(kalan)}: anapara ${tlMetni(kalanAna)}, faiz ${tlMetni(kalanFaiz)}, masraf ve vekâlet ${tlMetni(kalanMasraf)}`, kural: `${trGun(g.hesapGunu)} itibarıyla` });
+  satirlar.push({ metin: `${evreAdi(g.bugunEvre)} ödenirse tahsil ve cezaevi harcı ${tlMetni(kalan)} × ${yuzdeMetni(h)} = ${tlMetni(kalanHarc)}`, kural: `${HK} · "${TAHSIL[g.bugunEvre]}" + "${ICRA_ADLARI.cezaevi}"` });
+  satirlar.push({ metin: `${trGun(g.hesapGunu)} günü borcu kapatmak için ${tlMetni(kalan)} + ${tlMetni(kalanHarc)} = ${tlMetni(toplam)}`, kural: "Toplam borç" });
+  if (g.hesapGunu > g.takipGunu) uyarilar.push("Takipten sonra işleyen faiz yalnız kalan anapara üzerinden hesaplandı; işlemiş faize faiz işletilmez (TBK 121).");
+  uyarilar.push("Harç, ödenen tutarın içinden ayrılacak biçimde hesaplandı; icra dairesinin dökümüyle karşılaştırın.");
+  if (g.faizTuru === "sozlesme") uyarilar.push("Sözleşme faizinin azami sınırı ayrıca kontrol edilmelidir.");
+  return {
+    ok: true,
+    cikti: {
+      buyuk: tlMetni(toplam),
+      alt: `${trGun(g.hesapGunu)} günü ödenecek toplam borç`,
+      ...(tahsilToplam > 0 ? { ikinci: tlMetni(tahsilToplam as Kurus), ikinciAlt: `Yapılan tahsilat; ayrılan harç ${tlMetni(harcToplam as Kurus)}` } : {}),
+      satirlar,
+      dayanak,
+      uyarilar,
+    },
+  };
+}

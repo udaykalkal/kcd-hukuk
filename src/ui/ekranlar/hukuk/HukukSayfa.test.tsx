@@ -34,12 +34,13 @@ describe("Hukuk › Hesapla", () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     const usul = await screen.findByRole("region", { name: "Usul ve genel" });
-    expect(within(usul).getByRole("button", { name: /Faiz/ })).toBeTruthy();
+    expect(within(usul).getByRole("button", { name: /^Faiz(?! ·)/ })).toBeTruthy();
     const yakinda = screen.getByRole("region", { name: "Yakında" });
     expect(within(yakinda).queryAllByRole("button")).toHaveLength(0);
-    expect(within(yakinda).getByText("İcra ve iflas")).toBeTruthy();
-    expect(within(yakinda).getByText(/İcra dosya hesabı/)).toBeTruthy();
-    expect(screen.queryByRole("region", { name: "İcra ve iflas" })).toBeNull();
+    expect(within(yakinda).getByText("Aile ve miras")).toBeTruthy();
+    expect(within(yakinda).queryByText(/İcra dosya hesabı/)).toBeNull();
+    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
+    expect(within(icra).getByRole("button", { name: /İcra dosya hesabı/ })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Hesap türü" })).toBeNull();
   });
 

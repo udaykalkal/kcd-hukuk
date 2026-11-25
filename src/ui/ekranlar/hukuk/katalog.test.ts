@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
 
 describe("hesap katalog", () => {
@@ -10,7 +11,7 @@ describe("hesap katalog", () => {
     expect(idler).toEqual(["aaut", "arabuluculuk", "asgari", "bilirkisi", "faiz", "gecikme", "infaz"]);
   });
   it("no group has an empty page: a built calculator or a Yakında line", () => {
-    for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length).toBeGreaterThan(0);
+    for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length + HESAP_MODULLERI.filter((m) => m.grup === g.ad).length).toBeGreaterThan(0);
   });
   it("finds a calculator's card and field", () => {
     expect(hesapKarti("infaz")?.ad).toBe("İnfaz");

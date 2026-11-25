@@ -1,0 +1,10 @@
+/* Hukuk › Hesapla: the Usul ve genel and İcra ve iflas calculators (ModulSayfasi). Shared tokens only. */
+
+/* one row of a list in a form (a part payment, an alacaklı): its cells side by side, wrapping on a narrow screen */
+.hk-satir { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; justify-content: flex-end; align-items: center; }
+.hk-satir > * { flex: 1 1 130px; min-width: 0; }
+.hk-satir > .btn { flex: 0 0 auto; }
+
+/* the rule a working line comes from, under the line */
+.hk-kural { display: block; margin-top: 2px; }
+.hk-adimlar li > span { min-width: 0; }

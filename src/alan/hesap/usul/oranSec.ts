@@ -1,0 +1,41 @@
+import { type FaizSatiri } from "../../hukuk/faiz";
+import { dayanakSatiri, yuzdeMetni, type HesapDonus, type TabloOkuma } from "../ortak";
+
+export type FaizTuru = "yasal" | "ticari" | "ttk" | "sozlesme";
+
+export const FAIZ_TURLERI: readonly { id: FaizTuru; ad: string }[] = [
+  { id: "yasal", ad: "Yasal faiz" },
+  { id: "ticari", ad: "Ticari avans faizi" },
+  { id: "ttk", ad: "TTK m. 1530 · ticari temerrüt" },
+  { id: "sozlesme", ad: "Sözleşme faizi (elle yıllık oran)" },
+];
+
+const TABLO: Record<Exclude<FaizTuru, "sozlesme">, { tablo: string; baslik: string; kural: string }> = {
+  yasal: { tablo: "yasal-faiz", baslik: "Yasal faiz", kural: "3095 s. Kanun m. 1" },
+  ticari: { tablo: "ticari-avans", baslik: "Ticari avans faizi", kural: "3095 s. Kanun m. 2" },
+  ttk: { tablo: "ttk-1530", baslik: "TTK 1530 faizi", kural: "TTK m. 1530" },
+};
+
+export interface SecilenOran {
+  oranlar: FaizSatiri[];
+  ad: string;
+  kural: string;
+  dayanak: string;
+}
+
+/**
+ * The yearly rate rows a faiz is worked with: the office's dated table for yasal, ticari avans and TTK 1530, or one
+ * typed rate (yüzde binde) for a contract rate that starts on `baslangic`. A missing table is the plain sentence.
+ */
+export function oranSec(tur: FaizTuru, elle: number | null, baslangic: string, okuma: TabloOkuma, yil: string): SecilenOran | HesapDonus {
+  if (tur === "sozlesme") {
+    if (elle === null) return { ok: false, metin: "Sözleşmedeki yıllık faiz oranını yazın.", bekle: false };
+    return { oranlar: [{ a: baslangic, b: elle }], ad: "Sözleşme faizi", kural: `Sözleşme · yıllık ${yuzdeMetni(elle)}`, dayanak: `Sözleşme faizi yıllık ${yuzdeMetni(elle)}` };
+  }
+  const t = TABLO[tur];
+  const satirlar = okuma.oranlar(t.tablo);
+  if (satirlar.length === 0) return { ok: false, metin: `${t.baslik} ${yil} girilmedi · yönetici girer`, eksikTablo: true };
+  return { oranlar: satirlar.map((s) => ({ a: s.a, b: s.b })), ad: t.baslik, kural: t.kural, dayanak: dayanakSatiri(okuma, t.tablo, t.baslik) };
+}
+
+export const oranSecimiMi = (x: SecilenOran | HesapDonus): x is SecilenOran => "oranlar" in x;
