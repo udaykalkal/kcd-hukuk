@@ -10,10 +10,12 @@
 .palet-sec .ad { font-weight: var(--w-600); }
 .palet-sec .not { color: var(--ink-3); font-size: var(--fs-12); }
 .palet-onizle {
-  display: grid; grid-template-columns: 14px 1fr; height: 56px; overflow: hidden;
+  display: grid; grid-template-columns: 18px 1fr; height: 56px; overflow: hidden;
   border-radius: 8px; background: var(--canvas); box-shadow: 0 0 0 1px var(--line);
 }
-.palet-onizle .rayi { background: var(--accent-fill); }
+.palet-onizle .rayi { display: grid; align-content: center; gap: 3px; padding: 4px 3px; background: var(--canvas); border-right: var(--hair) solid var(--line); }
+.palet-onizle .rayi span { height: 6px; border-radius: 3px; background: var(--fill); }
+.palet-onizle .rayi .secili { background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
 .palet-onizle .sayfa { display: grid; gap: 4px; padding: 6px; align-content: center; }
 .palet-onizle .kart { display: flex; gap: 4px; align-items: center; background: var(--surface); border-radius: 6px; padding: 4px 6px; }
 .palet-onizle .nokta { width: 8px; height: 8px; border-radius: 50%; }

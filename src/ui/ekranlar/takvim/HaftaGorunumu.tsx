@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useSaatYuksekligi } from "../../ds";
 import { yerelAn } from "../../../alan/durusma/sorgular";
-import { gunAdi, gunKisaAdi, gunMetni, gunYerlesimi, saatAraligi, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { gunAdi, gunKisaAdi, gunMetni, gunYerlesimi, ogeSatirlari, saatAraligi, TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { OgeDugmesi } from "./TakvimOge";
 
 /** True for a Saturday and a Sunday. */
@@ -15,6 +15,31 @@ interface Ortak {
   simdi: Date;
   onAc: (o: TakvimOgesi) => void;
 }
+type Yerlesimler = ReturnType<typeof gunYerlesimi>;
+/**
+ * Entries that overlap in time share one block ("2 duruşma · 10:55") instead of squeezed lanes: the block opens the day list.
+ * A lone entry keeps its own full-width box; entries beyond the two lanes join the block they belong to.
+ */
+function kumeler(d: Yerlesimler): { baslangicDk: number; uzunlukDk: number; ogeler: TakvimOgesi[]; tek: Yerlesimler["yerli"][number] | null }[] {
+  const kumeler: { baslangicDk: number; sonDk: number; ogeler: TakvimOgesi[]; tek: Yerlesimler["yerli"][number] | null }[] = [];
+  for (const y of [...d.yerli].sort((a, b) => a.baslangicDk - b.baslangicDk)) {
+    const son = kumeler[kumeler.length - 1];
+    if (son && y.baslangicDk < son.sonDk) {
+      son.ogeler.push(y.oge);
+      son.sonDk = Math.max(son.sonDk, y.baslangicDk + y.uzunlukDk);
+      son.tek = null;
+    } else kumeler.push({ baslangicDk: y.baslangicDk, sonDk: y.baslangicDk + y.uzunlukDk, ogeler: [y.oge], tek: y });
+  }
+  for (const t of d.tasan) {
+    const k = kumeler.find((x) => t.baslangicDk >= x.baslangicDk && t.baslangicDk < x.sonDk);
+    if (k) {
+      k.ogeler.push(...t.ogeler);
+      k.tek = null;
+    }
+  }
+  return kumeler.map((k) => ({ baslangicDk: k.baslangicDk, uzunlukDk: k.sonDk - k.baslangicDk, ogeler: k.ogeler, tek: k.tek }));
+}
+
 /** What the "+N" chip opens: the whole list of that day. */
 type GunAc = (gun: string, ogeler: TakvimOgesi[]) => void;
 
@@ -106,20 +131,41 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
         </div>
         {gunler.map((g) => (
           <div key={g} role="gridcell" className={`tkv-sutun${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`}>
-            {yerlesim(g).yerli.map((y) => (
-              <OgeDugmesi
-                key={y.oge.id}
-                oge={y.oge}
-                uyarilar={uyarilar.get(y.oge.id) ?? []}
-                onAc={onAc}
-                ikinci={y.uzunlukDk >= 60}
-                sinif={`tkv-yerli${y.tasmali ? " tkv-tasmali" : ""}`}
-                stil={{ top: `calc(var(--tkv-hp) * ${(y.baslangicDk - bas * 60) / 60})`, height: `calc(var(--tkv-hp) * ${y.uzunlukDk / 60} - 2px)`, left: `${(y.serit / y.seritSayisi) * 100}%`, width: `${100 / y.seritSayisi}%` }}
-              />
-            ))}
-            {yerlesim(g).tasan.map((t) => (
-              <button key={t.ogeler[0]?.id} type="button" className="tkv-fazla" style={{ top: `calc(var(--tkv-hp) * ${(t.baslangicDk - bas * 60) / 60})` }} aria-label={`${gunMetni(g)}: ${t.ogeler.length} kayıt daha`} title={`${t.ogeler.length} kayıt daha: günün listesini aç`} onClick={() => onGun(g, gunOgeleri(g))}>+{t.ogeler.length}</button>
-            ))}
+            {kumeler(yerlesim(g)).map((k) => {
+              const ust = `calc(var(--tkv-hp) * ${(k.baslangicDk - bas * 60) / 60})`;
+              if (k.tek) {
+                const y = k.tek;
+                return (
+                  <OgeDugmesi
+                    key={y.oge.id}
+                    oge={y.oge}
+                    uyarilar={uyarilar.get(y.oge.id) ?? []}
+                    onAc={onAc}
+                    ikinci={y.uzunlukDk >= 60}
+                    sinif="tkv-yerli"
+                    stil={{ top: ust, height: `calc(var(--tkv-hp) * ${y.uzunlukDk / 60} - 2px)`, left: 0, width: "100%" }}
+                  />
+                );
+              }
+              const ilk = k.ogeler[0];
+              if (!ilk) return null;
+              const ayni = k.ogeler.every((o) => o.tur === ilk.tur);
+              const ad = ayni ? TUR_ADI[ilk.tur].toLocaleLowerCase("tr") : "kayıt";
+              const uyari = k.ogeler.some((o) => (uyarilar.get(o.id) ?? []).length > 0);
+              return (
+                <button
+                  key={ilk.id}
+                  type="button"
+                  className={`tkv-oge tkv-yerli tkv-kume tkv-t-${ilk.tur}${uyari ? " tkv-cakisma" : ""}`}
+                  style={{ top: ust, height: `calc(var(--tkv-hp) * ${k.uzunlukDk / 60} - 2px)`, left: 0, width: "100%" }}
+                  aria-label={`${gunMetni(g)}: ${k.ogeler.length} ${ad}, ${ilk.saat ?? ""} saatinden başlıyor`}
+                  title={k.ogeler.map((o) => ogeSatirlari(o).ust).join("\n")}
+                  onClick={() => onGun(g, k.ogeler)}
+                >
+                  <span className="tkv-oge-ust"><span className="tkv-oge-b">{k.ogeler.length} {ad} · <span className="num">{ilk.saat ?? ""}</span></span></span>
+                </button>
+              );
+            })}
             {g === bugunIso && cizgi !== null ? (
               <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`}>
                 <span className="tkv-simdi-et num" aria-hidden="true">{an.slice(11, 16)}</span>

@@ -389,7 +389,7 @@ export function KagitEditor({
       {duzenlenebilir ? (
         <div className="bw-arac" role="toolbar" aria-label="Biçim araçları">
           <select
-            className="input bw-stil"
+            className="select bw-stil"
             aria-label="Stil"
             title="Paragraf stili"
             value={p0?.rol ?? "govde"}

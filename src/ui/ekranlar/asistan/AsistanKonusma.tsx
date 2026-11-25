@@ -270,7 +270,7 @@ export function AsistanKonusma({
       {is === "rapor" ? (
         <>
         <span className="as2-etiket">Tür</span>
-        <select className="input" aria-label="Rapor türü" value={rapor} disabled={gonderiliyor} onChange={(e) => setRapor(e.target.value as Rapor)}>
+        <select className="select sm" aria-label="Rapor türü" value={rapor} disabled={gonderiliyor} onChange={(e) => setRapor(e.target.value as Rapor)}>
           {RAPORLAR.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}

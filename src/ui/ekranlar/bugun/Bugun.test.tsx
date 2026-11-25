@@ -204,7 +204,7 @@ describe("Bugün", () => {
     expect(screen.getByText("Gözden geçir")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Gözden geçir" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Göster" }));
-    expect(within(screen.getByRole("region", { name: "Gözden geçir" })).getByText(/duruşmasına katılım/)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Gözden geçir" })).getByText(/duruşmasına katılım/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Gecikmiş iş/ }).textContent).toBe("Gecikmiş iş21 gözden geçir");
   });
 

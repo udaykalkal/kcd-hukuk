@@ -52,6 +52,14 @@ export function cumleHali(s: string): string {
   return govde.charAt(0).toLocaleUpperCase("tr") + govde.slice(1);
 }
 
+/** A görev title for DISPLAY: without the day or time an import typed at its head and without the "(Drive incelemesi …)" tail. Nothing is stored. */
+export function gorevBasligiGorunen(is: string): string {
+  const govde = is.trim().replace(EK, "");
+  const t = basTarih(govde);
+  const temiz = t ? t.kalan : govde;
+  return temiz.trim() === "" ? is.trim() : cumleHali(temiz);
+}
+
 function oneri(g: GorevKaydi, bugun: string): GorevOnerisi | null {
   const once = g.is.trim();
   const ekVar = EK.test(once);

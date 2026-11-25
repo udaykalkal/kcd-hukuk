@@ -47,7 +47,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           {PALETLER.map((p) => (
             <button key={p.id} type="button" aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
               <span className="palet-onizle" data-palet={p.id} aria-hidden="true">
-                <span className="rayi" />
+                <span className="rayi"><span /><span className="secili" /><span /></span>
                 <span className="sayfa">
                   <span className="kart">
                     {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
@@ -63,7 +63,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           ))}
         </div>
       </Kart>
-      <Kart baslik="Satır yüksekliği" aciklama="Tüm tablo ve listelerde satırların ne kadar sıkışık olduğu. Bu cihazda saklanır." durum={`Seçili: ${YOGUNLUKLAR.find((y) => y.id === yogunluk)?.ad ?? ""} (${YOGUNLUKLAR.find((y) => y.id === yogunluk)?.px ?? 0} px)`}>
+      <Kart baslik="Satır yüksekliği" aciklama="Listelerde ve tablolarda satırların ne kadar yer kapladığı. Sıkı daha çok satır sığdırır, Geniş daha rahat okutur. Bu cihazda saklanır.">
         <div className="seg" role="group" aria-label="Satır yüksekliği">
           {YOGUNLUKLAR.map((y) => (
             <button key={y.id} type="button" aria-pressed={yogunluk === y.id} onClick={() => yogunlukKoy(y.id)}>

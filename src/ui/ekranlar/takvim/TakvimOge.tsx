@@ -48,15 +48,14 @@ export function OgeDugmesi({ oge, uyarilar = [], onAc, sinif = "", stil, ikinci 
           <span className="tkv-oge-ust">
             {oge.durum === "yapildi" ? <span className="tkv-tik" aria-hidden="true">✓</span> : null}
             <span className="tkv-oge-b">{oge.saat && ust.startsWith(oge.saat) ? <><span className="tkv-oge-saat num">{oge.saat}</span><span className="tkv-oge-ad">{ust.slice(oge.saat.length)}</span></> : ust}</span>
-            {uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}
-            {sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
+            {uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
           </span>
           {" "}
           {ikinci ? <span className="tkv-oge-a">{alt}</span> : null}
         </>
       )}
       {kisa && uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}
-      {kisa && sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
+      {kisa && uyarilar.length === 0 && sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
     </button>
   );
 }

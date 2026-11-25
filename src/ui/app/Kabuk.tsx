@@ -222,7 +222,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             {MENU.map((m) => (
               <Fragment key={m.id}>
                 {m.id === "asistan" ? <div className="nav-gap" aria-hidden="true" /> : null}
-                <a href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} title={YER_ADI[m.id]} onClick={() => setYer(m.id)}>
+                <a href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} title={YER_ADI[m.id]} aria-label={YER_ADI[m.id]} onClick={() => setYer(m.id)}>
                   <Ikon ad={m.ikon} />
                   <span className="lbl">{YER_ADI[m.id]}</span>
                 </a>
