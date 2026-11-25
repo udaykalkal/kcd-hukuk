@@ -285,11 +285,21 @@ export function BelgePencere({
   /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
   const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
 
+  async function emsalaKaydet(k: SecilenKarar) {
+    const islem = oturum?.islem;
+    if (!islem || !baglandi || !taslak.dosyaNo) return;
+    const y = await islem.komut("emsalEkle", { komutId: islem.komutNo(), dosya: taslak.dosyaNo, kunye: atifListeMetni(k) });
+    if (y.yanit.durum !== "reddedildi") setIleti({ hata: false, metin: "Karar dosyanın Emsal listesine de eklendi." });
+    else if (y.yanit.kod !== "zaten_var") setIleti({ hata: true, metin: `Emsal listesine eklenemedi. ${hataMetni(y.yanit.kod, y.yanit.p ?? {})}` });
+  }
+
   /** One insert into the paper: one undo step, one line in Sürümler, and the decision in the list at the end of the draft. */
   function karariYaz(k: SecilenKarar, par: BicimliParagraf[], ne: string, secenek: { nokta?: { x: number; y: number }; bosluk?: boolean } = {}) {
     // the words the search was made from stay: the citation goes in after them
     const sonra = kaynakca ? { sonra: (p: Taslak["paragraflar"], id: () => string) => kaynakcayaEkle(p, k, id) } : {};
     if (!kagit.current?.ekle(par, { ...secenek, secimSonrasi: true, ...sonra })) return;
+    // the same step also keeps the decision in the dosya's Emsal list (one already there is not added twice)
+    void emsalaKaydet(k);
     taslakYaz(surumEkle(guncel(), kim, `${ne} · ${atifListeMetni(k)}`, simdi));
   }
   const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
@@ -437,7 +447,7 @@ export function BelgePencere({
           </div>
         </div>
         <div className="dw-acts bw-acts">
-          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce tablolara bağlanın"} onClick={() => setPencere("drive")}>
+          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce ofis dosyasına bağlanın"} onClick={() => setPencere("drive")}>
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {mode === "page" ? (

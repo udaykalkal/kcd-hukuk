@@ -76,16 +76,16 @@ describe("Mali › Otomatik bağlananlar", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ });
     expect(dugme.textContent).toContain("1");
-    expect(dugme.getAttribute("title")).toMatch(/^1 satır/);
+    expect(dugme.getAttribute("title")).toMatch(/^1 tahsilat/);
     const p = await otomatigeAc();
     expect(within(p).getByRole("button", { name: "Otomatik bağlananlar (2)" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(p).getByRole("button", { name: "Tahsilat (1)" }).getAttribute("aria-pressed")).toBe("false");
     const g = satir(p, /Borsan → BORSAN CNC SANAYİ/);
     expect(g.textContent).toContain("M-0003");
     expect(g.textContent).toContain("1.500,00 TL");
-    expect(g.textContent).toContain("2 satır");
+    expect(g.textContent).toContain("2 tahsilat");
     expect(g.textContent).toContain("Neden: ");
-    expect(g.textContent).toContain("Tabloda yazanMüvekkil: Borsan");
+    expect(g.textContent).toContain("Kayıtta yazanMüvekkil: Borsan");
     expect(within(g).getByRole("button", { name: "Doğru" })).toBeTruthy();
     expect(within(g).getByRole("button", { name: "Yanlış — ayır" })).toBeTruthy();
     expect(within(p).getByRole("button", { name: "Hepsini doğrula" })).toBeTruthy();
@@ -103,8 +103,8 @@ describe("Mali › Otomatik bağlananlar", () => {
     const p = await otomatigeAc();
     const g = satir(p, /Borsan →/);
     expect(within(g).queryByRole("table")).toBeNull();
-    fireEvent.click(within(g).getByRole("button", { name: "Satırları göster" }));
-    const tablo = within(g).getByRole("table", { name: "Borsan satırları" });
+    fireEvent.click(within(g).getByRole("button", { name: "Kayıtları göster" }));
+    const tablo = within(g).getByRole("table", { name: "Borsan kayıtları" });
     expect(within(tablo).getAllByRole("row")).toHaveLength(3);
     expect(tablo.textContent).toContain("1.000,00 TL");
     expect(tablo.textContent).toContain("500,00 TL");
@@ -119,7 +119,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0003"));
     expect(satirlar(t)[2]?.[4]).toBe("M-0003");
     expect(satirlar(t)[3]?.[4] ?? "").toBe("");
-    await waitFor(() => expect(screen.queryByRole("button", { name: /satır otomatik bağlandı/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /otomatik bağlandı/ })).toBeNull());
   });
 
   it("\"Yanlış — ayır\" sends the group back to Eşleşmemiş, keeps the pair in the settings, and nothing in the rows changes", async () => {
@@ -164,7 +164,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const p = await otomatigeAc();
     fireEvent.click(within(p).getByRole("button", { name: "Hepsini doğrula" }));
     const o = await screen.findByRole("dialog", { name: "Hepsini doğrula" });
-    expect(o.textContent).toContain("2 satır");
+    expect(o.textContent).toContain("2 kayıt");
     expect(satirlar(t)[1]?.[4] ?? "").toBe("");
     fireEvent.click(within(o).getByRole("button", { name: "Hepsini doğrula" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0003"));

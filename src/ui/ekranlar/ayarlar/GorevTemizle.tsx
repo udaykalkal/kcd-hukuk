@@ -3,7 +3,7 @@ import type { GorevOnerisi } from "../../../alan/kayit/sorguTemizle";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { gorevTemizlikListesi } from "../../../oturum/gorevTemizlikVeri";
 import { gorevleriTemizle, gorevTemizleGeriAl, gorevTemizleOturumu } from "../../../servis/gorevTemizleKos";
-import { Kart, Pencere, SayfaliListe } from "../../ds";
+import { Kart, Pencere, RakamKarti, RakamKutusu, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 
 const sayi = (n: number): string => n.toLocaleString("tr-TR");
@@ -36,6 +36,23 @@ function GorevTemizlePenceresi({ onKapat }: { onKapat: () => void }) {
     setTamamla(k);
   };
   const mesgul = calisan !== null;
+  const sutunlar: TabloSutun<GorevOnerisi>[] = [
+    { id: "sec", baslik: "Seç", hucre: (x) => <input type="checkbox" checked={secili(x)} disabled={mesgul} aria-label={`${x.sonra} görevini seç`} onChange={(e) => isaretle(x.kayitNo, e.target.checked)} /> },
+    { id: "once", baslik: "Önce", hucre: (x) => <span className="muted">{x.once}</span> },
+    {
+      id: "sonra",
+      baslik: "Sonra",
+      hucre: (x) => (
+        <>
+          {x.sonra}
+          {x.tamamlaOner ? (
+            <label className="small gt-tamam"><input type="checkbox" checked={tamamla.has(x.kayitNo)} disabled={mesgul || !secili(x)} onChange={() => tamamlaDegistir(x.kayitNo)} /> Tamamlandı olarak işaretle</label>
+          ) : null}
+        </>
+      ),
+    },
+    { id: "gun", baslik: "Gün", hucre: (x) => <span className={x.kontrol ? "gt-kontrol" : undefined}>{gunHucresi(x)}{x.kontrol ? <span className="small"> · kontrol edin</span> : null}</span> },
+  ];
 
   async function uygula(): Promise<void> {
     setOnay(false);
@@ -84,38 +101,22 @@ function GorevTemizlePenceresi({ onKapat }: { onKapat: () => void }) {
   return (
     <Pencere baslik="İçe aktarılan görevleri düzenle" altBaslik={`${sayi(liste.length)} görev`} boyut="L" disKapatir={false} onKapat={onKapat} alt={alt}>
       <div className="ayar-pencere gt-g">
-        <ul className="gt-sayilar" aria-label="Özet">
-          {[[liste.length, "düzenlenecek görev"], [say.gunTasinan, "gün başlıktan alınacak"], [say.kontrol, "kontrol edilecek"], [say.tamamla, "tamamlandı önerisi"]].map(([n, ad]) => (n === 0 ? null : <li key={ad}><strong>{sayi(Number(n))}</strong><span>{ad}</span></li>))}
-        </ul>
-        <p className="small muted">Eski başlık görevin notunda kalır; tik kaldırılan satır değişmez.</p>
-        <SayfaliListe
-          etiket="Görevler"
-          ogeler={liste}
-          metin={(x) => `${x.once} ${x.sonra} ${x.kayitNo}`}
-          bos="Düzenlenecek görev yok."
-          satirlar={(sayfa) => (
-            <table className="ayar-tablo gt-tablo" aria-label="Düzenlenecek görevler">
-              <thead>
-                <tr><th scope="col"><span className="sr-only">Seç</span></th><th scope="col">Önce</th><th scope="col">Sonra</th><th scope="col">Gün</th></tr>
-              </thead>
-              <tbody>
-                {sayfa.map((x) => (
-                  <tr key={x.kayitNo}>
-                    <td><input type="checkbox" checked={secili(x)} disabled={mesgul} aria-label={`${x.sonra} görevini seç`} onChange={(e) => isaretle(x.kayitNo, e.target.checked)} /></td>
-                    <td className="muted">{x.once}</td>
-                    <td>
-                      {x.sonra}
-                      {x.tamamlaOner ? (
-                        <label className="small gt-tamam"><input type="checkbox" checked={tamamla.has(x.kayitNo)} disabled={mesgul || !secili(x)} onChange={() => tamamlaDegistir(x.kayitNo)} /> Tamamlandı olarak işaretle</label>
-                      ) : null}
-                    </td>
-                    <td className={x.kontrol ? "gt-kontrol" : undefined}>{gunHucresi(x)}{x.kontrol ? <span className="small"> · kontrol edin</span> : null}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        />
+        <RakamKarti etiket="Özet">
+          {([[liste.length, "düzenlenecek görev"], [say.gunTasinan, "gün başlıktan alınacak"], [say.kontrol, "kontrol edilecek"], [say.tamamla, "tamamlandı önerisi"]] as const).map(([n, ad]) => (n === 0 ? null : <RakamKutusu key={ad} ad={ad} deger={sayi(n)} {...(ad === "kontrol edilecek" ? { ton: "bad" as const } : {})} />))}
+        </RakamKarti>
+        <section className="card gt-kart" aria-label="Düzenlenecek görevler">
+          <div className="card-h"><h3 className="card-t">Görevler</h3></div>
+          <div className="card-b">
+            <p className="small muted">Eski başlık görevin notunda kalır; tiki kaldırılan görev değişmez.</p>
+            <SayfaliListe
+              etiket="Görevler"
+              ogeler={liste}
+              metin={(x) => `${x.once} ${x.sonra} ${x.kayitNo}`}
+              bos="Düzenlenecek görev yok."
+              satirlar={(sayfa) => <Tablo ad="gorev-temizle" etiket="Düzenlenecek görevler" sutunlar={sutunlar} satirlar={sayfa} anahtar={(x) => x.kayitNo} sinif="gt-tablo" />}
+            />
+          </div>
+        </section>
       </div>
     </Pencere>
   );

@@ -22,6 +22,7 @@
 @import "./gorunum/liste.css";
 @import "./gorunum/yerTutucu.css";
 @import "./gorunum/form.css";
+@import "./gorunum/hesapYazdir.css";
 @import "./gorunum/ictihatKarar.css";
 
 #kok { height: 100%; }

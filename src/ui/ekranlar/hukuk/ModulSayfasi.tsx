@@ -5,6 +5,7 @@ import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Anahtar, Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
+import { YazdirDugmesi } from "./YazdirDugmesi";
 import { paragraf } from "./paragraf";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
@@ -37,15 +38,15 @@ function ListeBolumu({ liste, satirlar, onDegis, simdi }: { liste: ListeTanimi; 
   return (
     <FormKarti baslik={liste.etiket} etiket={liste.etiket}>
       {gorunen.map((satir, i) => (
-        <FormSatiri key={`${liste.ad}-${i}`} etiket={`${i + 1}. satır`}>
+        <FormSatiri key={`${liste.ad}-${i}`} etiket={`${i + 1}. kalem`}>
           <div className="hk-satir">
             {liste.sutunlar.map((s, j) => (
               <div key={s.ad} className="hk-hucre">
                 <span className="small muted" aria-hidden="true">{s.etiket}</span>
-                <Kontrol id={`hk-${liste.ad}-${i}-${s.ad}`} h={s} deger={satir[j] ?? ""} onDegis={(v) => yaz(i, j, v)} simdi={simdi} etiket={`${liste.etiket} ${i + 1}. satır ${s.etiket}`} satirda />
+                <Kontrol id={`hk-${liste.ad}-${i}-${s.ad}`} h={s} deger={satir[j] ?? ""} onDegis={(v) => yaz(i, j, v)} simdi={simdi} etiket={`${liste.etiket} ${i + 1}. kalem ${s.etiket}`} satirda />
               </div>
             ))}
-            {gorunen.length > 1 ? <button type="button" className="btn ghost sm" onClick={() => onDegis(gorunen.filter((_, n) => n !== i))}>Satırı çıkar</button> : null}
+            {gorunen.length > 1 ? <button type="button" className="btn ghost sm" onClick={() => onDegis(gorunen.filter((_, n) => n !== i))}>Çıkar</button> : null}
           </div>
         </FormSatiri>
       ))}
@@ -146,6 +147,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
                 {sonuc.cikti.uyarilar.map((u) => <p key={u} className="small hk-uyari">{u}</p>)}
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
+                  <YazdirDugmesi baslik={`${modul.ad} hesabı`} buyuk={sonuc.cikti.buyuk} alt={sonuc.cikti.alt} adimlar={sonuc.cikti.satirlar.map((s) => (s.kural ? `${s.metin} (${s.kural})` : s.metin))} dayanak={sonuc.cikti.dayanak} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}

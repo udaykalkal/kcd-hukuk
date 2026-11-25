@@ -182,7 +182,7 @@ describe("Mali › Özet", () => {
 
   it("not connected: nothing is invented", () => {
     ac(sahteOturum());
-    expect(screen.getByText("Önce tablolara bağlanın.")).toBeTruthy();
+    expect(screen.getByText("Önce ofis dosyasına bağlanın.")).toBeTruthy();
   });
 });
 
@@ -240,7 +240,7 @@ describe("Mali › Müvekkile göre", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tümü" }));
     fireEvent.change(screen.getByLabelText("Tabloda ara"), { target: { value: "zzz" } });
     expect(adlar(t).some((x) => x.includes("Kurgu Ltd"))).toBe(false);
-    expect(screen.getByText(/Toplam satırı dönemin tümünü sayar/)).toBeTruthy();
+    expect(screen.getByText(/Toplam dönemin tümünü sayar/)).toBeTruthy();
   });
 
   it("a negative balance is in the danger tone and the zero cells read —", async () => {

@@ -39,7 +39,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     const usul = await screen.findByRole("region", { name: "Usul ve genel" });
-    for (const ad of ["Faiz · kısmi ödemeli", "Harçlar", "Gider avansı", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Tanık ücreti", "Damga vergisi", "Kamu alacağında gecikme zammı"]) {
+    for (const ad of ["Faiz", "Harçlar", "Gider avansı", "Vekâlet ücreti", "Karşı vekâlet ücreti", "Tanık ücreti", "Damga vergisi", "Kamu alacağında gecikme zammı"]) {
       expect(within(usul).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
     const icra = screen.getByRole("region", { name: "İcra ve iflas" });
@@ -81,20 +81,22 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     await satir(t, "yasal-faiz", "01.01.2026", "24");
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Faiz · kısmi ödemeli/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Faiz/ }));
     fireEvent.change(screen.getByLabelText("Anapara"), { target: { value: "100.000" } });
     fireEvent.change(screen.getByLabelText("Faiz başlangıcı"), { target: { value: "01.01.2026" } });
     fireEvent.change(screen.getByLabelText("Hesap günü"), { target: { value: "01.07.2026" } });
     const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
     await waitFor(() => expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("111.901,37 TL")); // 100.000 × %24 × 181 / 365
+    // no payments typed: the result is there, and the card can be printed
+    expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
     const once = sonuc.querySelectorAll("ol li").length;
-    fireEvent.change(screen.getByLabelText("Ara ödemeler 1. satır Tarih"), { target: { value: "01.03.2026" } });
-    fireEvent.change(screen.getByLabelText("Ara ödemeler 1. satır Tutar"), { target: { value: "20.000" } });
+    fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tarih"), { target: { value: "01.03.2026" } });
+    fireEvent.change(screen.getByLabelText("Ara ödemeler 1. kalem Tutar"), { target: { value: "20.000" } });
     await waitFor(() => expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(once));
     fireEvent.click(screen.getByRole("button", { name: "Ödeme ekle" }));
-    expect(screen.getByLabelText("Ara ödemeler 2. satır Tarih")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "Satırı çıkar" })[1] as HTMLElement);
-    expect(screen.queryByLabelText("Ara ödemeler 2. satır Tarih")).toBeNull();
+    expect(screen.getByLabelText("Ara ödemeler 2. kalem Tarih")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Çıkar" })[1] as HTMLElement);
+    expect(screen.queryByLabelText("Ara ödemeler 2. kalem Tarih")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
     expect(await screen.findByRole("region", { name: "İcra ve iflas" })).toBeTruthy();
   });

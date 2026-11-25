@@ -40,11 +40,11 @@ describe("gelenKutusu", () => {
     expect(gelenKutusu(v, P("2026-11-23T10:00")).find((k) => k.tur === "bildirilmedi")?.baslik).toBe("Müvekkile bildirilmedi: 1 gelişme");
     expect(gelenKutusu({ ...v, bildirimGerekmiyor: { "D-0118": "2026-11-22" } }, P("2026-11-23T10:00")).some((k) => k.tur === "bildirilmedi")).toBe(false);
   });
-  it("işim before veri; veri items name the place and carry 'Tabloda aç'", () => {
+  it("işim before veri; veri items name the place and carry 'Ofis dosyasında aç'", () => {
     const v = veri({ gorevler: [gorev("G1", "2026-12-01")], sorunlar: [{ tur: "numara_iki_kez", yer: "Dosya listesi", sekme: "DAVALAR", kayitNo: "D-0001" }], durusmalar: [durusma("E1", "2026-11-20", "10:00")] });
     const k = gelenKutusu(v, P("2026-11-23T10:00"));
     expect(k.map((x) => x.sinif)).toEqual(["isim", "veri"]);
-    expect(k[1]).toMatchObject({ tur: "numara-iki-kez", alt: "Dosya listesi · DAVALAR", dugmeler: [{ etiket: "Tabloda aç", git: "tablo" }] });
+    expect(k[1]).toMatchObject({ tur: "numara-iki-kez", alt: "Dosya listesi · DAVALAR", dugmeler: [{ etiket: "Ofis dosyasında aç", git: "tablo" }] });
   });
   it("a dismissed item is left out; Benim leaves out other people's dosyalar but keeps data items", () => {
     const v = veri({ dosyalar: [{ ...D0118, sorumlu: "SK" }], gorevler: [gorev("G1", "2026-12-01", { sorumlu: "SK" })], durusmalar: [durusma("E1", "2026-11-20", "10:00")], sorunlar: [{ tur: "okunamadi", yer: "Dosya listesi", sekme: "DAVALAR", satir: 3 }] });
@@ -55,7 +55,7 @@ describe("gelenKutusu", () => {
     const v = veri({ gorevler: [gorev("G1", "2026-12-01")], bekleyenler: [{ id: "k1", kayitNo: "D-0118", alan: "durum", durum: "cakisma" }, { id: "k2", kayitNo: "D-0118", alan: "esas", durum: "takildi" }] });
     const k = gelenKutusu(v, P("2026-11-23T10:00"));
     expect(k.map((x) => x.tur)).toEqual(["tablo-degisti", "bekleyen-takildi"]);
-    expect(k[0]?.dugmeler.map((d) => d.etiket)).toEqual(["Benimkini yaz", "Tablodakini koru"]);
+    expect(k[0]?.dugmeler.map((d) => d.etiket)).toEqual(["Benimkini yaz", "Kayıttakini koru"]);
   });
   it("two active clients with the same name that do not list each other, and a vanished row", () => {
     const v = veri({ gorevler: [gorev("G1", "2026-12-01")], muvekkiller: [M0007, { kayitNo: "M-0011", ad: "Ayşe Kaya", aktif: true, farkli: [] }, { kayitNo: "M-0012", ad: "ayşe kaya", aktif: true, farkli: [] }], pasifler: [{ kayitNo: "D-0140", tur: "dosya" }] });

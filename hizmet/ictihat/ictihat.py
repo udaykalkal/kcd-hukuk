@@ -1027,6 +1027,13 @@ def karar_ekle(g, onizle=False):
     kn, metin, metinsiz = _ofis_hazirla(g, onizle)
     if metin is None:
         return 400, kn
+    # "düzelt": eski kayıt aynı adımda arşive gider (silinmez) ve düzeltilmişi eklenir
+    yerine = None
+    if g.get("yerine"):
+        try:
+            yerine = int(str(g["yerine"]).split(":", 1)[-1])
+        except ValueError:
+            return 404, {"kod": "karar_yok"}
     if not onizle and not kim:
         return 400, {"kod": "kim_yok"}
     ayni = None
@@ -1042,11 +1049,16 @@ def karar_ekle(g, onizle=False):
             govde["ayni"] = f"{OFIS}:{ayni[0]}"
             govde["arsivde"] = ayni[1]
         return 200, govde
-    if ayni:
+    if ayni and ayni[0] != yerine:
         return 409, {"kod": "zaten_var", "id": f"{OFIS}:{ayni[0]}", "arsivde": ayni[1]}
     with _ofis_kilit:
         d = _ofis_ac()
         try:
+            if yerine is not None:
+                if not d.execute("SELECT 1 FROM ofis_ek WHERE id=?", (yerine,)).fetchone():
+                    return 404, {"kod": "karar_yok"}
+                # eski kayıt künyesini yenisine bırakır: anahtarına bir ek alır, hiçbir şey silinmez; işlem tamamlanmazsa geri alınır
+                d.execute("UPDATE ofis_ek SET anahtar=anahtar||?, arsiv=1, arsiv_kim=?, arsiv_zaman=? WHERE id=?", (f"#eski{yerine}", kim, time.strftime("%Y-%m-%d %H:%M:%S"), yerine))
             var = _ofis_ayni(d, kn)
             if var:  # iki kişi aynı anda eklerse ikincisi burada durur
                 return 409, {"kod": "zaten_var", "id": f"{OFIS}:{var[0]}", "arsivde": var[1]}

@@ -1,3 +1,4 @@
+import { kayitAdedi } from "./kayitAdedi";
 import { useMemo } from "react";
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import { Pencere } from "../../ds";
@@ -36,13 +37,13 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
   return (
     <>
       {sayi > 0 ? (
-        <button type="button" className="btn es-dugme" title={`${sayi} satır${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
+        <button type="button" className="btn es-dugme" title={`${kayitAdedi(sayi, tur)}${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
           {ad.dugme} <span className="chip warn es-sayi">{donem && donemde > 0 ? donemde : sayi}</span>
           {donem ? <span className="small muted">{donemde > 0 ? donem.ad : "tüm yıllar"}</span> : null}
         </button>
       ) : null}
       {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
-      {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
+      {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{kayitAdedi(oto, tur)} otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (
         <Pencere baslik={ad.pencere} onKapat={() => onAcik(false)} boyut="XL" sinif="es-pencere">
           <Eslesmemis key={`${ara}|${otomatik}`} tur={tur} yazabilir={o.profil !== null} ara={ara} otomatikAc={otomatik} />

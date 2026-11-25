@@ -9,6 +9,7 @@ import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { SatirKaynagi } from "./SatirKaynagi";
+import { kayitAdedi } from "./kayitAdedi";
 import { SatirTablosu } from "./SatirTablosu";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
 
@@ -33,7 +34,7 @@ export function useEslesmemisSayisi(): number {
   return useSorgu((m) => eslesmemisListesi(m)?.toplamSatir ?? 0);
 }
 
-/** How many rows the program tied by itself and a person has not yet looked at (the line "M satır otomatik bağlandı"), of one kind or of all. */
+/** How many records the program tied by itself and a person has not yet looked at (the line "M kayıt otomatik bağlandı"), of one kind or of all. */
 export const useOtomatikSayisi = (tur?: Tur): number => useSorgu((m) => { const l = eslesmemisListesi(m); return tur ? (l?.otomatik[tur]?.satir ?? 0) : (l?.otomatikSatir ?? 0); });
 
 /** What a window is about: the rows of one group (or one row), and what the program suggests for them. */
@@ -62,7 +63,7 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
     <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
       <div className="pencere-form">
       <p className="es-ozet-satir" role="status">
-        {h.kayitNolar.length} satır{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
+        {kayitAdedi(h.kayitNolar.length, h.tur)}{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
       </p>
       {h.oneri ? <p className="small muted">Önerinin nedeni: {h.oneri.aciklama}</p> : null}
       <label className="small" htmlFor="eb-ara">Müvekkil ara</label>
@@ -94,7 +95,7 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
       sinif="es-grup"
       ton={g.oneri ? "gok" : "tas"}
       baslik={<strong>{g.etiket === "" ? "(adsız)" : g.etiket}</strong>}
-      alt={`${[tutarMetni(g.toplam), `${g.satir} satır`, g.yillar.length > 0 ? yilAraligi(g.yillar) : ""].filter((m) => m !== "").join(" · ")}`}
+      alt={`${[tutarMetni(g.toplam), kayitAdedi(g.satir, tur), g.yillar.length > 0 ? yilAraligi(g.yillar) : ""].filter((m) => m !== "").join(" · ")}`}
       sag={g.oneri ? <Kapsul ton="gok" baslik={g.oneri.aciklama}>{g.oneriAdi ?? g.oneri.muvekkil}</Kapsul> : <Kapsul ton="tas">{TUR_ADI[tur]}</Kapsul>}
       eylemler={
         <>
@@ -106,17 +107,17 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
                 <button type="button" className="btn es-btn" onClick={() => ac(hedef("yeni"))}>Yeni müvekkil</button>
               </>
             ) : null}
-            <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
+            <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Kayıtları gizle" : "Kayıtları göster"} title={satirlar ? "Kayıtları gizle" : "Kayıtları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
           </span>
           {g.satirlar[0] && !satirlar ? <SatirKaynagi s={g.satirlar[0]} tamSatir /> : null}
-          {satirlar ? <SatirTablosu ad={`eslesmemis-${tur}`} etiket={`${g.etiket} satırları`} satirlar={g.satirlar} {...(yazabilir ? { bagla: (x) => ac({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [x.kayitNo], toplam: x.tutar }) } : {})} /> : null}
+          {satirlar ? <SatirTablosu ad={`eslesmemis-${tur}`} etiket={`${g.etiket} kayıtları`} satirlar={g.satirlar} {...(yazabilir ? { bagla: (x) => ac({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [x.kayitNo], toplam: x.tutar }) } : {})} /> : null}
         </>
       }
     />
   );
 }
 
-const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Satır sayısı", ad: "Ada göre" };
+const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Kayıt sayısı", ad: "Ada göre" };
 
 /**
  * The rows that are not tied to a müvekkil, grouped by the name typed in them, per kind: three cards, one search box, the kinds as
@@ -189,7 +190,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     });
     setCalisan(null);
     const kalan = r.toplam - r.yazilan;
-    const mesaj = r.durduruldu ? `Durduruldu: ${r.yazilan} / ${r.toplam} satır bağlandı.` : r.beklemede ? `${r.yazilan} / ${r.toplam} satır bağlandı; kalanı bekleme listesinde (istek sınırı).` : r.hatalar.length > 0 ? `${r.yazilan} / ${r.toplam} satır bağlandı; ${kalan} satır bağlanamadı.` : `Kaydedildi: ${r.yazilan} satır bağlandı.`;
+    const ne = kayitAdedi(0, h.tur).slice(2);
+    const mesaj = r.durduruldu ? `Durduruldu: ${r.yazilan} / ${r.toplam}${ne} bağlandı.` : r.beklemede ? `${r.yazilan} / ${r.toplam}${ne} bağlandı; kalanı bekleme listesinde (istek sınırı).` : r.hatalar.length > 0 ? `${r.yazilan} / ${r.toplam}${ne} bağlandı; ${kalan}${ne} bağlanamadı.` : `Kaydedildi: ${kayitAdedi(r.yazilan, h.tur)} bağlandı.`;
     if (r.komutlar.length > 0) setSon({ komutlar: r.komutlar, satir: r.yazilan, mesaj });
     else setBilgi(mesaj);
   }
@@ -218,7 +220,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki), cikar: [ayrilan.anahtar] });
     if (y && y.yanit.durum !== "reddedildi") {
       setAyrilan(null);
-      setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: satırlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
+      setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: kayıtlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
     }
   }
 
@@ -258,7 +260,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       }
     }
     setCalisan(null);
-    const mesaj = neden === "durdu" ? `Durduruldu: ${yapilan} / ${toplam} satır doğrulandı.` : neden === "bekliyor" ? `${yapilan} / ${toplam} satır doğrulandı; kalanı bekleme listesinde (istek sınırı).` : neden === "hata" ? `${yapilan} / ${toplam} satır doğrulandı; kalanı yazılamadı.` : `Kaydedildi: ${yapilan} satır doğrulandı.`;
+    const mesaj = neden === "durdu" ? `Durduruldu: ${yapilan} / ${toplam} kayıt doğrulandı.` : neden === "bekliyor" ? `${yapilan} / ${toplam} kayıt doğrulandı; kalanı bekleme listesinde (istek sınırı).` : neden === "hata" ? `${yapilan} / ${toplam} kayıt doğrulandı; kalanı yazılamadı.` : `Kaydedildi: ${kayitAdedi(yapilan)} doğrulandı.`;
     if (komutlar.length > 0) setSon({ komutlar, satir: yapilan, mesaj });
     else setBilgi(mesaj);
   }
@@ -270,7 +272,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     setBilgi(r.hata ? `${r.geriAlinan} / ${son.komutlar.length} parça geri alındı; kalanı alınamadı (${r.hata}).` : "Geri alındı.");
   }
 
-  if (!s) return <p className="small muted">Önce tablolara bağlanın.</p>;
+  if (!s) return <p className="small muted">Önce ofis dosyasına bağlanın.</p>;
   const durumSatiri = calisan ? (
     <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => calismaYaz({ durdurIstendi: true })}>Durdur</button></p>
   ) : son ? (
@@ -281,7 +283,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
   if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
   const otoGoster = otoSatir > 0 && (otoMod || turler.length === 0);
-  const rakam = otoGoster ? { satir: otoSatir, toplam: otoTurler.reduce((t, k) => toplamla(t, s.otomatik[k]?.toplam ?? {}), {} as Record<string, number>), ad: otoGruplar.length, adi: "otomatik bağlanan satır", adSayi: "ad" } : { satir: ozet.satir, toplam: ozet.toplam, ad: ozet.ad, adi: "eşleşmemiş satır", adSayi: "ad" };
+  const rakam = otoGoster ? { satir: otoSatir, toplam: otoTurler.reduce((t, k) => toplamla(t, s.otomatik[k]?.toplam ?? {}), {} as Record<string, number>), ad: otoGruplar.length, adi: "otomatik bağlanan kayıt", adSayi: "ad" } : { satir: ozet.satir, toplam: ozet.toplam, ad: ozet.ad, adi: "eşleşmemiş kayıt", adSayi: "ad" };
   const toplamMetni = tutarMetni(rakam.toplam);
   return (
     <div className="es" aria-label="Eşleşmemiş kayıtlar">
@@ -290,7 +292,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
         <RakamKutusu ad="toplam tutar" deger={toplamMetni === "" ? "—" : toplamMetni} />
         <RakamKutusu ad={rakam.adSayi} deger={rakam.ad.toLocaleString("tr-TR")} />
       </RakamKarti>
-      <p className="small muted">Adı tek bir müvekkile uyan para satırlarını program kendisi bağlar (“Otomatik bağlananlar”, gözden geçirmeniz için); kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
+      <p className="small muted">Adı tek bir müvekkile uyan para kayıtlarını program kendisi bağlar (“Otomatik bağlananlar”, gözden geçirmeniz için); kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
       <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
       {durumSatiri}
       <div className="es-arac">
@@ -316,16 +318,16 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
           satirlar={(sayfa) => <ListeKarti etiket={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ListeKarti>} />
       ) : null}
       {hepsiOnay ? (
-        <Pencere baslik="Hepsini doğrula" altBaslik={`${otoSatir} satır · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
+        <Pencere baslik="Hepsini doğrula" altBaslik={`${kayitAdedi(otoSatir)} · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
           <div className="pencere-form">
-            <p>Program bu {otoSatir} satırı yazıldığı adla bağladı. Hepsi doğruysa, her satıra bağlandığı müvekkilin numarası tabloya yazılır; bu, tabloda bir değişikliktir.</p>
+            <p>Program bu {otoSatir} kaydı yazıldığı adla bağladı. Hepsi doğruysa, her kayda bağlandığı müvekkilin numarası yazılır; bu, ofisin kayıtlarında bir değişikliktir.</p>
             <p className="small muted">Parçalar halinde yazılır; “Son bağlamayı geri al” hepsini birden geri alır.</p>
           </div>
         </Pencere>
       ) : null}
       {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}
       {hedef?.kip === "yeni" ? (
-        <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${hedef.kayitNolar.length} satır bu müvekkile bağlanacak`} onKapat={() => setHedef(null)} boyut="S" disKapatir={false}>
+        <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${kayitAdedi(hedef.kayitNolar.length, hedef.tur)} bu müvekkile bağlanacak`} onKapat={() => setHedef(null)} boyut="S" disKapatir={false}>
           <YeniMuvekkilFormu adOn={hedef.etiket} onKapat={() => setHedef(null)} onBitti={({ etkinlik }) => {
             const no = etkinlik?.split(" · ")[1]?.trim() ?? "";
             if (no === "") { setHedef(null); return; }

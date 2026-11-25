@@ -43,6 +43,7 @@ interface Acik {
 }
 
 const SIRA_ADI: Record<GorunumId, string> = { muvekkil: "Müvekkile göre", dosya: "Dosyaya göre", ay: "Aya göre" };
+const SAYIM_ADI: Record<GorunumId, string> = { muvekkil: "müvekkil", dosya: "dosya", ay: "ay" };
 const CHIPLER: { id: ChipId; ad: string }[] = [
   { id: "hepsi", ad: "Tümü" },
   { id: "borclu", ad: "Borçlu" },
@@ -202,13 +203,13 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
             <button type="button" className="btn mali-csv" onClick={csv}>CSV indir</button>
           </div>
         }
-        say={`${gorunenler.length.toLocaleString("tr-TR")} satır`}
+        say={`${gorunenler.length.toLocaleString("tr-TR")} ${SAYIM_ADI[g]}`}
         gorunumler={g === "ay" ? [] : CHIPLER}
         gorunum={durum.chip}
         onGorunum={(id) => guncelle({ chip: id as ChipId })}
       />
       <FiltreCipleri gruplar={gruplar} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} />
-      {etkinFiltreler(gruplar).length > 0 && gorunum.bos && g === "muvekkil" ? <p className="small muted">Büro süzgeci açıkken müvekkile bağlı olmayan satırlar listelenmez.</p> : null}
+      {etkinFiltreler(gruplar).length > 0 && gorunum.bos && g === "muvekkil" ? <p className="small muted">Büro süzgeci açıkken müvekkile bağlı olmayan tahsilatlar listelenmez.</p> : null}
       {gorunum.satirlar.length === 0 && !gorunum.bos ? (
         <div className="empty"><h3>Bu dönemde kayıt yok</h3><p>Dönemi ya da Filtreleri değiştirin.</p></div>
       ) : dar ? (
@@ -240,7 +241,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
           </table>
         </div>
       )}
-      {daraldi ? <p className="small muted">{gorunenler.length} satır gösteriliyor; Toplam satırı dönemin tümünü sayar.</p> : null}
+      {daraldi ? <p className="small muted">{gorunenler.length} {SAYIM_ADI[g]} gösteriliyor; Toplam dönemin tümünü sayar.</p> : null}
       {acik ? <SatirlarPenceresi baslik={acik.baslik} secim={acik.secim} girdi={girdi} secenek={secenek} onKapat={kapat} /> : null}
     </div>
   );

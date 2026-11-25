@@ -1,4 +1,3 @@
-import { AAUT } from "../../../servis/hesapla";
 import { IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
 
 export interface HesapKarti {
@@ -25,11 +24,7 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   {
     ad: "Usul ve genel",
     var: [
-      { id: "faiz", ad: "Faiz", ne: "Yasal, ticari avans, TTK 1530 ya da elle oranla dönem dönem faiz." },
-      { id: "aaut", ad: AAUT, ne: "Maktu ile nispi tutarın büyüğü olarak vekâlet ücreti." },
-      { id: "arabuluculuk", ad: "Arabuluculuk ücreti", ne: "Uzlaşılan tutar ve taraf sayısına göre ücret." },
       { id: "bilirkisi", ad: "Bilirkişi ücreti", ne: "Çalışma saatine göre taban ve saat ücreti." },
-      { id: "gecikme", ad: "Gecikme zammı", ne: "6183, VUK ya da 5510 için aylık gecikme zammı." },
     ],
     yakinda: [],
   },
@@ -45,7 +40,7 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   },
   {
     ad: "Ceza",
-    var: [{ id: "infaz", ad: "İnfaz", ne: "Koşullu salıverilmeye kadar çekilecek süre." }, ...isCezaKartlari("Ceza")],
+    var: isCezaKartlari("Ceza"),
     yakinda: [],
   },
   { ad: "Aile ve miras", var: [], yakinda: ["Nafaka artışı", "Katılma alacağı", "Miras payları", "Saklı pay ve tenkis", "Veraset ve intikal vergisi"] },

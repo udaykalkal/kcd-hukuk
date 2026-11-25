@@ -197,14 +197,14 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
     if (d.muvekkilNo !== "" && !v.muvekkiller.some((m) => m.kayitNo === d.muvekkilNo)) ekle({ id: `muvekkil-yok:${d.kayitNo}`, tur: "muvekkil-yok", sinif: "veri", baslik: "Dosyanın müvekkili bulunamadı", alt: `${d.kayitNo} → ${d.muvekkilNo}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkili değiştir", komut: "dosyaAlanDuzenle" }] }, d.sorumlu);
   }
   for (const b of v.bekleyenler) {
-    if (b.durum === "cakisma") ekle({ id: `tablo-degisti:${b.id}`, tur: "tablo-degisti", sinif: "veri", baslik: `Tabloda değişti: ${b.alan}`, alt: b.kayitNo, dugmeler: [{ etiket: "Benimkini yaz", komut: "benimkiniYaz" }, { etiket: "Tablodakini koru", komut: "tablodakiniKoru" }] });
+    if (b.durum === "cakisma") ekle({ id: `tablo-degisti:${b.id}`, tur: "tablo-degisti", sinif: "veri", baslik: `Tabloda değişti: ${b.alan}`, alt: b.kayitNo, dugmeler: [{ etiket: "Benimkini yaz", komut: "benimkiniYaz" }, { etiket: "Kayıttakini koru", komut: "tablodakiniKoru" }] });
     else if (b.durum === "takildi") ekle({ id: `bekleyen-takildi:${b.id}`, tur: "bekleyen-takildi", sinif: "veri", baslik: "Yazılamayan değişiklik", alt: `${b.kayitNo} · ${b.alan}`, dugmeler: [{ etiket: "Listeyi aç", git: "ayarlar" }, { etiket: "Vazgeç", komut: "bekleyenVazgec" }] });
   }
-  for (const x of v.pasifler) ekle({ id: `satir-silindi:${x.kayitNo}`, tur: "satir-silindi", sinif: "veri", baslik: "Tabloda satır silindi · kayıt pasife alındı", alt: x.kayitNo, dugmeler: [{ etiket: "Pasif kalsın" }, { etiket: "Geri getir", komut: "kayitGeriGetir" }] });
-  const sorunBaslik = { numara_yok: ["numara-yok", "Kayıt numarası olmayan satır"], numara_iki_kez: ["numara-iki-kez", "Aynı kayıt no iki kez var"], baslik_sorunu: ["baslik-sorunu", "Tablo başlıklarında sorun"], okunamadi: ["okunamadi", "Tabloda okunamayan değer"] } as const;
+  for (const x of v.pasifler) ekle({ id: `satir-silindi:${x.kayitNo}`, tur: "satir-silindi", sinif: "veri", baslik: "Bir kayıt ofis dosyasından silinmiş · pasife alındı", alt: x.kayitNo, dugmeler: [{ etiket: "Pasif kalsın" }, { etiket: "Geri getir", komut: "kayitGeriGetir" }] });
+  const sorunBaslik = { numara_yok: ["numara-yok", "Numarası olmayan kayıt"], numara_iki_kez: ["numara-iki-kez", "Aynı kayıt no iki kez var"], baslik_sorunu: ["baslik-sorunu", "Başlıklarda sorun"], okunamadi: ["okunamadi", "Okunamayan değer"] } as const;
   for (const s of v.sorunlar) {
     const [tur, baslik] = sorunBaslik[s.tur];
-    ekle({ id: `${tur}:${s.sekme}:${s.kayitNo ?? s.satir ?? ""}`, tur, sinif: "veri", baslik, alt: `${s.yer} · ${s.sekme}${s.satir ? ` · satır ${s.satir}` : ""}`, yer: { sekme: s.sekme, ...(s.satir ? { satir: s.satir } : {}) }, dugmeler: [{ etiket: "Tabloda aç", git: "tablo" }] });
+    ekle({ id: `${tur}:${s.sekme}:${s.kayitNo ?? s.satir ?? ""}`, tur, sinif: "veri", baslik, alt: `${s.yer} · ${s.sekme}${s.satir ? ` · ${s.satir}. kayıt` : ""}`, yer: { sekme: s.sekme, ...(s.satir ? { satir: s.satir } : {}) }, dugmeler: [{ etiket: "Ofis dosyasında aç", git: "tablo" }] });
   }
   const ayni = new Map<string, typeof v.muvekkiller>();
   for (const m of v.muvekkiller.filter((x) => x.aktif)) ayni.set(m.ad.toLocaleLowerCase("tr"), [...(ayni.get(m.ad.toLocaleLowerCase("tr")) ?? []), m]);

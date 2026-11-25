@@ -5,6 +5,7 @@ import { AYRI_CIFTLER_ANAHTARI, ayriCiftler } from "../../../oturum/birlestirVer
 import { pasifMi } from "../../../alan/dosya/sorgular";
 import { BIRLESTIRME_ALANLARI, ciftAnahtari, type Taraf } from "../../../alan/muvekkil/sorgular";
 import { birlestirGeriAl, birlestirOturumu, birlestirKos, type BirlestirKosuSonucu } from "../../../servis/birlestirKos";
+import { RakamKarti, RakamKutusu } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { alanFarklari, buroFarkli, doldurulacak, kayitSayisi, ozetCumlesi, varsayilanKalan } from "./birlestirMetin";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
@@ -32,9 +33,12 @@ function TarafKarti({ t, kalan }: { t: Taraf; kalan: boolean }) {
         <dt>Durum</dt><dd>{t.durum || "—"}</dd>
         <dt>Sorumlu</dt><dd>{t.sorumlu || "—"}</dd>
         <dt>Son hareket</dt><dd>{t.sonHareket ? gunMetni(t.sonHareket) : "—"}</dd>
-        {SAYI_ADLARI.map(([k, ad]) => (<span key={k} className="bk-sayi"><dt>{ad}</dt><dd>{t.sayilar[k]}</dd></span>))}
         {dolu.map((f) => (<span key={f.alan} className="bk-sayi"><dt>{f.ad}</dt><dd>{t.alanlar[f.alan]}</dd></span>))}
       </dl>
+      <RakamKarti etiket={`${t.no} kayıtları`}>
+        {SAYI_ADLARI.filter(([k]) => t.sayilar[k] > 0).map(([k, ad]) => <RakamKutusu key={k} ad={ad} deger={t.sayilar[k]} />)}
+        {SAYI_ADLARI.every(([k]) => t.sayilar[k] === 0) ? <RakamKutusu ad="Bağlı kayıt" deger={0} /> : null}
+      </RakamKarti>
     </section>
   );
 }

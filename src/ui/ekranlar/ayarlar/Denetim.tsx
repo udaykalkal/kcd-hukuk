@@ -16,7 +16,7 @@ export function Denetim() {
   return (
     <Kart
       baslik="Denetim kaydı"
-      aciklama="Kim neyi ne zaman değiştirdi; tutar hiçbir satırda yazmaz."
+      aciklama="Kim neyi ne zaman değiştirdi; tutar hiçbir kayıtta yazmaz."
       durum={son ? `Son kayıt: ${son.zaman} · ${son.kim || "Sistem"} · ${son.tur}` : "Henüz kayıt yok."}
       dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
     >
@@ -28,7 +28,7 @@ export function Denetim() {
               <select id="dk-tur" className="select" aria-label="Tür" value={tur} onChange={(e) => setTur(e.target.value as DenetimTuru)}>{TURLER.map((t) => <option key={t} value={t}>{t}</option>)}</select>
             </div>
             <SayfaliListe key={tur} etiket="Denetim kaydı" ogeler={satirlar} metin={(s) => `${s.zaman} ${s.kim} ${s.tur} ${s.ne}`} bos="Bu süzgeçle kayıt yok." satirlar={(sayfa) => (
-              <ul className="set-list" aria-label="Denetim satırları">
+              <ul className="set-list" aria-label="Denetim kayıtları">
                 {sayfa.map((s, i) => (
                   <li className="set-row" key={i}><div className="set-l"><div className="set-lt"><div className="set-label">{s.zaman} · {s.kim || "Sistem"} · {s.tur}</div><div className="set-desc">{s.ne}</div></div></div></li>
                 ))}

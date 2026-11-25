@@ -116,7 +116,7 @@ export function BuroEkip() {
   const [acik, setAcik] = useState<Acik>(null);
   const kapat = () => setAcik(null);
   const bagli = g !== null && o.magaza?.baglantiDosyasi !== undefined;
-  if (!g || !bagli) return <div className="set-note">Önce tablolara bağlanın. Ekip ve büro profili bağlantı dosyasından okunur.</div>;
+  if (!g || !bagli) return <div className="set-note">Önce ofis dosyasına bağlanın. Ekip ve büro profili bağlantı dosyasından okunur.</div>;
   return (
     <>
       <section className="set-group">

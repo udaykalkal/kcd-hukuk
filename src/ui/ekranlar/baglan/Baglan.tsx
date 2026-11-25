@@ -140,7 +140,7 @@ export function BaglanPaneli() {
         }
       >
         {okunuyor ? <p role="status" className="small">Okunuyor · {o.ilerleme?.okunan ?? 0} / {o.ilerleme?.toplam || "—"}</p> : null}
-        {o.asama === "ulasilamadi" ? <p role="alert" className="small bad">Tablolara ulaşılamadı. {o.red ? hataMetni(o.red.kod, o.red.p) : ""}</p> : null}
+        {o.asama === "ulasilamadi" ? <p role="alert" className="small bad">Ofis dosyasına ulaşılamadı. {o.red ? hataMetni(o.red.kod, o.red.p) : ""}</p> : null}
         {o.asama === "kaynak_yok" ? <p role="alert" className="small bad">{hataMetni("giris_yok")}</p> : null}
         {o.asama === "baglanti_hatali" ? (
           <p role="alert" className="small bad">Bağlantı dosyası okunamadı: {o.red ? hataMetni(o.red.kod, o.red.p) : ""}</p>

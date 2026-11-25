@@ -30,7 +30,7 @@ export function ustCipler(g: UstCipGirdisi): UstCip[] {
     cikti.push({ metin: sorunlu ? cip.metin : `${cip.bekleyen} değişiklik yazılmayı bekliyor`, uyari: true, ikon: "cloudOff" });
   }
   if (g.asama === "okunuyor") cikti.push({ metin: `Okunuyor · ${g.ilerleme?.okunan ?? 0} / ${g.ilerleme?.toplam || "—"}`, uyari: false, ikon: "cloudOff" });
-  else if (!g.okundu) cikti.push({ metin: g.asama === "ulasilamadi" ? "Tablolara ulaşılamadı" : "Bağlı değil", uyari: true, ikon: "cloudOff" });
+  else if (!g.okundu) cikti.push({ metin: g.asama === "ulasilamadi" ? "Ofis dosyasına ulaşılamadı" : "Bağlı değil", uyari: true, ikon: "cloudOff" });
   return cikti;
 }
 

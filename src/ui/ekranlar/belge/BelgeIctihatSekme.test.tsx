@@ -2,7 +2,11 @@
 import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ofisIzgara } from "../../../oturum/ortak";
+import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
+import { sahteOturum } from "../../../oturum/sahteOturum";
 import { ictihatSahte } from "../../../servis/ictihat";
+import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { sec } from "./kagitTest";
 import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
@@ -125,5 +129,34 @@ describe("the İçtihat tab of the document window", () => {
     fireEvent.click(within(liste).getByRole("button", { name: "Agent'a ver" }));
     // this window has no Agent (no dosya conversation given): the tab list does not offer it
     expect(screen.queryByRole("tab", { name: "Agent" })).toBeNull();
+  });
+});
+
+describe("the decision also goes to the dosya's Emsal list", () => {
+  async function bagliAc() {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    const f = ictihatSahte();
+    await f.indir("yargitay");
+    f.ilerlet();
+    f.ilerlet();
+    const tk = taslakMetinden("Cevap dilekçesi", "Kira bedeli itirazı\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0001");
+    render(<OturumSaglayici oturum={t.oturum}><Bagli id={tk.id} ictihat={f} /></OturumSaglayici>);
+    const emsaller = () => (ofisIzgara(t.oturum.al().magaza)?.emsaller ?? []).slice(1).map((r) => r.join("|"));
+    return { emsaller, id: tk.id };
+  }
+
+  it("Atıf ekle keeps it once, a second press adds no duplicate", async () => {
+    const { emsaller } = await bagliAc();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    await waitFor(() => expect(emsaller().filter((r) => r.includes(LISTE))).toHaveLength(1));
+    expect(emsaller()[0]).toContain("D-0001");
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(emsaller().filter((r) => r.includes(LISTE))).toHaveLength(1);
   });
 });

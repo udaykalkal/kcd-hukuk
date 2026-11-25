@@ -1,13 +1,14 @@
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
-import { AAUT, faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
+import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
 import { Bolum, FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
+import { YazdirDugmesi } from "./YazdirDugmesi";
 import { GenelHesapSayfasi } from "./GenelHesap";
 import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
 import { ModulSayfasi } from "./ModulSayfasi";
@@ -15,13 +16,8 @@ import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 
 const BOS: Record<HesapAraci, Record<string, string>> = {
-  aaut: { deger: "" },
-  arabuluculuk: { tutar: "", taraf: "2" },
   bilirkisi: { saat: "" },
-  gecikme: { kanun: "6183", ana: "", ay: "" },
-  infaz: { ay: "" },
   asgari: { brut: "" },
-  faiz: { ana: "", baslangic: "", bitis: "", tur: "yasal", oran: "" },
 };
 
 /** The colour bar of a field of law in the index. */
@@ -61,17 +57,14 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
   const o = useOturum();
   const komut = useKomut();
   const [girdi, setGirdi] = useState(BOS);
-  const [donem, setDonem] = useState<FaizDonemGirdisi[]>([{ gun: "", oran: "" }]);
-  const [elleDonem, setElleDonem] = useState(false);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const alan = girdi[arac];
-  const sonuc = hesaplaGoster(arac, alan, tablo, arac === "faiz" && elleDonem ? donem : undefined);
+  const sonuc = hesaplaGoster(arac, alan, tablo);
   const gunIso = bugunIsoYap(simdi);
-  const secenek = arac === "gecikme" ? (alan.kanun ?? "6183") : arac === "faiz" ? (alan.tur ?? "yasal") : "";
-  const durum = tabloDurumu(arac, secenek, tablo, gorunum, gunIso);
+  const durum = tabloDurumu(arac, tablo, gorunum, gunIso);
   const kart = hesapKarti(arac);
-  const baslik = kart?.ad ?? (arac === "aaut" ? AAUT : "");
+  const baslik = kart?.ad ?? "";
   const yazabilir = o.magaza !== null && o.profil !== null;
   const metin = paragraf(baslik, sonuc, durum.tablolar.filter((t) => t.var).map((t) => t.satir));
 
@@ -113,7 +106,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
       </div>
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
-          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} donem={donem} setDonem={setDonem} elleDonem={elleDonem} setElleDonem={setElleDonem} />
+          <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} />
         </FormKarti>
         <Bolum baslik="Sonuç">
           <div className="hk-son" aria-live="polite">
@@ -136,6 +129,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
                 {durum.tablolar.filter((t) => t.var).map((t) => <p key={t.ad} className="small muted">Dayanak: {t.satir}</p>)}
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
+                  <YazdirDugmesi baslik={baslik} buyuk={sonuc.buyuk} alt={sonuc.alt} adimlar={sonuc.adimlar} dayanak={durum.tablolar.filter((t) => t.var).map((t) => t.satir)} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}
@@ -180,69 +174,18 @@ function Alanlar({
   deger,
   yaz,
   tablo,
-  donem,
-  setDonem,
-  elleDonem,
-  setElleDonem,
 }: {
   arac: HesapAraci;
   deger: (ad: string, yedek?: string) => string;
   yaz: (ad: string, deger: string) => void;
   tablo: ResmiGirdi;
-  donem: FaizDonemGirdisi[];
-  setDonem: (d: FaizDonemGirdisi[]) => void;
-  elleDonem: boolean;
-  setElleDonem: (v: boolean) => void;
 }) {
-  if (arac === "aaut") {
-    return (
-      <>
-        <Alan ad="deger" etiket="Dava değeri" deger={deger("deger")} yaz={yaz} not="Örnek 485.000,00" />
-        <Alan ad="maktu" etiket="Maktu asgari ücret" deger={deger("maktu", tablo.aautMaktu)} yaz={yaz} not="Tarifenin asgari tutarı" />
-        <Alan ad="oran" etiket="Nispi oran (%)" deger={deger("oran", tablo.aautOran)} yaz={yaz} not="Örnek 6 veya 6,5" />
-      </>
-    );
-  }
-  if (arac === "arabuluculuk") {
-    return (
-      <>
-        <Alan ad="tutar" etiket="Uzlaşılan tutar" deger={deger("tutar")} yaz={yaz} not="Örnek 250.000,00" />
-        <Alan ad="taraf" etiket="Taraf sayısı" deger={deger("taraf")} yaz={yaz} />
-        <Alan ad="asgari" etiket="Asgari ücret" deger={deger("asgari", tablo.arbAsgari)} yaz={yaz} not="Tarifenin asgari tutarı" />
-        <Alan ad="oran" etiket="Nispi oran (%)" deger={deger("oran", tablo.arbOran)} yaz={yaz} not="Örnek 6 veya 6,5" />
-      </>
-    );
-  }
   if (arac === "bilirkisi") {
     return (
       <>
         <Alan ad="saat" etiket="Çalışma saati" deger={deger("saat")} yaz={yaz} not="Örnek 6 veya 1,5" />
         <Alan ad="taban" etiket="Taban ücret" deger={deger("taban", tablo.blkTaban)} yaz={yaz} />
         <Alan ad="saatUcreti" etiket="Saat ücreti" deger={deger("saatUcreti", tablo.blkSaat)} yaz={yaz} />
-      </>
-    );
-  }
-  if (arac === "gecikme") {
-    return (
-      <>
-        <FormSatiri etiket="Kanun" htmlFor="hk-kanun">
-          <select id="hk-kanun" className="select" value={deger("kanun") || "6183"} onChange={(e) => yaz("kanun", e.target.value)}>
-            <option value="6183">6183 s. Kanun</option>
-            <option value="VUK">VUK</option>
-            <option value="5510">5510 s. Kanun</option>
-          </select>
-        </FormSatiri>
-        <Alan ad="ana" etiket="Asıl alacak" deger={deger("ana")} yaz={yaz} not="Örnek 100.000,00" />
-        <Alan ad="ay" etiket="Gecikilen ay" deger={deger("ay")} yaz={yaz} />
-        <Alan ad="oran" etiket="Aylık oran (%)" deger={deger("oran", deger("kanun") === "VUK" ? tablo.gzVuk : deger("kanun") === "5510" ? tablo.gz5510 : tablo.gz6183)} yaz={yaz} not="Seçilen kanunun aylık oranı" />
-      </>
-    );
-  }
-  if (arac === "infaz") {
-    return (
-      <>
-        <Alan ad="ay" etiket="Hapis cezası (ay)" deger={deger("ay")} yaz={yaz} not="Suç türüne göre oran değişir" />
-        <Alan ad="oran" etiket="Koşullu salıverilme oranı (%)" deger={deger("oran", tablo.infazOran)} yaz={yaz} not="Örnek 50" />
       </>
     );
   }
@@ -255,66 +198,5 @@ function Alanlar({
       </>
     );
   }
-  const tur = deger("tur") || "yasal";
-  return (
-    <>
-      <Alan ad="ana" etiket="Anapara" deger={deger("ana")} yaz={yaz} not="Örnek 485.000,00" />
-      <Alan ad="baslangic" etiket="Başlangıç" deger={deger("baslangic")} yaz={yaz} not="Örnek 14.03.2025" />
-      <Alan ad="bitis" etiket="Bitiş" deger={deger("bitis")} yaz={yaz} not="Örnek 22.11.2026" />
-      <FormSatiri etiket="Faiz türü" htmlFor="hk-tur">
-        <select id="hk-tur" className="select" value={tur} onChange={(e) => { yaz("tur", e.target.value); setElleDonem(false); setDonem([{ gun: "", oran: "" }]); }}>
-          <option value="yasal">Yasal faiz</option>
-          <option value="ticari">Ticari avans faizi</option>
-          <option value="ttk">TTK m. 1530 · ticari temerrüt</option>
-          <option value="elle">Elle oran</option>
-        </select>
-      </FormSatiri>
-      {tur === "elle" ? <Alan ad="oran" etiket="Yıllık oran (%)" deger={deger("oran")} yaz={yaz} not="Örnek 24" /> : (
-        <Donemler tur={tur} tablo={tablo} donem={donem} setDonem={setDonem} elleDonem={elleDonem} setElleDonem={setElleDonem} />
-      )}
-    </>
-  );
-}
-
-function Donemler({
-  tur,
-  tablo,
-  donem,
-  setDonem,
-  elleDonem,
-  setElleDonem,
-}: {
-  tur: string;
-  tablo: ResmiGirdi;
-  donem: FaizDonemGirdisi[];
-  setDonem: (d: FaizDonemGirdisi[]) => void;
-  elleDonem: boolean;
-  setElleDonem: (v: boolean) => void;
-}) {
-  const tablodan = faizTablosu(tur, tablo);
-  const gorunen = elleDonem ? donem : tablodan.length > 0 ? tablodan : [{ gun: "", oran: "" }];
-
-  function hucreYaz(i: number, anahtar: "gun" | "oran", deger: string) {
-    const taban = gorunen.map((s) => ({ ...s }));
-    const satir = taban[i] ?? { gun: "", oran: "" };
-    taban[i] = { ...satir, [anahtar]: deger };
-    setElleDonem(true);
-    setDonem(taban);
-  }
-
-  return (
-    <>
-      {gorunen.map((satir, i) => (
-        <Fragment key={`donem-${i}`}>
-          <FormSatiri etiket={`Dönem ${i + 1} yürürlük`} htmlFor={`hk-donem-gun-${i}`}>
-            <input id={`hk-donem-gun-${i}`} className="input" value={satir.gun} onChange={(e) => hucreYaz(i, "gun", e.target.value)} />
-          </FormSatiri>
-          <FormSatiri etiket={`Dönem ${i + 1} yıllık oran (%)`} htmlFor={`hk-donem-oran-${i}`}>
-            <input id={`hk-donem-oran-${i}`} className="input" inputMode="decimal" value={satir.oran} onChange={(e) => hucreYaz(i, "oran", e.target.value)} />
-          </FormSatiri>
-        </Fragment>
-      ))}
-      <FormSatiri><button type="button" className="btn ghost sm" onClick={() => { setElleDonem(true); setDonem([...gorunen, { gun: "", oran: "" }]); }}>Dönem ekle</button></FormSatiri>
-    </>
-  );
+  return null;
 }
