@@ -143,7 +143,7 @@ function taraf(k: OkunanKayit, sayac: ReturnType<typeof sayacKur>): Taraf {
 }
 
 /** The reasons, strongest first: the list is ordered by the strongest reason a pair has. */
-export const NEDEN = { vkn: "aynı VKN/TCKN", ayniAd: "aynı ad", iceriyor: "ad biri öbürünü içeriyor", iletisim: "aynı telefon/e-posta", etiket: "tablolarda yazılan ad ikisine de uyuyor" } as const;
+export const NEDEN = { vkn: "aynı VKN/TCKN", ayniAd: "aynı ad", iceriyor: "ad biri öbürünü içeriyor", iletisim: "aynı telefon/e-posta", etiket: "kayıtlarda yazılan ad ikisine de uyuyor" } as const;
 const SIRA: readonly string[] = [NEDEN.vkn, NEDEN.ayniAd, NEDEN.iceriyor, NEDEN.iletisim, NEDEN.etiket];
 const guc = (nedenler: readonly string[]): number => Math.min(...nedenler.map((n) => { const i = SIRA.findIndex((x) => n.startsWith(x)); return i < 0 ? SIRA.length : i; }));
 const adlar = (s: string): string[] => s.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);

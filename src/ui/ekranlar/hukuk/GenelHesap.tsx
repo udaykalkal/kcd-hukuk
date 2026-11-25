@@ -5,6 +5,7 @@ import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
+import { YazdirDugmesi } from "./YazdirDugmesi";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -188,7 +189,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
                 ) : null}
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
-                  <button type="button" className="btn" onClick={() => window.print()}>Yazdır</button>
+                  <YazdirDugmesi baslik={`${tanim.ad} hesabı`} buyuk={sonuc.sonuc.buyuk} alt={sonuc.sonuc.alt} adimlar={sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne))} dayanak={[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)]} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}

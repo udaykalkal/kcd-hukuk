@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { BIRAKILDI_ADI, YAZIM_TURLERI, YAZIM_TUR_ADI, yazimAlanAdi, yazimOturumu, yazimTaramasi, type Duzeltme, type TaramaSonucu, type YazimTuru } from "../../../servis/yazim";
 import { yazimKos, type YazimKosuSonucu } from "../../../servis/yazimKos";
-import { Pencere, SayfaliListe, Sekmeler, useKalici } from "../../ds";
+import { Pencere, RakamKarti, RakamKutusu, SayfaliListe, Sekmeler, Tablo, useKalici, type TabloSutun } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { KararGruplari, type KararSatiri } from "./KararGruplari";
 
@@ -94,6 +94,13 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
   const secilenSayi = (tarama?.duzeltmeler ?? []).filter((x) => secilen.has(anahtar(x))).length;
   const sorular: KararSatiri[] = (tarama?.birakilanlar ?? []).map((q) => ({ tur: BIRAKILDI_ADI[q.birakildi] ?? q.birakildi, deger: q.deger, metin: `${q.kayitNo} · ${yazimAlanAdi(q.alan)}: ${q.deger}` }));
   const [onay, setOnay] = useState(false);
+  const sutunlar: TabloSutun<Duzeltme>[] = [
+    { id: "sec", baslik: "Seç", hucre: (x) => <input type="checkbox" checked={secilen.has(anahtar(x))} disabled={kosuyor || !yazabilir} onChange={() => d.degistir(x)} aria-label={`${x.kayitNo} ${yazimAlanAdi(x.alan)}`} /> },
+    { id: "kayit", baslik: "Kayıt", hucre: (x) => <strong>{x.kayitNo}</strong>, satirBasi: true },
+    { id: "alan", baslik: "Alan", hucre: (x) => yazimAlanAdi(x.alan) },
+    { id: "eski", baslik: "Şimdi", hucre: (x) => <span className="muted">{x.eski}</span> },
+    { id: "yeni", baslik: "Düzeltilmiş", hucre: (x) => x.yeni },
+  ];
   const tumDuzeltme = tarama?.duzeltmeler.length ?? 0;
   const tumKayit = new Set((tarama?.duzeltmeler ?? []).map((x) => `${x.tur}|${x.kayitNo}`)).size;
 
@@ -102,26 +109,17 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
       <div className="ayar-pencere">
         <p className="small muted">Adlar, mahkemeler, esas numaraları ve metinler tek biçimde yazılır. Önce liste çıkarılır; yalnız işaretlediğiniz düzeltmeler yazılır. Her düzeltme “Geri al” ile geri alınabilir.</p>
         <div className="btn-row">
-          <button type="button" className="btn primary" disabled={kosuyor} onClick={d.tara}>Yazımı denetle</button>
+          <button type="button" className={tarama ? "btn" : "btn primary"} disabled={kosuyor} onClick={d.tara}>Yazımı denetle</button>
         </div>
         {tarama ? (
           <>
-            <p role="status" className="small">
-              {tarama.duzeltmeler.length === 0 && tarama.birakilanlar.length === 0
-                ? "Düzeltilecek bir şey yok."
-                : `${tarama.duzeltmeler.length} düzeltme önerildi · ${tarama.birakilanlar.length} olduğu gibi bırakıldı`}
-            </p>
+            {tarama.duzeltmeler.length === 0 && tarama.birakilanlar.length === 0 ? <p role="status" className="small">Düzeltilecek bir şey yok.</p> : null}
             <Sekmeler etiket="Yazım denetimi" secili={sekme} onSec={d.setSekme} sekmeler={[{ id: "duzeltme", ad: "Düzeltmeler", sayi: tarama.duzeltmeler.length }, { id: "karar", ad: "Olduğu gibi bırakılanlar", sayi: tarama.birakilanlar.length }]} />
             {sekme === "duzeltme" ? (
               <div role="tabpanel" aria-label="Düzeltmeler" className="ayar-sekme-g">
-                <ul className="set-list ayar-sayilar" aria-label="Türe göre düzeltme sayısı">
-                  {YAZIM_TURLERI.map((t) => (
-                    <li key={t} className="set-row">
-                      <span className="set-n">{YAZIM_TUR_ADI[t]}</span>
-                      <span className="set-status">{tarama.turSayisi[t]} düzeltme · {tarama.satirSayisi[t]} kayıt</span>
-                    </li>
-                  ))}
-                </ul>
+                <RakamKarti etiket="Türe göre düzeltme sayısı">
+                  {YAZIM_TURLERI.filter((t) => tarama.turSayisi[t] > 0).map((t) => <RakamKutusu key={t} ad={`${YAZIM_TUR_ADI[t]} düzeltmesi`} deger={tarama.turSayisi[t]} alt={`${tarama.satirSayisi[t]} kayıtta`} />)}
+                </RakamKarti>
                 {tarama.duzeltmeler.length > 0 ? (
                   <>
                     <label className="small" htmlFor="yd-tur-suz">Tür</label>
@@ -139,16 +137,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                         return (
                           <>
                             <label className="small"><input type="checkbox" checked={hepsiSecili} disabled={kosuyor || !yazabilir} onChange={() => d.tumunuSec(suzulen, hepsiSecili)} /> Tümünü seç ({suzulen.length})</label>
-                            <ul className="set-list" aria-label="Önerilen düzeltmeler">
-                              {sayfa.map((x) => (
-                                <li key={anahtar(x)} className="set-row">
-                                  <label className="small">
-                                    <input type="checkbox" checked={secilen.has(anahtar(x))} disabled={kosuyor || !yazabilir} onChange={() => d.degistir(x)} aria-label={`${x.kayitNo} ${yazimAlanAdi(x.alan)}`} />{" "}
-                                    <strong>{x.kayitNo}</strong> · {yazimAlanAdi(x.alan)}: <span className="muted">{x.eski}</span> → <span>{x.yeni}</span>
-                                  </label>
-                                </li>
-                              ))}
-                            </ul>
+                            <Tablo ad="yazim-duzeltme" etiket="Önerilen düzeltmeler" sutunlar={sutunlar} satirlar={sayfa} anahtar={anahtar} />
                           </>
                         );
                       }}
@@ -156,7 +145,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                     {yazabilir ? (
                       <div className="btn-row">
                         <button type="button" className="btn primary" disabled={kosuyor || secilenSayi === 0} onClick={() => void d.uygula()}>Seçilenleri düzelt ({secilenSayi})</button>
-                        {d.yonetici ? <button type="button" className="btn" disabled={kosuyor || tumDuzeltme === 0} onClick={() => setOnay(true)}>Tümünü uygula</button> : null}
+                        {d.yonetici ? <button type="button" className="btn ghost" disabled={kosuyor || tumDuzeltme === 0} onClick={() => setOnay(true)}>Tümünü uygula</button> : null}
                         {kosuyor ? <button type="button" className="btn" onClick={() => { d.durdurIstendi.current = true; }}>Durdur</button> : null}
                       </div>
                     ) : (
@@ -166,7 +155,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                 ) : null}
                 {onay ? (
                   <div role="group" aria-label="Tümünü uygulamayı onayla">
-                    <p className="small">{tumKayit} kayıtta {tumDuzeltme} hücre değişecek. Her değişiklik geçmişte yazılır ve “Geri al” ile geri alınabilir.</p>
+                    <p className="small">{tumKayit} kayıtta {tumDuzeltme} alan değişecek. Her değişiklik geçmişte yazılır ve “Geri al” ile geri alınabilir.</p>
                     <div className="btn-row">
                       <button type="button" className="btn primary" onClick={() => { setOnay(false); void d.uygula(true); }}>Evet, hepsini uygula</button>
                       <button type="button" className="btn ghost" onClick={() => setOnay(false)}>Vazgeç</button>
@@ -178,7 +167,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
               </div>
             ) : (
               <div role="tabpanel" aria-label="Olduğu gibi bırakılanlar" className="ayar-sekme-g">
-                <p className="small muted">Kurallar bunları kesin bilemedi; yazıldığı gibi bırakıldı, hiçbir şey tahmin edilmedi. Önce tür, sonra değer, sonra satırlar.</p>
+                <p className="small muted">Kurallar bunları kesin bilemedi; yazıldığı gibi bırakıldı, hiçbir şey tahmin edilmedi. Önce tür, sonra değer, sonra kayıtlar.</p>
                 <KararGruplari etiket="Olduğu gibi bırakılanlar" sorular={sorular} />
               </div>
             )}
@@ -190,22 +179,22 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
 }
 
 function Sonuc({ s }: { s: YazimKosuSonucu }) {
+  const sutunlar: TabloSutun<YazimKosuSonucu["hatalar"][number]>[] = [
+    { id: "kayit", baslik: "Kayıt", hucre: (h) => <strong>{h.kayitNo}</strong>, satirBasi: true },
+    { id: "neden", baslik: "Neden", hucre: (h) => (h.kod === "cakisma" ? "Başka biri aynı alanı değiştirmiş." : h.kod === "bekliyor" ? "Bekleme listesinde." : hataMetni(h.kod)) },
+  ];
   return (
-    <div role="status" className="small">
-      <p>
-        {s.yazilan} düzeltme yazıldı{s.atlanan ? ` · ${s.atlanan} zaten düzgündü` : ""}{s.hatalar.length ? ` · ${s.hatalar.length} kayıt yazılamadı` : ""}
-        {s.durduruldu ? " · durduruldu" : ""}
-      </p>
-      {s.beklemede ? <p>İstek sınırı nedeniyle bir yazım bekleme listesinde; Ayarlar › Veri bölümünden izleyebilirsiniz. Düzeltme burada durdu.</p> : null}
-      {s.hatalar.length > 0 ? (
-        <ul className="set-list" aria-label="Yazılamayan kayıtlar">
-          {s.hatalar.map((h) => (
-            <li key={`${h.tur}|${h.kayitNo}`} className="set-row">
-              <span className="small bad">{h.kayitNo}: {h.kod === "cakisma" ? "Başka biri aynı hücreyi değiştirmiş." : h.kod === "bekliyor" ? "Bekleme listesinde." : hataMetni(h.kod)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+    <section className="card" aria-label="Düzeltme sonucu">
+      <div className="card-h"><h3 className="card-t">Sonuç{s.durduruldu ? " · durduruldu" : ""}</h3></div>
+      <div className="card-b" role="status">
+        <RakamKarti>
+          <RakamKutusu ad="düzeltme yazıldı" deger={s.yazilan} ton="good" />
+          {s.atlanan ? <RakamKutusu ad="zaten düzgündü" deger={s.atlanan} /> : null}
+          {s.hatalar.length ? <RakamKutusu ad="kayıt yazılamadı" deger={s.hatalar.length} ton="bad" /> : null}
+        </RakamKarti>
+        {s.beklemede ? <p className="small">İstek sınırı nedeniyle bir yazım bekleme listesinde; Ayarlar › Veri bölümünden izleyebilirsiniz. Düzeltme burada durdu.</p> : null}
+        {s.hatalar.length > 0 ? <Tablo ad="yazim-hatalar" etiket="Yazılamayan kayıtlar" sutunlar={sutunlar} satirlar={s.hatalar} anahtar={(h) => `${h.tur}|${h.kayitNo}`} /> : null}
+      </div>
+    </section>
   );
 }

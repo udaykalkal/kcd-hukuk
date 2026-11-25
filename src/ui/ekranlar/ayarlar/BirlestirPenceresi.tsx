@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { birlestirmeCiftleri, birlestirmeSecenekleri, birlestirmeTaraflari } from "../../../oturum/birlestirVeri";
 import type { Taraf } from "../../../alan/muvekkil/sorgular";
-import { Pencere, SayfaliListe } from "../../ds";
+import { Pencere, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
 import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { useOturum } from "../../kancalar";
 import { BirlestirCifti } from "./BirlestirCifti";
@@ -44,6 +44,12 @@ export function BirlestirPenceresi({ ilk, onKapat, bekle }: { ilk?: string; onKa
   const [cift, setCift] = useState<{ a: Taraf; b: Taraf } | null>(null);
   const sec = (x: string, y: string) => setCift(birlestirmeTaraflari(o.magaza, x, y, gun));
   const geri = () => setCift(null);
+  const sutunlar: TabloSutun<(typeof ciftler)[number]>[] = [
+    { id: "a", baslik: "Müvekkil", hucre: (c) => <><strong>{c.a.ad}</strong> <span className="muted">{c.a.no}</span></>, satirBasi: true },
+    { id: "b", baslik: "Benzeyen kayıt", hucre: (c) => <><strong>{c.b.ad}</strong> <span className="muted">{c.b.no}</span></> },
+    { id: "neden", baslik: "Neden", hucre: (c) => c.nedenler.join(" · ") },
+    { id: "ac", baslik: "İşlem", hucre: (c) => <button type="button" className="btn sm" aria-label={`${c.a.no} ve ${c.b.no} çiftini aç`} onClick={() => setCift({ a: c.a, b: c.b })}>Aç</button> },
+  ];
 
   return (
     <Pencere baslik="Müvekkil birleştir" ikon={EYLEM_IKONU.birlestir} altBaslik={ilk ? ilk : `${ciftler.length} olası çift`} boyut="L" disKapatir={false} onKapat={onKapat}>
@@ -54,23 +60,19 @@ export function BirlestirPenceresi({ ilk, onKapat, bekle }: { ilk?: string; onKa
           <Secici ilk={ilk} onSec={(no) => sec(ilk, no)} />
         ) : (
           <>
-            <p className="small muted">Aynı müvekkil iki kez yazılmış olabilir. Program hiçbir kaydı kendiliğinden birleştirmez; her çifti siz görüp karar verirsiniz. Birleşen kayıt silinmez.</p>
+            <section className="card bk-kart" aria-label="Olası çiftler">
+              <div className="card-h"><h3 className="card-t">Olası çiftler</h3></div>
+              <div className="card-b">
+                <p className="small muted">Aynı müvekkil iki kez yazılmış olabilir. Program hiçbir kaydı kendiliğinden birleştirmez; her çifti siz görüp karar verirsiniz. Birleşen kayıt silinmez.</p>
             <SayfaliListe
               etiket="Olası çiftler"
               ogeler={ciftler}
               metin={(c) => `${c.a.no} ${c.a.ad} ${c.b.no} ${c.b.ad} ${c.nedenler.join(" ")}`}
               bos="Birleştirilecek olası çift yok."
-              satirlar={(sayfa) => (
-                <ul className="set-list" aria-label="Olası çift satırları">
-                  {sayfa.map((c) => (
-                    <li key={c.anahtar} className="set-row bk-satir">
-                      <div className="set-l"><div className="set-lt"><div className="set-label">{c.a.no} · {c.a.ad} ↔ {c.b.no} · {c.b.ad}</div><div className="set-desc">{c.nedenler.join(" · ")}</div></div></div>
-                      <button type="button" className="btn sm" aria-label={`${c.a.no} ve ${c.b.no} çiftini aç`} onClick={() => setCift({ a: c.a, b: c.b })}>Aç</button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              satirlar={(sayfa) => <Tablo ad="birlestir-ciftler" etiket="Olası çiftler" sutunlar={sutunlar} satirlar={sayfa} anahtar={(c) => c.anahtar} />}
             />
+              </div>
+            </section>
           </>
         )}
       </div>

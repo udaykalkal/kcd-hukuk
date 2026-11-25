@@ -93,6 +93,6 @@ describe("MuvekkillerListesi", () => {
     expect(screen.getByText("4 müvekkil")).toBeTruthy();
     cleanup();
     ac(null);
-    expect(screen.getByText("Önce tablolara bağlanın")).toBeTruthy();
+    expect(screen.getByText("Önce ofis dosyasına bağlanın")).toBeTruthy();
   });
 });

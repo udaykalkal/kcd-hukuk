@@ -50,7 +50,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil }: { girdi: 
   const kt: PanoKartiTanimi[] = [];
   if (k.avans.musteri > 0) kt.push({ id: "avans", ad: "Müvekkiller adına tutulan avans", deger: kurusMetni(k.avans.tutar), alt: `${k.avans.musteri} müvekkil` });
   if (k.alinacak.musteri > 0) kt.push({ id: "alinacak", ad: "Müvekkillerden alınacak", deger: kurusMetni(k.alinacak.tutar), alt: `${k.alinacak.musteri} müvekkil${k.alinacak.doksandanEski > 0 ? ` · ${sayiIyelik(k.alinacak.doksandanEski)} 90 günden eski` : ""}` });
-  if (k.buAy.adet > 0) kt.push({ id: "ay", ad: `${ayDa(ay)} harcanan`, deger: kurusMetni(k.buAy.tutar), alt: `${k.buAy.adet} satır`, acik: ac(`Masraf · ${ayDa(ay)} harcanan`, { hedef: "gider" }, buAySecenegi) });
+  if (k.buAy.adet > 0) kt.push({ id: "ay", ad: `${ayDa(ay)} harcanan`, deger: kurusMetni(k.buAy.tutar), alt: `${k.buAy.adet} masraf`, acik: ac(`Masraf · ${ayDa(ay)} harcanan`, { hedef: "gider" }, buAySecenegi) });
   if (k.belgesiz && k.belgesiz.adet > 0) kt.push({ id: "belgesiz", ad: "Belgesiz gider", deger: String(k.belgesiz.adet), alt: `${kurusMetni(k.belgesiz.tutar)} · düzelt`, acik: ac("Belgesiz gider", { hedef: "gider", belgesiz: true }) });
 
   const yas = k.yas;
@@ -119,7 +119,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil }: { girdi: 
                         <td>{s.aciklama || neviMetni(s.nevi)}</td>
                         <td className="num r">{s.gelir ? kurusMetni(s.gelir) : ""}</td>
                         <td className="num r">{s.gider ? kurusMetni(s.gider) : ""}</td>
-                        <td>{s.silindi ? null : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} satırı`} onSil={() => onSil(s.kayitNo)} />}</td>
+                        <td>{s.silindi ? null : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} />}</td>
                       </tr>
                     ))}
                   </tbody>

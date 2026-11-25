@@ -204,7 +204,7 @@ function KopyaPenceresi({ kaynak, onKapat }: { kaynak: TabloKaynagi; onKapat: ()
       <p className="small muted">
         Her tablo dosyası Google Sheets’ten okunur ve veritabanına olduğu gibi yazılır. Veritabanında aynı dosyanın bir kopyası varsa tablonun şimdiki haliyle değiştirilir. Hiçbir şey silinmez.
       </p>
-      {dosyalar.length === 0 ? <p className="small muted">Önce tablolara bağlanın.</p> : null}
+      {dosyalar.length === 0 ? <p className="small muted">Önce ofis dosyasına bağlanın.</p> : null}
       <Tablo
         ad="tablo-dosyalari"
         etiket="Tablo dosyaları"

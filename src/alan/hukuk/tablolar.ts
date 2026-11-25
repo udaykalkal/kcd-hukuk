@@ -4,6 +4,7 @@ import { tarihOku } from "../../cekirdek/tarih";
 import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
 import { damga, reddet, trTarih, type KomutSonuc } from "../ortak";
+import { HESAP_TABLOLARI } from "../hesap/usul/tablolar";
 import { damgala, metin, refOf, yazAdimi, type Baglam, type DosyaDeposu } from "../dosya/depo";
 
 export type TabloTuru = "oran" | "parametre";
@@ -27,7 +28,6 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", tur: "parametre", degerler: [{ ad: "Asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] },
   { ad: "bilirkisi", baslik: "Bilirkişi ücreti", tur: "parametre", degerler: [{ ad: "Taban ücret", tur: "tl" }, { ad: "Saat ücreti", tur: "tl" }] },
   { ad: "gecikme-zammi", baslik: "Gecikme zammı", tur: "parametre", degerler: [{ ad: "6183 aylık oran", tur: "yuzde" }, { ad: "VUK aylık oran", tur: "yuzde" }, { ad: "5510 aylık oran", tur: "yuzde" }] },
-  { ad: "infaz", baslik: "İnfaz", tur: "parametre", degerler: [{ ad: "Koşullu salıverilme oranı", tur: "yuzde" }] },
   { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", tur: "parametre", degerler: [{ ad: "Kıdem tazminatı tavanı", tur: "tl" }] },
   { ad: "asgari-ucret", baslik: "Asgari ücret", tur: "parametre", degerler: [{ ad: "Brüt asgari ücret", tur: "tl" }] },
   {
@@ -113,6 +113,7 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "sinai-mulkiyet-ucretleri", baslik: "Marka yenileme ücretleri", tur: "parametre", degerler: [{ ad: "Marka yenileme ücreti", tur: "tl" }, { ad: "Geç yenileme ek ücreti", tur: "tl" }] },
   { ad: "adli-tatil", baslik: "Adli tatil", tur: "oran", salt: true },
   { ad: "resmi-tatil", baslik: "Resmî tatil", tur: "oran", salt: true },
+  ...HESAP_TABLOLARI,
 ];
 
 export interface ResmiSatir {

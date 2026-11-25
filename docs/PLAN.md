@@ -2,7 +2,37 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
-## CLOUD HANDOVER (25.11.2026, late night — START HERE in a cloud session)
+## STATE 26.11.2026 ~01:00 (START HERE) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30
+
+The owner said to keep implementing and publishing without asking until ~10:30 on 26.11. After that, publishing needs the
+owner's word again. `main` = `faz5/entegrasyon` = live (Cloud Run, traffic to latest). What changed for the office is in
+`CHANGELOG.md`.
+
+In progress on helper branches (merge each into `faz5/entegrasyon`, run tam by exit code, walk, publish):
+- `faz5/kucuk-bosluklar`: small gaps (1–6 done), Yazdır on calculator cards, old duplicate calculator cards removed, and
+  "Faiz · kısmi ödemeli" renamed to "Faiz". Its `hizmet/ictihat/ictihat.py` change must be copied to the case-law server
+  after merging.
+- `faz5/hesap-diger`: family, rent, damages, company and tax calculators (5.9c, last part).
+- `faz5/resmi-oran`: 5.9d, decided. The official rates come from TCMB EVDS, which is free and needs a key a person
+  creates. This covers the ticari avans rate and the monthly TÜFE and Yİ-ÜFE indices. The relay checks once a day while
+  the app is open, and the yönetici sees "Onayla / Yoksay"; nothing is applied on its own. All other tariffs stay
+  confirmed entries, with a "2027 tarifesi henüz girilmedi" reminder from 15 January (and from 15 July for asgari ücret
+  and kıdem tavanı). The legal-data connector used while building is not used by the program.
+- `faz5/uyap-1`: 5.5 level 1, the UYAP tab in Hukuk. A lawyer drops a UDF or PDF, and the program recognises the court,
+  esas no and paper kind and matches it to a dosya. It then proposes the Drive copy, the süre, the hearing, the görev
+  and a note, all written in one command after the lawyer confirms. Level 1 keeps the list only for the open session.
+
+Case-law server: the old full-text tables are being dropped, a script that compacts the databases one by one
+(`/tmp/fts-temizle.log`). While it runs, the 20-minute auto-off timer is stopped; the script turns it on again at the
+end. Check `systemctl is-active ictihat-uyku.timer` afterwards. SSH works only with `--tunnel-through-iap`.
+
+Still open after these: 5.4 Emsal-while-writing remainder · 4a.8 stage 3b (typed copy, drafts in the database; the
+nightly backup trigger needs Cloud Scheduler = a new service, so it needs the owner's yes) · the Phase 5U rows still to
+tick · test-revision clean-up (tag `deneme`, extra OAuth URI) · smaller VM disk (deferred; never delete the old disk
+without the owner) · final clean-up and docs · LAST: database cut-over.
+4a.5 (remove what the relay replaces) waits until 4a.4 is fully passed.
+
+## CLOUD HANDOVER (25.11.2026, late night — older, kept for reference)
 
 **Read `docs/devir/BULUT-DEVIR.md` first: the full cloud handover (rules, setup, checks, every task).** The UX review it
 refers to is `docs/devir/UX-INCELEME-2026-11-25.md`; the helper brief is `docs/devir/yardimci-ortak-brif.md`.
@@ -1338,6 +1368,15 @@ when all eight have an answer and what was found is fixed or listed:
         nisapları (A.Ş., Ltd.), çağrı ve itiraz süreleri, yedek akçe ve kâr payı, tasfiye ve birleşme takvimi, çek /
         senet zamanaşımı ve faizi, konkordato süreleri, marka ve patent süre ve harçları.
       - *Vergi ve idare:* gecikme faizi ve zammı, vergi cezasında indirim, dava açma süreleri.
+      *Built on `faz5/hesap-usul-icra` (26.11.2026), all "Ofis onayı bekliyor" until the office confirms a worked example:*
+      Usul ve genel — Faiz · kısmi ödemeli (TBK 100), Harçlar, Gider avansı, Vekâlet ücreti (dilimli, maktu, seri, kısmi
+      kabul), Karşı vekâlet ücreti, Arabuluculuk ücreti (dilimli), Tanık ücreti, Damga vergisi, Kamu alacağında gecikme
+      zammı (aylık, dönemli). İcra ve iflas — İcra dosya hesabı (kısmi tahsilat, harç evreleri), İcra vekâlet ücreti,
+      Tahsil ve cezaevi harcı, Nafaka ve kira takibi, İhale teminatı ve bedeli, Sıra cetveli. Nine new Resmî tablolar
+      (Harçlar tarifesi, Gider avansı tarifesi, vekâlet dilimleri ve maktu tutarları, arabuluculuk dilimleri, tanık ücreti,
+      damga vergisi, dönemli gecikme zammı, icra harçları) ship empty; the yönetici enters them. Still to do: the older
+      "AAÜT", "Gecikme zammı" and "Arabuluculuk ücreti" cards are now the simple forms of the new dilimli ones (remove them
+      once the office agrees); Yazdır; Süre hesabı already shows its arithmetic (tested).
       - *Built on `faz5/hesap-is-ceza` (26.11.2026, not yet walked in a browser; every one marked "Ofis onayı bekliyor" until the
         office confirms a worked example):* İş hukuku — kıdem, ihbar, fazla mesai, hafta tatili, UBGT, yıllık izin, giydirilmiş
         ücret, brütten nete ve netten brüte bordro, işe iade, kötü niyet, ayrımcılık, sendikal tazminat, destekten yoksun kalma,

@@ -76,7 +76,9 @@ describe("Müvekkil birleştir: the card", () => {
     expect(within(k).getByText("1 olası çift")).toBeTruthy();
     fireEvent.click(within(k).getByRole("button", { name: "Aç" }));
     const pencere = await screen.findByRole("dialog", { name: "Müvekkil birleştir" });
-    expect(within(pencere).getByText(/M-0001 · Kurgu Ltd ↔ M-0002 · Kurgu Ltd\. Şti\./)).toBeTruthy();
+    const tablo = within(pencere).getByRole("table", { name: "Olası çiftler" });
+    expect(within(tablo).getByText("Kurgu Ltd")).toBeTruthy();
+    expect(within(tablo).getByText("Kurgu Ltd. Şti.")).toBeTruthy();
     expect(within(pencere).getByText("aynı ad")).toBeTruthy();
     // searchable
     fireEvent.change(within(pencere).getByRole("searchbox", { name: "Olası çiftler: ara" }), { target: { value: "yok böyle" } });

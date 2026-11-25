@@ -8,7 +8,7 @@ import { DIGER_HESAPLAR, digerHesap } from "./digerIndeks";
 import type { Cikti, Hesap } from "./isCezaKit";
 import { ecrimisil, kiraArtisi, kiraArtisiTanim, kiraTespiti, tahliyeSureleri } from "./kira/kira";
 import { degerArtisKazanci, kamulastirmaFaizi, kamulastirmaTanim, tapuHarci, tapuHarciTanim } from "./kira/tasinmaz";
-import { kes, kesMetni, dilimliVergi, oranSatirlari } from "./ortakDiger";
+import { kesMetni, dilimliVergi, oranSatirlari } from "./ortakDiger";
 import { aracDegerKaybi, aracMahrumiyeti, kusuraGorePaylastirma, sigortaLimiti, sigortaLimitiTanim } from "./tazminat/trafik";
 import { cagriSureleri, cekSenet, cekSenetTanim, konkordatoSureleri, markaPatent, sermayeArtirimiGiderleri, toplantiKararNisabi, yedekAkceKarPayi } from "./ticaret/ticaret";
 import { gecikmeTanim, idariDavaSuresi, vergiCezasiIndirimi, vergiGecikme } from "./vergi/vergi";

@@ -35,8 +35,8 @@ describe("Mali", () => {
     ac(sahteOturum());
     const d = screen.getByRole("button", { name: /Tahsilat ekle/ }) as HTMLButtonElement;
     expect(d.disabled).toBe(true);
-    expect(d.title).toBe("Önce tablolara bağlanın");
-    expect(screen.getByText("Önce tablolara bağlanın.")).toBeTruthy();
+    expect(d.title).toBe("Önce ofis dosyasına bağlanın");
+    expect(screen.getByText("Önce ofis dosyasına bağlanın.")).toBeTruthy();
   });
 
   it("a payment typed as the lawyer reads it is written as kuruş and shows in the ledger", async () => {

@@ -65,7 +65,7 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
         {g.bekleyenId ? (
           <>
             <button type="button" className="btn link" onClick={() => void liste.eylem("benimkiniYaz", g.bekleyenId ?? "").then(kapat)}>Benimkini yaz</button>
-            <button type="button" className="btn link toast-sessiz" onClick={() => void liste.eylem("tablodakiniKoru", g.bekleyenId ?? "").then(kapat)}>Tablodakini koru</button>
+            <button type="button" className="btn link toast-sessiz" onClick={() => void liste.eylem("tablodakiniKoru", g.bekleyenId ?? "").then(kapat)}>Kayıttakini koru</button>
           </>
         ) : null}
         <button type="button" className="btn ghost icon sm" aria-label="Kapat" onClick={kapat}><Ikon ad="kapat" sm /></button>

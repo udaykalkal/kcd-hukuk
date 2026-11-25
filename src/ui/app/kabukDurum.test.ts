@@ -23,7 +23,7 @@ describe("top-bar chips show only what waits or failed (U16)", () => {
     expect(ustCipler({ asama: "bagli", okundu: true, ilerleme: null, bekleyen: [oge({ cihaz: "mac2" })], cihaz: "mac1", simdi: SIMDI })).toEqual([]);
   });
   it("shows the connection failure, the reading progress and the not-connected state", () => {
-    expect(ustCipler({ asama: "ulasilamadi", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Tablolara ulaşılamadı", uyari: true });
+    expect(ustCipler({ asama: "ulasilamadi", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Ofis dosyasına ulaşılamadı", uyari: true });
     expect(ustCipler({ asama: "okunuyor", okundu: false, ilerleme: { okunan: 2, toplam: 9 }, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Okunuyor · 2 / 9", uyari: false });
     expect(ustCipler({ asama: "bos", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Bağlı değil", uyari: true });
   });

@@ -58,7 +58,7 @@ describe("Yazım düzeltme", () => {
     await pencereAc();
     expect(screen.queryByRole("list", { name: "Önerilen düzeltmeler" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Yazımı denetle" }));
-    expect(await screen.findByRole("list", { name: "Önerilen düzeltmeler" })).toBeTruthy();
+    expect(await screen.findByRole("table", { name: "Önerilen düzeltmeler" })).toBeTruthy();
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
   });
 
@@ -66,9 +66,9 @@ describe("Yazım düzeltme", () => {
     const { o } = await kur({}, undefined, { dava: cok });
     ac(o);
     await denetle();
-    const sayilar = within(await screen.findByRole("list", { name: "Türe göre düzeltme sayısı" }));
-    expect(sayilar.getByText("Dosya").parentElement?.textContent).toMatch(/\d+ düzeltme · \d+ kayıt/);
-    const liste = () => within(screen.getByRole("list", { name: "Önerilen düzeltmeler" })).getAllByRole("listitem");
+    const sayilar = within(await screen.findByRole("region", { name: "Türe göre düzeltme sayısı" }));
+    expect(sayilar.getByText("Dosya düzeltmesi").parentElement?.textContent).toMatch(/\d+ kayıtta/);
+    const liste = () => within(screen.getByRole("table", { name: "Önerilen düzeltmeler" })).getAllByRole("row").slice(1);
     expect(liste()).toHaveLength(50);
     expect(screen.getByText(/Sayfa 1 \/ 3/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
@@ -86,10 +86,10 @@ describe("Yazım düzeltme", () => {
     const { o } = await kur({}, undefined, { dava: cok });
     ac(o);
     await denetle();
-    await screen.findByRole("list", { name: "Önerilen düzeltmeler" });
+    await screen.findByRole("table", { name: "Önerilen düzeltmeler" });
     fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
     fireEvent.change(screen.getByLabelText("Düzeltmeler: ara"), { target: { value: "D-0305" } });
-    const liste = within(screen.getByRole("list", { name: "Önerilen düzeltmeler" })).getAllByRole("listitem");
+    const liste = within(screen.getByRole("table", { name: "Önerilen düzeltmeler" })).getAllByRole("row").slice(1);
     expect(liste.length).toBeGreaterThan(0);
     expect(liste.length).toBeLessThan(5);
     expect(liste.every((li) => (li.textContent ?? "").includes("D-0305"))).toBe(true);
@@ -108,7 +108,7 @@ describe("Yazım düzeltme", () => {
     fireEvent.click(await screen.findByRole("checkbox", { name: "D-0118 Mahkeme / daire" }));
     fireEvent.click(kutu("M-0007 Ad / unvan"));
     fireEvent.click(screen.getByRole("button", { name: "Seçilenleri düzelt (2)" }));
-    await waitFor(() => expect(screen.getByText(/2 düzeltme yazıldı/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("düzeltme yazıldı").nextSibling?.textContent).toBe("2"));
     const dava = satirlar(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR) as unknown[][]);
     expect(dava.find((x) => x["KCD NO"] === "D-0118")?.MAHKEME).toBe("İstanbul 3. Asliye Hukuk");
     expect(dava.find((x) => x["KCD NO"] === "D-0119")?.MAHKEME).toBe("İst. 9. Asliye Hukuk");
@@ -145,9 +145,9 @@ describe("Yazım düzeltme", () => {
     await denetle();
     fireEvent.click(await screen.findByRole("button", { name: "Tümünü uygula" }));
     const onay = within(screen.getByRole("group", { name: "Tümünü uygulamayı onayla" }));
-    expect(onay.getByText(/\d+ kayıtta \d+ hücre değişecek\. Her değişiklik geçmişte yazılır/)).toBeTruthy();
+    expect(onay.getByText(/\d+ kayıtta \d+ alan değişecek\. Her değişiklik geçmişte yazılır/)).toBeTruthy();
     fireEvent.click(onay.getByRole("button", { name: "Evet, hepsini uygula" }));
-    await waitFor(() => expect(screen.getByText(/düzeltme yazıldı/)).toBeTruthy(), { timeout: 5000 });
+    await waitFor(() => expect(screen.getByText("düzeltme yazıldı")).toBeTruthy(), { timeout: 5000 });
     const dava = satirlar(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR) as unknown[][]);
     expect(dava.filter((x) => x.MAHKEME === "İstanbul 5. İş Mahkemesi").length).toBe(60);
   });
@@ -156,7 +156,7 @@ describe("Yazım düzeltme", () => {
     const { o, sheets } = await kur({}, undefined, { dava: cok });
     ac(o);
     await denetle();
-    await screen.findByRole("list", { name: "Önerilen düzeltmeler" });
+    await screen.findByRole("table", { name: "Önerilen düzeltmeler" });
     fireEvent.click(screen.getByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }));
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -166,7 +166,7 @@ describe("Yazım düzeltme", () => {
     await pencereAc();
     expect(screen.getByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: /^Düzeltmeler/ }));
-    expect(screen.getByRole("list", { name: "Önerilen düzeltmeler" })).toBeTruthy();
+    expect(screen.getByRole("table", { name: "Önerilen düzeltmeler" })).toBeTruthy();
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
   });
 
@@ -176,7 +176,7 @@ describe("Yazım düzeltme", () => {
     await t.oturum.baglan();
     ac(t.oturum);
     await denetle();
-    expect(await screen.findByRole("list", { name: "Önerilen düzeltmeler" })).toBeTruthy();
+    expect(await screen.findByRole("table", { name: "Önerilen düzeltmeler" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Seçilenleri düzelt/ })).toBeNull();
     expect(screen.getByText(/önce kimin çalıştığını seçin/)).toBeTruthy();
   });

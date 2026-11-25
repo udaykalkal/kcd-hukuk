@@ -30,7 +30,7 @@ describe("tabloSatiri", () => {
     expect(tabloSatiri(g("adli-tatil", []), "2026-11-25")).toMatchObject({ var: true, salt: true, deger: "Programın kendi verisi" });
   });
   it("the missing ones come first, program tables last, the rest keep their order", () => {
-    const l = tabloSatirlari([g("yasal-faiz", [{ a: "2026-01-01", goster: "01.01.2026", b: "1" }]), g("adli-tatil", []), g("aaut", []), g("infaz", [])], "2026-11-25");
-    expect(l.map((s) => s.ad)).toEqual(["aaut", "infaz", "yasal-faiz", "adli-tatil"]);
+    const l = tabloSatirlari([g("yasal-faiz", [{ a: "2026-01-01", goster: "01.01.2026", b: "1" }]), g("adli-tatil", []), g("aaut", []), g("gecikme-zammi", [])], "2026-11-25");
+    expect(l.map((s) => s.ad)).toEqual(["aaut", "gecikme-zammi", "yasal-faiz", "adli-tatil"]);
   });
 });

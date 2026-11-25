@@ -92,8 +92,12 @@ describe("Asistan with documents", () => {
     expect(istemler).toHaveLength(1);
     expect(istemler[0]).toContain("Bilirkişi raporuna göre");
     expect(istemler[0]).toContain("SAYIN MAHKEMEYE şablon düzeni");
-    expect(document.querySelector(".as2-kapsam")?.textContent).toMatch(/· Sahte Model$/);
-    expect(screen.queryByText(/sahte-model/)).toBeNull();
+    // one quiet line in plain words; the names open on a tap; never the coverage capsule or the model's name
+    const okunan = screen.getByRole("button", { name: "1 belge okundu" });
+    expect(document.body.textContent).not.toMatch(/Seçilmeyen|Sahte|sahte-model/);
+    expect(screen.queryByText("Bilirkişi raporu.pdf", { selector: ".as2-okunan-liste li" })).toBeNull();
+    fireEvent.click(okunan);
+    expect(screen.getByText("Bilirkişi raporu.pdf", { selector: ".as2-okunan-liste li" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Belge olarak aç" })).toBeTruthy();
   });
 
