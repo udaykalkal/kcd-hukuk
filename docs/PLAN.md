@@ -123,6 +123,16 @@ To do, in this order, each measured before/after with the billing report:
    stop at night and weekends (instance schedule) if the office accepts the first-search warm-up (~seconds); or move search
    to Cloud Run with the index on a bucket if that is cheaper at office volume; (d) committed-use or spot only if it stays on;
    (e) region: us-central1 is cheap; keep unless latency matters.
+   **BUILT 25.11 (branch `faz5/ictihat-uyku`, not yet installed): the machine sleeps when nobody works** (owner: "it should only
+   work when someone is working on the app"). A visible, signed-in page beats `POST /aktarici/ictihat/uyan` at load and every
+   5 min (`useIctihatNabzi`, one timer in Kabuk); the relay (`hizmet/aktarici/ictihatUyku.mjs`) reads the VM status and
+   STARTS it if off (once a minute at most), or bumps its clock with `POST /canli`; a search that cannot reach it answers
+   `ictihat_uyuyor` and the screen shows "Arama hazırlanıyor — yaklaşık 1 dakika" and retries every 10 s for 3 min. The VM
+   (`ictihat.py uyku`, systemd timer every 2 min) powers itself off when up over 15 min and idle over `KCD_ICTIHAT_UYKU_DK`
+   (20). The relay never stops or deletes anything. Needs: env `KCD_ICTIHAT_VM=projects/<p>/zones/<z>/instances/<name>` on
+   Cloud Run and a custom role "KCD ictihat uyandirici" (`compute.instances.get` + `compute.instances.start` only) on that VM
+   for the relay's account; install steps in `hizmet/ictihat/KURULUM.md`. The first search after a quiet period waits for the
+   boot and index warm-up (about 1-2 min). Check before relying on it: the VM's address must not change on start.
 3. **Cloud Run:** keep min instances 0 and max 1–2; CPU only during requests; check memory size (smallest that keeps p95 time);
    one region. Cloud Build: free 120 build-minutes/day — deploy only on finished work. Artifact Registry: keep the last 5
    images (a cleanup policy, owner's yes; these are build images, not office files).

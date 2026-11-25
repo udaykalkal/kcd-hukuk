@@ -16,6 +16,11 @@ describe("ictihatRest", () => {
     expect(url).toBe("http://127.0.0.1:8765/ara?q=kira%20bedeli&kaynak=emsal%2Cyargitay&mahkeme=ticaret&yil_bas=2020&limit=5");
     expect(yetki).toBe("Bearer k1");
   });
+  it("a 503 saying the machine sleeps is its own answer, any other 503 stays 'not set up'", async () => {
+    const uyuyor = ictihatAktarici(async () => ({ status: 503, json: async () => ({ kod: "ictihat_uyuyor" }) }));
+    expect(await uyuyor.ara({ q: "kira" })).toEqual({ ok: false, kod: "ictihat_uyuyor" });
+    expect(await uyuyor.durum()).toEqual({ ok: false, kod: "ictihat_uyuyor" });
+  });
   it("passes the abort signal on to the request and answers unreachable once it is aborted", async () => {
     let verilen: AbortSignal | undefined;
     const p = ictihatRest({ adres: "http://x", anahtar: "k" }, (_u, init) => {

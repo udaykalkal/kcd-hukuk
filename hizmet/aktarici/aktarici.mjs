@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+import { ictihatUyku } from "./ictihatUyku.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -651,6 +652,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const gazeteler = new Map();
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
+  const uyku = ictihatUyku({ getir });
   const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
@@ -1111,6 +1113,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
       const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
       if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });
+      // the machine sleeps when nobody works: any signed-in page asks it to wake (ictihatUyku.mjs); only a start, never a stop
+      if (yol === `${KOK}/ictihat/uyan`) {
+        if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+        return yanit(res, 200, await uyku.uyan({ taban, anahtar }));
+      }
       const uc = yol.slice(`${KOK}/ictihat`.length);
       const yontem = req.method ?? "GET";
       // members search and read; which sources are loaded is the owner's business
@@ -1125,6 +1132,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
         return res.end(b);
       } catch {
+        // not reachable: asleep when the relay may wake it, so the page waits instead of failing
+        if (uyku.ayarli() && (await uyku.uyan({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
         return yanit(res, 502, { kod: "ictihat_ulasilamadi" });
       }
     }

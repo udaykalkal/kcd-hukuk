@@ -161,6 +161,7 @@ export const HATA_METNI = {
   ictihat_yetkisiz: "İçtihat hizmeti erişim anahtarını kabul etmedi.",
   ictihat_disk: "İçtihat hizmetinin diskinde yeterli yer yok.",
   ictihat_ayarsiz: "İçtihat hizmeti ayarlanmadı.",
+  ictihat_uyuyor: "Arama hazırlanıyor — yaklaşık 1 dakika",
   izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",

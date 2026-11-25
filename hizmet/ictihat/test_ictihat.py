@@ -140,6 +140,34 @@ class Sunucu(Temel):
             finally:
                 e.close()
 
+    def post(self, yol, token="gizli"):
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}{yol}", data=b"{}", method="POST", headers={"Authorization": f"Bearer {token}"} if token else {})
+        try:
+            with urllib.request.urlopen(r) as y:
+                return y.status, json.load(y)
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, json.load(e)
+            finally:
+                e.close()
+
+    def test_canli_anahtarli_hazir_bayragi_ve_etkinlik(self):
+        self.assertEqual(self.post("/canli", token=None)[0], 401)
+        ic.ISINDI.clear()
+        ic._ETKINLIK["yazilan"] = 0.0
+        self.assertEqual(self.post("/canli"), (200, {"hazir": False}))
+        self.assertTrue(os.path.exists(ic.etkinlik_yolu()))
+        ic.ISINDI.set()
+        self.assertEqual(self.post("/canli"), (200, {"hazir": True}))
+
+    def test_arama_ve_okuma_etkinlik_yazar(self):
+        for yol in ("/ara?q=kira", "/karar?kimlik=yargitay:2"):
+            if os.path.exists(ic.etkinlik_yolu()):
+                os.remove(ic.etkinlik_yolu())
+            ic._ETKINLIK["yazilan"] = 0.0
+            self.git(yol)
+            self.assertTrue(os.path.exists(ic.etkinlik_yolu()), yol)
+
     def test_ana_sayfa_acik_ve_veri_icermez(self):
         with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/") as y:
             html = y.read().decode("utf-8")
@@ -408,5 +436,47 @@ class TantivyMotoru(MotorTemel):
         self.assertNotIn("motor", ic.durum()[1])  # kurulu olmayan kaynak
 
 
+class Uyku(Temel):
+    def test_karar_acik_sure_ve_bosta_esigi(self):
+        dk = 60
+        self.assertFalse(ic.uyku_karari(10 * dk, 60 * dk, 20))  # yeni açıldı: kapanmaz
+        self.assertFalse(ic.uyku_karari(16 * dk, 19 * dk, 20))  # eşiğin altında boşta
+        self.assertFalse(ic.uyku_karari(16 * dk, 20 * dk, 20))  # tam eşik: henüz değil
+        self.assertTrue(ic.uyku_karari(16 * dk, 21 * dk, 20))
+        self.assertFalse(ic.uyku_karari(15 * dk, 99 * dk, 20))  # tam 15 dk açık: henüz değil
+        self.assertTrue(ic.uyku_karari(120 * dk, 30 * dk, 20))
+        self.assertFalse(ic.uyku_karari(120 * dk, 30 * dk, 45))  # eşik ayarla değişir
+
+    def test_bos_sure_dosyadan_yoksa_acilistan(self):
+        self.assertEqual(ic.bos_sure(1000.0, 777.0), 777.0)  # kayıt yok
+        ic._ETKINLIK["yazilan"] = 0.0
+        ic.etkinlik_yaz(simdi=900.0, her_zaman=True)
+        self.assertEqual(ic.bos_sure(1000.0, 777.0), 100.0)
+        with open(ic.etkinlik_yolu(), "w") as f:
+            f.write("bozuk")
+        self.assertEqual(ic.bos_sure(1000.0, 777.0), 777.0)
+
+    def test_komut_yalniz_karar_evetse_kapatir(self):
+        ic.etkinlik_yaz(simdi=1000.0, her_zaman=True)
+        kapandi = []
+        k, _, _ = ic.uyku(kapat=lambda: kapandi.append(1), simdi=1000.0 + 25 * 60, acik_sn=3600)
+        self.assertTrue(k)
+        self.assertEqual(kapandi, [1])
+        k, _, _ = ic.uyku(kapat=lambda: kapandi.append(2), simdi=1000.0 + 5 * 60, acik_sn=3600)
+        self.assertFalse(k)
+        k, _, _ = ic.uyku(dene=True, kapat=lambda: kapandi.append(3), simdi=1000.0 + 25 * 60, acik_sn=3600)
+        self.assertTrue(k)
+        self.assertEqual(kapandi, [1])  # dene: kapatmaz
+
+    def test_etkinlik_dosyasi_sik_yazilmaz(self):
+        ic._ETKINLIK["yazilan"] = 0.0
+        ic.etkinlik_yaz(simdi=500.0)
+        ic.etkinlik_yaz(simdi=505.0)
+        self.assertEqual(float(open(ic.etkinlik_yolu()).read()), 500.0)
+        ic.etkinlik_yaz(simdi=511.0)
+        self.assertEqual(float(open(ic.etkinlik_yolu()).read()), 511.0)
+
+
 if __name__ == "__main__":
     unittest.main()
+

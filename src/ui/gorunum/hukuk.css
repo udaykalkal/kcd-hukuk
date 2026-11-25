@@ -60,3 +60,5 @@
 }
 
 .ic-ust-d { display: inline-flex; gap: var(--s-1); margin-left: auto; }
+
+.ia-hazirlik { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }

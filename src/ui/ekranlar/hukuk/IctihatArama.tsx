@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Pencere } from "../../ds";
 import type { AramaIstegi, IctihatPlug, KararOzeti, KaynakDurumu } from "../../../servis/ictihat";
+import { uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 
 const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
 /** A decision's heading. A decision without a court line is named by its source's own name, never by its code. */
@@ -12,16 +13,33 @@ const regexKacir = (t: string): string => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&
 /** The list of sources of a service and the sentence to show when it cannot be read; read again every few seconds while a download runs. */
 /** A search shows its best fifteen decisions, scored and sorted (owner, 24.11.2026). */
 const EN_IYI = 15;
+/** A sleeping search machine takes about a minute to wake: ask again every ten seconds, for three minutes at most. */
+export const UYKU_YENIDEN_MS = 10_000;
+export const UYKU_EN_COK_DENEME = 18;
+const HAZIRLANIYOR = "Arama hazırlanıyor — yaklaşık 1 dakika";
+/** One calm line, with a spinner, while the machine wakes. */
+function HazirlikSatiri() {
+  return <p className="ic-bos ia-hazirlik" role="status"><span className="spin-dot" aria-hidden="true" /> {HAZIRLANIYOR}</p>;
+}
+const bekle = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms));
 
 export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurumu[] | null; hata: string; yenile: () => Promise<void>; sifirla: () => void } {
   const [kaynaklar, setKaynaklar] = useState<KaynakDurumu[] | null>(null);
   const [hata, setHata] = useState("");
+  const [uyuyor, setUyuyor] = useState(false);
   const yenile = useCallback(async () => {
     if (!plug) return;
     const r = await plug.durum();
     if (r.ok) {
       setKaynaklar(r.deger);
       setHata("");
+      setUyuyor(false);
+      if (uyaniyorMu(uykuOku())) uykuYaz("hazir");
+    } else if (r.kod === "ictihat_uyuyor") {
+      // the machine is waking: no error, the screen says so and this asks again
+      uykuYaz("baslatiliyor");
+      setHata("");
+      setUyuyor(true);
     } else {
       setHata(hataMetni(r.kod, r.p ?? {}));
       setKaynaklar(null);
@@ -36,6 +54,11 @@ export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurum
     const t = setInterval(() => void yenile(), 3000);
     return () => clearInterval(t);
   }, [calisan, yenile]);
+  useEffect(() => {
+    if (!uyuyor) return;
+    const t = setInterval(() => void yenile(), UYKU_YENIDEN_MS);
+    return () => clearInterval(t);
+  }, [uyuyor, yenile]);
   return { kaynaklar, hata, yenile, sifirla: () => setKaynaklar(null) };
 }
 
@@ -140,6 +163,8 @@ export function IctihatArama({
   const [gecen, setGecen] = useState(0);
   const [aramaHata, setAramaHata] = useState("");
   const [durduruldu, setDurduruldu] = useState(false);
+  const [hazirlaniyor, setHazirlaniyor] = useState(false);
+  const uyku = useSyncExternalStore(uykuDinle, uykuOku, uykuOku);
   const [acmaHata, setAcmaHata] = useState("");
   // the sources picked as chips; empty means every ready source
   const [secili, setSecili] = useState<string[]>([]);
@@ -166,15 +191,27 @@ export function IctihatArama({
     setDurduruldu(false);
     const sec = secili.filter((x) => hazirlar.some((h) => h.kaynak === x));
     const istek: AramaIstegi = { q, limit: EN_IYI, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
-    const r = await plug.ara(istek);
+    let r = await plug.ara(istek);
+    // the search machine sleeps when nobody works: wait for it to wake and search again, quietly
+    for (let n = 0; !r.ok && r.kod === "ictihat_uyuyor" && n < UYKU_EN_COK_DENEME; n++) {
+      if (kes.current !== benim || benim.signal.aborted) return;
+      setHazirlaniyor(true);
+      uykuYaz("baslatiliyor");
+      await bekle(UYKU_YENIDEN_MS);
+      if (kes.current !== benim || benim.signal.aborted) return;
+      r = await plug.ara(istek);
+    }
     // a search the lawyer gave up on (Vazgeç) or replaced leaves nothing behind
     if (kes.current !== benim || benim.signal.aborted) return;
     kes.current = null;
     setAraniyor(false);
-    if (r.ok) setSonuc(r.deger);
-    else {
+    setHazirlaniyor(false);
+    if (r.ok) {
+      setSonuc(r.deger);
+      if (uyaniyorMu(uykuOku())) uykuYaz("hazir");
+    } else {
       setSonuc(null);
-      setAramaHata(hataMetni(r.kod, r.p ?? {}));
+      setAramaHata(r.kod === "ictihat_uyuyor" ? "Arama henüz hazır değil. Birkaç dakika sonra Ara'ya yeniden basın." : hataMetni(r.kod, r.p ?? {}));
     }
   }
 
@@ -182,6 +219,7 @@ export function IctihatArama({
     kes.current?.abort();
     kes.current = null;
     setAraniyor(false);
+    setHazirlaniyor(false);
     setDurduruldu(true);
   }
 
@@ -204,7 +242,7 @@ export function IctihatArama({
     <div className="ic-sonuclar ia-sonuc">
       {aranior ? (
         <p className="ic-bos ia-bekle" role="status">
-          <span>Aranıyor…</span> <span>{gecen} sn</span>
+          {hazirlaniyor ? <><span className="spin-dot" aria-hidden="true" /><span>{HAZIRLANIYOR}</span></> : <><span>Aranıyor…</span> <span>{gecen} sn</span></>}
           <button type="button" className="btn sm" onClick={vazgec}>Vazgeç</button>
         </p>
       ) : aramaHata ? <p className="ic-bos" role="alert">Arama olmadı: {aramaHata}</p> : durduruldu ? <p className="ic-bos">Arama durduruldu.</p> : sonuc ? (
@@ -234,6 +272,7 @@ export function IctihatArama({
   return (
     <div className={yanda ? "ia-kok ia-yanda" : "ia-kok"}>
       {hata || acmaHata ? <p className="small" role="alert">{hata || acmaHata}</p> : null}
+      {uyaniyorMu(uyku) && !aranior ? <HazirlikSatiri /> : null}
       {hazirlar.length > 0 ? (
         <form className="ic-ara ia-ust" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>
           <div className="ic-kutu">
