@@ -77,9 +77,12 @@ describe("Takvim: writing", () => {
         <Kabuk simdi={new Date("2026-11-26T20:00:00Z")} />
       </OturumSaglayici>,
     );
-    const bolum = await screen.findByRole("region", { name: "Sonucu girilmemiş duruşmalar" });
+    const bildirim = await screen.findByRole("status", { name: "Sonucu girilmemiş duruşmalar" });
+    expect(bildirim.textContent).toContain("1 duruşmanın sonucu girilmemiş");
+    fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
+    const liste = await screen.findByRole("dialog", { name: "Sonucu girilmemiş duruşmalar" });
     await act(async () => {
-      fireEvent.click(within(bolum).getByRole("button", { name: "Sonucu gir" }));
+      fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
     });
     const d = await screen.findByRole("dialog", { name: "Duruşma sonucu" });
     fireEvent.click(within(d).getByRole("button", { name: "İleri" }));

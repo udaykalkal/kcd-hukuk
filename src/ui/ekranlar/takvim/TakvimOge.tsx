@@ -30,11 +30,15 @@ export function OgeDugmesi({ oge, uyarilar = [], onAc, sinif = "", stil, ikinci 
       onClick={() => onAc(oge)}
     >
       {kisa ? (
-        <span className="tkv-oge-k">{ogeKisaMetin(oge)}</span>
+        <>
+          {oge.durum === "yapildi" ? <span className="tkv-tik" aria-hidden="true">✓</span> : null}
+          <span className="tkv-oge-k">{ogeKisaMetin(oge)}</span>
+        </>
       ) : (
         <>
           <span className="tkv-oge-ust">
             {oge.saat ? <span className="tkv-saat num">{oge.saat}</span> : <span className="tkv-tur">{TUR_ADI[oge.tur]}</span>}
+            {oge.durum === "yapildi" ? <span className="tkv-tik" aria-hidden="true">✓</span> : null}
             {uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}
             {sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
           </span>

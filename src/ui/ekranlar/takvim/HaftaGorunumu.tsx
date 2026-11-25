@@ -1,8 +1,6 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { yerelAn } from "../../../alan/durusma/sorgular";
-import { gunAdi, gunMetni } from "../../../alan/takvim/sorgular";
-import type { TakvimOgesi } from "../../../alan/takvim/sorgular";
-import { gunYerlesimi, saatAraligi } from "../../../alan/takvim/sorgular";
+import { gunAdi, gunMetni, gunYerlesimi, saatAraligi, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { OgeDugmesi } from "./TakvimOge";
 
 interface Ortak {
@@ -16,8 +14,15 @@ interface Ortak {
 
 const sayi = (iso: string): number => Number(iso.slice(8, 10));
 const haftaSonu = (iso: string): boolean => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+const dk = (saat: string): number => Number(saat.slice(0, 2)) * 60 + Number(saat.slice(3, 5));
+/** All-day entries drawn in a day's strip before "+N". */
+const GUN_BOYU_SIGAR = 3;
 
-/** The week on a wide screen: a strip for what has no hour (süre, görev), under it the hours 08–19 with the timed entries where they belong. */
+/**
+ * The week on a wide screen: a strip for what has no hour (süre, görev), under it the hours 08–19 with the timed entries
+ * where they belong. The grid has its own scroll area: the day names, the strip and the hour column stay in view, and it
+ * opens scrolled to 08:00, the first entry or the now-line, whichever is earliest.
+ */
 export function HaftaGorunumu({ gunler, ogeler, uyarilar, bugunIso, simdi, onAc }: Ortak) {
   const { bas, son } = saatAraligi(ogeler);
   const saatler = Array.from({ length: son - bas }, (_, i) => bas + i);
@@ -25,26 +30,55 @@ export function HaftaGorunumu({ gunler, ogeler, uyarilar, bugunIso, simdi, onAc 
   const an = yerelAn(simdi);
   const simdiDk = Number(an.slice(11, 13)) * 60 + Number(an.slice(14, 16));
   const cizgi = simdiDk >= bas * 60 && simdiDk < son * 60 ? (simdiDk - bas * 60) / 60 : null;
+  const [acilan, setAcilan] = useState<ReadonlySet<string>>(new Set());
+  const kutu = useRef<HTMLDivElement>(null);
+  const ust = useRef<HTMLDivElement>(null);
+  const saatAlani = useRef<HTMLDivElement>(null);
+
+  // on a new week: scroll so that the earliest of 08:00, the first entry and the now-line is at the top
+  const ilkGun = gunler[0] ?? "";
+  const ilkOge = ogeler.reduce<number>((m, o) => (o.saat === undefined ? m : Math.min(m, dk(o.saat))), 24 * 60);
+  const buHafta = gunler.includes(bugunIso);
+  useLayoutEffect(() => {
+    const k = kutu.current;
+    const s = saatAlani.current;
+    if (!k || !s) return;
+    const hedef = Math.max(bas * 60, Math.min(8 * 60, ilkOge, buHafta ? simdiDk : 24 * 60));
+    const hp = parseFloat(getComputedStyle(k).getPropertyValue("--tkv-hp")) || 44;
+    k.scrollTop = s.offsetTop - (ust.current?.offsetHeight ?? 0) + ((hedef - bas * 60) / 60) * hp;
+    // only a different week or a different range of hours moves the scroll again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ilkGun, bas, son]);
+
   return (
-    <div className="tkv-hafta" role="grid" aria-label="Hafta" style={{ "--tkv-saat-sayisi": saatler.length } as CSSProperties}>
-      <div className="tkv-satir tkv-bas" role="row">
-        <span className="tkv-kose" />
-        {gunler.map((g) => (
-          <div key={g} role="columnheader" className={`tkv-gun-b${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`} aria-label={`${gunAdi(g)} ${gunMetni(g)}`}>
-            <span className="tkv-gun-ad">{gunAdi(g).slice(0, 3)}</span>
-            <span className="tkv-gun-no num">{sayi(g)}</span>
-          </div>
-        ))}
+    <div ref={kutu} className="tkv-hafta" role="grid" aria-label="Hafta" style={{ "--tkv-saat-sayisi": saatler.length } as CSSProperties}>
+      <div ref={ust} className="tkv-ust">
+        <div className="tkv-satir tkv-bas" role="row">
+          <span className="tkv-kose" />
+          {gunler.map((g) => (
+            <div key={g} role="columnheader" className={`tkv-gun-b${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`} aria-label={`${gunAdi(g)} ${gunMetni(g)}`}>
+              <span className="tkv-gun-ad">{gunAdi(g).slice(0, 3)}</span>
+              <span className="tkv-gun-no num">{sayi(g)}</span>
+            </div>
+          ))}
+        </div>
+        <div className="tkv-satir tkv-gunboyu" role="row">
+          <span className="tkv-kose small faint">Gün boyu</span>
+          {gunler.map((g) => {
+            const liste = gunOgeleri(g).filter((o) => o.saat === undefined);
+            const hepsi = acilan.has(g) || liste.length <= GUN_BOYU_SIGAR + 0;
+            const gorunen = hepsi ? liste : liste.slice(0, GUN_BOYU_SIGAR);
+            return (
+              <div key={g} role="gridcell" className={`tkv-hucre${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`}>
+                {gorunen.map((o) => <OgeDugmesi key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} ikinci={false} />)}
+                {!hepsi ? <button type="button" className="tkv-daha" aria-label={`${gunMetni(g)}: ${liste.length - GUN_BOYU_SIGAR} kayıt daha`} onClick={() => setAcilan(new Set([...acilan, g]))}>+{liste.length - GUN_BOYU_SIGAR}</button> : null}
+                {hepsi && liste.length > GUN_BOYU_SIGAR ? <button type="button" className="tkv-daha" onClick={() => setAcilan(new Set([...acilan].filter((x) => x !== g)))}>Daralt</button> : null}
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="tkv-satir tkv-gunboyu" role="row">
-        <span className="tkv-kose small faint">Gün boyu</span>
-        {gunler.map((g) => (
-          <div key={g} role="gridcell" className={`tkv-hucre${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`}>
-            {gunOgeleri(g).filter((o) => o.saat === undefined).map((o) => <OgeDugmesi key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} ikinci={false} />)}
-          </div>
-        ))}
-      </div>
-      <div className="tkv-satir tkv-saatler" role="row">
+      <div ref={saatAlani} className="tkv-satir tkv-saatler" role="row">
         <div className="tkv-kose tkv-saat-etiketleri" aria-hidden="true">
           {saatler.map((h) => <span key={h}>{String(h).padStart(2, "0")}:00</span>)}
         </div>
@@ -61,7 +95,11 @@ export function HaftaGorunumu({ gunler, ogeler, uyarilar, bugunIso, simdi, onAc 
                 stil={{ top: `calc(var(--tkv-hp) * ${(y.baslangicDk - bas * 60) / 60})`, height: `calc(var(--tkv-hp) * ${y.uzunlukDk / 60} - 2px)`, left: `${(y.serit / y.seritSayisi) * 100}%`, width: `${100 / y.seritSayisi}%` }}
               />
             ))}
-            {g === bugunIso && cizgi !== null ? <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`} /> : null}
+            {g === bugunIso && cizgi !== null ? (
+              <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`}>
+                <span className="tkv-simdi-et num" aria-hidden="true">{an.slice(11, 16)}</span>
+              </span>
+            ) : null}
           </div>
         ))}
       </div>
