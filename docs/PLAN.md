@@ -26,7 +26,8 @@ Case-law server: the old full-text tables are being dropped, a script that compa
 (`/tmp/fts-temizle.log`). While it runs, the 20-minute auto-off timer is stopped; the script turns it on again at the
 end. Check `systemctl is-active ictihat-uyku.timer` afterwards. SSH works only with `--tunnel-through-iap`.
 
-Still open after these: 5.4 Emsal-while-writing remainder · 4a.8 stage 3b (typed copy, drafts in the database; the
+Publishing note (26.11): the workflow now always sets the live KCD_ADRES and moves traffic to the newest version, so a hidden test deploy can no longer break the live sign-in. Test version refreshed to 00089 (tag deneme) for the cut-over; it costs nothing while unused.
+Still open after these: Ayarlar › Asistan ve anahtarlar is cluttered for the yönetici (cut model names, raw model tree) · 5.4 Emsal-while-writing remainder · 4a.8 stage 3b (typed copy, drafts in the database; the
 nightly backup trigger needs Cloud Scheduler = a new service, so it needs the owner's yes) · the Phase 5U rows still to
 tick · test-revision clean-up (tag `deneme`, extra OAuth URI) · smaller VM disk (deferred; never delete the old disk
 without the owner) · final clean-up and docs · LAST: database cut-over.
@@ -294,7 +295,7 @@ helpers above are done (`git branch -d`; worktrees with `git worktree remove` �
    behaviour (a second person never sees a tie, rejection or dismissed pair again), the merge rewriting hearing
    party names and its undo, merged clients counted under the surviving record in Mali, the foreign-name casing.
 2. Check the real tables for the kinds empty on the copies (anlaşma, taksit, not, tebligat, emsal, yazışma) — read only.
-3. Database mode: the full screen walk and the journeys with `kaynak=veritabani` (laptop). Built and unit-tested 25.11: who may
+3. Database mode: WALKED 26.11 ~02:20 on the refreshed test version 00089 (current code), owner's sign-in: Bugün, Dosyalar, Müvekkiller, Mali, Takvim, Belgeler, Hukuk, Ayarlar open with no console error; Dosyalar 400/271/23/40 and every Mali figure equal to Sheets mode to the kuruş; Müvekkiller 246 vs 247 and Gelir eşleşmemiş 160 vs 158 differ (the trial database is the 25.11 copy; the sheet copies changed since; re-check after the clean load). Nothing written. Was: the full screen walk and the journeys with `kaynak=veritabani` (laptop). Built and unit-tested 25.11: who may
    sign in is read from the database's EKİP tab when the relay is started with `KCD_EKIP_KAYNAGI=veritabani` (`KCD_DB_ORTAM`, default
    deneme), falling back to the sheet when the database cannot answer (`ekipListesi` in aktarici.mjs); the typed import and the tables
    already share ONE daily write counter in the database (test added; the old note saying they did not was stale). The setting
