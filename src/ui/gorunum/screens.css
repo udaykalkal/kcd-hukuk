@@ -1026,6 +1026,7 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .dy-asama-not { color: var(--ink-3); }
 
 .dy-ozet { margin-top: var(--s-4); }
+.dy-sira-kart { margin-bottom: var(--s-4); }
 .dy-ozet-metin { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .dy-imza { margin: var(--s-2) 0 0; }
 .dy-not { margin: var(--s-2) 0 0; color: var(--ink-2); }
