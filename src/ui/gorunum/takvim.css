@@ -137,7 +137,11 @@
   .tkv-ay-hucre { height: 54px; padding: 0; cursor: default; }
   .tkv-ay-dugme { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; height: 100%; padding: 6px 0; border: 0; background: none; font-size: var(--fs-14); color: var(--ink); }
   .tkv-ay-hucre.tkv-disari .tkv-ay-dugme { color: var(--ink-3); }
-  .tkv-ay-hucre.tkv-secili { box-shadow: inset 0 0 0 2px var(--accent); }
+  /* Apple-style: the chosen day is a filled circle, today's number is accent-coloured */
+  .tkv-ay-hucre.tkv-secili .tkv-ay-no { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-fill); font-weight: var(--w-600); }
   .tkv-ay-hucre.tkv-bugun .tkv-ay-no { color: var(--accent); font-weight: var(--w-600); }
   .tkv-pencere-alt { flex-wrap: wrap; }
+}
+@media (max-width: 599px) {
+  .tkv-ay-hucre.tkv-bugun.tkv-secili .tkv-ay-no { color: var(--on-fill); }
 }
