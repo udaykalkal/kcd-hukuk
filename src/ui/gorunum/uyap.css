@@ -1,0 +1,22 @@
+/* Hukuk › UYAP: the drop card, the view switch, the paper's window. Built from the shared tokens only. */
+
+/* the drop card: while a file is held over it, the card takes the look's accent outline */
+.uy-birak > .lk { margin: 0; transition: box-shadow .15s; }
+.uy-birak.uzerinde > .lk { box-shadow: 0 0 0 2px var(--accent); background: var(--accent-wash); }
+.uy-bos { margin: 0; }
+.uy-gorunum { width: fit-content; max-width: 100%; }
+
+/* the window: the paper's fields at the left, the dosya and the proposals at the right; one column on a phone */
+.uy-iki { align-items: start; }
+.uy-sag { display: grid; gap: var(--s-4); min-width: 0; }
+.uy-sag > .lk, .uy-iki > .lk { margin: 0; }
+.uy-uyari { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); }
+.uy-gun-saat { display: flex; gap: var(--s-2); align-items: center; min-width: 0; }
+.uy-gun-saat > :first-child { flex: 1; min-width: 0; }
+.uy-saat { width: 84px; flex: none; }
+.uy-ozet { margin: 0; color: var(--ink-2); }
+.uy-secici { display: grid; gap: var(--s-2); padding: var(--s-3) var(--pad-row-x); list-style: none; }
+.uy-secici > .btn { justify-self: start; }
+.uy-son { display: grid; gap: var(--s-1); min-width: 0; }
+.uy-son .hk-adimlar { margin: var(--s-2) 0 0; }
+.uy-alt { padding: var(--s-3) var(--pad-row-x) var(--pad-card); flex-wrap: wrap; align-items: center; }

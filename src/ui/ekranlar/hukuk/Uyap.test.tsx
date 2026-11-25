@@ -1,0 +1,134 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { udfYap } from "../../../servis/uyap.sahte";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+// a made-up paper; no real names
+const RAPOR = `T.C.
+İSTANBUL 3. ASLİYE TİCARET MAHKEMESİ
+ESAS NO : 2025/123
+BİLİRKİŞİ RAPORU
+DAVACI : Örnek Gıda A.Ş.
+Mahkemenizin ara kararı ile tarafımıza tevdi edilen dosyada inceleme yapılmıştır.
+RAPOR TARİHİ : 18.11.2026`;
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#hukuk";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+async function hazir(): Promise<SahteOturum> {
+  const t = sahteOturum();
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+
+async function birak(dosyalar: File[]) {
+  const girdi = screen.getByLabelText("UYAP evrakı") as HTMLInputElement;
+  await act(async () => {
+    fireEvent.change(girdi, { target: { files: dosyalar } });
+  });
+}
+const udf = (metin: string, ad = "evrak.udf") => new File([udfYap(metin) as BlobPart], ad);
+
+describe("Hukuk › UYAP", () => {
+  it("sits after Süre hesabı; empty, it is one drop card and a quiet line, no view switch", async () => {
+    ac(await hazir());
+    const sekmeler = (await screen.findAllByRole("tab")).map((s) => s.textContent);
+    expect(sekmeler.slice(0, 3)).toEqual(["Süre hesabı", "UYAP", "Hesapla"]);
+    fireEvent.click(screen.getByRole("tab", { name: "UYAP" }));
+    const alan = await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    expect(within(alan).getByText("UYAP'tan indirdiğiniz evrakı buraya bırakın")).toBeTruthy();
+    expect(within(alan).getByText("UDF veya PDF · birden çok dosya olabilir")).toBeTruthy();
+    expect(within(alan).getByRole("button", { name: "Dosya seç" })).toBeTruthy();
+    expect(screen.getByText(/Siz onaylamadan hiçbir şey kaydedilmez/)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "UYAP görünümü" })).toBeNull();
+  });
+
+  it("a dropped UDF is read and listed; a scan says Okunamadı; nothing is kept on this device", async () => {
+    ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf(RAPOR), new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d])], "tarama.pdf")]);
+    const liste = await screen.findByRole("region", { name: "Gelen evrak" });
+    const satirlar = within(liste).getAllByRole("button");
+    expect(satirlar).toHaveLength(2);
+    // newest first: the scan was the second file
+    expect(satirlar[0]?.textContent).toContain("Okunamadı");
+    expect(satirlar[1]?.textContent).toContain("Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi");
+    expect(satirlar[1]?.textContent).toContain("2025/123 Esas · 18.11.2026");
+    expect(satirlar[1]?.textContent).toContain("Eşleşmedi");
+    expect(JSON.stringify(Object.keys(localStorage))).not.toMatch(/uyap|evrak/i);
+    fireEvent.click(screen.getByRole("button", { name: "Tebligatlar" }));
+    expect(screen.getByText("Gelen evrak arasında tebligat yok.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Duruşma farkları" }));
+    expect(screen.getByText(/UYAP'taki duruşma günleri listedekilerle aynı/)).toBeTruthy();
+  });
+
+  it("the window: fields for correction, Hangi dosya?, the proposals as switches; confirming writes the süre in one command", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf(RAPOR)]);
+    fireEvent.click(within(await screen.findByRole("region", { name: "Gelen evrak" })).getByRole("button"));
+    const p = await screen.findByRole("dialog", { name: /Bilirkişi raporu/ });
+    expect((within(p).getByLabelText("Esas no") as HTMLInputElement).value).toBe("2025/123");
+    expect((within(p).getByLabelText("Türü") as HTMLSelectElement).value).toBe("bilirkisi");
+    const secim = within(p).getByRole("region", { name: "Hangi dosya?" });
+    expect(within(secim).getByRole("button", { name: "Yeni dosya aç" })).toBeTruthy();
+    fireEvent.click(within(secim).getByRole("button", { name: /D-0001 dosyasını seç/ }));
+
+    const oneri = await within(p).findByRole("region", { name: "Öneriler" });
+    const sure = within(oneri).getByRole("switch", { name: /Süre: Bilirkişi raporuna itiraz/ }) as HTMLInputElement;
+    expect(sure.checked).toBe(true);
+    expect(within(oneri).getByText(/HMK m\. 281\/1/)).toBeTruthy();
+    // the Drive folder is missing: the switch is off and says why
+    const drive = within(oneri).getByRole("switch", { name: /Drive klasörüne/ }) as HTMLInputElement;
+    expect(drive.checked).toBe(false);
+    expect(drive.disabled).toBe(true);
+    const dugme = within(oneri).getByRole("button", { name: "Onayla ve kaydet" }) as HTMLButtonElement;
+    expect(dugme.disabled).toBe(true);
+    expect(within(oneri).getByText("Tebliğ tarihini yazın.")).toBeTruthy();
+    fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-11-20" } });
+    expect(within(oneri).getByText(/Ulaşma 20\.11\.2026 · tebliğ sayılır 25\.11\.2026/)).toBeTruthy();
+    expect(dugme.disabled).toBe(true);
+    fireEvent.click(within(oneri).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
+    expect(dugme.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.click(dugme);
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Bilirkişi raporu/ })).toBeNull());
+    expect(await screen.findByText(/UYAP evrakı işlendi/)).toBeTruthy();
+    const sureler = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "SÜRELER") as string[][];
+    expect(sureler.map((r) => r.join("|")).join("\n")).toContain("Bilirkişi raporuna itiraz");
+    const tebligat = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "TEBLİGAT") as string[][];
+    expect(tebligat.map((r) => r.join("|")).join("\n")).toContain("D-0001");
+    expect(within(screen.getByRole("region", { name: "Gelen evrak" })).getByText("Onaylandı")).toBeTruthy();
+  });
+
+  it("not connected: the paper is read, but there is no save button", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf(RAPOR)]);
+    expect(await screen.findByRole("region", { name: "Gelen evrak" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Onayla ve kaydet" })).toBeNull();
+  });
+});

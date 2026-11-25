@@ -1,6 +1,7 @@
 import { gunEkle, kuralBul } from "../../cekirdek/sure";
-import { gunMetni } from "../../cekirdek/tarih";
+import { gunMetni, tarihOku } from "../../cekirdek/tarih";
 import { driveDosyaAdi } from "../belge/liste";
+import { arabuluculukSatirlari, davaSatirlari, durusmaSatirlari, icraSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../dosya/sorgular";
 import { EVRAK_TURU_ADI, type EslesenDosya, type EvrakTuru } from "./sorgular";
 
 /**
@@ -122,4 +123,27 @@ export function evrakDurumu(e: { okunamadi: boolean; dosya: string; onaylandi: b
   if (e.onaylandi) return "Onaylandı";
   if (e.okunamadi) return "Okunamadı";
   return e.dosya ? "Tanındı" : "Eşleşmedi";
+}
+
+/** The office's dosyalar as the matcher sees them (merged and removed ones are already left out of the lists). */
+export function uyapDosyalari(okuma: OfisIzgara | null): EslesenDosya[] {
+  if (!okuma) return [];
+  const e = okuma.emekli;
+  const satirlar = [...davaSatirlari(okuma.davalar, e), ...icraSatirlari(okuma.icra, e), ...sorusturmaSatirlari(okuma.sorusturma, e), ...arabuluculukSatirlari(okuma.arabuluculuk, e)];
+  return satirlar
+    .filter((r) => (r.kayit ?? "") !== "")
+    .map((r) => ({ kayit: r.kayit ?? "", merci: r.merci ?? "", esas: r.esas ?? "", durum: r.durum ?? "", muvekkil: r.muvekkil ?? "", sorumlu: r.sorumlu ?? "", drive: r.drive ?? "" }));
+}
+
+/** A dosya's hearings in the office's list from today on, earliest first. */
+export function dosyaDurusmalari(okuma: OfisIzgara | null, dosya: string, bugun: string): ListedekiDurusma[] {
+  if (!okuma || !dosya) return [];
+  return durusmaSatirlari(okuma.durusmalar, okuma.emekli)
+    .filter((r) => r.dosya === dosya)
+    .map((r) => {
+      const t = tarihOku(r.tarih ?? "");
+      return { kayit: r.kayit ?? "", tarih: t.ok ? t.deger : "", saat: r.saat ?? "" };
+    })
+    .filter((d) => d.tarih !== "" && d.tarih >= bugun)
+    .sort((a, b) => a.tarih.localeCompare(b.tarih) || a.saat.localeCompare(b.saat));
 }
