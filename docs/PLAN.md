@@ -609,7 +609,13 @@ when all eight have an answer and what was found is fixed or listed:
       still occupies ~12 GB on the disk (`yeniden-dizinle <kaynak> --fts-sil` frees it); Emsal and Danıştay are not
       loaded, and with them the indexes will no longer fit in this machine's memory — a larger machine or a faster
       disk costs money and waits for the owner's yes; results source by source as they arrive.
-- [ ] **4a.9 One way of writing everything** (owner, 25.11.2026: "all look the same format … existing data … future
+- [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
+      forms and commands, "Yazım düzeltme" in Ayarlar › Bağlantı ve durum). On the copies the scan proposes 3,072
+      corrections and 253 questions; two were applied and written; the form note shows the corrected form. After the
+      first scan five rule defects were found and fixed (the four lawyers' full names, short capital names, foreign
+      words, "Sanayi", Title Case konu). Not done: apply all on the copies; the import calling the rules (step 5);
+      "Tür" in the müvekkil form does not follow a company name; "WILLIAM SMITH" still becomes "Smıth"; the 253
+      questions need a way to be answered in the panel (split a name into separate records). Original task: (owner, 25.11.2026: "all look the same format … existing data … future
       manual adds from the app also follow the same"). Rules and the three places they act: `docs/VERITABANI.md`
       §8.2b. Steps: (1) the rules module `alan/yazim` with a table of examples as tests; (2) a count of how far the
       copies' present data is from the rules, per kind; (3) forms and commands store only the corrected form;
