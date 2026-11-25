@@ -54,7 +54,7 @@ describe("reasons in plain Turkish", () => {
     const o = oge(bekliyor("kota"), { sonraki: SIMDI + 40_000 });
     expect(nedenMetni(o, SIMDI)).toBe("Dakikalık sınır — 40 sn sonra denenecek");
     expect(nedenMetni(o, SIMDI + 39_500)).toBe("Dakikalık sınır — 1 sn sonra denenecek");
-    expect(nedenMetni(oge(cakisma()), SIMDI)).toBe("Bu hücre siz okuduktan sonra değişti.");
+    expect(nedenMetni(oge(cakisma()), SIMDI)).toBe("Bu bilgi siz açtıktan sonra değişti.");
     expect(nedenMetni(oge(bekliyor()), SIMDI)).toBe("Google'a ulaşılamıyor.");
     expect(nedenMetni(oge({ durum: "kismen", komutId: "k1", kod: "cakisma" }), SIMDI)).toContain("Kısmen yazıldı");
   });
@@ -214,6 +214,6 @@ describe("the reason on each cell row", () => {
   it("a conflict item names the conflict only on the cell that conflicts; the others say they wait for it", () => {
     const iki: Plan = { ...plan(), adimlar: [{ tur: "yaz", ref, hucreler: [{ alan: "durum", once: "Derdest", sonra: "İstinaf" }, { alan: "esas", once: "", sonra: "2026/1" }] }] };
     const s = bekleyenListesi([{ ...oge(cakisma()), plan: iki }], "AY", "mac1", SIMDI);
-    expect(s.map((x) => [x.alan, x.nedenMetni])).toEqual([["durum", "Bu hücre siz okuduktan sonra değişti."], ["esas", "Bu satır, aynı işlemdeki başka bir hücre yüzünden bekliyor."]]);
+    expect(s.map((x) => [x.alan, x.nedenMetni])).toEqual([["durum", "Bu bilgi siz açtıktan sonra değişti."], ["esas", "Bu kayıt, aynı işlemdeki başka bir bilgi yüzünden bekliyor."]]);
   });
 });

@@ -183,13 +183,13 @@ describe("Veritabanına aktarım: preview", () => {
     const { kapi } = await hazir({ masrafBagsiz: true });
     await onizle();
     sekme("Denetimler");
-    expect(screen.getByText(/denetim geçmedi; yazma kapalı/)).toBeTruthy();
+    expect(screen.getByText(/denetim geçmedi; veritabanına yazılmaz/)).toBeTruthy();
     expect(screen.getAllByText("✗ geçmedi").length).toBeGreaterThan(0);
     expect(screen.getByText(/tarihsiz gelir/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();
     yazSekmesi();
     expect((screen.getByRole("button", { name: "Deneme veritabanına yaz" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("alert").textContent).toMatch(/Yazma kapalı: 3 denetim geçmedi/);
+    expect(screen.getByRole("alert").textContent).toMatch(/Veritabanına yazılmaz: 3 denetim geçmedi/);
     expect(kapi.istekler).toEqual([]);
   });
 

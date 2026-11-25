@@ -126,10 +126,10 @@ describe("Bugün: görev", () => {
     );
     const menu = screen.getByRole("button", { name: "Dilekçeyi yaz işlemleri" }) as HTMLButtonElement;
     expect(menu.disabled).toBe(true);
-    expect(menu.title).toContain("kim olduğunuzu seçin");
+    expect(menu.title).toContain("adınızı seçin");
     const kutu = screen.getByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" }) as HTMLInputElement;
     expect(kutu.disabled).toBe(true);
-    expect(kutu.title).toContain("kim olduğunuzu seçin");
+    expect(kutu.title).toContain("adınızı seçin");
   });
 });
 

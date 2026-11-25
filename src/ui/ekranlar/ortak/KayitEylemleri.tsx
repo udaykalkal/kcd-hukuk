@@ -12,12 +12,11 @@ import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
 import { DurusmaFormu, SonucFormu } from "../takvim/DurusmaFormlari";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "./AcilirMenu";
 import { KayitKunyesi } from "./KayitKunyesi";
 
 export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
-
-const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
 
 /** The words of each kind: the window titles and the sentence that asks before a removal. */
 const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; not: string }> = {
@@ -136,26 +135,26 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         className="bg-onay ke-onay"
         checked={tamam}
         disabled={!yazabilir || komut.calisiyor}
-        title={yazabilir ? undefined : YAZMA_KAPALI}
+        title={yazabilir ? undefined : YAZMA_YOK_NEDENI}
         aria-label={`${ad} tamamlandı`}
         onChange={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}
       />
     );
   } else if (tur === "toplanti") {
     tamamla = (
-      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || komut.calisiyor} aria-pressed={tamam} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_KAPALI} aria-label={`${ad} yapıldı`} onClick={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}>
+      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || komut.calisiyor} aria-pressed={tamam} title={yazabilir ? (tamam ? "Yapıldı; geri almak için tıklayın" : undefined) : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onClick={() => void (tamam ? bitir("gorevGeriAl", "acik") : bitir("gorevTamamla", "tamam"))}>
         Yapıldı
       </button>
     );
   } else if (tur === "sure") {
     tamamla = (
-      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || tamam} title={yazabilir ? undefined : YAZMA_KAPALI} aria-label={`${ad} yapıldı`} onClick={ac("yapildi")}>
+      <button type="button" className={`btn ghost sm ke-yap${tamam ? " ke-bitti" : ""}`} disabled={!yazabilir || tamam} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`${ad} yapıldı`} onClick={ac("yapildi")}>
         Yapıldı
       </button>
     );
   } else if (sonucIstenir) {
     tamamla = (
-      <button type="button" className="chip warn sm ke-sonuc" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={ac("sonuc")}>
+      <button type="button" className="chip warn sm ke-sonuc" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={ac("sonuc")}>
         Sonucu gir
       </button>
     );
@@ -170,7 +169,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       ) : takvimIsareti ? (
         <span className={`ke-takvim ke-takvim-${takvimIsareti}`} role="img" title={isaretMetni} aria-label={isaretMetni}><Ikon ad="calendar" sm /></span>
       ) : null}
-      <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_KAPALI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
+      <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_YOK_NEDENI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (
           <>
             <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</MenuOgesi>

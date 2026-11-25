@@ -222,7 +222,7 @@ export function DenetimSekmesi({ sonuc, onEslesmemis }: { sonuc: AktarimSonucu; 
   return (
     <div role="tabpanel" aria-label="Denetimler" className="ayar-sekme-g">
       <p className="small muted">Yükleme ancak tutarsızlık bulan denetimlerin hiçbiri geçmezlik göstermezse yazılır: tablodaki satır sayısı = veritabanındaki kayıt = müvekkilden ulaşılan kayıt; tahsilat ve masraf toplamları yıl ve para birimine göre aynı; müvekkil numarası tek; var olmayan müvekkile bağlantı yok. “i” ile gösterilenler sayılır ve gösterilir, yazmayı kapatmaz.</p>
-      <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; yazma kapalı.`}{bilgi.length > 0 ? ` ${bilgi.length} bilgi notu.` : ""}</p>
+      <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; veritabanına yazılmaz.`}{bilgi.length > 0 ? ` ${bilgi.length} bilgi notu.` : ""}</p>
       <Tablo
         ad="rapor-denetim"
         etiket="Denetimler"

@@ -14,10 +14,6 @@ export type MasrafOkuma =
   | { durum: "okundu"; satirlar: MasrafSatir[] }
   | { durum: "salt_okunur"; satirlar: [] };
 
-/** The lawyer's line on Mali → Masraf. The live ledger is not the copy. */
-export const MASRAF_EKRAN =
-  "2026 masraf defteri yalnız okunur; tutar, kopyada hücre hâlâ aynıysa ekrandaki yazıyla kaydedilir.";
-
 /** The add button opens only for a copy. The live ledger stays closed. */
 export function masrafEkleAcik(kaynak: "kopya" | "canli" | undefined): boolean {
   return kaynak === "kopya";

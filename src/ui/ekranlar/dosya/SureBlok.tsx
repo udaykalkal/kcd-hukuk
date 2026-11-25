@@ -9,7 +9,7 @@ import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
-const YAZMA = "Yazma kapalı. Bir kopya revizyon kontrolünü kanıtlayana kadar yazılmaz.";
+const YAZMA = "Süreyi kaydetmek için önce büroyu açın ve adınızı seçin.";
 
 type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
 
@@ -88,14 +88,14 @@ export function SureBlok({
             <p>Bu dosyada açık süre yok.</p>
           )
         ) : (
-          <p>Süre listesi okunmadı.</p>
+          <p>Süre listesi şu an gösterilemiyor.</p>
         )}
         {formAcik ? (
         <>
         <SureAlanlari h={h} />
         <SureSonucu h={h} />
         {gorunum.cumle ? <p>Dosyanın “Süreli iş” alanı: <span>{gorunum.cumle}</span>{ek && !gorunum.cumle.startsWith(gunYaz(ek.sonGun)) ? " (dosyadaki en yakın süre)" : ""}. Yazılmadı.</p> : null}
-        {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
+        {gorunum.birakilan ? <p>Dosyadaki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
         {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
         <TakvimSecimi tur="sure" dosya={dosyaNo} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
         <div className="dy-form-alt">

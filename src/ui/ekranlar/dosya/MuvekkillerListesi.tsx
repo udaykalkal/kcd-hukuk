@@ -9,6 +9,7 @@ import { ListeCubugu } from "../ortak/ListeCubugu";
 import { MuvekkilSatiri } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { muvekkilAdresOku, muvekkilAdresYaz, type MuvekkilDurumu, type MuvekkilSira } from "./listeAdres";
+import { YINELENEN } from "../../app/bosMetin";
 
 /** Rows drawn at first and per "Daha fazla göster". */
 const SAYFA = 100;
@@ -104,7 +105,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
                 <button type="button" className="btn" disabled={hicbiri} onClick={() => setD({ ...d, f: BOS_SUZGEC })}>Süzgeçleri temizle</button>
               </>
             ) : durum.durum === "salt_okunur" ? (
-              <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
+              <h3>{YINELENEN}</h3>
             ) : (
               <>
                 <h3>Önce tablolara bağlanın</h3>

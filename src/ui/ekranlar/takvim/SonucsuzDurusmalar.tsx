@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { durusmaBasligi, sonucsuzMetni, taraflarMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "../../../alan/takvim/sorgular";
 import { Pencere, SayfaliListe } from "../../ds";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
 /** "24 Kas 10:00 · Ank. 5. İş · D-0001": the day, hour, short court and dosya number; the year only for another year than this one. */
 const baslikMetni = (x: SonucsuzDurusma, buYil: string): string => durusmaBasligi({ gun: x.gun, saat: x.saat, mahkeme: x.mahkeme, dosyaNo: x.dosyaNo }, buYil);
@@ -46,7 +47,7 @@ export function SonucsuzPenceresi({ sonuc, yazabilir, buYil, onSonuc, onKapat }:
                   <span className="s">{[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}</span>
                 </span>
                 <span className="small muted tkv-sorumlu">{x.sorumlu}</span>
-                <button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>
+                <button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>
               </li>
             ))}
           </ul>

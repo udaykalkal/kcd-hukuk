@@ -74,7 +74,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = 
   return (
     <div className="ts-satir">
       <label className="small ts-ac" htmlFor={`${kimlik}-ac`}>
-        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok || yazilamaz} onChange={(e) => degis(e.target.checked)} /> Takvime ekle
+        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok || yazilamaz} onChange={(e) => degis(e.target.checked)} /> {!gunYok && yazilamaz ? "Takvime ekle (kapalı)" : "Takvime ekle"}
       </label>
       {etkin ? (
         <>

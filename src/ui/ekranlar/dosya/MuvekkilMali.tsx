@@ -12,6 +12,7 @@ import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { alinacakMasraf, bakiyeSeyri, MUV_DONEMLER, muvekkilEkstresi, type MuvDonem, type MuvMasraf, type MuvTahsilat } from "./MuvekkilMaliVeri";
 import { ParaYazi } from "./MuvekkilParca";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
 type Mali = MuvekkilMalisi;
 
@@ -204,7 +205,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
     setNot("Ekstre CSV olarak indirildi.");
   };
 
-  const yazmaIpucu = yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+  const yazmaIpucu = yazabilir ? undefined : YAZMA_YOK_NEDENI;
   return (
     <div className="muv-mali">
       {benzer.sayi > 0 ? (

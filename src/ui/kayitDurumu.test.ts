@@ -17,19 +17,23 @@ function satir(olgu: KayitOlgu): string {
 
 describe("kayıt durumu", () => {
   it("says a disabled write and a pure preview were not saved", () => {
-    expect(satir({ tur: "kapali" })).toBe("Kaydedilmedi. Yazma kapalı.");
-    expect(satir({ tur: "onizleme" })).toBe("Kaydedilmedi. Yazılmadı.");
+    expect(satir({ tur: "kapali" })).toBe("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
+    expect(satir({ tur: "onizleme" })).toBe("Kaydedilmedi. Bu yalnız bir önizleme.");
     expect(satir({ tur: "kapali" })).not.toBe("Kaydedildi.");
     expect(satir({ tur: "onizleme" })).not.toBe("Kaydedildi.");
   });
 
+  it("tells the lawyer to pick a file when none is chosen", () => {
+    expect(satir({ tur: "dosyaYok" })).toBe("Kaydedilmedi. Dosyaya kaydetmek için bir dosya seçin.");
+  });
+
   it("keeps a chosen folder unsaved until a read-back matches", () => {
-    expect(satir({ tur: "secildi" })).toBe("Kaydedilmedi. Klasör seçildi; dosya okunmadı.");
-    expect(satir({ tur: "drive", yer: "kcd", okuma: null })).toBe("Kaydedilmedi. Klasör seçildi; dosya okunmadı.");
+    expect(satir({ tur: "secildi" })).toBe("Kaydedilmedi. Klasör seçildi ama dosya henüz oluşturulmadı.");
+    expect(satir({ tur: "drive", yer: "kcd", okuma: null })).toBe("Kaydedilmedi. Klasör seçildi ama dosya henüz oluşturulmadı.");
     expect(ekranKaydi("fld-1")).toEqual({ tur: "secildi" });
-    expect(satir(ekranKaydi("fld-1"))).toBe("Kaydedilmedi. Klasör seçildi; dosya okunmadı.");
+    expect(satir(ekranKaydi("fld-1"))).toBe("Kaydedilmedi. Klasör seçildi ama dosya henüz oluşturulmadı.");
     expect(satir(ekranKaydi("1O28PZQTGbDKwm_mi16WGuscpx9P7owEh"))).not.toBe("Kaydedildi.");
-    expect(satir(ekranKaydi(""))).toBe("Kaydedilmedi. Yazma kapalı.");
+    expect(satir(ekranKaydi(""))).toBe("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
 
   it("refuses a folder outside KCD or inside AYH without claiming a save", () => {
@@ -41,21 +45,21 @@ describe("kayıt durumu", () => {
   });
 
   it("treats a revision mismatch, a bad read-back, and a folder-id cell as not saved", () => {
-    expect(satir({ tur: "revizyon" })).toBe("Kaydedilmedi. Revizyon uyuşmuyor.");
-    expect(satir({ tur: "okumaUyusmaz" })).toBe("Kaydedilmedi. Okuma uyuşmuyor.");
-    expect(satir({ tur: "hucreKlasor" })).toBe("Kaydedilmedi. Klasör kimliği belgeyi kaydetmez.");
+    expect(satir({ tur: "revizyon" })).toBe("Kaydedilmedi. Dosya siz açtıktan sonra değişmiş; yeniden açıp deneyin.");
+    expect(satir({ tur: "okumaUyusmaz" })).toBe("Kaydedilmedi. Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.");
+    expect(satir({ tur: "hucreKlasor" })).toBe("Kaydedilmedi. Klasör bağlantısı belgeyi kaydetmez; dosyayı klasöre kaydedin.");
     expect(satir({ tur: "cakisma" })).toBe(`Kaydedilmedi. ${hataMetni("cakisma")}`);
-    expect(satir({ tur: "sayfa", eslesir: false })).toBe("Kaydedilmedi. Okuma uyuşmuyor.");
+    expect(satir({ tur: "sayfa", eslesir: false })).toBe("Kaydedilmedi. Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.");
     expect(satir({
       tur: "drive",
       yer: "kcd",
       okuma: { ...ESLESEN, yeni: false, revizyonAyni: false },
-    })).toBe("Kaydedilmedi. Revizyon uyuşmuyor.");
+    })).toBe("Kaydedilmedi. Dosya siz açtıktan sonra değişmiş; yeniden açıp deneyin.");
     expect(satir({
       tur: "drive",
       yer: "kcd",
       okuma: { ...ESLESEN, eslesir: false },
-    })).toBe("Kaydedilmedi. Okuma uyuşmuyor.");
+    })).toBe("Kaydedilmedi. Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.");
     expect(satir({
       tur: "drive",
       yer: "kcd",

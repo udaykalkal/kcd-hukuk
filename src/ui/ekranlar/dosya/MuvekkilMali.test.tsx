@@ -205,7 +205,7 @@ describe("Müvekkil › Mali: masraf table, agreements, empty states", () => {
     ac(maliKur(girdiKur()));
     const t = screen.getByRole("button", { name: "Tahsilat ekle" }) as HTMLButtonElement;
     expect(t.disabled).toBe(true);
-    expect(t.title).toContain("bağlanın");
+    expect(t.title).toContain("büroyu açın");
     expect((screen.getByRole("button", { name: "Masraf ekle" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Anlaşma ekle" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Ekstre indir" }) as HTMLButtonElement).disabled).toBe(false);

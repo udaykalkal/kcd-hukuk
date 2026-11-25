@@ -17,6 +17,7 @@ import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
 import { DurusmaFormu } from "../ekranlar/takvim/DurusmaFormlari";
 import { useYeni, type YeniBaglami } from "./yeniBaglam";
+import { YAZMA_YOK_NEDENI } from "../kayitDurumu";
 
 /** What a kind needs to be tied to: a dosya, a müvekkil or either; `zorunlu` false means it may stand alone. */
 interface Secici {
@@ -233,7 +234,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
           <button key={k.ad} type="button" className={kalem === k.ad ? "yn-kutu on" : "yn-kutu"} aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}><Ikon ad={k.ikon} /><span>{k.ad}</span></button>
         ))}
       </div>
-      {!yazabilir ? <p role="status" className="small">Yazmak için tablolara bağlanın ve kim olduğunuzu seçin.</p> : null}
+      {!yazabilir ? <p role="status" className="small">{YAZMA_YOK_NEDENI}</p> : null}
       {yazabilir && son ? (
         <p role="status" className="small muted yn-son">{son.metin}{son.baglanti ? <> <a href={son.baglanti.adres}>{son.baglanti.metin}</a></> : null}</p>
       ) : null}
