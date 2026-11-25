@@ -3,7 +3,7 @@ import type { Deger } from "../cekirdek/kayit";
 import { depoSahte } from "../google/depo.sahte";
 import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import type { SahteTakvim } from "../google/takvim.sahte";
-import { SURE_ALAN, TEBLIGAT_ALAN } from "../sema/kayitlar";
+import { GOREV_ALAN, SURE_ALAN, TEBLIGAT_ALAN } from "../sema/kayitlar";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../sema/listeler";
 import type { AlanBaslik } from "../sema/baslik";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
@@ -29,7 +29,7 @@ export interface Kurulum {
 }
 
 /** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
-export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; simdi?: string; biten?: Satir[]; takvim?: SahteTakvim; veritabani?: VeritabaniKapisi; yonetici?: boolean; tabloKaynagi?: TabloKaynagi } = {}): Promise<Kurulum> {
+export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; gorev?: Satir[]; simdi?: string; biten?: Satir[]; takvim?: SahteTakvim; veritabani?: VeritabaniKapisi; yonetici?: boolean; tabloKaynagi?: TabloKaynagi } = {}): Promise<Kurulum> {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets);
   const idler = veri as unknown as Record<string, { ad: string; sekmeler: Izgara; idler: Record<string, number> }>;
@@ -46,7 +46,7 @@ export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteShe
   });
   koy(SAHTE_DOSYA.muvekkil as string, { "MÜVEKKİLLER": grid(MUVEKKIL_ALAN, SABIT.muvekkil) }); // katman: baslik-degil
   koy(SAHTE_DOSYA.durusma as string, { "DURUŞMALAR": grid(DURUSMA_ALAN, SABIT.durusma), "BİTEN 2026": grid(DURUSMA_ALAN, ek.biten ?? []) }); // katman: baslik-degil
-  koy(SAHTE_DOSYA.uygulama as string, { "SÜRELER": grid(SURE_ALAN, []), "TEBLİGAT": grid(TEBLIGAT_ALAN, []) }); // katman: baslik-degil
+  koy(SAHTE_DOSYA.uygulama as string, { "SÜRELER": grid(SURE_ALAN, []), "TEBLİGAT": grid(TEBLIGAT_ALAN, []), ...(ek.gorev ? { "GÖREVLER": grid(GOREV_ALAN, ek.gorev) } : {}) }); // katman: baslik-degil
   const kaynak = sarmal ? sarmal(sheets) : sheets;
   let n = 0;
   // the clock moves on a little at every reading, so the request budget (a minute) refills as it would in use

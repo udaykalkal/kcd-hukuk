@@ -59,7 +59,7 @@ export function BekleyenPaneli({ simdi }: { simdi: () => number }) {
       {liste(kartSatirlari)}
       {b.mesaj ? <p role="alert" className="small bad">{b.mesaj}</p> : null}
       {tumu ? (
-        <Pencere baslik="Yazılmayı bekleyenler: tümü" boyut="genis" onKapat={() => setTumu(false)}>
+        <Pencere baslik="Yazılmayı bekleyenler: tümü" boyut="L" onKapat={() => setTumu(false)}>
           {liste(b.satirlar)}
         </Pencere>
       ) : null}

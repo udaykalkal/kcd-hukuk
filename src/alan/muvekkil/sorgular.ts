@@ -4,6 +4,7 @@ import { birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { OkunanKayit } from "../../veri/oku";
 import { ciftleriBul } from "../aktarim/cift";
 import { baglantilar, metin, type DosyaDeposu, type Referans } from "../dosya/depo";
+import { trKarsilastir } from "../../cekirdek/sirala";
 import { gecerliCozucu } from "./gecerli";
 
 /** The fields of a müvekkil a merge fills or chooses between, with the words the lawyer reads. `alinabilir` false: never taken over a filled value. */
@@ -210,5 +211,5 @@ export function birlestirmeAdaylari(depo: DosyaDeposu, haric: string): { no: str
   return depo.muvekkil.kayitlar
     .filter((k) => kayitAnahtari(k.kayitNo) !== kayitAnahtari(haric) && !birlestirildiMi(metin(k, "durum")))
     .map((k) => ({ no: k.kayitNo, ad: metin(k, "ad") || k.kayitNo, pasif: pasifMi(metin(k, "durum")) }))
-    .sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+    .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }

@@ -4,6 +4,7 @@ import { tarihOku } from "../../cekirdek/tarih";
 import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 import { rehberKur, type EkipKaydi } from "../kisi";
 import { durusmaZamani, zamanOku } from "../takvim/zaman";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /**
  * What the Dosyalar list needs to look and filter the way the office looks for a case (owner, 24.11.2026): a tone for a
@@ -135,7 +136,7 @@ export type Sira = "sonraki" | "muvekkil" | "kayit";
 /** `sonraki`: what comes soonest first, then cases with no date, then dates already past. `muvekkil`: by the name as it is shown (Turkish collation), not the raw sheet text. */
 export function sirala(satirlar: readonly Satir[], sira: Sira, bugun: string): Satir[] {
   const ad = (s: Satir) => gorunenTaraf((s.muvekkil ?? s.ad ?? "").trim());
-  if (sira === "muvekkil") return [...satirlar].sort((a, b) => ad(a).localeCompare(ad(b), "tr") || (a.kayit ?? "").localeCompare(b.kayit ?? ""));
+  if (sira === "muvekkil") return [...satirlar].sort((a, b) => trKarsilastir(ad(a), ad(b)) || (a.kayit ?? "").localeCompare(b.kayit ?? ""));
   if (sira === "kayit") return [...satirlar].sort((a, b) => (a.kayit ?? "").localeCompare(b.kayit ?? ""));
   const agirlik = (s: Satir): number => {
     const g = siradakiOge(s, "", bugun).gun;
@@ -151,7 +152,7 @@ export function sayim(satirlar: readonly Satir[], alan: string): { deger: string
     const v = (s[alan] ?? "").trim();
     if (v) m.set(v, (m.get(v) ?? 0) + 1);
   }
-  return [...m].map(([deger, adet]) => ({ deger, adet })).sort((a, b) => b.adet - a.adet || a.deger.localeCompare(b.deger, "tr"));
+  return [...m].map(([deger, adet]) => ({ deger, adet })).sort((a, b) => b.adet - a.adet || trKarsilastir(a.deger, b.deger));
 }
 
 /** The filter groups of the list: the field each reads and the filter list it fills. */

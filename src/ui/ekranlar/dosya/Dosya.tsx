@@ -5,7 +5,7 @@ import { dosyaGorevleri, sureNolulari } from "../../../alan/kayit/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Sekmeler } from "../../ds";
+import { Sekmeler, YanPanel } from "../../ds";
 import { AsistanKonusma } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
@@ -172,7 +172,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           </div>
         </div>
       </div>
-      <aside className="dock insp panel dy-yan" aria-label="Dosya paneli">
+      <YanPanel ad="dosya-yan" etiket="Dosya paneli" sinif="dock insp panel">
         <div className="panel-h">
           {panelBelge ? (
             <span className="seg" role="tablist" aria-label="Panel">
@@ -199,7 +199,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         {panel === "belge" && taslak ? (
           <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} />
         ) : null}
-      </aside>
+      </YanPanel>
       {yeni ? (
         <YeniBelge
           dosya={kagit}

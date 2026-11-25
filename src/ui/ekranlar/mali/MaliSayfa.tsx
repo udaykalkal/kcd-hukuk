@@ -1,32 +1,25 @@
 import { useMemo, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { maliOzet } from "../../../alan/mali/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
 import { Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
-import { AcilirMenu } from "../ortak/AcilirMenu";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { MaliOzet } from "./MaliOzet";
-import { GelirPanosu, MasrafPanosu } from "./MaliPanolar";
+import { GelirPanosu } from "./GelirPanosu";
+import { MasrafPanosu } from "./MasrafPanosu";
 import { MaliTablo } from "./MaliTablo";
 import { DonemSecici, MaliFiltre, useMaliDurum, useMaliVeri } from "./MaliOrtak";
+import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
-/** The ⋯ of a ledger row: the one place a row can be removed (docs/PLAN.md U26); the answer carries "Geri al". */
-function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
-  return (
-    <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
-      {(kapat) => <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); onSil(); }}>Sil…</button>}
-    </AcilirMenu>
-  );
-}
-
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
 
 /**
@@ -40,8 +33,6 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const [durum, guncelle] = useMaliDurum();
   const sekme = SEKMELER.find((x) => x.id === durum.sekme)?.ad ?? "Özet";
   const [acik, setAcik] = useState<Acik>(null);
-  const [ara, setAra] = useState("");
-  const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
   const esAra = durum.es ?? "";
   const [otoIlk, setOtoIlk] = useState(false);
   const esAc = (p: boolean, otomatik = false) => {
@@ -51,20 +42,18 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
-  const g = useMemo(() => (m ? maliGorunumu(m, { bugun, ara }) : null), [m, bugun, ara]);
+  const g = useMemo(() => (m ? maliGorunumu(m, { bugun }) : null), [m, bugun]);
   const veri = useMaliVeri(simdi, durum);
-  const panoSekmesi = sekme === "Özet" || sekme === "Müvekkile göre";
+  const panoSekmesi = sekme === "Özet" || sekme === "Müvekkile göre" || sekme === "Gelir";
   const muvekkiller = g?.muvekkiller ?? [];
   const kapat = () => setAcik(null);
 
-  const defter = g?.defter ?? null;
-  const ozet = g?.ozet ?? null;
   const anlasmalar = g?.anlasmalar ?? [];
   const masraf = g?.masrafVar ? g : null;
   const masrafListe = g?.masrafListe ?? null;
-  const bakiye = g?.bakiye ?? null;
-  // "Geçerli" on every row says nothing: the column appears only when a row is not valid
-  const durumKolonu = !!defter && defter.satirlar.some((r) => r.silindi || (r.durum !== "" && r.durum !== "Geçerli"));
+  // the unmatched rows of the period on the button (the pop-up lists them all)
+  const donemOzeti = useMemo(() => (veri.girdi ? maliOzet(veri.girdi, veri.secenek) : null), [veri.girdi, veri.secenek]);
+  const esDonem = donemOzeti ? { adet: sekme === "Masraf" ? donemOzeti.eslesmemis.masrafAdet : donemOzeti.eslesmemis.adet, ad: donemAdi(durum.donem) } : undefined;
 
   const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
   const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
@@ -76,14 +65,10 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, p: false, es: null })} />
       </div>
       <div className="toolbar">
-        {panoSekmesi ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
         {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-        {sekme === "Masraf" ? (
-          <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
-        ) : null}
         <span className="mali-kilit" role="img" title="Tutarlar bu ekranda kalır, modele gitmez." aria-label="Tutarlar bu ekranda kalır, modele gitmez."><Ikon ad="lock" sm /></span>
         <span className="grow" />
-        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} /> : null}
+        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} {...(esDonem ? { donem: esDonem } : {})} /> : null}
         <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
@@ -95,28 +80,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
-      ) : sekme === "Gelir" ? (
-        <>
-          {veri.girdi && veri.okundu ? <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={(oto) => esAc(true, oto === true)} /> : null}
-          {ozet && (ozet.toplam > 0 || !defter || defter.sayi === 0) ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
-          <div className="grid-box">
-            <table className="grid">
-              <thead><tr>{["Tarih", "Müvekkil", "Açıklama", "Net", ...(durumKolonu ? ["Durum"] : []), ""].map((b, i) => <th key={i} className={b === "Net" ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
-              <tbody>
-                {defter && defter.satirlar.length > 0 ? defter.satirlar.map((s) => (
-                  <tr key={s.kayitNo} style={s.silindi ? { textDecoration: "line-through" } : undefined}>
-                    <td className="num">{trGun(s.tarih) || s.ay || "Tarih yok"}</td>
-                    <td>{s.muvekkil}</td>
-                    <td>{s.aciklama}</td>
-                    <td className="num r">{para(s.net)}</td>
-                    {durumKolonu ? <td>{s.silindi ? "Silindi" : s.durum}</td> : null}
-                    <td>{s.silindi ? null : <SatirMenusu ad={`${s.muvekkil || s.kayitNo} tahsilatı`} onSil={() => setAcik({ tur: "tahsilatSil", no: s.kayitNo })} />}</td>
-                  </tr>
-                )) : <tr><td colSpan={durumKolonu ? 6 : 5}><div className="empty"><h3>Defterde tahsilat yok</h3></div></td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </>
+      ) : sekme === "Gelir" && veri.girdi ? (
+        <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
       ) : sekme === "Anlaşmalar" ? (
         <div className="grid-box">
           <table className="grid">
@@ -149,42 +114,9 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         </div>
       ) : masraf === null ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri bu okumada yok</h3><p>Kaydedilmedi. Deftere yazılmadı.</p></div>
-      ) : (
-        <>
-        {veri.girdi ? <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={(oto) => esAc(true, oto === true)} durum={durum} /> : null}
-        {masrafGorunum === "bakiye" && bakiye ? (
-        <div className="grid-box">
-          <table className="grid">
-            <thead><tr>{["Müvekkil", "Avans", "Masraf", "Bakiye", "Satır"].map((b) => <th key={b}><div className="th">{b}</div></th>)}</tr></thead>
-            <tbody>
-              {bakiye.satirlar.map((s) => <tr key={s.muvekkil}><td>{s.ad || s.muvekkil}</td><td className="num">{para(s.avans)}</td><td className="num">{para(s.gider)}</td><td className="num">{para(s.bakiye)}</td><td className="num">{s.satir}</td></tr>)}
-              {bakiye.numarasiz.satir > 0 ? <tr><td>Eşleşmemiş satırlar</td><td className="num">{para(bakiye.numarasiz.avans)}</td><td className="num">{para(bakiye.numarasiz.gider)}</td><td /><td className="num">{bakiye.numarasiz.satir}</td></tr> : null}
-              <tr><td><strong>Toplam</strong></td><td className="num">{para(bakiye.toplam.avans)}</td><td className="num">{para(bakiye.toplam.gider)}</td><td className="num">{para(bakiye.toplam.bakiye)}</td><td /></tr>
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="grid-box">
-          <table className="grid">
-            <thead><tr>{["Tarih", "Müvekkil", "Nevi", "Açıklama", "Gelir", "Gider", ""].map((b, i) => <th key={i} className={b === "Gelir" || b === "Gider" ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
-            <tbody>
-              {masrafListe && masrafListe.satirlar.length > 0 ? masrafListe.satirlar.map((s) => (
-                <tr key={s.kayitNo} style={s.silindi ? { textDecoration: "line-through" } : undefined}>
-                  <td className="num">{trGun(s.tarih)}</td>
-                  <td>{s.muvekkil}</td>
-                  <td>{s.nevi}</td>
-                  <td>{s.aciklama}</td>
-                  <td className="num r">{para(s.gelir)}</td>
-                  <td className="num r">{para(s.gider)}</td>
-                  <td>{s.silindi ? null : <SatirMenusu ad={`${s.muvekkil || s.nevi || "Masraf"} satırı`} onSil={() => setAcik({ tur: "masrafSil", no: s.kayitNo })} />}</td>
-                </tr>
-              )) : <tr><td colSpan={7}><div className="empty"><h3>Defterde satır yok</h3></div></td></tr>}
-            </tbody>
-          </table>
-        </div>
-      )}
-        </>
-      )}
+      ) : veri.girdi ? (
+        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
+      ) : null}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}
       {acik?.tur === "anlasma" ? <AnlasmaFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}

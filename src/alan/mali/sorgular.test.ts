@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ayinSonGunu } from "../../cekirdek/donem";
-import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
+import { ayaGore, dosyayaGore, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, neviMetni, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 
 const th = (o: Partial<TahsilatGirdi>): TahsilatGirdi => ({ kayitNo: "T-0001", tarih: "2026-03-10", ay: "", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", net: 100000, brut: null, kdv: null, stopaj: null, paraBirimi: "TRY", doviz: null, dovizBrut: null, esmm: "", durum: "Geçerli", sorumlu: "", aciklama: "", ...o });
@@ -226,7 +226,7 @@ describe("filters", () => {
 describe("muvekkileGore", () => {
   const r = muvekkileGore(ofis(), S);
   it("one row per müvekkil with a counted row or an open instalment, by name", () => {
-    expect(r.satirlar.map((x) => x.ad)).toEqual(["Alfa Ltd", "Beta AŞ", "Gama"]);
+    expect(r.satirlar.map((x) => x.ad)).toEqual(["Alfa Ltd.", "Beta A.Ş.", "Gama"]);
   });
   it("the Eşleşmemiş row carries the rows with no müvekkil", () => {
     expect(r.bos?.ad).toBe("Eşleşmemiş");
@@ -345,7 +345,7 @@ describe("ayaGore", () => {
   });
 });
 
-describe("kategoriyeGore, sorumluyaGore, dosyayaGore, enBuyukMuvekkiller", () => {
+describe("kategoriyeGore, sorumluyaGore, dosyayaGore", () => {
   it("kategori is folded and the rows without one are named", () => {
     const n = kategoriyeGore(ofis(), S);
     expect(n.satirlar.find((x) => x.kategori === "Harç")?.gider).toBe(10000 + 7550 + 1000);
@@ -368,16 +368,7 @@ describe("kategoriyeGore, sorumluyaGore, dosyayaGore, enBuyukMuvekkiller", () =>
     expect(r.bos?.ad).toBe("Dosyasız");
     const d = r.satirlar.find((x) => x.anahtar === "D-0001");
     expect(d?.masraf).toBe(2000);
-    expect(d?.altAd).toBe("Alfa Ltd");
-  });
-  it("the biggest müvekkiller by lira tahsilat, with their share in basis points", () => {
-    const b = enBuyukMuvekkiller(ofis(), S, 2);
-    expect(b.map((x) => x.ad)).toEqual(["Alfa Ltd", "Beta AŞ"]);
-    const toplam = 500000 + 250050 + 1760000 + 4200 + 70000 + 30000;
-    expect(b[0]?.pay).toBe(Math.round((570000 * 10000) / toplam));
-  });
-  it("n of zero gives none", () => {
-    expect(enBuyukMuvekkiller(ofis(), S, 0)).toEqual([]);
+    expect(d?.altAd).toBe("Alfa Ltd.");
   });
 });
 
@@ -438,5 +429,28 @@ describe("satirlar: the rows behind a figure", () => {
   it("rows come newest first", () => {
     const l = satirlar(ofis(), S, { hedef: "tahsilat" });
     expect(l[0]?.kayitNo).toBe("T-10");
+  });
+});
+
+describe("neviMetni", () => {
+  it("keeps a real description and drops the English words of the old ledger", () => {
+    expect(neviMetni(" Harç ")).toBe("Harç");
+    expect(neviMetni("Expense")).toBe("");
+    expect(neviMetni("expenses")).toBe("");
+    expect(neviMetni("Ankara 5. İş Mahkemesi 2024/12 E.")).toBe("Ankara 5. İş Mahkemesi 2024/12 E.");
+  });
+  it("the rows behind a figure do not carry the English word", () => {
+    const g = ofis();
+    const l = satirlar({ ...g, masraflar: g.masraflar.map((m) => ({ ...m, nevi: "Expense", aciklama: "Posta" })) }, S, { hedef: "gider" });
+    expect(l.length).toBeGreaterThan(0);
+    for (const r of l) expect(r.aciklama).toBe("Posta");
+  });
+
+  it("a client name typed in capitals is shown as a name (display only)", () => {
+    const g = ofis();
+    const y: MaliGirdi = { ...g, muvekkiller: [...g.muvekkiller, { no: "M-0009", ad: "TAVSAN TAVUKÇULUK", buro: [], sorumlu: "" }], tahsilatlar: [th({ kayitNo: "T-99", muvekkilNo: "M-0009" })] };
+    const adlar = muvekkileGore(y, S).satirlar.map((x) => x.ad);
+    expect(adlar.some((a) => a.includes("TAVSAN"))).toBe(false);
+    expect(adlar.some((a) => /^Tavsan Tavukçuluk/.test(a))).toBe(true);
   });
 });

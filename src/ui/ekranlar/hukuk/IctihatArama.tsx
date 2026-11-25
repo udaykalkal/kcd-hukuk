@@ -270,7 +270,7 @@ export function IctihatArama({
       ) : sonuclar}
       <p className="small muted">Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın.</p>
       {karar === "pencere" && acik ? (
-        <Pencere baslik={acik.ad} onKapat={() => setAcik(null)} boyut="genis">
+        <Pencere baslik={acik.ad} onKapat={() => setAcik(null)} boyut="XL">
           <KararGorunumu ad={acik.ad} metin={acik.metin} {...(eylemler ? { eylemler } : {})} />
         </Pencere>
       ) : null}
@@ -282,7 +282,7 @@ export function IctihatArama({
 export function IctihatPenceresi({ plug, onKapat, eylemler }: { plug: IctihatPlug; onKapat: () => void; eylemler?: (k: KararBilgisi) => ReactNode }) {
   const { kaynaklar, hata } = useKaynaklar(plug);
   return (
-    <Pencere baslik="İçtihat" onKapat={onKapat} boyut="genis">
+    <Pencere baslik="İçtihat" onKapat={onKapat} boyut="XL">
       <div className="ia-pencere">
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} karar="yan" {...(eylemler ? { eylemler } : {})} />
       </div>

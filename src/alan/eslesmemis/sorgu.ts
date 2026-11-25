@@ -27,6 +27,8 @@ export interface EslesmemisGirdiSatiri {
   avans?: Record<string, number>;
   /** A removed row is not listed. */
   silindi: boolean;
+  /** Where the row is in the tables (tab, sheet row, link): said in words, the cell references stay in `not`. */
+  yer?: { sekme: string; satir: number; baglanti?: string };
   /** "Tabloda yazan": the sheet's own words of the row, built by `eslesmeNotu`. */
   not?: string;
 }
@@ -124,7 +126,7 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
       const oneri: Oneri | undefined = oto ? undefined : oneriBul(etiket, baglam);
       const dn = donemBul(r.tarih, r.ay ?? "");
       const gorunen = r.tarih || (r.ay ?? "").trim();
-      const satir: EslesmemisSatirSonucu = { id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(gorunen ? { tarih: gorunen } : {}), ...(dn.donem ? { donem: dn.donem } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) };
+      const satir: EslesmemisSatirSonucu = { id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(gorunen ? { tarih: gorunen } : {}), ...(dn.donem ? { donem: dn.donem } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.yer ? { yer: r.yer } : {}), ...(r.not ? { not: r.not } : {}) };
       if (kes && oto) {
         (otomatikSatirlar[tur] ??= []).push(satir);
         otoNedeni.set(yaziAnahtari(etiket), kes);

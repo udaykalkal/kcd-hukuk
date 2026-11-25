@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { OtomatikGrupSonucu } from "../../../alan/eslesmemis";
 import { Ikon } from "../../app/Ikon";
+import { SatirKaynagi } from "./SatirKaynagi";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 
 export type OtoTur = "tahsilat" | "masraf" | "anlasma" | "dosya";
@@ -14,7 +15,7 @@ const TUR_ADI: Readonly<Record<OtoTur, string>> = { tahsilat: "Tahsilat", masraf
 function OtoGrup({ s, turGoster, yazabilir, mesgul, onDogru, onYanlis }: { s: OtoGrupSatiri; turGoster: boolean; yazabilir: boolean; mesgul: boolean; onDogru: (s: OtoGrupSatiri) => void; onYanlis: (s: OtoGrupSatiri) => void }) {
   const [satirlar, setSatirlar] = useState(false);
   const { g } = s;
-  const not = g.satirlar.find((x) => x.not)?.not;
+  const ilk = g.satirlar.find((x) => x.not || x.yer);
   return (
     <li className="es-grup" aria-label={`${g.etiket} → ${g.muvekkilAdi}`}>
       <div className="es-ust">
@@ -33,7 +34,7 @@ function OtoGrup({ s, turGoster, yazabilir, mesgul, onDogru, onYanlis }: { s: Ot
           <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
         </span>
       </div>
-      {not && !satirlar ? <p className="small muted es-not">Tabloda yazan: {not}</p> : null}
+      {ilk && !satirlar ? <SatirKaynagi s={ilk} tamSatir /> : null}
       {satirlar ? (
         <table className="ayar-tablo es-satirlar" aria-label={`${g.etiket} satırları`}>
           <thead><tr><th scope="col">Tarih</th><th scope="col" className="sag">Tutar</th><th scope="col">Açıklama</th><th scope="col">Dosya</th></tr></thead>
@@ -42,7 +43,7 @@ function OtoGrup({ s, turGoster, yazabilir, mesgul, onDogru, onYanlis }: { s: Ot
               <tr key={r.kayitNo}>
                 <td>{r.tarih ?? ""}</td>
                 <td className="sag es-tutar">{tutarMetni(r.tutar)}</td>
-                <td>{r.aciklama ?? ""}{r.not ? <div className="small muted es-not">Tabloda yazan: {r.not}</div> : null}</td>
+                <td>{r.aciklama ?? ""}<SatirKaynagi s={r} tamSatir={false} /></td>
                 <td>{r.dosya ?? ""}</td>
               </tr>
             ))}

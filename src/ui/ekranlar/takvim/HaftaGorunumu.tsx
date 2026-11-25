@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useSaatYuksekligi } from "../../ds";
 import { yerelAn } from "../../../alan/durusma/sorgular";
 import { gunAdi, gunKisaAdi, gunMetni, gunYerlesimi, saatAraligi, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { OgeDugmesi } from "./TakvimOge";
@@ -34,6 +35,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
   /** Counts the presses of "Bugün": each one scrolls the grid to the now-line. */
   simdiyeGit: number;
 }) {
+  const saat = useSaatYuksekligi();
   const gunler = haftaSonuGizli ? tumGunler.filter((g) => !haftaSonu(g)) : tumGunler;
   // the courts do not sit at the weekend: those two columns are half as wide as a day of the week
   const hsSayisi = gunler.filter(haftaSonu).length;
@@ -71,7 +73,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
   }, [ilkGun, bas, son, simdiyeGit]);
 
   return (
-    <div ref={kutu} className="tkv-hafta" role="grid" aria-label="Hafta" style={{ "--tkv-saat-sayisi": saatler.length, "--tkv-kolon": kolonlar } as CSSProperties}>
+    <div ref={kutu} className="tkv-hafta" role="grid" aria-label="Hafta" tabIndex={0} onKeyDown={saat.tusla} style={{ "--tkv-hp": `${saat.px}px`, "--tkv-saat-sayisi": saatler.length, "--tkv-kolon": kolonlar } as CSSProperties}>
       <div ref={ust} className="tkv-ust">
         <div className="tkv-satir tkv-bas" role="row">
           <span className="tkv-kose" />

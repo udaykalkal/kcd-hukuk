@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { gunMetni } from "../../../cekirdek/tarih";
 import type { AktarimSonucu } from "../../../servis/aktarim";
-import { Rakam, SayfaliListe } from "../../ds";
+import { Rakam, SayfaliListe, Tablo } from "../../ds";
 import { KararGruplari, type KararSatiri } from "./KararGruplari";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 /** The collections in the lawyer's words. */
 export const KOLEKSIYON_ADI: Readonly<Record<string, string>> = {
@@ -113,17 +114,18 @@ export function OzetSekmesi({ sonuc, sayilar }: { sonuc: AktarimSonucu; sayilar:
   const r = sonuc.rapor;
   return (
     <div role="tabpanel" aria-label="Özet" className="ayar-sekme-g">
-      <table className="ayar-tablo ayar-dar" aria-label="Türe göre kayıt sayısı">
-        <thead>
-          <tr><th scope="col">Tür</th><th scope="col" className="sag">Kayıt</th><th scope="col" className="sag">Müvekkile bağlı</th></tr>
-        </thead>
-        <tbody>
-          {Object.entries(sayilar.koleksiyonlar).map(([k, n]) => {
-            const b = r.baglanti[k];
-            return <tr key={k}><td>{ad(k)}</td><td className="sag">{say(n)}</td><td className="sag">{b ? `${say(b.bagli)} / ${say(b.toplam)}${b.eslesmemis ? ` · eşleşmemiş ${say(b.eslesmemis)}` : ""}` : "—"}</td></tr>;
-          })}
-        </tbody>
-      </table>
+      <Tablo
+        ad="rapor-tur"
+        etiket="Türe göre kayıt sayısı"
+        sinif="ayar-dar"
+        satirlar={Object.entries(sayilar.koleksiyonlar)}
+        anahtar={([k]) => k}
+        sutunlar={[
+          { id: "tur", baslik: "Tür", hucre: ([k]) => ad(k) },
+          { id: "kayit", baslik: "Kayıt", sag: true, hucre: ([, n]) => say(n) },
+          { id: "bagli", baslik: "Müvekkile bağlı", sag: true, hucre: ([k]) => { const b = r.baglanti[k]; return b ? `${say(b.bagli)} / ${say(b.toplam)}${b.eslesmemis ? ` · eşleşmemiş ${say(b.eslesmemis)}` : ""}` : "—"; } },
+        ]}
+      />
       <div className="ayar-rakamlar">
         <Rakam sayi={o.degisiklik} ad="düzeltilen" />
         <Rakam sayi={o.soru} ad="olduğu gibi bırakılan" />
@@ -152,7 +154,7 @@ export function DuzeltmelerSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   const turler = useMemo(() => {
     const m = new Map<string, number>();
     for (const x of l) m.set(x.tur, (m.get(x.tur) ?? 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"));
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || trKarsilastir(a[0], b[0]));
   }, [l]);
   const gorunen = tur === "" ? l : l.filter((x) => x.tur === tur);
   return (
@@ -193,19 +195,18 @@ export function CiftSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
     <div role="tabpanel" aria-label="Olası çift müvekkil" className="ayar-sekme-g">
       <p className="small muted">Aynı müvekkil iki kayıtta olabilir. Birleştirmek müvekkil hakkında bir karardır: burada yalnız önerilir, kendiliğinden yapılmaz.</p>
       <SayfaliListe etiket="Olası çift müvekkil" ogeler={l} metin={(c) => `${c.muvekkiller.join(" ")} ${c.adlar.join(" ")} ${c.etiketler.map((e) => e.ad).join(" ")}`} bos="Olası çift müvekkil yok." satirlar={(sayfa) => (
-        <table className="ayar-tablo" aria-label="Olası çift müvekkil">
-          <thead><tr><th scope="col">Birinci kayıt</th><th scope="col">İkinci kayıt</th><th scope="col">Neden</th><th scope="col">Etiketler (satır)</th></tr></thead>
-          <tbody>
-            {sayfa.map((c) => (
-              <tr key={c.muvekkiller.join("|")}>
-                <td>{c.muvekkiller[0]} · {c.adlar[0]}</td>
-                <td>{c.muvekkiller[1]} · {c.adlar[1]}</td>
-                <td>{sebep[c.sebep]}</td>
-                <td>{c.etiketler.map((e) => `${e.ad} (${say(e.sayi)})`).join(", ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Tablo
+          ad="rapor-cift"
+          etiket="Olası çift müvekkil"
+          satirlar={sayfa}
+          anahtar={(c) => c.muvekkiller.join("|")}
+          sutunlar={[
+            { id: "birinci", baslik: "Birinci kayıt", hucre: (c) => `${c.muvekkiller[0]} · ${c.adlar[0]}` },
+            { id: "ikinci", baslik: "İkinci kayıt", hucre: (c) => `${c.muvekkiller[1]} · ${c.adlar[1]}` },
+            { id: "neden", baslik: "Neden", hucre: (c) => sebep[c.sebep] },
+            { id: "etiket", baslik: "Etiketler (satır)", hucre: (c) => c.etiketler.map((e) => `${e.ad} (${say(e.sayi)})`).join(", ") },
+          ]}
+        />
       )} />
     </div>
   );
@@ -222,20 +223,19 @@ export function DenetimSekmesi({ sonuc, onEslesmemis }: { sonuc: AktarimSonucu; 
     <div role="tabpanel" aria-label="Denetimler" className="ayar-sekme-g">
       <p className="small muted">Yükleme ancak tutarsızlık bulan denetimlerin hiçbiri geçmezlik göstermezse yazılır: tablodaki satır sayısı = veritabanındaki kayıt = müvekkilden ulaşılan kayıt; tahsilat ve masraf toplamları yıl ve para birimine göre aynı; müvekkil numarası tek; var olmayan müvekkile bağlantı yok. “i” ile gösterilenler sayılır ve gösterilir, yazmayı kapatmaz.</p>
       <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; yazma kapalı.`}{bilgi.length > 0 ? ` ${bilgi.length} bilgi notu.` : ""}</p>
-      <table className="ayar-tablo" aria-label="Denetimler">
-        <thead><tr><th scope="col">Denetim</th><th scope="col">Sonuç</th><th scope="col" className="sag">Beklenen</th><th scope="col" className="sag">Bulunan</th><th scope="col">Fark</th></tr></thead>
-        <tbody>
-          {l.map((x) => (
-            <tr key={x.ad}>
-              <td>{x.ad}</td>
-              <td>{x.gecti ? "✓ geçti" : x.tur === "bilgi" ? <span><span className="es-bilgi-i" aria-label="bilgi">i</span> {say(x.bulunan)}{onEslesmemis && x.ad.startsWith("Eşleşmemiş dosya") ? <> · <button type="button" className="btn ghost sm" onClick={onEslesmemis}>Eşleşmemiş sekmesi</button></> : null}</span> : "✗ geçmedi"}</td>
-              <td className="sag">{say(x.beklenen)}</td>
-              <td className="sag">{say(x.bulunan)}</td>
-              <td>{x.ayrinti ?? ""}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <Tablo
+        ad="rapor-denetim"
+        etiket="Denetimler"
+        satirlar={l}
+        anahtar={(x) => x.ad}
+        sutunlar={[
+          { id: "denetim", baslik: "Denetim", hucre: (x) => x.ad },
+          { id: "sonuc", baslik: "Sonuç", hucre: (x) => (x.gecti ? "✓ geçti" : x.tur === "bilgi" ? <span><span className="es-bilgi-i" aria-label="bilgi">i</span> {say(x.bulunan)}{onEslesmemis && x.ad.startsWith("Eşleşmemiş dosya") ? <> · <button type="button" className="btn ghost sm" onClick={onEslesmemis}>Eşleşmemiş sekmesi</button></> : null}</span> : "✗ geçmedi") },
+          { id: "beklenen", baslik: "Beklenen", sag: true, hucre: (x) => say(x.beklenen) },
+          { id: "bulunan", baslik: "Bulunan", sag: true, hucre: (x) => say(x.bulunan) },
+          { id: "fark", baslik: "Fark", hucre: (x) => x.ayrinti ?? "" },
+        ]}
+      />
       <p className="small">Yalnız ay yazılı tahsilat satırı (tarih yok, dönem aydan alındı): {say(sonuc.rapor.sadeceAy.satir)}{sonuc.rapor.sadeceAy.satir > 0 ? ` · toplam ${lira(sonuc.rapor.sadeceAy.toplam)}` : ""}</p>
       <h4>Tarih ve ay uyuşmuyor: {say(sonuc.rapor.tarihAyUyusmuyor.length)}</h4>
       {sonuc.rapor.tarihAyUyusmuyor.length === 0 ? <p className="small muted">Yok.</p> : (
@@ -245,10 +245,18 @@ export function DenetimSekmesi({ sonuc, onEslesmemis }: { sonuc: AktarimSonucu; 
       <p className="small muted">Yazılan tarih yazım kuralıyla okunabilen satırlar (ör. “22/072025”): yılı değişmiş olabilir.</p>
       {onarilan.satirlar.length === 0 ? <p className="small muted">Yok.</p> : (
         <SayfaliListe etiket="Tarihi onarılan para satırları" ogeler={onarilan.satirlar} metin={(r) => `${r.id} ${r.eski} ${r.yeni}`} satirlar={(sayfa) => (
-          <table className="ayar-tablo" aria-label="Tarihi onarılan para satırları">
-            <thead><tr><th scope="col">Kayıt</th><th scope="col">Yazılan tarih</th><th scope="col">Okunan tarih</th><th scope="col" className="sag">Tutar</th></tr></thead>
-            <tbody>{sayfa.map((r) => <tr key={`${r.koleksiyon}|${r.id}`}><td>{r.id}</td><td>{r.eski}</td><td>{r.yeni}</td><td className="sag">{lira(r.tutar)}</td></tr>)}</tbody>
-          </table>
+          <Tablo
+            ad="rapor-onarilan"
+            etiket="Tarihi onarılan para satırları"
+            satirlar={sayfa}
+            anahtar={(r) => `${r.koleksiyon}|${r.id}`}
+            sutunlar={[
+              { id: "kayit", baslik: "Kayıt", hucre: (r) => r.id },
+              { id: "eski", baslik: "Yazılan tarih", hucre: (r) => r.eski },
+              { id: "yeni", baslik: "Okunan tarih", hucre: (r) => r.yeni },
+              { id: "tutar", baslik: "Tutar", sag: true, hucre: (r) => lira(r.tutar) },
+            ]}
+          />
         )} />
       )}
     </div>
@@ -267,10 +275,19 @@ export function EslesmemisSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
         <section key={tur} aria-label={`Eşleşmemiş ${ad(tur)}`}>
           <h4>{ad(tur)} · {say(t.satir)} satır{lira(t.toplam) !== "" ? ` · ${lira(t.toplam)}` : ""}</h4>
           <SayfaliListe etiket={`Eşleşmemiş ${ad(tur)}`} ogeler={t.gruplar} metin={(g) => g.etiket} bos="Yok." satirlar={(sayfa) => (
-            <table className="ayar-tablo" aria-label={`Eşleşmemiş ${ad(tur)} grupları`}>
-              <thead><tr><th scope="col">Yazılan ad</th><th scope="col" className="sag">Satır</th><th scope="col">Toplam</th><th scope="col">Yıllar</th><th scope="col">Öneri</th></tr></thead>
-              <tbody>{sayfa.map((g) => <tr key={g.etiket}><td>{g.etiket === "" ? "(adsız)" : g.etiket}</td><td className="sag">{say(g.satir)}</td><td>{lira(g.toplam)}</td><td>{g.yillar.join(", ")}</td><td>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}{g.notlar.map((n) => <div key={n} className="small muted">Tabloda yazan: {n}</div>)}</td></tr>)}</tbody>
-            </table>
+            <Tablo
+              ad={`rapor-eslesmemis-${tur}`}
+              etiket={`Eşleşmemiş ${ad(tur)} grupları`}
+              satirlar={sayfa}
+              anahtar={(g) => g.etiket}
+              sutunlar={[
+                { id: "ad", baslik: "Yazılan ad", hucre: (g) => (g.etiket === "" ? "(adsız)" : g.etiket) },
+                { id: "satir", baslik: "Satır", sag: true, hucre: (g) => say(g.satir) },
+                { id: "toplam", baslik: "Toplam", hucre: (g) => lira(g.toplam) },
+                { id: "yil", baslik: "Yıllar", hucre: (g) => g.yillar.join(", ") },
+                { id: "oneri", baslik: "Öneri", hucre: (g) => <>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}{g.notlar.map((n) => <div key={n} className="small muted">Tabloda yazan: {n}</div>)}</> },
+              ]}
+            />
           )} />
         </section>
       ))}
@@ -285,10 +302,17 @@ export function EslesmeSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
     <div role="tabpanel" aria-label="Onay bekleyen eşleşmeler" className="ayar-sekme-g">
       <p className="small muted">Yazılan ad, müvekkilin adının tam sözcük olarak bir parçasıyla bağlandı. Doğru olup olmadığına bir göz atın.</p>
       <SayfaliListe etiket="Ada göre bağlanan" ogeler={l} metin={(e) => `${e.ad} ${e.muvekkil} ${e.muvekkilAdi}`} bos="Ada göre bağlanan yok." satirlar={(sayfa) => (
-        <table className="ayar-tablo" aria-label="Ada göre bağlanan">
-          <thead><tr><th scope="col">Yazılan ad</th><th scope="col">Bağlanan müvekkil</th><th scope="col" className="sag">Satır</th></tr></thead>
-          <tbody>{sayfa.map((e) => <tr key={`${e.ad}|${e.muvekkil}`}><td>{e.ad}</td><td>{e.muvekkil} · {e.muvekkilAdi}</td><td className="sag">{e.sayi}</td></tr>)}</tbody>
-        </table>
+        <Tablo
+          ad="rapor-ada-gore"
+          etiket="Ada göre bağlanan"
+          satirlar={sayfa}
+          anahtar={(e) => `${e.ad}|${e.muvekkil}`}
+          sutunlar={[
+            { id: "ad", baslik: "Yazılan ad", hucre: (e) => e.ad },
+            { id: "muvekkil", baslik: "Bağlanan müvekkil", hucre: (e) => `${e.muvekkil} · ${e.muvekkilAdi}` },
+            { id: "satir", baslik: "Satır", sag: true, hucre: (e) => e.sayi },
+          ]}
+        />
       )} />
     </div>
   );
@@ -309,20 +333,19 @@ export function KisaListelerSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
         <div key={l.baslik}>
           <p className="small"><strong>{l.baslik}</strong> ({l.satirlar.length})</p>
           <SayfaliListe etiket={l.baslik} ogeler={l.satirlar} metin={(s) => `${s.id} ${gunMetni(s.gun)} ${s.ozet} ${s.dosya ?? ""} ${s.sorumlu ?? ""}`} bos="Yok." satirlar={(sayfa) => (
-            <table className="ayar-tablo" aria-label={l.baslik}>
-              <thead><tr><th scope="col">Kayıt</th><th scope="col">Gün</th><th scope="col">Metin</th><th scope="col">Dosya</th><th scope="col">Sorumlu</th></tr></thead>
-              <tbody>
-                {sayfa.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.id}</td>
-                    <td>{gunMetni(s.gun)}</td>
-                    <td>{s.ozet}</td>
-                    <td>{s.dosya ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosya)}`}>{s.dosya}</a> : ""}</td>
-                    <td>{s.sorumlu ?? ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Tablo
+              ad={`rapor-kisa-${l.baslik}`}
+              etiket={l.baslik}
+              satirlar={sayfa}
+              anahtar={(s) => s.id}
+              sutunlar={[
+                { id: "kayit", baslik: "Kayıt", hucre: (s) => s.id },
+                { id: "gun", baslik: "Gün", hucre: (s) => gunMetni(s.gun) },
+                { id: "metin", baslik: "Metin", hucre: (s) => s.ozet },
+                { id: "dosya", baslik: "Dosya", hucre: (s) => (s.dosya ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosya)}`}>{s.dosya}</a> : "") },
+                { id: "sorumlu", baslik: "Sorumlu", hucre: (s) => s.sorumlu ?? "" },
+              ]}
+            />
           )} />
         </div>
       ))}
@@ -347,10 +370,17 @@ export function DigerSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
       <div>
         <p className="small"><strong>Ekip dışı yazan (program, dönüşüm, eski kullanıcı)</strong> ({say(topla(yazanlar))})</p>
         <SayfaliListe etiket="Ekip dışı yazan" ogeler={yazanlar} metin={(y) => y.deger} bos="Yok." satirlar={(sayfa) => (
-          <table className="ayar-tablo ayar-dar" aria-label="Ekip dışı yazan">
-            <thead><tr><th scope="col">Yazan</th><th scope="col" className="sag">Satır</th></tr></thead>
-            <tbody>{sayfa.map((y) => <tr key={y.deger}><td>{y.deger}</td><td className="sag">{say(y.sayi)}</td></tr>)}</tbody>
-          </table>
+          <Tablo
+            ad="rapor-ekip-disi"
+            etiket="Ekip dışı yazan"
+            sinif="ayar-dar"
+            satirlar={sayfa}
+            anahtar={(y) => y.deger}
+            sutunlar={[
+              { id: "yazan", baslik: "Yazan", hucre: (y) => y.deger },
+              { id: "satir", baslik: "Satır", sag: true, hucre: (y) => say(y.sayi) },
+            ]}
+          />
         )} />
       </div>
       {liste("Kopuk bağlantılar", l.kopuk)}

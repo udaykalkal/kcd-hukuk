@@ -7,6 +7,7 @@ import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
+import { SatirKaynagi } from "./SatirKaynagi";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
 
 export { tutarMetni };
@@ -92,7 +93,7 @@ function SatirTablosu({ g, tur, yazabilir, onBagla }: { g: Grup; tur: Tur; yazab
           <tr key={s.kayitNo}>
             <td>{s.tarih ?? ""}</td>
             <td className="sag es-tutar">{tutarMetni(s.tutar)}</td>
-            <td>{s.aciklama ?? ""}{s.not ? <div className="small muted es-not">Tabloda yazan: {s.not}</div> : null}</td>
+            <td>{s.aciklama ?? ""}<SatirKaynagi s={s} tamSatir={false} /></td>
             <td>{s.dosya ?? ""}</td>
             {yazabilir ? <td><button type="button" className="btn ghost sm es-btn" onClick={() => onBagla({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar })}>Bağla</button></td> : null}
           </tr>
@@ -124,7 +125,7 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
           <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
         </span>
       </div>
-      {g.satirlar[0]?.not && !satirlar ? <p className="small muted es-not">Tabloda yazan: {g.satirlar[0].not}</p> : null}
+      {g.satirlar[0] && !satirlar ? <SatirKaynagi s={g.satirlar[0]} tamSatir /> : null}
       {satirlar ? <SatirTablosu g={g} tur={tur} yazabilir={yazabilir} onBagla={ac} /> : null}
     </li>
   );
