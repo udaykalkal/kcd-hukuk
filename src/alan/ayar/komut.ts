@@ -70,15 +70,23 @@ function jsonOku(deger: string): unknown {
   }
 }
 
+/** Lists that only grow: a pair is added, never taken away. Two people adding at nearly the same time must both stay (docs/MIMARI.md §4). */
+const EKLEMELI_LISTELER: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen"]);
+
 export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; deger: string }): KomutSonuc {
   const anahtar = g.anahtar.trim();
   if (!anahtar) return reddet("zorunlu_alan", ["anahtar"]);
   if (g.deger.length > ESIK) return reddet("deger_buyuk", ["deger"]);
-  const d = jsonOku(g.deger.trim());
+  let d = jsonOku(g.deger.trim());
   const t = ayarTablosu(ctx);
   const k = t ? ayarSatiri(t, anahtar) : undefined;
   const hedef = k ? k.kayitNo : anahtar;
   if (!sekilKontrol(hedef, d)) return reddet("deger_gecersiz", ["deger"]);
+  // the list as the sheet holds it now stays whole: what was typed is added to it (the session reads the sheet again right before)
+  if (EKLEMELI_LISTELER.has(hedef) && Array.isArray(d)) {
+    const mevcut = ayarDegeri(ctx, hedef);
+    if (Array.isArray(mevcut)) d = [...new Set([...mevcut.filter((x): x is string => typeof x === "string"), ...(d as string[])])];
+  }
   const json = JSON.stringify(d);
   if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");
   return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef}`);

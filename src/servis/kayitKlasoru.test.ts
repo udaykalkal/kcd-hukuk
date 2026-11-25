@@ -23,7 +23,7 @@ async function kur(kokler: BelgeKoku[] = KOKLER) {
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
-  const muvHucre = () => t.sheets.hucreler(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER").find((s) => s[0] === "M-0001")?.[14];
+  const muvHucre = () => t.sheets.hucreler(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER").find((s) => s[0] === "M-0001")?.[16];
   const dosyaHucre = () => t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR").find((s) => s[0] === "D-0001")?.[17];
   return { t, depo, muvHucre, dosyaHucre };
 }
