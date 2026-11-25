@@ -34,6 +34,10 @@ Rules:
 - The walk is not only about looks (owner, 24.11.2026: "not just that: the logic, the flow, the integrations, redundancy,
   everything"). For each screen the eight questions of `docs/PLAN.md` "Audit of each screen" are answered in writing:
   logic, flow, integrations, redundancy, data, failure, permissions, speed.
+- WHO MANAGES (owner, 25.11.2026): the managing role does not depend on the model. If the session is not running on
+  Fable (its allowance is used up), it runs on Opus at high effort, and that session holds the same role: it designs,
+  briefs Sonnet helpers for the simpler tasks, checks every result itself and answers for the work. It starts from
+  `docs/PLAN.md` and continues the first open task; it does not wait for Fable to return.
 - GOLDEN RULE (owner, 25.11.2026): simpler tasks always go to a Sonnet helper; the main session briefs it, checks the
   result itself (diff, `npm run tam` by exit code, the browser) and answers for it. A helper's report is never the proof.
 - Token use is kept low (owner, 24.11.2026). Well-specified implementation goes to a cheaper model; the main session designs,
