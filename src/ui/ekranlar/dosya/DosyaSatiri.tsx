@@ -17,21 +17,25 @@ const OGE_ETIKET: Record<Sekme, string> = { Davalar: "Duruşma", İcra: "Teslim"
 export const ayrik = (parcalar: readonly (string | undefined)[]): string => parcalar.filter((p): p is string => Boolean(p && p.trim())).join(" · ");
 
 /**
- * The capsule at the right: the next thing in its kind's tone ("Duruşma 30 Kas 11:00", "Süre 9 Ara", "Sonuç bekleniyor · bugün
- * 10:35"); with nothing ahead, the durum when the dosya is not simply running.
+ * The capsule at the right: the next thing in its kind's tone ("30 Kas 11:00", "Süre 9 Ara", "Sonuç bekleniyor"); with nothing
+ * ahead, the durum when the dosya is not simply running.
  */
 function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
   const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
-  if (o.ana) return <Kapsul ton={o.ton}>{o.alt ? `${o.ana} · ${o.alt}` : o.ana}</Kapsul>;
+  // a short capsule, as in the samples ("Yarın 10:55"): the dosya's own kind word goes, the day of a waiting hearing moves to the second line
+  const etiket = OGE_ETIKET[sekme];
+  if (o.ana) return <Kapsul ton={o.ton}>{etiket && o.ana.startsWith(`${etiket} `) ? o.ana.slice(etiket.length + 1) : o.ana}</Kapsul>;
   if (r.durum && !derdestMi(r.durum)) return <Kapsul ton={durumTonu(r.durum)}>{r.durum}</Kapsul>;
   return null;
 }
 
-/** The second line: court · esas · subject, then the durum and the stage when they say more than "running". */
+/** The second line: the day of a hearing that waits for its result, court · esas · subject, then the durum and the stage when they say more than "running". */
 function alt(r: Satir, sekme: Sekme, zaman: string): string {
   const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
-  const durumAyri = r.durum && !derdestMi(r.durum) && siradakiOge(r, OGE_ETIKET[sekme], zaman).ana ? r.durum : "";
-  return ayrik([...dosyaAltSatiri(r), durumAyri, asama]);
+  const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
+  const durumAyri = r.durum && !derdestMi(r.durum) && o.ana ? r.durum : "";
+  const bekleyenGun = o.alt ? [OGE_ETIKET[sekme], o.alt].filter(Boolean).join(" ") : "";
+  return ayrik([bekleyenGun, ...dosyaAltSatiri(r), durumAyri, asama]);
 }
 
 const adres = (r: Satir, muvekkil: boolean): string | undefined => (r.kayit ? `#dosyalar?${muvekkil ? "m" : "k"}=${encodeURIComponent(r.kayit)}` : undefined);

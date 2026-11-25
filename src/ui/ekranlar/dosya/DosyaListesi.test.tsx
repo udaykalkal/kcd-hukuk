@@ -59,7 +59,7 @@ describe("DosyaListesi", () => {
     expect(within(satir).queryByText("AY")).toBeNull();
     // Derdest is the ordinary state: no pill for it
     expect(within(satir).queryByText("Derdest")).toBeNull();
-    const oge = within(satir).getByText("Duruşma 25 Kas 10:30");
+    const oge = within(satir).getByText("25 Kas 10:30");
     expect(oge.className).toContain("kapsul");
     expect(oge.className).toContain("t-deniz");
     expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-deniz");
@@ -75,8 +75,10 @@ describe("DosyaListesi", () => {
     const satir = satirDe("D-0001") as HTMLElement;
     const kapsul = within(satir).getByText(/^Sonuç bekleniyor/);
     expect(kapsul.className).toContain("t-kum");
-    expect(kapsul.textContent).toBe("Sonuç bekleniyor · bugün 10:35");
-    expect(within(satir).queryByText(/^Duruşma/)).toBeNull();
+    expect(kapsul.textContent).toBe("Sonuç bekleniyor");
+    expect(satir.querySelector(".ls-a")?.textContent).toMatch(/^Duruşma bugün 10:35/);
+    // never shown as an upcoming hearing: one capsule, and it is the waiting one
+    expect(satir.querySelectorAll(".kapsul")).toHaveLength(1);
   });
 
   it("names, courts and parties typed in capitals are shown by the naming rule; the several parties are one short title", () => {
@@ -91,7 +93,8 @@ describe("DosyaListesi", () => {
   it("a hearing of an earlier day also waits for its result, with its date under it", () => {
     const eski: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0009", "Eski Ltd", "Derdest", "", "", "", "", "10.11.2026 09:00", "", "KCD"]] };
     ac(eski);
-    expect(screen.getByText("Sonuç bekleniyor · 10 Kas").className).toContain("kapsul");
+    expect(screen.getByText("Sonuç bekleniyor").className).toContain("kapsul");
+    expect(document.querySelector(".ls-a")?.textContent).toMatch(/^Duruşma 10 Kas/);
   });
 
   it("the search box finds a case by kayıt no and by court", () => {
