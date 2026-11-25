@@ -226,7 +226,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
       <div className="seg yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
         {GRUPLAR.map((g) => (
-          <button key={g} type="button" role="tab" aria-selected={grup === g} className={grup === g ? "on" : ""} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
+          <button key={g} type="button" role="tab" aria-selected={grup === g} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
         ))}
       </div>
       <div className="yn-kutular" role="group" aria-label={grup}>

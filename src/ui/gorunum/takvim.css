@@ -38,10 +38,6 @@
 .tkv-hafta-no { flex: none; white-space: nowrap; }
 .tkv-bildirim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--s-3); padding: 6px 12px; border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-14); font-weight: var(--w-500); }
 .tkv-bildirim .btn.link { color: inherit; text-decoration: underline; padding: 0; height: auto; margin-left: auto; flex: none; }
-.tkv-sonucsuz .row { align-items: center; }
-.tkv-sonucsuz .when { width: 124px; flex: none; }
-.tkv-sorumlu { width: 90px; flex: none; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 599px) { .tkv-sonucsuz .when { width: 96px; } .tkv-sorumlu { display: none; } }
 .tkv-bos { padding: var(--s-3) 0; text-align: center; }
 .tkv-yukleniyor { margin-bottom: var(--s-2); }
 .tkv-cakisma-satiri { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--s-3); border: 0; border-radius: var(--r-pill); padding: 4px 10px; background: var(--warn-wash); color: var(--warn); font-size: var(--fs-13); font-weight: var(--w-600); }

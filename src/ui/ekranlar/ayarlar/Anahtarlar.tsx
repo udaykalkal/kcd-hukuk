@@ -91,15 +91,17 @@ export function Anahtarlar() {
     const r = ref(kapsam, o);
     const s = sonuc[r];
     return (
-      <li key={r} className="row tall">
-        <span className={`an-nokta ${s?.durum === "iyi" ? "iyi" : s?.durum === "kotu" ? "kotu" : ""}`} aria-hidden="true" />
-        <div className="main">
-          <span className="t">{o.ad || adi(o.saglayici)}</span>
-          <span className="s">{`${adi(o.saglayici)} · …${o.son4} · ${o.tarih}`}</span>
-        </div>
-        {s ? <span role="status" className="small an-sonuc">{s.metin}</span> : null}
+      <li key={r} className="ls an-satir">
+        <span className="ls-ana">
+          <span className={`ls-cubuk ${s?.durum === "iyi" ? "t-yaprak" : s?.durum === "kotu" ? "t-kiremit" : "t-tas"}`} aria-hidden="true" />
+          <span className="ls-orta">
+            <span className="ls-t">{o.ad || adi(o.saglayici)}</span>
+            <span className="ls-a">{`${adi(o.saglayici)} · …${o.son4} · ${o.tarih}`}</span>
+          </span>
+          {s ? <span role="status" className="small an-sonuc">{s.metin}</span> : null}
+        </span>
         {yonet ? (
-          <div className="end">
+          <div className="ls-e">
             {onay === r ? (
               <>
                 <span className="small">Kaldırılsın mı?</span>
@@ -130,7 +132,7 @@ export function Anahtarlar() {
         durum={kendi.length ? `${kendi.length} anahtar` : "Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır."}
         dugmeler={<button type="button" className="btn primary" onClick={() => ac("kendi")}>Anahtar ekle</button>}
       >
-        {kendi.length ? <ul className="rows">{kendi.map((o) => satir("kendi", o, true))}</ul> : null}
+        {kendi.length ? <ul className="lk lk-l an-liste">{kendi.map((o) => satir("kendi", o, true))}</ul> : null}
       </Kart>
       <Kart
         baslik="Ofis anahtarları"
@@ -138,7 +140,7 @@ export function Anahtarlar() {
         durum={ofis.length ? `${ofis.length} anahtar` : kendi.length ? "Ofis anahtarı yok." : "Model anahtarı yok. Asistan soru göndermez."}
         {...(yonetici ? { dugmeler: <button type="button" className="btn" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> } : {})}
       >
-        {ofis.length ? <ul className="rows">{ofis.map((o) => satir("ofis", o, yonetici))}</ul> : null}
+        {ofis.length ? <ul className="lk lk-l an-liste">{ofis.map((o) => satir("ofis", o, yonetici))}</ul> : null}
         {yonetici ? null : <p className="small muted">Ofis anahtarlarını yönetici yönetir.</p>}
       </Kart>
       {ileti ? <p role="status" className="small ayar-ileti">{ileti}</p> : null}

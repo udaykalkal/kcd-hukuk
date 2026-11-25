@@ -4,6 +4,7 @@ import { durumTonu, eslesir, sonrakiBilgi } from "../../../alan/dosya/sorguListe
 import { ofisIzgara } from "../../../oturum/ortak";
 import { useSorgu } from "../../kancalar";
 import { Kapsul } from "../../ds";
+import { ListeKarti, ListeSatiri } from "../../ds";
 
 /** What the lawyer chose: one dosya or one müvekkil, by its kayıt no. */
 export interface Secim {
@@ -81,11 +82,11 @@ function MuvekkilKarti({ okuma, no }: { okuma: OfisIzgara | null; no: string }) 
       {acik.length === 0 ? <p className="small">Açık dosyası yok.</p> : (
         <>
           <p className="small muted">Açık dosyalar</p>
-          <ul className="rows">
+          <ListeKarti etiket="Açık dosyalar">
             {acik.slice(0, 5).map((d) => (
-              <li key={d.satir.kayit} className="row"><span className="num">{d.satir.kayit}</span><span>{nokta(d.satir.merci, d.satir.esas) || d.satir.konu || "—"}</span></li>
+              <ListeSatiri key={d.satir.kayit} ton="deniz" baslik={nokta(d.satir.merci, d.satir.esas) || d.satir.konu || "—"} alt={d.satir.kayit} />
             ))}
-          </ul>
+          </ListeKarti>
           {acik.length > 5 ? <p className="small muted">ve {acik.length - 5} dosya daha</p> : null}
         </>
       )}

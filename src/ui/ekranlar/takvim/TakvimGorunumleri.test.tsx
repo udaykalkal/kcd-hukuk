@@ -399,8 +399,8 @@ describe("Takvim: hearings waiting for a result", () => {
     expect(pen.textContent).not.toMatch(/E-\d{4}/);
     // each row is titled by its day, hour, short court and dosya number, the parties under it
     const ilk = within(pen).getAllByRole("listitem")[0];
-    expect(ilk?.querySelector(".t")?.textContent).toBe("24 Kas 10:00 · Ank. 5. İş · D-0001");
-    expect(ilk?.querySelector(".s")?.textContent).toContain("Kurgu – Akkuş Gıda");
+    expect(ilk?.querySelector(".ls-t")?.textContent).toBe("24 Kas 10:00 · Ank. 5. İş · D-0001");
+    expect(ilk?.querySelector(".ls-a")?.textContent).toContain("Kurgu – Akkuş Gıda");
     fireEvent.click(within(pen).getByRole("button", { name: "Sonraki" }));
     expect(within(pen).getByText("Sayfa 2 / 3")).toBeTruthy();
     fireEvent.change(within(pen).getByRole("searchbox"), { target: { value: "konya 3" } });
