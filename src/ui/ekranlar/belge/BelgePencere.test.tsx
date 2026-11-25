@@ -62,7 +62,7 @@ afterEach(() => {
 describe("belge penceresi başlık ve durum", () => {
   it("shows one status chip, no old sentence, a real Yazdır, and a Drive button that needs a connection", () => {
     render(<BelgePencere taslak={TASLAK} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} />);
-    expect(govde()).toContain("Taslak · bu cihazda");
+    expect(govde()).toContain("Taslak · kaydedilmedi");
     for (const eski of ["Yazma kapalı", "Kaydedilmedi", "yalnız bellekte", "revizyon kontrolü", "Model çağrılmadı", "Karar arşivi", "Dosya yüklenmedi"]) expect(govde()).not.toContain(eski);
     expect(screen.queryByLabelText("Klasör")).toBeNull();
     expect(screen.queryByRole("tab", { name: "İçtihat" })).toBeNull();
@@ -110,7 +110,7 @@ describe("kâğıdı düzenlemek", () => {
     duzenle("İkinci paragraf", "İkinci, değişti");
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci, değişti", "Üçüncü paragraf"]);
     expect(taslakBul(id)?.surumler.length).toBe(once);
-    expect(govde()).toMatch(/Taslak · bu cihazda \d{2}[:.]\d{2}/);
+    expect(govde()).toMatch(/Taslak · kaydedilmedi \d{2}[:.]\d{2}/);
     // the same element is still there: the caret of a real browser would not have moved
     expect(bloklar()[1]).toBe(blok);
   });
@@ -553,7 +553,7 @@ describe("Drive’a kaydet", () => {
     // a later change makes the chip say Taslak again
     duzenle("Birinci paragraf", "Değişti");
     expect(screen.queryByRole("link", { name: "Drive'da · v1" })).toBeNull();
-    expect(govde()).toMatch(/Taslak · bu cihazda \d/);
+    expect(govde()).toMatch(/Taslak · kaydedilmedi \d/);
   });
 
   it("names the folder for a draft without a dosya", async () => {

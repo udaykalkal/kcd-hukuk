@@ -27,6 +27,8 @@ import {
 
 /** How a save to Drive is written into the draft's history; the next file's version is counted from these lines. */
 const DRIVE_IZI = "Drive'a kaydedildi";
+/** An unsaved draft lives in the page's memory only (docs/MIMARI.md §8); the chip says so instead of promising the device keeps it. */
+const KAYIP_UYARI = "Sayfa yenilenir ya da kapanırsa bu taslak kaybolur. Saklamak için Drive’a kaydedin.";
 const SEKME = ["kontrol", "alan", "surum"] as const;
 type Sekme = (typeof SEKME)[number] | "paper";
 const SEKME_AD: Record<(typeof SEKME)[number], string> = { kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
@@ -271,11 +273,11 @@ export function BelgePencere({
   const durumChip = taslak.gonderim ? (
     <span className="chip good">Sunuldu · {taslak.gonderim.kanal} · {tr(taslak.gonderim.tarih)}</span>
   ) : taslak.degisti ? (
-    <span className="chip">Taslak · bu cihazda {taslak.degisti}</span>
+    <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi {taslak.degisti}</span>
   ) : taslak.drive ? (
     <a className="chip good" href={taslak.drive.url} target="_blank" rel="noopener">Drive'da · v{taslak.drive.no}</a>
   ) : (
-    <span className="chip">Taslak · bu cihazda</span>
+    <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi</span>
   );
 
   return (

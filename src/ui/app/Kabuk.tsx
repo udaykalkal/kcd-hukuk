@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
@@ -8,6 +8,7 @@ import { ofisIzgara } from "../../oturum/ortak";
 import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
+import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
@@ -92,6 +93,16 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     const saat = setInterval(() => void nabiz(), 60_000);
     return () => clearInterval(saat);
   }, [oturum.asama, nabiz]);
+
+  // an unsaved draft lives in memory only (MIMARI §8): reloading or closing the page asks first, as it does for the waiting list
+  const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const kayitsizTaslak = taslaklar.some((t) => !t.gonderim && (!t.drive || Boolean(t.degisti)));
+  useEffect(() => {
+    if (!kayitsizTaslak) return;
+    const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", uyar);
+    return () => window.removeEventListener("beforeunload", uyar);
+  }, [kayitsizTaslak]);
 
   useEffect(() => {
     if (oturum.bekleyen.length === 0 || oturum.bekleyenKalici) return;
