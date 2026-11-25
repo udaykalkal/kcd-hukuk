@@ -1,6 +1,7 @@
 import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
 import type { MuvekkilBirlestirGirdi } from "../alan/muvekkil";
+import type { DosyaBirlestirGirdi } from "../alan/dosya/birlestirKomut";
 import { BIRLESTIRME_PARCASI } from "../alan/muvekkil";
 import { birlestirmeBitti } from "../oturum/birlestirVeri";
 import type { KomutYaniti } from "../oturum/komutKos";
@@ -11,6 +12,7 @@ export { eslesmemisGeriAl as birlestirGeriAl } from "./eslesmemisKos";
 
 export interface BirlestirKosOturumu {
   komut(ad: "muvekkilleriBirlestir", girdi: MuvekkilBirlestirGirdi): Promise<KomutYaniti>;
+  komut(ad: "dosyalariBirlestir", girdi: DosyaBirlestirGirdi): Promise<KomutYaniti>;
   komutNo(): string;
   bekleyenSayisi(): number;
   bekleyenDene(): Promise<void>;
@@ -25,6 +27,8 @@ export function birlestirOturumu(o: Oturum): BirlestirKosOturumu {
 
 export interface BirlestirKosuGirdi {
   oturum: BirlestirKosOturumu;
+  /** What is merged: clients (the default) or dosyalar. A dosya merge has no `alanlar` or `onay`. */
+  tur?: "muvekkil" | "dosya";
   kalan: string;
   giden: string;
   alanlar?: readonly string[];
@@ -49,11 +53,11 @@ export interface BirlestirKosuSonucu {
 }
 
 /**
- * Merges in parts: each command moves at most `BIRLESTIRME_PARCASI` rows, one after the other, never two at once, until the going
+ * Merges clients or dosyalar in parts: each command moves at most `BIRLESTIRME_PARCASI` rows, one after the other, never two at once, until the going
  * record says Birleştirildi. A part the request budget holds back goes to the waiting list and the run waits for it; a refusal stops
  * the run (the parts already written stay, the two clients both still work, and the undo takes them back).
  */
-export async function muvekkilBirlestirKos(g: BirlestirKosuGirdi): Promise<BirlestirKosuSonucu> {
+export async function birlestirKos(g: BirlestirKosuGirdi): Promise<BirlestirKosuSonucu> {
   const beklenen = Math.max(1, Math.ceil(g.satirSayisi / BIRLESTIRME_PARCASI));
   const s: BirlestirKosuSonucu = { komutlar: [], tamam: false, hata: null, durduruldu: false, beklemede: false };
   g.ilerleme(0, beklenen);
@@ -65,7 +69,9 @@ export async function muvekkilBirlestirKos(g: BirlestirKosuGirdi): Promise<Birle
     }
     const komutId = g.oturum.komutNo();
     const once = g.oturum.bekleyenSayisi();
-    const y = await g.oturum.komut("muvekkilleriBirlestir", { komutId, kalan: g.kalan, giden: g.giden, ...(g.alanlar ? { alanlar: g.alanlar } : {}), ...(g.onay ? { onay: true } : {}) });
+    const y = g.tur === "dosya"
+      ? await g.oturum.komut("dosyalariBirlestir", { komutId, kalan: g.kalan, giden: g.giden })
+      : await g.oturum.komut("muvekkilleriBirlestir", { komutId, kalan: g.kalan, giden: g.giden, ...(g.alanlar ? { alanlar: g.alanlar } : {}), ...(g.onay ? { onay: true } : {}) });
     let durum = y.yanit.durum;
     if (durum === "bekliyor" || durum === "kismen") {
       let deneme = 0;

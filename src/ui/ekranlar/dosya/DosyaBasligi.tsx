@@ -36,6 +36,7 @@ export interface DosyaBasligiGirdi {
   simdi: Date;
   onKapatAc: () => void;
   onMuvekkilDegistir: () => void;
+  onBirlestir: () => void;
   onGecmis: () => void;
   onYeniBelge: () => void;
 }
@@ -103,6 +104,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 ) : klasor.uygun ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
+                <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
                 <MenuOgesi ikon="saat" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</MenuOgesi>
                 <MenuAyirac />
                 {g.kapali ? (

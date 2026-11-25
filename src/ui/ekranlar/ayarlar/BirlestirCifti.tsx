@@ -4,7 +4,7 @@ import { gunMetni } from "../../../cekirdek/tarih";
 import { AYRI_CIFTLER_ANAHTARI, ayriCiftler } from "../../../oturum/birlestirVeri";
 import { pasifMi } from "../../../alan/dosya/sorgular";
 import { BIRLESTIRME_ALANLARI, ciftAnahtari, type Taraf } from "../../../alan/muvekkil/sorgular";
-import { birlestirGeriAl, birlestirOturumu, muvekkilBirlestirKos, type BirlestirKosuSonucu } from "../../../servis/birlestirKos";
+import { birlestirGeriAl, birlestirOturumu, birlestirKos, type BirlestirKosuSonucu } from "../../../servis/birlestirKos";
 import { useKomut, useOturum } from "../../kancalar";
 import { alanFarklari, buroFarkli, doldurulacak, kayitSayisi, ozetCumlesi, varsayilanKalan } from "./birlestirMetin";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
@@ -77,7 +77,7 @@ export function BirlestirCifti({ a, b, onGeri, onKapat, bekle = gercekBekle }: {
     durdur.current = false;
     try {
       const alanlar = Object.keys(secim);
-      const s = await muvekkilBirlestirKos({ oturum: birlestirOturumu(o.islem), kalan: kalan.no, giden: giden.no, ...(alanlar.length ? { alanlar } : {}), ...(buro ? { onay: true } : {}), satirSayisi: giden.sayilar.satir, durdur: () => durdur.current, ilerleme: (y, t) => setIlerleme([y, t]), bekle });
+      const s = await birlestirKos({ oturum: birlestirOturumu(o.islem), kalan: kalan.no, giden: giden.no, ...(alanlar.length ? { alanlar } : {}), ...(buro ? { onay: true } : {}), satirSayisi: giden.sayilar.satir, durdur: () => durdur.current, ilerleme: (y, t) => setIlerleme([y, t]), bekle });
       setSonuc({ s, kalan: kalan.no, giden: giden.no });
     } finally {
       setCalisiyor(false);

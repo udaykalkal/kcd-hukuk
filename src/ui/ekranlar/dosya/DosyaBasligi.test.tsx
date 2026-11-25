@@ -69,10 +69,18 @@ describe("Dosya page: header and tabs", () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Geçmişi gör", "Kapat"]);
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Müvekkili değiştir", "Dosyayı birleştir", "Geçmişi gör", "Kapat"]);
     fireEvent.click(within(menu).getByRole("menuitem", { name: "Geçmişi gör" }));
     expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
+  });
+
+  it("Dosyayı birleştir opens a window; with no other dosya of the same kind and client it says so and offers nothing to merge", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Dosyayı birleştir" }));
+    expect(await screen.findByText(/ile birleştirilebilecek dosya yok/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Birleştir…" })).toBeNull();
   });
 
   it("İşlemler offers Yeniden aç, not Kapat, on a closed file", async () => {

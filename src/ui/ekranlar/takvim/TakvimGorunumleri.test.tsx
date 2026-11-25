@@ -452,7 +452,7 @@ describe("Takvim: an entry in the grid", () => {
   it("every kind's class sets its colour from the one kind map", () => {
     const css = readFileSync(join(process.cwd(), "src/ui/gorunum/takvim.css"), "utf8");
     const harita: Record<string, string> = { durusma: "--k-durusma", sure: "--k-sure", gorev: "--k-gorev", toplanti: "--k-toplanti", arabuluculuk: "--k-arb" };
-    for (const [tur, k] of Object.entries(harita)) expect(css).toMatch(new RegExp(`\\.tkv-t-${tur} \\{ --tkv-c: var\\(${k}\\);`));
+    for (const [tur, k] of Object.entries(harita)) expect(css).toMatch(new RegExp(`\\.tkv-t-${tur} \\{ --tkv-w: var\\(${k}-w\\); --tkv-f: var\\(${k}-f\\);`));
   });
 });
 

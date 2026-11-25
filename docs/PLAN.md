@@ -43,8 +43,13 @@ Then: `npm run tam` exit 0 on `faz5/entegrasyon` (the 120 s unit-test limit fail
 a. Icons still to wire (from the icons branch report): Dosyalar row marks by kind (`dosyaIkonu`, `muvekkilIkonu`),
    Bugün cards and Takvim legend by kind, Mali empty-state art and Ekle icons, Pencere `ikon` in MaliFormlari and
    Eşleşmemiş "Müvekkile bağla"; fold the remaining media queries to 600/900/1200/1600 (screens.css, mali.css …).
-b. "Dosyayı birleştir" in the Dosya İşlemler menu (no dosya-merge command exists yet; design like Müvekkil birleştir:
-   never delete, mark "Birleştirildi", undo).
+b. DONE 25.11 (needs a walk on the copies): "Dosyayı birleştir" in the Dosya İşlemler menu. Command `dosyalariBirlestir`
+   (src/alan/dosya/birlestirKomut.ts): same kind and same clients only; every row that names the going dosya (hearings, notes,
+   tahsilat, anlaşma, links) names the staying one; the going dosya stays in its sheet as "Birleştirildi" with a pointer; its Drive
+   link goes into the staying dosya's note; the clients' counts are written again; lines of the going dosya in the live masraf
+   ledger stop the merge (the program never writes that ledger). Run in parts like the client merge (one undo). Merged dosyalar
+   leave the lists and their number opens a "birleştirildi → D-xxxx" page. Walk: do one merge and one undo on a copy, with a
+   hearing, a tahsilat row and a Drive folder.
 c. Asistan: model ids shown to lawyers → plain names chosen in Ayarlar (review "Asistan" section).
 d. Data side (section "Also pending from the earlier session of 25.11" below): everything there that does not need the
    office copies or Google can be built and unit-tested now (stage 3b typed copy kept current, nightly backup workbook

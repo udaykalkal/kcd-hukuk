@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { birlestirmeCiftleri, birlestirmeSecenekleri } from "../oturum/birlestirVeri";
+import { birlestirmeCiftleri, birlestirmeSecenekleri, dosyaTasinacakSatir } from "../oturum/birlestirVeri";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../oturum/sahteOfis";
 import { sahteOturum } from "../oturum/sahteOturum";
 import { baglamaSecenekleri, eslesmemisGirdisi } from "../oturum/eslesmemisVeri";
-import { birlestirGeriAl, birlestirOturumu, muvekkilBirlestirKos } from "./birlestirKos";
+import { birlestirGeriAl, birlestirOturumu, birlestirKos } from "./birlestirKos";
 
 const MUV = SAHTE_DOSYA.muvekkil ?? "";
 const DOSYA = SAHTE_DOSYA.dosya ?? "";
@@ -36,11 +36,11 @@ async function hazir(n: number) {
   return t;
 }
 type Hazir = Awaited<ReturnType<typeof hazir>>;
-const kos = (t: Hazir, ek: { durdur?: () => boolean; satir?: number } = {}) => muvekkilBirlestirKos({ oturum: birlestirOturumu(t.oturum), kalan: "M-0001", giden: "M-0002", satirSayisi: ek.satir ?? 47, durdur: ek.durdur ?? (() => false), ilerleme: () => undefined, bekle: async (ms) => t.ileri(ms) });
+const kos = (t: Hazir, ek: { durdur?: () => boolean; satir?: number } = {}) => birlestirKos({ oturum: birlestirOturumu(t.oturum), kalan: "M-0001", giden: "M-0002", satirSayisi: ek.satir ?? 47, durdur: ek.durdur ?? (() => false), ilerleme: () => undefined, bekle: async (ms) => t.ileri(ms) });
 const davaNolar = (t: Hazir) => t.sheets.hucreler(DOSYA, "DAVALAR").slice(1).map((r) => r[2] ?? "");
 const muv = (t: Hazir) => t.sheets.hucreler(MUV, "MÜVEKKİLLER");
 
-describe("muvekkilBirlestirKos: a real session over the made-up office", () => {
+describe("birlestirKos: a real session over the made-up office", () => {
   it("merges 45 dosyalar and two tahsilat rows in parts, hides the going record, deletes nothing, and one undo takes the whole run back", async () => {
     const t = await hazir(45);
     const once = { davalar: t.sheets.hucreler(DOSYA, "DAVALAR"), tahsilat: t.sheets.hucreler(GELIR, "KCD Tahsilatlar"), muv: muv(t) };
@@ -83,7 +83,7 @@ describe("muvekkilBirlestirKos: a real session over the made-up office", () => {
     const t = await hazir(45);
     const dur = await kos(t, { durdur: () => true });
     expect(dur).toMatchObject({ durduruldu: true, tamam: false, komutlar: [] });
-    const ayni = await muvekkilBirlestirKos({ oturum: birlestirOturumu(t.oturum), kalan: "M-0001", giden: "M-0001", satirSayisi: 0, durdur: () => false, ilerleme: () => undefined, bekle: async () => undefined });
+    const ayni = await birlestirKos({ oturum: birlestirOturumu(t.oturum), kalan: "M-0001", giden: "M-0001", satirSayisi: 0, durdur: () => false, ilerleme: () => undefined, bekle: async () => undefined });
     expect(ayni.hata).toMatchObject({ kod: "ayni_kayit" });
     let parca = 0;
     const yarim = await kos(t, { durdur: () => parca++ >= 1 });
@@ -101,5 +101,30 @@ describe("muvekkilBirlestirKos: a real session over the made-up office", () => {
     const s = await kos(t, { satir: 1 });
     expect(s.tamam).toBe(true);
     expect(nolar()).toEqual(["M-0001"]);
+  });
+
+  it("merges two dosyalar of one client the same way: the going one stays in its tab, marked, and one undo takes it back", async () => {
+    const t = await hazir(0);
+    t.sheets.elleYaz(DOSYA, "DAVALAR", 1, (t.sheets.hucreler(DOSYA, "DAVALAR")[0] ?? []).length + 1, "NOTLAR");
+    for (const [i, no] of ["D-0100", "D-0101"].entries()) {
+      t.sheets.elleYaz(DOSYA, "DAVALAR", i + 4, 1, no);
+      t.sheets.elleYaz(DOSYA, "DAVALAR", i + 4, 2, "Kurgu Ltd");
+      t.sheets.elleYaz(DOSYA, "DAVALAR", i + 4, 3, "M-0001");
+      t.sheets.elleYaz(DOSYA, "DAVALAR", i + 4, 4, "Derdest");
+    }
+    await t.oturum.baglan();
+    const once = t.sheets.hucreler(DOSYA, "DAVALAR");
+    const bas = once[0] ?? [];
+    expect(dosyaTasinacakSatir(t.oturum.al().magaza, "D-0101")).toBe(0);
+    const s = await birlestirKos({ oturum: birlestirOturumu(t.oturum), tur: "dosya", kalan: "D-0100", giden: "D-0101", satirSayisi: 0, durdur: () => false, ilerleme: () => undefined, bekle: async () => undefined });
+    expect(s).toMatchObject({ tamam: true, hata: null });
+    const satir = (no: string) => t.sheets.hucreler(DOSYA, "DAVALAR").find((r) => r[0] === no) ?? [];
+    expect(satir("D-0101")[bas.indexOf("DURUM")]).toBe("Birleştirildi");
+    expect(String(satir("D-0101")[bas.indexOf("NOTLAR")])).toMatch(/^→ D-0100 ile birleştirildi/);
+    expect(satir("D-0100")[bas.indexOf("DURUM")]).toBe("Derdest");
+    expect(t.sheets.hucreler(DOSYA, "DAVALAR")).toHaveLength(once.length);
+    const geri = await birlestirGeriAl(birlestirOturumu(t.oturum), s.komutlar, async (ms) => t.ileri(ms));
+    expect(geri).toEqual({ geriAlinan: 1, hata: null });
+    expect(satir("D-0101")[bas.indexOf("DURUM")]).toBe("Derdest");
   });
 });

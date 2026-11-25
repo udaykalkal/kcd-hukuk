@@ -81,6 +81,16 @@ const sekmeAc = (ad: string) => fireEvent.click(screen.getByRole("tab", { name: 
 
 const sayfa = (okuma: OfisIzgara) => <DosyaSayfa no="D-0001" okuma={okuma} simdi={AN} giris="sor" />;
 
+describe("Dosya page: a merged dosya", () => {
+  it("opens a page that says where it went, with a link to it, and no dosya page", () => {
+    const okuma: OfisIzgara = { ...ofis(), davalar: [["KCD NO", "DURUM", "NOTLAR"], ["D-0001", "Birleştirildi", "→ D-0007 ile birleştirildi (23.11.2026, AY)"], ["D-0007", "Derdest", ""]] };
+    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(okuma)}</OturumSaglayici>);
+    expect(screen.getByRole("heading", { name: "D-0001 birleştirildi" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "D-0007" }).getAttribute("href")).toBe("#dosyalar?k=D-0007");
+    expect(screen.queryByRole("button", { name: "İşlemler" })).toBeNull();
+  });
+});
+
 describe("Dosya page: header and dead controls", () => {
   it("shows no control that can never work, and a real Drive link when the folder is bound", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);

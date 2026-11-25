@@ -67,12 +67,15 @@ function gorunen(satirlar: Record<string, string>[], emekli?: readonly string[])
   return satirlar.filter((s) => !kume.has((s.kayit ?? "").trim()));
 }
 
+/** A dosya merged into another (DURUM Birleştirildi) is kept in the sheet and left out of the lists. */
+const birlesmedi = (s: Record<string, string>): boolean => !birlestirildiMi(s.durum ?? "");
+
 export function davaSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {
-  return gorunen(liste(grid, "dava"), emekli);
+  return gorunen(liste(grid, "dava"), emekli).filter(birlesmedi);
 }
 
 export function icraSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {
-  return gorunen(liste(grid, "icra"), emekli);
+  return gorunen(liste(grid, "icra"), emekli).filter(birlesmedi);
 }
 
 /** The listed clients: a merged one (DURUM Birleştirildi) is kept in the sheet and left out here, the one place the lists read. */
@@ -85,11 +88,11 @@ export function durusmaSatirlari(grid: string[][] | undefined, emekli?: readonly
 }
 
 export function sorusturmaSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {
-  return gorunen(liste(grid, "sorusturma"), emekli);
+  return gorunen(liste(grid, "sorusturma"), emekli).filter(birlesmedi);
 }
 
 export function arabuluculukSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {
-  return gorunen(liste(grid, "arabuluculuk"), emekli);
+  return gorunen(liste(grid, "arabuluculuk"), emekli).filter(birlesmedi);
 }
 
 export type DosyaTur = "dava" | "icra" | "sorusturma" | "arabuluculuk";
@@ -169,6 +172,25 @@ export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string
     }
   }
   return bulunan;
+}
+
+/** The other dosyalar a dosya can be merged with: the same kind, the same clients, not merged, not the dosya itself. */
+export function dosyaBirlestirmeAdaylari(okuma: OfisIzgara | null, no: string): Record<string, string>[] {
+  const b = dosyaBul(okuma, no);
+  if (!okuma || !b) return [];
+  const musteri = (r: Record<string, string>): string => baglantiNolari(r.muvekkilNo).sort().join("+");
+  return turSatirlari(okuma, b.tur).filter((r) => r.kayit !== no && musteri(r) === musteri(b.satir));
+}
+
+/** A dosya that was merged into another: the lists leave it out, its number still opens a page that says where it went ("→ D-0042 ile birleştirildi"). */
+export function birlesmisDosyaBul(okuma: OfisIzgara | null, no: string): { hedef: string } | null {
+  if (!okuma || !no) return null;
+  const grid = { dava: okuma.davalar, icra: okuma.icra, sorusturma: okuma.sorusturma, arabuluculuk: okuma.arabuluculuk };
+  for (const tur of TURLER) {
+    const satir = liste(grid[tur], tur).find((r) => r.kayit === no && birlestirildiMi(r.durum ?? ""));
+    if (satir) return { hedef: [...(satir.not ?? "").matchAll(/→\s*(D-\d+)\s+ile birleştirildi/g)].pop()?.[1] ?? "" };
+  }
+  return null;
 }
 
 /** What a screen asks about a status word: is it closed, is a client passive. */

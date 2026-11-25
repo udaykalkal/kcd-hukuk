@@ -1,7 +1,7 @@
 import { kayitAnahtari, type KayitNo, type RowRef } from "../../cekirdek/kayit";
 import type { OkunanKayit } from "../../veri/oku";
 import type { Adim, Hucre } from "../../veri/plan";
-import { arabulucuMu, kapandiMi } from "../../sema/durumlar";
+import { arabulucuMu, birlestirildiMi, kapandiMi } from "../../sema/durumlar";
 import { damga } from "../ortak";
 
 /** One tab as a planner sees it: the records read, where the tab lives, and which fields it has no column for. */
@@ -191,7 +191,7 @@ export function sonrakiNo(onek: "D" | "M", depo: DosyaDeposu): string {
 
 /**
  * The müvekkil's counts: open dosyalar (Derdest, İstinaf, Yargıtay, Karara çıktı) and all. A dosya listing several clients
- * counts for each; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted (docs/sozlesme/muvekkil-listesi.md).
+ * counts for each; a dosya merged into another (Birleştirildi) counts for nobody; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted (docs/sozlesme/muvekkil-listesi.md).
  */
 export function sayilar(depo: DosyaDeposu, m: string | readonly string[], haric: ReadonlySet<string> = new Set()): { derdest: number; toplam: number } {
   const a = new Set((typeof m === "string" ? [m] : m).map(kayitAnahtari));
@@ -199,7 +199,7 @@ export function sayilar(depo: DosyaDeposu, m: string | readonly string[], haric:
   let toplam = 0;
   for (const tur of DOSYA_TURLERI) {
     for (const k of depo.dosyalar[tur].kayitlar) {
-      if (haric.has(kayitAnahtari(k.kayitNo))) continue;
+      if (haric.has(kayitAnahtari(k.kayitNo)) || birlestirildiMi(metin(k, "durum"))) continue;
       if (!baglantilar(k, "muvekkilNo").some((x) => a.has(kayitAnahtari(x)))) continue;
       if (tur === "arabuluculuk" && arabulucuMu(metin(k, "sifat"))) continue;
       toplam++;

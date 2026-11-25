@@ -6,6 +6,7 @@ import type { Magaza } from "./baglan";
 import { tarafAdi } from "../alan/yazim";
 import { eslesmemisGirdisi } from "./eslesmemisVeri";
 import { depoKur } from "./komutlar";
+import { referansBul } from "../alan/dosya/referans";
 
 /** The AYARLAR key that remembers the pairs a lawyer said are not the same person ("Aynı kişi değil"): one JSON list of `M-0081|M-0249`. */
 export const AYRI_CIFTLER_ANAHTARI = "birlesmeyenCiftler";
@@ -48,9 +49,18 @@ export function birlestirmeSecenekleri(m: Magaza | null, no: string): { no: stri
   return d?.ok ? birlestirmeAdaylari(d.deger, no) : [];
 }
 
-/** True once the going record carries DURUM Birleştirildi: the run of merge commands has done its last part. */
+/** True once the going record (a müvekkil, or a dosya when its number starts with D) carries DURUM Birleştirildi: the run of merge commands has done its last part. */
 export function birlestirmeBitti(m: Magaza | null, giden: string): boolean {
-  const t = m?.dosyalar.muvekkil?.tablolar.find((x) => x.sekme.tur === TUR.muvekkil);
-  const k = t?.okuma?.kayitlar.find((x) => kayitAnahtari(x.kayitNo) === kayitAnahtari(giden));
-  return k !== undefined && birlestirildiMi((k.alanlar.durum?.ham ?? "").trim());
+  const tablolar = /^D-/i.test(giden.trim()) ? (m?.dosyalar.dosya?.tablolar ?? []) : (m?.dosyalar.muvekkil?.tablolar.filter((x) => x.sekme.tur === TUR.muvekkil) ?? []);
+  for (const t of tablolar) {
+    const k = t.okuma?.kayitlar.find((x) => kayitAnahtari(x.kayitNo) === kayitAnahtari(giden));
+    if (k) return birlestirildiMi((k.alanlar.durum?.ham ?? "").trim());
+  }
+  return false;
+}
+
+/** How many rows name a dosya (other than its own and the one it merges into): what a dosya merge will move, to know how many parts to expect. */
+export function dosyaTasinacakSatir(m: Magaza | null, giden: string): number {
+  const d = m ? depoKur(m) : null;
+  return d?.ok ? new Set(referansBul(d.deger.referanslar, giden).map((r) => `${r.dosya}|${r.sekmeId}|${kayitAnahtari(r.kayitNo)}`)).size : 0;
 }

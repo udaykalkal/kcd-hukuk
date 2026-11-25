@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baglantiNolari, davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilListesi, muvekkilinDosyalari, muvekkilSatirlari, type OfisIzgara } from "./sorgular";
+import { baglantiNolari, dosyaBirlestirmeAdaylari, birlesmisDosyaBul, dosyaBul, dosyaSatirlari, davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilListesi, muvekkilinDosyalari, muvekkilSatirlari, type OfisIzgara } from "./sorgular";
 
 const SATIR = [
   { tarih: "22.11.2026", saat: "14:00", dosya: "D-0002", mahkeme: "İkinci" },
@@ -114,5 +114,34 @@ describe("muvekkilListesi", () => {
   });
   it("nothing read gives nothing", () => {
     expect(muvekkilListesi(null, "2026-11-24", null)).toEqual([]);
+  });
+});
+
+describe("merged dosyalar", () => {
+  const BAS = ["KCD NO", "DURUM", "MÜVEKKİL NO", "NOTLAR"];
+  const izgara = (davalar: string[][], icra: string[][] = []): OfisIzgara => ({ davalar, icra, sorusturma: [], arabuluculuk: [], muvekkiller: [], durusmalar: [] });
+  const okuma = izgara([
+    BAS,
+    ["D-0001", "Derdest", "M-0001", ""],
+    ["D-0002", "Derdest", "M-0001", ""],
+    ["D-0003", "Derdest", "M-0002", ""],
+    ["D-0004", "Birleştirildi", "M-0001", "→ D-0001 ile birleştirildi (23.11.2026, AY)"],
+    ["D-0005", "Kapandı", "M-0001", ""],
+  ], [BAS, ["D-0006", "Derdest", "M-0001", ""]]);
+
+  it("leaves a merged dosya out of the lists and the finder", () => {
+    expect(dosyaSatirlari(okuma, "dava").map((s) => s.kayit)).toEqual(["D-0001", "D-0002", "D-0003", "D-0005"]);
+    expect(dosyaBul(okuma, "D-0004")).toBeNull();
+  });
+
+  it("offers as partners the other dosyalar of the same kind and the same clients, merged ones left out", () => {
+    expect(dosyaBirlestirmeAdaylari(okuma, "D-0001").map((s) => s.kayit)).toEqual(["D-0002", "D-0005"]);
+    expect(dosyaBirlestirmeAdaylari(okuma, "D-0003")).toEqual([]);
+    expect(dosyaBirlestirmeAdaylari(okuma, "D-9999")).toEqual([]);
+  });
+
+  it("tells where a merged dosya went, from the note the merge wrote", () => {
+    expect(birlesmisDosyaBul(okuma, "D-0004")).toEqual({ hedef: "D-0001" });
+    expect(birlesmisDosyaBul(okuma, "D-0001")).toBeNull();
   });
 });

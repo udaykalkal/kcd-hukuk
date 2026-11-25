@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from "react";
-import { dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { dosyaGorevleri, sureNolulari } from "../../../alan/kayit/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
@@ -19,6 +19,7 @@ import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
+import { DosyaBirlestir } from "./DosyaBirlestir";
 import { MuvekkilDegistir } from "./MuvekkilDegistir";
 import { NedenFormu } from "./NedenFormu";
 import { OzetSekmesi } from "./OzetSekmesi";
@@ -38,11 +39,24 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
+  const [birlestirFormu, setBirlestirFormu] = useState(false);
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
   const [taslakId, setTaslakId] = useState<string | null>(null);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const birlesmis = bulunan ? null : birlesmisDosyaBul(okuma, no);
+  if (birlesmis) {
+    return (
+      <div className="page">
+        <div className="empty">
+          <h3>{no} birleştirildi</h3>
+          <p>{birlesmis.hedef ? <>Bu dosya <a href={`#dosyalar?k=${encodeURIComponent(birlesmis.hedef)}`}>{birlesmis.hedef}</a> ile birleştirildi.</> : "Bu dosya başka bir dosyayla birleştirildi."} Duruşmalar, işler ve mali kayıtlar orada görünür.</p>
+          <a className="btn" href="#dosyalar">Dosyalara dön</a>
+        </div>
+      </div>
+    );
+  }
   if (!bulunan) {
     return (
       <div className="page">
@@ -103,6 +117,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         />
       ) : null}
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
+      {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in dyp">
           <div className="dyh-sabit">
@@ -120,6 +135,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 simdi,
                 onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
+                onBirlestir: () => setBirlestirFormu(true),
                 onGecmis: () => setSekme("gecmis"),
                 onYeniBelge: () => setYeni(true),
               }}
