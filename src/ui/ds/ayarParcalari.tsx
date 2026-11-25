@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 /**
  * The parts the rebuilt Ayarlar is made of: a card (title, one muted sentence, its state in one line, at most two buttons),
@@ -39,16 +39,56 @@ export interface SekmeTanimi {
   sayi?: number;
 }
 
-/** The tabs at the top of a tool's window. Only the chosen tab's body is on the page. */
+/**
+ * The tabs at the top of a tool's window. Only the chosen tab's body is on the page. When the row is wider than its window it
+ * scrolls sideways, a fade and an arrow at the cut edge say there is more, the chosen tab is brought into view, and the arrow
+ * keys move between the tabs.
+ */
 export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; sekmeler: readonly SekmeTanimi[]; secili: string; onSec: (id: string) => void }) {
+  const kap = useRef<HTMLDivElement>(null);
+  const [tasma, setTasma] = useState({ sol: false, sag: false });
+  const olc = useCallback(() => {
+    const k = kap.current;
+    if (!k) return;
+    const sol = k.scrollLeft > 1;
+    const sag = k.scrollLeft + k.clientWidth < k.scrollWidth - 1;
+    setTasma((o) => (o.sol === sol && o.sag === sag ? o : { sol, sag }));
+  }, []);
+  useEffect(() => {
+    olc();
+    const k = kap.current;
+    if (!k || typeof ResizeObserver === "undefined") return undefined;
+    const r = new ResizeObserver(olc);
+    r.observe(k);
+    return () => r.disconnect();
+  }, [olc, sekmeler]);
+  // the chosen tab is never left behind the cut edge
+  useEffect(() => {
+    kap.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    olc();
+  }, [secili, olc]);
+  const kaydir = (yon: -1 | 1) => kap.current?.scrollBy?.({ left: yon * Math.max(120, (kap.current?.clientWidth ?? 0) * 0.6), behavior: "smooth" });
+  const tus = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = sekmeler.findIndex((s) => s.id === secili);
+    const sonraki = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? sekmeler.length - 1 : null;
+    const hedef = sonraki === null ? undefined : sekmeler[Math.min(sekmeler.length - 1, Math.max(0, sonraki))];
+    if (!hedef) return;
+    e.preventDefault();
+    onSec(hedef.id);
+    kap.current?.querySelectorAll<HTMLElement>('[role="tab"]')[sekmeler.indexOf(hedef)]?.focus();
+  };
   return (
-    <div className="tabs ayar-sekmeler" role="tablist" aria-label={etiket}>
-      {sekmeler.map((s) => (
-        <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
-          {s.ad}
-          {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}
-        </button>
-      ))}
+    <div className="sekme-sar">
+      {tasma.sol ? <button type="button" className="sekme-ok sol" tabIndex={-1} aria-label="Önceki sekmeler" onClick={() => kaydir(-1)}>‹</button> : null}
+      <div ref={kap} className="tabs ayar-sekmeler" role="tablist" aria-label={etiket} onScroll={olc} onKeyDown={tus}>
+        {sekmeler.map((s) => (
+          <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
+            {s.ad}
+            {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}
+          </button>
+        ))}
+      </div>
+      {tasma.sag ? <button type="button" className="sekme-ok sag" tabIndex={-1} aria-label="Sonraki sekmeler" onClick={() => kaydir(1)}>›</button> : null}
     </div>
   );
 }

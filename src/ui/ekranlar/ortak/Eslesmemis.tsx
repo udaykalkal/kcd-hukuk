@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
@@ -6,6 +6,7 @@ import { Pencere, Rakam, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
+import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
 
 export { tutarMetni };
@@ -146,11 +147,12 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const [hepsiOnay, setHepsiOnay] = useState(false);
   const [sira, setSira] = useState<Sira>("toplam");
   const [hedef, setHedef] = useState<Hedef | null>(null);
-  const [calisan, setCalisan] = useState<{ yapilan: number; toplam: number } | null>(null);
-  const [son, setSon] = useState<{ komutlar: string[]; satir: number; mesaj: string } | null>(null);
-  const [bilgi, setBilgi] = useState("");
+  // the run lives outside this window: closing the window does not stop it (eslesmemisCalisma.ts)
+  const { calisan, son, bilgi } = useEslesmemisCalisma();
+  const setCalisan = (calisan: EslesmemisCalisma["calisan"]) => calismaYaz({ calisan });
+  const setSon = (son: EslesmemisCalisma["son"]) => calismaYaz({ son });
+  const setBilgi = (bilgi: string) => calismaYaz({ bilgi });
   const [ayrilan, setAyrilan] = useState<{ ad: string; onceki: string[] } | null>(null);
-  const durdurIstendi = useRef(false);
   const yaz = yazabilir ?? o.profil !== null;
 
   const turler = useMemo(() => TURLER.filter((t) => s?.turler[t] && (!yalniz || t === yalniz)), [s, yalniz]);
@@ -187,7 +189,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       await komut.calistir("kayitMuvekkileBagla", { tur: h.tur, kayitNolar: h.kayitNolar, muvekkil, ...(dosya !== "" ? { dosya } : {}) });
       return;
     }
-    durdurIstendi.current = false;
+    calismaYaz({ durdurIstendi: false });
     setCalisan({ yapilan: 0, toplam: h.kayitNolar.length });
     const r = await eslesmemisBagla({
       oturum: eslesmemisOturumu(o.islem),
@@ -195,7 +197,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       kayitNolar: h.kayitNolar,
       muvekkil,
       ...(dosya !== "" ? { dosya } : {}),
-      durdur: () => durdurIstendi.current,
+      durdur: () => calismaOku().durdurIstendi,
       ilerleme: (yapilan, toplam) => setCalisan({ yapilan, toplam }),
       bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
     });
@@ -247,7 +249,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       isler.set(k, is);
     }
     const toplam = [...isler.values()].reduce((n, i) => n + i.kayitNolar.length, 0);
-    durdurIstendi.current = false;
+    calismaYaz({ durdurIstendi: false });
     setCalisan({ yapilan: 0, toplam });
     const komutlar: string[] = [];
     let yapilan = 0;
@@ -258,7 +260,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
         tur: is.tur,
         kayitNolar: is.kayitNolar,
         muvekkil: is.muvekkil,
-        durdur: () => durdurIstendi.current,
+        durdur: () => calismaOku().durdurIstendi,
         ilerleme: (y) => setCalisan({ yapilan: yapilan + y, toplam }),
         bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
       });
@@ -284,7 +286,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
 
   if (!s) return <p className="small muted">Önce tablolara bağlanın.</p>;
   const durumSatiri = calisan ? (
-    <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
+    <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => calismaYaz({ durdurIstendi: true })}>Durdur</button></p>
   ) : son ? (
     <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
   ) : ayrilan ? (

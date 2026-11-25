@@ -6,6 +6,7 @@ import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 import { Eslesmemis } from "./Eslesmemis";
+import { calismaSifirla } from "./eslesmemisCalisma";
 
 /** docs/VERITABANI.md §8.2d: the rows the program ties by itself are shown for review; "Doğru" writes the number, "Yanlış — ayır" sends them back for good. */
 beforeEach(() => {
@@ -14,6 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  calismaSifirla();
   localStorage.clear();
 });
 
@@ -86,6 +88,20 @@ describe("Mali › Otomatik bağlananlar", () => {
     fireEvent.click(within(p).getByRole("button", { name: "Tahsilat (1)" }));
     expect(within(p).getByText("Cengiz", { selector: "strong" })).toBeTruthy();
     expect(within(p).queryByText("Borsan", { selector: "strong" })).toBeNull();
+  });
+
+  it("each automatic group opens its rows (date, amount, açıklama) before \"Doğru\" is pressed", async () => {
+    const t = await hazir();
+    ac(t);
+    const p = await otomatigeAc();
+    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    expect(within(g).queryByRole("table")).toBeNull();
+    fireEvent.click(within(g).getByRole("button", { name: "Satırları göster" }));
+    const tablo = within(g).getByRole("table", { name: "Borsan satırları" });
+    expect(within(tablo).getAllByRole("row")).toHaveLength(3);
+    expect(tablo.textContent).toContain("1.000,00 TL");
+    expect(tablo.textContent).toContain("500,00 TL");
+    expect(satirlar(t)[1]?.[4] ?? "").toBe("");
   });
 
   it("\"Doğru\" writes MÜVEKKİL NO into the group's rows; it becomes an ordinary tie and the group leaves the list", async () => {

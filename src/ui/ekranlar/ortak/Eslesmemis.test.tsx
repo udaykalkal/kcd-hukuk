@@ -6,6 +6,7 @@ import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 import { Eslesmemis } from "./Eslesmemis";
+import { calismaSifirla } from "./eslesmemisCalisma";
 
 beforeEach(() => {
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
@@ -13,6 +14,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  calismaSifirla();
   localStorage.clear();
 });
 
@@ -269,6 +271,48 @@ describe("Mali › Eşleşmemiş", () => {
     expect(satirlar(t).slice(1, 46).filter((r) => r[4] === "M-0001")).toHaveLength(45);
     // the undo of all parts, in reverse, is tested in servis/eslesmemisKos.test.ts (it waits for the request budget on the clock)
   }, 40000);
+
+  it("closing the pop-up in the middle of a long tie does not stop it: the badge keeps counting down, the tab warns before closing, the window shows the run again", async () => {
+    const t = sahteOturum({ hizliBekle: true });
+    for (let i = 0; i < 45; i++) {
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 1, `T-${String(i + 1).padStart(4, "0")}`);
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 4, "Toplu Ad");
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 8, "10,00");
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 19, "Tahsil edildi");
+    }
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    await eslesmemisAc();
+    // the first write waits at a gate, so the run is surely still going when the window is closed
+    let ac1: () => void = () => undefined;
+    const kapi = new Promise<void>((coz) => (ac1 = coz));
+    const asil = t.sheets.yazCok.bind(t.sheets);
+    t.sheets.yazCok = (async (...a: Parameters<typeof asil>) => {
+      await kapi;
+      return asil(...a);
+    }) as typeof t.sheets.yazCok;
+    fireEvent.click(within(grup("Toplu Ad")).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    await screen.findByText(/Bağlanıyor · \d+ \/ 45/);
+    // close the list window while the parts are still going
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeNull());
+    const olay = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(olay);
+    expect(olay.defaultPrevented).toBe(true);
+    expect(screen.getByText(/Bağlanıyor · \d+ \/ 45/)).toBeTruthy();
+    ac1();
+    // the run goes on to the end without the window
+    await waitFor(() => expect(satirlar(t).slice(1, 46).filter((r) => r[4] === "M-0001")).toHaveLength(45), { timeout: 20000 });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+$/ })).toBeNull(), { timeout: 20000 });
+    const son = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(son);
+    expect(son.defaultPrevented).toBe(false);
+  }, 60000);
 
   it("shows what the sheet says under each opened row, under the group name, and the search finds it", async () => {
     const t = await hazir();
