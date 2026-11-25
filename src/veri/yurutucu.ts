@@ -1,6 +1,6 @@
 import type { HataKodu } from "../cekirdek/hata";
 import type { Deger, RowRef } from "../cekirdek/kayit";
-import { kayitAnahtari } from "../cekirdek/kayit";
+import { kayitAnahtari, numaraParcala, sonrakiNumara } from "../cekirdek/kayit";
 import type { Cakisma, Red, Yanit } from "../cekirdek/yanit";
 import { sutunAd } from "../google/a1";
 import type { SheetsPlug } from "../google/sheets";
@@ -161,11 +161,33 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   }
 
   // ekle: a new row after the last numbered row, never an append
-  for (const a of adimlar) {
-    if (a.tur !== "ekle") continue;
-    const t = anlik.get(a.sekme.sekmeId);
+  const gunlukIdleri = new Map<number, string[]>();
+  for (const a0 of adimlar) {
+    if (a0.tur !== "ekle") continue;
+    const t = anlik.get(a0.sekme.sekmeId);
     if (!t || t.kayitKol === null) return { ...cikti, red: hata("bagli_degil") };
-    const var_ = t.satirlar.get(satirAnahtari(t.sb, a.kayitNo));
+    let a = a0;
+    let var_ = t.satirlar.get(satirAnahtari(t.sb, a.kayitNo));
+    // An activity line never clashes and never blocks the real change: when its id is taken by a row of other content
+    // (another command took the same number while this plan waited), it is written under the next free id instead.
+    if (a0.gunluk && (var_ || emekli(a0.kayitNo))) {
+      const uyumlu = var_?.length === 1 && Object.entries(a0.degerler).every(([alan, v]) => {
+        const tur = tanim(t.sb, alan)?.tur;
+        const s = kanonik(tur, hucre(t, var_?.[0] ?? 0, t.kolon.get(alan) ?? 0));
+        return s === "" || s === kanonik(tur, v);
+      });
+      const parca = numaraParcala(a0.kayitNo);
+      if (!uyumlu && parca) {
+        const kimlikAlani = t.sb.kayitAlani;
+        // the same line may already stand under another id (an earlier attempt that was not read back)
+        const baskaSatirda = [...t.satirlar.values()].some((r) => r.length === 1 && Object.entries(a0.degerler).every(([alan, v]) => alan === kimlikAlani || kanonik(tanim(t.sb, alan)?.tur, hucre(t, r[0] ?? 0, t.kolon.get(alan) ?? 0)) === kanonik(tanim(t.sb, alan)?.tur, v)));
+        if (baskaSatirda) continue;
+        const yeni = sonrakiNumara([...t.satirlar.keys(), ...(silinen ? silinen.satirlar.keys() : []), ...(gunlukIdleri.get(t.sb.sekmeId) ?? [])], parca.onek, parca.etiket);
+        gunlukIdleri.set(t.sb.sekmeId, [...(gunlukIdleri.get(t.sb.sekmeId) ?? []), yeni]);
+        a = { ...a0, kayitNo: yeni as typeof a0.kayitNo, degerler: kimlikAlani in a0.degerler ? { ...a0.degerler, [kimlikAlani]: yeni } : a0.degerler };
+        var_ = undefined;
+      }
+    }
     const istenen: [string, Deger][] = Object.entries(a.degerler);
     for (const [alan] of istenen) if (!t.kolon.has(alan)) return { ...cikti, red: hata("sutun_yok", { sutun: alan }) };
     if (var_ || emekli(a.kayitNo)) {

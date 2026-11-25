@@ -36,7 +36,7 @@ export function etkinlikSatiri(plan: Plan, store: KayitDeposu): Plan {
     [B.kayit]: anaKayit(plan),
     [B.olay]: olayMetni(plan, store),
   });
-  return { ...plan, adimlar: [...plan.adimlar, adim] };
+  return { ...plan, adimlar: [...plan.adimlar, adim.tur === "ekle" ? { ...adim, gunluk: true } : adim] };
 }
 
 function olayMetni(plan: Plan, store: KayitDeposu): string {
