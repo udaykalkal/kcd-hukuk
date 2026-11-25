@@ -1,18 +1,26 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { emsalListesi, emsalOku } from "../../../alan/hukuk/sorgular";
+import { bugun } from "../../../cekirdek/tarih";
+import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { YINELENEN } from "../../app/bosMetin";
 import { Bolum, Kapsul, ListeSatiri } from "../../ds";
+import { useOturumOpsiyonel } from "../../kancalar";
+import { EmsalEkle } from "./EmsalEkle";
 
-export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
+export function Emsal({ okuma, simdi, plug: verilen }: { okuma: OfisIzgara | null; simdi: Date; plug?: IctihatPlug }) {
+  const oturum = useOturumOpsiyonel();
+  const plug = useMemo(() => verilen ?? (oturum?.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [verilen, oturum?.kimlikli]);
+  const [ekleAcik, setEkleAcik] = useState(false);
   const [arama, setArama] = useState("");
   const [yon, setYon] = useState<"" | "Lehe" | "Aleyhe">("");
   const okunan = emsalOku(okuma?.emsaller);
   const satirlar = okunan.durum === "okundu" ? emsalListesi(okunan.satirlar, { arama, ...(yon ? { yon } : {}) }) : [];
 
   return (
-    <Bolum baslik="Emsal" eylemler={<button type="button" className="btn ghost sm" disabled title="Emsal henüz bu ekrandan eklenemez.">Emsal ekle</button>}>
+    <Bolum baslik="Emsal" eylemler={plug ? <button type="button" className="btn primary sm" onClick={() => setEkleAcik(true)}>Emsal ekle</button> : undefined}>
       <>
+        {ekleAcik && plug ? <EmsalEkle plug={plug} bugun={bugun(simdi)} onKapat={() => setEkleAcik(false)} /> : null}
         {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin." : "Önce tablolara bağlanın."}</p> : null}
         {okunan.durum === "salt_okunur" ? <p>{YINELENEN}</p> : null}
         {okunan.durum === "okundu" ? (
