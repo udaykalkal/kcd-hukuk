@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BugunVeri } from "../bugun/sorgular";
 import { cakismaMetinleri, cakismalar, sehir } from "./cakisma";
-import { ayEkle, ayIzgarasi, ayKaydir, haftaIzgarasi, haftaMetni, ayMetni } from "./izgara";
+import { ayEkle, ayIzgarasi, ayKaydir, haftaIzgarasi, haftaMetni, haftaNo, ayMetni } from "./izgara";
 import { sonucsuzDurusmalar } from "./sonucsuz";
 import { takvimOgeleri, type TakvimOgesi } from "./ogeler";
 
@@ -184,5 +184,20 @@ describe("hearing time (U2)", () => {
     const v = veri({ durusmalar: [durusma("E-1", "2026-11-25", "10:35"), durusma("E-2", "2026-11-25", "11:30"), durusma("E-3", "2026-11-25", "16:00")] });
     const d = Object.fromEntries(takvimOgeleri(v, { ...S, simdi: an("2026-11-25T12:20") }).map((x) => [x.kayitNo, x.durum]));
     expect(d).toEqual({ "E-1": "gecmis_sonucsuz", "E-2": "acik", "E-3": "acik" });
+  });
+});
+
+describe("haftaNo", () => {
+  it("the ISO week number lawyers use with courts", () => {
+    expect(haftaNo("2026-11-23")).toBe(48);
+    expect(haftaNo("2026-11-29")).toBe(48);
+    expect(haftaNo("2026-11-30")).toBe(49);
+    expect(haftaNo("2026-01-01")).toBe(1);
+  });
+  it("the days around New Year belong to the week of their Thursday", () => {
+    expect(haftaNo("2026-12-31")).toBe(53);
+    expect(haftaNo("2027-01-01")).toBe(53);
+    expect(haftaNo("2027-01-04")).toBe(1);
+    expect(haftaNo("2024-12-30")).toBe(1);
   });
 });

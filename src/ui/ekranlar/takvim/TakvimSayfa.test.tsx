@@ -77,10 +77,10 @@ describe("Takvim: writing", () => {
         <Kabuk simdi={new Date("2026-11-26T20:00:00Z")} />
       </OturumSaglayici>,
     );
-    const bildirim = await screen.findByRole("status", { name: "Sonucu girilmemiş duruşmalar" });
-    expect(bildirim.textContent).toContain("1 duruşmanın sonucu girilmemiş");
+    const bildirim = await screen.findByRole("status", { name: "Sonuç bekleyen duruşmalar" });
+    expect(bildirim.textContent).toContain("1 duruşmanın sonucu bekleniyor");
     fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
-    const liste = await screen.findByRole("dialog", { name: "Sonucu girilmemiş duruşmalar" });
+    const liste = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
     await act(async () => {
       fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
     });

@@ -47,6 +47,18 @@ export const gorunenMahkeme = bellek((girdi: string): string => {
 /** A party (person, company, or several in one cell) as it is read: Turkish capitals, foreign words by the plain rule. */
 export const gorunenTaraf = bellek((girdi: string): string => kisaltmalariKoru(tarafAdi(girdi).deger));
 
+const KISA_IL: Readonly<Record<string, string>> = { İstanbul: "İst.", Ankara: "Ank.", İzmir: "İzm." };
+
+/** A court for one line of a calendar item: "İstanbul 39. İş Mahkemesi" → "İst. 39. İş" (the biggest cities by three letters, the word Mahkemesi dropped). */
+export const mahkemeKisa = bellek((girdi: string): string => {
+  const tam = gorunenMahkeme(girdi);
+  const jetonlar = tam.split(" ");
+  const ilk = jetonlar[0] ?? "";
+  if (KISA_IL[ilk]) jetonlar[0] = KISA_IL[ilk];
+  const kisa = jetonlar.join(" ").replace(/\s+Mahkemesi$/u, "").trim();
+  return kisa === "" ? tam : kisa;
+});
+
 const KUYRUK = new Set(["a.ş.", "aş", "ltd.", "ltd", "şti.", "şti", "limited", "şirketi", "anonim", "tic.", "tic", "san.", "san", "ticaret", "sanayi", "sanayii", "ve", "&"]);
 
 /** A company name without its trade-form tail ("… Tic. ve San. Ltd. Şti."); the whole name when nothing else would be left. */
