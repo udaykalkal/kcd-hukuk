@@ -229,7 +229,7 @@ describe("Takvim: month", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(within(ay).getByRole("button", { name: /28 Kasım 2026, kayıt yok/ }));
     const form = await screen.findByRole("form", { name: "Yeni duruşma" });
-    expect((within(form).getByLabelText("Tarih") as HTMLInputElement).value).toBe("2026-11-28");
+    expect((within(form).getByLabelText("Tarih") as HTMLInputElement).value).toBe("28.11.2026");
   });
 
   it("arrow keys move between days and Enter's button opens the day; T goes to today", async () => {

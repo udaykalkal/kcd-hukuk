@@ -42,7 +42,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
   if (/^takvimBuro\./.test(anahtar)) return typeof d === "string";
-  if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz") return bool(d);
+  if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz" || anahtar === "denemeKayitlariGoster") return bool(d);
   return true;
 }
 

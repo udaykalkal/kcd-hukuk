@@ -178,3 +178,11 @@ describe("sonucsuzDurusmalar", () => {
     expect(r.yeni.map((x) => x.kayitNo)).toEqual(["E-6"]);
   });
 });
+
+describe("hearing time (U2)", () => {
+  it("a same-day hearing is 'gecmis_sonucsuz' only 60 minutes after its start", () => {
+    const v = veri({ durusmalar: [durusma("E-1", "2026-11-25", "10:35"), durusma("E-2", "2026-11-25", "11:30"), durusma("E-3", "2026-11-25", "16:00")] });
+    const d = Object.fromEntries(takvimOgeleri(v, { ...S, simdi: an("2026-11-25T12:20") }).map((x) => [x.kayitNo, x.durum]));
+    expect(d).toEqual({ "E-1": "gecmis_sonucsuz", "E-2": "acik", "E-3": "acik" });
+  });
+});

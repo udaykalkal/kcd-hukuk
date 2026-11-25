@@ -85,7 +85,7 @@ describe("Bugün: görev", () => {
     const pencere = await screen.findByRole("dialog", { name: "Görevi düzenle" });
     const alan = within(pencere).getByLabelText("Ne yapılacak?") as HTMLInputElement;
     expect(alan.value).toBe("Dilekçeyi yaz");
-    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("2026-11-25");
+    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("25.11.2026");
     fireEvent.change(alan, { target: { value: "Cevap dilekçesini yaz" } });
     await act(async () => {
       fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
@@ -266,7 +266,7 @@ describe("Dosya sayfası: süre", () => {
     ac(t, "#dosyalar?k=D-0001");
     await menudenSec("Cevap süresi", "Düzenle");
     const pencere = await screen.findByRole("dialog", { name: "Süreyi düzenle" });
-    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("2026-12-17");
+    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("17.12.2026");
     fireEvent.change(within(pencere).getByLabelText("Son gün"), { target: { value: "2026-12-18" } });
     const kaydet = within(pencere).getByRole("button", { name: "Kaydet" }) as HTMLButtonElement;
     expect(kaydet.disabled).toBe(true);
@@ -296,7 +296,7 @@ describe("Takvim: duruşma", () => {
       fireEvent.click(await screen.findByRole("menuitem", { name: "Tarihi değiştir" }));
     });
     const tasi = await screen.findByRole("dialog", { name: "Duruşmanın tarihini değiştir" });
-    expect((within(tasi).getByLabelText("Tarih") as HTMLInputElement).value).toBe("2026-12-10");
+    expect((within(tasi).getByLabelText("Tarih") as HTMLInputElement).value).toBe("10.12.2026");
     fireEvent.change(within(tasi).getByLabelText("Tarih"), { target: { value: "2026-12-15" } });
     await act(async () => {
       fireEvent.click(within(tasi).getByRole("button", { name: "Kaydet" }));

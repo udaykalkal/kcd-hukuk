@@ -76,11 +76,11 @@ describe("Agent panel of a dosya", () => {
     await agentAc();
     fireEvent.click(screen.getByRole("button", { name: "Süreleri çıkar" }));
     expect(kutu().value).toMatch(/süreleri ve tarihleri çıkar: $/);
-    expect((screen.getByLabelText("İş") as HTMLSelectElement).value).toBe("takvim");
+    expect(screen.getByRole("button", { name: "İşi kaldır: Tarih ve süreleri çıkar" })).toBeTruthy();
     expect(document.activeElement).toBe(kutu());
     expect(kutu().selectionStart).toBe(kutu().value.length);
     fireEvent.click(screen.getByRole("button", { name: "Dilekçe yaz" }));
-    expect((screen.getByLabelText("İş") as HTMLSelectElement).value).toBe("yaz");
+    expect(screen.getByRole("button", { name: "İşi kaldır: Dilekçe ya da belge yaz" })).toBeTruthy();
     expect(istemler).toHaveLength(0);
   });
 

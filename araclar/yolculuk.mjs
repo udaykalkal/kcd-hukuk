@@ -4,10 +4,21 @@ import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { chromium, webkit } from "playwright";
 
 const KOK = join(dirname(fileURLToPath(import.meta.url)), "..", "dist-sahte");
 const SURE_SINIRI = 15_000;
+const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+/** The pages the accessibility check opens (U13): a hash address and a word that shows the page has been drawn. */
+const AXE_SAYFALARI = [
+  ["#bugun", /İyi günler/],
+  ["#dosyalar", /Dosyalar/],
+  ["#dosyalar?k=D-0001", /D-0001/],
+  ["#takvim", /Takvim/],
+  ["#mali", /Mali/],
+  ["#ayarlar", /Ayarlar/],
+];
 
 /** Serves the one built file. Nothing else exists, so any other request is a failure. */
 function sunucu() {
@@ -273,7 +284,7 @@ const YOLCULUKLAR = [
       await sayfa.reload();
       await ayarlarBaglanti(sayfa);
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
       // the list survives the reload; once the page is connected again the network is back, so the page may already
       // have written the item by itself before the panel is looked at: both are right, the dosya page decides
       const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });
@@ -305,7 +316,7 @@ const YOLCULUKLAR = [
       await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
-      await form.getByRole("button", { name: "Müvekkili ekle" }).click();
+      await form.getByRole("button", { name: "Müvekkili kaydet" }).click();
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       await bildirim.waitFor();
       bekle(((await bildirim.textContent()) ?? "").includes("Müvekkil eklendi · M-0289"), "yeni numarayı söylemeli");
@@ -337,19 +348,64 @@ const YOLCULUKLAR = [
         return f;
       };
       const f = await form();
-      await f.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await f.getByRole("button", { name: "Duruşmayı kaydet" }).click();
       await sayfa.getByText("Google Takvim ile eşit").waitFor();
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       bekle(((await bildirim.textContent()) ?? "").includes("Duruşma eklendi"), "Duruşma eklendi demeli");
       // the same day and hour again for the same dosya is refused in plain words
       const g = await form();
-      await g.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await g.getByRole("button", { name: "Duruşmayı kaydet" }).click();
       await sayfa.getByRole("alert", { name: "Komut sonucu" }).getByText(/aynı gün ve saatte/).waitFor();
       await baglam.close();
       return sorunlar;
     },
   },
 ];
+
+/**
+ * Known findings of screens another change is still rebuilding (the Mali cards: aria-label that does not contain the visible
+ * text; the Mali chart: a control inside a control). They are listed by page and part of the selector, so this list only ever
+ * shrinks: delete a line when its screen is fixed.
+ */
+const AXE_BEKLEYEN = { "#mali": [".cb-svg"] };
+
+/** Only "serious" and "critical" findings fail the run; the rest are reported by axe's own tools, not here. */
+async function axeDenetle(sayfa, ad) {
+  const yoksay = AXE_BEKLEYEN[ad] ?? [];
+  await sayfa.addScriptTag({ content: AXE });
+  const sonuc = await sayfa.evaluate(async (yoksay) => {
+    // eslint-disable-next-line no-undef
+    const r = await axe.run(document, { resultTypes: ["violations"] });
+    return r.violations
+      .filter((v) => v.impact === "serious" || v.impact === "critical")
+      .map((v) => ({ ...v, nodes: v.nodes.filter((n) => !yoksay.some((y) => n.target.join(" ").includes(y))) }))
+      .filter((v) => v.nodes.length > 0)
+      .map((v) => ({ kural: v.id, etki: v.impact, say: v.nodes.length, ornek: v.nodes.slice(0, 3).map((n) => n.target.join(" ")) }));
+  }, yoksay);
+  if (sonuc.length) throw new Error(`${ad}: ${sonuc.map((v) => `${v.kural} (${v.etki}, ${v.say}): ${v.ornek.join(" ; ")}`).join(" | ")}`);
+}
+
+YOLCULUKLAR.push({
+  ad: "erişilebilirlik (axe): Bugün, Dosyalar, dosya sayfası, Takvim, Mali, Ayarlar'da ciddi ya da kritik ihlal yok",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    const ihlaller = [];
+    for (const [hash, kelime] of AXE_SAYFALARI) {
+      await sayfa.evaluate((h) => { location.hash = h; }, hash);
+      await sayfa.getByText(kelime).first().waitFor();
+      await sayfa.waitForTimeout(300);
+      try {
+        await axeDenetle(sayfa, hash);
+      } catch (e) {
+        ihlaller.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+    await baglam.close();
+    if (ihlaller.length) throw new Error(ihlaller.join(" || "));
+    return sorunlar;
+  },
+});
 
 const TARAYICILAR = [
   ["webkit", webkit],

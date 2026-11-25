@@ -176,7 +176,7 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Yeni müvekkil" }));
     const p = await screen.findByRole("dialog", { name: /Yeni müvekkil oluştur/ });
     expect((within(p).getByLabelText("Ad / unvan") as HTMLInputElement).value).toBe("Modavizyon");
-    fireEvent.click(within(p).getByRole("button", { name: "Müvekkili ekle" }));
+    fireEvent.click(within(p).getByRole("button", { name: "Müvekkili kaydet" }));
     await waitFor(() => expect(satirlar(t)[4]?.[4]).toMatch(/^M-/));
     const no = satirlar(t)[4]?.[4];
     expect([4, 5, 6, 7].map((i) => satirlar(t)[i]?.[4])).toEqual([no, no, no, no]);

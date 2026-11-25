@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
+import { bugunuBol, gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
@@ -49,14 +49,6 @@ function eylemTuru(x: Satir): EylemTuru {
 }
 
 const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "Süre", toplanti: "Toplantı", gorev: "Görev", arabuluculuk: "Arabuluculuk" };
-function ton(s: Satir): string {
-  if (s.tur === "durusma") return "deniz";
-  if (s.tur === "toplanti") return "gok";
-  if (s.tur === "arabuluculuk") return "yaprak";
-  if (s.tur === "gorev") return "tas";
-  return s.acil === "kirmizi" ? "kiremit" : s.acil === "sari" ? "gul" : "kum";
-}
-
 type Gazete =
   | { faz: "okunuyor" }
   | { faz: "hata"; metin: string }
@@ -181,12 +173,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
 
   function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0) {
     const geciken = bolum === "geciken";
-    const t = ton(x);
     const baslik = x.dosya ? <a className="bg-t bg-bag" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>{x.baslik}</a> : <span className="bg-t">{x.baslik}</span>;
     return (
       <li key={`${x.tur}-${x.kayitNo}`} className={`bg-row${x.dosya ? " bg-link" : ""}${yapildi ? " ke-bitti-satir" : ""}`}>
         <span className="bg-saat num">{x.saat || "—"}</span>
-        <span className={`bg-tur bg-t-${t}`}>{TUR_ETIKET[x.tur]}</span>
+        <span className={`bg-tur tur-chip ${x.tur}`}>{TUR_ETIKET[x.tur]}</span>
         <span className="bg-main">{baslik}{x.alt || yapildi ? <span className="bg-alt">{yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt}</span> : null}</span>
         <span className="bg-end">
           {filtre === "herkes" && x.sorumlu ? <span className="bg-kim" title={x.sorumlu}>{bas(x.sorumlu)}</span> : null}
@@ -194,6 +185,25 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />
         </span>
       </li>
+    );
+  }
+
+  /** One day's rows. Today splits in two when an hour has passed: "Sonuç bekleniyor" (result first), then "Sırada". */
+  function gunSatirlari(gun: string, satirlar: readonly Satir[]) {
+    const liste = yapilanlarla(gun, satirlar);
+    const goster = (l: typeof liste) => <ul className="bg-rows">{l.map((y, i) => satirGor(y.satir, gun, y.yapildi, i))}</ul>;
+    if (gun !== gunIso) return goster(liste);
+    const bekNo = new Set(bugunuBol(liste.map((y) => y.satir), gunIso, simdi).bekleyen.map((r) => r.kayitNo));
+    if (bekNo.size === 0) return goster(liste);
+    const bek = liste.filter((y) => bekNo.has(y.satir.kayitNo));
+    const sirada = liste.filter((y) => !bekNo.has(y.satir.kayitNo));
+    return (
+      <>
+        <h4 className="bg-alt-baslik bg-bekliyor">Sonuç bekleniyor</h4>
+        {goster(bek)}
+        {sirada.length > 0 ? <h4 className="bg-alt-baslik">Sırada</h4> : null}
+        {sirada.length > 0 ? goster(sirada) : null}
+      </>
     );
   }
 
@@ -250,7 +260,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
                         {[0, 6].includes(haftaGunu(b.gun.gun)) ? <span className="bg-hs">hafta sonu</span> : null}
                         <span className="count">{b.gun.satirlar.length} kayıt</span>
                       </h3>
-                      <ul className="bg-rows">{yapilanlarla(b.gun.gun, b.gun.satirlar).map((y, i) => satirGor(y.satir, b.gun.gun, y.yapildi, i))}</ul>
+                      {gunSatirlari(b.gun.gun, b.gun.satirlar)}
                     </div>
                   ),
                 )

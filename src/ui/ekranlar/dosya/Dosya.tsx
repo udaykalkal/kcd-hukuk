@@ -19,6 +19,8 @@ import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { IsBlok } from "./IsBlok";
 import { NedenFormu } from "./NedenFormu";
 import { OzetKart } from "./OzetKart";
+import { gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim/sorgular";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { siradakiler } from "./siradaki";
 import { SureBlok, sureTablosu } from "./SureBlok";
 
@@ -111,8 +113,10 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const gun = bugun(simdi);
   const durusmalar = durusmaSonra(durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit), gun);
   const sureler = sureTablosu(okuma);
-  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), gun);
-  const ilk = sira[0];
+  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), zamanIso(simdi));
+  // a hearing whose hour has passed waits for its result; the next thing is the first one that is still ahead
+  const bekleyen = sira.find((r) => r.bekliyor);
+  const ilk = sira.find((r) => !r.bekliyor);
   const kagit = kagitDosyasi(tur, satir);
   const taslak = taslaklar.find((t) => t.id === taslakId) ?? taslaklarDosya(kayit)[0];
   const yazilanlar = taslaklarDosya(kayit);
@@ -175,11 +179,11 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               <div className="dh-crumb small muted">
                 <a href="#dosyalar">Dosyalar</a>
                 <span>{" · "}</span>
-                {muvekkil ? <a href={"#dosyalar?m=" + encodeURIComponent(muvekkil.kayit ?? "")}>{hucre(satir, "muvekkil")}</a> : hucre(satir, "muvekkil")}
+                {muvekkil ? <a href={"#dosyalar?m=" + encodeURIComponent(muvekkil.kayit ?? "")}>{gorunenTaraf(hucre(satir, "muvekkil"))}</a> : gorunenTaraf(hucre(satir, "muvekkil"))}
               </div>
               <h2 className="dh-title serif">{konu}</h2>
               <div className="dh-meta">
-                <span className="ellipsis-2">{hucre(satir, "merci")} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{kayit}</span></span>
+                <span className="ellipsis-2">{gorunenMahkeme(hucre(satir, "merci"))} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{kayit}</span></span>
               </div>
               <div className="dh-chips">
                 <span className="chip">{TUR_AD[tur]}</span>
@@ -187,6 +191,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
                 {hucre(satir, "sorumlu") ? <span className="chip">{hucre(satir, "sorumlu")}</span> : null}
               </div>
+              {bekleyen ? <p className="dy-siradaki dl2-s-bekliyor">{bekleyen.ne} · {bekleyen.zaman}</p> : null}
               {ilk ? <p className={`dy-siradaki dl2-s-${ilk.ton}`}>Sıradaki: {ilk.zaman} {ilk.ne}</p> : null}
             </div>
             <div className="dh-tools" ref={menuKutu}>
@@ -219,7 +224,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                     <li key={r.anahtar} className="row tall nx">
                       <span className={`when num dl2-s-${r.ton}`}>{r.zaman}</span>
                       <span className="main"><span className="t">{r.ne}</span>{r.alt ? <span className="s num">{r.alt}</span> : null}</span>
-                      {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ne} dosya={kayit} simdi={simdi} /> : null}
+                      {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
                     </li>
                   ))}
                 </ul>
@@ -272,7 +277,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 <div className="stat"><span className="eyebrow">Masraf bakiyesi</span><span className="v num">—</span></div>
               </div>
             ) : null}
-            {sekme === "gecmis" ? <div className="empty compact"><p>Geçmiş bu okumada yok. Not ve yazışma hücre yazmaz.</p></div> : null}
+            {sekme === "gecmis" ? <div className="empty compact"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
           </div>
         </div>
       </div>

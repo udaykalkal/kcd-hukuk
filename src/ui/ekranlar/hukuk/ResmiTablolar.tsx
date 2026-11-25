@@ -37,7 +37,7 @@ export function ResmiTablolar({ tablo, onTablo }: { tablo: ResmiGirdi; onTablo: 
     <section className="card sh">
       <div className="card-h"><h3 className="card-t">Resmî tablolar</h3></div>
       <div className="card-b">
-        <p>Kaydedilmedi. Bu bilgisayarda durur, tabloya yazılmaz. Örnek tarife yoktur.</p>
+        <p>Girdikleriniz bu bilgisayarda kalır, tablolara yazılmaz. Örnek tarife yoktur.</p>
         <div className="sh-form">
           {SATIRLAR.map((satir) => (
             <div className="field" key={satir.alan}>

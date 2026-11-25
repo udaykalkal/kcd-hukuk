@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
+import { bugun } from "../../../cekirdek/tarih";
 import { Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
+import { tabloSatirlari } from "./tabloSatiri";
 
 type Acik = { tur: "ekle"; ad: string } | { tur: "duzelt"; ad: string; a: string; b: string } | null;
 
@@ -44,41 +46,68 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   );
 }
 
-/** The office's own reference values, kept in the connection file with who changed what and when (K-185, Q-26). */
-export function ResmiTablolarKayitli() {
+/** The office's own reference values, kept in the connection file with who changed what and when (K-185, Q-26). One line per table. */
+export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const o = useOturum();
   const komut = useKomut();
   const g = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<Acik>(null);
   const [gecmis, setGecmis] = useState<string | null>(null);
+  const [satirAcik, setSatirAcik] = useState<string | null>(null);
   if (!g) return null;
   const secili = acik ? g.find((t) => t.tanim.ad === acik.ad) : undefined;
+  const satirlar = tabloSatirlari(g, bugun(simdi));
+  const eksik = satirlar.filter((s) => !s.var).length;
   return (
     <section className="card sh">
-      <div className="card-h"><h3 className="card-t">Resmî tablolar</h3></div>
+      <div className="card-h">
+        <h3 className="card-t">Resmî tablolar</h3>
+        {eksik > 0 ? <span className="chip warn">{eksik} tablo girilmedi</span> : null}
+      </div>
       <div className="card-b">
-        <p className="small muted">Değerleri ofis girer; örnek tarife yoktur. Bir değer girilene kadar hesaplar "Önce resmî değerleri girin" der.</p>
-        {g.map((t) => (
-          <div key={t.tanim.ad} className="field" aria-label={t.tanim.baslik} role="group">
-            <strong>{t.tanim.baslik}</strong> <span className="small muted">{t.tanim.salt ? "Programın kendi verisi" : t.durum}{t.son ? ` · ${t.son}` : ""}{t.elle ? ` · güncel: ${t.elle.z}` : ""}</span>
-            {t.bozuk ? <p className="small" role="alert">Kayıtlı değer okunamadı; yeni bir satır eklenirse yerine yazılır.</p> : null}
-            {t.satirlar.map((s) => (
-              <div key={s.a} className="btn-row">
-                <span>{s.goster}</span>
-                <span className="num">{s.b}</span>
-                {t.tanim.salt ? null : <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzelt", ad: t.tanim.ad, a: s.a, b: s.b })}>Düzelt</button>}
+        <p className="small muted">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
+        <div className="hk-tablo-liste">
+          {satirlar.map((s) => {
+            const t = g.find((x) => x.tanim.ad === s.ad);
+            if (!t) return null;
+            return (
+              <div key={s.ad} className="hk-trow" role="group" aria-label={s.baslik}>
+                <strong className="hk-tad">{s.baslik}</strong>
+                <div className="hk-tdeger">
+                  {s.var ? (
+                    s.salt ? <span className="small muted">{s.deger}</span> : (
+                      <>
+                        <span className="hk-tfig">{s.parcalar.map((p, i) => <span key={`${p.ad}-${i}`}>{p.ad ? <span className="small muted">{p.ad} </span> : null}<span className="num">{p.b}</span>{i < s.parcalar.length - 1 ? <span className="muted"> · </span> : null}</span>)}</span>
+                        <span className={`small ${s.isaretsiz ? "hk-uyari" : "muted"}`}>{s.tarih}</span>
+                      </>
+                    )
+                  ) : <span className="chip warn">Girilmedi</span>}
+                </div>
+                {t.tanim.salt ? null : (
+                  <div className="hk-teylem">
+                    <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "ekle", ad: t.tanim.ad })}>Satır ekle</button>
+                    <button type="button" className="btn ghost sm" disabled={t.satirlar.length === 0} aria-expanded={satirAcik === t.tanim.ad} onClick={() => setSatirAcik(satirAcik === t.tanim.ad ? null : t.tanim.ad)}>Satırlar</button>
+                    <button type="button" className="btn ghost sm" disabled={t.satirlar.length === 0 || komut.calisiyor} onClick={() => void komut.calistir("resmiTabloGuncelIsaretle", { tablo: t.tanim.ad })}>Güncel olarak işaretle</button>
+                    <button type="button" className="btn ghost sm" disabled={t.gecmis.length === 0} onClick={() => setGecmis(gecmis === t.tanim.ad ? null : t.tanim.ad)}>Geçmiş</button>
+                  </div>
+                )}
+                {t.bozuk ? <p className="small hk-tdetay" role="alert">Kayıtlı değer okunamadı; yeni bir satır eklenirse yerine yazılır.</p> : null}
+                {satirAcik === t.tanim.ad ? (
+                  <div className="hk-tdetay">
+                    {t.satirlar.map((r) => (
+                      <div key={r.a} className="btn-row">
+                        <span>{r.goster}</span>
+                        <span className="num">{r.b}</span>
+                        <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzelt", ad: t.tanim.ad, a: r.a, b: r.b })}>Düzelt</button>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {gecmis === t.tanim.ad ? <ul className="small hk-tdetay">{t.gecmis.map((h, i) => <li key={i}>{h.z} · {h.kim} · {h.ne}</li>)}</ul> : null}
               </div>
-            ))}
-            {t.tanim.salt ? null : (
-              <div className="btn-row">
-                <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "ekle", ad: t.tanim.ad })}>Satır ekle</button>
-                <button type="button" className="btn ghost sm" disabled={t.satirlar.length === 0 || komut.calisiyor} onClick={() => void komut.calistir("resmiTabloGuncelIsaretle", { tablo: t.tanim.ad })}>Güncel olarak işaretle</button>
-                <button type="button" className="btn ghost sm" disabled={t.gecmis.length === 0} onClick={() => setGecmis(gecmis === t.tanim.ad ? null : t.tanim.ad)}>Geçmiş</button>
-              </div>
-            )}
-            {gecmis === t.tanim.ad ? <ul className="small">{t.gecmis.map((h, i) => <li key={i}>{h.z} · {h.kim} · {h.ne}</li>)}</ul> : null}
-          </div>
-        ))}
+            );
+          })}
+        </div>
       </div>
       {acik && secili ? <SatirFormu tablo={secili} acik={acik} onKapat={() => setAcik(null)} /> : null}
     </section>

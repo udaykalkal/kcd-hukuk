@@ -4,7 +4,7 @@ import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../al
 import { csvMetni } from "../../../cekirdek/csv";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
-import { Pencere, SayfaliListe } from "../../ds";
+import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
@@ -74,8 +74,8 @@ export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (
       </select>
       {durum.donem === "aralik" ? (
         <>
-          <input className="input mali-gun" type="date" aria-label="Başlangıç günü" value={durum.bas} max={durum.bit || undefined} onChange={(e) => guncelle({ bas: e.target.value })} />
-          <input className="input mali-gun" type="date" aria-label="Bitiş günü" value={durum.bit} min={durum.bas || undefined} onChange={(e) => guncelle({ bit: e.target.value })} />
+          <TarihAlani id="mali-bas" etiket="Başlangıç günü" deger={durum.bas} onDegis={(bas) => guncelle({ bas })} kisayol={false} takvim={false} />
+          <TarihAlani id="mali-bit" etiket="Bitiş günü" deger={durum.bit} onDegis={(bit) => guncelle({ bit })} kisayol={false} takvim={false} />
         </>
       ) : null}
     </>

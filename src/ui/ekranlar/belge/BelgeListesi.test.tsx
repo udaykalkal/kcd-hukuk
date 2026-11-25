@@ -35,9 +35,10 @@ const ac = (t: SahteOturum) =>
     </OturumSaglayici>,
   );
 const satirlar = (t: SahteOturum) => (t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "BELGE KAYITLARI") as string[][]).slice(1);
-const satir = (ad: string) => screen.getByText(ad).closest(".bl-satir") as HTMLElement;
-const menu = async (ad: string, madde: string) => {
-  fireEvent.click(within(satir(ad)).getByRole("button", { name: `${ad} işlemleri` }));
+/** A row by its title; a saved row's title is the document's own ("Cevap v1.docx" is "Cevap"). */
+const satir = (baslik: string) => screen.getByText(baslik).closest(".bl-satir") as HTMLElement;
+const menu = async (dosyaAdi: string, madde: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `${dosyaAdi} işlemleri` }));
   await act(async () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: madde }));
   });
@@ -59,22 +60,22 @@ describe("Belgeler", () => {
     expect(screen.getByText(/Yeni belge/, { selector: "p" })).toBeTruthy();
   });
 
-  it("two lines per row: the title, then dosya · müvekkil · tür, and the count says how many", async () => {
+  it("two lines per row: the document's own title, then dosya · v1 · day, and the count says how many", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
-    expect(satir("Cevap v1.docx").querySelector(".dl2-l2")?.textContent).toContain("dilekçe");
-    expect(satir("İhtarname v1.pdf").querySelector(".dl2-l2")?.textContent).toContain("Dosyasız");
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    expect(satir("Cevap").querySelector(".dl2-l2")?.textContent).toMatch(/^D-0001 · v1 · \d{2}\.\d{2}\.\d{4}$/);
+    expect(satir("İhtarname").querySelector(".dl2-l2")?.textContent).toMatch(/^Dosyasız · v1 · /);
     expect(screen.getByRole("status").textContent).toBe("2 belge");
   });
 
   it("the search folds Turkish letters and the address keeps it", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.change(screen.getByLabelText("Belge ara"), { target: { value: "IHTARNAME" } });
-    await waitFor(() => expect(screen.queryByText("Cevap v1.docx")).toBeNull());
-    expect(screen.getByText("İhtarname v1.pdf")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText("Cevap")).toBeNull());
+    expect(screen.getByText("İhtarname")).toBeTruthy();
     expect(location.hash).toBe("#belgeler?ara=IHTARNAME");
   });
 
@@ -82,53 +83,53 @@ describe("Belgeler", () => {
     const t = await hazir();
     taslakMetinden("Yeni taslak", "Sayın Mahkeme", "2026-11-23T07:00:00Z", "AY", "D-0001");
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
-    fireEvent.click(screen.getByRole("button", { name: "Kaydedilmemiş" }));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    fireEvent.click(screen.getByRole("button", { name: /^Kaydedilmemiş \d/ }));
     expect(screen.getByText("Yeni taslak")).toBeTruthy();
-    expect(screen.queryByText("Cevap v1.docx")).toBeNull();
+    expect(screen.queryByText("Cevap")).toBeNull();
     expect(location.hash).toBe("#belgeler?gor=kaydedilmedi");
-    fireEvent.click(screen.getByRole("button", { name: "Drive’da" }));
-    expect(screen.getByText("Cevap v1.docx")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Drive’da \d/ }));
+    expect(screen.getByText("Cevap")).toBeTruthy();
     expect(screen.queryByText("Yeni taslak")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Tümü" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Tümü \d/ }));
     expect(screen.getByText("Yeni taslak")).toBeTruthy();
   });
 
   it("a filter is chosen in the Filtreler panel, shows as a chip, and the chip removes it", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.click(screen.getByRole("button", { name: /^Filtreler/ }));
     const panel = screen.getByRole("dialog", { name: "Filtreler" });
     // only the groups the data has: no kanal yet, but tür, dosya and yazan
     expect(within(panel).getByText("Tür")).toBeTruthy();
     expect(within(panel).queryByText("Kanal")).toBeNull();
     fireEvent.click(within(panel).getByLabelText("ihtarname"));
-    expect(screen.queryByText("Cevap v1.docx")).toBeNull();
-    expect(screen.getByText("İhtarname v1.pdf")).toBeTruthy();
+    expect(screen.queryByText("Cevap")).toBeNull();
+    expect(screen.getByText("İhtarname")).toBeTruthy();
     expect(location.hash).toBe("#belgeler?tur=ihtarname");
     fireEvent.click(within(panel).getByRole("button", { name: "Uygula" }));
     fireEvent.click(screen.getByRole("button", { name: "Tür: ihtarname süzgecini kaldır" }));
-    expect(screen.getByText("Cevap v1.docx")).toBeTruthy();
+    expect(screen.getByText("Cevap")).toBeTruthy();
   });
 
   it("the sort by name puts the rows in Turkish order", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "ad" } });
     const adlar = [...document.querySelectorAll(".bl-satir .dl2-l1")].map((x) => x.textContent);
-    expect(adlar).toEqual(["Cevap v1.docx", "İhtarname v1.pdf"]);
+    expect(adlar).toEqual(["Cevap", "İhtarname"]);
   });
 
   it("the three states carry the Belge window's chip: unsaved warns, Drive'da has its version, Sunuldu has channel and day", async () => {
     const t = await hazir();
     taslakMetinden("Yeni taslak", "Sayın Mahkeme", "2026-11-23T07:00:00Z", "AY", "D-0001");
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     const taslak = within(satir("Yeni taslak")).getByText("Taslak · kaydedilmedi");
     expect(taslak.className).toContain("warn");
-    expect(within(satir("Cevap v1.docx")).getByText("Drive'da · v1").className).toContain("good");
+    expect(within(satir("Cevap")).getByText("Drive'da · v1").className).toContain("good");
     await menu("Cevap v1.docx", "Sunuldu olarak işaretle");
     const f = await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" });
     fireEvent.change(within(f).getByLabelText("Kanal"), { target: { value: "UYAP" } });
@@ -136,9 +137,9 @@ describe("Belgeler", () => {
       fireEvent.click(within(f).getByRole("button", { name: "İşaretle" }));
     });
     await waitFor(() => expect(satirlar(t).some((r) => r.includes("Gönderildi"))).toBe(true));
-    await waitFor(() => expect(within(satir("Cevap v1.docx")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
+    await waitFor(() => expect(within(satir("Cevap")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
     // a sunuldu record's own removal stays closed
-    fireEvent.click(within(satir("Cevap v1.docx")).getByRole("button", { name: "Cevap v1.docx işlemleri" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
     expect((await screen.findByRole("menuitem", { name: "Kaydı kaldır" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -146,7 +147,7 @@ describe("Belgeler", () => {
     const t = await hazir();
     const taslak = taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme\n\nCevap metni", "2026-11-23T07:00:00Z", "AY", "D-0001");
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     const grup = screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" });
     expect(within(grup).getByText("Cevap dilekçesi")).toBeTruthy();
     expect(grup.textContent).toContain("Sayfa yenilenirse kaybolur");
@@ -170,21 +171,58 @@ describe("Belgeler", () => {
     expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
   });
 
-  it("a saved row opens its Drive file, and its menu offers Drive'da aç", async () => {
+  it("a saved row opens the preview pane inside the program: title, meta, state and the buttons; a draft still opens the Belge window", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
-    const bag = satir("Cevap v1.docx").querySelector("a.bl-ac") as HTMLAnchorElement;
-    expect(bag.href).toBe("https://drive.google.com/file/d/drv-1/view");
-    expect(bag.target).toBe("_blank");
-    fireEvent.click(within(satir("Cevap v1.docx")).getByRole("button", { name: "Cevap v1.docx işlemleri" }));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    expect(satir("Cevap").querySelector("a.bl-ac")).toBeNull();
+    fireEvent.click(satir("Cevap").querySelector("button.bl-ac") as HTMLElement);
+    const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
+    expect(within(pano).getByRole("heading", { name: "Cevap" })).toBeTruthy();
+    expect(pano.textContent).toContain("D-0001");
+    expect(pano.textContent).toContain("v1");
+    expect(within(pano).getByText("Drive'da · v1")).toBeTruthy();
+    const drive = within(pano).getByRole("link", { name: "Drive’da aç" }) as HTMLAnchorElement;
+    expect(drive.href).toBe("https://drive.google.com/file/d/drv-1/view");
+    expect(drive.target).toBe("_blank");
+    expect(within(pano).getByRole("button", { name: "Asistan’a ver" })).toBeTruthy();
+    expect(within(pano).getByRole("button", { name: "Sunuldu olarak işaretle" })).toBeTruthy();
+    // the row's own menu still offers Drive'da aç
+    fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
     expect(await screen.findByRole("menuitem", { name: "Drive’da aç" })).toBeTruthy();
+    fireEvent.click(within(pano).getByRole("button", { name: "Önizlemeyi kapat" }));
+    expect(screen.queryByRole("complementary", { name: "Belge önizleme" })).toBeNull();
+  });
+
+  it("the preview's Sunuldu olarak işaretle opens the same window as the row menu", async () => {
+    const t = await hazir();
+    ac(t);
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    fireEvent.click(satir("Cevap").querySelector("button.bl-ac") as HTMLElement);
+    const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
+    fireEvent.click(within(pano).getByRole("button", { name: "Sunuldu olarak işaretle" }));
+    expect(await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" })).toBeTruthy();
+  });
+
+  it("a view chip is drawn only when it would change the list, with its count", async () => {
+    const t = await hazir();
+    ac(t);
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    // two saved rows, both on Drive and both this week: Drive'da and Bu hafta would change nothing, Sunuldu and Kaydedilmemiş find nothing
+    const chipler = () => [...document.querySelectorAll(".dl2-gor")].map((x) => x.textContent);
+    expect(chipler()[0]).toBe("Tümü 2");
+    expect(chipler().some((x) => /^Sunuldu/.test(x ?? ""))).toBe(false);
+    expect(chipler().some((x) => /^Drive’da/.test(x ?? ""))).toBe(false);
+    expect(chipler().some((x) => /^Kaydedilmemiş/.test(x ?? ""))).toBe(false);
+    taslakMetinden("Yeni taslak", "Metin", "2026-11-23T07:00:00Z", "AY", "D-0001");
+    await waitFor(() => expect(chipler().some((x) => /^Kaydedilmemiş 1$/.test(x ?? ""))).toBe(true));
+    expect(chipler().some((x) => /^Drive’da 2$/.test(x ?? ""))).toBe(true);
   });
 
   it("a record is removed into the removal log; its Drive file is not touched", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     await menu("Cevap v1.docx", "Kaydı kaldır");
     const f = await screen.findByRole("dialog", { name: "Kaydı kaldır" });
     expect(f.textContent).toContain("Drive’daki dosyaya dokunulmaz");
@@ -197,12 +235,12 @@ describe("Belgeler", () => {
   it("the info of a row is corrected from its menu", async () => {
     const t = await hazir();
     ac(t);
-    await waitFor(() => expect(document.body.textContent).toContain("Cevap v1.docx"));
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     await menu("İhtarname v1.pdf", "Bilgisini düzelt");
     const f = await screen.findByRole("dialog", { name: "Belge bilgisini düzelt" });
     fireEvent.change(within(f).getByLabelText("Yeni değer"), { target: { value: "İhtarname v2.pdf" } });
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Bilgiyi kaydet" }));
     });
     await waitFor(() => expect(satirlar(t).some((r) => r.includes("İhtarname v2.pdf"))).toBe(true));
   });
