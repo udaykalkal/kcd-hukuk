@@ -7,6 +7,7 @@ import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
 import { muvekkilCozucu } from "./gecerliVeri";
+import { trKarsilastir } from "../cekirdek/sirala";
 
 export { redAnahtari } from "../alan/aktarim/kesin";
 
@@ -136,5 +137,5 @@ export function baglamaSecenekleri(m: Magaza | null): BaglamaSecenegi[] {
       ad: ham(k, "ad") || k.kayitNo,
       dosyalar: dosyalar.filter((d) => bagNolari(d, "muvekkilNo").some((n) => kayitAnahtari(n) === kayitAnahtari(k.kayitNo))).map((d) => ({ no: d.kayitNo, ad: [d.kayitNo, ham(d, "karsi"), ham(d, "esas")].filter(Boolean).join(" · ") })),
     }))
-    .sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+    .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }

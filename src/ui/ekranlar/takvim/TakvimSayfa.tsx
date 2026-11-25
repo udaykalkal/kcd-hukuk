@@ -22,6 +22,7 @@ import { SonucsuzBildirimi, SonucsuzPenceresi } from "./SonucsuzDurusmalar";
 import { OgeDugmesi } from "./TakvimOge";
 import { OgePenceresi } from "./OgePenceresi";
 import { adresOku, adresYaz, type TakvimDurumu, type TakvimGorunumu } from "./takvimAdres";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 const GORUNUMLER: readonly { id: TakvimGorunumu; ad: string }[] = [
   { id: "hafta", ad: "Hafta" },
@@ -129,7 +130,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   const kaydir = (n: number) => degistir({ t: d.g === "ay" ? ayKaydir(d.t, n) : gunEkle(d.t, 7 * n) });
   const ekipAd = useMemo(() => new Map((o.magaza?.baglanti?.ekip ?? []).filter((e) => e.aktif).map((e) => [e.kisa, e.ad])), [o.magaza]);
   const sayim = (f: (x: TakvimOgesi) => boolean) => tum.filter(f).length;
-  const burolar = [...new Set((veri?.dosyalar ?? []).map((x) => (x.buro ?? "").trim()).filter((x) => x !== ""))].sort((a, b) => a.localeCompare(b, "tr"));
+  const burolar = [...new Set((veri?.dosyalar ?? []).map((x) => (x.buro ?? "").trim()).filter((x) => x !== ""))].sort((a, b) => trKarsilastir(a, b));
   const gruplar: FiltreGrubu[] = [
     { id: "buro", ad: "Büro", secili: d.burolar, secenekler: burolar.map((b) => ({ deger: b, adet: sayim((x) => x.buro === b) })) },
     { id: "sorumlu", ad: "Sorumlu", secili: d.sorumlular, secenekler: [...ekipAd].map(([kisa, ad]) => ({ deger: kisa, adet: sayim((x) => x.kisiler.includes(kisa)), etiket: ad && ad !== kisa ? `${ad} (${kisa})` : kisa })) },
