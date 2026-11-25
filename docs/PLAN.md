@@ -641,6 +641,11 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
+- [ ] **4a.9b The first load is clean, with no list for the lawyers** (owner, 25.11.2026: "you will have to solve
+      all on your own at the first DB preparation … start from clean, organised data"). Decisions for every kind of
+      question: `docs/VERITABANI.md` §8.2c. Being built: the rules return no question for those shapes; "Tümünü
+      uygula"; the import's report shows düzeltilen · olduğu gibi bırakılan · olası çift müvekkil (the only list a
+      person sees). At the first load: copy the tables in (3a), apply everything, keep the report.
 - [ ] **4a.8 stage 3a — the tables in the database** (design: `docs/VERITABANI.md` §8.6, decided 25.11.2026).
       (1) relay: the tab store, the seven calls, the copy-in from Sheets, the history line, the write ceiling, no
       delete; (2) page: `sheetsDb` plug and the `kaynak` setting; (3) all unit tests and journeys green in both
