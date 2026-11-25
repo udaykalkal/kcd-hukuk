@@ -906,7 +906,7 @@ test("veritabanı kapısı: yalnız yönetici, yalnız deneme ortamı; üye ve g
   assert.equal(d.status, 200);
   const dj = await d.json();
   assert.equal(dj.sayilar.dosyalar, 3);
-  assert.equal(dj.kota.yazilan, 1);
+  assert.equal(dj.kota.yazilan, 2); // the record and the counter beside it
   assert.equal((await fetch(`${a.taban}/aktarici/db/kayit?koleksiyon=dosyalar&id=D-0001`, { headers: h("uye@example.test") })).status, 403);
   assert.equal((await fetch(`${a.taban}/aktarici/db/kayit?koleksiyon=dosyalar&id=..%2Fx`, { headers: h("sahip@example.test") })).status, 400);
   // no other verb and no other address under the door

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { GUNLUK_YAZMA_SINIRI, PARTI, aktarimHatasi, alanlarYaz, degerOku, degerYaz, veritabaniKapisi } from "./veritabani.mjs";
 
 /** A stand-in for Google: the identity server and Firestore. Records every request. */
-function sahteGoogle({ kimlikVar = true, commitDurum = 200, sayim = 7 } = {}) {
+function sahteGoogle({ kimlikVar = true, commitDurum = 200, sayim = 7, kotaVar = null, kotaDurum = 200 } = {}) {
   const istekler = [];
   const getir = async (adres, init = {}) => {
     istekler.push({ adres, yontem: init.method ?? "GET", govde: init.body ? JSON.parse(init.body) : undefined, yetki: init.headers?.authorization });
@@ -15,6 +15,7 @@ function sahteGoogle({ kimlikVar = true, commitDurum = 200, sayim = 7 } = {}) {
       if (!kimlikVar) throw new Error("ENOTFOUND");
       return adres.endsWith("/token") ? cevap(200, JSON.stringify({ access_token: "hizmet-jetonu" })) : cevap(200, "kcd-proje");
     }
+    if (adres.includes("/documents/kota/")) return kotaVar === null ? cevap(404, {}) : cevap(kotaDurum, { fields: { yazilan: { integerValue: String(kotaVar) } } });
     if (adres.endsWith(":commit")) return cevap(commitDurum, {});
     if (adres.endsWith(":runAggregationQuery")) return cevap(200, [{ result: { aggregateFields: { n: { integerValue: String(sayim) } } } }]);
     if (adres.includes("/dosyalar/D-0001")) return cevap(200, { fields: alanlarYaz({ konu: "Kira", tutar: 125050, kapali: false, muvekkiller: ["M-0001"] }) });
@@ -61,11 +62,12 @@ test("aktarım hizmetin kendi kimliğiyle, yalnız seçilen ortamın içine yaza
   const g = sahteGoogle();
   const db = veritabaniKapisi({ getir: g.getir, saat: () => new Date("2026-11-25T10:00:00Z") });
   const s = await db.aktar({ ortam: "deneme", koleksiyon: "dosyalar", kayitlar: [KAYIT] });
-  assert.deepEqual(s, { ok: true, yazilan: 1, kalan: GUNLUK_YAZMA_SINIRI - 1 });
+  assert.deepEqual(s, { ok: true, yazilan: 1, kalan: GUNLUK_YAZMA_SINIRI - 2 });
   const c = g.istekler.find((i) => i.adres.endsWith(":commit"));
   assert.equal(c.yontem, "POST");
   assert.equal(c.yetki, "Bearer hizmet-jetonu");
-  assert.equal(c.govde.writes.length, 1);
+  assert.equal(c.govde.writes.length, 2);
+  assert.deepEqual(c.govde.writes[1].transform, { document: "projects/kcd-proje/databases/(default)/documents/kota/2026-11-25", fieldTransforms: [{ fieldPath: "yazilan", increment: { integerValue: "2" } }] });
   assert.equal(c.govde.writes[0].update.name, "projects/kcd-proje/databases/(default)/documents/ortam/deneme/dosyalar/D-0001");
   assert.equal(c.govde.writes[0].update.fields.tutar.integerValue, "125050");
   assert.equal(c.govde.writes[0].update.fields._aktarim.stringValue, "2026-11-25T10:00:00.000Z");
@@ -84,24 +86,35 @@ test("gerçek ortam, ayar açmadıkça yazılmaz", async () => {
 test("günlük yazma sınırı aşılmaz; ertesi gün sayaç sıfırlanır", async () => {
   const g = sahteGoogle();
   let an = new Date("2026-11-25T10:00:00Z");
-  const db = veritabaniKapisi({ getir: g.getir, saat: () => an, sinir: 5 });
+  const db = veritabaniKapisi({ getir: g.getir, saat: () => an, sinir: 6 });
   const uc = { ortam: "deneme", koleksiyon: "gorevler", kayitlar: [{ id: "G-1" }, { id: "G-2" }, { id: "G-3" }] };
   assert.equal((await db.aktar(uc)).ok, true);
   assert.deepEqual(await db.aktar(uc), { ok: false, kod: "gunluk_sinir", kalan: 2 });
   assert.equal(g.istekler.filter((i) => i.adres.endsWith(":commit")).length, 1);
-  assert.deepEqual(db.kota(), { gun: "2026-11-25", yazilan: 3, kalan: 2, sinir: 5 });
+  assert.deepEqual(db.kota(), { gun: "2026-11-25", yazilan: 4, kalan: 2, sinir: 6 });
   an = new Date("2026-11-26T00:00:01Z");
   assert.equal((await db.aktar(uc)).ok, true);
-  assert.equal(db.kota().yazilan, 3);
+  assert.equal(db.kota().yazilan, 4);
 });
 
 test("yanıtı gelmeyen yazma da sayılır (yazılmış olabilir); Google'ın reddi adıyla döner", async () => {
   const red = sahteGoogle({ commitDurum: 403 });
   const db = veritabaniKapisi({ getir: red.getir, sinir: 10 });
   assert.deepEqual(await db.aktar({ ortam: "deneme", koleksiyon: "notlar", kayitlar: [{ id: "N-1" }] }), { ok: false, kod: "db_yetki_yok", durum: 403 });
-  assert.equal(db.kota().yazilan, 1);
+  assert.equal(db.kota().yazilan, 2);
   const kota = veritabaniKapisi({ getir: sahteGoogle({ commitDurum: 429 }).getir });
   assert.equal((await kota.aktar({ ortam: "deneme", koleksiyon: "notlar", kayitlar: [{ id: "N-1" }] })).kod, "db_kota");
+});
+
+test("günün sayacı veritabanında durur: hizmet yeniden başlasa da kota baştan başlamaz; sayaç okunamazsa yazılmaz", async () => {
+  const onceki = sahteGoogle({ kotaVar: 17_990 });
+  const db = veritabaniKapisi({ getir: onceki.getir, saat: () => new Date("2026-11-25T10:00:00Z") });
+  const on = { ortam: "deneme", koleksiyon: "notlar", kayitlar: Array.from({ length: 10 }, (_, i) => ({ id: `N-${i}` })) };
+  assert.deepEqual(await db.aktar(on), { ok: false, kod: "gunluk_sinir", kalan: 10 });
+  assert.equal(onceki.istekler.some((i) => i.adres.endsWith(":commit")), false);
+  assert.equal((await db.kotaTazele()).yazilan, 17_990);
+  const okunmuyor = veritabaniKapisi({ getir: sahteGoogle({ kotaVar: 5, kotaDurum: 500 }).getir });
+  assert.deepEqual(await okunmuyor.aktar(on), { ok: false, kod: "db_hata" });
 });
 
 test("Google Cloud dışında (geliştiricinin bilgisayarı) veritabanı yok denir, hata fırlatılmaz", async () => {

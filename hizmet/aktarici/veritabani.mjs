@@ -87,12 +87,30 @@ export function aktarimHatasi({ ortam, koleksiyon, kayitlar }, canliAcik = false
 export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canliAcik = () => false, sinir = GUNLUK_YAZMA_SINIRI } = {}) {
   let gun = "";
   let yazilan = 0;
+  let okundu = false; // whether today's count was read from the database since this process started
   const bugun = () => saat().toISOString().slice(0, 10);
   const sayacYenile = () => {
     if (gun !== bugun()) {
       gun = bugun();
       yazilan = 0;
+      okundu = false;
     }
+  };
+  // The day's count is kept in the database itself (`kota/<gün>`), added to in the same commit as the records, so a
+  // restart of the service cannot start the allowance again. Read once per day per process.
+  const kotaYolu = (k) => `${k.kok}/kota/${gun}`;
+  const sayaciOku = async (k) => {
+    if (okundu) return true;
+    let y;
+    try {
+      y = await getir(`${TABAN}/${kotaYolu(k)}`, { headers: { authorization: `Bearer ${k.t}` } });
+    } catch {
+      return false;
+    }
+    if (y.status === 200) yazilan = Math.max(yazilan, Number((await y.json()).fields?.yazilan?.integerValue ?? 0));
+    else if (y.status !== 404) return false;
+    okundu = true;
+    return true;
   };
   const meta = async (yol) => {
     const y = await getir(`${META}/${yol}`, { headers: { "metadata-flavor": "Google" } });
@@ -106,10 +124,19 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
   };
 
   return {
-    /** How many writes went out today and how many remain. */
+    /** How many writes went out today and how many remain. `tazele` reads today's count from the database first. */
     kota() {
       sayacYenile();
       return { gun, yazilan, kalan: Math.max(0, sinir - yazilan), sinir };
+    },
+    async kotaTazele() {
+      sayacYenile();
+      try {
+        await sayaciOku(await kimlik());
+      } catch {
+        /* not on Google Cloud: the in-memory count stands */
+      }
+      return this.kota();
     },
 
     /** Writes one batch of records of one collection into an environment. A record with the same id is replaced whole. */
@@ -117,16 +144,20 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
       const hata = aktarimHatasi(istek, canliAcik());
       if (hata) return { ok: false, kod: hata };
       sayacYenile();
-      if (yazilan + istek.kayitlar.length > sinir) return { ok: false, kod: "gunluk_sinir", kalan: Math.max(0, sinir - yazilan) };
       let k;
       try {
         k = await kimlik();
       } catch {
         return { ok: false, kod: "db_yok" }; // not on Google Cloud (a developer's computer): there is no database to reach
       }
+      // without today's count nothing is written: an unknown count is not treated as zero
+      if (!(await sayaciOku(k))) return { ok: false, kod: "db_hata" };
+      if (yazilan + istek.kayitlar.length + 1 > sinir) return { ok: false, kod: "gunluk_sinir", kalan: Math.max(0, sinir - yazilan) };
       const writes = istek.kayitlar.map(({ id, ...alanlar }) => ({
         update: { name: `${k.kok}/ortam/${istek.ortam}/${istek.koleksiyon}/${id}`, fields: alanlarYaz({ ...alanlar, _aktarim: saat().toISOString() }) },
       }));
+      // the counter goes up in the same commit as the records (itself one write)
+      writes.push({ transform: { document: kotaYolu(k), fieldTransforms: [{ fieldPath: "yazilan", increment: { integerValue: String(writes.length + 1) } }] } });
       // counted before the call: a request whose answer is lost may still have been written
       yazilan += writes.length;
       let y;
@@ -136,7 +167,7 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
         return { ok: false, kod: "baglanti_yok" };
       }
       if (y.status !== 200) return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : y.status === 429 ? "db_kota" : "db_hata", durum: y.status };
-      return { ok: true, yazilan: writes.length, kalan: Math.max(0, sinir - yazilan) };
+      return { ok: true, yazilan: istek.kayitlar.length, kalan: Math.max(0, sinir - yazilan) };
     },
 
     /** How many records each collection of an environment holds (one cheap counting query per collection). */

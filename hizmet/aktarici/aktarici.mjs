@@ -1232,7 +1232,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
         const s = await db.say(u.searchParams.get("ortam") ?? "deneme");
         if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "ortam_yok" ? 400 : 502, { kod: s.kod });
-        return yanit(res, 200, { sayilar: s.sayilar, kota: db.kota() });
+        return yanit(res, 200, { sayilar: s.sayilar, kota: await db.kotaTazele() });
       }
       // one record as it lies in the database, to check an import against its source
       if (yol === `${KOK}/db/kayit`) {
