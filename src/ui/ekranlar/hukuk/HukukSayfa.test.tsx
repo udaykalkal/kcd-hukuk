@@ -47,10 +47,10 @@ describe("Hukuk › Hesapla", () => {
   it("a calculator whose table is missing says so at the top and in the result, with a link to the tables", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^AAÜT/ }));
-    const satir = await screen.findByText(/AAÜT 2026 girilmedi · Resmî tablolar'dan yönetici girer/);
+    fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
+    const satir = await screen.findByText(/Bilirkişi ücreti 2026 girilmedi · Resmî tablolar'dan yönetici girer/);
     expect(satir).toBeTruthy();
-    expect(screen.getByText(/AAÜT girilmemiş/)).toBeTruthy();
+    expect(screen.getByText(/Bilirkişi ücreti girilmemiş/)).toBeTruthy();
     expect(screen.queryByText("—")).toBeNull();
     fireEvent.click(within(satir.closest("p")!).getByRole("button", { name: /Resmî tablolar/ }));
     expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
@@ -59,10 +59,10 @@ describe("Hukuk › Hesapla", () => {
   it("with the table typed, the result is worked line by line and can be copied", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Gecikme zammı/ }));
-    fireEvent.change(screen.getByLabelText("Asıl alacak"), { target: { value: "100.000,00" } });
-    fireEvent.change(screen.getByLabelText("Gecikilen ay"), { target: { value: "24" } });
-    fireEvent.change(screen.getByLabelText("Aylık oran (%)"), { target: { value: "3" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
+    fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
+    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
     const sonuc = (await screen.findByText("Sonuç")).closest(".lk")!;
     expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect((sonuc as HTMLElement).querySelectorAll("ol li").length).toBeGreaterThan(0);
@@ -76,10 +76,10 @@ describe("Hukuk › Dosyaya kaydet", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Gecikme zammı/ }));
-    fireEvent.change(screen.getByLabelText("Asıl alacak"), { target: { value: "100.000,00" } });
-    fireEvent.change(screen.getByLabelText("Gecikilen ay"), { target: { value: "24" } });
-    fireEvent.change(screen.getByLabelText("Aylık oran (%)"), { target: { value: "3" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Bilirkişi ücreti/ }));
+    fireEvent.change(screen.getByLabelText("Çalışma saati"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("Taban ücret"), { target: { value: "1.000,00" } });
+    fireEvent.change(screen.getByLabelText("Saat ücreti"), { target: { value: "200,00" } });
     fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
     const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
     fireEvent.change(within(pencere).getByLabelText("Hangi dosya?"), { target: { value: "D-0001" } });

@@ -9,7 +9,7 @@ describe("hesap katalog", () => {
   it("lists each built calculator exactly once, the seven first ones among them", () => {
     const idler = HESAP_GRUPLARI.flatMap((g) => g.var.map((k) => k.id));
     expect(new Set(idler).size).toBe(idler.length);
-    for (const id of ["aaut", "arabuluculuk", "asgari", "bilirkisi", "faiz", "gecikme", "infaztarihleri"]) expect(idler).toContain(id);
+    for (const id of ["asgari", "bilirkisi", "infaztarihleri"]) expect(idler).toContain(id);
   });
   it("no group has an empty page: a built calculator or a Yakında line", () => {
     for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length + HESAP_MODULLERI.filter((m) => m.grup === g.ad).length).toBeGreaterThan(0);

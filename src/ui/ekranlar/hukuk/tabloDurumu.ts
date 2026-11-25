@@ -1,4 +1,4 @@
-import { faizTablosu, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
+import { type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 
 /** One table a calculation reads, and whether the office has entered it. Nothing here holds a legal number. */
@@ -31,34 +31,13 @@ interface Tanim {
   istege?: boolean;
 }
 
-const AAUT: Tanim = { ad: "aaut", baslik: "AAÜT", var: (t) => dolu(t.aautMaktu) && dolu(t.aautOran) }; // katman: baslik-degil
-const ARB: Tanim = { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", var: (t) => dolu(t.arbAsgari) && dolu(t.arbOran) };
 const BLK: Tanim = { ad: "bilirkisi", baslik: "Bilirkişi ücreti", var: (t) => dolu(t.blkTaban) && dolu(t.blkSaat) };
 const ASGARI: Tanim = { ad: "asgari-ucret", baslik: "Asgari ücret", var: (t) => dolu(t.asgariBrut) };
 const KIDEM: Tanim = { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", var: (t) => dolu(t.kidemTavan), istege: true };
-const gecikme = (kanun: string): Tanim => ({
-  ad: "gecikme-zammi",
-  baslik: "Gecikme zammı",
-  var: (t) => dolu(kanun === "VUK" ? t.gzVuk : kanun === "5510" ? t.gz5510 : t.gz6183),
-});
-const faiz = (tur: string): Tanim | null =>
-  tur === "ticari"
-    ? { ad: "ticari-avans", baslik: "Ticari avans faizi", var: (t) => faizTablosu("ticari", t).length > 0 }
-    : tur === "ttk"
-      ? { ad: "ttk-1530", baslik: "TTK 1530 faizi", var: (t) => faizTablosu("ttk", t).length > 0 }
-      : tur === "elle"
-        ? null
-        : { ad: "yasal-faiz", baslik: "Yasal faiz", var: (t) => faizTablosu("yasal", t).length > 0 };
-
-/** Which tables a calculation reads. `secenek`: the kanun of a gecikme zammı, the kind of a faiz ("yasal", "ticari", "ttk", "elle"). */
-export function gerekenTanimlar(arac: HesapAraci, secenek = ""): Tanim[] {
-  if (arac === "aaut") return [AAUT];
-  if (arac === "arabuluculuk") return [ARB];
+/** Which tables a calculation reads. */
+export function gerekenTanimlar(arac: HesapAraci): Tanim[] {
   if (arac === "bilirkisi") return [BLK];
-  if (arac === "asgari") return [ASGARI, KIDEM];
-  if (arac === "gecikme") return [gecikme(secenek)];
-  const f = faiz(secenek || "yasal");
-  return f ? [f] : [];
+  return [ASGARI, KIDEM];
 }
 
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
@@ -88,9 +67,9 @@ function satirYaz(baslik: string, t: TabloGorunumu | undefined, bugunIso: string
  * The state of the tables a calculation needs, from the data. `tablo` says whether a value is entered (it is the same
  * typed form the calculators read, so it works connected or not); `gorunum` (connected only) adds the day it is in force.
  */
-export function tabloDurumu(arac: HesapAraci, secenek: string, tablo: ResmiGirdi, gorunum: readonly TabloGorunumu[] | null, bugunIso: string): TabloDurumu {
+export function tabloDurumu(arac: HesapAraci, tablo: ResmiGirdi, gorunum: readonly TabloGorunumu[] | null, bugunIso: string): TabloDurumu {
   const tablolar: GerekenTablo[] = [];
-  for (const t of gerekenTanimlar(arac, secenek)) {
+  for (const t of gerekenTanimlar(arac)) {
     const var_ = t.var(tablo);
     if (!var_ && t.istege) continue;
     if (!var_) {

@@ -24,7 +24,7 @@ const evreOku = (v: string | undefined): Evre => (v === "sonra" || v === "satis"
 const faizKismi: HesapModulu = {
   id: "faiz-kismi",
   grup: "Usul ve genel",
-  ad: "Faiz · kısmi ödemeli",
+  ad: "Faiz",
   ne: "Yasal, ticari avans, temerrüt ya da sözleşme faizi; ara ödemeler önce masrafa, sonra faize, sonra anaparaya sayılır.",
   alanlar: [
     { ad: "ana", etiket: "Anapara", tur: "para", not: "Örnek 485.000,00" },
@@ -172,7 +172,7 @@ const karsiVekalet: HesapModulu = {
 const arabuluculuk: HesapModulu = {
   id: "arabuluculuk-dilimli",
   grup: "Usul ve genel",
-  ad: "Arabuluculuk ücreti (dilimli)",
+  ad: "Arabuluculuk ücreti",
   ne: "Anlaşma tutarının dilimlerine göre ücret ve taraf payı; anlaşma olmazsa asgari ücret.",
   alanlar: [
     { ad: "anlasma", etiket: "Sonuç", tur: "secim", secenekler: [{ id: "evet", ad: "Anlaşma sağlandı" }, { id: "hayir", ad: "Anlaşma sağlanamadı" }], varsayilan: "evet" },

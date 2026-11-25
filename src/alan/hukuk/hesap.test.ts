@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kurus } from "../../cekirdek/para";
-import { aaut, arabuluculuk, asgariUcret, bilirkisi, gecikmeZammi, yuzdeAl } from "./hesap";
+import { asgariUcret, bilirkisi, yuzdeAl } from "./hesap";
 
 const k = (n: number) => n as Kurus;
 
@@ -13,106 +13,6 @@ describe("yuzdeAl", () => {
 
   it("refuses a rate that is not an integer yüzde binde", () => {
     expect(yuzdeAl(k(100_000), 4_500.4)).toBeNull();
-  });
-});
-
-describe("aaut", () => {
-  it("takes the nispi fee when it is above the minimum", () => {
-    expect(aaut(k(48_500_000), k(2_000_000), 6_000)).toEqual({
-      ok: true,
-      deger: 2_910_000,
-      adimlar: [
-        "Dava değeri 485.000,00 TL.",
-        "Nispi oran %6: 29.100,00 TL > maktu 20.000,00 TL. Sonuç 29.100,00 TL.",
-      ],
-    });
-  });
-
-  it("takes the minimum when the rate yields less", () => {
-    expect(aaut(k(10_000_000), k(2_000_000), 6_000)).toEqual({
-      ok: true,
-      deger: 2_000_000,
-      adimlar: [
-        "Dava değeri 100.000,00 TL.",
-        "Nispi oran %6: 6.000,00 TL < maktu 20.000,00 TL. Sonuç 20.000,00 TL.",
-      ],
-    });
-  });
-
-  it("rounds 1.999.999,98 kuruş once, half away from zero", () => {
-    expect(aaut(k(33_333_333), k(100), 6_000)).toEqual({
-      ok: true,
-      deger: 2_000_000,
-      adimlar: [
-        "Dava değeri 333.333,33 TL.",
-        "Nispi oran %6: 20.000,00 TL > maktu 1,00 TL. Sonuç 20.000,00 TL.",
-      ],
-    });
-  });
-
-  it("refuses a bad amount before it reads the table", () => {
-    expect(aaut(k(0), undefined, undefined)).toEqual({ ok: false, kod: "tutar_gecersiz", alanlar: ["deger"] });
-    expect(aaut(null, k(2_000_000), 6_000)).toEqual({ ok: false, kod: "tutar_gecersiz", alanlar: ["deger"] });
-    expect(aaut(k(10.555), k(2_000_000), 6_000)).toEqual({ ok: false, kod: "tutar_gecersiz", alanlar: ["deger"] });
-  });
-
-  it("asks for the table when a value is missing", () => {
-    expect(aaut(k(48_500_000), undefined, 6_000)).toEqual({ ok: false, kod: "resmi_deger_yok", p: { tablo: "AAÜT" } });
-  });
-
-  it("does not round a fractional table amount or rate", () => {
-    expect(aaut(k(48_500_000), k(10.555), 6_000)).toEqual({ ok: false, kod: "tutar_gecersiz" });
-    expect(aaut(k(48_500_000), k(2_000_000), 6.5)).toEqual({ ok: false, kod: "oran_gecersiz" });
-  });
-});
-
-describe("arabuluculuk", () => {
-  it("uses the minimum and splits it evenly", () => {
-    expect(arabuluculuk(k(25_000_000), 3, k(600_000), 2_000)).toEqual({
-      ok: true,
-      deger: { ucret: 600_000, paylar: [k(200_000), k(200_000), k(200_000)] },
-      adimlar: [
-        "Uzlaşı tutarı 250.000,00 TL. Nispi oran %2: 5.000,00 TL < asgari 6.000,00 TL. Ücret 6.000,00 TL.",
-        "Paylar: 2.000,00 TL, 2.000,00 TL, 2.000,00 TL.",
-      ],
-    });
-  });
-
-  it("gives the leftover kuruş to the first parties", () => {
-    const sonuc = arabuluculuk(k(5_000), 3, k(100), 1_000);
-    expect(sonuc).toEqual({
-      ok: true,
-      deger: { ucret: 100, paylar: [k(34), k(33), k(33)] },
-      adimlar: [
-        "Uzlaşı tutarı 50,00 TL. Nispi oran %1: 0,50 TL < asgari 1,00 TL. Ücret 1,00 TL.",
-        "Paylar: 0,34 TL, 0,33 TL, 0,33 TL.",
-        "Kuruş artığı ilk taraflara birer kuruş yazıldı.",
-      ],
-    });
-    if (!sonuc.ok) return;
-    expect(sonuc.deger.paylar.reduce((a, b) => a + b, 0)).toBe(sonuc.deger.ucret);
-  });
-
-  it("keeps a single party's share equal to the fee", () => {
-    expect(arabuluculuk(k(100_000_000), 1, k(600_000), 2_000)).toEqual({
-      ok: true,
-      deger: { ucret: 2_000_000, paylar: [k(2_000_000)] },
-      adimlar: [
-        "Uzlaşı tutarı 1.000.000,00 TL. Nispi oran %2: 20.000,00 TL > asgari 6.000,00 TL. Ücret 20.000,00 TL.",
-        "Paylar: 20.000,00 TL.",
-      ],
-    });
-  });
-
-  it("refuses the inputs before a missing table", () => {
-    expect(arabuluculuk(k(25_000_000), 0, k(600_000), 2_000)).toEqual({ ok: false, kod: "taraf_gecersiz" });
-    expect(arabuluculuk(k(25_000_000), 1.5, undefined, undefined)).toEqual({ ok: false, kod: "taraf_gecersiz" });
-    expect(arabuluculuk(null, 2, k(600_000), 2_000)).toEqual({ ok: false, kod: "tutar_gecersiz" });
-    expect(arabuluculuk(k(25_000_000), 2, undefined, 2_000)).toEqual({
-      ok: false,
-      kod: "resmi_deger_yok",
-      p: { tablo: "Arabuluculuk ücreti" },
-    });
   });
 });
 
@@ -146,36 +46,6 @@ describe("bilirkisi", () => {
       ok: false,
       kod: "resmi_deger_yok",
       p: { tablo: "Bilirkişi ücreti" },
-    });
-  });
-});
-
-describe("gecikmeZammi", () => {
-  it("applies the monthly rate for each month, once", () => {
-    expect(gecikmeZammi(k(10_000_000), 5, "6183", 4_500)).toEqual({
-      ok: true,
-      deger: 2_250_000,
-      adimlar: ["6183 aylık oran %4,5, 5 ay.", "100.000,00 TL üzerinden %22,5 = 22.500,00 TL."],
-    });
-  });
-
-  it("rounds 15,015 kuruş down to 15", () => {
-    expect(gecikmeZammi(k(1_001), 1, "5510", 1_500)).toEqual({
-      ok: true,
-      deger: 15,
-      adimlar: ["5510 aylık oran %1,5, 1 ay.", "10,01 TL üzerinden %1,5 = 0,15 TL."],
-    });
-  });
-
-  it("refuses the amount and the month before a missing rate", () => {
-    expect(gecikmeZammi(k(0), 3, "6183", 4_500)).toEqual({ ok: false, kod: "tutar_gecersiz" });
-    expect(gecikmeZammi(k(0), 0, "6183", undefined)).toEqual({ ok: false, kod: "tutar_gecersiz" });
-    expect(gecikmeZammi(k(10_000_000), 0, "6183", 4_500)).toEqual({ ok: false, kod: "ay_gecersiz" });
-    expect(gecikmeZammi(k(10_000_000), 1.2, "VUK", 4_500)).toEqual({ ok: false, kod: "ay_gecersiz" });
-    expect(gecikmeZammi(k(10_000_000), 5, "VUK", undefined)).toEqual({
-      ok: false,
-      kod: "resmi_deger_yok",
-      p: { tablo: "Gecikme zammı", deger: "VUK aylık oran" },
     });
   });
 });
