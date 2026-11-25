@@ -803,7 +803,7 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
-- [ ] **4a.9e A remark on every record that could not be tied** (owner, 25.11.2026: "at least write somewhere in
+- [~] **4a.9e A remark on every record that could not be tied** — CHECKED 25.11.2026: the remark is built (`not.ts`), shown on the rows and in the import report, searchable in Eşleşmemiş, and saved on the record in the database (`eslesmeNotu`). NOT done: the nightly backup workbook copies the database's tab grids only, and the remark lives on the record collections, so it is not in the backup yet (needs the backup to also write the records; to be built with the first clean load). (owner, 25.11.2026: "at least write somewhere in
       remarks, based on what is written in the sheets, so it is easy for them to assign"). Every eşleşmemiş tahsilat,
       masraf, dosya, duruşma or belge carries "Tabloda yazan": the cells of its own row that say whose it is — the
       typed client name, açıklama, nevi, the dosya or esas text, court, parties, date, amount, who entered it, and
