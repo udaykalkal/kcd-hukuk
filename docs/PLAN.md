@@ -82,6 +82,42 @@ counts as done). FIXED and merged (faz5/yedek-kota); rerun on revision 00071 com
 place — never delete). Then redeploy the test revision and run it again.
 Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
 
+## Cost pass before and after cut-over (owner, 25.11.2026: "make sure everything is optimized for costs at the end — hosting,
+Drive, the İçtihat server with millions of decisions …"). Nothing that bills is switched on without the owner's yes; every
+item below is proposed with its cost and waits for that yes.
+
+**Today (read 25.11.2026):** Cloud Run `kcd-hukuk` europe-west1, max 1 instance, scales to zero; Firestore (default) with the
+program's own ceiling of 18,000 writes/day (free tier 20,000); case-law VM `kcd-ictihat` us-central1-a **e2-standard-2,
+100 GB pd-standard, always on** — by far the largest running cost; Cloud Build for each deploy; container images kept in
+Artifact Registry; Drive on the office's Google account. Billing account is the **Google Cloud free trial** (≈ ₺14,850
+credit, 89 days left on 25.11): when the trial ends or the credit is used, Google closes the trial billing account and the
+services stop unless the owner upgrades — a date to put in the calendar NOW, decided by the owner well before.
+
+To do, in this order, each measured before/after with the billing report:
+1. **Budget and alerts** (free): a budget on the billing account with e-mail alerts at 50 / 90 / 100 % of a monthly amount the
+   owner sets; a separate alert on the İçtihat VM's project spend. Owner sets the amount.
+2. **İçtihat VM:** (a) drop the old FTS tables still occupying ~12 GB (`yeniden-dizinle <kaynak> --fts-sil`) and size the disk to
+   the real need (tantivy index + rows + 20 % room) — a disk cannot shrink in place: new smaller disk, copy, swap, keep the old
+   one until the owner says (the program never deletes; this is the maintainer's step with the owner's yes); (b) machine:
+   measure CPU/RAM under real searches; e2-standard-2 → e2-medium or e2-small if the index stays warm in RAM; (c) schedule:
+   stop at night and weekends (instance schedule) if the office accepts the first-search warm-up (~seconds); or move search
+   to Cloud Run with the index on a bucket if that is cheaper at office volume; (d) committed-use or spot only if it stays on;
+   (e) region: us-central1 is cheap; keep unless latency matters.
+3. **Cloud Run:** keep min instances 0 and max 1–2; CPU only during requests; check memory size (smallest that keeps p95 time);
+   one region. Cloud Build: free 120 build-minutes/day — deploy only on finished work. Artifact Registry: keep the last 5
+   images (a cleanup policy, owner's yes; these are build images, not office files).
+4. **Firestore:** stays inside the free daily quota at office size (reads ~50k/day free, writes 20k/day): keep the start-up in
+   one request, the screens reading the snapshot, the typed copy written only for changed rows; review the 18,000 ceiling.
+5. **Drive:** backups are one workbook a night (~5k rows) — tiny; a person prunes to 30 daily + 12 monthly (the program never
+   deletes). Read-cache folder "okuma önbelleği": check its size monthly.
+6. **AI models:** no paid model by default (owner's rule). Each lawyer's own key; prompt caching on long dosya contexts;
+   the cheaper "Hızlı" model as the default choice in Ayarlar; a monthly usage line per person in Ayarlar.
+   Google credits: the free-trial credit covers **Vertex AI Gemini** (through the office's Cloud project) but **not** the Gemini
+   API keys from AI Studio (Google's own FAQ). If the owner wants Gemini paid from the credit, it is a Vertex AI route with a
+   spending cap — built only on the owner's word.
+7. **Logging/monitoring:** default retention (30 days) only; no paid log sinks.
+Write the measured monthly cost per item here after each step.
+
 ## Apple look (owner, 25.11.2026, from the phone: "every little component … filters, pop-ups, flows, icons, calendar, buttons, every little thing")
 
 Decided: four looks built only from Apple's system colours, chosen in Ayarlar › Görünüm (saved on the device, no setup): **Gökyüzü** (blue, the base, no attribute), **Lagün**, **Zümrüt**, **Alacakaranlık**. No old look is kept. The old Deniz palette, its separate dark colour lists, the IBM Plex font, the underline tabs, the second toast and two hand-made copies of shared controls are deleted. SF Symbols and SF fonts cannot be bundled (Apple's licence): the interface uses the device's own system font (SF on Apple devices) and our own icon set.
