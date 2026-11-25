@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { gunMetni } from "../../../cekirdek/tarih";
 import type { AktarimSonucu } from "../../../servis/aktarim";
-import { RakamKarti, RakamKutusu, SayfaliListe, Tablo } from "../../ds";
+import { Bolum, ListeSatiri, RakamKarti, RakamKutusu, SayfaliListe, Tablo } from "../../ds";
 import { KararGruplari, type KararSatiri } from "./KararGruplari";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 
@@ -126,23 +126,28 @@ export function OzetSekmesi({ sonuc, sayilar }: { sonuc: AktarimSonucu; sayilar:
           { id: "bagli", baslik: "Müvekkile bağlı", sag: true, hucre: ([k]) => { const b = r.baglanti[k]; return b ? `${say(b.bagli)} / ${say(b.toplam)}${b.eslesmemis ? ` · eşleşmemiş ${say(b.eslesmemis)}` : ""}` : "—"; } },
         ]}
       />
-      <RakamKarti>
+      <RakamKarti baslik="Özet">
         <RakamKutusu ad="düzeltilen" deger={say(o.degisiklik)} />
         <RakamKutusu ad="olduğu gibi bırakılan" deger={say(o.soru)} />
         <RakamKutusu ad="olası çift müvekkil" deger={say(o.cift)} />
+        <RakamKutusu ad="ada göre bağlanan" deger={say(o.kismi)} />
+        <RakamKutusu ad="ekip dışı yazan" deger={say(o.yazan)} />
+        <RakamKutusu ad="kopuk bağlantı" deger={say(o.kopuk)} />
+        <RakamKutusu ad="yinelenen" deger={say(o.yinelenen)} />
+        <RakamKutusu ad="atlanan" deger={say(o.atlanan)} />
       </RakamKarti>
-      <p className="small muted">Ada göre bağlanan {say(o.kismi)} · ekip dışı yazan {say(o.yazan)} · kopuk bağlantı {say(o.kopuk)} · yinelenen {say(o.yinelenen)} · atlanan {say(o.atlanan)}.</p>
       {r.bosKoleksiyonlar.length > 0 ? (
-        <>
-          <p className="small"><strong>Boş gelen türler</strong> ({r.bosKoleksiyonlar.length})</p>
-          <ul className="set-list" aria-label="Boş gelen türler">
-            {r.bosKoleksiyonlar.map((b) => <li key={b.koleksiyon} className="small">{ad(b.koleksiyon)}: {b.neden}</li>)}
+        <Bolum baslik="Boş gelen türler" eylemler={<span className="lk-b">{r.bosKoleksiyonlar.length}</span>}>
+          <ul className="lk-l" aria-label="Boş gelen türler">
+            {r.bosKoleksiyonlar.map((b) => <ListeSatiri key={b.koleksiyon} ton="tas" baslik={ad(b.koleksiyon)} alt={b.neden} />)}
           </ul>
-        </>
+        </Bolum>
       ) : null}
-      <p className="small muted">Bağlı dosyalar: numarayla {r.bagliOzeti.numara} · mahkeme ve esasla {r.bagliOzeti.mahkemeEsas} · yalnız esasla {r.bagliOzeti.esas} · metin olarak kalan {r.bagliOzeti.metin}.</p>
-      <p className="small muted">Biçim çevirileri: {say(bicim.toplam)} (tarih, tutar, Drive bağlantısı gibi yalnız saklama biçimi değişenler; düzeltme sayılmaz{bicim.metin ? ` — ${bicim.metin}` : ""}).</p>
-      {r.okunmayanSekmeler.length > 0 ? <p className="small muted">Aktarılmayan sekme: {r.okunmayanSekmeler.length} (yıl tabloları ve yardımcı görünümler; veritabanında sorgudan çıkar).</p> : null}
+      <Bolum baslik="Ayrıntılar">
+        <p className="small muted">Bağlı dosyalar: numarayla {r.bagliOzeti.numara} · mahkeme ve esasla {r.bagliOzeti.mahkemeEsas} · yalnız esasla {r.bagliOzeti.esas} · metin olarak kalan {r.bagliOzeti.metin}.</p>
+        <p className="small muted">Biçim çevirileri: {say(bicim.toplam)} (tarih, tutar, Drive bağlantısı gibi yalnız saklama biçimi değişenler; düzeltme sayılmaz{bicim.metin ? ` — ${bicim.metin}` : ""}).</p>
+        {r.okunmayanSekmeler.length > 0 ? <p className="small muted">Aktarılmayan sekme: {r.okunmayanSekmeler.length} (yıl tabloları ve yardımcı görünümler; veritabanında sorgudan çıkar).</p> : null}
+      </Bolum>
     </div>
   );
 }

@@ -20,7 +20,7 @@ import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
 export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
-  if (belge && (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} deneme={giris === "deneme"} />;
+  if (belge && (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} giris={giris} />;
   if (yer === "bugun") return <Bugun simdi={simdi} />;
   const kayitYeri = yer === "dosyalar" || yer === "muvekkiller";
   if (kayitYeri && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} giris={giris} />;
@@ -45,7 +45,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
             <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
-        <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
+        <button type="button" className="btn" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonBos />}
     </div>

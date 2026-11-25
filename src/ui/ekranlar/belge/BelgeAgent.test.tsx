@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { useSyncExternalStore } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isaretciSec } from "../../../oturum/isaretci";
+import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
+import { dosyaMesajiEkle, sohbetDeposu } from "./sohbetDurum";
+import { BelgePencere } from "./BelgePencere";
+import { bloklar, sec } from "./kagitTest";
+import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+
+const AN = new Date("2026-11-23T07:00:00Z");
+
+function Bagli({ id }: { id: string }) {
+  const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const taslak = liste.find((t) => t.id === id);
+  if (!taslak) return <p>silindi</p>;
+  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} agent={{ giris: "sor", simdi: AN, dosya: { kayitNo: "D-0118", baslik: "Alacak davası", klasor: "" } }} />;
+}
+
+async function ac() {
+  const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "x", model: "sahte" }) } });
+  await isaretciSec(t.depo, SAHTE_BAGLANTI_DOSYASI, () => "u0", AN);
+  const taslak = taslakMetinden("Cevap dilekçesi", "Birinci paragraf\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+  render(<OturumSaglayici oturum={t.oturum}><Bagli id={taslak.id} /></OturumSaglayici>);
+  await act(async () => {
+    await t.oturum.ac();
+  });
+  await waitFor(() => expect(t.oturum.al().modelli).toBe(true));
+  return taslak.id;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sohbetDeposu.temizle();
+});
+afterEach(() => {
+  for (const t of [...taslaklarOku()]) taslakSil(t.id);
+  cleanup();
+});
+
+const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);
+
+describe("the Agent in the document window", () => {
+  it("is the first tab of the right panel and the window opens on it when the draft came from the Agent", async () => {
+    await ac();
+    const sekmeler = within(screen.getByRole("tablist", { name: "Belge paneli" })).getAllByRole("tab");
+    expect(sekmeler.map((s) => s.textContent)).toEqual(["Agent", "İçtihat", "Kontrol", "Alanlar", "Sürümler"]);
+    expect(sekmeler[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
+  });
+
+  it("holds the conversation of the dosya: what was said before the window opened is there", async () => {
+    dosyaMesajiEkle("D-0118", { kim: "ben", metin: "Cevap yaz", at: 1 });
+    dosyaMesajiEkle("D-0118", { kim: "model", metin: "Hazır cevap metni", at: 2 });
+    await ac();
+    expect(screen.getByText("Cevap yaz")).toBeTruthy();
+    expect(screen.getByText("Hazır cevap metni")).toBeTruthy();
+  });
+
+  it("Taslağa uygula replaces the selected words, Geri al takes it back, and Sürümler names it", async () => {
+    dosyaMesajiEkle("D-0118", { kim: "model", metin: "Yeni birinci paragraf", at: 2 });
+    const id = await ac();
+    sec(0, 0, 0, 16);
+    fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
+    expect(metinler(id)).toEqual(["Yeni birinci paragraf", "İkinci paragraf"]);
+    expect(bloklar()[0]?.textContent).toBe("Yeni birinci paragraf");
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    expect(screen.getByText(/Agent yanıtı taslağa uygulandı/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
+    fireEvent.click(within(screen.getByText("Taslağa uygulandı").parentElement as HTMLElement).getByRole("button", { name: "Geri al" }));
+    expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf"]);
+  });
+
+  it("with the caret in a paragraph and nothing selected, the answer goes in at the caret", async () => {
+    dosyaMesajiEkle("D-0118", { kim: "model", metin: "EK", at: 2 });
+    const id = await ac();
+    sec(1, 6);
+    fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
+    expect(metinler(id)).toEqual(["Birinci paragraf", "İkinciEK paragraf"]);
+  });
+});
+
+describe("the right panel control of the document window", () => {
+  it("has a header button that folds the panel to a strip with its icons, and shows it again", async () => {
+    await ac();
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
+    expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
+    expect(screen.getByRole("button", { name: "Kontrol" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
+    expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
+  });
+});

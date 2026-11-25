@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { alanUygula, alanlar, gonderildiIsaretle, KANALLAR, oneriSil, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
+import { alanUygula, alanlar, atifListeMetni, atifMetni, duzMetindenParagraflar, kaynakcayaEkle, type BicimliParagraf, gonderildiIsaretle, KANALLAR, oneriSil, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
@@ -13,9 +13,14 @@ import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
-import { KagitEditor } from "./KagitEditor";
-import { ListeKarti, ListeSatiri } from "../../ds";
+import { BelgeIctihat, type SecilenKarar } from "./BelgeIctihat";
+import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
+import { AsistanKonusma, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
+import type { Giris } from "../ayarlar/tercih";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { ListeKarti, ListeSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
+  agentTaslagiMi,
   adDegistir,
   bosluklarYeri,
   kararAlintisiEkle,
@@ -31,8 +36,17 @@ import {
 /** How a save to Drive is written into the draft's history; the next file's version is counted from these lines. */
 const DRIVE_IZI = "Drive'a kaydedildi";
 const SEKME = ["kontrol", "alan", "surum"] as const;
-type Sekme = (typeof SEKME)[number] | "paper";
-const SEKME_AD: Record<(typeof SEKME)[number], string> = { kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
+type PanelSekme = (typeof SEKME)[number] | "agent" | "ictihat";
+type Sekme = PanelSekme | "paper";
+const SEKME_AD: Record<PanelSekme, string> = { agent: "Agent", ictihat: "İçtihat", kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
+const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat: "ictihat", kontrol: "check", alan: "note", surum: "file" };
+
+/** The Agent that works on this draft with the lawyer: the dosya's own conversation, the same one the dosya page shows. */
+export interface BelgeAgent {
+  giris: Giris;
+  simdi: Date;
+  dosya: KonusmaDosyasi;
+}
 
 /**
  * The document window: a draft (written by the lawyer or the Agent) becomes a paper that is saved to Drive and filed.
@@ -48,6 +62,7 @@ export function BelgePencere({
   dosyadayiz = false,
   onKapat,
   ictihat,
+  agent: agentAyar,
 }: {
   taslak: Taslak;
   mode: "dock" | "page";
@@ -60,6 +75,8 @@ export function BelgePencere({
   onKapat?: () => void;
   /** The İçtihat service to search from the window; by default the office relay's, when the session has it. */
   ictihat?: IctihatPlug;
+  /** The window of a page: the Agent tab of the right panel (the conversation of this draft's dosya). */
+  agent?: BelgeAgent;
 }) {
   const oturum = useOturumOpsiyonel();
   const ictihatPlug = useMemo(() => ictihat ?? (oturum?.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum?.kimlikli]);
@@ -69,7 +86,9 @@ export function BelgePencere({
   const [odakIste, setOdakIste] = useState<{ id: string; odakla: boolean; n: number } | null>(null);
   const baglandi = oturum?.magaza != null && oturum.profil != null;
   const modelli = oturum?.modelli === true;
-  const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : "kontrol");
+  const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : agentAyar && agentTaslagiMi(taslak) ? "agent" : "kontrol");
+  const yan = useYanKontrol("belge-yan");
+  const kagit = useRef<KagitIslemleri | null>(null);
   const [alan, setAlan] = useState<Record<string, string>>({});
   const [adDuzeni, setAdDuzeni] = useState(false);
   const [adYazi, setAdYazi] = useState("");
@@ -87,7 +106,12 @@ export function BelgePencere({
   const [gecen, setGecen] = useState(0);
   const durdurucu = useRef<AbortController | null>(null);
   const bosluklar = alanlar(taslak);
-  const panel = mode === "page" ? (gorunum === "paper" ? "kontrol" : gorunum) : gorunum;
+  const ictihatSekmesi = mode === "page" && ictihatPlug !== null;
+  const sekmeler: readonly PanelSekme[] = [...(agentAyar ? (["agent"] as const) : []), ...(ictihatSekmesi ? (["ictihat"] as const) : []), ...SEKME];
+  const panel: Sekme = mode === "page" ? (gorunum === "paper" || !sekmeler.includes(gorunum) ? "kontrol" : gorunum) : gorunum;
+  // what the lawyer cited is collected at the end of the draft unless they turn it off
+  const [kaynakca, setKaynakca] = useState(true);
+  const [istem, setIstem] = useState<{ n: number; yazi: string; karar: { ad: string; metin: string } } | undefined>(undefined);
 
   /** The draft as it is in the store now: a click handler must not work on an older render's copy. */
   const guncel = (): Taslak => taslakBul(taslak.id) ?? taslak;
@@ -245,6 +269,46 @@ export function BelgePencere({
     }
   }
 
+  /** "Taslağa uygula": an answer of the Agent goes into the paper (over the selection, else at the caret) as one undo step and one line in Sürümler. */
+  const acikTaslak = {
+    uygula(metin: string): boolean {
+      if (!kagit.current?.ekle(duzMetindenParagraflar(metin))) return false;
+      taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı taslağa uygulandı", simdi));
+      return true;
+    },
+    geriAl() {
+      kagit.current?.geriAl();
+      taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı geri alındı", simdi));
+    },
+  };
+
+  /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
+  const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
+
+  /** One insert into the paper: one undo step, one line in Sürümler, and the decision in the list at the end of the draft. */
+  function karariYaz(k: SecilenKarar, par: BicimliParagraf[], ne: string, secenek: { nokta?: { x: number; y: number }; bosluk?: boolean } = {}) {
+    // the words the search was made from stay: the citation goes in after them
+    const sonra = kaynakca ? { sonra: (p: Taslak["paragraflar"], id: () => string) => kaynakcayaEkle(p, k, id) } : {};
+    if (!kagit.current?.ekle(par, { ...secenek, secimSonrasi: true, ...sonra })) return;
+    taslakYaz(surumEkle(guncel(), kim, `${ne} · ${atifListeMetni(k)}`, simdi));
+  }
+  const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
+  const alintiEkle = (k: SecilenKarar, secilen: string) => {
+    const parca = secilen.replace(/\s+/g, " ").trim();
+    if (parca) karariYaz(k, [{ metin: "" }, { metin: `\u201c${parca}\u201d`, girinti: 1 }, { metin: atifMetni(k), girinti: 1 }], "İçtihattan alıntı eklendi");
+  };
+  const agenteVer = (k: SecilenKarar, metin: string) => {
+    setIstem((o) => ({ n: (o?.n ?? 0) + 1, yazi: "Bu kararı dilekçedeki ilgili bölüme uygun şekilde yerleştir: ", karar: { ad: atifListeMetni(k), metin } }));
+    yan.ac();
+    setGorunum("agent");
+  };
+  function kararBirakildi(veri: string, nokta: { x: number; y: number }) {
+    try {
+      const k = JSON.parse(veri) as Partial<SecilenKarar>;
+      if (typeof k.kimlik === "string" && typeof k.mahkeme === "string" && typeof k.esas === "string" && typeof k.karar === "string" && typeof k.tarih === "string") atifEkle(k as SecilenKarar, nokta);
+    } catch { /* not one of ours */ }
+  }
+
   const akis: AgentAkisi | null = agent ? { akan: agent.akan, dusunuyor: agent.dusunuyor, gecen } : null;
 
   const islem: AgentIslemleri = {
@@ -285,6 +349,63 @@ export function BelgePencere({
     />
   );
 
+  const panelIci = (
+    <>
+          {mode === "page" ? (
+            <div className="tabs dw-tabs" role="tablist" aria-label="Belge paneli">
+              {sekmeler.map((id) => (
+                <button key={id} type="button" className="tab" role="tab" aria-selected={panel === id} onClick={() => setGorunum(id)}>{SEKME_AD[id]}</button>
+              ))}
+            </div>
+          ) : null}
+          {agentAyar ? (
+            <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
+              <AsistanKonusma giris={agentAyar.giris} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={() => undefined} taslak={acikTaslak} {...(istem ? { istem } : {})} />
+            </div>
+          ) : null}
+          <div className="dw-panel-b" role="tabpanel" hidden={panel === "agent"}>
+            {panel === "ictihat" && ictihatPlug ? (
+              <BelgeIctihat plug={ictihatPlug} ilkSorgu={ictihatSorgusu()} kaynakca={kaynakca} onKaynakca={setKaynakca} onAtif={atifEkle} onAlinti={alintiEkle} onAgent={agenteVer} />
+            ) : null}
+            {panel === "kontrol" ? (
+              bos.length || yabanci.length ? (
+                <ul className="lk lk-l bw-kontrol">
+                  {bos.map((b, i) => (
+                    <li key={`b${i}`}>
+                      <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
+                    </li>
+                  ))}
+                  {yabanci.map((y) => (
+                    <li key={`y${y.paragrafId}`}>
+                      <button type="button" className="bw-kt" onClick={() => git(y.paragrafId)}><span className="kt-ic warn" aria-hidden="true" /><span>Türkçe dışı harf: {y.kelime}</span></button>
+                    </li>
+                  ))}
+                </ul>
+              ) : <div className="empty compact"><p>Kontrol edilecek bir şey yok.</p></div>
+            ) : null}
+            {panel === "alan" ? (
+              bosluklar.length ? (
+                <div>
+                  {bosluklar.map((a) => (
+                    <div key={a} className="field">
+                      <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
+                      <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
+                    </div>
+                  ))}
+                  <button type="button" className="btn sm" onClick={() => degistir((t) => alanUygula(t, alan, kim, simdi))}>Alanları metne uygula</button>
+                </div>
+              ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
+            ) : null}
+            {panel === "surum" ? (
+              <div>
+                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} />)}</ListeKarti>
+                <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
+              </div>
+            ) : null}
+          </div>
+    </>
+  );
+
   return (
     <div className={mode === "page" ? "docwin is-page bw" : "docwin is-dock bw"} data-view={mode === "page" ? "paper" : gorunum}>
       <div className="dw-h bw-h">
@@ -321,6 +442,7 @@ export function BelgePencere({
           </button>
           {mode === "page" ? (
             <>
+              {agentAyar ? <YanDugme kontrol={yan} /> : null}
               {ictihatPlug ? <button type="button" className="btn" onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
               <AcilirMenu etiket="İndir" sinif="btn bw-caret" baslik="Bilgisayara indir">{(kapat) => bicimMenu("", kapat)}</AcilirMenu>
               <button type="button" className="btn" onClick={() => yazdir(guncel())}>Yazdır</button>
@@ -390,54 +512,26 @@ export function BelgePencere({
               if (id) sonOdak.current = id;
             }}
             odakIste={odakIste}
+            islemRef={kagit}
+            onKararBirak={ictihatSekmesi ? kararBirakildi : undefined}
           />
         </div>
-        <aside className="dw-panel" aria-label="Kontrol, alanlar, sürümler">
-          {mode === "page" ? (
-            <div className="tabs dw-tabs" role="tablist" aria-label="Belge paneli">
-              {SEKME.map((id) => (
-                <button key={id} type="button" className="tab" role="tab" aria-selected={panel === id} onClick={() => setGorunum(id)}>{SEKME_AD[id]}</button>
-              ))}
-            </div>
-          ) : null}
-          <div className="dw-panel-b" role="tabpanel">
-            {panel === "kontrol" ? (
-              bos.length || yabanci.length ? (
-                <ul className="lk lk-l bw-kontrol">
-                  {bos.map((b, i) => (
-                    <li key={`b${i}`}>
-                      <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
-                    </li>
-                  ))}
-                  {yabanci.map((y) => (
-                    <li key={`y${y.paragrafId}`}>
-                      <button type="button" className="bw-kt" onClick={() => git(y.paragrafId)}><span className="kt-ic warn" aria-hidden="true" /><span>Türkçe dışı harf: {y.kelime}</span></button>
-                    </li>
-                  ))}
-                </ul>
-              ) : <div className="empty compact"><p>Kontrol edilecek bir şey yok.</p></div>
-            ) : null}
-            {panel === "alan" ? (
-              bosluklar.length ? (
-                <div>
-                  {bosluklar.map((a) => (
-                    <div key={a} className="field">
-                      <label htmlFor={`alan-${taslak.id}-${a}`}>{a}</label>
-                      <input id={`alan-${taslak.id}-${a}`} className="input" value={alan[a] ?? ""} onChange={(e) => setAlan({ ...alan, [a]: e.target.value })} />
-                    </div>
-                  ))}
-                  <button type="button" className="btn sm" onClick={() => degistir((t) => alanUygula(t, alan, kim, simdi))}>Alanları metne uygula</button>
-                </div>
-              ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
-            ) : null}
-            {panel === "surum" ? (
-              <div>
-                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} />)}</ListeKarti>
-                <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
-              </div>
-            ) : null}
-          </div>
-        </aside>
+        {mode === "page" ? (
+          <YanPanel
+            kontrol={yan}
+            etiket="Belge paneli"
+            sinif="dw-panel"
+            serit={sekmeler.map((id) => (
+              <button key={id} type="button" className="btn ghost icon sm" aria-label={SEKME_AD[id]} title={SEKME_AD[id]} onClick={() => { yan.ac(); setGorunum(id); }}><Ikon ad={SEKME_IKON[id]} /></button>
+            ))}
+          >
+            {panelIci}
+          </YanPanel>
+        ) : (
+          <aside className="dw-panel" aria-label="Kontrol, alanlar, sürümler">
+            {panelIci}
+          </aside>
+        )}
       </div>
       {ictihatAcik && ictihatPlug ? (
         <IctihatPenceresi

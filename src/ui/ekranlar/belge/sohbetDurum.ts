@@ -1,18 +1,47 @@
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 
+/** What sits under an answer: the scope line, the model, and whether it may become a draft. */
+export interface MesajEk {
+  kapsam: string;
+  model: string;
+  acilabilir: boolean;
+  baslik: string;
+}
+
 export interface Mesaj {
   kim: "ben" | "model";
   metin: string;
   /** When it was said, on this computer's clock (epoch ms). */
   at: number;
+  /** An answer of the model carries its scope line and what it may become. */
+  ek?: MesajEk;
 }
 
 let liste: readonly Mesaj[] = [];
+/** The conversations of the dosyas' Agent, by kayıt no: the dosya page and the document window of that dosya show the same one. */
+let dosyalar: ReadonlyMap<string, readonly Mesaj[]> = new Map();
+const BOS: readonly Mesaj[] = [];
 const dinleyici = new Set<() => void>();
 
-function yayin(sonraki: readonly Mesaj[]) {
+function yayin(sonraki: readonly Mesaj[], dosyaSonraki: ReadonlyMap<string, readonly Mesaj[]> = dosyalar) {
   liste = sonraki;
+  dosyalar = dosyaSonraki;
   for (const fn of dinleyici) fn();
+}
+
+export function dosyaSohbetiOku(kayitNo: string): readonly Mesaj[] {
+  return dosyalar.get(kayitNo) ?? BOS;
+}
+
+export function dosyaMesajiEkle(kayitNo: string, m: Mesaj): void {
+  yayin(liste, new Map(dosyalar).set(kayitNo, [...dosyaSohbetiOku(kayitNo), m]));
+}
+
+export function dosyaSohbetiniTemizle(kayitNo: string): void {
+  if (!dosyalar.has(kayitNo)) return;
+  const k = new Map(dosyalar);
+  k.delete(kayitNo);
+  yayin(liste, k);
 }
 
 export function sohbetDinle(fn: () => void) {
@@ -24,21 +53,27 @@ export function sohbetOku(): readonly Mesaj[] {
   return liste;
 }
 
-export function mesajEkle(kim: Mesaj["kim"], metin: string, at: number): void {
-  yayin([...liste, { kim, metin, at }]);
+export function mesajEkle(kim: Mesaj["kim"], metin: string, at: number, ek?: MesajEk): void {
+  yayin([...liste, { kim, metin, at, ...(ek ? { ek } : {}) }]);
 }
 
 /** The chat as a device-text store. It lives in memory only (MIMARI §8); the session also clears it on Çıkış and after 30 days. */
 export const sohbetDeposu: CihazMetniDeposu = {
   temizle() {
-    const n = liste.length;
-    if (n) yayin([]);
+    const n = liste.length + [...dosyalar.values()].reduce((t, l) => t + l.length, 0);
+    if (n) yayin([], new Map());
     return n;
   },
   yasliTemizle(simdi, gun) {
     const kalan = liste.filter((m) => !yasliMi(m.at, simdi, gun));
-    const n = liste.length - kalan.length;
-    if (n > 0) yayin(kalan);
+    const dosyaKalan = new Map<string, readonly Mesaj[]>();
+    let n = liste.length - kalan.length;
+    for (const [no, l] of dosyalar) {
+      const k = l.filter((m) => !yasliMi(m.at, simdi, gun));
+      n += l.length - k.length;
+      if (k.length) dosyaKalan.set(no, k);
+    }
+    if (n > 0) yayin(kalan, dosyaKalan);
     return n;
   },
 };

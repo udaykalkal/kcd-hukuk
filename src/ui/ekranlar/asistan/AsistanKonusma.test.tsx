@@ -7,6 +7,7 @@ import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
+import { sohbetDeposu } from "../belge/sohbetDurum";
 import { taslaklariTemizle, taslaklarOku } from "../belge/taslakDurum";
 import { DosyaSayfa } from "../dosya/Dosya";
 
@@ -38,6 +39,7 @@ function kaynak(): Kaynak & { okunan: string[] } {
 beforeEach(() => {
   localStorage.clear();
   taslaklariTemizle();
+  sohbetDeposu.temizle();
 });
 afterEach(cleanup);
 

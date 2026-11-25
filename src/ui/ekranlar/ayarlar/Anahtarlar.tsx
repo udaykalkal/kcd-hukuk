@@ -130,7 +130,7 @@ export function Anahtarlar() {
         baslik="Anahtarlarım"
         aciklama="Anahtarlar ofisin Google Cloud kasasında şifreli durur; tarayıcıya ve tablolara yazılmaz, eklendikten sonra kimse göremez."
         durum={kendi.length ? `${kendi.length} anahtar` : "Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır."}
-        dugmeler={<button type="button" className="btn primary" onClick={() => ac("kendi")}>Anahtar ekle</button>}
+        dugmeler={<button type="button" className="btn" onClick={() => ac("kendi")}>Anahtar ekle</button>}
       >
         {kendi.length ? <ul className="lk lk-l an-liste">{kendi.map((o) => satir("kendi", o, true))}</ul> : null}
       </Kart>
