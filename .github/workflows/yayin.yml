@@ -39,7 +39,7 @@ jobs:
           node-version: 24
       - run: npm install --no-audit --no-fund
       - name: Tip, katman ve birim testleri (${{ matrix.parca }}/2)
-        run: node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/2"
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/2"
 
   yayin:
     needs: birim
@@ -56,7 +56,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium webkit
       - name: Derleme, boyut ve tarayıcı yolculukları
-        run: node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
       - name: Aktarıcı testleri
         run: node --test hizmet/aktarici/aktarici.test.mjs
       - uses: google-github-actions/auth@v2
