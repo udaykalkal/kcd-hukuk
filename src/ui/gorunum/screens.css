@@ -349,6 +349,9 @@ body.first-run-on .app, body.first-run-on .tabbar { display: none; }
   .topbar .phone-back { display: inline-block; }
   .topbar .desk-txt { display: none; }
   .topbar h1 { font-size: var(--fs-14); }
+  /* Apple-style large title on the top-level pages (no breadcrumb in the heading) */
+  .topbar:has(h1:not(:has(.crumb))) { height: 64px; }
+  .topbar h1:not(:has(.crumb)) { font-size: var(--fs-28); font-weight: var(--w-600); letter-spacing: -0.02em; }
   .page-h h2 { font-size: var(--fs-20); }
   .dl-main { padding: var(--s-3) var(--s-3) var(--s-2); }
   .dl-head .tabloda { display: none; }

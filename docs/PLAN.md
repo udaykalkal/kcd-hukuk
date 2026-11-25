@@ -77,8 +77,8 @@ Rules kept: text colours are Apple's accessible variants (4.5:1, `paletler.test.
 Built and pushed (all tests, 24 journeys and axe green each time):
 - [x] Tokens and the four looks, picker with small previews, adaptive logo (top rule takes the accent).
 - [x] Buttons (quiet filled; the one primary), fields, segmented control, tabs (rounded track, chosen tab lifts), menus and the pop-over (frosted), the switch, toast (one clean copy, frosted), windows (frosted backdrop, rounder, bottom sheet with grab bar on a phone), calendar kinds in the bright colours.
-- [ ] Icons: Apple-like weight and a filled form for the chosen tab/rail item, coloured rounded tiles in lists.
-- [ ] Grouped lists with large titles (Dosyalar, Dosya içi, Müvekkiller), swipe row actions with "Geri al" (never delete), phone bottom tab bar polish.
+- [x] Icons: coloured rounded tiles in lists (done); filled form for the chosen tab/rail item still to do. Needs a walk.
+- [ ] Large titles on phone top-level pages (done, needs a walk); grouped lists (Dosyalar, Dosya içi, Müvekkiller), swipe row actions with "Geri al" (never delete), phone bottom tab bar polish.
 - [ ] Month calendar with dots and a day list; Mali chart cards with big number and ring chart.
 - [ ] Asistan as a chat (bubbles, source chips, suggestion chips; models shown only as Hızlı / Ayrıntılı).
 - [ ] Filter panel, empty states, confirmation and undo bars, the sign-in gate, Belgeler, Hukuk.
