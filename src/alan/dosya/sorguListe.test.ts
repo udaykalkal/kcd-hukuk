@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOS_SUZGEC, asamaMetni, basHarf, durumTonu, eslesir, mahkemeKisa, satirlariHazirla, sayim, secenekSayimi, sirala, siradakiOge, sorumluKisaYap, sonrakiBilgi, suz, bakiyeMetni, muvekkilAdi, muvekkilAltMetni, tuzelMi, type Satir } from "./sorguListe";
+import { BOS_SUZGEC, basHarf, durumTonu, eslesir, mahkemeKisa, satirlariHazirla, sayim, secenekSayimi, sirala, siradakiOge, sorumluKisaYap, sonrakiBilgi, suz, bakiyeMetni, muvekkilAdi, muvekkilAltMetni, tuzelMi, type Satir } from "./sorguListe";
 
 const BUGUN = "2026-11-24";
 const S: Satir[] = [
@@ -166,13 +166,10 @@ describe("filters of court, kind, stage and next date", () => {
 });
 
 describe("words of a row", () => {
-  it("the court without 'Mahkemesi', the stage in sentence case", () => {
+  it("the court without 'Mahkemesi'", () => {
     expect(mahkemeKisa("İSTANBUL 23. İŞ MAHKEMESİ")).toBe("İstanbul 23. İş");
     expect(mahkemeKisa("Ankara 3. Asliye Hukuk Mahkemesi")).toBe("Ankara 3. Asliye Hukuk");
     expect(mahkemeKisa("İstanbul Anadolu Cumhuriyet Başsavcılığı")).toBe("İstanbul Anadolu Cumhuriyet Başsavcılığı");
-    expect(asamaMetni("TAHKİKAT")).toBe("Tahkikat");
-    expect(asamaMetni("ön inceleme")).toBe("Ön inceleme");
-    expect(asamaMetni("")).toBe("");
   });
 });
 
@@ -194,5 +191,13 @@ describe("the lines of a client row", () => {
   it("sorting by name is Turkish: ÜMİT GÜMÜŞ comes under Ü, after the U names", () => {
     const ad = (l: Satir[]) => l.map((s) => s.ad);
     expect(ad(sirala([{ ad: "ÜMİT GÜMÜŞ" }, { ad: "Gamze Ak" }, { ad: "Umut Can" }, { ad: "Zeynep Ak" }, { ad: "Ömer Kaya" }, { ad: "Orhan Ak" }], "muvekkil", "2026-11-24"))).toEqual(["Gamze Ak", "Orhan Ak", "Ömer Kaya", "Umut Can", "ÜMİT GÜMÜŞ", "Zeynep Ak"]);
+  });
+});
+
+describe("sirala by client name", () => {
+  it("goes by the displayed name: a numbered, upper-case sheet name does not jump ahead of Abdi", () => {
+    const r = (kayit: string, ad: string): Satir => ({ kayit, ad });
+    const sirali = sirala([r("M-1", "1- MEHMET KADI 2- ERKAN KADI"), r("M-2", "ABDİ İBRAHİM"), r("M-3", "Çiçek Ltd."), r("M-4", "SERHAT ATEŞCİDİR"), r("M-5", "Ayşe Yıldız")], "muvekkil", "2026-11-25");
+    expect(sirali.map((x) => x.kayit)).toEqual(["M-2", "M-5", "M-3", "M-1", "M-4"]);
   });
 });

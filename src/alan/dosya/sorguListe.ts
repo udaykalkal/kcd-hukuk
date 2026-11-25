@@ -1,7 +1,7 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { liraMetni, type Kurus } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
-import { gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 import { rehberKur, type EkipKaydi } from "../kisi";
 import { durusmaZamani, zamanOku } from "../takvim/zaman";
 
@@ -132,9 +132,9 @@ export function suz(satirlar: readonly Satir[], f: Suzgec, bugun: string, ben: s
 
 export type Sira = "sonraki" | "muvekkil" | "kayit";
 
-/** `sonraki`: what comes soonest first, then cases with no date, then dates already past. */
+/** `sonraki`: what comes soonest first, then cases with no date, then dates already past. `muvekkil`: by the name as it is shown (Turkish collation), not the raw sheet text. */
 export function sirala(satirlar: readonly Satir[], sira: Sira, bugun: string): Satir[] {
-  const ad = (s: Satir) => s.muvekkil ?? s.ad ?? "";
+  const ad = (s: Satir) => gorunenTaraf((s.muvekkil ?? s.ad ?? "").trim());
   if (sira === "muvekkil") return [...satirlar].sort((a, b) => ad(a).localeCompare(ad(b), "tr") || (a.kayit ?? "").localeCompare(b.kayit ?? ""));
   if (sira === "kayit") return [...satirlar].sort((a, b) => (a.kayit ?? "").localeCompare(b.kayit ?? ""));
   const agirlik = (s: Satir): number => {
@@ -202,16 +202,6 @@ export function mahkemeKisa(merci: string): string {
   return gorunenMahkeme(merci.trim()).replace(/\s+Mahkemesi$/u, "");
 }
 
-/** A stage written in capitals or all in lower case, shown in sentence case ("TAHKİKAT" gives "Tahkikat"). */
-export function asamaMetni(ham: string | undefined): string {
-  const t = (ham ?? "").trim().replace(/\s+/g, " ");
-  if (!t) return "";
-  const kucuk_ = t.toLocaleLowerCase("tr");
-  const hepsiBuyuk = t === t.toLocaleUpperCase("tr") && /\p{L}{3,}/u.test(t);
-  const m = hepsiBuyuk || t === kucuk_ ? kucuk_ : t;
-  return m.slice(0, 1).toLocaleUpperCase("tr") + m.slice(1);
-}
-
 const AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 export const kisaGun = (iso: string): string => `${Number(iso.slice(8, 10))} ${AYLAR[Number(iso.slice(5, 7)) - 1] ?? ""}`;
 
@@ -268,7 +258,7 @@ export function dosyaBasligi(r: Satir): string {
 
 /** The second line of a dosya row: court · esas · subject; what is empty is left out. */
 export function dosyaAltSatiri(r: Satir): string[] {
-  return [mahkemeKisa(r.merci ?? ""), (r.esas ?? "").trim(), (r.konu ?? "").trim()].filter(Boolean);
+  return [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? ""), (r.konu ?? "").trim()].filter(Boolean);
 }
 
 /** Is the dosya simply running? Only then its durum is not worth a chip. */

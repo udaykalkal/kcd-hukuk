@@ -97,6 +97,16 @@ describe("Müvekkil › Mali: the statement, with no cards of its own", () => {
   });
 });
 
+describe("Müvekkil › Mali: a column never shows a raw record number", () => {
+  it("an empty açıklama (tahsilat) and an empty nevi and açıklama (masraf) show a muted dash, not T-… or X-…", () => {
+    ac(maliKur({ ...girdiKur(), tahsilatlar: [T("T-0011", "2026-03-03", 10000, { aciklama: "" })], masraflar: [X("X-0007", "2026-03-03", { nevi: "", aciklama: "", gider: 5000 })] }));
+    expect(within(tablo("Tahsilatlar")).queryByText("T-0011")).toBeNull();
+    expect(within(tablo("Masraflar")).queryByText("X-0007")).toBeNull();
+    expect(govdeSatirlari("Tahsilatlar")[0]?.querySelector(".muv-aciklama .muted")?.textContent).toBe("—");
+    expect(govdeSatirlari("Masraflar")[0]?.querySelector(".muv-aciklama .muted")?.textContent).toBe("—");
+  });
+});
+
 describe("Müvekkil › Mali: the tahsilat table", () => {
   it("shows ten rows a page with the pager, and a totals row for the whole period", () => {
     ac(maliKur(girdiKur()));

@@ -98,7 +98,7 @@ const satirlar = (t: SahteOturum, dosya: string, sekmeAdi: string, kimlik = "KCD
 describe("Müvekkil page: header and numbers", () => {
   it("the header names the client and carries its chips and actions", () => {
     ac("M-0001");
-    expect(screen.getByRole("heading", { name: "Kurgu Ltd" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Kurgu Ltd." })).toBeTruthy();
     const chips = document.querySelector(".dh-chips") as HTMLElement;
     expect(within(chips).getByText("M-0001")).toBeTruthy();
     expect(within(chips).getByText("Şirket")).toBeTruthy();
@@ -266,7 +266,14 @@ describe("Müvekkil page: Genel and no side panel", () => {
     expect(yak.textContent).toContain("Duruşma");
     expect(yak.textContent).toContain("Cevap dilekçesini yaz");
     expect(screen.getByRole("list", { name: "Son hareketler" }).textContent).toContain("Müvekkil sabah aranmalı");
-    expect(within(screen.getByRole("list", { name: "Süren dosyalar" })).getByText("D-0001")).toBeTruthy();
+    // the narrow card: the other side (here the subject, no other side is written), then court · esas, then the next date; never the record number, and no "Derdest" chip
+    const suren = within(screen.getByRole("list", { name: "Süren dosyalar" }));
+    const satir = suren.getByText("Alacak").closest("a") as HTMLElement;
+    expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
+    expect(satir.textContent).toContain("Ank. 3. Asliye Hukuk · 2026/11 E.");
+    expect(satir.textContent).toContain("25.11.2026");
+    expect(satir.textContent).not.toContain("D-0001");
+    expect(satir.textContent).not.toContain("Derdest");
     // a closed dosya is not offered as a running one
     expect(screen.queryByText("D-0002")).toBeNull();
     // Sorumlu and Büro are chips in the header, said once; there is no panel repeating them

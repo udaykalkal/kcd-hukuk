@@ -1,42 +1,60 @@
 import { useMemo } from "react";
-import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
+import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
 import { Cubuklar, Kart } from "../../ds";
 import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
-import { SatirGorunum } from "./DosyaSatiri";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
 import { alinacakMasraf, type MaliOzetleri } from "./MuvekkilMaliVeri";
 import { ParaYazi } from "./MuvekkilParca";
-import type { MuvekkilOzeti } from "./MuvekkilVeri";
+import type { MuvekkilOzeti, TakvimSatiri } from "./MuvekkilVeri";
 
-const SEKME_AD = { dava: "Davalar", icra: "İcra", sorusturma: "Soruşturma", arabuluculuk: "Arabuluculuk" } as const;
 const TUR_TON: Record<string, string> = { "Duruşma": "accent", "Süre": "bad", "Görev": "", "Toplantı": "" };
 const EN_FAZLA_DOSYA = 6;
+
+/**
+ * One line pair of the narrow "Süren dosyalar" card: the other side (the client is the page), or the subject when there is
+ * none; under it the court and the esas; at the right the next date in its kind's tone. The whole row opens the dosya.
+ */
+function SurenDosya({ r, sonraki }: { r: Record<string, string>; sonraki: TakvimSatiri | undefined }) {
+  const karsi = tarafKisa(r.karsi ?? "");
+  const ilk = karsi ? `– ${karsi}` : (r.konu ?? "").trim() || "Karşı taraf girilmemiş";
+  const alt = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
+  const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
+  return (
+    <li>
+      <a className="muv-dosya" href={`#dosyalar?k=${encodeURIComponent(r.kayit ?? "")}`}>
+        <span className="muv-dosya-ana">
+          <span className="muv-dosya-l1" title={ilk}>{ilk}</span>
+          {alt ? <span className="muv-dosya-l2 small">{alt}</span> : null}
+        </span>
+        {tarih ? <span className={`muv-dosya-tarih small num dl2-s-${sonraki?.ton ?? "normal"}`}>{tarih}</span> : null}
+      </a>
+    </li>
+  );
+}
 
 /**
  * Genel: the lawyer's overview of one client in two columns. On the left what is coming (hearings, süreler, tasks) and the
  * last things that happened; on the right the open dosyalar and, when the money is read, a twelve-month look at tahsilat.
  */
-export function GenelSekmesi({ ozet, ekip, mali, ozetleri, simdi, onSekme }: { ozet: MuvekkilOzeti; ekip: readonly { kisa: string; ad: string }[]; mali: MuvekkilMalisi | null; ozetleri: MaliOzetleri | null; simdi: Date; onSekme: (id: string) => void }) {
+export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: MuvekkilOzeti; mali: MuvekkilMalisi | null; ozetleri: MaliOzetleri | null; simdi: Date; onSekme: (id: string) => void }) {
   const gun = bugunIso(simdi);
   const yak = useMemo(() => yaklasanlar(ozet, gun), [ozet, gun]);
   const hareket = useMemo(
     () => hareketler(ozet, (ozetleri?.tumu.tahsilatlar ?? []).map((t) => ({ id: t.id, tarih: t.tarih, tutarMetni: paraMetni({ [t.kod]: t.tutar }), aciklama: t.aciklama }))),
     [ozet, ozetleri],
   );
+  // the open dosyalar, the one with the nearest date first, each with its own next date (a passed hearing waits for its result)
   const acik = useMemo(() => {
-    const kisa = sorumluKisaYap(ozet.dosyalar.map((d) => d.satir), ekip);
-    const sonraki = new Map<string, number>();
-    for (const r of ozet.takvim) if (!sonraki.has(r.dosya)) sonraki.set(r.dosya, r.gun);
+    const sonraki = new Map<string, TakvimSatiri>();
+    for (const r of ozet.takvim) if (!sonraki.has(r.dosya)) sonraki.set(r.dosya, r);
     return ozet.dosyalar
-      .map((d, i) => ({ ...d, satir: kisa[i] ?? d.satir }))
       .filter((d) => d.grup === "suren")
-      .map((d, i) => ({ d, i, g: sonraki.get(d.satir.kayit ?? "") ?? 1e6 }))
-      .sort((a, b) => a.g - b.g || a.i - b.i)
-      .map((x) => x.d);
-  }, [ozet, ekip]);
+      .map((d, i) => ({ d, i, s: sonraki.get(d.satir.kayit ?? "") }))
+      .sort((a, b) => (a.s?.gun ?? 1e6) - (b.s?.gun ?? 1e6) || a.i - b.i);
+  }, [ozet]);
   const gecikenTaksit = (mali?.anlasmalar ?? []).flatMap((a) => a.taksitler).filter((t) => t.durum === "Gecikti");
   const gecikenToplam = gecikenTaksit.reduce((t, x) => t + x.tutar, 0);
   const alinacak = alinacakMasraf(ozetleri?.tumu.grup ?? null);
@@ -84,9 +102,9 @@ export function GenelSekmesi({ ozet, ekip, mali, ozetleri, simdi, onSekme }: { o
           {acik.length === 0 ? (
             <p className="muv-bos">Süren dosya yok.</p>
           ) : (
-            <div className="dl2-satirlar" role="list" aria-label="Süren dosyalar">
-              {acik.slice(0, EN_FAZLA_DOSYA).map((d) => <SatirGorunum key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sekme={SEKME_AD[d.tur]} bugunIso={gun} />)}
-            </div>
+            <ul className="muv-dosyalar" aria-label="Süren dosyalar">
+              {acik.slice(0, EN_FAZLA_DOSYA).map(({ d, s }) => <SurenDosya key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sonraki={s} />)}
+            </ul>
           )}
         </Kart>
         {mali && ozetleri ? (

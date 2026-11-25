@@ -43,9 +43,10 @@
   .muv-serit { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 599px) {
-  .muv-serit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
-  .muv-kart:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .muv-kart { padding: var(--s-3); }
+  /* one line of compact cards that scrolls sideways, so the tabs are in the first screen */
+  .muv-serit { display: flex; grid-template-columns: none; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
+  .muv-serit::-webkit-scrollbar { display: none; }
+  .muv-kart { flex: none; min-width: 140px; scroll-snap-align: start; padding: var(--s-2) var(--s-3); }
   .muv-kart-sayi { font-size: var(--fs-16); }
 }
 
@@ -66,6 +67,15 @@
 .muv-hareket-satir { display: grid; grid-template-columns: 5.5rem auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 36px; border-top: var(--hair) solid var(--line); }
 .muv-hareket-tarih { color: var(--ink-3); white-space: nowrap; }
 .muv-hareket-ne { color: var(--ink-2); white-space: nowrap; }
+.muv-dosyalar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.muv-dosya { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 48px; padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); color: inherit; text-decoration: none; }
+.muv-dosyalar li:first-child .muv-dosya { border-top: 0; }
+.muv-dosya:hover .muv-dosya-l1 { text-decoration: underline; }
+.muv-dosya:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
+.muv-dosya-ana { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.muv-dosya-l1 { font-weight: var(--w-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muv-dosya-l2 { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muv-dosya-tarih { flex: none; white-space: nowrap; }
 .muv-satirlar { margin: var(--s-3) 0 0; }
 .muv-satirlar > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); }
 .muv-satirlar dt { color: var(--ink-2); font-size: var(--fs-13); }

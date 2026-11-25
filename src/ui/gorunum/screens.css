@@ -1058,7 +1058,10 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ag-tog { display: inline-flex; align-items: center; gap: var(--s-1); align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--ink-2); font: inherit; font-size: var(--fs-13); font-weight: var(--w-600); cursor: pointer; }
 .ag-tog:hover { color: var(--ink); }
 .ag-ust-genis { flex: 1; max-height: none; }
-.ag-ust-genis .ag-belge-liste { max-height: none; flex: 1; }
+.ag-ust-genis .ag-belgeler { flex: 1; min-height: 0; }
+.ag-ust-genis .ag-belge-liste { max-height: none; flex: 1; min-height: 0; overflow: auto; }
+/* before the first message the document tree takes the free height down to the composer */
+.ag-msgs:empty { flex: none; }
 .ag-model { margin: 0; min-width: 0; }
 .ag-hizli { display: flex; gap: var(--s-2); overflow-x: auto; padding-bottom: var(--s-2); }
 .ag-hizli .btn { flex: none; }

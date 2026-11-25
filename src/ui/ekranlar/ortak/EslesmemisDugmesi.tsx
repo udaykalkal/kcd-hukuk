@@ -4,11 +4,11 @@ import { useOturum, useSorgu } from "../../kancalar";
 import { useEslesmemisCalisma } from "./eslesmemisCalisma";
 import { Eslesmemis, tutarMetni, useOtomatikSayisi, type Tur } from "./Eslesmemis";
 
-const AD: Readonly<Record<Tur, { dugme: string; pencere: string; temiz: string }>> = {
-  tahsilat: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş gelir", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  masraf: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş masraf", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  anlasma: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş anlaşma", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  dosya: { dugme: "Müvekkilsiz dosya", pencere: "Müvekkilsiz dosya", temiz: "Bütün dosyalar bir müvekkile bağlı." },
+const AD: Readonly<Record<Tur, { dugme: string; pencere: string }>> = {
+  tahsilat: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş gelir" },
+  masraf: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş masraf" },
+  anlasma: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş anlaşma" },
+  dosya: { dugme: "Müvekkilsiz dosya", pencere: "Müvekkilsiz dosya" },
 };
 
 /** How many rows of one kind wait for a müvekkil (the number on the button). */
@@ -16,7 +16,7 @@ export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => esle
 
 /**
  * The one button for rows that wait for a müvekkil: its label, a count in the warning tone, and a pop-up that holds the
- * Eşleşmemiş list of that one kind. With nothing waiting the button gives way to a quiet line. The page owns `acik`
+ * Eşleşmemiş list of that one kind. With nothing waiting nothing is drawn. The page owns `acik`
  * (Mali keeps it in its address, so Back closes the pop-up).
  */
 export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean }) {
@@ -32,9 +32,7 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
         <button type="button" className="btn es-dugme" title={`${sayi} satır${tutar !== "" ? ` · ${tutar}` : ""} — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
           {ad.dugme} <span className="chip warn es-sayi">{sayi}</span>
         </button>
-      ) : (
-        <span className="small muted es-temiz">{ad.temiz}</span>
-      )}
+      ) : null}
       {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (

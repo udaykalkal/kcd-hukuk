@@ -43,8 +43,6 @@
 .dd-kart .dd-sag { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
 .dd-kart .dd-oge { flex-direction: row; align-items: baseline; gap: var(--s-2); }
 @media (max-width: 599px) {
-  /* the quiet "all tied" line is no use on a phone, where the first screen belongs to the files */
-  .es-temiz { display: none; }
   .dd-satir { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
   .dd-satir .dd-sag { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s-1) var(--s-3); }
   .dd-satir .dd-oge { flex-direction: row; align-items: baseline; gap: var(--s-2); }

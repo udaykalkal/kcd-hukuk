@@ -64,6 +64,13 @@ const SOZLER: Record<DosyaTur, readonly (readonly [string, string])[]> = {
  * text is at Tahkikat once a hearing has been held and at Dilekçeler before.
  */
 export function gercekAsama(tur: DosyaTur, p: { durum: string; asama: string; gecmisDurusma: boolean }): string {
+  const bulunan = adlandirilanAsama(tur, p);
+  if (bulunan) return bulunan;
+  return tur === "dava" && baslikNorm(p.durum) !== "" ? (p.gecmisDurusma ? "Tahkikat" : "Dilekçeler") : "";
+}
+
+/** The step the sheet itself names ("" when it names none); the Dosyalar list shows this one, and no chip when it is empty. */
+export function adlandirilanAsama(tur: DosyaTur, p: { durum: string; asama: string }): string {
   const adimlar = ASAMA_ADIMLARI[tur];
   const son = adimlar[adimlar.length - 1] ?? "";
   if (kapandiMi(p.durum)) return son;
@@ -73,9 +80,7 @@ export function gercekAsama(tur: DosyaTur, p: { durum: string; asama: string; ge
     if (durum === "istinaf" || durum === "yargitay") return "Kanun yolu";
   }
   const metin = baslikNorm(p.asama).toLowerCase();
-  const bulunan = metin === "" ? undefined : SOZLER[tur].find(([soz]) => metin.includes(soz))?.[1];
-  if (bulunan) return bulunan;
-  return tur === "dava" && durum !== "" ? (p.gecmisDurusma ? "Tahkikat" : "Dilekçeler") : "";
+  return (metin === "" ? undefined : SOZLER[tur].find(([soz]) => metin.includes(soz))?.[1]) ?? "";
 }
 
 /** True when one of the rows is a hearing whose day is before `gunIso`. */

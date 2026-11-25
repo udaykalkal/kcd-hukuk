@@ -1,6 +1,6 @@
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
-import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
+import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
 import { useYeni } from "../../app/yeniBaglam";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
@@ -53,7 +53,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const konu = h("konu");
   const baslik = taraflar.length ? taraflar.join(" – ") : konu || g.kayit;
   const mahkeme = gorunenMahkeme(h("merci"));
-  const esas = h("esas");
+  const esas = gorunenEsas(h("esas"));
   const altKonu = taraflar.length ? konu : "";
   const sekmeAdi = LISTE_SEKME[g.tur];
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
