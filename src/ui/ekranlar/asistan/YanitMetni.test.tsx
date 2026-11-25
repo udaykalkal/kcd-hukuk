@@ -19,6 +19,11 @@ describe("YanitMetni", () => {
     expect(container.textContent).not.toContain("**");
   });
 
+  it("a numbered heading between paragraphs keeps its own number", () => {
+    const { container } = render(<YanitMetni metin={"1. BAŞLANGIÇ\n\nAçıklama.\n\n2. UZATMA\n\nAçıklama."} />);
+    expect([...container.querySelectorAll("ol")].map((o) => o.getAttribute("start"))).toEqual(["1", "2"]);
+  });
+
   it("never turns the answer into markup", () => {
     const { container } = render(<YanitMetni metin={'<img src=x onerror="alert(1)"> <b>kalın değil</b>'} />);
     expect(container.querySelector("img")).toBeNull();

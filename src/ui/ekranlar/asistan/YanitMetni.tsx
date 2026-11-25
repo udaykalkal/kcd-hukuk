@@ -19,7 +19,7 @@ function satirIci(metin: string, anahtar: string): ReactNode[] {
   return cikti;
 }
 
-type Blok = { tur: "p" | "h"; satirlar: string[] } | { tur: "ul" | "ol"; ogeler: string[] } | { tur: "hr" };
+type Blok = { tur: "p" | "h"; satirlar: string[] } | { tur: "ul" | "ol"; ogeler: string[]; ilk?: number } | { tur: "hr" };
 
 /** The answer's lines grouped into paragraphs, headings and lists. Pure; exported for its test. */
 export function bloklar(metin: string): Blok[] {
@@ -47,14 +47,15 @@ export function bloklar(metin: string): Blok[] {
       continue;
     }
     const madde = /^\s*[-*•]\s+(.*)$/.exec(satir);
-    const sirali = /^\s*\d{1,3}[.)]\s+(.*)$/.exec(satir);
+    const sirali = /^\s*(\d{1,3})[.)]\s+(.*)$/.exec(satir);
     if (madde || sirali) {
       const tur = madde ? "ul" : "ol";
-      const oge = (madde ?? sirali)?.[1] ?? "";
+      const oge = (madde ? madde[1] : sirali?.[2]) ?? "";
       if (acik && acik.tur === tur) (acik as { ogeler: string[] }).ogeler.push(oge);
       else {
         kapat();
-        acik = { tur, ogeler: [oge] };
+        // a numbered line that stands between paragraphs keeps the number the answer gave it ("2. …" is not shown as "1.")
+        acik = sirali ? { tur, ogeler: [oge], ilk: Number(sirali[1]) } : { tur, ogeler: [oge] };
       }
       continue;
     }
@@ -80,7 +81,7 @@ export function YanitMetni({ metin }: { metin: string }) {
         if (b.tur === "hr") return <hr key={i} className="ym-cizgi" />;
         if (b.tur === "h" && "satirlar" in b) return <p key={i} className="ym-baslik">{satirIci(b.satirlar[0] ?? "", `h${i}`)}</p>;
         if (b.tur === "ul" && "ogeler" in b) return <ul key={i} className="ym-liste">{b.ogeler.map((o, j) => <li key={j}>{satirIci(o, `u${i}-${j}`)}</li>)}</ul>;
-        if (b.tur === "ol" && "ogeler" in b) return <ol key={i} className="ym-liste">{b.ogeler.map((o, j) => <li key={j}>{satirIci(o, `o${i}-${j}`)}</li>)}</ol>;
+        if (b.tur === "ol" && "ogeler" in b) return <ol key={i} className="ym-liste" start={b.ilk ?? 1}>{b.ogeler.map((o, j) => <li key={j}>{satirIci(o, `o${i}-${j}`)}</li>)}</ol>;
         const satirlar = "satirlar" in b ? b.satirlar : [];
         return <p key={i} className="ym-p">{satirlar.flatMap((s, j) => [...(j ? [<br key={`b${j}`} />] : []), ...satirIci(s, `p${i}-${j}`)])}</p>;
       })}
