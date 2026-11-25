@@ -1,0 +1,210 @@
+import { useState } from "react";
+import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
+import { ONAY_BEKLIYOR, type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
+import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
+import { useKomut, useOturum } from "../../kancalar";
+import { DosyayaKaydet } from "./DosyayaKaydet";
+
+/** The value a table row holds, as the lawyer would type it. */
+function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan): string | undefined {
+  if (!alan.tablo) return undefined;
+  return gorunum?.find((t) => t.tanim.ad === alan.tablo?.ad)?.satirlar.find((s) => s.a === alan.tablo?.deger)?.b;
+}
+
+const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+
+/** One line per table the calculation reads: its state, or the plain sentence that it is not entered. */
+function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | null, deger: (a: Alan) => string, yil: string): { ad: string; var: boolean; satir: string }[] {
+  const sonuc: { ad: string; var: boolean; satir: string }[] = [];
+  for (const a of tanim.alanlar) {
+    if (!a.tablo || a.istege || sonuc.some((s) => s.ad === a.tablo?.ad)) continue;
+    const hepsi = tanim.alanlar.filter((x) => x.tablo?.ad === a.tablo?.ad);
+    const var_ = hepsi.every((x) => deger(x).trim() !== "");
+    if (!var_) {
+      sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${yil} girilmedi` });
+      continue;
+    }
+    const t = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);
+    const gun = t?.elle?.z ? (/^\d{2}\.\d{2}\.\d{4}/.exec(t.elle.z)?.[0] ?? (/^\d{4}-\d{2}-\d{2}/.test(t.elle.z) ? trGun(t.elle.z) : "")) : "";
+    sonuc.push({ ad: a.tablo.ad, var: true, satir: gun ? `${a.tablo.baslik} · güncel olarak işaretli ${gun}` : `${a.tablo.baslik} girildi` });
+  }
+  return sonuc;
+}
+
+/** The page of one calculator that is described by its fields (iş hukuku, ceza): form on the left, the working on the right. */
+export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }: { tanim: HesapTanim; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
+  const o = useOturum();
+  const komut = useKomut();
+  const [girdi, setGirdi] = useState<Record<string, string>>({});
+  const [dokunuldu, setDokunuldu] = useState(false);
+  const [kayitAcik, setKayitAcik] = useState(false);
+  const [not, setNot] = useState("");
+  const gunIso = bugunIsoYap(simdi);
+
+  function deger(a: Alan): string {
+    if (Object.prototype.hasOwnProperty.call(girdi, a.ad)) return girdi[a.ad] ?? "";
+    return tabloDegeri(gorunum, a) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
+  }
+  function yaz(ad: string, v: string) {
+    setNot("");
+    setDokunuldu(true);
+    setGirdi((once) => ({ ...once, [ad]: v }));
+  }
+
+  const ham: Record<string, string> = {};
+  for (const a of tanim.alanlar) ham[a.ad] = deger(a);
+  const sonuc = tanim.hesapla(ham);
+  const tablolar = tabloSatirlari(tanim, gorunum, deger, gunIso.slice(0, 4));
+  // a line that only repeats the large figure is not drawn twice
+  const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
+  const yazabilir = o.magaza !== null && o.profil !== null;
+  const metin = sonuc.ok
+    ? [
+        `${tanim.ad} hesabı`,
+        `Sonuç: ${sonuc.sonuc.buyuk}${sonuc.sonuc.alt ? ` (${sonuc.sonuc.alt})` : ""}`,
+        ...sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne)),
+        `Dayanak: ${[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)].join("; ")}`,
+      ].join("\n")
+    : "";
+
+  async function kopyala() {
+    try {
+      await navigator.clipboard.writeText(metin);
+      setNot("Paragraf kopyalandı.");
+    } catch {
+      setNot("Kopyalanamadı. Metni seçip kopyalayın.");
+    }
+  }
+
+  function alanCiz(a: Alan) {
+    const id = `hg-${tanim.id}-${a.ad}`;
+    const v = deger(a);
+    if (a.tur === "para") return <ParaAlani id={id} deger={v} onDegis={(m) => yaz(a.ad, m)} />;
+    if (a.tur === "tarih") return <TarihAlani id={id} deger={v} onDegis={(iso) => yaz(a.ad, iso)} simdi={simdi} />;
+    if (a.tur === "secim") {
+      return (
+        <select id={id} className="select" value={v} onChange={(e) => yaz(a.ad, e.target.value)}>
+          {(a.secenekler ?? []).map((s) => (
+            <option key={s.deger} value={s.deger}>{s.etiket}</option>
+          ))}
+        </select>
+      );
+    }
+    if (a.tur === "evet") {
+      return (
+        <select id={id} className="select" value={v === "evet" ? "evet" : "hayir"} onChange={(e) => yaz(a.ad, e.target.value)}>
+          <option value="hayir">Hayır</option>
+          <option value="evet">Evet</option>
+        </select>
+      );
+    }
+    if (a.tur === "liste") return <textarea id={id} className="textarea hg-metin" value={v} onChange={(e) => yaz(a.ad, e.target.value)} />;
+    return <input id={id} className="input" inputMode={a.tur === "tam" ? "numeric" : a.tur === "sure" || a.tur === "kesir" ? "text" : "decimal"} autoComplete="off" value={v} onChange={(e) => yaz(a.ad, e.target.value)} />;
+  }
+
+  return (
+    <section className="hk-sayfa" aria-label={tanim.ad}>
+      <div className="hk-ust">
+        <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
+        <div className="hg-baslik">
+          <h3 className="hk-baslik">{tanim.ad}</h3>
+          <Kapsul ton="kum" baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır">{ONAY_BEKLIYOR}</Kapsul>
+        </div>
+        <span className="small muted">{tanim.grup}</span>
+      </div>
+      {tablolar.length > 0 ? (
+        <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
+          {tablolar.map((t) =>
+            t.var ? (
+              <p key={t.ad} className="hk-tablo small muted">{t.satir}</p>
+            ) : (
+              <p key={t.ad} className="hk-tablo hk-tablo-eksik small" role="status">
+                {t.satir} · Resmî tablolar'dan yönetici girer <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
+              </p>
+            ),
+          )}
+        </div>
+      ) : null}
+      <div className="hk-iki">
+        <FormKarti baslik="Bilgiler" etiket="Bilgiler">
+          {tanim.alanlar.map((a) => (
+            <FormSatiri key={a.ad} etiket={a.etiket} htmlFor={`hg-${tanim.id}-${a.ad}`} not={a.not}>
+              {alanCiz(a)}
+            </FormSatiri>
+          ))}
+        </FormKarti>
+        <Bolum baslik="Sonuç">
+          <div className="hk-son" aria-live="polite">
+            {sonuc.ok ? (
+              <>
+                <p className="hk-buyuk num">{sonuc.sonuc.buyuk}</p>
+                {sonuc.sonuc.alt ? <p className="small muted">{sonuc.sonuc.alt}</p> : null}
+                {kalemler.length > 1 ? (
+                  <dl className="hg-kalemler">
+                    {kalemler.map((k) => (
+                      <div key={k.ad} className="hg-kalem">
+                        <dt>{k.ad}</dt>
+                        <dd>{k.deger}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : null}
+                <ol className="hk-adimlar">
+                  {sonuc.satirlar.map((s, i) => (
+                    <li key={`${i}-${s.ne}`}>
+                      <span>
+                        {s.ne}
+                        {s.kural ? <span className="hg-kural">{s.kural}</span> : null}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                <ul className="hg-dayanak" aria-label="Dayanak">
+                  {sonuc.dayanak.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                  {tablolar.filter((t) => t.var).map((t) => (
+                    <li key={t.ad}>{t.satir}</li>
+                  ))}
+                </ul>
+                {sonuc.uyarilar.length ? (
+                  <ul className="hg-uyarilar" aria-label="Dikkat edilecekler">
+                    {sonuc.uyarilar.map((u) => (
+                      <li key={u}>{u}</li>
+                    ))}
+                  </ul>
+                ) : null}
+                <div className="btn-row hk-eylem">
+                  <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
+                  <button type="button" className="btn" onClick={() => window.print()}>Yazdır</button>
+                  {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
+                </div>
+                {not ? <p className="small muted" role="status">{not}</p> : null}
+              </>
+            ) : sonuc.eksikTablo ? (
+              <p className="hk-bos" role="status">Bu hesap için {sonuc.eksikTablo} girilmemiş; yönetici Resmî tablolar'a girince burada sonuç görünür.</p>
+            ) : dokunuldu ? (
+              <p className="err" role="status">{sonuc.metin}</p>
+            ) : (
+              <p className="hk-bos muted">Soldaki bilgileri doldurun; sonuç adım adım burada görünür.</p>
+            )}
+          </div>
+        </Bolum>
+      </div>
+      {kayitAcik ? (
+        <DosyayaKaydet
+          baslik="Dosyaya kaydet"
+          bugun={gunIso}
+          onKapat={() => setKayitAcik(false)}
+          kaydet={async (dosya) => {
+            const y = await komut.calistir("notEkle", { dosya, metin });
+            const tamam = y !== null && y.yanit.durum !== "reddedildi";
+            if (tamam) setNot(`${dosya} dosyasına not olarak kaydedildi.`);
+            return tamam;
+          }}
+        />
+      ) : null}
+    </section>
+  );
+}
