@@ -36,6 +36,21 @@ describe("a write that had to wait", () => {
     expect(t.oturum.al().bekleyen).toHaveLength(0);
   });
 
+  it("one timer for the earliest due item; kapat() clears it, so a closing page retries nothing", async () => {
+    const t = await hazir();
+    const asil = t.sheets.yazCok.bind(t.sheets);
+    t.sheets.yazCok = (async () => ({ ok: false, kod: "kota" })) as typeof t.sheets.yazCok;
+    const y = await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Sayfa kapanırsa yazılmaz", dosya: "D-0001", son: "2026-11-25" });
+    expect(y.yanit.durum).toBe("bekliyor");
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    t.sheets.yazCok = asil;
+    t.oturum.kapat();
+    expect(vi.getTimerCount()).toBe(0);
+    t.ileri(300_000);
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(t.oturum.al().bekleyen).toHaveLength(1);
+  });
+
   it("with nothing waiting no timer does anything", async () => {
     const t = await hazir();
     expect(t.oturum.al().bekleyen).toHaveLength(0);

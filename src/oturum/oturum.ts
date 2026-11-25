@@ -206,6 +206,8 @@ export interface Oturum {
   komutNo(): string;
   /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
   geriAl(komutId: string): Promise<Yanit>;
+  /** The page is going: the one retry timer of the waiting list is cleared. */
+  kapat(): void;
   /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
   bekleyenDene(id?: string): Promise<void>;
   /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
@@ -245,7 +247,10 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   let nesil = 0;
   const cihaz = k.cihaz ?? "yerel";
   const bekleyen = bekleyenKur(cihazDeposu(k.depo, cihaz), cihaz);
-  bekleyen.abone(() => yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() }));
+  bekleyen.abone(() => {
+    yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() });
+    sonraDene();
+  });
   let aktifSheets: SheetsPlug | null = null;
   /** The tab lists of the files, kept for a minute: a save does not ask for them again (docs/MIMARI.md §10). */
   const bilgiDeposu: BilgiDeposu = new Map();
@@ -339,18 +344,27 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   };
 
   let denemeSaati: ReturnType<typeof setTimeout> | null = null;
-  /** One timer for the whole waiting list: it fires when the earliest wait has passed, retries, and sets itself again. */
+  let denemeZamani = 0;
+  /**
+   * One timer for the whole waiting list: it fires when the earliest wait has passed, retries, and sets itself again. It is set
+   * again whenever the list changes (a new item may be due sooner), and `kapat` clears it when the page goes.
+   */
   const sonraDene = (): void => {
-    if (denemeSaati !== null) return;
     const sirada = bekleyen.liste().filter((o) => o.durum !== "cakisma");
     if (sirada.length === 0) return;
     const simdi = simdiMs();
     // a wait the budget named is honoured; anything else (network) is tried every half minute
     const enYakin = Math.min(...sirada.map((o) => o.sonraki ?? simdi + 30_000));
+    const hedef = simdi + Math.max(1_000, enYakin - simdi + 250);
+    if (denemeSaati !== null) {
+      if (denemeZamani <= hedef) return;
+      clearTimeout(denemeSaati);
+    }
+    denemeZamani = hedef;
     denemeSaati = setTimeout(() => {
       denemeSaati = null;
       void oturumRef.bekleyenDene().then(sonraDene, sonraDene);
-    }, Math.max(1_000, enYakin - simdi + 250));
+    }, hedef - simdi);
   };
 
   const calistir = async (plan: Plan, kaydet = true, tazeRoller: readonly string[] = []): Promise<Yanit> => {
@@ -365,7 +379,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
-    if (y.durum === "bekliyor") sonraDene();
+    if (y.durum === "bekliyor" || y.durum === "kismen") sonraDene();
     if (y.durum === "yazildi") geri.koy(plan);
     // a settings row that was written and read back shows on the screens at once, whether or not the reload below is answered
     if ((y.durum === "yazildi" || y.durum === "kismen") && d.magaza === m) {
@@ -391,6 +405,10 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   const oturum: Oturum = {
     cihazMetni,
     zamanKontrolu: () => cihazMetni.olay("zaman", k.simdi()),
+    kapat() {
+      if (denemeSaati !== null) clearTimeout(denemeSaati);
+      denemeSaati = null;
+    },
     al: () => d,
     abone(f) {
       aboneler.add(f);

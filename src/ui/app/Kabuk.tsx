@@ -89,7 +89,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   }, [cihazMetni, zamanKontrolu]);
 
   // this device's heartbeat sets how many requests it may make (MIMARI §10); a list that is only in memory warns on close (D-65)
-  const { nabiz } = oturum.islem;
+  const { nabiz, kapat: oturumuKapat } = oturum.islem;
+  useEffect(() => () => oturumuKapat(), [oturumuKapat]);
   useEffect(() => {
     if (oturum.asama !== "bagli") return;
     void nabiz();
