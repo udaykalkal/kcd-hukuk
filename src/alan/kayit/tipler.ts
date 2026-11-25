@@ -23,7 +23,7 @@ export interface SekmeRef extends OrtakSekme {
 
 export type Adim =
   | Extract<OrtakAdim, { tur: "yaz" }>
-  | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger> }
+  | { tur: "ekle"; sekme: SekmeRef; kayitNo: KayitNo; degerler: Record<string, Deger>; gunluk?: boolean }
   | (Extract<OrtakAdim, { tur: "sil" }> & { neden: string });
 
 /** The one Plan, plus the fields this slice reads on an activity line. */

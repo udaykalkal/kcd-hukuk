@@ -1,3 +1,4 @@
+import { numaraParcala } from "../cekirdek/kayit";
 import { bugun } from "../cekirdek/tarih";
 import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
@@ -31,6 +32,8 @@ export interface KosuBaglami {
   pasif(): readonly PasifKayit[];
   /** The short tag this device puts at the end of the numbers it makes. */
   cihazEki(): string;
+  /** Ids that waiting plans already hold (every `ekle` of every queued item): no new command may be given one of them. */
+  rezerve?(): readonly string[];
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
   calistir(plan: Plan, kaydet: boolean): Promise<Yanit>;
 }
@@ -49,6 +52,26 @@ const AZAMI_DENEME = 3;
 const SESSIZ: ReadonlySet<string> = new Set(["durusmaTakvimKimligiYaz", "gorevTakvimKimligiYaz", "sureTakvimKimligiYaz"]);
 
 const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false });
+
+/**
+ * The store a command is planned on, with the numbers that waiting plans hold counted in: the connection's numbering
+ * floor (NUMARALAR) is raised to the highest queued number of this device for each prefix, so no store hands a
+ * queued id (a görev, a not, an activity line, a dosya) to a second command.
+ */
+export function rezerveli(m: Magaza, idler: readonly string[], cihazEki: string): Magaza {
+  if (!m.baglanti || idler.length === 0) return m;
+  const yeni: Record<string, number> = { ...m.baglanti.numaralar };
+  let degisti = false;
+  for (const id of idler) {
+    const p = numaraParcala(id);
+    if (!p || (p.etiket !== "" && p.etiket.toLowerCase() !== cihazEki.toLowerCase())) continue;
+    if (p.sayi > (yeni[p.onek] ?? 0)) {
+      yeni[p.onek] = p.sayi;
+      degisti = true;
+    }
+  }
+  return degisti ? { ...m, baglanti: { ...m.baglanti, numaralar: yeni } } : m;
+}
 
 /** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */
 export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug): Promise<Magaza | null> {
@@ -116,13 +139,14 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
       if ("kod" in y) return red(y.kod);
       m = y.m;
     }
-    const depo = depoKur(m, b.pasif(), b.cihazEki());
+    const mp = rezerveli(m, b.rezerve?.() ?? [], b.cihazEki());
+    const depo = depoKur(mp, b.pasif(), b.cihazEki());
     if (!depo.ok) return red(depo.kod, depo.p);
     const simdi = b.simdi();
-    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, m);
+    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, mp);
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
     // a hataKaydet plan is itself a log row, and an id the reconciler wrote back is not the person's own action
-    const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(m, s.plan, s.etkinlik, b.cihazEki(), simdi);
+    const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(mp, s.plan, s.etkinlik, b.cihazEki(), simdi);
     if (ek) s.plan.adimlar.push(ek);
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
     let yanit = await b.calistir(s.plan, sonDeneme);
