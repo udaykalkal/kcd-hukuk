@@ -101,6 +101,18 @@ Last task, after the cut-over is stable. Nothing in Drive is touched; only the c
    delete on the laptop: ask the owner once more right before doing it.
 5. `CLAUDE.md` and `AGENTS.md` trimmed to the rules that stay true after the build (no phase-specific notes).
 
+## PUBLISH CHECKLIST (run at the owner's word, in this order)
+1. `npm run tam` exit 0 on the branch being published; merge into `main`.
+2. Deploy with the LIVE address: `--update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_ICTIHAT_VM=projects/kcd-hukuk-515707/zones/us-central1-a/instances/kcd-ictihat`
+   (the service template still carries the test address from the test revision).
+3. Case-law server on demand (code merged 25.11, `hizmet/ictihat/KURULUM.md`): the custom role `ictihatUyandirici`
+   (compute.instances.get + start only) exists; bind it on the VM to `kcd-aktarici@…` (the binding failed on 25.11 only because the
+   new role had not propagated yet — retry); install the new `ictihat.py` and the `ictihat-uyku` timer on the VM ONLY AFTER the new
+   relay is live (the old live relay cannot wake a sleeping server); `uyku --dene` first. Internal address 10.128.0.2 stays across
+   stop/start.
+4. Walk the live site signed in; then remove the test revision tag `deneme` and its redirect URI (see TEST REVISION section).
+5. Write the CHANGELOG entry.
+
 ## Cost pass before and after cut-over (owner, 25.11.2026: "make sure everything is optimized for costs at the end — hosting,
 Drive, the İçtihat server with millions of decisions …"). Nothing that bills is switched on without the owner's yes; every
 item below is proposed with its cost and waits for that yes.
