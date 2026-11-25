@@ -1018,6 +1018,62 @@ when all eight have an answer and what was found is fixed or listed:
 - [ ] **5.10 UYAP level 2 and 3**: browser add-on after checking UYAP's terms; e-tebligat notices from mail (after 4a.7).
 - [ ] **5.11 Deadline rules confirmed** by the office (27 rules, the e-tebligat fifth-day rule) before 5.5 writes a süre.
 
+## Phase 5U — The UX review, implemented in full (owner, 25.11.2026: "implement all what you suggested … you are accountable")
+
+Source: the review of the live app (revision `kcd-hukuk-00068`) at https://claude.ai/artifact/2z2UJuwLbwbB9RnhTUp9EH
+(private to the owner). Every row below is one finding or one sample of that review. Built by Sonnet helpers on
+`faz5/ux-*` branches; the main session briefs, reads every diff, runs `npm run tam` by exit code and walks the screen
+in a browser before a merge, and checks the live site after each publish. A row is ticked only after that.
+
+**The check before every publish** (owner, from the review): put the screen beside Dosyalar at 1366 × 768 and at
+390 px and answer four questions. Does it show anything twice? Is any sentence about the program? Does any line show
+the wrong time? Can every split be dragged? A "yes" to any of the first three, or a "no" to the last, holds the publish.
+
+**Data and trust (first)**
+- [ ] U1 Test records live in a "DENEME" büro that is hidden everywhere by default (lists, counts, Bugün, Takvim, Mali, Belgeler); shown only with a filter. Hide, never delete.
+- [ ] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red.
+- [ ] U3 Display casing: names, courts and parties shown with the Turkish naming rule (display only; the sheet keeps what was typed).
+- [ ] U4 One person directory: initials and spellings resolve to one person in every grouping and filter (Mali › Sorumluya göre, Filtreler "Diğer").
+- [ ] U5 Turkish sorting (`localeCompare("tr")`) in every list; the sort label names the real order.
+- [ ] U6 Imported tasks with dates in their titles: a yönetici clean-up with a preview and Geri al (title without the date, the date as the task's day, the note kept). Built, previewed on copies; run on the office's word.
+
+**Shared parts (design system)**
+- [ ] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
+- [ ] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
+- [ ] U9 One kind colour map in the app and Google Calendar: Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül.
+- [ ] U10 Colour jobs: amounts in ink; only an owed balance in Kiremit and with words; durum chip only when not Derdest; stage chip shown.
+- [ ] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
+- [ ] U12 Parts follow one rule: equal cards in one row, a card with no value is not drawn; chips only when they tell rows apart; meaningful leading marks (kind edge, person / company icon); row actions = one quick action + ⋯, destructive only in ⋯ with Geri al; menus anchored with state-valid actions; Pencere footers sticky; a control that cannot work is disabled with one line saying why.
+- [ ] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
+
+**Shell, search, space**
+- [ ] U14 ⌘K finds records: dosya (parties, esas, mahkeme, kayıt no), müvekkil, this month's hearings, documents; grouped, keyboard; commands below.
+- [ ] U15 Müvekkiller is a rail item of its own.
+- [ ] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
+- [ ] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
+- [ ] U18 Resizing: rail 56–280, record side panel 300–640 (collapsible), Asistan pane 35–70 % with double-click reset, Takvim hour height; every divider dragged and remembered per device.
+- [ ] U19 Tables: columns resizable and chosen per person; density Sıkı / Rahat; list screens use the full width (no 1320 cap, max 1680); Pencere size classes S 480 · M 640 · L 880 · XL 1120.
+
+**Screens**
+- [ ] U20 Bugün (with 5.6): today split into "Sonuç bekleniyor" / "Sırada"; cards in the lawyer's nouns, no figure twice; Geciken compact (3 + "daha"), pink only for a süre due today or past; Hukuki gündem filtered by practice area and read from the same source as Hukuk › Gündem; the data-findings line for the yönetici only.
+- [ ] U21 Dosyalar: row = "Client – Other side" / court · esas · subject, kayıt no right; right column = the next thing with its kind and tone; filters apply at once and add Mahkeme, Dava türü, Sonraki tarih, Aşama; Pano removed; kind edge instead of the ⚖ tile; phone = search + one Filtre button + one chip line.
+- [ ] U22 Dosya page: compact sticky header with the parties as title, court · esas · subject, stage stepper from the real stage (raw value only in Bilgiler), next date, actions; tabs Özet · Belgeler · İş · Mali · Geçmiş · Bilgiler above the fold; side panel = Agent; İşlemler with state-valid actions; Mali tab empty state with Tahsilat / Masraf ekle; Geçmiş empty text in plain words.
+- [ ] U23 Agent panel: model and effort shown as one line from the person's own choice (see U30); quick actions in the composer; the document tree gets the height.
+- [ ] U24 Müvekkil page: the redesign brief of `faz5/muvekkil-sayfa` finished, plus "Süren dosyalar" (not "Açık"), no second card row in Mali (the statement opens directly), contact facts with Ara / E-posta yaz as copyable text; Müvekkiller list = two lines with tür icon, süren dosya, sıradaki and bakiye.
+- [ ] U25 Takvim (after takvim-2): two-line items (hour + court; parties), the kind edge colour, "23–29 Kasım 2026 · 48. hafta", weekends at half width with a per-person "Hafta sonu gizle", "Bugün" always enabled.
+- [ ] U26 Mali: no duplicate cards (one tahsilat figure until KDV / stopaj / makbuz columns have values); "Son 12 ay" right or hidden; every count names its period; Sil only in ⋯ with Geri al; Durum column only for invalid rows; Tarih shows the month when the day is unknown; amounts right-aligned in tabular figures; no raw ids; NEVİ chart hidden until KATEGORİ has values; Sorumluya göre through U4; Müvekkile göre hides Yansıtılan while equal to Masraf and uses one date style; Eşleşmemiş pop-up in plain words with "Tabloda aç"; the privacy sentence once as a lock tooltip.
+- [ ] U27 Gelir dashboard (sample of the review): period / büro / avukat filters, Eşleşmemiş with its period, four cards with change against last year and last month, monthly bars this year vs last (validated colours, hover, table view), top ten with share and "Diğer", tahsilat table with month text and "otomatik" chip and month totals, "Kontrol edilecek" (makbuz, unmatched, overdue taksit) shown only when its column has values; TÜR and AVUKAT blocks when those columns arrive (plan §4c).
+- [ ] U28 Masraf dashboard: tutulan avans, alınacak (with client count and 90+ days), this month's spend, belgesiz gider; ageing of what clients owe (0–30, 31–90, 90+) with the client table and Ekstre; by KATEGORİ when filled (plan §4c).
+- [ ] U29 Belgeler: preview pane inside the app (first page, meta, Drive'da aç, Asistan'a ver); title = document title with dosya · version · date as meta; chips only when they filter; Şablonlar empty state with the action or who can set it.
+- [ ] U30 Asistan: each person's models come from their own keys, so the lists differ per person (owner, 25.11.2026). In Ayarlar › Asistan ve anahtarlar each person marks favourites from the models their keys offer and may name them; the picker shows the favourites first (plain names, provider in small text) and "Tüm modeller…" opens a search grouped by provider with readable labels. Effort in three plain levels (Hızlı · Dengeli · Derin) mapped to what the chosen model supports. Task cards only (no duplicate "İş" select).
+- [ ] U31 Hukuk: every calculator states its table's state ("AAÜT 2026 girilmedi · yönetici girer"); Süre hesabı rules grouped by law with search, an empty date field (GG.AA.YYYY), the result with its arithmetic and "Dosyaya kaydet"; Hesapla as an index by field of law (with 5.9 / 5.9c); İçtihat shows only ready sources; the yönetici part moves to Ayarlar.
+- [ ] U32 Ayarlar › Veri leads with one plain status sentence; tables, rows and findings behind "Teknik ayrıntılar" for the yönetici; outdated sentences removed. Sign-in page names the office.
+- [ ] U33 Yeni (with 5.4e): kinds grouped Takvim · Para · Kayıt; save buttons name the thing ("Duruşmayı kaydet"); one money field and one date field used by every form; sticky footer; Belge cards "Ofis şablonu / Boş sayfa"; the duruşma edit window links to "Tarihi değiştir"; "Takvime ekle" disabled with its reason when no writable calendar exists.
+- [ ] U34 Words on screen: every sentence in the review's table replaced (Yazma kapalı, hücre yazmaz, C3 YAPILACAK, kayıt as a noun on cards, raw ids, cell references, Ofis iskeleti, Program henüz bir hücre yazmaz, "Codex" in the fake build's gate).
+
+**Order** (owner, from the review): data and trust → shared parts (U7–U19) → screens on the new parts (Müvekkil,
+Bugün and Yeni, Gelir and Masraf as their columns arrive, calculators with honest table states).
+
 ## Separate project — case-law search (not in this repository)
 
 A search service over `mrfg/turkish-court-decisions` (`docs/KARARLAR.md` Y-09), reached by an MCP connector:
