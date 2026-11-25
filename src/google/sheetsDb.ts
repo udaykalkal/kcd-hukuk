@@ -1,5 +1,6 @@
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import { araligiOku, type Aralik } from "./a1";
 import type { Getir, GetirYanit } from "./oauth";
 import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
 
@@ -95,6 +96,74 @@ function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: 
 
 const dizi = (v: unknown): Deger[][][] => (Array.isArray(v) ? (v as Deger[][][]) : []);
 
+/** What the service returns for a read: trailing empty cells and trailing empty rows dropped. */
+function kes(satirlar: Deger[][]): Deger[][] {
+  const s = satirlar.map((r) => {
+    const k = [...r];
+    while (k.length && (k[k.length - 1] === "" || k[k.length - 1] === null)) k.pop();
+    return k;
+  });
+  while (s.length && s[s.length - 1]?.length === 0) s.pop();
+  return s;
+}
+
+/** The asked rectangle of a tab's cells, exactly as the relay cuts it: a missing cell is empty, trailing empties dropped. */
+function dilimle(hucre: Deger[][], a: Aralik): Deger[][] {
+  const son = a.satir2 ?? Math.max(hucre.length, a.satir1);
+  let sutun2 = a.sutun2;
+  if (sutun2 === null) {
+    sutun2 = a.sutun1;
+    for (const r of hucre) if (r.length > sutun2) sutun2 = r.length;
+  }
+  const cikti: Deger[][] = [];
+  for (let r = a.satir1; r <= son; r++) {
+    const kaynak = hucre[r - 1];
+    const satir: Deger[] = [];
+    for (let c = a.sutun1; c <= sutun2; c++) satir.push(kaynak?.[c - 1] ?? "");
+    cikti.push(satir);
+  }
+  return kes(cikti);
+}
+
+/**
+ * A read-only view over the tabs one start-up request returned. A file or tab it does not hold, a range it cannot cut,
+ * and every write and `yapi` go to the plug itself, so the view never answers anything the plug would answer differently.
+ */
+function gorunum(plug: SheetsDb, dosyalar: ReadonlyMap<string, OfisDosyasi>): SheetsPlug {
+  const kes1 = (dosya: string, aralik: string): Deger[][] | null => {
+    const d = dosyalar.get(dosya);
+    const a = araligiOku(aralik);
+    if (!d || !a || a.sekme === null) return null;
+    const s = d.sekmeler.find((x) => x.ad === a.sekme);
+    return s ? dilimle(s.degerler, a) : null;
+  };
+  const cok = async (dosya: string, araliklar: readonly string[]): Promise<Sonuc<Deger[][][]>> => {
+    const k = araliklar.map((a) => kes1(dosya, a));
+    return k.every((x) => x !== null) ? tamam(k as Deger[][][]) : plug.okuCok(dosya, araliklar);
+  };
+  return {
+    oku: async (dosya, aralik) => {
+      const k = kes1(dosya, aralik);
+      return k ? tamam(k) : plug.oku(dosya, aralik);
+    },
+    okuCok: cok,
+    yaz: (d, a, v) => plug.yaz(d, a, v),
+    yazCok: (d, y) => plug.yazCok(d, y),
+    duzenle: (d, i) => plug.duzenle(d, i),
+    yapi: (d) => plug.yapi(d),
+    bilgi: async (dosya) => {
+      const d = dosyalar.get(dosya);
+      if (!d) return plug.bilgi(dosya);
+      return tamam({ ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, sekmeler: d.sekmeler.map((s) => ({ sekmeId: s.sekmeId, ad: s.ad, satir: s.satir, sutun: s.sutun })) });
+    },
+    async onYukle(yeni) {
+      const s = await plug.ofis(yeni);
+      if (!s.ok) return s;
+      return tamam(gorunum(plug, new Map([...dosyalar, ...Object.entries(structuredClone(s.deger.dosyalar))])));
+    },
+  };
+}
+
 export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""): SheetsDb {
   /** Answers of earlier reads by what was asked, each with the counter it was read at; sent back to the relay to ask "unchanged?". */
   const onbellek = new Map<string, { surum: number; degerler: Deger[][][] }>();
@@ -142,7 +211,7 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
     return s.ok ? tamam(undefined) : s;
   }
 
-  return {
+  const plug: SheetsDb = {
     butcesiz: true,
 
     async oku(dosya, aralik) {
@@ -185,7 +254,14 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
       if (!s.ok) return s;
       return Array.isArray(s.deger.tablolar) ? tamam({ ad: String(s.deger.ad ?? ""), tablolar: s.deger.tablolar as KopyaSonucu["tablolar"] }) : red("baglanti_yok");
     },
+
+    async onYukle(dosyalar) {
+      const s = await plug.ofis(dosyalar);
+      if (!s.ok) return s;
+      return tamam(gorunum(plug, new Map(Object.entries(structuredClone(s.deger.dosyalar)))));
+    },
   };
+  return plug;
 }
 
 /** Is this plug one that has no request budget? */

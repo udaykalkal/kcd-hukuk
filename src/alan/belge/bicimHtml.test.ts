@@ -5,6 +5,18 @@ import { geriAl, gecmisBos, gecmiseEkle, GECMIS_SINIRI, yinele, YAZMA_ARASI } fr
 
 const P = (id: string, metin: string, ek: Partial<YapiParagraf> = {}): YapiParagraf => ({ id, rol: "govde", metin, ...ek });
 
+describe("htmlOlustur: the alignment the role has in the saved file", () => {
+  it("with the option, every block says its role's own alignment, read from the text when no style was chosen; an alignment of its own stays apart", () => {
+    const par = [P("a", "SULH HUKUK MAHKEMESİNE"), P("b", "Davacı vekili olarak aşağıdaki açıklamaları sunarım."), P("c", "Seçilmiş madde", { rol: "madde", rolSecildi: true, hiza: "sag" }), P("d", "Av. Ayşe Yılmaz")];
+    const html = htmlOlustur(par, { varsayilanHiza: true });
+    const hizalar = [...html.matchAll(/data-rolhiza="(\w+)"/g)].map((m) => m[1]);
+    expect(hizalar).toEqual(["orta", "iki", "iki", "sag"]);
+    expect(html).toContain('data-hiza="sag"');
+    expect(html.match(/data-hiza=/g)).toHaveLength(1); // the default is never written as the paragraph's own alignment
+    expect(htmlOlustur(par)).not.toContain("data-rolhiza");
+  });
+});
+
 describe("htmlOlustur", () => {
   it("one block per paragraph with its id, role and format; marks as b, i, u; text escaped", () => {
     const par = isaretUygula([P("a", "x < y & z", { hiza: "orta", girinti: 2 })], { bas: { p: 0, o: 0 }, son: { p: 0, o: 1 } }, "k");

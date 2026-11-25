@@ -1160,6 +1160,11 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .bw-kagit { white-space: pre-wrap; outline: none; cursor: text; caret-color: var(--ink); }
 .bw-kagit[contenteditable="false"] { cursor: default; }
 .bw-kagit:focus-within { box-shadow: var(--shadow-paper), 0 0 0 2px var(--accent-wash); }
+/* what the role aligns a paragraph to in the saved file (Gövde and Madde are justified); a paragraph's own alignment below wins */
+.paper .bw-b[data-rolhiza="sol"] { text-align: left; }
+.paper .bw-b[data-rolhiza="orta"] { text-align: center; }
+.paper .bw-b[data-rolhiza="sag"] { text-align: right; }
+.paper .bw-b[data-rolhiza="iki"] { text-align: justify; }
 .paper .bw-b[data-hiza="sol"] { text-align: left; }
 .paper .bw-b[data-hiza="orta"] { text-align: center; }
 .paper .bw-b[data-hiza="sag"] { text-align: right; }

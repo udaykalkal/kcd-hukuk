@@ -1,6 +1,7 @@
 // The paper as HTML and back. The HTML the editor shows is built here from the paragraphs, never from anything pasted; HTML that
 // comes in (the editor's own, or a paste from Word) is read through a whitelist: bold, italic, underline, paragraphs, line breaks,
 // lists and text alignment survive, everything else (fonts, colours, sizes, classes, styles, scripts) is dropped.
+import { etkinRoller, ROL_HIZASI, type Paragraf as RolParagraf, type Rol } from "./rol";
 import { listeIsaretleri, parcalariDuzelt, parcaKes, parcalarDizisi, type BicimliParagraf, type Girinti, type Hiza, type ListeTuru, type Parca } from "./bicim";
 
 export function rolSinifi(rol: string): string {
@@ -30,11 +31,19 @@ function parcaHtml(x: Parca, bosluk: boolean): string {
 export interface HtmlParagraf extends BicimliParagraf {
   id?: string;
   rol?: string;
+  rolSecildi?: true;
+}
+
+/** What each paragraph's role aligns it to in the saved file (the paragraph's own alignment, when it has one, is a separate attribute and wins). */
+export function rolHizalari(par: readonly HtmlParagraf[]): Hiza[] {
+  const roller = etkinRoller(par.map((p): RolParagraf => ({ metin: p.metin, ...(p.rol ? { rol: p.rol as Rol } : {}), ...(p.rolSecildi ? { rolSecildi: true as const } : {}) })));
+  return roller.map((r) => ROL_HIZASI[r]);
 }
 
 /** The paper as HTML: one `<p>` per paragraph with its id, role and format as data attributes (the style sheet draws them). */
-export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: boolean; kimlik?: boolean; onek?: string } = {}): string {
+export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: boolean; kimlik?: boolean; onek?: string; varsayilanHiza?: boolean } = {}): string {
   const isaret = listeIsaretleri(par);
+  const roller = secenek.varsayilanHiza ? rolHizalari(par) : null;
   return par
     .map((p, i) => {
       const sinif = rolSinifi(p.rol ?? "");
@@ -44,6 +53,7 @@ export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: bo
         ...(secenek.kimlik !== false && p.id !== undefined ? [`data-id="${kac(p.id)}"`] : []),
         ...(p.rol !== undefined ? [`data-rol="${kac(p.rol)}"`] : []),
         ...(p.hiza ? [`data-hiza="${p.hiza}"`] : []),
+        ...(roller ? [`data-rolhiza="${roller[i]}"`] : []),
         ...(p.girinti ? [`data-girinti="${p.girinti}"`] : []),
         ...(p.liste ? [`data-liste="${p.liste}"`, `data-no="${kac(isaret[i] ?? "")}"`] : []),
       ];

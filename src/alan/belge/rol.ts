@@ -1,4 +1,4 @@
-import type { BicimAlanlari } from "./bicim";
+import type { BicimAlanlari, Hiza } from "./bicim";
 
 export type Rol ="baslik" | "tarih" | "taraf" | "bolum" | "govde" | "madde" | "ek" | "imza" | "bos";
 
@@ -23,6 +23,25 @@ const buyuk = (s: string): boolean => {
   const harf = s.replace(/[^\p{L}]/gu, "");
   return harf.length >= 3 && tr(s) === s;
 };
+
+/** The alignment each role has in the saved file (Word and UDF), and so on the paper on screen when the paragraph has none of its own. */
+export const ROL_HIZASI: Readonly<Record<Rol, Hiza>> = {
+  baslik: "orta",
+  tarih: "sag",
+  taraf: "sol",
+  bolum: "orta",
+  govde: "iki",
+  madde: "iki",
+  ek: "sol",
+  imza: "sag",
+  bos: "sol",
+};
+
+/** The role each paragraph is saved with: the lawyer's own choice of style when there is one, else the role read from the text. */
+export function etkinRoller(paragraflar: readonly Paragraf[]): Rol[] {
+  const okunan = paragrafRolleri(paragraflar);
+  return paragraflar.map((p, i) => (p.rolSecildi && p.rol ? (p.metin === "" ? "bos" : p.rol) : (okunan[i] ?? "govde")));
+}
 
 /** The role of every paragraph of a legal text (docs/spec/belge.md §5): the first rule that fits, then four repairs. */
 export function paragrafRolleri(paragraflar: readonly Paragraf[]): Rol[] {

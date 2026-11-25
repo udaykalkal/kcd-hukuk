@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import {
   adimMetni,
@@ -37,9 +37,9 @@ export type SureGirdisi = Omit<KomutGirdi<"sureBelirle">, "komutId">;
 /**
  * The state of the süre calculator: rule, how it was served, the day, the two switches, and the answer with its
  * arithmetic. One calculator for the dosya page, the Yeni window and the tebligat form. `dis` lets a form that already
- * asks the day and the way take them for the calculation; `eskiyiSil` drops an answer whose inputs were changed.
+ * asks the day and the way take them for the calculation. An answer whose inputs were changed is dropped at once, so the answer and the sentence on screen always belong to the inputs on screen.
  */
-export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?: TebligTuru }, eskiyiSil = false) {
+export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?: TebligTuru }) {
   const [kuralId, kuralKoy] = useState("");
   const [tebligatK, tebligatKoy] = useState<TebligTuru>("fiziki");
   const [baslangicK, baslangicKoy] = useState("");
@@ -54,8 +54,11 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   const tebligat = dis?.tebligat ?? tebligatK;
   const eski = <T,>(koy: (v: T) => void) => (v: T) => {
     koy(v);
-    if (eskiyiSil) setSonuc(null);
+    setSonuc(null);
   };
+
+  // a form around the calculator that owns the day or the way of service: changing either drops the answer too
+  useEffect(() => setSonuc(null), [dis?.baslangic, dis?.tebligat]);
 
   function hesapla() {
     const istek = { kuralId, baslangic, tebligat, bugun: gun, ivedi, tutuklu };

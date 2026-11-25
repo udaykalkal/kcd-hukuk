@@ -116,6 +116,34 @@ describe("süre block on the case page", () => {
     expect(screen.queryByText(/yazıldı/i)).toBeNull();
   });
 
+  it("the sentence to be written always describes the calculation on screen: another rule or day changes it, and an edited input clears both until Yeniden hesapla", () => {
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    const cumle = () => screen.queryByText(/Yazılacak cümle/)?.textContent ?? "";
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    expect(cumle()).toBe("Yazılacak cümle: 16.11.2026 HMK istinaf. Yazılmadı.");
+
+    // an input changed: the answer and the sentence go until the next calculation
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-03" } });
+    expect(cumle()).toBe("");
+    expect(screen.queryByText("Güvenli son gün")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    expect(cumle()).toBe("Yazılacak cümle: 17.11.2026 HMK istinaf. Yazılmadı.");
+
+    // another rule, calculated again: the sentence is the new rule's, not the first one's
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_temyiz" } });
+    expect(cumle()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    const satir = cumle();
+    expect(satir).toContain("HMK temyiz");
+    expect(satir).not.toContain("HMK istinaf");
+  });
+
   it("stays Kaydedilmedi after a recalculation and does not render Kaydedildi", () => {
     render(
       <OturumSaglayici oturum={sahteOturum().oturum}>

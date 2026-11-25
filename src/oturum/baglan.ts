@@ -181,10 +181,18 @@ export function baglantiTablolari(id: string, sekmeler: Sekmeler, bilgi: DosyaBi
  * file that fails stays blank with its own reason (K-029). Nothing is written and nothing is kept outside the sheets.
  */
 export async function baglan(g: BaglanGirdi): Promise<Magaza> {
-  const { sheets } = g;
   let okunan = 0;
   const ilerle = (toplam: number) => g.ilerleme?.(++okunan, toplam);
 
+  // database mode: the connection file in one request, then every bound file in one more (the plug offers `onYukle`);
+  // the views only answer this start-up read, the session's own plug is never served from them
+  let sheets: SheetsPlug = g.sheets;
+  const yukle = async (idler: readonly string[]) => {
+    if (!sheets.onYukle) return;
+    const v = await sheets.onYukle(idler);
+    if (v.ok) sheets = v.deger; // a failed one-request read is not an error here: the reads below go to the plug and fail or succeed there
+  };
+  await yukle([g.baglantiDosyasi]);
   const on = await baglantiHamOku(sheets, g.baglantiDosyasi);
   if ("magaza" in on) return on.magaza;
   const { b0, sekmeler } = on;
@@ -195,6 +203,7 @@ export async function baglan(g: BaglanGirdi): Promise<Magaza> {
   const sira = okumaSirasi(b);
   const toplam = sira.length + 1;
   ilerle(toplam);
+  await yukle([...new Set(sira.map((r) => b.tablolar[r]?.id).filter((x): x is string => !!x))]);
 
   const sonuclar = await havuz(
     sira.map((rol) => async () => {

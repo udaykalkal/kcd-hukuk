@@ -35,7 +35,27 @@ describe("okumaSirasi", () => {
   });
 });
 
+/** Every call that reaches the plug, counted: in Sheets mode the number of requests must not change. */
+function sayacli(f: SahteSheets): { plug: SheetsPlug; sayi: () => number } {
+  let n = 0;
+  const sar = <A extends unknown[], R>(is: (...a: A) => R) => (...a: A): R => {
+    n++;
+    return is(...a);
+  };
+  const plug: SheetsPlug = { oku: sar(f.oku.bind(f)), okuCok: sar(f.okuCok.bind(f)), yaz: sar(f.yaz.bind(f)), yazCok: sar(f.yazCok.bind(f)), bilgi: sar(f.bilgi.bind(f)), duzenle: sar(f.duzenle.bind(f)), yapi: sar(f.yapi.bind(f)) };
+  return { plug, sayi: () => n };
+}
+
 describe("baglan", () => {
+  it("in Sheets mode the start-up costs the same number of requests as before (two per bound file, two for the connection file)", async () => {
+    const f = sheetsSahte();
+    ofis(f);
+    const s = sayacli(f);
+    const m = await baglan({ sheets: s.plug, baglantiDosyasi: BAG });
+    expect(m.durum).toBe("bagli");
+    expect(s.sayi()).toBe(14);
+  });
+
   it("reads the connection file and every bound file into records", async () => {
     const f = sheetsSahte();
     ofis(f);
