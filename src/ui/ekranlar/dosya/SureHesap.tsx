@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import {
   adimMetni,
@@ -112,55 +112,56 @@ export type SureHesabi = ReturnType<typeof useSureHesap>;
 
 /** The inputs of the calculator. `tebligGizle`: the form around it already asks the day and the way of service. */
 export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; tebligGizle?: boolean }) {
+  const k = useId();
   return (
     <div className="pencere-2 dy-sure-form">
-      <label className="dy-alan">
-        <span>Kural</span>
-        <select className="select" value={h.kuralId} onChange={(e) => h.setKuralId(e.target.value)}>
+      <div className="dy-alan">
+        <label htmlFor={`${k}-kural`}>Kural</label>
+        <select id={`${k}-kural`} className="select" value={h.kuralId} onChange={(e) => h.setKuralId(e.target.value)}>
           <option value="">Seçin</option>
           {SURE_KURALLARI.map((k) => (
             <option key={k.id} value={k.id}>{k.ad}</option>
           ))}
         </select>
-      </label>
+      </div>
       {tebligGizle ? null : (
         <>
-          <label className="dy-alan">
-            <span>Tebliğ türü</span>
-            <select className="select" value={h.tebligat} onChange={(e) => h.setTebligat(e.target.value as TebligTuru)}>
+          <div className="dy-alan">
+            <label htmlFor={`${k}-turu`}>Tebliğ türü</label>
+            <select id={`${k}-turu`} className="select" value={h.tebligat} onChange={(e) => h.setTebligat(e.target.value as TebligTuru)}>
               {TEBLIG.map((t) => (
                 <option key={t.id} value={t.id}>{t.ad}</option>
               ))}
             </select>
-          </label>
-          <label className="dy-alan">
-            <span>Tebliğ günü</span>
-            <input className="input" type="date" value={h.baslangic} onChange={(e) => h.setBaslangic(e.target.value)} />
-          </label>
+          </div>
+          <div className="dy-alan">
+            <label htmlFor={`${k}-gun`}>Tebliğ günü</label>
+            <input id={`${k}-gun`} className="input" type="date" value={h.baslangic} onChange={(e) => h.setBaslangic(e.target.value)} />
+          </div>
         </>
       )}
       {h.secilen?.n === null ? (
         <>
-          <label className="dy-alan">
-            <span>Belgede yazan süre</span>
-            <input className="input" type="number" min={1} value={h.n} onChange={(e) => h.setN(e.target.value)} />
-          </label>
-          <label className="dy-alan">
-            <span>Birim</span>
-            <select className="select" value={h.birim} onChange={(e) => h.setBirim(e.target.value as Birim)}>
+          <div className="dy-alan">
+            <label htmlFor={`${k}-n`}>Belgede yazan süre</label>
+            <input id={`${k}-n`} className="input" type="number" min={1} value={h.n} onChange={(e) => h.setN(e.target.value)} />
+          </div>
+          <div className="dy-alan">
+            <label htmlFor={`${k}-birim`}>Birim</label>
+            <select id={`${k}-birim`} className="select" value={h.birim} onChange={(e) => h.setBirim(e.target.value as Birim)}>
               {BIRIM.map((b) => (
                 <option key={b.id} value={b.id}>{b.ad}</option>
               ))}
             </select>
-          </label>
+          </div>
         </>
       ) : null}
       <div className="dy-secenekler">
-        <label className="dy-onay">
-          <input type="checkbox" checked={h.ivedi} onChange={(e) => h.setIvedi(e.target.checked)} /> Adli tatilde görülen iş
+        <label className="dy-onay" htmlFor={`${k}-ivedi`}>
+          <input id={`${k}-ivedi`} type="checkbox" checked={h.ivedi} onChange={(e) => h.setIvedi(e.target.checked)} /> Adli tatilde görülen iş
         </label>
-        <label className="dy-onay">
-          <input type="checkbox" checked={h.tutuklu} onChange={(e) => h.setTutuklu(e.target.checked)} /> Tutuklu
+        <label className="dy-onay" htmlFor={`${k}-tutuklu`}>
+          <input id={`${k}-tutuklu`} type="checkbox" checked={h.tutuklu} onChange={(e) => h.setTutuklu(e.target.checked)} /> Tutuklu
         </label>
       </div>
     </div>
@@ -178,11 +179,11 @@ export function SureSonucu({ h }: { h: SureHesabi }) {
         <dt>Güvenli son gün</dt>
         <dd className="num">{gunYaz(sonuc.guvenli)}</dd>
         <dt>Kanuni son gün</dt>
-        <dd className="num">{sonuc.kanuni === sonuc.guvenli ? `Kanuni son gün ${gunYaz(sonuc.kanuni)}` : gunYaz(sonuc.kanuni)}</dd>
+        <dd className="num">{gunYaz(sonuc.kanuni)}</dd>
         <dt>Tebliğ</dt>
         <dd className="num">{gunYaz(sonuc.teblig)}</dd>
         <dt>Kural</dt>
-        <dd>{secilen ? `Kural: ${secilen.ad}` : ""}</dd>
+        <dd>{secilen ? secilen.ad : ""}</dd>
         {sonuc.tartismali ? (
           <>
             <dt>Tartışmalı okuma</dt>

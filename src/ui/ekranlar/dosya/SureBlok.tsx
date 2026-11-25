@@ -6,6 +6,7 @@ import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
 import { useKomut, useOturum } from "../../kancalar";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
 const YAZMA = "Yazma kapalı. Bir kopya revizyon kontrolünü kanıtlayana kadar yazılmaz.";
@@ -45,6 +46,7 @@ export function SureBlok({
   // a süre marked done here stays in the list, struck through, until the page is left
   const [yapilan, setYapilan] = useState<Readonly<Record<string, { baslik: string; gun: string }>>>({});
   const h = useSureHesap(simdi);
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
   const o = useOturum();
   const komut = useKomut();
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -95,6 +97,7 @@ export function SureBlok({
         {gorunum.cumle ? <p>Yazılacak cümle: <span>{gorunum.cumle}</span>. Yazılmadı.</p> : null}
         {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
         {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
+        <TakvimSecimi tur="sure" dosya={dosyaNo} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
         <div className="dy-form-alt">
           <button type="button" className="btn sm" onClick={h.hesapla}>Yeniden hesapla</button>
           <button
@@ -104,7 +107,13 @@ export function SureBlok({
             title={yazabilir ? "Hesaplanan süreyi dosyaya yazar" : YAZMA}
             onClick={() => {
               const girdi = h.girdi(dosyaNo);
-              if (girdi) void komut.calistir("sureBelirle", girdi);
+              if (!girdi) return;
+              void komut.calistir("sureBelirle", { ...girdi, takvim: takvimIstegi("sure", takvim, true) as string }).then((y) => {
+                if (!y || y.yanit.durum === "reddedildi") return;
+                // saved: the calculator is cleared and, on the dosya page, folded again
+                h.sifirla();
+                if (kapaliBasla) setFormAcik(false);
+              });
             }}
           >
             Kaydet
