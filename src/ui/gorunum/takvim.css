@@ -45,7 +45,7 @@
 .tkv-oge:has(> .tkv-oge-k) { flex-direction: row; align-items: center; gap: 4px; padding: 2px 4px 2px 6px; }
 
 /* the week */
-.tkv-hafta { position: relative; border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: auto; overscroll-behavior: contain; height: clamp(360px, calc(100dvh - 300px), 920px); }
+.tkv-hafta { position: relative; border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); overflow: auto; overscroll-behavior: contain; height: clamp(360px, calc(100dvh - 300px), 920px); }
 .tkv-ust { position: sticky; top: 0; z-index: 4; background: var(--surface); box-shadow: 0 1px 0 var(--line); }
 .tkv-kose { position: sticky; left: 0; z-index: 3; background: var(--surface); }
 .tkv-bas .tkv-kose, .tkv-gunboyu .tkv-kose { background: var(--raised); }
@@ -78,7 +78,7 @@
 @media (max-width: 899px) { .tkv-satir { min-width: 720px; } }
 
 /* the month */
-.tkv-ay { border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.tkv-ay { border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
 .tkv-ay-bas, .tkv-ay-izgara { display: grid; grid-auto-rows: 112px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .tkv-ay-bas { background: var(--raised); border-bottom: var(--hair) solid var(--line); }
 .tkv-ay-bas span { padding: 6px 8px; font-size: var(--fs-12); font-weight: var(--w-600); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }

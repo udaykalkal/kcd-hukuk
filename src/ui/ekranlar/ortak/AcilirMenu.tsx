@@ -6,7 +6,7 @@ import { Ikon, type IkonAd } from "../../app/Ikon";
  * goes back to the button) and when an item is chosen; the arrow keys move between the items. The menu is placed from the
  * button's position, so a panel that clips its content does not cut it.
  */
-export function AcilirMenu({ etiket, baslik, ad, sinif = "btn", devre = false, children }: { etiket: string; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
+export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = false, children }: { etiket: string; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
   const [konum, setKonum] = useState<{ top: number; right: number } | null>(null);
   const dugme = useRef<HTMLButtonElement>(null);
   const kutu = useRef<HTMLDivElement>(null);
@@ -58,8 +58,8 @@ export function AcilirMenu({ etiket, baslik, ad, sinif = "btn", devre = false, c
 
   return (
     <>
-      <button ref={dugme} type="button" className={`${sinif} bw-menu-d`} aria-haspopup="menu" aria-expanded={acik} disabled={devre} {...(ad ? { "aria-label": ad } : {})} {...(baslik ? { title: baslik } : {})} onClick={() => (acik ? kapat() : ac())}>
-        {etiket}
+      <button ref={dugme} type="button" className={`${sinif} bw-menu-d`} aria-haspopup="menu" aria-expanded={acik} disabled={devre} {...(ikon ? { "aria-label": ad ?? etiket } : ad ? { "aria-label": ad } : {})} {...(baslik ? { title: baslik } : {})} onClick={() => (acik ? kapat() : ac())}>
+        {ikon ? <Ikon ad={ikon} /> : etiket}
       </button>
       {konum ? (
         <div ref={kutu} className="pop open bw-pop" role="menu" aria-label={baslik ?? etiket} style={{ top: konum.top, right: konum.right }} onKeyDown={oklar}>

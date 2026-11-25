@@ -1,14 +1,14 @@
 /* ---- Yeni window: three rows of kinds, the context card, the notice after saving, the sticky footer; the shared money and date fields ---- */
-.yn-sekmeler { display: flex; gap: 2px; padding: 3px; background: var(--raised); border-radius: var(--r-card); margin-bottom: var(--s-3); }
-.yn-sekmeler button { flex: 1; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-14); padding: 7px 0; border-radius: var(--r-sm); cursor: pointer; }
-.yn-sekmeler button.on { background: var(--surface); color: var(--ink); font-weight: var(--w-500); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.yn-sekmeler { display: flex; gap: 2px; padding: 2px; background: var(--fill); border-radius: var(--r-ctl); margin-bottom: var(--s-3); }
+.yn-sekmeler button { flex: 1; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-14); padding: 7px 0; border-radius: calc(var(--r-ctl) - 2px); cursor: pointer; }
+.yn-sekmeler button.on { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
 .yn-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: var(--s-2); margin-bottom: var(--s-3); }
-.yn-kutu { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
-.yn-kutu .ic { color: var(--ink-2); width: 20px; height: 20px; }
-.yn-kutu:hover { background: var(--accent-wash); }
-.yn-kutu.on { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
-.yn-kutu.on .ic { color: var(--accent); }
-.yn-ozet { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--raised); padding: var(--s-3) var(--s-4); }
+.yn-kutu { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: 0; border-radius: var(--r-card); background: var(--fill); color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
+.yn-kutu .ic { color: var(--accent); width: 20px; height: 20px; }
+.yn-kutu:hover { background: var(--fill-hover); }
+.yn-kutu.on { background: var(--accent); color: var(--on-accent); font-weight: var(--w-600); }
+.yn-kutu.on .ic { color: var(--on-accent); }
+.yn-ozet { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); border: 0; border-radius: var(--r-card); background: var(--raised); padding: var(--s-3) var(--s-4); }
 .yn-ozet-g { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .yn-ozet-t, .yn-ozet-a { overflow: hidden; text-overflow: ellipsis; }
 .yn-sonuc { position: fixed; left: var(--s-4); bottom: var(--s-4); z-index: 90; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); max-width: min(520px, calc(100vw - 32px)); padding: var(--s-3) var(--s-4); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-overlay); font-size: var(--fs-13); }

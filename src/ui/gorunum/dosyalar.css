@@ -37,7 +37,7 @@
 .dd-no { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
 
 .dd-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-3); }
-.dd-kart { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + 4px); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
+.dd-kart { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + 4px); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
 .dd-kart .dd-l1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* a card and a row on a phone: the stage, the person, what comes next and the kayıt no run on in one wrapping line */

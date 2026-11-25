@@ -4,7 +4,7 @@
 .mali-grup .card-t { margin: 0; }
 .mali-rakamlar { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .mali-kart { all: unset; display: block; box-sizing: border-box; cursor: pointer; border-radius: var(--r-card); min-width: 0; }
-.mali-kart:hover .ayar-rakam { border-color: var(--line-strong); background: var(--hover); }
+.mali-kart:hover .ayar-rakam { background: var(--raised); }
 .mali-kart:focus-visible { box-shadow: var(--focus); }
 .mali-kart .ayar-rakam { height: 100%; box-sizing: border-box; }
 .mali-eksi, .mali-eksi b { color: var(--bad); }
@@ -97,7 +97,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 
 /* Gelir and Masraf dashboards: one row of equal cards, the chart beside the ten who paid most, tables, the age bar */
 .mpk-sira { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--s-3); }
-.mpk { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-4); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
+.mpk { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-4); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
 .mpk-acik { cursor: pointer; }
 .mpk-acik:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
 .mpk-acik:focus-visible { box-shadow: var(--focus); outline: none; }
