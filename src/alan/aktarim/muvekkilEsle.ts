@@ -146,8 +146,9 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
         topla.eslesmemisDosyayaBagli[kol] = (topla.eslesmemisDosyayaBagli[kol] ?? 0) + 1;
         continue;
       }
-      const neden = typeof r.dosya === "string" ? (dosyaIdler.has(r.dosya) ? "dosyanın müvekkili yok" : "dosya kaydı yok") : "dosya ve müvekkil yok; metinde tek dosya numarası ya da esas yok";
-      topla.baglanamayanlar.push({ koleksiyon: kol, id: r.id, neden });
+      const sebep = typeof r.dosya === "string" ? (dosyaIdler.has(r.dosya) ? "dosyaMuvekkilsiz" : "kirik") : "dosyasiz";
+      const neden = sebep === "dosyaMuvekkilsiz" ? "dosyanın müvekkili yok" : sebep === "kirik" ? "dosya kaydı yok" : "dosya ve müvekkil yok; metinde tek dosya numarası ya da esas yok";
+      topla.baglanamayanlar.push({ koleksiyon: kol, id: r.id, neden, sebep });
     }
   }
 }

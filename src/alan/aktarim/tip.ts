@@ -157,8 +157,8 @@ export interface OlasiCift {
 export interface Denetim {
   ad: string;
   gecti: boolean;
-  /** False for a finding that is shown and counted but does not close the write (default true). */
-  engelleyici?: boolean;
+  /** `engel`: a real inconsistency, closes the write. `bilgi`: shown and counted (a neutral "i"), closes nothing. */
+  tur: "engel" | "bilgi";
   beklenen: number;
   bulunan: number;
   /** What differs, when the check failed. */
@@ -197,6 +197,17 @@ export interface Baglanamayan {
   koleksiyon: string;
   id: string;
   neden: string;
+  /** `dosyasiz`: no dosya and nothing in the text names one (information); `dosyaMuvekkilsiz`: its dosya has no müvekkil (information); `kirik`: its dosya number points to no dosya (a broken link). */
+  sebep: "dosyasiz" | "dosyaMuvekkilsiz" | "kirik";
+}
+
+/** A money row whose date cell could only be read by the naming rule ("22/072025"): it changed year in the report, so it is listed. */
+export interface TarihOnarilan {
+  koleksiyon: string;
+  id: string;
+  eski: string;
+  yeni: string;
+  tutar: Record<string, number>;
 }
 
 export interface DosyaKazandi {
@@ -236,6 +247,8 @@ export interface Rapor {
   /** Rows whose own dosya decided over what their label said. */
   dosyaKazandilar: DosyaKazandi[];
   denetimler: Denetim[];
+  /** Money rows whose typed date was repaired, with their total per currency. */
+  tarihiOnarilan: { satirlar: TarihOnarilan[]; toplam: Record<string, number> };
   /** Per kind: records tied to a müvekkil, and all records. */
   baglanti: Record<string, { bagli: number; toplam: number; eslesmemis?: number }>;
   /** Pairs of müvekkil records that may be one client. */

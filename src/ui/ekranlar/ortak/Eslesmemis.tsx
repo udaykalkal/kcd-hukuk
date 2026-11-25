@@ -216,7 +216,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
         <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
         <Rakam sayi={ozet.ad} ad="ad" />
       </div>
-      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar. Tutarlar bu ekranda kalır, modele gitmez.</p>
+      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
+      <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
       {calisan ? (
         <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
       ) : son ? (

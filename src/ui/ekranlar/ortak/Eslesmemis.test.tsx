@@ -158,7 +158,7 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
     expect(screen.getByText("eşleşmemiş satır").parentElement?.textContent).toContain("10");
     expect(screen.getByText("ad").parentElement?.textContent).toMatch(/\d/);
-    expect(screen.getByText("Tutarlar bu ekranda kalır, modele gitmez.")).toBeTruthy();
+    expect(screen.getAllByText("Tutarlar bu ekranda kalır, modele gitmez.")).toHaveLength(1);
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Tahsilat \(9\)/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Masraf \(1\)/ })).toBeTruthy();

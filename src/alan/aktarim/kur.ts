@@ -1,7 +1,7 @@
 import type { OkunanKayit } from "../../veri/oku";
 import { MASRAF_YARDIMCI } from "../../sema/tur";
 import { anahtar } from "../yazim/harf";
-import { baglantiSayilari, denetimleriKos } from "./denetim";
+import { baglantiSayilari, denetimleriKos, tarihiOnarilanRapor } from "./denetim";
 import { muvekkilEndeksi } from "./endeks";
 import { eslesmemisRaporu } from "./eslesmemis";
 import { bagliCoz, ciftAdlar, kismiIndeksiKur } from "./eslesme";
@@ -191,6 +191,7 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   if (ozetler.length) koleksiyonlar.muvekkilOzetleri = ozetler;
   topla.baglanti = baglantiSayilari(koleksiyonlar);
   topla.denetimler = denetimleriKos(g, koleksiyonlar, ozetler, topla.atlananlar, topla.baglanamayanlar);
+  topla.tarihiOnarilan = tarihiOnarilanRapor(g);
   topla.eslesmemis = eslesmemisRaporu(koleksiyonlar);
 
   // links that point to no record
