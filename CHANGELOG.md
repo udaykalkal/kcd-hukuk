@@ -3,6 +3,35 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## 26.11.2026 (night, later)
+
+- **UYAP tab** (Hukuk › UYAP). It works in four steps:
+  1. Drop a paper downloaded from UYAP (UDF or PDF).
+  2. The program reads the court, esas no, kind and dates.
+  3. It finds the dosya.
+  4. It proposes the Drive copy, the süre (with its rule), the hearing, the görev and a note. Nothing is written until
+     "Onayla ve kaydet", and that is one step that can be undone.
+
+  A tensip's cevap süre is proposed but left off; turn it on when the office acts for the davalı.
+- **Emsal bul while writing** (Belge window › İçtihat). The Agent names the legal questions and searches the office's
+  case law. It scores each decision 0–100 by a fixed rubric and marks it lehe, aleyhe or nötr. "Dilekçeye ekle" copies
+  the passage word for word. "Atıf kontrolü" re-checks every citation before saving.
+- **Official rates**: a yönetici can add a free TCMB data key. New ticari avans, TÜFE and Yİ-ÜFE figures then appear
+  as "Onayla / Yoksay" and are never used before someone approves them. Every tariff gets a "2027 tarifesi henüz
+  girilmedi" reminder from 15 January.
+- **27 more calculators**:
+  - aile ve miras
+  - kira ve taşınmaz
+  - tazminat
+  - ticaret
+  - vergi
+- **Resmî tablolar** is now grouped Apple lists, one window per table.
+- **Calculators**:
+  - every result card has "Yazdır"
+  - the old duplicate cards are gone
+  - the second figure no longer repeats the first
+  - notes are calm footnotes instead of red text
+
 ## 26.11.2026 (night)
 
 - **Hesapla: 39 new calculators** with the working shown step by step and the source named. They cover:

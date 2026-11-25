@@ -1036,7 +1036,7 @@ when all eight have an answer and what was found is fixed or listed:
       and to its Emsal list. Added decisions are searchable within a minute, are kept in the nightly backup, and can
       be corrected or withdrawn from search (archived, never deleted). Only people with write rights add; every
       addition records who and when. No new paid service: runs on the existing machine.
-- [ ] **5.3 Emsal while writing** (§4i A): legal questions from the draft → search → 0–100 score with reason and
+- [~] **5.3 Emsal while writing** — BUILT and published 26.11 (faz5/emsal-yazarken), in the Belge window İçtihat tab. Not built: "Emsal bul" in a dosya's Agent panel; marks drawn on the paper itself. Not seen: real model answers, the real case-law server's missing-decision code. Original: (§4i A): legal questions from the draft → search → 0–100 score with reason and
       lehe / aleyhe → decision beside the draft with the passage highlighted → "Dilekçeye ekle" (verbatim, copied by
       the program) → Atıf kontrolü → saved to the dosya's and the office's Emsal.
 - [~] **5.4 Dosya page** (§4i D). Built 24.11.2026 and tried on the copies (desktop): header with status tone and
@@ -1260,7 +1260,7 @@ when all eight have an answer and what was found is fixed or listed:
       "Takvime ekle" — on or off, and for whom (me, the sorumlu, chosen teammates). Default: on for duruşma and
       toplantı, off for a görev without a day, as last chosen otherwise. On an edit the line shows whether the record
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
-- [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
+- [~] **5.5 UYAP tab, level 1** — BUILT and published 26.11 (faz5/uyap-1); walked by the helper in the made-up build at 1366/390 in four looks. Not seen: Drive save on a real dosya, real UYAP files (PDF text may fail → "Okunamadı"), "Yeni dosya aç". The list lives only for the session; later a "UYAP GELEN" tab. Original: (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
 - [~] **5.9b (part) Müvekkil page and Belgeler list on the kit** — built and published 25.11.2026. Müvekkil: header
       with chips, counts, tabs Dosyalar / İş / Takvim / Belgeler / Mali / Bilgiler, "Yeni" with the client chosen.
