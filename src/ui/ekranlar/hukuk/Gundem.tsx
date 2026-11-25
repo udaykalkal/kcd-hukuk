@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gundemIlgili, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
@@ -24,34 +24,44 @@ function acikDosyalar(okuma: OfisIzgara | null): GundemDosya[] {
 }
 
 export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
-  const [faz, setFaz] = useState<"bos" | "okunuyor" | "hazir" | "hata">("bos");
+  const [faz, setFaz] = useState<"okunuyor" | "hazir" | "hata">("okunuyor");
   const [maddeler, setMaddeler] = useState<GazeteMadde[]>([]);
   const [tarih, setTarih] = useState("");
   const [hata, setHata] = useState("");
   const dosyalar = acikDosyalar(okuma);
 
-  async function yenile() {
+  const gunIso = bugun(simdi);
+
+  // the same service, the same day and the same way as the Bugün page reads it; read when the tab opens, again on "Yenile"
+  const [sayac, setSayac] = useState(0);
+  useEffect(() => {
+    let iptal = false;
     setFaz("okunuyor");
-    const sonuc = await gazeteGetir(bugun(simdi), import.meta.env.DEV);
-    if (!sonuc.ok) {
-      setHata(sonuc.metin);
-      setFaz("hata");
-      return;
-    }
-    setTarih(sonuc.tarih);
-    setMaddeler(sonuc.maddeler);
-    setFaz("hazir");
-  }
+    const getir: typeof fetch = import.meta.env.MODE === "sahte" ? () => Promise.reject(new Error("no network")) : fetch;
+    void gazeteGetir(gunIso, import.meta.env.DEV, getir).then((sonuc) => {
+      if (iptal) return;
+      if (!sonuc.ok) {
+        setHata(sonuc.metin);
+        setFaz("hata");
+        return;
+      }
+      setTarih(sonuc.tarih);
+      setMaddeler(sonuc.maddeler);
+      setFaz("hazir");
+    });
+    return () => {
+      iptal = true;
+    };
+  }, [gunIso, sayac]);
 
   return (
     <section className="card sh">
       <div className="card-h">
         <h3 className="card-t">Gündem</h3>
-        <button type="button" className="btn ghost sm" onClick={() => void yenile()} disabled={faz === "okunuyor"}>Yenile</button>
+        <button type="button" className="btn ghost sm" onClick={() => setSayac((n) => n + 1)} disabled={faz === "okunuyor"}>Yenile</button>
       </div>
       <div className="card-b">
         <p className="small faint">Kaynak Resmî Gazete. İstenen yalnız günün sayısıdır. Dosya adı ve müvekkil adı gitmez. İlan bölümü listelenmez.</p>
-        {faz === "bos" ? <p>Bugünün Resmî Gazete sayısı henüz okunmadı.</p> : null}
         {faz === "okunuyor" ? <p>Resmî Gazete okunuyor.</p> : null}
         {faz === "hata" ? <p className="err" role="status">{hata}</p> : null}
         {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}

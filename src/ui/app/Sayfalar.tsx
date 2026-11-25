@@ -6,13 +6,13 @@ import type { Giris } from "../ekranlar/ayarlar/tercih";
 import { Asistan } from "../ekranlar/asistan/AsistanSayfa";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
+import { SablonBos } from "../ekranlar/belge/SablonBos";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
 import { Bugun } from "../ekranlar/bugun/Bugun";
 import { TakvimSayfa } from "../ekranlar/takvim/TakvimSayfa";
 import { DosyaListesi } from "../ekranlar/dosya/DosyaListesi";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
-import { kayitSatiri } from "../kayitDurumu";
 import { useYeni } from "./yeniBaglam";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
@@ -43,13 +43,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
         </div>
         <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
-      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : (
-        <div className="empty">
-          <div className="art neutral"><Ikon ad="file" /></div>
-          <h3>Şablon klasörü bağlı değil</h3>
-          <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
-        </div>
-      )}
+      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonBos />}
     </div>
   );
 }

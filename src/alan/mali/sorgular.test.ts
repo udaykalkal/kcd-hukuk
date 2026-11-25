@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { ayinSonGunu } from "../../cekirdek/donem";
-import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, neviyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
+import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, kategoriyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 
 const th = (o: Partial<TahsilatGirdi>): TahsilatGirdi => ({ kayitNo: "T-0001", tarih: "2026-03-10", ay: "", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", net: 100000, brut: null, kdv: null, stopaj: null, paraBirimi: "TRY", doviz: null, dovizBrut: null, esmm: "", durum: "Geçerli", sorumlu: "", aciklama: "", ...o });
-const ms = (o: Partial<MasrafGirdi>): MasrafGirdi => ({ kayitNo: "X-0001", tarih: "2026-03-12", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", nevi: "Harç", aciklama: "", gelir: null, gider: 10000, durum: "", tahsil: "", sorumlu: "", ...o });
+const ms = (o: Partial<MasrafGirdi>): MasrafGirdi => ({ kayitNo: "X-0001", tarih: "2026-03-12", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", nevi: "Harç", kategori: o.nevi ?? "Harç", aciklama: "", gelir: null, gider: 10000, durum: "", tahsil: "", sorumlu: "", ...o });
 const an = (o: Partial<AnlasmaGirdi>): AnlasmaGirdi => ({ kayitNo: "A-0001", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "D-0001", tur: "dosya", tutar: 300000, paraBirimi: "TRY", durum: "Aktif", sorumlu: "", ...o });
 const tk = (o: Partial<TaksitGirdi>): TaksitGirdi => ({ anlasma: "A-0001", no: "1", vade: "2026-12-01", tutar: 100000, durum: "Bekliyor", tahsilat: "", ...o });
 const S: MaliSecenek = { simdi: "2026-11-25" };
@@ -345,13 +345,18 @@ describe("ayaGore", () => {
   });
 });
 
-describe("neviyeGore, sorumluyaGore, dosyayaGore, enBuyukMuvekkiller", () => {
-  it("nevi is folded and the rows without one are named", () => {
-    const n = neviyeGore(ofis(), S);
-    expect(n.satirlar.find((x) => x.nevi === "Harç")?.gider).toBe(10000 + 7550 + 1000);
-    expect(n.satirlar.find((x) => x.nevi === "Nevi yazılmamış")?.gider).toBe(3000);
+describe("kategoriyeGore, sorumluyaGore, dosyayaGore, enBuyukMuvekkiller", () => {
+  it("kategori is folded and the rows without one are named", () => {
+    const n = kategoriyeGore(ofis(), S);
+    expect(n.satirlar.find((x) => x.kategori === "Harç")?.gider).toBe(10000 + 7550 + 1000);
+    expect(n.satirlar.find((x) => x.kategori === "Kategorisiz")?.gider).toBe(3000);
     expect(n.toplam).toBe(maliOzet(ofis(), S).masraf.gider);
     expect(n.satirlar[0]?.gider).toBeGreaterThanOrEqual(n.satirlar[1]?.gider ?? 0);
+  });
+  it("with no KATEGORİ filled anywhere the answer is empty, so the chart is not drawn (the free NEVİ text is not a category)", () => {
+    const g = ofis();
+    const bos: MaliGirdi = { ...g, masraflar: g.masraflar.map((m) => ({ ...m, kategori: "" })) };
+    expect(kategoriyeGore(bos, S)).toEqual({ satirlar: [], toplam: 0 });
   });
   it("sorumlu groups use the row's own sorumlu, else the müvekkil's, else Sorumlusuz", () => {
     const r = sorumluyaGore(ofis(), S);
@@ -417,8 +422,8 @@ describe("satirlar: the rows behind a figure", () => {
     expect(satirlar(ofis(), S, { hedef: "tahsilat", muvekkil: "" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
     expect(satirlar(ofis(), S, { hedef: "tahsilat", ay: "2026-02" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
     expect(satirlar(ofis(), S, { hedef: "gider", dosya: "D-0001" }).map((x) => x.kayitNo)).toEqual(["X-6"]);
-    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "harç" })).toHaveLength(3);
-    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "Nevi yazılmamış" })).toHaveLength(1);
+    expect(satirlar(ofis(), S, { hedef: "gider", kategori: "harç" })).toHaveLength(3);
+    expect(satirlar(ofis(), S, { hedef: "gider", kategori: "Kategorisiz" })).toHaveLength(1);
     expect(satirlar(ofis(), S, { hedef: "tahsilat", sorumlu: "ZZ" }).map((x) => x.kayitNo)).toEqual(["T-2"]);
   });
   it("a cell of the müvekkil table opens exactly its rows", () => {

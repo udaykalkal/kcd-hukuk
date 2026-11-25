@@ -39,7 +39,8 @@ export interface MuvekkilOzeti {
 
 const gorevAcikMi = (g: MuvekkilGorev): boolean => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"));
 
-export function muvekkilOzeti(okuma: OfisIzgara | null, no: string, gunIso: string): MuvekkilOzeti {
+/** `zaman` is the day with the time of day ("2026-11-25T15:00"), so a passed hearing waits for its result; default: the day only. */
+export function muvekkilOzeti(okuma: OfisIzgara | null, no: string, gunIso: string, zaman: string = gunIso): MuvekkilOzeti {
   const dosyalar = muvekkilinDosyalari(okuma, no).map((d) => ({ ...d, kapali: kapandiMi(d.satir.durum ?? ""), grup: dosyaGrubu(d.satir.durum ?? "") }));
   const nolar = dosyalar.map((d) => d.satir.kayit ?? "").filter(Boolean);
   const gorevler = muvekkilGorevleri(okuma?.gorevler, no, nolar, okuma?.emekli);
@@ -51,9 +52,9 @@ export function muvekkilOzeti(okuma: OfisIzgara | null, no: string, gunIso: stri
     .flatMap((d) => {
       const kayit = d.satir.kayit ?? "";
       const acik = sureNolulari(sureGorunum(sureler, kayit, gunIso, d.satir.sureli ?? "", null, d.tur).acik, sureler, kayit);
-      return siradakiler(durusmaSonra(durusmaDosya(durusmalar, kayit), gunIso), d.satir.sonraki ?? "", acik, gunIso).map((s) => ({ ...s, dosya: kayit }));
+      return siradakiler(durusmaSonra(durusmaDosya(durusmalar, kayit), gunIso), d.satir.sonraki ?? "", acik, zaman).map((s) => ({ ...s, dosya: kayit }));
     })
-    .sort((a, b) => a.gun - b.gun);
+    .sort((a, b) => Number(b.bekliyor ?? false) - Number(a.bekliyor ?? false) || a.gun - b.gun);
   const say = (g: DosyaGrubu): number => dosyalar.filter((d) => d.grup === g).length;
   return {
     dosyalar,

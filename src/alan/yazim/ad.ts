@@ -1,4 +1,4 @@
-import { basHarf, bosluk, buyuk, duzBas, govde, kisaBuyukKalir, kucuk, sozcuk, tamBuyuk, tamKucuk, yabanciHarfli } from "./harf";
+import { basHarf, bosluk, buyuk, duzBas, govde, kisaBuyukKalir, kucuk, sozcuk, tamBuyuk, tamKucuk, yabanciHarfli, yabanciIsaretle } from "./harf";
 import { KUCUK_SOZLER, bilinenKelime, siradanKisaMi } from "./yer";
 import { birak, sonuc, type Yazim } from "./tip";
 
@@ -51,7 +51,10 @@ export function turkceBaglami(s: string): boolean {
 const tekAd = (t: string): string => (sirketMi(t) ? sirketBicimi(t).deger : kisiBicimi(t));
 
 function kisiBicimi(s: string): string {
-  return s.replace(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu, (w) => (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi) ? w : sozcuk(w)));
+  const desen = /[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu;
+  const yab = yabanciIsaretle(s.match(desen) ?? []);
+  let i = 0;
+  return s.replace(desen, (w) => (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi) ? (i++, w) : sozcuk(w, yab[i++] ?? false)));
 }
 
 /** A name that is one single word in capitals of up to four letters (APS, CNC) is left exactly as it is. */
@@ -85,6 +88,7 @@ function sirketBicimi(girdi: string): { deger: string; birakildi?: string } {
   const turkce = turkceBaglami(girdi);
   const s = bosluk(girdi).replace(/(\p{L}{2,})\.(?=\p{L}{2,})/gu, "$1. ");
   const jetonlar = s.split(" ");
+  const yabanci = yabanciIsaretle(jetonlar.map((j) => govde(j).cekirdek));
   const cek = (i: number): string => kucuk(govde(jetonlar[i] ?? "").cekirdek);
   const cikti: string[] = [];
   let birakildi: string | undefined;
@@ -111,7 +115,7 @@ function sirketBicimi(girdi: string): { deger: string; birakildi?: string } {
     else if (/^\p{L}(\.\p{L})+$/u.test(w)) yaz(buyuk(w));
     else if (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi)) yaz(w);
     else if (!(tamBuyuk(w) || tamKucuk(w))) yaz(w);
-    else if (yabanciHarfli(w)) yaz(duzBas(w));
+    else if (yabanciHarfli(w) || yabanci[i]) yaz(duzBas(w));
     else if (bilinenKelime(w)) yaz(basHarf(bilinenKelime(w) ?? w));
     else if (!turkce && tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLowerCase().includes(x))) yaz(duzBas(w));
     else if (!turkce && tamBuyuk(w) && w.includes("I") && !w.includes("İ") && /[EÖÜ]/.test(w)) {

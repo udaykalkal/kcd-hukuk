@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
+import { baslikNorm as katla } from "../../../cekirdek/metin";
+import { favoriGecerli, favoriMi, type ModelFavorisi } from "../../../oturum/modelFavori";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
-import { Kart } from "../../ds";
+import { Kart, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
-
-const EFOR_ADI: Record<string, string> = { low: "Düşük", medium: "Orta", high: "Yüksek", xhigh: "Çok yüksek", max: "En yüksek" };
+import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
+import { modelEtiketi } from "./modelEtiket";
+import { useModelFavorileri } from "./modelFavoriKanca";
 
 /** One option carries both the key and the model: the key reference never holds a "|", the model may. */
 const degerYaz = (anahtar: string, model: string) => `${anahtar}|${model}`;
@@ -12,17 +15,136 @@ const degerOku = (d: string): { anahtar: string; model: string } => {
   const i = d.indexOf("|");
   return { anahtar: d.slice(0, i), model: d.slice(i + 1) };
 };
+const TUM = "__tum__";
+/** Rows drawn per key in a long list before "Daha fazla göster". */
+const SAYFA = 40;
+
+const grupAdi = (g: ModelGrubu) => g.ad || g.saglayici;
+
+/** The keys' lists as the relay gave them; an old relay's one list stands as one group without a key reference. */
+function gruplariAl(sec: ModelSecenekleriOturum): ModelGrubu[] {
+  return sec.gruplar.length ? sec.gruplar : sec.modeller.length ? [{ anahtar: "", kapsam: "kendi", ad: "", saglayici: sec.saglayici, son4: "", varsayilan: sec.varsayilan, modeller: sec.modeller }] : [];
+}
+
+/** The text of one model in the picker: the person's short name, else the readable label, with the maker when the name does not carry it. */
+function secenekMetni(f: ModelFavorisi | undefined, g: ModelGrubu, model: string): string {
+  const e = modelEtiketi(model);
+  if (f?.ad) return f.ad;
+  return [e.ad, e.saglayici || g.saglayici].filter(Boolean).join(" · ");
+}
+
+/** "Tüm modeller…": every model of every key, searchable, grouped by key; the raw id stays in small text. */
+function TumModeller({ gruplar, secili, onSec, onKapat }: { gruplar: readonly ModelGrubu[]; secili: { anahtar: string; model: string }; onSec: (anahtar: string, model: string) => void; onKapat: () => void }) {
+  const [ara, setAra] = useState("");
+  const [kadar, setKadar] = useState<Record<string, number>>({});
+  const q = katla(ara);
+  return (
+    <Pencere baslik="Tüm modeller" onKapat={onKapat} boyut="orta">
+      <input className="input" type="search" aria-label="Model ara" placeholder="Model ara: ad, sağlayıcı, kimlik" value={ara} onChange={(e) => setAra(e.target.value)} autoFocus />
+      <div className="mm-gruplar">
+        {gruplar.map((g) => {
+          const uyan = g.modeller.filter((m) => !q || katla(`${m} ${modelEtiketi(m).etiket} ${grupAdi(g)}`).includes(q));
+          if (q && uyan.length === 0) return null;
+          const adet = kadar[g.anahtar] ?? SAYFA;
+          return (
+            <section key={g.anahtar} aria-label={`${grupAdi(g)} modelleri`}>
+              <h4 className="mm-grup">{grupAdi(g)} <span className="muted">· {g.saglayici}</span></h4>
+              {g.modeller.length === 0 ? <p className="small muted">Model listesi alınamadı</p> : null}
+              <ul className="mm-liste">
+                {uyan.slice(0, adet).map((m) => {
+                  const e = modelEtiketi(m);
+                  const buSecili = secili.anahtar === g.anahtar && secili.model === m;
+                  return (
+                    <li key={m}>
+                      <button type="button" className="mm-model" aria-pressed={buSecili} onClick={() => { onSec(g.anahtar, m); onKapat(); }}>
+                        <span className="mm-ad">{e.etiket || m}</span>
+                        <span className="mm-id">{m}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              {uyan.length > adet ? <button type="button" className="btn sm" onClick={() => setKadar({ ...kadar, [g.anahtar]: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, uyan.length - adet)})</button> : null}
+            </section>
+          );
+        })}
+      </div>
+    </Pencere>
+  );
+}
+
+/** A short-name box that keeps what is typed until the person leaves it (a space typed on the way must survive). */
+function KisaAd({ etiket, deger, onKaydet }: { etiket: string; deger: string; onKaydet: (ad: string) => void }) {
+  const [taslak, setTaslak] = useState(deger);
+  useEffect(() => setTaslak(deger), [deger]);
+  return (
+    <input className="input mm-kisa" aria-label={etiket} placeholder="Kısa ad (isteğe bağlı)" maxLength={24} value={taslak} onChange={(e) => setTaslak(e.target.value)} onBlur={() => onKaydet(taslak)} onKeyDown={(e) => { if (e.key === "Enter") onKaydet(taslak); }} />
+  );
+}
+
+/** Under each key's models: a star per model and, for a starred one, an optional short name. */
+function Favoriler({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
+  const fav = useModelFavorileri();
+  const [ara, setAra] = useState("");
+  const [kadar, setKadar] = useState<Record<string, number>>({});
+  const q = katla(ara);
+  const anahtarlar = gruplar.map((g) => g.anahtar);
+  const adet = favoriGecerli(fav.liste, anahtarlar).length;
+  return (
+    <Kart
+      baslik="Sık kullandığım modeller"
+      aciklama="Yıldızladığınız modeller, Asistan’ın model seçiminde en başta durur; isterseniz kısa bir ad verin. Her kişinin anahtarları farklı olduğundan liste kişiye özeldir; bu cihazda, yalnız sizin için durur."
+      durum={adet ? `${adet} model yıldızlı` : "Henüz yıldızlı model yok. Asistan, anahtarın varsayılan modelini kullanır."}
+    >
+      <input className="input" type="search" aria-label="Modellerde ara" placeholder="Modellerde ara" value={ara} onChange={(e) => setAra(e.target.value)} />
+      {gruplar.map((g) => {
+        const uyan = g.modeller.filter((m) => !q || katla(`${m} ${modelEtiketi(m).etiket}`).includes(q));
+        // starred ones lead their key's list
+        const sirali = [...uyan.filter((m) => favoriMi(fav.liste, g.anahtar, m)), ...uyan.filter((m) => !favoriMi(fav.liste, g.anahtar, m))];
+        const sayi = kadar[g.anahtar] ?? SAYFA;
+        return (
+          <details key={g.anahtar} className="mm-anahtar" open={gruplar.length === 1 || q !== ""}>
+            <summary>{grupAdi(g)} <span className="muted">· {g.saglayici} · {g.modeller.length} model</span></summary>
+            {g.modeller.length === 0 ? <p className="small muted">Model listesi alınamadı</p> : null}
+            <ul className="mm-liste">
+              {sirali.slice(0, sayi).map((m) => {
+                const e = modelEtiketi(m);
+                const yildiz = favoriMi(fav.liste, g.anahtar, m);
+                const kayit = fav.liste.find((f) => f.anahtar === g.anahtar && f.model === m);
+                const ad = e.ad || m;
+                return (
+                  <li key={m} className="mm-satir">
+                    <button type="button" className={yildiz ? "mm-yildiz on" : "mm-yildiz"} aria-pressed={yildiz} aria-label={`${ad}: sık kullanılanlara ${yildiz ? "çıkar" : "ekle"}`} onClick={() => fav.degistir(g.anahtar, m)}>{yildiz ? "★" : "☆"}</button>
+                    <span className="mm-metin">
+                      <span className="mm-ad">{e.etiket || m}</span>
+                      <span className="mm-id">{m}</span>
+                    </span>
+                    {yildiz ? <KisaAd etiket={`${ad} için kısa ad`} deger={kayit?.ad ?? ""} onKaydet={(yeni) => fav.adlandir(g.anahtar, m, yeni)} /> : null}
+                  </li>
+                );
+              })}
+            </ul>
+            {sirali.length > sayi ? <button type="button" className="btn sm" onClick={() => setKadar({ ...kadar, [g.anahtar]: sayi + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, sirali.length - sayi)})</button> : null}
+          </details>
+        );
+      })}
+    </Kart>
+  );
+}
 
 /**
- * The two dropdowns a person may change whenever they like: which key and model answer, and with how much effort. The
- * models are the ones each key's provider lists, one group per key. The choice is kept on this device and used from the
- * next question on.
+ * The model a person asks, and with how much effort. First the favourites (their short name, else a readable label), then
+ * "Tüm modeller…" with every model of every key. With no favourite the key's default model stands, by its label. Effort is
+ * three plain levels, shown only when the chosen model has an effort setting. The choice is kept on this device and used
+ * from the next question on. `dar` is the compact form of the Asistan header and the Agent panel.
  */
 export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele?: number }) {
   const oturum = useOturum();
+  const fav = useModelFavorileri();
   const [sec, setSec] = useState<ModelSecenekleriOturum | null>(null);
   const [ileti, setIleti] = useState("");
   const [mesgul, setMesgul] = useState(false);
+  const [tumAcik, setTumAcik] = useState(false);
   const secim = oturum.modelSecimi;
 
   useEffect(() => {
@@ -39,54 +161,82 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tazele]);
 
+  const gruplar = useMemo(() => (sec ? gruplariAl(sec) : []), [sec]);
+  const secimYaz = (anahtar: string, model: string) => void oturum.islem.modelSecimiYaz({ model, ...(anahtar ? { anahtar } : {}) });
+
   async function dene() {
     if (mesgul) return;
     setMesgul(true);
     setIleti("Deneniyor…");
     const s = await oturum.islem.anahtarDene();
     setMesgul(false);
-    setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
+    setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${modelEtiketi(s.deger.model).etiket || s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
   }
 
   if (!sec) return dar ? null : <Kart baslik="Model ve efor" aciklama="Modeller her anahtarın sağlayıcısından okunur." durum={<span role="status">{ileti || "Modeller okunuyor…"}</span>} />;
-  // an old relay lists no groups: its one list is shown as one group without a key reference
-  const gruplar: ModelGrubu[] = sec.gruplar.length ? sec.gruplar : sec.modeller.length ? [{ anahtar: "", kapsam: "kendi", ad: "", saglayici: sec.saglayici, son4: "", varsayilan: sec.varsayilan, modeller: sec.modeller }] : [];
   const etkinGrup = gruplar.find((g) => g.anahtar === (secim.anahtar ?? "")) ?? gruplar[0];
   const etkinModel = secim.model || etkinGrup?.varsayilan || "";
+  const favoriler = favoriGecerli(fav.liste, gruplar.map((g) => g.anahtar)).flatMap((f) => {
+    const g = gruplar.find((x) => x.anahtar === f.anahtar);
+    return g && g.modeller.includes(f.model) ? [{ f, g }] : [];
+  });
+  const etkinFavori = etkinGrup ? favoriler.some(({ f }) => f.anahtar === etkinGrup.anahtar && f.model === etkinModel) : false;
+
   const model = gruplar.length ? (
-    <select className="select" aria-label="Model" value={etkinGrup ? degerYaz(etkinGrup.anahtar, etkinModel) : ""} onChange={(e) => { const o = degerOku(e.target.value); void oturum.islem.modelSecimiYaz({ model: o.model, ...(o.anahtar ? { anahtar: o.anahtar } : {}) }); }}>
+    <select
+      className="select mm-sec"
+      aria-label="Model"
+      value={etkinGrup ? degerYaz(etkinGrup.anahtar, etkinModel) : ""}
+      onChange={(e) => {
+        if (e.target.value === TUM) {
+          setTumAcik(true);
+          return;
+        }
+        const o = degerOku(e.target.value);
+        secimYaz(o.anahtar, o.model);
+      }}
+    >
       {etkinModel ? null : <option value="">Model seçin</option>}
-      {gruplar.map((g) => {
-        // a stored model the provider no longer lists stays visible in its own key's group
-        const liste = g === etkinGrup && etkinModel && !g.modeller.includes(etkinModel) ? [etkinModel, ...g.modeller] : g.modeller;
-        return (
-          <optgroup key={g.anahtar} label={`${g.ad || g.saglayici} · ${g.saglayici}`}>
-            {liste.length ? liste.map((m) => <option key={m} value={degerYaz(g.anahtar, m)}>{m}</option>) : <option value={degerYaz(g.anahtar, "")} disabled>Model listesi alınamadı</option>}
-          </optgroup>
-        );
-      })}
+      {favoriler.length ? (
+        <optgroup label="Sık kullanılanlar">
+          {favoriler.map(({ f, g }) => <option key={degerYaz(f.anahtar, f.model)} value={degerYaz(f.anahtar, f.model)}>{secenekMetni(f, g, f.model)}</option>)}
+        </optgroup>
+      ) : null}
+      {etkinModel && etkinGrup && !etkinFavori ? (
+        <optgroup label={favoriler.length ? "Seçili" : "Varsayılan"}>
+          <option value={degerYaz(etkinGrup.anahtar, etkinModel)}>{secenekMetni(undefined, etkinGrup, etkinModel)}</option>
+        </optgroup>
+      ) : null}
+      <option value={TUM}>Tüm modeller…</option>
     </select>
   ) : (
     <input className="input" aria-label="Model" placeholder="Model adını yazın" value={secim.model} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })} />
   );
-  const efor = (
-    <select className="input" aria-label="Efor" value={secim.efor} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: e.target.value })}>
-      <option value="">Efor: en yüksek (varsayılan)</option>
-      {sec.eforlar.map((x) => <option key={x} value={x}>{`Efor: ${EFOR_ADI[x] ?? x}`}</option>)}
+
+  const eforlar = sec.eforlar;
+  const efor = eforVarMi(etkinModel, eforlar) ? (
+    <select className="input mm-efor" aria-label="Efor" value={eforSeviyesi(secim.efor, eforlar)} onChange={(e) => void oturum.islem.modelSecimiYaz({ efor: eforDegeri(e.target.value as EforSeviyesi, eforlar) })}>
+      {EFOR_SEVIYELERI.map((s) => <option key={s.id} value={s.id}>{s.ad}</option>)}
     </select>
-  );
-  if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}</span>;
+  ) : null;
+  const tum = tumAcik ? <TumModeller gruplar={gruplar} secili={{ anahtar: etkinGrup?.anahtar ?? "", model: etkinModel }} onSec={secimYaz} onKapat={() => setTumAcik(false)} /> : null;
+
+  if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}{tum}</span>;
   return (
-    <Kart
-      baslik="Model ve efor"
-      aciklama="Modeller her anahtarın sağlayıcısından okunur. Seçim bu cihazda durur; efor her modelde yoktur, olmayan modelde yok sayılır."
-      durum={ileti ? <span role="status">{ileti}</span> : `Seçili: ${etkinModel || "model seçilmedi"}`}
-      dugmeler={<button type="button" className="btn" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}
-    >
-      <div className="ayar-secimler">
-        {model}
-        {efor}
-      </div>
-    </Kart>
+    <>
+      <Kart
+        baslik="Model ve efor"
+        aciklama="Modeller her anahtarın sağlayıcısından okunur. Seçim bu cihazda durur. Efor her modelde yoktur; olmayan modelde gösterilmez."
+        durum={ileti ? <span role="status">{ileti}</span> : `Seçili: ${etkinModel ? modelEtiketi(etkinModel).etiket || etkinModel : "model seçilmedi"}`}
+        dugmeler={<button type="button" className="btn" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}
+      >
+        <div className="ayar-secimler">
+          {model}
+          {efor}
+        </div>
+      </Kart>
+      {gruplar.length ? <Favoriler gruplar={gruplar} /> : null}
+      {tum}
+    </>
   );
 }

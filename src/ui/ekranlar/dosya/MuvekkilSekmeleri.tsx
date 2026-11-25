@@ -2,6 +2,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
 import type { DosyaGrubu, DosyaTur } from "../../../alan/dosya/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
@@ -29,7 +30,7 @@ function Cubuk({ ad, yerTutucu, sorgu, onSorgu, say }: { ad: string; yerTutucu: 
 /** Dosyalar: this client's dosyalar in the Dosyalar list's own row, in three groups: Süren dosyalar, Kanun yolunda (İstinaf, Yargıtay) and Kapanan (Karara çıktı, Kapandı). */
 export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ekip: readonly { kisa: string; ad: string }[]; simdi: Date }) {
   const yeni = useYeni();
-  const gun = bugunIso(simdi);
+  const gun = zamanIso(simdi);
   const [sorgu, setSorgu] = useState("");
   const aranan = kucuk(sorgu.trim());
   const satirlar = useMemo(() => {

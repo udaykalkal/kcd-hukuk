@@ -171,7 +171,7 @@ describe("the shell", () => {
         <Kabuk simdi={new Date()} />
       </OturumSaglayici>,
     );
-    expect((await screen.findAllByText("1 değişiklik tabloya yazılamadı")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("1 değişiklik yazılmayı bekliyor")).length).toBeGreaterThan(0);
   });
 
   it("asks the browser to confirm closing only when the list is not stored", async () => {

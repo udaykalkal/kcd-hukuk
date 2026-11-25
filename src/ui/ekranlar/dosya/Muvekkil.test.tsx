@@ -384,6 +384,9 @@ describe("Müvekkil page on a connected session", () => {
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosya", "Tahsilat", "Masraf", "Görev", "Not"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Not" }));
     const p = await screen.findByRole("dialog", { name: "Yeni" });
-    expect(p.textContent).toContain("Müvekkil M-0001");
+    fireEvent.click(within(p).getByRole("tab", { name: "Kayıt" }));
+    fireEvent.click(within(p).getByRole("button", { name: "Not" }));
+    expect(p.textContent).toContain("M-0001");
+    expect(within(p).getByRole("button", { name: "değiştir" })).toBeTruthy();
   });
 });

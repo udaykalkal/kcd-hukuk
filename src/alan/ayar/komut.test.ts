@@ -42,11 +42,34 @@ describe("ayarYaz", () => {
     ["Y5 a lock time that is not offered", { anahtar: "otomatikKilit", deger: "7" }, "deger_gecersiz", ["deger"]],
     ["a value too large", { anahtar: "x", deger: "a".repeat(20001) }, "deger_buyuk", ["deger"]],
     ["a switch that is not true or false", { anahtar: "sabahOzeti", deger: "belki" }, "deger_gecersiz", ["deger"]],
+    ["the test-records switch that is not true or false", { anahtar: "denemeKayitlariGoster", deger: "\"evet\"" }, "deger_gecersiz", ["deger"]],
   ])("%s is refused", (_a, girdi, beklenen, alanlar) => {
     expect(kod(ayarYaz(g(), { komutId: "k", ...girdi }))).toEqual({ kod: beklenen, alanlar });
   });
+  it("the test-records switch is written as true", () => {
+    expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "denemeKayitlariGoster", deger: "true" }))).toBe(true);
+  });
   it("an unknown key is kept as it is", () => {
     expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "benimAyarim", deger: "{\"a\":1}" })).plan.adimlar[0]).toMatchObject({ tur: "ekle" });
+  });
+});
+
+describe("ayarYaz: the lists that only grow are merged with what the sheet holds", () => {
+  const liste = (anahtar: string, deger: string[]) => ({ ayar: [{ anahtar, deger: JSON.stringify(deger) }] });
+  it("a pair another person added meanwhile is kept: the written list is the union, the sheet's order first", () => {
+    const r = ayarYaz(g(liste("birlesmeyenCiftler", ["M-0001|M-0002"])), { komutId: "k", anahtar: "birlesmeyenCiftler", deger: JSON.stringify(["M-0003|M-0004"]) });
+    expect(deger(r)).toEqual(["M-0001|M-0002", "M-0003|M-0004"]);
+    expect(deger(ayarYaz(g(liste("eslesmeReddedilen", ["aps|M-0001"])), { komutId: "k", anahtar: "eslesmeReddedilen", deger: JSON.stringify(["borsan|M-0002", "aps|M-0001"]) }))).toEqual(["aps|M-0001", "borsan|M-0002"]);
+  });
+  it("a pair that is already in the sheet changes nothing", () => {
+    expect(kod(ayarYaz(g(liste("birlesmeyenCiftler", ["M-0001|M-0002", "M-0003|M-0004"])), { komutId: "k", anahtar: "birlesmeyenCiftler", deger: JSON.stringify(["M-0003|M-0004"]) })).kod).toBe("degisiklik_yok");
+  });
+  it("'cikar' is the one way to take an entry out (Geri al): it goes, while a pair someone else added meanwhile stays", () => {
+    const r = ayarYaz(g(liste("eslesmeReddedilen", ["aps|M-0001", "borsan|M-0003"])), { komutId: "k", anahtar: "eslesmeReddedilen", deger: "[]", cikar: ["borsan|M-0003"] });
+    expect(deger(r)).toEqual(["aps|M-0001"]);
+  });
+  it("a key that is not such a list is replaced as before", () => {
+    expect(deger(ayarYaz(g({ ayar: [{ anahtar: "uslupOrnekleri", deger: '["a"]' }] }), { komutId: "k", anahtar: "uslupOrnekleri", deger: '["b"]' }))).toEqual(["b"]);
   });
 });
 

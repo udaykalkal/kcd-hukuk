@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
+
+describe("hesap katalog", () => {
+  it("has the nine fields of law in the order of the plan", () => {
+    expect(HESAP_GRUPLARI.map((g) => g.ad)).toEqual(["Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare"]);
+  });
+  it("lists each of the seven built calculators exactly once", () => {
+    const idler = HESAP_GRUPLARI.flatMap((g) => g.var.map((k) => k.id)).sort();
+    expect(idler).toEqual(["aaut", "arabuluculuk", "asgari", "bilirkisi", "faiz", "gecikme", "infaz"]);
+  });
+  it("no group has an empty page: a built calculator or a Yakında line", () => {
+    for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length).toBeGreaterThan(0);
+  });
+  it("finds a calculator's card and field", () => {
+    expect(hesapKarti("infaz")?.ad).toBe("İnfaz");
+    expect(hesapGrubu("infaz")).toBe("Ceza");
+  });
+});

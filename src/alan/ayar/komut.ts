@@ -42,7 +42,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
   if (/^takvimBuro\./.test(anahtar)) return typeof d === "string";
-  if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz") return bool(d);
+  if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz" || anahtar === "denemeKayitlariGoster") return bool(d);
   return true;
 }
 
@@ -70,15 +70,29 @@ function jsonOku(deger: string): unknown {
   }
 }
 
-export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; deger: string }): KomutSonuc {
+/** Lists that only grow: a pair is added, never taken away. Two people adding at nearly the same time must both stay (docs/MIMARI.md §4). */
+const EKLEMELI_LISTELER: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen"]);
+
+/**
+ * `cikar` takes items out of a list that only grows (`EKLEMELI_LISTELER`): it is the one way to remove an entry, used by
+ * "Geri al" right after a pair was added. It is applied after the sheet's list is merged in, so an entry another person
+ * added in the meantime stays.
+ */
+export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; deger: string; cikar?: readonly string[] }): KomutSonuc {
   const anahtar = g.anahtar.trim();
   if (!anahtar) return reddet("zorunlu_alan", ["anahtar"]);
   if (g.deger.length > ESIK) return reddet("deger_buyuk", ["deger"]);
-  const d = jsonOku(g.deger.trim());
+  let d = jsonOku(g.deger.trim());
   const t = ayarTablosu(ctx);
   const k = t ? ayarSatiri(t, anahtar) : undefined;
   const hedef = k ? k.kayitNo : anahtar;
   if (!sekilKontrol(hedef, d)) return reddet("deger_gecersiz", ["deger"]);
+  // the list as the sheet holds it now stays whole: what was typed is added to it (the session reads the sheet again right before)
+  if (EKLEMELI_LISTELER.has(hedef) && Array.isArray(d)) {
+    const mevcut = ayarDegeri(ctx, hedef);
+    if (Array.isArray(mevcut)) d = [...new Set([...mevcut.filter((x): x is string => typeof x === "string"), ...(d as string[])])];
+    if (g.cikar?.length) d = (d as string[]).filter((x) => !g.cikar?.includes(x));
+  }
   const json = JSON.stringify(d);
   if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");
   return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef}`);

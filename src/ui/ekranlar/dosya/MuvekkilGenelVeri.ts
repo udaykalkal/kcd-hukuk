@@ -30,7 +30,8 @@ const ton = (g: number): YaklasanSatir["ton"] => (g <= 1 ? "acil" : g <= 7 ? "ya
  * open görev and toplantı rows that have a day. Past days stay in front, as overdue work is what the lawyer needs first.
  */
 export function yaklasanlar(ozet: MuvekkilOzeti, bugunIso: string, en = 5): YaklasanSatir[] {
-  const takvim: YaklasanSatir[] = ozet.takvim.map((r) => ({ anahtar: `t-${r.dosya}-${r.anahtar}`, tur: r.tur === "sure" ? "Süre" : "Duruşma", zaman: r.zaman, ne: r.ne, dosya: r.dosya, gun: r.gun, ton: r.ton }));
+  // a hearing whose hour has passed waits for its result (the header says so); it is not "coming"
+  const takvim: YaklasanSatir[] = ozet.takvim.flatMap((r) => (r.ton === "bekliyor" ? [] : [{ anahtar: `t-${r.dosya}-${r.anahtar}`, tur: r.tur === "sure" ? ("Süre" as const) : ("Duruşma" as const), zaman: r.zaman, ne: r.ne, dosya: r.dosya, gun: r.gun, ton: r.ton }]));
   const isler: YaklasanSatir[] = ozet.gorevler
     .filter(gorevAcikMi)
     .flatMap((g) => {

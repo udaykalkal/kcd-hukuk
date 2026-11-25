@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
@@ -54,7 +55,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
-  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun), [okuma, kayit, gun]);
+  const zaman = zamanIso(simdi);
+  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun, zaman), [okuma, kayit, gun, zaman]);
   const mali = useMemo(() => (o.magaza ? muvekkilMalisi(o.magaza, kayit, gun) : null), [o.magaza, kayit, gun]);
   const ozetleri = useMemo(() => (mali ? maliOzetleri(mali.girdi, kayit, gun) : null), [mali, kayit, gun]);
   const takim = o.magaza?.baglanti?.ekip;
@@ -132,7 +134,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     sec(sekmeler[git]?.id ?? "genel");
     requestAnimationFrame(() => sekmeKutusu.current?.querySelectorAll<HTMLElement>('[role="tab"]')[git]?.focus());
   };
-  const siradaki = ozet.takvim[0];
+  const bekleyen = ozet.takvim.find((x) => x.bekliyor);
+  const siradaki = ozet.takvim.find((x) => !x.bekliyor);
   const yeniKalem = ([kalem, ad]: readonly [string, string], kapat: () => void) => (
     <button key={kalem} type="button" role="menuitem" className="mi" onClick={() => { kapat(); yeni.ac(kalem, { muvekkil: kayit }); }}>{ad}</button>
   );
@@ -165,6 +168,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {m.sorumlu ? <span className="chip">{m.sorumlu}</span> : null}
                 {m.buro ? <span className="chip">{m.buro}</span> : null}
               </div>
+              {bekleyen ? <p className="dy-siradaki muv-siradaki dl2-s-bekliyor">{bekleyen.ne} · {bekleyen.zaman} · {bekleyen.dosya}</p> : null}
               {siradaki ? (
                 <p className={`dy-siradaki muv-siradaki dl2-s-${siradaki.ton}`}>
                   <a href={`#dosyalar?k=${encodeURIComponent(siradaki.dosya)}`}>Sıradaki: {siradaki.zaman} {siradaki.ne} · {siradaki.dosya}</a>

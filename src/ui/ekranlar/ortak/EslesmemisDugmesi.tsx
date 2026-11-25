@@ -1,6 +1,7 @@
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
+import { useEslesmemisCalisma } from "./eslesmemisCalisma";
 import { Eslesmemis, tutarMetni, useOtomatikSayisi, type Tur } from "./Eslesmemis";
 
 const AD: Readonly<Record<Tur, { dugme: string; pencere: string; temiz: string }>> = {
@@ -24,6 +25,7 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
   const oto = useOtomatikSayisi(tur);
   const tutar = useSorgu((m) => tutarMetni(eslesmemisListesi(m)?.turler[tur]?.toplam ?? {}));
   const ad = AD[tur];
+  const { calisan } = useEslesmemisCalisma();
   return (
     <>
       {sayi > 0 ? (
@@ -33,6 +35,7 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
       ) : (
         <span className="small muted">{ad.temiz}</span>
       )}
+      {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (
         <Pencere baslik={ad.pencere} onKapat={() => onAcik(false)} boyut="genis" sinif="es-pencere">

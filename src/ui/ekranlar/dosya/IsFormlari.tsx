@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
@@ -12,7 +13,7 @@ export interface DuzenOz<T> {
 }
 
 /** "Yeni görev": what is to be done and by which day. A görev is tied to a dosya when one is chosen, to nothing otherwise. With `duzenle` the same fields correct an existing görev. */
-export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ is: string; son: string; sorumlu?: string; saat?: string; not?: string; takvim?: string }> & YeniFormOz) {
+export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi?: Date } & DuzenOz<{ is: string; son: string; sorumlu?: string; saat?: string; not?: string; takvim?: string }> & YeniFormOz) {
   const komut = useKomut();
   const o = useOturum();
   const [is, setIs] = useState(ilk?.is ?? "");
@@ -45,7 +46,7 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
       <input id="gf-is" className="input" value={is} onChange={(e) => setIs(e.target.value)} />
       <YazimNotu tur="gorev" alan="gorev" deger={is} {...(ilk ? { mevcut: ilk.is } : {})} />
       <label className="small" htmlFor="gf-son">Son gün</label>
-      <input id="gf-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
+      <TarihAlani id="gf-son" deger={son} onDegis={setSon} {...(simdi ? { simdi } : {})} />
       {duzenle ? (
         <>
           <label className="small" htmlFor="gf-saat">Saat (isteğe bağlı)</label>
@@ -69,14 +70,14 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
           <YazimNotu tur="gorev" alan="not" deger={not} {...(ilk ? { mevcut: ilk.not ?? "" } : {})} />
         </>
       ) : null}
-      <TakvimSecimi tur="gorev" dosya={dosya} gun={son} sorumlu={duzenle ? sorumlu : (o.profil?.kisa ?? "")} deger={takvim} onDegis={setTakvim} />
-      <FormAlt dugme={duzenle ? "Kaydet" : "Görevi ekle"} mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <TakvimSecimi tur="gorev" yeni={!duzenle} dosya={dosya} gun={son} sorumlu={duzenle ? sorumlu : (o.profil?.kisa ?? "")} deger={takvim} onDegis={setTakvim} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Görevi kaydet"} mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }
 
 /** "Yeni toplantı": a title, the day and the hour (the command stores a toplantı as a görev of that kind). */
-export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ baslik: string; tarih: string; saat: string; not: string; takvim?: string; sorumlu?: string }> & YeniFormOz) {
+export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi?: Date } & DuzenOz<{ baslik: string; tarih: string; saat: string; not: string; takvim?: string; sorumlu?: string }> & YeniFormOz) {
   const komut = useKomut();
   const [baslik, setBaslik] = useState(ilk?.baslik ?? "");
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
@@ -112,7 +113,7 @@ export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, 
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="tf-tarih">Tarih</label>
-          <input id="tf-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id="tf-tarih" deger={tarih} onDegis={setTarih} {...(simdi ? { simdi } : {})} />
         </div>
         <div>
           <label className="small" htmlFor="tf-saat">Saat</label>
@@ -122,8 +123,8 @@ export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, 
       <label className="small" htmlFor="tf-not">Not</label>
       <input id="tf-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
       <YazimNotu tur="toplanti" alan="not" deger={not} {...(ilk ? { mevcut: ilk.not } : {})} />
-      <TakvimSecimi tur="toplanti" dosya={dosya} gun={tarih} sorumlu={ilk?.sorumlu ?? o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
-      <FormAlt dugme={duzenle ? "Kaydet" : "Toplantıyı ekle"} mesgul={komut.calisiyor} devre={!baslik.trim() || !tarih || !saat} ipucu="Toplantının adını, gününü ve saatini yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <TakvimSecimi tur="toplanti" yeni={!duzenle} dosya={dosya} gun={tarih} sorumlu={ilk?.sorumlu ?? o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Toplantıyı kaydet"} mesgul={komut.calisiyor} devre={!baslik.trim() || !tarih || !saat} ipucu="Toplantının adını, gününü ve saatini yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }
@@ -151,7 +152,7 @@ export function NotFormu({ dosya, muvekkil, ilk, duzenle, onBitti, onKapat, ardi
       <label className="small" htmlFor="nf-metin">Not</label>
       <textarea id="nf-metin" className="textarea" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} />
       <YazimNotu tur="not" alan="not" deger={metin} {...(ilk ? { mevcut: ilk.metin } : {})} />
-      <FormAlt dugme={duzenle ? "Kaydet" : "Notu ekle"} mesgul={komut.calisiyor} devre={(!duzenle && !dosya && !muvekkil) || !metin.trim()} ipucu="Önce dosyayı veya müvekkili seçin, sonra notu yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Notu kaydet"} mesgul={komut.calisiyor} devre={(!duzenle && !dosya && !muvekkil) || !metin.trim()} ipucu="Önce dosyayı veya müvekkili seçin, sonra notu yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }

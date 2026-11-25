@@ -4,6 +4,7 @@ import { birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { OkunanKayit } from "../../veri/oku";
 import { ciftleriBul } from "../aktarim/cift";
 import { baglantilar, metin, type DosyaDeposu, type Referans } from "../dosya/depo";
+import { gecerliCozucu } from "./gecerli";
 
 /** The fields of a müvekkil a merge fills or chooses between, with the words the lawyer reads. `alinabilir` false: never taken over a filled value. */
 export const BIRLESTIRME_ALANLARI: readonly { alan: string; ad: string; alinabilir: boolean }[] = [
@@ -99,13 +100,16 @@ export function sayacKur(depo: DosyaDeposu, bugun: string): (no: string) => { sa
       }
     }
   }
+  // a row still carrying the number of a merged record (the live masraf ledger is not rewritten) counts under the record it went into
+  const coz = gecerliCozucu(depo.muvekkil.kayitlar.map((k) => ({ kayitNo: k.kayitNo, durum: metin(k, "durum"), not: metin(k, "not") })));
   const baglar = new Map<string, Map<string, Referans>>();
   for (const r of depo.referanslar) {
     for (const n of r.numaralar) {
       if (kayitAnahtari(r.kayitNo) === n) continue;
-      const m = baglar.get(n) ?? new Map<string, Referans>();
+      const anahtar = kayitAnahtari(coz(n));
+      const m = baglar.get(anahtar) ?? new Map<string, Referans>();
       m.set(`${r.dosya}|${r.sekmeId}|${kayitAnahtari(r.kayitNo)}`, r);
-      baglar.set(n, m);
+      baglar.set(anahtar, m);
     }
   }
   return (no) => {
