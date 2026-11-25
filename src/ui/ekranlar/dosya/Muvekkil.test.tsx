@@ -282,6 +282,7 @@ describe("Müvekkil page on a connected session", () => {
     kabuk(t, "#dosyalar?m=M-0001&s=is");
     fireEvent.click(await screen.findByRole("button", { name: "Bu müvekkile yeni kayıt" }));
     const p = await screen.findByRole("dialog", { name: "Yeni" });
+    fireEvent.click(within(p).getByRole("tab", { name: "Kayıt" }));
     fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("M-0001");
     expect(within(p).getByRole("button", { name: "değiştir" })).toBeTruthy();
