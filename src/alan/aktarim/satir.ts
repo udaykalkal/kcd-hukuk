@@ -5,6 +5,7 @@ import { TUR_TANIMI } from "../../sema/tur";
 import { alanYaz, isMetni, onerilenAdlar, yazimKuralAdi, type YazimBaglami, type Yazim } from "../yazim";
 import { anahtar } from "../yazim/harf";
 import { bagTipla, damgaCoz, driveKimligi, listeBol, mantikTipla, muvekkilYokMu, paraBirimiTipla, paraTipla, saatTipla, sayiTipla, secimTipla, tarihSaatTipla, tarihTipla, type Tipli } from "./hucre";
+import { etiketAdayCiftleri } from "./cift";
 import { temizAd } from "./eslesme";
 import { kimlikCoz } from "./kimlik";
 import type { Alan, KaynakSekme, Spec } from "./spec";
@@ -419,7 +420,7 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     // the exact name once the company kind is left out, when exactly one müvekkil has it
     const adaylar = b.muvekkilKismi(ad);
     // a label that fits several müvekkiller offers each pair to a person as a possible duplicate
-    for (let i = 0; i < adaylar.length; i++) for (let j = i + 1; j < adaylar.length; j++) b.topla.olasiCift(adaylar[i] as { id: string; ad: string }, adaylar[j] as { id: string; ad: string }, ad);
+    for (const [x, y] of etiketAdayCiftleri(adaylar)) b.topla.olasiCift(x, y, ad);
     const ayni = adaylar.filter((m) => temizAd(m.ad) === temizAd(ad));
     if (ayni.length === 1 && ayni[0]) {
       bagla(ayni[0].id);
