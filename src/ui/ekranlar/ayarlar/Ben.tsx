@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Ikon } from "../../app/Ikon";
-import { Kart } from "../../ds";
+import { YOGUNLUKLAR } from "../../../cekirdek/boyut";
+import { Kart, useYogunluk } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { taslaklariTemizle } from "../belge/taslakDurum";
 import { apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
@@ -16,6 +17,7 @@ const TEMALAR = [
 export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
   const oturum = useOturum();
   const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz.";
+  const [yogunluk, yogunlukKoy] = useYogunluk();
   const tema = TEMALAR.find(([id]) => id === tercih.tema)?.[1] ?? "";
   return (
     <>
@@ -36,6 +38,15 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
             <button key={id} type="button" aria-pressed={tercih.tema === id} onClick={() => onTercih({ ...tercih, tema: id })}>
               <Ikon ad={ikon} sm />
               {ad}
+            </button>
+          ))}
+        </div>
+      </Kart>
+      <Kart baslik="Satır yüksekliği" aciklama="Tüm tablo ve listelerde satırların ne kadar sıkışık olduğu. Bu cihazda saklanır." durum={`Seçili: ${YOGUNLUKLAR.find((y) => y.id === yogunluk)?.ad ?? ""} (${YOGUNLUKLAR.find((y) => y.id === yogunluk)?.px ?? 0} px)`}>
+        <div className="seg" role="group" aria-label="Satır yüksekliği">
+          {YOGUNLUKLAR.map((y) => (
+            <button key={y.id} type="button" aria-pressed={yogunluk === y.id} onClick={() => yogunlukKoy(y.id)}>
+              {y.ad}
             </button>
           ))}
         </div>

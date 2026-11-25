@@ -1,5 +1,5 @@
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
@@ -10,7 +10,7 @@ import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
-import type { AracDepo } from "../ds";
+import { Ayirici, useBolme, useYogunluk, type AracDepo } from "../ds";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
@@ -45,13 +45,7 @@ const DAHA: { id: Yer; ikon: IkonAd }[] = [
   { id: "ayarlar", ikon: "user" },
 ];
 
-function rayOku(): boolean {
-  try {
-    return localStorage.getItem("kcd2:ray") === "dar";
-  } catch {
-    return false;
-  }
-}
+const RAY_AYARI = { varsayilan: 224, min: 160, max: 280, seritBoy: 56 } as const;
 
 export function Kabuk({ simdi }: { simdi: Date }) {
   const [yer, setYer] = useState<Yer>(() => yerOku(location.hash));
@@ -60,7 +54,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [anahtarVar, setAnahtarVar] = useState(() => anahtarVarMi());
   // the last run of each Ayarlar tool, kept in memory for as long as this page is open
   const aracDepo = useRef<AracDepo>(new Map());
-  const [dar, setDar] = useState(rayOku);
+  const rayBolme = useBolme("ray", RAY_AYARI);
+  const dar = rayBolme.kapali;
+  useYogunluk();
   const [ara, setAra] = useState(false);
   const [daha, setDaha] = useState(false);
   const [okunduAn, setOkunduAn] = useState<Date | null>(null);
@@ -195,15 +191,6 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     setAra(false);
   }
 
-  function ray(daralt: boolean) {
-    setDar(daralt);
-    try {
-      localStorage.setItem("kcd2:ray", daralt ? "dar" : "genis");
-    } catch {
-      /* this session only */
-    }
-  }
-
   const cipler = ustCipler({ asama: oturum.asama, okundu: okuma !== null, ilerleme: oturum.ilerleme, bekleyen: oturum.bekleyen, cihaz: oturum.cihaz, simdi: Date.now() });
   const ekipBilgisi = oturum.magaza ? buroEkipGorunumu(oturum.magaza) : { ekip: [], burolar: [] };
   const profil = profilGorunumu({ kisa: oturum.profil?.kisa ?? "", ekip: ekipBilgisi.ekip, burolar: ekipBilgisi.burolar, tercihKisi: tercih.kisi });
@@ -226,14 +213,14 @@ export function Kabuk({ simdi }: { simdi: Date }) {
 
   return (
     <YeniBaglam.Provider value={yeniErisimi}>
-      <div className={dar ? "app rail-min" : "app"}>
+      <div className={dar ? "app rail-min" : "app"} style={{ "--rail-w": `${rayBolme.durum.deger}px` } as CSSProperties}>
         <nav className="rail" aria-label="Ana menü">
           <div className="rail-top">
             <span className="brand">
               <Logo boy={28} />
               <span className="brand-name">KCD Hukuk</span>
             </span>
-            <button type="button" className="btn ghost icon sm rail-collapse" aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"} onClick={() => ray(!dar)}>
+            <button type="button" className="btn ghost icon sm rail-collapse" aria-label={dar ? "Menüyü genişlet" : "Menüyü daralt"} onClick={rayBolme.degistir}>
               <Ikon ad={dar ? "railExpand" : "railCollapse"} sm />
             </button>
           </div>
@@ -266,6 +253,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             </button>
           </div>
         </nav>
+        <Ayirici bolme={rayBolme} etiket="Menü genişliği" yon="sol" />
         <div className="shell-main">
           <header className="topbar">
             <h1>{YER_ADI[yer]}</h1>

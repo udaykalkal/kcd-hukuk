@@ -2,6 +2,10 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 const ANAHTAR = "kcd2:pencere:";
 
+/** S 480 · M 640 · L 880 · XL 1120. The old words (dar, orta, genis) still map onto S, M and L until the last caller is moved. */
+export type PencereBoyutu = "S" | "M" | "L" | "XL" | "dar" | "orta" | "genis";
+const BOYUT_SINIFI: Record<PencereBoyutu, string> = { S: "pw-s", M: "pw-m", L: "pw-l", XL: "pw-xl", dar: "pw-s", orta: "pw-m", genis: "pw-l" };
+
 function kayitliBoy(ad: string): { en: number; boy: number } | null {
   try {
     const h = JSON.parse(localStorage.getItem(ANAHTAR + ad) ?? "null") as { en?: unknown; boy?: unknown } | null;
@@ -17,7 +21,7 @@ function kayitliBoy(ad: string): { en: number; boy: number } | null {
  * outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click. `alt` is a footer that stays at
  * the bottom of the window (the buttons of a tool that belong to the whole window).
  */
-export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: "dar" | "orta" | "genis"; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
+export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "M", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
   const kutu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = kutu.current;
@@ -47,7 +51,7 @@ export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", 
   }, [onKapat]);
   return (
     <div className="scrim" onClick={disKapatir ? onKapat : undefined}>
-      <div ref={kutu} className={`cmd pencere ${boyut}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
+      <div ref={kutu} className={`cmd pencere ${BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
         <header className="pencere-h">
           <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>
           <button type="button" className="btn ghost icon" aria-label="Pencereyi kapat" title="Kapat (Esc)" onClick={onKapat}>✕</button>

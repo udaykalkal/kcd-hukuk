@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { AktarimKonumu } from "../../../servis/aktarim";
-import { Pencere, Sekmeler, TarihAlani } from "../../ds";
+import { Pencere, Sekmeler, TarihAlani, Tablo } from "../../ds";
 import { ad, CiftSekmesi, DenetimSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, EslesmemisSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
 import type { AktarimDurumu } from "./useAktarim";
 
@@ -27,14 +27,17 @@ function VeritabaniSekmesi({ d }: { d: AktarimDurumu }) {
           {durum ? (
             <>
               <p role="status" className="small">Bugünkü yazma hakkı: {durum.kota.yazilan} yazıldı · {durum.kota.kalan} kaldı ({durum.kota.sinir} üzerinden)</p>
-              <table className="ayar-tablo" aria-label="Veritabanındaki kayıt sayısı">
-                <thead><tr><th scope="col">Tür</th><th scope="col" className="sag">Önizleme</th><th scope="col" className="sag">Veritabanında</th></tr></thead>
-                <tbody>
-                  {adlar.map((k) => (
-                    <tr key={k}><td>{ad(k)}</td><td className="sag">{sayilar?.koleksiyonlar[k] ?? "—"}</td><td className="sag">{durum.sayilar[k] ?? 0}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <Tablo
+                ad="aktarim-veritabani"
+                etiket="Veritabanındaki kayıt sayısı"
+                satirlar={adlar}
+                anahtar={(k) => k}
+                sutunlar={[
+                  { id: "tur", baslik: "Tür", hucre: (k) => ad(k) },
+                  { id: "onizleme", baslik: "Önizleme", sag: true, hucre: (k) => sayilar?.koleksiyonlar[k] ?? "—" },
+                  { id: "veritabani", baslik: "Veritabanında", sag: true, hucre: (k) => durum.sayilar[k] ?? 0 },
+                ]}
+              />
             </>
           ) : null}
         </>
@@ -105,7 +108,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
   return (
     <Pencere
       baslik="Veritabanına aktarım (deneme)"
-      boyut="genis"
+      boyut="L"
       onKapat={onKapat}
       alt={onizleme ? <button type="button" className="btn" onClick={d.raporuIndir}>Raporu indir</button> : undefined}
     >
