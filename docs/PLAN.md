@@ -797,8 +797,9 @@ when all eight have an answer and what was found is fixed or listed:
       written when its YAZMA is VAR). Walked on the copies against the KCD DENEME calendar: a görev created (title
       with its kind, day, colour, guest, marker), finished (title gets "✓"), taken off (cancelled); a duruşma and a
       toplantı created with hour, colour and place; the form at phone width. Found and fixed on the walk: no existing
-      entry could ever be changed (the request method went out in lower case; hearings were affected too). Not
-      walked: süre with the calendar, a second büro in the browser, moving a day, guests other than oneself, the
+      entry could ever be changed (the request method went out in lower case; hearings were affected too). Süre walked 25.11.2026: the row's "Takvime ekle" writes an all-day entry on the safe day (orange, marker). **Defect:** the süre calculator on the dosya page has no
+      "Takvime ekle" line and saves with the calendar off, although a süre should default to on. Not
+      walked: a second büro in the browser, moving a day, guests other than oneself, the
       live site. Open: a blank YAZMA now means read-only — the real connection file must say VAR on KCD's rows before
       cut-over; after a reload a change not yet written is only picked up by "Onar" for open records; reminders;
       changes made in Google Calendar coming back as proposals; reading the office calendars in without duplicates.
