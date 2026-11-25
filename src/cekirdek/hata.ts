@@ -258,6 +258,22 @@ export const HATA_METNI = {
   sure_hesabi_degisti: "Tatil listesi değişti: {baslik} için hesap {once} → {yeni}",
   tebligat_suresiz: "Tebligat kaydedildi ama süre başlatılmadı: {konu}",
   kural_onay_bekliyor: "{n} süre kuralı avukat onayı bekliyor",
+  db_yonetici_degil: "Bu işlemi yalnız yönetici yapabilir.",
+  db_ortam_yok: "Veritabanı ortamı tanınmadı.",
+  db_canli_kapali: "Canlı veritabanı henüz kapalı; yalnız deneme veritabanına yazılabilir.",
+  db_koleksiyon_yok: "Bu kayıt türü veritabanında tanımlı değil.",
+  db_kayit_yok: "Yazılacak kayıt gönderilmedi.",
+  db_parti_buyuk: "Tek seferde çok fazla kayıt gönderildi; en çok 400 kayıt yazılır.",
+  db_kayit_bozuk: "Bir kaydın içeriği veritabanının kabul ettiği biçimde değil.",
+  db_kimlik_bozuk: "Bir kaydın numarası veritabanının kabul ettiği biçimde değil.",
+  db_kimlik_cift: "Aynı kayıt numarası bir seferde iki kez gönderildi.",
+  db_gunluk_sinir: "Veritabanının bugünkü yazma hakkı doldu (kalan: {kalan}). Yarın kaldığı yerden devam edilir.",
+  db_yok: "Veritabanına ulaşılamıyor; kurulmamış olabilir.",
+  db_yetki_yok: "Sunucunun veritabanına erişim izni yok.",
+  db_kota: "Veritabanı istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
+  db_hata: "Veritabanı beklenmedik bir hata verdi.",
+  aktarim_sigmiyor: "Yazılacak {yazilacak} kayıt bugünkü kalan yazma hakkını ({kalan}) aşıyor. Yarın ya da hak yenilendikten sonra deneyin.",
+  aktarim_durdu: "Aktarım {koleksiyon} kayıtlarında durdu ({sira}. kayıt). Neden: {neden}",
 } as const satisfies Record<string, string>;
 
 export type HataKodu = keyof typeof HATA_METNI;

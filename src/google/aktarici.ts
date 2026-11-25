@@ -12,6 +12,8 @@ import { sheetsRest } from "./sheets.rest";
  */
 export const AKTARICI_YOLU = "/aktarici";
 
+export { DB_PARTI, dbAktarici, type DbAktarSonucu, type DbDurumu, type DbOrtam, type VeritabaniKapisi } from "./aktariciDb";
+
 export interface AktariciDurumu {
   /** The office account has approved Google access on the relay. */
   giris: boolean;
