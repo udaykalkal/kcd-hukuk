@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, durumTonu, sayim, secenekSayimi, sirala, sorumluKisaYap, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
+import { zamanIso } from "../../../alan/takvim/zaman";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
@@ -116,6 +117,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [esAcik, setEsAcik] = useState(false);
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   const bugunIso = bugun(simdi);
+  // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
+  const zaman = zamanIso(simdi);
   const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).length), [okuma]);
   const takim = oturum.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad })), [takim]);
@@ -223,11 +226,11 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
             {muv ? (
               <div className="dl2-satirlar">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} />)}</div>
             ) : etkin === "pano" ? (
-              <Pano kayitlar={kayitlar} bugunIso={bugunIso} imza={imza} />
+              <Pano kayitlar={kayitlar} bugunIso={zaman} imza={imza} />
             ) : etkin === "kart" ? (
-              <div className="dl2-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
+              <div className="dl2-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={zaman} />)}</div>
             ) : (
-              <div className="dl2-satirlar">{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
+              <div className="dl2-satirlar">{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={zaman} />)}</div>
             )}
             {kalan > 0 && etkin !== "pano" ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>

@@ -57,6 +57,15 @@ describe("DosyaListesi", () => {
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
   });
 
+  it("at 15:00 a 10:35 hearing of today reads 'Sonuç bekleniyor · bugün 10:35' in the warn tone, not 'Bugün' in red", () => {
+    const o: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0001", "Kurgu Ltd", "Derdest", "Ayşe Yılmaz", "Ankara 3. Asliye Hukuk", "2026/11", "Örnek AŞ", "23.11.2026 10:35", "Alacak", "KCD"]] };
+    const t = sahteOturum();
+    render(<OturumSaglayici oturum={t.oturum}><DosyaListesi okuma={o} simdi={new Date("2026-11-23T12:00:00Z")} /></OturumSaglayici>);
+    const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
+    expect(within(satir).getByText("Sonuç bekleniyor · bugün 10:35").className).toContain("dl2-s-bekliyor");
+    expect(within(satir).queryByText(/^Bugün/)).toBeNull();
+  });
+
   it("a past hearing shows in the danger tone", () => {
     const eski: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0009", "Eski Ltd", "Derdest", "", "", "", "", "10.11.2026 09:00", "", "KCD"]] };
     ac(eski);

@@ -81,6 +81,7 @@ export function TarihSatiri({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
   const s = sonrakiBilgi(r.sonraki, bugunIso);
   if (s.ton === "yok") return null;
   if (s.iso === null || s.gun === null) return <span className="dl2-ts dl2-s-normal">{s.ana}</span>;
+  if (s.ton === "bekliyor") return <span className="dl2-ts dl2-s-bekliyor" title={s.alt}>{s.ana}</span>;
   const saat = /(\d{1,2}:\d{2})/.exec(r.sonraki ?? "")?.[1];
   const gun = s.gun === 0 ? "Bugün" : s.gun === 1 ? "Yarın" : `${s.iso.slice(8, 10)}.${s.iso.slice(5, 7)}`;
   const metin = `${gun}${saat ? ` ${saat}` : ""}${sekme === "Davalar" ? " duruşma" : ""}`;

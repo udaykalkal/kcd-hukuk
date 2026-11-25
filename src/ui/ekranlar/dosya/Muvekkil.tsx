@@ -3,6 +3,7 @@ import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun } from "../../../cekirdek/tarih";
+import { zamanIso } from "../../../alan/takvim/zaman";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { Rakam, Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
@@ -47,7 +48,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [birlestir, setBirlestir] = useState(false);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
-  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun), [okuma, kayit, gun]);
+  const zaman = zamanIso(simdi);
+  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun, zaman), [okuma, kayit, gun, zaman]);
   const mali = useMemo(() => (o.magaza ? muvekkilMalisi(o.magaza, kayit, gun) : null), [o.magaza, kayit, gun]);
   const takim = o.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad })), [takim]);
@@ -88,7 +90,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     setSekme(s);
     history.replaceState(null, "", adres(no, s));
   };
-  const siradaki = ozet.takvim[0];
+  const bekleyen = ozet.takvim.find((x) => x.bekliyor);
+  const siradaki = ozet.takvim.find((x) => !x.bekliyor);
   const bilgiler = [
     {
       baslik: "İletişim",
@@ -137,6 +140,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {m.sorumlu ? <span className="chip">{m.sorumlu}</span> : null}
                 {m.buro ? <span className="chip">{m.buro}</span> : null}
               </div>
+              {bekleyen ? <p className="dy-siradaki dl2-s-bekliyor">{bekleyen.ne} · {bekleyen.zaman} · {bekleyen.dosya}</p> : null}
               {siradaki ? <p className={`dy-siradaki dl2-s-${siradaki.ton}`}>Sıradaki: {siradaki.zaman} {siradaki.ne} · {siradaki.dosya}</p> : null}
             </div>
             <div className="dh-tools">

@@ -2,9 +2,10 @@ import { sonrakiBilgi } from "../../../alan/dosya/sorguListe";
 import { gunYaz } from "../../../cekirdek/sure";
 import { durusmaGorunen } from "../../../servis/goster";
 import type { AcikSure } from "../../../alan/sure/sorgular";
+import { durusmaZamani, zamanOku } from "../../../alan/takvim/zaman";
 
 /** `acil`: today, tomorrow or overdue. `yakin`: within a week. `normal`: later. The same words as the list. */
-export type SiraTonu = "acil" | "yakin" | "normal";
+export type SiraTonu = "acil" | "yakin" | "normal" | "bekliyor";
 
 export interface SiraSatiri {
   anahtar: string;
@@ -18,12 +19,18 @@ export interface SiraSatiri {
   ton: SiraTonu;
   /** Days from today, for ordering. */
   gun: number;
+  /** A hearing whose hour has passed with no result: it is not "next", it waits for "Sonucu gir". */
+  bekliyor?: boolean;
+  /** The row's name before the "waiting" wording replaced it (the window titles of its actions). */
+  ad?: string;
 }
 
 const ton = (gun: number): SiraTonu => (gun <= 1 ? "acil" : gun <= 7 ? "yakin" : "normal");
 
 /**
  * What comes next on one dosya: the coming hearings, else the "sonraki" cell, and the open deadlines, nearest first.
+ * A hearing of today whose hour (plus an hour) has passed with no result comes first as "waiting for its result" and is
+ * never the next thing. `bugunIso` may carry the time ("2026-11-25T15:00"); with the day only, no hour has passed.
  * Pure: the rows the page already holds go in.
  */
 export function siradakiler(
@@ -33,9 +40,27 @@ export function siradakiler(
   bugunIso: string,
 ): SiraSatiri[] {
   const satirlar: SiraSatiri[] = [];
+  const an = zamanOku(bugunIso);
   for (const d of durusmalar) {
     const b = sonrakiBilgi(d.tarih, bugunIso);
     const gun = b.gun ?? 9999;
+    const sonuclu = (d.sonuc ?? "") !== "" || (d.sonucTur ?? "") !== "";
+    if (an && b.iso && gun === 0 && durusmaZamani({ tarih: b.iso, ...(d.saat ? { saat: d.saat } : {}), sonuclu }, an) === "sonuc_bekleniyor") {
+      const ne = d.mahkeme ? `Duruşma · ${d.mahkeme}` : "Duruşma";
+      satirlar.push({
+        anahtar: `d-${d.kayit || d.tarih}-${d.saat ?? ""}`,
+        tur: "durusma",
+        kayit: d.kayit ?? "",
+        zaman: `bugün ${d.saat ?? ""}`.trim(),
+        ne: "Duruşmanın sonucu bekleniyor",
+        alt: [d.mahkeme, d.esas].filter(Boolean).join(" · "),
+        ton: "bekliyor",
+        gun: 0,
+        bekliyor: true,
+        ad: ne,
+      });
+      continue;
+    }
     satirlar.push({
       anahtar: `d-${d.kayit || d.tarih}-${d.saat ?? ""}`,
       tur: "durusma",
@@ -65,5 +90,5 @@ export function siradakiler(
       gun: s.kalanGun,
     });
   }
-  return satirlar.sort((a, c) => a.gun - c.gun);
+  return satirlar.sort((a, c) => Number(c.bekliyor ?? false) - Number(a.bekliyor ?? false) || a.gun - c.gun);
 }
