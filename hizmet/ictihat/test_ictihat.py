@@ -75,6 +75,20 @@ class Arama(Temel):
         self.assertEqual(tek[0]["kimlik"], "yargitay:2")
         self.assertGreaterEqual(tek[0]["puan"], 90)
 
+    def test_bir_arada_gecen_one_gecer(self):
+        """Aranan kelimeleri yan yana içeren kısa karar, aynı kelimeleri sayfalarca arayla anan uzun kararın üstündedir."""
+        dolgu = "Mahkemece dosya incelendi, taraflar dinlendi, deliller toplandı. " * 120
+        kararlar = [
+            ("yargitay:1", "2. Hukuk Dairesi", "2020/1", "2021/1", "2021-03-01", 2021, "Davacı kadın ziynet eşyası alacağını ispat edememiştir; ziynet eşyasının varlığını ispat yükü davacıdadır."),
+            ("yargitay:2", "Genel Kurul", "2020/2", "2021/2", "2021-03-01", 2021, "Başvurucu ziynet konusunu anmıştır. " + dolgu + " Mülkiyet hakkı kapsamında eşya değerlendirildi. " + dolgu + " İspat külfeti tartışılmıştır."),
+        ]
+        ic.parquet_isle("yargitay", parquet_yaz(os.path.join(self.kok, "kaynak", "yakin"), satirlar=kararlar))
+        ic.paketi_tamamla("yargitay")
+        r = ic.ara("ziynet eşyası ispat")["sonuclar"]
+        self.assertEqual([x["kimlik"] for x in r], ["yargitay:1", "yargitay:2"])
+        self.assertGreaterEqual(r[0]["puan"] - r[1]["puan"], 15)
+        self.assertEqual(ic._en_dar_pencere([[0, 500], [510], [505, 900]]), 10)
+
     def test_varsayilan_en_iyi_on_bes(self):
         cok = [(f"yargitay:{i}", "3. Hukuk Dairesi", f"2020/{i}", f"2021/{i}", "2021-03-01", 2021, "Kira bedelinin tespiti " + "ve tahliye " * (i % 4)) for i in range(1, 41)]
         ic.parquet_isle("yargitay", parquet_yaz(os.path.join(self.kok, "kaynak", "cok"), satirlar=cok))

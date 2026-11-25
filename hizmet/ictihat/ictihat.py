@@ -475,28 +475,61 @@ def _metinler(kaynak, idler):
 ADAY_KATI = 2  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
 
 
+YER_SINIRI = 40  # bir kelimenin metindeki en çok bu kadar geçişine bakılır (uzun kararda puanlama süresi sınırlı kalsın)
+
+
+def _en_dar_pencere(yerler):
+    """Her kelimenin en az bir geçişini içeren en dar metin aralığının uzunluğu (karakter). yerler: kelime başına konum listesi."""
+    olaylar = sorted((y, k) for k, liste in enumerate(yerler) for y in liste)
+    sayac, var, sol, en = {}, 0, 0, None
+    for sag in range(len(olaylar)):
+        k = olaylar[sag][1]
+        sayac[k] = sayac.get(k, 0) + 1
+        if sayac[k] == 1:
+            var += 1
+        while var == len(yerler):
+            genislik = olaylar[sag][0] - olaylar[sol][0]
+            if en is None or genislik < en:
+                en = genislik
+            ks = olaylar[sol][1]
+            sayac[ks] -= 1
+            if sayac[ks] == 0:
+                var -= 1
+            sol += 1
+    return en
+
+
 def _puan(metin, parcalar, oran):
-    """Bir kararın aramaya uygunluğu, 1-100: aranan kelime ve ifadelerin kaçı metinde geçiyor (50), kaynağının en iyi
-    sonucuna göre BM25 oranı (40), aranan kelimeler metinde birbirine yakın mı (10). Aynı sorguda kararları sıralar;
-    başka bir sorgunun puanıyla karşılaştırılmaz."""
+    """Bir kararın aramaya uygunluğu, 1-100. Üç ölçü: aranan kelime ve ifadelerin kaçı metinde geçiyor (40); bulunanlar
+    metinde ne kadar bir arada (35: aynı cümlede tam puan, sayfalarca arayla sıfıra yakın — konuyu yalnız anarak geçen
+    uzun kararı, konunun kendisi olan karardan ayırır); kaynağının en iyi sonucuna göre BM25 oranı (25). Aynı sorguda
+    kararları sıralar; başka bir sorgunun puanıyla karşılaştırılmaz."""
     if not parcalar:
         return 1
     k = katla(metin)
     yerler = []
     for tur, deger in parcalar:
         if tur == "ifade":
-            i = k.find(" ".join(deger))
+            desen = re.escape(" ".join(deger))
         elif tur == "onek":
-            m = re.search(r"\b" + re.escape(kok(deger) if len(kok(deger)) >= 3 else deger), k)
-            i = m.start() if m else -1
+            desen = r"\b" + re.escape(kok(deger) if len(kok(deger)) >= 3 else deger)
         else:
-            m = re.search(r"\b" + re.escape(deger) + r"\b", k)
-            i = m.start() if m else -1
-        if i >= 0:
-            yerler.append(i)
+            desen = r"\b" + re.escape(deger) + r"\b"
+        bulunan = [m.start() for _, m in zip(range(YER_SINIRI), re.finditer(desen, k))]
+        if bulunan:
+            yerler.append(bulunan)
     kapsama = len(yerler) / len(parcalar)
-    yakin = 1.0 if len(yerler) == len(parcalar) and (len(yerler) < 2 or max(yerler) - min(yerler) <= 400) else 0.0
-    return max(1, min(100, round(50 * kapsama + 40 * max(0.0, min(1.0, oran)) + 10 * yakin)))
+    if not yerler:
+        yakin = 0.0
+    elif len(yerler) == 1:
+        yakin = 1.0 if len(parcalar) == 1 else 0.5
+    else:
+        en = _en_dar_pencere(yerler) or 0
+        # kelime başına ~60 karakterlik aralık "bir arada" sayılır; 40 katında puan biter
+        esik = 60 * len(yerler)
+        yakin = 1.0 if en <= esik else max(0.0, 1.0 - (en - esik) / (esik * 40))
+        yakin *= kapsama
+    return max(1, min(100, round(40 * kapsama + 35 * yakin + 25 * max(0.0, min(1.0, oran)))))
 
 
 def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atla=0, herhangi=False, motor=None):
