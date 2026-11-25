@@ -149,14 +149,19 @@ describe("Hukuk › Süre hesabı", () => {
 });
 
 describe("Hukuk › Resmî tablolar", () => {
-  it("one row per table; the missing ones first, each says Girilmedi", async () => {
+  it("tables sit in grouped cards, the missing ones first; the holidays are read-only rows at the end", async () => {
     ac(await hazir());
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
-    const aaut = await screen.findByRole("group", { name: "AAÜT" });
-    expect(within(aaut).getByText("Girilmedi")).toBeTruthy();
-    const adlar = screen.getAllByRole("group").filter((g) => g.classList.contains("hk-trow")).map((g) => g.getAttribute("aria-label"));
-    expect(adlar[0]).toBe("Yasal faiz");
-    expect(adlar.slice(-2)).toEqual(["Adli tatil", "Resmî tatil"]);
+    const faiz = await screen.findByRole("region", { name: "Faiz ve endeksler" });
+    const satirlar = within(faiz).getAllByRole("button");
+    expect(satirlar[0]?.textContent).toContain("Yasal faiz");
+    expect(within(faiz).getAllByText("Girilmedi").length).toBeGreaterThan(0);
+    const ucret = screen.getByRole("region", { name: "Ücret tarifeleri" });
+    expect(within(ucret).getByRole("button", { name: "AAÜT" }).textContent).toContain("Girilmedi");
+    const tatil = screen.getByRole("region", { name: "Tatiller" });
+    expect(within(tatil).getAllByRole("listitem").map((l) => l.textContent)).toEqual([expect.stringContaining("Adli tatil"), expect.stringContaining("Resmî tatil")]);
+    expect(within(tatil).queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Satır ekle" })).toBeNull();
     expect(screen.queryByText("Değer yok")).toBeNull();
   });
 });
