@@ -12,7 +12,7 @@ export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
     <section className="card sh">
       <div className="card-h">
         <h3 className="card-t">Emsal</h3>
-        <button type="button" className="btn ghost sm" disabled title="Yazma kapalı.">Emsal ekle</button>
+        <button type="button" className="btn ghost sm" disabled title="Emsal henüz bu ekrandan eklenemez.">Emsal ekle</button>
       </div>
       <div className="card-b">
         {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller bu okumada yok." : "Önce tablolara bağlanın."}</p> : null}
