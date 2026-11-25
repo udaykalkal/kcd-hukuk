@@ -50,11 +50,21 @@ export function turkceBaglami(s: string): boolean {
 
 const tekAd = (t: string): string => (sirketMi(t) ? sirketBicimi(t).deger : kisiBicimi(t));
 
+/** Particles of Arabic and Dutch/German names: lower case in the middle of a name; "bin", "bint" and "ibn" also say the whole name is foreign. */
+const ORTA_PARCACIK = new Set(["bin", "bint", "ibn", "van", "von"]);
+const ARAP_PARCACIK = new Set(["bin", "bint", "ibn"]);
+
 function kisiBicimi(s: string): string {
   const desen = /[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu;
-  const yab = yabanciIsaretle(s.match(desen) ?? []);
+  const sozler = s.match(desen) ?? [];
+  const arap = sozler.some((w) => ARAP_PARCACIK.has(w.toLocaleLowerCase("en")));
+  const yab = yabanciIsaretle(sozler).map((y) => y || arap);
   let i = 0;
-  return s.replace(desen, (w) => (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi) ? (i++, w) : sozcuk(w, yab[i++] ?? false)));
+  return s.replace(desen, (w) => {
+    const sira = i++;
+    if (sira > 0 && sira < sozler.length - 1 && ORTA_PARCACIK.has(w.toLocaleLowerCase("en")) && (tamBuyuk(w) || tamKucuk(w))) return w.toLocaleLowerCase("en");
+    return !w.includes("-") && kisaBuyukKalir(w, siradanKisaMi) ? w : sozcuk(w, yab[sira] ?? false);
+  });
 }
 
 /** A name that is one single word in capitals of up to four letters (APS, CNC) is left exactly as it is. */
@@ -117,7 +127,7 @@ function sirketBicimi(girdi: string): { deger: string; birakildi?: string } {
     else if (!(tamBuyuk(w) || tamKucuk(w))) yaz(w);
     else if (yabanciHarfli(w) || yabanci[i]) yaz(duzBas(w));
     else if (bilinenKelime(w)) yaz(basHarf(bilinenKelime(w) ?? w));
-    else if (!turkce && tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLowerCase().includes(x))) yaz(duzBas(w));
+    else if (!turkce && tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLocaleLowerCase("en").includes(x))) yaz(duzBas(w));
     else if (!turkce && tamBuyuk(w) && w.includes("I") && !w.includes("İ") && /[EÖÜ]/.test(w)) {
       // a capital I beside front vowels in a name with no Turkish letter: Turkish or foreign cannot be told; kept as typed
       birakildi = "yazim";

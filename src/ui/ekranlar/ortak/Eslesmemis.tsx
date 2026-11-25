@@ -1,3 +1,4 @@
+import { trKarsilastir } from "../../../cekirdek/sirala";
 import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
@@ -131,7 +132,7 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
   );
 }
 
-const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Satır sayısı", ad: "Ad" };
+const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Satır sayısı", ad: "Ada göre" };
 
 /**
  * The rows that are not tied to a müvekkil, grouped by the name typed in them, per kind: three cards, one search box, the kinds as
@@ -176,8 +177,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const otoGruplar = useMemo<OtoGrupSatiri[]>(() => otoTurler.flatMap((t) => (s?.otomatik[t]?.gruplar ?? []).map((g) => ({ tur: t, g }))), [s, otoTurler]);
   const gruplar = useMemo(() => {
     const l = [...(aktif ? (s?.turler[aktif]?.gruplar ?? []) : [])];
-    if (sira === "satir") l.sort((a, b) => b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
-    else if (sira === "ad") l.sort((a, b) => a.etiket.localeCompare(b.etiket, "tr"));
+    if (sira === "satir") l.sort((a, b) => b.satir - a.satir || trKarsilastir(a.etiket, b.etiket));
+    else if (sira === "ad") l.sort((a, b) => trKarsilastir(a.etiket, b.etiket));
     return l;
   }, [s, aktif, sira]);
 

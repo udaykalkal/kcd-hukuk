@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ayinSonGunu } from "../../../cekirdek/donem";
 import { kategoriyeGore, neviMetni } from "../../../alan/mali/sorgular";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafKartlari } from "../../../alan/mali/sorguPano";
 import type { DefterSatiri } from "../../../alan/masraf/defter";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
@@ -55,7 +56,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil }: { girdi: 
       {yas.toplamBorc > 0 ? (
         <Kart baslik="Alacağın yaşı" aciklama={`müvekkillerden alınacak ${kurusMetni(yas.toplamBorc)}, en eski hareketine göre`} etiket="Alacağın yaşı">
           <div className="mpk-yas" role="img" aria-label={`Alacağın yaşı: ${bantlar.map((b) => `${b.ad} ${kurusMetni(b.tutar)}`).join(", ")}`}>
-            {bantlar.map((b) => <span key={b.ad} className={`mpk-bant ${b.sinif}`} style={{ flexGrow: b.tutar }} />)}
+            {bantlar.map((b) => <span key={b.ad} className={`mpk-bant ${b.sinif}`} style={{ flexGrow: b.tutar }} title={`${b.ad}: ${kurusMetni(b.tutar)}`} />)}
           </div>
           <ul className="mpk-yas-anahtar">
             {bantlar.map((b) => <li key={b.ad}><span className={`mpk-nokta ${b.sinif}`} aria-hidden="true" />{b.ad} · <span className="num">{kurusMetni(b.tutar)}</span></li>)}
@@ -122,11 +123,11 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil }: { girdi: 
                     {sayfa.map((s) => (
                       <tr key={s.kayitNo} className={s.silindi ? "mali-sayilmaz" : ""}>
                         <td className="num">{gunMetni(s.tarih) || "Tarih yok"}</td>
-                        <td>{s.muvekkil}</td>
+                        <td>{gorunenTaraf(s.muvekkil)}</td>
                         <td>{s.aciklama || neviMetni(s.nevi)}</td>
                         <td className="num r">{s.gelir ? kurusMetni(s.gelir) : ""}</td>
                         <td className="num r">{s.gider ? kurusMetni(s.gider) : ""}</td>
-                        <td>{s.silindi ? null : <SatirMenusu ad={`${s.muvekkil || neviMetni(s.nevi) || "Masraf"} satırı`} onSil={() => onSil(s.kayitNo)} />}</td>
+                        <td>{s.silindi ? null : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} satırı`} onSil={() => onSil(s.kayitNo)} />}</td>
                       </tr>
                     ))}
                   </tbody>

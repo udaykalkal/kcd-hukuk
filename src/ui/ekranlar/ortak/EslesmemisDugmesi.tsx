@@ -1,41 +1,46 @@
+import { useMemo } from "react";
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 import { useEslesmemisCalisma } from "./eslesmemisCalisma";
-import { Eslesmemis, tutarMetni, useOtomatikSayisi, type Tur } from "./Eslesmemis";
+import { Eslesmemis, tutarMetni, type Tur } from "./Eslesmemis";
 
-const AD: Readonly<Record<Tur, { dugme: string; pencere: string; temiz: string }>> = {
-  tahsilat: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş gelir", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  masraf: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş masraf", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  anlasma: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş anlaşma", temiz: "Bütün satırlar bir müvekkile bağlı." },
-  dosya: { dugme: "Müvekkilsiz dosya", pencere: "Müvekkilsiz dosya", temiz: "Bütün dosyalar bir müvekkile bağlı." },
+const AD: Readonly<Record<Tur, { dugme: string; pencere: string }>> = {
+  tahsilat: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş gelir" },
+  masraf: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş masraf" },
+  anlasma: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş anlaşma" },
+  dosya: { dugme: "Müvekkilsiz dosya", pencere: "Müvekkilsiz dosya" },
 };
 
-/** How many rows of one kind wait for a müvekkil (the number on the button). */
+/** How many rows of one kind wait for a müvekkil (for a call site whose kind never changes). */
 export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => eslesmemisListesi(m)?.turler[tur]?.satir ?? 0);
 
 /**
  * The one button for rows that wait for a müvekkil: its label, a count in the warning tone, and a pop-up that holds the
- * Eşleşmemiş list of that one kind. With nothing waiting the button gives way to a quiet line. The page owns `acik`
+ * Eşleşmemiş list of that one kind. With nothing waiting nothing is drawn. The page owns `acik`
  * (Mali keeps it in its address, so Back closes the pop-up).
  */
-export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false, donem }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean; /** The rows of the period the page shows and its name ("bu yıl"); the pop-up lists them all, so with none in the period the button says "tüm yıllar". */ donem?: { adet: number; ad: string } }) {
+export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false, donem }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean; /** The period the page shows ("bu yıl" with its first and last month): the button counts this kind's rows of the period, from the same list the pop-up shows; with none in the period it says "tüm yıllar". */ donem?: { ad: string; bas?: string; bit?: string } }) {
   const o = useOturum();
-  const sayi = useEslesmemisTurSayisi(tur);
-  const oto = useOtomatikSayisi(tur);
-  const tutar = useSorgu((m) => tutarMetni(eslesmemisListesi(m)?.turler[tur]?.toplam ?? {}));
+  // the kind changes with the tab while this button stays mounted: the figures are read again for the kind of the moment
+  const { magaza } = o;
+  const l = useMemo(() => eslesmemisListesi(magaza), [magaza]);
+  const sayi = l?.turler[tur]?.satir ?? 0;
+  const oto = l?.otomatik[tur]?.satir ?? 0;
+  const tutar = tutarMetni(l?.turler[tur]?.toplam ?? {});
+  const bas = donem?.bas?.slice(0, 7) ?? "";
+  const bit = donem?.bit?.slice(0, 7) ?? "9999-99";
+  const donemde = donem ? (l?.turler[tur]?.gruplar ?? []).reduce((n, g) => n + g.satirlar.filter((r) => r.donem !== undefined && r.donem >= bas && r.donem <= bit).length, 0) : 0;
   const ad = AD[tur];
   const { calisan } = useEslesmemisCalisma();
   return (
     <>
       {sayi > 0 ? (
         <button type="button" className="btn es-dugme" title={`${sayi} satır${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
-          {ad.dugme} <span className="chip warn es-sayi">{donem && donem.adet > 0 ? donem.adet : sayi}</span>
-          {donem ? <span className="small muted">{donem.adet > 0 ? donem.ad : "tüm yıllar"}</span> : null}
+          {ad.dugme} <span className="chip warn es-sayi">{donem && donemde > 0 ? donemde : sayi}</span>
+          {donem ? <span className="small muted">{donemde > 0 ? donem.ad : "tüm yıllar"}</span> : null}
         </button>
-      ) : (
-        <span className="small muted es-temiz">{ad.temiz}</span>
-      )}
+      ) : null}
       {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (

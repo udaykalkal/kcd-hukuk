@@ -93,14 +93,15 @@ describe("Mali › Eşleşmemiş", () => {
     expect(screen.queryByRole("button", { name: /Tahsilat \(/ })).toBeNull();
   });
 
-  it("with nothing waiting the button gives way to a quiet line", async () => {
+  it("with nothing waiting nothing is drawn: no button and no sentence", async () => {
     const t = sahteOturum();
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    expect(await screen.findByText("Bütün satırlar bir müvekkile bağlı.")).toBeTruthy();
+    await screen.findByRole("tab", { name: "Gelir", selected: true });
+    expect(screen.queryByText(/Bütün satırlar bir müvekkile bağlı/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeNull();
   });
 

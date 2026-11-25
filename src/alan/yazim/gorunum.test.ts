@@ -65,4 +65,11 @@ describe("mahkemeKisa", () => {
     expect(mahkemeKisa("İstanbul 5. İcra Dairesi")).toBe("İst. 5. İcra Dairesi");
     expect(mahkemeKisa("")).toBe("");
   });
+
+  it("Arabic particles: bin, bint, ibn lower case, and the name is lowered the foreign way (HILAL, not Hılal)", () => {
+    expect(gorunenTaraf("HILAL NOMAN BIN SALEH")).toBe("Hilal Noman bin Saleh");
+    expect(gorunenTaraf("SALEH BIN SALEH; HILAL NOMAN BIN SALEH")).toBe("Saleh bin Saleh; Hilal Noman bin Saleh");
+    expect(gorunenTaraf("FATIMA BINT KHALID")).toBe("Fatima bint Khalid");
+    expect(gorunenTaraf("AHMED NAEL JAWDAT ASHHAB")).toBe("Ahmed Nael Jawdat Ashhab");
+  });
 });

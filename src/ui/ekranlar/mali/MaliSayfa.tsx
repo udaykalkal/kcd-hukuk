@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
-import { maliOzet } from "../../../alan/mali/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
@@ -12,7 +11,7 @@ import { MaliOzet } from "./MaliOzet";
 import { GelirPanosu } from "./GelirPanosu";
 import { MasrafPanosu } from "./MasrafPanosu";
 import { MaliTablo } from "./MaliTablo";
-import { DonemSecici, MaliFiltre, useMaliDurum, useMaliVeri } from "./MaliOrtak";
+import { DonemSecici, MaliFiltre, MaliKilit, useMaliDurum, useMaliVeri } from "./MaliOrtak";
 import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
@@ -51,9 +50,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const anlasmalar = g?.anlasmalar ?? [];
   const masraf = g?.masrafVar ? g : null;
   const masrafListe = g?.masrafListe ?? null;
-  // the unmatched rows of the period on the button (the pop-up lists them all)
-  const donemOzeti = useMemo(() => (veri.girdi ? maliOzet(veri.girdi, veri.secenek) : null), [veri.girdi, veri.secenek]);
-  const esDonem = donemOzeti ? { adet: sekme === "Masraf" ? donemOzeti.eslesmemis.masrafAdet : donemOzeti.eslesmemis.adet, ad: donemAdi(durum.donem) } : undefined;
+  // the button counts this kind's unmatched rows of the period (the pop-up lists them all)
+  const esDonem = { ad: donemAdi(durum.donem), ...(veri.secenek.bas ? { bas: veri.secenek.bas } : {}), ...(veri.secenek.bit ? { bit: veri.secenek.bit } : {}) };
 
   const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
   const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
@@ -66,9 +64,9 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       </div>
       <div className="toolbar">
         {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
-        <span className="mali-kilit" role="img" title="Tutarlar bu ekranda kalır, modele gitmez." aria-label="Tutarlar bu ekranda kalır, modele gitmez."><Ikon ad="lock" sm /></span>
+        {sekme !== "Müvekkile göre" ? <MaliKilit /> : null}
         <span className="grow" />
-        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} {...(esDonem ? { donem: esDonem } : {})} /> : null}
+        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
         <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
