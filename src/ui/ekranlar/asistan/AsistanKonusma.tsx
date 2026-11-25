@@ -7,6 +7,7 @@ import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
+import { YanitMetni } from "./YanitMetni";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
@@ -247,17 +248,21 @@ export function AsistanKonusma({
 
   const secenekler = modelli ? (
     <div className="as2-secenek">
+      <span className="as2-etiket">İş</span>
       <select className="input" aria-label="İş" value={is} disabled={gonderiliyor} onChange={(e) => setIs(e.target.value as AsistanIs)}>
         {ISLER.map(([k, ad]) => (
           <option key={k} value={k}>{ad}</option>
         ))}
       </select>
       {is === "rapor" ? (
+        <>
+        <span className="as2-etiket">Tür</span>
         <select className="input" aria-label="Rapor türü" value={rapor} disabled={gonderiliyor} onChange={(e) => setRapor(e.target.value as Rapor)}>
           {RAPORLAR.map((r) => (
             <option key={r} value={r}>{r}</option>
           ))}
         </select>
+        </>
       ) : null}
       {belgeli && is === "yaz" ? <button type="button" className="btn sm" disabled={gonderiliyor} onClick={() => setSecici("sablon")}>Şablon seç</button> : null}
     </div>
@@ -281,7 +286,7 @@ export function AsistanKonusma({
   const akanKutu =
     modelli && gonderiliyor ? (
       <div className="as2-mesaj as2-akan">
-        {akan ? <p className="muted">{akan}</p> : null}
+        {akan ? <YanitMetni metin={akan} /> : null}
         <div className="as2-alt">
           <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>
           <button type="button" className="btn sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
@@ -295,8 +300,8 @@ export function AsistanKonusma({
       const burada = ek && ek.metin === m.metin ? ek : null;
       const kopyalanabilir = dosya !== undefined && m.kim === "model";
       return (
-        <div key={i} className="as2-mesaj">
-          <p className={m.kim === "ben" ? "" : "muted"}>{m.metin}</p>
+        <div key={i} className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
+          {m.kim === "ben" ? <p>{m.metin}</p> : <YanitMetni metin={m.metin} />}
           {burada || kopyalanabilir ? (
             <div className="as2-alt">
               {burada ? <span className="as2-kapsam">{burada.kapsam} · {burada.model}</span> : null}

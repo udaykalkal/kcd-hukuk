@@ -160,7 +160,8 @@ describe("Agent panel of a dosya", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Durdur" }));
     });
-    expect(await screen.findByText(/Sayın Mahkeme\s+\(Durduruldu\. Yanıt yarım\.\)/)).toBeTruthy();
+    expect(await screen.findByText("(Durduruldu. Yanıt yarım.)")).toBeTruthy();
+    expect(screen.getByText("Sayın Mahkeme")).toBeTruthy();
   });
 
   it("'Belge olarak aç' opens the draft of this dosya in the Belge tab", async () => {
@@ -172,7 +173,7 @@ describe("Agent panel of a dosya", () => {
     expect(within(screen.getByRole("tablist", { name: "Panel" })).getByRole("tab", { name: "Belge" }).getAttribute("aria-selected")).toBe("true");
     expect(taslaklarOku()[0]?.dosyaNo).toBe("D-0001");
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    await waitFor(() => expect(within(panel).getByText("İkinci paragraf.")).toBeTruthy());
+    await waitFor(() => expect(within(panel).getAllByText("İkinci paragraf.").length).toBeGreaterThan(0));
   });
 
   it("Kopyala copies the answer and says so", async () => {

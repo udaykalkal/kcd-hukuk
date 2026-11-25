@@ -914,7 +914,19 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .as2-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
 .as2-kapsam { color: var(--ink-3); font-size: var(--fs-12); }
 .as2-secenek, .as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
-.as2-secenek .input { max-width: 100%; }
+.as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
+.as2-etiket { color: var(--ink-3); font-size: var(--fs-12); }
+/* Who said what: the lawyer's own words sit in a tinted block on the right, the answer reads as a document. */
+.as2-ben { align-self: flex-end; max-width: min(85%, 640px); margin: var(--s-3) 0 var(--s-2) auto; padding: var(--s-2) var(--s-3); border-radius: 12px; background: var(--accent-wash); width: fit-content; }
+.as2-ben p { margin: 0; }
+.as2-model { margin-bottom: var(--s-3); }
+.ym { color: var(--ink); line-height: 1.55; }
+.ym-p { margin: 0 0 var(--s-2); white-space: normal; }
+.ym-baslik { margin: var(--s-3) 0 var(--s-1); font-weight: var(--w-600); white-space: normal; }
+.ym-liste { margin: 0 0 var(--s-2); padding-left: 1.4em; }
+.ym-liste li { margin: 2px 0; }
+.ym-cizgi { border: 0; border-top: var(--hair) solid var(--line); margin: var(--s-3) 0; }
+.ym code { font-size: 0.92em; padding: 0 3px; border-radius: 4px; background: var(--accent-wash); }
 .as2-cipler .chip { max-width: 100%; height: auto; min-height: 22px; white-space: normal; overflow-wrap: anywhere; }
 .as2-x { border: 0; background: none; color: var(--ink-3); font: inherit; cursor: pointer; padding: 0 2px; }
 .as2-x:hover { color: var(--ink); }

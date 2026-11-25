@@ -148,7 +148,8 @@ describe("Asistan with documents", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Durdur" }));
     });
-    expect(await screen.findByText(/Sayın Mahkeme\s+\(Durduruldu\. Yanıt yarım\.\)/)).toBeTruthy();
+    expect(await screen.findByText("(Durduruldu. Yanıt yarım.)")).toBeTruthy();
+    expect(screen.getByText("Sayın Mahkeme")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
   });
 
