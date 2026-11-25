@@ -33,22 +33,15 @@
 .hk-gun { display: flex; gap: var(--s-2); align-items: center; }
 .hk-gun .input { flex: 1 1 auto; min-width: 11ch; }
 
-/* Resmî tablolar: one row per table */
-.hk-tablo-liste { display: grid; margin-top: var(--s-3); border-top: var(--hair) solid var(--line); }
-.hk-trow {
-  display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4);
-  align-items: center; padding: var(--s-3) 0; border-bottom: var(--hair) solid var(--line);
-}
-.hk-tdeger { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); min-width: 0; }
-.hk-tfig .num { white-space: nowrap; }
+/* Resmî tablolar: grouped cards, one row per table; a table opens in a window */
+.rt-sayfa { display: grid; gap: var(--s-4); min-width: 0; }
+.rt-baslik { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
+.rt-bilgi { margin: calc(-1 * var(--s-2)) 0 0; }
+.rt-not { display: block; color: var(--ink-2); }
+.rt-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.rt-deger { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--s-2); }
 .hk-uyari { color: var(--ink-2); position: relative; padding-left: 14px; margin: var(--s-1) 0 0; }
 .hk-uyari::before { content: ""; position: absolute; left: 2px; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--warn-fill); }
-.hk-teylem { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: flex-end; }
-.hk-tdetay { grid-column: 1 / -1; margin: 0; }
-@media (max-width: 899px) {
-  .hk-trow { grid-template-columns: minmax(0, 1fr); }
-  .hk-teylem { justify-content: flex-start; }
-}
 
 .ic-ust-d { display: inline-flex; gap: var(--s-1); margin-left: auto; }
 
