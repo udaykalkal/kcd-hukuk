@@ -148,13 +148,14 @@ describe("aktarimKur: naming rules", () => {
     expect(bul(s, "muvekkiller", "M-0001")?.sorumlu).toBe("AY");
     expect(bul(s, "ozetler", "OZ-D-0002")?.duzenleyen).toBe("AY");
   });
-  it("a sorumlu outside the team is kept as typed and asked about", () => {
-    expect(bul(s, "gorevler", "G-0006")?.sorumlu).toBe("Bilinmez Kişi");
-    expect(sorular("gorevler", "G-0006")[0]).toMatchObject({ alan: "sorumlu", deger: "Bilinmez Kişi" });
+  it("a sorumlu outside the team: the assignment stays empty, the text is kept in <alan>Adi, counted not asked", () => {
+    expect(bul(s, "gorevler", "G-0006")?.sorumlu).toBeUndefined();
+    expect(bul(s, "gorevler", "G-0006")?.sorumluAdi).toBe("Bilinmez Kişi");
+    expect(sorular("gorevler", "G-0006")[0]).toMatchObject({ alan: "sorumlu", deger: "Bilinmez Kişi", tur: "Ekipte olmayan kişi" });
   });
-  it("a name that may be several people is kept as typed with the proposal", () => {
-    expect(bul(s, "muvekkiller", "M-0003")?.ad).toBe("1- SERHAT YILMAZ 2- ORHAN YILMAZ");
-    expect(sorular("muvekkiller", "M-0003")[0]).toMatchObject({ alan: "ad", oneri: ["Serhat Yılmaz", "Orhan Yılmaz"] });
+  it("a müvekkil whose name is several people stays one record, its name becomes the list", () => {
+    expect(bul(s, "muvekkiller", "M-0003")).toMatchObject({ id: "M-0003", ad: "Serhat Yılmaz; Orhan Yılmaz", adListesi: ["Serhat Yılmaz", "Orhan Yılmaz"] });
+    expect(sorular("muvekkiller", "M-0003")).toEqual([]);
   });
   it("a görev text is cleaned and its source note goes to its own field", () => {
     const g = bul(s, "gorevler", "G-0004");
@@ -179,12 +180,13 @@ describe("aktarimKur: naming rules", () => {
 describe("aktarimKur: names where a number should be", () => {
   it("a dosya whose müvekkil is a name is tied to the müvekkil that carries it", () => {
     expect(bul(s, "dosyalar", "D-0003")?.muvekkiller).toEqual(["M-0002"]);
-    expect(bul(s, "dosyalar", "D-0003")?.muvekkilAdi).toBeUndefined();
+    expect(bul(s, "dosyalar", "D-0003")?.muvekkilEtiketi).toBeUndefined();
     expect(degisiklikler("dosyalar", "D-0003")).toContainEqual({ id: "D-0003", alan: "muvekkiller", eski: "Numan Özbey", yeni: "M-0002", kural: "muvekkilAdindan" });
   });
-  it("a name that matches nobody stays a name and is asked about", () => {
-    expect(bul(s, "dosyalar", "D-0005")?.muvekkilAdi).toBe("Bilinmeyen Kişi");
-    expect(sorular("dosyalar", "D-0005").some((q) => q.alan === "muvekkilAdi")).toBe(true);
+  it("a name that matches nobody is a label, not a link: kept in muvekkilEtiketi, counted", () => {
+    expect(bul(s, "dosyalar", "D-0005")?.muvekkilEtiketi).toBe("Bilinmeyen Kişi");
+    expect(bul(s, "dosyalar", "D-0005")?.muvekkiller).toBeUndefined();
+    expect(sorular("dosyalar", "D-0005").some((q) => q.alan === "muvekkilEtiketi" && q.tur === "Müvekkile bağlanmayan etiket")).toBe(true);
   });
   it("a name that matches two müvekkiller is not guessed", () => {
     const r = kos([
@@ -193,11 +195,11 @@ describe("aktarimKur: names where a number should be", () => {
     ]);
     const d = bul(r, "dosyalar", "D-0001");
     expect(d?.muvekkiller).toBeUndefined();
-    expect(d?.muvekkilAdi).toBe("Ali Veli");
-    expect(r.rapor.koleksiyonlar.dosyalar?.sorular[0]?.soru).toMatch(/birden çok/);
+    expect(d?.muvekkilEtiketi).toBe("Ali Veli");
+    expect(r.rapor.olasiCiftMuvekkiller).toMatchObject([{ muvekkiller: ["M-0001", "M-0002"], etiketler: [{ ad: "Ali Veli", sayi: 1 }] }]);
   });
   it("a row with a number and a name keeps the number and drops the name", () => {
-    expect(bul(s, "dosyalar", "D-0002")?.muvekkilAdi).toBeUndefined();
+    expect(bul(s, "dosyalar", "D-0002")?.muvekkilEtiketi).toBeUndefined();
   });
 });
 

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { AktarimKonumu } from "../../../servis/aktarim";
 import { Pencere, Sekmeler } from "../../ds";
-import { ad, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
+import { ad, CiftSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
 import type { AktarimDurumu } from "./useAktarim";
 
 function DevamEt({ konum, yaziyor, yaz }: { konum: AktarimKonumu; yaziyor: boolean; yaz: (g: { basla: AktarimKonumu }) => Promise<void> }) {
@@ -91,7 +91,8 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
   const sekmeler = [
     { id: "ozet", ad: "Özet" },
     { id: "duzeltme", ad: "Düzeltmeler", ...(o ? { sayi: o.degisiklik } : {}) },
-    { id: "karar", ad: "Karar bekleyenler", ...(o ? { sayi: o.soru } : {}) },
+    { id: "karar", ad: "Olduğu gibi bırakılanlar", ...(o ? { sayi: o.soru } : {}) },
+    { id: "cift", ad: "Olası çift müvekkil", ...(o ? { sayi: o.cift } : {}) },
     { id: "eslesme", ad: "Onay bekleyen eşleşmeler", ...(onizleme ? { sayi: onizleme.rapor.kismiEslesmeler.length } : {}) },
     { id: "kisa", ad: "Kısa listeler", ...(onizleme ? { sayi: onizleme.kisaListeler.sureler.length + onizleme.kisaListeler.gorevler.length + onizleme.kisaListeler.durusmalar.length } : {}) },
     { id: "diger", ad: "Diğer bulgular" },
@@ -120,6 +121,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
         {onizleme && sayilar && secili === "ozet" ? <OzetSekmesi sonuc={onizleme} sayilar={sayilar} /> : null}
         {onizleme && secili === "duzeltme" ? <DuzeltmelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "karar" ? <KararSekmesi sonuc={onizleme} /> : null}
+        {onizleme && secili === "cift" ? <CiftSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "eslesme" ? <EslesmeSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "kisa" ? <KisaListelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "diger" ? <DigerSekmesi sonuc={onizleme} /> : null}

@@ -1,7 +1,7 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { bosluk, buyuk, kucuk } from "./harf";
 import { anahtar } from "./harf";
-import { soruVer, sonuc, type Yazim } from "./tip";
+import { birak, soruVer, sonuc, type Yazim } from "./tip";
 
 /** A member of the team: the short name, and the full name when the team list has it. */
 export type EkipUyesi = string | { kisa: string; ad?: string };
@@ -49,22 +49,38 @@ export function listeDegeri(girdi: string, liste: readonly string[]): Yazim {
   const s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   const bulunan = liste.find((x) => x === s) ?? liste.find((x) => kucuk(x) === kucuk(s)) ?? liste.find((x) => anahtar(x) === anahtar(s));
-  if (bulunan === undefined) return soruVer(girdi, "Bu değer listede yok.");
+  if (bulunan === undefined) return birak(girdi, "listeDisi");
   return sonuc(girdi, bulunan);
 }
 
-/** Phone: "+90 5XX XXX XX XX" (a landline "+90 212 XXX XX XX"); anything that is not a ten-digit Turkish number is a question. */
-export function telefon(girdi: string): Yazim {
-  const s = bosluk(girdi);
-  if (!s) return sonuc(girdi, "");
-  if (/\p{L}/u.test(s) || /[/;,]/.test(s)) return soruVer(girdi, "Telefon yalnız rakamlardan oluşmalı; tek numara yazılmalı.");
-  if (s.startsWith("+") && !s.replace(/[^\d+]/g, "").startsWith("+90")) return soruVer(girdi, "Türkiye dışı numara; elle denetlenmeli.");
-  let d = s.replace(/\D/g, "");
+/** One phone number in its written form, or null: Turkish "+90 5XX XXX XX XX", abroad in international form ("+1 310 710 8662"). */
+function tekTelefon(girdi: string): string | null {
+  const x = bosluk(girdi);
+  if (!x || /\p{L}/u.test(x)) return null;
+  const d0 = x.replace(/[^\d+]/g, "");
+  const yurtdisi = (d0.startsWith("+") && !d0.startsWith("+90")) || (d0.startsWith("00") && !d0.startsWith("0090"));
+  if (yurtdisi) {
+    const rakam = d0.replace(/^\+|^00/, "");
+    if (rakam.length < 7 || rakam.length > 15) return null;
+    return `+${x.replace(/^\s*(\+|00)/, "").replace(/[()\-.]/g, " ").replace(/\s+/g, " ").trim()}`;
+  }
+  let d = d0.replace(/\D/g, "");
   if (d.startsWith("0090")) d = d.slice(4);
   else if (d.startsWith("90") && d.length === 12) d = d.slice(2);
   else if (d.startsWith("0") && d.length === 11) d = d.slice(1);
-  if (d.length !== 10 || !/^[2-58]/.test(d)) return soruVer(girdi, "Telefon on haneli olmalı (5XX XXX XX XX).");
-  return sonuc(girdi, `+90 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}`);
+  if (d.length !== 10 || !/^[2-58]/.test(d)) return null;
+  return `+90 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}`;
+}
+
+/** Phone: one number, or two in one cell ("n1 / n2", "n1; n2") as first and second; a number abroad is a valid number. What is not a number is kept as typed. */
+export function telefon(girdi: string): Yazim {
+  const s = bosluk(girdi);
+  if (!s) return sonuc(girdi, "");
+  const bolunmus = s.split(/\s*[/;,&]\s*|\s+-\s+|\s+ve\s+/).filter(Boolean);
+  const liste = bolunmus.map(tekTelefon);
+  if (liste.length === 0 || liste.length > 2 || liste.some((n) => n === null)) return birak(girdi, "telefon");
+  const sayilar = liste as string[];
+  return { ...sonuc(girdi, sayilar.join("; ")), ...(sayilar.length > 1 ? { parcalar: sayilar } : {}) };
 }
 
 const EPOSTA = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
@@ -74,7 +90,7 @@ export function eposta(girdi: string): Yazim {
   const s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   const parcalar = s.split(/[;,]|\s+(?=\S+@)/).map((p) => p.replace(/^mailto:/i, "").replace(/\s+/g, "").replace(/İ/g, "i").toLowerCase()).filter(Boolean);
-  if (parcalar.length === 0 || !parcalar.every((p) => EPOSTA.test(p))) return soruVer(girdi, "Geçerli bir e-posta adresi değil.");
+  if (parcalar.length === 0 || !parcalar.every((p) => EPOSTA.test(p))) return birak(girdi, "eposta");
   return sonuc(girdi, parcalar.join("; "));
 }
 
@@ -83,6 +99,6 @@ export function kayitNo(girdi: string): Yazim {
   const s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   const m = /^([A-Za-z])\s*[-–]?\s*(\d{1,6})(?:\s*[-–]\s*[A-Za-z][A-Za-z0-9]{0,3})?$/.exec(s);
-  if (!m) return soruVer(girdi, "Kayıt numarası harf, tire ve rakamlardan oluşmalı (örn. D-0347).");
+  if (!m) return birak(girdi, "kayitNo");
   return sonuc(girdi, `${buyuk(m[1] ?? "")}-${(m[2] ?? "").padStart(4, "0")}`);
 }

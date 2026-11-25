@@ -49,16 +49,16 @@ describe("YazimNotu", () => {
     expect(container.textContent).toBe("");
   });
 
-  it("asks in the warn tone when the rules cannot decide, and does not hide the field", async () => {
+  it("says in the warn tone that a value is kept as typed when the rules cannot make it certain, and does not hide the field", async () => {
     const o = await bagli();
     render(
       <OturumSaglayici oturum={o}>
-        <YazimNotu tur="muvekkil" alan="ad" deger="1- ALİ VELİ 2- AYŞE VELİ" />
+        <YazimNotu tur="muvekkil" alan="ad" deger="Ali Veli ve Ayşe Veli" />
       </OturumSaglayici>,
     );
     const p = await screen.findByRole("status");
     expect(p.className).toContain("yazim-soru");
-    expect(p.textContent).toMatch(/ayrı kayıtlar/);
+    expect(p.textContent).toMatch(/Olduğu gibi kaydedilecek: İki kişi tek adda/);
   });
 
   it("outside a session it still shows the rule's answer without the team list", () => {

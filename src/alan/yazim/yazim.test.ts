@@ -3,12 +3,13 @@ import { cokluAd, eposta, esasNo, isMetni, kayitNo, kisiAdi, konu, listeDegeri, 
 
 type Ornek = [girdi: string, beklenen: string | null];
 
-function tablo(ad: string, f: (g: string) => { deger: string; degisti: boolean; soru?: string }, ornekler: Ornek[]) {
+function tablo(ad: string, f: (g: string) => { deger: string; degisti: boolean; soru?: string; birakildi?: string }, ornekler: Ornek[]) {
   describe(ad, () => {
     it.each(ornekler)("%j", (girdi, beklenen) => {
       const s = f(girdi);
       if (beklenen === null) {
-        expect(s.soru, "soru bekleniyordu").toBeTruthy();
+        expect(s.soru, "no rule asks a question any more").toBeUndefined();
+        expect(s.birakildi, "kept as typed, with its kind").toBeTruthy();
         expect(s.deger).toBe(girdi);
         expect(s.degisti).toBe(false);
         return;
@@ -42,16 +43,16 @@ tablo("kisiAdi", kisiAdi, [
   ["KAMİL DÖN", "Kamil Dön"],
   ["Gökçe Coşkuner Bayram", "Gökçe Coşkuner Bayram"],
   ["", ""],
-  ["1- SERHAT ATEŞCİDİR 2- ORHAN CERTEL 3- KAMİL DÖN", null],
-  ["1) Ali Veli 2) Ayşe Fatma", null],
-  ["NURAN GÜRSES-MURAT DEMİREL", null],
-  ["CAFER SERVİ-USA", null],
-  ["Ayşe Kaya - Mehmet Kaya", null],
+  ["1- SERHAT ATEŞCİDİR 2- ORHAN CERTEL 3- KAMİL DÖN", "Serhat Ateşcidir; Orhan Certel; Kamil Dön"],
+  ["1) Ali Veli 2) Ayşe Fatma", "Ali Veli; Ayşe Fatma"],
+  ["NURAN GÜRSES-MURAT DEMİREL", "Nuran Gürses-Murat Demirel"],
+  ["CAFER SERVİ-USA", "Cafer Servi-Usa"],
+  ["Ayşe Kaya - Mehmet Kaya", "Ayşe Kaya; Mehmet Kaya"],
   ["Ali Veli ve Ayşe Veli", null],
   ["ALİ VELİ VE AYŞE VELİ", null],
-  ["Ali Veli / Ayşe Veli", null],
+  ["Ali Veli / Ayşe Veli", "Ali Veli; Ayşe Veli"],
   ["Ali Veli & Ayşe Veli", null],
-  ["Ali Veli; Ayşe Veli", null],
+  ["Ali Veli; Ayşe Veli", "Ali Veli; Ayşe Veli"],
   ["APS", "APS"],
   ["ALİ", "ALİ"],
   ["ADF KAYA", "ADF Kaya"],
@@ -92,9 +93,9 @@ tablo("sirketAdi", sirketAdi, [
   ["CHINAWAY", "Chinaway"],
   ["CHINAWAY GLOBAL LTD ŞTİ", "Chinaway Global Ltd. Şti."],
   ["SKYWAY TECH İNŞAAT", "Skyway Tech İnşaat"],
-  ["ELITE İNŞAAT", null],
-  ["Ali Gıda A.Ş. / Veli Gıda A.Ş.", null],
-  ["1- Ali Gıda A.Ş. 2- Veli Gıda A.Ş.", null],
+  ["ELITE İNŞAAT", "Elıte İnşaat"],
+  ["Ali Gıda A.Ş. / Veli Gıda A.Ş.", "Ali Gıda A.Ş.; Veli Gıda A.Ş."],
+  ["1- Ali Gıda A.Ş. 2- Veli Gıda A.Ş.", "Ali Gıda A.Ş.; Veli Gıda A.Ş."],
 ]);
 
 tablo("tarafAdi", tarafAdi, [
@@ -110,9 +111,9 @@ tablo("tarafAdi", tarafAdi, [
   ["Kızılay Derneği", "Kızılay Derneği"],
   ["TÜRK HAVA KURUMU VAKFI", "Türk Hava Kurumu Vakfı"],
   ["Gebze Kooperatifi", "Gebze Kooperatifi"],
-  ["1- SERHAT ATEŞCİDİR 2- ORHAN CERTEL 3- KAMİL DÖN", null],
-  ["NURAN GÜRSES-MURAT DEMİREL", null],
-  ["CAFER SERVİ-USA", null],
+  ["1- SERHAT ATEŞCİDİR 2- ORHAN CERTEL 3- KAMİL DÖN", "Serhat Ateşcidir; Orhan Certel; Kamil Dön"],
+  ["NURAN GÜRSES-MURAT DEMİREL", "Nuran Gürses-Murat Demirel"],
+  ["CAFER SERVİ-USA", "Cafer Servi-Usa"],
   ["Ali Veli ve Ayşe Veli", null],
 ]);
 
@@ -172,6 +173,7 @@ tablo("esasNo", esasNo, [
   ["2025/0385", "2025/0385"],
   ["", ""],
   ["2025/385 E. 2026/12 K.", null],
+  ["2023/23587 Sor No", "2023/23587"],
   ["385", null],
   ["25/385", null],
   ["2025/385 İstanbul 3. İş", null],
@@ -231,8 +233,9 @@ tablo("telefon", telefon, [
   ["+90 532 123 45 67", "+90 532 123 45 67"],
   ["", ""],
   ["532 123", null],
-  ["0532 123 45 67 / 0212 555 11 22", null],
-  ["+49 170 1234567", null],
+  ["0532 123 45 67 / 0212 555 11 22", "+90 532 123 45 67; +90 212 555 11 22"],
+  ["+49 170 1234567", "+49 170 1234567"],
+  ["+1 (310) 710-8662", "+1 310 710 8662"],
   ["0532 123 45 67 dahili 12", null],
 ]);
 
@@ -277,9 +280,10 @@ describe("listeDegeri", () => {
     expect(s.deger).toBe(b);
     expect(listeDegeri(s.deger, liste).degisti).toBe(false);
   });
-  it("a value outside the list is a question and stays as given", () => {
+  it("a value outside the list is kept as typed and counted, not asked", () => {
     const s = listeDegeri("Bilinmeyen", liste);
-    expect(s.soru).toBeTruthy();
+    expect(s.soru).toBeUndefined();
+    expect(s.birakildi).toBe("listeDisi");
     expect(s.deger).toBe("Bilinmeyen");
   });
 });

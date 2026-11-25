@@ -102,7 +102,7 @@ const topla = (l: { sayi: number }[]): number => l.reduce((t, x) => t + x.sayi, 
 /** The numbers of the report that matter most, in the order a person reads them. */
 export function ozetSayilari(s: AktarimSonucu) {
   const l = satirlar(s);
-  return { degisiklik: l.degisiklikler.length, soru: l.sorular.length, kismi: topla(s.rapor.kismiEslesmeler), yazan: topla(s.rapor.ekipDisiYazanlar), kopuk: l.kopuk.length, yinelenen: l.yinelenen.length, atlanan: l.atlanan.length };
+  return { degisiklik: l.degisiklikler.length, soru: l.sorular.length, kismi: topla(s.rapor.kismiEslesmeler), cift: s.rapor.olasiCiftMuvekkiller.length, yazan: topla(s.rapor.ekipDisiYazanlar), kopuk: l.kopuk.length, yinelenen: l.yinelenen.length, atlanan: l.atlanan.length };
 }
 
 /** "Özet": the counts per kind as a compact table, the five totals, what came empty and the storage forms in one line. */
@@ -124,11 +124,10 @@ export function OzetSekmesi({ sonuc, sayilar }: { sonuc: AktarimSonucu; sayilar:
       </table>
       <div className="ayar-rakamlar">
         <Rakam sayi={o.degisiklik} ad="düzeltilen" />
-        <Rakam sayi={o.soru} ad="karar bekleyen" />
-        <Rakam sayi={o.kismi} ad="ada göre bağlanan" />
-        <Rakam sayi={o.yazan} ad="ekip dışı yazan" />
-        <Rakam sayi={`${say(o.kopuk)} / ${say(o.yinelenen)} / ${say(o.atlanan)}`} ad="kopuk bağlantı / yinelenen / atlanan" />
+        <Rakam sayi={o.soru} ad="olduğu gibi bırakılan" />
+        <Rakam sayi={o.cift} ad="olası çift müvekkil" />
       </div>
+      <p className="small muted">Ada göre bağlanan {say(o.kismi)} · ekip dışı yazan {say(o.yazan)} · kopuk bağlantı {say(o.kopuk)} · yinelenen {say(o.yinelenen)} · atlanan {say(o.atlanan)}.</p>
       {r.bosKoleksiyonlar.length > 0 ? (
         <>
           <p className="small"><strong>Boş gelen türler</strong> ({r.bosKoleksiyonlar.length})</p>
@@ -173,13 +172,39 @@ export function DuzeltmelerSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   );
 }
 
-/** "Karar bekleyenler": by kind of question, then by the value asked about, then the lines. */
+/** "Olduğu gibi bırakılanlar": what the rules cannot make certain is kept exactly as typed; by kind, then by value, then the lines. Nobody is asked. */
 export function KararSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   const sorular = useMemo(() => satirlar(sonuc).sorular, [sonuc]);
   return (
-    <div role="tabpanel" aria-label="Karar bekleyenler" className="ayar-sekme-g">
-      <p className="small muted">Kurallar bunlara karar veremedi; hiçbiri değiştirilmez. Önce soru türü, sonra sorulan değer, sonra satırlar.</p>
-      <KararGruplari etiket="Karar bekleyenler" sorular={sorular} />
+    <div role="tabpanel" aria-label="Olduğu gibi bırakılanlar" className="ayar-sekme-g">
+      <p className="small muted">Kurallar bunları kesin bilemedi; yazıldığı gibi bırakıldı, hiçbir şey tahmin edilmedi ve kimseye sorulmuyor. Önce tür, sonra değer, sonra satırlar.</p>
+      <KararGruplari etiket="Olduğu gibi bırakılanlar" sorular={sorular} />
+    </div>
+  );
+}
+
+/** "Olası çift müvekkil": the one list a person is shown. A merge is a decision about a client, so it is offered, never done. */
+export function CiftSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
+  const l = sonuc.rapor.olasiCiftMuvekkiller;
+  const sebep = { etiket: "Bir etiket ikisine de uydu", ad: "Adları aynı ya da biri ötekiyle başlıyor", ikisi: "Etiket ve ad" } as const;
+  return (
+    <div role="tabpanel" aria-label="Olası çift müvekkil" className="ayar-sekme-g">
+      <p className="small muted">Aynı müvekkil iki kayıtta olabilir. Birleştirmek müvekkil hakkında bir karardır: burada yalnız önerilir, kendiliğinden yapılmaz.</p>
+      <SayfaliListe etiket="Olası çift müvekkil" ogeler={l} metin={(c) => `${c.muvekkiller.join(" ")} ${c.adlar.join(" ")} ${c.etiketler.map((e) => e.ad).join(" ")}`} bos="Olası çift müvekkil yok." satirlar={(sayfa) => (
+        <table className="ayar-tablo" aria-label="Olası çift müvekkil">
+          <thead><tr><th scope="col">Birinci kayıt</th><th scope="col">İkinci kayıt</th><th scope="col">Neden</th><th scope="col">Etiketler (satır)</th></tr></thead>
+          <tbody>
+            {sayfa.map((c) => (
+              <tr key={c.muvekkiller.join("|")}>
+                <td>{c.muvekkiller[0]} · {c.adlar[0]}</td>
+                <td>{c.muvekkiller[1]} · {c.adlar[1]}</td>
+                <td>{sebep[c.sebep]}</td>
+                <td>{c.etiketler.map((e) => `${e.ad} (${say(e.sayi)})`).join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )} />
     </div>
   );
 }

@@ -7,8 +7,9 @@ describe("a hyphen in a company name is not two people", () => {
     expect(r.deger).toBe("Ku-Tem Sosyal Hizmetler");
     expect(r.soru).toBeUndefined();
   });
-  it("a person with a hyphen is still asked about", () => {
-    expect(tarafAdi("Ayşe - Ali Yılmaz").soru).toBeDefined();
+  it("a hyphen with a space is two parties, with none it is one name", () => {
+    expect(tarafAdi("Ayşe - Ali Yılmaz").parcalar).toEqual(["Ayşe", "Ali Yılmaz"]);
+    expect(tarafAdi("Muscan-Gül Kentsel").deger).toBe("Muscan-Gül Kentsel");
   });
 });
 
@@ -30,8 +31,8 @@ describe("ve diğerleri at the end of a name", () => {
     expect(tarafAdi("Ali Veli").veDigerleri).toBeUndefined();
     expect(alanYaz("durusma", "davali", "Ali Veli ve diğerleri", { ekip: [] })?.soru).toBeUndefined();
   });
-  it("two names before it are still a question", () => {
-    expect(tarafAdi("Ali Veli ve Ayşe Kaya ve diğerleri").soru).toBeDefined();
+  it("two persons joined with ve before it are kept as typed, counted", () => {
+    expect(tarafAdi("Ali Veli ve Ayşe Kaya ve diğerleri").birakildi).toBe("ikiKisiTekAdda");
   });
 });
 

@@ -1,4 +1,4 @@
-import { yazimOnizle, type YazimTuru } from "../../../servis/yazim";
+import { BIRAKILDI_ADI, yazimOnizle, type YazimTuru } from "../../../servis/yazim";
 import { useOturumOpsiyonel } from "../../kancalar";
 
 /**
@@ -10,6 +10,7 @@ export function YazimNotu({ tur, alan, deger, dosyaTuru, mevcut }: { tur: YazimT
   if (mevcut !== undefined && deger.trim() === mevcut.trim()) return null;
   const r = yazimOnizle(o?.magaza ?? null, tur, alan, deger, dosyaTuru);
   if (!r) return null;
+  if (r.birakildi) return <p role="status" className="small yazim-soru">Olduğu gibi kaydedilecek: {BIRAKILDI_ADI[r.birakildi] ?? r.birakildi}.</p>;
   if (r.soru) return <p role="status" className="small yazim-soru">{r.soru}</p>;
   if (!r.degisti) return null;
   return <p role="status" className="small muted yazim-not">Şöyle kaydedilecek: {r.deger}</p>;

@@ -32,7 +32,8 @@ describe("Yazım düzeltme: scan", () => {
     expect(d("D-0201", "konu")?.yeni).toBe("Alacak (işçi ile işveren ilişkisinden kaynaklanan)");
     expect(d("D-0202", "merci")).toBeUndefined();
     expect(d("D-0203", "merci")?.yeni).toBe("Ankara 5. İcra Dairesi");
-    expect(s.sorular.find((x) => x.kayitNo === "D-0202" && x.alan === "karsi")?.soru).toMatch(/kişi/);
+    expect(s.sorular).toEqual([]);
+    expect(d("D-0202", "karsi")).toMatchObject({ eski: "1- ALİ VELİ 2- AYŞE VELİ", yeni: "Ali Veli; Ayşe Veli" });
     expect(s.turSayisi.dosya).toBe(s.duzeltmeler.filter((x) => x.tur === "dosya").length);
     expect(s.satirSayisi.dosya).toBeGreaterThanOrEqual(4);
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
@@ -126,6 +127,6 @@ describe("Yazım düzeltme: apply", () => {
   it("refuses a field with no rule and a kind it does not know, writing nothing", async () => {
     const { o } = await kur({}, undefined, { dava: DAVA });
     expect((await o.komut("yazimDuzelt", { komutId: "y2", tur: "dosya", kayitNo: "D-0201", alanlar: ["drive"] })).yanit).toMatchObject({ durum: "reddedildi", kod: "alan_salt_okunur" });
-    expect((await o.komut("yazimDuzelt", { komutId: "y3", tur: "dosya", kayitNo: "D-0202", alanlar: ["karsi"] })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+    expect((await o.komut("yazimDuzelt", { komutId: "y3", tur: "dosya", kayitNo: "D-0202", alanlar: ["merci"] })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
   });
 });

@@ -57,8 +57,8 @@ describe("the kind of a question", () => {
     expect(soruTuru(soru)).toBe(tur);
   });
   it("every question of a report carries its kind", () => {
-    const s = kos([tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [{ "KCD NO": "M-0001", "AD / UNVAN": "1- ALİ VELİ 2- AYŞE VELİ" }])]);
-    expect(s.rapor.koleksiyonlar.muvekkiller?.sorular[0]?.tur).toBe("İki kişi olabilecek ad");
+    const s = kos([tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [{ "KCD NO": "M-0001", "AD / UNVAN": "Ali Veli ve Ayşe Veli" }])]);
+    expect(s.rapor.koleksiyonlar.muvekkiller?.sorular[0]?.tur).toBe("İki kişi tek adda (ve / &)");
   });
 });
 
@@ -76,8 +76,8 @@ describe("people written by first name in the import", () => {
   });
   it("a name that fits two members is a question naming both", () => {
     const s = kos([tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "SORUMLU AVUKAT": "Ahmet" }])], { ekip: [{ kisa: "AB", ad: "Ahmet Bulut", aktif: true }, { kisa: "AY", ad: "Ahmet Yılmaz", aktif: true }] });
-    expect(s.rapor.koleksiyonlar.dosyalar?.sorular[0]).toMatchObject({ tur: "Ekipte birden çok kişiye uyan ad" });
-    expect(s.rapor.koleksiyonlar.dosyalar?.sorular[0]?.soru).toMatch(/AB, AY/);
+    expect(s.rapor.koleksiyonlar.dosyalar?.sorular[0]).toMatchObject({ tur: "Ekipte birden çok kişiye uyan ad", deger: "Ahmet" });
+    expect(bul(s, "dosyalar", "D-0001")).toMatchObject({ sorumluAdi: "Ahmet" });
   });
 });
 

@@ -1,6 +1,6 @@
 import { basHarf, bosluk, buyuk, duzBas, govde, kisaBuyukKalir, kucuk, sozcuk, tamBuyuk, tamKucuk, yabanciHarfli } from "./harf";
 import { KUCUK_SOZLER, bilinenKelime, siradanKisaMi } from "./yer";
-import { soruVer, sonuc, type Yazim } from "./tip";
+import { birak, sonuc, type Yazim } from "./tip";
 
 /** Words that mark a name as a company, an association or an office, not a person (lower case, compared after folding). */
 const SIRKET_SOZLERI = [
@@ -15,23 +15,12 @@ const jeton = (w: string): string => kucuk(govde(w).cekirdek);
 /** A name that reads as a company, an association or an office. */
 export function sirketMi(ad: string): boolean {
   return bosluk(ad)
+    .replace(/(\p{L}{2,})\.(?=\p{L}{2,})/gu, "$1. ")
     .split(" ")
     .some((w) => {
       const k = jeton(w);
       return SIRKET_SOZLERI.includes(k) || SIRKET_SOZLERI.includes(`${k}.`) || SIRKET_SONEKLERI.some((s) => k.endsWith(s));
     });
-}
-
-const NUMARALI = /(?:^|\s)\d{1,2}\s*[-.)]\s*\p{L}/u;
-
-/** Why a name may be several people, or null. `sirket` allows the "ve" of a company's name. */
-function cokluNeden(s: string, sirket: boolean): string | null {
-  if (NUMARALI.test(s)) return "Birden çok kişi numaralanmış görünüyor; ayrı kayıtlar olarak yazılması önerilir.";
-  if (/\s\/\s|;/.test(s)) return "Birden çok ad var gibi görünüyor (/ veya ; ile ayrılmış).";
-  if (sirket) return null;
-  if (/\s(ve|ile|&)\s/.test(kucuk(s))) return "İki kişi tek adda görünüyor (ve / &); ayrı kayıtlar olarak yazılması önerilir.";
-  if (/\p{L}\s*-\s*\p{L}|\s-\s/u.test(s)) return "Tire çift soyad mı iki kişi mi belli değil; kişi ise ayrı kayıtlar olarak yazılması önerilir.";
-  return null;
 }
 
 /** The proposed separate names of a name that looks like several: "1- A 2- B", "A ve B", "A / B", "A-B". Each is written by the rules. */
@@ -50,6 +39,13 @@ export function cokluAd(girdi: string): string[] {
     if (t && !sonuc_.includes(tekAd(t))) sonuc_.push(tekAd(t));
   }
   return sonuc_;
+}
+
+const TURKCE_HARF = /[çğıİöşüÇĞÖŞÜ]/u;
+
+/** A name in which any word (not one with q, w or x) has a Turkish-specific letter follows Turkish capitals for all its words. */
+export function turkceBaglami(s: string): boolean {
+  return s.split(/\s+/).some((w) => TURKCE_HARF.test(w) && !yabanciHarfli(w));
 }
 
 const tekAd = (t: string): string => (sirketMi(t) ? sirketBicimi(t).deger : kisiBicimi(t));
@@ -73,28 +69,9 @@ function digerleriAyir(s: string): { govde: string; var_: boolean } {
 
 const NOT_DIGERLERI = " ve diğerleri";
 
-/** A rule over a name that may end in the note "ve diğerleri": the rule runs on the names, the note is kept in lower case. */
-function digerleriyle(girdi: string, kural: (s: string) => Yazim): Yazim {
-  const s = bosluk(girdi);
-  const { govde: g, var_ } = digerleriAyir(s);
-  if (!var_) return kural(girdi);
-  const r = kural(g);
-  if (r.soru) return { ...r, deger: girdi, degisti: false, veDigerleri: true };
-  return { deger: r.deger + NOT_DIGERLERI, degisti: r.deger + NOT_DIGERLERI !== girdi, veDigerleri: true };
-}
-
-/** Person: "Ad Soyad", Turkish capitals, one space. A name that may be several people is a question. */
+/** Person: "Ad Soyad", Turkish capitals, one space; several people in one cell are several parties (see `taraflar`). */
 export function kisiAdi(girdi: string): Yazim {
-  return digerleriyle(girdi, kisiAdiTek);
-}
-
-function kisiAdiTek(girdi: string): Yazim {
-  const s = bosluk(girdi);
-  if (!s) return sonuc(girdi, "");
-  const neden = cokluNeden(s, false);
-  if (neden) return soruVer(girdi, neden);
-  if (TEK_KISA_BUYUK(s)) return sonuc(girdi, s);
-  return sonuc(girdi, kisiBicimi(s));
+  return tarafAdi(girdi);
 }
 
 const ESKI_KISALTMA = /^(a\.?ş\.?|a\.s\.)$/;
@@ -104,12 +81,13 @@ const TICARET = /^(ticaret|tic)\.?$/;
 const INGILIZCE = ["ing", "tion", "ion", "way", "air", "line", "star", "tech", "soft", "group", "global", "trade", "media", "vision", "digital", "system", "plus", "fit", "mix", "bio", "ity", "ics"];
 
 /** The company form of a name; `soru` is set when a word could not be placed and was left as typed. */
-function sirketBicimi(girdi: string): { deger: string; soru?: string } {
+function sirketBicimi(girdi: string): { deger: string; birakildi?: string } {
+  const turkce = turkceBaglami(girdi);
   const s = bosluk(girdi).replace(/(\p{L}{2,})\.(?=\p{L}{2,})/gu, "$1. ");
   const jetonlar = s.split(" ");
   const cek = (i: number): string => kucuk(govde(jetonlar[i] ?? "").cekirdek);
   const cikti: string[] = [];
-  let soru: string | undefined;
+  let birakildi: string | undefined;
   for (let i = 0; i < jetonlar.length; i++) {
     const { cekirdek, son } = govde(jetonlar[i] ?? "");
     const on = /^[("]+/.exec(cekirdek)?.[0] ?? "";
@@ -135,15 +113,15 @@ function sirketBicimi(girdi: string): { deger: string; soru?: string } {
     else if (!(tamBuyuk(w) || tamKucuk(w))) yaz(w);
     else if (yabanciHarfli(w)) yaz(duzBas(w));
     else if (bilinenKelime(w)) yaz(basHarf(bilinenKelime(w) ?? w));
-    else if (tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLowerCase().includes(x))) yaz(duzBas(w));
-    else if (tamBuyuk(w) && w.includes("I") && !w.includes("İ") && /[EÖÜ]/.test(w)) {
-      // a capital I beside front vowels: Turkish would not write ı there, the word may be foreign; not guessed
-      soru = `"${w}" Türkçe mi yabancı mı belli değil; yazıldığı gibi bırakıldı.`;
+    else if (!turkce && tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLowerCase().includes(x))) yaz(duzBas(w));
+    else if (!turkce && tamBuyuk(w) && w.includes("I") && !w.includes("İ") && /[EÖÜ]/.test(w)) {
+      // a capital I beside front vowels in a name with no Turkish letter: Turkish or foreign cannot be told; kept as typed
+      birakildi = "yazim";
       yaz(w);
     } else yaz(w.includes("-") ? w.split("-").map((p) => (tamBuyuk(p) || tamKucuk(p) ? basHarf(p) : p)).join("-") : basHarf(w));
   }
   kuyrukKisalt(cikti);
-  return { deger: cikti.join(" "), ...(soru ? { soru } : {}) };
+  return { deger: cikti.join(" "), ...(birakildi ? { birakildi } : {}) };
 }
 
 const KUYRUK_SOZLERI = ["sanayi", "sanayii", "san", "ticaret", "tic", "ve", "dış", "iç"];
@@ -165,22 +143,59 @@ function kuyrukKisalt(t: string[]): void {
   }
 }
 
-/** Company: each word capitalised, the kind at the end in one spelling ("A.Ş.", "Ltd. Şti.", "San. ve Tic."). */
+/** Company (or companies in one cell): each word capitalised, the kind at the end in one spelling ("A.Ş.", "Ltd. Şti.", "San. ve Tic."). */
 export function sirketAdi(girdi: string): Yazim {
-  return digerleriyle(girdi, sirketAdiTek);
+  return tarafAdi(girdi);
 }
 
-function sirketAdiTek(girdi: string): Yazim {
+const NUMARA_ISARETI = /(?:^|\s)\d{1,2}\s*[-.)]\s*(?=\p{L})/gu;
+
+/** One name of a party in its written form: a company by the company rules, a person by the person rules. */
+function taraf(t: string): { ad: string; birakildi?: string } {
+  if (sirketMi(t)) {
+    const r = sirketBicimi(t);
+    return r.birakildi ? { ad: t, birakildi: r.birakildi } : { ad: r.deger };
+  }
+  if (TEK_KISA_BUYUK(t)) return { ad: t };
+  // "A ve B" / "A & B" between two persons is not a case of the table: kept as typed (cleaned), counted
+  if (/\s(ve|&)\s/.test(kucuk(t))) return { ad: kisiBicimi(t), birakildi: "ikiKisiTekAdda" };
+  return { ad: kisiBicimi(t) };
+}
+
+/**
+ * The parties of one cell: numbered ("1- A 2- B", "1) A 2) B") or separated by ";", " / " or a hyphen with a space on either side
+ * are separate parties, each written by the naming rules; a hyphen with no space inside a name stays in it. A single numbered
+ * item is one name. "ve diğerleri" is a mark, not a name. `deger` is the cell form: names joined with "; ", the mark in lower case.
+ */
+export function taraflar(girdi: string): { adlar: string[]; veDigerleri: boolean; deger: string; birakildi?: string } {
   const s = bosluk(girdi);
-  if (!s) return sonuc(girdi, "");
-  const neden = cokluNeden(s, true);
-  if (neden) return soruVer(girdi, neden);
-  if (TEK_KISA_BUYUK(s)) return sonuc(girdi, s);
-  const r = sirketBicimi(s);
-  return r.soru ? soruVer(girdi, r.soru) : sonuc(girdi, r.deger);
+  if (!s) return { adlar: [], veDigerleri: false, deger: "" };
+  const { govde: g, var_ } = digerleriAyir(s);
+  const isaretler = [...g.matchAll(NUMARA_ISARETI)];
+  let parcalar: string[];
+  if (isaretler.length >= 2) {
+    parcalar = isaretler.map((m, i) => g.slice((m.index ?? 0) + m[0].length, isaretler[i + 1]?.index ?? g.length));
+  } else if (isaretler.length === 1 && (isaretler[0]?.index ?? 1) === 0) {
+    parcalar = [g.slice(isaretler[0]?.[0].length ?? 0)];
+  } else parcalar = [g];
+  parcalar = parcalar.flatMap((p) => p.split(/\s*;\s*|\s+\/\s+/)).flatMap((p) => p.split(/\s+-\s*|\s*-\s+/));
+  const adlar: string[] = [];
+  let birakildi: string | undefined;
+  for (const p of parcalar) {
+    const t = bosluk(p);
+    if (t === "") continue;
+    const r = taraf(t);
+    if (r.birakildi) birakildi = r.birakildi;
+    if (!adlar.includes(r.ad)) adlar.push(r.ad);
+  }
+  const deger = adlar.join("; ") + (var_ && adlar.length > 0 ? NOT_DIGERLERI : "");
+  return { adlar, veDigerleri: var_ && adlar.length > 0, deger, ...(birakildi ? { birakildi } : {}) };
 }
 
-/** A party's name: a company when the words say so, a person otherwise. */
+/** A party's cell: one or several parties (see `taraflar`). Never a question; what cannot be made certain is kept as typed. */
 export function tarafAdi(girdi: string): Yazim {
-  return digerleriyle(girdi, (g) => (sirketMi(g) ? sirketAdiTek(g) : kisiAdiTek(g)));
+  const t = taraflar(girdi);
+  if (t.adlar.length === 0) return sonuc(girdi, "");
+  if (t.birakildi) return { ...birak(girdi, t.birakildi), ...(t.veDigerleri ? { veDigerleri: true } : {}) };
+  return { ...sonuc(girdi, t.deger), parcalar: t.adlar, ...(t.veDigerleri ? { veDigerleri: true } : {}) };
 }
