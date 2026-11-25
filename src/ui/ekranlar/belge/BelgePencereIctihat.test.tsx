@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ictihatSahte } from "../../../servis/ictihat";
 import { BelgePencere } from "./BelgePencere";
+import { odakla } from "./kagitTest";
 import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 const KUNYE = "3. Hukuk Dairesi · 2025/10 E., 2026/5 K. · 12.01.2026";
@@ -80,7 +81,7 @@ describe("İçtihat from the document window", () => {
 
   it("goes after the paragraph that was last focused", async () => {
     const id = await karariAc();
-    fireEvent.click(screen.getByText("Birinci paragraf"));
+    odakla("Birinci paragraf");
     const pencere = await pencereAcVeKarar();
     secimKoy("itirazı yerindedir", pencere.querySelector("[data-karar-metni]"));
     fireEvent.click(within(pencere).getByRole("button", { name: "Dilekçeye ekle" }));

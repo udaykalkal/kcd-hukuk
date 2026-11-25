@@ -1,0 +1,489 @@
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  bicimiTemizle,
+  duzMetindenParagraflar,
+  enter,
+  geriAl,
+  geriSil,
+  gecmisBos,
+  gecmiseEkle,
+  girintiUygula,
+  hizaUygula,
+  htmlOku,
+  htmlOlustur,
+  ileriSil,
+  isaretDurumu,
+  isaretUygula,
+  listeUygula,
+  metinEkle,
+  rolSinifi,
+  rolUygula,
+  secimBosMu,
+  secimDuzelt,
+  secimParagraflari,
+  sil,
+  yapistir,
+  yinele,
+  type Anlik,
+  type Gecmis,
+  type Hiza,
+  type Isaret,
+  type Oneri,
+  type Paragraf,
+  type Secim,
+} from "../../../alan/belge/sorgular";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { AgentKarti, ParagrafYan, type AgentAkisi, type AgentIslemleri } from "./BelgeParagraf";
+import { ayniParagraflar, domdanOku, secimOku, secimYaz } from "./kagitDom";
+
+type Sonuc = { par: Paragraf[]; secim: Secim };
+
+const STILLER: readonly (readonly [Paragraf["rol"], string])[] = [
+  ["baslik", "Başlık"],
+  ["bolum", "Bölüm başlığı"],
+  ["govde", "Gövde"],
+  ["madde", "Madde"],
+  ["ek", "Ek"],
+  ["imza", "İmza"],
+];
+
+let kimlikSayaci = 0;
+/** A paragraph id nobody used in this paper (ids of removed paragraphs are not handed out again in this session). */
+function idUretici(par: readonly Paragraf[]): () => string {
+  const kullanilan = new Set(par.map((p) => p.id));
+  return () => {
+    let id = "";
+    do {
+      kimlikSayaci += 1;
+      id = `e${kimlikSayaci}`;
+    } while (kullanilan.has(id));
+    kullanilan.add(id);
+    return id;
+  };
+}
+
+const imlec = (p: number, o: number): Secim => ({ bas: { p, o }, son: { p, o } });
+const ayniSecim = (a: Secim | null, b: Secim | null): boolean => a === b || (!!a && !!b && a.bas.p === b.bas.p && a.bas.o === b.bas.o && a.son.p === b.son.p && a.son.o === b.son.o);
+
+/** The alignment a paragraph shows when it has none of its own: what its role draws on screen. */
+function gorunenHiza(p: Paragraf | undefined): Hiza {
+  if (!p) return "sol";
+  if (p.hiza) return p.hiza;
+  const s = rolSinifi(p.rol);
+  return s === "c" ? "orta" : s === "r" ? "sag" : "sol";
+}
+
+/**
+ * The paper as one continuous editable page with the formatting toolbar above it. The DOM of the page is not drawn from state
+ * on each keystroke (the caret would jump): typing is read back from it, and it is drawn again only when the paragraphs change
+ * by something other than typing (a toolbar command, Enter, paste, undo, or the draft changing from outside).
+ */
+export function KagitEditor({
+  taslakId,
+  paragraflar,
+  oneri,
+  duzenlenebilir,
+  modelli,
+  akisId,
+  akis,
+  hata,
+  islem,
+  onDegis,
+  onOdak,
+  odakIste,
+}: {
+  taslakId: string;
+  paragraflar: readonly Paragraf[];
+  oneri: Oneri | undefined;
+  duzenlenebilir: boolean;
+  modelli: boolean;
+  /** The paragraph the Agent is rewriting now, and how far it is. */
+  akisId: string | null;
+  akis: AgentAkisi | null;
+  hata: { id: string; metin: string } | null;
+  islem: AgentIslemleri;
+  /** The paragraphs after an edit made here. */
+  onDegis(par: Paragraf[]): void;
+  /** The paragraph that holds the caret (null when the paper lost focus). */
+  onOdak(id: string | null): void;
+  /** Asks the paper to show a paragraph (and put the caret in it when `odakla`). */
+  odakIste: { id: string; odakla: boolean; n: number } | null;
+}) {
+  const kokRef = useRef<HTMLElement>(null);
+  const yanRef = useRef<HTMLDivElement>(null);
+  const parRef = useRef<Paragraf[]>(paragraflar as Paragraf[]);
+  const gecmis = useRef<Gecmis<Paragraf>>(gecmisBos());
+  const sonSecim = useRef<Secim | null>(null);
+  const [secim, setSecim] = useState<Secim | null>(null);
+  const [yanId, setYanId] = useState<string | null>(null);
+  const [soru, setSoru] = useState<string | null>(null);
+  const [, yenile] = useReducer((n: number) => n + 1, 0);
+
+  // the latest props for the listeners that are attached once
+  const son = useRef({ duzenlenebilir, onDegis, onOdak, oneri });
+  son.current = { duzenlenebilir, onDegis, onOdak, oneri };
+
+  function hedefIsaretle() {
+    const kok = kokRef.current;
+    if (!kok) return;
+    const o = son.current.oneri;
+    const hedef = o && o.model !== undefined ? o.paragrafId : null;
+    for (const b of Array.from(kok.children)) b.classList.toggle("target", hedef !== null && b.getAttribute("data-id") === hedef);
+  }
+
+  /** Draws the paragraphs on the page and puts the selection back. */
+  function ciz(par: readonly Paragraf[], s: Secim | null) {
+    const kok = kokRef.current;
+    if (!kok) return;
+    kok.innerHTML = htmlOlustur(par, { bosluk: true, onek: `bw-${taslakId}-` });
+    hedefIsaretle();
+    if (s) secimYaz(kok, s);
+  }
+
+  useLayoutEffect(() => {
+    ciz(parRef.current, null);
+    // only when the page is first made
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(hedefIsaretle, [oneri]);
+
+  // a change that did not come from here: the Agent's proposal applied, a version restored, a field filled, a quotation added
+  useEffect(() => {
+    if (paragraflar === parRef.current) return;
+    gecmis.current = gecmiseEkle(gecmis.current, { par: parRef.current, secim: sonSecim.current }, "dis", Date.now());
+    parRef.current = paragraflar as Paragraf[];
+    const kok = kokRef.current;
+    const odakta = !!kok && document.activeElement === kok && sonSecim.current !== null;
+    ciz(paragraflar, odakta && sonSecim.current ? secimDuzelt(paragraflar, sonSecim.current) : null);
+    yenile();
+    // `ciz` only reads refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paragraflar]);
+
+  useEffect(() => {
+    const dinle = () => {
+      const kok = kokRef.current;
+      if (!kok) return;
+      const s = secimOku(kok);
+      if (!s) return;
+      sonSecim.current = s;
+      setSecim((o) => (ayniSecim(o, s) ? o : s));
+      const id = parRef.current[s.son.p]?.id ?? null;
+      setYanId(id);
+      son.current.onOdak(id);
+    };
+    document.addEventListener("selectionchange", dinle);
+    return () => document.removeEventListener("selectionchange", dinle);
+  }, []);
+
+  // the handle sits at the top of the paragraph that holds the caret
+  const yanSira = yanId === null ? -1 : paragraflar.findIndex((p) => p.id === yanId);
+  useLayoutEffect(() => {
+    const kok = kokRef.current;
+    const blok = kok?.children[yanSira] as HTMLElement | undefined;
+    if (yanRef.current && blok) yanRef.current.style.top = `${blok.offsetTop}px`;
+  }, [yanSira, paragraflar, secim]);
+
+  useEffect(() => {
+    if (!odakIste) return;
+    const kok = kokRef.current;
+    if (!kok) return;
+    const i = Array.from(kok.children).findIndex((b) => b.getAttribute("data-id") === odakIste.id);
+    const blok = kok.children[i];
+    if (!blok) return;
+    blok.scrollIntoView?.({ block: "center" });
+    if (odakIste.odakla) {
+      kok.focus({ preventScroll: true });
+      const s = imlec(i, (blok.textContent ?? "").length);
+      secimYaz(kok, s);
+      sonSecim.current = s;
+      setSecim(s);
+      setYanId(odakIste.id);
+    }
+    // only when a new request arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [odakIste?.n]);
+
+  /** The selection to work on: the live one when it is in the paper, else the last one that was. */
+  function secimAl(): Secim | null {
+    const kok = kokRef.current;
+    return (kok ? secimOku(kok) : null) ?? sonSecim.current;
+  }
+
+  /** Records, stores and draws a changed list of paragraphs, and puts the selection where the change leaves it. */
+  function degistir(yeni: Paragraf[], s: Secim | null, grup: string) {
+    const onceki = parRef.current;
+    if (ayniParagraflar(yeni, onceki)) return;
+    gecmis.current = gecmiseEkle(gecmis.current, { par: onceki, secim: sonSecim.current }, grup, Date.now());
+    parRef.current = yeni;
+    son.current.onDegis(yeni);
+    kokRef.current?.focus({ preventScroll: true });
+    ciz(yeni, s);
+    sonSecim.current = s;
+    setSecim(s);
+    yenile();
+  }
+
+  function uygula(f: (par: Paragraf[], s: Secim) => Sonuc | null, grup = "bicim") {
+    if (!son.current.duzenlenebilir) return;
+    const s = secimAl();
+    if (!s) return;
+    const r = f(parRef.current, s);
+    if (r) degistir(r.par, r.secim, grup);
+  }
+
+  function anlikUygula(a: Anlik<Paragraf>) {
+    parRef.current = a.par as Paragraf[];
+    son.current.onDegis(parRef.current);
+    kokRef.current?.focus({ preventScroll: true });
+    const s = a.secim ? secimDuzelt(a.par, a.secim) : null;
+    ciz(a.par, s);
+    sonSecim.current = s;
+    setSecim(s);
+    yenile();
+  }
+  function geri() {
+    const r = geriAl(gecmis.current, { par: parRef.current, secim: sonSecim.current });
+    if (!r) return;
+    gecmis.current = r.g;
+    anlikUygula(r.anlik);
+  }
+  function ileri() {
+    const r = yinele(gecmis.current, { par: parRef.current, secim: sonSecim.current });
+    if (!r) return;
+    gecmis.current = r.g;
+    anlikUygula(r.anlik);
+  }
+
+  const isaretDegistir = (a: Isaret) => uygula((par, s) => ({ par: isaretUygula(par, s, a), secim: s }));
+  const hizala = (h: Hiza) => uygula((par, s) => ({ par: hizaUygula(par, s, h), secim: s }));
+
+  // typing: the browser changed the text of a paragraph; read it back without drawing the page again
+  function girdi() {
+    const kok = kokRef.current;
+    if (!kok || !son.current.duzenlenebilir) return;
+    const { par, duzelt } = domdanOku(kok, parRef.current, idUretici(parRef.current));
+    if (ayniParagraflar(par, parRef.current)) return;
+    gecmis.current = gecmiseEkle(gecmis.current, { par: parRef.current, secim: sonSecim.current }, "yaz", Date.now());
+    parRef.current = par;
+    son.current.onDegis(par);
+    if (duzelt) ciz(par, secimOku(kok));
+    yenile();
+  }
+
+  function beforeInput(e: InputEvent) {
+    if (!son.current.duzenlenebilir) {
+      e.preventDefault();
+      return;
+    }
+    const tur = e.inputType;
+    if (tur.startsWith("format") || tur === "insertFromPaste" || tur === "insertFromDrop" || tur === "insertFromYank" || tur === "deleteByDrag") {
+      e.preventDefault();
+      return;
+    }
+    if (tur === "historyUndo" || tur === "historyRedo") {
+      e.preventDefault();
+      if (tur === "historyUndo") geri();
+      else ileri();
+      return;
+    }
+    const s = secimAl();
+    if (!s) return;
+    const par = parRef.current;
+    const bos = secimBosMu(secimDuzelt(par, s));
+    const yap = (r: Sonuc | null, grup = "yapi"): boolean => {
+      if (!r) return false;
+      e.preventDefault();
+      degistir(r.par, r.secim, grup);
+      return true;
+    };
+    if (tur === "insertParagraph") {
+      yap(enter(par, s, idUretici(par)()));
+    } else if (tur === "insertLineBreak") {
+      yap(metinEkle(par, s, "\n"));
+    } else if (tur === "deleteContentBackward" || tur === "deleteWordBackward" || tur === "deleteSoftLineBackward" || tur === "deleteHardLineBackward") {
+      const r = geriSil(par, s);
+      // inside the text of one paragraph the browser deletes by itself; a range and a paragraph's start are ours
+      if (!bos || s.bas.o === 0) {
+        if (!yap(r) && s.bas.o === 0) e.preventDefault();
+      }
+    } else if (tur === "deleteContentForward" || tur === "deleteWordForward") {
+      yap(ileriSil(par, s));
+    } else if (tur === "deleteByCut") {
+      if (!bos) yap(sil(par, s));
+    } else if (tur === "insertText" && !bos && e.data) {
+      yap(metinEkle(par, s, e.data));
+    }
+  }
+
+  // the native listener is attached once; it always calls the latest closure
+  const beforeInputRef = useRef(beforeInput);
+  beforeInputRef.current = beforeInput;
+  useEffect(() => {
+    const kok = kokRef.current;
+    if (!kok) return;
+    const f = (e: Event) => beforeInputRef.current(e as InputEvent);
+    kok.addEventListener("beforeinput", f);
+    return () => kok.removeEventListener("beforeinput", f);
+  }, []);
+
+  function tus(e: ReactKeyboardEvent<HTMLElement>) {
+    if (!duzenlenebilir || !(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    const kod = e.code;
+    const eylem = (f: () => void) => {
+      e.preventDefault();
+      f();
+    };
+    if (k === "b" || kod === "KeyB") eylem(() => isaretDegistir("k"));
+    else if (k === "i" || k === "ı" || kod === "KeyI") eylem(() => isaretDegistir("i"));
+    else if (k === "u" || kod === "KeyU") eylem(() => isaretDegistir("a"));
+    else if (k === "z" || kod === "KeyZ") eylem(e.shiftKey ? ileri : geri);
+    else if (k === "y" || kod === "KeyY") eylem(ileri);
+  }
+
+  function kopyala(e: ReactClipboardEvent<HTMLElement>, kes: boolean) {
+    const s = secimAl();
+    if (!s || secimBosMu(secimDuzelt(parRef.current, s))) return;
+    const parca = secimParagraflari(parRef.current, s);
+    e.clipboardData.setData("text/html", htmlOlustur(parca, { kimlik: false }));
+    e.clipboardData.setData("text/plain", parca.map((p) => p.metin).join("\n"));
+    e.preventDefault();
+    if (kes && duzenlenebilir) uygula((par, sec) => sil(par, sec), "yapi");
+  }
+
+  function yapistirOlay(e: ReactClipboardEvent<HTMLElement>) {
+    e.preventDefault();
+    if (!duzenlenebilir) return;
+    const html = e.clipboardData.getData("text/html");
+    let gelen = html ? htmlOku(html) : [];
+    if (gelen.length === 0) gelen = duzMetindenParagraflar(e.clipboardData.getData("text/plain"));
+    if (gelen.every((p) => p.metin === "")) return;
+    uygula((par, s) => yapistir(par, s, gelen, idUretici(par)), "yapi");
+  }
+
+  const p0 = secim ? paragraflar[secim.bas.p] : undefined;
+  const isaret = secim ? isaretDurumu(paragraflar, secim) : { k: false, i: false, a: false };
+  const hiza = gorunenHiza(p0);
+  const dugme = (ad: string, ikon: IkonAd, tikla: () => void, basili?: boolean, kapali?: boolean, kisayol?: string) => (
+    <button
+      key={ad}
+      type="button"
+      className="btn ghost sm bw-ab"
+      aria-label={ad}
+      title={kisayol ? `${ad} (${kisayol})` : ad}
+      {...(basili === undefined ? {} : { "aria-pressed": basili })}
+      disabled={kapali}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={tikla}
+    >
+      <Ikon ad={ikon} />
+    </button>
+  );
+  const harf = (ad: string, kisayol: string, sinif: string, a: Isaret, yazi: string) => (
+    <button key={ad} type="button" className="btn ghost sm bw-ab" aria-label={ad} title={`${ad} (${kisayol})`} aria-pressed={isaret[a]} onMouseDown={(e) => e.preventDefault()} onClick={() => isaretDegistir(a)}>
+      <span className={sinif} aria-hidden="true">{yazi}</span>
+    </button>
+  );
+
+  const hedef = oneri && oneri.model !== undefined ? oneri : null;
+  const kartId = soru ?? akisId ?? hata?.id ?? hedef?.paragrafId ?? null;
+  const kartSira = kartId === null ? -1 : paragraflar.findIndex((p) => p.id === kartId);
+  const kartParagraf = kartSira >= 0 ? paragraflar[kartSira] : undefined;
+
+  return (
+    <div className="bw-kab" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); son.current.onOdak(null); } }}>
+      {duzenlenebilir ? (
+        <div className="bw-arac" role="toolbar" aria-label="Biçim araçları">
+          <select
+            className="input bw-stil"
+            aria-label="Stil"
+            title="Paragraf stili"
+            value={p0?.rol ?? "govde"}
+            onChange={(e) => uygula((par, s) => ({ par: rolUygula(par, s, e.target.value as Paragraf["rol"]), secim: s }))}
+          >
+            {STILLER.some(([k]) => k === (p0?.rol ?? "govde")) ? null : <option value={p0?.rol}>Taraf</option>}
+            {STILLER.map(([k, ad]) => (
+              <option key={k} value={k}>{ad}</option>
+            ))}
+          </select>
+          <span className="tb-sep" aria-hidden="true" />
+          {harf("Kalın", "Ctrl+B", "bw-k", "k", "K")}
+          {harf("İtalik", "Ctrl+I", "bw-i", "i", "İ")}
+          {harf("Altı çizili", "Ctrl+U", "bw-a", "a", "A")}
+          <span className="tb-sep" aria-hidden="true" />
+          {dugme("Sola hizala", "alignL", () => hizala("sol"), hiza === "sol")}
+          {dugme("Ortala", "alignC", () => hizala("orta"), hiza === "orta")}
+          {dugme("Sağa hizala", "alignR", () => hizala("sag"), hiza === "sag")}
+          {dugme("İki yana yasla", "alignJ", () => hizala("iki"), hiza === "iki")}
+          <span className="tb-sep" aria-hidden="true" />
+          {dugme("Madde işaretli liste", "listBul", () => uygula((par, s) => ({ par: listeUygula(par, s, "madde"), secim: s })), p0?.liste === "madde")}
+          {dugme("Numaralı liste", "listNum", () => uygula((par, s) => ({ par: listeUygula(par, s, "numara"), secim: s })), p0?.liste === "numara")}
+          {dugme("Girintiyi azalt", "indentOut", () => uygula((par, s) => ({ par: girintiUygula(par, s, -1), secim: s })), undefined, (p0?.girinti ?? 0) === 0)}
+          {dugme("Girintiyi artır", "indentIn", () => uygula((par, s) => ({ par: girintiUygula(par, s, 1), secim: s })), undefined, (p0?.girinti ?? 0) >= 3)}
+          <span className="tb-sep" aria-hidden="true" />
+          {dugme("Geri al", "undo", geri, undefined, gecmis.current.geri.length === 0, "Ctrl+Z")}
+          {dugme("Yinele", "redo", ileri, undefined, gecmis.current.ileri.length === 0, "Ctrl+Shift+Z")}
+          {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+        </div>
+      ) : null}
+      <div className="bw-sarma">
+        <article
+          ref={kokRef}
+          className="paper serif bw-kagit"
+          aria-label="Belge metni"
+          lang="tr"
+          {...(duzenlenebilir ? { role: "textbox", "aria-multiline": true } : {})}
+          contentEditable={duzenlenebilir}
+          suppressContentEditableWarning
+          spellCheck={duzenlenebilir}
+          onInput={girdi}
+          onKeyDown={tus}
+          onCopy={(e) => kopyala(e, false)}
+          onCut={(e) => kopyala(e, true)}
+          onPaste={yapistirOlay}
+          onDrop={(e) => e.preventDefault()}
+        />
+        {duzenlenebilir && yanSira >= 0 ? (
+          <div ref={yanRef} className="bw-yan" role="toolbar" aria-label="Paragraf işlemleri">
+            <ParagrafYan
+              sira={yanSira}
+              adet={paragraflar.length}
+              modelli={modelli}
+              agentMesgul={akis !== null}
+              onTasi={(yon) => {
+                const par = [...parRef.current];
+                const a = par[yanSira];
+                const b = par[yanSira + yon];
+                if (!a || !b) return;
+                par[yanSira] = b;
+                par[yanSira + yon] = a;
+                degistir(par, imlec(yanSira + yon, 0), "yapi");
+              }}
+              onSil={() => {
+                if (parRef.current.length <= 1) return;
+                const par = parRef.current.filter((_, i) => i !== yanSira);
+                degistir(par, imlec(Math.min(yanSira, par.length - 1), 0), "yapi");
+              }}
+              onAgent={() => setSoru(yanId)}
+            />
+          </div>
+        ) : null}
+      </div>
+      {kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
+        <AgentKarti
+          key={`${taslakId}-${kartId}`}
+          id={kartId}
+          ozet={`Paragraf ${kartSira + 1}: ${kartParagraf.metin.slice(0, 50)}${kartParagraf.metin.length > 50 ? "…" : ""}`}
+          soruAcik={soru === kartId}
+          akis={akisId === kartId ? akis : null}
+          hata={hata?.id === kartId ? hata.metin : ""}
+          oneri={hedef?.paragrafId === kartId ? hedef : null}
+          islem={islem}
+          onSoruKapat={() => setSoru(null)}
+        />
+      ) : null}
+    </div>
+  );
+}

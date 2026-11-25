@@ -407,6 +407,16 @@ export function yapistir<P extends YapiParagraf>(par: readonly P[], s: Secim, ya
   return { par: [...p1.slice(0, i), ilkP, ...yeniler, ...p1.slice(i + 1)], secim: { bas: imlec, son: imlec } };
 }
 
+/** The selected part as paragraphs (what Copy and Cut put on the clipboard): each keeps its runs and its alignment, indent and list. */
+export function secimParagraflari<P extends BicimliParagraf>(par: readonly P[], s0: Secim): P[] {
+  const s = secimDuzelt(par, s0);
+  if (secimBosMu(s)) return [];
+  return dilimler(par, s).map((d) => {
+    const p = par[d.p] as P;
+    return yaz(p, parcaKes(parcalarDizisi(p), d.bas, d.son));
+  });
+}
+
 /** Plain pasted text: one paragraph per line, blank lines left out. */
 export function duzMetindenParagraflar(metin: string): BicimliParagraf[] {
   const satirlar = metin.split(/\r\n|\r|\n/);

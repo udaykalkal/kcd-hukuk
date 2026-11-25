@@ -33,13 +33,14 @@ export interface HtmlParagraf extends BicimliParagraf {
 }
 
 /** The paper as HTML: one `<p>` per paragraph with its id, role and format as data attributes (the style sheet draws them). */
-export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: boolean; kimlik?: boolean } = {}): string {
+export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: boolean; kimlik?: boolean; onek?: string } = {}): string {
   const isaret = listeIsaretleri(par);
   return par
     .map((p, i) => {
       const sinif = rolSinifi(p.rol ?? "");
       const nitelik = [
         `class="${sinif ? `bw-b ${sinif}` : "bw-b"}"`,
+        ...(secenek.onek !== undefined && p.id !== undefined ? [`id="${kac(secenek.onek + p.id)}"`] : []),
         ...(secenek.kimlik !== false && p.id !== undefined ? [`data-id="${kac(p.id)}"`] : []),
         ...(p.rol !== undefined ? [`data-rol="${kac(p.rol)}"`] : []),
         ...(p.hiza ? [`data-hiza="${p.hiza}"`] : []),

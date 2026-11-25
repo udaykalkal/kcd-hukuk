@@ -31,6 +31,7 @@ export {
   paragrafBol,
   parcalarTutarli,
   rolUygula,
+  secimParagraflari,
   secimBosMu,
   secimDuzelt,
   sil,
