@@ -1,7 +1,8 @@
-import { AAUT, type HesapAraci } from "../../../servis/hesapla";
+import { AAUT } from "../../../servis/hesapla";
+import { IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
 
 export interface HesapKarti {
-  id: HesapAraci;
+  id: string;
   ad: string;
   /** One line of what it works out; no legal figure in it. */
   ne: string;
@@ -12,6 +13,11 @@ export interface HesapGrubu {
   var: readonly HesapKarti[];
   /** Planned (docs/PLAN.md 5.9c), not built: listed quietly, never as a card. */
   yakinda: readonly string[];
+}
+
+/** The cards of the calculators described by their fields (src/alan/hesap). */
+function isCezaKartlari(grup: "İş hukuku" | "Ceza"): HesapKarti[] {
+  return IS_CEZA_HESAPLARI.filter((h) => h.grup === grup).map((h) => ({ id: h.id, ad: h.ad, ne: h.ne }));
 }
 
 /** The calculators by field of law (docs/PLAN.md 5.9c). A card exists only for a calculator that is built. */
@@ -34,13 +40,13 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   },
   {
     ad: "İş hukuku",
-    var: [{ id: "asgari", ad: "Asgari ücret", ne: "Brüt ücretin asgari ücretle farkı; tavan girilmişse kıdem tavanı." }],
-    yakinda: ["Kıdem tazminatı", "İhbar tazminatı", "Fazla mesai", "Yıllık izin", "Giydirilmiş ücret", "Brüt ve net bordro", "İşe iade", "İş kazası tazminatı"],
+    var: [{ id: "asgari", ad: "Asgari ücret", ne: "Brüt ücretin asgari ücretle farkı; tavan girilmişse kıdem tavanı." }, ...isCezaKartlari("İş hukuku")],
+    yakinda: ["SGK rücu"],
   },
   {
     ad: "Ceza",
-    var: [{ id: "infaz", ad: "İnfaz", ne: "Koşullu salıverilmeye kadar çekilecek süre." }],
-    yakinda: ["Cezanın belirlenmesi (TCK 61)", "Adli para cezası", "Erteleme ve HAGB", "Dava ve ceza zamanaşımı", "Denetimli serbestlik", "Mahsup ve tekerrür"],
+    var: [{ id: "infaz", ad: "İnfaz", ne: "Koşullu salıverilmeye kadar çekilecek süre." }, ...isCezaKartlari("Ceza")],
+    yakinda: [],
   },
   { ad: "Aile ve miras", var: [], yakinda: ["Nafaka artışı", "Katılma alacağı", "Miras payları", "Saklı pay ve tenkis", "Veraset ve intikal vergisi"] },
   { ad: "Kira ve taşınmaz", var: [], yakinda: ["Kira artışı", "Beş yıl sonrası kira tespiti", "Ecrimisil", "Tapu harcı", "Değer artış kazancı", "Kamulaştırma bedeli faizi"] },
@@ -49,10 +55,10 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   { ad: "Vergi ve idare", var: [], yakinda: ["Vergi gecikme faizi", "Vergi cezasında indirim", "Dava açma süreleri"] },
 ];
 
-export function hesapKarti(id: HesapAraci): HesapKarti | undefined {
+export function hesapKarti(id: string): HesapKarti | undefined {
   return HESAP_GRUPLARI.flatMap((g) => g.var).find((k) => k.id === id);
 }
 
-export function hesapGrubu(id: HesapAraci): string {
+export function hesapGrubu(id: string): string {
   return HESAP_GRUPLARI.find((g) => g.var.some((k) => k.id === id))?.ad ?? "";
 }

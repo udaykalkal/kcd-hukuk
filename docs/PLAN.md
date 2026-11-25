@@ -1338,6 +1338,13 @@ when all eight have an answer and what was found is fixed or listed:
         nisapları (A.Ş., Ltd.), çağrı ve itiraz süreleri, yedek akçe ve kâr payı, tasfiye ve birleşme takvimi, çek /
         senet zamanaşımı ve faizi, konkordato süreleri, marka ve patent süre ve harçları.
       - *Vergi ve idare:* gecikme faizi ve zammı, vergi cezasında indirim, dava açma süreleri.
+      - *Built on `faz5/hesap-is-ceza` (26.11.2026, not yet walked in a browser; every one marked "Ofis onayı bekliyor" until the
+        office confirms a worked example):* İş hukuku — kıdem, ihbar, fazla mesai, hafta tatili, UBGT, yıllık izin, giydirilmiş
+        ücret, brütten nete ve netten brüte bordro, işe iade, kötü niyet, ayrımcılık, sendikal tazminat, destekten yoksun kalma,
+        sürekli iş göremezlik (progresif rant, yaşam tablosu girilir). Ceza — cezanın belirlenmesi (TCK 61 sırası), adli para
+        cezası (gün × miktar, çevirme), erteleme ve HAGB, dava ve ceza zamanaşımı, koşullu salıverilme tarihleri, mahsup,
+        tekerrür, ön ödeme. Code in `src/alan/hesap/{is,ceza}`; tables added to Resmî tablolar: "Gelir vergisi tarifesi", "SGK ve
+        damga oranları". Open: SGK rücu; the old "İnfaz" card is now covered by "Koşullu salıverilme tarihleri".
 - [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
       in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
       the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,
