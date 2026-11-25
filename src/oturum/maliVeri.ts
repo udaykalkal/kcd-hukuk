@@ -45,7 +45,7 @@ export function masrafVeriKur(m: Magaza): MasrafVeri | null {
 
 /** The active müvekkiller, for the pickers. */
 export function muvekkilSecenekleri(m: Magaza): { kayit: string; ad: string }[] {
-  return tablo(m, "muvekkil", TUR.muvekkil).filter((k) => !/pasif/i.test(ham(k, "durum"))).map((k) => ({ kayit: k.kayitNo, ad: ham(k, "ad") }));
+  return tablo(m, "muvekkil", TUR.muvekkil).filter((k) => !/pasif|^birle/i.test(ham(k, "durum"))).map((k) => ({ kayit: k.kayitNo, ad: ham(k, "ad") }));
 }
 
 /** Everything the Mali page shows, from the session's store: the gelir ledger, the agreements, the masraf ledger and the balances. */

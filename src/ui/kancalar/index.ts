@@ -5,3 +5,4 @@ export { useKomut } from "./useKomut";
 export { useBekleyen } from "./useBekleyen";
 export { useBildirim, type Bildirim } from "./Bildirim";
 export { useDegisim } from "./useDegisim";
+export { useYonetici } from "./useYonetici";

@@ -1,5 +1,5 @@
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
-import { pasifMi } from "../../sema/durumlar";
+import { birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import { baglantilar, damgala, ekipUyeleri, DOSYA_TURLERI, metin, muvekkilBul, refOf, sayilar, sonrakiNo, yazAdimi, type Baglam } from "../dosya/depo";
 import { adAyni, benzerMuvekkil } from "../dosya/arama";
 import { epostaGecerli, katla, reddet, tcVarMi, type KomutSonuc } from "../ortak";
@@ -101,7 +101,7 @@ export function muvekkilAlanDuzenle(ctx: Baglam, g: MuvekkilDuzenleGirdi): Komut
   const deger = yazilan === metin(m, DUZENLENEN[g.alan] ?? g.alan) ? yazilan : g.alan === "buro" ? yazimListe(yazilan, d.burolar) : yazimDegeri("muvekkil", g.alan === "tel" ? "telefon" : g.alan, yazilan, ekipUyeleri(d));
   if (g.alan === "ad" && !deger) return reddet("zorunlu_alan", ["ad"]);
   if (g.alan === "ad") {
-    const baska = d.muvekkil.kayitlar.find((k) => kayitAnahtari(k.kayitNo) !== kayitAnahtari(g.m) && (adAyni(metin(k, "ad"), deger) || metin(k, "digerAdlar").split(/[;\n]/).some((x) => adAyni(x, deger))));
+    const baska = d.muvekkil.kayitlar.find((k) => kayitAnahtari(k.kayitNo) !== kayitAnahtari(g.m) && !birlestirildiMi(metin(k, "durum")) && (adAyni(metin(k, "ad"), deger) || metin(k, "digerAdlar").split(/[;\n]/).some((x) => adAyni(x, deger))));
     if (baska && !g.kuskuOnay) return reddet("mukerrer_onay_gerekli", undefined, { kayitNo: baska.kayitNo });
   }
   if (g.alan === "tur") {
@@ -211,6 +211,7 @@ export function muvekkilPasifYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
 export function muvekkilAktifYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
   const m = muvekkilBul(ctx.depo, g.m);
   if (!m) return reddet("kayit_yok");
+  if (birlestirildiMi(metin(m, "durum"))) return reddet("birlestirildi_aktif_olmaz", undefined, { kayitNo: g.m });
   if (!pasifMi(metin(m, "durum"))) return reddet("pasif_degil");
   const adim = yazAdimi(ctx.depo.muvekkil, m, { durum: "Aktif", pasifNedeni: "" });
   if (!adim) return reddet("degisiklik_yok");

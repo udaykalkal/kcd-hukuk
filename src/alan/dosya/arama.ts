@@ -1,4 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
+import { birlestirildiMi } from "../../sema/durumlar";
 import { katla } from "../ortak";
 import { esasNo, mahkemeAdi, tarafAdi } from "../yazim";
 import { DOSYA_TURLERI, baglantilar, metin, type DosyaDeposu } from "./depo";
@@ -66,6 +67,7 @@ export function benzerMuvekkil(depo: DosyaDeposu, girdi: { ad: string; tel?: str
   const tel = (girdi.tel ?? "").replace(/\D/g, "");
   const posta = (girdi.eposta ?? "").trim().toLowerCase();
   for (const k of depo.muvekkil.kayitlar) {
+    if (birlestirildiMi(metin(k, "durum"))) continue;
     if (ad && (katla(metin(k, "ad")) === ad || adKey(metin(k, "ad")) === adYazim)) cikti.push({ kayitNo: k.kayitNo, neden: "ad" });
     else if (ad && adlar(metin(k, "digerAdlar")).some((x) => katla(x) === ad || adKey(x) === adYazim)) cikti.push({ kayitNo: k.kayitNo, neden: "diger_ad" });
     else if ((tel.length >= 7 && metin(k, "telefon").replace(/\D/g, "") === tel) || (posta && metin(k, "eposta").toLowerCase().split(/[,;\s]+/).includes(posta))) cikti.push({ kayitNo: k.kayitNo, neden: "iletisim" });

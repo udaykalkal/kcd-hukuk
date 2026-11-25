@@ -9,6 +9,7 @@ import { Anahtarlar } from "./Anahtarlar";
 import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
+import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { TabloKopyasiPaneli, VeriKaynagiPaneli } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
@@ -76,6 +77,7 @@ function Yonetim() {
   return (
     <>
       <YazimDuzeltmePaneli />
+      <MuvekkilBirlestirKarti />
       <VeritabaniAktarimPaneli />
       <VeriKaynagiPaneli />
       <TabloKopyasiPaneli />

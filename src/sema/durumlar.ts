@@ -6,6 +6,10 @@ export const ASAMA = { sikayet: "Şikayet / ihbar", ifade: "İfade", delil: "Bil
 const katla = (s: string): string => s.normalize("NFC").trim().toLocaleUpperCase("tr").replace(/İ/g, "I");
 
 export const kapandiMi = (s: string): boolean => katla(s) === "KAPANDI";
-export const pasifMi = (s: string): boolean => katla(s) === "PASIF";
+/** DURUM of a müvekkil whose record was merged into another: kept in the sheet, never listed again (docs: Müvekkil birleştir). */
+export const BIRLESTIRILDI = "Birleştirildi";
+export const birlestirildiMi = (s: string): boolean => s.trim().toLocaleLowerCase("tr").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/ı/g, "i") === "birlestirildi";
+/** Out of every list and picker: a pasif client and a merged one. */
+export const pasifMi = (s: string): boolean => katla(s) === "PASIF" || birlestirildiMi(s);
 /** A mediation where we are the mediator (ROL): not counted among the client's dosyalar. */
 export const arabulucuMu = (s: string): boolean => katla(s) === "ARABULUCU";

@@ -6,7 +6,8 @@ import { bugun } from "../../../cekirdek/tarih";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { Rakam, Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { klasorAdresi } from "./DriveListesi";
@@ -42,6 +43,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const yeni = useYeni();
   const [sekme, setSekme] = useState<Sekme>(() => sekmeOku(location.hash));
   const [form, setForm] = useState(false);
+  const yonetici = useYonetici();
+  const [birlestir, setBirlestir] = useState(false);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
   const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun), [okuma, kayit, gun]);
@@ -120,6 +123,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           onKapat={() => setForm(false)}
         />
       ) : null}
+      {birlestir ? <BirlestirPenceresi ilk={kayit} onKapat={() => setBirlestir(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
           <div className="dh-row">
@@ -146,6 +150,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                     ) : (
                       <button type="button" role="menuitem" className="mi" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { kapat(); setForm(true); }}>Pasif yap</button>
                     )}
+                    {yonetici ? <button type="button" role="menuitem" className="mi" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</button> : null}
                   </>
                 )}
               </AcilirMenu>

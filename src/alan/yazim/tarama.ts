@@ -7,7 +7,7 @@ import { tarihYaz } from "./tarih";
 import { birak, type Yazim } from "./tip";
 
 /** The states of a müvekkil: "Aday" is a person who is not yet a client. */
-export const MUVEKKIL_DURUMLARI: readonly string[] = ["Aktif", "Pasif", "Aday"];
+export const MUVEKKIL_DURUMLARI: readonly string[] = ["Aktif", "Pasif", "Aday", "Birleştirildi"];
 
 /** The kinds of record the rules run over. A toplantı is a görev row whose TÜR is Toplantı. */
 export type YazimTuru = "muvekkil" | "dosya" | "durusma" | "gorev" | "toplanti" | "not" | "sure";

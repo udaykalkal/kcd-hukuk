@@ -2,6 +2,7 @@ import { kayitAnahtari } from "../cekirdek/kayit";
 import { eslesmemisKayitlar, type EslesmemisGirdi, type EslesmemisGirdiSatiri, type EslesmemisSonucu } from "../alan/eslesmemis";
 import { paraBirimiTipla } from "../alan/aktarim/hucre";
 import { eslesmeNotu, type NotTuru } from "../alan/aktarim/not";
+import { birlestirildiMi } from "../sema/durumlar";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
@@ -67,7 +68,8 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   });
   return {
     satirlar,
-    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")) })),
+    // a merged müvekkil is never suggested: it holds nothing and its name now belongs to the one it went into
+    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).filter((k) => !birlestirildiMi(ham(k, "durum"))).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")) })),
     dosyalar: dosyaSatirlari.map((k) => ({ kayitNo: k.kayitNo, muvekkiller: bagNolari(k, "muvekkilNo").map((n) => kayitAnahtari(n)), karsi: bol(ham(k, "karsi")) })),
     taraflar,
   };
@@ -89,7 +91,7 @@ export function baglamaSecenekleri(m: Magaza | null): BaglamaSecenegi[] {
   if (!m) return [];
   const dosyalar = kayitlar(m, "dosya", DOSYA_TURLERI);
   return kayitlar(m, "muvekkil", [TUR.muvekkil])
-    .filter((k) => !/^(pasif|silindi|emekli)/i.test(ham(k, "durum")))
+    .filter((k) => !/^(pasif|silindi|emekli|birle)/i.test(ham(k, "durum")))
     .map((k) => ({
       no: k.kayitNo,
       ad: ham(k, "ad") || k.kayitNo,
