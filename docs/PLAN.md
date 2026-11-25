@@ -1384,6 +1384,19 @@ when all eight have an answer and what was found is fixed or listed:
         cezası (gün × miktar, çevirme), erteleme ve HAGB, dava ve ceza zamanaşımı, koşullu salıverilme tarihleri, mahsup,
         tekerrür, ön ödeme. Code in `src/alan/hesap/{is,ceza}`; tables added to Resmî tablolar: "Gelir vergisi tarifesi", "SGK ve
         damga oranları". Open: SGK rücu; the old "İnfaz" card is now covered by "Koşullu salıverilme tarihleri".
+      - *Built on `faz5/hesap-diger` (26.11.2026, statute articles read through the legal connector; not yet walked in a browser;
+        every one marked "Ofis onayı bekliyor" until the office confirms a worked example):* Aile ve miras — nafaka artışı,
+        katılma alacağı, değer artış payı, yasal miras payları, saklı pay ve tenkis, veraset ve intikal vergisi. Kira ve taşınmaz —
+        kira artışı, beş yıl sonrası kira tespiti, ecrimisil, tahliye süreleri, tapu harcı, değer artışı kazancı, kamulaştırma
+        bedeli faizi. Tazminat — araç değer kaybı, araç mahrumiyeti, kusura göre paylaştırma, sigorta limiti. Ticaret — toplantı ve
+        karar nisapları, genel kurul çağrı süreleri, yedek akçe ve kâr payı, sermaye artırımı giderleri, çek ve senet zamanaşımı ve
+        faiz, konkordato süreleri, marka ve patent süreleri. Vergi ve idare — vergi gecikme zammı ve faizi, vergi cezasında indirim,
+        idari dava açma süreleri. Code in `src/alan/hesap/{aile,kira,tazminat,ticaret,vergi}`. Tables added to Resmî tablolar (the
+        yönetici fills them): "TÜFE on iki aylık ortalama değişimi", "TÜFE yıllık değişim", "Yİ-ÜFE yıllık değişim", "Kamu bankaları
+        bir yıllık mevduat faizi", "Veraset ve intikal vergisi tarifesi", "Tapu harcı oranları", "Değer artışı kazancı istisnası",
+        "Trafik sigortası limitleri", "Sermaye artırımı giderleri", "Marka yenileme ücretleri". Rate tables are read by the day the
+        form names (the row in force). Open: Yİ-ÜFE endeks values for değer artışı kazancı are typed per calculation (the table kit
+        holds percentages by date, not index numbers); "Pay devrinde vergi ve harç", tasfiye ve birleşme takvimi, tasarım süreleri.
 - [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
       in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
       the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,

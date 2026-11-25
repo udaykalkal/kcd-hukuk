@@ -7,10 +7,16 @@ import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 
-/** The value a table row holds, as the lawyer would type it. */
-function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan): string | undefined {
+/** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
+function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
   if (!alan.tablo) return undefined;
-  return gorunum?.find((t) => t.tanim.ad === alan.tablo?.ad)?.satirlar.find((s) => s.a === alan.tablo?.deger)?.b;
+  const t = gorunum?.find((x) => x.tanim.ad === alan.tablo?.ad);
+  if (!t) return undefined;
+  if (t.tanim.tur !== "oran") return t.satirlar.find((s) => s.a === alan.tablo?.deger)?.b;
+  if (alan.tablo.deger === "*") return t.satirlar.length ? t.satirlar.map((s) => `${s.goster} ${s.b}`).join("\n") : undefined;
+  const gun = alan.tablo.donem ? girilen(alan.tablo.donem) : "";
+  if (!gun) return undefined;
+  return [...t.satirlar].filter((s) => s.a <= gun).sort((x, y) => (x.a < y.a ? 1 : -1))[0]?.b;
 }
 
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
@@ -21,7 +27,8 @@ function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | n
   for (const a of tanim.alanlar) {
     if (!a.tablo || a.istege || sonuc.some((s) => s.ad === a.tablo?.ad)) continue;
     const hepsi = tanim.alanlar.filter((x) => x.tablo?.ad === a.tablo?.ad);
-    const var_ = hepsi.every((x) => deger(x).trim() !== "");
+    const kayit = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);
+    const var_ = kayit?.tanim.tur === "oran" ? kayit.satirlar.length > 0 : hepsi.every((x) => deger(x).trim() !== "");
     if (!var_) {
       sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${yil} girilmedi` });
       continue;
@@ -45,7 +52,11 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
 
   function deger(a: Alan): string {
     if (Object.prototype.hasOwnProperty.call(girdi, a.ad)) return girdi[a.ad] ?? "";
-    return tabloDegeri(gorunum, a) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
+    const donemi = (ad: string): string => {
+      const f = tanim.alanlar.find((x) => x.ad === ad);
+      return f ? deger(f) : "";
+    };
+    return tabloDegeri(gorunum, a, donemi) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
   }
   function yaz(ad: string, v: string) {
     setNot("");

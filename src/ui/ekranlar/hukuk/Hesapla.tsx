@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
-import { isCezaHesabi } from "../../../servis/hesapIsCeza";
+import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
@@ -29,7 +29,7 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   const [modul, setModul] = useState<string | null>(null);
   const secili = HESAP_MODULLERI.find((m) => m.id === modul);
   if (secili) return <ModulSayfasi modul={secili} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setModul(null)} />;
-  const genel = acik ? isCezaHesabi(acik) : undefined;
+  const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;
   if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   return (
