@@ -6,7 +6,7 @@
 .rail { width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden; }
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 2px 0 8px; margin-bottom: 6px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: -.01em; flex: 1; white-space: nowrap; overflow: hidden; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-.brand .mark { width: 22px; height: 22px; border-radius: var(--r-ctl); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: var(--fs-11); font-weight: var(--w-600); flex: none; letter-spacing: 0; }
+.brand .mark { width: 22px; height: 22px; border-radius: var(--r-ctl); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: var(--fs-12); font-weight: var(--w-600); flex: none; letter-spacing: 0; }
 .rail-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: var(--hair) solid var(--line); background: var(--surface); color: var(--ink-3); width: 100%; text-align: left; margin-bottom: 8px; }
 .rail-search:hover { border-color: var(--line-strong); color: var(--ink-2); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
@@ -23,8 +23,8 @@
 .profile:hover { background: var(--hover); }
 .profile .who { min-width: 0; flex: 1; display: grid; }
 .profile .who b { font-weight: var(--w-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.profile .who span { font-size: var(--fs-12); color: var(--ink-3); white-space: nowrap; }
-.proto-tag { font-size: var(--fs-11); color: var(--ink-3); padding: 0 10px 2px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.profile .who span { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
+.proto-tag { font-size: var(--fs-12); color: var(--ink-3); padding: 0 10px 2px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
 .proto-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink-3); flex: none; }
 .rail-handle { align-self: stretch; }
 
@@ -46,7 +46,7 @@
 .topbar h1 a.crumb { color: var(--ink-2); }
 .topbar .tb-r { display: flex; align-items: center; gap: var(--s-2); flex: none; }
 .topbar .phone-only { display: none; }
-.banner { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-6); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-12); border-bottom: var(--hair) solid var(--line); flex: none; }
+.banner { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-6); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-13); border-bottom: var(--hair) solid var(--line); flex: none; }
 .banner .ic { color: var(--warn); }
 .banner .grow { flex: 1; min-width: 0; }
 .view { flex: 1; min-height: 0; overflow: auto; position: relative; }
@@ -96,7 +96,7 @@
     display: grid; grid-template-columns: repeat(6, 1fr); align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 64px;
     background: var(--surface); border-top: var(--hair) solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom));
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-2); font-size: var(--fs-11); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-2); font-size: var(--fs-12); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
   .tabbar a[aria-current="page"] { color: var(--ink); background: var(--hover); }
   .tabbar a .ic { width: 20px; height: 20px; }
   .tabbar .fab-slot { display: flex; align-items: center; justify-content: center; }

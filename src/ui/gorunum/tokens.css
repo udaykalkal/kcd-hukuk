@@ -5,13 +5,15 @@
   /* type */
   --font-ui: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
   --font-paper: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
-  --fs-11: 11px;   /* micro labels: kbd, badges, chart values */
-  --fs-12: 12px;
-  --fs-13: 13px;   /* UI base */
-  --fs-14: 14px;   /* content */
-  --fs-16: 16px;
-  --fs-20: 20px;
-  --fs-26: 26px;
+  /* type scale (U7): body 14, meta 13, floor 12, card title 16, section 20, record title 28 serif */
+  --fs-11: 12px;   /* legacy name, now the floor: nothing is smaller than 12 */
+  --fs-12: 12px;   /* floor: kbd, badges, chart values */
+  --fs-13: 13px;   /* meta */
+  --fs-14: 14px;   /* body */
+  --fs-16: 16px;   /* card title */
+  --fs-20: 20px;   /* section title */
+  --fs-28: 28px;   /* record title (serif) */
+  --fs-26: var(--fs-28); /* legacy name */
   --fs-display: 32px; /* the two big dates */
   --fs-paper: 15.5px; /* document text */
   --lh-tight: 1.25;
@@ -186,7 +188,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: var(--fs-13);
+  font-size: var(--fs-14);
   line-height: var(--lh);
   font-weight: var(--w-400);
   -webkit-font-smoothing: antialiased;
