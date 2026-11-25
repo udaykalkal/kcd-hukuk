@@ -250,8 +250,13 @@ function masrafDeposu(m: Magaza): DosyaDeposu["masraf"] {
     defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) },
     yazilabilir,
     eskiSekmede: eski,
-    odeyenler: ["Büro", "Müvekkil", ...b.burolar.map((x) => x.kod).filter((k) => k !== b.anaBuro), ...b.ekip.filter((e) => e.aktif).map((e) => `${e.ad} (şahsen)`)],
+    odeyenler: masrafOdeyenleri(b),
   };
+}
+
+/** Who may be named as having paid an expense: the büro, the client, the other bürolar and each active lawyer personally. */
+export function masrafOdeyenleri(b: Pick<NonNullable<Magaza["baglanti"]>, "burolar" | "anaBuro" | "ekip">): string[] {
+  return ["Büro", "Müvekkil", ...b.burolar.map((x) => x.kod).filter((k) => k !== b.anaBuro), ...b.ekip.filter((e) => e.aktif).map((e) => `${e.ad} (şahsen)`)];
 }
 
 /** The connection file's AYARLAR and EKİP. Neither has a stamp column, so no plan stamps them. */

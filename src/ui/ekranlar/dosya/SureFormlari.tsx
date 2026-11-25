@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { TebligTuru } from "../../../cekirdek/sure";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
@@ -103,10 +103,16 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
   const [konu, setKonu] = useState("");
   const [kanal, setKanal] = useState("Fiziki");
   const [evrak, setEvrak] = useState(false);
-  const [sureli, setSureli] = useState(false);
   const tur = KANALLAR.find((k) => k.ad === kanal)?.tur ?? "fiziki";
   const h = useSureHesap(simdi, { baslangic: tarih, tebligat: tur });
+  // a rule chosen under the arrival day proposes the süre: the last day is worked out at once and saved with the tebligat
+  const sureli = h.kuralId !== "";
   const sure = sureli ? h.girdi(dosya) : null;
+  const { kuralId, secilen, ivedi, tutuklu, hesapla } = h;
+  useEffect(() => {
+    if (kuralId && tarih && secilen?.n !== null) hesapla();
+    // the calculation reads the values of this render; it runs again only when one of them changes
+  }, [kuralId, tarih, tur, ivedi, tutuklu]); // eslint-disable-line react-hooks/exhaustive-deps
   const o = useOturum();
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
 
@@ -117,13 +123,12 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
     if (ardisik) {
       setKonu("");
       setEvrak(false);
-      setSureli(false);
       h.sifirla();
     }
     onBitti({ etkinlik: y.etkinlik });
   }
 
-  const eksik = !dosya ? "Önce hangi dosya olduğunu seçin." : !tarih || !konu.trim() ? "Tebliğ gününü ve konusunu yazın." : !evrak ? "Evrakı kontrol ettiğinizi işaretleyin." : sureli && !sure ? "Süreyi hesaplayın ya da seçimi kaldırın." : "";
+  const eksik = !dosya ? "Önce hangi dosya olduğunu seçin." : !tarih || !konu.trim() ? "Tebliğ gününü ve konusunu yazın." : !evrak ? "Evrakı kontrol ettiğinizi işaretleyin." : sureli && !sure ? "Süreyi hesaplayın ya da kuralı kaldırın." : "";
 
   return (
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni tebligat">
@@ -142,15 +147,19 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
       <label className="small" htmlFor="tb-konu">Konu</label>
       <input id="tb-konu" className="input" value={konu} onChange={(e) => setKonu(e.target.value)} />
       <label className="small"><input type="checkbox" checked={evrak} onChange={(e) => setEvrak(e.target.checked)} /> Evraktan kontrol ettim</label>
-      <label className="small"><input type="checkbox" checked={sureli} onChange={(e) => setSureli(e.target.checked)} /> Bu tebligatla bir süre başlıyor</label>
-      {sureli ? (
+      {tarih ? (
         <>
+          <p className="small muted">Bu tebliğden bir süre başlıyorsa kuralı seçin; son gün hesaplanır ve tebligatla birlikte kaydedilir.</p>
           <SureAlanlari h={h} tebligGizle />
-          <div className="yn-hesap">
-            <button type="button" className="btn sm" disabled={!h.kuralId || !tarih} onClick={h.hesapla}>Son günü hesapla</button>
-          </div>
-          <SureSonucu h={h} />
-          <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
+          {sureli ? (
+            <>
+              <div className="yn-hesap">
+                <button type="button" className="btn sm" onClick={h.hesapla}>Son günü hesapla</button>
+              </div>
+              <SureSonucu h={h} />
+              <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
+            </>
+          ) : null}
         </>
       ) : null}
       <FormAlt dugme="Tebligatı kaydet" mesgul={komut.calisiyor} devre={eksik !== ""} ipucu={eksik} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />

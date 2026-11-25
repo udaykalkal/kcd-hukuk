@@ -203,7 +203,7 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     const t = await hazir();
     ac(t, "Masraf", { muvekkil: "M-0001" });
     expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText(/M-0001/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "değiştir" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Değiştir" })).toBeTruthy();
     cleanup();
     ac(t, "Duruşma", { muvekkil: "M-0001" });
     expect(screen.getByRole("combobox", { name: "Neyle ilgili?" })).toBeTruthy();
@@ -270,7 +270,7 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     const kart = screen.getByRole("region", { name: "Neyle ilgili?" });
     expect(kart.textContent).toContain("D-0001");
     expect(kart.textContent).toContain("Kurgu Ltd");
-    fireEvent.click(within(kart).getByRole("button", { name: "değiştir" }));
+    fireEvent.click(within(kart).getByRole("button", { name: "Değiştir" }));
     expect(screen.getByRole("combobox", { name: "Neyle ilgili?" })).toBeTruthy();
   });
 
@@ -312,5 +312,133 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
       expect(document.querySelector('input[type="date"]'), k).toBeNull();
       cleanup();
     }
+  });
+});
+
+describe("Yeni: the fields each kind asks, and what they save", () => {
+  it("Görev: who and which hour reach the row with the dosya", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Görev", { dosya: "D-0001" });
+    const f = screen.getByRole("form", { name: "Yeni görev" });
+    fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Vekâletname getir" } });
+    expect((within(f).getByLabelText("Saat (isteğe bağlı)") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "02.12.2026" } });
+    fireEvent.change(within(f).getByLabelText("Saat (isteğe bağlı)"), { target: { value: "09:30" } });
+    const kisi = (within(f).getByLabelText("Sorumlu") as HTMLSelectElement).value;
+    expect(kisi).not.toBe("");
+    await gonder(f, "Görevi kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    const g = sayfa(t, "uygulama", "GÖREVLER");
+    const satir = g[1] ?? [];
+    expect(satir).toContain("09:30");
+    expect(satir[(g[0] ?? []).indexOf("SORUMLU")]).toBe(kisi);
+  });
+
+  it("Toplantı: the place goes into the note of the row", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Toplantı");
+    const f = screen.getByRole("form", { name: "Yeni toplantı" });
+    fireEvent.change(within(f).getByLabelText("Toplantı"), { target: { value: "Uzlaşma görüşmesi" } });
+    fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: "2026-12-02" } });
+    fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: "11:00" } });
+    fireEvent.change(within(f).getByLabelText("Yer veya bağlantı"), { target: { value: "Büro toplantı odası" } });
+    await gonder(f, "Toplantıyı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    expect((sayfa(t, "uygulama", "GÖREVLER")[1] ?? []).join("|")).toContain("Yer: Büro toplantı odası");
+  });
+
+  it("Tahsilat: choosing an unpaid taksit fills the amount and closes that taksit; the makbuz is kept", async () => {
+    const t = await hazir();
+    const a = await t.oturum.komut("anlasmaKaydet", { komutId: "yeni-a1", muvekkil: "M-0001", tutar: 3000000, tur: "dosya", taksitler: [{ vade: "2026-12-01", tutar: 1000000 }, { vade: "2027-01-01", tutar: 2000000 }] });
+    expect(a.yanit.durum).toBe("yazildi");
+    const kapanis = ac(t, "Tahsilat", { dosya: "D-0001" });
+    const f = screen.getByRole("form", { name: "Tahsilat ekle" });
+    const secenek = within(f).getByLabelText("Hangi taksiti ödüyor?") as HTMLSelectElement;
+    expect(secenek.options).toHaveLength(3);
+    fireEvent.change(secenek, { target: { value: secenek.options[1]?.value ?? "" } });
+    expect((within(f).getByLabelText("Tutar (TL)") as HTMLInputElement).value).toBe("10.000,00");
+    fireEvent.change(within(f).getByLabelText("Makbuz (isteğe bağlı)"), { target: { value: "MKB-77" } });
+    await gonder(f, "Tahsilatı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    expect((sayfa(t, "gelir", "KCD Tahsilatlar")[1] ?? []).join("|")).toContain("MKB-77");
+    expect(sayfa(t, "gelir", "TAKSİTLER").map((r) => r.join("|")).join("\n")).toContain("Ödendi");
+  });
+
+  it("Tahsilat: a client with no unpaid taksit is not asked which one", async () => {
+    const t = await hazir();
+    ac(t, "Tahsilat", { dosya: "D-0001" });
+    expect(screen.queryByLabelText("Hangi taksiti ödüyor?")).toBeNull();
+  });
+
+  it("Masraf: who paid, 'müvekkile yansıtılacak' and the receipt state reach the ledger row", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Masraf", { dosya: "D-0001" });
+    const f = screen.getByRole("form", { name: "Masraf ekle" });
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "320,00" } });
+    fireEvent.change(within(f).getByLabelText("Kim ödedi?"), { target: { value: "Büro" } });
+    fireEvent.change(within(f).getByLabelText("Makbuz / fatura"), { target: { value: "Var" } });
+    fireEvent.click(within(f).getByRole("switch", { name: "Müvekkile yansıtılacak" }));
+    await gonder(f, "Masrafı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    const g = sayfa(t, "masraf", "MASRAF DEFTERİ");
+    const son = g[g.length - 1] ?? [];
+    expect(son).toContain("Büro");
+    expect(son).toContain("Büro üstlenir");
+    expect(son).toContain("Var");
+  });
+
+  it("Masraf: 'bir tane daha' keeps the kind and the dosya, empties the amount", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Masraf", { dosya: "D-0001" });
+    const f = screen.getByRole("form", { name: "Masraf ekle" });
+    fireEvent.click(within(f).getByRole("switch", { name: "Kaydedince bir tane daha ekle" }));
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "100,00" } });
+    await gonder(f, "Masrafı kaydet");
+    await waitFor(() => expect(sayfa(t, "masraf", "MASRAF DEFTERİ")).toHaveLength(3));
+    expect(kapanis.sayi).toBe(0);
+    expect((within(f).getByLabelText("Tutar (TL)") as HTMLInputElement).value).toBe("");
+    expect(screen.getByRole("region", { name: "Neyle ilgili?" }).textContent).toContain("D-0001");
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "200,00" } });
+    await gonder(f, "Masrafı kaydet");
+    await waitFor(() => expect(sayfa(t, "masraf", "MASRAF DEFTERİ")).toHaveLength(4));
+  });
+
+  it("Tebligat: the day plus a chosen rule proposes the süre with its arithmetic, and one save writes both rows", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Tebligat", { dosya: "D-0001" });
+    const f = screen.getByRole("form", { name: "Yeni tebligat" });
+    expect(within(f).queryByLabelText("Kural")).toBeNull();
+    fireEvent.change(within(f).getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
+    fireEvent.change(within(f).getByLabelText("Konu"), { target: { value: "Gerekçeli karar" } });
+    fireEvent.click(within(f).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
+    fireEvent.change(within(f).getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    expect(within(f).getByText("Güvenli son gün")).toBeTruthy();
+    await gonder(f, "Tebligatı kaydet");
+    await waitFor(() => expect(kapanis.sayi).toBe(1));
+    expect((sayfa(t, "uygulama", "TEBLİGAT")[1] ?? []).join("|")).toContain("Gerekçeli karar");
+    expect(sayfa(t, "uygulama", "SÜRELER")).toHaveLength(2);
+  });
+
+  it("'Takvime ekle' is on Duruşma, Görev, Toplantı and Süre, and on none of the other kinds", async () => {
+    const t = await hazir();
+    for (const k of ["Duruşma", "Görev", "Toplantı", "Süre"]) {
+      ac(t, k, { dosya: "D-0001" });
+      expect(screen.getByRole("switch", { name: /^Takvime ekle/ }), k).toBeTruthy();
+      cleanup();
+    }
+    for (const k of ["Not", "Tahsilat", "Masraf", "Tebligat"]) {
+      ac(t, k, { dosya: "D-0001" });
+      expect(screen.queryByRole("switch", { name: /^Takvime ekle/ }), k).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("the müvekkil card shows what is waiting to be paid", async () => {
+    const t = await hazir();
+    await t.oturum.komut("anlasmaKaydet", { komutId: "yeni-a2", muvekkil: "M-0001", tutar: 500000, tur: "dosya", taksitler: [{ vade: "2026-12-01", tutar: 500000 }] });
+    ac(t, "Not", { muvekkil: "M-0001" });
+    const kart = screen.getByRole("region", { name: "Neyle ilgili?" });
+    expect(kart.textContent).toContain("Bekleyen taksit");
+    expect(kart.textContent).toContain("5.000,00 TL");
   });
 });

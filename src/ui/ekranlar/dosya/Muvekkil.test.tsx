@@ -398,6 +398,6 @@ describe("Müvekkil page on a connected session", () => {
     fireEvent.click(within(p).getByRole("tab", { name: "Kayıt" }));
     fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("M-0001");
-    expect(within(p).getByRole("button", { name: "değiştir" })).toBeTruthy();
+    expect(within(p).getByRole("button", { name: "Değiştir" })).toBeTruthy();
   });
 });

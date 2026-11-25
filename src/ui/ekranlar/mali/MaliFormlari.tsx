@@ -1,8 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { bol, kurusOku, type Kurus } from "../../../cekirdek/para";
-import { ParaAlani, Pencere, TarihAlani } from "../../ds";
-import { useKomut } from "../../kancalar";
+import { bol, kurusOku, liraMetni, type Kurus } from "../../../cekirdek/para";
+import { masrafOdeyenleri } from "../../../oturum/komutlar";
+import { muvekkilMalisi } from "../../../oturum/maliVeri";
+import { Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
+import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz } from "../ortak/FormAlt";
 
 export interface Secenek {
@@ -98,7 +100,21 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
   const [tutar, setTutar] = useState(on?.tutar ?? "");
   const [yontem, setYontem] = useState("");
   const [aciklama, setAciklama] = useState("");
+  const [makbuz, setMakbuz] = useState("");
+  const [taksit, setTaksit] = useState("");
   const [hata, setHata] = useState("");
+  const o = useOturum();
+  // the instalments this client still owes: one can be chosen, so the payment closes it
+  const bekleyen = useMemo(() => {
+    if (on?.anlasma || !muvekkil || !o.magaza) return [];
+    return (muvekkilMalisi(o.magaza, muvekkil, bugun)?.anlasmalar ?? []).flatMap((a) => a.taksitler.filter((x) => x.durum !== "Ödendi").map((x) => ({ anahtar: `${a.kayitNo}|${x.no}`, anlasma: a.kayitNo, no: x.no, vade: x.vade, tutar: x.tutar })));
+  }, [on?.anlasma, muvekkil, o.magaza, bugun]);
+  const secilenTaksit = bekleyen.find((x) => x.anahtar === taksit);
+  function taksitSec(anahtar: string) {
+    setTaksit(anahtar);
+    const x = bekleyen.find((y) => y.anahtar === anahtar);
+    if (x) setTutar(liraMetni(x.tutar));
+  }
   async function gonder(): Promise<YeniBitti | null> {
     const t = tutarOku(tutar);
     if ("hata" in t) {
@@ -106,19 +122,30 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
       return null;
     }
     const dosyaNo = on?.dosya ?? dosya;
-    const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}) });
+    const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(makbuz.trim() ? { makbuz: makbuz.trim() } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}), ...(secilenTaksit ? { anlasma: secilenTaksit.anlasma, taksit: secilenTaksit.no } : {}) });
     setHata("");
     if (!y || y.yanit.durum === "reddedildi") return null;
     if (ardisik) {
       setTutar("");
       setYontem("");
       setAciklama("");
+      setMakbuz("");
+      setTaksit("");
     }
     return { etkinlik: y.etkinlik };
   }
   return (
     <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Tahsilatı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
+      {bekleyen.length > 0 ? (
+        <>
+          <label className="small" htmlFor="th-taksit">Hangi taksiti ödüyor?</label>
+          <select id="th-taksit" className="select" value={taksit} onChange={(e) => taksitSec(e.target.value)}>
+            <option value="">Taksite bağlama</option>
+            {bekleyen.map((x) => <option key={x.anahtar} value={x.anahtar}>{x.anlasma} · {x.no}. taksit · {x.vade ? x.vade.split("-").reverse().join(".") : "vadesiz"} · {liraMetni(x.tutar)} TL</option>)}
+          </select>
+        </>
+      ) : null}
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="th-tarih">Tarih</label>
@@ -133,6 +160,8 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
       <select id="th-yontem" className="select" value={yontem} onChange={(e) => setYontem(e.target.value)}>
         {YONTEM.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
+      <label className="small" htmlFor="th-makbuz">Makbuz (isteğe bağlı)</label>
+      <input id="th-makbuz" className="input" placeholder="Makbuz numarası veya bağlantısı" value={makbuz} onChange={(e) => setMakbuz(e.target.value)} />
       <label className="small" htmlFor="th-aciklama">Açıklama</label>
       <input id="th-aciklama" className="input" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
     </FormKabi>
@@ -207,19 +236,26 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
   const [nevi, setNevi] = useState("Masraf");
   const [tutar, setTutar] = useState("");
   const [aciklama, setAciklama] = useState("");
+  const [odeyen, setOdeyen] = useState("");
+  const [yansit, setYansit] = useState(true);
+  const [belge, setBelge] = useState("");
   const [hata, setHata] = useState("");
+  const o = useOturum();
+  const odeyenler = o.magaza?.baglanti ? masrafOdeyenleri(o.magaza.baglanti) : [];
   async function gonder(): Promise<YeniBitti | null> {
     const t = tutarOku(tutar);
     if ("hata" in t) {
       setHata(t.hata);
       return null;
     }
-    const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}) });
+    const masrafMi = nevi === "Masraf";
+    const y = await komut.calistir("masrafEkle", { muvekkil, tarih, nevi, tutar: t.kurus, ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosya ? { dosya } : {}), ...(odeyen ? { odeyen } : {}), ...(masrafMi ? { tahsil: yansit ? "Müvekkil" : "Büro üstlenir" } : {}), ...(belge ? { belgeDurumu: belge } : {}) });
     setHata("");
     if (!y || y.yanit.durum === "reddedildi") return null;
     if (ardisik) {
       setTutar("");
       setAciklama("");
+      setBelge("");
     }
     return { etkinlik: y.etkinlik };
   }
@@ -241,8 +277,25 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
           <ParaAlani id="mh-tutar" deger={tutar} onDegis={setTutar} />
         </div>
       </div>
+      {odeyenler.length > 0 ? (
+        <>
+          <label className="small" htmlFor="mh-odeyen">Kim ödedi?</label>
+          <select id="mh-odeyen" className="select" value={odeyen} onChange={(e) => setOdeyen(e.target.value)}>
+            <option value="">Belirtilmedi</option>
+            {odeyenler.map((x) => <option key={x} value={x}>{x}</option>)}
+          </select>
+        </>
+      ) : null}
+      <label className="small" htmlFor="mh-belge">Makbuz / fatura</label>
+      <select id="mh-belge" className="select" value={belge} onChange={(e) => setBelge(e.target.value)}>
+        <option value="">Belirtilmedi</option>
+        <option value="Var">Var</option>
+        <option value="Bekleniyor">Bekleniyor</option>
+        <option value="Yok">Yok</option>
+      </select>
       <label className="small" htmlFor="mh-aciklama">Açıklama</label>
       <input id="mh-aciklama" className="input" value={aciklama} onChange={(e) => setAciklama(e.target.value)} />
+      {nevi === "Masraf" ? <Anahtar etiket="Müvekkile yansıtılacak" acik={yansit} onDegis={setYansit} /> : null}
     </FormKabi>
   );
 }

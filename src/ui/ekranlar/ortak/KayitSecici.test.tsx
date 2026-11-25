@@ -33,31 +33,31 @@ const ikisi = { dosya: true, muvekkil: true };
 
 describe("KayitSecici: what is offered", () => {
   it("finds a dosya by the client's name, the other side, the court, the esas, the number or the subject, Turkish letters folded", () => {
-    expect(adaylar(OFIS, "sukru", ikisi).map((a) => a.no)).toEqual(["D-0101", "D-0102", "M-0010"]);
-    expect(adaylar(OFIS, "ışık", { dosya: true, muvekkil: false }).map((a) => a.no)).toEqual(["D-0101"]);
-    expect(adaylar(OFIS, "izmir", ikisi).map((a) => a.no)).toEqual(["D-0103"]);
-    expect(adaylar(OFIS, "2026/77", ikisi).map((a) => a.no)).toEqual(["D-0103"]);
-    expect(adaylar(OFIS, "d-0102", ikisi).map((a) => a.no)).toEqual(["D-0102"]);
-    expect(adaylar(OFIS, "tapu", ikisi).map((a) => a.no)).toEqual(["D-0102"]);
+    expect(adaylar(OFIS, "sukru", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["D-0102", "D-0101", "M-0010"]);
+    expect(adaylar(OFIS, "ışık", { dosya: true, muvekkil: false }, "2026-11-24").map((a) => a.no)).toEqual(["D-0101"]);
+    expect(adaylar(OFIS, "izmir", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["D-0103"]);
+    expect(adaylar(OFIS, "2026/77", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["D-0103"]);
+    expect(adaylar(OFIS, "d-0102", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["D-0102"]);
+    expect(adaylar(OFIS, "tapu", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["D-0102"]);
   });
 
-  it("lists nothing until something is typed, keeps open dosyalar first, leaves out passive clients and stops at eight", () => {
-    expect(adaylar(OFIS, "  ", ikisi)).toEqual([]);
-    expect(adaylar(OFIS, "çelik", { dosya: true, muvekkil: false }).map((a) => a.no)).toEqual(["D-0101", "D-0102"]);
-    expect(adaylar(OFIS, "eski", ikisi)).toEqual([]);
+  it("lists nothing until something is typed, ranks as the ⌘K search does, finds a passive client too and stops at five a group", () => {
+    expect(adaylar(OFIS, "  ", ikisi, "2026-11-24")).toEqual([]);
+    expect(adaylar(OFIS, "çelik", { dosya: true, muvekkil: false }, "2026-11-24").map((a) => a.no)).toEqual(["D-0102", "D-0101"]);
+    expect(adaylar(OFIS, "eski", ikisi, "2026-11-24").map((a) => a.no)).toEqual(["M-0012"]);
     const cok: OfisIzgara = { ...OFIS, davalar: [DAVA, ...Array.from({ length: 12 }, (_, i) => [`D-${200 + i}`, "Toplu Müvekkil", "M-0020", "Derdest", "", "", "", "", "", ""])] };
-    expect(adaylar(cok, "toplu", { dosya: true, muvekkil: false })).toHaveLength(8);
+    expect(adaylar(cok, "toplu", { dosya: true, muvekkil: false }, "2026-11-24")).toHaveLength(5);
   });
 
   it("offers dosyalar only, müvekkiller only or both, as the form asks", () => {
-    expect(adaylar(OFIS, "mavi", { dosya: true, muvekkil: false }).map((a) => a.tur)).toEqual(["dosya"]);
-    expect(adaylar(OFIS, "mavi", { dosya: false, muvekkil: true }).map((a) => a.tur)).toEqual(["muvekkil"]);
-    expect(adaylar(OFIS, "mavi", ikisi).map((a) => a.tur)).toEqual(["dosya", "muvekkil"]);
+    expect(adaylar(OFIS, "mavi", { dosya: true, muvekkil: false }, "2026-11-24").map((a) => a.tur)).toEqual(["dosya"]);
+    expect(adaylar(OFIS, "mavi", { dosya: false, muvekkil: true }, "2026-11-24").map((a) => a.tur)).toEqual(["muvekkil"]);
+    expect(adaylar(OFIS, "mavi", ikisi, "2026-11-24").map((a) => a.tur)).toEqual(["dosya", "muvekkil"]);
   });
 
   it("writes two lines for each: the title, then court · esas · number (or number and open dosyalar for a client)", () => {
-    const [d, m] = adaylar(OFIS, "mavi", ikisi);
-    expect(d).toMatchObject({ baslik: "Mavi Gıda – Kırmızı Ltd.", alt: "İzmir 1. Asliye Ticaret · 2026/77 · D-0103" });
+    const [d, m] = adaylar(OFIS, "mavi", ikisi, "2026-11-24");
+    expect(d).toMatchObject({ baslik: "Mavi Gıda – Kırmızı Ltd. · Alacak", alt: "İzmir 1. Asliye Ticaret · 2026/77 · D-0103" });
     expect(m).toMatchObject({ baslik: "Mavi Gıda", alt: "M-0011 · 1 açık dosya" });
   });
 });

@@ -1083,7 +1083,7 @@ when all eight have an answer and what was found is fixed or listed:
       place, which anlaşma a tahsilat pays, makbuz, who paid a masraf, yansıtılacak mı — the commands do not store
       them yet (they come with the database's fuller records); "Takvime ekle"; Takvim's and Mali's own add buttons
       still open their own pop-ups.
-- [ ] **5.4e "Yeni" adds everything (original task)** (owner, 24.11.2026 night, looking at the window: "ability to add masraf, görev,
+- [~] **5.4e "Yeni" adds everything (original task; second pass 25.11.2026: all but the items below)** (owner, 24.11.2026 night, looking at the window: "ability to add masraf, görev,
       event etc., and the relevant details underneath once selected"). Today only Dosya and Müvekkil work; six kinds
       are greyed out and Masraf and Toplantı are not offered at all. The window becomes the one place to add anything:
       - **Kinds:** Dosya, Müvekkil, Duruşma, Görev, Toplantı / Etkinlik, Süre, Not, Tahsilat, Masraf, Tebligat, Belge.
@@ -1103,6 +1103,17 @@ when all eight have an answer and what was found is fixed or listed:
         kind and the same dosya (three masraf in a row is common).
       - The forms that exist elsewhere (duruşma on Takvim, tahsilat / anlaşma / masraf on Mali, görev and not on the
         dosya's İş tab, süre on the dosya) are the same components here, not second copies (audit question 4).
+      - **Second pass 25.11.2026 (branch `faz5/yeni-hepsi-2`, `tam` exit 0, looked at in a browser: Tahsilat, Masraf, Tebligat,
+        Toplantı in Gökyüzü light at 1366 and 390 on the made-up build):** "Neyle ilgili?" is the ⌘K search itself (`ara`),
+        and the chosen record shows the same card whether it was searched or came from the page (the second, shorter card is
+        gone); a müvekkil card also shows the waiting taksit amount and the expense balance. Görev asks sorumlu and hour
+        (hour only once a day is chosen: the command needs it); Toplantı asks place or link (kept in the row's note);
+        Tahsilat asks which unpaid taksit it pays (fills the amount, closes the taksit) and the makbuz; Masraf asks who paid,
+        makbuz/fatura state and "Müvekkile yansıtılacak" (written as TAHSİL EDİLECEK); Tebligat: with the day typed, a chosen
+        rule works out the süre at once with its arithmetic and one save writes both rows. Tests per kind added in
+        `YeniKalemler.test.tsx`. **Not done, because no sheet column or command holds it:** Görev öncelik, Toplantı reminder
+        and people list (guests are the calendar line), Masraf KATEGORİ (the ledger has no such column; the kind is
+        Masraf/Avans). Still open: Takvim's own add button and Mali's "Anlaşma ekle" window are separate pop-ups.
 - [ ] **5.13 Speed pass over the whole product** (owner, 24.11.2026 night: "check everything and make everything **Defect to fix first (25.11.2026):** on the publishing machine the unit tests take about 80 of their 120 seconds and one run went over (a publish failed, the next passed); the slowest files are the UI tests (`KayitEylemleri`, `Ictihat`, `yazma`, `AsistanSayfa`, `BelgePencere`) — cut their waits, do not raise the limit.
       faster… how it can feel and be faster"). Measured first, then fixed, one line per item in the note:
       - *What is known already:* a save costs about a dozen Sheets requests and several seconds, and this device may
