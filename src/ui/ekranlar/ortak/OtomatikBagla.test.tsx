@@ -53,21 +53,21 @@ const ac = (t: SahteOturum) =>
     </OturumSaglayici>,
   );
 const satirlar = (t: SahteOturum) => t.sheets.hucreler(GELIR, "KCD Tahsilatlar");
-/** The line under the Eşleşmemiş card opens the pop-up on the chip of the automatic ties. */
+/** The Eşleşmemiş button opens the pop-up; its chip "Otomatik bağlananlar" shows the automatic ties. */
 const otomatigeAc = async () => {
   fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-  fireEvent.click(await screen.findByRole("button", { name: /satır otomatik bağlandı · gözden geçir/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ }));
   const p = await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" });
-  await within(p).findByRole("button", { name: /^Otomatik bağlananlar \(\d+\)$/ });
+  fireEvent.click(await within(p).findByRole("button", { name: /^Otomatik bağlananlar \(\d+\)$/ }));
   return p;
 };
 
 describe("Mali › Otomatik bağlananlar", () => {
-  it("the badge counts only the truly unmatched; the line under the card counts the automatic; the pop-up opens on that chip", async () => {
+  it("the badge counts only the truly unmatched; the pop-up has a chip for the automatic ties", async () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+$/ });
+    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ });
     expect(dugme.textContent).toContain("1");
     expect(dugme.getAttribute("title")).toMatch(/^1 satır/);
     const p = await otomatigeAc();
@@ -78,7 +78,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     expect(g.textContent).toContain("1.500,00 TL");
     expect(g.textContent).toContain("2 satır");
     expect(g.textContent).toContain("Neden: ");
-    expect(g.textContent).toContain("Tabloda yazan: Müvekkil: Borsan");
+    expect(g.textContent).toContain("Tabloda yazanMüvekkil: Borsan");
     expect(within(g).getByRole("button", { name: "Doğru" })).toBeTruthy();
     expect(within(g).getByRole("button", { name: "Yanlış — ayır" })).toBeTruthy();
     expect(within(p).getByRole("button", { name: "Hepsini doğrula" })).toBeTruthy();
@@ -144,7 +144,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     await waitFor(() => expect(within(d).getByRole("status").textContent).toContain("Borsan ayrıldı; artık otomatik bağlanmayacak."));
     expect(within(d).queryByRole("button", { name: /^Otomatik bağlananlar/ })).toBeNull();
     expect(within(d).getByRole("button", { name: "Tahsilat (3)" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+$/ }).textContent).toContain("3");
+    expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+/ }).textContent).toContain("3");
     t.hava.yazdiktanSonraOku = null;
     fireEvent.click(within(d).getByRole("button", { name: "Geri al" }));
     await waitFor(() => expect(within(d).getByRole("button", { name: /Otomatik bağlananlar/ }), d.textContent ?? "").toBeTruthy());

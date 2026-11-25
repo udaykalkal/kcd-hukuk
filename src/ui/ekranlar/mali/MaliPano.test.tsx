@@ -96,26 +96,25 @@ describe("Mali › Özet", () => {
     expect(screen.queryByRole("region", { name: "Eşleşmemiş kayıtlar" })).toBeNull();
   });
 
-  it("the tabs are Özet, Gelir, Masraf, Anlaşmalar, Müvekkile göre, and each strip's figures equal the Özet cards of the same period", async () => {
+  it("the tabs are Özet, Gelir, Masraf, Anlaşmalar, Müvekkile göre; Gelir and Masraf each have their own cards and repeat none of the Özet", async () => {
     ac(await hazir());
     expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Özet", "Gelir", "Masraf", "Anlaşmalar", "Müvekkile göre"]);
-    const ozetNet = (await kart(/Tahsilat \(net\)/)).textContent;
-    const ozetGider = (await kart(/Masraf gideri/)).textContent;
+    await kart(/Tahsilat \(net\)/);
     fireEvent.click(screen.getByRole("tab", { name: "Gelir" }));
-    expect((await kart(/Tahsilat \(net\)/)).textContent).toBe(ozetNet);
+    const g = await screen.findByRole("region", { name: "Gelir kartları" });
+    expect(g.textContent).toContain("Tahsilat · bu yıl27.600,00 TL");
+    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "Masraf" }));
-    expect((await kart(/Masraf gideri/)).textContent).toBe(ozetGider);
+    expect(screen.queryByRole("button", { name: /Masraf gideri/ })).toBeNull();
   });
 
-  it("the strip can be hidden and the choice is kept", async () => {
+  it("a Gelir card opens the rows behind it", async () => {
     ac(await hazir());
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    await kart(/Tahsilat \(net\)/);
-    fireEvent.click(screen.getByRole("button", { name: "Özeti gizle" }));
-    expect(screen.queryByRole("button", { name: /Tahsilat \(net\)/ })).toBeNull();
-    expect(localStorage.getItem("kcd2:mali:ozetGizli")).toBe("1");
-    fireEvent.click(screen.getByRole("button", { name: "Özeti göster" }));
-    expect(await kart(/Tahsilat \(net\)/)).toBeTruthy();
+    const g = await screen.findByRole("region", { name: "Gelir kartları" });
+    fireEvent.click(within(g).getByRole("button", { name: /Tahsilat · bu yıl/ }));
+    const p = await screen.findByRole("dialog", { name: "Tahsilat · bu yıl" });
+    expect(p.textContent).toContain("Haksan");
   });
 
   it("the month chart exposes its numbers as a table, with last year beside", async () => {
@@ -137,25 +136,17 @@ describe("Mali › Özet", () => {
     expect(p.textContent).toContain("Haksan");
   });
 
-  it("the biggest müvekkiller are drawn as bars with their share", async () => {
+  it("the ten who paid most are a table with their share; the unmatched rows are the last line and open Eşleşmemiş", async () => {
     ac(await hazir());
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
-    expect(within(k).getByRole("button", { name: /^Kurgu Ltd \(%/ })).toBeTruthy();
-  });
-
-  it("the bars of the biggest müvekkiller add up to the Tahsilat (net) card: the unmatched rows are the last, warning bar, and open Eşleşmemiş", async () => {
-    ac(await hazir());
-    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
-    const kurgu = within(k).getByRole("button", { name: /^Kurgu Ltd \(%.*: 10\.000,00 TL/ });
-    const es = within(k).getByRole("button", { name: /^Eşleşmemiş \(%.*: 17\.600,00 TL/ });
-    expect(kurgu).toBeTruthy();
-    expect(es.getAttribute("class")).toContain("cb-uyari");
-    // 10.000,00 + 17.600,00 = the card's 27.600,00
-    expect(await kart(/^27\.600,00 TL\s*Tahsilat \(net\)/)).toBeTruthy();
+    const k = await screen.findByRole("region", { name: "En çok ödeyen müvekkiller" });
+    const t = within(k).getByRole("table", { name: "En çok ödeyen müvekkiller" });
+    const kurgu = within(t).getByText("Kurgu Ltd.").closest("tr");
+    expect(kurgu?.textContent).toContain("10.000,00 TL");
+    expect(kurgu?.textContent).toContain("%");
+    const es = within(t).getByRole("button", { name: "Müvekkile bağlanmamış" });
+    expect(es.closest("tr")?.textContent).toContain("17.600,00 TL");
     fireEvent.click(es);
-    // the bar opens the Gelir tab's Eşleşmemiş pop-up
     expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
     expect(location.hash).toContain("p=eslesmemis");
   });
@@ -208,7 +199,7 @@ describe("Mali › Müvekkile göre", () => {
 
   it("a müvekkil's name links to its page on the Mali tab", async () => {
     const t = await tablo();
-    expect(within(t).getByRole("link", { name: "Kurgu Ltd" }).getAttribute("href")).toBe("#dosyalar?m=M-0001&s=mali");
+    expect(within(t).getByRole("link", { name: "Kurgu Ltd." }).getAttribute("href")).toBe("#dosyalar?m=M-0001&s=mali");
   });
 
   it("the Eşleşmemiş row is a real row: the 17.600,00 TL is on it", async () => {
@@ -243,7 +234,7 @@ describe("Mali › Müvekkile göre", () => {
 
   it("a negative balance is in the danger tone and the zero cells read —", async () => {
     const t = await tablo();
-    const satir = within(t).getByRole("link", { name: "Kurgu Ltd" }).closest("tr") as HTMLElement;
+    const satir = within(t).getByRole("link", { name: "Kurgu Ltd." }).closest("tr") as HTMLElement;
     expect(satir.querySelector(".mali-eksi")?.textContent).toBe("-1.200,00 TL");
     expect(satir.textContent).toContain("—");
   });

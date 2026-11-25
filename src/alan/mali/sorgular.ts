@@ -1,4 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
+import { gorunenTaraf } from "../yazim";
 import { ayOku, ayinSonGunu } from "../../cekirdek/donem";
 import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOzet, MaliSatir, MaliSecenek, MasrafGirdi, Para, Secim, TahsilatGirdi, TaksitOzeti } from "./tip";
 
@@ -143,7 +144,11 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
   const sorumluDe = (own: string, muv: string): string => own.trim() || muvler.get(muv)?.sorumlu.trim() || "";
   const filtreOk = (muv: string, sorumlu: string): boolean =>
     (buroSec.length === 0 || (muv !== "" && (muvler.get(muv)?.buro ?? []).some((b) => buroSec.includes(b)))) && (sorSec.length === 0 || sorSec.includes(sorumlu === "" ? SORUMLUSUZ : sorumlu));
-  const adDe = (muv: string, yazilan: string, ham: string): string => muvler.get(muv)?.ad.trim() || yazilan.trim() || ham.trim();
+  /** A client's name as it is shown (display only: capitals typed in the sheet read as a name); a bare number stays as it is. */
+  const adDe = (muv: string, yazilan: string, ham: string): string => {
+    const ad = muvler.get(muv)?.ad.trim() || yazilan.trim();
+    return ad ? gorunenTaraf(ad) : ham.trim();
+  };
 
   const e: Evren = { th: [], ms: [], tk: [], tsTh: [], tsMs: [], gecersizTh: [], gecersizMs: [] };
   for (const t of g.tahsilatlar) {
@@ -262,14 +267,14 @@ export function grupla(g: MaliGirdi, s: MaliSecenek, tur: GrupTuru): GrupSonucu 
   const satirKur = (anahtar: string, x: { th: TK[]; ms: MK[]; tk: XK[]; kalemler: Kalem[] }): GrupSatiri => {
     const ilk = x.kalemler.find((k) => k.ad !== "") ?? x.kalemler[0];
     const m = tur === "muvekkil" ? muvler.get(anahtar) : undefined;
-    const harf = anahtar === "" ? (tur === "muvekkil" ? "Eşleşmemiş" : tur === "dosya" ? "Dosyasız" : SORUMLUSUZ) : tur === "dosya" ? (x.kalemler[0]?.dosya ?? anahtar) : tur === "sorumlu" ? anahtar : (m?.ad.trim() || ilk?.ad || anahtar);
+    const harf = anahtar === "" ? (tur === "muvekkil" ? "Eşleşmemiş" : tur === "dosya" ? "Dosyasız" : SORUMLUSUZ) : tur === "dosya" ? (x.kalemler[0]?.dosya ?? anahtar) : tur === "sorumlu" ? anahtar : (m?.ad.trim() ? gorunenTaraf(m.ad.trim()) : ilk?.ad || anahtar);
     const gider = toplaSayi(x.ms, (k) => k.gider);
     const avans = toplaSayi(x.ms, (k) => k.gelir);
     const muvNo = tur === "muvekkil" ? (m?.no ?? anahtar) : (x.kalemler.find((k) => k.muv !== "")?.muv ?? "");
     return {
       anahtar,
       ad: harf,
-      altAd: tur === "dosya" ? (muvler.get(muvNo)?.ad.trim() ?? ilk?.ad ?? "") : "",
+      altAd: tur === "dosya" ? (gorunenTaraf(muvler.get(muvNo)?.ad.trim() ?? "") || (ilk?.ad ?? "")) : "",
       muvekkilNo: muvNo,
       tahsilat: topla(x.th, (k) => k.kod, (k) => k.net),
       tahsilatAdet: x.th.length,
