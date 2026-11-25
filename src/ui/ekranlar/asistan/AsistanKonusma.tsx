@@ -450,6 +450,13 @@ export function AsistanKonusma({
         )}
       </div>
       <div className="as-comp">
+        {modelli && mesaj.length > 0 ? (
+          <div className="ag-hizli" role="group" aria-label="Hızlı işler">
+            {HIZLI.slice(0, 4).map((h) => (
+              <button key={h.ad} type="button" className="btn sm" disabled={gonderiliyor} onClick={() => hizliIs(h)}>{h.ad}</button>
+            ))}
+          </div>
+        ) : null}
         {secenekler}
         {cipler}
         <div className="composer big">

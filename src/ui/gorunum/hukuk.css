@@ -55,3 +55,4 @@
 
 .hk-yigin { display: grid; gap: var(--s-4); }
 .hk-yigin > .lk + .lk { margin-top: 0; }
+.hk-iki > .lk + .lk { margin-top: 0; }

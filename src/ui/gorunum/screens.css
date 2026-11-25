@@ -418,7 +418,8 @@
 .as2-ben { align-self: flex-end; max-width: min(85%, 640px); margin: var(--s-3) 0 var(--s-2) auto; padding: var(--s-2) var(--s-4); border-radius: 18px 18px 6px 18px; background: var(--accent-solid); color: var(--on-accent); width: fit-content; }   /* the person's own words: an accent bubble, as in Messages */
 .as2-ben p { margin: 0; }
 /* the assistant's answer: a white bubble at the left, as the person's is an accent one at the right */
-.as2-model { width: fit-content; max-width: min(92%, 720px); margin: 0 auto var(--s-3) 0; padding: var(--s-2) var(--s-4); border-radius: 18px 18px 18px 6px; background: var(--surface); box-shadow: var(--card-shadow); }
+.as2-model { width: 100%; max-width: 720px; margin: 0 auto var(--s-3) 0; padding: var(--s-1) 0; border-radius: 0; background: none; box-shadow: none; }
+.as2-model .as2-kapsam { display: inline-flex; padding: 2px 10px; border-radius: 999px; background: var(--fill); color: var(--ink-2); }
 .ym { color: var(--ink); line-height: 1.55; }
 .ym-p { margin: 0 0 var(--s-2); white-space: normal; }
 .ym-baslik { margin: var(--s-3) 0 var(--s-1); font-weight: var(--w-600); white-space: normal; }
