@@ -536,3 +536,6 @@ select:not([class]):focus, textarea:not([class]):focus { border-color: var(--acc
 }
 /* a drop-down that carries the text-box class still shows its arrow */
 select.input { appearance: none; -webkit-appearance: none; padding-right: 28px; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
+
+/* a link inside running text is told apart by more than colour (axe link-in-text-block) */
+p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }

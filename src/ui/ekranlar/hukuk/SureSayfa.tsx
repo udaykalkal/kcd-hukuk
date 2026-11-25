@@ -97,7 +97,15 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
               <div className="field">
                 <label htmlFor="sh-gun">{teblig === "uets" ? "Ulaşma günü" : "Tebliğ günü"}</label>
                 <div className="hk-gun">
-                  <input className="input num" id="sh-gun" placeholder="GG.AA.YYYY" inputMode="numeric" autoComplete="off" value={gun} onChange={(e) => degis(() => setGun(e.target.value))} /> // katman: baslik-degil
+                  <input
+                    className="input num"
+                    id="sh-gun"
+                    placeholder="GG.AA.YYYY" // katman: baslik-degil
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={gun}
+                    onChange={(e) => degis(() => setGun(e.target.value))}
+                  />
                   <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(bugunIso)))}>Bugün</button>
                   <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(gunEkle(bugunIso, -1))))}>Dün</button>
                 </div>

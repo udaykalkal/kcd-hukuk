@@ -39,7 +39,8 @@
 .hk-bos { margin: 0; }
 .hk-eylem { margin-top: var(--s-4); flex-wrap: wrap; }
 .hk-gun { display: flex; gap: var(--s-2); align-items: center; }
-.hk-gun .input { flex: 1 1 auto; min-width: 0; }
+.hk-gun .input { flex: 1 1 auto; min-width: 11ch; }
+.field:has(> .hk-gun) { grid-column: span 2; }
 .hk-secenek { display: grid; gap: var(--s-2); }
 
 /* Resmî tablolar: one row per table */

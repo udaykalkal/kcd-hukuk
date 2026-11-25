@@ -242,10 +242,10 @@ const YOLCULUKLAR = [
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       await bildirim.waitFor();
       bekle(((await bildirim.textContent()) ?? "").includes("Kaydedildi"), "Kaydedildi demeli");
-      await sayfa.locator(".dh-chips").getByText("Kapandı").waitFor();
+      await sayfa.locator(".dyh-chips").getByText("Kapandı").waitFor();
       await sayfa.getByRole("button", { name: "Geri al" }).click();
       await sayfa.getByText("Geri alındı").waitFor();
-      await sayfa.locator(".dh-chips").getByText("Derdest").waitFor();
+      await sayfa.locator(".dyh-chips").getByText("Derdest").waitFor();
       bekle((await sayfa.getByRole("button", { name: "Geri al" }).count()) === 0, "geri alınanın geri alması sunulmamalı");
       await baglam.close();
       return sorunlar;
@@ -262,10 +262,10 @@ const YOLCULUKLAR = [
       await uyari.waitFor();
       const metin = (await uyari.textContent()) ?? "";
       bekle(metin.includes('tabloda "İstinaf"') && metin.includes('sizin "Kapandı"'), "iki değer de görünmeli");
-      bekle((await sayfa.locator(".dh-chips").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
+      bekle((await sayfa.locator(".dyh-chips").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
       await sayfa.getByRole("button", { name: "Tablodakini koru" }).click();
       await uyari.waitFor({ state: "detached" });
-      await sayfa.locator(".dh-chips").getByText("İstinaf").waitFor();
+      await sayfa.locator(".dyh-chips").getByText("İstinaf").waitFor();
       await baglam.close();
       return sorunlar;
     },
@@ -299,7 +299,7 @@ const YOLCULUKLAR = [
       const u = new URL(sayfa.url());
       u.hash = "#dosyalar?k=D-0001";
       await sayfa.goto(u.toString());
-      await sayfa.locator(".dh-chips").getByText("Kapandı").waitFor();
+      await sayfa.locator(".dyh-chips").getByText("Kapandı").waitFor();
       await baglam.close();
       return sorunlar;
     },
