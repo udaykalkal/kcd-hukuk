@@ -201,6 +201,21 @@ export function ekipEpostalari(satirlar) {
   return satirlar.slice(1).filter((r) => kucuk(r[e]) && !(a >= 0 && kucuk(r[a]).startsWith("h"))).map((r) => kucuk(r[e]));
 }
 
+/**
+ * The e-mails of the active team members, from where the office keeps its EKİP tab: the database when `kaynak` is "veritabani" (the
+ * tab store of the relay, no Google call), else the sheet. A database that cannot answer (no copy yet, an error) falls back to the
+ * sheet, so nobody is locked out by a half-moved office. Returns null when neither answers.
+ */
+export async function ekipListesi({ kaynak, ortam = "deneme", baglanti, depo, sheets }) {
+  const aralik = "'EKİP'!A1:Z300";
+  if (kaynak === "veritabani" && depo) {
+    const r = await depo.okuCok(ortam, baglanti, [aralik]).catch(() => null);
+    if (r?.ok && Array.isArray(r.degerler?.[0])) return ekipEpostalari(r.degerler[0]);
+  }
+  const g = await sheets(aralik);
+  return g ? ekipEpostalari(g) : null;
+}
+
 function cerezOku(baslik, ad) {
   for (const p of String(baslik ?? "").split(";")) {
     const [k, ...v] = p.trim().split("=");
@@ -772,6 +787,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_TABLOLAR) a.tablolar = e.KCD_TABLOLAR.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_YONETICILER) a.yoneticiler = e.KCD_YONETICILER.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
+    if (e.KCD_EKIP_KAYNAGI) a.ekipKaynagi = e.KCD_EKIP_KAYNAGI;
+    if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
       try {
@@ -790,12 +807,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const a = ayar();
     if (!a.baglanti) return false;
     if (!ekip || ekip.bitis < Date.now()) {
-      const t = await erisimAl();
-      if (!t) return false;
-      const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` } });
-      const g = await y.json().catch(() => ({}));
-      if (y.status !== 200) return false;
-      ekip = { epostalar: ekipEpostalari(g.values ?? []), bitis: Date.now() + 60_000 };
+      const sheets = async () => {
+        const t = await erisimAl();
+        if (!t) return null;
+        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` } });
+        const g = await y.json().catch(() => ({}));
+        return y.status === 200 ? (g.values ?? []) : null;
+      };
+      const epostalar = await ekipListesi({ kaynak: a.ekipKaynagi, ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo, sheets: () => sheets() });
+      if (!epostalar) return false;
+      ekip = { epostalar, bitis: Date.now() + 60_000 };
     }
     return ekip.epostalar.includes(kucuk(eposta));
   }

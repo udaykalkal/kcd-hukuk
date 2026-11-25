@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { firestoreSahte } from "./firestoreSahte.mjs";
-import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, ekipListesi, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -965,4 +965,18 @@ test("tablo deposu yolları: girişsiz 401, üye kopyalayamaz, yönetici kopyala
   const ayni = await gonder("ofis", "uye@example.test", { ortam: "deneme", dosyalar: ["dosya-1"], surum: o.surum });
   assert.deepEqual(await ayni.json(), { degismedi: true, surum: o.surum });
   await a.kapat();
+});
+
+test("ekipListesi: who may sign in is read from the database when the office is there, from the sheet otherwise, and a silent database falls back to the sheet", async () => {
+  const EKIP = [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "Ayse@Example.test", "E"], ["XX", "eski@example.test", "H"]];
+  const cagrilar = [];
+  const depo = (r) => ({ okuCok: async (...a) => (cagrilar.push(a), r) });
+  const sheets = async () => [["KISA AD", "E-POSTA"], ["SH", "sayfadan@example.test"]];
+  const g = { baglanti: "bag-1", sheets };
+  assert.deepEqual(await ekipListesi({ ...g, kaynak: "veritabani", depo: depo({ ok: true, degerler: [EKIP] }) }), ["ayse@example.test"]);
+  assert.deepEqual(cagrilar[0], ["deneme", "bag-1", ["'EKİP'!A1:Z300"]]);
+  assert.deepEqual(await ekipListesi({ ...g, kaynak: "tablo", depo: depo({ ok: true, degerler: [EKIP] }) }), ["sayfadan@example.test"]);
+  assert.deepEqual(await ekipListesi({ ...g, kaynak: "veritabani", depo: depo({ ok: false, kod: "dosya_yok" }) }), ["sayfadan@example.test"]);
+  assert.deepEqual(await ekipListesi({ ...g, kaynak: "veritabani", depo: { okuCok: async () => { throw new Error("x"); } } }), ["sayfadan@example.test"]);
+  assert.equal(await ekipListesi({ baglanti: "b", kaynak: "tablo", sheets: async () => null }), null);
 });

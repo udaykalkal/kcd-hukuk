@@ -152,10 +152,16 @@ helpers above are done (`git branch -d`; worktrees with `git worktree remove` �
    behaviour (a second person never sees a tie, rejection or dismissed pair again), the merge rewriting hearing
    party names and its undo, merged clients counted under the surviving record in Mali, the foreign-name casing.
 2. Check the real tables for the kinds empty on the copies (anlaşma, taksit, not, tebligat, emsal, yazışma) — read only.
-3. Database mode: the full screen walk and the journeys with `kaynak=veritabani`; who may sign in read from the database
-   instead of the EKİP sheet; the daily write ceiling shared between the typed import and the tables.
-4. Stage 3b: the typed copy kept current; the nightly backup workbook to "9- KCDAI / Yedekler"; drafts kept in the
-   database (today a reload loses an unsaved draft).
+3. Database mode: the full screen walk and the journeys with `kaynak=veritabani` (laptop). Built and unit-tested 25.11: who may
+   sign in is read from the database's EKİP tab when the relay is started with `KCD_EKIP_KAYNAGI=veritabani` (`KCD_DB_ORTAM`, default
+   deneme), falling back to the sheet when the database cannot answer (`ekipListesi` in aktarici.mjs); the typed import and the tables
+   already share ONE daily write counter in the database (test added; the old note saying they did not was stale). The setting
+   itself is made on the host at switch-over (a deploy: laptop).
+4. Stage 3b: the typed copy kept current (not built: the first screens move only after the walk of 3); the nightly backup workbook —
+   writer built (see d0 above), trigger and live run on the laptop. DRAFTS IN THE DATABASE: NOT built, needs the owner's word:
+   VERITABANI.md §8 says "drafts until saved or deleted by the lawyer", while B-31 clears drafts from this computer on Çıkış, on a
+   change of person and after 30 days, and the database has no delete. Keeping a draft server-side means the text of a legal
+   document stays after Çıkış; ask whether that is wanted (and whether "deleted" may be a hidden marker).
 5. At cut-over (owner's word): the same clean load from the real tables, then calendar rows YAZMA=VAR.
 
 ## Earlier status (24.11.2026, evening — kept for history)
