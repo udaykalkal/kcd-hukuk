@@ -8,7 +8,7 @@ Hiçbir şeyi dışarıya göndermez; yalnız indirirken huggingface.co'ya gider
 """
 import argparse, hmac, json, os, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, urllib.request, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 VERI = "mrfg/turkish-court-decisions"
 API = os.environ.get("KCD_ICTIHAT_API", f"https://huggingface.co/api/datasets/{VERI}/tree/main?recursive=true")
@@ -22,6 +22,7 @@ KAYNAKLAR = {
     "emsal": {"ad": "UYAP Emsal (yerel / istinaf)", "karar": 815702, "indirme_mb": 1750, "yil": "2017–2026"},
     "aym_norm": {"ad": "Anayasa Mahkemesi · norm denetimi", "karar": 5563, "indirme_mb": 27, "yil": "1962–2026"},
     "aym_bb": {"ad": "Anayasa Mahkemesi · bireysel başvuru", "karar": 17067, "indirme_mb": 77, "yil": "2012–2026"},
+    "ofis": {"ad": "Ofis kararları", "karar": 0, "indirme_mb": 0, "yil": ""},  # avukatların uygulamadan eklediği kararlar; indirilmez
 }
 
 _TR = str.maketrans("ıİşŞğĞüÜöÖçÇâÂîÎûÛ", "iIsSgGuUoOcCaAiIuU")
@@ -258,7 +259,7 @@ def _tv_var_mi(ix, rid):
     return bool(s.search(tv.Query.range_query(ix.schema, "rid", tv.FieldType.Integer, rid, rid), 1, count=False).hits)
 
 
-def dizini_surdur(kaynak, rapor=None, tamamla=False, parti=None):
+def dizini_surdur(kaynak, rapor=None, tamamla=False, parti=None, yigin=None, iplik=None):
     """SQLite paketindeki satırları (belge+metin, satır numarası sırasıyla, akarak) tantivy dizinine işler; kaldığı satırdan sürer.
     Her `parti` kararda kaydeder (varsayılan 100.000) ve ilerleme dosyasını günceller. tamamla=True: bitince birleştirmeleri bekler
     ve dizini "tamam" işaretler (ancak o zaman aranır). rapor(işlenen, son_satır, toplam_satır) her kayıtta çağrılır."""
@@ -277,7 +278,7 @@ def dizini_surdur(kaynak, rapor=None, tamamla=False, parti=None):
     try:
         ust = d.execute("SELECT COALESCE(MAX(id),0) FROM belge").fetchone()[0]
         if ust > son:
-            w = ix.writer(heap_size=TV_YIGIN, num_threads=TV_IPLIK)
+            w = ix.writer(heap_size=yigin or TV_YIGIN, num_threads=iplik or TV_IPLIK)
             try:
                 bekleyen, sonki = 0, son
                 for rid, kimlik, mk, yil, z in d.execute("SELECT b.id,b.kimlik,b.mahkeme_k,b.yil,m.z FROM belge b JOIN metin m ON m.id=b.id WHERE b.id>? ORDER BY b.id", (son,)):
@@ -557,6 +558,9 @@ def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atl
                 bulunan = []
         else:
             bulunan = [(skor, r[0], r) for skor, _, r in _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)]
+        if k == OFIS and bulunan:  # geri çekilen (arşivlenen) karar aramada çıkmaz
+            gizli = _ofis_arsivli()
+            bulunan = [x for x in bulunan if x[1] not in gizli]
         if not bulunan:
             continue
         ust = max(-x[0] for x in bulunan) or 1.0
@@ -604,7 +608,10 @@ def karar_getir(kimlik):
         return None
     z = d.execute("SELECT z FROM metin WHERE id=?", (r[0],)).fetchone()
     d.close()
-    return {"kimlik": kimlik, "kaynak": k, "mahkeme": r[1], "esas": r[2], "karar": r[3], "tarih": r[4], "metin": zlib.decompress(z[0]).decode("utf-8")}
+    cikti = {"kimlik": kimlik, "kaynak": k, "mahkeme": r[1], "esas": r[2], "karar": r[3], "tarih": r[4], "metin": zlib.decompress(z[0]).decode("utf-8")}
+    if k == OFIS:
+        cikti.update(ofis_bilgi(kimlik) or {})
+    return cikti
 
 
 # ---------- indirme işleri ----------
@@ -636,7 +643,7 @@ def _dizin_yetis(kaynak):
 
 def indir(kaynak, tut=False):
     """Bir kaynağı indirip dizine alır. Yarım kalırsa aynı komut kaldığı yerden sürdürür."""
-    if kaynak not in KAYNAKLAR:
+    if kaynak not in KAYNAKLAR or kaynak == OFIS:
         raise ValueError(f"bilinmeyen kaynak: {kaynak}")
     with _kilit:
         if IS.get(kaynak, {}).get("durum") in ("iniyor", "indeksleniyor"):
@@ -711,10 +718,13 @@ def _klasor_boyu(yol):
 
 def durum():
     cikti = []
+    hazirlar = paketler()
     for k, b in KAYNAKLAR.items():
-        d = {"kaynak": k, **b, "hazir": k in paketler(), "is": IS.get(k, {"durum": "hazir" if k in paketler() else "yok"})}
+        if k == OFIS and k not in hazirlar:
+            continue  # ilk ofis kararı eklenene dek kaynak listesinde görünmez
+        d = {"kaynak": k, **b, "hazir": k in hazirlar, "is": IS.get(k, {"durum": "hazir" if k in hazirlar else "yok"})}
         if d["hazir"]:
-            d["indirilen_karar"] = karar_sayisi(k)
+            d["indirilen_karar"] = (karar_sayisi(k) or 0) - len(_ofis_arsivli()) if k == OFIS else karar_sayisi(k)
             d["motor"] = motor_of(k)
             d["disk_mb"] = round(os.path.getsize(paket_yolu(k)) / 1e6) + (round(_klasor_boyu(_tv_yol(k)) / 1e6) if d["motor"] == "tantivy" else 0)
         cikti.append(d)
@@ -853,6 +863,418 @@ def uyku(dene=False, kapat=None, simdi=None, acik_sn=None):
     return karar, acik, bos
 
 
+# ---------- ofis kararları ve güncelleme (5.3b) ----------
+# "ofis" kaynağı: avukatların uygulamadan eklediği kararlar. Diğer kaynaklarla aynı biçimde (SQLite paketi + arama dizini) tutulur,
+# aynı aramada çıkar. Hiçbir karar diskten silinmez: geri çekilen karar arşive alınır (aramadan gizlenir, kayıt durur).
+OFIS = "ofis"
+OFIS_METIN_SINIRI = 2_000_000
+_ofis_kilit = threading.Lock()
+_AYLAR = {"ocak": 1, "subat": 2, "mart": 3, "nisan": 4, "mayis": 5, "haziran": 6, "temmuz": 7, "agustos": 8, "eylul": 9, "ekim": 10, "kasim": 11, "aralik": 12}
+_AY_RE = "|".join(_AYLAR)
+_NO = r"(\d{4}\s*/\s*\d+(?:\s*-\s*\d+)?)"  # 2023/1234 ya da genel kurul biçimi 2019/3-123
+
+
+def tr_baslik(s):
+    """"9. HUKUK DAİRESİ" → "9. Hukuk Dairesi" (Türkçe büyük/küçük harf kuralıyla)."""
+    kucuk = s.replace("I", "ı").replace("İ", "i").lower()
+    return " ".join((w[:1].replace("i", "İ").upper() + w[1:]) if w else w for w in kucuk.split(" "))
+
+
+def _no(s):
+    return re.sub(r"\s+", "", s)
+
+
+def _tarih_iso(g, a, y):
+    try:
+        g, a, y = int(g), int(a), int(y)
+    except (TypeError, ValueError):
+        return ""
+    return f"{y:04d}-{a:02d}-{g:02d}" if 1 <= g <= 31 and 1 <= a <= 12 and 1900 <= y <= 2100 else ""
+
+
+def tarih_duzelt(t):
+    """"12.03.2024" / "12/3/2024" / "2024-03-12" → "2024-03-12"; anlaşılmazsa boş."""
+    t = (t or "").strip()
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", t)
+    if m:
+        return _tarih_iso(m[3], m[2], m[1])
+    m = re.fullmatch(r"(\d{1,2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{4})", t)
+    return _tarih_iso(m[1], m[2], m[3]) if m else ""
+
+
+def kunye_cikar(metin):
+    """Karar metninin başlığından künyeyi okur: {mahkeme, daire, esas, karar, tarih}; bulunamayan alan boş kalır.
+    Yargıtay, Danıştay, bölge adliye / bölge idare mahkemesi ve Anayasa Mahkemesi başlıkları. Okunan, avukata gösterilir ve düzeltilir."""
+    orijinal = (metin or "")[:6000]
+    k = katla(orijinal)  # uzunluk değişmez: konumlar orijinalle hizalı
+    bas = k[:1500]
+    mahkeme = daire = ""
+    m = re.search(r"([a-z]+) bolge (adliye|idare) mahkemesi", bas)
+    if m:
+        mahkeme = tr_baslik(f"{orijinal[m.start(1):m.end(1)]} Bölge {'Adliye' if m[2] == 'adliye' else 'İdare'} Mahkemesi")
+    elif "yargitay" in bas:
+        mahkeme = "Yargıtay"
+    elif "danistay" in bas:
+        mahkeme = "Danıştay"
+    elif "anayasa mahkemesi" in bas:
+        mahkeme = "Anayasa Mahkemesi"
+    d = re.search(r"\b(\d{1,2})\s*\.\s*(?:([a-z ]{3,30}?)\s*)?(dairesi|daire)\b", bas)
+    if d and "esas" not in (d[2] or ""):
+        ara_ = orijinal[d.start(2) : d.end(2)].strip() + " " if d[2] else ""
+        daire = tr_baslik(f"{d[1]}. {ara_}{'Dairesi' if d[3] == 'dairesi' else 'Daire'}")
+    else:
+        g = re.search(r"((?:[a-z]+ )?(?:buyuk )?genel kurulu|(?:[a-z]+ ){1,2}daireleri kurulu|ictihadi birlestirme[a-z ]*kurulu)", bas)
+        if g:
+            daire = tr_baslik(orijinal[g.start(1) : g.end(1)].strip())
+    esas = karar = ""
+    govde = k[:4000]
+    for desen in (rf"esas\s*(?:no|sayisi)?\s*[:.]?\s*{_NO}", rf"basvuru\s*(?:no|numarasi)?\s*[:.]?\s*{_NO}", rf"{_NO}\s*e\b\.?", rf"\be\s*\.\s*:?\s*{_NO}", rf"\be\s*:\s*{_NO}"):
+        m = re.search(desen, govde)
+        if m:
+            esas = _no(m[1])
+            govde = govde[: m.start()] + " " * (m.end() - m.start()) + govde[m.end() :]  # esas numarası karar sanılmasın
+            break
+    for desen in (rf"karar\s*(?:no|sayisi)?\s*[:.]?\s*{_NO}", rf"{_NO}\s*k\b\.?", rf"\bk\s*\.\s*:?\s*{_NO}", rf"\bk\s*:\s*{_NO}"):
+        m = re.search(desen, govde)
+        if m:
+            karar = _no(m[1])
+            break
+    tarih = ""
+    m = re.search(r"karar\s*(?:tarihi|gunu)\s*[:.]?\s*(\d{1,2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{4})", k)
+    if m:
+        tarih = _tarih_iso(m[1], m[2], m[3])
+    if not tarih:
+        m = re.search(rf"karar\s*(?:tarihi|gunu)\s*[:.]?\s*(\d{{1,2}})\s*({_AY_RE})\s*(\d{{4}})", k)
+        if m:
+            tarih = _tarih_iso(m[1], _AYLAR[m[2]], m[3])
+    if not tarih:
+        m = re.search(r"\bt\s*[.:]\s*(\d{1,2})\s*[./]\s*(\d{1,2})\s*[./]\s*(\d{4})", k)
+        if m:
+            tarih = _tarih_iso(m[1], m[2], m[3])
+    if not tarih:
+        son = list(re.finditer(r"(\d{1,2})[./](\d{1,2})[./](\d{4})", katla(metin or "")[-1500:]))
+        if son:
+            tarih = _tarih_iso(son[-1][1], son[-1][2], son[-1][3])
+    return {"mahkeme": mahkeme, "daire": daire, "esas": esas, "karar": karar, "tarih": tarih}
+
+
+def _kunye_satiri(kn):
+    return " ".join(x for x in (kn["mahkeme"], kn["daire"]) if x) + (f" E. {kn['esas']}" if kn["esas"] else "") + (f" K. {kn['karar']}" if kn["karar"] else "") + (f" T. {kn['tarih']}" if kn["tarih"] else "")
+
+
+def _anahtar(kn):
+    """Aynı karar: aynı mahkeme + daire + esas + karar (karar numarası yoksa tarih de katılır)."""
+    ad = re.sub(r"\s+", " ", katla(f"{kn['mahkeme']} {kn['daire']}")).strip()
+    return f"{ad}|{kn['esas']}|{kn['karar']}" + ("" if kn["karar"] else f"|{kn['tarih']}")
+
+
+def _ofis_ac():
+    d = _ac(OFIS)
+    d.execute("CREATE TABLE IF NOT EXISTS ofis_ek(id INTEGER PRIMARY KEY, anahtar TEXT UNIQUE, daire TEXT, kim TEXT, zaman TEXT, dosya_no TEXT, metinsiz INT DEFAULT 0, arsiv INT DEFAULT 0, arsiv_kim TEXT, arsiv_zaman TEXT)")
+    return d
+
+
+def _ofis_var():
+    return os.path.exists(paket_yolu(OFIS))
+
+
+def _ofis_arsivli():
+    if not _ofis_var():
+        return set()
+    try:
+        d = sqlite3.connect(f"file:{paket_yolu(OFIS)}?mode=ro", uri=True)
+        try:
+            return {r[0] for r in d.execute("SELECT id FROM ofis_ek WHERE arsiv=1")}
+        finally:
+            d.close()
+    except sqlite3.Error:
+        return set()
+
+
+def _ofis_hazirla(g):
+    """İstekten künyeyi ve metni çıkarır: (künye, metin, metinsiz) ya da ({"kod": …}, None, None)."""
+    metin = str(g.get("metin") or g.get("dosyaMetni") or "").strip()
+    if len(metin) > OFIS_METIN_SINIRI:
+        return {"kod": "metin_buyuk"}, None, None
+    verilen = g.get("kunye") if isinstance(g.get("kunye"), dict) else {}
+    okunan = kunye_cikar(metin) if metin else {}
+    kn = {a: str(verilen.get(a) or "").strip() or okunan.get(a, "") for a in ("mahkeme", "daire", "esas", "karar", "tarih")}
+    if kn["tarih"]:
+        kn["tarih"] = tarih_duzelt(kn["tarih"])
+        if not kn["tarih"]:
+            return {"kod": "tarih_gecersiz"}, None, None
+    for a in ("esas", "karar"):
+        kn[a] = _no(kn[a])
+        if kn[a] and not re.fullmatch(r"\d{4}/\d+(-\d+)?", kn[a]):
+            return {"kod": f"{a}_gecersiz"}, None, None
+    if not kn["esas"] and not kn["karar"]:
+        return {"kod": "kunye_eksik"}, None, None
+    if not kn["mahkeme"] and not kn["daire"]:
+        return {"kod": "mahkeme_eksik"}, None, None
+    return kn, metin, not metin
+
+
+def _ofis_ayni(d, kn):
+    r = d.execute("SELECT id, arsiv FROM ofis_ek WHERE anahtar=?", (_anahtar(kn),)).fetchone()
+    return (r[0], bool(r[1])) if r else None
+
+
+def karar_ekle(g, onizle=False):
+    """Bir kararı ofis kaynağına ekler (onizle=True: yalnız künyeyi okur ve aynısı var mı bakar). (http kodu, gövde) döndürür."""
+    kim = str(g.get("kim") or "").strip()
+    kn, metin, metinsiz = _ofis_hazirla(g)
+    if metin is None:
+        return 400, kn
+    if not onizle and not kim:
+        return 400, {"kod": "kim_yok"}
+    ayni = None
+    if _ofis_var():
+        d = _ofis_ac()
+        try:
+            ayni = _ofis_ayni(d, kn)
+        finally:
+            d.close()
+    if onizle:
+        govde = {"onizleme": {"kunye": kn, "ozet": _parca(metin, "", 300) if metin else "", "metinsiz": metinsiz}}
+        if ayni:
+            govde["ayni"] = f"{OFIS}:{ayni[0]}"
+            govde["arsivde"] = ayni[1]
+        return 200, govde
+    if ayni:
+        return 409, {"kod": "zaten_var", "id": f"{OFIS}:{ayni[0]}", "arsivde": ayni[1]}
+    with _ofis_kilit:
+        d = _ofis_ac()
+        try:
+            var = _ofis_ayni(d, kn)
+            if var:  # iki kişi aynı anda eklerse ikincisi burada durur
+                return 409, {"kod": "zaten_var", "id": f"{OFIS}:{var[0]}", "arsivde": var[1]}
+            motor = _paket_motoru(d, OFIS)
+            sonid = d.execute("SELECT COALESCE(MAX(id),0) FROM belge").fetchone()[0] + 1
+            tam = metin or _kunye_satiri(kn)  # metin yoksa künyenin kendisi aranır
+            yil = int(kn["tarih"][:4]) if kn["tarih"] else (int(kn["esas"][:4]) if kn["esas"] else None)
+            ad = " ".join(x for x in (kn["mahkeme"], kn["daire"]) if x)
+            d.execute("INSERT INTO belge VALUES(?,?,?,?,?,?,?,?)", (sonid, f"{OFIS}:{sonid}", ad, katla(ad), kn["esas"], kn["karar"], kn["tarih"], yil))
+            d.execute("INSERT INTO metin VALUES(?,?)", (sonid, zlib.compress(tam.encode("utf-8"), 6)))
+            if motor == "fts5":
+                d.execute("INSERT INTO ara(rowid, metin) VALUES(?,?)", (sonid, katla(tam)))
+            d.execute("INSERT INTO ofis_ek(id, anahtar, daire, kim, zaman, dosya_no, metinsiz) VALUES(?,?,?,?,?,?,?)", (sonid, _anahtar(kn), kn["daire"], kim, time.strftime("%Y-%m-%d %H:%M:%S"), str(g.get("dosyaNo") or "").strip(), int(metinsiz)))
+            d.commit()
+        finally:
+            d.close()
+        if motor == "tantivy":
+            dizini_surdur(OFIS, tamamla=True, yigin=50_000_000, iplik=1)  # bu karar dizine girer; okuyucu dizin değişince kendini yeniler
+        d = _ofis_ac()
+        d.execute("INSERT OR REPLACE INTO meta VALUES('tamam', ?)", (time.strftime("%Y-%m-%d %H:%M:%S"),))
+        d.commit()
+        d.close()
+    _SAYI.pop(OFIS, None)
+    return 200, {"id": f"{OFIS}:{sonid}", "kunye": kn}
+
+
+def karar_arsivle(kimlik, kim):
+    """Kararı aramadan gizler; kayıt diskte kalır (hiçbir şey silinmez). (http kodu, gövde)."""
+    try:
+        n = int(str(kimlik).split(":", 1)[-1])
+    except ValueError:
+        return 404, {"kod": "karar_yok"}
+    if not _ofis_var():
+        return 404, {"kod": "karar_yok"}
+    with _ofis_kilit:
+        d = _ofis_ac()
+        try:
+            if not d.execute("SELECT 1 FROM ofis_ek WHERE id=?", (n,)).fetchone():
+                return 404, {"kod": "karar_yok"}
+            d.execute("UPDATE ofis_ek SET arsiv=1, arsiv_kim=?, arsiv_zaman=? WHERE id=?", (str(kim or "").strip(), time.strftime("%Y-%m-%d %H:%M:%S"), n))
+            d.commit()
+        finally:
+            d.close()
+    return 200, {"id": f"{OFIS}:{n}", "arsivde": True}
+
+
+def ofis_bilgi(kimlik):
+    """Bir ofis kararının kim / ne zaman / hangi dosya ve arşiv bilgisi (karar açılırken gösterilir); yoksa None."""
+    if not _ofis_var():
+        return None
+    try:
+        n = int(str(kimlik).split(":", 1)[-1])
+    except ValueError:
+        return None
+    d = sqlite3.connect(f"file:{paket_yolu(OFIS)}?mode=ro", uri=True)
+    try:
+        r = d.execute("SELECT kim, zaman, dosya_no, metinsiz, arsiv FROM ofis_ek WHERE id=?", (n,)).fetchone()
+    finally:
+        d.close()
+    return {"ekleyen": r[0], "eklendi": r[1], "dosya_no": r[2], "metinsiz": bool(r[3]), "arsivde": bool(r[4])} if r else None
+
+
+# ---- güncelleme: yalnız veri setinde henüz alınmamış dosyalar ----
+# Uydurma bir tarama yoktur: güncelleme, `indir`in kullandığı veri setinin (Hugging Face) dosya listesine bakar ve paketin henüz
+# işlemediği parquet dosyalarını indirip ekler; mevcut kararlar yeniden yüklenmez. İndirilen dosyalar silinmez (yeni dosyalar azdır).
+# Ofis kaynağı güncellenmez (içeriği avukatlardan gelir).
+GUNCELLEME_SAAT = 24
+_DURUM_KILIDI = threading.Lock()
+_SON_TARIH = {}
+
+
+def guncellenebilir(kaynak):
+    return kaynak in KAYNAKLAR and kaynak != OFIS
+
+
+def _guncelleme_yolu():
+    return os.path.join(KLASOR, "guncelleme.json")
+
+
+def guncelleme_durumu():
+    try:
+        with open(_guncelleme_yolu(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _guncelleme_yaz(kaynak, **kw):
+    with _DURUM_KILIDI:
+        st = guncelleme_durumu()
+        st.setdefault(kaynak, {}).update(kw)
+        os.makedirs(KLASOR, exist_ok=True)
+        with open(_guncelleme_yolu() + ".gecici", "w", encoding="utf-8") as f:
+            json.dump(st, f)
+        os.replace(_guncelleme_yolu() + ".gecici", _guncelleme_yolu())
+
+
+def yeni_dosyalar(kaynak, liste):
+    """Veri setinin dosya listesinden, paketin henüz işlemediği olanlar."""
+    d = sqlite3.connect(f"file:{paket_yolu(kaynak)}?mode=ro", uri=True)
+    try:
+        islenen = {r[0][len("dosya:") :] for r in d.execute("SELECT k FROM meta WHERE k LIKE 'dosya:%'")}
+    finally:
+        d.close()
+    return [(y, b) for y, b in liste if os.path.basename(y) not in islenen]
+
+
+def guncelle(kaynak):
+    """Hazır bir kaynağı günceller: yalnız yeni dosyalar iner. Arama sürerken çalışır. Başka bir iş sürüyorsa False döner."""
+    if not guncellenebilir(kaynak) or kaynak not in paketler():
+        raise ValueError(f"güncellenemez: {kaynak}")
+    with _kilit:
+        if IS.get(kaynak, {}).get("durum") in ("iniyor", "indeksleniyor", "guncelleniyor"):
+            return False
+        IS[kaynak] = {"durum": "guncelleniyor", "dosya": 0, "toplam": 0, "hata": ""}
+    try:
+        yeni = yeni_dosyalar(kaynak, dosya_listesi(kaynak))
+        IS[kaynak]["toplam"] = len(yeni)
+        if yeni and shutil.disk_usage(KLASOR).free < sum(b for _, b in yeni) * 4:
+            raise OSError("diskte yeterli yer yok")
+        eklenen = 0
+        for i, (yol, _boyut) in enumerate(yeni, 1):
+            hedef = os.path.join(KLASOR, "indirilen", kaynak, os.path.basename(yol))
+            os.makedirs(os.path.dirname(hedef), exist_ok=True)
+            IS[kaynak].update(durum="guncelleniyor", dosya=i)
+            gecici = hedef + ".parca"
+            urllib.request.urlretrieve(TABAN + yol, gecici)
+            os.replace(gecici, hedef)
+            IS[kaynak]["durum"] = "indeksleniyor"
+            eklenen += parquet_isle(kaynak, hedef)
+            _dizin_yetis(kaynak)
+        if yeni:
+            paketi_tamamla(kaynak)
+            _SAYI.pop(kaynak, None)
+            _SON_TARIH.pop(kaynak, None)
+        _guncelleme_yaz(kaynak, kontrol=time.strftime("%Y-%m-%d %H:%M:%S"), eklenen=eklenen, hata="")
+        IS[kaynak]["durum"] = "hazir"
+    except Exception as e:  # noqa: BLE001
+        IS[kaynak].update(durum="hata", hata=str(e)[:300])
+        _guncelleme_yaz(kaynak, hata=str(e)[:300])
+    return True
+
+
+def guncelle_baslat(kaynak):
+    threading.Thread(target=guncelle, args=(kaynak,), daemon=True).start()
+
+
+def guncelleme_gerek(kaynak, simdi=None, saat=GUNCELLEME_SAAT):
+    """Son başarılı kontrol `saat`ten eskiyse (ya da hiç yoksa) doğru."""
+    son = guncelleme_durumu().get(kaynak, {}).get("kontrol")
+    if not son:
+        return True
+    try:
+        return (time.time() if simdi is None else simdi) - time.mktime(time.strptime(son, "%Y-%m-%d %H:%M:%S")) > saat * 3600
+    except ValueError:
+        return True
+
+
+def otomatik_tur(simdi=None, calistir=guncelle):
+    """Bir tur: günlük kontrolü gelmiş her hazır kaynağı sırayla günceller; güncellenenlerin listesi döner."""
+    yapilan = []
+    for k in paketler():
+        if guncellenebilir(k) and guncelleme_gerek(k, simdi):
+            try:
+                if calistir(k) is not False:
+                    yapilan.append(k)
+            except Exception:  # noqa: BLE001  # bir kaynağın hatası ötekileri durdurmaz
+                pass
+    return yapilan
+
+
+def otomatik_guncelle(bekle=3600):
+    """Arka planda: dizinler belleğe okununca bir tur, sonra her saat yeniden bakar. Makine yalnız biri çalışırken açıktır;
+    uyandığında son kontrol 24 saatten eskiyse güncellenir. Aramayı beklettirmez."""
+    ISINDI.wait()
+    while True:
+        otomatik_tur()
+        time.sleep(bekle)
+
+
+def son_karar_tarihi(kaynak):
+    """Kaynağın en yeni karar tarihi. Milyonlarca satırda tarama yavaştır: arka planda bir kez hesaplanır, o ana dek None."""
+    if kaynak in _SON_TARIH:
+        return _SON_TARIH[kaynak]
+    _SON_TARIH[kaynak] = None
+
+    def hesapla():
+        try:
+            c = sqlite3.connect(f"file:{paket_yolu(kaynak)}?mode=ro", uri=True, timeout=30)
+            try:
+                r = c.execute("SELECT MAX(tarih) FROM belge WHERE tarih IS NOT NULL AND tarih<>''").fetchone()
+            finally:
+                c.close()
+            _SON_TARIH[kaynak] = (r[0] if r else None) or ""
+        except sqlite3.Error:
+            _SON_TARIH.pop(kaynak, None)
+
+    threading.Thread(target=hesapla, daemon=True).start()
+    return None
+
+
+def kaynak_listesi():
+    """Her kaynak için sayı, son karar tarihi, son kontrol ve güncellenebilir mi (ofis kaynağı ilk karardan sonra görünür)."""
+    st = guncelleme_durumu()
+    hazirlar = paketler()
+    cikti = []
+    for k, b in KAYNAKLAR.items():
+        hazir = k in hazirlar
+        if k == OFIS and not hazir:
+            continue
+        if k == OFIS:
+            say = (karar_sayisi(k) or 0) - len(_ofis_arsivli())
+            son = None
+            c = sqlite3.connect(f"file:{paket_yolu(k)}?mode=ro", uri=True)
+            try:
+                r = c.execute("SELECT MAX(b.tarih) FROM belge b JOIN ofis_ek e ON e.id=b.id WHERE e.arsiv=0").fetchone()
+                son = r[0] if r and r[0] else None
+            finally:
+                c.close()
+        else:
+            say = karar_sayisi(k) if hazir else 0
+            son = son_karar_tarihi(k) if hazir else None
+        cikti.append({
+            "kaynak": k, "ad": b["ad"], "hazir": hazir, "karar": say or 0, "son_karar": son or None,
+            "son_kontrol": st.get(k, {}).get("kontrol"), "hata": st.get(k, {}).get("hata", ""),
+            "guncellenebilir": guncellenebilir(k) and hazir, "guncelleniyor": IS.get(k, {}).get("durum") == "guncelleniyor",
+        })
+    return cikti
+
+
 class Isleyici(BaseHTTPRequestHandler):
     token = ""
 
@@ -905,6 +1327,8 @@ class Isleyici(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/durum":
             return self._yanit(200, {"kaynaklar": durum()})
+        if u.path == "/kaynaklar":
+            return self._yanit(200, {"kaynaklar": kaynak_listesi()})
         if u.path == "/ara":
             kaynaklar = [x for x in q.get("kaynak", "").split(",") if x] or None
             try:
@@ -931,9 +1355,25 @@ class Isleyici(BaseHTTPRequestHandler):
             return self._yanit(400, {"hata": "json geçersiz"})
         if u.path == "/canli":
             return self._yanit(200, {"hazir": ISINDI.is_set()})
+        if u.path == "/karar":  # avukatın eklediği karar: ?onizle=1 yalnız künyeyi okur
+            if not isinstance(g, dict):
+                return self._yanit(400, {"kod": "istek_bozuk"})
+            kod, govde = karar_ekle(g, onizle=parse_qs(u.query).get("onizle", [""])[0] == "1")
+            return self._yanit(kod, govde)
+        if u.path.startswith("/karar/") and u.path.endswith("/arsivle"):
+            kod, govde = karar_arsivle(unquote(u.path[len("/karar/") : -len("/arsivle")]), g.get("kim", ""))
+            return self._yanit(kod, govde)
+        if u.path == "/guncelle":
+            k = parse_qs(u.query).get("kaynak", [""])[0]
+            if not guncellenebilir(k) or k not in paketler():
+                return self._yanit(400, {"kod": "guncellenemez"})
+            if IS.get(k, {}).get("durum") in ("iniyor", "indeksleniyor", "guncelleniyor"):
+                return self._yanit(409, {"kod": "suruyor"})
+            guncelle_baslat(k)
+            return self._yanit(202, {"kaynak": k, "durum": "basladi"})
         if u.path == "/indir":
             k = g.get("kaynak", "")
-            if k not in KAYNAKLAR:
+            if k not in KAYNAKLAR or k == OFIS:
                 return self._yanit(400, {"hata": "bilinmeyen kaynak"})
             if not bos_alan_yeter(k):
                 return self._yanit(507, {"hata": "diskte yeterli yer yok"})
@@ -941,7 +1381,7 @@ class Isleyici(BaseHTTPRequestHandler):
             return self._yanit(202, {"kaynak": k, "durum": "basladi"})
         if u.path == "/kaldir":
             k = g.get("kaynak", "")
-            if k in KAYNAKLAR and os.path.exists(paket_yolu(k)):
+            if k in KAYNAKLAR and k != OFIS and os.path.exists(paket_yolu(k)):  # ofis kararları kaldırılamaz
                 os.remove(paket_yolu(k))
                 for ek in ("-wal", "-shm"):
                     if os.path.exists(paket_yolu(k) + ek):
@@ -996,12 +1436,12 @@ def main(argv=None):
     sv.add_argument("--port", type=int, default=8765)
     sv.add_argument("--herkese", action="store_true", help="ağdaki diğer cihazlar da bağlansın (anahtar şart)")
     ind = s.add_parser("indir", help="kaynakları indirir ve dizine alır")
-    ind.add_argument("kaynaklar", nargs="+", choices=list(KAYNAKLAR))
+    ind.add_argument("kaynaklar", nargs="+", choices=[k for k in KAYNAKLAR if k != OFIS])
     ind.add_argument("--tut", action="store_true", help="indirilen parquet dosyalarını silme")
     ic = s.add_parser("iceri", help="elindeki parquet dosyalarını kaynak klasör adına göre dizine alır (…/<kaynak>/x.parquet)")
     ic.add_argument("dosyalar", nargs="+")
     yd = s.add_parser("yeniden-dizinle", help="hazır paket için tantivy arama dizinini kurar (indirmeden; durdurulursa sürer)")
-    yd.add_argument("kaynak", choices=list(KAYNAKLAR))
+    yd.add_argument("kaynak", choices=[k for k in KAYNAKLAR if k != OFIS])
     yd.add_argument("--fts-sil", action="store_true", help="bitince eski FTS5 tablosunu sil ve VACUUM yap (boş yer ister)")
     yd.add_argument("--parti", type=int, default=None, help=argparse.SUPPRESS)
     ar = s.add_parser("ara", help="komut satırından arama")
@@ -1022,6 +1462,7 @@ def main(argv=None):
         sv_ = sunucu_kur("0.0.0.0" if a.herkese else "127.0.0.1", a.port)
         print(f"İçtihat hizmeti: http://{'0.0.0.0' if a.herkese else '127.0.0.1'}:{a.port}\nErişim anahtarı: {Isleyici.token}\nKlasör: {KLASOR}")
         threading.Thread(target=isit, args=(print,), daemon=True).start()
+        threading.Thread(target=otomatik_guncelle, daemon=True).start()  # günde bir, arka planda (5.3b)
         sv_.serve_forever()
     elif a.komut == "indir":
         for k in a.kaynaklar:
