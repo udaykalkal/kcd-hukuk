@@ -78,7 +78,7 @@ DATABASE MODE CHECKED on the test revision (25.11, owner signed in): start-up 2 
 Bugün, Dosyalar, a Dosya page, Mali Gelir, Müvekkiller, Takvim all load from the trial database with the same figures as Sheets mode.
 Nothing was written in this check. FIRST BACKUP RUN: workbook "KCD Yedek 2026-11-25" created in Yedekler with all 88 tabs, then
 Google's per-minute write quota stopped it (429 `kota`), tabs empty; and the writer would never finish it (a same-named workbook
-counts as done). Fix in work on `faz5/yedek-kota` (few requests, retry on 429, a completion marker, complete a partial workbook in
+counts as done). FIXED and merged (faz5/yedek-kota); rerun on revision 00071 completed the same workbook in place: 83 tabs, 4,891 rows, 7 requests, 7 s; a second run skipped (2 requests, marker read back). Content checked in the sheet. Was: fix in work on `faz5/yedek-kota` (few requests, retry on 429, a completion marker, complete a partial workbook in
 place — never delete). Then redeploy the test revision and run it again.
 Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
 
