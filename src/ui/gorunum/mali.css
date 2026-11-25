@@ -1,4 +1,7 @@
 /* Mali: the Özet, the tables by müvekkil / dosya / ay, the bar charts. Built from the kit's cards, numbers and grid. */
+.mali-ozet-sira { display: flex; flex-wrap: wrap; gap: var(--s-4); min-width: 0; }
+.mali-ozet-sira > .mali-grup { flex-basis: 240px; min-width: 0; }
+.mali-grup > .lk, .mali-grup > section { margin: 0; height: 100%; }
 .mali-ozet, .mali-tabloyer { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .mali-grup { display: flex; flex-direction: column; gap: var(--s-2); }
 .mali-grup .card-t { margin: 0; }

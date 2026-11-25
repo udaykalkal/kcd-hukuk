@@ -6,6 +6,7 @@ import { useEslesmemisTurSayisi } from "../ortak/EslesmemisDugmesi";
 import { AylikTahsilat, Grup, Sayi } from "./MaliKartlar";
 import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
 import { ayAdi, durumAdresi, paraEsit, paraVar, type MaliDurum } from "./maliDurum";
+import { alinacakKutusu } from "./alinacak";
 
 interface Acik {
   baslik: string;
@@ -28,6 +29,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
   // a card that only repeats another, or has no value, is not drawn (docs/PLAN.md U26): one tahsilat figure until the sheet carries brüt, KDV, stopaj and makbuz
   const brutGoster = !paraEsit(ozet.tahsilat.brut, ozet.tahsilat.net);
   const esmmGoster = ozet.esmmKesilen > 0 && ozet.esmmKesilmemis.adet > 0;
+  const bakiye = alinacakKutusu(ozet.masraf.alinacak);
   const yansitilanGoster = ozet.masraf.yansitilan !== ozet.masraf.gider;
   const taksitGoster = ozet.taksit.acik.adet > 0;
 
@@ -49,6 +51,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
         </p>
       ) : null}
 
+      <div className="mali-ozet-sira">
       <Grup baslik="Tahsilat">
         <Sayi ad={`Tahsilat (net) · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
         {brutGoster ? <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} /> : null}
@@ -60,8 +63,9 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
         <Sayi ad={`Masraf gideri · ${ozet.masraf.adet} masraf`} deger={ozet.masraf.gider} acik={ac("Masraf gideri", { hedef: "gider" })} />
         {yansitilanGoster ? <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} /> : null}
         <Sayi ad="Tahsil edilen (avans)" deger={ozet.masraf.tahsilEdilen} acik={ac("Tahsil edilen masraf avansı", { hedef: "tahsilEdilen" })} />
-        <Sayi ad="Alınacak" deger={ozet.masraf.alinacak} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
+        <Sayi ad={bakiye.ad} deger={bakiye.deger} borc={bakiye.borc} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
       </Grup>
+      </div>
       {taksitGoster ? (
       <Grup baslik="Taksitler">
         <Sayi ad={`Vadesi geçen · ${ozet.taksit.vadesiGecen.adet} taksit`} deger={ozet.taksit.vadesiGecen.tutar} acik={ac("Vadesi geçen taksitler", { hedef: "taksitGecen" })} />
