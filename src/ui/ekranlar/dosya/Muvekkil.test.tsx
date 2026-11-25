@@ -99,7 +99,7 @@ describe("Müvekkil page: header and numbers", () => {
   it("the header names the client and carries its chips and actions", () => {
     ac("M-0001");
     expect(screen.getByRole("heading", { name: "Kurgu Ltd." })).toBeTruthy();
-    const chips = document.querySelector(".dh-chips") as HTMLElement;
+    const chips = document.querySelector(".dyh-olgu") as HTMLElement;
     expect(within(chips).getByText("M-0001")).toBeTruthy();
     expect(within(chips).getByText("Şirket")).toBeTruthy();
     expect(within(chips).getByText("Aktif").className).toContain("dl2-pill");
@@ -155,8 +155,8 @@ describe("Müvekkil page: header and numbers", () => {
 
   it("the next date is said under the name", () => {
     ac("M-0001");
-    expect(document.querySelector(".dy-siradaki")?.textContent).toContain("25.11.2026");
-    expect(document.querySelector(".dy-siradaki")?.textContent).toContain("D-0001");
+    expect(document.querySelector(".dyh-siradaki")?.textContent).toContain("25.11.2026");
+    expect(document.querySelector(".dyh-siradaki")?.textContent).toContain("D-0001");
   });
 
   it("an unknown number says so and leads back to the list", () => {

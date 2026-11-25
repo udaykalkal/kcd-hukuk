@@ -105,18 +105,17 @@ describe("Dosya page: header and dead controls", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
     expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
     expect(document.querySelector(".dl2-pill.dl2-t-kum")?.textContent).toBe("İstinaf");
-    const satir = screen.getByText(/^Sıradaki:/);
-    expect(satir.textContent).toContain("24.11.2026 10:30");
-    expect(satir.className).toContain("dl2-s-acil");
+    const satir = screen.getByText(/^Sıradaki:/).closest(".dyh-siradaki");
+    expect(satir?.textContent).toContain("24.11.2026 10:30");
   });
 
   it("at 15:00 a 10:35 hearing reads 'Duruşmanın sonucu bekleniyor · bugün 10:35' with Sonucu gir, and is not the next date", () => {
     const okuma = ofis();
     okuma.durusmalar = [["KCD NO", "DOSYA KCD NO", "TARİH", "SAAT", "MAHKEME"], ["E-0700-ab", "D-0001", "23.11.2026", "10:35", "İstanbul 23. İş Mahkemesi"], ["E-0701-cd", "D-0001", "30.11.2026", "10:00", "İstanbul 23. İş Mahkemesi"]];
     render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} giris="sor" /></OturumSaglayici>);
-    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor · bugün 10:35");
-    expect(bekleyen.className).toContain("dl2-s-bekliyor");
-    expect(screen.getByText(/^Sıradaki:/).textContent).toContain("30.11.2026 10:00");
+    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor").closest(".dyh-bekliyor");
+    expect(bekleyen?.textContent).toContain("Bugün 10:35");
+    expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
     expect(screen.queryByText(/^Sıradaki: 23\.11\.2026/)).toBeNull();
   });
 

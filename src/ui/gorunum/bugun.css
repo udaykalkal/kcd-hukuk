@@ -4,7 +4,7 @@
 .bg-kartlar-1 { grid-template-columns: minmax(0, 1fr); }
 .bg-kartlar-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .bg-kartlar-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.bg-kart { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px 16px; background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast); }
+.bg-kart { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px 16px; background: var(--surface); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast); }
 .bg-kart:hover { border-color: var(--line-strong); text-decoration: none; }
 .bg-k-sayi { display: flex; align-items: baseline; gap: var(--s-2); max-width: 100%; white-space: nowrap; }
 .bg-kart .n { font-size: var(--fs-26); font-weight: var(--w-600); line-height: 1.15; }

@@ -1,6 +1,7 @@
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
+import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
 import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
@@ -19,6 +20,9 @@ const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;
 
 const EKLE_IKONU = { Duruşma: KAYIT_IKONU.durusma, Süre: KAYIT_IKONU.sure, Görev: KAYIT_IKONU.gorev, Toplantı: KAYIT_IKONU.toplanti, Not: KAYIT_IKONU.not, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf } as const;
+
+const buyuk = (m: string): string => m.charAt(0).toLocaleUpperCase("tr") + m.slice(1);
+const bas = (ad: string): string => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k.charAt(0).toLocaleUpperCase("tr")).join("");
 
 export interface DosyaBasligiGirdi {
   tur: DosyaTur;
@@ -66,13 +70,11 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
     <div className="dyh">
       <div className="dyh-ust">
         <div className="dyh-ad">
-          <div className="dyh-crumb small muted">
-            <a href="#dosyalar">Dosyalar</a>
-            <span aria-hidden="true"> › </span>
-            <a href={sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`}>{sekmeAdi}</a>
-            <span className="num dyh-no"> · {g.kayit}</span>
-          </div>
-          <h2 className="dyh-baslik serif">
+          <a className="dyh-geri" href={sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`}>
+            <Ikon ad="chevL" sm />
+            {sekmeAdi}
+          </a>
+          <h2 className="dyh-baslik">
             {taraflar.length === 0 ? (
               baslik
             ) : (
@@ -94,8 +96,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           ) : null}
         </div>
         <div className="dyh-araclar">
-          {drive ? <a className="btn" href={klasorAdresi(drive)} target="_blank" rel="noopener">Drive klasörü</a> : null}
-          <AcilirMenu etiket="İşlemler" sinif="btn bw-caret">
+          {drive ? <a className="btn" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
+          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha">
             {(kapat) => (
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
@@ -127,23 +129,36 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           </AcilirMenu>
         </div>
       </div>
-      <div className="dyh-satir">
-        <div className="dyh-chips">
-          <span className="chip">{TUR_AD[g.tur]}</span>
-          {h("buro") ? <span className="chip">{h("buro")}</span> : null}
-          {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
-          {h("sorumlu") ? <span className="chip">Sorumlu {h("sorumlu")}</span> : null}
+      <p className="dyh-olgu">
+        {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
+        <span className="num">{g.kayit}</span>
+        <span>{TUR_AD[g.tur]}</span>
+        {h("buro") ? <span>{h("buro")}</span> : null}
+        {h("sorumlu") ? (
+          <span className="dyh-kisi">
+            <span className="av" aria-hidden="true">{bas(h("sorumlu"))}</span>
+            {h("sorumlu")}
+          </span>
+        ) : null}
+      </p>
+      {g.bekleyen ? (
+        <div className="dyh-siradaki dyh-bekliyor">
+          <span className="dyh-simge"><Ikon ad="durusma" /></span>
+          <div className="dyh-metin">
+            <b>{g.bekleyen.ne}</b>
+            <span>{[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}</span>
+          </div>
+          {g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
         </div>
-        <div className="dyh-sira">
-          {g.bekleyen ? (
-            <span className="dyh-sira-oge">
-              <span className="dy-siradaki dl2-s-bekliyor">{g.bekleyen.ne} · {g.bekleyen.zaman}</span>
-              {g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
-            </span>
-          ) : null}
-          {g.ilk ? <span className={`dy-siradaki dl2-s-${g.ilk.ton}`}>Sıradaki: {g.ilk.zaman} {g.ilk.ne}</span> : null}
+      ) : g.ilk ? (
+        <div className="dyh-siradaki">
+          <span className={`dyh-simge dyh-s-${g.ilk.tur}`}><Ikon ad={g.ilk.tur === "durusma" ? "durusma" : "calendar"} /></span>
+          <div className="dyh-metin">
+            <b>Sıradaki: {g.ilk.ne}</b>
+            <span>{[buyuk(g.ilk.zaman), g.ilk.alt].filter(Boolean).join(" · ")}</span>
+          </div>
         </div>
-      </div>
+      ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
       <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} />

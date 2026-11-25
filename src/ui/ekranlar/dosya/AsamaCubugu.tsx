@@ -14,7 +14,7 @@ export function AsamaCubugu({ adimlar, gecerli, girilmis }: { adimlar: readonly 
       <ol className="dy-adimlar" aria-label={bilinmiyor ? not : `Aşama: ${gecerli}`}>
         {adimlar.map((ad, i) => (
           <li key={ad} className={bilinmiyor ? "dy-adim" : i < sira ? "dy-adim dy-bitti" : i === sira ? "dy-adim dy-simdi" : "dy-adim"} aria-current={i === sira ? "step" : undefined}>
-            {i < sira ? <Ikon ad="check" sm /> : null}
+            <span className="dy-nokta">{i < sira ? <Ikon ad="check" sm /> : null}</span>
             <span className="dy-ad">{ad}</span>
           </li>
         ))}

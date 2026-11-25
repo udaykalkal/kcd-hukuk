@@ -3,18 +3,19 @@
 .app { display: flex; height: 100%; min-width: 0; }
 
 /* ---------- rail ---------- */
-.rail { width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden; }
+.rail { width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden; background: var(--sidebar); }
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 2px 0 8px; margin-bottom: 6px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: -.01em; flex: 1; white-space: nowrap; overflow: hidden; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: var(--hair) solid var(--line); background: var(--surface); color: var(--ink-3); width: 100%; text-align: left; margin-bottom: 8px; }
-.rail-search:hover { border-color: var(--line-strong); color: var(--ink-2); }
+.rail-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: 0; background: var(--fill); color: var(--ink-3); width: 100%; text-align: left; margin-bottom: 8px; }
+.rail-search:hover { background: var(--fill-hover); color: var(--ink-2); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
 .nav { display: flex; flex-direction: column; gap: 1px; }
-.nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); color: var(--ink-2); font-weight: var(--w-500); white-space: nowrap; text-decoration: none; position: relative; }
+.nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); color: var(--ink); font-weight: var(--w-400); white-space: nowrap; text-decoration: none; position: relative; }
 .nav a:hover { background: var(--hover); color: var(--ink); text-decoration: none; }
-.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--accent); }
+.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }
 .nav a .lbl { flex: 1; overflow: hidden; }
-.nav a .ic, .rail-search .ic { color: var(--ink-2); width: 18px; height: 18px; }
+.nav a .ic { color: var(--accent); width: 18px; height: 18px; }
+.rail-search .ic { color: var(--ink-3); width: 18px; height: 18px; }
 .nav a[aria-current="page"] .ic, .tabbar a[aria-current="page"] .ic { color: var(--accent); fill: color-mix(in srgb, currentColor 22%, transparent); }   /* the chosen place: its icon takes the accent and a soft fill, like Apple's selected tab */
 .nav-gap { height: 10px; }
 .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
@@ -39,8 +40,8 @@
 .dot-badge { display: none; position: absolute; top: 6px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); }
 
 /* ---------- main surface ---------- */
-.shell-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 8px 8px 8px 0; background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); overflow: hidden; }
-.topbar { display: flex; align-items: center; gap: var(--s-3); height: 52px; padding: 0 var(--s-4) 0 var(--s-6); border-bottom: var(--hair) solid var(--line); flex: none; min-width: 0; }
+.shell-main { position: relative; border-left: var(--hair) solid var(--line); flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--canvas); overflow: hidden; }
+.topbar { display: flex; align-items: center; gap: var(--s-3); height: 52px; padding: 0 var(--s-4) 0 var(--s-6); background: var(--surface); border-bottom: var(--hair) solid var(--line); flex: none; min-width: 0; }
 .topbar h1 { font-size: var(--fs-16); font-weight: var(--w-600); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
 .topbar h1 .crumb { color: var(--ink-3); font-weight: var(--w-400); }
 .topbar h1 a.crumb { color: var(--ink-2); }
@@ -49,7 +50,7 @@
 .banner { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-6); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-13); border-bottom: var(--hair) solid var(--line); flex: none; }
 .banner .ic { color: var(--warn); }
 .banner .grow { flex: 1; min-width: 0; }
-.view { flex: 1; min-height: 0; overflow: auto; position: relative; }
+.view { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--canvas); }
 .view.fill { overflow: hidden; display: flex; }
 .page { padding: var(--s-6); max-width: 1320px; margin: 0 auto; width: 100%; }
 .page-h { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-4); }
@@ -62,8 +63,8 @@
 .split > .pane { min-width: 0; min-height: 0; overflow: auto; }
 .split > .pane.grow { flex: 1; }
 .split > .pane.fixed { flex: none; }
-.pane-detail { border-left: 0; background: var(--surface); display: flex; flex-direction: column; }
-.dock { flex: none; display: flex; flex-direction: column; min-width: 0; background: var(--raised); }
+.pane-detail { border-left: 0; background: var(--canvas); display: flex; flex-direction: column; }
+.dock { flex: none; display: flex; flex-direction: column; min-width: 0; background: var(--surface); }
 .dock-h { display: flex; align-items: center; gap: var(--s-2); height: 48px; padding: 0 var(--s-2) 0 var(--s-4); border-bottom: var(--hair) solid var(--line); flex: none; }
 .dock-h .grow { flex: 1; min-width: 0; }
 
@@ -82,7 +83,7 @@
 
 @media (max-width: 599px) {
   .rail { display: none; }
-  .shell-main { margin: 0; border: 0; border-radius: 0; }
+  .shell-main { border: 0; }
   .app { flex-direction: column; }
   .topbar { padding: 0 var(--s-2) 0 var(--s-4); height: 52px; }
   .topbar .phone-only { display: inline-flex; }
@@ -96,10 +97,10 @@
     display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 64px;
     background: var(--surface); border-top: var(--hair) solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom));
   }
-  .tabbar a, .tabbar .tab-daha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-2); font-size: var(--fs-12); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
+  .tabbar a, .tabbar .tab-daha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-3); font-size: var(--fs-12); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
   .tabbar .tab-daha { border: 0; background: none; }
   .tabbar a[aria-current="page"], .tabbar .tab-daha[aria-current="page"] { color: var(--accent); background: var(--accent-wash); }
-  .tabbar a .ic, .tabbar .tab-daha .ic { width: 20px; height: 20px; }
+  .tabbar a .ic, .tabbar .tab-daha .ic { width: 20px; height: 20px; color: var(--accent); }
   .tabbar .fab-slot { display: flex; align-items: center; justify-content: center; }
   .tabbar .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 0; padding: 0; display: grid; place-items: center; box-shadow: var(--shadow-overlay); margin-top: -18px; }
   .tabbar .fab .ic { width: 22px; height: 22px; }
@@ -122,7 +123,7 @@
 
 /* the phone's "Daha" sheet: a small list above the bar */
 .daha-ortu { align-items: end; padding: 0 0 72px; background: var(--scrim); z-index: 60; }
-.daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; border-radius: var(--r-card); background: var(--surface); border: var(--hair) solid var(--line); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
+.daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
 .daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 12px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
 .daha-sayfa .mi:hover { background: var(--hover); text-decoration: none; }
 .daha-sayfa .mi[aria-current="page"] { background: var(--accent-wash); color: var(--accent); }

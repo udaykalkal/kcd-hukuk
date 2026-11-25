@@ -1,3 +1,4 @@
+import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -82,9 +83,9 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="pane grow dosya-main">
           <div className="dosya-in">
             <div className="dh">
-              <div className="dh-crumb small muted"><a href="#muvekkiller">Müvekkiller</a></div>
-              <h2 className="dh-title serif muv-baslik" title={gorunenTaraf(birlesmis.ad)}>{gorunenTaraf(birlesmis.ad) || no}</h2>
-              <div className="dh-chips"><span className="chip num">{no}</span><span className="dl2-pill dl2-t-pasif">Birleştirildi</span></div>
+              <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
+              <h2 className="dh-title muv-baslik" title={gorunenTaraf(birlesmis.ad)}>{gorunenTaraf(birlesmis.ad) || no}</h2>
+              <p className="dyh-olgu"><span className="dl2-pill dl2-t-pasif">Birleştirildi</span><span className="num">{no}</span></p>
             </div>
             <p className="muv-uyari muv-birlesti" role="status">
               {birlesmis.hedef ? <>Bu kayıt <a href={`#dosyalar?m=${encodeURIComponent(birlesmis.hedef)}`}>{birlesmis.hedef}</a> ile birleştirildi.</> : "Bu kayıt başka bir kayıtla birleştirildi."} Dosyalar, işler ve mali kayıtlar orada görünür.
@@ -163,20 +164,32 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="dosya-in">
           <div className="dh-row">
             <div className="dh">
-              <div className="dh-crumb small muted"><a href="#muvekkiller">Müvekkiller</a></div>
-              <h2 className="dh-title serif muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
-              <div className="dh-chips">
-                <span className="chip num">{kayit}</span>
-                {m.tur ? <span className="chip">{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
+              <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
+              <h2 className="dh-title muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
+              <p className="dyh-olgu">
                 {m.durum ? <span className={`dl2-pill dl2-t-${durumTonu(m.durum)}`}>{m.durum}</span> : null}
-                {m.sorumlu ? <span className="chip">{m.sorumlu}</span> : null}
-                {m.buro ? <span className="chip">{m.buro}</span> : null}
-              </div>
-              {bekleyen ? <p className="dy-siradaki muv-siradaki dl2-s-bekliyor">{bekleyen.ne} · {bekleyen.zaman} · {bekleyen.dosya}</p> : null}
+                <span className="num">{kayit}</span>
+                {m.tur ? <span>{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
+                {m.buro ? <span>{m.buro}</span> : null}
+                {m.sorumlu ? (
+                  <span className="dyh-kisi">
+                    <span className="av" aria-hidden="true">{m.sorumlu.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k.charAt(0).toLocaleUpperCase("tr")).join("")}</span>
+                    {m.sorumlu}
+                  </span>
+                ) : null}
+              </p>
+              {bekleyen ? (
+                <div className="dyh-siradaki dyh-bekliyor">
+                  <span className="dyh-simge"><Ikon ad="durusma" /></span>
+                  <div className="dyh-metin"><b>{bekleyen.ne}</b><span>{bekleyen.zaman} · {bekleyen.dosya}</span></div>
+                </div>
+              ) : null}
               {siradaki ? (
-                <p className={`dy-siradaki muv-siradaki dl2-s-${siradaki.ton}`}>
-                  <a href={`#dosyalar?k=${encodeURIComponent(siradaki.dosya)}`}>Sıradaki: {siradaki.zaman} {siradaki.ne} · {siradaki.dosya}</a>
-                </p>
+                <a className="dyh-siradaki" href={`#dosyalar?k=${encodeURIComponent(siradaki.dosya)}`}>
+                  <span className={`dyh-simge dyh-s-${siradaki.tur}`}><Ikon ad={siradaki.tur === "durusma" ? "durusma" : "calendar"} /></span>
+                  <div className="dyh-metin"><b>Sıradaki: {siradaki.ne}</b><span>{siradaki.zaman} · {siradaki.dosya}</span></div>
+                  <Ikon ad="chevR" sm />
+                </a>
               ) : null}
               <Iletisim telefon={m.telefon ?? ""} eposta={m.eposta ?? ""} />
             </div>
@@ -184,8 +197,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
               <AcilirMenu etiket="Yeni" ad="Bu müvekkile yeni kayıt" sinif="btn primary" devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })}>
                 {(kapat) => <>{YENI_KALEMLER.map((k) => yeniKalem(k, kapat))}</>}
               </AcilirMenu>
-              {m.drive ? <a className="btn" href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Drive klasörü</a> : null}
-              <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
+              {m.drive ? <a className="btn" href={klasorAdresi(m.drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
+              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha">
                 {(kapat) => (
                   <>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
