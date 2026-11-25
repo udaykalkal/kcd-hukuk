@@ -6,6 +6,7 @@ import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum"
 import { Kart, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
+import { grupAdresi } from "./gruplar";
 import { modelEtiketi } from "./modelEtiket";
 import { useModelFavorileri } from "./modelFavoriKanca";
 
@@ -136,9 +137,10 @@ function Favoriler({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
  * The model a person asks, and with how much effort. First the favourites (their short name, else a readable label), then
  * "Tüm modeller…" with every model of every key. With no favourite the key's default model stands, by its label. Effort is
  * three plain levels, shown only when the chosen model has an effort setting. The choice is kept on this device and used
- * from the next question on. `dar` is the compact form of the Asistan header and the Agent panel.
+ * from the next question on. `dar` is the compact form of the Asistan header; `satir` is the Agent panel's one small line,
+ * which only names the choice made in Ayarlar and links there.
  */
-export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele?: number }) {
+export function ModelSecici({ dar = false, satir = false, tazele = 0 }: { dar?: boolean; satir?: boolean; tazele?: number }) {
   const oturum = useOturum();
   const fav = useModelFavorileri();
   const [sec, setSec] = useState<ModelSecenekleriOturum | null>(null);
@@ -173,7 +175,7 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
     setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${modelEtiketi(s.deger.model).etiket || s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
   }
 
-  if (!sec) return dar ? null : <Kart baslik="Model ve efor" aciklama="Modeller her anahtarın sağlayıcısından okunur." durum={<span role="status">{ileti || "Modeller okunuyor…"}</span>} />;
+  if (!sec) return dar || satir ? null : <Kart baslik="Model ve efor" aciklama="Modeller her anahtarın sağlayıcısından okunur." durum={<span role="status">{ileti || "Modeller okunuyor…"}</span>} />;
   const etkinGrup = gruplar.find((g) => g.anahtar === (secim.anahtar ?? "")) ?? gruplar[0];
   const etkinModel = secim.model || etkinGrup?.varsayilan || "";
   const favoriler = favoriGecerli(fav.liste, gruplar.map((g) => g.anahtar)).flatMap((f) => {
@@ -221,6 +223,15 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
   ) : null;
   const tum = tumAcik ? <TumModeller gruplar={gruplar} secili={{ anahtar: etkinGrup?.anahtar ?? "", model: etkinModel }} onSec={secimYaz} onKapat={() => setTumAcik(false)} /> : null;
 
+  if (satir) {
+    const ad = etkinModel ? (favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f.ad || modelEtiketi(etkinModel).etiket || etkinModel) : "seçilmedi";
+    const seviye = eforVarMi(etkinModel, eforlar) ? EFOR_SEVIYELERI.find((x) => x.id === eforSeviyesi(secim.efor, eforlar))?.ad : undefined;
+    return (
+      <p className="ag-model small muted">
+        Model: {ad}{seviye ? ` · ${seviye}` : ""} · <a href={grupAdresi("asistan")}>değiştir</a>
+      </p>
+    );
+  }
   if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}{tum}</span>;
   return (
     <>

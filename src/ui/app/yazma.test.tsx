@@ -35,7 +35,7 @@ const durumHucresi = (t: SahteOturum) => t.sheets.hucreler(SAHTE_DOSYA.dosya ?? 
 
 async function kapat(neden: string) {
   fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-  fireEvent.click(await screen.findByRole("button", { name: "Kapat" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Kapat" }));
   const form = await screen.findByRole("dialog", { name: "Dosyayı kapat" });
   fireEvent.change(within(form).getByLabelText("Neden"), { target: { value: neden } });
   await act(async () => {
@@ -73,7 +73,7 @@ describe("a form reaches its cell", () => {
     await t.oturum.baglan();
     ac(t);
     fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-    expect((await screen.findByRole("button", { name: "Kapat" })).hasAttribute("disabled")).toBe(true);
+    expect((await screen.findByRole("menuitem", { name: "Kapat" })).hasAttribute("disabled")).toBe(true);
   });
 });
 
@@ -117,7 +117,7 @@ describe("conflict", () => {
     expect(screen.queryByRole("alert", { name: "Komut sonucu" })).toBeNull();
 
     fireEvent.click(await screen.findByRole("button", { name: "İşlemler" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Kapat" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Kapat" }));
     const form = await screen.findByRole("dialog", { name: "Dosyayı kapat" });
     fireEvent.change(within(form).getByLabelText("Neden"), { target: { value: "Sulh" } });
     t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 4, "Yargıtay");
@@ -150,6 +150,8 @@ describe("who changed a cell", () => {
     const t = await hazir();
     ac(t);
     t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Başka Ltd");
+    // the fields, and the mark on a changed one, are in the Bilgiler tab
+    fireEvent.click(await screen.findByRole("tab", { name: "Bilgiler" }));
     await kapat("Sulh");
     const not = await screen.findByRole("note");
     expect(not.textContent).toContain("Başka biri değiştirdi");
@@ -180,7 +182,7 @@ describe("Süre from the dosya page", () => {
   it("the calculated süre is written to SÜRELER from the Kaydet button", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }).catch(() => document.body));
+    // the Süre block is on the first tab (Özet)
     const sure = await screen.findByRole("region", { name: "Süre" });
     // on the dosya page the calculator is folded until asked for
     fireEvent.click(within(sure).getByRole("button", { name: "Süre ekle" }));
@@ -203,7 +205,7 @@ describe("Görev and Not from the dosya page", () => {
   it("a görev written from the İş tab reaches GÖREVLER and shows in the list", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     fireEvent.change(await screen.findByLabelText("Görev", { selector: "input" }), { target: { value: "Bilirkişi raporunu oku" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Görevi ekle" }));

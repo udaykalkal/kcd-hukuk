@@ -55,6 +55,12 @@ export function masrafVeriKur(m: Magaza): MasrafVeri | null {
   return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
 }
 
+/** The masraf balance (kuruş) of every client that has rows in the ledger, by upper-case kayıt no; null when the ledger was not read. */
+export function muvekkilBakiyeHaritasi(m: Magaza | null): ReadonlyMap<string, number> | null {
+  const veri = m ? masrafVeriKur(m) : null;
+  return veri ? new Map(muvekkilBakiyeleri(veri).satirlar.map((s) => [s.muvekkil.trim().toUpperCase(), s.bakiye as number])) : null;
+}
+
 /** The active müvekkiller, for the pickers. */
 export function muvekkilSecenekleri(m: Magaza): { kayit: string; ad: string }[] {
   return tablo(m, "muvekkil", TUR.muvekkil).filter((k) => !/pasif|^birle/i.test(ham(k, "durum"))).map((k) => ({ kayit: k.kayitNo, ad: ham(k, "ad") }));

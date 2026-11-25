@@ -17,8 +17,8 @@
 .ara-chip { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: var(--w-500); background: var(--hover); color: var(--ink-2); }
 .ara-chip.k-dava { background: var(--ton-deniz-wash); color: var(--ton-deniz); }
 .ara-chip.k-icra { background: var(--ton-kum-wash); color: var(--ton-kum); }
-.ara-chip.k-sorusturma { background: var(--ton-gul-wash); color: var(--ton-gul); }
-.ara-chip.k-arabuluculuk { background: var(--ton-yaprak-wash); color: var(--ton-yaprak); }
+.ara-chip.k-sorusturma { background: var(--ton-yaprak-wash); color: var(--ton-yaprak); }
+.ara-chip.k-arabuluculuk { background: var(--ton-gul-wash); color: var(--ton-gul); }
 .ara-chip.k-durusma { background: var(--ton-gok-wash); color: var(--ton-gok); }
 .ara-av { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: flex-start; }
 .ara-yok { padding: var(--s-4); color: var(--ink-2); font-size: var(--fs-13); }

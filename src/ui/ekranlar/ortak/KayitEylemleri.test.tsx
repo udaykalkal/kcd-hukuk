@@ -161,7 +161,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("notEkle", { komutId: "n1", dosya: "D-0001", metin: "Müvekkil aradı" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await menudenSec("Müvekkil aradı", "Düzenle");
     const pencere = await screen.findByRole("dialog", { name: "Notu düzenle" });
     const alan = within(pencere).getByLabelText("Not") as HTMLTextAreaElement;
@@ -187,7 +187,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Harç yatır", dosya: "D-0001", son: "2026-11-30" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await menudenSec("Harç yatır", "Kaldır");
     const sor = await screen.findByRole("dialog", { name: "Görevi kaldır" });
     await act(async () => {
@@ -203,7 +203,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Harç yatır", dosya: "D-0001", son: "2026-11-30" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await act(async () => {
       fireEvent.click(await screen.findByRole("checkbox", { name: "Harç yatır tamamlandı" }));
     });
@@ -406,7 +406,7 @@ describe("Dosya sayfası: İş sekmesi satırları", () => {
     await t.oturum.komut("notEkle", { komutId: "n1", dosya: "D-0001", metin: "Müvekkil aradı" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     const harc = (await screen.findByText("Harç yatır")).closest("li") as HTMLElement;
     expect(harc.textContent).toContain("son gün 20.11.2026 · 3 gün gecikti · AY");
     expect(harc.textContent).not.toMatch(/G-0\d+/);
