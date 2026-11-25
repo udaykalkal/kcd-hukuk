@@ -68,6 +68,14 @@ Keep this section current: tick what you finish, list what needs a walk on the c
 **When the laptop is back (main session):** merge `faz5/entegrasyon` into local `main`, run tam, walk on the office
 copies everything listed as "needs a walk", then ask the owner about deploy (`npm run yayinla` or push main).
 
+**TEST REVISION ON CLOUD RUN (25.11.2026, owner said yes, "remove it at the end once no longer used"):** revision
+`kcd-hukuk-00070-xip`, tag `deneme`, 0 % traffic, address https://deneme---kcd-hukuk-17788212540.europe-west1.run.app (its
+KCD_ADRES points there). OAuth client "KCD aktarici" got the redirect URI `https://deneme---kcd-hukuk-17788212540.europe-west1.run.app/aktarici/geri`.
+CLEAN-UP WHEN DONE (do all three): (1) `gcloud run services update-traffic kcd-hukuk --remove-tags deneme …`; (2) remove that
+redirect URI in the console; (3) BEFORE THE NEXT REAL DEPLOY the service template carries KCD_ADRES = the test address: deploy with
+`--update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app` (or the live sign-in breaks).
+Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
+
 ## Apple look (owner, 25.11.2026, from the phone: "every little component … filters, pop-ups, flows, icons, calendar, buttons, every little thing")
 
 Decided: four looks built only from Apple's system colours, chosen in Ayarlar › Görünüm (saved on the device, no setup): **Gökyüzü** (blue, the base, no attribute), **Lagün**, **Zümrüt**, **Alacakaranlık**. No old look is kept. The old Deniz palette, its separate dark colour lists, the IBM Plex font, the underline tabs, the second toast and two hand-made copies of shared controls are deleted. SF Symbols and SF fonts cannot be bundled (Apple's licence): the interface uses the device's own system font (SF on Apple devices) and our own icon set.
