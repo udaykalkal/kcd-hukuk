@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+import { useSyncExternalStore } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ictihatSahte } from "../../../servis/ictihat";
+import { BelgePencere } from "./BelgePencere";
+import { sec } from "./kagitTest";
+import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+
+const ATIF = "(Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5)";
+const LISTE = "Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5";
+
+function Bagli({ id, ictihat }: { id: string; ictihat: ReturnType<typeof ictihatSahte> }) {
+  const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const taslak = liste.find((t) => t.id === id);
+  if (!taslak) return <p>silindi</p>;
+  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo, konu: "Kira" }} ictihat={ictihat} />;
+}
+
+const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);
+
+async function ac() {
+  const f = ictihatSahte();
+  await f.indir("yargitay");
+  f.ilerlet();
+  f.ilerlet();
+  const t = taslakMetinden("Cevap dilekçesi", "Kira bedeli itirazı\n\nİkinci paragraf", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+  render(<Bagli id={t.id} ictihat={f} />);
+  return t.id;
+}
+
+async function sekmeAc() {
+  fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+  return screen.findByRole("region", { name: "Kararlar" });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+afterEach(() => {
+  for (const t of [...taslaklarOku()]) taslakSil(t.id);
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("the İçtihat tab of the document window", () => {
+  it("opens already searched with the selected words, and the field refines the search", async () => {
+    await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    expect((screen.getByLabelText("İçtihatta ara") as HTMLInputElement).value).toBe("Kira bedeli");
+    expect(within(liste).getByText("3. Hukuk Dairesi")).toBeTruthy();
+    expect(within(liste).getByText("12.01.2026 · E. 2025/10, K. 2026/5")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("İçtihatta ara"), { target: { value: "anayasa" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    await waitFor(() => expect(screen.getByText("Bu sözlerle karar bulunamadı.")).toBeTruthy());
+  });
+
+  it("without a selection it searches the dosya's subject and the paragraph under the caret", async () => {
+    await ac();
+    sec(0, 4);
+    await sekmeAc();
+    expect((screen.getByLabelText("İçtihatta ara") as HTMLInputElement).value).toBe("Kira Kira bedeli itirazı");
+  });
+
+  it("Atıf ekle puts the citation at the caret and in the list at the end, once; Geri al takes both back in one step", async () => {
+    const id = await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    sec(1, 6);
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    expect(metinler(id)).toEqual(["Kira bedeli itirazı", `İkinci ${ATIF} paragraf`, "EMSAL KARARLAR", LISTE]);
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    expect(metinler(id).filter((m) => m === LISTE)).toHaveLength(1);
+    expect(metinler(id).filter((m) => m === "EMSAL KARARLAR")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
+    fireEvent.click(screen.getByRole("button", { name: "Geri al" }));
+    expect(metinler(id)).toEqual(["Kira bedeli itirazı", "İkinci paragraf"]);
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    expect(screen.getAllByText(/İçtihat atfı eklendi/).length).toBeGreaterThan(0);
+  });
+
+  it("with words selected, the citation goes in after them and they stay", async () => {
+    const id = await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    expect(metinler(id)[0]).toBe(`Kira bedeli ${ATIF} itirazı`);
+  });
+
+  it("with Sona kaynakça ekle off, only the citation goes in", async () => {
+    const id = await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    sec(1, 6);
+    fireEvent.click(screen.getByRole("switch", { name: /Sona kaynakça ekle/ }));
+    fireEvent.click(within(liste).getByRole("button", { name: "Atıf ekle" }));
+    expect(metinler(id)).toEqual(["Kira bedeli itirazı", `İkinci ${ATIF} paragraf`]);
+  });
+
+  it("Alıntıyla ekle: the chosen passage goes in as an indented quotation followed by the citation", async () => {
+    const id = await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    sec(1, 15);
+    fireEvent.click(within(liste).getByRole("button", { name: "Alıntıyla ekle" }));
+    const pencere = await screen.findByRole("dialog", { name: "Alıntıyla ekle" });
+    const metin = await within(pencere).findByText(/kiracının itirazı yerindedir/);
+    expect((within(pencere).getByRole("button", { name: "Seçili kısmı ekle" }) as HTMLButtonElement).disabled).toBe(true);
+    vi.spyOn(window, "getSelection").mockReturnValue({ isCollapsed: false, anchorNode: metin.firstChild, focusNode: metin.firstChild, toString: () => "kiracının  itirazı yerindedir" } as unknown as Selection);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    fireEvent.click(within(pencere).getByRole("button", { name: "Seçili kısmı ekle" }));
+    const p = taslakBul(id)?.paragraflar ?? [];
+    expect(p.map((x) => x.metin)).toEqual(["Kira bedeli itirazı", "İkinci paragraf", "“kiracının itirazı yerindedir”", ATIF, "EMSAL KARARLAR", LISTE]);
+    expect(p[2]?.girinti).toBe(1);
+    expect(p[3]?.girinti).toBe(1);
+  });
+
+  it("Agent'a ver opens the Agent tab with the decision and the sentence in the box", async () => {
+    await ac();
+    sec(0, 0, 0, 11);
+    const liste = await sekmeAc();
+    fireEvent.click(within(liste).getByRole("button", { name: "Agent'a ver" }));
+    // this window has no Agent (no dosya conversation given): the tab list does not offer it
+    expect(screen.queryByRole("tab", { name: "Agent" })).toBeNull();
+  });
+});

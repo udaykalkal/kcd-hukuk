@@ -1,5 +1,6 @@
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
-import { Ayirici, useBolme } from "./Ayirici";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Ikon } from "../app/Ikon";
+import { Ayirici, useBolme, type Bolme } from "./Ayirici";
 
 const AYAR = { varsayilan: 360, min: 300, max: 640, seritBoy: 40 } as const;
 
@@ -18,31 +19,80 @@ export function useYanYana(): boolean {
   return useSyncExternalStore(dinle, () => typeof matchMedia !== "function" || matchMedia(YAN_YAN).matches, () => true);
 }
 
+/** Open or closed, whether it stands beside the page or is a sheet; one control for the header button, the shortcut and the panel. */
+export interface YanKontrol {
+  bolme: Bolme;
+  yanYana: boolean;
+  acik: boolean;
+  /** Shows the panel when it is hidden (a draft that opened beside the page). */
+  ac: () => void;
+  degistir: () => void;
+  kapat: () => void;
+}
+
 /**
- * The side panel of a record page (Agent / Bilgiler). Wide (from 1200 px): beside the page, 300–640 px, dragged by its
- * left edge, collapsible to a 40 px strip that keeps `serit` (icon buttons that reopen it); place it as the last child of a
- * flex row; the size is kept per device under `kcd2:boyut:<ad>`. Narrow: it is not drawn beside the page; the page puts a
- * button in its header and the panel opens from it as a right-side sheet (`acik`, closed by `onKapat` or Escape).
+ * The state of a side panel: its width and folded/open state are kept on this device under `kcd2:boyut:<ad>`; on a narrow
+ * window the sheet's state lives here. ⌘⌥0 and ⌘\ (Ctrl on Windows) show and hide it from anywhere on the page.
  */
-export function YanPanel({ ad, etiket, baslik = etiket, serit, sinif, acik = false, onKapat, children }: { ad: string; etiket: string; /** The sheet's title when narrow. */ baslik?: string; serit?: ReactNode; sinif?: string; /** Narrow only: the sheet is open. */ acik?: boolean; onKapat?: () => void; children: ReactNode }) {
+export function useYanKontrol(ad: string): YanKontrol {
   const bolme = useBolme(ad, AYAR);
   const yanYana = useYanYana();
-  const sayfada = !yanYana && acik;
+  const [sayfa, setSayfa] = useState(false);
+  const acik = yanYana ? !bolme.kapali : sayfa;
+  const degistir = useCallback(() => (yanYana ? bolme.degistir() : setSayfa((a) => !a)), [yanYana, bolme]);
+  const ac = useCallback(() => {
+    if (yanYana) {
+      if (bolme.kapali) bolme.degistir();
+    } else setSayfa(true);
+  }, [yanYana, bolme]);
+  const kapat = useCallback(() => setSayfa(false), []);
   useEffect(() => {
-    if (!sayfada) return undefined;
     const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onKapat?.();
+      if (!(e.metaKey || e.ctrlKey)) return;
+      if ((e.altKey && e.code === "Digit0") || (!e.altKey && !e.shiftKey && (e.key === "\\" || e.code === "Backslash"))) {
+        e.preventDefault();
+        degistir();
+      }
     };
     document.addEventListener("keydown", tus);
     return () => document.removeEventListener("keydown", tus);
-  }, [sayfada, onKapat]);
+  }, [degistir]);
+  return { bolme, yanYana, acik, ac, degistir, kapat };
+}
+
+/** The header button that shows and hides a side panel (the sidebar-right glyph). `ad` is the panel's name in the label. */
+export function YanDugme({ kontrol, ad = "Agent" }: { kontrol: YanKontrol; ad?: string }) {
+  return (
+    <button type="button" className="btn icon yan-dugme" aria-label={kontrol.acik ? `${ad}'ı gizle` : `${ad}'ı göster`} aria-pressed={kontrol.acik} title={`${ad}'ı göster / gizle (⌘⌥0)`} onClick={kontrol.degistir}>
+      <Ikon ad="sidebarR" />
+    </button>
+  );
+}
+
+/**
+ * The side panel of a record page (Agent / Bilgiler). Wide (from 1200 px): beside the page, 300–640 px, dragged by its
+ * left edge, collapsible to a 40 px strip that keeps `serit` (icon buttons that reopen it); place it as the last child of a
+ * flex row. Narrow: it is not drawn beside the page; the header's `YanDugme` opens it as a right-side sheet (closed by
+ * Kapat or Escape). Its state is the `kontrol` from `useYanKontrol`.
+ */
+export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, children }: { kontrol: YanKontrol; etiket: string; /** The sheet's title when narrow. */ baslik?: string; serit?: ReactNode; sinif?: string; children: ReactNode }) {
+  const { bolme, yanYana } = kontrol;
+  const sayfada = !yanYana && kontrol.acik;
+  useEffect(() => {
+    if (!sayfada) return undefined;
+    const tus = (e: KeyboardEvent) => {
+      if (e.key === "Escape") kontrol.kapat();
+    };
+    document.addEventListener("keydown", tus);
+    return () => document.removeEventListener("keydown", tus);
+  }, [sayfada, kontrol]);
   if (!yanYana) {
-    if (!acik) return null;
+    if (!kontrol.acik) return null;
     return (
       <div className={`sheet open yan-sayfa${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-label={etiket}>
         <div className="sheet-h">
           <h2>{baslik}</h2>
-          <button type="button" className="btn ghost" onClick={() => onKapat?.()}>Kapat</button>
+          <button type="button" className="btn ghost" onClick={kontrol.kapat}>Kapat</button>
         </div>
         <div className="yan-icerik">{children}</div>
       </div>

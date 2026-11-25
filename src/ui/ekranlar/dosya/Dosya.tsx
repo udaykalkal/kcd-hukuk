@@ -5,7 +5,7 @@ import { dosyaGorevleri, sureNolulari } from "../../../alan/kayit/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanYana, YanPanel } from "../../ds";
+import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
 import { AsistanKonusma } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
@@ -43,9 +43,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
-  // narrow windows: the panel is a button in the header that opens it as a sheet on the right
-  const yanYana = useYanYana();
-  const [panelAcik, setPanelAcik] = useState(false);
+  // the panel on the right: one header button shows and hides it (beside the page, or as a sheet on a narrow window)
+  const yan = useYanKontrol("dosya-yan");
   const yonetici = useYonetici();
   const [taslakId, setTaslakId] = useState<string | null>(null);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
@@ -142,7 +141,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onGecmis: () => setSekme("gecmis"),
-                onAsistan: panelVar && !yanYana ? () => setPanelAcik(true) : undefined,
+                yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
               }}
             />
@@ -177,7 +176,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                           key={t.id}
                           ton="deniz"
                           baslik={t.ad}
-                          onClick={() => { setTaslakId(t.id); setPanel("belge"); setPanelAcik(true); }}
+                          onClick={() => { setTaslakId(t.id); setPanel("belge"); yan.ac(); }}
                           eylemler={<a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>}
                         />
                       ))}
@@ -196,7 +195,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         </div>
       </div>
       {panelVar ? (
-      <YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" sinif="dock insp panel" acik={panelAcik} onKapat={() => setPanelAcik(false)}>
+      <YanPanel etiket="Dosya paneli" baslik="Agent" sinif="dock insp panel" kontrol={yan}>
         <div className="panel-h">
           {panelBelge ? (
             <span className="seg" role="tablist" aria-label="Panel">
@@ -217,7 +216,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
               setTaslakId(t.id);
               setPanel("belge");
-              setPanelAcik(true);
+              yan.ac();
             }}
           />
         </div>

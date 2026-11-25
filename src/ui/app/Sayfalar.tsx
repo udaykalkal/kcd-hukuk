@@ -20,7 +20,7 @@ import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
 export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude<Yer, "ayarlar">; simdi: Date; okuma: OfisIzgara | null; kayit: KayitAdres | null; belge: string | null; giris: Giris }) {
-  if (belge && (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} deneme={giris === "deneme"} />;
+  if (belge && (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} giris={giris} />;
   if (yer === "bugun") return <Bugun simdi={simdi} />;
   const kayitYeri = yer === "dosyalar" || yer === "muvekkiller";
   if (kayitYeri && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} giris={giris} />;

@@ -14,7 +14,7 @@ import { ModelSecici } from "../ayarlar/ModelSecici";
 import { YanitMetni } from "./YanitMetni";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
-import { mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
+import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { aktarilanBelge } from "./belgeAktar";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
@@ -50,13 +50,10 @@ const HIZLI: readonly { ad: string; ne: string; ikon: IkonAd; is: AsistanIs; sab
   { ad: "Müvekkile yaz", ikon: KAYIT_IKONU.tebligat, ne: "Taslak; siz gönderirsiniz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
 ];
 
-/** What sits under an answer: the scope line, the model, and whether it may become a draft. */
-interface Ek {
-  metin: string;
-  kapsam: string;
-  model: string;
-  acilabilir: boolean;
-  baslik: string;
+/** An open draft the Agent may write into: "Taslağa uygula" puts an answer into the paper, "Geri al" takes the last one back. */
+export interface AcikTaslak {
+  uygula(metin: string): boolean;
+  geriAl(): void;
 }
 
 /** The dosya a conversation belongs to: its kayıt no, a short title and its Drive folder (empty when none is bound). */
@@ -77,6 +74,8 @@ export function AsistanKonusma({
   simdi,
   dosya,
   onBelgeAc,
+  taslak,
+  istem,
   ictihat,
 }: {
   giris: Giris;
@@ -84,14 +83,18 @@ export function AsistanKonusma({
   dosya?: KonusmaDosyasi;
   /** "Belge olarak aç": the page decides where the draft opens. */
   onBelgeAc: (baslik: string, metin: string) => void;
+  /** The draft that is open beside the conversation (the document window): answers can be applied to it. */
+  taslak?: AcikTaslak;
+  /** Something handed over from another tab (an İçtihat result): the job, the sentence and the decision join the box, once per `n`. */
+  istem?: { n: number; yazi: string; karar: { ad: string; metin: string } };
   /** The İçtihat service to search from the composer; by default the office relay's, when the session has it. */
   ictihat?: IctihatPlug;
 }) {
   const [yazi, setYazi] = useState("");
-  const genel = useSyncExternalStore(sohbetDinle, sohbetOku, sohbetOku);
-  const yerelListe = useRef<readonly Mesaj[]>([]);
-  const [, yenile] = useState(0);
-  const mesaj = dosya ? yerelListe.current : genel;
+  // the Asistan page has one shared chat; a dosya's Agent has the chat of that dosya, the same wherever the dosya's Agent is shown
+  const oku = (): readonly Mesaj[] => (dosya ? dosyaSohbetiOku(dosya.kayitNo) : sohbetOku());
+  const mesaj = useSyncExternalStore(sohbetDinle, oku, oku);
+  const [uygulanan, setUygulanan] = useState<number | null>(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
   // the answer while it is being written, the seconds waited, and the handle that stops it
   const [akan, setAkan] = useState("");
@@ -119,7 +122,6 @@ export function AsistanKonusma({
   // court decisions added to the request as sources (named by their künye), and the side window that finds them
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
-  const [ekler, setEkler] = useState<Readonly<Record<number, Ek>>>({});
   const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
@@ -143,6 +145,16 @@ export function AsistanKonusma({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!istem) return;
+    setIs("yaz");
+    setYazi(istem.yazi);
+    setKararlar((l) => (l.some((x) => x.ad === istem.karar.ad) ? l : [...l, istem.karar]));
+    setOdak((n) => n + 1);
+    // only when a new hand-over arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [istem?.n]);
+
   // after a quick action the cursor goes to the end of the sentence put in the box
   useEffect(() => {
     if (odak === 0) return;
@@ -152,21 +164,16 @@ export function AsistanKonusma({
     k.setSelectionRange(k.value.length, k.value.length);
   }, [odak]);
 
-  function ekle(kim: Mesaj["kim"], metin: string, at: number) {
-    if (dosya) {
-      yerelListe.current = [...yerelListe.current, { kim, metin, at }];
-      yenile((n) => n + 1);
-    } else mesajEkle(kim, metin, at);
+  function ekle(kim: Mesaj["kim"], metin: string, at: number, ek?: MesajEk) {
+    if (dosya) dosyaMesajiEkle(dosya.kayitNo, { kim, metin, at, ...(ek ? { ek } : {}) });
+    else mesajEkle(kim, metin, at, ek);
   }
-  const uzunluk = () => (dosya ? yerelListe.current.length : sohbetOku().length);
 
   /** "Yeni sohbet": the messages, the ticked documents and the added decisions go; the model and the job stay as chosen. Nothing was saved anywhere, so nothing is lost but the screen. */
   function yeniSohbet() {
-    if (dosya) {
-      yerelListe.current = [];
-      yenile((n) => n + 1);
-    } else sohbetDeposu.temizle();
-    setEkler({});
+    if (dosya) dosyaSohbetiniTemizle(dosya.kayitNo);
+    else sohbetDeposu.temizle();
+    setUygulanan(null);
     setKararlar([]);
     setBelgeler([]);
     setSablon(null);
@@ -177,10 +184,8 @@ export function AsistanKonusma({
     <button type="button" className="btn sm as3-yeni" disabled={gonderiliyor || mesaj.length === 0} title="Bu konuşmayı kapatıp boş bir sohbet başlatır" onClick={yeniSohbet}><Ikon ad="plus" sm />Yeni sohbet</button>
   );
 
-  function yanitEkle(metin: string, ek?: Ek) {
-    const yer = uzunluk();
-    ekle("model", metin, Date.now());
-    if (ek) setEkler((e) => ({ ...e, [yer]: ek }));
+  function yanitEkle(metin: string, ek?: MesajEk) {
+    ekle("model", metin, Date.now(), ek);
   }
 
   /** Enter sends, Shift+Enter starts a new line; an Enter that only finishes composing a letter is left alone. */
@@ -217,7 +222,7 @@ export function AsistanKonusma({
           // what was written before Durdur is kept as it is, marked unfinished
           yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
         } else if (s.durum === "yanit") {
-          yanitEkle(s.metin, { metin: s.metin, kapsam: s.kapsam, model: s.model, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
+          yanitEkle(s.metin, { kapsam: s.kapsam, model: s.model, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
         } else {
@@ -325,16 +330,26 @@ export function AsistanKonusma({
 
   function mesajlar() {
     return mesaj.map((m, i) => {
-      const ek = ekler[i];
-      const burada = ek && ek.metin === m.metin ? ek : null;
+      const burada = m.ek ?? null;
       const kopyalanabilir = dosya !== undefined && m.kim === "model";
+      const uygulanabilir = taslak !== undefined && m.kim === "model" && m.metin.trim() !== "";
       return (
         <div key={i} className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
           {m.kim === "ben" ? <p>{m.metin}</p> : <YanitMetni metin={m.metin} />}
-          {burada || kopyalanabilir ? (
+          {burada || kopyalanabilir || uygulanabilir ? (
             <div className="as2-alt">
               {burada ? <span className="as2-kapsam">{burada.kapsam} · {asistanModelAdi(oturum.magaza, burada.model) ?? (modelEtiketi(burada.model).etiket || burada.model)}</span> : null}
-              {burada?.acilabilir ? <button type="button" className="btn sm" onClick={() => onBelgeAc(burada.baslik, burada.metin)}>Belge olarak aç</button> : null}
+              {taslak && uygulanabilir ? (
+                uygulanan === i ? (
+                  <>
+                    <span className="as2-kapsam" role="status">Taslağa uygulandı</span>
+                    <button type="button" className="btn sm" onClick={() => { taslak.geriAl(); setUygulanan(null); }}>Geri al</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn sm primary" onClick={() => { if (taslak.uygula(m.metin)) setUygulanan(i); }}>Taslağa uygula</button>
+                )
+              ) : null}
+              {burada?.acilabilir && !taslak ? <button type="button" className="btn sm" onClick={() => onBelgeAc(burada.baslik, m.metin)}>Belge olarak aç</button> : null}
               {kopyalanabilir ? <button type="button" className="btn ghost sm" onClick={() => void kopyala(i, m.metin)}>{kopyalanan === i ? "Kopyalandı" : "Kopyala"}</button> : null}
             </div>
           ) : null}
