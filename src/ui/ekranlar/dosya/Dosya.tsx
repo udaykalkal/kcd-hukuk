@@ -19,6 +19,7 @@ import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { IsBlok } from "./IsBlok";
 import { NedenFormu } from "./NedenFormu";
 import { OzetKart } from "./OzetKart";
+import { gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim";
 import { zamanIso } from "../../../alan/takvim/zaman";
 import { siradakiler } from "./siradaki";
 import { SureBlok, sureTablosu } from "./SureBlok";
@@ -178,11 +179,11 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               <div className="dh-crumb small muted">
                 <a href="#dosyalar">Dosyalar</a>
                 <span>{" · "}</span>
-                {muvekkil ? <a href={"#dosyalar?m=" + encodeURIComponent(muvekkil.kayit ?? "")}>{hucre(satir, "muvekkil")}</a> : hucre(satir, "muvekkil")}
+                {muvekkil ? <a href={"#dosyalar?m=" + encodeURIComponent(muvekkil.kayit ?? "")}>{gorunenTaraf(hucre(satir, "muvekkil"))}</a> : gorunenTaraf(hucre(satir, "muvekkil"))}
               </div>
               <h2 className="dh-title serif">{konu}</h2>
               <div className="dh-meta">
-                <span className="ellipsis-2">{hucre(satir, "merci")} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{kayit}</span></span>
+                <span className="ellipsis-2">{gorunenMahkeme(hucre(satir, "merci"))} · <span className="num">{hucre(satir, "esas")}</span> · <span className="num">{kayit}</span></span>
               </div>
               <div className="dh-chips">
                 <span className="chip">{TUR_AD[tur]}</span>

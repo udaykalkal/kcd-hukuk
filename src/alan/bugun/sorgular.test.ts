@@ -97,7 +97,7 @@ describe("ikiHafta", () => {
   it("a hearing says court, müvekkil and dosya; an arabuluculuk dosya and a meeting görev get their kinds", () => {
     const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0132", tur: "arabuluculuk" }], durusmalar: [durusma("E1", "2026-11-23", "09:30")], gorevler: [gorev("G1", "2026-11-23", { tur: "Toplantı", saat: "11:00", dosya: "D-0132" }), gorev("G2", "2026-11-23", { tur: "Toplantı", saat: "12:00" })] });
     const s = ikiHafta(v, P(S)).gunler[0]?.satirlar ?? [];
-    expect(s[0]).toMatchObject({ tur: "durusma", baslik: "İst. 3. Asliye Hukuk", alt: "Kurgu Ltd · D-0118", dosya: "D-0118", sorumlu: "AY", sonucGirilmeli: true });
+    expect(s[0]).toMatchObject({ tur: "durusma", baslik: "İstanbul 3. Asliye Hukuk", alt: "Kurgu Ltd. · D-0118", dosya: "D-0118", sorumlu: "AY", sonucGirilmeli: true });
     expect(s.map((x) => x.tur)).toEqual(["durusma", "arabuluculuk", "toplanti"]);
   });
   it("inside a day: rows with an hour by hour, then süre, then görev", () => {

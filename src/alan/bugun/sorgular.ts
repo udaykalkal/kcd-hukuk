@@ -1,4 +1,5 @@
 import { uzunTarih } from "../../cekirdek/tarih";
+import { gorunenMahkeme, gorunenTaraf } from "../yazim";
 
 /**
  * What the morning page reads (docs/spec/bugun.md): plain rows taken from the session's store, so these queries need no
@@ -102,14 +103,14 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
   const dosyaAlt = (no: string): string => {
     const d = v.dosyalar.find((x) => x.kayitNo === no);
     const muvekkil = v.muvekkiller.find((m) => m.kayitNo === d?.muvekkilNo)?.ad ?? "";
-    return [muvekkil, d?.konu ?? "", no].filter((x) => x !== "").join(" · ");
+    return [gorunenTaraf(muvekkil), d?.konu ?? "", no].filter((x) => x !== "").join(" · ");
   };
   const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();
   const hepsi: { gun: string; satir: Satir }[] = [];
 
   for (const d of v.durusmalar) {
     if (d.tarih === "" || !gorunur(v, p, "", d.dosya)) continue;
-    hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme || d.dosya, alt: dosyaAlt(d.dosya), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu } });
+    hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.dosya, alt: dosyaAlt(d.dosya), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu } });
   }
   for (const s of v.sureler) {
     const gun = sonKontrol(s);

@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim";
 import { basHarf, durumTonu, sonrakiBilgi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import type { Sekme } from "./listeAdres";
@@ -65,11 +66,11 @@ export function Ayrinti({ r }: { r: Satir }) {
 }
 
 export function Baslik({ r }: { r: Satir }) {
-  return <span className="dl2-l1">{r.muvekkil}{r.konu ? ` — ${r.konu}` : ""}</span>;
+  return <span className="dl2-l1">{tarafKisa(r.muvekkil ?? "")}{r.konu ? ` — ${r.konu}` : ""}</span>;
 }
 
 export function Orta({ r }: { r: Satir }) {
-  return <span className="dl2-l2"><Ayrik parcalar={[r.karsi ? `Karşı taraf: ${r.karsi}` : "", r.merci, r.esas, r.kayit]} /></span>;
+  return <span className="dl2-l2"><Ayrik parcalar={[r.karsi ? `Karşı taraf: ${tarafKisa(r.karsi)}` : "", gorunenMahkeme(r.merci ?? ""), r.esas, r.kayit]} /></span>;
 }
 
 export function Kutu({ ton, ikon }: { ton: Ton; ikon: IkonAd }) {

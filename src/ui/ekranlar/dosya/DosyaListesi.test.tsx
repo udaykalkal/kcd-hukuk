@@ -46,7 +46,7 @@ describe("DosyaListesi", () => {
   it("a case row shows client, court, esas and a status pill carrying its tone", () => {
     ac();
     const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
-    expect(within(satir).getByText("Kurgu Ltd — Alacak")).toBeTruthy();
+    expect(within(satir).getByText("Kurgu — Alacak")).toBeTruthy();
     expect(within(satir).getByText("Ankara 3. Asliye Hukuk")).toBeTruthy();
     expect(within(satir).getByText("2026/11")).toBeTruthy();
     expect(within(satir).getByText("Derdest").className).toContain("dl2-t-gok");
@@ -64,6 +64,16 @@ describe("DosyaListesi", () => {
     const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
     expect(within(satir).getByText("Sonuç bekleniyor · bugün 10:35").className).toContain("dl2-s-bekliyor");
     expect(within(satir).queryByText(/^Bugün/)).toBeNull();
+  });
+
+  it("names, courts and parties typed in capitals are shown by the naming rule; the several parties are one short title", () => {
+    const o: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0001", "TAŞ KASAP ET VE ET ÜRÜNLERİ TİCARET VE SANAYİ LİMİTED ŞİRKETİ", "Derdest", "", "İSTANBUL 23. İŞ MAHKEMESİ", "2026/11", "1- AYDIN KOCABAŞ 2- HASAN MURAT BEZİRCİ 3- AHMET YILMAZ 4- ALİ VELİ", "", "", "KCD"]] };
+    const t = sahteOturum();
+    render(<OturumSaglayici oturum={t.oturum}><DosyaListesi okuma={o} simdi={new Date("2026-11-23T07:00:00Z")} /></OturumSaglayici>);
+    const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
+    expect(within(satir).getByText("Taş Kasap Et ve Et Ürünleri")).toBeTruthy();
+    expect(within(satir).getByText(/İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
+    expect(within(satir).getByText(/Karşı taraf: Kocabaş ve diğ\. \(4\)/)).toBeTruthy();
   });
 
   it("a past hearing shows in the danger tone", () => {
