@@ -68,3 +68,8 @@ span.cb-anahtar.cb-onceki { background: var(--line-strong); }
   .scrim:has(> .es-pencere) { padding: 0; }
   .scrim > .cmd.es-pencere { width: 100%; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; resize: none; }
 }
+
+/* the Eşleşmemiş pop-up: the list is the body, so it gets the window's own padding and more room */
+@media (min-width: 600px) { .scrim > .cmd.es-pencere { width: min(1040px, 94vw); } }
+.es-pencere .pencere-g { padding: var(--s-4) var(--s-5) var(--s-5); overflow: auto; }
+.es-pencere .chip { white-space: normal; max-width: 100%; height: auto; text-align: left; }
