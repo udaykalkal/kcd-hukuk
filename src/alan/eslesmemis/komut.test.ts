@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SEKME, baglam, hucreler, type Satir } from "../dosya/sahteDepo";
+import { hataMetni } from "../../cekirdek/hata";
 import type { KomutSonuc } from "../ortak";
 import { kayitMuvekkileBagla } from "./komut";
 
@@ -7,7 +8,8 @@ const tahsilat: Satir[] = [
   { kayit: "T-0001", muvekkil: "Kurgu Holding", net: "1.000,00" },
   { kayit: "T-0002", muvekkil: "Kurgu Holding", net: "500,00" },
   { kayit: "T-0003", muvekkil: "", net: "50,00" },
-  { kayit: "T-0004", muvekkil: "Eski Ad", muvekkilNo: "M-0009", net: "10,00" },
+  { kayit: "T-0004", muvekkil: "Eski Ad", muvekkilNo: "M-0009", net: "10,00", guncelleme: "22.11.2026 14:05 · SK" },
+  { kayit: "T-0006", muvekkil: "Kurgu Holding", muvekkilNo: "M-0007", net: "20,00" },
   { kayit: "T-0005", muvekkil: "Silik", durum: "Silindi", net: "10,00" },
 ];
 const ctx = () => baglam({ tahsilat, masraf: [{ kayit: "X-0001", muvekkil: "Kurgu Holding", gider: "100,00" }] });
@@ -60,7 +62,29 @@ describe("kayitMuvekkileBagla", () => {
     expect(r.etkinlik).toContain("yanlış kişi");
   });
 
-  it("changes nothing, and says so, when the rows already are tied to that müvekkil", () => {
-    expect(kod(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0004"], muvekkil: "M-0009" })))).toBe("degisiklik_yok");
+  it("rows that another person already tied to the same müvekkil are done: nothing to write, and the notice names who", () => {
+    const r = kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0004"], muvekkil: "M-0009" }));
+    expect(r).toMatchObject({ durum: "reddedildi", kod: "az_once_baglanmis", p: { kim: "SK" } });
+    // no name in the row's stamp: said plainly
+    expect(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0006"] }))).toMatchObject({ kod: "az_once_baglanmis", p: { kim: "başka biri" } });
+  });
+
+  it("a group half tied to the same müvekkil writes only the rest", () => {
+    const r = plan(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0006", "T-0001"] })));
+    expect(r.plan.adimlar).toHaveLength(1);
+    expect(hucreler(r.plan, SEKME.tahsilat, "T-0001").muvekkilNo).toEqual(["", "M-0007"]);
+  });
+
+  it("rows tied to ANOTHER müvekkil are never overwritten silently: refused with who and where, unless a change was asked for", () => {
+    const r = kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0001", "T-0004"] }));
+    expect(r).toMatchObject({ durum: "reddedildi", kod: "baska_muvekkile_bagli", p: { kim: "SK", kayitNo: "M-0009" } });
+    expect(hataMetni("baska_muvekkile_bagli", { kim: "SK", kayitNo: "M-0009" })).toBe("Bu satırlar SK tarafından M-0009'e bağlanmış; listeyi yenileyin.");
+    expect(hataMetni("az_once_baglanmis", { kim: "SK" })).toBe("Bu satırlar az önce SK tarafından bağlanmış.");
+    const d = plan(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0004"], degistir: true })));
+    expect(hucreler(d.plan, SEKME.tahsilat, "T-0004").muvekkilNo).toEqual(["M-0009", "M-0007"]);
+  });
+
+  it("a removal is not a tie and checks nothing of the kind", () => {
+    expect(kod(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0003"], muvekkil: "", neden: "x" })))).toBe("degisiklik_yok");
   });
 });

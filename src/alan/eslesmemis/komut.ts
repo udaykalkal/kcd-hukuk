@@ -13,6 +13,14 @@ export interface BaglaGirdi {
   /** One of that müvekkil's dosyalar, or none ("dosya seçmeden"). Not for a dosya row. */
   dosya?: string;
   neden?: string;
+  /** A row already tied to ANOTHER müvekkil is refused unless a change of the tie was asked for. */
+  degistir?: boolean;
+}
+
+/** Who last wrote the row: the short name after the dot in its SON GÜNCELLEME stamp ("22.11.2026 14:05 · AY"), or plain words. */
+function kimYazdi(satir: OkunanKayit): string {
+  const k = metin(satir, "guncelleme").split("·").slice(1).join("·").trim();
+  return k !== "" ? k : "başka biri";
 }
 
 /** The tables a kind of row lives in. A dosya row may sit in any of the four dosya tabs. */
@@ -52,6 +60,17 @@ export function kayitMuvekkileBagla(ctx: Baglam, g: BaglaGirdi): KomutSonuc {
   }
   const adimlar: Adim[] = [];
   const kullanilan: Tablo[] = [];
+  let zatenBagli: OkunanKayit | null = null;
+  // what the rows hold now (the session reads them again before this runs): a tie another person made is not made again or overwritten
+  if (m) {
+    for (const no of g.kayitNolar) {
+      const sat = tablolarListe.flatMap((tb) => tb.kayitlar).find((k) => kayitAnahtari(k.kayitNo) === kayitAnahtari(no));
+      const mevcut = sat && !silindi(sat) ? baglantilar(sat, "muvekkilNo") : [];
+      if (!sat || mevcut.length === 0) continue;
+      if (mevcut.some((n) => kayitAnahtari(n) === kayitAnahtari(m.kayitNo))) zatenBagli ??= sat;
+      else if (!g.degistir) return reddet("baska_muvekkile_bagli", undefined, { kim: kimYazdi(sat), kayitNo: mevcut[0] ?? "" });
+    }
+  }
   for (const no of g.kayitNolar) {
     let bulunan: { tablo: Tablo; satir: OkunanKayit } | null = null;
     for (const tb of tablolarListe) {
@@ -75,7 +94,7 @@ export function kayitMuvekkileBagla(ctx: Baglam, g: BaglaGirdi): KomutSonuc {
     adimlar.push({ tur: "yaz", ref: refOf(tablo, satir.kayitNo), hucreler: yaz });
     if (!kullanilan.includes(tablo)) kullanilan.push(tablo);
   }
-  if (adimlar.length === 0) return reddet("degisiklik_yok");
+  if (adimlar.length === 0) return zatenBagli ? reddet("az_once_baglanmis", undefined, { kim: kimYazdi(zatenBagli) }) : reddet("degisiklik_yok");
   const ilk = g.kayitNolar[0] ?? "";
   const etkinlik = kaldir ? `Müvekkil bağı kaldırıldı · ${ilk}${g.kayitNolar.length > 1 ? ` (+${g.kayitNolar.length - 1})` : ""} — ${(g.neden ?? "").trim()}` : `Müvekkile bağlandı · ${g.kayitNolar.length > 1 ? `${g.kayitNolar.length} satır` : ilk} → ${m?.kayitNo ?? ""}${g.dosya ? ` · ${g.dosya}` : ""}`;
   return { durum: "plan", plan: { komutId: g.komutId, ad: kaldir ? "Müvekkil bağı kaldırıldı" : "Müvekkile bağlandı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, kullanilan, ctx), kirli: [] }, uyarilar: [], etkinlik };
