@@ -21,7 +21,28 @@ permissions:
   id-token: write
 
 jobs:
+  # The unit tests in two halves on two machines at once: these machines are several times slower than the office's
+  # computer, and one machine no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
+  birim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        parca: [1, 2]
+    env:
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - name: Tip, katman ve birim testleri (${{ matrix.parca }}/2)
+        run: node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/2"
+
   yayin:
+    needs: birim
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -34,8 +55,8 @@ jobs:
       # not `npm ci`: the lock file is written on a Mac and lacks the Linux-only optional packages
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium webkit
-      - name: Bütün denetimler
-        run: npm run tam
+      - name: Derleme, boyut ve tarayıcı yolculukları
+        run: node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
       - name: Aktarıcı testleri
         run: node --test hizmet/aktarici/aktarici.test.mjs
       - uses: google-github-actions/auth@v2
