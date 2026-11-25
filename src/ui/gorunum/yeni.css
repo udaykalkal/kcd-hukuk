@@ -25,7 +25,7 @@
 .tarih-alani { position: relative; display: grid; gap: 4px; }
 .tarih-sira { display: flex; align-items: center; gap: 4px; }
 .tarih-sira > .btn { flex: none; padding: 0 8px; }
-.tarih-girdi { flex: 1 1 96px; min-width: 96px; font-variant-numeric: tabular-nums; }
+.tarih-girdi { flex: 1 1 112px; min-width: 112px; font-variant-numeric: tabular-nums; }
 .tarih-hata { margin: 0; }
 .tarih-pencere { border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); padding: var(--s-2); width: min(268px, 100%); }
 .tarih-baslik { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-13); font-weight: var(--w-600); margin-bottom: var(--s-1); }
