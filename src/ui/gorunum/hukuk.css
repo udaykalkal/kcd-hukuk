@@ -16,7 +16,7 @@
 .hk-tablo-eksik .btn.link { color: var(--warn); text-decoration: underline; text-underline-offset: 2px; margin-left: var(--s-1); }
 
 /* inputs on the left, the worked result on the right; one column from 599 px down, inputs first */
-.hk-iki { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.hk-iki { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: var(--s-4); align-items: start; }
 @media (max-width: 599px) { .hk-iki { grid-template-columns: minmax(0, 1fr); } }
 
 /* the result card: the figure large, then the worked steps as rows of a list */
