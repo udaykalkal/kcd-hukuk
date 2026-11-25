@@ -82,6 +82,21 @@ counts as done). FIXED and merged (faz5/yedek-kota); rerun on revision 00071 com
 place — never delete). Then redeploy the test revision and run it again.
 Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
 
+## LAST TASK — cut-over to the database for good (owner, 25.11.2026: "at some point clean all data and cut off, permanently switch
+to full DB usage instead of reading from Sheets — last task in the plan, after everything is done")
+Runs only after every other task (including the final clean-up below) is done, on a day the owner names, after hours.
+1. Freeze: announce a short pause; the program shows "Bakım" and accepts no writes for the hour.
+2. Clean load from the REAL tables (not the copies): copy the tables into `ortam/canli` (3a), apply every naming correction, the
+   typed import with all ties, the Eşleşmemiş auto-ties the lawyers confirmed, merges they accepted; keep the import report.
+   Compare counts and totals table by table (money to the kuruş) — any difference stops the cut-over.
+3. Switch: `kaynak = veritabani` for everyone, `ayar().dbCanli` on; the Sheets path stays readable for one month only as a
+   fallback, then is removed from the code (plan 4a.5 / stage 3 "remove the Sheets path").
+4. The office sheets are frozen, not deleted: renamed with "ARŞİV – " and set view-only for the team; the nightly backup workbook
+   from the database replaces them as the readable copy.
+5. Calendars: rows YAZMA=VAR for the office calendars; Drive client folders become writable for the program as decided.
+6. Walk every screen on the live site the same day; keep the old revision ready to roll back for a week.
+7. Update CHANGELOG, MIMARI, BAKIM; close the plan.
+
 ## Final clean-up and product documentation (owner, 25.11.2026: "at the end of the project clean the folder, remove everything
 unnecessary, a proper product documentation, remove unnecessary audit documents … maintain a change log … a proper structure …
 also remove the older KCD Hukuk folder, non-active")
