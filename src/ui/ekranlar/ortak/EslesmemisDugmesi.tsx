@@ -19,7 +19,7 @@ export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => esle
  * Eşleşmemiş list of that one kind. With nothing waiting the button gives way to a quiet line. The page owns `acik`
  * (Mali keeps it in its address, so Back closes the pop-up).
  */
-export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean }) {
+export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false, donem }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean; /** The rows of the period the page shows and its name ("bu yıl"); the pop-up lists them all, so with none in the period the button says "tüm yıllar". */ donem?: { adet: number; ad: string } }) {
   const o = useOturum();
   const sayi = useEslesmemisTurSayisi(tur);
   const oto = useOtomatikSayisi(tur);
@@ -29,8 +29,9 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
   return (
     <>
       {sayi > 0 ? (
-        <button type="button" className="btn es-dugme" title={`${sayi} satır${tutar !== "" ? ` · ${tutar}` : ""} — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
-          {ad.dugme} <span className="chip warn es-sayi">{sayi}</span>
+        <button type="button" className="btn es-dugme" title={`${sayi} satır${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
+          {ad.dugme} <span className="chip warn es-sayi">{donem && donem.adet > 0 ? donem.adet : sayi}</span>
+          {donem ? <span className="small muted">{donem.adet > 0 ? donem.ad : "tüm yıllar"}</span> : null}
         </button>
       ) : (
         <span className="small muted">{ad.temiz}</span>
