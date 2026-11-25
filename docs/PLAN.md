@@ -43,7 +43,7 @@ every list; Dosyalar helper covers only its lists), U6 (imported-task clean-up t
 copies only until the owner says), U34 rest (program-speak still on screen: `src/ui/kayitDurumu.ts` "Yazma kapalı.",
 `SureBlok.tsx` "Yazma kapalı. Bir kopya revizyon…", Mali "Masraf defteri bu okumada yok / Kaydedilmedi", Belgeler
 "Belge kayıtları bu okumada yok", Emsal "Emsaller bu okumada yok", `YAZMA_KAPALI` titles; note MIMARI §4 keeps the sentence
-"Kaydedilmedi. <reason>" for a failed save), U26 leftovers (Eşleşmemiş pop-up cell-reference words → "Tablolar tablosu, satır
+"Kaydedilmedi. <reason>" for a failed save), U26 leftovers (Eşleşmemiş pop-up cell-reference words → "Tahsilatlar tablosu, satır
 93 · Tabloda aç" with cell refs in a fold; one date style in Mali "Son işlem"; the Gelir tab still repeats the net card until
 U27 lands).
 
