@@ -59,3 +59,36 @@ export function maliGorunumu(m: Magaza, p: { bugun: string; ara: string }) {
     muvekkiller: muvekkilSecenekleri(m),
   };
 }
+
+export interface MuvekkilMalisi {
+  /** The net of every valid tahsilat of the client. */
+  tahsilEdilen: Kurus;
+  /** The unpaid instalments of the client's agreements, late ones included. */
+  bekleyen: Kurus;
+  anlasmalar: (ReturnType<typeof anlasmaListesi>[number] & { dosya: string })[];
+  tahsilatlar: ReturnType<typeof gelirDefteri>["satirlar"];
+  /** The client's rows of the masraf ledger and its balance; null when the ledger is not in the read. */
+  masraf: { satirlar: ReturnType<typeof masrafDefteri>["satirlar"]; bakiye: Kurus; avans: Kurus; gider: Kurus } | null;
+}
+
+/**
+ * What the Müvekkil page's Mali tab shows for one client, from the same queries the Mali screen uses. Null when the session
+ * holds no gelir file at all: the tab is then not offered, nothing is invented.
+ */
+export function muvekkilMalisi(m: Magaza, muvekkilNo: string, bugun: string): MuvekkilMalisi | null {
+  if (!m.dosyalar.gelir?.tablolar.some((t) => t.okuma && t.hata === null)) return null;
+  const anahtar = kayitAnahtari(muvekkilNo);
+  const gelir = gelirVeriKur(m);
+  const anlasmalar = anlasmaListesi(gelir, { muvekkil: muvekkilNo }, bugun).map((a) => ({ ...a, dosya: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.dosya ?? "" }));
+  const tahsilatlar = gelirDefteri({ ...gelir, tahsilatlar: gelir.tahsilatlar.filter((t) => kayitAnahtari(t.muvekkilNo) === anahtar) }, {});
+  const bekleyen = anlasmalar.flatMap((a) => a.taksitler).filter((t) => t.durum !== "Ödendi").reduce((s, t) => s + t.tutar, 0);
+  const veri = masrafVeriKur(m);
+  const defter = veri ? masrafDefteri(veri, { muvekkil: muvekkilNo }) : null;
+  return {
+    tahsilEdilen: tahsilatlar.toplam,
+    bekleyen: bekleyen as Kurus,
+    anlasmalar,
+    tahsilatlar: tahsilatlar.satirlar,
+    masraf: defter ? { satirlar: defter.satirlar, avans: defter.gelir, gider: defter.gider, bakiye: (defter.gelir - defter.gider) as Kurus } : null,
+  };
+}

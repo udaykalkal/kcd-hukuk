@@ -9,13 +9,13 @@ import { trGun } from "../ortak/KayitKunyesi";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
 
 const KAPALI = kayitSatiri({ tur: "kapali" });
-const KAPALI_DURUM = /^(tamam|yapıld|iptal)/i;
+export const KAPALI_DURUM = /^(tamam|yapıld|iptal)/i;
 
 /** The first word of a cell that holds a day (and maybe an hour): "2026-11-24 10:30" gives "2026-11-24". */
 const ilkSozcuk = (s: string): string => s.trim().split(/[\sT]/)[0] ?? "";
 
 /** A day of the sheet in the lawyer's form (24.11.2026), or what the cell holds when it is no day. */
-const gunMetni = (s: string): string => {
+export const gunMetni = (s: string): string => {
   const o = tarihOku(ilkSozcuk(s));
   return o.ok ? trGun(o.deger) : s.trim();
 };
@@ -33,7 +33,7 @@ interface GorevAlt {
 }
 
 /** The muted line under a görev or toplantı: its last day (with how late, in the danger tone) and who has it; or when it was finished. */
-function gorevAltSatiri(s: GorevAlt, bugunIso: string): { metin: string; gec: boolean } {
+export function gorevAltSatiri(s: GorevAlt, bugunIso: string): { metin: string; gec: boolean } {
   const kim = s.sorumlu.trim();
   if (KAPALI_DURUM.test(s.durum.trim().toLocaleLowerCase("tr"))) {
     return { metin: [s.tamamlanma.trim() ? `Tamamlandı ${gunMetni(s.tamamlanma)}` : "Tamamlandı", kim].filter(Boolean).join(" · "), gec: false };

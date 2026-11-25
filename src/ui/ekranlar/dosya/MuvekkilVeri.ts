@@ -1,0 +1,63 @@
+import { durusmaDosya, durusmaSatirlari, durusmaSonra, kapandiMi, muvekkilinDosyalari, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { muvekkilGorevleri, muvekkilNotlari, sureNolulari, type MuvekkilGorev, type MuvekkilNot } from "../../../alan/kayit/sorgular";
+import { sureGorunum } from "../../../servis/sureGorunum";
+import { KAPALI_DURUM } from "./IsBlok";
+import { siradakiler, type SiraSatiri } from "./siradaki";
+import { sureTablosu } from "./SureBlok";
+
+/** One dosya of the client, as the Dosyalar list reads it. */
+export interface MuvekkilDosyasi {
+  tur: DosyaTur;
+  satir: Record<string, string>;
+  kapali: boolean;
+}
+
+/** A hearing or a süre of one of the client's dosyalar, with that dosya's number. */
+export interface TakvimSatiri extends SiraSatiri {
+  dosya: string;
+}
+
+/** Everything the Müvekkil page shows from the sheets' read: pure, so each tab and card can be tested on its own. */
+export interface MuvekkilOzeti {
+  dosyalar: MuvekkilDosyasi[];
+  acikDosya: number;
+  /** Görev and toplantı rows of the client and of its dosyalar. */
+  gorevler: MuvekkilGorev[];
+  acikGorev: number;
+  notlar: MuvekkilNot[];
+  /** Coming hearings and open süreler of the client's open dosyalar, nearest first. */
+  takvim: TakvimSatiri[];
+  yaklasanDurusma: number;
+  acikSure: number;
+}
+
+const gorevAcikMi = (g: MuvekkilGorev): boolean => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"));
+
+export function muvekkilOzeti(okuma: OfisIzgara | null, no: string, gunIso: string): MuvekkilOzeti {
+  const dosyalar = muvekkilinDosyalari(okuma, no).map((d) => ({ ...d, kapali: kapandiMi(d.satir.durum ?? "") }));
+  const nolar = dosyalar.map((d) => d.satir.kayit ?? "").filter(Boolean);
+  const gorevler = muvekkilGorevleri(okuma?.gorevler, no, nolar, okuma?.emekli);
+  const notlar = muvekkilNotlari(okuma?.notlar, [no, ...nolar], okuma?.emekli);
+  const sureler = sureTablosu(okuma);
+  const durusmalar = durusmaSatirlari(okuma?.durusmalar, okuma?.emekli);
+  const takvim = dosyalar
+    .filter((d) => !d.kapali)
+    .flatMap((d) => {
+      const kayit = d.satir.kayit ?? "";
+      const acik = sureNolulari(sureGorunum(sureler, kayit, gunIso, d.satir.sureli ?? "", null, d.tur).acik, sureler, kayit);
+      return siradakiler(durusmaSonra(durusmaDosya(durusmalar, kayit), gunIso), d.satir.sonraki ?? "", acik, gunIso).map((s) => ({ ...s, dosya: kayit }));
+    })
+    .sort((a, b) => a.gun - b.gun);
+  return {
+    dosyalar,
+    acikDosya: dosyalar.filter((d) => !d.kapali).length,
+    gorevler,
+    acikGorev: gorevler.filter((g) => g.tur !== "Toplantı" && gorevAcikMi(g)).length,
+    notlar,
+    takvim,
+    yaklasanDurusma: takvim.filter((s) => s.tur !== "sure").length,
+    acikSure: takvim.filter((s) => s.tur === "sure").length,
+  };
+}
+
+export { gorevAcikMi };

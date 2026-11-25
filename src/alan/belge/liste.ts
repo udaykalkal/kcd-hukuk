@@ -20,6 +20,10 @@ export interface BelgeSatiri {
   tur: string;
   dosya: string | null;
   dosyaEtiketi: string;
+  /** The client of the dosya, as its row says; empty with no dosya. */
+  muvekkil: string;
+  /** The version in the file name ("Cevap v2.docx" gives 2); null when the name has none. */
+  surum: number | null;
   durum: "Kaydedilmedi" | "Taslak" | "Gönderildi";
   driveId: string | null;
   gonderim?: string;
@@ -41,6 +45,18 @@ function dosyaEtiketi(depo: DosyaDeposu, no: string | null): string {
   return metin(b.kayit, "konu").trim() || b.kayit.kayitNo;
 }
 
+/** The client named on a dosya's row; empty when there is no such dosya. */
+function muvekkilAdi(depo: DosyaDeposu, no: string | null): string {
+  const b = no ? dosyaBul(depo, no) : null;
+  return b ? metin(b.kayit, "muvekkil").trim() : "";
+}
+
+/** "Cevap v2.docx" gives 2: the number after the last " v" of a Drive file name. */
+function surumNo(ad: string): number | null {
+  const m = /\sv(\d+)(?:\.[A-Za-z0-9]+)?$/.exec(ad.trim());
+  return m ? Number(m[1]) : null;
+}
+
 const siraAnahtari = (s: string): string => {
   const m = /^(\d{2})\.(\d{2})\.(\d{4})(?: (\d{2}:\d{2}))?/.exec(s.trim());
   return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4] ?? "00:00"}` : "";
@@ -50,7 +66,7 @@ const siraAnahtari = (s: string): string => {
 export function belgeListesi(depo: DosyaDeposu, taslaklar: readonly Taslak[], p: { arama?: string; dosya?: string; durum?: string } = {}): { satirlar: BelgeSatiri[]; sayi: number } {
   const hepsi: BelgeSatiri[] = [];
   for (const t of taslaklar) {
-    hepsi.push({ kayitNo: null, taslakId: t.taslakId, ad: t.ad, tur: t.tur ?? "", dosya: t.dosya ?? null, dosyaEtiketi: dosyaEtiketi(depo, t.dosya ?? null), durum: "Kaydedilmedi", driveId: null, kim: t.kim, neZaman: t.neZaman, taslakVar: true });
+    hepsi.push({ kayitNo: null, taslakId: t.taslakId, ad: t.ad, tur: t.tur ?? "", dosya: t.dosya ?? null, dosyaEtiketi: dosyaEtiketi(depo, t.dosya ?? null), muvekkil: muvekkilAdi(depo, t.dosya ?? null), surum: null, durum: "Kaydedilmedi", driveId: null, kim: t.kim, neZaman: t.neZaman, taslakVar: true });
   }
   const t = depo.kayitTablolari.belge;
   const ilk = hepsi.length;
@@ -59,7 +75,7 @@ export function belgeListesi(depo: DosyaDeposu, taslaklar: readonly Taslak[], p:
     const g = /^g[oö]nderildi$/i.test(d.replace("İ", "I")) ? "Gönderildi" : "Taslak";
     const dosya = metin(k, "dosyaNo").trim() || null;
     const gon = k.alanlar.gonderim?.deger;
-    hepsi.push({ kayitNo: k.kayitNo, taslakId: null, ad: metin(k, "ad"), tur: metin(k, "tur"), dosya, dosyaEtiketi: dosyaEtiketi(depo, dosya), durum: g, driveId: metin(k, "belge") || null, ...(typeof gon === "string" ? { gonderim: gon } : {}), ...(metin(k, "kanal") ? { kanal: metin(k, "kanal") } : {}), kim: metin(k, "kim"), neZaman: metin(k, "neZaman"), taslakVar: g === "Taslak" });
+    hepsi.push({ kayitNo: k.kayitNo, taslakId: null, ad: metin(k, "ad"), tur: metin(k, "tur"), dosya, dosyaEtiketi: dosyaEtiketi(depo, dosya), muvekkil: muvekkilAdi(depo, dosya), surum: surumNo(metin(k, "ad")), durum: g, driveId: metin(k, "belge") || null, ...(typeof gon === "string" ? { gonderim: gon } : {}), ...(metin(k, "kanal") ? { kanal: metin(k, "kanal") } : {}), kim: metin(k, "kim"), neZaman: metin(k, "neZaman"), taslakVar: g === "Taslak" });
   }
   // saved rows: newest first, a row with no time follows in sheet order (the sort is stable)
   const kayitli = hepsi.slice(ilk).map((s, i) => ({ s, i })).sort((a, b) => (siraAnahtari(b.s.neZaman) > siraAnahtari(a.s.neZaman) ? 1 : siraAnahtari(b.s.neZaman) < siraAnahtari(a.s.neZaman) ? -1 : a.i - b.i)).map((x) => x.s);

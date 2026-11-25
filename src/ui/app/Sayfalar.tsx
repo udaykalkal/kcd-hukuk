@@ -13,6 +13,7 @@ import { DosyaListesi } from "../ekranlar/dosya/DosyaListesi";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
+import { useYeni } from "./yeniBaglam";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
@@ -20,7 +21,7 @@ export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude
   if (belge && (yer === "belgeler" || yer === "dosyalar")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} deneme={giris === "deneme"} />;
   if (yer === "bugun") return <Bugun simdi={simdi} />;
   if (yer === "dosyalar" && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} giris={giris} />;
-  if (yer === "dosyalar" && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} />;
+  if (yer === "dosyalar" && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} simdi={simdi} />;
   if (yer === "dosyalar") return <DosyaListesi okuma={okuma} simdi={simdi} />;
   if (yer === "takvim") return <TakvimSayfa simdi={simdi} durusmalar={durusmaSatirlari(okuma?.durusmalar, okuma?.emekli)} durum={listeDurumu("durusma", okuma?.durusmalar)} />;
   if (yer === "belgeler") return <Belgeler simdi={simdi} />;
@@ -31,15 +32,16 @@ export function Sayfa({ yer, simdi, okuma, kayit, belge, giris }: { yer: Exclude
 
 function Belgeler({ simdi }: { simdi: Date }) {
   const [sekme, setSekme] = useState<"Belgeler" | "Şablonlar">("Belgeler");
+  const yeni = useYeni();
   return (
-    <div className="page">
+    <div className="page dl2">
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {(["Belgeler", "Şablonlar"] as const).map((ad) => (
             <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
           ))}
         </div>
-        <button type="button" className="btn primary" disabled title="Yeni belge bir dosyadan açılır."><Ikon ad="plus" />Yeni belge</button>
+        <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : (
         <div className="empty">

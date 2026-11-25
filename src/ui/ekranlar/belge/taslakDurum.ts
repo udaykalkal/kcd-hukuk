@@ -24,6 +24,9 @@ export function taslaklarOku(): readonly Taslak[] {
   return liste;
 }
 
+/** A draft that exists only in this page's memory: never saved to Drive, or changed since. One already marked sunuldu is done with. */
+export const kayitsizMi = (t: Taslak): boolean => !t.gonderim && (!t.drive || Boolean(t.degisti));
+
 export function taslakBul(id: string): Taslak | undefined {
   return liste.find((t) => t.id === id);
 }

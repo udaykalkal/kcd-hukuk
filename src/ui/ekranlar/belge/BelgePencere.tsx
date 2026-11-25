@@ -9,6 +9,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
+import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
 import { KagitEditor } from "./KagitEditor";
@@ -27,8 +28,6 @@ import {
 
 /** How a save to Drive is written into the draft's history; the next file's version is counted from these lines. */
 const DRIVE_IZI = "Drive'a kaydedildi";
-/** An unsaved draft lives in the page's memory only (docs/MIMARI.md §8); the chip says so instead of promising the device keeps it. */
-const KAYIP_UYARI = "Sayfa yenilenir ya da kapanırsa bu taslak kaybolur. Saklamak için Drive’a kaydedin.";
 const SEKME = ["kontrol", "alan", "surum"] as const;
 type Sekme = (typeof SEKME)[number] | "paper";
 const SEKME_AD: Record<(typeof SEKME)[number], string> = { kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
@@ -270,14 +269,18 @@ export function BelgePencere({
     ));
   const dosyaAdresi = `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`;
 
-  const durumChip = taslak.gonderim ? (
-    <span className="chip good">Sunuldu · {taslak.gonderim.kanal} · {tr(taslak.gonderim.tarih)}</span>
-  ) : taslak.degisti ? (
-    <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi {taslak.degisti}</span>
-  ) : taslak.drive ? (
-    <a className="chip good" href={taslak.drive.url} target="_blank" rel="noopener">Drive'da · v{taslak.drive.no}</a>
-  ) : (
-    <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi</span>
+  const durumChip = (
+    <BelgeDurum
+      d={
+        taslak.gonderim
+          ? { tur: "sunuldu", kanal: taslak.gonderim.kanal, tarih: taslak.gonderim.tarih }
+          : taslak.degisti
+            ? { tur: "kaydedilmedi", degisti: taslak.degisti }
+            : taslak.drive
+              ? { tur: "drive", no: taslak.drive.no, url: taslak.drive.url }
+              : { tur: "kaydedilmedi" }
+      }
+    />
   );
 
   return (

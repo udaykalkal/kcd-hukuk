@@ -13,7 +13,8 @@ export function klasorAdresi(deger: string): string {
   return `https://drive.google.com/drive/folders/${klasorKimligi(t)}`;
 }
 
-const dosyaAdresi = (id: string) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+/** The address that opens one Drive file in the browser. */
+export const dosyaAdresi = (id: string) => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
 
 interface Hata {
   kod: HataKodu;
