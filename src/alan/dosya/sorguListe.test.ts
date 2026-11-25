@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOS_SUZGEC, basHarf, durumTonu, eslesir, sayim, secenekSayimi, sirala, sonrakiBilgi, sorumluKisaYap, suz, type Satir } from "./sorguListe";
+import { BOS_SUZGEC, asamaMetni, basHarf, durumTonu, eslesir, mahkemeKisa, satirlariHazirla, sayim, secenekSayimi, sirala, siradakiOge, sorumluKisaYap, sonrakiBilgi, suz, bakiyeMetni, muvekkilAltMetni, tuzelMi, type Satir } from "./sorguListe";
 
 const BUGUN = "2026-11-24";
 const S: Satir[] = [
@@ -95,16 +95,103 @@ describe("the counts beside the filter choices", () => {
 
   it("follow the search, the view and the other groups, ignore their own group, and keep a choice at 0", () => {
     const f = { ...BOS_SUZGEC, durumlar: ["Derdest"], sorumlular: ["Selim Kaya"] };
-    expect(sayilar(secenekSayimi(S, f, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
-    expect(sayilar(secenekSayimi(S, f, "sorumlu", BUGUN, ""))).toEqual({ "Ayşe Örnek": 1, "Selim Kaya": 1 });
-    expect(sayilar(secenekSayimi(S, { ...BOS_SUZGEC, sorgu: "bakırköy" }, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
+    const H = satirlariHazirla(S, []);
+    expect(sayilar(secenekSayimi(H, f, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
+    expect(sayilar(secenekSayimi(H, f, "sorumlu", BUGUN, ""))).toEqual({ "Ayşe Örnek": 1, "Selim Kaya": 1 });
+    expect(sayilar(secenekSayimi(H, { ...BOS_SUZGEC, sorgu: "bakırköy" }, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
   });
 });
 
 describe("one line per lawyer", () => {
-  const ekip = [{ kisa: "AD", ad: "Asena Doğan Kalkal" }, { kisa: "SK", ad: "Selim Kaya" }];
-  it("writes every spelling the team list can place as the short name and leaves the rest as it is", () => {
-    const satirlar: Satir[] = [{ sorumlu: "Asena Doğan Kalkal" }, { sorumlu: "AD" }, { sorumlu: "selim kaya" }, { sorumlu: "Bilinmez Kişi" }, { kayit: "x" }];
-    expect(sorumluKisaYap(satirlar, ekip).map((s) => s.sorumlu)).toEqual(["AD", "AD", "SK", "Bilinmez Kişi", undefined]);
+  const ekip = [{ kisa: "AD", ad: "Asena Doğan Kalkal" }, { kisa: "MÖ", ad: "Mehmet Özkan" }, { kisa: "SK", ad: "Selim Kaya" }];
+  it("every spelling the person directory can place becomes the short name; capitals and initials are not separate people", () => {
+    const satirlar: Satir[] = [{ sorumlu: "Asena Doğan Kalkal" }, { sorumlu: "AD" }, { sorumlu: "SELİM KAYA" }, { sorumlu: "MEHMET ÖZKAN" }, { sorumlu: "M.Ö." }, { sorumlu: "Bilinmez Kişi" }, { kayit: "x" }];
+    const h = satirlariHazirla(satirlar, ekip);
+    expect(h.map((s) => s.sorumluGrup)).toEqual(["AD", "AD", "SK", "MÖ", "MÖ", "Diğer", undefined]);
+    expect(h.map((s) => s.sorumlu)).toEqual(["AD", "AD", "SK", "MÖ", "MÖ", "Bilinmez Kişi", undefined]);
+  });
+  it("the Müvekkil page's call gives the same short names", () => {
+    expect(sorumluKisaYap([{ sorumlu: "Asena Doğan Kalkal" }, { sorumlu: "Bilinmez Kişi" }], ekip).map((s) => s.sorumlu)).toEqual(["AD", "Bilinmez Kişi"]);
+  });
+  it("with no team list the values stay as they are", () => {
+    expect(satirlariHazirla([{ sorumlu: "Bilinmez Kişi" }], [])[0]?.sorumluGrup).toBe("Bilinmez Kişi");
+  });
+});
+
+describe("the next thing on a row", () => {
+  const Z = "2026-11-24T15:00";
+  it("a hearing reads kind, day, month and hour in the kind's tone", () => {
+    expect(siradakiOge({ sonraki: "30.11.2026 11:00" }, "Duruşma", Z)).toMatchObject({ ana: "Duruşma 30 Kas 11:00", ton: "deniz", gun: 6, bekliyor: false });
+  });
+  it("a hearing whose hour has passed, or an earlier day, is 'Sonuç bekleniyor'", () => {
+    expect(siradakiOge({ sonraki: "24.11.2026 10:35" }, "Duruşma", Z)).toMatchObject({ ana: "Sonuç bekleniyor", alt: "bugün 10:35", ton: "kum", bekliyor: true });
+    expect(siradakiOge({ sonraki: "10.11.2026 09:00" }, "Duruşma", Z)).toMatchObject({ ana: "Sonuç bekleniyor", alt: "10 Kas", bekliyor: true });
+  });
+  it("a süre with a date reads 'Süre 9 Ara' and wins when it is nearer than the hearing", () => {
+    expect(siradakiOge({ sureli: "09.12.2026 istinaf süresi" }, "Duruşma", Z)).toMatchObject({ ana: "Süre 9 Ara", ton: "kiremit", gun: 15 });
+    expect(siradakiOge({ sonraki: "30.11.2026 11:00", sureli: "27.11.2026" }, "Duruşma", Z).ana).toBe("Süre 27 Kas");
+    expect(siradakiOge({ sonraki: "30.11.2026 11:00", sureli: "09.12.2026" }, "Duruşma", Z).ana).toBe("Duruşma 30 Kas 11:00");
+  });
+  it("a süre without a date still shows, a row with nothing shows nothing", () => {
+    expect(siradakiOge({ sureli: "Cevap süresi" }, "Duruşma", Z)).toMatchObject({ ana: "Süre · Cevap süresi", gun: null });
+    expect(siradakiOge({}, "Duruşma", Z)).toMatchObject({ ana: "", gun: null });
+  });
+});
+
+describe("filters of court, kind, stage and next date", () => {
+  const Z = "2026-11-24T15:00";
+  const R: Satir[] = [
+    { kayit: "D-1", merci: "İSTANBUL 23. İŞ MAHKEMESİ", davaTuru: "İşçilik", asama: "Tahkikat", sonraki: "30.11.2026 11:00" },
+    { kayit: "D-2", merci: "Ankara 3. Asliye Hukuk", davaTuru: "Alacak", asama: "Karar", sonraki: "28.12.2026" },
+    { kayit: "D-3", merci: "İstanbul 23. İş Mahkemesi", davaTuru: "İşçilik", asama: "Tahkikat", sonraki: "" },
+  ];
+  const h = satirlariHazirla(R, []);
+  const n = (f: Partial<typeof BOS_SUZGEC>) => suz(h, { ...BOS_SUZGEC, ...f }, Z, "").map((s) => s.kayit);
+  it("court names are the shown form, so two spellings are one court", () => {
+    expect(n({ mahkemeler: ["İstanbul 23. İş Mahkemesi"] })).toEqual(["D-1", "D-3"]);
+  });
+  it("kind and stage", () => {
+    expect(n({ turler: ["Alacak"] })).toEqual(["D-2"]);
+    expect(n({ asamalar: ["Tahkikat"] })).toEqual(["D-1", "D-3"]);
+  });
+  it("next date: none, this week, this month", () => {
+    expect(n({ sonrakiler: ["Yok"] })).toEqual(["D-3"]);
+    expect(n({ sonrakiler: ["Bu hafta"] })).toEqual(["D-1"]);
+    expect(n({ sonrakiler: ["Bu ay"] })).toEqual(["D-1"]);
+    expect(n({ sonrakiler: ["Bu hafta", "Yok"] })).toEqual(["D-1", "D-3"]);
+  });
+  it("the counts of the court choices follow the other groups", () => {
+    expect(secenekSayimi(h, { ...BOS_SUZGEC, asamalar: ["Karar"] }, "mahkeme", Z, "")).toEqual([{ deger: "İstanbul 23. İş Mahkemesi", adet: 0 }, { deger: "Ankara 3. Asliye Hukuk", adet: 1 }]);
+  });
+});
+
+describe("words of a row", () => {
+  it("the court without 'Mahkemesi', the stage in sentence case", () => {
+    expect(mahkemeKisa("İSTANBUL 23. İŞ MAHKEMESİ")).toBe("İstanbul 23. İş");
+    expect(mahkemeKisa("Ankara 3. Asliye Hukuk Mahkemesi")).toBe("Ankara 3. Asliye Hukuk");
+    expect(mahkemeKisa("İstanbul Anadolu Cumhuriyet Başsavcılığı")).toBe("İstanbul Anadolu Cumhuriyet Başsavcılığı");
+    expect(asamaMetni("TAHKİKAT")).toBe("Tahkikat");
+    expect(asamaMetni("ön inceleme")).toBe("Ön inceleme");
+    expect(asamaMetni("")).toBe("");
+  });
+});
+
+describe("the lines of a client row", () => {
+  it("running dosyalar, the next day and the balance in words; what is not known is left out", () => {
+    expect(muvekkilAltMetni({ suren: "5", sonraki: "03.12.2026", bakiye: "-124000" }, "2026-11-24T10:00")).toBe("5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)");
+    expect(muvekkilAltMetni({ suren: "1", bakiye: "50050" }, "2026-11-24")).toBe("1 süren dosya · bakiye 500,50 TL");
+    expect(muvekkilAltMetni({ suren: "0" }, "2026-11-24")).toBe("süren dosya yok");
+    expect(muvekkilAltMetni({}, "2026-11-24")).toBe("");
+  });
+  it("money without ,00 and a company is told from a person", () => {
+    expect(bakiyeMetni(0)).toBe("0 TL");
+    expect(bakiyeMetni(-124000)).toBe("−1.240 TL (borçlu)");
+    expect(tuzelMi("Tüzel kişi")).toBe(true);
+    expect(tuzelMi("Gerçek kişi")).toBe(false);
+    expect(tuzelMi(undefined)).toBe(false);
+  });
+  it("sorting by name is Turkish: ÜMİT GÜMÜŞ comes under Ü, after the U names", () => {
+    const ad = (l: Satir[]) => l.map((s) => s.ad);
+    expect(ad(sirala([{ ad: "ÜMİT GÜMÜŞ" }, { ad: "Gamze Ak" }, { ad: "Umut Can" }, { ad: "Zeynep Ak" }, { ad: "Ömer Kaya" }, { ad: "Orhan Ak" }], "muvekkil", "2026-11-24"))).toEqual(["Gamze Ak", "Orhan Ak", "Ömer Kaya", "Umut Can", "ÜMİT GÜMÜŞ", "Zeynep Ak"]);
   });
 });

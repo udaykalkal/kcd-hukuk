@@ -18,6 +18,8 @@ export interface FiltreGrubu {
   secenekler: readonly Secenek[];
   /** The values carry a status tone (a coloured dot before each). */
   tonlu?: boolean;
+  /** A search box over the values of a long group (courts); the chosen ones stay listed. */
+  aranabilir?: boolean;
 }
 
 const degistir = (liste: readonly string[], v: string): string[] => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
@@ -59,7 +61,7 @@ export function FiltreCipleri({ gruplar, onDegis, onTemizle }: Ortak) {
 
 /**
  * "Filtreler" button and the panel it opens: a popover under the button, a bottom sheet at phone width (screens.css).
- * The choices apply as they are made; "Uygula" only closes. Escape, a click outside and "Uygula" return focus to the button.
+ * The choices apply as they are made; "Kapat" only closes. Escape, a click outside and "Kapat" return focus to the button.
  * Every list screen (Dosyalar, Belgeler, ...) draws its filters with this one panel.
  */
 export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
@@ -67,6 +69,7 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
   const dugme = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const kimlik = useId();
+  const [arama, setArama] = useState<Record<string, string>>({});
   const sayi = etkinFiltreler(gruplar).length;
 
   function kapat() {
@@ -122,19 +125,25 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
             <div className="dl2-panel-ic">
               {gruplar.map((g) => {
                 if (g.secenekler.length === 0) return null;
+                const q = (arama[g.id] ?? "").trim().toLocaleLowerCase("tr");
+                // a search narrows the long list but never hides what is already chosen
+                const gorunur = (s: Secenek): boolean => q === "" || g.secili.includes(s.deger) || (s.etiket ?? s.deger).toLocaleLowerCase("tr").includes(q);
                 return (
                   <fieldset key={g.id} className="dl2-grup">
                     <legend>{g.ad}</legend>
-                    {g.secenekler.map((s, i) => (s.diger ? null : secenekSatiri(s, i, g)))}
-                    {g.secenekler.some((s) => s.diger) ? <div className="dl2-diger">Diğer</div> : null}
-                    {g.secenekler.map((s, i) => (s.diger ? secenekSatiri(s, i, g) : null))}
+                    {g.aranabilir ? <input className="input dl2-grup-ara" type="search" placeholder={`${g.ad} ara`} aria-label={`${g.ad} ara`} value={arama[g.id] ?? ""} onChange={(e) => setArama({ ...arama, [g.id]: e.target.value })} /> : null}
+                    <div className={g.aranabilir ? "dl2-grup-liste" : undefined}>
+                      {g.secenekler.map((s, i) => (s.diger || !gorunur(s) ? null : secenekSatiri(s, i, g)))}
+                      {g.secenekler.some((s) => s.diger) ? <div className="dl2-diger">Diğer</div> : null}
+                      {g.secenekler.map((s, i) => (s.diger && gorunur(s) ? secenekSatiri(s, i, g) : null))}
+                    </div>
                   </fieldset>
                 );
               })}
             </div>
             <div className="dl2-panel-alt">
               <button type="button" className="btn" disabled={sayi === 0} onClick={onTemizle}>Temizle</button>
-              <button type="button" className="btn primary" onClick={kapat}>Uygula</button>
+              <button type="button" className="btn primary" onClick={kapat}>Kapat</button>
             </div>
           </div>
         </>

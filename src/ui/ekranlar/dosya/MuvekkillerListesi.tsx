@@ -1,0 +1,125 @@
+import { useEffect, useMemo, useState } from "react";
+import { listeDurumu, muvekkilListesi, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { BOS_SUZGEC, DIGER, satirlariHazirla, secenekSayimi, sirala, suz, type Sira } from "../../../alan/dosya/sorguListe";
+import { zamanIso } from "../../../alan/takvim/sorgular";
+import { muvekkilBakiyeHaritasi } from "../../../oturum/maliVeri";
+import { Ikon } from "../../app/Ikon";
+import { useOturum, useSorgu } from "../../kancalar";
+import { ListeCubugu } from "../ortak/ListeCubugu";
+import { MuvekkilSatiri } from "./DosyaSatiri";
+import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
+import { muvekkilAdresOku, muvekkilAdresYaz, type MuvekkilDurumu, type MuvekkilSira } from "./listeAdres";
+
+/** Rows drawn at first and per "Daha fazla göster". */
+const SAYFA = 100;
+
+/** The sort choices name the order that is really applied. */
+const SIRALAR: { id: MuvekkilSira; ad: string }[] = [
+  { id: "ad", ad: "Ad (A–Z)" },
+  { id: "sonraki", ad: "Sıradaki tarih" },
+  { id: "kayit", ad: "Kayıt no" },
+];
+const SIRA_KURALI: Record<MuvekkilSira, Sira> = { ad: "muvekkil", sonraki: "sonraki", kayit: "kayit" };
+
+const kayitAdresi = (hash: string): boolean => new URLSearchParams(hash.split("?")[1] ?? "").has("m");
+
+/** The Müvekkiller place: every client, two lines each, in Turkish alphabetical order unless another order is chosen. */
+export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
+  const oturum = useOturum();
+  const [d, setD] = useState<MuvekkilDurumu>(() => muvekkilAdresOku(location.hash));
+  const { f, sira } = d;
+  const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const zaman = zamanIso(simdi);
+  const bakiyeler = useSorgu(muvekkilBakiyeHaritasi);
+  const takim = oturum.magaza?.baglanti?.ekip;
+  const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad, eposta: e.eposta, gelir: e.gelir, aktif: e.aktif })), [takim]);
+  const ham = useMemo(() => satirlariHazirla(muvekkilListesi(okuma, zaman, bakiyeler), ekip), [okuma, zaman, bakiyeler, ekip]);
+  // another order keeps the alphabetical one among equals
+  const kayitlar = useMemo(() => {
+    const abc = sirala(suz(ham, f, zaman, ""), "muvekkil", zaman);
+    return sira === "ad" ? abc : sirala(abc, SIRA_KURALI[sira], zaman);
+  }, [ham, f, zaman, sira]);
+  const secenekler = useMemo(() => {
+    const adlar = new Map(ekip.map((e) => [e.kisa, e.ad]));
+    const say = (grup: Parameters<typeof secenekSayimi>[2]): Secenek[] => secenekSayimi(ham, f, grup, zaman, "");
+    return {
+      durum: say("durum"),
+      asama: [],
+      sonraki: [],
+      sorumlu: say("sorumlu")
+        .map((x) => {
+          const ad = adlar.get(x.deger);
+          return ad && ad !== x.deger ? { ...x, etiket: `${ad} (${x.deger})` } : x;
+        })
+        .sort((a, b) => Number(a.deger === DIGER) - Number(b.deger === DIGER)),
+      mahkeme: [],
+      tur: [],
+      buro: say("buro"),
+    };
+  }, [ham, f, zaman, ekip]);
+  const durum = listeDurumu("muvekkil", okuma?.muvekkiller);
+  const imza = muvekkilAdresYaz(d);
+  const adet = gosterilen.imza === imza ? gosterilen.adet : SAYFA;
+  const gorunen = useMemo(() => kayitlar.slice(0, adet), [kayitlar, adet]);
+  const kalan = kayitlar.length - gorunen.length;
+
+  // the address follows the state without a history entry of its own: Back from a client lands on this same list
+  useEffect(() => {
+    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(null, "", imza);
+  }, [imza]);
+  useEffect(() => {
+    const dinle = () => {
+      if (!kayitAdresi(location.hash) && location.hash.startsWith("#muvekkiller")) setD(muvekkilAdresOku(location.hash));
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
+
+  const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
+  const hicbiri = f.sorgu === "" && f.durumlar.length + f.sorumlular.length + f.burolar.length === 0;
+
+  return (
+    <div className="page dl2">
+      <ListeCubugu
+        yerTutucu="Ara: müvekkil, kayıt no, telefon  ( / )"
+        aramaAdi="Hızlı filtre"
+        sorgu={f.sorgu}
+        onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
+        filtre={<SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} />}
+        sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as MuvekkilSira }) }}
+        say={`${kayitlar.length} müvekkil`}
+        gorunumler={[]}
+        gorunum="hepsi"
+        onGorunum={() => undefined}
+      />
+      <SuzgecCipleri f={f} onF={suzguc} />
+      <div className="dl2-liste">
+        {kayitlar.length === 0 ? (
+          <div className="empty">
+            <div className="art neutral"><Ikon ad="users" /></div>
+            {ham.length > 0 ? (
+              <>
+                <h3>Bu süzgeçlerle müvekkil yok.</h3>
+                <button type="button" className="btn" disabled={hicbiri} onClick={() => setD({ ...d, f: BOS_SUZGEC })}>Süzgeçleri temizle</button>
+              </>
+            ) : durum.durum === "salt_okunur" ? (
+              <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
+            ) : (
+              <>
+                <h3>Önce tablolara bağlanın</h3>
+                <p>Kayıtlar her açılışta tablodan okunur. Bu cihazda kopyası tutulmaz.</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="dl2-satirlar">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} zaman={zaman} />)}</div>
+            {kalan > 0 ? (
+              <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
+            ) : null}
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

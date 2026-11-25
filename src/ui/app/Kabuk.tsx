@@ -27,6 +27,7 @@ import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
 const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
   { id: "bugun", ikon: "sun" },
   { id: "dosyalar", ikon: "folder" },
+  { id: "muvekkiller", ikon: "users" },
   { id: "takvim", ikon: "calendar" },
   { id: "belgeler", ikon: "file" },
   { id: "mali", ikon: "coins" },
@@ -36,6 +37,7 @@ const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
 
 /** The phone's "Daha" sheet (U17): everything the bar has no room for. */
 const DAHA: { id: Yer; ikon: IkonAd }[] = [
+  { id: "muvekkiller", ikon: "users" },
   { id: "mali", ikon: "coins" },
   { id: "belgeler", ikon: "file" },
   { id: "hukuk", ikon: "scale" },
@@ -70,7 +72,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const kisiOnce = useRef(tercih.kisi);
 
   // "Yeni" opened from a dosya or müvekkil page starts with that record chosen
-  const kay = yer === "dosyalar" ? kayitOku(adres) : null;
+  const kay = yer === "dosyalar" || yer === "muvekkiller" ? kayitOku(adres) : null;
   const rotaBaglami = useRef<YeniBaglami>({});
   rotaBaglami.current = kay ? (kay.tur === "dosya" ? { dosya: kay.no } : { muvekkil: kay.no }) : {};
   const yeniAc = useCallback((kalem = "", baglam?: YeniBaglami) => {
