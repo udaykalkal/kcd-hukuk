@@ -1,147 +1,135 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { belgeGorunumu, type BelgeSatiri } from "../../../oturum/belgeVeri";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { BELGE_ALANLARI, belgeSecenekleri, belgeSirala, belgeSuz, BOS_BELGE_SUZGEC, type BelgeAlani, type BelgeGorunum, type BelgeSira } from "../../../alan/belge/sorguListe";
+import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
 import { Ikon } from "../../app/Ikon";
-import { Pencere } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
-import { taslaklarOku } from "./taslakDurum";
+import { useOturum } from "../../kancalar";
+import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
+import { ListeCubugu } from "../ortak/ListeCubugu";
+import { belgeAcikAdresi, belgeAdresiOku, belgeAdresiYaz, type BelgeListeDurumu } from "./belgeAdres";
+import { BelgeSatirlari } from "./BelgeSatirlari";
+import { kayitsizMi, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
-type Acik = { tur: "gonderildi"; no: string } | { tur: "duzenle"; no: string } | { tur: "sil"; no: string } | null;
+/** Saved rows drawn at first and per "Daha fazla göster". */
+const SAYFA = 100;
 
-const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+const GORUNUMLER: { id: BelgeGorunum; ad: string }[] = [
+  { id: "hepsi", ad: "Tümü" },
+  { id: "taslaklarim", ad: "Taslaklarım" },
+  { id: "kaydedilmedi", ad: "Kaydedilmemiş" },
+  { id: "drive", ad: "Drive’da" },
+  { id: "sunuldu", ad: "Sunuldu" },
+  { id: "hafta", ad: "Bu hafta" },
+];
 
-function Cerceve({ baslik, dugme, mesgul, onGonder, onKapat, children }: { baslik: string; dugme: string; mesgul: boolean; onGonder: () => Promise<boolean>; onKapat: () => void; children: React.ReactNode }) {
-  async function gonder(e: FormEvent) {
-    e.preventDefault();
-    if (await onGonder()) onKapat();
-  }
-  return (
-    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
-      <form aria-label={baslik} onSubmit={(e) => void gonder(e)}>
-        {children}
-        <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={mesgul}>{dugme}</button>
-          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
-        </div>
-      </form>
-    </Pencere>
-  );
-}
+const SIRALAR: { id: BelgeSira; ad: string }[] = [
+  { id: "son", ad: "Son değişiklik" },
+  { id: "ad", ad: "Ad" },
+];
 
-function GonderildiFormu({ satir, bugun, onKapat }: { satir: BelgeSatiri; bugun: string; onKapat: () => void }) {
-  const komut = useKomut();
-  const [kanal, setKanal] = useState("");
-  const [tarih, setTarih] = useState(bugun);
-  return (
-    <Cerceve baslik="Gönderildi olarak işaretle" dugme="İşaretle" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
-      const y = await komut.calistir("belgeGonderildi", { kayitNo: satir.kayitNo ?? "", tarih, kanal });
-      return !!y && y.yanit.durum !== "reddedildi";
-    }}>
-      <p className="small">{satir.ad}. Gmail yalnız taslak yapar; gönderildiğini siz işaretlersiniz.</p>
-      <div className="pencere-2">
-        <div>
-          <label className="small" htmlFor="bg-kanal">Kanal</label>
-          <input id="bg-kanal" className="input" placeholder="UYAP, e-posta, posta…" value={kanal} onChange={(e) => setKanal(e.target.value)} />
-        </div>
-        <div>
-          <label className="small" htmlFor="bg-tarih">Tarih</label>
-          <input id="bg-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
-        </div>
-      </div>
-    </Cerceve>
-  );
-}
+const ALAN_AD: Record<BelgeAlani, string> = { tur: "Tür", dosya: "Dosya", muvekkil: "Müvekkil", yazan: "Yazan", kanal: "Kanal" };
 
-function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => void }) {
-  const komut = useKomut();
-  const [alan, setAlan] = useState("ad");
-  const [deger, setDeger] = useState(satir.ad);
-  const sec = (a: string) => {
-    setAlan(a);
-    setDeger(a === "ad" ? satir.ad : a === "tur" ? satir.tur : (satir.dosya ?? ""));
-  };
-  return (
-    <Cerceve baslik="Belge bilgisini düzelt" dugme="Kaydet" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
-      const y = await komut.calistir("belgeAlanDuzenle", { kayitNo: satir.kayitNo ?? "", alan, deger: alan === "dosya" && deger.trim() === "" ? null : deger });
-      return !!y && y.yanit.durum !== "reddedildi";
-    }}>
-      <label className="small" htmlFor="bd-alan">Alan</label>
-      <select id="bd-alan" className="select" value={alan} onChange={(e) => sec(e.target.value)}>
-        <option value="ad">Ad</option>
-        <option value="tur">Tür</option>
-        <option value="dosya">Dosya (boş = dosyasız)</option>
-      </select>
-      <label className="small" htmlFor="bd-deger">Yeni değer</label>
-      <input id="bd-deger" className="input" value={deger} onChange={(e) => setDeger(e.target.value)} />
-    </Cerceve>
-  );
-}
-
-/** The Belgeler list: the saved documents of the office (BELGE KAYITLARI) with the drafts of this session; no document text is stored in a sheet. */
+/**
+ * The Belgeler list: the saved documents of the office (BELGE KAYITLARI) and this session's unsaved drafts, which come
+ * first. No document text is stored in a sheet. The state of the list (search, view, filters, sort) lives in the address.
+ */
 export function BelgeListesi({ bugun }: { bugun: string }) {
   const o = useOturum();
-  const komut = useKomut();
-  const [arama, setArama] = useState("");
-  const [durum, setDurum] = useState("");
-  const [acik, setAcik] = useState<Acik>(null);
-  const bellek = taslaklarOku().map((t) => ({ id: t.id, ad: t.ad, dosyaNo: t.dosyaNo }));
-  const g = useMemo(() => (o.magaza && o.profil ? belgeGorunumu(o.magaza, bellek, o.profil.kisa, { arama, durum }) : null), [o.magaza, o.profil, arama, durum, bellek.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  const secili = g?.satirlar.find((s) => acik && s.kayitNo === acik.no);
-  const kapat = () => setAcik(null);
-  if (!g) {
-    return (
-      <div className="empty">
-        <div className="art neutral"><Ikon ad="file" /></div>
-        <h3>Kayıtlı belge yok</h3>
-        <p role="status">Önce tablolara bağlanın. Taslak bu ekranda kalır.</p>
-      </div>
-    );
-  }
+  const [d, setD] = useState<BelgeListeDurumu>(() => belgeAdresiOku(location.hash));
+  const [kadar, setKadar] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const { f, sira } = d;
+  const kim = o.profil?.kisa ?? "";
+  const bellek = useMemo(() => taslaklar.filter(kayitsizMi).map((t) => ({ id: t.id, ad: t.ad, dosyaNo: t.dosyaNo, tur: t.sablon })), [taslaklar]);
+  const baglandi = o.magaza !== null && o.profil !== null;
+  const g = useMemo(() => (o.magaza && o.profil ? belgeGorunumu(o.magaza, bellek, o.profil.kisa) : null), [o.magaza, o.profil, bellek]);
+  const tum = useMemo(() => g?.satirlar ?? taslakSatirlari(bellek, kim || "oturum"), [g, bellek, kim]);
+
+  const gorunen = useMemo(() => belgeSirala(belgeSuz(tum, f, bugun, kim), sira), [tum, f, bugun, kim, sira]);
+  const kayitsiz = gorunen.filter((s) => s.durum === "Kaydedilmedi");
+  const kayitli = gorunen.filter((s) => s.durum !== "Kaydedilmedi");
+  const imza = belgeAdresiYaz(d);
+  const adet = kadar.imza === imza ? kadar.adet : SAYFA;
+  const kalan = kayitli.length - Math.min(kayitli.length, adet);
+
+  // the address follows the state without a history entry of its own: Back from a document lands on this same list
+  useEffect(() => {
+    if (location.hash !== imza && !belgeAcikAdresi(location.hash)) history.replaceState(null, "", imza);
+  }, [imza]);
+  useEffect(() => {
+    const dinle = () => {
+      if (!belgeAcikAdresi(location.hash)) setD(belgeAdresiOku(location.hash));
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
+
+  const gruplar: FiltreGrubu[] = BELGE_ALANLARI.map((a) => ({ id: a, ad: ALAN_AD[a], secili: f[a], secenekler: belgeSecenekleri(tum, f, a, bugun, kim) }));
+  const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
+  const bos = { tur: [], dosya: [], muvekkil: [], yazan: [], kanal: [] };
+  const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && gruplar.every((x) => x.secili.length === 0);
+
   return (
     <>
-      <div className="toolbar">
-        <input className="input" aria-label="Belge ara" placeholder="Ara" value={arama} onChange={(e) => setArama(e.target.value)} />
-        <select className="select" aria-label="Durum" value={durum} onChange={(e) => setDurum(e.target.value)}>
-          <option value="">Tümü</option>
-          <option value="Kaydedilmedi">Kaydedilmedi</option>
-          <option value="Taslak">Taslak</option>
-          <option value="Gönderildi">Gönderildi</option>
-        </select>
+      <ListeCubugu
+        yerTutucu="Ara: ad, dosya, müvekkil  ( / )"
+        aramaAdi="Belge ara"
+        sorgu={f.sorgu}
+        onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
+        filtre={<FiltrePaneli gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} />}
+        sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as BelgeSira }) }}
+        say={`${gorunen.length} belge`}
+        gorunumler={GORUNUMLER}
+        gorunum={f.gorunum}
+        onGorunum={(id) => suzguc({ ...f, gorunum: id as BelgeGorunum })}
+      />
+      <FiltreCipleri gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} />
+      <div className="dl2-liste">
+        {gorunen.length === 0 ? (
+          <div className="empty">
+            <div className="art neutral"><Ikon ad="file" /></div>
+            {tum.length > 0 ? (
+              <>
+                <h3>Bu süzgeçlerle belge yok.</h3>
+                <button type="button" className="btn" disabled={hicbiri} onClick={() => setD({ ...d, f: { ...BOS_BELGE_SUZGEC } })}>Süzgeçleri temizle</button>
+              </>
+            ) : !baglandi ? (
+              <>
+                <h3>Kayıtlı belge yok</h3>
+                <p role="status">Önce tablolara bağlanın. Taslak bu ekranda kalır.</p>
+              </>
+            ) : g === null ? (
+              <>
+                <h3>Belge kayıtları okunmadı</h3>
+                <p role="status">Belge kayıtları bu okumada yok. Taslak bu ekranda kalır.</p>
+              </>
+            ) : (
+              <>
+                <h3>Henüz belge yok</h3>
+                <p>Bir dosyadan ya da “Yeni belge” ile ilk taslağı açın. Drive’a kaydettiğiniz belgeler burada listelenir.</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {kayitsiz.length > 0 ? (
+              <section aria-label="Kaydedilmemiş taslaklar">
+                <h3 className="card-t bl-baslik">Kaydedilmemiş taslaklar<span className="count">{kayitsiz.length}</span></h3>
+                <p className="small muted bl-uyari">Bunlar yalnız bu sayfada duruyor. Sayfa yenilenirse kaybolur; saklamak için belgeyi Drive’a kaydedin.</p>
+                <BelgeSatirlari satirlar={kayitsiz} bugun={bugun} taslaklar={taslaklar} />
+              </section>
+            ) : null}
+            {kayitli.length > 0 ? (
+              <section aria-label="Kayıtlı belgeler">
+                {kayitsiz.length > 0 ? <h3 className="card-t bl-baslik">Kayıtlı belgeler<span className="count">{kayitli.length}</span></h3> : null}
+                <BelgeSatirlari satirlar={kayitli.slice(0, adet)} bugun={bugun} taslaklar={taslaklar} />
+                {kalan > 0 ? (
+                  <button type="button" className="btn dl2-daha" onClick={() => setKadar({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
+                ) : null}
+              </section>
+            ) : null}
+          </>
+        )}
       </div>
-      <div className="grid-box">
-        <table className="grid">
-          <thead><tr>{["Ad", "Tür", "Dosya", "Durum", "Kim", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
-          <tbody>
-            {g.satirlar.length > 0 ? g.satirlar.map((s) => (
-              <tr key={s.kayitNo ?? s.taslakId}>
-                <td>{s.ad}</td>
-                <td>{s.tur}</td>
-                <td>{s.dosyaEtiketi}</td>
-                <td>{s.durum}{s.gonderim ? ` · ${trGun(s.gonderim)}${s.kanal ? ` · ${s.kanal}` : ""}` : ""}</td>
-                <td>{s.kim}</td>
-                <td>
-                  {s.kayitNo ? (
-                    <>
-                      {s.durum === "Taslak" ? <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "gonderildi", no: s.kayitNo ?? "" })}>Gönderildi</button> : null}
-                      <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzenle", no: s.kayitNo ?? "" })}>Düzelt</button>
-                      <button type="button" className="btn ghost sm" disabled={!s.taslakVar} title={s.taslakVar ? "" : "Gönderilmiş belge silinmez"} onClick={() => setAcik({ tur: "sil", no: s.kayitNo ?? "" })}>Taslağı sil</button>
-                    </>
-                  ) : <span className="small muted">Drive'a kaydedilince satır olur</span>}
-                </td>
-              </tr>
-            )) : <tr><td colSpan={6}><div className="empty"><h3>Belge yok</h3></div></td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {acik?.tur === "gonderildi" && secili ? <GonderildiFormu satir={secili} bugun={bugun} onKapat={kapat} /> : null}
-      {acik?.tur === "duzenle" && secili ? <DuzenleFormu satir={secili} onKapat={kapat} /> : null}
-      {acik?.tur === "sil" && secili ? (
-        <Cerceve baslik="Taslağı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async () => {
-          const y = await komut.calistir("belgeSil", { kayitNolar: [acik.no] });
-          return !!y && y.yanit.durum !== "reddedildi";
-        }}>
-          <p className="small">{secili.ad}: kayıt silinir; Drive'daki dosyaya dokunulmaz.</p>
-        </Cerceve>
-      ) : null}
     </>
   );
 }

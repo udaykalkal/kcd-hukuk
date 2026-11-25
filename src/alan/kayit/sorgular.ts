@@ -293,6 +293,41 @@ export function dosyaNotlari(grid: string[][] | undefined, dosyaNo: string, emek
     .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "" }));
 }
 
+/** A görev or toplantı of a client page: the row, and the dosya (or client) it is tied to. */
+export interface MuvekkilGorev extends DosyaGorev {
+  /** The dosya kayıt no of the row; empty when it is tied to the client only. */
+  dosyaNo: string;
+}
+
+/** A note of a client page: the row, and the dosya or client number its KAYIT cell holds. */
+export interface MuvekkilNot extends DosyaNot {
+  bagli: string;
+}
+
+const buyuk = (s: string | undefined): string => (s ?? "").trim().toUpperCase();
+
+/**
+ * Every görev and toplantı of one client: the rows that carry the client's own number and the rows of the client's dosyalar
+ * (`dosyaNolari`). A row is listed once. A missing grid is empty.
+ */
+export function muvekkilGorevleri(grid: string[][] | undefined, muvekkilNo: string, dosyaNolari: readonly string[], emekli?: readonly string[]): MuvekkilGorev[] {
+  const kume = emekliKume(emekli);
+  const no = buyuk(muvekkilNo);
+  const dosyalar = new Set(dosyaNolari.map(buyuk));
+  return izgara(grid, GOREV_ALAN, "kayit")
+    .filter((s) => !kume.has(kayitAnahtari(s.kayit ?? "")) && ((no !== "" && buyuk(s.muvekkilNo) === no) || dosyalar.has(buyuk(s.dosyaNo))))
+    .map((s) => ({ kayit: s.kayit ?? "", gorev: s.gorev ?? "", durum: s.durum ?? "", tur: s.tur ?? "", tamamlanma: s.tamamlanma ?? "", son: s.son ?? "", saat: s.saat ?? "", sorumlu: s.sorumlu ?? "", dosyaNo: s.dosyaNo ?? "" }));
+}
+
+/** The notes written on the client or on any of the client's dosyalar (`nolar`: the client's number and the dosya numbers). */
+export function muvekkilNotlari(grid: string[][] | undefined, nolar: readonly string[], emekli?: readonly string[]): MuvekkilNot[] {
+  const kume = emekliKume(emekli);
+  const hedef = new Set(nolar.map(buyuk));
+  return izgara(grid, NOT_ALAN, "no")
+    .filter((s) => hedef.has(buyuk(s.kayit)) && !kume.has(kayitAnahtari(s.no ?? "")))
+    .map((s) => ({ kayit: s.no ?? "", metin: s.not ?? "", kim: s.kim ?? "", tarih: s.tarih ?? "", bagli: s.kayit ?? "" }));
+}
+
 /** A date as the sheet shows it (GG.AA.YYYY or already YYYY-AA-GG) as the day a date field takes; "" when it is neither. */
 function gunMetni(s: string | undefined): string {
   const t = (s ?? "").trim();

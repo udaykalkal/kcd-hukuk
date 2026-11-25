@@ -1,0 +1,86 @@
+import { useState } from "react";
+import type { Taslak } from "../../../alan/belge/sorgular";
+import type { Ton } from "../../../alan/dosya/sorguListe";
+import type { BelgeSatiri } from "../../../oturum/belgeVeri";
+import { Ayrik, Kutu, Rozet } from "../dosya/DosyaSatiri";
+import { dosyaAdresi } from "../dosya/DriveListesi";
+import { AcilirMenu } from "../ortak/AcilirMenu";
+import { BelgeDurum, type BelgeDurumu } from "./BelgeDurum";
+import { BelgeKayitPenceresi, type BelgeEylem } from "./BelgeKayitFormlari";
+
+const TON: Record<BelgeSatiri["durum"], Ton> = { Kaydedilmedi: "kum", Taslak: "deniz", Gönderildi: "yaprak" };
+
+/** The session's draft a row stands for: an unsaved row is its draft; a saved row is the draft last saved under that file name. */
+function satirinTaslagi(s: BelgeSatiri, taslaklar: readonly Taslak[]): Taslak | undefined {
+  return s.taslakId ? taslaklar.find((t) => t.id === s.taslakId) : taslaklar.find((t) => t.drive?.ad === s.ad);
+}
+
+function durumu(s: BelgeSatiri, t: Taslak | undefined): BelgeDurumu {
+  if (s.durum === "Gönderildi") return { tur: "sunuldu", kanal: s.kanal ?? "", tarih: s.gonderim ?? "" };
+  if (s.durum === "Taslak") return { tur: "drive", no: s.surum };
+  return t?.degisti ? { tur: "kaydedilmedi", degisti: t.degisti } : { tur: "kaydedilmedi" };
+}
+
+/** The day of a "24.11.2026 14:05" cell. */
+const gun = (neZaman: string): string => neZaman.trim().split(/\s+/)[0] ?? "";
+
+/**
+ * Two-line rows of documents, the one look of a paper wherever it is listed: the title, then the muted "dosya · müvekkil · tür";
+ * at the right the status chip the Belge window shows, who and when, and a menu of what can be done. A row opens the Belge
+ * window when the session holds its draft, else the file in Drive. Removing a record never touches the Drive file.
+ */
+export function BelgeSatirlari({ satirlar, bugun, taslaklar }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[] }) {
+  const [acik, setAcik] = useState<{ eylem: BelgeEylem; no: string } | null>(null);
+  const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
+  return (
+    <>
+      <div className="dl2-satirlar">
+        {satirlar.map((s) => {
+          const t = satirinTaslagi(s, taslaklar);
+          const drive = s.driveId ? dosyaAdresi(s.driveId) : "";
+          const pencere = t ? `#belgeler?b=${encodeURIComponent(t.id)}` : "";
+          const ac = (
+            <>
+              <span className="dl2-l1">{s.ad}</span>
+              <span className="dl2-l2"><Ayrik parcalar={[s.dosyaEtiketi, s.muvekkil, s.tur]} /></span>
+            </>
+          );
+          return (
+            <div key={s.kayitNo ?? s.taslakId} className="dl2-satir bl-satir">
+              <Kutu ton={TON[s.durum]} ikon="file" />
+              {pencere ? (
+                <a className="dl2-orta bl-ac" href={pencere}>{ac}</a>
+              ) : drive ? (
+                <a className="dl2-orta bl-ac" href={drive} target="_blank" rel="noopener">{ac}</a>
+              ) : (
+                <span className="dl2-orta bl-ac">{ac}</span>
+              )}
+              <span className="dl2-sag">
+                <BelgeDurum d={durumu(s, t)} />
+                <Rozet ad={s.kim} />
+                {s.neZaman ? <span className="dl2-ts">{gun(s.neZaman)}</span> : null}
+                <AcilirMenu etiket="⋯" ad={`${s.ad} işlemleri`} sinif="btn ghost icon">
+                  {(kapat) => (
+                    <>
+                      {pencere ? <a role="menuitem" className="mi" href={pencere} onClick={kapat}>Aç</a> : null}
+                      {drive ? <a role="menuitem" className="mi" href={drive} target="_blank" rel="noopener" onClick={kapat}>Drive’da aç</a> : null}
+                      {s.kayitNo && s.durum === "Taslak" ? (
+                        <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setAcik({ eylem: "sunuldu", no: s.kayitNo ?? "" }); }}>Sunuldu olarak işaretle</button>
+                      ) : null}
+                      {s.kayitNo ? <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setAcik({ eylem: "duzelt", no: s.kayitNo ?? "" }); }}>Bilgisini düzelt</button> : null}
+                      {s.kayitNo ? (
+                        <button type="button" role="menuitem" className="mi danger" disabled={!s.taslakVar} title={s.taslakVar ? undefined : "Sunulmuş belgenin kaydı kaldırılmaz"} onClick={() => { kapat(); setAcik({ eylem: "kaldir", no: s.kayitNo ?? "" }); }}>Kaydı kaldır</button>
+                      ) : null}
+                      {!pencere && !drive && !s.kayitNo ? <span className="mi muted">Yapılacak bir şey yok</span> : null}
+                    </>
+                  )}
+                </AcilirMenu>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {acik && secili ? <BelgeKayitPenceresi eylem={acik.eylem} satir={secili} bugun={bugun} onKapat={() => setAcik(null)} /> : null}
+    </>
+  );
+}

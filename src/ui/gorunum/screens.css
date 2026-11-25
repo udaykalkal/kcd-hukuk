@@ -172,7 +172,6 @@
 
 /* ---------- MÜVEKKİL ---------- */
 .muv-cols { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: var(--s-4); margin-top: var(--s-4); align-items: start; }
-.muv-side { display: flex; flex-direction: column; gap: var(--s-4); }
 .big-num { font-size: var(--fs-26); font-weight: var(--w-600); line-height: 1.2; }
 
 /* ---------- TAKVİM ---------- */
@@ -1379,4 +1378,24 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .scrim:has(> .cmd.genis) { padding: 0; align-items: stretch; }
   .scrim > .cmd.genis { width: 100%; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; resize: none; }
   .ayar-ara .input { max-width: none; flex: 1; }
+}
+
+/* ---------- MÜVEKKİL page and BELGELER list: built from the Dosyalar and Ayarlar parts ---------- */
+.muv-rakamlar { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); margin-top: var(--s-4); }
+.muv-page .dh-tools { flex-wrap: wrap; align-items: center; }
+.muv-page .tabs { margin-top: var(--s-4); }
+.muv-page .tab-body { padding-top: var(--s-3); }
+.bl-satir { cursor: default; }
+.bl-ac { color: inherit; text-decoration: none; }
+a.bl-ac:hover .dl2-l1 { text-decoration: underline; }
+a.bl-ac:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-ctl); }
+.bl-baslik { margin: var(--s-2) 0 var(--s-1); }
+.bl-uyari { margin: 0 0 var(--s-2); }
+@media (max-width: 719px) {
+  .muv-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 599px) {
+  .bl-satir { min-height: 44px; }
+  .bl-satir .btn, .muv-page .dh-tools .btn { min-height: 36px; }
+  .bl-satir .btn.icon, .muv-page .dh-tools .btn.icon { min-width: 36px; }
 }

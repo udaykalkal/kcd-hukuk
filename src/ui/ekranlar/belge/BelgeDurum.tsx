@@ -1,0 +1,20 @@
+import { tr } from "./belgeYardim";
+
+/** An unsaved draft lives in the page's memory only (docs/MIMARI.md §8); the chip says so instead of promising the device keeps it. */
+export const KAYIP_UYARI = "Sayfa yenilenir ya da kapanırsa bu taslak kaybolur. Saklamak için Drive’a kaydedin.";
+
+/** The three states of a paper, in the words the Belge window and the Belgeler list both use. */
+export type BelgeDurumu =
+  | { tur: "sunuldu"; kanal: string; tarih: string }
+  | { tur: "kaydedilmedi"; degisti?: string }
+  | { tur: "drive"; no: number | null; url?: string };
+
+/** "Sunuldu · UYAP · 24.11.2026" (good), "Drive'da · v2" (good, a link when the file's address is known), "Taslak · kaydedilmedi" (warn). */
+export function BelgeDurum({ d }: { d: BelgeDurumu }) {
+  if (d.tur === "sunuldu") return <span className="chip good">{["Sunuldu", d.kanal, d.tarih ? tr(d.tarih) : ""].filter(Boolean).join(" · ")}</span>;
+  if (d.tur === "drive") {
+    const metin = d.no === null ? "Drive'da" : `Drive'da · v${d.no}`;
+    return d.url ? <a className="chip good" href={d.url} target="_blank" rel="noopener">{metin}</a> : <span className="chip good">{metin}</span>;
+  }
+  return <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi{d.degisti ? ` ${d.degisti}` : ""}</span>;
+}
