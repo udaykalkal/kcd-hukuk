@@ -1,4 +1,5 @@
 import { gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "../yazim";
+import { haftaIzgarasi } from "./izgara";
 import { TUR_ADI, type TakvimOgesi } from "./ogeler";
 
 /** "Taş Kasap – Akkuş": the client and the other side as they are read in a list title; one of them alone; nothing when neither is known. */
@@ -31,6 +32,15 @@ const AY_KISA = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl"
 export function gunKisaMetni(iso: string, buYil: string): string {
   const yil = iso.slice(0, 4);
   return `${Number(iso.slice(8, 10))} ${AY_KISA[Number(iso.slice(5, 7)) - 1] ?? ""}${yil === buYil ? "" : ` ${yil}`}`;
+}
+
+/** The week in the short form of a phone: "23–29 Kas", "30 Kas – 6 Ara"; the year only when the week crosses into another one than `buYil`. */
+export function haftaKisaMetni(gun: string, buYil: string): string {
+  const g = haftaIzgarasi(gun);
+  const a = g[0] ?? gun;
+  const b = g[6] ?? gun;
+  if (a.slice(0, 7) === b.slice(0, 7)) return `${Number(a.slice(8, 10))}–${gunKisaMetni(b, buYil)}`;
+  return `${gunKisaMetni(a, buYil)} – ${gunKisaMetni(b, buYil)}`;
 }
 
 /** The title of a hearing in a list: "19 Kas 11:15 · Küçükçekmece 4. İcra Ceza · D-0412". Never the record number. */

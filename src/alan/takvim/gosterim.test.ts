@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BugunVeri } from "../bugun/sorgular";
-import { durusmaBasligi, gunKisaMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari } from "./gosterim";
+import { durusmaBasligi, gunKisaMetni, haftaKisaMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari } from "./gosterim";
 import { takvimOgeleri } from "./ogeler";
 
 const BOS: BugunVeri = { kim: "AY", ad: "Ayşe", dosyalar: [], durusmalar: [], sureler: [], gorevler: [], muvekkiller: [], etkinlikler: [], sonGiden: {}, bildirimGerekmiyor: {}, bekleyenler: [], sorunlar: [], pasifler: [] };
@@ -53,5 +53,13 @@ describe("the title of a hearing in a list", () => {
   it("leaves out what is missing, and writes the year of another year", () => {
     expect(durusmaBasligi({ gun: "2025-03-04", mahkeme: "", dosyaNo: "D-0412" }, "2026")).toBe("4 Mar 2025 · D-0412");
     expect(gunKisaMetni("2026-01-02", "2026")).toBe("2 Oca");
+  });
+});
+
+describe("haftaKisaMetni", () => {
+  it("is the short week of a phone", () => {
+    expect(haftaKisaMetni("2026-11-25", "2026")).toBe("23–29 Kas");
+    expect(haftaKisaMetni("2026-11-30", "2026")).toBe("30 Kas – 6 Ara");
+    expect(haftaKisaMetni("2026-12-30", "2026")).toBe("28 Ara – 3 Oca 2027");
   });
 });

@@ -3,8 +3,8 @@ export { cakismaMetinleri, cakismalar, sehir, YOL_DK, type Cakisma, type Cakisma
 export { ayAdi, ayEkle, ayIzgarasi, ayKaydir, ayMetni, gunAdi, gunKisaAdi, gunEkle, gunMetni, haftaIzgarasi, haftaMetni, haftaNo, haftaSirasi, pazartesi, type AyHucresi } from "./izgara";
 export { ogeSirala, takvimOgeleri, TUR_ADI, TUR_SIRASI, type OgeDurumu, type OgeSecenek, type OgeTuru, type TakvimOgesi } from "./ogeler";
 export { sonucsuzDurusmalar, sonucsuzMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "./sonucsuz";
-export { gunYerlesimi, saatAraligi, type Yerlesim } from "./yerlesim";
+export { gunYerlesimi, saatAraligi, type Tasan, type Yerlesim } from "./yerlesim";
 
 export { durusmaZamani, zamanIso, zamanOku } from "./zaman";
 export type { DurusmaZamani } from "./zaman";
-export { durusmaBasligi, gunKisaMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari, taraflarMetni } from "./gosterim";
+export { durusmaBasligi, gunKisaMetni, haftaKisaMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari, taraflarMetni } from "./gosterim";

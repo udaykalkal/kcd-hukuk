@@ -14,6 +14,8 @@ interface Ortak {
   simdi: Date;
   onAc: (o: TakvimOgesi) => void;
 }
+/** What the "+N" chip opens: the whole list of that day. */
+type GunAc = (gun: string, ogeler: TakvimOgesi[]) => void;
 
 const sayi = (iso: string): number => Number(iso.slice(8, 10));
 const dk = (saat: string): number => Number(saat.slice(0, 2)) * 60 + Number(saat.slice(3, 5));
@@ -25,7 +27,8 @@ const GUN_BOYU_SIGAR = 3;
  * where they belong. The grid has its own scroll area: the day names, the strip and the hour column stay in view, and it
  * opens scrolled to 08:00, the first entry or the now-line, whichever is earliest.
  */
-export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, simdi, onAc, haftaSonuGizli, simdiyeGit }: Ortak & {
+export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, simdi, onAc, onGun, haftaSonuGizli, simdiyeGit }: Ortak & {
+  onGun: GunAc;
   /** The person's choice: Saturday and Sunday are left out of the grid. */
   haftaSonuGizli: boolean;
   /** Counts the presses of "Bugün": each one scrolls the grid to the now-line. */
@@ -39,6 +42,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
   const { bas, son } = saatAraligi(cizilen);
   const saatler = Array.from({ length: son - bas }, (_, i) => bas + i);
   const gunOgeleri = (g: string) => cizilen.filter((o) => o.gun === g);
+  const yerlesim = (g: string) => gunYerlesimi(gunOgeleri(g));
   const an = yerelAn(simdi);
   const simdiDk = Number(an.slice(11, 13)) * 60 + Number(an.slice(14, 16));
   const cizgi = simdiDk >= bas * 60 && simdiDk < son * 60 ? (simdiDk - bas * 60) / 60 : null;
@@ -100,16 +104,19 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
         </div>
         {gunler.map((g) => (
           <div key={g} role="gridcell" className={`tkv-sutun${g === bugunIso ? " tkv-bugun" : ""}${haftaSonu(g) ? " tkv-hs" : ""}`}>
-            {gunYerlesimi(gunOgeleri(g)).map((y) => (
+            {yerlesim(g).yerli.map((y) => (
               <OgeDugmesi
                 key={y.oge.id}
                 oge={y.oge}
                 uyarilar={uyarilar.get(y.oge.id) ?? []}
                 onAc={onAc}
                 ikinci={y.uzunlukDk >= 60}
-                sinif="tkv-yerli"
+                sinif={`tkv-yerli${y.tasmali ? " tkv-tasmali" : ""}`}
                 stil={{ top: `calc(var(--tkv-hp) * ${(y.baslangicDk - bas * 60) / 60})`, height: `calc(var(--tkv-hp) * ${y.uzunlukDk / 60} - 2px)`, left: `${(y.serit / y.seritSayisi) * 100}%`, width: `${100 / y.seritSayisi}%` }}
               />
+            ))}
+            {yerlesim(g).tasan.map((t) => (
+              <button key={t.ogeler[0]?.id} type="button" className="tkv-fazla" style={{ top: `calc(var(--tkv-hp) * ${(t.baslangicDk - bas * 60) / 60})` }} aria-label={`${gunMetni(g)}: ${t.ogeler.length} kayıt daha`} title={`${t.ogeler.length} kayıt daha: günün listesini aç`} onClick={() => onGun(g, gunOgeleri(g))}>+{t.ogeler.length}</button>
             ))}
             {g === bugunIso && cizgi !== null ? (
               <span className="tkv-simdi" style={{ top: `calc(var(--tkv-hp) * ${cizgi})` }} role="separator" aria-label={`Şimdi ${an.slice(11, 16)}`}>

@@ -21,7 +21,7 @@ interface Tanim {
 const OFIS = ofisVerisi as unknown as Record<string, Tanim>;
 
 /** The made-up office with a few entries on the week of 23 November: hearings, a görev, a süre and a toplantı. */
-function tohumla(t: SahteOturum): void {
+function tohumla(t: SahteOturum, uc = false): void {
   const durusma = OFIS[SAHTE_DOSYA.durusma ?? ""];
   const uygulama = OFIS[SAHTE_DOSYA.uygulama ?? ""];
   if (!durusma || !uygulama) throw new Error("fixture");
@@ -34,6 +34,7 @@ function tohumla(t: SahteOturum): void {
       dBas,
       durusmaSatiri("E-0001", "24.11.2026", "09:30", "Konya 2. Asliye Ticaret Mahkemesi", "AY"),
       durusmaSatiri("E-0002", "24.11.2026", "10:00", "Ankara 5. İş Mahkemesi", "AY"),
+      ...(uc ? [["E-0007", "15:00"], ["E-0008", "15:15"], ["E-0009", "15:30"]].map(([no, saat]) => durusmaSatiri(no ?? "", "25.11.2026", saat ?? "", "Konya 6. Asliye Hukuk Mahkemesi", "AY")) : []),
       durusmaSatiri("E-0003", "26.11.2026", "11:00", "Konya 1. İş Mahkemesi", "SK"),
       durusmaSatiri("E-0006", "27.11.2026", "14:00", "Konya 4. Asliye Ticaret Mahkemesi", "AY"),
       ...Array.from({ length: 44 }, (_, i) => {
@@ -66,9 +67,9 @@ function tohumla(t: SahteOturum): void {
   }, { sekmeIdleri: uygulama.idler });
 }
 
-async function hazir(): Promise<SahteOturum> {
+async function hazir(uc = false): Promise<SahteOturum> {
   const t = sahteOturum();
-  tohumla(t);
+  tohumla(t, uc);
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -255,7 +256,72 @@ describe("Takvim: month", () => {
   });
 });
 
+describe("Takvim: lanes and the +N chip", () => {
+  it("at most two entries stand side by side; the third overlapping one is a +1 chip that opens the day's list", async () => {
+    ac(await hazir(true));
+    const grid = await screen.findByRole("grid", { name: "Hafta" });
+    expect(within(grid).getByRole("button", { name: /^Duruşma, 25 Kasım 15:00/ }).className).toContain("tkv-tasmali");
+    expect(within(grid).getByRole("button", { name: /^Duruşma, 25 Kasım 15:15/ })).toBeTruthy();
+    expect(within(grid).queryByRole("button", { name: /^Duruşma, 25 Kasım 15:30/ })).toBeNull();
+    fireEvent.click(within(grid).getByRole("button", { name: "25 Kasım 2026: 1 kayıt daha" }));
+    const pen = await screen.findByRole("dialog");
+    expect(within(pen).getByRole("button", { name: /^Duruşma, 25 Kasım 15:30/ })).toBeTruthy();
+  });
+  it("an entry keeps its time as its own part, so a narrow lane can show the time alone", async () => {
+    ac(await hazir());
+    const dugme = await screen.findByRole("button", { name: /^Duruşma, 24 Kasım 09:30/ });
+    expect(dugme.querySelector(".tkv-oge-saat")?.textContent).toBe("09:30");
+    expect(dugme.querySelector(".tkv-oge-ad")?.textContent).toContain("Konya 2. Asliye Ticaret");
+  });
+});
+
+describe("Takvim: Google Takvim not connected", () => {
+  const yonetici = async (evet: boolean) => {
+    const t = sahteOturum({ anahtarlar: { yonetici: evet } });
+    tohumla(t);
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    return t;
+  };
+  it("is no button of the header: a yönetici finds it as a disabled line of the ⋯ menu", async () => {
+    ac(await yonetici(true));
+    await screen.findByRole("grid", { name: "Hafta" });
+    expect(screen.queryByRole("button", { name: /Google Takvim bağlı değil/ })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    const satir = await screen.findByRole("menuitem", { name: /Google Takvim bağlı değil/ });
+    expect(satir.hasAttribute("disabled")).toBe(true);
+    expect(satir.textContent).toContain("Kayıtlar tablodan gösterilir");
+  });
+  it("a lawyer sees nothing of it", async () => {
+    ac(await yonetici(false));
+    await screen.findByRole("grid", { name: "Hafta" });
+    expect(screen.queryByText(/Google Takvim bağlı değil/)).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    expect(screen.queryByRole("menuitem", { name: /Google Takvim/ })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Eski duruşma listesini/ })).toBeTruthy();
+  });
+});
+
 describe("Takvim: phone", () => {
+  it("three rows: ‹ Bugün › and the short range; views and Benim/Herkes; one line of kinds and Filtreler; no Yeni kayıt, no count", async () => {
+    telefon(true);
+    ac(await hazir());
+    await screen.findByLabelText("Hafta");
+    expect(aralik()).toBe("23–29 Kas");
+    expect(screen.getByRole("status", { name: "Hafta numarası" }).textContent).toBe("· 48. hafta");
+    const bar = arac();
+    expect(bar.queryByRole("button", { name: /Yeni kayıt/ })).toBeNull();
+    expect(screen.queryByRole("status", { name: "Kayıt sayısı" })).toBeNull();
+    const satirlar = screen.getByRole("toolbar", { name: "Takvim araçları" }).children;
+    expect(satirlar).toHaveLength(3);
+    expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Önceki hafta" })).toBeTruthy();
+    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
+    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
+    expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: "Duruşma" })).toBeTruthy();
+    expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: /^Filtreler/ })).toBeTruthy();
+  });
+
   it("the week is an agenda of seven days, the month a grid of dots with the chosen day below", async () => {
     telefon(true);
     ac(await hazir());

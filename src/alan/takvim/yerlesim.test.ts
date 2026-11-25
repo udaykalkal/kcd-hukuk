@@ -16,16 +16,24 @@ describe("saatAraligi", () => {
 
 describe("gunYerlesimi", () => {
   it("separate items each take the whole width", () => {
-    const y = gunYerlesimi([oge("a", "09:00"), oge("b", "11:00")]);
-    expect(y.map((x) => [x.oge.id, x.serit, x.seritSayisi])).toEqual([["a", 0, 1], ["b", 0, 1]]);
+    const { yerli } = gunYerlesimi([oge("a", "09:00"), oge("b", "11:00")]);
+    expect(yerli.map((x) => [x.oge.id, x.serit, x.seritSayisi])).toEqual([["a", 0, 1], ["b", 0, 1]]);
   });
   it("overlapping items stand side by side; the next group starts afresh", () => {
-    const y = gunYerlesimi([oge("a", "09:00"), oge("b", "09:30"), oge("c", "12:00")]);
-    expect(y.map((x) => [x.oge.id, x.serit, x.seritSayisi])).toEqual([["a", 0, 2], ["b", 1, 2], ["c", 0, 1]]);
+    const { yerli, tasan } = gunYerlesimi([oge("a", "09:00"), oge("b", "09:30"), oge("c", "12:00")]);
+    expect(yerli.map((x) => [x.oge.id, x.serit, x.seritSayisi])).toEqual([["a", 0, 2], ["b", 1, 2], ["c", 0, 1]]);
+    expect(tasan).toEqual([]);
+  });
+  it("at most two lanes: a third and further overlapping item is folded into one +N group at its hour", () => {
+    const { yerli, tasan } = gunYerlesimi([oge("a", "09:00"), oge("b", "09:15"), oge("c", "09:30"), oge("d", "09:45"), oge("e", "13:00")]);
+    expect(yerli.map((x) => [x.oge.id, x.serit, x.seritSayisi, x.tasmali])).toEqual([["a", 0, 2, true], ["b", 1, 2, true], ["e", 0, 1, false]]);
+    expect(tasan).toHaveLength(1);
+    expect(tasan[0]?.baslangicDk).toBe(9 * 60 + 30);
+    expect(tasan[0]?.ogeler.map((x) => x.id)).toEqual(["c", "d"]);
   });
   it("a short item is drawn at least 30 minutes; timeless items are not placed", () => {
-    const y = gunYerlesimi([oge("a", "09:00", 0), oge("b", undefined)]);
-    expect(y).toHaveLength(1);
-    expect(y[0]?.uzunlukDk).toBe(30);
+    const { yerli } = gunYerlesimi([oge("a", "09:00", 0), oge("b", undefined)]);
+    expect(yerli).toHaveLength(1);
+    expect(yerli[0]?.uzunlukDk).toBe(30);
   });
 });
