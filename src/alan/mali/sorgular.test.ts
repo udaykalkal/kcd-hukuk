@@ -1,0 +1,450 @@
+import { describe, expect, it } from "vitest";
+import { ayOku, ayinSonGunu } from "./sorguAy";
+import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, neviyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
+import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
+
+const th = (o: Partial<TahsilatGirdi>): TahsilatGirdi => ({ kayitNo: "T-0001", tarih: "2026-03-10", ay: "", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", net: 100000, brut: null, kdv: null, stopaj: null, paraBirimi: "TRY", doviz: null, dovizBrut: null, esmm: "", durum: "Geçerli", sorumlu: "", aciklama: "", ...o });
+const ms = (o: Partial<MasrafGirdi>): MasrafGirdi => ({ kayitNo: "X-0001", tarih: "2026-03-12", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "", nevi: "Harç", aciklama: "", gelir: null, gider: 10000, durum: "", tahsil: "", sorumlu: "", ...o });
+const an = (o: Partial<AnlasmaGirdi>): AnlasmaGirdi => ({ kayitNo: "A-0001", muvekkilNo: "M-0001", muvekkil: "", dosyaNo: "D-0001", tur: "dosya", tutar: 300000, paraBirimi: "TRY", durum: "Aktif", sorumlu: "", ...o });
+const tk = (o: Partial<TaksitGirdi>): TaksitGirdi => ({ anlasma: "A-0001", no: "1", vade: "2026-12-01", tutar: 100000, durum: "Bekliyor", tahsilat: "", ...o });
+const S: MaliSecenek = { simdi: "2026-11-25" };
+
+/** An office with the awkward rows: foreign currency, refunded and cancelled payments, a masraf that is gelir, undated and AY-only rows, a row with no müvekkil. */
+function ofis(): MaliGirdi {
+  return {
+    muvekkiller: [
+      { no: "M-0001", ad: "Alfa Ltd", buro: ["İstanbul"], sorumlu: "AY" },
+      { no: "M-0002", ad: "Beta AŞ", buro: ["Ankara"], sorumlu: "MK" },
+      { no: "M-0003", ad: "Gama", buro: [], sorumlu: "" },
+    ],
+    dosyalar: [
+      { no: "D-0001", muvekkilNo: "M-0001", kapali: false },
+      { no: "D-0002", muvekkilNo: "M-0001", kapali: true },
+      { no: "D-0003", muvekkilNo: "M-0002", kapali: false },
+    ],
+    tahsilatlar: [
+      th({ kayitNo: "T-1", tarih: "2026-01-15", net: 500000, brut: 600000, kdv: 100000, stopaj: 0, esmm: "Evet" }),
+      th({ kayitNo: "T-2", tarih: "2026-03-10", muvekkilNo: "M-0002", net: 250050, esmm: "Kesilmedi", sorumlu: "ZZ" }),
+      th({ kayitNo: "T-3", tarih: "2026-03-20", muvekkilNo: "M-0002", paraBirimi: "USD", net: 3000000, doviz: 100000, dovizBrut: 120000 }),
+      th({ kayitNo: "T-4", tarih: "2026-03-21", net: 999999, durum: "Silindi" }),
+      th({ kayitNo: "T-5", tarih: "2026-03-22", net: 888888, durum: "İade" }),
+      th({ kayitNo: "T-6", tarih: "2026-03-23", net: 777777, durum: "İptal" }),
+      th({ kayitNo: "T-7", tarih: "", ay: "Şubat 2026", muvekkilNo: "", muvekkil: "Haksan", net: 1760000, esmm: "Kesilmedi" }),
+      th({ kayitNo: "T-8", tarih: "", ay: "", muvekkilNo: "M-0003", net: 4200 }),
+      th({ kayitNo: "T-9", tarih: "2025-03-05", net: 70000, esmm: "Kesildi" }),
+      th({ kayitNo: "T-10", tarih: "2026-11-02", muvekkilNo: "", dosyaNo: "D-0003", net: 30000 }),
+    ],
+    anlasmalar: [an({}), an({ kayitNo: "A-0002", muvekkilNo: "M-0002", dosyaNo: "D-0003", tutar: 200000 }), an({ kayitNo: "A-0003", durum: "Silindi" })],
+    taksitler: [
+      tk({ no: "1", vade: "2026-10-01", tutar: 100000 }),
+      tk({ no: "2", vade: "2026-11-30", tutar: 100000 }),
+      tk({ no: "3", vade: "2027-01-01", tutar: 100000 }),
+      tk({ anlasma: "A-0002", no: "1", vade: "2026-11-01", tutar: 50000, durum: "Ödendi" }),
+      tk({ anlasma: "A-0002", no: "2", vade: "2026-11-24", tutar: 50000, tahsilat: "T-2" }),
+      tk({ anlasma: "A-0002", no: "3", vade: "", tutar: 25000 }),
+      tk({ anlasma: "A-0003", no: "1", vade: "2026-10-01", tutar: 999 }),
+    ],
+    masraflar: [
+      ms({ kayitNo: "X-1", gider: 10000 }),
+      ms({ kayitNo: "X-2", gider: null, gelir: 50000, nevi: "Avans", tarih: "2026-03-01" }),
+      ms({ kayitNo: "X-3", muvekkilNo: "M-0002", gider: 7550, nevi: "harç ", tahsil: "Hayır" }),
+      ms({ kayitNo: "X-4", muvekkilNo: "", gider: 3000, nevi: "", tarih: "" }),
+      ms({ kayitNo: "X-5", gider: 99999, durum: "Silindi" }),
+      ms({ kayitNo: "X-6", gider: 2000, nevi: "Noter", tarih: "2025-03-09", dosyaNo: "D-0001" }),
+      ms({ kayitNo: "X-7", gider: 1000, gelir: 400, tarih: "2026-11-03", sorumlu: "AY" }),
+    ],
+  };
+}
+const TOP = (o: Para, k = "TRY") => o[k] ?? 0;
+
+describe("ay cell", () => {
+  it("reads month names in any casing and the numeric spellings", () => {
+    expect(ayOku("Şubat 2026")).toBe("2026-02");
+    expect(ayOku("ŞUBAT 2026")).toBe("2026-02");
+    expect(ayOku("subat 2026")).toBe("2026-02");
+    expect(ayOku("Ağustos 2025")).toBe("2025-08");
+    expect(ayOku("EYLÜL 2025")).toBe("2025-09");
+    expect(ayOku("02.2026")).toBe("2026-02");
+    expect(ayOku("2/2026")).toBe("2026-02");
+    expect(ayOku("2026-02")).toBe("2026-02");
+  });
+  it("gives nothing for what is not a month", () => {
+    for (const x of ["", "Foo 2026", "13.2026", "2026-13", "Şubat", "2026"]) expect(ayOku(x)).toBe("");
+  });
+  it("knows the last day of a month, leap years included", () => {
+    expect(ayinSonGunu("2026-02")).toBe("2026-02-28");
+    expect(ayinSonGunu("2024-02")).toBe("2024-02-29");
+    expect(ayinSonGunu("2026-12")).toBe("2026-12-31");
+  });
+  it("reads the e-SMM cell", () => {
+    expect(esmmKesildiMi("Evet")).toBe(true);
+    expect(esmmKesildiMi("Kesildi")).toBe(true);
+    expect(esmmKesildiMi("Kesilmedi")).toBe(false);
+    expect(esmmKesildiMi("")).toBe(false);
+    expect(esmmKesildiMi("Hayır")).toBe(false);
+  });
+});
+
+describe("para helpers", () => {
+  it("never adds two currencies and treats zero as absent", () => {
+    expect(paraBirlestir({ TRY: 100, USD: 5 }, { TRY: 50, EUR: 1 })).toEqual({ TRY: 150, USD: 5, EUR: 1 });
+    expect(paraEsit({ TRY: 0 }, {})).toBe(true);
+    expect(paraEsit({ TRY: 1 }, { USD: 1 })).toBe(false);
+  });
+});
+
+describe("maliOzet: tahsilat", () => {
+  const o = maliOzet(ofis(), S);
+  it("counts valid rows only: silindi, iade and iptal are left out", () => {
+    expect(o.sayilmayan).toBe(4);
+    expect(o.tahsilat.adet).toBe(7);
+  });
+  it("net per currency: lira and dollar apart, the lira equivalent of the foreign row not added", () => {
+    expect(TOP(o.tahsilat.net)).toBe(500000 + 250050 + 1760000 + 4200 + 70000 + 30000);
+    expect(TOP(o.tahsilat.net, "USD")).toBe(100000);
+    expect(Object.keys(o.tahsilat.net).sort()).toEqual(["TRY", "USD"]);
+  });
+  it("brüt falls back to the net when blank and uses the foreign brüt for a foreign row", () => {
+    expect(TOP(o.tahsilat.brut)).toBe(600000 + 250050 + 1760000 + 4200 + 70000 + 30000);
+    expect(TOP(o.tahsilat.brut, "USD")).toBe(120000);
+  });
+  it("kdv and stopaj read the lira columns", () => {
+    expect(o.tahsilat.kdv).toEqual({ TRY: 100000 });
+    expect(o.tahsilat.stopaj).toEqual({});
+  });
+  it("a foreign row with no döviz amount falls back to its lira net under TRY", () => {
+    const g = ofis();
+    const r = maliOzet({ ...g, tahsilatlar: [th({ paraBirimi: "EUR", net: 900, doviz: null })] }, S);
+    expect(r.tahsilat.net).toEqual({ TRY: 900 });
+  });
+  it("an unknown currency stays its own bucket", () => {
+    const r = maliOzet({ ...ofis(), tahsilatlar: [th({ paraBirimi: "XYZ", doviz: 5, net: 1 })] }, S);
+    expect(r.tahsilat.net).toEqual({ XYZ: 5 });
+  });
+  it("a negative amount (a correction) subtracts", () => {
+    const r = maliOzet({ ...ofis(), tahsilatlar: [th({ net: 1000 }), th({ kayitNo: "T-2", net: -400 })] }, S);
+    expect(r.tahsilat.net).toEqual({ TRY: 600 });
+  });
+  it("e-SMM kesilmemiş counts valid rows not issued, with their net", () => {
+    expect(o.esmmKesilmemis.adet).toBe(5);
+    expect(TOP(o.esmmKesilmemis.tutar)).toBe(250050 + 1760000 + 4200 + 30000);
+    expect(TOP(o.esmmKesilmemis.tutar, "USD")).toBe(100000);
+  });
+});
+
+describe("maliOzet: dates", () => {
+  it("rows with neither a day nor a month are tarihsiz: inside Tümü, outside a bounded period, never dropped", () => {
+    const hepsi = maliOzet(ofis(), S);
+    expect(hepsi.tarihsiz).toEqual({ tahsilatAdet: 1, tahsilat: { TRY: 4200 }, masrafAdet: 1, masrafGider: 3000 });
+    expect(TOP(hepsi.tahsilat.net)).toBe(500000 + 250050 + 1760000 + 4200 + 70000 + 30000);
+    const yil = maliOzet(ofis(), { ...S, bas: "2026-01-01", bit: "2026-12-31" });
+    expect(yil.tarihsiz.tahsilatAdet).toBe(1);
+    expect(TOP(yil.tahsilat.net)).toBe(500000 + 250050 + 1760000 + 30000);
+  });
+  it("an AY-only row counts in its month: Bu yıl, Bu ay, a two-date period", () => {
+    const yil = maliOzet(ofis(), { ...S, bas: "2026-01-01", bit: "2026-12-31" });
+    expect(TOP(yil.tahsilat.net)).toBeGreaterThanOrEqual(1760000);
+    const subat = maliOzet(ofis(), { ...S, bas: "2026-02-01", bit: "2026-02-28" });
+    expect(subat.tahsilat.adet).toBe(1);
+    expect(TOP(subat.tahsilat.net)).toBe(1760000);
+    const yarim = maliOzet(ofis(), { ...S, bas: "2026-02-10", bit: "2026-02-28" });
+    expect(yarim.tahsilat.adet).toBe(0);
+    const iki = maliOzet(ofis(), { ...S, bas: "2026-02-01", bit: "2026-03-31" });
+    expect(iki.tahsilat.adet).toBe(3);
+    const kasim = maliOzet(ofis(), { ...S, bas: "2026-11-01", bit: "2026-11-30" });
+    expect(kasim.tahsilat.net).toEqual({ TRY: 30000 });
+  });
+  it("a period includes both its end days", () => {
+    const r = maliOzet(ofis(), { ...S, bas: "2026-01-15", bit: "2026-01-15" });
+    expect(r.tahsilat.adet).toBe(1);
+  });
+  it("the previous year is outside this year", () => {
+    const r = maliOzet(ofis(), { ...S, bas: "2025-01-01", bit: "2025-12-31" });
+    expect(r.tahsilat.net).toEqual({ TRY: 70000 });
+    expect(r.masraf.gider).toBe(2000);
+  });
+});
+
+describe("maliOzet: masraf", () => {
+  const o = maliOzet(ofis(), S);
+  it("gider and tahsil edilen are the ledger's two columns, silindi excluded", () => {
+    expect(o.masraf.gider).toBe(10000 + 7550 + 3000 + 2000 + 1000);
+    expect(o.masraf.tahsilEdilen).toBe(50000 + 400);
+  });
+  it("a row marked Hayır is an expense but not reflected to the client", () => {
+    expect(o.masraf.yansitilan).toBe(o.masraf.gider - 7550);
+  });
+  it("alınacak is yansıtılan minus tahsil edilen and can be negative", () => {
+    expect(o.masraf.alinacak).toBe(o.masraf.yansitilan - o.masraf.tahsilEdilen);
+    expect(o.masraf.alinacak).toBeLessThan(0);
+  });
+  it("a masraf row that is gelir adds no gider", () => {
+    const r = maliOzet({ ...ofis(), masraflar: [ms({ gider: null, gelir: 900 })] }, S);
+    expect(r.masraf).toMatchObject({ gider: 0, tahsilEdilen: 900, adet: 1 });
+  });
+});
+
+describe("maliOzet: taksit", () => {
+  const o = maliOzet(ofis(), S);
+  it("overdue: unpaid and past its day; paid (by durum or by link), removed anlaşma and no-date ones are not", () => {
+    expect(o.taksit.vadesiGecen).toEqual({ adet: 1, tutar: { TRY: 100000 } });
+  });
+  it("bu ay: unpaid, due later this month, so the two cards do not overlap", () => {
+    expect(o.taksit.buAy).toEqual({ adet: 1, tutar: { TRY: 100000 } });
+  });
+  it("açık: every unpaid instalment, the one without a date too", () => {
+    expect(o.taksit.acik).toEqual({ adet: 4, tutar: { TRY: 325000 } });
+  });
+  it("the period does not cut instalments, the filters do", () => {
+    const r = maliOzet(ofis(), { ...S, bas: "2020-01-01", bit: "2020-12-31" });
+    expect(r.taksit.acik.adet).toBe(4);
+    const b = maliOzet(ofis(), { ...S, buro: ["Ankara"] });
+    expect(b.taksit.acik).toEqual({ adet: 1, tutar: { TRY: 25000 } });
+  });
+  it("an instalment in a foreign agreement keeps its currency", () => {
+    const g = ofis();
+    const r = maliOzet({ ...g, anlasmalar: [an({ paraBirimi: "USD" })], taksitler: [tk({})] }, S);
+    expect(r.taksit.acik.tutar).toEqual({ USD: 100000 });
+  });
+});
+
+describe("maliOzet: eşleşmemiş", () => {
+  it("rows with no müvekkil number, the dosya's müvekkil taken when the row has a dosya", () => {
+    const o = maliOzet(ofis(), S);
+    expect(o.eslesmemis).toEqual({ adet: 1, tutar: { TRY: 1760000 }, masrafAdet: 1, masrafGider: 3000 });
+  });
+});
+
+describe("filters", () => {
+  it("büro: rows of the müvekkiller of that büro; rows with no müvekkil leave", () => {
+    const o = maliOzet(ofis(), { ...S, buro: ["Ankara"] });
+    expect(o.tahsilat.adet).toBe(3);
+    expect(o.eslesmemis.adet).toBe(0);
+  });
+  it("sorumlu: the row's own column wins over its müvekkil's", () => {
+    const o = maliOzet(ofis(), { ...S, sorumlu: ["ZZ"] });
+    expect(o.tahsilat.adet).toBe(1);
+    expect(TOP(o.tahsilat.net)).toBe(250050);
+  });
+  it("sorumlu falls back to the müvekkil's, and Sorumlusuz is a choice", () => {
+    expect(maliOzet(ofis(), { ...S, sorumlu: ["AY"] }).masraf.adet).toBe(4);
+    expect(maliOzet(ofis(), { ...S, sorumlu: [SORUMLUSUZ] }).eslesmemis.adet).toBe(1);
+  });
+  it("two filters together are an and", () => {
+    const o = maliOzet(ofis(), { ...S, buro: ["Ankara"], sorumlu: ["MK"] });
+    expect(o.tahsilat.adet).toBe(2);
+  });
+});
+
+describe("muvekkileGore", () => {
+  const r = muvekkileGore(ofis(), S);
+  it("one row per müvekkil with a counted row or an open instalment, by name", () => {
+    expect(r.satirlar.map((x) => x.ad)).toEqual(["Alfa Ltd", "Beta AŞ", "Gama"]);
+  });
+  it("the Eşleşmemiş row carries the rows with no müvekkil", () => {
+    expect(r.bos?.ad).toBe("Eşleşmemiş");
+    expect(r.bos?.tahsilat).toEqual({ TRY: 1760000 });
+    expect(r.bos?.masraf).toBe(3000);
+  });
+  it("a müvekkil's figures", () => {
+    const a = r.satirlar.find((x) => x.anahtar === "M-0001");
+    expect(a?.tahsilat).toEqual({ TRY: 500000 + 70000 });
+    expect(a?.masraf).toBe(10000 + 2000 + 1000);
+    expect(a?.tahsilEdilenMasraf).toBe(50400);
+    expect(a?.bakiye).toBe(50400 - 13000);
+    expect(a?.acikDosya).toBe(1);
+    expect(a?.acikTaksit.adet).toBe(3);
+    expect(a?.sonIslem).toBe("2026-11-03");
+    expect(a?.buro).toEqual(["İstanbul"]);
+  });
+  it("sonIslem is all time and a month-only row gives its month", () => {
+    const b = muvekkileGore(ofis(), { ...S, bas: "2026-01-01", bit: "2026-01-31" });
+    expect(b.satirlar.find((x) => x.anahtar === "M-0001")?.sonIslem).toBe("2026-11-03");
+    const f = muvekkileGore(ofis(), { ...S, bas: "2026-02-01", bit: "2026-02-28" });
+    expect(f.bos?.sonIslem).toBe("2026-02");
+  });
+  it("the balance is the ledger's own: avans minus gider", () => {
+    expect(r.toplam.bakiye).toBe(r.toplam.tahsilEdilenMasraf - r.toplam.masraf);
+  });
+  it("a müvekkil with no row in the period is not listed", () => {
+    const b = muvekkileGore(ofis(), { ...S, bas: "2026-01-01", bit: "2026-01-31" });
+    expect(b.satirlar.map((x) => x.anahtar)).not.toContain("M-0003");
+  });
+  it("the typed name is used for a number the müvekkil list does not know", () => {
+    const g = { ...ofis(), tahsilatlar: [th({ muvekkilNo: "M-0099", muvekkil: "Eski Ad" })], masraflar: [], taksitler: [] };
+    expect(muvekkileGore(g, S).satirlar[0]?.ad).toBe("Eski Ad");
+  });
+  it("two spellings of one number are one müvekkil", () => {
+    const g = { ...ofis(), tahsilatlar: [th({ muvekkilNo: "m-0001" }), th({ kayitNo: "T-2", muvekkilNo: "M-0001" })], masraflar: [], taksitler: [] };
+    expect(muvekkileGore(g, S).satirlar).toHaveLength(1);
+  });
+});
+
+/** The totals of every table equal the cards of the same period and filters. */
+describe("totals equal the cards", () => {
+  const secenekler: MaliSecenek[] = [
+    S,
+    { ...S, bas: "2026-01-01", bit: "2026-12-31" },
+    { ...S, bas: "2026-02-01", bit: "2026-03-31" },
+    { ...S, bas: "2026-02-10", bit: "2026-03-15" },
+    { ...S, buro: ["İstanbul"] },
+    { ...S, sorumlu: ["AY", "MK"] },
+    { ...S, bas: "2025-01-01", bit: "2025-12-31", buro: ["İstanbul"] },
+  ];
+  for (const [i, s] of secenekler.entries()) {
+    for (const tur of ["muvekkil", "dosya", "sorumlu"] as const) {
+      it(`${tur} view, case ${i}`, () => {
+        const o = maliOzet(ofis(), s);
+        const r = tur === "muvekkil" ? muvekkileGore(ofis(), s) : tur === "dosya" ? dosyayaGore(ofis(), s) : sorumluyaGore(ofis(), s);
+        expect(paraEsit(r.toplam.tahsilat, o.tahsilat.net)).toBe(true);
+        expect(r.toplam.tahsilatAdet).toBe(o.tahsilat.adet);
+        expect(r.toplam.masraf).toBe(o.masraf.gider);
+        expect(r.toplam.yansitilan).toBe(o.masraf.yansitilan);
+        expect(r.toplam.tahsilEdilenMasraf).toBe(o.masraf.tahsilEdilen);
+        expect(r.toplam.acikTaksit.adet).toBe(o.taksit.acik.adet);
+        expect(paraEsit(r.toplam.acikTaksit.tutar, o.taksit.acik.tutar)).toBe(true);
+      });
+    }
+    it(`aya göre months and tarihsiz add up to the card, case ${i}`, () => {
+      const o = maliOzet(ofis(), s);
+      const a = ayaGore(ofis(), s);
+      const t = a.aylar.reduce((p, x) => paraBirlestir(p, x.tahsilat), {} as Para);
+      const bos = !s.bas && !s.bit;
+      expect(paraEsit(bos ? paraBirlestir(t, a.tarihsiz.tahsilat) : t, o.tahsilat.net)).toBe(true);
+      expect(a.aylar.reduce((p, x) => p + x.masraf, 0) + (bos ? a.tarihsiz.masraf : 0)).toBe(o.masraf.gider);
+    });
+  }
+  it("the Eşleşmemiş row equals the Eşleşmemiş card", () => {
+    const o = maliOzet(ofis(), S);
+    const r = muvekkileGore(ofis(), S);
+    expect(r.bos?.tahsilat).toEqual(o.eslesmemis.tutar);
+    expect(r.bos?.masraf).toBe(o.eslesmemis.masrafGider);
+  });
+  it("the ledger balance of each client equals the sheet's own formula", () => {
+    const r = muvekkileGore({ ...ofis(), masraflar: ofis().masraflar.filter((m) => !/silindi/i.test(m.durum)) }, S);
+    const a = r.satirlar.find((x) => x.anahtar === "M-0001");
+    expect(a?.bakiye).toBe((a?.tahsilEdilenMasraf ?? 0) - (a?.masraf ?? 0));
+  });
+});
+
+describe("ayaGore", () => {
+  it("each month of the period, with the same month a year earlier", () => {
+    const a = ayaGore(ofis(), { ...S, bas: "2026-01-01", bit: "2026-03-31" });
+    expect(a.aylar.map((x) => x.ay)).toEqual(["2026-01", "2026-02", "2026-03"]);
+    expect(a.aylar[0]?.tahsilat).toEqual({ TRY: 500000 });
+    expect(a.aylar[1]?.tahsilat).toEqual({ TRY: 1760000 });
+    expect(a.aylar[2]?.tahsilat).toEqual({ TRY: 250050, USD: 100000 });
+    expect(a.aylar[2]?.onceki.tahsilat).toEqual({ TRY: 70000 });
+    expect(a.aylar[2]?.onceki.masraf).toBe(2000);
+    expect(a.aylar[2]?.masraf).toBe(10000 + 7550);
+  });
+  it("an AY-only row is in its month's bar, not in tarihsiz", () => {
+    const a = ayaGore(ofis(), { ...S, bas: "2026-02-01", bit: "2026-02-28" });
+    expect(a.aylar).toHaveLength(1);
+    expect(a.aylar[0]?.tahsilat).toEqual({ TRY: 1760000 });
+  });
+  it("Tümü runs from the first dated month to today's month, undated rows apart", () => {
+    const a = ayaGore(ofis(), S);
+    expect(a.aylar[0]?.ay).toBe("2025-03");
+    expect(a.aylar[a.aylar.length - 1]?.ay).toBe("2026-11");
+    expect(a.tarihsiz).toEqual({ tahsilat: { TRY: 4200 }, masraf: 3000 });
+  });
+  it("no rows and no period give no months", () => {
+    expect(ayaGore({ ...ofis(), tahsilatlar: [], masraflar: [] }, S).aylar).toEqual([]);
+  });
+  it("a month without rows is a zero month", () => {
+    const a = ayaGore(ofis(), { ...S, bas: "2026-04-01", bit: "2026-05-31" });
+    expect(a.aylar.map((x) => x.tahsilat)).toEqual([{}, {}]);
+  });
+});
+
+describe("neviyeGore, sorumluyaGore, dosyayaGore, enBuyukMuvekkiller", () => {
+  it("nevi is folded and the rows without one are named", () => {
+    const n = neviyeGore(ofis(), S);
+    expect(n.satirlar.find((x) => x.nevi === "Harç")?.gider).toBe(10000 + 7550 + 1000);
+    expect(n.satirlar.find((x) => x.nevi === "Nevi yazılmamış")?.gider).toBe(3000);
+    expect(n.toplam).toBe(maliOzet(ofis(), S).masraf.gider);
+    expect(n.satirlar[0]?.gider).toBeGreaterThanOrEqual(n.satirlar[1]?.gider ?? 0);
+  });
+  it("sorumlu groups use the row's own sorumlu, else the müvekkil's, else Sorumlusuz", () => {
+    const r = sorumluyaGore(ofis(), S);
+    expect(r.satirlar.map((x) => x.ad)).toEqual(["AY", "MK", "ZZ"]);
+    expect(r.bos?.ad).toBe(SORUMLUSUZ);
+  });
+  it("dosya groups: rows without a dosya are Dosyasız", () => {
+    const r = dosyayaGore(ofis(), S);
+    expect(r.bos?.ad).toBe("Dosyasız");
+    const d = r.satirlar.find((x) => x.anahtar === "D-0001");
+    expect(d?.masraf).toBe(2000);
+    expect(d?.altAd).toBe("Alfa Ltd");
+  });
+  it("the biggest müvekkiller by lira tahsilat, with their share in basis points", () => {
+    const b = enBuyukMuvekkiller(ofis(), S, 2);
+    expect(b.map((x) => x.ad)).toEqual(["Alfa Ltd", "Beta AŞ"]);
+    const toplam = 500000 + 250050 + 1760000 + 4200 + 70000 + 30000;
+    expect(b[0]?.pay).toBe(Math.round((570000 * 10000) / toplam));
+  });
+  it("n of zero gives none", () => {
+    expect(enBuyukMuvekkiller(ofis(), S, 0)).toEqual([]);
+  });
+});
+
+describe("satirlar: the rows behind a figure", () => {
+  const o = maliOzet(ofis(), S);
+  const toplam = (l: { tutar: number; kod: string; tur: string }[], tur?: string): Para => {
+    const p: Para = {};
+    for (const x of l) if (!tur || x.tur === tur) p[x.kod] = (p[x.kod] ?? 0) + x.tutar;
+    return p;
+  };
+  it("tahsilat, brüt, kdv add up to their cards", () => {
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "tahsilat" })), o.tahsilat.net)).toBe(true);
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "brut" })), o.tahsilat.brut)).toBe(true);
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "kdv" })), o.tahsilat.kdv)).toBe(true);
+  });
+  it("gider, yansıtılan, tahsil edilen add up to their cards", () => {
+    expect(TOP(toplam(satirlar(ofis(), S, { hedef: "gider" })))).toBe(o.masraf.gider);
+    expect(TOP(toplam(satirlar(ofis(), S, { hedef: "yansitilan" })))).toBe(o.masraf.yansitilan);
+    expect(TOP(toplam(satirlar(ofis(), S, { hedef: "tahsilEdilen" })))).toBe(o.masraf.tahsilEdilen);
+  });
+  it("taksit rows add up to the three instalment cards", () => {
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "taksitGecen" })), o.taksit.vadesiGecen.tutar)).toBe(true);
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "taksitBuAy" })), o.taksit.buAy.tutar)).toBe(true);
+    expect(paraEsit(toplam(satirlar(ofis(), S, { hedef: "taksitAcik" })), o.taksit.acik.tutar)).toBe(true);
+  });
+  it("eşleşmemiş, e-SMM and tarihsiz rows add up too", () => {
+    const e = satirlar(ofis(), S, { hedef: "eslesmemis" });
+    expect(paraEsit(toplam(e, "Tahsilat"), o.eslesmemis.tutar)).toBe(true);
+    expect(TOP(toplam(e, "Masraf"))).toBe(o.eslesmemis.masrafGider);
+    expect(satirlar(ofis(), S, { hedef: "esmmKesilmemis" })).toHaveLength(o.esmmKesilmemis.adet);
+    const t = satirlar(ofis(), S, { hedef: "tarihsiz" });
+    expect(TOP(toplam(t, "Tahsilat"))).toBe(TOP(o.tarihsiz.tahsilat));
+    expect(TOP(toplam(t, "Masraf"))).toBe(o.tarihsiz.masrafGider);
+  });
+  it("the listed-but-not-counted rows are marked", () => {
+    const l = satirlar(ofis(), S, { hedef: "sayilmayan" });
+    expect(l).toHaveLength(o.sayilmayan);
+    expect(l.every((x) => x.sayilmaz)).toBe(true);
+  });
+  it("the cuts narrow a figure: müvekkil, ay, dosya, nevi, sorumlu", () => {
+    expect(satirlar(ofis(), S, { hedef: "tahsilat", muvekkil: "M-0002" })).toHaveLength(3);
+    expect(satirlar(ofis(), S, { hedef: "tahsilat", muvekkil: "" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
+    expect(satirlar(ofis(), S, { hedef: "tahsilat", ay: "2026-02" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
+    expect(satirlar(ofis(), S, { hedef: "gider", dosya: "D-0001" }).map((x) => x.kayitNo)).toEqual(["X-6"]);
+    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "harç" })).toHaveLength(3);
+    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "Nevi yazılmamış" })).toHaveLength(1);
+    expect(satirlar(ofis(), S, { hedef: "tahsilat", sorumlu: "ZZ" }).map((x) => x.kayitNo)).toEqual(["T-2"]);
+  });
+  it("a cell of the müvekkil table opens exactly its rows", () => {
+    const r = muvekkileGore(ofis(), S).satirlar.find((x) => x.anahtar === "M-0001");
+    const l = satirlar(ofis(), S, { hedef: "tahsilat", muvekkil: "M-0001" });
+    expect(paraEsit(toplam(l), r?.tahsilat ?? {})).toBe(true);
+  });
+  it("a month-only row shows its month and no day", () => {
+    const l = satirlar(ofis(), S, { hedef: "tahsilat", ay: "2026-02" });
+    expect(l[0]).toMatchObject({ tarih: "", ay: "2026-02" });
+  });
+  it("rows come newest first", () => {
+    const l = satirlar(ofis(), S, { hedef: "tahsilat" });
+    expect(l[0]?.kayitNo).toBe("T-10");
+  });
+});

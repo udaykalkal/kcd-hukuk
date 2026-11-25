@@ -1,0 +1,54 @@
+/* Mali: the Özet, the tables by müvekkil / dosya / ay, the bar charts. Built from the kit's cards, numbers and grid. */
+.mali-ozet, .mali-tabloyer { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.mali-grup { display: flex; flex-direction: column; gap: var(--s-2); }
+.mali-grup .card-t { margin: 0; }
+.mali-rakamlar { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.mali-kart { all: unset; display: block; box-sizing: border-box; cursor: pointer; border-radius: var(--r-card); min-width: 0; }
+.mali-kart:hover .ayar-rakam { border-color: var(--line-strong); background: var(--hover); }
+.mali-kart:focus-visible { box-shadow: var(--focus); }
+.mali-kart .ayar-rakam { height: 100%; box-sizing: border-box; }
+.mali-eksi, .mali-eksi b { color: var(--bad); }
+.mali-not { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); }
+.mali-grafikler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
+.mali-grafikler > :first-child { grid-column: 1 / -1; }
+.mali-gun { width: 150px; height: 32px; }
+.mali-tablo { max-width: 100%; }
+.mali-uzun { max-height: 70vh; }
+.mali-tablo .grid { table-layout: auto; }
+.mali-tablo .grid th, .mali-tablo .grid td { max-width: 280px; }
+.mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
+.mali-ilk { position: sticky; left: 0; z-index: 1; background: var(--surface); }
+.mali-tablo .grid th.mali-ilk { z-index: 3; background: var(--raised); }
+.mali-es-satir td { background: var(--warn-wash); color: var(--warn); font-weight: var(--w-600); }
+.mali-es-satir td.mali-ilk { background: var(--warn-wash); }
+.mali-es-baglanti { color: var(--warn); text-decoration: underline; }
+.mali-toplam td { position: sticky; bottom: 0; z-index: 2; background: var(--raised); font-weight: var(--w-600); border-top: var(--hair) solid var(--line-strong); }
+.mali-toplam td.mali-ilk { z-index: 3; }
+.mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
+.mali-sayilmaz td a { color: inherit; }
+.mali-tablo .btn.link { white-space: nowrap; }
+
+/* bar charts: colours from the tokens, sizes from SVG attributes */
+.cb { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; width: 100%; }
+.cb-ust { display: flex; align-items: center; gap: var(--s-3); }
+.cb-kaydir { overflow-x: auto; max-width: 100%; }
+.cb-svg { display: block; max-width: none; }
+.cb-cubuk { stroke: none; }
+.cb-bu { fill: var(--accent); }
+.cb-onceki { fill: var(--line-strong); }
+.cb-cubuk:hover, .cb-cubuk:focus-visible { fill: var(--ton-gok); outline: none; }
+.cb-onceki:hover { fill: var(--ink-3); }
+.cb-eksen { stroke: var(--line-strong); stroke-width: 1; }
+.cb-yazi { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.cb-deger { fill: var(--ink); font-weight: 600; }
+.cb-anahtar { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
+span.cb-anahtar.cb-bu { background: var(--accent); }
+span.cb-anahtar.cb-onceki { background: var(--line-strong); }
+.cb-tablo { max-height: 320px; }
+
+@media (max-width: 719px) {
+  .mali-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mali-grafikler { grid-template-columns: minmax(0, 1fr); }
+  .mali-gun { flex: 1 1 130px; width: auto; }
+  .mali-tablo .grid th, .mali-tablo .grid td { max-width: 200px; }
+}

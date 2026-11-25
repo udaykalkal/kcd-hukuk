@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
+import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
+import { csvMetni } from "../../../cekirdek/csv";
+import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
+import { Pencere, SayfaliListe } from "../../ds";
+import { useOturum } from "../../kancalar";
+import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
+import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
+
+/** The page's state, kept in the address (`#mali?s=…&d=…`): tab, period, filters, view, sort, search. */
+export function useMaliDurum(): [MaliDurum, (k: Partial<MaliDurum>) => void] {
+  const [durum, setDurum] = useState<MaliDurum>(() => durumOku(location.hash));
+  useEffect(() => {
+    const dinle = () => setDurum(durumOku(location.hash));
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
+  const guncelle = useCallback((k: Partial<MaliDurum>) => {
+    setDurum((d) => {
+      const y = { ...d, ...k };
+      history.replaceState(null, "", durumAdresi(y));
+      return y;
+    });
+  }, []);
+  return [durum, guncelle];
+}
+
+/** The rows every Mali view reads, and the period and filters cutting them. `okundu` is false for a person the Gelir file is not shared with. */
+export function useMaliVeri(simdi: Date, durum: MaliDurum): { girdi: MaliGirdi | null; okundu: boolean; secenek: MaliSecenek; bugun: string } {
+  const o = useOturum();
+  const m = o.magaza;
+  const bugun = bugunIso(simdi);
+  const girdi = useMemo(() => (m && o.profil ? maliGirdisi(m) : null), [m, o.profil]);
+  const okundu = m !== null && gelirOkundu(m);
+  const { donem, bas, bit, buro, sorumlu } = durum;
+  const secenek = useMemo<MaliSecenek>(() => ({ ...donemAraligi({ donem, bas, bit }, bugun), ...(buro.length ? { buro } : {}), ...(sorumlu.length ? { sorumlu } : {}), simdi: bugun }), [donem, bas, bit, buro, sorumlu, bugun]);
+  return { girdi, okundu, secenek, bugun };
+}
+
+/** The filter groups of the "Filtreler" panel: the büros and sorumlus the office's müvekkiller carry, with how many. */
+export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): FiltreGrubu[] {
+  const say = (l: readonly string[]): { deger: string; adet: number }[] => {
+    const h = new Map<string, number>();
+    for (const x of l) h.set(x, (h.get(x) ?? 0) + 1);
+    return [...h.entries()].sort(([a], [b]) => a.localeCompare(b, "tr")).map(([deger, adet]) => ({ deger, adet }));
+  };
+  const muv = girdi?.muvekkiller ?? [];
+  const sor = [...muv.map((m) => m.sorumlu.trim()), ...(girdi?.tahsilatlar ?? []).map((t) => t.sorumlu.trim()), ...(girdi?.masraflar ?? []).map((x) => x.sorumlu.trim())].filter(Boolean);
+  const sorSay = say(sor);
+  return [
+    { id: "buro", ad: "Büro", secili: durum.buro, secenekler: say(muv.flatMap((m) => m.buro)) },
+    { id: "sorumlu", ad: "Sorumlu", secili: durum.sorumlu, secenekler: [...sorSay, ...(sorSay.length ? [{ deger: SORUMLUSUZ, adet: muv.filter((m) => m.sorumlu.trim() === "").length }] : [])] },
+  ];
+}
+
+export const MaliFiltre = ({ girdi, durum, guncelle }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) => (
+  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} />
+);
+
+/** The period switch: Bu ay · Bu yıl · Geçen yıl · Tümü · iki tarih arası (two day fields). */
+export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) {
+  return (
+    <>
+      <select className="dl2-sira" aria-label="Dönem" value={durum.donem} onChange={(e) => guncelle({ donem: e.target.value as DonemId })}>
+        {DONEMLER.map((d) => <option key={d.id} value={d.id}>{d.ad}</option>)}
+      </select>
+      {durum.donem === "aralik" ? (
+        <>
+          <input className="input mali-gun" type="date" aria-label="Başlangıç günü" value={durum.bas} max={durum.bit || undefined} onChange={(e) => guncelle({ bas: e.target.value })} />
+          <input className="input mali-gun" type="date" aria-label="Bitiş günü" value={durum.bit} min={durum.bas || undefined} onChange={(e) => guncelle({ bit: e.target.value })} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** An amount, written as the page writes it: zero as "—", a negative one in the danger tone. */
+export function Tutar({ p }: { p: Para | number }) {
+  return <span className={`num${olumsuzMu(p) ? " mali-eksi" : ""}`}>{typeof p === "number" ? kurusMetni(p) : paraMetni(p)}</span>;
+}
+
+/** The file the page builds itself: no server, no address, nothing sent. */
+export function csvIndir(ad: string, metin: string): void {
+  const url = URL.createObjectURL(new Blob([metin], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = ad;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+const muvAdresi = (no: string): string => `#dosyalar?m=${encodeURIComponent(no)}&s=mali`;
+export { muvAdresi };
+
+/**
+ * The rows behind a figure in a window: search, 50 a page, the total of what is listed, "CSV indir". Rows that are listed but
+ * not counted (silindi, iptal, iade) are struck and left out of the total.
+ */
+export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { baslik: string; secim: Secim; girdi: MaliGirdi; secenek: MaliSecenek; onKapat: () => void }) {
+  const satirlar = useMemo(() => maliSatirlari(girdi, secenek, secim), [girdi, secenek, secim]);
+  const toplam = useMemo(() => {
+    const p: Para = {};
+    for (const s of satirlar) if (!s.sayilmaz) p[s.kod] = (p[s.kod] ?? 0) + s.tutar;
+    return p;
+  }, [satirlar]);
+  const tutar = (s: MaliSatir): string => paraMetni({ [s.kod]: s.tutar });
+  const indir = () => csvIndir("mali-satirlar.csv", csvMetni(["Tarih", "Tür", "Kayıt", "Müvekkil", "Dosya", "Açıklama", "Tutar", "Sayılmaz"], satirlar.map((s) => [gunMetni(s.tarih, s.ay), s.tur, s.kayitNo, s.ad, s.dosyaNo, s.aciklama, tutar(s), s.sayilmaz ? "evet" : ""])));
+  return (
+    <Pencere baslik={baslik} altBaslik={`${satirlar.length.toLocaleString("tr-TR")} kayıt`} boyut="genis" onKapat={onKapat} alt={<><span className="small grow">Toplam: <Tutar p={toplam} /></span><button type="button" className="btn" onClick={indir}>CSV indir</button><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
+      <SayfaliListe
+        etiket={baslik}
+        ogeler={satirlar}
+        bos="Bu rakamın arkasında kayıt yok."
+        metin={(s) => `${s.ad} ${s.kayitNo} ${s.aciklama} ${s.dosyaNo} ${s.tur} ${gunMetni(s.tarih, s.ay)}`}
+        satirlar={(sayfa) => (
+          <div className="grid-box mali-tablo">
+            <table className="grid" aria-label={`${baslik}: kayıtlar`}>
+              <thead><tr>{["Tarih", "Tür", "Müvekkil", "Dosya", "Açıklama", "Tutar"].map((b, i) => <th key={b} className={i === 5 ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
+              <tbody>
+                {sayfa.map((s) => (
+                  <tr key={s.id} className={s.sayilmaz ? "mali-sayilmaz" : ""}>
+                    <td className="num">{gunMetni(s.tarih, s.ay) || "Tarih yok"}</td>
+                    <td>{s.tur}{s.sayilmaz ? " (sayılmaz)" : ""}</td>
+                    <td>{s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || s.muvekkilNo}</a> : <a href="#mali?s=eslesmemis">{s.ad || "Eşleşmemiş"}</a>}</td>
+                    <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : ""}</td>
+                    <td>{s.aciklama}</td>
+                    <td className="num r"><Tutar p={{ [s.kod]: s.tutar }} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      />
+    </Pencere>
+  );
+}

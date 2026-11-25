@@ -3,8 +3,6 @@ import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
-import { liraMetni } from "../../../cekirdek/para";
-import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
 import { BelgeSatirlari } from "../belge/BelgeSatirlari";
@@ -151,64 +149,6 @@ export function BelgelerSekmesi({ ozet, muvekkil, drive, simdi }: { ozet: Muvekk
       )}
       <h3 className="card-t dy-alt-baslik">Dosyalarındaki belgeler<span className="count">{satirlar.length}</span></h3>
       {satirlar.length === 0 ? BOS("Bu müvekkilin dosyalarında kayıtlı belge yok.") : <BelgeSatirlari satirlar={satirlar} bugun={bugunIso(simdi)} taslaklar={taslaklar} />}
-    </div>
-  );
-}
-
-const para = (k: number): string => `${liraMetni(k as never)} TL`;
-const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
-
-/** Mali: the client's agreements with instalments, payments and masraf lines; only what the session's store holds. */
-export function MaliSekmesi({ mali, ad = "" }: { mali: NonNullable<ReturnType<typeof muvekkilMalisi>>; ad?: string }) {
-  const tahsilatlar = mali.tahsilatlar.filter((t) => !t.silindi);
-  const bos = mali.anlasmalar.length === 0 && tahsilatlar.length === 0 && (mali.masraf?.satirlar.length ?? 0) === 0;
-  const eslesmemis = ad === "" ? null : (
-    <p className="small"><a className="link" href={`#mali?e=${encodeURIComponent(ad)}`}>Eşleşmemiş kayıtlarda ara: {ad}</a></p>
-  );
-  if (bos) return <div className="empty compact"><p>Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.</p>{eslesmemis}</div>;
-  return (
-    <div>
-      {eslesmemis}
-      <section aria-label="Anlaşmalar">
-        <h3 className="card-t dy-alt-baslik">Anlaşmalar<span className="count">{mali.anlasmalar.length}</span></h3>
-        {mali.anlasmalar.length === 0 ? BOS("Anlaşma yok.") : null}
-        <ul className="rows">
-          {mali.anlasmalar.map((a) => (
-            <li key={a.kayitNo} className="row tall">
-              <span className="main">
-                <span className="t">{a.tur || a.kayitNo} · {para(a.tutar)}</span>
-                <span className="s num">{a.kayitNo} · ödenen %{a.odenenOran}{a.dosya ? " · " : ""}<DosyaBaglantisi no={a.dosya} />{a.taksitler.length ? ` · ${a.taksitler.length} taksit` : ""}</span>
-                {a.taksitler.filter((t) => t.durum !== "Ödendi").map((t) => <span key={t.no} className="s num">Taksit {t.no}: {trGun(t.vade)} · {para(t.tutar)} · {t.durum}</span>)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section aria-label="Tahsilatlar">
-        <h3 className="card-t dy-alt-baslik">Tahsilatlar<span className="count">{tahsilatlar.length}</span></h3>
-        {tahsilatlar.length === 0 ? BOS("Tahsilat yok.") : null}
-        <ul className="rows">
-          {tahsilatlar.map((t) => (
-            <li key={t.kayitNo} className="row">
-              <span className="main"><span className="t">{para(t.net)}</span><span className="s num">{trGun(t.tarih)}{t.aciklama ? ` · ${t.aciklama}` : ""}</span></span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      {mali.masraf ? (
-        <section aria-label="Masraflar">
-          <h3 className="card-t dy-alt-baslik">Masraflar<span className="count">{mali.masraf.satirlar.length}</span></h3>
-          {mali.masraf.satirlar.length === 0 ? BOS("Masraf kaydı yok.") : <p className="small">Avans {para(mali.masraf.avans)} · masraf {para(mali.masraf.gider)} · bakiye {para(mali.masraf.bakiye)}</p>}
-          <ul className="rows">
-            {mali.masraf.satirlar.filter((s) => !s.silindi).map((s) => (
-              <li key={s.kayitNo} className="row">
-                <span className="main"><span className="t">{s.nevi || s.aciklama || s.kayitNo}</span><span className="s num">{trGun(s.tarih)}{s.aciklama && s.nevi ? ` · ${s.aciklama}` : ""}{s.dosyaNo ? " · " : ""}<DosyaBaglantisi no={s.dosyaNo} /></span></span>
-                <span className="num">{s.gider !== null ? `− ${para(s.gider)}` : s.gelir !== null ? `+ ${para(s.gelir)}` : ""}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }
