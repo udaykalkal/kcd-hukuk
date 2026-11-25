@@ -1,0 +1,193 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Satir } from "../../../alan/dosya/sahteDepo";
+import { kur } from "../../../oturum/sahteKur";
+import { dbKapisiSahte } from "../../../oturum/sahteVeritabani";
+import { OturumSaglayici } from "../../kancalar";
+import { Ayarlar } from "./Ayarlar";
+import { VARSAYILAN, type Tercih } from "./tercih";
+
+beforeEach(() => {
+  localStorage.clear();
+  location.hash = "#ayarlar";
+});
+afterEach(cleanup);
+
+const kirli: Satir[] = [{ kayit: "D-0201", buro: "KCD", durum: "DERDEST", sorumlu: "ay", merci: "ISTANBUL 23 IS MAH.", esas: "2025 / 385 E.", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007" }];
+
+async function ac(ek: { yonetici?: boolean; tercih?: Partial<Tercih> } = {}) {
+  const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: ek.yonetici ?? true, dava: kirli });
+  const tercih: Tercih = { ...VARSAYILAN, ...(ek.tercih ?? {}) };
+  render(
+    <OturumSaglayici oturum={k.o}>
+      <Ayarlar tercih={tercih} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} tablolarOkundu />
+    </OturumSaglayici>,
+  );
+  return k;
+}
+
+const nav = () => within(screen.getByRole("navigation", { name: "Ayarlar sayfaları" }));
+const git = (ad: RegExp | string) => fireEvent.click(nav().getByRole("button", { name: ad }));
+const kartlar = (): string[] => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label") ?? "");
+
+describe("Ayarlar: the groups", () => {
+  it("lists the six groups in order for a yönetici", async () => {
+    await ac();
+    await waitFor(() => expect(nav().getAllByRole("button")).toHaveLength(6));
+    const adlar = nav().getAllByRole("button").map((b) => b.querySelector(".set-item-ad")?.firstChild?.textContent);
+    expect(adlar).toEqual(["Ben", "Büro ve ekip", "Asistan ve anahtarlar", "Takvim ve Drive", "Veri", "Yönetim"]);
+  });
+
+  it("a person who is not a yönetici sees no Yönetim group, even when the address asks for it", async () => {
+    location.hash = "#ayarlar?g=yonetim";
+    await ac({ yonetici: false });
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Ben" })).toBeTruthy());
+    expect(nav().getAllByRole("button")).toHaveLength(5);
+    expect(nav().queryByRole("button", { name: /Yönetim/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Yazım düzeltme" })).toBeNull();
+  });
+
+  it("Ben: profile, theme and this device's lock, with Çıkış", async () => {
+    await ac();
+    expect(kartlar()).toEqual(["Profil", "Tema", "Bu cihaz"]);
+    expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
+  });
+
+  it("Takvim ve Drive: the folders with their state, the calendar and the e-mail", async () => {
+    await ac();
+    git(/Takvim ve Drive/);
+    expect(kartlar()).toEqual(["Drive", "Takvim", "E-posta"]);
+    const drive = within(screen.getByRole("region", { name: "Drive" }));
+    expect(drive.getByText("Yazılır")).toBeTruthy();
+    expect(drive.getByText("Salt okunur")).toBeTruthy();
+  });
+
+  it("Asistan ve anahtarlar: the model, the keys and the two services", async () => {
+    await ac();
+    git(/Asistan ve anahtarlar/);
+    expect(screen.getByRole("region", { name: "Yapay zeka" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "İçtihat" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Çalışan model" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Yeni anahtar" })).toBeTruthy();
+  });
+
+  it("Büro ve ekip: the page of the team", async () => {
+    await ac();
+    git(/Büro ve ekip/);
+    expect(await screen.findByText(/Büro profili|Önce tablolara bağlanın/)).toBeTruthy();
+  });
+
+  it("Veri: the connection, the findings, the tables and the table layout; no tool of the Yönetim group", async () => {
+    await ac();
+    git(/Bağlantı ve durum/);
+    expect(screen.getByText("Tablolara bağlı.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Kuru bağlantı raporu" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Ofis tabloları" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Tablo düzeni" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Yazım düzeltme" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Denetim kaydı" })).toBeNull();
+  });
+
+  it("no card prints more than five lines of a list on the page", async () => {
+    await ac();
+    for (const g of [/Ben/, /Takvim ve Drive/, /Asistan ve anahtarlar/, /Bağlantı ve durum/, /Düzeltme, aktarım, denetim/]) {
+      await waitFor(() => git(g));
+      for (const kart of screen.getAllByRole("region")) {
+        for (const liste of within(kart).queryAllByRole("list")) expect(within(liste).queryAllByRole("listitem").length).toBeLessThanOrEqual(5);
+      }
+    }
+  });
+
+  it("Yönetim: Yazım düzeltme, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
+    await ac();
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    await screen.findByRole("region", { name: "Veritabanına aktarım" });
+    expect(kartlar()).toEqual(["Yazım düzeltme", "Veritabanına aktarım", "Denetim kaydı"]);
+    for (const k of screen.getAllByRole("region")) expect(within(k).getAllByRole("button", { name: "Aç" })).toHaveLength(1);
+  });
+});
+
+describe("Ayarlar: the address keeps the group", () => {
+  it("choosing a group writes it into the address", async () => {
+    await ac();
+    git(/Bağlantı ve durum/);
+    expect(location.hash).toBe("#ayarlar?g=veri");
+    expect(nav().getByRole("button", { name: /Bağlantı ve durum/ }).getAttribute("aria-current")).toBe("page");
+  });
+
+  it("a reload (an address with the group) and Back return to the group", async () => {
+    location.hash = "#ayarlar?g=takvim";
+    await ac();
+    expect(screen.getByRole("heading", { name: "Takvim ve Drive" })).toBeTruthy();
+    git(/Bağlantı ve durum/);
+    expect(screen.getByRole("heading", { name: "Veri" })).toBeTruthy();
+    location.hash = "#ayarlar?g=takvim";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Takvim ve Drive" })).toBeTruthy());
+  });
+
+  it("the old address and the old stored id still open the right group", async () => {
+    location.hash = "#ayarlar?g=baglanti";
+    await ac();
+    expect(screen.getByRole("heading", { name: "Veri" })).toBeTruthy();
+    cleanup();
+    location.hash = "#ayarlar";
+    await ac({ tercih: { sayfa: "veri" } });
+    expect(screen.getByRole("heading", { name: "Veri" })).toBeTruthy();
+    expect(location.hash).toBe("#ayarlar?g=veri");
+  });
+
+  it("an address with no group opens the group of the last visit", async () => {
+    await ac({ tercih: { sayfa: "asistan" } });
+    expect(screen.getByRole("heading", { name: "Asistan ve anahtarlar" })).toBeTruthy();
+  });
+});
+
+describe("Ayarlar: the tools open in their own window", () => {
+  it("Yazım düzeltme: the window has its two tabs and keeps its list while the page is open", async () => {
+    await ac();
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    const kart = await screen.findByRole("region", { name: "Yazım düzeltme" });
+    expect(kart.textContent).toContain("Henüz denetlenmedi");
+    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    const pencere = within(await screen.findByRole("dialog", { name: "Yazımı denetle" }));
+    fireEvent.click(pencere.getByRole("button", { name: "Yazımı denetle" }));
+    const sekmeler = within(await pencere.findByRole("tablist")).getAllByRole("tab").map((t) => t.textContent);
+    expect(sekmeler[0]).toMatch(/^Düzeltmeler/);
+    expect(sekmeler[1]).toMatch(/^Karar bekleyenler/);
+    fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // another group and back: the page still holds the last run
+    git(/Ben/);
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    expect((await screen.findByRole("region", { name: "Yazım düzeltme" })).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ soru/);
+  });
+
+  it("Veritabanına aktarım: the window has the day, Önizle and the tabs; the preview stays after another group", async () => {
+    await ac();
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    fireEvent.click(within(await screen.findByRole("region", { name: "Veritabanına aktarım" })).getByRole("button", { name: "Aç" }));
+    const pencere = within(await screen.findByRole("dialog", { name: "Veritabanına aktarım (deneme)" }));
+    fireEvent.click(pencere.getByRole("button", { name: "Önizle" }));
+    await pencere.findByRole("table", { name: "Türe göre kayıt sayısı" });
+    expect(pencere.getAllByRole("tab")).toHaveLength(7);
+    fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
+    git(/Ben/);
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    expect((await screen.findByRole("region", { name: "Veritabanına aktarım" })).textContent).toMatch(/Son önizleme: \d+ kayıt/);
+  });
+
+  it("Denetim kaydı: the card says the last line; the window lists, filters and searches", async () => {
+    await ac();
+    await waitFor(() => git(/Düzeltme, aktarım, denetim/));
+    const kart = await screen.findByRole("region", { name: "Denetim kaydı" });
+    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    const pencere = within(await screen.findByRole("dialog", { name: "Denetim kaydı" }));
+    expect(pencere.getByLabelText("Tür")).toBeTruthy();
+    expect(pencere.getByText(/kayıt yok/i)).toBeTruthy();
+  });
+});

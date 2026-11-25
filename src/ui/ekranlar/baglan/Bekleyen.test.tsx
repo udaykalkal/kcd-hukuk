@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { KayitNo } from "../../../cekirdek/kayit";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
@@ -53,6 +53,24 @@ describe("waiting list panel", () => {
     const r = await screen.findByRole("region", { name: "Yazılmayı bekleyenler" });
     expect(r.textContent).toContain("D-0001 · durum → İstinaf");
     expect(r.textContent).toContain("Google'a ulaşılamıyor.");
+  });
+
+  it("the card lists five lines at most, the ones with buttons first; the rest is in a window", async () => {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    t.hava.yazHatasi = true;
+    const adim = PLAN.adimlar[0];
+    if (!adim || adim.tur !== "yaz") throw new Error("plan");
+    const cok: Plan = { ...PLAN, adimlar: [{ ...adim, hucreler: Array.from({ length: 7 }, (_, i) => ({ alan: "durum", once: "Derdest", sonra: `Durum ${i + 1}` })) }] };
+    await t.oturum.komutCalistir(cok);
+    panel(t);
+    const r = await screen.findByRole("region", { name: "Yazılmayı bekleyenler" });
+    expect(within(r).getAllByRole("listitem")).toHaveLength(5);
+    fireEvent.click(within(r).getByRole("button", { name: /Tüm satırlar \(7\)/ }));
+    const d = await screen.findByRole("dialog", { name: "Yazılmayı bekleyenler: tümü" });
+    expect(within(d).getAllByRole("listitem")).toHaveLength(7);
   });
 
   it("Yeniden dene writes the change once Google is back, and the list empties", async () => {

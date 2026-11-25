@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
-import { Pencere } from "../../ds";
+import { Kart, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { ModelSecici } from "./ModelSecici";
 
@@ -123,35 +123,25 @@ export function Anahtarlar() {
   const yonetici = durum?.yonetici === true;
   return (
     <>
-      <section className="set-group">
-        <div className="set-gh">
-          <h3 className="card-t">Model anahtarları</h3>
-        </div>
-        <div className="card set-card">
-          <p className="small faint" style={{ padding: "8px 12px" }}>Anahtarlar ofisin Google Cloud kasasında şifreli durur; tarayıcıya ve tablolara yazılmaz, eklendikten sonra kimse göremez.</p>
-          <div className="set-row stack">
-            <div className="set-l">
-              <div className="set-lt">
-                <div className="set-label">Anahtarlarım</div>
-              </div>
-              <button type="button" className="btn sm primary" onClick={() => ac("kendi")}>Anahtar ekle</button>
-            </div>
-            {kendi.length ? <ul className="rows">{kendi.map((o) => satir("kendi", o, true))}</ul> : <p className="small faint">Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır.</p>}
-          </div>
-          <div className="set-row stack">
-            <div className="set-l">
-              <div className="set-lt">
-                <div className="set-label">Ofis anahtarları</div>
-              </div>
-              {yonetici ? <button type="button" className="btn sm" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> : null}
-            </div>
-            {ofis.length ? <ul className="rows">{ofis.map((o) => satir("ofis", o, yonetici))}</ul> : <p className="small faint">{kendi.length ? "Ofis anahtarı yok." : "Model anahtarı yok. Asistan soru göndermez."}</p>}
-            {yonetici ? null : <p className="small faint">Ofis anahtarlarını yönetici yönetir.</p>}
-          </div>
-          <ModelSecici tazele={tazele} />
-          {ileti ? <p role="status" className="small" style={{ padding: "8px 12px" }}>{ileti}</p> : null}
-        </div>
-      </section>
+      <ModelSecici tazele={tazele} />
+      <Kart
+        baslik="Anahtarlarım"
+        aciklama="Anahtarlar ofisin Google Cloud kasasında şifreli durur; tarayıcıya ve tablolara yazılmaz, eklendikten sonra kimse göremez."
+        durum={kendi.length ? `${kendi.length} anahtar` : "Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır."}
+        dugmeler={<button type="button" className="btn primary" onClick={() => ac("kendi")}>Anahtar ekle</button>}
+      >
+        {kendi.length ? <ul className="rows">{kendi.map((o) => satir("kendi", o, true))}</ul> : null}
+      </Kart>
+      <Kart
+        baslik="Ofis anahtarları"
+        aciklama="Ofisin ortak anahtarları; herkes bunlarla soru sorabilir."
+        durum={ofis.length ? `${ofis.length} anahtar` : kendi.length ? "Ofis anahtarı yok." : "Model anahtarı yok. Asistan soru göndermez."}
+        {...(yonetici ? { dugmeler: <button type="button" className="btn" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> } : {})}
+      >
+        {ofis.length ? <ul className="rows">{ofis.map((o) => satir("ofis", o, yonetici))}</ul> : null}
+        {yonetici ? null : <p className="small muted">Ofis anahtarlarını yönetici yönetir.</p>}
+      </Kart>
+      {ileti ? <p role="status" className="small ayar-ileti">{ileti}</p> : null}
       {ekle ? (
         <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="dar">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>

@@ -1,63 +1,16 @@
+import { useEffect, useRef, useState } from "react";
+import { Ikon } from "../../app/Ikon";
+import { AracDepoBaglami, type AracDepo } from "../../ds";
 import { useOturum } from "../../kancalar";
-import { BaglanPaneli } from "../baglan/Baglan";
-import { BekleyenPaneli } from "../baglan/Bekleyen";
-import { DuzenPaneli } from "../baglan/Duzen";
-import { BuroEkip } from "./BuroEkip";
-import { Denetim } from "./Denetim";
-import { useState, type ReactNode } from "react";
-import { Anahtarlar } from "./Anahtarlar";
-import { Ikon, type IkonAd } from "../../app/Ikon";
-import { hataMetni } from "../../../cekirdek/hata";
-import { taslaklariTemizle } from "../belge/taslakDurum";
-import { apiEkle, profilGuncelle, profilleriYukle, type AyarSayfa, type Hat, type Profil, type Tercih } from "./tercih";
-import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
-import { VeritabaniAktarimPaneli } from "../baglan/VeritabaniAktarim";
+import { AYAR_GRUPLARI, grupAdresi, grupOku } from "./gruplar";
+import { GrupGovdesi } from "./GrupSayfalari";
+import type { AyarSayfa, Tercih } from "./tercih";
 
-const MENU: { id: AyarSayfa; ad: string; ikon: IkonAd }[] = [
-  { id: "ben", ad: "Ben", ikon: "user" },
-  { id: "buro", ad: "Büro ve ekip", ikon: "users" },
-  { id: "asistan", ad: "Asistan", ikon: "spark" },
-  { id: "baglanti", ad: "Bağlantı ve durum", ikon: "signal" },
-];
-
-const ISLER = [
-  ["Tablolar", "Altı ofis tablosu"],
-  ["Drive", "Müvekkil ve dosya klasörleri"],
-  ["Takvim", "Duruşma takvimi"],
-  ["E-posta", "Taslak; gönderim sizde"],
-  ["Yapay zeka", "Bu bilgisayarın anahtarı"],
-  ["İçtihat", "Arama servisi henüz yok"],
-];
-
-const TABLOLAR = ["Dosya listesi", "Müvekkil listesi", "Duruşma listesi", "Gelir tablosu", "Masraf listesi", "Uygulama kayıtları"];
-
-function Grup({ baslik, children, eylem }: { baslik: string; children: ReactNode; eylem?: ReactNode }) {
-  return (
-    <section className="set-group">
-      <div className="set-gh">
-        <h3 className="card-t">{baslik}</h3>
-        <span className="grow" />
-        {eylem}
-      </div>
-      <div className="card set-card">{children}</div>
-    </section>
-  );
-}
-
-function Satir({ ad, aciklama, children }: { ad: string; aciklama?: string; children?: ReactNode }) {
-  return (
-    <div className="set-row">
-      <div className="set-l">
-        <div className="set-lt">
-          <div className="set-label">{ad}</div>
-          {aciklama ? <div className="set-desc">{aciklama}</div> : null}
-        </div>
-      </div>
-      <div className="set-c">{children}</div>
-    </div>
-  );
-}
-
+/**
+ * Ayarlar: a list of groups on the left (a row of chips that scrolls sideways on a phone) and, for the chosen group, a short
+ * page of cards. The group is kept in the address (`#ayarlar?g=veri`), so a reload and Back return to it. The Yönetim group
+ * is there only for a yönetici. A tool's last run lives in `aracDepo` for as long as the page is open.
+ */
 export function Ayarlar({
   tercih,
   anahtarVar,
@@ -65,6 +18,7 @@ export function Ayarlar({
   onTercih,
   onAnahtar,
   tablolarOkundu = false,
+  aracDepo,
 }: {
   tercih: Tercih;
   anahtarVar: boolean;
@@ -72,189 +26,70 @@ export function Ayarlar({
   onTercih: (sonraki: Tercih) => void;
   onAnahtar: (varMi: boolean) => void;
   tablolarOkundu?: boolean;
+  aracDepo?: AracDepo;
 }) {
-  const kimlikli = useOturum().kimlikli;
-  const sayfa = MENU.find((m) => m.id === tercih.sayfa) ?? MENU[0];
+  const o = useOturum();
+  // null until the key store has answered: a Yönetim address is not rewritten before we know
+  const [yoneticiMi, setYonetici] = useState<boolean | null>(null);
+  const yonetici = yoneticiMi === true;
+  const [istenen, setIstenen] = useState<AyarSayfa>(() => grupOku(location.hash) ?? tercih.sayfa);
+  const kendiDepo = useRef<AracDepo>(new Map());
 
-  return (
-    <div className="page ayar">
-      <nav className="set-nav" aria-label="Ayarlar sayfaları">
-        {MENU.map((m) => (
-          <button key={m.id} type="button" className="set-item" aria-current={tercih.sayfa === m.id ? "page" : undefined} onClick={() => onTercih({ ...tercih, sayfa: m.id })}>
-            <Ikon ad={m.ikon} />
-            <span>{m.ad}</span>
-          </button>
-        ))}
-      </nav>
-      <div className="set-body">
-        <h2 className="page-title">{sayfa?.ad}</h2>
-        {tercih.sayfa === "ben" ? <Ben tercih={tercih} onTercih={onTercih} /> : null}
-        {tercih.sayfa === "buro" ? <BuroEkip /> : null}
-        {tercih.sayfa === "asistan" ? (
-          kimlikli ? <Anahtarlar /> : <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
-        ) : null}
-        {tercih.sayfa === "baglanti" ? <Baglanti anahtarVar={anahtarVar} tablolarOkundu={tablolarOkundu} /> : null}
-      </div>
-    </div>
-  );
-}
+  useEffect(() => {
+    let canli = true;
+    void o.islem.anahtarDurumu().then((s) => {
+      if (canli) setYonetici(s.ok && s.deger.yonetici);
+    });
+    return () => {
+      canli = false;
+    };
+    // read once when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
-  const oturum = useOturum();
-  const temalar = [
-    ["acik", "Açık", "sun"],
-    ["koyu", "Koyu", "moon"],
-    ["sistem", "Sistem", "monitor"],
-  ] as const;
-  return (
-    <>
-      <Grup baslik="Profil">
-        <Satir ad="Bu bilgisayar" aciklama="Ad, tablolar bağlanınca ekip satırından gelir">
-          <button type="button" className="btn" disabled title="Ad tablodan okunur. Bu ekran yazmaz.">Profili değiştir</button>
-        </Satir>
-        <Satir ad="Hesap" aciklama={oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz."}>
-          <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); if (oturum.cikisAdresi) location.assign(oturum.cikisAdresi); }); }}>Çıkış</button>
-        </Satir>
-      </Grup>
-      <Grup baslik="Görünüm">
-        <Satir ad="Tema" aciklama="Sistem, cihazın açık veya koyu ayarını izler">
-          <div className="seg" role="group" aria-label="Tema">
-            {temalar.map(([id, ad, ikon]) => (
-              <button key={id} type="button" aria-pressed={tercih.tema === id} onClick={() => onTercih({ ...tercih, tema: id })}>
-                <Ikon ad={ikon} sm />
-                {ad}
-              </button>
-            ))}
-          </div>
-        </Satir>
-        <Satir ad="Kilit" aciklama={`Ekran ${tercih.kilit} dakika sonra kapanır. Büro bağlanınca ofisin süresi bunu değiştirir.`}>
-          <div className="seg">
-            {[5, 15, 60].map((n) => (
-              <button key={n} type="button" aria-pressed={tercih.kilit === n} onClick={() => onTercih({ ...tercih, kilit: n })}>
-                {n} dk
-              </button>
-            ))}
-          </div>
-        </Satir>
-      </Grup>
-    </>
-  );
-}
+  // Back and Forward, or an address typed in, change the group
+  useEffect(() => {
+    const dinle = () => {
+      const g = grupOku(location.hash);
+      if (g) setIstenen(g);
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
 
-function Zeka({
-  tercih,
-  claude,
-  onTercih,
-  onAnahtar,
-}: {
-  tercih: Tercih;
-  claude: boolean;
-  onTercih: (t: Tercih) => void;
-  onAnahtar: (varMi: boolean) => void;
-}) {
-  const [ad, setAd] = useState("");
-  const [anahtar, setAnahtar] = useState("");
-  const [deneme, setDeneme] = useState(false);
-  const [uyari, setUyari] = useState("");
-  const profil: Profil | undefined = tercih.kisi ? profilleriYukle().find((p) => p.id === tercih.kisi) : undefined;
-  const hat: Hat = deneme ? "deneme" : "ofis";
+  const gruplar = AYAR_GRUPLARI.filter((g) => !g.yonetici || yonetici);
+  // a group this person may not see (Yönetim for a non-yönetici) opens the first one
+  const grup = gruplar.find((g) => g.id === istenen) ?? gruplar[0];
+  const secili = grup?.id ?? "ben";
 
-  function sec(giris: Tercih["giris"], saglayici: string) {
-    onTercih({ ...tercih, giris, saglayici });
-  }
+  // an address with no group, or an old one, is written out so a reload comes back here
+  const beklenen = yoneticiMi === null && AYAR_GRUPLARI.some((g) => g.id === istenen && g.yonetici);
+  useEffect(() => {
+    if (!beklenen && location.hash !== grupAdresi(secili) && location.hash.startsWith("#ayarlar")) history.replaceState(null, "", grupAdresi(secili));
+  }, [secili, beklenen]);
 
-  function ekle() {
-    if (!profil) {
-      setUyari("Önce hesapla giriş yapın.");
-      return;
-    }
-    const sonuc = apiEkle(profil, ad, anahtar, hat);
-    if (!sonuc.ok) {
-      setUyari(hataMetni(sonuc.kod, sonuc.p));
-      return;
-    }
-    profilGuncelle(sonuc.deger);
-    setAnahtar("");
-    setUyari("");
-    onAnahtar(true);
-    onTercih({ ...tercih, saglayici: sonuc.deger.apiler.at(-1)?.saglayici ?? ad.trim(), giris: hat === "deneme" ? "deneme" : "anahtar" });
+  function sec(g: AyarSayfa) {
+    setIstenen(g);
+    if (g !== tercih.sayfa) onTercih({ ...tercih, sayfa: g });
+    location.hash = grupAdresi(g);
   }
 
   return (
-    <Grup baslik="Model">
-      <Satir ad="Bu kişi" aciklama={profil ? profil.id : "Hesap açık değil. Anahtar bir kişiye yazılır."} />
-      <Satir ad="Çalışan model" aciklama={claude ? "Bu sayfa Claude içinde açık. Model, Claude’un hesabıdır." : "Claude sayfası, bu dosya Claude içinde açılınca seçilir. Bu pencereden Claude başlatılmaz."}>
-        <div className="seg" role="group" aria-label="Çalışan model">
-          <button type="button" aria-pressed={tercih.giris === "agentsiz"} onClick={() => sec("agentsiz", tercih.saglayici)}>Yok</button>
-          <button type="button" aria-pressed={tercih.giris === "claude"} disabled={!claude} title={claude ? "Claude’un hesabı" : "Bu pencere Claude içinde değil."} onClick={() => sec("claude", "claude")}>Claude sayfası</button>
-          {profil?.apiler.map((a) => (
-            <button key={`${a.hat}-${a.saglayici}`} type="button" aria-pressed={(a.hat === "deneme" ? tercih.giris === "deneme" : tercih.giris === "anahtar") && tercih.saglayici === a.saglayici} onClick={() => sec(a.hat === "deneme" ? "deneme" : "anahtar", a.saglayici)}>
-              {a.saglayici}{a.hat === "deneme" ? " · deneme" : ""}
+    <AracDepoBaglami.Provider value={aracDepo ?? kendiDepo.current}>
+      <div className="page ayar">
+        <nav className="set-nav" aria-label="Ayarlar sayfaları">
+          {gruplar.map((g) => (
+            <button key={g.id} type="button" className="set-item" aria-current={secili === g.id ? "page" : undefined} onClick={() => sec(g.id)}>
+              <Ikon ad={g.ikon} />
+              <span className="set-item-ad">{g.ad}<span className="set-item-alt">{g.alt}</span></span>
             </button>
           ))}
-        </div>
-      </Satir>
-      <div className="set-row stack">
-        <div className="set-l">
-          <div className="set-lt">
-            <div className="set-label">Yeni anahtar</div>
-            <div className="set-desc">Sağlayıcı herhangi bir ad. {uyari}</div>
-          </div>
-        </div>
-        <div className="set-c">
-          <input className="input" aria-label="Sağlayıcı" placeholder="Sağlayıcı" value={ad} onChange={(e) => setAd(e.target.value)} />
-          <input className="input" type="password" autoComplete="off" aria-label="Anahtar" placeholder="Anahtar" value={anahtar} onChange={(e) => setAnahtar(e.target.value)} />
+        </nav>
+        <div className="set-body">
+          <h2 className="page-title">{grup?.ad}</h2>
+          <GrupGovdesi grup={secili} tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={tablolarOkundu} onTercih={onTercih} onAnahtar={onAnahtar} />
         </div>
       </div>
-      <Satir ad="Deneme" aciklama="İşaretli anahtara müvekkil metni gitmez.">
-        <button type="button" className="btn" aria-pressed={deneme} onClick={() => setDeneme((v) => !v)}>{deneme ? "Deneme" : "Büro hattı"}</button>
-        <button type="button" className="btn primary" onClick={ekle}>Ekle</button>
-      </Satir>
-    </Grup>
-  );
-}
-
-function Baglanti({ anahtarVar, tablolarOkundu }: { anahtarVar: boolean; tablolarOkundu: boolean }) {
-  return (
-    <>
-      <BaglanPaneli />
-      <BekleyenPaneli simdi={() => Date.now()} />
-      <DuzenPaneli />
-      <YazimDuzeltmePaneli />
-      <VeritabaniAktarimPaneli />
-      <Denetim />
-      <Grup baslik="Bağlantılar">
-        {ISLER.map(([ad, aciklama]) => (
-          <div className="set-row" key={ad}>
-            <div className="set-l">
-              <span className={(ad === "Tablolar" && tablolarOkundu) || (ad === "Yapay zeka" && anahtarVar) ? "light" : "light bad"} aria-hidden="true" />
-              <div className="set-lt">
-                <div className="set-label">{ad}</div>
-                <div className="set-desc">{aciklama}</div>
-              </div>
-            </div>
-            <div className="set-c">
-              <span className="set-status">{ad === "Tablolar" && tablolarOkundu ? "Okundu" : ad === "Yapay zeka" && anahtarVar ? "Anahtar bu bilgisayarda" : "Bağlı değil"}</span>
-            </div>
-          </div>
-        ))}
-      </Grup>
-      <Grup baslik="Klasörler">
-        <Satir ad="KCD" aciklama="Bu büro. Bütün tablolar ve yeni dosyalar burada.">
-          <span className="set-status">Yazılır</span>
-        </Satir>
-        <Satir ad="AYH" aciklama="Yüceaktaş Hukuk. Okunur. Drive yazmaya izin verse de program yazmaz.">
-          <span className="set-status">Salt okunur</span>
-        </Satir>
-      </Grup>
-      <Grup baslik="Tablolar">
-        {TABLOLAR.map((ad) => (
-          <Satir key={ad} ad={ad} aciklama="Son kontrol yok">
-            <button type="button" className="btn ghost sm" disabled title="Tablo bu ekrandan açılmaz."><Ikon ad="table" sm />Tabloda aç</button>
-          </Satir>
-        ))}
-        <div className="set-note">Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz. Program henüz bir hücre yazmaz.</div>
-      </Grup>
-    </>
+    </AracDepoBaglami.Provider>
   );
 }

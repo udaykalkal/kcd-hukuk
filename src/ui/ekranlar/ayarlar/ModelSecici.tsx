@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
+import { Kart } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 const EFOR_ADI: Record<string, string> = { low: "Düşük", medium: "Orta", high: "Yüksek", xhigh: "Çok yüksek", max: "En yüksek" };
@@ -47,7 +48,7 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
     setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${s.deger.model}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
   }
 
-  if (!sec) return dar ? null : <p role="status" className="small faint" style={{ padding: "8px 12px" }}>{ileti || "Modeller okunuyor…"}</p>;
+  if (!sec) return dar ? null : <Kart baslik="Model ve efor" aciklama="Modeller her anahtarın sağlayıcısından okunur." durum={<span role="status">{ileti || "Modeller okunuyor…"}</span>} />;
   // an old relay lists no groups: its one list is shown as one group without a key reference
   const gruplar: ModelGrubu[] = sec.gruplar.length ? sec.gruplar : sec.modeller.length ? [{ anahtar: "", kapsam: "kendi", ad: "", saglayici: sec.saglayici, son4: "", varsayilan: sec.varsayilan, modeller: sec.modeller }] : [];
   const etkinGrup = gruplar.find((g) => g.anahtar === (secim.anahtar ?? "")) ?? gruplar[0];
@@ -76,21 +77,16 @@ export function ModelSecici({ dar = false, tazele = 0 }: { dar?: boolean; tazele
   );
   if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}</span>;
   return (
-    <>
-      <div className="set-row stack">
-        <div className="set-l">
-          <div className="set-lt">
-            <div className="set-label">Model ve efor</div>
-            <div className="set-desc">Modeller her anahtarın sağlayıcısından okunur. Seçim bu cihazda durur; istediğiniz an değiştirin. Efor her modelde yoktur; olmayan modelde yok sayılır.</div>
-          </div>
-        </div>
-        <div className="set-c">
-          {model}
-          {efor}
-          <button type="button" className="btn" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>
-        </div>
+    <Kart
+      baslik="Model ve efor"
+      aciklama="Modeller her anahtarın sağlayıcısından okunur. Seçim bu cihazda durur; efor her modelde yoktur, olmayan modelde yok sayılır."
+      durum={ileti ? <span role="status">{ileti}</span> : `Seçili: ${etkinModel || "model seçilmedi"}`}
+      dugmeler={<button type="button" className="btn" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}
+    >
+      <div className="ayar-secimler">
+        {model}
+        {efor}
       </div>
-      {ileti ? <p role="status" className="small" style={{ padding: "8px 12px" }}>{ileti}</p> : null}
-    </>
+    </Kart>
   );
 }
