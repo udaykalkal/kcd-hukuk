@@ -1402,3 +1402,28 @@ a.bl-ac:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; b
   .bl-satir .btn, .muv-page .dh-tools .btn { min-height: 36px; }
   .bl-satir .btn.icon, .muv-page .dh-tools .btn.icon { min-width: 36px; }
 }
+
+/* Mali › Eşleşmemiş: the rows not tied to a müvekkil, grouped by the typed name */
+.es { display: flex; flex-direction: column; gap: var(--s-3); }
+.es-rakamlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.es-arac { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
+.es-chipler { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.es-durum { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); font-size: var(--fs-13); }
+.es-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.es-grup { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.es-ust { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); min-width: 0; }
+.es-ad { min-width: 0; overflow-wrap: anywhere; font-weight: var(--w-600); }
+.es-sag { display: flex; align-items: baseline; gap: var(--s-3); flex-shrink: 0; text-align: right; }
+.es-tutar { font-variant-numeric: tabular-nums; font-weight: var(--w-500); }
+.es-alt { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); min-width: 0; }
+.es-eylem { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.es-btn { min-height: 36px; }
+.es-ok { min-width: 36px; padding: 0; justify-content: center; }
+.es-satirlar { margin-top: var(--s-2); }
+.es-ozet-satir { margin: 0 0 var(--s-2); font-weight: var(--w-500); font-variant-numeric: tabular-nums; }
+@media (max-width: 719px) {
+  .es-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .es-ust { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .es-sag { flex-wrap: wrap; text-align: left; gap: var(--s-2); }
+  .es-eylem { margin-left: 0; }
+}

@@ -164,7 +164,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             {acik === "is" ? <IsSekmesi ozet={ozet} muvekkil={kayit} simdi={simdi} /> : null}
             {acik === "takvim" ? <TakvimSekmesi ozet={ozet} simdi={simdi} /> : null}
             {acik === "belgeler" ? <BelgelerSekmesi ozet={ozet} muvekkil={kayit} drive={m.drive ?? ""} simdi={simdi} /> : null}
-            {acik === "mali" && mali ? <MaliSekmesi mali={mali} /> : null}
+            {acik === "mali" && mali ? <MaliSekmesi mali={mali} ad={m.ad ?? ""} /> : null}
             {acik === "bilgiler" ? <BilgilerSekmesi m={m} no={kayit} /> : null}
           </div>
         </div>
