@@ -1020,3 +1020,33 @@ test("içtihat uykusu: üye uyandırır, makine kapalıyken arama 'uyuyor' der v
     else process.env.KCD_ICTIHAT_VM = eski;
   }
 });
+
+test("ekipten çıkarılan kişi açık oturumuyla da giremez (en geç bir dakika); liste okunamazsa kimse dışarı atılmaz", async () => {
+  let ekip = [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"]];
+  let okunur = true;
+  const getir = async (adres) => {
+    if (adres.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    if (adres.includes("EKİP") || adres.includes("EK%C4%B0P")) return okunur ? new Response(JSON.stringify({ values: ekip })) : new Response("{}", { status: 503 });
+    return new Response(JSON.stringify({ values: [] }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, getir);
+  const iste = () => fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/bag/values/A1`, { headers: cerez("ayse@example.test") });
+  assert.equal((await iste()).status, 200);
+  // the list cannot be read: a passing Google error never signs the team out
+  okunur = false;
+  ekip = [["KISA AD", "E-POSTA", "AKTİF"], ["BK", "burak@example.test", "Evet"]];
+  const zaman = Date.now;
+  Date.now = () => zaman() + 61_000;
+  try {
+    assert.equal((await iste()).status, 200);
+    // the list is read again and she is no longer on it: the next request is refused and the cookie cleared
+    okunur = true;
+    Date.now = () => zaman() + 122_000;
+    const y = await iste();
+    assert.equal(y.status, 401);
+    assert.match(y.headers.get("set-cookie") ?? "", /kcd_o=;/);
+  } finally {
+    Date.now = zaman;
+  }
+  await a.kapat();
+});

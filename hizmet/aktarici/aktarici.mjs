@@ -806,8 +806,23 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   /** Who may sign in: the owner(s) named in the settings, and every active EKİP row of the connection file (read at most once a minute). */
   async function izinliMi(eposta) {
     if (yoneticiMi(eposta)) return true;
+    const liste = await ekipOku();
+    return liste ? liste.includes(kucuk(eposta)) : false;
+  }
+
+  /** A signed-in person who is no longer on the team: true only when the list was read and the address is not on it (a passing
+   * Google error never signs anyone out). Checked on every request, so a removed member loses access within a minute. */
+  async function ekiptenCikmis(eposta) {
+    if (yoneticiMi(eposta) || !ayar().baglanti) return false;
+    const liste = await ekipOku();
+    // an empty list means the sheet could not be understood (renamed tab, missing heading): nobody is signed out on that
+    return liste && liste.length > 0 ? !liste.includes(kucuk(eposta)) : false;
+  }
+
+  /** The team's addresses, read at most once a minute; null when they could not be read. */
+  async function ekipOku() {
     const a = ayar();
-    if (!a.baglanti) return false;
+    if (!a.baglanti) return null;
     if (!ekip || ekip.bitis < Date.now()) {
       const sheets = async () => {
         const t = await erisimAl();
@@ -817,10 +832,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return y.status === 200 ? (g.values ?? []) : null;
       };
       const epostalar = await ekipListesi({ kaynak: a.ekipKaynagi, ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo, sheets: () => sheets() });
-      if (!epostalar) return false;
+      if (!epostalar) return null;
       ekip = { epostalar, bitis: Date.now() + 60_000 };
     }
-    return ekip.epostalar.includes(kucuk(eposta));
+    return ekip.epostalar;
   }
 
   async function jetonIste(govde) {
@@ -866,8 +881,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const yol = u.pathname;
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
     const a = ayar();
-    const kisi = oturumOku(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), Date.now());
+    let kisi = oturumOku(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), Date.now());
     const cerez = (deger, omur) => `kcd_o=${deger}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
+    // removed from the team since signing in: the session ends now, not when the cookie expires
+    if (kisi && (await ekiptenCikmis(kisi))) {
+      kisi = null;
+      res.setHeader("set-cookie", cerez("", 0));
+    }
     const googleaGit = (tur, kapsam, ek) => {
       const durum = randomBytes(16).toString("hex");
       durumlar.set(durum, tur);
