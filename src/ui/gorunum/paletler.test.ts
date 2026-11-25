@@ -1,0 +1,112 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+/**
+ * The four Apple palettes in tokens.css, resolved for the light and for the dark scheme: every text colour keeps 4.5:1 on the
+ * canvas, the surface and (for the tones) its own wash; the filled-button text keeps 4.5:1 on the accent; the chart's second
+ * series keeps 3:1 and stays apart from the accent for a person with red-green or blue-yellow colour blindness.
+ */
+const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+
+const blok = (baslangic: string): string => {
+  const i = css.indexOf(baslangic);
+  expect(i, baslangic).toBeGreaterThanOrEqual(0);
+  return css.slice(i, css.indexOf("\n}", i));
+};
+const ORTAK = blok(":root {");
+const PALETLER = ["gokyuzu", "lagun", "zumrut", "alacakaranlik"] as const;
+const baslik = (ad: string): string => (ad === "gokyuzu" ? ':root, [data-palet="gokyuzu"]:not(:root) {' : `:root[data-palet="${ad}"], [data-palet="${ad}"]:not(:root) {`);
+
+type V3 = [number, number, number];
+const rgb = (h: string): V3 => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as V3;
+const hex = (v: V3): string => `#${v.map((x) => Math.round(x).toString(16).padStart(2, "0")).join("")}`;
+const dogrusal = (c: number): number => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const parlaklik = (v: V3): number => 0.2126 * dogrusal(v[0]) + 0.7152 * dogrusal(v[1]) + 0.0722 * dogrusal(v[2]);
+const karsit = (a: string, b: string): number => {
+  const [la, lb] = [parlaklik(rgb(a)), parlaklik(rgb(b))];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+};
+const karisim = (on: string, arka: string, oran: number): string => hex(rgb(on).map((x, i) => x * oran + (rgb(arka)[i] as number) * (1 - oran)) as V3);
+
+/** The two values of `--ad: light-dark(#a, #b)` in a block; a plain hex gives the same value twice. */
+function cift(b: string, ad: string): [string, string] {
+  const m = new RegExp(`${ad}:\\s*(?:light-dark\\((#[0-9A-Fa-f]{6}),\\s*(#[0-9A-Fa-f]{6})\\)|(#[0-9A-Fa-f]{6}))`).exec(b);
+  expect(m, `${ad} in the block`).not.toBeNull();
+  return m?.[3] ? [m[3], m[3]] : [m?.[1] ?? "", m?.[2] ?? ""];
+}
+
+describe.each(PALETLER)("palette %s", (ad) => {
+  const blk = blok(baslik(ad));
+  describe.each([["light", 0], ["dark", 1]] as const)("%s", (_mod, k) => {
+    const al = (b: string, n: string): string => cift(b, n)[k];
+    const canvas = al(ORTAK, "--canvas");
+    const yuzey = al(ORTAK, "--surface");
+    const yazilar: [string, string][] = [
+      ["--ink", al(ORTAK, "--ink")], ["--ink-2", al(ORTAK, "--ink-2")], ["--ink-3", al(ORTAK, "--ink-3")],
+      ["--good", al(ORTAK, "--good")], ["--warn", al(ORTAK, "--warn")], ["--bad", al(ORTAK, "--bad")],
+      ["--accent", al(blk, "--accent")],
+      ...(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t): [string, string] => [`--ton-${t}`, al(blk, `--ton-${t}`)]),
+      ["--ton-yaprak", al(ORTAK, "--ton-yaprak")], ["--ton-tas", al(ORTAK, "--ton-tas")],
+    ];
+
+    it("keeps every text colour at 4.5:1 on the canvas and the surface", () => {
+      for (const [n, c] of yazilar) {
+        expect(karsit(c, canvas), `${n} on canvas`).toBeGreaterThanOrEqual(4.5);
+        expect(karsit(c, yuzey), `${n} on surface`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it("keeps a tone readable on its own wash (a chip)", () => {
+      const doldur: [string, string, string][] = [
+        ["--good", al(ORTAK, "--good"), al(ORTAK, "--good-fill")],
+        ...(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t): [string, string, string] => [`--ton-${t}`, al(blk, `--ton-${t}`), al(blk, `--ton-${t}-fill`)]),
+      ];
+      for (const [n, yazi, dolgu] of doldur) {
+        const dalga = karisim(dolgu, yuzey, 0.1);
+        expect(karsit(yazi, dalga), `${n} on its wash`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it("keeps the filled button's text at 4.5:1 on the accent", () => {
+      expect(karsit(al(ORTAK, "--on-accent"), al(blk, "--accent"))).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});
+
+const MACHADO: Record<string, number[][]> = {
+  protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+};
+const goruntu = (h: string, k: string): V3 => {
+  const l = rgb(h).map(dogrusal);
+  const m = MACHADO[k] as number[][];
+  return [0, 1, 2].map((i) => Math.min(1, Math.max(0, (m[i] as number[]).reduce((s, x, j) => s + x * (l[j] as number), 0)))) as V3;
+};
+const lab = ([r, g, b]: V3): V3 => {
+  const x = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047;
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = (n: number): number => (n > 0.008856 ? Math.cbrt(n) : 7.787 * n + 16 / 116);
+  return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
+};
+
+describe.each(PALETLER)("the month chart in palette %s", (ad) => {
+  const blk = blok(baslik(ad));
+  describe.each([["light", 0], ["dark", 1]] as const)("%s", (_mod, k) => {
+    const onceki = cift(blk, "--grafik-onceki")[k];
+    const bu = cift(blk, "--accent")[k];
+    it("keeps both series at 3:1 on the page", () => {
+      for (const sayfa of ["--canvas", "--surface"]) {
+        expect(karsit(onceki, cift(ORTAK, sayfa)[k])).toBeGreaterThanOrEqual(3);
+        expect(karsit(bu, cift(ORTAK, sayfa)[k])).toBeGreaterThanOrEqual(3);
+      }
+    });
+    it("keeps the two series apart for colour blindness", () => {
+      for (const tur of Object.keys(MACHADO)) {
+        const [p, q] = [lab(goruntu(bu, tur)), lab(goruntu(onceki, tur))];
+        expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), tur).toBeGreaterThanOrEqual(30);
+      }
+    });
+  });
+});

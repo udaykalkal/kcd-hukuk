@@ -50,7 +50,7 @@ describe("Ayarlar: the groups", () => {
 
   it("Ben: profile, theme and this device's lock, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Tema", "Satır yüksekliği", "Bu cihaz"]);
+    expect(kartlar()).toEqual(["Profil", "Tema", "Görünüm", "Satır yüksekliği", "Bu cihaz"]);
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
@@ -206,5 +206,23 @@ describe("Ayarlar: the tools open in their own window", () => {
     const pencere = within(await screen.findByRole("dialog", { name: "Denetim kaydı" }));
     expect(pencere.getByLabelText("Tür")).toBeTruthy();
     expect(pencere.getByText(/kayıt yok/i)).toBeTruthy();
+  });
+});
+
+describe("Ayarlar: Görünüm", () => {
+  it("offers the four looks, marks the chosen one and hands the new choice up", async () => {
+    const secilen: Tercih[] = [];
+    const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true, dava: kirli });
+    render(
+      <OturumSaglayici oturum={k.o}>
+        <Ayarlar tercih={{ ...VARSAYILAN, palet: "lagun" }} anahtarVar={false} onTercih={(t) => secilen.push(t)} onAnahtar={() => undefined} tablolarOkundu />
+      </OturumSaglayici>,
+    );
+    const grup = await screen.findByRole("group", { name: "Görünüm" });
+    const dugmeler = within(grup).getAllByRole("button");
+    expect(dugmeler.map((b) => b.querySelector(".ad")?.textContent)).toEqual(["Gökyüzü", "Lagün", "Zümrüt", "Alacakaranlık"]);
+    expect(within(grup).getByRole("button", { name: /Lagün/ }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(grup).getByRole("button", { name: /Zümrüt/ }));
+    expect(secilen.at(-1)?.palet).toBe("zumrut");
   });
 });

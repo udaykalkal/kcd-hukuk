@@ -5,7 +5,7 @@ import { YOGUNLUKLAR } from "../../../cekirdek/boyut";
 import { Kart, useYogunluk } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { taslaklariTemizle } from "../belge/taslakDurum";
-import { apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
+import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
 
 const TEMALAR = [
   ["acik", "Açık", "sun"],
@@ -38,6 +38,27 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
             <button key={id} type="button" aria-pressed={tercih.tema === id} onClick={() => onTercih({ ...tercih, tema: id })}>
               <Ikon ad={ikon} sm />
               {ad}
+            </button>
+          ))}
+        </div>
+      </Kart>
+      <Kart baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Dördü yalnızca Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir." durum={`Seçili: ${PALETLER.find((p) => p.id === tercih.palet)?.ad ?? ""}`}>
+        <div className="palet-sec" role="group" aria-label="Görünüm">
+          {PALETLER.map((p) => (
+            <button key={p.id} type="button" aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
+              <span className="palet-onizle" data-palet={p.id} aria-hidden="true">
+                <span className="rayi" />
+                <span className="sayfa">
+                  <span className="kart">
+                    {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
+                      <span key={t} className="nokta" style={{ background: `var(--ton-${t}-fill)` }} />
+                    ))}
+                    <span className="dugme" />
+                  </span>
+                </span>
+              </span>
+              <span className="ad">{p.ad}</span>
+              <span className="not">{p.not}</span>
             </button>
           ))}
         </div>

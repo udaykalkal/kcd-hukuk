@@ -1,0 +1,20 @@
+/* The "Görünüm" picker in Ayarlar: each choice shows a small page in its own colours. */
+.palet-sec { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: var(--s-3); }
+.palet-sec button {
+  display: grid; gap: var(--s-2); padding: var(--s-2); text-align: left;
+  background: var(--surface); border: 2px solid transparent; border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+  transition: border-color var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease);
+}
+.palet-sec button[aria-pressed="true"] { border-color: var(--accent); box-shadow: none; }
+.palet-sec .ad { font-weight: var(--w-600); }
+.palet-sec .not { color: var(--ink-3); font-size: var(--fs-12); }
+.palet-onizle {
+  display: grid; grid-template-columns: 14px 1fr; height: 56px; overflow: hidden;
+  border-radius: 8px; background: var(--canvas); box-shadow: 0 0 0 1px var(--line);
+}
+.palet-onizle .rayi { background: var(--accent-fill); }
+.palet-onizle .sayfa { display: grid; gap: 4px; padding: 6px; align-content: center; }
+.palet-onizle .kart { display: flex; gap: 4px; align-items: center; background: var(--surface); border-radius: 6px; padding: 4px 6px; }
+.palet-onizle .nokta { width: 8px; height: 8px; border-radius: 50%; }
+.palet-onizle .dugme { margin-left: auto; width: 22px; height: 8px; border-radius: 4px; background: var(--accent); }

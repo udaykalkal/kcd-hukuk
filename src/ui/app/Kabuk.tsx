@@ -164,6 +164,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     if (tercih.tema === "acik") kok.dataset.theme = "light";
     else if (tercih.tema === "koyu") kok.dataset.theme = "dark";
     else delete kok.dataset.theme;
+    if (tercih.palet === "gokyuzu") delete kok.dataset.palet;
+    else kok.dataset.palet = tercih.palet;
     tercihKaydet(tercih);
   }, [tercih]);
 

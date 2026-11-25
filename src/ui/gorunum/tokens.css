@@ -1,5 +1,5 @@
-/* KCD Hukuk prototip — design tokens
-   Light palette first, then dark (system) and dark (forced). Everything else is built from these. */
+/* KCD Hukuk — design tokens
+   One set of tokens for light and dark (light-dark() follows the colour-scheme). Every colour is an Apple system colour. */
 
 :root {
   /* type */
@@ -52,53 +52,51 @@
   --rail-w-min: 56px;
   --sheet-w: 480px;
 
-  /* color — light */
-  /* Summer tones (owner, 24.11.2026: "summer colours, nothing hard on the eye, the same tones on every screen").
-     Warm sand canvas, sea green as the one accent, leaf green / amber / terracotta for good / warning / bad. */
-  --canvas: #F6F4EE;
-  --surface: #FFFFFF;
-  --raised: #FBFAF6;
-  --ink: #1F2421;
-  --ink-2: #4C524D;
-  --ink-3: #6B716B;
-  --line: #E6E2D8;
-  --line-strong: #CFCABC;
-  --accent: #0F6E56;
-  --accent-wash: #E1F5EE;
-  --accent-line: #9FE1CB;
-  --good: #3B6D11;
-  --good-wash: #EAF3DE;
-  --warn: #854F0B;
-  --warn-wash: #FAEEDA;
-  --bad: #993C1D;
-  --bad-wash: #FAECE7;
-  /* the named tones every screen shares: a status, a kind of case, a stage */
-  --ton-deniz: #0F6E56;   --ton-deniz-wash: #E1F5EE;
-  --ton-gok: #185FA5;     --ton-gok-wash: #E6F1FB;
-  --ton-kum: #854F0B;     --ton-kum-wash: #FAEEDA;
-  --ton-yaprak: #3B6D11;  --ton-yaprak-wash: #EAF3DE;
-  --ton-gul: #993556;     --ton-gul-wash: #FBEAF0;
-  --ton-kiremit: #993C1D; --ton-kiremit-wash: #FAECE7;
-  --ton-tas: #5F5E5A;     --ton-tas-wash: #F1EFE8;
-  --grafik-onceki: #B97309;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
+  /* color. Apple system colours only: backgrounds and grays from the system palette; text in Apple's accessible variants
+     (4.5:1, checked by paletler.test.ts); fills, dots and edges in the standard colours. light-dark() follows the
+     colour-scheme below: light, dark, or the device's. */
+  --canvas: light-dark(#F2F2F7, #000000);
+  --surface: light-dark(#FFFFFF, #1C1C1E);
+  --raised: light-dark(#F2F2F7, #2C2C2E);
+  --ink: light-dark(#000000, #FFFFFF);
+  --ink-2: light-dark(#3C3C43, #EBEBF5);
+  --ink-3: light-dark(#636366, #AEAEB2);
+  --line: light-dark(#E5E5EA, #38383A);
+  --line-strong: light-dark(#C7C7CC, #48484A);
+  --accent-wash: color-mix(in srgb, var(--accent-fill) 12%, var(--surface));
+  --accent-line: color-mix(in srgb, var(--accent-fill) 45%, var(--surface));
+  --select: color-mix(in srgb, var(--accent-fill) 14%, var(--surface));
+  --good: light-dark(#207C37, #30DB5B);  --good-fill: light-dark(#34C759, #30D158);  --good-wash: color-mix(in srgb, var(--good-fill) 10%, var(--surface));
+  --warn: light-dark(#C93400, #FFB340);  --warn-fill: light-dark(#FF9500, #FF9F0A);  --warn-wash: color-mix(in srgb, var(--warn-fill) 10%, var(--surface));
+  --bad: light-dark(#D70015, #FF6961);   --bad-fill: light-dark(#FF3B30, #FF453A);   --bad-wash: color-mix(in srgb, var(--bad-fill) 10%, var(--surface));
+  /* the named tones every screen shares: a status, a kind of case, a stage (the five kinds come from the palette below) */
+  --ton-yaprak: light-dark(#207C37, #30DB5B);  --ton-yaprak-fill: light-dark(#34C759, #30D158);  --ton-yaprak-wash: color-mix(in srgb, var(--ton-yaprak-fill) 10%, var(--surface));
+  --ton-tas: light-dark(#636366, #AEAEB2);     --ton-tas-fill: light-dark(#8E8E93, #8E8E93);     --ton-tas-wash: color-mix(in srgb, var(--ton-tas-fill) 10%, var(--surface));
+  --ton-deniz-wash: color-mix(in srgb, var(--ton-deniz-fill) 10%, var(--surface));
+  --ton-gok-wash: color-mix(in srgb, var(--ton-gok-fill) 10%, var(--surface));
+  --ton-kum-wash: color-mix(in srgb, var(--ton-kum-fill) 10%, var(--surface));
+  --ton-gul-wash: color-mix(in srgb, var(--ton-gul-fill) 10%, var(--surface));
+  --ton-kiremit-wash: color-mix(in srgb, var(--ton-kiremit-fill) 10%, var(--surface));
   /* the logo and the four person tints (the only places a colour is not a tone) */
-  --logo-bg: #141B2D;
+  --logo-bg: color-mix(in srgb, var(--accent-fill) 20%, #0B1020);
   --logo-fg: #F4F1EA;
-  --av-do: #E4E9F8; --av-sd: #F3E6EE; --av-kk: #E3F1EA; --av-es: #F6EEDC;
-  --on-ink: #FFFFFF;          /* text on the ink-filled toast */
-  --on-accent: #FFFFFF;       /* text on the one primary button (Deniz filled) */
-  --hover: rgba(20, 23, 31, .045);
-  --press: rgba(20, 23, 31, .08);
-  --select: #E9F6F1;
-  --gap-fill: #FCEBC4;        /* [DOLDURULACAK] highlight */
-  --gap-line: #D9A441;
-  --scrim: rgba(15, 17, 21, .28);
-  --shadow-overlay: 0 1px 2px rgba(15, 17, 21, .06), 0 8px 24px rgba(15, 17, 21, .12), 0 24px 48px rgba(15, 17, 21, .08);
-  --shadow-paper: 0 1px 2px rgba(15, 17, 21, .05), 0 2px 8px rgba(15, 17, 21, .04);
+  --logo-rule: var(--accent-fill);
+  --av-do: color-mix(in srgb, light-dark(#007AFF, #0A84FF) 16%, var(--surface));
+  --av-sd: color-mix(in srgb, light-dark(#FF2D55, #FF375F) 16%, var(--surface));
+  --av-kk: color-mix(in srgb, light-dark(#34C759, #30D158) 16%, var(--surface));
+  --av-es: color-mix(in srgb, light-dark(#FF9500, #FF9F0A) 16%, var(--surface));
+  --on-ink: light-dark(#FFFFFF, #000000);      /* text on the ink-filled toast */
+  --on-accent: light-dark(#FFFFFF, #000000);   /* text on the one primary button */
+  --hover: light-dark(rgba(0, 0, 0, .045), rgba(255, 255, 255, .06));
+  --press: light-dark(rgba(0, 0, 0, .08), rgba(255, 255, 255, .1));
+  --gap-fill: color-mix(in srgb, light-dark(#FFCC00, #FFD60A) 28%, var(--surface));   /* [DOLDURULACAK] highlight */
+  --gap-line: light-dark(#FFCC00, #FFD60A);
+  --scrim: light-dark(rgba(0, 0, 0, .28), rgba(0, 0, 0, .5));
+  --shadow-overlay: 0 1px 2px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .4)), 0 8px 24px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .45)), 0 24px 48px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .35));
+  --shadow-paper: 0 1px 2px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .3)), 0 2px 8px light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, .2));
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 
-  /* kinds (calendar edges, dots) */
-  /* one kind colour map for the app and Google Calendar (U9): Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül */
+  /* kinds (calendar edges, dots): one colour map for the app and Google Calendar */
   --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);
   --k-sure: var(--ton-kiremit);      --k-sure-w: var(--ton-kiremit-wash);
   --k-gorev: var(--ton-kum);         --k-gorev-w: var(--ton-kum-wash);
@@ -109,83 +107,54 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --canvas: #121411;
-    --surface: #1A1D19;
-    --raised: #20241F;
-    --ink: #ECEDE8;
-    --ink-2: #B4B8AE;
-    --ink-3: #8C9186;
-    --line: #2A2E28;
-    --line-strong: #3A3F37;
-    --accent: #5DCAA5;
-    --accent-wash: #0B2C24;
-    --accent-line: #0F6E56;
-    --good: #97C459;
-    --good-wash: #1B2A0E;
-    --warn: #EF9F27;
-    --warn-wash: #2E2209;
-    --bad: #F0997B;
-    --bad-wash: #331B12;
-    --ton-deniz: #5DCAA5;   --ton-deniz-wash: #0B2C24;
-    --ton-gok: #85B7EB;     --ton-gok-wash: #0A2440;
-    --ton-kum: #EF9F27;     --ton-kum-wash: #2E2209;
-    --ton-yaprak: #97C459;  --ton-yaprak-wash: #1B2A0E;
-    --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
-    --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
-    --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
-    --grafik-onceki: #EF9F27;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
-    --on-ink: #0F1115;
-    --on-accent: #0F1115;
-    --hover: rgba(233, 235, 239, .05);
-    --press: rgba(233, 235, 239, .09);
-    --select: #12302A;
-    --gap-fill: #4A3A16;
-    --gap-line: #B88B2E;
-    --scrim: rgba(0, 0, 0, .5);
-    --shadow-overlay: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45), 0 24px 48px rgba(0, 0, 0, .35);
-    --shadow-paper: 0 1px 2px rgba(0, 0, 0, .3);
-    color-scheme: dark;
-  }
+  :root:not([data-theme="light"]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- palettes ----------
+   The accent, the five kinds and the chart's second series. Gökyüzü is the base (no attribute on <html>); Ayarlar › Görünüm
+   sets data-palet for the others. The picker's small previews carry the attribute too, so a preview shows its own colours. */
+:root, [data-palet="gokyuzu"]:not(:root) {
+  --accent: light-dark(#0040DD, #409CFF);  --accent-fill: light-dark(#007AFF, #0A84FF);
+  --ton-deniz: light-dark(#0040DD, #409CFF);   --ton-deniz-fill: light-dark(#007AFF, #0A84FF);
+  --ton-kiremit: light-dark(#D70015, #FF6961); --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
+  --ton-kum: light-dark(#C93400, #FFB340);     --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
+  --ton-gok: light-dark(#207C37, #30DB5B);     --ton-gok-fill: light-dark(#34C759, #30D158);
+  --ton-gul: light-dark(#8944AB, #DA8FFF);     --ton-gul-fill: light-dark(#AF52DE, #BF5AF2);
+  --grafik-onceki: light-dark(#C93400, #FFB340);   /* the year before in a chart, apart from the accent for colour blindness */
 }
 
-:root[data-theme="dark"] {
-  --canvas: #121411;
-  --surface: #1A1D19;
-  --raised: #20241F;
-  --ink: #ECEDE8;
-  --ink-2: #B4B8AE;
-  --ink-3: #8C9186;
-  --line: #2A2E28;
-  --line-strong: #3A3F37;
-  --accent: #5DCAA5;
-  --accent-wash: #0B2C24;
-  --accent-line: #0F6E56;
-  --good: #97C459;
-  --good-wash: #1B2A0E;
-  --warn: #EF9F27;
-  --warn-wash: #2E2209;
-  --bad: #F0997B;
-  --bad-wash: #331B12;
-  --ton-deniz: #5DCAA5;   --ton-deniz-wash: #0B2C24;
-  --ton-gok: #85B7EB;     --ton-gok-wash: #0A2440;
-  --ton-kum: #EF9F27;     --ton-kum-wash: #2E2209;
-  --ton-yaprak: #97C459;  --ton-yaprak-wash: #1B2A0E;
-  --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
-  --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
-  --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
-  --grafik-onceki: #EF9F27;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
-  --on-ink: #0F1115;
-  --on-accent: #0F1115;
-  --hover: rgba(233, 235, 239, .05);
-  --press: rgba(233, 235, 239, .09);
-  --select: #12302A;
-  --gap-fill: #4A3A16;
-  --gap-line: #B88B2E;
-  --scrim: rgba(0, 0, 0, .5);
-  --shadow-overlay: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45), 0 24px 48px rgba(0, 0, 0, .35);
-  --shadow-paper: 0 1px 2px rgba(0, 0, 0, .3);
-  color-scheme: dark;
+/* Lagün */
+:root[data-palet="lagun"], [data-palet="lagun"]:not(:root) {
+  --accent: light-dark(#00788D, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
+  --ton-deniz: light-dark(#0071A4, #70D7FF);  --ton-deniz-fill: light-dark(#32ADE6, #64D2FF);
+  --ton-kiremit: light-dark(#D30F45, #FF6482);  --ton-kiremit-fill: light-dark(#FF2D55, #FF375F);
+  --ton-kum: light-dark(#C93400, #FFB340);  --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
+  --ton-gok: light-dark(#0B7974, #66D4CF);  --ton-gok-fill: light-dark(#00C7BE, #63E6E2);
+  --ton-gul: light-dark(#3634A3, #7D7AFF);  --ton-gul-fill: light-dark(#5856D6, #5E5CE6);
+  --grafik-onceki: light-dark(#C93400, #FFB340);
+}
+
+/* Zümrüt */
+:root[data-palet="zumrut"], [data-palet="zumrut"]:not(:root) {
+  --accent: light-dark(#207C37, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
+  --ton-deniz: light-dark(#00788D, #5DE6FF);  --ton-deniz-fill: light-dark(#30B0C7, #40C8E0);
+  --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
+  --ton-kum: light-dark(#B25000, #FFD426);  --ton-kum-fill: light-dark(#FFCC00, #FFD60A);
+  --ton-gok: light-dark(#207C37, #30DB5B);  --ton-gok-fill: light-dark(#34C759, #30D158);
+  --ton-gul: light-dark(#7F6545, #B59469);  --ton-gul-fill: light-dark(#A2845E, #AC8E68);
+  --grafik-onceki: light-dark(#8944AB, #DA8FFF);
+}
+
+/* Alacakaranlık */
+:root[data-palet="alacakaranlik"], [data-palet="alacakaranlik"]:not(:root) {
+  --accent: light-dark(#3634A3, #7D7AFF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
+  --ton-deniz: light-dark(#3634A3, #7D7AFF);  --ton-deniz-fill: light-dark(#5856D6, #5E5CE6);
+  --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
+  --ton-kum: light-dark(#B25000, #FFD426);  --ton-kum-fill: light-dark(#FFCC00, #FFD60A);
+  --ton-gok: light-dark(#207C37, #30DB5B);  --ton-gok-fill: light-dark(#34C759, #30D158);
+  --ton-gul: light-dark(#D30F45, #FF6482);  --ton-gul-fill: light-dark(#FF2D55, #FF375F);
+  --grafik-onceki: light-dark(#B25000, #FFD426);
 }
 
 /* ---------- base ---------- */

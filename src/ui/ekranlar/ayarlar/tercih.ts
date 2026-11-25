@@ -3,6 +3,14 @@ import { red, tamam, type Sonuc } from "../../../cekirdek/yanit";
 /** Device preferences. Profiles mirror the office rows until that file is written. */
 
 export type Tema = "acik" | "koyu" | "sistem";
+/** The colour family of the whole app, built only from Apple's system colours. Gökyüzü is the base look. */
+export type Palet = "gokyuzu" | "lagun" | "zumrut" | "alacakaranlik";
+export const PALETLER: readonly { id: Palet; ad: string; not: string }[] = [
+  { id: "gokyuzu", ad: "Gökyüzü", not: "Mavi ana renk, klasik Apple görünümü" },
+  { id: "lagun", ad: "Lagün", not: "Turkuaz ana renk, ferah ve sakin" },
+  { id: "zumrut", ad: "Zümrüt", not: "Yeşil ana renk, doğal tonlar" },
+  { id: "alacakaranlik", ad: "Alacakaranlık", not: "İndigo ana renk, koyu modda en iyisi" },
+];
 export type AyarSayfa = "ben" | "buro" | "asistan" | "takvim" | "veri" | "yonetim";
 /** How this computer opens. `sor` shows the choice again. */
 export type Giris = "sor" | "agentsiz" | "anahtar" | "claude" | "deneme";
@@ -10,6 +18,7 @@ export type Hat = "ofis" | "deneme";
 
 export interface Tercih {
   tema: Tema;
+  palet: Palet;
   kilit: number;
   sayfa: AyarSayfa;
   /** The provider name the person chose. Any name, not a fixed list. */
@@ -33,6 +42,7 @@ export interface Profil {
 
 export const VARSAYILAN: Tercih = {
   tema: "acik",
+  palet: "gokyuzu",
   kilit: 15,
   sayfa: "ben",
   saglayici: "claude",
@@ -81,6 +91,7 @@ export function tercihOkuMetin(metin: string | null): Tercih {
     const kilit = o.kilit;
     return {
       tema: biri(TEMALAR, o.tema, VARSAYILAN.tema),
+      palet: biri(PALETLER.map((p) => p.id), o.palet, VARSAYILAN.palet),
       kilit: typeof kilit === "number" && Number.isInteger(kilit) && kilit >= 1 && kilit <= 240 ? kilit : VARSAYILAN.kilit,
       sayfa: sayfaOku(o.sayfa) ?? VARSAYILAN.sayfa,
       saglayici: saglayiciAdi(o.saglayici) ?? VARSAYILAN.saglayici,

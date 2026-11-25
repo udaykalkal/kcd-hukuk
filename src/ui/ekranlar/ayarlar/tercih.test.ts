@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anahtarGecerli, apiEkle, profilGiris, saglayiciAdi, sayfaOku, tercihOkuMetin } from "./tercih";
+import { PALETLER, anahtarGecerli, apiEkle, profilGiris, saglayiciAdi, sayfaOku, tercihOkuMetin } from "./tercih";
 
 describe("sayfaOku", () => {
   it("knows the six groups and the old Bağlantı ve durum id", () => {
@@ -46,5 +46,19 @@ describe("anahtarGecerli", () => {
     expect(anahtarGecerli("sk-ornek-anahtar")).toBe(true);
     expect(anahtarGecerli("kisa")).toBe(false);
     expect(anahtarGecerli("   ")).toBe(false);
+  });
+});
+
+describe("palet", () => {
+  it("starts on Gökyüzü and knows the four Apple themes", () => {
+    expect(tercihOkuMetin(null).palet).toBe("gokyuzu");
+    expect(PALETLER.map((p) => p.id)).toEqual(["gokyuzu", "lagun", "zumrut", "alacakaranlik"]);
+    expect(PALETLER.map((p) => p.ad)).toEqual(["Gökyüzü", "Lagün", "Zümrüt", "Alacakaranlık"]);
+  });
+
+  it("keeps a valid choice, drops an unknown one", () => {
+    expect(tercihOkuMetin('{"palet":"lagun"}').palet).toBe("lagun");
+    expect(tercihOkuMetin('{"palet":"pembe"}').palet).toBe("gokyuzu");
+    expect(tercihOkuMetin('{"tema":"koyu"}').palet).toBe("gokyuzu");
   });
 });
