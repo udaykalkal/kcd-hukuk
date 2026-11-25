@@ -138,7 +138,7 @@ export function yogunlukOku(ham: string | null): YogunlukId {
 export const SAAT_MIN_PX = 40;
 export const SAAT_MAX_PX = 72;
 export const SAAT_ADIMI_PX = 4;
-export const SAAT_VARSAYILAN_PX = 56;
+export const SAAT_VARSAYILAN_PX = 44;
 
 /** ⌘+ / ⌘− / ⌘0 on the grid: the new hour height, or null when the key is not a zoom key */
 export function saatYuksekligi(simdiki: number, tus: string): number | null {

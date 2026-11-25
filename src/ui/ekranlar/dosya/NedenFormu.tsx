@@ -8,7 +8,7 @@ import { Pencere } from "../../ds";
 export function NedenFormu({ baslik, dugme, mesgul, onGonder, onKapat }: { baslik: string; dugme: string; mesgul: boolean; onGonder: (neden: string) => Promise<boolean>; onKapat: () => void }) {
   const [neden, setNeden] = useState("");
   return (
-    <Pencere baslik={baslik} onKapat={onKapat} boyut="dar" disKapatir={false}>
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="S" disKapatir={false}>
       <form
         aria-label={baslik}
         onSubmit={(e) => {

@@ -147,12 +147,12 @@ describe("yoğunluk", () => {
 describe("Takvim saat yüksekliği", () => {
   it("⌘+ and ⌘− move it within 40–72 and it is remembered", () => {
     const { result } = renderHook(() => useSaatYuksekligi());
-    expect(result.current.px).toBe(56);
+    expect(result.current.px).toBe(44);
     const olay = (key: string, meta = true) => ({ key, metaKey: meta, ctrlKey: false, preventDefault: () => undefined }) as never;
     act(() => result.current.tusla(olay("+")));
-    expect(result.current.px).toBe(60);
+    expect(result.current.px).toBe(48);
     act(() => result.current.tusla(olay("-", false)));
-    expect(result.current.px).toBe(60);
+    expect(result.current.px).toBe(48);
     for (let i = 0; i < 10; i++) act(() => result.current.tusla(olay("-")));
     expect(result.current.px).toBe(40);
     expect(localStorage.getItem("kcd2:boyut:takvim-saat")).toBe("40");

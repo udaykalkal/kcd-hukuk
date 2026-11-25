@@ -1,3 +1,4 @@
+import { Tablo } from "./Tablo";
 import { useState } from "react";
 
 export interface CubukVeri {
@@ -70,25 +71,18 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, oncekiAdi, onSec, enFaz
         <button type="button" className="btn ghost sm" aria-pressed={tablo} onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
       </div>
       {tablo ? (
-        <div className="grid-box cb-tablo">
-          <table className="grid" aria-label={`${ad} (tablo)`}>
-            <thead>
-              <tr>
-                <th><div className="th">{ad}</div></th>
-                <th className="r"><div className="th">Tutar</div></th>
-                {onceki ? <th className="r"><div className="th">{oncekiAdi ?? "Bir yıl önce"}</div></th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {veri.map((v) => (
-                <tr key={v.id}>
-                  <td>{v.etiket}</td>
-                  <td className="num r">{v.metin}</td>
-                  {onceki ? <td className="num r">{v.onceki?.metin ?? "—"}</td> : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="cb-tablo">
+          <Tablo
+            ad={`cubuk-${ad}`}
+            etiket={`${ad} (tablo)`}
+            satirlar={veri}
+            anahtar={(v) => v.id}
+            sutunlar={[
+              { id: "etiket", baslik: ad, hucre: (v) => v.etiket },
+              { id: "tutar", baslik: "Tutar", sag: true, hucre: (v) => v.metin },
+              ...(onceki ? [{ id: "onceki", baslik: oncekiAdi ?? "Bir yıl önce", sag: true, hucre: (v: (typeof veri)[number]) => v.onceki?.metin ?? "—" }] : []),
+            ]}
+          />
         </div>
       ) : yon === "dikey" ? (
         <div className="cb-kaydir">

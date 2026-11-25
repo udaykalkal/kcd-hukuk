@@ -8,12 +8,12 @@ const AYAR = { varsayilan: 360, min: 300, max: 640, seritBoy: 40 } as const;
  * that keeps `serit` (icon buttons that reopen it). Place it as the last child of a flex row; the size is kept per
  * device under `kcd2:boyut:<ad>`. Under 900 px the page itself decides (the divider is hidden by css).
  */
-export function YanPanel({ ad, etiket, serit, children }: { ad: string; etiket: string; serit?: ReactNode; children: ReactNode }) {
+export function YanPanel({ ad, etiket, serit, sinif, children }: { ad: string; etiket: string; serit?: ReactNode; sinif?: string; children: ReactNode }) {
   const bolme = useBolme(ad, AYAR);
   return (
     <>
       <Ayirici bolme={bolme} etiket={`${etiket} genişliği`} yon="sag" />
-      <aside className={bolme.kapali ? "yan-panel kapali" : "yan-panel"} aria-label={etiket} style={{ width: bolme.etkin }}>
+      <aside className={`yan-panel${bolme.kapali ? " kapali" : ""}${sinif ? ` ${sinif}` : ""}`} aria-label={etiket} style={{ width: bolme.etkin }}>
         {bolme.kapali ? (
           <div className="yan-serit">
             <button type="button" className="btn ghost icon sm" aria-label={`${etiket} panelini aç`} onClick={bolme.degistir}>«</button>
