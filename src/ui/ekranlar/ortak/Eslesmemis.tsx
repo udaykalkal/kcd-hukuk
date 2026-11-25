@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
-import { Pencere, RakamKarti, RakamKutusu, SayfaliListe } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere, RakamKarti, RakamKutusu, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
@@ -90,27 +90,29 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
   const [satirlar, setSatirlar] = useState(false);
   const hedef = (kip: Hedef["kip"], oneri?: boolean): Hedef => ({ kip, tur, etiket: g.etiket, kayitNolar: g.satirlar.map((s) => s.kayitNo), toplam: g.toplam, ...(oneri && g.oneri ? { oneri: { muvekkil: g.oneri.muvekkil, aciklama: g.oneri.aciklama } } : {}) });
   return (
-    <li className="es-grup">
-      <div className="es-ust">
-        <strong className="es-ad">{g.etiket === "" ? "(adsız)" : g.etiket}</strong>
-        <span className="es-sag"><span className="es-tutar">{tutarMetni(g.toplam)}</span><span className="small muted">{g.satir} satır{g.yillar.length > 0 ? ` · ${yilAraligi(g.yillar)}` : ""}</span></span>
-      </div>
-      <div className="es-alt">
-        {g.oneri ? <span className="chip accent" aria-label="Öneri">Öneri: {g.oneriAdi ?? g.oneri.muvekkil} ({g.oneri.muvekkil}) · {g.oneri.aciklama}</span> : <span className="small muted">Öneri yok</span>}
-        <span className="es-eylem">
-          {yazabilir ? (
-            <>
-              <button type="button" className="btn primary es-btn" onClick={() => ac(hedef("bagla"))}>Müvekkile bağla</button>
-              {g.oneri ? <button type="button" className="btn es-btn" onClick={() => ac(hedef("bagla", true))}>Öneriyi kabul et</button> : null}
-              <button type="button" className="btn es-btn" onClick={() => ac(hedef("yeni"))}>Yeni müvekkil</button>
-            </>
-          ) : null}
-          <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
-        </span>
-      </div>
-      {g.satirlar[0] && !satirlar ? <SatirKaynagi s={g.satirlar[0]} tamSatir /> : null}
-      {satirlar ? <SatirTablosu ad={`eslesmemis-${tur}`} etiket={`${g.etiket} satırları`} satirlar={g.satirlar} {...(yazabilir ? { bagla: (s) => ac({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar }) } : {})} /> : null}
-    </li>
+    <ListeSatiri
+      sinif="es-grup"
+      ton={g.oneri ? "gok" : "tas"}
+      baslik={<strong>{g.etiket === "" ? "(adsız)" : g.etiket}</strong>}
+      alt={`${[tutarMetni(g.toplam), `${g.satir} satır`, g.yillar.length > 0 ? yilAraligi(g.yillar) : ""].filter((m) => m !== "").join(" · ")}`}
+      sag={g.oneri ? <Kapsul ton="gok" baslik={g.oneri.aciklama}>{g.oneriAdi ?? g.oneri.muvekkil}</Kapsul> : <Kapsul ton="tas">{TUR_ADI[tur]}</Kapsul>}
+      eylemler={
+        <>
+          <span className="es-eylem">
+            {yazabilir ? (
+              <>
+                <button type="button" className="btn primary es-btn" onClick={() => ac(hedef("bagla"))}>Müvekkile bağla</button>
+                {g.oneri ? <button type="button" className="btn es-btn" onClick={() => ac(hedef("bagla", true))}>Öneriyi kabul et</button> : null}
+                <button type="button" className="btn es-btn" onClick={() => ac(hedef("yeni"))}>Yeni müvekkil</button>
+              </>
+            ) : null}
+            <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
+          </span>
+          {g.satirlar[0] && !satirlar ? <SatirKaynagi s={g.satirlar[0]} tamSatir /> : null}
+          {satirlar ? <SatirTablosu ad={`eslesmemis-${tur}`} etiket={`${g.etiket} satırları`} satirlar={g.satirlar} {...(yazabilir ? { bagla: (x) => ac({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [x.kayitNo], toplam: x.tutar }) } : {})} /> : null}
+        </>
+      }
+    />
   );
 }
 
@@ -311,7 +313,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       {otoGoster ? <OtomatikListe gruplar={otoGruplar} tekTur={otoTurler.length === 1} yazabilir={yaz} mesgul={calisan !== null || komut.calisiyor} onDogru={dogru} onYanlis={(x) => void yanlis(x)} onHepsi={() => setHepsiOnay(true)} /> : aktif ? (
         <SayfaliListe key={`${aktif}|${sira}`} etiket={`Eşleşmemiş ${TUR_ADI[aktif]}`} baslangic={ara} ogeler={gruplar}
           metin={(g) => `${g.etiket} ${g.satirlar.map((r) => `${r.aciklama ?? ""} ${tutarMetni(r.tutar)} ${r.not ?? ""}`).join(" ")}`}
-          satirlar={(sayfa) => <ul className="es-liste" aria-label={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ul>} />
+          satirlar={(sayfa) => <ListeKarti etiket={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ListeKarti>} />
       ) : null}
       {hepsiOnay ? (
         <Pencere baslik="Hepsini doğrula" altBaslik={`${otoSatir} satır · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>

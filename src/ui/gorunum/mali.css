@@ -16,11 +16,11 @@
 .mali-tablo .grid th, .mali-tablo .grid td { max-width: 280px; }
 .mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
 .mali-ilk { position: sticky; left: 0; z-index: 1; background: var(--surface); }
-.mali-tablo .grid th.mali-ilk { z-index: 3; background: var(--raised); }
+.mali-tablo .grid th.mali-ilk { z-index: 3; }
 .mali-es-satir td { background: var(--warn-wash); color: var(--warn); font-weight: var(--w-600); }
 .mali-es-satir td.mali-ilk { background: var(--warn-wash); }
 .mali-es-baglanti { color: var(--warn); text-decoration: underline; }
-.mali-toplam td { position: sticky; bottom: 0; z-index: 2; background: var(--raised); font-weight: var(--w-600); border-top: var(--hair) solid var(--line-strong); }
+.mali-toplam td { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(var(--fill), var(--fill)), var(--surface); font-weight: var(--w-600); border-bottom: 0; }
 .mali-toplam td.mali-ilk { z-index: 3; }
 .mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
 .mali-sayilmaz td a { color: inherit; }
@@ -86,11 +86,10 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .es-ayrinti p { margin: var(--s-1, 4px) 0 0; overflow-wrap: anywhere; }
 
 /* the sticky first column is opaque in every row state and sits above the cells that scroll under it (a translucent hover wash let the amounts show through) */
-.mali-tablo .grid td.mali-ilk, .mali-tablo .grid th.mali-ilk { box-shadow: inset -1px 0 0 var(--line); }
 .mali-tablo .grid tbody tr:hover td.mali-ilk, .mali-tablo .grid tbody tr.acilir:hover td.mali-ilk { background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
 .mali-tablo .grid tbody tr[aria-selected="true"] td.mali-ilk { background: var(--select); }
 .mali-tablo .grid tbody tr.mali-es-satir:hover td.mali-ilk { background: var(--warn-wash); }
-.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk, .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: var(--raised); }
+.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk, .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
 .mali-tablo .grid tbody tr:hover td.mali-ilk:focus-within { z-index: 1; }
 
 /* Gelir and Masraf dashboards: one row of equal cards, the chart beside the ten who paid most, tables, the age bar */
@@ -105,7 +104,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mpk-sessiz { color: var(--ink-3); font-size: var(--fs-13); }
 .mpk-oto { all: unset; box-sizing: border-box; cursor: pointer; margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-ctl); background: var(--ton-tas-wash); color: var(--ton-tas); font-size: var(--fs-12); }
 .mpk-oto:focus-visible { box-shadow: var(--focus); }
-.mpk-toplam td { background: var(--raised); font-weight: var(--w-600); }
+.mpk-toplam td { background: var(--fill); font-weight: var(--w-600); }
 .mpk-kontrol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mpk-kontrol li + li { border-top: var(--hair) solid var(--line); }
 .mpk-kontrol-d { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s-3); width: 100%; padding: var(--s-2) 0; }
@@ -131,3 +130,9 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .cb-alan { fill: transparent; }
 g:hover > .cb-alan, g:focus-within > .cb-alan { fill: var(--hover); }
 .cb-ipucu { position: absolute; top: 0; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); box-shadow: var(--shadow-overlay); font-size: var(--fs-13); white-space: nowrap; pointer-events: none; }
+
+/* a phone: the figures of Mali are two to a row so an amount is shown whole, never cut */
+@media (max-width: 599px) {
+  .mali .rk-kutular { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mali .rk-kutu:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

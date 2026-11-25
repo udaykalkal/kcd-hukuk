@@ -4,6 +4,8 @@ import { ayaGore, grupla, paraBirlestir } from "../../../alan/mali/sorgular";
 import type { AyaSatiri, GrupSatiri, MaliGirdi, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
 import { FiltreCipleri, etkinFiltreler } from "../ortak/FiltrePaneli";
+import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { useDar } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { DonemSecici, MaliFiltre, MaliKilit, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
 import { ayAdi, kurusMetni, lira, paraMetni, sonMetni, type ChipId, type GorunumId, type MaliDurum } from "./maliDurum";
@@ -17,8 +19,17 @@ interface Kolon<R> {
   hucre: (r: R, ozel: Ozel) => ReactNode;
   csv: (r: R) => string;
 }
+/** A table row as a row of a list (a phone): the first column is the title, the others the grey line, the main amount the capsule. */
+interface KartSatiri {
+  baslik: string;
+  alt: string;
+  sag: string;
+  ton: ListeTon;
+  href?: string;
+}
 interface Gorunum<R> {
   kolonlar: Kolon<R>[];
+  kart: (r: R, ozel: Ozel) => KartSatiri;
   satirlar: R[];
   bos: R | null;
   toplam: R;
@@ -93,7 +104,14 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
     // "Yansıtılan" equal to "Masraf" on every row says nothing twice: the column waits until the office records costs it does not pass on
     const yansitilanAyni = [...r.satirlar, ...(r.bos ? [r.bos] : [])].every((x) => x.yansitilan === x.masraf);
     const kolonlar = tumKolonlar.filter((k) => !(yansitilanAyni && k.id === "yansitilan"));
-    return { kolonlar, satirlar: r.satirlar, bos: r.bos, toplam: r.toplam, anahtar: (x) => x.anahtar, ad: (x) => `${x.ad} ${x.altAd}`, bosAdi: tur === "muvekkil" ? "Eşleşmemiş" : "Dosyasız" };
+    const kart = (x: GrupSatiri, ozel: Ozel): KartSatiri => ({
+      baslik: ozel === "toplam" ? "Toplam" : ozel === "bos" ? (tur === "muvekkil" ? "Eşleşmemiş — eşleştir" : "Dosyasız") : x.ad,
+      alt: [tur === "dosya" && ozel === undefined ? x.altAd : "", `Tahsilat ${paraMetni(x.tahsilat)}`, `Masraf ${kurusMetni(x.masraf)}`].filter((m) => m !== "" && !m.endsWith("—")).join(" · "),
+      sag: kurusMetni(x.bakiye),
+      ton: x.bakiye < 0 ? "sure" : x.bakiye > 0 ? "yaprak" : "tas",
+      ...(ozel === "bos" ? (tur === "muvekkil" ? { href: "#mali?s=eslesmemis" } : {}) : ozel === undefined ? { href: tur === "muvekkil" ? muvAdresi(x.muvekkilNo || x.anahtar) : `#dosyalar?k=${encodeURIComponent(x.ad)}` } : {}),
+    });
+    return { kolonlar, kart, satirlar: r.satirlar, bos: r.bos, toplam: r.toplam, anahtar: (x) => x.anahtar, ad: (x) => `${x.ad} ${x.altAd}`, bosAdi: tur === "muvekkil" ? "Eşleşmemiş" : "Dosyasız" };
   };
 
   const ayGorunumu = (): Gorunum<AyaSatiri> => {
@@ -116,7 +134,13 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       { id: "oncekiMasraf", ad: "Bir yıl önce masraf", sag: true, deger: (x) => x.onceki.masraf, hucre: (x) => <Tutar p={x.onceki.masraf} />, csv: (x) => kurusMetni(x.onceki.masraf) },
       { id: "fark", ad: "Tahsilat farkı", sag: true, deger: (x) => lira(x.tahsilat) - lira(x.onceki.tahsilat), hucre: (x) => <Tutar p={lira(x.tahsilat) - lira(x.onceki.tahsilat)} />, csv: (x) => kurusMetni(lira(x.tahsilat) - lira(x.onceki.tahsilat)) },
     ];
-    return { kolonlar, satirlar: r.aylar, bos, toplam, anahtar: (x) => x.ay || "tarihsiz", ad: (x) => (x.ay ? `${ayAdi(x.ay)} ${x.ay}` : "tarihi okunamayan"), bosAdi: "Tarihi okunamayan" };
+    const kart = (x: AyaSatiri, ozel: Ozel): KartSatiri => ({
+      baslik: ozel === "toplam" ? "Toplam" : x.ay ? ayAdi(x.ay) : "Tarihi okunamayan",
+      alt: [`Masraf ${kurusMetni(x.masraf)}`, `Bir yıl önce ${paraMetni(x.onceki.tahsilat)}`].filter((m) => !m.endsWith("—")).join(" · "),
+      sag: paraMetni(x.tahsilat),
+      ton: "deniz",
+    });
+    return { kolonlar, kart, satirlar: r.aylar, bos, toplam, anahtar: (x) => x.ay || "tarihsiz", ad: (x) => (x.ay ? `${ayAdi(x.ay)} ${x.ay}` : "tarihi okunamayan"), bosAdi: "Tarihi okunamayan" };
   };
 
   const gorunum = useMemo(() => (g === "ay" ? ayGorunumu() : grupGorunumu(g)), [g, girdi, secenek, durum.donem]);
@@ -125,6 +149,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
 
 function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }: { gorunum: Gorunum<unknown>; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; girdi: MaliGirdi; secenek: MaliSecenek; bugun: string; acik: Acik | null; kapat: () => void }) {
   const g = durum.gorunum;
+  const dar = useDar();
   const { kolonlar } = gorunum;
   const kolon = kolonlar.find((k) => k.id === durum.sira) ?? kolonlar[1] ?? kolonlar[0];
   const bir = `${Number(bugun.slice(0, 4)) - 1}${bugun.slice(4)}`;
@@ -186,6 +211,13 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
       {etkinFiltreler(gruplar).length > 0 && gorunum.bos && g === "muvekkil" ? <p className="small muted">Büro süzgeci açıkken müvekkile bağlı olmayan satırlar listelenmez.</p> : null}
       {gorunum.satirlar.length === 0 && !gorunum.bos ? (
         <div className="empty"><h3>Bu dönemde kayıt yok</h3><p>Dönemi ya da Filtreleri değiştirin.</p></div>
+      ) : dar ? (
+        <ListeKarti etiket={SIRA_ADI[g]}>
+          {[...gorunenler.map((r) => ({ r, ozel: undefined as Ozel, k: gorunum.anahtar(r) })), ...(gorunum.bos ? [{ r: gorunum.bos, ozel: "bos" as Ozel, k: "bos" }] : []), { r: gorunum.toplam, ozel: "toplam" as Ozel, k: "toplam" }].map(({ r, ozel, k }) => {
+            const s = gorunum.kart(r, ozel);
+            return <ListeSatiri key={k} ton={ozel === "toplam" ? "accent" : s.ton} baslik={s.baslik} alt={s.alt} sag={s.sag === "—" ? undefined : <Kapsul ton={ozel === "toplam" ? "accent" : s.ton}>{s.sag}</Kapsul>} {...(s.href ? { href: s.href } : {})} />;
+          })}
+        </ListeKarti>
       ) : (
         <div className="grid-box mali-tablo mali-uzun">
           <table className="grid" aria-label={SIRA_ADI[g]}>

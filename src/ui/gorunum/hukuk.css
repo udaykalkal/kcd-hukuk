@@ -61,3 +61,6 @@
 }
 
 .ic-ust-d { display: inline-flex; gap: var(--s-1); margin-left: auto; }
+
+/* Gündem: a gazette title is long, it may take two lines */
+.hk-gundem .ls-t { white-space: normal; }

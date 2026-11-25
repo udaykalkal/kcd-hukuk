@@ -71,12 +71,11 @@ function Veri({ tablolarOkundu }: Ortak) {
   return (
     <>
       <VeriDurumu
+        tablolar={TABLOLAR}
         teknik={
           <>
             <BaglanPaneli />
-            <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"}>
-              <p className="small muted">{TABLOLAR.join(" · ")}</p>
-            </Kart>
+            <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"} />
             <DuzenPaneli />
           </>
         }

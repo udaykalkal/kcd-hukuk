@@ -314,7 +314,7 @@ export function AsistanKonusma({
 
   const akanKutu =
     modelli && gonderiliyor ? (
-      <div className="as2-mesaj as2-akan">
+      <div className="as2-mesaj as2-model">
         {akan ? <YanitMetni metin={akan} /> : null}
         <div className="as2-alt">
           <span className="as2-kapsam"><span role="status">{akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : "Yanıt bekleniyor…"}</span> {gecen} sn</span>

@@ -54,6 +54,8 @@
   --r-menu: 14px;
   --r-pill: 999px;
   --h-ctl: 32px;
+  --h-btn: 32px;     /* a button: 32 (small 28) on a computer, 40 (small 36) on a phone */
+  --h-field: 32px;   /* a field: 32 on a computer, 44 on a phone */
   --h-row: 40px;   /* a list row: the density setting (boyut.css: 32 · 40 · 48) on a computer, 44 on a phone */
   --h-touch: 44px;
   --pad-row-y: 7px;    /* a list row: 7 above and below on a computer, 11 on a phone; 14 at the sides */
@@ -141,6 +143,8 @@
   --shadow-overlay: 0 1px 2px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .4)), 0 8px 24px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .45)), 0 24px 48px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .35));
   --shadow-paper: 0 1px 2px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .3)), 0 2px 8px light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, .2));
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-field: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 40%, transparent);   /* a focused field: Apple's soft accent ring */
+  --invalid-field: 0 0 0 3px color-mix(in srgb, var(--bad-fill) 35%, transparent);
 
   /* kinds (calendar edges, dots): one colour map for the app and Google Calendar */
   --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);
@@ -161,6 +165,7 @@
     --fs-11: 12px; --fs-12: 12px; --fs-13: 13px; --fs-sub: 15px; --fs-14: 17px; --fs-callout: 16px; --fs-16: 17px;
     --fs-title3: 20px; --fs-20: 22px; --fs-28: 28px; --fs-large: 34px; --fs-display: 32px; --fs-figure: 20px;
     --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
+    --h-btn: 40px; --h-field: 44px;
   }
 }
 

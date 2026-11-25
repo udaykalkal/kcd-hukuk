@@ -21,7 +21,7 @@ export function FormAlt({ dugme, mesgul, devre = false, onKapat, ardisik, onArdi
   return (
     <div className="btn-row">
       <button type="submit" className="btn primary" disabled={mesgul || devre} title={devre ? ipucu : undefined}>{dugme}</button>
-      <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+      <button type="button" className="btn" onClick={onKapat}>Vazgeç</button>
       {onArdisik ? (
         <div className="yn-bir-daha"><Anahtar etiket="Kaydedince bir tane daha ekle" acik={ardisik === true} onDegis={onArdisik} /></div>
       ) : null}

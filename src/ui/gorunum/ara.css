@@ -1,20 +1,23 @@
 /* ⌘K: Ara veya komut (AraPenceresi). Colours come from tokens.css only. */
 .scrim.ara-scrim { padding-top: 10vh; overflow: hidden; }
-.scrim > .cmd.ara-cmd { width: min(640px, 100%); max-width: calc(100vw - 24px); max-height: min(600px, 78dvh); min-height: 0; resize: none; overflow: hidden; display: flex; flex-direction: column; padding: 0; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
-.ara-giris { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: var(--hair) solid var(--line); flex: none; color: var(--ink-3); }
-.ara-giris input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; box-shadow: none; outline: none; font-size: var(--fs-16); color: var(--ink); }
-.ara-giris input:focus { outline: none; box-shadow: none; }
+.scrim > .cmd.ara-cmd { width: min(640px, 100%); max-width: calc(100vw - 24px); max-height: min(600px, 78dvh); min-height: 0; overflow: hidden; display: flex; flex-direction: column; padding: 0; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+.ara-giris { display: flex; align-items: center; gap: 12px; padding: 0 var(--s-4); height: 56px; border-bottom: var(--hair) solid var(--line); flex: none; color: var(--ink-3); }
+.ara-giris .ic { width: 20px; height: 20px; }
+.ara-giris input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font-size: 17px; letter-spacing: var(--ls-body); color: var(--ink); }
+.ara-giris input:hover { background: none; }
+.ara-giris input:focus { outline: none; box-shadow: none; background: none; }
 .ara-liste { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
-.ara-grup { font-size: var(--fs-11); font-weight: var(--w-600); color: var(--ink-3); padding: 10px 10px 4px; letter-spacing: .06em; text-transform: uppercase; }
-.ara-satir { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+.ara-grup { font-size: var(--fs-11); font-weight: var(--w-600); color: var(--ink-3); padding: 10px 10px 4px; }
+.ara-satir { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px; border-radius: var(--r-ctl); cursor: pointer; }
 .ara-satir[aria-selected="true"] { background: var(--accent-solid); color: var(--on-accent); }
 .ara-satir .ic { color: var(--ink-3); flex: none; }
 .ara-satir[aria-selected="true"] :is(.ic, .ara-alt, .ara-sag) { color: inherit; }
+.ara-satir[aria-selected="true"] :is(.ara-chip, .av) { background: color-mix(in srgb, var(--on-accent) 22%, transparent); color: var(--on-accent); }
 .ara-orta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ara-baslik { font-weight: var(--w-500); font-size: var(--fs-14); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-alt { color: var(--ink-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-sag { flex: none; color: var(--ink-3); font-size: var(--fs-13); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ara-chip { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: var(--w-500); background: var(--hover); color: var(--ink-2); }
+.ara-chip { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: center; height: 22px; padding: 0 8px; border-radius: var(--r-pill); font-size: var(--fs-12); font-weight: var(--w-600); background: var(--fill); color: var(--ink-2); }
 .ara-chip.k-dava { background: var(--ton-deniz-wash); color: var(--ton-deniz); }
 .ara-chip.k-icra { background: var(--ton-kum-wash); color: var(--ton-kum); }
 .ara-chip.k-sorusturma { background: var(--ton-yaprak-wash); color: var(--ton-yaprak); }
@@ -22,11 +25,12 @@
 .ara-chip.k-durusma { background: var(--ton-gok-wash); color: var(--ton-gok); }
 .ara-av { flex: none; min-width: 78px; display: inline-flex; align-items: center; justify-content: flex-start; }
 .ara-yok { padding: var(--s-4); color: var(--ink-2); font-size: var(--fs-13); }
-.ara-alt-cubuk { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 16px; border-top: var(--hair) solid var(--line); color: var(--ink-3); font-size: var(--fs-12); background: var(--raised); flex: none; }
+.ara-alt-cubuk { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px var(--s-4); border-top: var(--hair) solid var(--line); color: var(--ink-3); font-size: var(--fs-12); flex: none; }
 .ara-alt-cubuk kbd { font: inherit; font-weight: var(--w-600); color: var(--ink-2); margin-right: 4px; }
 @media (max-width: 599px) {
-  .scrim.ara-scrim { padding: 0; align-items: stretch; }
-  .scrim > .cmd.ara-cmd { width: 100%; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; border: 0; }
+  .scrim.ara-scrim { padding: 28px 0 0; align-items: end; }
+  .scrim > .cmd.ara-cmd { width: 100%; max-width: 100vw; height: calc(100dvh - 28px); max-height: calc(100dvh - 28px); border-radius: var(--r-menu) var(--r-menu) 0 0; border: 0; }
   .ara-chip, .ara-av { min-width: 64px; }
   .ara-satir { min-height: 48px; }
+  .ara-alt-cubuk { display: none; }
 }

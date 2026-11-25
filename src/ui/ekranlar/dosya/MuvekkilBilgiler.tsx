@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Kart } from "../../ds/ayarParcalari";
-import { Pencere } from "../../ds";
+import { Bolum, Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
@@ -115,19 +114,18 @@ export function BilgilerSekmesi({ m, no }: { m: Record<string, string>; no: stri
     alan("Pasif nedeni", m.pasifNedeni),
   ].filter(Boolean);
   return (
-    <Kart
+    <Bolum
       baslik="Bilgiler"
-      aciklama="Müvekkil kaydındaki bilgiler."
-      dugmeler={<button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => setDuzen(true)}>Düzenle</button>}
+      eylemler={<button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => setDuzen(true)}>Düzenle</button>}
     >
       <dl className="muv-tanim">
         {alanlar}
         <dt>Drive klasörü</dt>
         <dd>{m.drive ? <a href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Drive klasörü ↗</a> : <KlasoruSimdiAc muvekkil={no} />}</dd>
-        <dt className="muv-genis-ad">Not</dt>
+        <dt>Not</dt>
         <dd className="muv-tanim-not">{m.not || "Not yok."}</dd>
       </dl>
       {duzen ? <BilgiDuzenle m={m} no={no} onKapat={() => setDuzen(false)} /> : null}
-    </Kart>
+    </Bolum>
   );
 }

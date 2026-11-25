@@ -62,6 +62,13 @@ const otomatigeAc = async () => {
   return p;
 };
 
+/** The row of an automatic group, found by the words of its title (a list row has no name of its own). */
+const satir = (p: HTMLElement, ad: RegExp): HTMLElement => {
+  const l = within(p).getAllByRole("listitem").find((x) => ad.test(x.textContent ?? ""));
+  if (!l) throw new Error(`no row ${ad}`);
+  return l;
+};
+
 describe("Mali › Otomatik bağlananlar", () => {
   it("the badge counts only the truly unmatched; the pop-up has a chip for the automatic ties", async () => {
     const t = await hazir();
@@ -73,8 +80,8 @@ describe("Mali › Otomatik bağlananlar", () => {
     const p = await otomatigeAc();
     expect(within(p).getByRole("button", { name: "Otomatik bağlananlar (2)" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(p).getByRole("button", { name: "Tahsilat (1)" }).getAttribute("aria-pressed")).toBe("false");
-    const g = within(p).getByRole("listitem", { name: /Borsan → BORSAN CNC SANAYİ/ });
-    expect(g.textContent).toContain("(M-0003)");
+    const g = satir(p, /Borsan → BORSAN CNC SANAYİ/);
+    expect(g.textContent).toContain("M-0003");
     expect(g.textContent).toContain("1.500,00 TL");
     expect(g.textContent).toContain("2 satır");
     expect(g.textContent).toContain("Neden: ");
@@ -94,7 +101,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const t = await hazir();
     ac(t);
     const p = await otomatigeAc();
-    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    const g = satir(p, /Borsan →/);
     expect(within(g).queryByRole("table")).toBeNull();
     fireEvent.click(within(g).getByRole("button", { name: "Satırları göster" }));
     const tablo = within(g).getByRole("table", { name: "Borsan satırları" });
@@ -108,7 +115,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const t = await hazir();
     ac(t);
     const p = await otomatigeAc();
-    fireEvent.click(within(within(p).getByRole("listitem", { name: /Borsan →/ })).getByRole("button", { name: "Doğru" }));
+    fireEvent.click(within(satir(p, /Borsan →/)).getByRole("button", { name: "Doğru" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0003"));
     expect(satirlar(t)[2]?.[4]).toBe("M-0003");
     expect(satirlar(t)[3]?.[4] ?? "").toBe("");
@@ -119,7 +126,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const t = await hazir();
     ac(t);
     const p = await otomatigeAc();
-    fireEvent.click(within(within(p).getByRole("listitem", { name: /Borsan →/ })).getByRole("button", { name: "Yanlış — ayır" }));
+    fireEvent.click(within(satir(p, /Borsan →/)).getByRole("button", { name: "Yanlış — ayır" }));
     await waitFor(() => expect(JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"))).toContain("borsan|M-0003"));
     expect(JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"))).toContain("eslesmeReddedilen");
     expect(satirlar(t)[1]?.[4] ?? "").toBe("");
@@ -136,7 +143,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     const p = await otomatigeAc();
     t.istek.sifirla();
     t.hava.yazdiktanSonraOku = 1; // the read-back of the write is answered; the later reload is refused (request budget)
-    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    const g = satir(p, /Borsan →/);
     fireEvent.click(within(g).getByRole("button", { name: "Yanlış — ayır" }));
     expect(within(g).getByRole("button", { name: "Doğru" }).hasAttribute("disabled")).toBe(true);
     expect(within(g).getByRole("button", { name: "Yanlış — ayır" }).hasAttribute("disabled")).toBe(true);

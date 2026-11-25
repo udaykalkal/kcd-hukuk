@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { OtomatikGrupSonucu } from "../../../alan/eslesmemis";
 import { Ikon } from "../../app/Ikon";
+import { Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { SatirKaynagi } from "./SatirKaynagi";
 import { SatirTablosu } from "./SatirTablosu";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
@@ -18,28 +19,28 @@ function OtoGrup({ s, turGoster, yazabilir, mesgul, onDogru, onYanlis }: { s: Ot
   const { g } = s;
   const ilk = g.satirlar.find((x) => x.not || x.yer);
   return (
-    <li className="es-grup" aria-label={`${g.etiket} → ${g.muvekkilAdi}`}>
-      <div className="es-ust">
-        <strong className="es-ad">{g.etiket === "" ? "(adsız)" : g.etiket} → {g.muvekkilAdi === "" ? g.muvekkilNo : g.muvekkilAdi} <span className="small muted">({g.muvekkilNo})</span></strong>
-        <span className="es-sag"><span className="es-tutar">{tutarMetni(g.toplam)}</span><span className="small muted">{g.satir} satır{g.yillar.length > 0 ? ` · ${yilAraligi(g.yillar)}` : ""}</span></span>
-      </div>
-      <div className="es-alt">
-        <span className="chip accent" aria-label="Neden">{turGoster ? `${TUR_ADI[s.tur]} · ` : ""}Neden: {g.neden}</span>
-        <span className="es-eylem">
-          {yazabilir ? (
-            <>
-              <button type="button" className="btn primary es-btn" disabled={mesgul} title="Müvekkil numarasını tabloya yazar" onClick={() => onDogru(s)}>Doğru</button>
-              <button type="button" className="btn es-btn" disabled={mesgul} title="Satırlar Eşleşmemiş listesine döner; bir daha otomatik bağlanmaz" onClick={() => onYanlis(s)}>Yanlış — ayır</button>
-            </>
-          ) : null}
-          <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
-        </span>
-      </div>
-      {ilk && !satirlar ? <SatirKaynagi s={ilk} tamSatir /> : null}
-      {satirlar ? (
-        <SatirTablosu ad="otomatik" etiket={`${g.etiket} satırları`} satirlar={g.satirlar} />
-      ) : null}
-    </li>
+    <ListeSatiri
+      sinif="es-grup"
+      ton="yaprak"
+      baslik={<strong>{`${g.etiket === "" ? "(adsız)" : g.etiket} → ${g.muvekkilAdi === "" ? g.muvekkilNo : g.muvekkilAdi}`}</strong>}
+      alt={[g.muvekkilNo, tutarMetni(g.toplam), `${g.satir} satır`, g.yillar.length > 0 ? yilAraligi(g.yillar) : ""].filter((m) => m !== "").join(" · ")}
+      sag={<Kapsul ton="yaprak" baslik={`Neden: ${g.neden}`}>{turGoster ? TUR_ADI[s.tur] : "Neden"}: {g.neden}</Kapsul>}
+      eylemler={
+        <>
+          <span className="es-eylem">
+            {yazabilir ? (
+              <>
+                <button type="button" className="btn primary es-btn" disabled={mesgul} title="Müvekkil numarasını tabloya yazar" onClick={() => onDogru(s)}>Doğru</button>
+                <button type="button" className="btn es-btn" disabled={mesgul} title="Satırlar Eşleşmemiş listesine döner; bir daha otomatik bağlanmaz" onClick={() => onYanlis(s)}>Yanlış — ayır</button>
+              </>
+            ) : null}
+            <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
+          </span>
+          {ilk && !satirlar ? <SatirKaynagi s={ilk} tamSatir /> : null}
+          {satirlar ? <SatirTablosu ad="otomatik" etiket={`${g.etiket} satırları`} satirlar={g.satirlar} /> : null}
+        </>
+      }
+    />
   );
 }
 
@@ -53,7 +54,7 @@ export function OtomatikListe({ gruplar, tekTur, yazabilir, mesgul, onDogru, onY
     <div className="es-oto">
       <p className="small muted">Program bu satırları, yazılan ad tek bir müvekkile uyduğu için kendisi bağladı; tabloya bir şey yazmadı. Doğruysa “Doğru” müvekkil numarasını tabloya yazar; yanlışsa “Yanlış — ayır” satırları Eşleşmemiş listesine geri koyar ve bir daha otomatik bağlamaz.</p>
       {yazabilir && gruplar.length > 0 ? <p className="es-oto-ust"><button type="button" className="btn es-btn" disabled={mesgul} onClick={onHepsi}>Hepsini doğrula</button></p> : null}
-      {gruplar.length === 0 ? <p role="status" className="small">Otomatik bağlanan satır yok.</p> : <ul className="es-liste" aria-label="Otomatik bağlanan gruplar">{gruplar.map((s) => <OtoGrup key={`${s.tur}|${s.g.etiket}`} s={s} turGoster={!tekTur} yazabilir={yazabilir} mesgul={mesgul} onDogru={onDogru} onYanlis={onYanlis} />)}</ul>}
+      {gruplar.length === 0 ? <p role="status" className="small">Otomatik bağlanan satır yok.</p> : <ListeKarti etiket="Otomatik bağlanan gruplar">{gruplar.map((s) => <OtoGrup key={`${s.tur}|${s.g.etiket}`} s={s} turGoster={!tekTur} yazabilir={yazabilir} mesgul={mesgul} onDogru={onDogru} onYanlis={onYanlis} />)}</ListeKarti>}
     </div>
   );
 }

@@ -86,17 +86,25 @@
 .muv-toplam-ic { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
 .muv-toplam-ic b { white-space: nowrap; }
 
-/* ---------- Bilgiler: a two-column definition grid ---------- */
-.muv-tanim { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr) minmax(96px, max-content) minmax(0, 1fr); column-gap: var(--s-4); margin: 0; }
-.muv-tanim dt { padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); color: var(--ink-2); font-size: var(--fs-12); line-height: 20px; }
-.muv-tanim dd { margin: 0; padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); min-width: 0; overflow-wrap: anywhere; }
-.muv-tanim dt.muv-genis-ad { grid-column: 1; }
-.muv-tanim dd.muv-tanim-not { grid-column: 2 / -1; white-space: pre-wrap; }
+/* ---------- Bilgiler ---------- */
+/* the client's facts as Apple's grouped rows: the label grey at the left, the value at the right, a hairline between; on a phone the value sits under the label */
+.muv-tanim { display: grid; grid-template-columns: minmax(96px, max-content) minmax(0, 1fr); column-gap: var(--s-4); margin: 0; }
+.muv-tanim dt { padding: 10px 0; border-top: var(--hair) solid var(--line); color: var(--ink-3); }
+.muv-tanim dd { margin: 0; padding: 10px 0; border-top: var(--hair) solid var(--line); min-width: 0; overflow-wrap: anywhere; text-align: right; }
+.muv-tanim > :first-child, .muv-tanim > :first-child + dd { border-top: 0; }
+.muv-tanim dd.muv-tanim-not { white-space: pre-wrap; text-align: left; }
 
 /* below 900: one column */
 @media (max-width: 899px) {
   .muv-genel { grid-template-columns: minmax(0, 1fr); }
-  .muv-tanim { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
+}
+
+/* phone: the facts stack, label over value */
+@media (max-width: 599px) {
+  .muv-tanim { grid-template-columns: minmax(0, 1fr); }
+  .muv-tanim dt { padding: 10px 0 0; font-size: var(--fs-sub); }
+  .muv-tanim dd { padding: 1px 0 10px; border-top: 0; text-align: left; }
+  .muv-tanim > :first-child { padding-top: 0; }
 }
 
 /* phone: lists lose their side columns; a table row is two lines, title and meta at the left, the amount at the right; no sideways scroll */

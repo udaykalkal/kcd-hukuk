@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { useBekleyen, useBildirim, useKomut, useOturum } from "../kancalar";
+import { Ikon, type IkonAd } from "./Ikon";
 import { yanitGorunumu } from "./yanitGorunumu";
+
+const TOAST_IKONU: Record<string, IkonAd> = { tamam: "onay", bekliyor: "hourglass", kismen: "uyari", hata: "uyari", cakisma: "uyari" };
 
 /**
  * The one renderer of a command's answer (docs/MIMARI.md §3): written (with "Geri al"), refused, waiting, partly
@@ -43,26 +46,29 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
       onFocus={() => setDurak(true)}
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDurak(false); }}
     >
-      <strong>{g.baslik}</strong>
-      {g.satirlar.map((s, i) => (
-        <p key={i} className="small">{s}</p>
-      ))}
-      {son.ek ? (
-        <p className="small" role={son.ek.hata ? "alert" : undefined}>
-          {son.ek.adres ? <a href={son.ek.adres} target="_blank" rel="noopener">{son.ek.metin}</a> : son.ek.metin}
-        </p>
-      ) : null}
-      <div className="btn-row">
+      <span className="toast-ikon" aria-hidden="true"><Ikon ad={TOAST_IKONU[g.tur] ?? "bilgi"} /></span>
+      <div className="toast-metin">
+        <strong>{g.baslik}</strong>
+        {g.satirlar.map((s, i) => (
+          <p key={i} className="small">{s}</p>
+        ))}
+        {son.ek ? (
+          <p className="small" role={son.ek.hata ? "alert" : undefined}>
+            {son.ek.adres ? <a href={son.ek.adres} target="_blank" rel="noopener">{son.ek.metin}</a> : son.ek.metin}
+          </p>
+        ) : null}
+      </div>
+      <div className="toast-eylem">
         {g.geriAl ? (
-          <button type="button" className="btn sm" disabled={calisiyor} onClick={() => void geriAl(son.komutId)}>Geri al</button>
+          <button type="button" className="btn link" disabled={calisiyor} onClick={() => void geriAl(son.komutId)}>Geri al</button>
         ) : null}
         {g.bekleyenId ? (
           <>
-            <button type="button" className="btn sm" onClick={() => void liste.eylem("benimkiniYaz", g.bekleyenId ?? "").then(kapat)}>Benimkini yaz</button>
-            <button type="button" className="btn ghost sm" onClick={() => void liste.eylem("tablodakiniKoru", g.bekleyenId ?? "").then(kapat)}>Tablodakini koru</button>
+            <button type="button" className="btn link" onClick={() => void liste.eylem("benimkiniYaz", g.bekleyenId ?? "").then(kapat)}>Benimkini yaz</button>
+            <button type="button" className="btn link toast-sessiz" onClick={() => void liste.eylem("tablodakiniKoru", g.bekleyenId ?? "").then(kapat)}>Tablodakini koru</button>
           </>
         ) : null}
-        <button type="button" className="btn ghost sm" onClick={kapat}>Kapat</button>
+        <button type="button" className="btn ghost icon sm" aria-label="Kapat" onClick={kapat}><Ikon ad="kapat" sm /></button>
       </div>
     </div>
   );
