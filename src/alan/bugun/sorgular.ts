@@ -99,7 +99,8 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
     const d = v.dosyalar.find((x) => x.kayitNo === no);
     const muvekkil = tarafKisa(v.muvekkiller.find((m) => m.kayitNo === d?.muvekkilNo)?.ad ?? "");
     const taraflar = [muvekkil, tarafKisa(d?.karsi ?? "")].filter((x) => x !== "").join(" – ");
-    return [taraflar, d?.konu ?? "", esas || d?.esas || "", no].filter((x) => x !== "").join(" · ");
+    // the kayıt no stays in the record and in search, never on the row (docs/devir/APPLE-ORNEKLER.md §2)
+    return [taraflar, d?.konu ?? "", esas || d?.esas || ""].filter((x) => x !== "").join(" · ");
   };
   const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();
   /** `gecmis`: a görev about a hearing that has passed (its title says so, or its dosya had a hearing on its day). */

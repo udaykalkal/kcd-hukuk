@@ -10,6 +10,7 @@ import { BelgeSatirlari } from "../belge/BelgeSatirlari";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "../belge/taslakDurum";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { SatirGorunum } from "./DosyaSatiri";
+import { ListeKarti } from "../../ds";
 import { DriveListesi } from "./DriveListesi";
 import { KAPALI_DURUM } from "./IsBlok";
 import { GorevSatiri, NotSatiri, TakvimSatiri } from "./IsSatirlari";
@@ -42,12 +43,9 @@ export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ek
     const l = bulunan.filter((d) => d.grup === g);
     if (l.length === 0) return null;
     return (
-      <section aria-label={baslik}>
-        <h3 className="card-t muv-alt-baslik">{baslik}<span className="count">{l.length}</span></h3>
-        <div className="dl2-satirlar">
-          {l.map((d) => <SatirGorunum key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sekme={SEKME_AD[d.tur]} bugunIso={gun} />)}
-        </div>
-      </section>
+      <ListeKarti key={g} etiket={baslik} baslik={baslik} bilgi={String(l.length)}>
+        {l.map((d) => <SatirGorunum key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sekme={SEKME_AD[d.tur]} bugunIso={gun} />)}
+      </ListeKarti>
     );
   };
   if (satirlar.length === 0) {

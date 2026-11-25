@@ -18,8 +18,7 @@
 .dyh-daha { border-radius: 50%; width: var(--h-ctl); background: var(--tint); color: var(--accent); }
 .dyh-olgu { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); color: var(--ink-3); font-size: var(--fs-13); }
 .dyh-olgu > span + span::before { content: "·"; margin-right: var(--s-2); }
-.dyh-olgu > .dl2-pill + span::before { content: none; }
-.dyh-olgu > .dl2-pill { font-size: var(--fs-12); font-weight: var(--w-600); padding: 2px 10px; }
+.dyh-olgu > .kapsul + span::before { content: none; }
 .dyh-kisi { display: inline-flex; align-items: center; gap: 6px; }
 .dyh-kisi .av { width: 20px; height: 20px; font-size: 10px; }
 .dyh-not { margin: 0; }

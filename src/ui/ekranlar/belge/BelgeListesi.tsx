@@ -88,7 +88,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
         aramaAdi="Belge ara"
         sorgu={f.sorgu}
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
-        filtre={<FiltrePaneli gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} />}
+        filtre={(ek) => <FiltrePaneli gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} ek={ek} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as BelgeSira }) }}
         say={`${gorunen.length} belge`}
         gorunumler={gorunumler}

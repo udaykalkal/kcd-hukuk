@@ -5,22 +5,24 @@
   /* type */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-paper: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
-  /* Apple's type ramp (macOS sizes here, iOS sizes in the phone block below): caption 12, footnote 13, subheadline 13/15,
-     body 15/17, callout 16, headline 17 semibold, title3 20, title2 22, title1 28, large title 28/34 bold */
-  --fs-11: 12px;   /* legacy name, now the floor: nothing is smaller than 12 */
-  --fs-12: 12px;   /* caption: kbd, badges, chart values */
-  --fs-13: 13px;   /* footnote, capsules, a row's meta */
-  --fs-sub: 13px;  /* subheadline: a list row's second line */
-  --fs-14: 15px;   /* body */
-  --fs-callout: 16px;
-  --fs-16: 17px;   /* headline: a card title, a list row's title */
-  --fs-title3: 20px;
-  --fs-20: 22px;   /* title2: a section title */
-  --fs-28: 28px;   /* title1: a record title */
+  /* Apple's two type ramps, one breakpoint (600): macOS sizes here, iOS sizes in the phone block below.
+     macOS: caption 11, footnote/subheadline 12, body 13, list-row title and headline 13-14 semibold, section 15-17,
+     the page title 17 semibold, a record's large title 24 bold, a figure 22. */
+  --fs-11: 11px;   /* caption (macOS) */
+  --fs-12: 11px;   /* caption: kbd, badges, chart values */
+  --fs-13: 12px;   /* footnote: capsules, meta */
+  --fs-sub: 12px;  /* subheadline: a list row's second line */
+  --fs-14: 13px;   /* body */
+  --fs-callout: 13px;
+  --fs-16: 14px;   /* headline: a card title, a list row's title */
+  --fs-title3: 15px;
+  --fs-20: 17px;   /* a section title */
+  --fs-28: 24px;   /* a record's large title */
   --fs-26: var(--fs-28); /* legacy name */
-  --fs-large: 28px; /* large title: the page title in the top bar */
-  --fs-display: 32px; /* the two big dates */
-  --fs-figure: 24px; /* a figure in a tile (Mali, Bugün counts) */
+  --fs-large: 20px; /* the page title in the top bar */
+  --w-large: var(--w-700);
+  --fs-display: 28px; /* the two big dates */
+  --fs-figure: 22px; /* a figure in a tile (Mali, Bugün counts) */
   --fs-paper: 15.5px; /* document text */
   --ls-large: .011em;   /* Apple's tracking: large sizes slightly tight, small sizes slightly open */
   --ls-title: -.019em;
@@ -52,11 +54,11 @@
   --r-menu: 14px;
   --r-pill: 999px;
   --h-ctl: 32px;
-  --h-row: 44px;   /* a list row is never shorter than Apple's touch row */
+  --h-row: 40px;   /* a list row: the density setting (boyut.css: 32 · 40 · 48) on a computer, 44 on a phone */
   --h-touch: 44px;
-  --pad-row-y: 11px;   /* a list row: 11 above and below, 16 at the sides */
-  --pad-row-x: 16px;
-  --pad-card: 16px;
+  --pad-row-y: 7px;    /* a list row: 7 above and below on a computer, 11 on a phone; 14 at the sides */
+  --pad-row-x: 14px;
+  --pad-card: 14px;
   --page-x: 24px;      /* the page margin: 24 on a computer, 16 on a phone */
   --gap-section: 32px;
   --hair: 1px;   /* 0.5 px on a retina screen, see below */
@@ -81,10 +83,15 @@
      place on a white tint (light) or an accent tint with the accent glyph (dark) */
   --rail-bg: light-dark(var(--accent-solid), #000000);
   --rail-ink: light-dark(#FFFFFF, var(--ink-3));
-  --rail-ink-strong: light-dark(#FFFFFF, var(--ink));
-  --rail-chosen: light-dark(rgba(255, 255, 255, .22), color-mix(in srgb, var(--accent-fill) 24%, #1C1C1E));
-  --rail-chosen-ink: light-dark(#FFFFFF, var(--accent));
+  --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
+  /* light: a white tile with the accent glyph and label (a 22 % white tint under white words would drop below 4.5:1 on every accent) */
+  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 50%, #1C1C1E));
+  --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
   --rail-hover: light-dark(rgba(255, 255, 255, .12), rgba(255, 255, 255, .06));
+  --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000);   /* the foot of the column: a subtle gradient, never lighter, so white stays at 4.5:1 */
+  --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
+  --rail-logo-bg: light-dark(#FFFFFF, var(--accent-solid));
+  --rail-logo-fg: light-dark(var(--accent-solid), #FFFFFF);
   --switch-on: light-dark(#34C759, #30D158);   /* Apple's switch is green whatever the look */
   --switch-off: light-dark(rgba(120, 120, 128, .16), rgba(120, 120, 128, .32));
   --bar-glass: color-mix(in srgb, var(--surface) 82%, transparent);   /* the phone tab bar and the top bar: frosted */
@@ -147,9 +154,14 @@
   color-scheme: light;
 }
 
-/* the phone takes iOS's sizes: body 17, subheadline 15, large title 34, and a 16 margin */
+/* the phone takes iOS's ramp (as the approved samples): caption 12, footnote 13, subheadline 15, body 17, headline 17,
+   title3 20, title2 22, title1 28, large title 34 bold; touch rows of 44 with 11 above and below; a 16 margin */
 @media (max-width: 599px) {
-  :root { --fs-14: 17px; --fs-sub: 15px; --fs-large: 34px; --page-x: 16px; }
+  :root {
+    --fs-11: 12px; --fs-12: 12px; --fs-13: 13px; --fs-sub: 15px; --fs-14: 17px; --fs-callout: 16px; --fs-16: 17px;
+    --fs-title3: 20px; --fs-20: 22px; --fs-28: 28px; --fs-large: 34px; --fs-display: 32px; --fs-figure: 20px;
+    --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
+  }
 }
 
 @media (min-resolution: 2dppx) {

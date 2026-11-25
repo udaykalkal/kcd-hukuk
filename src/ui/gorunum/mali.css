@@ -4,9 +4,7 @@
 .mali-grup .card-t { margin: 0; }
 .mali-rakamlar { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .mali-kart { all: unset; display: block; box-sizing: border-box; cursor: pointer; border-radius: var(--r-card); min-width: 0; }
-.mali-kart:hover .ayar-rakam { background: var(--raised); }
 .mali-kart:focus-visible { box-shadow: var(--focus); }
-.mali-kart .ayar-rakam { height: 100%; box-sizing: border-box; }
 .mali-eksi, .mali-eksi b { color: var(--bad); }
 .mali-not { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); }
 .mali-grafikler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
@@ -96,14 +94,6 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mali-tablo .grid tbody tr:hover td.mali-ilk:focus-within { z-index: 1; }
 
 /* Gelir and Masraf dashboards: one row of equal cards, the chart beside the ten who paid most, tables, the age bar */
-.mpk-sira { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--s-3); }
-.mpk { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-4); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
-.mpk-acik { cursor: pointer; }
-.mpk-acik:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
-.mpk-acik:focus-visible { box-shadow: var(--focus); outline: none; }
-.mpk-ad { font-size: var(--fs-13); color: var(--ink-2); }
-.mpk-deger { font-size: var(--fs-20); font-weight: var(--w-600); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
-.mpk-alt { font-size: var(--fs-13); color: var(--ink-3); }
 .mpk-izgara { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-3); align-items: start; }
 .mpk-liste { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); min-width: 0; }
 .mpk-baslik { display: flex; align-items: baseline; gap: var(--s-3); }
@@ -130,11 +120,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mpk-yas-anahtar { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--fs-13); color: var(--ink-2); }
 .mpk-nokta { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--s-2); }
 @media (max-width: 899px) {
-  .mpk-sira { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mpk-izgara { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 599px) {
-  .mpk-sira { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* amounts are ink (a link on an amount shows it is one by an underline on hover); only a balance owed takes the danger tone, with words beside it */

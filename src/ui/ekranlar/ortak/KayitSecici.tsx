@@ -3,6 +3,7 @@ import { baglantiNolari, dosyaBul, dosyaSatirlari, kapandiMi, muvekkilBul, muvek
 import { durumTonu, eslesir, sonrakiBilgi } from "../../../alan/dosya/sorguListe";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { useSorgu } from "../../kancalar";
+import { Kapsul } from "../../ds";
 
 /** What the lawyer chose: one dosya or one müvekkil, by its kayıt no. */
 export interface Secim {
@@ -62,7 +63,7 @@ function DosyaKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string
       <dt>Mahkeme</dt>
       <dd>{nokta(s.merci, s.esas) || "—"}</dd>
       <dt>Durum</dt>
-      <dd>{s.durum ? <span className={`dl2-pill dl2-t-${durumTonu(s.durum)}`}>{s.durum}</span> : "—"}</dd>
+      <dd>{s.durum ? <Kapsul ton={durumTonu(s.durum)}>{s.durum}</Kapsul> : "—"}</dd>
       <dt>Sorumlu</dt>
       <dd>{s.sorumlu || "—"}</dd>
       <dt>Sonraki duruşma</dt>

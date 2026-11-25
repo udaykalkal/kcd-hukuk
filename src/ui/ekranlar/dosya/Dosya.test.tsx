@@ -104,7 +104,7 @@ describe("Dosya page: header and dead controls", () => {
   it("has no Drive link without a folder, shows the status in its tone and the next date in the urgency tone", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
     expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
-    expect(document.querySelector(".dl2-pill.dl2-t-kum")?.textContent).toBe("İstinaf");
+    expect(document.querySelector(".kapsul.t-kum")?.textContent).toBe("İstinaf");
     const satir = screen.getByText(/^Sıradaki:/).closest(".dyh-siradaki");
     expect(satir?.textContent).toContain("24.11.2026 10:30");
   });

@@ -5,35 +5,36 @@
 /* ---------- rail: a solid accent column (light) or black (dark), white glyphs, the chosen place on a tinted tile ---------- */
 .rail {
   width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden;
-  background: var(--rail-bg); color: var(--rail-ink-strong);
-  --logo-bg: var(--rail-chosen);
+  background: linear-gradient(180deg, var(--rail-bg), var(--rail-bg-2)); color: var(--rail-ink-strong);
+  --logo-bg: var(--rail-logo-bg); --logo-fg: var(--rail-logo-fg); --logo-rule: color-mix(in srgb, var(--rail-logo-fg) 70%, transparent);
 }
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 36px; padding: 0 2px 0 6px; margin-bottom: 8px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: var(--ls-title); flex: 1; white-space: nowrap; overflow: hidden; color: var(--rail-ink-strong); display: flex; align-items: center; gap: 10px; }
 .rail .btn.ghost.icon { color: var(--rail-ink); }
 .rail .btn.ghost.icon:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
-.rail-search { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 10px; border-radius: var(--r-field); border: 0; background: var(--rail-hover); color: var(--rail-ink); width: 100%; text-align: left; margin-bottom: 10px; }
-.rail-search:hover { background: var(--rail-chosen); color: var(--rail-ink-strong); }
+.rail-search { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; font-size: 13px; border-radius: var(--r-ctl); border: 0; background: var(--rail-search); color: var(--rail-ink); width: 100%; text-align: left; margin-bottom: 10px; }
+.rail-search:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
+.rail-search .lbl { color: var(--rail-ink); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
 .rail-search .kbd { background: var(--rail-hover); color: var(--rail-ink); border: 0; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
-.nav a { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 10px; border-radius: var(--r-field); color: var(--rail-ink-strong); font-weight: var(--w-500); white-space: nowrap; text-decoration: none; position: relative; }
+.nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--r-field); color: var(--rail-ink-strong); font-weight: var(--w-500); white-space: nowrap; text-decoration: none; position: relative; }
 .nav a:hover { background: var(--rail-hover); color: var(--rail-ink-strong); opacity: 1; }
 .nav a[aria-current="page"] { background: var(--rail-chosen); color: var(--rail-chosen-ink); font-weight: var(--w-600); }
 .nav a .lbl { flex: 1; overflow: hidden; }
-.nav a .ic, .rail-search .ic { color: inherit; width: 22px; height: 22px; }
+.nav a .ic, .rail-search .ic { color: inherit; width: 18px; height: 18px; }
 .nav a:not([aria-current="page"]) .ic { color: var(--rail-ink); }
 .nav-gap { height: 12px; }
 .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .profile { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px; border-radius: var(--r-field); border: 0; background: none; text-align: left; width: 100%; color: var(--rail-ink-strong); }
 .profile:hover { background: var(--rail-hover); }
-.profile .av { background: var(--rail-chosen); color: var(--rail-ink-strong); }
+.profile .av { background: var(--rail-search); color: var(--rail-ink-strong); }
 .profile .who { min-width: 0; flex: 1; display: grid; }
 .profile .who b { font-weight: var(--w-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .profile .who span { font-size: var(--fs-13); color: var(--rail-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .av-sync { position: relative; display: inline-flex; flex: none; }
 /* the quiet sync state (U16): a dot by the profile; the top-bar chip appears only when something waits or failed */
-.sync-dot { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--switch-on); box-shadow: 0 0 0 2px var(--rail-bg); }
+.sync-dot { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--switch-on); box-shadow: 0 0 0 2px var(--rail-bg-2); }
 
 /* collapsed rail: icons only, names as tooltips */
 .app.rail-min .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
@@ -46,10 +47,10 @@
 /* ---------- main surface: the grey canvas, a frosted top bar with a large title ---------- */
 .shell-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--canvas); overflow: hidden; }
 .topbar {
-  display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: 10px var(--page-x) 6px; flex: none; min-width: 0;
+  display: flex; align-items: center; gap: var(--s-3); min-height: 52px; padding: 8px var(--page-x) 4px; flex: none; min-width: 0;
   background: var(--canvas);
 }
-.topbar h1 { font-size: var(--fs-large); line-height: 1.15; font-weight: var(--w-700); letter-spacing: var(--ls-large); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
+.topbar h1 { font-size: var(--fs-large); line-height: 1.2; font-weight: var(--w-large); letter-spacing: var(--ls-large); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 8px; }
 .topbar .tb-r { display: flex; align-items: center; gap: var(--s-2); flex: none; }
 .banner { display: flex; align-items: center; gap: var(--s-2); padding: 8px var(--page-x); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-13); flex: none; }
 .banner .ic { color: var(--warn); }
@@ -103,7 +104,6 @@
   .sheet-f { border-radius: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .btn { min-height: 36px; }
   .toast { bottom: 88px; }
-  .form-grid { grid-template-columns: 1fr; }
   .choices.two { grid-template-columns: 1fr; }
   .split > .splitter { display: none; }
 }

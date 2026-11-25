@@ -6,6 +6,7 @@ import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
+import { ListeKarti } from "../../ds";
 import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
@@ -146,16 +147,19 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         aramaAdi="Hızlı filtre"
         sorgu={f.sorgu}
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
-        filtre={<SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} />}
+        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as Sira }) }}
         ekstra={
           <>
-            <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
-            <div className="seg dl2-bicim">
-              {([["satir", "Satır"], ["kart", "Kart"]] as const).map(([k, ad]) => (
-                <button key={k} type="button" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
-              ))}
+            <div className="field">
+              <span className="label">Liste biçimi</span>
+              <div className="seg dl2-bicim" role="group" aria-label="Liste biçimi">
+                {([["satir", "Satır"], ["kart", "Kart"]] as const).map(([k, ad]) => (
+                  <button key={k} type="button" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
+                ))}
+              </div>
             </div>
+            <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
           </>
         }
         say={`${kayitlar.length} dosya`}
@@ -187,7 +191,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
             {bicim === "kart" ? (
               <div className="dd-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme} bugunIso={zaman} />)}</div>
             ) : (
-              <div className="dl2-satirlar">{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme} bugunIso={zaman} />)}</div>
+              <ListeKarti etiket={`${sekme} listesi`}>{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme} bugunIso={zaman} />)}</ListeKarti>
             )}
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>

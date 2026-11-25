@@ -1,5 +1,5 @@
 import { trKarsilastir } from "../../../cekirdek/sirala";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
@@ -64,8 +64,8 @@ export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): Filtr
   ];
 }
 
-export const MaliFiltre = ({ girdi, durum, guncelle }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) => (
-  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} />
+export const MaliFiltre = ({ girdi, durum, guncelle, ek }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; ek?: ReactNode }) => (
+  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} ek={ek} />
 );
 
 /** The period switch: Bu ay · Bu yıl · Geçen yıl · Tümü · iki tarih arası (two day fields). */

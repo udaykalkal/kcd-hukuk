@@ -1,53 +1,10 @@
-/*
- * The rows of the Dosyalar and Müvekkiller lists (U21, U15). A 4 px rounded bar in the kind's bright colour says what the file is; the right
- * column holds the stage, the person in charge, what comes next in its own tone and the kayıt no, muted. A row is tinted on
- * hover and never underlined.
- */
-.dd-satir, .dd-kart { position: relative; color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; --dd-ton: var(--ton-tas); --dd-fill: var(--ton-tas-fill); }
-.dd-kart::before { content: ""; position: absolute; inset: 9px auto 9px 6px; width: 4px; border-radius: 2px; background: var(--dd-fill); }
-.dd-satir:hover, .dd-kart:hover { background: var(--hover); }
-.dd-satir:hover *, .dd-kart:hover * { text-decoration: none; }
-.dd-satir:focus-visible, .dd-kart:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.dd-satir[aria-disabled], .dd-kart[aria-disabled] { cursor: default; }
-.dd-k-deniz { --dd-ton: var(--ton-deniz); --dd-fill: var(--ton-deniz-fill); }
-.dd-k-kum { --dd-ton: var(--ton-kum); --dd-fill: var(--ton-kum-fill); }
-.dd-k-yaprak { --dd-ton: var(--ton-yaprak); --dd-fill: var(--ton-yaprak-fill); }
-.dd-k-gul { --dd-ton: var(--ton-gul); --dd-fill: var(--ton-gul-fill); }
-.dd-k-gok { --dd-ton: var(--ton-gok); --dd-fill: var(--ton-gok-fill); }
-
-.dd-satir { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); background: none; }
-.dd-satir:last-child { border-bottom: 0; }
-.dd-orta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.dd-l1 { display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-weight: var(--w-600); }
-.dd-kutu { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--dd-fill); color: var(--on-fill); }
-.dd-kutu .ic { width: 18px; height: 18px; }
-.dd-ad, .dd-l2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dd-l2 { color: var(--ink-2); font-size: var(--fs-13); }
-
-.dd-sag { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
-.dd-etiket { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); min-width: 0; }
-.dd-oge { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
-.dd-oge-ana { font-size: var(--fs-14); font-weight: var(--w-600); white-space: nowrap; }
-.dd-oge-alt { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
-.dd-t-deniz { color: var(--ton-deniz); }
-.dd-t-kiremit { color: var(--ton-kiremit); }
-.dd-t-kum { color: var(--ton-kum); }
-.dd-t-gok { color: var(--ton-gok); }
-.dd-t-tas { color: var(--ton-tas); }
-.dd-no { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
-
+/* The card view of Dosyalar: the same bar, title, second line and capsule as a row (ds/Liste), one card per dosya. */
 .dd-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-3); }
-.dd-kart { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--s-3) var(--s-3) var(--s-3) calc(var(--s-3) + 4px); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
-.dd-kart .dd-l1 { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-/* a card and a row on a phone: the stage, the person, what comes next and the kayıt no run on in one wrapping line */
-.dd-kart .dd-sag { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
-.dd-kart .dd-oge { flex-direction: row; align-items: baseline; gap: var(--s-2); }
-@media (max-width: 599px) {
-  .dd-satir { grid-template-columns: auto minmax(0, 1fr); gap: var(--s-1) var(--s-3); }
-  .dd-satir .dd-sag { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--s-1) var(--s-3); }
-  .dd-satir .dd-oge { flex-direction: row; align-items: baseline; gap: var(--s-2); }
-}
+.dd-kart { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--pad-card) var(--pad-card) var(--pad-card) calc(var(--pad-card) + 8px); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink); text-decoration: none; overflow: hidden; }
+.dd-kart::before { content: ""; position: absolute; inset: 14px auto 14px 10px; width: 4px; border-radius: 2px; background: var(--ton-f); }
+a.dd-kart:hover { text-decoration: none; opacity: 1; }
+a.dd-kart:hover .ls-t { color: var(--accent); }
+.dd-kart-sag:not(:empty) { margin-top: var(--s-2); }
 
 /* the court group of the filter panel is long: its own search box and a short scrolling list */
 .dl2-grup-ara { margin-bottom: var(--s-1); }

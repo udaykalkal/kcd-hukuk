@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
-import { Pencere, Rakam, SayfaliListe } from "../../ds";
+import { Pencere, RakamKarti, RakamKutusu, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
@@ -283,11 +283,11 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const toplamMetni = tutarMetni(rakam.toplam);
   return (
     <div className="es" aria-label="Eşleşmemiş kayıtlar">
-      <div className="es-rakamlar">
-        <Rakam sayi={rakam.satir} ad={rakam.adi} />
-        <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
-        <Rakam sayi={rakam.ad} ad={rakam.adSayi} />
-      </div>
+      <RakamKarti>
+        <RakamKutusu ad={rakam.adi} deger={rakam.satir.toLocaleString("tr-TR")} />
+        <RakamKutusu ad="toplam tutar" deger={toplamMetni === "" ? "—" : toplamMetni} />
+        <RakamKutusu ad={rakam.adSayi} deger={rakam.ad.toLocaleString("tr-TR")} />
+      </RakamKarti>
       <p className="small muted">Adı tek bir müvekkile uyan para satırlarını program kendisi bağlar (“Otomatik bağlananlar”, gözden geçirmeniz için); kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
       <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
       {durumSatiri}

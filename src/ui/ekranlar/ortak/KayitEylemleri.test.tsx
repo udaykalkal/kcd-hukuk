@@ -66,7 +66,7 @@ describe("Bugün: görev", () => {
     expect(satirlar(t, UYG, "GÖREVLER")[0]?.DURUM).toBe("Tamamlandı");
     const ajanda = screen.getByRole("region", { name: "Ajanda" });
     const satir = within(ajanda).getByText("Dilekçeyi yaz").closest("li");
-    expect(satir?.className).toContain("ke-bitti-satir");
+    expect(satir?.className).toContain("bitti");
     expect(satir?.textContent).toContain("Tamamlandı 23.11");
     expect((within(ajanda).getByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" }) as HTMLInputElement).checked).toBe(true);
     await act(async () => {

@@ -44,18 +44,21 @@ function ac(o: OfisIzgara | null = okuma) {
   );
 }
 
-const adlar = () => screen.getAllByText(/^M-\d{4}$/).map((e) => e.closest("a")?.querySelector(".dd-ad")?.textContent);
+const satirDe = (no: string) => document.querySelector(`a[href="#dosyalar?m=${no}"]`) as HTMLElement | null;
+const adlar = () => Array.from(document.querySelectorAll("a.ls-ana")).map((a) => a.querySelector(".ls-t")?.textContent);
 
 describe("MuvekkillerListesi", () => {
-  it("a row is two lines: its kind icon tile, the name, then running dosyalar and the next date; the kayıt no is at the right", () => {
+  it("a row is two lines: the name, then running dosyalar and the next date; the kayıt no is not on the row, the link carries it", () => {
     ac();
-    const satir = screen.getByText("M-0003").closest("a") as HTMLElement;
+    const satir = satirDe("M-0003") as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?m=M-0003");
     expect(within(satir).getByText("Zeki Ltd.")).toBeTruthy();
     expect(within(satir).getByText("2 süren dosya · sıradaki 3 Ara")).toBeTruthy();
-    // a company has the building, a person the person icon
-    expect(satir.querySelector(".dd-kutu svg path")?.getAttribute("d")).toContain("M6 5h.01");
-    expect((screen.getByText("M-0001").closest("a") as HTMLElement).querySelector(".dd-kutu svg path")?.getAttribute("d")).not.toContain("M6 5h.01");
+    expect(satir.textContent).not.toContain("M-0003");
+    // no icon tile any more: a coloured bar (müvekkil tone) and nothing else on the left
+    expect(satir.querySelector(".dd-kutu")).toBeNull();
+    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-gok");
+    expect(satirDe("M-0001")).toBeTruthy();
   });
 
   it("names are in Turkish order (Ü after U, Ğ after G) and a name typed in capitals shows in title case", () => {
@@ -66,6 +69,7 @@ describe("MuvekkillerListesi", () => {
 
   it("the sort select names the order that is applied, and 'Kayıt no' reorders", () => {
     ac();
+    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
     const sira = screen.getByLabelText("Sırala") as HTMLSelectElement;
     expect(within(sira).getByRole("option", { name: "Ad (A–Z)" })).toBeTruthy();
     expect(sira.value).toBe("ad");

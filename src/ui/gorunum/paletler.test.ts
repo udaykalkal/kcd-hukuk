@@ -56,7 +56,7 @@ describe.each(PALETLER)("palette %s", (ad) => {
       }
     });
 
-    it("keeps a tone readable on its own wash (a chip)", () => {
+    it("keeps a tone readable on its own wash (a chip, the list capsule of liste.css)", () => {
       const doldur: [string, string, string][] = [
         ["--good", al(ORTAK, "--good"), al(ORTAK, "--good-fill")],
         ...(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t): [string, string, string] => [`--ton-${t}`, al(blk, `--ton-${t}`), al(blk, `--ton-${t}-fill`)]),

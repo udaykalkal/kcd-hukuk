@@ -13,6 +13,7 @@ import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
 import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { Kapsul } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -130,7 +131,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
       </div>
       <p className="dyh-olgu">
-        {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
+        {durum ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
         <span className="num">{g.kayit}</span>
         <span>{TUR_AD[g.tur]}</span>
         {h("buro") ? <span>{h("buro")}</span> : null}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Suzgec } from "../../../alan/dosya/sorguListe";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu, type Secenek } from "../ortak/FiltrePaneli";
 
@@ -38,6 +39,6 @@ export function SuzgecCipleri({ f, onF }: { f: Suzgec; onF: (f: Suzgec) => void 
 }
 
 /** "Filtreler" of a Dosyalar or Müvekkiller list: the shared panel with the groups this list has choices for. */
-export function SuzgecPaneli({ f, onF, secenekler }: { f: Suzgec; onF: (f: Suzgec) => void; secenekler: SuzgecSecenekleri }) {
-  return <FiltrePaneli gruplar={gruplar(f, secenekler)} onDegis={(id, secili) => onF({ ...f, [id]: secili })} onTemizle={() => onF({ ...f, ...BOSALT })} />;
+export function SuzgecPaneli({ f, onF, secenekler, ek }: { f: Suzgec; onF: (f: Suzgec) => void; secenekler: SuzgecSecenekleri; ek?: ReactNode }) {
+  return <FiltrePaneli gruplar={gruplar(f, secenekler)} onDegis={(id, secili) => onF({ ...f, [id]: secili })} onTemizle={() => onF({ ...f, ...BOSALT })} ek={ek} />;
 }

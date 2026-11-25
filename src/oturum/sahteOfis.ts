@@ -35,13 +35,13 @@ function maliKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>): Rec
   return cikti;
 }
 
-/** "@+N" is the day N days from `bugun` as GG.AA.YYYY, "@@+N" the same as YYYY-AA-GG (the way the program writes a task's date). */
+/** "@+N" is the day N days from `bugun` as GG.AA.YYYY, "@@+N" the same as YYYY-AA-GG (the way the program writes a task's date); what follows (" 10:30") stays. */
 function vitrinTarihi(deger: string, bugun: Date): string {
-  const m = /^(@@?)([+-]\d+)$/.exec(deger);
+  const m = /^(@@?)([+-]\d+)(.*)$/.exec(deger);
   if (!m) return deger;
   const g = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + Number(m[2]));
   const iki = (n: number) => String(n).padStart(2, "0");
-  return m[1] === "@@" ? `${g.getFullYear()}-${iki(g.getMonth() + 1)}-${iki(g.getDate())}` : `${iki(g.getDate())}.${iki(g.getMonth() + 1)}.${g.getFullYear()}`;
+  return (m[1] === "@@" ? `${g.getFullYear()}-${iki(g.getMonth() + 1)}-${iki(g.getDate())}` : `${iki(g.getDate())}.${iki(g.getMonth() + 1)}.${g.getFullYear()}`) + (m[3] ?? "");
 }
 
 /**

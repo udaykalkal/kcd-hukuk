@@ -23,6 +23,7 @@ import { BelgelerSekmesi, DosyalarSekmesi, IsSekmesi, TakvimSekmesi } from "./Mu
 import { Serit } from "./MuvekkilSerit";
 import { muvekkilOzeti } from "./MuvekkilVeri";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { Kapsul } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -85,7 +86,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             <div className="dh">
               <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
               <h2 className="dh-title muv-baslik" title={gorunenTaraf(birlesmis.ad)}>{gorunenTaraf(birlesmis.ad) || no}</h2>
-              <p className="dyh-olgu"><span className="dl2-pill dl2-t-pasif">Birleştirildi</span><span className="num">{no}</span></p>
+              <p className="dyh-olgu"><Kapsul ton="tas">Birleştirildi</Kapsul><span className="num">{no}</span></p>
             </div>
             <p className="muv-uyari muv-birlesti" role="status">
               {birlesmis.hedef ? <>Bu kayıt <a href={`#dosyalar?m=${encodeURIComponent(birlesmis.hedef)}`}>{birlesmis.hedef}</a> ile birleştirildi.</> : "Bu kayıt başka bir kayıtla birleştirildi."} Dosyalar, işler ve mali kayıtlar orada görünür.
@@ -167,7 +168,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
               <a className="dyh-geri" href="#muvekkiller"><Ikon ad="chevL" sm />Müvekkiller</a>
               <h2 className="dh-title muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
               <p className="dyh-olgu">
-                {m.durum ? <span className={`dl2-pill dl2-t-${durumTonu(m.durum)}`}>{m.durum}</span> : null}
+                {m.durum ? <Kapsul ton={durumTonu(m.durum)}>{m.durum}</Kapsul> : null}
                 <span className="num">{kayit}</span>
                 {m.tur ? <span>{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
                 {m.buro ? <span>{m.buro}</span> : null}

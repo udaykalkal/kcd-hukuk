@@ -6,7 +6,7 @@
 .muv-page .dosya-in { max-width: 1320px; margin: 0 auto; width: 100%; box-sizing: border-box; }
 .muv-page .tabs { margin-top: var(--s-5); }
 .muv-page .tab-body { padding-top: var(--s-4); }
-.muv-page .dl2-arac { margin-bottom: var(--s-3); }
+.muv-page .lc { margin-bottom: var(--s-3); }
 
 /* ---------- header ---------- */
 .muv-baslik { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }

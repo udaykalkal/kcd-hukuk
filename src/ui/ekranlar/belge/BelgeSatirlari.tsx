@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import type { Ton } from "../../../alan/dosya/sorguListe";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
-import { Ayrik, Kutu, Rozet } from "../dosya/DosyaSatiri";
+import { ayrik } from "../dosya/DosyaSatiri";
+import { ListeKarti, ListeSatiri } from "../../ds";
 import { dosyaAdresi } from "../dosya/DriveListesi";
 import { belgeIkonu, EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
@@ -36,36 +37,26 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
   const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
   return (
     <>
-      <div className="dl2-satirlar">
+      <ListeKarti etiket="Belgeler">
         {satirlar.map((s) => {
           const t = satirinTaslagi(s, taslaklar);
           const drive = s.driveId ? dosyaAdresi(s.driveId) : "";
           const pencere = t ? `#belgeler?b=${encodeURIComponent(t.id)}` : "";
           const kayitli = s.kayitNo !== null;
-          const ac = (
-            <>
-              <span className="dl2-l1">{kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}</span>
-              <span className="dl2-l2"><Ayrik parcalar={kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]} /></span>
-            </>
-          );
           // a saved paper opens the preview pane inside the program; the Drive file is one button away
-          const onizleme = !pencere && drive && onSec;
+          const onizleme = !pencere && drive && onSec ? () => onSec(s) : undefined;
           return (
-            <div key={s.kayitNo ?? s.taslakId} className={s.kayitNo && s.kayitNo === acikSatir ? "dl2-satir bl-satir bl-secili" : "dl2-satir bl-satir"}>
-              <Kutu ton={TON[s.durum]} ikon={belgeIkonu(s.tur)} />
-              {pencere ? (
-                <a className="dl2-orta bl-ac" href={pencere}>{ac}</a>
-              ) : onizleme ? (
-                <button type="button" className="dl2-orta bl-ac" aria-pressed={s.kayitNo === acikSatir} onClick={() => onSec(s)}>{ac}</button>
-              ) : drive ? (
-                <a className="dl2-orta bl-ac" href={drive} target="_blank" rel="noopener">{ac}</a>
-              ) : (
-                <span className="dl2-orta bl-ac">{ac}</span>
-              )}
-              <span className="dl2-sag">
-                <BelgeDurum d={satirDurumu(s, t)} />
-                <Rozet ad={s.kim} />
-                {s.neZaman ? <span className="dl2-ts">{gun(s.neZaman)}</span> : null}
+            <ListeSatiri
+              key={s.kayitNo ?? s.taslakId}
+              ton={TON[s.durum]}
+              baslik={kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}
+              alt={ayrik([...(kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]), s.kim, s.neZaman ? gun(s.neZaman) : ""])}
+              sag={<BelgeDurum d={satirDurumu(s, t)} />}
+              href={pencere || (onizleme ? undefined : drive) || undefined}
+              yeniSekme={!pencere && !onizleme && Boolean(drive)}
+              onClick={pencere ? undefined : onizleme}
+              secili={onizleme ? s.kayitNo === acikSatir : undefined}
+              eylemler={
                 <AcilirMenu etiket="⋯" ad={`${s.ad} işlemleri`} sinif="btn ghost icon">
                   {(kapat) => (
                     <>
@@ -85,11 +76,11 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
                     </>
                   )}
                 </AcilirMenu>
-              </span>
-            </div>
+              }
+            />
           );
         })}
-      </div>
+      </ListeKarti>
       {acik && secili ? <BelgeKayitPenceresi eylem={acik.eylem} satir={secili} bugun={bugun} onKapat={() => setAcik(null)} /> : null}
     </>
   );

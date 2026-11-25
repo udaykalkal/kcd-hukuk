@@ -319,7 +319,7 @@ describe("Takvim: phone", () => {
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
     expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
     expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: "Duruşma" })).toBeTruthy();
-    expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: /^Filtreler/ })).toBeTruthy();
+    expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
   });
 
   it("the week is an agenda of seven days, the month a grid of dots with the chosen day below", async () => {

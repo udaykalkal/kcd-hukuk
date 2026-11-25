@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
+import { Ikon } from "../../app/Ikon";
 
 export interface Secenek {
   deger: string;
@@ -62,7 +63,7 @@ export function FiltreCipleri({ gruplar, onDegis, onTemizle }: Ortak) {
  * The choices apply as they are made; "Kapat" only closes. Escape, a click outside and "Kapat" return focus to the button.
  * Every list screen (Dosyalar, Belgeler, ...) draws its filters with this one panel.
  */
-export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
+export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** What the list bar hands the sheet: sort, view, the screen's own switches. */ ek?: ReactNode }) {
   const [acik, setAcik] = useState(false);
   const dugme = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -114,13 +115,15 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
   return (
     <div className="dl2-suzgec">
       <button ref={dugme} type="button" className="btn dl2-ac" aria-haspopup="dialog" aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
-        {sayi > 0 ? `Filtreler · ${sayi}` : "Filtreler"}
+        <Ikon ad="filtre" />
+        {sayi > 0 ? `Filtre · ${sayi}` : "Filtre"}
       </button>
       {acik ? (
         <>
           <div className="dl2-perde" aria-hidden="true" />
-          <div ref={panel} className="dl2-panel" role="dialog" aria-label="Filtreler" tabIndex={-1}>
+          <div ref={panel} className="dl2-panel" role="dialog" aria-label="Filtre" tabIndex={-1}>
             <div className="dl2-panel-ic">
+              {ek ? <div className="dl2-ek">{ek}</div> : null}
               {gruplar.map((g) => {
                 if (g.secenekler.length === 0) return null;
                 const q = (arama[g.id] ?? "").trim().toLocaleLowerCase("tr");

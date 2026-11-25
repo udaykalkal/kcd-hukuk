@@ -7,10 +7,10 @@
  },
  "dosyaListesiId0000001": {
   "DAVALAR": [
-   { "KCD NO": "D-0003", "MÜVEKKİL": "Borsan CNC Sanayi", "MÜVEKKİL NO": "M-0002", "DURUM": "Derdest", "MAHKEME": "İstanbul 3. Asliye Ticaret Mahkemesi", "ESAS NO": "2026/412", "KARŞI TARAF": "Deneme Ltd" },
-   { "KCD NO": "D-0004", "MÜVEKKİL": "Yıldız Gıda A.Ş.", "MÜVEKKİL NO": "M-0005", "DURUM": "Derdest", "MAHKEME": "İstanbul 12. İş Mahkemesi", "ESAS NO": "2025/1187", "KARŞI TARAF": "Mehmet Kaya" },
-   { "KCD NO": "D-0005", "MÜVEKKİL": "Selin Aksoy", "MÜVEKKİL NO": "M-0008", "DURUM": "İstinaf", "MAHKEME": "Ankara 4. Aile Mahkemesi", "ESAS NO": "2025/640", "KARŞI TARAF": "Kerem Aksoy" },
-   { "KCD NO": "D-0006", "MÜVEKKİL": "APS Teknoloji A.Ş.", "MÜVEKKİL NO": "M-0004", "DURUM": "Derdest", "MAHKEME": "İstanbul 7. Asliye Hukuk Mahkemesi", "ESAS NO": "2026/95", "KARŞI TARAF": "Ece İnşaat" }
+   { "KCD NO": "D-0003", "DURUŞMA TARİHİ": "@+0 16:30", "MÜVEKKİL": "Borsan CNC Sanayi", "MÜVEKKİL NO": "M-0002", "DURUM": "Derdest", "MAHKEME": "İstanbul 3. Asliye Ticaret Mahkemesi", "ESAS NO": "2026/412", "KARŞI TARAF": "Deneme Ltd" },
+   { "KCD NO": "D-0004", "DURUŞMA TARİHİ": "@+1 09:40", "MÜVEKKİL": "Yıldız Gıda A.Ş.", "MÜVEKKİL NO": "M-0005", "DURUM": "Derdest", "MAHKEME": "İstanbul 12. İş Mahkemesi", "ESAS NO": "2025/1187", "KARŞI TARAF": "Mehmet Kaya", "SÜRELİ İŞ": "@+9" },
+   { "KCD NO": "D-0005", "DURUŞMA TARİHİ": "@+6 11:00", "MÜVEKKİL": "Selin Aksoy", "MÜVEKKİL NO": "M-0008", "DURUM": "İstinaf", "MAHKEME": "Ankara 4. Aile Mahkemesi", "ESAS NO": "2025/640", "KARŞI TARAF": "Kerem Aksoy" },
+   { "KCD NO": "D-0006", "DURUŞMA TARİHİ": "@-2 14:15", "MÜVEKKİL": "APS Teknoloji A.Ş.", "MÜVEKKİL NO": "M-0004", "DURUM": "Derdest", "MAHKEME": "İstanbul 7. Asliye Hukuk Mahkemesi", "ESAS NO": "2026/95", "KARŞI TARAF": "Ece İnşaat" }
   ],
   "İCRA": [
    { "KCD NO": "İ-0001", "MÜVEKKİL": "Yıldız Tekstil Ltd. Şti.", "MÜVEKKİL NO": "M-0006", "DURUM": "Derdest", "MAHKEME": "İstanbul 21. İcra Dairesi", "ESAS NO": "2026/3310", "KARŞI TARAF": "Ece İnşaat" }
