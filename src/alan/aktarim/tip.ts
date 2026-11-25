@@ -151,33 +151,46 @@ export interface OlasiCift {
   etiketler: { ad: string; sayi: number }[];
   /** Why they are offered: a label fitted both, their cleaned names are equal or one begins with the other, or both. */
   sebep: "etiket" | "ad" | "ikisi";
-  /** The number a label that fitted the whole group was tied to (the lowest), and the rows it took. */
-  kazanan?: string;
-  satirlar?: number;
 }
 
 /** One check the first load must pass (docs/VERITABANI.md §8.2d). */
 export interface Denetim {
   ad: string;
   gecti: boolean;
+  /** False for a finding that is shown and counted but does not close the write (default true). */
+  engelleyici?: boolean;
   beklenen: number;
   bulunan: number;
   /** What differs, when the check failed. */
   ayrinti?: string;
 }
 
-/** A müvekkil record made from a Gelir or Masraf label (or a dosya's label) that fitted no one. */
-export interface OlusturulanMuvekkil {
-  id: string;
-  ad: string;
-  /** The labels behind it, with the rows each has. */
-  etiketler: { ad: string; sayi: number }[];
-  /** Rows tied to it, and the amounts: tahsilat net and masraf gider in lira kuruş. */
+/** The program's suggestion for a name it did not tie: never applied, a person accepts it or not. */
+export interface Oneri {
+  muvekkil: string;
+  neden: "kismi" | "taraf" | "ciftGrup";
+  aciklama: string;
+}
+
+/** The rows that carry one typed name and are not tied to a müvekkil. */
+export interface EslesmemisGrup {
+  etiket: string;
   satir: number;
-  tahsilat: number;
-  masraf: number;
-  /** The label is a common noun ("Arabuluculuk", "İhtiyari"): a person sees these first. */
-  etiketGibi: boolean;
+  /** Money by currency in kuruş (tahsilat net, masraf gider, anlaşma and taksit tutar). */
+  toplam: Record<string, number>;
+  /** Money received in a masraf ledger (avans), by currency. */
+  avans?: Record<string, number>;
+  yillar: string[];
+  oneri?: Oneri;
+  /** The first five numbers. */
+  ornekler: string[];
+}
+
+export interface EslesmemisTur {
+  satir: number;
+  toplam: Record<string, number>;
+  /** Biggest total first. */
+  gruplar: EslesmemisGrup[];
 }
 
 export interface Baglanamayan {
@@ -212,16 +225,19 @@ export interface Rapor {
   okunmayanSekmeler: OkunmayanSekme[];
   /** Names tied to a müvekkil by a whole-word part of its name: marked `muvekkilEslesme: "kismi"` on the record. */
   kismiEslesmeler: KismiEslesme[];
-  /** Rows tied to a müvekkil, by how: `ad`, `kismi`, `dosya`, `taraf`, `ciftGrup`, `olusturuldu`. */
+  /** Rows tied to a müvekkil, by how: `numara`, `ad`, `dosya`; and the rows left `yok` (eşleşmemiş). */
   eslesmeYontemleri: Record<string, number>;
-  olusturulanMuvekkiller: OlusturulanMuvekkil[];
+  /** Money rows (and dosyalar) that stayed "Eşleşmemiş", per kind, grouped by the typed name. A person ties them in the program. */
+  eslesmemis: Record<string, EslesmemisTur>;
+  /** Rows that hang on a dosya whose müvekkil is not tied: reachable through the dosya, not lost. */
+  eslesmemisDosyayaBagli: Record<string, number>;
   /** The only rows allowed to remain without a müvekkil, with the reason. The aim is none. */
   baglanamayanlar: Baglanamayan[];
   /** Rows whose own dosya decided over what their label said. */
   dosyaKazandilar: DosyaKazandi[];
   denetimler: Denetim[];
   /** Per kind: records tied to a müvekkil, and all records. */
-  baglanti: Record<string, { bagli: number; toplam: number }>;
+  baglanti: Record<string, { bagli: number; toplam: number; eslesmemis?: number }>;
   /** Pairs of müvekkil records that may be one client. */
   olasiCiftMuvekkiller: OlasiCift[];
   /** Who or what wrote lines but is not on the team (a script, a former user, the owner): each distinct text with its count. Not questions. */

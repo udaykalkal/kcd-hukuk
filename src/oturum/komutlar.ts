@@ -7,6 +7,7 @@ import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
+import { kayitMuvekkileBagla } from "../alan/eslesmemis/komut";
 import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
@@ -92,6 +93,7 @@ export const KOMUTLAR = {
   makbuzdanMasraf,
   tahsilatKaydet,
   tahsilatDuzenle,
+  kayitMuvekkileBagla,
   tahsilatSil,
   anlasmaKaydet,
   taksitDegistir,
@@ -124,7 +126,7 @@ const OLAY_ADI: Record<string, string> = {
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
-  yazimDuzelt: "Yazım düzeltildi", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
+  yazimDuzelt: "Yazım düzeltildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 

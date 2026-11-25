@@ -95,11 +95,12 @@ export function bagliCoz(dosyalar: readonly Kayit[], topla: Toplayici, kimlikSon
   }
 }
 
-/** Müvekkil pairs whose cleaned names are equal, or one begins (whole words) with the other: offered as possible duplicates. */
-export function ciftAdlar(muvekkiller: readonly Kayit[], topla: Toplayici): void {
-  const l = muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", w: sozcukler(typeof m.ad === "string" ? m.ad : "") })).filter((m) => m.w.length > 0 && m.w.join("").length >= 3);
+/** Müvekkil pairs whose cleaned names are equal, or one begins (whole words) with the other: possible duplicates. */
+export function adCiftleri(muvekkiller: readonly { id: string; ad: string }[]): [{ id: string; ad: string }, { id: string; ad: string }][] {
+  const l = muvekkiller.map((m) => ({ id: m.id, ad: m.ad, w: sozcukler(m.ad) })).filter((m) => m.w.length > 0 && m.w.join("").length >= 3);
   const kova = new Map<string, typeof l>();
   for (const m of l) kova.set(m.w[0] ?? "", [...(kova.get(m.w[0] ?? "") ?? []), m]);
+  const cikti: [{ id: string; ad: string }, { id: string; ad: string }][] = [];
   for (const grup of kova.values()) {
     for (let i = 0; i < grup.length; i++) {
       for (let j = i + 1; j < grup.length; j++) {
@@ -108,8 +109,14 @@ export function ciftAdlar(muvekkiller: readonly Kayit[], topla: Toplayici): void
         if (!a || !b) continue;
         const kisa = a.w.length <= b.w.length ? a.w : b.w;
         const uzun = a.w.length <= b.w.length ? b.w : a.w;
-        if (kisa.every((w, k) => uzun[k] === w)) topla.olasiCift({ id: a.id, ad: a.ad }, { id: b.id, ad: b.ad });
+        if (kisa.every((w, k) => uzun[k] === w)) cikti.push([{ id: a.id, ad: a.ad }, { id: b.id, ad: b.ad }]);
       }
     }
   }
+  return cikti;
+}
+
+/** The same pairs, recorded for the report. */
+export function ciftAdlar(muvekkiller: readonly Kayit[], topla: Toplayici): void {
+  for (const [a, b] of adCiftleri(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" })))) topla.olasiCift(a, b);
 }

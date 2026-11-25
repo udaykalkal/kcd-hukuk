@@ -3,6 +3,7 @@ import { MASRAF_YARDIMCI } from "../../sema/tur";
 import { anahtar } from "../yazim/harf";
 import { baglantiSayilari, denetimleriKos } from "./denetim";
 import { muvekkilEndeksi } from "./endeks";
+import { eslesmemisRaporu } from "./eslesmemis";
 import { bagliCoz, ciftAdlar, kismiIndeksiKur } from "./eslesme";
 import { muvekkilEsle } from "./muvekkilEsle";
 import { baglantiKoleksiyonlari, sayaclarKur } from "./baglanti";
@@ -189,7 +190,8 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   const ozetler = muvekkilEndeksi(koleksiyonlar);
   if (ozetler.length) koleksiyonlar.muvekkilOzetleri = ozetler;
   topla.baglanti = baglantiSayilari(koleksiyonlar);
-  topla.denetimler = denetimleriKos(g, koleksiyonlar, ozetler, topla.atlananlar);
+  topla.denetimler = denetimleriKos(g, koleksiyonlar, ozetler, topla.atlananlar, topla.baglanamayanlar);
+  topla.eslesmemis = eslesmemisRaporu(koleksiyonlar);
 
   // links that point to no record
   const var_ = new Map<string, Set<string>>();

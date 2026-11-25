@@ -1,4 +1,4 @@
-import type { AtlananSatir, Baglanamayan, BosKoleksiyon, Denetim, DosyaKazandi, KismiEslesme, OlasiCift, OlusturulanMuvekkil, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+import type { AtlananSatir, EslesmemisTur, Baglanamayan, BosKoleksiyon, Denetim, DosyaKazandi, KismiEslesme, OlasiCift, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
 
 /** Rules that only change how a value is stored: counted, not listed among the corrections. */
 export const BICIM_KURALLARI: readonly string[] = ["tarih", "saat", "para", "sayi", "drive", "kayitNo"];
@@ -67,11 +67,12 @@ export class Toplayici {
   private readonly ciftler = new Map<string, OlasiCift>();
   private readonly yazanlar = new Map<string, number>();
   readonly eslesmeYontemleri: Record<string, number> = {};
-  olusturulanMuvekkiller: OlusturulanMuvekkil[] = [];
+  eslesmemis: Record<string, EslesmemisTur> = {};
+  eslesmemisDosyayaBagli: Record<string, number> = {};
   readonly baglanamayanlar: Baglanamayan[] = [];
   readonly dosyaKazandilar: DosyaKazandi[] = [];
   denetimler: Denetim[] = [];
-  baglanti: Record<string, { bagli: number; toplam: number }> = {};
+  baglanti: Record<string, { bagli: number; toplam: number; eslesmemis?: number }> = {};
   readonly bagliOzeti = { numara: 0, mahkemeEsas: 0, esas: 0, metin: 0 };
 
   kismiEslesme(ad: string, muvekkil: string, muvekkilAdi: string): void {
@@ -105,20 +106,6 @@ export class Toplayici {
     // only a pair whose NAMES are alike counts: a label that fits both is no proof that they are one client
     const c = this.ciftler.get(`${x}\u0000${y}`);
     return c !== undefined && c.sebep !== "etiket";
-  }
-
-  /** A label fitting a whole group of possible duplicates was tied to its lowest number: the pairs of the group note it. */
-  ciftGrubaSatir(idler: readonly string[], kazanan: string): void {
-    for (let i = 0; i < idler.length; i++) {
-      for (let j = i + 1; j < idler.length; j++) {
-        const [x, y] = (idler[i] ?? "") < (idler[j] ?? "") ? [idler[i], idler[j]] : [idler[j], idler[i]];
-        const c = this.ciftler.get(`${x}\u0000${y}`);
-        if (c) {
-          c.kazanan = kazanan;
-          c.satirlar = (c.satirlar ?? 0) + 1;
-        }
-      }
-    }
   }
 
   ekipDisiYazan(deger: string): void {
@@ -177,7 +164,8 @@ export class Toplayici {
       okunmayanSekmeler: this.okunmayanSekmeler,
       bosKoleksiyonlar: this.bosKoleksiyonlar,
       eslesmeYontemleri: this.eslesmeYontemleri,
-      olusturulanMuvekkiller: this.olusturulanMuvekkiller,
+      eslesmemis: this.eslesmemis,
+      eslesmemisDosyayaBagli: this.eslesmemisDosyayaBagli,
       baglanamayanlar: this.baglanamayanlar,
       dosyaKazandilar: this.dosyaKazandilar,
       denetimler: this.denetimler,

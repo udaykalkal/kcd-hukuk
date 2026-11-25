@@ -7,6 +7,9 @@ export function muvekkilleriOku(r: Kayit): string[] {
 }
 
 type Para = Record<string, number>;
+
+/** The id of the one extra document that holds the sums of the rows that are not tied to a müvekkil. */
+export const ESLESMEMIS = "eslesmemis";
 const ekle = (p: Para, birim: string, kurus: number): void => {
   p[birim] = (p[birim] ?? 0) + kurus;
 };
@@ -63,7 +66,12 @@ const TARIH_ALANI: Readonly<Record<string, string>> = { durusmalar: "tarih", gor
  */
 export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): Kayit[] {
   const b = new Map<string, Birikim>();
-  const varlar = new Set((k.muvekkiller ?? []).map((m) => m.id));
+  const varlar = new Set([...(k.muvekkiller ?? []).map((m) => m.id), ESLESMEMIS]);
+  /** The müvekkil numbers a row counts under; a money row that is "Eşleşmemiş" counts under the document of that name. */
+  const hedefler = (r: Kayit): string[] => {
+    const ids = muvekkilleriOku(r);
+    return ids.length === 0 && r.muvekkilEslesme === "yok" ? [ESLESMEMIS] : ids;
+  };
   const al = (id: string): Birikim => {
     // a link to a müvekkil that does not exist adds to nobody: the checks see the difference
     if (!varlar.has(id)) return YENI();
@@ -82,7 +90,7 @@ export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): 
     }
   }
   for (const d of k.dosyalar ?? []) {
-    for (const id of muvekkilleriOku(d)) {
+    for (const id of hedefler(d)) {
       const x = al(id);
       if (d.durum === "Kapandı" || typeof d.kapanis === "string") x.dosyalar.kapali++;
       else x.dosyalar.acik++;
@@ -91,10 +99,10 @@ export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): 
     }
   }
   for (const d of k.durusmalar ?? []) for (const id of muvekkilleriOku(d)) al(id).durusmalar[d.devir === "devirOncesi" ? "gecmis" : "yaklasan"]++;
-  for (const [kol, ad] of SAYILAN) for (const r of k[kol] ?? []) for (const id of muvekkilleriOku(r)) al(id).sayac[ad] = (al(id).sayac[ad] ?? 0) + 1;
+  for (const [kol, ad] of SAYILAN) for (const r of k[kol] ?? []) for (const id of ["anlasmalar", "taksitler"].includes(kol) ? hedefler(r) : muvekkilleriOku(r)) al(id).sayac[ad] = (al(id).sayac[ad] ?? 0) + 1;
   for (const r of k.tahsilatlar ?? []) {
     const yil = gun(r.tarih)?.slice(0, 4) ?? "tarihsiz";
-    for (const id of muvekkilleriOku(r)) {
+    for (const id of hedefler(r)) {
       const x = al(id);
       for (const [birim, kurus] of tahsilatTutarlari(r)) {
         ekle(x.tahsilat.toplam, birim, kurus);
@@ -104,7 +112,7 @@ export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): 
   }
   for (const r of k.masraflar ?? []) {
     const yil = gun(r.tarih)?.slice(0, 4) ?? "tarihsiz";
-    for (const id of muvekkilleriOku(r)) {
+    for (const id of hedefler(r)) {
       const x = al(id);
       const y = (x.masraf.yilaGore[yil] ??= { gider: {}, gelir: {} });
       if (sayiMi(r.gider)) ekle(y.gider, "TRY", r.gider);
@@ -147,7 +155,7 @@ export function muvekkilEndeksi(k: Readonly<Record<string, readonly Kayit[]>>): 
     if (tarihler[0]) o.ilkIslem = tarihler[0];
     if (tarihler.length) o.sonIslem = tarihler[tarihler.length - 1];
     if (sorumlu) o.sorumlu = sorumlu;
-    if (bos) o.kayitYok = true;
+    if (bos && id !== ESLESMEMIS) o.kayitYok = true;
     cikti.push(o);
   }
   return cikti;

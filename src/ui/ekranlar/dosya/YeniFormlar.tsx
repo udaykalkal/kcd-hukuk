@@ -116,9 +116,9 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
 }
 
 /** "Yeni müvekkil": name, kind, and the contact lines the lawyer has at hand. */
-export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKapat: () => void } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
+export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn = "" }: { onKapat: () => void; adOn?: string } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
-  const [ad, setAd] = useState("");
+  const [ad, setAd] = useState(adOn);
   const [tur, setTur] = useState("Gerçek kişi");
   const [tel, setTel] = useState("");
   const [eposta, setEposta] = useState("");
