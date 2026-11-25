@@ -21,7 +21,7 @@ export function Denetim() {
       dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
     >
       {acik ? (
-        <Pencere baslik="Denetim kaydı" boyut="genis" onKapat={() => setAcik(false)}>
+        <Pencere baslik="Denetim kaydı" boyut="L" onKapat={() => setAcik(false)}>
           <div className="ayar-pencere">
             <div className="btn-row">
               <label className="small" htmlFor="dk-tur">Tür</label>

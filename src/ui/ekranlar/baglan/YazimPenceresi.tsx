@@ -98,7 +98,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
   const tumKayit = new Set((tarama?.duzeltmeler ?? []).map((x) => `${x.tur}|${x.kayitNo}`)).size;
 
   return (
-    <Pencere baslik="Yazımı denetle" boyut="genis" onKapat={onKapat}>
+    <Pencere baslik="Yazımı denetle" boyut="L" onKapat={onKapat}>
       <div className="ayar-pencere">
         <p className="small muted">Adlar, mahkemeler, esas numaraları ve metinler tek biçimde yazılır. Önce liste çıkarılır; yalnız işaretlediğiniz düzeltmeler yazılır. Her düzeltme “Geri al” ile geri alınabilir.</p>
         <div className="btn-row">

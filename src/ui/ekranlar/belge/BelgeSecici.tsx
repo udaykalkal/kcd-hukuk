@@ -197,7 +197,7 @@ export function BelgeSecici({
   const klasordeyiz = klasorId !== null && veri !== null;
 
   return (
-    <Pencere baslik={baslik} onKapat={onKapat} boyut="genis">
+    <Pencere baslik={baslik} onKapat={onKapat} boyut="L">
       <div className="bs-govde">
         <div className="bs-araclar">
           <form

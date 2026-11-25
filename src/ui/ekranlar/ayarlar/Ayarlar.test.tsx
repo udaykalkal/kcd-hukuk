@@ -50,7 +50,7 @@ describe("Ayarlar: the groups", () => {
 
   it("Ben: profile, theme and this device's lock, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Tema", "Bu cihaz"]);
+    expect(kartlar()).toEqual(["Profil", "Tema", "Satır yüksekliği", "Bu cihaz"]);
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();

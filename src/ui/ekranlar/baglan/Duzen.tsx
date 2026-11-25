@@ -34,7 +34,7 @@ export function DuzenPaneli() {
       {calisiyor && !acik ? <p role="status" className="small">Çalışıyor…</p> : null}
       {acik ? null : hata}
       {acik ? (
-        <Pencere baslik="Tablo düzeni" boyut="genis" onKapat={() => setAcik(false)}>
+        <Pencere baslik="Tablo düzeni" boyut="L" onKapat={() => setAcik(false)}>
           <div className="pencere-form">
             {plan ? (
               <>
