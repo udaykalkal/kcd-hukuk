@@ -56,7 +56,7 @@ const tlMi = (t: TabloGorunumu, ad: string): boolean => t.tanim.degerler?.find((
 
 /** The line under a table's name: its current value, or that nothing was entered. */
 function degerSatiri(s: TabloSatiri, t: TabloGorunumu): string {
-  if (!s.var) return "Henüz girilmedi";
+  if (!s.var) return "";
   if (s.salt) return s.deger;
   if (t.tanim.tur === "oran") return `${s.tarih.charAt(0).toLocaleUpperCase("tr")}${s.tarih.slice(1)} · ${s.parcalar[0]?.b ?? ""}`;
   const ilk = s.parcalar.slice(0, 2).map((p) => `${p.ad} ${p.b}${tlMi(t, p.ad) ? " TL" : ""}`);
@@ -71,6 +71,7 @@ function TabloPenceresi({ tablo, satir, onKapat, onEkle, onDuzelt }: { tablo: Ta
   const menu = tablo.satirlar.length > 0 || tablo.gecmis.length > 0;
   return (
     <Pencere baslik={tablo.tanim.baslik} onKapat={onKapat} boyut="M">
+      {tablo.satirlar.length === 0 && tablo.gecmis.length === 0 ? null : (
       <div className="rt-ust">
         <button type="button" className="btn primary" onClick={onEkle}>Satır ekle</button>
         {menu ? (
@@ -88,13 +89,18 @@ function TabloPenceresi({ tablo, satir, onKapat, onEkle, onDuzelt }: { tablo: Ta
           </AcilirMenu>
         ) : null}
       </div>
+      )}
       {tablo.bozuk ? <p className="small hk-uyari" role="alert">Kayıtlı değer okunamadı; yeni bir satır eklenirse yerine yazılır.</p> : null}
       {gecmis ? (
         <ListeKarti etiket="Geçmiş">
           {tablo.gecmis.map((h, i) => <ListeSatiri key={i} ton="tas" baslik={h.ne} alt={`${h.z} · ${h.kim}`} />)}
         </ListeKarti>
       ) : tablo.satirlar.length === 0 ? (
-        <p className="small muted">Henüz girilmedi</p>
+        <div className="rt-bos">
+          <p className="rt-bos-b">Henüz değer yok</p>
+          <p className="small muted">{parametre ? "Tarifenin değerlerini girin; hesaplar bunları kullanır." : "Yürürlük gününü ve oranı girin; hesaplar o günden sonrası için bu oranı kullanır."}</p>
+          {tablo.gecmis.length === 0 ? <button type="button" className="btn primary" onClick={onEkle}>Satır ekle</button> : null}
+        </div>
       ) : (
         <>
           <Tablo
@@ -165,7 +171,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
                   key={s.ad}
                   ton={ton}
                   baslik={s.baslik}
-                  alt={<>{degerSatiri(s, t)}{not ? <span className="rt-not">{not}</span> : null}</>}
+                  alt={degerSatiri(s, t) || not ? <>{degerSatiri(s, t)}{not ? <span className="rt-not">{not}</span> : null}</> : undefined}
                   sag={
                     <>
                       {!s.var ? <Kapsul ton="kum">Girilmedi</Kapsul> : not ? <Kapsul ton="kum">Kontrol edilmeli</Kapsul> : guncel ? <Kapsul ton="yaprak">Güncel</Kapsul> : null}

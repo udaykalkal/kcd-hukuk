@@ -30,14 +30,16 @@
 .hk-adimlar li::before { content: counter(adim); flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink-2); font-size: var(--fs-11); font-weight: var(--w-600); font-variant-numeric: tabular-nums; }
 .hk-bos { margin: 0; }
 .hk-eylem { margin-top: var(--s-4); flex-wrap: wrap; }
-.hk-gun { display: flex; gap: var(--s-2); align-items: center; }
-.hk-gun .input { flex: 1 1 auto; min-width: 11ch; }
+.hk-gun { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-width: 0; }
+.hk-gun .input { flex: 1 1 112px; min-width: 112px; }
 
 /* Resmî tablolar: grouped cards, one row per table; a table opens in a window */
 .rt-sayfa { display: grid; gap: var(--s-4); min-width: 0; }
 .rt-baslik { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; }
 .rt-bilgi { margin: calc(-1 * var(--s-2)) 0 0; }
 .rt-not { display: block; color: var(--ink-2); }
+.rt-bos { display: grid; justify-items: center; gap: var(--s-2); padding: var(--s-6) var(--s-4); text-align: center; }
+.rt-bos-b { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); }
 .rt-ust { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
 .rt-deger { display: inline-flex; align-items: baseline; justify-content: flex-end; gap: var(--s-2); }
 .hk-uyari { color: var(--ink-2); position: relative; padding-left: 14px; margin: var(--s-1) 0 0; }

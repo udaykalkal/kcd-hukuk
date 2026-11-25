@@ -4,6 +4,7 @@ import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { eslestir, okunamadiMi, tani } from "../../../alan/uyap/sorgular";
 import { dosyaDurusmalari, evrakDurumu, oneriler, uyapDosyalari, type EvrakDurumu } from "../../../alan/uyap/sorguOneri";
 import { evrakOku } from "../../../servis/uyapOku";
+import { Ikon } from "../../app/Ikon";
 import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { evrakBasligi, evrakEkle, useUyapEvraklari, type UyapEvraki } from "./uyapDepo";
@@ -82,20 +83,27 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
         onDragLeave={() => setUzerinde(false)}
         onDrop={birak}
       >
-        <ListeKarti etiket="Evrak bırakma alanı">
+        {evraklar.length === 0 ? (
+          <section className="lk uy-buyuk" aria-label="Evrak bırakma alanı">
+            <span className="uy-buyuk-ikon" aria-hidden="true"><Ikon ad="tebligat" /></span>
+            <p className="uy-buyuk-b">UYAP'tan indirdiğiniz evrakı buraya bırakın</p>
+            <p className="small muted">{okunuyor ? "Okunuyor…" : "UDF veya PDF, birden çok dosya olabilir. Mahkeme, esas no, evrakın türü ve tarihleri okunur; siz onaylamadan hiçbir şey kaydedilmez."}</p>
+            <button type="button" className="btn primary" disabled={okunuyor} onClick={() => girdi.current?.click()}>Dosya seç</button>
+          </section>
+        ) : (
+          <ListeKarti etiket="Evrak bırakma alanı">
           <ListeSatiri
             ton="accent"
             baslik="UYAP'tan indirdiğiniz evrakı buraya bırakın"
             alt={okunuyor ? "Okunuyor…" : "UDF veya PDF · birden çok dosya olabilir"}
             eylemler={<button type="button" className="btn" disabled={okunuyor} onClick={() => girdi.current?.click()}>Dosya seç</button>}
           />
-        </ListeKarti>
+          </ListeKarti>
+        )}
         <input ref={girdi} type="file" className="kk-gizli" aria-label="UYAP evrakı" accept=".udf,.pdf" multiple onChange={(ev) => { void getir(ev.target.files); ev.target.value = ""; }} />
       </div>
 
-      {evraklar.length === 0 ? (
-        <p className="small muted uy-bos">Evrak okunur: mahkeme, esas no, evrakın türü ve tarihleri. Siz onaylamadan hiçbir şey kaydedilmez.</p>
-      ) : (
+      {evraklar.length === 0 ? null : (
         <>
           <div className="seg uy-gorunum" role="group" aria-label="UYAP görünümü">
             {GORUNUMLER.map((g) => (

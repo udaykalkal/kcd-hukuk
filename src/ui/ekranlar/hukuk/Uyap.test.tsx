@@ -48,16 +48,16 @@ async function birak(dosyalar: File[]) {
 const udf = (metin: string, ad = "evrak.udf") => new File([udfYap(metin) as BlobPart], ad);
 
 describe("Hukuk › UYAP", () => {
-  it("sits after Süre hesabı; empty, it is one drop card and a quiet line, no view switch", async () => {
+  it("sits after Süre hesabı; empty, it is one large drop card that says what is read, no view switch", async () => {
     ac(await hazir());
     const sekmeler = (await screen.findAllByRole("tab")).map((s) => s.textContent);
     expect(sekmeler.slice(0, 3)).toEqual(["Süre hesabı", "UYAP", "Hesapla"]);
     fireEvent.click(screen.getByRole("tab", { name: "UYAP" }));
     const alan = await screen.findByRole("region", { name: "Evrak bırakma alanı" });
     expect(within(alan).getByText("UYAP'tan indirdiğiniz evrakı buraya bırakın")).toBeTruthy();
-    expect(within(alan).getByText("UDF veya PDF · birden çok dosya olabilir")).toBeTruthy();
+    expect(within(alan).getByText(/UDF veya PDF, birden çok dosya olabilir/)).toBeTruthy();
     expect(within(alan).getByRole("button", { name: "Dosya seç" })).toBeTruthy();
-    expect(screen.getByText(/Siz onaylamadan hiçbir şey kaydedilmez/)).toBeTruthy();
+    expect(screen.getByText(/siz onaylamadan hiçbir şey kaydedilmez/i)).toBeTruthy();
     expect(screen.queryByRole("group", { name: "UYAP görünümü" })).toBeNull();
   });
 
