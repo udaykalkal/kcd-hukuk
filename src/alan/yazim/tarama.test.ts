@@ -49,19 +49,18 @@ describe("tara", () => {
     expect(s.duzeltmeler.some((d) => d.kayitNo === "D-0002")).toBe(false);
   });
 
-  it("asks instead of guessing", () => {
-    const q = (kayitNo: string, alan: string) => s.sorular.find((x) => x.kayitNo === kayitNo && x.alan === alan);
-    expect(q("M-0003", "ad")?.soru).toMatch(/kişi/);
-    expect(q("M-0003", "sorumlu")?.soru).toMatch(/Ekip/);
-    expect(q("G-0002", "sorumlu")).toBeDefined();
-    expect(q("E-0001", "not")?.soru).toMatch(/Drive incelemesi/);
-    expect(s.duzeltmeler.some((d) => d.kayitNo === "M-0003")).toBe(false);
+  it("asks nobody: what the rules cannot make certain is kept as typed and counted", () => {
+    const b = (kayitNo: string, alan: string) => s.birakilanlar.find((x) => x.kayitNo === kayitNo && x.alan === alan);
+    expect(s.sorular).toEqual([]);
+    expect(b("M-0003", "sorumlu")).toMatchObject({ deger: "Ahmet Kaya", birakildi: "ekipDisi" });
+    expect(b("E-0001", "not")).toMatchObject({ birakildi: "kaynakNotu" });
+    expect(s.duzeltmeler.find((d) => d.kayitNo === "M-0003" && d.alan === "ad")?.yeni).toBe("Serhat Ateşcidir; Orhan Certel");
   });
 
   it("counts per kind and per field", () => {
     expect(s.turSayisi.muvekkil).toBe(s.duzeltmeler.filter((d) => d.tur === "muvekkil").length);
     expect(s.turSayisi.dosya).toBe(5);
-    expect(s.alanSayisi["muvekkil.ad"]).toBe(2);
+    expect(s.alanSayisi["muvekkil.ad"]).toBe(3);
     expect(s.satirSayisi.muvekkil).toBe(4);
     expect(s.satirSayisi.toplanti).toBe(1);
   });

@@ -70,7 +70,7 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
     tablo("masraf:2026", "MASRAF DEFTERİ", TUR.masraf, [{ "KCD NO": "X-0001", "MÜVEKKİL": "Haksan", GİDER: "5" }]),
   ]);
   it("ties the link and marks the record, keeping the typed name", () => {
-    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "kismi", muvekkilAdi: "Haksan" });
+    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "kismi", muvekkilEtiketi: "Haksan" });
     expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkil: "M-0002", muvekkilEslesme: "kismi" });
   });
   it("an exact match is not marked", () => {
@@ -90,12 +90,55 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
       { ad: "Çelik", muvekkil: "M-0002", muvekkilAdi: "Çelik Gıda Ltd. Şti.", sayi: 1 },
     ]);
   });
-  it("two candidates or none stay questions, naming the candidates, grouped by distinct name", () => {
+  it("a label that fits several müvekkiller, or none, stays a label: the link empty, the pair offered to a person", () => {
     const q = s.rapor.koleksiyonlar.tahsilatlar?.sorular ?? [];
-    expect(q.find((x) => x.id === "T-0004")?.soru).toMatch(/birden çok müvekkile uyuyor: M-0002, M-0003/);
-    expect(q.find((x) => x.id === "T-0005")?.soru).toMatch(/hiçbir müvekkile/);
-    expect(q.every((x) => x.tur === "Numarasız müvekkil adı")).toBe(true);
+    expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEtiketi: "Gıda" });
     expect(bul(s, "tahsilatlar", "T-0004")?.muvekkil).toBeUndefined();
+    expect(bul(s, "tahsilatlar", "T-0005")).toMatchObject({ muvekkilEtiketi: "Bilinmez Hukuk" });
+    expect(q.filter((x) => x.id === "T-0004" || x.id === "T-0005").every((x) => x.tur === "Müvekkile bağlanmayan etiket")).toBe(true);
+    expect(s.rapor.olasiCiftMuvekkiller).toContainEqual({ muvekkiller: ["M-0002", "M-0003"], adlar: ["Çelik Gıda Ltd. Şti.", "Yıldız Gıda A.Ş."], etiketler: [{ ad: "Gıda", sayi: 1 }], sebep: "etiket" });
+  });
+});
+
+describe("labels that fit several müvekkiller are tied by the table's rules", () => {
+  const muv = tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [
+    { "KCD NO": "M-0081", "AD / UNVAN": "APS" },
+    { "KCD NO": "M-0249", "AD / UNVAN": "APS Teknoloji Ltd. Şti." },
+    { "KCD NO": "M-0300", "AD / UNVAN": "Beta Yapı A.Ş." },
+    { "KCD NO": "M-0301", "AD / UNVAN": "Beta Yapı Mühendislik Ltd. Şti." },
+  ]);
+  it("one candidate's name equals the label once the company kind is removed", () => {
+    const r = kos([muv, tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "APS", "NET (TL)": "1" }, { "KCD NO": "T-0002", "MÜVEKKİL": "Beta Yapı", "NET (TL)": "1" }])]);
+    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0081" });
+    expect(bul(r, "tahsilatlar", "T-0002")).toMatchObject({ muvekkil: "M-0300", muvekkilEslesme: "ad" });
+  });
+  it("the row's dosya belongs to one of the candidates", () => {
+    const r = kos([
+      muv,
+      tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL NO": "M-0249" }]),
+      tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Yapı", "DOSYA NO": "D-0001", "NET (TL)": "1" }]),
+    ]);
+    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEtiketi: "Yapı" });
+    expect(bul(r, "tahsilatlar", "T-0001")?.muvekkil).toBeUndefined();
+    const r2 = kos([
+      muv,
+      tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL NO": "M-0301" }]),
+      tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Yapı", "DOSYA NO": "D-0001", "NET (TL)": "1" }]),
+    ]);
+    expect(bul(r2, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0301", muvekkilEslesme: "dosya" });
+  });
+  it("müvekkil pairs whose cleaned names are equal or one begins with the other are offered too", () => {
+    const r = kos([muv]);
+    const pairs = r.rapor.olasiCiftMuvekkiller.map((c) => c.muvekkiller.join("+"));
+    expect(pairs).toContain("M-0081+M-0249");
+    expect(pairs).toContain("M-0300+M-0301");
+    expect(r.rapor.olasiCiftMuvekkiller.find((c) => c.muvekkiller[0] === "M-0081")).toMatchObject({ sebep: "ad", etiketler: [] });
+    expect(r.rapor.toplam.olasiCift).toBe(2);
+  });
+  it("the same pair from a label and from the names is one entry", () => {
+    const r = kos([muv, tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Beta", "NET (TL)": "1" }, { "KCD NO": "T-0002", "MÜVEKKİL": "Beta", "NET (TL)": "1" }])]);
+    const c = r.rapor.olasiCiftMuvekkiller.find((x) => x.muvekkiller.join("+") === "M-0300+M-0301");
+    expect(c).toMatchObject({ sebep: "ikisi", etiketler: [{ ad: "Beta", sayi: 2 }] });
   });
 });
 

@@ -5,6 +5,7 @@ import { TUR_TANIMI } from "../../sema/tur";
 import { alanYaz, isMetni, onerilenAdlar, yazimKuralAdi, type YazimBaglami, type Yazim } from "../yazim";
 import { anahtar } from "../yazim/harf";
 import { bagTipla, damgaCoz, driveKimligi, listeBol, mantikTipla, muvekkilYokMu, paraBirimiTipla, paraTipla, saatTipla, sayiTipla, secimTipla, tarihSaatTipla, tarihTipla, type Tipli } from "./hucre";
+import { temizAd } from "./eslesme";
 import { kimlikCoz } from "./kimlik";
 import type { Alan, KaynakSekme, Spec } from "./spec";
 import type { AktarimBuro, AktarimEkip } from "./tip";
@@ -27,6 +28,8 @@ export interface SatirBaglami {
   kimlikSon: (token: string) => string;
   /** Folded müvekkil name → the ids that carry it. */
   muvekkilAdlari: ReadonlyMap<string, readonly string[]>;
+  /** The müvekkil records of each dosya, for a label that fits several müvekkiller. */
+  dosyaMuvekkilleri: ReadonlyMap<string, readonly string[]>;
   /** The müvekkiller a typed name is a whole-word part of (company tail left out): the weaker match. */
   muvekkilKismi: (ad: string) => readonly { id: string; ad: string }[];
 }
@@ -61,6 +64,8 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
   const ham: Record<string, string> = {};
   const baglar: BagKaydi[] = [];
   let paraVar = false;
+  /** The hour found in a date cell: goes to the row's hour field when that stays empty. */
+  let ekSaat: string | undefined;
   const ekip: readonly AktarimEkip[] = b.ekip.filter((e) => e.aktif);
   const yb: YazimBaglami = { ekip };
   const kol = spec.koleksiyon;
@@ -82,13 +87,27 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
       soru(alan, t.ham, t.soru);
       return;
     }
+    if (t.durum === "birakildi") {
+      koy(`${hedef}Metni`, t.ham);
+      b.topla.birak(kol, id, hedef, t.ham, t.tur);
+      return;
+    }
     koy(hedef, cevir(t.deger));
+    if ("saat" in t && t.saat) ekSaat = t.saat;
     if (t.degisiklik) degisiklik(hedef, t.degisiklik.eski, t.degisiklik.yeni, t.degisiklik.kural);
     else if (t.donusum) b.topla.donusum(t.donusum);
   };
 
   /** A text through a writing rule: the corrected form is stored; a question keeps the value as typed. */
   const yazimUygula = (r: Yazim, metin: string, hedef: string, alan: string, kural: string, ozelListe = false): void => {
+    if (r.birakildi) {
+      b.topla.birak(kol, id, hedef, metin, r.birakildi);
+      if (ozelListe || r.birakildi === "listeDisi") ham[alan] = metin;
+      else if (kural === "sorumlu") koy(`${hedef}Adi`, metin);
+      else if (kural === "esas") koy(`${hedef}Metni`, metin);
+      else koy(hedef, metin);
+      return;
+    }
     if (r.soru) {
       if (ozelListe) {
         ham[alan] = metin;
@@ -104,16 +123,28 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     // "ve diğerleri" is not a person: the names stay, the note becomes a flag of the record
     const deger = r.veDigerleri ? r.deger.replace(/ ve diğerleri$/, "") : r.deger;
     if (r.veDigerleri) koy("veDigerleri", true);
-    koy(hedef, deger);
+    if (kural === "telefon" && r.parcalar && r.parcalar.length > 1) {
+      koy(hedef, r.parcalar[0]);
+      koy(`${hedef}2`, r.parcalar[1]);
+    } else {
+      koy(hedef, deger);
+      // several parties in one cell are a list of their own beside the cell form
+      if ((kural === "taraf" || kural === "kisi") && r.parcalar && r.parcalar.length > 1) koy(`${hedef}Listesi`, r.parcalar);
+    }
+    if (kural === "esas") {
+      if (r.tur) koy("esasTuru", r.tur);
+      if (r.eski) koy("eskiEsas", r.eski);
+    }
     if (deger !== metin) degisiklik(hedef, metin, deger, kural);
   };
 
   const ekipKisa = (metin: string, hedef: string, liste: boolean): void => {
     const r = alanYaz("gorev", "sorumlu", metin, yb);
     if (!r) return;
-    if (r.soru) {
-      koy(hedef, liste ? [metin] : metin);
-      soru(hedef, metin, r.soru);
+    if (r.birakildi) {
+      // an assignment to someone outside the team: the assignment stays empty, the text is kept
+      koy(`${hedef}Adi`, metin);
+      b.topla.birak(kol, id, hedef, metin, r.birakildi);
       return;
     }
     koy(hedef, liste ? r.deger.split(/\s*[,;/+]\s*/).filter(Boolean) : r.deger);
@@ -125,7 +156,7 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     const not = /\s*\(([^()]*)\)\s*$/.exec(metin);
     const ad = not ? metin.slice(0, not.index).trim() : metin.trim();
     const r = ad === "" ? null : alanYaz("gorev", "sorumlu", ad, yb);
-    if (r && !r.soru) {
+    if (r && !r.soru && !r.birakildi) {
       koy(hedef, r.deger);
       if (not?.[1]?.trim()) koy(`${hedef}Notu`, not[1].trim());
       if (r.deger !== metin) degisiklik(hedef, metin, r.deger, "sorumlu");
@@ -370,33 +401,44 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     if (!o || o.ham === "" || alanlar[bagHedef] !== undefined || alanlar.muvekkilYok === true || ham[ozel.bag] !== undefined) continue;
     const hedef = ozel.hedef ?? alan;
     const r = alanYaz("dosya", "muvekkil", o.ham, yb);
-    const ad = r && !r.soru ? r.deger : o.ham;
-    if (r?.soru) {
-      koy(hedef, o.ham);
-      soru(hedef, o.ham, r.soru, onerilenAdlar(o.ham));
-      continue;
-    }
+    const ad = r && !r.birakildi ? r.deger : o.ham;
     if (r?.degisti) degisiklik(hedef, o.ham, ad, "taraf");
-    const bulunan = b.muvekkilAdlari.get(anahtar(ad)) ?? [];
-    const kismi = bulunan.length === 0 ? b.muvekkilKismi(ad) : [];
-    if (kismi.length === 1) {
-      const m = kismi[0];
-      koy(bagHedef, tekMi ? m?.id : [m?.id]);
-      baglar.push({ alan: bagHedef, hedefler: [m?.id ?? ""], koleksiyonlar: ["muvekkiller"], kontrol: true });
-      koy(hedef, ad);
-      alanlar.muvekkilEslesme = "kismi";
-      b.topla.kismiEslesme(ad, m?.id ?? "", m?.ad ?? "");
-    } else if (bulunan.length === 1) {
-      const m = bulunan[0] ?? "";
+    const bagla = (m: { id: string; ad: string }, eslesme?: string): void => {
+      koy(bagHedef, tekMi ? m.id : [m.id]);
+      baglar.push({ alan: bagHedef, hedefler: [m.id], koleksiyonlar: ["muvekkiller"], kontrol: true });
+      if (eslesme) {
+        koy(hedef, ad);
+        alanlar.muvekkilEslesme = eslesme;
+      }
+    };
+    const tam = b.muvekkilAdlari.get(anahtar(ad)) ?? [];
+    if (tam.length === 1) {
+      const m = tam[0] ?? "";
       koy(bagHedef, tekMi ? m : [m]);
       baglar.push({ alan: bagHedef, hedefler: [m], koleksiyonlar: ["muvekkiller"], kontrol: true });
       degisiklik(bagHedef, ad, m, "muvekkilAdindan");
+      continue;
+    }
+    const adaylar = b.muvekkilKismi(ad);
+    // every pair of müvekkiller one label fitted is offered to a person as a possible duplicate, whatever the label is tied to
+    for (let i = 0; i < adaylar.length; i++) for (let j = i + 1; j < adaylar.length; j++) b.topla.olasiCift(adaylar[i] as { id: string; ad: string }, adaylar[j] as { id: string; ad: string }, ad);
+    const ayni = adaylar.filter((m) => temizAd(m.ad) === temizAd(ad));
+    const dosyaId = typeof alanlar.dosya === "string" ? alanlar.dosya : "";
+    const dosyaninki = adaylar.filter((m) => (b.dosyaMuvekkilleri.get(dosyaId) ?? []).includes(m.id));
+    const secilen = adaylar.length === 1 ? adaylar[0] : ayni.length === 1 ? ayni[0] : dosyaninki.length === 1 ? dosyaninki[0] : undefined;
+    if (secilen) {
+      bagla(secilen, adaylar.length === 1 ? "kismi" : ayni.length === 1 ? "ad" : "dosya");
+      if (adaylar.length === 1) b.topla.kismiEslesme(ad, secilen.id, secilen.ad);
     } else {
+      // a label, not a link: no müvekkil record is made from it
       koy(hedef, ad);
-      const adaylar = bulunan.length > 1 ? [...bulunan] : kismi.map((x) => x.id);
-      soru(hedef, ad, adaylar.length > 1 ? `Müvekkil numarası yok ve bu ad birden çok müvekkile uyuyor: ${adaylar.join(", ")}.` : "Müvekkil numarası yok ve ad hiçbir müvekkile bağlanamadı.");
+      b.topla.birak(kol, id, hedef, ad, "muvekkilEtiketi");
     }
   }
+
+  const SAAT_ALANI: Readonly<Record<string, string>> = { durusmalar: "saat", gorevler: "saat" };
+  const saatHedef = SAAT_ALANI[kol];
+  if (ekSaat && saatHedef && alanlar[saatHedef] === undefined && (kayit.alanlar[saatHedef]?.ham ?? "") === "") alanlar[saatHedef] = ekSaat;
 
   const gorevTuru = (): void => {
     if (spec.koleksiyon !== "gorevler") return;

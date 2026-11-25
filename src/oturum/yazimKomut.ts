@@ -1,7 +1,7 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
 import { damgala, refOf, type Baglam } from "../alan/dosya/depo";
 import { reddet, type KomutSonuc } from "../alan/ortak";
-import { YAZIM_TURLERI, alanYaz, yazimAlanlari, type YazimTuru } from "../alan/yazim";
+import { YAZIM_TURLERI, alanYaz, ekDuzeltmeler, yazimAlanlari, type YazimTuru } from "../alan/yazim";
 import type { Adim, Hucre } from "../veri/plan";
 import type { Magaza } from "./baglan";
 import { yazimBaglami, yazimKayitlari } from "./yazimSatir";
@@ -32,8 +32,12 @@ export function yazimDuzelt(ctx: Baglam, m: Magaza, g: YazimDuzeltGirdi): KomutS
     const eski = k.satir.alanlar[alan] ?? "";
     if (eski === "") continue;
     const r = alanYaz(g.tur, alan, eski, b, k.satir.dosyaTuru);
-    if (!r || r.soru || !r.degisti) continue;
-    hucreler.push({ alan, once: eski, sonra: r.deger });
+    if (!r || r.soru || r.birakildi) continue;
+    if (r.degisti) hucreler.push({ alan, once: eski, sonra: r.deger });
+    for (const e of ekDuzeltmeler(g.tur, alan, r, k.satir.alanlar)) {
+      if (!izinli.includes(e.alan) || hucreler.some((h) => h.alan === e.alan)) continue;
+      hucreler.push({ alan: e.alan, once: k.satir.alanlar[e.alan] ?? "", sonra: e.yeni });
+    }
   }
   if (hucreler.length === 0) return reddet("degisiklik_yok");
   const adim: Adim = { tur: "yaz", ref: refOf(k.tablo, k.kayit.kayitNo), hucreler };

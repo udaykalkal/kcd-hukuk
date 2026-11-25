@@ -96,7 +96,7 @@ export const SPECLER: readonly Spec[] = [
     idAlan: "kayit",
     tekrar: "ilk",
     alanlar: {
-      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilAdi" },
+      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilEtiketi" },
       muvekkilNo: bagAd("muvekkiller", "muvekkiller", false),
       bagli: { i: "bagliDosya" },
       bagliDava: { i: "bagliDosya" },
@@ -242,7 +242,7 @@ export const SPECLER: readonly Spec[] = [
     idAlan: "kayit",
     tekrar: "ilk",
     alanlar: {
-      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilAdi" },
+      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilEtiketi" },
       muvekkilNo: bagAd("muvekkiller", "muvekkil"), dosyaNo: bagAd("dosyalar", "dosya"),
       tur: secim(["Aylık danışmanlık", "Dosya ücreti", "Başarı / karşı vekâlet", "Arabuluculuk / diğer"]),
       aciklama: duz, not: duz, esmmGun: duz,
@@ -271,7 +271,7 @@ export const SPECLER: readonly Spec[] = [
     idAlan: "kayit",
     tekrar: "ilk",
     alanlar: {
-      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilAdi" },
+      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilEtiketi" },
       muvekkilNo: bagAd("muvekkiller", "muvekkil"), dosyaNo: bagAd("dosyalar", "dosya"),
       anlasma: bagAd("anlasmalar", "anlasma"),
       aciklama: duz, not: duz,
@@ -290,7 +290,7 @@ export const SPECLER: readonly Spec[] = [
     idAlan: "kayit",
     tekrar: "ilk",
     alanlar: {
-      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilAdi" },
+      muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilEtiketi" },
       muvekkilNo: bagAd("muvekkiller", "muvekkil"), dosyaNo: bagAd("dosyalar", "dosya"),
       nevi: duz, aciklama: duz, belgeDurumu: duz, uyari: duz,
       odeyen: { i: "odeyen" },

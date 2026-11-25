@@ -45,7 +45,7 @@ describe("cells typed", () => {
     expect(tarihTipla(hucre("tarih", 46000))).toMatchObject({ durum: "deger", donusum: "tarih" });
   });
   it("an impossible date cannot be typed", () => {
-    expect(tarihTipla(hucre("tarih", "31.02.2026"))).toMatchObject({ durum: "ham", ham: "31.02.2026" });
+    expect(tarihTipla(hucre("tarih", "31.02.2026"))).toMatchObject({ durum: "birakildi", ham: "31.02.2026", tur: "gecersizTarih" });
   });
   it("an empty cell is nothing", () => {
     expect(tarihTipla(hucre("tarih", ""))).toEqual({ durum: "bos" });

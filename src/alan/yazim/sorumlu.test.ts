@@ -36,7 +36,7 @@ describe("sorumluKisa: the four lawyers written many ways", () => {
   });
   it("the field rule gives the short name, or the question", () => {
     expect(alanYaz("gorev", "sorumlu", "Av. Asena", { ekip })).toMatchObject({ deger: "AD", degisti: true });
-    expect(alanYaz("gorev", "sorumlu", "Ahmet", { ekip: [...ekip, { kisa: "AY", ad: "Ahmet Yılmaz" }] })?.soru).toMatch(/AB, AY/);
-    expect(alanYaz("gorev", "sorumlu", "Zeynep", { ekip })?.soru).toMatch(/böyle bir kişi yok/);
+    expect(alanYaz("gorev", "sorumlu", "Ahmet", { ekip: [...ekip, { kisa: "AY", ad: "Ahmet Yılmaz" }] })).toMatchObject({ deger: "Ahmet", birakildi: "ekipBirdenCok" });
+    expect(alanYaz("gorev", "sorumlu", "Zeynep", { ekip })).toMatchObject({ deger: "Zeynep", birakildi: "ekipDisi" });
   });
 });

@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { YAZIM_TURLERI, YAZIM_TUR_ADI, yazimAlanAdi, yazimOturumu, yazimTaramasi, type Duzeltme, type TaramaSonucu, type YazimTuru } from "../../../servis/yazim";
+import { BIRAKILDI_ADI, YAZIM_TURLERI, YAZIM_TUR_ADI, yazimAlanAdi, yazimOturumu, yazimTaramasi, type Duzeltme, type TaramaSonucu, type YazimTuru } from "../../../servis/yazim";
 import { yazimKos, type YazimKosuSonucu } from "../../../servis/yazimKos";
 import { Pencere, SayfaliListe, Sekmeler, useKalici } from "../../ds";
 import { useOturum } from "../../kancalar";
@@ -8,9 +8,6 @@ import { KararGruplari, type KararSatiri } from "./KararGruplari";
 
 const anahtar = (d: Duzeltme): string => `${d.tur}|${d.kayitNo}|${d.alan}`;
 const bekle = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms));
-
-/** The kind of a question from its words: what comes before the first colon, semicolon or bracket. */
-const soruTuru = (soru: string): string => (soru.split(/[:;("]/)[0] ?? soru).trim().replace(/\.$/, "") || soru;
 
 /**
  * The state of the writing check: the last list (kept while the page is open), the ticks, the last result, and the run
@@ -25,7 +22,20 @@ export function useYazim() {
   const [sekme, setSekme] = useKalici<string>("yazim.sekme", "duzeltme");
   const [kosuyor, setKosuyor] = useState(false);
   const [ilerleme, setIlerleme] = useState<[number, number]>([0, 0]);
+  const [yonetici, setYonetici] = useState(false);
   const durdurIstendi = useRef(false);
+
+  useEffect(() => {
+    let canli = true;
+    void o.islem.anahtarDurumu().then((x) => {
+      if (canli) setYonetici(x.ok && x.deger.yonetici);
+    });
+    return () => {
+      canli = false;
+    };
+    // read once when the window opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function tara(): void {
     setTarama(yazimTaramasi(o.magaza));
@@ -54,9 +64,9 @@ export function useYazim() {
     });
   }
 
-  async function uygula(): Promise<void> {
+  async function uygula(hepsi = false): Promise<void> {
     if (!tarama || kosuyor) return;
-    const liste = tarama.duzeltmeler.filter((d) => secilen.has(anahtar(d)));
+    const liste = tarama.duzeltmeler.filter((d) => hepsi || secilen.has(anahtar(d)));
     if (liste.length === 0) return;
     durdurIstendi.current = false;
     setKosuyor(true);
@@ -72,7 +82,7 @@ export function useYazim() {
     }
   }
 
-  return { tarama, tur, setTur, secilen, sonuc, sekme, setSekme, kosuyor, ilerleme, durdurIstendi, tara, degistir, tumunuSec, uygula, yazabilir: o.profil !== null };
+  return { tarama, tur, setTur, secilen, sonuc, sekme, setSekme, kosuyor, ilerleme, durdurIstendi, tara, degistir, tumunuSec, uygula, yazabilir: o.profil !== null, yonetici };
 }
 
 export type YazimDurumu = ReturnType<typeof useYazim>;
@@ -82,10 +92,10 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
   const { tarama, tur, secilen, sonuc, sekme, kosuyor, ilerleme, yazabilir } = d;
   const gorunen = (tarama?.duzeltmeler ?? []).filter((x) => tur === "hepsi" || x.tur === tur);
   const secilenSayi = (tarama?.duzeltmeler ?? []).filter((x) => secilen.has(anahtar(x))).length;
-  const sorular: KararSatiri[] = (tarama?.sorular ?? []).map((q) => {
-    const adlar = q.adlar ?? [];
-    return { tur: soruTuru(q.soru), deger: q.deger, metin: `${q.kayitNo} · ${yazimAlanAdi(q.alan)}: ${q.deger} — ${q.soru}${adlar.length > 1 ? ` Önerilen ayrı adlar: ${adlar.join(" · ")}` : ""}` };
-  });
+  const sorular: KararSatiri[] = (tarama?.birakilanlar ?? []).map((q) => ({ tur: BIRAKILDI_ADI[q.birakildi] ?? q.birakildi, deger: q.deger, metin: `${q.kayitNo} · ${yazimAlanAdi(q.alan)}: ${q.deger}` }));
+  const [onay, setOnay] = useState(false);
+  const tumDuzeltme = tarama?.duzeltmeler.length ?? 0;
+  const tumKayit = new Set((tarama?.duzeltmeler ?? []).map((x) => `${x.tur}|${x.kayitNo}`)).size;
 
   return (
     <Pencere baslik="Yazımı denetle" boyut="genis" onKapat={onKapat}>
@@ -97,11 +107,11 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
         {tarama ? (
           <>
             <p role="status" className="small">
-              {tarama.duzeltmeler.length === 0 && tarama.sorular.length === 0
+              {tarama.duzeltmeler.length === 0 && tarama.birakilanlar.length === 0
                 ? "Düzeltilecek bir şey yok."
-                : `${tarama.duzeltmeler.length} düzeltme önerildi · ${tarama.sorular.length} soru`}
+                : `${tarama.duzeltmeler.length} düzeltme önerildi · ${tarama.birakilanlar.length} olduğu gibi bırakıldı`}
             </p>
-            <Sekmeler etiket="Yazım denetimi" secili={sekme} onSec={d.setSekme} sekmeler={[{ id: "duzeltme", ad: "Düzeltmeler", sayi: tarama.duzeltmeler.length }, { id: "karar", ad: "Karar bekleyenler", sayi: tarama.sorular.length }]} />
+            <Sekmeler etiket="Yazım denetimi" secili={sekme} onSec={d.setSekme} sekmeler={[{ id: "duzeltme", ad: "Düzeltmeler", sayi: tarama.duzeltmeler.length }, { id: "karar", ad: "Olduğu gibi bırakılanlar", sayi: tarama.birakilanlar.length }]} />
             {sekme === "duzeltme" ? (
               <div role="tabpanel" aria-label="Düzeltmeler" className="ayar-sekme-g">
                 <ul className="set-list ayar-sayilar" aria-label="Türe göre düzeltme sayısı">
@@ -146,6 +156,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                     {yazabilir ? (
                       <div className="btn-row">
                         <button type="button" className="btn primary" disabled={kosuyor || secilenSayi === 0} onClick={() => void d.uygula()}>Seçilenleri düzelt ({secilenSayi})</button>
+                        {d.yonetici ? <button type="button" className="btn" disabled={kosuyor || tumDuzeltme === 0} onClick={() => setOnay(true)}>Tümünü uygula</button> : null}
                         {kosuyor ? <button type="button" className="btn" onClick={() => { d.durdurIstendi.current = true; }}>Durdur</button> : null}
                       </div>
                     ) : (
@@ -153,13 +164,22 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                     )}
                   </>
                 ) : null}
+                {onay ? (
+                  <div role="group" aria-label="Tümünü uygulamayı onayla">
+                    <p className="small">{tumKayit} kayıtta {tumDuzeltme} hücre değişecek. Her değişiklik geçmişte yazılır ve “Geri al” ile geri alınabilir.</p>
+                    <div className="btn-row">
+                      <button type="button" className="btn primary" onClick={() => { setOnay(false); void d.uygula(true); }}>Evet, hepsini uygula</button>
+                      <button type="button" className="btn ghost" onClick={() => setOnay(false)}>Vazgeç</button>
+                    </div>
+                  </div>
+                ) : null}
                 {kosuyor ? <p role="status" className="small">{ilerleme[0]} / {ilerleme[1]}</p> : null}
                 {sonuc ? <Sonuc s={sonuc} /> : null}
               </div>
             ) : (
-              <div role="tabpanel" aria-label="Karar bekleyenler" className="ayar-sekme-g">
-                <p className="small muted">Kurallar bunlara karar veremedi; hiçbiri değiştirilmez. Kayıt sayfasından elle düzeltin.</p>
-                <KararGruplari etiket="Karar bekleyenler" sorular={sorular} />
+              <div role="tabpanel" aria-label="Olduğu gibi bırakılanlar" className="ayar-sekme-g">
+                <p className="small muted">Kurallar bunları kesin bilemedi; yazıldığı gibi bırakıldı, hiçbir şey tahmin edilmedi. Önce tür, sonra değer, sonra satırlar.</p>
+                <KararGruplari etiket="Olduğu gibi bırakılanlar" sorular={sorular} />
               </div>
             )}
           </>

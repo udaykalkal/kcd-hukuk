@@ -143,6 +143,16 @@ export interface KismiEslesme {
   sayi: number;
 }
 
+/** Two müvekkil records that may be one client: offered to a person, never merged. */
+export interface OlasiCift {
+  muvekkiller: [string, string];
+  adlar: [string, string];
+  /** The Gelir (or dosya, masraf) labels that pointed at both, with the rows each has. */
+  etiketler: { ad: string; sayi: number }[];
+  /** Why they are offered: a label fitted both, their cleaned names are equal or one begins with the other, or both. */
+  sebep: "etiket" | "ad" | "ikisi";
+}
+
 export interface Rapor {
   /** Records per collection. */
   sayilar: Record<string, number>;
@@ -160,13 +170,15 @@ export interface Rapor {
   okunmayanSekmeler: OkunmayanSekme[];
   /** Names tied to a müvekkil by a whole-word part of its name: marked `muvekkilEslesme: "kismi"` on the record. */
   kismiEslesmeler: KismiEslesme[];
+  /** Pairs of müvekkil records that may be one client. */
+  olasiCiftMuvekkiller: OlasiCift[];
   /** Who or what wrote lines but is not on the team (a script, a former user, the owner): each distinct text with its count. Not questions. */
   ekipDisiYazanlar: { deger: string; sayi: number }[];
   /** How the related-file descriptions of dosyalar were tied. */
   bagliOzeti: { numara: number; mahkemeEsas: number; esas: number; metin: number };
   /** A collection of the sheets that came out empty, and why: an empty collection is never silent. */
   bosKoleksiyonlar: BosKoleksiyon[];
-  toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number };
+  toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number; olasiCift: number };
 }
 
 export interface KisaListeSatiri {

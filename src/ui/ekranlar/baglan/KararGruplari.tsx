@@ -86,7 +86,7 @@ function TurSatiri({ t }: { t: TurGrubu }) {
 /** The questions the rules left to a person, grouped by kind of question, then by the value asked about. Nothing here is changed by the program. */
 export function KararGruplari({ etiket, sorular }: { etiket: string; sorular: readonly KararSatiri[] }) {
   const gruplar = useMemo(() => grupla(sorular), [sorular]);
-  if (gruplar.length === 0) return <p className="small muted">Karar bekleyen yok.</p>;
+  if (gruplar.length === 0) return <p className="small muted">Olduğu gibi bırakılan yok.</p>;
   return (
     <ul className="set-list" aria-label={etiket}>
       {gruplar.map((t) => <TurSatiri key={t.tur} t={t} />)}

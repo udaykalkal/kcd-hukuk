@@ -38,7 +38,7 @@ describe("devir günü: duruşmalar", () => {
   it("a hearing with no day is kept as work and asked about", () => {
     const r = kos([tablo("durusma", "DURUŞMALAR", TUR.durusma, [{ "KCD NO": "E-0001", "SAAT": "10:00" }])]);
     expect(bul(r, "durusmalar", "E-0001")?.devir).toBe("etkin");
-    expect(r.rapor.koleksiyonlar.durusmalar?.sorular[0]?.soru).toMatch(/tarihi yok/);
+    expect(r.rapor.koleksiyonlar.durusmalar?.sorular[0]?.soru).toMatch(/Tarihi olmayan duruşma/);
   });
 });
 

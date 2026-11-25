@@ -119,20 +119,37 @@ describe("Yazım düzeltme", () => {
     expect(screen.getByRole("checkbox", { name: "D-0119 Mahkeme / daire" })).toBeTruthy();
   });
 
-  it("lists the questions apart, by kind then by value, and offers no tick for them", async () => {
-    const dava: Satir[] = [{ kayit: "D-0401", buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "İstanbul 1. İş Mahkemesi", esas: "2026/1", muvekkil: "1- ALİ VELİ 2- AYŞE VELİ", muvekkilNo: "M-0007" }];
+  it("lists what is kept as typed apart, by kind then by value, and offers no tick for it", async () => {
+    const dava: Satir[] = [{ kayit: "D-0401", buro: "KCD", durum: "Derdest", sorumlu: "MEHMET ZORLU", merci: "İstanbul 1. İş Mahkemesi", esas: "2026/1", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007" }];
     const { o } = await kur({}, undefined, { dava });
     ac(o);
     await denetle();
-    fireEvent.click(await screen.findByRole("tab", { name: /^Karar bekleyenler/ }));
-    const turler = within(screen.getByRole("list", { name: "Karar bekleyenler" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }));
+    const turler = within(screen.getByRole("list", { name: "Olduğu gibi bırakılanlar" }));
     fireEvent.click(turler.getAllByRole("button", { name: /^Göster / })[0] as HTMLElement);
     // the distinct values come first, with their counts; the lines only when a value is opened
-    expect(screen.getAllByText(/1- ALİ VELİ 2- AYŞE VELİ: 1 satır/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/Önerilen ayrı adlar/)).toBeNull();
-    fireEvent.click(screen.getAllByRole("button", { name: /^Göster .*: 1- ALİ VELİ 2- AYŞE VELİ$/ })[0] as HTMLElement);
-    expect(screen.getByText(/Önerilen ayrı adlar: Ali Veli · Ayşe Veli/)).toBeTruthy();
+    expect(screen.getAllByText(/MEHMET ZORLU: 1 satır/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Göster .*: MEHMET ZORLU$/ })[0] as HTMLElement);
+    expect(screen.getByText(/D-0401 · Sorumlu: MEHMET ZORLU/)).toBeTruthy();
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("Tümünü uygula is for the yönetici only, says how many cells in how many records, and writes them all", async () => {
+    const yok = await kur({}, undefined, { dava: cok });
+    ac(yok.o);
+    await denetle();
+    expect(screen.queryByRole("button", { name: "Tümünü uygula" })).toBeNull();
+    cleanup();
+    const { o, sheets } = await kur({}, undefined, { dava: cok, yonetici: true });
+    ac(o);
+    await denetle();
+    fireEvent.click(await screen.findByRole("button", { name: "Tümünü uygula" }));
+    const onay = within(screen.getByRole("group", { name: "Tümünü uygulamayı onayla" }));
+    expect(onay.getByText(/\d+ kayıtta \d+ hücre değişecek\. Her değişiklik geçmişte yazılır/)).toBeTruthy();
+    fireEvent.click(onay.getByRole("button", { name: "Evet, hepsini uygula" }));
+    await waitFor(() => expect(screen.getByText(/düzeltme yazıldı/)).toBeTruthy(), { timeout: 5000 });
+    const dava = satirlar(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR) as unknown[][]);
+    expect(dava.filter((x) => x.MAHKEME === "İstanbul 5. İş Mahkemesi").length).toBe(60);
   });
 
   it("closing the window and opening it again shows the same list without running it again", async () => {
@@ -140,14 +157,14 @@ describe("Yazım düzeltme", () => {
     ac(o);
     await denetle();
     await screen.findByRole("list", { name: "Önerilen düzeltmeler" });
-    fireEvent.click(screen.getByRole("tab", { name: /^Karar bekleyenler/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }));
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     // the card carries the last result in its one line
-    expect(screen.getByText(/Son denetim: \d+ düzeltme · \d+ soru/)).toBeTruthy();
+    expect(screen.getByText(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/)).toBeTruthy();
     const once = JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR));
     await pencereAc();
-    expect(screen.getByRole("tab", { name: /^Karar bekleyenler/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /^Olduğu gibi bırakılanlar/ }).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(screen.getByRole("tab", { name: /^Düzeltmeler/ }));
     expect(screen.getByRole("list", { name: "Önerilen düzeltmeler" })).toBeTruthy();
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);

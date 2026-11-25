@@ -1,6 +1,7 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { saatOku, tarihOku } from "../../cekirdek/tarih";
 import type { Okunan } from "../../veri/deger";
+import { tarihYaz } from "../yazim";
 import { baglantiKimligi, guvenliKimlik, kimlikCoz } from "./kimlik";
 
 /** The shape of an old number that is not the simple one: letters, a dash, and digits somewhere (`E-D-0321-2026-11-19-1255`). */
@@ -9,8 +10,10 @@ const DIGER_KIMLIK = /^[A-Za-z]{1,3}-[\w.-]*\d[\w.-]*$/;
 /** What one cell became. `ham` means it could not be typed: the text is kept under `ham.<alan>` and the cell is listed. */
 export type Tipli<T> =
   | { durum: "bos" }
-  | { durum: "deger"; deger: T; /** The text a person would have typed, when this spelling is not the usual one: a line of the report. */ degisiklik?: { eski: string; yeni: string; kural: string }; /** The kind counted when the spelling is the usual one. */ donusum?: string }
-  | { durum: "ham"; ham: string; soru: string };
+  | { durum: "deger"; deger: T; /** The text a person would have typed, when this spelling is not the usual one: a line of the report. */ degisiklik?: { eski: string; yeni: string; kural: string }; /** The kind counted when the spelling is the usual one. */ donusum?: string; /** The hour found in the same cell. */ saat?: string }
+  | { durum: "ham"; ham: string; soru: string }
+  /** Not typable and kept as typed in a field of its own (`<alan>Metni`), with the kind of case. */
+  | { durum: "birakildi"; ham: string; tur: string };
 
 const bos = <T>(): Tipli<T> => ({ durum: "bos" });
 const ham = <T>(h: string, soru: string): Tipli<T> => ({ durum: "ham", ham: h, soru });
@@ -21,7 +24,12 @@ const BOS_HAM = (o: Okunan): boolean => o.ham.trim() === "";
 /** A date: `YYYY-MM-DD`. The usual spellings (GG.AA.YYYY, ISO, a sheet's date number) are counted; another one ("17/11/2026", "17.11.26") is a line. */
 export function tarihTipla(o: Okunan): Tipli<string> {
   if (BOS_HAM(o)) return bos();
-  if (!o.ok || typeof o.deger !== "string") return ham(o.ham, "Tarih okunamadı.");
+  if (!o.ok || typeof o.deger !== "string") {
+    // a day with an hour, an ISO moment with an offset, "22/072025": read by the naming rule; no such day: kept as typed
+    const r = tarihYaz(o.ham);
+    if (r.iso) return { durum: "deger", deger: r.iso, degisiklik: { eski: o.ham, yeni: r.iso, kural: "tarih" }, ...(r.saat ? { saat: r.saat } : {}) };
+    return { durum: "birakildi", ham: o.ham, tur: r.birakildi ?? "tarihMetni" };
+  }
   const usulden = /^\d{2}\.\d{2}\.\d{4}$/.test(o.ham) || /^\d{4}-\d{2}-\d{2}$/.test(o.ham) || /^\d{5}$/.test(o.ham);
   return deger(o.deger, "tarih", usulden, o.ham, o.deger);
 }

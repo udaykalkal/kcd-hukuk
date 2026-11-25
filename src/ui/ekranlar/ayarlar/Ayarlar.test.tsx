@@ -158,13 +158,13 @@ describe("Ayarlar: the tools open in their own window", () => {
     fireEvent.click(pencere.getByRole("button", { name: "Yazımı denetle" }));
     const sekmeler = within(await pencere.findByRole("tablist")).getAllByRole("tab").map((t) => t.textContent);
     expect(sekmeler[0]).toMatch(/^Düzeltmeler/);
-    expect(sekmeler[1]).toMatch(/^Karar bekleyenler/);
+    expect(sekmeler[1]).toMatch(/^Olduğu gibi bırakılanlar/);
     fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     // another group and back: the page still holds the last run
     git(/Ben/);
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    expect((await screen.findByRole("region", { name: "Yazım düzeltme" })).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ soru/);
+    expect((await screen.findByRole("region", { name: "Yazım düzeltme" })).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/);
   });
 
   it("Veritabanına aktarım: the window has the day, Önizle and the tabs; the preview stays after another group", async () => {
@@ -174,7 +174,7 @@ describe("Ayarlar: the tools open in their own window", () => {
     const pencere = within(await screen.findByRole("dialog", { name: "Veritabanına aktarım (deneme)" }));
     fireEvent.click(pencere.getByRole("button", { name: "Önizle" }));
     await pencere.findByRole("table", { name: "Türe göre kayıt sayısı" });
-    expect(pencere.getAllByRole("tab")).toHaveLength(7);
+    expect(pencere.getAllByRole("tab")).toHaveLength(8);
     fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
     git(/Ben/);
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));

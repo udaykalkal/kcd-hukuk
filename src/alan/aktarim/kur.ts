@@ -1,7 +1,7 @@
 import type { OkunanKayit } from "../../veri/oku";
 import { MASRAF_YARDIMCI } from "../../sema/tur";
 import { anahtar } from "../yazim/harf";
-import { bagliCoz, kismiIndeksiKur } from "./eslesme";
+import { bagliCoz, ciftAdlar, kismiIndeksiKur } from "./eslesme";
 import { baglantiKoleksiyonlari, sayaclarKur } from "./baglanti";
 import { devirUygula, kisaListeKur } from "./devir";
 import { baslikNorm } from "../../cekirdek/metin";
@@ -126,6 +126,7 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   const koleksiyonlar: Record<string, Kayit[]> = {};
   const baglar: { koleksiyon: string; id: string; b: BagKaydi }[] = [];
   const muvekkilAdlari = new Map<string, string[]>();
+  const dosyaMuvekkilleri = new Map<string, readonly string[]>();
   let kismiAra: (ad: string) => { id: string; ad: string }[] = () => [];
 
   const kimlikSon = (token: string): string => {
@@ -150,21 +151,24 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
         kimlikSon,
         muvekkilAdlari,
         muvekkilKismi: (ad) => kismiAra(ad),
+        dosyaMuvekkilleri,
       });
       const kayit: Kayit = { id: s.id, ...r.alanlar, ...(s.sekme.ek ?? {}) };
       if (Object.keys(r.ham).length) kayit.ham = r.ham;
       kayit.kaynak = { dosya: s.tablo.dosya, sekme: s.tablo.sekme, satir: s.kayit.satir };
       const d = devirUygula(spec.koleksiyon, kayit, g.devirGunu);
-      if (d.soru) topla.soru(spec.koleksiyon, s.id, "tarih", "", d.soru);
+      if (d.soru) topla.birak(spec.koleksiyon, s.id, "tarih", "", "tarihYok");
       for (const b of r.baglar) baglar.push({ koleksiyon: spec.koleksiyon, id: s.id, b });
       liste.push(kayit);
     }
     liste.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     if (liste.length) koleksiyonlar[spec.koleksiyon] = liste;
+    if (spec.koleksiyon === "dosyalar") for (const d of liste) if (Array.isArray(d.muvekkiller)) dosyaMuvekkilleri.set(d.id, d.muvekkiller as string[]);
     if (spec.koleksiyon === "muvekkiller") {
+      ciftAdlar(liste, topla);
       kismiAra = kismiIndeksiKur(liste);
       for (const m of liste) {
-        const adlar = [m.ad, ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string" && x !== "");
+        const adlar = [m.ad, ...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string" && x !== "");
         for (const ad of adlar) {
           const kanahtar = anahtar(ad);
           const var_ = muvekkilAdlari.get(kanahtar) ?? [];

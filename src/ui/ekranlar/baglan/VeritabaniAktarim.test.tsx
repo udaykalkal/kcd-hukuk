@@ -18,7 +18,7 @@ const PENCERE = "Veritabanına aktarım (deneme)";
 /** Dosyalar with capital letters and a name that may be two people, so the report has lines to show. */
 const kirli: Satir[] = [
   { kayit: "D-0201", buro: "KCD", durum: "DERDEST", sorumlu: "ay", acilis: "02.03.2026", merci: "ISTANBUL 23 IS MAH.", esas: "2025 / 385 E.", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007", karsi: "KAÇMAZ GRUP" },
-  { kayit: "D-0202", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "05.04.2026", merci: "İstanbul 9. Asliye Hukuk Mahkemesi", esas: "2026/88", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007", karsi: "1- ALİ VELİ 2- AYŞE VELİ" },
+  { kayit: "D-0202", buro: "KCD", durum: "Derdest", acilis: "05.04.2026", merci: "İstanbul 9. Asliye Hukuk Mahkemesi", esas: "2026/88", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007", karsi: "1- ALİ VELİ 2- AYŞE VELİ", sorumlu: "MEHMET ZORLU" },
 ];
 const cok: Satir[] = Array.from({ length: 60 }, (_, i) => ({ kayit: `D-${String(301 + i).padStart(4, "0")}`, buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "ISTANBUL 5 IS MAH.", esas: `2026/${i + 1}`, muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" }));
 
@@ -105,15 +105,15 @@ describe("Veritabanına aktarım: preview", () => {
     expect(kapi?.istekler).toEqual([]);
   });
 
-  it("shows the totals as five small cards and the seven tabs", async () => {
+  it("shows the totals as three small cards and the eight tabs", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    for (const ad of ["düzeltilen", "karar bekleyen", "ada göre bağlanan", "ekip dışı yazan", "kopuk bağlantı / yinelenen / atlanan"]) {
+    for (const ad of ["düzeltilen", "olduğu gibi bırakılan", "olası çift müvekkil"]) {
       expect(screen.getByText(ad).parentElement?.querySelector("b")?.textContent).toMatch(/\d/);
     }
     const sekmeler = within(screen.getByRole("tablist", { name: "Aktarım raporu" })).getAllByRole("tab").map((t) => t.textContent);
-    expect(sekmeler).toHaveLength(7);
-    for (const ad of ["Özet", "Düzeltmeler", "Karar bekleyenler", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
+    expect(sekmeler).toHaveLength(8);
+    for (const ad of ["Özet", "Düzeltmeler", "Olduğu gibi bırakılanlar", "Olası çift müvekkil", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
       expect(sekmeler.some((s) => (s ?? "").startsWith(ad))).toBe(true);
     }
   });
@@ -127,18 +127,34 @@ describe("Veritabanına aktarım: preview", () => {
     expect(satirlar.getByText(/D-0201 · merci: ISTANBUL 23 IS MAH\. → İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
   });
 
-  it("the questions are grouped by kind of question, then by value, with counts", async () => {
+  it("what is kept as typed is grouped by kind, then by value, with counts; nobody is asked", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    sekme("Karar bekleyenler");
-    expect(within(screen.getByRole("list", { name: "Karar bekleyenler" })).getByText(/İki kişi olabilecek ad/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Göster İki kişi olabilecek ad" }));
+    sekme("Olduğu gibi bırakılanlar");
+    expect(within(screen.getByRole("list", { name: "Olduğu gibi bırakılanlar" })).getByText(/Ekipte olmayan kişi/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Ekipte olmayan kişi" }));
     // the distinct values come first, with their row counts; the lines only when a value is opened
-    const degerler = within(screen.getByRole("list", { name: "İki kişi olabilecek ad: değerler" }));
-    expect(degerler.getByText("1- ALİ VELİ 2- AYŞE VELİ: 1 satır")).toBeTruthy();
-    expect(screen.queryByText(/D-0202 · karsi/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Göster İki kişi olabilecek ad: 1- ALİ VELİ 2- AYŞE VELİ" }));
-    expect(screen.getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
+    const degerler = within(screen.getByRole("list", { name: "Ekipte olmayan kişi: değerler" }));
+    expect(degerler.getByText("MEHMET ZORLU: 1 satır")).toBeTruthy();
+    expect(screen.queryByText(/D-0202 · sorumlu/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Ekipte olmayan kişi: MEHMET ZORLU" }));
+    expect(screen.getByText(/D-0202 · sorumlu: MEHMET ZORLU/)).toBeTruthy();
+  });
+
+  it("the several parties of one name are a correction, not a question", async () => {
+    await hazir({ dava: kirli });
+    await onizle();
+    sekme("Düzeltmeler");
+    fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "Ad / unvan" } });
+    expect(screen.getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ → Ali Veli; Ayşe Veli/)).toBeTruthy();
+  });
+
+  it("the tab Olası çift müvekkil is the one list for a person, with the pairs, the reason and the labels", async () => {
+    await hazir();
+    await onizle();
+    sekme("Olası çift müvekkil");
+    expect(screen.getByRole("tabpanel", { name: "Olası çift müvekkil" })).toBeTruthy();
+    expect(screen.getByText(/yalnız önerilir, kendiliğinden yapılmaz/)).toBeTruthy();
   });
 
   it("storage-form changes are one muted line with Turkish names, and not listed as corrections", async () => {

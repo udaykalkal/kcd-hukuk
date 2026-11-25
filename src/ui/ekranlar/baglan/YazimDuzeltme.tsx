@@ -20,7 +20,7 @@ export function YazimDuzeltmePaneli() {
     <Kart
       baslik="Yazım düzeltme"
       aciklama="Adlar, mahkemeler, esas numaraları ve metinler tek biçimde yazılır; önce liste çıkar, yalnız işaretlediğiniz düzeltmeler yazılır."
-      durum={t ? `Son denetim: ${sayi(t.duzeltmeler.length)} düzeltme · ${sayi(t.sorular.length)} soru` : "Henüz denetlenmedi"}
+      durum={t ? `Son denetim: ${sayi(t.duzeltmeler.length)} düzeltme · ${sayi(t.birakilanlar.length)} olduğu gibi bırakılan` : "Henüz denetlenmedi"}
       dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
     >
       {acik ? <YazimPenceresi d={d} onKapat={() => setAcik(false)} /> : null}
