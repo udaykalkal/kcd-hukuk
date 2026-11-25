@@ -99,7 +99,7 @@ async function dosyayiKapat(sayfa, adres, neden) {
   u.hash = "#dosyalar?k=D-0001";
   await sayfa.goto(u.toString());
   await sayfa.getByRole("button", { name: "İşlemler" }).click();
-  await sayfa.getByRole("button", { name: "Kapat", exact: true }).click();
+  await sayfa.getByRole("menuitem", { name: "Kapat", exact: true }).click();
   const form = sayfa.getByRole("dialog", { name: "Dosyayı kapat" });
   await form.getByLabel("Neden").fill(neden);
   await form.getByRole("button", { name: "Kapat", exact: true }).click();
