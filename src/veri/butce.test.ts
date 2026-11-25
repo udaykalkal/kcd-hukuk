@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sheetsSahte } from "../google/sheets.sahte";
+import { sheetsDb } from "../google/sheetsDb";
 import { aktifCihazSayisi, beklemeSuresi, butceKur, butceliPlug, istekSirasi, kalpleriGuncelle, kotaPayi } from "./butce";
 
 describe("share", () => {
@@ -117,5 +118,19 @@ describe("active devices from heartbeats, not from their clocks", () => {
   it("a device whose own clock is a day wrong is judged the same", () => {
     const g = kalpleriGuncelle(new Map(), [{ cihaz: "x", sayac: 7 }], 1000);
     expect(aktifCihazSayisi(g, "ben", 2000)).toBe(2);
+  });
+});
+
+describe("the database plug is not metered", () => {
+  it("a budget that refuses everything lets a plug that says `butcesiz` through, and never asks for a wait", async () => {
+    const kapali = { ...butceKur(() => 1), dene: () => ({ izin: false as const, sn: 30 }) };
+    const getir = async () => ({ status: 200, json: async () => ({ surum: 1, degerler: [[["v"]]] }) });
+    const bp = butceliPlug(sheetsDb(getir), kapali, () => 0);
+    expect(await bp.oku("d", "'a'!A1")).toEqual({ ok: true, deger: [["v"]] });
+    expect(bp.sonBekleme()).toBeNull();
+    // the Sheets plug stays metered by the same budget
+    const metreli = butceliPlug(sheetsSahte(), kapali, () => 0);
+    expect(await metreli.oku("d", "'a'!A1")).toEqual({ ok: false, kod: "kota" });
+    expect(metreli.sonBekleme()).toBe(30);
   });
 });

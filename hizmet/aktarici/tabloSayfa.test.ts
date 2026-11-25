@@ -1,0 +1,235 @@
+// The page's database plug proven the other way round: the session runs on `sheetsDb`, whose relay is the relay's OWN store
+// code (`tabloDeposu.mjs`) over a fake Firestore, so the real range and write code is exercised from the page side.
+// This file lives here and not under src/ because the layer checker keeps src/ from importing the relay.
+// Run by vitest (`npm run kontrol`): vitest.config.ts includes `hizmet/aktarici/*.test.ts`.
+import { describe, expect, it } from "vitest";
+import { sutunAd } from "../../src/google/a1";
+import type { Getir } from "../../src/google/oauth";
+import { sheetsSahte, type SahteSheets } from "../../src/google/sheets.sahte";
+import { DOSYA, TABLO, sozlesme, yapiJson } from "../../src/google/sheets.sozlesme";
+import { sheetsDb, type SheetsDb } from "../../src/google/sheetsDb";
+import { kur, fark, type Izgara } from "../../src/oturum/sahteKur";
+import ofisVeri from "../../src/oturum/sahteOfis.json";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../src/oturum/sahteOfis";
+// @ts-expect-error plain JavaScript modules of the relay
+import { firestoreSahte } from "./firestoreSahte.mjs";
+// @ts-expect-error plain JavaScript modules of the relay
+import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+// @ts-expect-error plain JavaScript modules of the relay
+import { veritabaniKapisi } from "./veritabani.mjs";
+
+type Deger = string | number | boolean | null;
+
+const kes = (satirlar: Deger[][]): Deger[][] => {
+  const s = satirlar.map((r) => {
+    const k = [...r];
+    while (k.length && (k[k.length - 1] === "" || k[k.length - 1] === null)) k.pop();
+    return k;
+  });
+  while (s.length && s[s.length - 1]?.length === 0) s.pop();
+  return s;
+};
+
+/** Google as the copy-in sees it, made from the fake Sheets the session tests already use. */
+function googleKaynak(f: SahteSheets) {
+  return async (adres: string): Promise<{ status: number; json: () => Promise<unknown> }> => {
+    const u = new URL(adres);
+    const dosya = decodeURIComponent(u.pathname.split("/")[3] ?? "").replace(/:batchUpdate$/, "");
+    const cevap = (govde: unknown) => ({ status: 200, json: async () => govde });
+    if (u.pathname.endsWith("/values:batchGet")) {
+      const sekmeAdlari = u.searchParams.getAll("ranges").map((r) => r.slice(1, -1).replace(/''/g, "'"));
+      return cevap({ valueRanges: sekmeAdlari.map((a) => ({ range: a, values: kes(f.hucreler(dosya, a) as Deger[][]) })) });
+    }
+    if (u.searchParams.get("includeGridData")) return cevap(yapiJson(f.yapiOku(dosya)));
+    const b = await f.bilgi(dosya);
+    if (!b.ok) return { status: 404, json: async () => ({}) };
+    return cevap({ properties: { title: b.deger.ad, locale: b.deger.locale, timeZone: b.deger.saatDilimi }, sheets: b.deger.sekmeler.map((x) => ({ properties: { sheetId: x.sekmeId, title: x.ad, gridProperties: { rowCount: x.satir, columnCount: x.sutun } } })) });
+  };
+}
+
+/** The relay between the page and the database: the page's `Getir` is answered by the store's own request handler. */
+function aktarici(f: SahteSheets) {
+  const fs = firestoreSahte();
+  const an = () => new Date("2026-11-25T10:00:00Z");
+  const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), getir: googleKaynak(f), jeton: async () => "j", saat: an });
+  const depo = depoKur();
+  let hata: "kota" | "ag" | null = null;
+  const getirKur = (d: typeof depo): Getir => async (adres, init) => {
+    if (hata === "ag") {
+      hata = null;
+      throw new Error("ag");
+    }
+    const u = new URL(adres, "http://roleyi");
+    const s = await tabloIstegi(d, { alt: u.pathname.replace("/aktarici/db/tablo/", ""), yontem: init.method.toUpperCase(), kisi: "ayse@example.test", yonetici: true, sorgu: u.searchParams, govde: init.body ? JSON.parse(init.body) : {} });
+    if (hata === "kota") {
+      hata = null;
+      return { status: 429, json: async () => ({ kod: "db_kota" }) };
+    }
+    return { status: s.durum, json: async () => JSON.parse(JSON.stringify(s.govde)) };
+  };
+  // `baskaGetir()`: another running copy of the relay (its own memory and its own lock) over the same database
+  return { getir: getirKur(depo), baskaGetir: () => getirKur(depoKur()), depo, firestore: fs, hataVer: (k: "kota" | "ag") => (hata = k) };
+}
+
+sozlesme(
+  "sheetsDb over the relay's own store",
+  () => {
+    const f = sheetsSahte();
+    const r = aktarici(f);
+    const db = sheetsDb(r.getir);
+    let hazirlik: Promise<unknown> = Promise.resolve();
+    const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
+    const plug = {
+      oku: (d: string, a: string) => bekle(() => db.oku(d, a)),
+      okuCok: (d: string, a: readonly string[]) => bekle(() => db.okuCok(d, a)),
+      yaz: (d: string, a: string, v: Deger[][]) => bekle(() => db.yaz(d, a, v)),
+      yazCok: (d: string, y: readonly { aralik: string; degerler: Deger[][] }[]) => bekle(() => db.yazCok(d, y)),
+      bilgi: (d: string) => bekle(() => db.bilgi(d)),
+      duzenle: (d: string, i: readonly object[]) => bekle(() => db.duzenle(d, i)),
+      yapi: (d: string) => bekle(() => db.yapi(d)),
+    };
+    return {
+      plug,
+      hazir: () => {
+        f.dosyaKur(DOSYA, "Deneme", TABLO);
+        hazirlik = r.depo.kopyala("deneme", DOSYA, "yonetici").then((y: { ok: boolean; kod?: string }) => {
+          if (!y.ok) throw new Error(`kopya: ${y.kod}`);
+        });
+      },
+      hataVer: (k) => r.hataVer(k === "kota" ? "kota" : "ag"),
+    };
+  },
+  "db_kota",
+);
+
+/** The made-up office copied into the store, and a session (the one the session tests use) running on `sheetsDb`. */
+async function dbOturumu() {
+  let r!: ReturnType<typeof aktarici>;
+  let db!: SheetsDb;
+  let hazirlik: Promise<unknown> = Promise.resolve();
+  const k = await kur({}, (s) => {
+    r = aktarici(s);
+    db = sheetsDb(r.getir);
+    hazirlik = (async () => {
+      for (const id of [...Object.keys(ofisVeri), SAHTE_BAGLANTI_DOSYASI]) {
+        const y = await r.depo.kopyala("deneme", id, "yonetici");
+        if (!y.ok) throw new Error(`kopya ${id}: ${y.kod}`);
+      }
+    })();
+    const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
+    return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y) => bekle(() => db.yazCok(d, y)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)) };
+  });
+  const tab = async (rol: string, sekme: string): Promise<Deger[][]> => {
+    const s = await db.oku(rol, `'${sekme}'`);
+    if (!s.ok) throw new Error(s.kod);
+    return s.deger as Deger[][];
+  };
+  const goruntu = async (): Promise<Izgara> => {
+    const c: Izgara = {};
+    for (const [rol, sekmeler] of [[SAHTE_DOSYA.dosya, ["DAVALAR", "İCRA", "SORUŞTURMA", "ARABULUCULUK", "SİLİNENLER"]], [SAHTE_DOSYA.muvekkil, ["MÜVEKKİLLER", "SİLİNENLER"]], [SAHTE_DOSYA.durusma, ["DURUŞMALAR", "BİTEN 2026"]], [SAHTE_DOSYA.uygulama, ["SÜRELER", "TEBLİGAT"]]] as const) {
+      for (const s of sekmeler) c[`${rol}/${s}`] = await tab(rol as string, s);
+    }
+    return c;
+  };
+  return { ...k, db, r, tab, goruntu, baska: () => sheetsDb(r.baskaGetir()) };
+}
+
+describe("the session on the database plug (the same behaviours as the session tests on the fake sheets)", () => {
+  it("connects: the whole office is read through the relay's store", async () => {
+    const { o, r } = await dbOturumu();
+    expect(o.al().magaza).not.toBeNull();
+    expect(r.firestore.commitler().length).toBeGreaterThan(0); // the copy-in only: reading writes nothing
+  });
+
+  it("gorevEkle: a görev with its label, number and person, and its activity line", async () => {
+    const { o, tab } = await dbOturumu();
+    const y = await o.komut("gorevEkle", { komutId: "g1", is: "Bilirkişi raporunu oku", dosya: "D-0118", son: "2026-11-27" });
+    expect(y.yanit).toMatchObject({ durum: "yazildi" });
+    const g = await tab(SAHTE_DOSYA.uygulama as string, "GÖREVLER");
+    const satir = Object.fromEntries((g[0] ?? []).map((b, i) => [b, g[1]?.[i]]));
+    expect(satir).toMatchObject({ GÖREV: "Bilirkişi raporunu oku", "DOSYA NO": "D-0118", DURUM: "Açık", SORUMLU: "AY" });
+    expect(String(satir["KCD NO"])).toMatch(/^G-0001-/);
+    expect(await tab(SAHTE_DOSYA.uygulama as string, "ETKİNLİK")).toHaveLength(2);
+  });
+
+  it("dosyaAlanDuzenle writes one cell; a cell another device changed in between is a conflict, never an overwrite", async () => {
+    const { o, tab, baska, goruntu } = await dbOturumu();
+    const dosya = SAHTE_DOSYA.dosya as string;
+    const davalar = await tab(dosya, "DAVALAR");
+    const sutun = (davalar[0] ?? []).indexOf("KARŞI TARAF");
+    const y1 = await o.komut("dosyaAlanDuzenle", { komutId: "k1", dosya: "D-0118", alan: "karsi", deger: "Deneme Ltd. Şti." });
+    expect(y1.yanit.durum).toBe("yazildi");
+    expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Deneme Ltd. Şti.");
+    // another device writes the same cell; this one has not read it yet
+    expect((await baska().yaz(dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Elle değişti"]])).ok).toBe(true);
+    const once = await goruntu();
+    const y2 = await o.komut("dosyaAlanDuzenle", { komutId: "k2", dosya: "D-0118", alan: "karsi", deger: "Başka Ltd." });
+    expect(y2.yanit.durum).toBe("cakisma");
+    expect(fark(once, await goruntu())).toEqual([]);
+    expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Elle değişti");
+  });
+
+  it("a new dosya takes its number and the client's count moves, exactly the cells the fake would have written", async () => {
+    const { o, goruntu } = await dbOturumu();
+    const once = await goruntu();
+    const y = await o.komut("dosyaAc", { komutId: "k1", tur: "dava", m: "M-0007", mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77", karsi: "Mavi A.Ş." });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(y.etkinlik).toBe("Dosya açıldı · D-1140");
+    expect(fark(once, await goruntu())).toEqual([
+      'DAVALAR r4 KCD NO: "" → "D-1140"',
+      'DAVALAR r4 BÜRO: "" → "KCD"',
+      'DAVALAR r4 DURUM: "" → "Derdest"',
+      'DAVALAR r4 SORUMLU AVUKAT: "" → "AY"',
+      'DAVALAR r4 DAVA TARİHİ: "" → "23.11.2026"',
+      'DAVALAR r4 MAHKEME: "" → "İstanbul 5. Asliye Ticaret"',
+      'DAVALAR r4 ESAS NO: "" → "2026/77"',
+      'DAVALAR r4 MÜVEKKİL: "" → "Kurgu Ltd"',
+      'DAVALAR r4 MÜVEKKİL NO: "" → "M-0007"',
+      'DAVALAR r4 KARŞI TARAF: "" → "Mavi A.Ş."',
+      'DAVALAR r4 ÇATIŞMA KONTROLÜ: "" → "temiz · AY · 23.11.2026"',
+      'DAVALAR r4 KAYNAK: "" → "uygulama"',
+      'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "3"',
+      'MÜVEKKİLLER r2 TOPLAM DOSYA: "3" → "4"',
+    ].sort());
+  });
+
+  it("closing a dosya and taking the closing back: the cells go and come back, the number is retired to SİLİNENLER", async () => {
+    const { o, goruntu } = await dbOturumu();
+    const once = await goruntu();
+    expect((await o.komut("dosyaKapat", { komutId: "k2", dosya: "D-0118", neden: "Sulh" })).yanit.durum).toBe("yazildi");
+    expect(fark(once, await goruntu())).toEqual([
+      'DAVALAR r2 DURUM: "Derdest" → "Kapandı"',
+      'DAVALAR r2 KAPANIŞ TARİHİ: "" → "23.11.2026"',
+      'DAVALAR r2 KAPANIŞ NEDENİ: "" → "Sulh"',
+      'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "1"',
+    ].sort());
+    const y = await o.komut("dosyaAc", { komutId: "k3", tur: "dava", m: "M-0007", mahkeme: "İst. 5. Asliye Ticaret", esas: "2026/77", karsi: "Mavi A.Ş." });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect((await o.geriAl("k3")).durum).toBe("yazildi");
+    const silinen = (await goruntu())[`${SAHTE_DOSYA.dosya}/SİLİNENLER`] ?? [];
+    expect(silinen.some((r) => r.includes("D-1140"))).toBe(true);
+  });
+
+  it("muvekkilSil retires the client into SİLİNENLER with the reason, and the same removal again finds nothing", async () => {
+    const { o, tab } = await dbOturumu();
+    const y = await o.komut("muvekkilSil", { komutId: "k7", kayitNo: "M-0009", neden: "Yanlış girildi", onayKelimesi: "SİL" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect((await tab(SAHTE_DOSYA.muvekkil as string, "SİLİNENLER")).at(-1)).toEqual(expect.arrayContaining(["Yanlış girildi", "M-0009"]));
+    expect((await o.komut("muvekkilSil", { komutId: "k8", kayitNo: "M-0009", neden: "x", onayKelimesi: "SİL" })).yanit).toMatchObject({ kod: "kayit_yok" });
+  });
+
+  it("a write that meets another writer inside the relay is made again there and the person never sees it", async () => {
+    const { o, r, tab } = await dbOturumu();
+    const dosya = SAHTE_DOSYA.dosya as string;
+    const sutun = ((await tab(dosya, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
+    const baska = sheetsDb(r.baskaGetir());
+    // somebody else's write of ANOTHER cell lands between the relay's read of the counter and its commit
+    r.firestore.hook.once = async () => {
+      await baska.yaz(SAHTE_DOSYA.uygulama as string, "'GÖREVLER'!A9", [["başka"]]);
+    };
+    const y = await o.komut("dosyaAlanDuzenle", { komutId: "k1", dosya: "D-0118", alan: "karsi", deger: "Deneme Ltd. Şti." });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Deneme Ltd. Şti.");
+    expect((await tab(SAHTE_DOSYA.uygulama as string, "GÖREVLER"))[8]?.[0]).toBe("başka");
+  });
+});

@@ -27,7 +27,7 @@ export function yapiJson(y: DosyaYapisi): unknown {
 }
 
 /** The one contract every sheets plug obeys. Run against the fake, the connector adapter, and a real runtime when present. */
-export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () => void; hataVer: (k: "kota" | "baglanti_yok") => void }) {
+export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () => void; hataVer: (k: "kota" | "baglanti_yok") => void }, kotaKodu: "kota" | "db_kota" = "kota") {
   describe(`sheets contract: ${ad}`, () => {
     it("reads a range and keeps what the sheet holds", async () => {
       const { plug, hazir } = uret();
@@ -165,7 +165,7 @@ export function sozlesme(ad: string, uret: () => { plug: SheetsPlug; hazir: () =
       const { plug, hazir, hataVer } = uret();
       hazir();
       hataVer("kota");
-      expect(await plug.oku(DOSYA, "'liste'!A1")).toEqual({ ok: false, kod: "kota" });
+      expect(await plug.oku(DOSYA, "'liste'!A1")).toEqual({ ok: false, kod: kotaKodu });
       hataVer("baglanti_yok");
       expect(await plug.oku(DOSYA, "'liste'!A1")).toEqual({ ok: false, kod: "baglanti_yok" });
     });
