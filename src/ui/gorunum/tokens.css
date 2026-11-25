@@ -80,7 +80,8 @@
   --ton-gul: #993556;     --ton-gul-wash: #FBEAF0;
   --ton-kiremit: #993C1D; --ton-kiremit-wash: #FAECE7;
   --ton-tas: #5F5E5A;     --ton-tas-wash: #F1EFE8;
-  --on-ink: #FFFFFF;          /* text on the ink-filled primary */
+  --on-ink: #FFFFFF;          /* text on the ink-filled toast */
+  --on-accent: #FFFFFF;       /* text on the one primary button (Deniz filled) */
   --hover: rgba(20, 23, 31, .045);
   --press: rgba(20, 23, 31, .08);
   --select: #E9F6F1;
@@ -92,11 +93,12 @@
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
 
   /* kinds (calendar edges, dots) */
-  --k-durusma: var(--accent);
-  --k-sure: var(--bad);
-  --k-gorev: var(--warn);
-  --k-toplanti: #6B7385;
-  --k-arb: var(--good);
+  /* one kind colour map for the app and Google Calendar (U9): Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül */
+  --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);
+  --k-sure: var(--ton-kiremit);      --k-sure-w: var(--ton-kiremit-wash);
+  --k-gorev: var(--ton-kum);         --k-gorev-w: var(--ton-kum-wash);
+  --k-toplanti: var(--ton-gok);      --k-toplanti-w: var(--ton-gok-wash);
+  --k-arb: var(--ton-gul);           --k-arb-w: var(--ton-gul-wash);
 
   color-scheme: light;
 }
@@ -128,6 +130,7 @@
     --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
     --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
     --on-ink: #0F1115;
+    --on-accent: #0F1115;
     --hover: rgba(233, 235, 239, .05);
     --press: rgba(233, 235, 239, .09);
     --select: #12302A;
@@ -136,7 +139,6 @@
     --scrim: rgba(0, 0, 0, .5);
     --shadow-overlay: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45), 0 24px 48px rgba(0, 0, 0, .35);
     --shadow-paper: 0 1px 2px rgba(0, 0, 0, .3);
-    --k-toplanti: #9AA1AE;
     color-scheme: dark;
   }
 }
@@ -167,6 +169,7 @@
   --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
   --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
   --on-ink: #0F1115;
+  --on-accent: #0F1115;
   --hover: rgba(233, 235, 239, .05);
   --press: rgba(233, 235, 239, .09);
   --select: #12302A;
@@ -175,7 +178,6 @@
   --scrim: rgba(0, 0, 0, .5);
   --shadow-overlay: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45), 0 24px 48px rgba(0, 0, 0, .35);
   --shadow-paper: 0 1px 2px rgba(0, 0, 0, .3);
-  --k-toplanti: #9AA1AE;
   color-scheme: dark;
 }
 

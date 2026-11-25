@@ -35,7 +35,7 @@
 .gate-card h2 { margin: 0; font-size: var(--fs-16); }
 .gate-card p { margin: 0; }
 .gate .warn { color: var(--danger, #9b2c2c); margin: 0; }
-@media (max-width: 720px) { .gate-grid { grid-template-columns: 1fr; } }
+@media (max-width: 599px) { .gate-grid { grid-template-columns: 1fr; } }
 .toast {
   position: fixed;
   right: 16px;

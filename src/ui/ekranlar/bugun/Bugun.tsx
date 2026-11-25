@@ -49,14 +49,6 @@ function eylemTuru(x: Satir): EylemTuru {
 }
 
 const TUR_ETIKET: Record<Satir["tur"], string> = { durusma: "Duruşma", sure: "Süre", toplanti: "Toplantı", gorev: "Görev", arabuluculuk: "Arabuluculuk" };
-function ton(s: Satir): string {
-  if (s.tur === "durusma") return "deniz";
-  if (s.tur === "toplanti") return "gok";
-  if (s.tur === "arabuluculuk") return "yaprak";
-  if (s.tur === "gorev") return "tas";
-  return s.acil === "kirmizi" ? "kiremit" : s.acil === "sari" ? "gul" : "kum";
-}
-
 type Gazete =
   | { faz: "okunuyor" }
   | { faz: "hata"; metin: string }
@@ -181,12 +173,11 @@ export function Bugun({ simdi }: { simdi: Date }) {
 
   function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0) {
     const geciken = bolum === "geciken";
-    const t = ton(x);
     const baslik = x.dosya ? <a className="bg-t bg-bag" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>{x.baslik}</a> : <span className="bg-t">{x.baslik}</span>;
     return (
       <li key={`${x.tur}-${x.kayitNo}`} className={`bg-row${x.dosya ? " bg-link" : ""}${yapildi ? " ke-bitti-satir" : ""}`}>
         <span className="bg-saat num">{x.saat || "—"}</span>
-        <span className={`bg-tur bg-t-${t}`}>{TUR_ETIKET[x.tur]}</span>
+        <span className={`bg-tur tur-chip ${x.tur}`}>{TUR_ETIKET[x.tur]}</span>
         <span className="bg-main">{baslik}{x.alt || yapildi ? <span className="bg-alt">{yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt}</span> : null}</span>
         <span className="bg-end">
           {filtre === "herkes" && x.sorumlu ? <span className="bg-kim" title={x.sorumlu}>{bas(x.sorumlu)}</span> : null}

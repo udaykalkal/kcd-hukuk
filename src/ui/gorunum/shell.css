@@ -70,7 +70,7 @@
 /* ---------- phone tab bar ---------- */
 .tabbar { display: none; }
 
-@media (max-width: 959px) {
+@media (max-width: 899px) {
   .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
   .rail .lbl, .rail .brand-name, .rail .kbd, .profile .who, .proto-tag, .nav .badge, .rail-collapse, .rail-handle { display: none !important; }
   .rail-top { flex-direction: column; height: auto; gap: 8px; padding: 0; }
@@ -80,7 +80,7 @@
   .profile { justify-content: center; padding: 0; width: 40px; }
 }
 
-@media (max-width: 719px) {
+@media (max-width: 599px) {
   .rail { display: none; }
   .shell-main { margin: 0; border: 0; border-radius: 0; }
   .app { flex-direction: column; }
@@ -117,7 +117,7 @@
 
 /* "Yeni" is on every screen at every width: on a phone it is a round plus in the top bar (it used to be hidden there,
    so nothing could be added from a phone) */
-@media (max-width: 719px) {
+@media (max-width: 599px) {
   .topbar .yeni-dugme { width: 36px; height: 36px; padding: 0; border-radius: 50%; justify-content: center; background: var(--accent); border-color: var(--accent); color: var(--on-ink); flex: none; }
   .topbar .yeni-dugme .yeni-yazi { display: none; }
 }

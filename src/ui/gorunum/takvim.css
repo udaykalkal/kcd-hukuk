@@ -1,9 +1,10 @@
-/* ---------- TAKVİM (week, month, agenda) — kinds use the shared tones: duruşma red, toplantı blue, süre orange, görev green ---------- */
+/* ---------- TAKVİM (week, month, agenda) — kinds use the one kind map (U9): duruşma Deniz, süre Kiremit, görev Kum, toplantı Gök, arabuluculuk Gül ---------- */
 .tkv { --tkv-hp: 44px; }
-.tkv-t-durusma { --tkv-c: var(--ton-kiremit); --tkv-w: var(--ton-kiremit-wash); }
-.tkv-t-toplanti { --tkv-c: var(--ton-gok); --tkv-w: var(--ton-gok-wash); }
-.tkv-t-sure { --tkv-c: var(--ton-kum); --tkv-w: var(--ton-kum-wash); }
-.tkv-t-gorev { --tkv-c: var(--ton-yaprak); --tkv-w: var(--ton-yaprak-wash); }
+.tkv-t-durusma { --tkv-c: var(--k-durusma); --tkv-w: var(--k-durusma-w); }
+.tkv-t-toplanti { --tkv-c: var(--k-toplanti); --tkv-w: var(--k-toplanti-w); }
+.tkv-t-sure { --tkv-c: var(--k-sure); --tkv-w: var(--k-sure-w); }
+.tkv-t-gorev { --tkv-c: var(--k-gorev); --tkv-w: var(--k-gorev-w); }
+.tkv-t-arabuluculuk { --tkv-c: var(--k-arb); --tkv-w: var(--k-arb-w); }
 
 .tkv-suzgec { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
 .tkv-kimin, .tkv-turler { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }

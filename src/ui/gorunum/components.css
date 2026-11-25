@@ -17,8 +17,9 @@
 .btn:hover { background: var(--raised); border-color: var(--ink-3); text-decoration: none; }
 .btn:active { background: var(--press); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
-.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
-.btn.primary:hover { background: color-mix(in srgb, var(--ink) 90%, var(--surface)); border-color: color-mix(in srgb, var(--ink) 90%, var(--surface)); }
+/* ONE primary button (U8): Deniz filled with white text (dark theme: dark text). Selected chips, pills and tabs use the wash, never a fill. Black is for text only. */
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--ink)); border-color: color-mix(in srgb, var(--accent) 88%, var(--ink)); color: var(--on-accent); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--ink-2); }
 .btn.ghost:hover { background: var(--hover); color: var(--ink); }
 .btn.danger { color: var(--bad); }
@@ -69,6 +70,13 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 .dot.gorev { background: var(--k-gorev); }
 .dot.toplanti { background: var(--k-toplanti); }
 .dot.arabuluculuk { background: var(--k-arb); }
+/* kind chip (U9): the same tones as the dots, the Calendar edges and Google Calendar */
+.tur-chip { background: var(--k-w); color: var(--k-c); }
+.tur-chip.durusma { --k-c: var(--k-durusma); --k-w: var(--k-durusma-w); }
+.tur-chip.sure { --k-c: var(--k-sure); --k-w: var(--k-sure-w); }
+.tur-chip.gorev { --k-c: var(--k-gorev); --k-w: var(--k-gorev-w); }
+.tur-chip.toplanti { --k-c: var(--k-toplanti); --k-w: var(--k-toplanti-w); }
+.tur-chip.arabuluculuk { --k-c: var(--k-arb); --k-w: var(--k-arb-w); }
 .dot.good { background: var(--good); } .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.accent { background: var(--accent); }
 
 /* sync mark — one component */
@@ -137,17 +145,17 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 .check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 24px; }
 .check input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface); flex: none; display: grid; place-content: center; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
 .check input:hover { border-color: var(--ink-3); }
-.check input:checked { background: var(--ink); border-color: var(--ink); }
-.check input:checked::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-ink); border-bottom: 2px solid var(--on-ink); transform: rotate(-45deg) translate(1px, -1px); }
-.check input:indeterminate { background: var(--ink); border-color: var(--ink); }
-.check input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-ink); }
+.check input:checked { background: var(--accent); border-color: var(--accent); }
+.check input:checked::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg) translate(1px, -1px); }
+.check input:indeterminate { background: var(--accent); border-color: var(--accent); }
+.check input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-accent); }
 .check input:focus-visible { box-shadow: var(--focus); }
 
 /* segmented */
 .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-ctl); background: var(--hover); border: var(--hair) solid var(--line); }
 .seg button { height: 26px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-size: var(--fs-13); font-weight: var(--w-500); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .seg button:hover { color: var(--ink); }
-.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(15,17,21,.06); }
+.seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--accent-wash); color: var(--accent); box-shadow: 0 0 0 1px var(--accent-line); }
 
 /* tabs (underline) */
 .tabs { display: flex; gap: var(--s-1); border-bottom: var(--hair) solid var(--line); overflow-x: auto; scrollbar-width: none; min-width: 0; }
@@ -159,8 +167,8 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 .sekme-ok.sag { right: 0; justify-content: flex-end; padding-right: 6px; background: linear-gradient(to left, var(--surface, #fff) 55%, transparent); }
 .tab { height: 40px; padding: 0 10px; border: 0; background: none; color: var(--ink-2); font-weight: var(--w-500); font-size: var(--fs-14); position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border-radius: 0; }
 .tab:hover { color: var(--ink); }
-.tab[aria-selected="true"] { color: var(--ink); }
-.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--ink); border-radius: var(--r-sm); }
+.tab[aria-selected="true"] { color: var(--accent); }
+.tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--accent); border-radius: var(--r-sm); }
 .tab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
 
 /* ---------- row (list row) ---------- */
@@ -206,6 +214,9 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 .grid th, .grid td { height: var(--h-row); padding: 0 10px; border-bottom: var(--hair) solid var(--line); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .grid th { position: sticky; top: 0; z-index: 2; background: var(--raised); color: var(--ink-2); font-weight: var(--w-500); font-size: var(--fs-13); padding: 0; height: 34px; }
 .grid th .th { display: flex; align-items: center; gap: 4px; width: 100%; height: 34px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 0; }
+/* money is never coloured as decoration (U10): names and amounts in a table are ink; only an owed balance uses --bad, with words beside it */
+.grid td a:not(.btn):not(.chip) { color: var(--ink); }
+.grid td a:not(.btn):not(.chip):hover { text-decoration: underline; text-underline-offset: 2px; }
 .grid th .th:hover { color: var(--ink); background: var(--hover); }
 .grid th .th .ic { opacity: 0; width: 12px; height: 12px; }
 .grid th[aria-sort] .th .ic { opacity: 1; color: var(--ink); }
@@ -261,7 +272,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .sheet-steps .st { display: inline-flex; align-items: center; gap: 6px; }
 .sheet-steps .st i { width: 18px; height: 18px; border-radius: 50%; border: var(--hair) solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
 .sheet-steps .st.on { color: var(--ink); font-weight: var(--w-500); }
-.sheet-steps .st.on i { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.sheet-steps .st.on i { background: var(--accent-wash); border-color: var(--accent-line); color: var(--accent); }
 .sheet-steps .st.done i { background: var(--good-wash); border-color: transparent; color: var(--good); }
 .sheet-steps .ln { width: 16px; height: 1px; background: var(--line-strong); }
 .section-t { font-size: var(--fs-14); font-weight: var(--w-600); margin-bottom: var(--s-2); display: flex; align-items: center; gap: 6px; }
@@ -271,7 +282,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .choices.two { grid-template-columns: 1fr 1fr; }
 .choice { display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; min-height: 56px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); text-align: left; width: 100%; transition: border-color var(--t-fast), background var(--t-fast); }
 .choice:hover { border-color: var(--ink-3); background: var(--raised); }
-.choice[aria-pressed="true"], .choice[aria-checked="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--raised); }
+.choice[aria-pressed="true"], .choice[aria-checked="true"] { border-color: var(--accent-line); box-shadow: inset 0 0 0 1px var(--accent-line); background: var(--accent-wash); color: var(--accent); }
 .choice .ico { width: 32px; height: 32px; border-radius: var(--r-ctl); display: grid; place-items: center; background: var(--hover); color: var(--ink-2); flex: none; }
 .choice .t { font-weight: var(--w-600); font-size: var(--fs-14); display: block; }
 .choice .s { font-size: var(--fs-13); color: var(--ink-2); display: block; }
@@ -464,10 +475,10 @@ body.bulk-on .toasts { bottom: 76px; }
 .keys-b { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-6); row-gap: var(--s-2); padding-top: var(--s-3); }
 .keys-b dl { grid-template-columns: 96px 1fr; }
 .keys-b dt, .keys-b dd { padding: 5px 0; font-size: var(--fs-13); }
-@media (max-width: 719px) { .keys-b { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 599px) { .keys-b { grid-template-columns: minmax(0, 1fr); } }
 /* the office sync chip keeps one width through its states (no jump in the top bar) */
 .chip.sync.office { min-width: 184px; justify-content: center; }
-@media (max-width: 719px) { .chip.sync.office { min-width: 72px; } }
+@media (max-width: 599px) { .chip.sync.office { min-width: 72px; } }
 h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex="-1"]:focus-visible { box-shadow: none; }
 .err { font-size: var(--fs-13); color: var(--bad); display: flex; gap: 4px; align-items: center; margin-top: 6px; }
 .field .err { margin-top: 0; }
@@ -493,7 +504,7 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 /* tabs at the top of a window ("Yeni": what is being added) */
 .menu.sekme { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: var(--s-3) var(--s-5); border-bottom: var(--hair) solid var(--line); background: var(--raised); }
 .menu.sekme .mi { width: auto; height: 30px; padding: 0 12px; border: var(--hair) solid var(--line-strong); border-radius: 999px; background: var(--surface); }
-.menu.sekme .mi[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-ink); font-weight: var(--w-500); }
+.menu.sekme .mi[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent-line); color: var(--accent); font-weight: var(--w-500); }
 .menu.sekme .mi:disabled { opacity: .45; cursor: not-allowed; }
 /* a form inside any pop-up: each label over its field, the buttons at the bottom right */
 .scrim :is(form, .pencere-form) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; padding: var(--s-4) var(--s-5) var(--s-5); }
@@ -517,7 +528,7 @@ select:not([class]):focus, textarea:not([class]):focus { border-color: var(--acc
 .pencere-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
 /* the Belge seçici's own search form inside the shared window keeps its row layout */
 .scrim form.bs-ara { display: flex; gap: var(--s-2); padding: 0; flex: 1 1 220px; }
-@media (max-width: 719px) {
+@media (max-width: 599px) {
   .pencere-2 { grid-template-columns: minmax(0, 1fr); }
   .scrim { padding: 8px; align-items: end; }
   .scrim > .cmd { width: 100%; max-height: calc(100dvh - 16px); resize: none; }
