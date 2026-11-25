@@ -6,7 +6,7 @@ aym_norm, aym_bb); her kaynak kendi dosyasıdır, silmek o kaynağı kaldırır.
 (ı/İ/ş/ğ/ü/ö/ç), kelimeler ek alır (kira* → kira, kirası, kiralayan), "tırnaklı" ifade tam eşleşir.
 Hiçbir şeyi dışarıya göndermez; yalnız indirirken huggingface.co'ya gider. Ayrıntı: README.md
 """
-import argparse, hmac, json, os, re, secrets, shutil, sqlite3, sys, threading, time, urllib.request, zlib
+import argparse, hmac, json, os, re, secrets, shutil, sqlite3, subprocess, sys, threading, time, urllib.request, zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -795,6 +795,64 @@ def token_al():
     return t
 
 
+# ---- uyku: makine yalnız biri çalışırken açık kalır (sahip, 25.11.2026) ----
+# Her yetkili istek son etkinliği yazar; `uyku` komutu (systemd zamanlayıcısı, 2 dakikada bir) makine yeterince açıksa ve
+# etkinlik eşikten eskiyse makineyi kapatır. Kapalı makine CPU ücreti almaz; disk ve veri durur. Uygulama sunucusu
+# (aktarıcı) makineyi `POST /canli` ile uyandırır ve boşta saatini sıfırlar.
+UYKU_DK = int(os.environ.get("KCD_ICTIHAT_UYKU_DK", "20"))
+EN_AZ_ACIK_DK = 15
+ISINDI = threading.Event()  # dizinler belleğe okundu
+_ETKINLIK = {"t": 0.0, "yazilan": 0.0}
+
+
+def etkinlik_yolu():
+    return os.path.join(KLASOR, "son-etkinlik")
+
+
+def etkinlik_yaz(simdi=None, her_zaman=False):
+    """Son etkinliği bellekte tutar; dosyaya (durdurucu için) en çok 10 sn'de bir yazar."""
+    t = time.time() if simdi is None else simdi
+    _ETKINLIK["t"] = t
+    if not her_zaman and t - _ETKINLIK["yazilan"] < 10:
+        return
+    _ETKINLIK["yazilan"] = t
+    try:
+        os.makedirs(KLASOR, exist_ok=True)
+        with open(etkinlik_yolu(), "w", encoding="utf-8") as f:
+            f.write(str(t))
+    except OSError:
+        pass
+
+
+def uyku_karari(acik_sn, bos_sn, esik_dk=20, en_az_dk=EN_AZ_ACIK_DK):
+    """Makine kapansın mı: yeterince uzun süredir açık VE son etkinlik eşikten eski. Hiçbir şeyi kapatmaz."""
+    return acik_sn > en_az_dk * 60 and bos_sn > esik_dk * 60
+
+
+def bos_sure(simdi, acik_sn, yol=None):
+    """Son etkinlikten bu yana saniye; kayıt yoksa ya da okunamıyorsa açılıştan beri (kimse gelmemiş)."""
+    try:
+        with open(yol or etkinlik_yolu(), encoding="utf-8") as f:
+            return max(0.0, simdi - float(f.read().strip()))
+    except (OSError, ValueError):
+        return acik_sn
+
+
+def acik_suresi():
+    with open("/proc/uptime", encoding="utf-8") as f:
+        return float(f.read().split()[0])
+
+
+def uyku(dene=False, kapat=None, simdi=None, acik_sn=None):
+    """`uyku` komutu: karar verir; yalnızca karar evetse ve dene değilse makineyi kapatır. (karar, açık_sn, boş_sn) döndürür."""
+    acik = acik_suresi() if acik_sn is None else acik_sn
+    bos = bos_sure(time.time() if simdi is None else simdi, acik)
+    karar = uyku_karari(acik, bos, UYKU_DK)
+    if karar and not dene:
+        (kapat or (lambda: subprocess.run(["systemctl", "poweroff"], check=False)))()
+    return karar, acik, bos
+
+
 class Isleyici(BaseHTTPRequestHandler):
     token = ""
 
@@ -843,6 +901,7 @@ class Isleyici(BaseHTTPRequestHandler):
             return self._yanit(200, {"ok": True})
         if not self._yetkili():
             return self._yanit(401, {"hata": "yetkisiz"})
+        etkinlik_yaz()
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/durum":
             return self._yanit(200, {"kaynaklar": durum()})
@@ -863,12 +922,15 @@ class Isleyici(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._yetkili():
             return self._yanit(401, {"hata": "yetkisiz"})
+        etkinlik_yaz()
         u = urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         try:
             g = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
             return self._yanit(400, {"hata": "json geçersiz"})
+        if u.path == "/canli":
+            return self._yanit(200, {"hazir": ISINDI.is_set()})
         if u.path == "/indir":
             k = g.get("kaynak", "")
             if k not in KAYNAKLAR:
@@ -918,6 +980,7 @@ def isit(cikti=None):
         if cikti:
             cikti(f"{k}: dizin belleğe okundu ({toplam >> 20} MB toplam)")
             sys.stdout.flush()
+    ISINDI.set()
     return toplam
 
 
@@ -946,10 +1009,16 @@ def main(argv=None):
     ar.add_argument("--kaynak", default="")
     ar.add_argument("--mahkeme", default="")
     ar.add_argument("--limit", type=int, default=5)
+    uk = s.add_parser("uyku", help="makine yeterince açıksa ve kimse çalışmıyorsa kapatır (systemd zamanlayıcısı çalıştırır)")
+    uk.add_argument("--dene", action="store_true", help="yalnız karar yazar, kapatmaz")
     s.add_parser("durum")
     s.add_parser("anahtar", help="erişim anahtarını yazar")
     a = p.parse_args(argv)
-    if a.komut == "sunucu":
+    if a.komut == "uyku":
+        karar, acik, bos = uyku(a.dene)
+        print(f"açık {int(acik)} sn, boşta {int(bos)} sn, eşik {UYKU_DK} dk: {'kapat' if karar else 'açık kal'}")
+    elif a.komut == "sunucu":
+        etkinlik_yaz(her_zaman=True)  # açılışı etkinlik say: ilk gelen kişiye süre tanınsın
         sv_ = sunucu_kur("0.0.0.0" if a.herkese else "127.0.0.1", a.port)
         print(f"İçtihat hizmeti: http://{'0.0.0.0' if a.herkese else '127.0.0.1'}:{a.port}\nErişim anahtarı: {Isleyici.token}\nKlasör: {KLASOR}")
         threading.Thread(target=isit, args=(print,), daemon=True).start()

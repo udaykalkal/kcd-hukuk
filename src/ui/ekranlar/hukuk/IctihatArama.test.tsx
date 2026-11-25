@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IctihatPlug } from "../../../servis/ictihat";
+import { red } from "../../../cekirdek/yanit";
+import { uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 import { ictihatSahte } from "../../../servis/ictihat";
 import { IctihatArama } from "./IctihatArama";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  uykuYaz("bilinmiyor");
+});
 
 async function hazir() {
   const f = ictihatSahte();
@@ -43,5 +49,66 @@ describe("İçtihat search: a slow source", () => {
     expect(screen.queryByRole("list", { name: "Sonuçlar" })).toBeNull();
     // and the lawyer can search again
     expect((screen.getByRole("button", { name: "Ara" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("İçtihat search: the machine is asleep", () => {
+  const SATIR = "Arama hazırlanıyor — yaklaşık 1 dakika";
+  async function uyuyan(kacKez: number) {
+    const { f, kaynaklar } = await hazir();
+    let n = 0;
+    const plug: IctihatPlug = { ...f, ara: (i) => (++n <= kacKez ? Promise.resolve(red("ictihat_uyuyor")) : f.ara(i)) };
+    return { plug, kaynaklar, cagri: () => n };
+  }
+  function ara() {
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+  }
+
+  it("shows one calm line, asks again every ten seconds and then shows the results; no technical error", async () => {
+    vi.useFakeTimers();
+    const { plug, kaynaklar, cagri } = await uyuyan(2);
+    render(<IctihatArama plug={plug} kaynaklar={kaynaklar} />);
+    ara();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(screen.getAllByText(SATIR).length).toBe(1);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByText(/Aranıyor…/)).toBeNull();
+    expect(cagri()).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(cagri()).toBe(2);
+    expect(screen.getAllByText(SATIR).length).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(cagri()).toBe(3);
+    expect(screen.queryByText(SATIR)).toBeNull();
+    expect(screen.getByRole("list", { name: "Sonuçlar" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Vazgeç stops the waiting; after three minutes it gives up in plain words", async () => {
+    vi.useFakeTimers();
+    const a = await uyuyan(99);
+    render(<IctihatArama plug={a.plug} kaynaklar={a.kaynaklar} />);
+    ara();
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(a.cagri()).toBe(1);
+    expect(screen.getByText("Arama durduruldu.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(200_000); });
+    expect(a.cagri()).toBe(1 + 19);
+    expect(screen.getByRole("alert").textContent).toMatch(/Arama henüz hazır değil/);
+  });
+
+  it("the heartbeat saying the machine is starting shows the same one line, and it goes when a search succeeds", async () => {
+    const { f, kaynaklar } = await hazir();
+    uykuYaz("baslatiliyor");
+    render(<IctihatArama plug={f} kaynaklar={kaynaklar} />);
+    expect(screen.getAllByText(SATIR).length).toBe(1);
+    ara();
+    expect(await screen.findByRole("list", { name: "Sonuçlar" })).toBeTruthy();
+    expect(screen.queryByText(SATIR)).toBeNull();
+    expect(uykuOku()).toBe("hazir");
   });
 });

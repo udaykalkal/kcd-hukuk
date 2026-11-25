@@ -1,0 +1,8 @@
+[Unit]
+Description=KCD Ictihat: kimse calismiyorsa makineyi kapat
+
+[Service]
+Type=oneshot
+Environment=KCD_ICTIHAT_KLASOR=/var/lib/ictihat
+EnvironmentFile=-/etc/default/ictihat-uyku
+ExecStart=/opt/ictihat/venv/bin/python /opt/ictihat/ictihat.py uyku

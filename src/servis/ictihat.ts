@@ -77,7 +77,7 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
       }
       if (y.status >= 200 && y.status < 300) return tamam(g);
       if (y.status === 401 || y.status === 403) return red("ictihat_yetkisiz");
-      if (y.status === 503) return red("ictihat_ayarsiz");
+      if (y.status === 503) return red((g as { kod?: string } | null)?.kod === "ictihat_uyuyor" ? "ictihat_uyuyor" : "ictihat_ayarsiz");
       if (y.status === 507) return red("ictihat_disk");
       return red("ictihat_ulasilamiyor");
     } catch {

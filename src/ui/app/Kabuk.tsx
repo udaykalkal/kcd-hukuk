@@ -11,7 +11,7 @@ import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { Ayirici, useBolme, useYogunluk, type AracDepo } from "../ds";
-import { useOturum, useSorgu } from "../kancalar";
+import { useIctihatNabzi, useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
@@ -87,6 +87,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     const saat = setInterval(() => void nabiz(), 60_000);
     return () => clearInterval(saat);
   }, [oturum.asama, nabiz]);
+
+  // someone is working: the case-law machine is kept awake (it sleeps otherwise)
+  useIctihatNabzi(oturum.asama === "bagli" && oturum.kimlikli);
 
   // an unsaved draft lives in memory only (MIMARI §8): reloading or closing the page asks first, as it does for the waiting list
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
