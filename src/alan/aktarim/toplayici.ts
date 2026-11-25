@@ -1,4 +1,33 @@
-import type { AtlananSatir, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+import type { AtlananSatir, BosKoleksiyon, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+
+/** Rules that only change how a value is stored: counted, not listed among the corrections. */
+export const BICIM_KURALLARI: readonly string[] = ["tarih", "saat", "para", "sayi", "drive", "kayitNo"];
+
+const TURLER: readonly (readonly [RegExp, string])[] = [
+  [/numaralanmış|ad var gibi|tek adda|Tire çift/, "İki kişi olabilecek ad"],
+  [/Ekip listesinde böyle bir kişi yok/, "Ekipte olmayan kişi"],
+  [/Birden çok kişiye uyuyor/, "Ekipte birden çok kişiye uyan ad"],
+  [/Numaranın yanında başka yazı/, "Esas no yanında yazı"],
+  [/esas ve karar ayrı/, "Esas ve karar aynı hücrede"],
+  [/YYYY\/N biçiminde değil/, "Esas no biçimi tanınmadı"],
+  [/listede yok/, "Listede olmayan değer"],
+  [/Telefon|Türkiye dışı/, "Telefon numarası"],
+  [/e-posta/, "E-posta biçimi"],
+  [/Müvekkil numarası yok/, "Numarasız müvekkil adı"],
+  [/Birden çok kayıt numarası/, "Birden çok numara yazılmış"],
+  [/Kayıt numarası okunamadı|Kayıt numarası harf/, "Okunamayan kayıt numarası"],
+  [/Tarih okunamadı|Saat okunamadı|Tarih ve saat|tarihi yok/, "Okunamayan tarih ya da saat"],
+  [/Tutar okunamadı|Sayı okunamadı/, "Okunamayan tutar"],
+  [/Evet \/ Hayır/, "Evet / Hayır sütununda başka söz"],
+  [/Drive bağlantısı/, "Drive bağlantısı okunamadı"],
+  [/Türkçe mi yabancı/, "Türkçe mi yabancı belli olmayan sözcük"],
+  [/Kaynak notu/, "Metinde kaynak notu"],
+];
+
+/** The kind of a question from its words. */
+export function soruTuru(soru: string): string {
+  return TURLER.find(([desen]) => desen.test(soru))?.[1] ?? soru;
+}
 
 /** Collects what the conversion changed, asked and skipped, in the order it happened (so the report is the same every time). */
 export class Toplayici {
@@ -8,8 +37,10 @@ export class Toplayici {
   readonly kopukBaglantilar: KopukBaglanti[] = [];
   readonly atlananlar: AtlananSatir[] = [];
   readonly donusumler: Record<string, number> = {};
+  readonly bicimCevirileri: Record<string, number> = {};
   readonly varsayilanlar: Record<string, number> = {};
   readonly okunmayanSekmeler: OkunmayanSekme[] = [];
+  readonly bosKoleksiyonlar: BosKoleksiyon[] = [];
 
   private kol(ad: string): KoleksiyonRaporu {
     return (this.koleksiyonlar[ad] ??= { sayi: 0, degisiklikler: [], sorular: [] });
@@ -17,12 +48,16 @@ export class Toplayici {
 
   degisiklik(koleksiyon: string, id: string, alan: string, eski: string, yeni: string, kural: string): void {
     if (eski === yeni) return;
+    if (BICIM_KURALLARI.includes(kural)) {
+      this.bicimCevirileri[kural] = (this.bicimCevirileri[kural] ?? 0) + 1;
+      return;
+    }
     const d: Degisiklik = { id, alan, eski, yeni, kural };
     this.kol(koleksiyon).degisiklikler.push(d);
   }
 
   soru(koleksiyon: string, id: string, alan: string, deger: string, soru: string, oneri?: string[]): void {
-    const s: Soru = { id, alan, deger, soru, ...(oneri && oneri.length > 1 ? { oneri } : {}) };
+    const s: Soru = { id, tur: soruTuru(soru), alan, deger, soru, ...(oneri && oneri.length > 1 ? { oneri } : {}) };
     this.kol(koleksiyon).sorular.push(s);
   }
 
@@ -53,9 +88,11 @@ export class Toplayici {
       kimlikCakismalari: this.kimlikCakismalari,
       kopukBaglantilar: this.kopukBaglantilar,
       atlananlar: this.atlananlar,
+      bicimCevirileri: this.bicimCevirileri,
       donusumler: this.donusumler,
       varsayilanlar: this.varsayilanlar,
       okunmayanSekmeler: this.okunmayanSekmeler,
+      bosKoleksiyonlar: this.bosKoleksiyonlar,
       toplam: { degisiklik, soru, kopukBaglanti: this.kopukBaglantilar.length, yinelenen: this.yinelenenler.length, atlanan: this.atlananlar.length, kimlikCakismasi: this.kimlikCakismalari.length },
     };
   }

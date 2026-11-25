@@ -31,9 +31,12 @@ describe("aktarimKur: ids", () => {
     expect(y?.kaynaklar.map((k) => k.satir)).toEqual([7, 8]);
     expect(y?.ayniIcerik).toBe(false);
   });
-  it("a row with no number is skipped and said so", () => {
-    expect(s.rapor.atlananlar).toContainEqual({ koleksiyon: "muvekkiller", kaynak: { dosya: "muvekkil", sekme: "MÜVEKKİLLER", satir: 5 }, neden: "Kayıt numarası yok." });
-    expect(s.koleksiyonlar.muvekkiller?.some((m) => m.ad === "Numarasız Kişi")).toBe(false);
+  it("a row with no number is still imported, under a number made from its place, and said so", () => {
+    const m = s.koleksiyonlar.muvekkiller?.find((x) => x.ad === "Numarasız Kişi");
+    expect(m?.id).toBe("muvekkiller-muvekkillerr-5".replace("rr", "r"));
+    expect(m?.kaynak).toEqual({ dosya: "muvekkil", sekme: "MÜVEKKİLLER", satir: 5 });
+    expect(s.rapor.koleksiyonlar.muvekkiller?.degisiklikler).toContainEqual({ id: m?.id, alan: "id", eski: "", yeni: m?.id, kural: "numaraUretildi" });
+    expect(s.rapor.atlananlar.some((a) => a.neden === "Kayıt numarası yok.")).toBe(false);
   });
   it("the skipped duplicate row is also listed as skipped", () => {
     expect(s.rapor.atlananlar.some((a) => a.kaynak.satir === 8 && /M-0006/.test(a.neden))).toBe(true);
@@ -62,9 +65,10 @@ describe("aktarimKur: provenance", () => {
 
 describe("aktarimKur: types", () => {
   const d2 = () => bul(s, "dosyalar", "D-0002");
-  it("a date written 17/11/2025 is 2025-11-17 and is listed", () => {
+  it("a date written 17/11/2025 is 2025-11-17 and counted as a form conversion", () => {
     expect(d2()?.acilis).toBe("2025-11-17");
-    expect(degisiklikler("dosyalar", "D-0002")).toContainEqual({ id: "D-0002", alan: "acilis", eski: "17/11/2025", yeni: "2025-11-17", kural: "tarih" });
+    expect(degisiklikler("dosyalar", "D-0002").some((d) => d.alan === "acilis")).toBe(false);
+    expect(s.rapor.bicimCevirileri.tarih).toBeGreaterThan(0);
   });
   it("money is whole kuruş with its currency", () => {
     expect(d2()?.teminat).toBe(125050);
@@ -230,7 +234,7 @@ describe("aktarimKur: links that point to nothing", () => {
 
 describe("aktarimKur: counts and report totals", () => {
   it("counts the records of each collection", () => {
-    expect(s.rapor.sayilar.muvekkiller).toBe(5);
+    expect(s.rapor.sayilar.muvekkiller).toBe(6);
     expect(s.rapor.sayilar.dosyalar).toBe(8);
     expect(s.rapor.sayilar.durusmalar).toBe(6);
     expect(s.rapor.sayilar.gorevler).toBe(6);
@@ -243,7 +247,7 @@ describe("aktarimKur: counts and report totals", () => {
       degisiklik += k.degisiklikler.length;
       soru += k.sorular.length;
     }
-    expect(s.rapor.toplam).toMatchObject({ degisiklik, soru, yinelenen: 1, atlanan: 2, kimlikCakismasi: 2 });
+    expect(s.rapor.toplam).toMatchObject({ degisiklik, soru, yinelenen: 1, atlanan: 1, kimlikCakismasi: 2 });
   });
   it("defaults the sheet documents for an empty cell are counted, not listed", () => {
     expect(s.rapor.varsayilanlar["gorevler.durum"]).toBe(1);

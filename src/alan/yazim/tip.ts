@@ -4,6 +4,8 @@ export interface Yazim {
   degisti: boolean;
   /** Set (and `deger` left exactly as given) when the rules cannot decide: a person must. */
   soru?: string;
+  /** A name that ended in "ve diğerleri" / "vd.": `deger` keeps the note in lower case; the import keeps only the names and sets this flag. */
+  veDigerleri?: boolean;
 }
 
 /** The text of a görev, toplantı or not with the provenance note cut off into its own field. */

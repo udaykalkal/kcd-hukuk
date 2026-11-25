@@ -3,7 +3,8 @@ import { MASRAF_YARDIMCI } from "../../sema/tur";
 import { anahtar } from "../yazim/harf";
 import { baglantiKoleksiyonlari, sayaclarKur } from "./baglanti";
 import { devirUygula, kisaListeKur } from "./devir";
-import { etiketliKimlik, kimlikCoz, type KimlikBilgisi } from "./kimlik";
+import { baslikNorm } from "../../cekirdek/metin";
+import { etiketliKimlik, guvenliKimlik, kimlikCoz, type KimlikBilgisi } from "./kimlik";
 import { satirCevir, type BagKaydi } from "./satir";
 import { SPECLER, type KaynakSekme, type Spec } from "./spec";
 import type { AktarimGirdisi, AktarimSonucu, Kayit, KaynakTablo } from "./tip";
@@ -17,9 +18,12 @@ interface Satir {
   bilgi: KimlikBilgisi | null;
   id: string;
   atla: boolean;
+  /** The number was made from the row's place: the row had none. */
+  uretildi?: boolean;
+  /** The number as written, when a character a document id cannot hold was replaced. */
+  temizlendi?: string;
 }
 
-const GENEL_KIMLIK = /^([A-Za-z]{1,2})-([A-Za-z0-9]{3,})$/;
 
 /** The text of every cell but the number, to see whether two rows with one number are the same row twice. */
 const icerik = (k: OkunanKayit, idAlan: string): string => JSON.stringify(Object.entries(k.alanlar).filter(([a]) => a !== idAlan).map(([a, o]) => [a, o.ham]));
@@ -31,21 +35,39 @@ function taksitKimligi(k: OkunanKayit): { ham: string; id: string | null } {
   return { ham: k.kayitNo, id: kim && n ? `${kim.kanonik}-${Number(n[1])}` : null };
 }
 
-/** Phase one: every row's number, duplicates and collisions decided before any field is converted. */
+/** The id of a row made from its place, for a row with no number at all: `durusmalar-durusmalar-12`. */
+const uretilenKimlik = (koleksiyon: string, sekme: string, satir: number): string => `${koleksiyon}-${baslikNorm(sekme).toLowerCase().replace(/ /g, "-")}-${satir}`;
+
+/** Phase one: every row's number, duplicates and collisions decided before any field is converted. A number that is there is never a reason to skip a row. */
 function numaralari(spec: Spec, g: AktarimGirdisi, topla: Toplayici, kisaDonus: Map<string, string>): Satir[] {
   const hepsi: Satir[] = [];
   for (const tablo of g.tablolar) {
     for (const sekme of spec.kaynaklar) {
       if (sekme.tur !== tablo.tur) continue;
       for (const s of tablo.sorunlar) {
-        if (s.tur === "numarasiz_satir") topla.atlananlar.push({ koleksiyon: spec.koleksiyon, kaynak: { dosya: tablo.dosya, sekme: tablo.sekme, satir: s.satir }, neden: "Kayıt numarası yok." });
+        if (s.tur === "numarasiz_satir" && tablo.numarasizlar === undefined) topla.atlananlar.push({ koleksiyon: spec.koleksiyon, kaynak: { dosya: tablo.dosya, sekme: tablo.sekme, satir: s.satir }, neden: "Kayıt numarası yok." });
         else if (s.tur === "kayit_basligi_yok") topla.atlananlar.push({ koleksiyon: spec.koleksiyon, kaynak: { dosya: tablo.dosya, sekme: tablo.sekme, satir: 0 }, neden: "Sekmede kayıt numarası sütunu yok; sekme okunmadı." });
       }
-      for (const kayit of tablo.kayitlar) {
+      const satirYap = (kayit: OkunanKayit): Satir => {
         const taksit = spec.koleksiyon === "taksitler" ? taksitKimligi(kayit) : null;
-        const ham = taksit ? taksit.ham : (kayit.alanlar[spec.idAlan]?.ham ?? kayit.kayitNo);
-        hepsi.push({ tablo, sekme, kayit, ham, bilgi: taksit ? null : kimlikCoz(ham), id: taksit?.id ?? "", atla: false });
-      }
+        const ham = taksit ? taksit.ham : (kayit.alanlar[spec.idAlan]?.ham ?? kayit.kayitNo).trim();
+        const r: Satir = { tablo, sekme, kayit, ham, bilgi: null, id: "", atla: false };
+        if (taksit?.id) r.id = taksit.id;
+        else if (!taksit && ham !== "") {
+          r.bilgi = kimlikCoz(ham);
+          if (!r.bilgi) {
+            r.id = guvenliKimlik(ham);
+            if (r.id !== ham) r.temizlendi = ham;
+          }
+        }
+        if (r.id === "" && r.bilgi === null) {
+          r.id = uretilenKimlik(spec.koleksiyon, tablo.sekme, kayit.satir);
+          r.uretildi = true;
+        }
+        return r;
+      };
+      for (const kayit of tablo.kayitlar) hepsi.push(satirYap(kayit));
+      for (const kayit of tablo.numarasizlar ?? []) hepsi.push(satirYap(kayit));
     }
   }
   const kaynak = (s: Satir) => ({ dosya: s.tablo.dosya, sekme: s.tablo.sekme, satir: s.kayit.satir });
@@ -57,11 +79,7 @@ function numaralari(spec: Spec, g: AktarimGirdisi, topla: Toplayici, kisaDonus: 
   // group by the number without its tag
   const gruplar = new Map<string, Satir[]>();
   for (const s of hepsi) {
-    const anahtarId = s.bilgi?.kanonik ?? (s.id !== "" ? s.id : GENEL_KIMLIK.test(s.ham.trim()) ? s.ham.trim() : "");
-    if (anahtarId === "") {
-      atla(s, `Kayıt numarası okunamadı: "${s.ham}".`);
-      continue;
-    }
+    const anahtarId = s.bilgi?.kanonik ?? s.id;
     gruplar.set(anahtarId, [...(gruplar.get(anahtarId) ?? []), s]);
   }
 
@@ -92,6 +110,11 @@ function numaralari(spec: Spec, g: AktarimGirdisi, topla: Toplayici, kisaDonus: 
     }
     if (cakisma && spec.tekrar === "ilk") topla.kimlikCakismalari.push({ koleksiyon: spec.koleksiyon, id: kanonik, yeniler });
   }
+  for (const r of hepsi) {
+    if (r.atla) continue;
+    if (r.uretildi) topla.degisiklik(spec.koleksiyon, r.id, "id", "", r.id, "numaraUretildi");
+    else if (r.temizlendi !== undefined) topla.degisiklik(spec.koleksiyon, r.id, "id", r.temizlendi, r.id, "kimlik");
+  }
   return hepsi;
 }
 
@@ -105,7 +128,7 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
 
   const kimlikSon = (token: string): string => {
     const k = kimlikCoz(token);
-    if (!k) return token.normalize("NFC").trim();
+    if (!k) return guvenliKimlik(token);
     return kisaDonus.get(etiketliKimlik(k).toUpperCase()) ?? k.kanonik;
   };
 
@@ -162,6 +185,22 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
     }
   }
 
+  // a collection of the sheets that came out empty says why
+  const anaBuro = g.baglanti.burolar.find((b) => b.ana)?.kod ?? "";
+  const BEKLENEN: Readonly<Record<string, string>> = { anlasmalar: `«${anaBuro} Anlaşmalar»`, tahsilatlar: `«${anaBuro} Tahsilatlar»`, taksitler: `«${"Taksitler".toLocaleUpperCase("tr")}»` };
+  for (const spec of SPECLER) {
+    if (koleksiyonlar[spec.koleksiyon]) continue;
+    const turler = spec.kaynaklar.map((k) => k.tur);
+    const tablolar = g.tablolar.filter((t) => turler.includes(t.tur));
+    const beklenen = BEKLENEN[spec.koleksiyon];
+    let neden: string;
+    if (tablolar.length === 0) neden = `Oturumun okuduğu dosyalarda bu sekme yok (dosyada bulunamadı ya da bağlanmadı${beklenen ? `; sekme adı ${beklenen} olmalı` : ""}).`;
+    else if (tablolar.every((t) => t.okunamadi !== undefined)) neden = `Sekme okunamadı: ${tablolar.map((t) => `${t.sekme} (${t.okunamadi})`).join(", ")}.`;
+    else if (tablolar.every((t) => t.kayitlar.length + (t.numarasizlar?.length ?? 0) === 0)) neden = `Sekme var (${tablolar.map((t) => t.sekme).join(", ")}) ama içinde veri satırı yok.`;
+    else neden = "Satırlar var ama hiçbiri aktarılamadı (atlanan satırlara bakın).";
+    topla.bosKoleksiyonlar.push({ koleksiyon: spec.koleksiyon, neden });
+  }
+
   // counters
   const kullanilan = [...Object.entries(koleksiyonlar).filter(([ad]) => ad !== "kisiler" && ad !== "burolar" && ad !== "ayarlar").flatMap(([, l]) => l.map((k) => k.id)), ...silinmis];
   const sayaclar = sayaclarKur(kullanilan, g.baglanti.numaralar);
@@ -170,6 +209,10 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   // tabs nobody reads
   const okunan = new Set(SPECLER.flatMap((s) => s.kaynaklar.map((k) => k.tur)));
   for (const t of g.tablolar) {
+    if (t.okunamadi !== undefined) {
+      topla.okunmayanSekmeler.push({ dosya: t.dosya, sekme: t.sekme, neden: `Okunamadı (${t.okunamadi}): bu sekmenin kayıtları aktarılmadı.` });
+      continue;
+    }
     if (okunan.has(t.tur)) continue;
     topla.okunmayanSekmeler.push({
       dosya: t.dosya,

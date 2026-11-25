@@ -1,7 +1,10 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { saatOku, tarihOku } from "../../cekirdek/tarih";
 import type { Okunan } from "../../veri/deger";
-import { baglantiKimligi, kimlikCoz } from "./kimlik";
+import { baglantiKimligi, guvenliKimlik, kimlikCoz } from "./kimlik";
+
+/** The shape of an old number that is not the simple one: letters, a dash, and digits somewhere (`E-D-0321-2026-11-19-1255`). */
+const DIGER_KIMLIK = /^[A-Za-z]{1,3}-[\w.-]*\d[\w.-]*$/;
 
 /** What one cell became. `ham` means it could not be typed: the text is kept under `ham.<alan>` and the cell is listed. */
 export type Tipli<T> =
@@ -93,8 +96,8 @@ export function bagTipla(metin: string): Tipli<string[]> {
   if (s === "") return bos();
   const parcalar = s.split(/[\s;,]+/).filter(Boolean);
   if (parcalar.length === 0) return bos();
-  if (!parcalar.every((p) => kimlikCoz(p) !== null)) return ham(s, "Kayıt numarası okunamadı.");
-  const idler = [...new Set(parcalar.map(baglantiKimligi))];
+  if (!parcalar.every((p) => kimlikCoz(p) !== null || DIGER_KIMLIK.test(p))) return ham(s, "Kayıt numarası okunamadı.");
+  const idler = [...new Set(parcalar.map((p) => (kimlikCoz(p) ? baglantiKimligi(p) : guvenliKimlik(p))))];
   const ayni = idler.length === parcalar.length && idler.every((x, i) => x === parcalar[i]);
   return ayni ? { durum: "deger", deger: idler, donusum: "bag" } : { durum: "deger", deger: idler, degisiklik: { eski: s, yeni: idler.join(" "), kural: "kayitNo" } };
 }

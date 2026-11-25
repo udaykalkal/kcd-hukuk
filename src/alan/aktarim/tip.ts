@@ -18,6 +18,10 @@ export interface KaynakTablo {
   sekme: string;
   tur: string;
   kayitlar: readonly OkunanKayit[];
+  /** Rows with no number at all: imported under a number made from their place. */
+  numarasizlar?: readonly OkunanKayit[];
+  /** Why the tab (or the whole workbook, `tur` of the workbook) could not be read: its records are empty then. */
+  okunamadi?: string;
   /** The reader's findings of the tab; the rows without a number are told by these. */
   sorunlar: readonly Sorun[];
 }
@@ -69,6 +73,8 @@ export interface Degisiklik {
 
 export interface Soru {
   id: string;
+  /** The kind of question, in words: the report groups by it ("İki kişi olabilecek ad"). */
+  tur: string;
   alan: string;
   deger: string;
   soru: string;
@@ -121,6 +127,12 @@ export interface OkunmayanSekme {
   neden: string;
 }
 
+export interface BosKoleksiyon {
+  koleksiyon: string;
+  /** Why nothing came: no such tab in what the session reads, a tab with no rows, a tab that could not be read, or all rows skipped. */
+  neden: string;
+}
+
 export interface Rapor {
   /** Records per collection. */
   sayilar: Record<string, number>;
@@ -129,11 +141,15 @@ export interface Rapor {
   kimlikCakismalari: KimlikCakismasi[];
   kopukBaglantilar: KopukBaglanti[];
   atlananlar: AtlananSatir[];
+  /** Storage-form conversions that are not corrections (a Drive link to its id, a date to ISO, an amount to kuruş), counted by rule and not listed. */
+  bicimCevirileri: Record<string, number>;
   /** Values typed from their usual text form (dates, hours, money, yes/no), counted by kind; only unusual spellings are lines. */
   donusumler: Record<string, number>;
   /** Fields filled with the sheet's documented default for an empty cell, counted by `koleksiyon.alan`. */
   varsayilanlar: Record<string, number>;
   okunmayanSekmeler: OkunmayanSekme[];
+  /** A collection of the sheets that came out empty, and why: an empty collection is never silent. */
+  bosKoleksiyonlar: BosKoleksiyon[];
   toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number };
 }
 

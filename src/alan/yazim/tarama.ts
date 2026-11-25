@@ -51,6 +51,7 @@ function sorumluDegeri(girdi: string, ekip: readonly EkipUyesi[]): Yazim {
     }
     const k = sorumluKisa(p, ekip);
     if (!k) return soruVer(girdi, "Ekip listesinde böyle bir kişi yok.");
+    if (k.soru) return soruVer(girdi, k.soru);
     yeni.push(k.deger);
     if (k.deger !== p) degisti = true;
   }

@@ -1,6 +1,6 @@
 /** Record numbers: the office's number is the id; the two-letter device tag is dropped (docs/VERITABANI.md §8.2b, §4). */
 
-const BICIM = /^([A-Za-z]{1,2})-(\d{1,8})(?:-([A-Za-z][A-Za-z0-9]{1,3}))?$/;
+const BICIM = /^([A-Za-z]{1,2})[-\s]?(\d{1,8})(?:-([A-Za-z][A-Za-z0-9]{1,3}))?$/;
 /** A özet's number is the dosya's: `OZ-D-0118`. */
 const OZET_BICIM = /^(OZ)-([A-Za-z])-(\d{1,8})(?:-([A-Za-z][A-Za-z0-9]{1,3}))?$/i;
 
@@ -28,6 +28,11 @@ export function kimlikCoz(ham: string): KimlikBilgisi | null {
   if (!m) return null;
   const onek = (m[1] ?? "").toUpperCase();
   return { seri: onek, sayi: Number(m[2]), kanonik: `${onek}-${doldur(m[2] ?? "")}`, etiket: m[3] ? m[3].toLowerCase() : null };
+}
+
+/** A number of another shape (the old program's `E-D-0321-2026-11-19-1255`) kept as written; a character a document id cannot hold becomes "-". */
+export function guvenliKimlik(ham: string): string {
+  return ham.normalize("NFC").trim().replace(/[^A-Za-z0-9_.-]/g, "-").replace(/^\.+$/, (m) => "-".repeat(m.length));
 }
 
 /** The number with its device tag kept (for the one case where dropping it would make two ids equal). */

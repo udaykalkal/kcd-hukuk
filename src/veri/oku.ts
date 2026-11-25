@@ -51,6 +51,8 @@ export interface TabloOkuma {
   eksikAlanlar: string[];
   /** Sheet columns no field claims. Kept as they are and never written. */
   bilinmeyenSutunlar: { sutun: number; baslik: string }[];
+  /** Non-blank rows with no number: they are inbox items, and kept here with their cells so an importer can still carry them. */
+  numarasizKayitlar?: OkunanKayit[];
 }
 
 const bosSatir = (satir: readonly Deger[]): boolean =>
@@ -78,6 +80,7 @@ export function kayitlariOku(hucreler: readonly (readonly Deger[])[], alanlar: r
   const bulunan = new Set(es.eslesen.map((e) => e.alan));
   const cikti: TabloOkuma = {
     kayitlar: [],
+    numarasizKayitlar: [],
     sorunlar,
     tabloSaltOkunur: false,
     // A heading with a placeholder (`<büro> KLASÖRÜ`) is a family of columns, one per büro: it is never "missing" as a whole.
@@ -111,6 +114,7 @@ export function kayitlariOku(hucreler: readonly (readonly Deger[])[], alanlar: r
     const parcalar = kimlikAlanlari.map((a) => (alanlarSatir[a]?.ham ?? "").trim());
     if (parcalar.some((p) => p === "")) {
       sorunlar.push({ tur: "numarasiz_satir", satir: sheetSatiri });
+      cikti.numarasizKayitlar?.push({ kayitNo: "", satir: sheetSatiri, alanlar: alanlarSatir, saltOkunur: true, nedenler: ["tablo"] });
       continue;
     }
     const kayitNo = secenek.bilesik ? parcalar.join("/") : String(alanlarSatir[kimlikAlanlari[0] ?? ""]?.deger ?? parcalar[0]);

@@ -43,8 +43,9 @@ describe("Gelir: tahsilatlar", () => {
   it("the amounts are whole kuruş in lira, the foreign amount in its own currency", () => {
     expect(t("T-0001")).toMatchObject({ net: 125050, brut: 150000, kdv: 25000, paraBirimi: "TRY", doviz: 3000, dovizBirimi: "USD", kur: 41.685 });
   });
-  it("money written 1.250,50 TL is a line", () => {
-    expect(s.rapor.koleksiyonlar.tahsilatlar?.degisiklikler).toContainEqual({ id: "T-0001", alan: "net", eski: "1.250,50 TL", yeni: "125050", kural: "para" });
+  it("money written 1.250,50 TL is a storage-form conversion: counted, not listed among the corrections", () => {
+    expect(s.rapor.koleksiyonlar.tahsilatlar?.degisiklikler.some((d) => d.alan === "net")).toBe(false);
+    expect(s.rapor.bicimCevirileri.para).toBeGreaterThan(0);
   });
   it("a lira row has no foreign currency", () => {
     expect(t("T-0002")?.dovizBirimi).toBeUndefined();
@@ -140,9 +141,10 @@ describe("Masraf", () => {
     expect(x("X-0003")?.gider).toBeUndefined();
     expect(x("X-0003")?.ham).toMatchObject({ gider: "bin lira" });
   });
-  it("a date written 15/03/2026 is typed and listed", () => {
+  it("a date written 15/03/2026 is typed and counted as a form conversion", () => {
     expect(x("X-0002")?.tarih).toBe("2026-03-15");
-    expect(s.rapor.koleksiyonlar.masraflar?.degisiklikler).toContainEqual({ id: "X-0002", alan: "tarih", eski: "15/03/2026", yeni: "2026-03-15", kural: "tarih" });
+    expect(s.rapor.koleksiyonlar.masraflar?.degisiklikler.some((d) => d.alan === "tarih")).toBe(false);
+    expect(s.rapor.bicimCevirileri.tarih).toBeGreaterThan(0);
   });
   it("the name of the client is looked up when the number is missing", () => {
     expect(x("X-0003")?.muvekkil).toBe("M-0001");

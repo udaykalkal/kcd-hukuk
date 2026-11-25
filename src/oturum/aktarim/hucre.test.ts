@@ -26,7 +26,7 @@ describe("kayıt numarası", () => {
   });
   it("refuses a text that is not a number", () => {
     expect(kimlikCoz("abc")).toBeNull();
-    expect(kimlikCoz("D0001")).toBeNull();
+    expect(kimlikCoz("D0001")?.kanonik).toBe("D-0001");
   });
   it("tells which collections a prefix points to", () => {
     expect(hedefKoleksiyonlari("E-0001")).toEqual(["durusmalar", "sureler"]);
