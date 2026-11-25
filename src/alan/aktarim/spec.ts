@@ -9,6 +9,10 @@ export type Islem =
   | { i: "duz" }
   | { i: "isMetni" }
   | { i: "ekip" }
+  /** Who or what wrote the line (a person of the team, a script, a former user): placed when the rules can, otherwise kept as typed, never a question. */
+  | { i: "yazan" }
+  /** A description of related files: record numbers, or a court and esas, or text. */
+  | { i: "bagliDosya" }
   | { i: "ekipListe" }
   | { i: "drive" }
   | { i: "driveVeyaMetin" }
@@ -53,6 +57,7 @@ export interface Spec {
 const v: Alan = { i: "varsayilan" };
 const duz: Alan = { i: "duz" };
 const ekip: Alan = { i: "ekip" };
+const yazan: Alan = { i: "yazan" };
 const hic: Alan = { i: "hic" };
 const koken = (): Alan => ({ i: "duz", hedef: "koken" });
 const bagAd = (koleksiyonlar: string | readonly string[], ad: string, tek = true): Alan => ({ i: "bag", koleksiyonlar: typeof koleksiyonlar === "string" ? [koleksiyonlar] : koleksiyonlar, tek, hedef: ad });
@@ -93,8 +98,8 @@ export const SPECLER: readonly Spec[] = [
     alanlar: {
       muvekkil: { i: "tembelAd", bag: "muvekkilNo", hedef: "muvekkilAdi" },
       muvekkilNo: bagAd("muvekkiller", "muvekkiller", false),
-      bagli: bagAd("dosyalar", "bagliDosyalar", false),
-      bagliDava: bagAd("dosyalar", "bagliDosyalar", false),
+      bagli: { i: "bagliDosya" },
+      bagliDava: { i: "bagliDosya" },
       onceki: bagAd("dosyalar", "oncekiDosyalar", false),
       etiket: { i: "etiketler", hedef: "etiketler" },
       drive: { i: "drive" },
@@ -142,7 +147,7 @@ export const SPECLER: readonly Spec[] = [
     kaynaklar: [{ tur: TUR.not }],
     idAlan: "no",
     tekrar: "ilk",
-    alanlar: { kim: ekip, kayit: { i: "bagMuvekkilDosya" }, not: { i: "isMetni" }, tur: duz, kayitAdi: hic },
+    alanlar: { kim: yazan, kayit: { i: "bagMuvekkilDosya" }, not: { i: "isMetni" }, tur: duz, kayitAdi: hic },
   },
   {
     koleksiyon: "sureler",
@@ -154,7 +159,7 @@ export const SPECLER: readonly Spec[] = [
       dosyaNo: bagAd("dosyalar", "dosya"),
       tur: duz, dayanak: duz, kural: duz, neden: duz, uyap: duz,
       durum: secim(SURE_DURUMLARI),
-      sorumlu: ekip, onaylayan: ekip, kim: ekip, tamamlayan: ekip,
+      sorumlu: ekip, onaylayan: yazan, kim: yazan, tamamlayan: yazan,
       kaynak: bagAd("tebligatlar", "tebligat"),
       sureKaynagi: { ...secim(["uygulama", "elle"]), hedef: "sureKoken" },
     },
@@ -178,7 +183,7 @@ export const SPECLER: readonly Spec[] = [
     kaynaklar: [{ tur: TUR.ozet }],
     idAlan: "kayit",
     tekrar: "ilk",
-    alanlar: { dosyaNo: bagAd("dosyalar", "dosya"), ozet: duz, duzenleyen: ekip },
+    alanlar: { dosyaNo: bagAd("dosyalar", "dosya"), ozet: duz, duzenleyen: yazan },
   },
   {
     koleksiyon: "emsaller",
@@ -194,7 +199,7 @@ export const SPECLER: readonly Spec[] = [
     tekrar: "ilk",
     alanlar: {
       dosyaNo: bagAd("dosyalar", "dosya"),
-      ad: duz, tur: duz, kanal: duz, kim: ekip,
+      ad: duz, tur: duz, kanal: duz, kim: yazan,
       belge: { i: "drive" },
       durum: secim(["Taslak", "Gönderildi"]),
     },
@@ -206,7 +211,7 @@ export const SPECLER: readonly Spec[] = [
     tekrar: "ilk",
     alanlar: {
       muvekkilNo: bagAd("muvekkiller", "muvekkil"), dosyaNo: bagAd("dosyalar", "dosya"),
-      kanal: duz, konu: duz, kim: ekip,
+      kanal: duz, konu: duz, kim: yazan,
       yon: secim(["Giden", "Gelen"], undefined, "Giden"),
     },
   },
@@ -215,7 +220,7 @@ export const SPECLER: readonly Spec[] = [
     kaynaklar: [{ tur: TUR.etkinlik }],
     idAlan: "no",
     tekrar: "cogalt",
-    alanlar: { kim: ekip, cihaz: duz, olay: duz, kayit: { i: "bagHerhangi" } },
+    alanlar: { kim: yazan, cihaz: duz, olay: duz, kayit: { i: "bagHerhangi" } },
   },
   {
     koleksiyon: "hatalar",
@@ -229,7 +234,7 @@ export const SPECLER: readonly Spec[] = [
     kaynaklar: [{ tur: TUR.silinen }],
     idAlan: "kayit",
     tekrar: "ilk",
-    alanlar: { silen: ekip, neden: duz, kaynakSekme: duz, ozet: duz },
+    alanlar: { silen: yazan, neden: duz, kaynakSekme: duz, ozet: duz },
   },
   {
     koleksiyon: "anlasmalar",

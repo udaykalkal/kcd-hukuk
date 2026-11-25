@@ -106,7 +106,12 @@ describe("Veritabanına aktarım: preview", () => {
     expect(within(screen.getByRole("list", { name: "Rapor özeti" })).getByText(/İki kişi olabilecek ad: 1/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler" }));
     fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler: İki kişi olabilecek ad" }));
-    expect(within(screen.getByRole("list", { name: "Karar bekleyenler: İki kişi olabilecek ad" })).getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
+    // the distinct values come first, with their row counts; the lines only when a value is opened
+    const degerler = within(screen.getByRole("list", { name: "Karar bekleyenler: İki kişi olabilecek ad: değerler" }));
+    expect(degerler.getByText("1- ALİ VELİ 2- AYŞE VELİ: 1 satır")).toBeTruthy();
+    expect(screen.queryByText(/D-0202 · karsi/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler: İki kişi olabilecek ad: 1- ALİ VELİ 2- AYŞE VELİ" }));
+    expect(screen.getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
   });
 
   it("a Drive link or a date that only changes its storage form is counted under Biçim çevirileri, not listed as a correction", async () => {
