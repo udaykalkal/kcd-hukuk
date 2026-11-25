@@ -31,6 +31,22 @@ export function gundemIlgili(madde: GundemMadde, dosyalar: readonly GundemDosya[
   return sonuc;
 }
 
+/** Titles about the laws and work of a law office (its practice areas): the ones the day's gazette is read for. */
+const BURO_ALANLARI = /muhakeme|icra|iflas|avukat|baro|noter|hâkim|savcı|yargı|adalet|arabulucu|tebligat|harç|iş kanunu|borçlar|ticaret kanunu|tüketici|kira|infaz|ceza|vergi usul|kişisel veri|anayasa mahkemesi/;
+
+/**
+ * The day's gazette items in the order a lawyer reads them, each marked relevant to the office or not: court decisions
+ * first, then titles in the office's practice areas, the rest after. Bugün shows the relevant ones and Hukuk › Gündem all
+ * of them, from this one function, so the two places agree. A title is not tied to single dosyalar: matching a word of
+ * the title to a dosya's subject named cases that had nothing to do with it.
+ */
+export function gundemSirala<T extends { baslik: string; bolum: string }>(maddeler: readonly T[]): { madde: T; ilgili: boolean }[] {
+  return maddeler
+    .map((madde, i) => ({ madde, i, sira: madde.bolum === "Yargı" ? 0 : BURO_ALANLARI.test(katla(madde.baslik)) ? 1 : 2 }))
+    .sort((a, b) => a.sira - b.sira || a.i - b.i)
+    .map((x) => ({ madde: x.madde, ilgili: x.sira < 2 }));
+}
+
 export interface EmsalSatir {
   kayitNo: string;
   dosya: string;

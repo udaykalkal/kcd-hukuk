@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { gundemIlgili, type GundemDosya } from "../../../alan/hukuk/sorgular";
+import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
 
@@ -67,12 +67,12 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
         {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}
         {faz === "hazir" && maddeler.length > 0 ? (
           <ul>
-            {maddeler.map((m) => {
+            {gundemSirala(maddeler).map(({ madde: m, ilgili: buroyu }) => {
               const ilgili = gundemIlgili({ konular: m.konular }, dosyalar);
               return (
                 <li key={m.id}>
                   <span className="small muted">{gunYaz(m.tarih)} · {m.bolum} · {m.tur}</span>
-                  <div>{m.baslik}</div>
+                  <div>{m.baslik}{buroyu ? <> <span className="chip accent sm">Büroyu ilgilendirebilir</span></> : null}</div>
                   {ilgili.length > 0 ? <span className="small">Konu sözcüğü örtüşen dosya: {ilgili.join(", ")}</span> : null}
                 </li>
               );

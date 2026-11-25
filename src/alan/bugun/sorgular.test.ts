@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { benimMi, gelenKutusu, ikiHafta, selamlama, type BugunVeri, type Parametre } from "./sorgular";
+import { benimMi, gelenKutusu, ikiHafta, type BugunVeri, type Parametre } from "./sorgular";
 
 const an = (iso: string) => new Date(new Date(`${iso}:00Z`).getTime() - 3 * 3_600_000);
 const BOS: BugunVeri = { kim: "AY", ad: "Ayşe", dosyalar: [], durusmalar: [], sureler: [], gorevler: [], muvekkiller: [], etkinlikler: [], sonGiden: {}, bildirimGerekmiyor: {}, bekleyenler: [], sorunlar: [], pasifler: [] };
@@ -20,21 +20,11 @@ describe("benimMi", () => {
   });
 });
 
-describe("selamlama", () => {
-  it("hearings and meetings today, and the nearest open süre in days", () => {
-    const v = veri({ durusmalar: [durusma("E1", "2026-11-23", "09:30"), durusma("E2", "2026-11-23", "14:00")], dosyalar: [D0118, { ...D0118, kayitNo: "D-0132", tur: "arabuluculuk" }], gorevler: [gorev("G1", "2026-11-23", { tur: "Toplantı", dosya: "D-0132" })], sureler: [sure("S1", "2026-11-25")] });
-    expect(selamlama(v, P("2026-11-23T10:00"))).toMatchObject({ ad: "Ayşe", tarihUzun: "23 Kasım 2026 Pazartesi", durusmaBugun: 2, arabuluculukBugun: 1, enYakinSure: { gun: 2 } });
-  });
-  it("no open süre leaves the clause out", () => {
-    expect(selamlama(veri(), P("2026-11-23T10:00")).enYakinSure).toBeNull();
-  });
-});
-
 describe("gelenKutusu", () => {
   it("a hearing past its time with no result is an item; one not yet past is not", () => {
     const v = veri({ durusmalar: [durusma("E-0501-k2", "2026-11-20", "14:00"), durusma("E2", "2026-11-23", "10:30")], sureler: [sure("S9", "2026-12-30")], gorevler: [gorev("G1", "2026-12-01")] });
     const k = gelenKutusu(v, P("2026-11-23T10:00"));
-    expect(k[0]).toMatchObject({ id: "sonuc:E-0501-k2", tur: "sonuc", sinif: "isim", baslik: "Duruşma sonucu girilmedi", alt: "20.11.2026 14:00 · İst. 3. Asliye Hukuk", dosya: "D-0118" });
+    expect(k[0]).toMatchObject({ id: "sonuc:E-0501-k2", tur: "sonuc", sinif: "isim", baslik: "Duruşma sonucu girilmedi", alt: "20.11.2026 14:00 · İstanbul 3. Asliye Hukuk", dosya: "D-0118" });
     expect(k.some((x) => x.id === "sonuc:E2")).toBe(false);
   });
   it("a süre 3 days away or less asks to be looked at", () => {
@@ -97,7 +87,7 @@ describe("ikiHafta", () => {
   it("a hearing says court, müvekkil and dosya; an arabuluculuk dosya and a meeting görev get their kinds", () => {
     const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0132", tur: "arabuluculuk" }], durusmalar: [durusma("E1", "2026-11-23", "09:30")], gorevler: [gorev("G1", "2026-11-23", { tur: "Toplantı", saat: "11:00", dosya: "D-0132" }), gorev("G2", "2026-11-23", { tur: "Toplantı", saat: "12:00" })] });
     const s = ikiHafta(v, P(S)).gunler[0]?.satirlar ?? [];
-    expect(s[0]).toMatchObject({ tur: "durusma", baslik: "İstanbul 3. Asliye Hukuk", alt: "Kurgu Ltd. · D-0118", dosya: "D-0118", sorumlu: "AY", sonucGirilmeli: true });
+    expect(s[0]).toMatchObject({ tur: "durusma", baslik: "İstanbul 3. Asliye Hukuk", alt: "Kurgu · D-0118", dosya: "D-0118", sorumlu: "AY", sonucGirilmeli: true });
     expect(s.map((x) => x.tur)).toEqual(["durusma", "arabuluculuk", "toplanti"]);
   });
   it("inside a day: rows with an hour by hour, then süre, then görev", () => {
@@ -107,7 +97,7 @@ describe("ikiHafta", () => {
   it("a süre sits on its safe day and names the last day when it differs; urgency 3 and 7 days", () => {
     const v = veri({ sureler: [sure("S1", "2026-11-26", { sonGun: "2026-11-28" }), sure("S2", "2026-11-30"), sure("S3", "2026-12-05")] });
     const r = ikiHafta(v, P(S));
-    expect(r.gunler[3]?.satirlar[0]).toMatchObject({ kayitNo: "S1", acil: "kirmizi", alt: "Son gün 28.11 · D-0118" });
+    expect(r.gunler[3]?.satirlar[0]).toMatchObject({ kayitNo: "S1", acil: "kirmizi", alt: "Son gün 28.11 · Kurgu · D-0118", sonGun: "2026-11-28" });
     expect(r.gunler[7]?.satirlar[0]).toMatchObject({ kayitNo: "S2", acil: "sari" });
     expect(r.gunler[12]?.satirlar[0]).toMatchObject({ kayitNo: "S3", acil: "" });
   });
@@ -124,8 +114,26 @@ describe("ikiHafta", () => {
   it("overdue süre and görev go to geciken, most overdue first, with days late", () => {
     const v = veri({ sureler: [sure("S1", "2026-11-21")], gorevler: [gorev("G1", "2026-11-18"), gorev("G2", "2026-11-22", { tur: "Toplantı" })] });
     const r = ikiHafta(v, P(S));
-    expect(r.geciken.map((x) => [x.kayitNo, x.acil, x.alt])).toEqual([["G1", "kirmizi", "5 gün gecikti · D-0118"], ["S1", "kirmizi", "2 gün gecikti · D-0118"]]);
+    expect(r.geciken.map((x) => [x.kayitNo, x.acil, x.alt])).toEqual([["G1", "kirmizi", "5 gün gecikti · Kurgu · D-0118"], ["S1", "kirmizi", "2 gün gecikti · Kurgu · D-0118"]]);
     expect(r.sayilar.geciken).toBe(2);
+  });
+  it("a row names the parties as they are read, the subject, the esas and the dosya; capitals in the sheet do not reach the page", () => {
+    const dosya = { ...D0118, muvekkilNo: "M-0009", konu: "Alacak (işçi–işveren)", esas: "2025/385", karsi: "ÖZER MEHMET" };
+    const v = veri({ dosyalar: [dosya], muvekkiller: [{ ...M0007, kayitNo: "M-0009", ad: "AHMET KOCABAŞ; MEHMET YILMAZ" }], durusmalar: [{ ...durusma("E1", "2026-11-23", "09:30"), mahkeme: "İSTANBUL 23. İŞ MAHKEMESİ" }] });
+    const s = ikiHafta(v, P(S)).gunler[0]?.satirlar[0];
+    expect(s?.baslik).toBe("İstanbul 23. İş Mahkemesi");
+    expect(s?.alt).toBe("Kocabaş ve diğ. (2) – Özer Mehmet · Alacak (işçi–işveren) · 2025/385 · D-0118");
+  });
+  it("an overdue görev about a hearing that has passed goes to gozdenGecir, not to the red block; a süre never does", () => {
+    const v = veri({
+      durusmalar: [durusma("E1", "2026-11-17", "11:15")],
+      gorevler: [gorev("G1", "2026-11-17"), gorev("G2", "2026-11-18", { is: "18.11.2026 09:25 duruşmasına katılım", dosya: "D-9999" }), gorev("G3", "2026-11-19")],
+      sureler: [sure("S1", "2026-11-17")],
+    });
+    const r = ikiHafta(v, P(S));
+    expect(r.gozdenGecir.map((x) => x.kayitNo)).toEqual(["G1", "G2"]);
+    expect(r.geciken.map((x) => x.kayitNo)).toEqual(["S1", "G3"]);
+    expect(r.sayilar.geciken).toBe(4);
   });
   it("Benim keeps my dosyalar; Herkes shows the person in charge", () => {
     const v = veri({ dosyalar: [D0118, { ...D0118, kayitNo: "D-0200", sorumlu: "SK" }], gorevler: [gorev("G1", "2026-11-23"), gorev("G2", "2026-11-23", { dosya: "D-0200", sorumlu: "" })] });
