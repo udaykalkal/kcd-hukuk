@@ -1,5 +1,6 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { tarihOku } from "../../cekirdek/tarih";
+import { sorumluKisa, type EkipUyesi } from "../yazim";
 
 /**
  * What the Dosyalar list needs to look and filter the way the office looks for a case (owner, 24.11.2026): a tone for a
@@ -121,4 +122,29 @@ export function sayim(satirlar: readonly Satir[], alan: string): { deger: string
     if (v) m.set(v, (m.get(v) ?? 0) + 1);
   }
   return [...m].map(([deger, adet]) => ({ deger, adet })).sort((a, b) => b.adet - a.adet || a.deger.localeCompare(b.deger, "tr"));
+}
+
+/** The sorumlu of every row written as the team's short name when the naming rule can place it; other spellings stay. */
+export function sorumluKisaYap(satirlar: readonly Satir[], ekip: readonly EkipUyesi[]): Satir[] {
+  const bellek = new Map<string, string>();
+  const kisa = (ham: string): string => {
+    const onceki = bellek.get(ham);
+    if (onceki !== undefined) return onceki;
+    const y = sorumluKisa(ham, ekip);
+    const sonuc = y && y.soru === undefined ? y.deger : ham;
+    bellek.set(ham, sonuc);
+    return sonuc;
+  };
+  return satirlar.map((s) => (s.sorumlu && s.sorumlu.trim() ? { ...s, sorumlu: kisa(s.sorumlu) } : s));
+}
+
+const GRUP_ALAN = { durum: "durumlar", sorumlu: "sorumlular", buro: "burolar" } as const;
+
+/**
+ * The choices of one filter group with a count each: every value the tab holds (a choice at 0 stays), counted over the rows
+ * that pass the search, the view and the other groups, but not this group itself: a choice never promises rows the list will not show.
+ */
+export function secenekSayimi(satirlar: readonly Satir[], f: Suzgec, grup: keyof typeof GRUP_ALAN, bugun: string, ben: string): { deger: string; adet: number }[] {
+  const gecen = new Map(sayim(suz(satirlar, { ...f, [GRUP_ALAN[grup]]: [] }, bugun, ben), grup).map((x) => [x.deger, x.adet]));
+  return sayim(satirlar, grup).map((x) => ({ deger: x.deger, adet: gecen.get(x.deger) ?? 0 }));
 }

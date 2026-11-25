@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOS_SUZGEC, basHarf, durumTonu, eslesir, sayim, sirala, sonrakiBilgi, suz, type Satir } from "./sorguListe";
+import { BOS_SUZGEC, basHarf, durumTonu, eslesir, sayim, secenekSayimi, sirala, sonrakiBilgi, sorumluKisaYap, suz, type Satir } from "./sorguListe";
 
 const BUGUN = "2026-11-24";
 const S: Satir[] = [
@@ -80,5 +80,24 @@ describe("search, filters and order", () => {
     expect(basHarf("şelen kolan")).toBe("ŞK");
     expect(basHarf("Ayşe")).toBe("AY");
     expect(basHarf("")).toBe("");
+  });
+});
+
+describe("the counts beside the filter choices", () => {
+  const sayilar = (l: { deger: string; adet: number }[]) => Object.fromEntries(l.map((x) => [x.deger, x.adet]));
+
+  it("follow the search, the view and the other groups, ignore their own group, and keep a choice at 0", () => {
+    const f = { ...BOS_SUZGEC, durumlar: ["Derdest"], sorumlular: ["Selim Kaya"] };
+    expect(sayilar(secenekSayimi(S, f, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
+    expect(sayilar(secenekSayimi(S, f, "sorumlu", BUGUN, ""))).toEqual({ "Ayşe Örnek": 1, "Selim Kaya": 1 });
+    expect(sayilar(secenekSayimi(S, { ...BOS_SUZGEC, sorgu: "bakırköy" }, "durum", BUGUN, ""))).toEqual({ Derdest: 1, "Karara çıktı": 0, İstinaf: 1, Kapandı: 0 });
+  });
+});
+
+describe("one line per lawyer", () => {
+  const ekip = [{ kisa: "AD", ad: "Asena Doğan Kalkal" }, { kisa: "SK", ad: "Selim Kaya" }];
+  it("writes every spelling the team list can place as the short name and leaves the rest as it is", () => {
+    const satirlar: Satir[] = [{ sorumlu: "Asena Doğan Kalkal" }, { sorumlu: "AD" }, { sorumlu: "selim kaya" }, { sorumlu: "Bilinmez Kişi" }, { kayit: "x" }];
+    expect(sorumluKisaYap(satirlar, ekip).map((s) => s.sorumlu)).toEqual(["AD", "AD", "SK", "Bilinmez Kişi", undefined]);
   });
 });

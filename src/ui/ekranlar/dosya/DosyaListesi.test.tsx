@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { isaretciSec } from "../../../oturum/isaretci";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { DosyaListesi } from "./DosyaListesi";
@@ -235,5 +236,54 @@ describe("DosyaListesi", () => {
     fireEvent.click(sekme(/İcra/));
     fireEvent.click(sekme(/Davalar/));
     expect((screen.getByLabelText("Hızlı filtre") as HTMLInputElement).value).toBe("");
+  });
+});
+
+describe("DosyaListesi: counts and lawyers in the filter panel", () => {
+  const AN = new Date("2026-11-23T07:00:00Z");
+  const satir = (no: string, durum: string, sorumlu: string) => [no, `Müvekkil ${no}`, durum, sorumlu, "", "", "", "", "", "KCD"];
+  const veri: OfisIzgara = {
+    ...okuma,
+    davalar: [DAVA_BASLIK, satir("D-0001", "Derdest", "Ayşe Örnek"), satir("D-0002", "Derdest", "AY"), satir("D-0003", "Karar", "Selim Kaya"), satir("D-0004", "Karar", "Bilinmez Kişi")],
+    muvekkiller: [MV_BASLIK, ["M-0001", "Kurgu Ltd", "Aktif", "1", "3", "Şirket", ""], ["M-0002", "Başka Ltd", "Aktif", "1", "3", "Şirket", ""], ["M-0003", "Üçüncü Ltd", "Pasif", "1", "3", "Şirket", ""]],
+  };
+
+  it("the counts are for the current tab and follow the other filters; a choice at 0 stays, muted", () => {
+    ac(veri);
+    filtreAc();
+    expect(screen.getByLabelText("Derdest").closest(".dl2-sec")?.textContent).toContain("2");
+    fireEvent.click(screen.getByLabelText("Selim Kaya"));
+    const derdest = screen.getByLabelText("Derdest").closest(".dl2-sec") as HTMLElement;
+    expect(within(derdest).getByText("0").className).toContain("dl2-sifir");
+    expect((screen.getByLabelText("Karar").closest(".dl2-sec") as HTMLElement).textContent).toContain("1");
+    fireEvent.mouseDown(document.body);
+    fireEvent.click(sekme(/Müvekkiller/));
+    filtreAc();
+    expect((screen.getByLabelText("Aktif").closest(".dl2-sec") as HTMLElement).textContent).toContain("2");
+    expect(screen.queryByLabelText("Karar")).toBeNull();
+  });
+
+  it("one line per lawyer from the team list, unknown names under Diğer, short name on the chip and the row", async () => {
+    const t = sahteOturum({ kimlik: "ayse@example.test" });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <DosyaListesi okuma={veri} simdi={AN} />
+      </OturumSaglayici>,
+    );
+    await act(async () => {
+      await t.oturum.ac();
+    });
+    await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    filtreAc();
+    const secim = screen.getByLabelText("Ayşe Örnek (AY)");
+    expect((secim.closest(".dl2-sec") as HTMLElement).textContent).toContain("2");
+    expect(screen.getByLabelText("Selim Kaya (SK)")).toBeTruthy();
+    expect(screen.getByText("Diğer")).toBeTruthy();
+    expect(screen.getByLabelText("Bilinmez Kişi")).toBeTruthy();
+    fireEvent.click(secim);
+    expect(screen.getByText("Sorumlu: AY")).toBeTruthy();
+    expect(screen.getByText("2 dosya")).toBeTruthy();
+    expect(within(screen.getByText("D-0001").closest("a") as HTMLElement).getByText("AY")).toBeTruthy();
   });
 });
