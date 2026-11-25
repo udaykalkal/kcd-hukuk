@@ -31,6 +31,19 @@ export function kismiIndeksiKur(muvekkiller: readonly Kayit[]): (ad: string) => 
   };
 }
 
+/**
+ * The loosest match of a typed name: at least two words, each of at least three letters, and EVERY one is a whole word of the name (or
+ * of another name) of the müvekkil, in any order and with other words between ("Ahmed Ashhab" of "Ahmed Nael Jawdat Ashhab").
+ */
+export function kelimeIndeksiKur(muvekkiller: readonly Kayit[]): (ad: string) => { id: string; ad: string }[] {
+  const liste = muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", adlar: [m.ad, ...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string" && x !== "").map((x) => new Set(sozcukler(x))) }));
+  return (ad) => {
+    const t = [...new Set(sozcukler(ad))];
+    if (t.length < 2 || t.some((w) => w.length < 3)) return [];
+    return liste.filter((m) => m.adlar.some((k) => t.every((w) => k.has(w)))).map((m) => ({ id: m.id, ad: m.ad }));
+  };
+}
+
 type Tur = "numara" | "mahkemeEsas" | "esas";
 
 /**

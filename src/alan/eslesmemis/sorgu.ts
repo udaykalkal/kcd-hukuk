@@ -1,4 +1,4 @@
-import { adCiftleri, kismiIndeksiKur, temizAd } from "../aktarim/eslesme";
+import { adCiftleri, kelimeIndeksiKur, kismiIndeksiKur, temizAd } from "../aktarim/eslesme";
 import { eslesmemisGrupla, type EslesmemisSatir } from "../aktarim/eslesmemis";
 import { etiketAnahtari, oneriBul, yaziAnahtari } from "../aktarim/oneri";
 import type { EslesmemisGrup, Oneri } from "../aktarim/tip";
@@ -76,7 +76,9 @@ function kesinMuvekkil(etiket: string, g: EslesmemisGirdi): string | null {
 export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
   const adlar = new Map(g.muvekkiller.map((m) => [m.kayitNo, m.ad]));
   const dosyaMuv = new Map(g.dosyalar.map((d) => [d.kayitNo, d.muvekkiller[0] ?? ""]));
-  const kismiAra = kismiIndeksiKur(g.muvekkiller.map((m) => ({ id: m.kayitNo, ad: m.ad, digerAdlar: [...m.digerAdlar] })));
+  const indeksKayitlari = g.muvekkiller.map((m) => ({ id: m.kayitNo, ad: m.ad, digerAdlar: [...m.digerAdlar] }));
+  const kismiAra = kismiIndeksiKur(indeksKayitlari);
+  const kelimeAra = kelimeIndeksiKur(indeksKayitlari);
   const ciftler = new Set(adCiftleri(g.muvekkiller.map((m) => ({ id: m.kayitNo, ad: m.ad }))).map(([a, b]) => (a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`)));
   const karsi = new Map(g.dosyalar.map((d) => [d.kayitNo, new Set(d.karsi.map(etiketAnahtari))]));
   const taraf = new Map<string, { dosya: string; muvekkil: string }[]>();
@@ -88,7 +90,7 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
     if (!l.some((x) => x.dosya === t.dosya)) l.push({ dosya: t.dosya, muvekkil: m });
     taraf.set(a, l);
   }
-  const baglam = { kismiAra, tarafDosyalari: (ad: string) => taraf.get(etiketAnahtari(ad)) ?? [], ciftVar: (a: string, b: string) => ciftler.has(a < b ? `${a}|${b}` : `${b}|${a}`) };
+  const baglam = { kismiAra, kelimeAra, tarafDosyalari: (ad: string) => taraf.get(etiketAnahtari(ad)) ?? [], ciftVar: (a: string, b: string) => ciftler.has(a < b ? `${a}|${b}` : `${b}|${a}`) };
 
   const turler: EslesmemisSonucu["turler"] = {};
   let toplamSatir = 0;

@@ -1,5 +1,5 @@
 import { muvekkilleriOku } from "./endeks";
-import { kismiIndeksiKur } from "./eslesme";
+import { kelimeIndeksiKur, kismiIndeksiKur } from "./eslesme";
 import { etiketAnahtari, oneriBul, type OneriBaglami } from "./oneri";
 import type { AktarimGirdisi, Kayit } from "./tip";
 import type { Toplayici } from "./toplayici";
@@ -35,6 +35,7 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
   const dosyaIdx = new Map(dosyalar.map((d) => [d.id, d]));
   const dosyaMuv = (id: unknown): string[] => (typeof id === "string" ? ((dosyaIdx.get(id)?.muvekkiller as string[] | undefined) ?? []) : []);
   const kismiAra = kismiIndeksiKur(muvekkiller);
+  const kelimeAra = kelimeIndeksiKur(muvekkiller);
 
   // the dosyas' own parties (the karşı taraf left out), for the suggestion "a party of exactly one dosya"
   const tarafIdx = new Map<string, { dosya: string; muvekkil: string }[]>();
@@ -56,7 +57,7 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
       for (const alan of ["davaci", "davali"]) for (const ad of adlar(u, alan)) koy(u.dosya, ad);
     }
   };
-  const baglam: OneriBaglami = { kismiAra, tarafDosyalari: (ad) => tarafIdx.get(etiketAnahtari(ad)) ?? [], ciftVar: (a, b) => topla.ciftVarMi(a, b) };
+  const baglam: OneriBaglami = { kismiAra, kelimeAra, tarafDosyalari: (ad) => tarafIdx.get(etiketAnahtari(ad)) ?? [], ciftVar: (a, b) => topla.ciftVarMi(a, b) };
 
   const eslesmemisDosyalar = new Set<string>();
   const bekleyen: { r: Kayit; etiket: string }[] = [];

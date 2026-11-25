@@ -12,18 +12,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const ky = (yanit: KomutYaniti["yanit"]): KomutYaniti => ({ yanit, uyarilar: [], etkinlik: "Görev eklendi · G-0001", geriAlinabilir: true });
+const ky = (yanit: KomutYaniti["yanit"], geriAlinabilir = false): KomutYaniti => ({ yanit, uyarilar: [], etkinlik: "Görev eklendi · G-0001", geriAlinabilir });
 
-function Koy({ yanit }: { yanit: KomutYaniti["yanit"] }) {
+function Koy({ yanit, geriAlinabilir }: { yanit: KomutYaniti["yanit"]; geriAlinabilir: boolean }) {
   const { koy } = useBildirim();
-  return <button type="button" onClick={() => koy({ komutId: "k1", ad: "gorevEkle", yaniti: ky(yanit), geri: false })}>goster</button>;
+  return <button type="button" onClick={() => koy({ komutId: "k1", ad: "gorevEkle", yaniti: ky(yanit, geriAlinabilir), geri: false })}>goster</button>;
 }
 
-function ac(yanit: KomutYaniti["yanit"]) {
+function ac(yanit: KomutYaniti["yanit"], geriAlinabilir = false) {
   const t = sahteOturum();
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <Koy yanit={yanit} />
+      <Koy yanit={yanit} geriAlinabilir={geriAlinabilir} />
       <KomutBildirimi />
     </OturumSaglayici>,
   );
@@ -37,6 +37,15 @@ describe("the notice closes itself", () => {
     ac({ durum: "yazildi", komutId: "k1" });
     expect(gorunuyor()).toBe(true);
     act(() => void vi.advanceTimersByTime(7900));
+    expect(gorunuyor()).toBe(true);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(gorunuyor()).toBe(false);
+  });
+
+  it("a success notice that carries Geri al stays 30 seconds", () => {
+    ac({ durum: "yazildi", komutId: "k1" }, true);
+    expect(screen.queryByRole("button", { name: "Geri al" })).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(29900));
     expect(gorunuyor()).toBe(true);
     act(() => void vi.advanceTimersByTime(200));
     expect(gorunuyor()).toBe(false);

@@ -6,6 +6,8 @@ import type { Oneri } from "./tip";
 export interface OneriBaglami {
   /** The müvekkiller a typed name is a whole-word part of (company kind left out). */
   kismiAra: (ad: string) => readonly { id: string; ad: string }[];
+  /** The müvekkiller whose name holds every word of a typed name (two words or more), in any order. Optional. */
+  kelimeAra?: (ad: string) => readonly { id: string; ad: string }[];
   /** The dosyalar that have this name as a party (the karşı taraf left out), each with its müvekkil. */
   tarafDosyalari: (ad: string) => readonly { dosya: string; muvekkil: string }[];
   /** Two müvekkil records whose names are alike (possible duplicates). */
@@ -40,5 +42,7 @@ export function oneriBul(etiket: string, b: OneriBaglami): Oneri | undefined {
     const en = [...adaylar].sort((x, y) => Number(x.id.replace(/\D/g, "")) - Number(y.id.replace(/\D/g, "")))[0];
     if (en) return { muvekkil: en.id, neden: "ciftGrup", aciklama: `olası çift kayıtlar: ${adaylar.map((a) => a.id).join(", ")} (en küçük numara)` };
   }
+  const kelime = b.kelimeAra?.(etiket) ?? [];
+  if (kelime.length === 1 && kelime[0]) return { muvekkil: kelime[0].id, neden: "kismi", aciklama: "adın bütün kelimeleri" };
   return undefined;
 }

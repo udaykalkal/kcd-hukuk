@@ -9,23 +9,27 @@ import { yanitGorunumu } from "./yanitGorunumu";
  */
 /** How long a success notice stays before it closes itself; refusals, conflicts and waiting notices stay until closed. */
 export const BILDIRIM_SURESI = 8000;
+/** A success notice that carries "Geri al" stays longer: undoing money is not decided in eight seconds. */
+export const GERI_ALLI_BILDIRIM_SURESI = 30000;
 
-export function KomutBildirimi({ sure = BILDIRIM_SURESI }: { sure?: number }) {
+export function KomutBildirimi({ sure }: { sure?: number }) {
   const { son, kapat } = useBildirim();
   const { geriAl, calisiyor } = useKomut();
   const liste = useBekleyen(() => Date.now());
   // the pointer is over the notice or focus is inside it: the clock waits
   const [durak, setDurak] = useState(false);
-  const tamamMi = son ? yanitGorunumu(son).tur === "tamam" : false;
+  const gorunum = son ? yanitGorunumu(son) : null;
+  const tamamMi = gorunum?.tur === "tamam";
+  const sureMs = sure ?? (gorunum?.geriAl ? GERI_ALLI_BILDIRIM_SURESI : BILDIRIM_SURESI);
   useEffect(() => {
     if (!son) setDurak(false);
   }, [son]);
   useEffect(() => {
     if (!son || !tamamMi || durak) return undefined;
-    const t = setTimeout(kapat, sure);
+    const t = setTimeout(kapat, sureMs);
     return () => clearTimeout(t);
     // a new answer (a new `son`) starts the clock again
-  }, [son, tamamMi, durak, sure, kapat]);
+  }, [son, tamamMi, durak, sureMs, kapat]);
   if (!son) return null;
   const g = yanitGorunumu(son);
   const uyari = g.tur !== "tamam";

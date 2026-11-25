@@ -56,7 +56,8 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
   const sec = secenekler.find((s) => s.no === muvekkil);
   const toplam = tutarMetni(h.toplam);
   return (
-    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="dar" disKapatir={false}>
+    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="dar" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
+      <div className="pencere-form">
       <p className="es-ozet-satir" role="status">
         {h.kayitNolar.length} satır{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
       </p>
@@ -77,9 +78,6 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
           </select>
         </>
       ) : null}
-      <div className="form-alt">
-        <button type="button" className="btn" onClick={onKapat}>Vazgeç</button>
-        <button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button>
       </div>
     </Pencere>
   );

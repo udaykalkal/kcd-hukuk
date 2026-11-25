@@ -64,4 +64,23 @@ describe("eslesmemisKayitlar", () => {
     expect(Object.keys(r.turler).sort()).toEqual(["anlasma", "dosya", "masraf"]);
     expect(r.toplamSatir).toBe(3);
   });
+
+  describe("the all-words suggestion", () => {
+    const k = (muv: { kayitNo: string; ad: string }[], satirlar: EslesmemisGirdiSatiri[]) => eslesmemisKayitlar({ ...girdi(satirlar), muvekkiller: muv.map((m) => ({ ...m, digerAdlar: [] })) });
+    const oneri = (r: ReturnType<typeof k>, etiket: string) => r.turler.tahsilat?.gruplar.find((g) => g.etiket === etiket)?.oneri;
+
+    it("suggests the one müvekkil whose name holds every word of the typed name, with the reason", () => {
+      const r = k([{ kayitNo: "M-0262", ad: "AHMED NAEL JAWDAT ASHHAB" }, { kayitNo: "M-0001", ad: "Kurgu Ltd" }], [s("T-1", { etiket: "Ahmed Ashhab" })]);
+      expect(oneri(r, "Ahmed Ashhab")).toMatchObject({ muvekkil: "M-0262", aciklama: "adın bütün kelimeleri" });
+    });
+
+    it("gives nothing when two müvekkiller fit or a word is missing; a single word behaves as before", () => {
+      const iki = k([{ kayitNo: "M-0262", ad: "Ahmed Nael Jawdat Ashhab" }, { kayitNo: "M-0300", ad: "Ahmed Ashhab Ticaret" }], [s("T-1", { etiket: "Ahmed Ashhab" })]);
+      expect(oneri(iki, "Ahmed Ashhab")).toBeUndefined();
+      const eksik = k([{ kayitNo: "M-0262", ad: "Ahmed Nael Jawdat Ashhab" }], [s("T-1", { etiket: "Ahmed Kaya" })]);
+      expect(oneri(eksik, "Ahmed Kaya")).toBeUndefined();
+      const tek = k([{ kayitNo: "M-0262", ad: "Ahmed Nael Jawdat Ashhab" }], [s("T-1", { etiket: "Ahmed" })]);
+      expect(oneri(tek, "Ahmed")?.aciklama).toBe("adın bir bölümü");
+    });
+  });
 });

@@ -79,6 +79,9 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("3 satır");
+    // the same structure as the "Yeni müvekkil" window: a padded body and a footer that holds the buttons
+    expect(p.querySelector(".pencere-g .pencere-form")).not.toBeNull();
+    expect(p.querySelector("footer.pencere-a")?.textContent).toBe("VazgeçBağla");
     fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
     const dosya = within(p).getByLabelText("Dosya") as HTMLSelectElement;
     expect((dosya.options[0] as HTMLOptionElement).text).toBe("Dosya seçmeden");
@@ -87,6 +90,7 @@ describe("Mali › Eşleşmemiş", () => {
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
     expect([1, 2, 3].map((i) => satirlar(t)[i]?.[4])).toEqual(["M-0001", "M-0001", "M-0001"]);
     expect(satirlar(t)[1]?.[5]).toBe("D-0001");
+    expect(await screen.findByText(/3 satır → M-0001 · D-0001/)).toBeTruthy();
     expect(satirlar(t)[1]?.[3]).toBe("Kurgu Holding");
     expect(satirlar(t)[4]?.[4] ?? "").toBe("");
     await waitFor(() => expect(screen.queryByText("Kurgu Holding", { selector: "strong" })).toBeNull());
