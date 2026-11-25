@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
+import { YazimNotu } from "../ortak/YazimNotu";
 
 /** The values a form starts from when an existing record is edited, and which record that is. */
 export interface DuzenOz<T> {
@@ -42,6 +43,7 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
     <form onSubmit={(e) => void gonder(e)} aria-label={duzenle ? "Görevi düzenle" : "Yeni görev"}>
       <label className="small" htmlFor="gf-is">Ne yapılacak?</label>
       <input id="gf-is" className="input" value={is} onChange={(e) => setIs(e.target.value)} />
+      <YazimNotu tur="gorev" alan="gorev" deger={is} {...(ilk ? { mevcut: ilk.is } : {})} />
       <label className="small" htmlFor="gf-son">Son gün</label>
       <input id="gf-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
       {duzenle ? (
@@ -64,6 +66,7 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
         <>
           <label className="small" htmlFor="gf-not">Not (isteğe bağlı)</label>
           <textarea id="gf-not" className="textarea" rows={3} value={not} onChange={(e) => setNot(e.target.value)} />
+          <YazimNotu tur="gorev" alan="not" deger={not} {...(ilk ? { mevcut: ilk.not ?? "" } : {})} />
         </>
       ) : null}
       <TakvimSecimi tur="gorev" dosya={dosya} gun={son} sorumlu={duzenle ? sorumlu : (o.profil?.kisa ?? "")} deger={takvim} onDegis={setTakvim} />
@@ -105,6 +108,7 @@ export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, 
     <form onSubmit={(e) => void gonder(e)} aria-label={duzenle ? "Toplantıyı düzenle" : "Yeni toplantı"}>
       <label className="small" htmlFor="tf-baslik">Toplantı</label>
       <input id="tf-baslik" className="input" value={baslik} onChange={(e) => setBaslik(e.target.value)} />
+      <YazimNotu tur="toplanti" alan="gorev" deger={baslik} {...(ilk ? { mevcut: ilk.baslik } : {})} />
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="tf-tarih">Tarih</label>
@@ -117,6 +121,7 @@ export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, 
       </div>
       <label className="small" htmlFor="tf-not">Not</label>
       <input id="tf-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+      <YazimNotu tur="toplanti" alan="not" deger={not} {...(ilk ? { mevcut: ilk.not } : {})} />
       <TakvimSecimi tur="toplanti" dosya={dosya} gun={tarih} sorumlu={ilk?.sorumlu ?? o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
       <FormAlt dugme={duzenle ? "Kaydet" : "Toplantıyı ekle"} mesgul={komut.calisiyor} devre={!baslik.trim() || !tarih || !saat} ipucu="Toplantının adını, gününü ve saatini yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
@@ -145,6 +150,7 @@ export function NotFormu({ dosya, muvekkil, ilk, duzenle, onBitti, onKapat, ardi
     <form onSubmit={(e) => void gonder(e)} aria-label={duzenle ? "Notu düzenle" : "Yeni not"}>
       <label className="small" htmlFor="nf-metin">Not</label>
       <textarea id="nf-metin" className="textarea" rows={4} value={metin} onChange={(e) => setMetin(e.target.value)} />
+      <YazimNotu tur="not" alan="not" deger={metin} {...(ilk ? { mevcut: ilk.metin } : {})} />
       <FormAlt dugme={duzenle ? "Kaydet" : "Notu ekle"} mesgul={komut.calisiyor} devre={(!duzenle && !dosya && !muvekkil) || !metin.trim()} ipucu="Önce dosyayı veya müvekkili seçin, sonra notu yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );

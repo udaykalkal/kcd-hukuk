@@ -20,11 +20,11 @@ export function yazimTaramasi(m: Magaza | null): TaramaSonucu {
 }
 
 /** What a form shows under a field: how the value will be stored (`deger`, when it differs) and the question when the rules cannot decide. Null when the field has no rule. */
-export function yazimOnizle(m: Magaza | null, tur: YazimTuru, alan: string, deger: string): { deger: string; degisti: boolean; soru?: string } | null {
+export function yazimOnizle(m: Magaza | null, tur: YazimTuru, alan: string, deger: string, dosyaTuru?: string): { deger: string; degisti: boolean; soru?: string } | null {
   const ekip = m ? yazimBaglami(m).ekip : [];
   const t = deger.trim();
   if (t === "") return null;
-  return alanYaz(tur, alan, t, { ekip });
+  return alanYaz(tur, alan, t, { ekip }, dosyaTuru);
 }
 
 /** The separate names proposed for a name that looks like several people. */
