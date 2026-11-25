@@ -367,7 +367,7 @@ const YOLCULUKLAR = [
  * text; the Mali chart: a control inside a control). They are listed by page and part of the selector, so this list only ever
  * shrinks: delete a line when its screen is fixed.
  */
-const AXE_BEKLEYEN = { "#mali": [".mali-kart", ".cb-svg"] };
+const AXE_BEKLEYEN = { "#mali": [".cb-svg"] };
 
 /** Only "serious" and "critical" findings fail the run; the rest are reported by axe's own tools, not here. */
 async function axeDenetle(sayfa, ad) {

@@ -8,7 +8,7 @@ import { ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
 export function Sayi({ ad, deger, acik, alt }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void } }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
   const kart = (
-    <button type="button" className={`mali-kart${olumsuzMu(deger) ? " mali-eksi" : ""}`} aria-label={`${ad}: ${metin}. Satırları aç`} onClick={acik}>
+    <button type="button" className={`mali-kart${olumsuzMu(deger) ? " mali-eksi" : ""}`} title="Satırları aç" onClick={acik}>
       <Rakam sayi={metin} ad={ad} />
     </button>
   );
