@@ -2,7 +2,69 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
-## Where we stopped (24.11.2026, evening — the owner went offline; resume from here)
+## Where we stopped (25.11.2026, night — resume from here; the 24.11 block below is older history)
+
+**State of `main` (commit `ef406d5` or later): green. `npm run tam` passed at every merge (about 100 s; 24 browser
+journeys in two browsers). NOTHING IS DEPLOYED: the live Cloud Run revision is still `kcd-hukuk-00068`, from before
+Phase 5U.** Deploy = `npm run yayinla` (runs `tam`, the relay tests, then `gcloud run deploy kcd-hukuk … --project
+kcd-hukuk-515707`, region europe-west1; gcloud is configured for that project). Only the owner says when. After a deploy,
+walk the LIVE site signed in with Google (the owner signs in; never type credentials): the product login is Google at the
+relay (Y-49); the e-posta/şifre gate "Nasıl açalım?" exists only in the made-up build used by `tam` and goes with 4a.5.
+
+**Merged on main since the 25.11 review** (see Phase 5U below for the item list): data and trust (U1–U3), shared parts
+(U7–U11, U13, U16, U17: ticked after a walk), ⌘K record search (U14), person directory (U4, wired into Mali), Hukuk
+calculators (U31), Belgeler preview and per-person model favourites (U29, U30), the money and date fields, Yeni window and
+Veri status sentence (U32, U33), Mali U26 (cards that repeat or are empty not drawn, counts name their period, Sil only in
+the row ⋯, Durum column only when needed, KATEGORİ chart gated on data, one privacy lock), and the Yeni window picker as
+**three group tabs (Takvim · Para · Kayıt) with one row of equal icon tiles** (owner chose "option A" from three mockups).
+Icons used there were added to `src/ui/app/Ikon.tsx` (receipt, note, mail).
+
+**IN FLIGHT when the session stopped (six Sonnet helpers, each in its own git worktree, UNCOMMITTED, never merged).**
+They were started with the briefs `/private/tmp/claude-501/briefs/ortak.md` plus a task text (lost if /tmp is cleared; the
+task is the PLAN item + the review section named below). Their sessions end with the conversation: do not wait for them.
+For each: `cd` into the worktree, `git status` / `git diff`, read it, finish or fix it yourself (or brief a new helper),
+`git add -A src` (never `node_modules`), `npm run kontrol` exit 0, `/private/tmp/claude-501/kcd-tam.sh <log>` exit=0
+(machine-wide lock script: `L=…kcd-tam.lock; npm run tam`; recreate it if /tmp was cleared), walk it in the browser at
+1366×768 and 390 px, `git merge main` into it (CSS import lines in `src/ui/stil.css` and `Kabuk.tsx` conflict), then ff-merge
+into main. Worktrees are under `.claude/worktrees/`:
+
+| Branch | Worktree | Plan item · review section |
+|---|---|---|
+| `faz5/ux-bugun` | `agent-a528b6dc314b89f2b` | U20 Bugün (cards in lawyer's nouns, Sonuç bekleniyor/Sırada, compact Geciken, gündem from one source, findings line for yönetici only) |
+| `faz5/ux-dosyalar` | `agent-ac2f622b189f5bf1b` | U21 Dosyalar row/filters/phone, U15 Müvekkiller as a rail item, Müvekkiller list rows |
+| `faz5/ux-dosya` | `agent-a9e6cb312dc7b84c8` | U22 Dosya page (sticky header, parties as title, stage stepper, tabs above the fold, İşlemler menu) + U23 Agent panel |
+| `faz5/ux-muvekkil` | `agent-a464b7aa07893f382` | U24 Müvekkil page (start from the half-built `faz5/muvekkil-sayfa`, worktree `agent-a9dcf70f82d7ef2ee`) |
+| `faz5/ux-takvim` | `agent-ac9c8a00c9d02eda0` | U25 Takvim (two-line items, kind edges, week number, weekends half width, Bugün always on) |
+| `faz5/ux-mali-dash` | `agent-aa97d2ee23f2e4d12` | U27/U28 Gelir and Masraf dashboards; merge `faz5/ux-mali-pano` into it (holds the finished pure maths `src/alan/mali/pano.ts` + tests, deliberately NOT on main because nothing used it yet: no dead code) |
+
+**Not started:** U12 (parts rule sweep), U18 + U19 (resizing: rail 56–280, side panel 300–640 collapsible, Asistan 35–70 %,
+Takvim hour height, resizable remembered table columns, Sıkı/Rahat density, Pencere size classes), U5 (Turkish sorting in
+every list; Dosyalar helper covers only its lists), U6 (imported-task clean-up tool with preview and Geri al; writes sheets:
+copies only until the owner says), U34 rest (program-speak still on screen: `src/ui/kayitDurumu.ts` "Yazma kapalı.",
+`SureBlok.tsx` "Yazma kapalı. Bir kopya revizyon…", Mali "Masraf defteri bu okumada yok / Kaydedilmedi", Belgeler
+"Belge kayıtları bu okumada yok", Emsal "Emsaller bu okumada yok", `YAZMA_KAPALI` titles; note MIMARI §4 keeps the sentence
+"Kaydedilmedi. <reason>" for a failed save), U26 leftovers (Eşleşmemiş pop-up cell-reference words → "Tahsilatlar tablosu, satır
+93 · Tabloda aç" with cell refs in a fold; one date style in Mali "Son işlem"; the Gelir tab still repeats the net card until
+U27 lands).
+
+**Owner request, 25.11 night, not started: icons everywhere they help** ("they look cool"): extend `src/ui/app/Ikon.tsx`
+with matching 16 px outline icons and use them for leading marks (kinds, rows, menu items, tabs, buttons) — also U12's
+"meaningful leading marks". No outside icon font (the page must make no external requests); draw paths in the same style.
+Do it AFTER the six branches above are merged (they edit the same screens).
+
+**Rules that bit this session:** (1) no dead code (owner): `npx tsc --noEmit --noUnusedLocals --noUnusedParameters`, remove
+what a change leaves unused, never merge code nothing calls; (2) every merge only on `tam` exit 0, and "check what the tests
+say" means a failing journey is first reproduced with a small script (see how `/private/tmp/claude-501/dbg/adim.mjs` served
+`dist-sahte` with playwright) before touching code; (3) the made-up build's gate is not the login; (4) before publishing,
+the four questions of "The check before every publish" below, on every screen; (5) nothing that can bill is switched on.
+Preview server for browser walks: `.claude/launch.json` entry `kcd-sahte` (`npm run sahte` first; connection file
+`baglantiDosyasiId000001`, person `ayse@example.test` / `gizli1` — made-up build only).
+
+**Branches kept on purpose:** `faz5/ux-mali-pano` (see above). Older `faz5/*` branches and `.claude/worktrees/agent-*`
+worktrees from before this session are history; `AGENTS.md` says "no parked branches", so delete merged ones when the
+helpers above are done (`git branch -d`; worktrees with `git worktree remove` — never delete Drive files, ever).
+
+## Earlier status (24.11.2026, evening — kept for history)
 
 **Live on the hosted site** (`main`, published): streaming answers, multiple API keys, the navy KCD logo, the Dosya
 page with Dava özeti, the dosya's Agent panel, the rebuilt Belge window, the İçtihat screen, the readable notice card.
@@ -1029,6 +1091,19 @@ in a browser before a merge, and checks the live site after each publish. A row 
 390 px and answer four questions. Does it show anything twice? Is any sentence about the program? Does any line show
 the wrong time? Can every split be dragged? A "yes" to any of the first three, or a "no" to the last, holds the publish.
 
+**Status 25.11.2026, evening (main is green: `npm run tam` passed on every merge; nothing is deployed).** Merged: data and
+trust (U1 test records hidden, U2 time respected, U3 display casing — unit-tested, not yet seen on screen with real
+test records), the shared parts (U7–U11, U13, U16, U17 — U7, U8, U13, U16, U17 and U11 ticked after a walk of the made-up
+office at desktop and phone width: the two font families load with no outside request, body 14 px, one green primary
+button, the quiet sync dot, the profile with name and office, the five-item phone bar; the axe check and the colour
+lint run inside `tam`), ⌘K record search (U14), the person directory (U4, wired into Mali), Hukuk (U31), Belgeler and
+the per-person model favourites (U29, U30), Yeni, the money and date fields and the Veri status sentence (U32, U33),
+and Mali U26 (cards that repeat or are empty are not drawn, counts name their period, "Sil" only in the row's ⋯, the
+Durum column only when needed, the KATEGORİ chart, the privacy sentence as one lock). Still open in U26: the
+Eşleşmemiş pop-up's cell-reference words, one date style in "Son işlem", and the Gelir tab's repeated net card (comes
+with U27). The sign-in of the product is Google at the relay (Y-49); the e-posta/şifre gate seen in the made-up
+build is only its test harness and goes with 4a.5.
+
 **Data and trust (first)**
 - [ ] U1 Test records live in a "DENEME" büro that is hidden everywhere by default (lists, counts, Bugün, Takvim, Mali, Belgeler); shown only with a filter. Hide, never delete.
 - [ ] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red.
@@ -1038,19 +1113,19 @@ the wrong time? Can every split be dragged? A "yes" to any of the first three, o
 - [ ] U6 Imported tasks with dates in their titles: a yönetici clean-up with a preview and Geri al (title without the date, the date as the task's day, the note kept). Built, previewed on copies; run on the office's word.
 
 **Shared parts (design system)**
-- [ ] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
-- [ ] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
+- [x] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
+- [x] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
 - [ ] U9 One kind colour map in the app and Google Calendar: Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül.
 - [ ] U10 Colour jobs: amounts in ink; only an owed balance in Kiremit and with words; durum chip only when not Derdest; stage chip shown.
-- [ ] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
+- [x] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
 - [ ] U12 Parts follow one rule: equal cards in one row, a card with no value is not drawn; chips only when they tell rows apart; meaningful leading marks (kind edge, person / company icon); row actions = one quick action + ⋯, destructive only in ⋯ with Geri al; menus anchored with state-valid actions; Pencere footers sticky; a control that cannot work is disabled with one line saying why.
-- [ ] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
+- [x] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
 
 **Shell, search, space**
 - [ ] U14 ⌘K finds records: dosya (parties, esas, mahkeme, kayıt no), müvekkil, this month's hearings, documents; grouped, keyboard; commands below.
 - [ ] U15 Müvekkiller is a rail item of its own.
-- [ ] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
-- [ ] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
+- [x] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
+- [x] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
 - [ ] U18 Resizing: rail 56–280, record side panel 300–640 (collapsible), Asistan pane 35–70 % with double-click reset, Takvim hour height; every divider dragged and remembered per device.
 - [ ] U19 Tables: columns resizable and chosen per person; density Sıkı / Rahat; list screens use the full width (no 1320 cap, max 1680); Pencere size classes S 480 · M 640 · L 880 · XL 1120.
 
