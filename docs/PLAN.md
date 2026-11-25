@@ -609,6 +609,12 @@ when all eight have an answer and what was found is fixed or listed:
       still occupies ~12 GB on the disk (`yeniden-dizinle <kaynak> --fts-sil` frees it); Emsal and Danıştay are not
       loaded, and with them the indexes will no longer fit in this machine's memory — a larger machine or a faster
       disk costs money and waits for the owner's yes; results source by source as they arrive.
+- [~] **4a.8 stage 2, started 25.11.2026.** Relay: the database's door is written and tested (`hizmet/aktarici/
+      veritabani.mjs`: only a yönetici, only the collections of the design, only the trial environment `deneme` until
+      the configuration opens the real one, 18,000 writes a day at most so the free allowance is never passed, no
+      delete). A helper is building the conversion of the tables into typed records with the cleaning report, the
+      three short lists and the panel "Veritabanına aktarım (deneme)". Next: run it on the copies on the live site,
+      read the report, count what arrived.
 - [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
       forms and commands, "Yazım düzeltme" in Ayarlar › Bağlantı ve durum). On the copies the scan proposes 3,072
       corrections and 253 questions; two were applied and written; the form note shows the corrected form. After the
@@ -816,7 +822,9 @@ when all eight have an answer and what was found is fixed or listed:
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
-- [ ] **5.5b Dosyalar list, second pass** (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
+- [~] **5.5b Dosyalar list, second pass** — built and published 25.11.2026; walked on the copies at desktop and phone
+      width (filters behind "Filtreler" with counts, chips, saved views, sort, the address keeps the state, empty state).
+      With the helper: counts per tab, one line per lawyer, the search box's own line on a phone. Original task: (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
       behind a "Filtreler" button; active filters show as chips above the list, each removable; the saved views stay
       as a short row of chips; the list takes the full width.
 - [ ] **5.6 Bugün, rebuilt** (owner, 24.11.2026: "so stupid, line by line. It should show what I have today and the next
