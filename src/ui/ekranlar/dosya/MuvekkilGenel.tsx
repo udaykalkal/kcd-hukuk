@@ -19,8 +19,10 @@ const EN_FAZLA_DOSYA = 6;
  */
 function SurenDosya({ r, sonraki }: { r: Record<string, string>; sonraki: TakvimSatiri | undefined }) {
   const karsi = tarafKisa(r.karsi ?? "");
-  const ilk = karsi ? `– ${karsi}` : (r.konu ?? "").trim() || "Karşı taraf girilmemiş";
-  const alt = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
+  const mahkemeEsas = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
+  // no other side and no subject: the court and esas lead, so the row is never empty
+  const ilk = karsi ? `– ${karsi}` : (r.konu ?? "").trim() || mahkemeEsas || "Ayrıntı girilmemiş";
+  const alt = ilk === mahkemeEsas ? "" : mahkemeEsas;
   const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
   return (
     <li>

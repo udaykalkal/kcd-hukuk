@@ -44,7 +44,7 @@
 }
 @media (max-width: 599px) {
   /* one line of compact cards that scrolls sideways, so the tabs are in the first screen */
-  .muv-serit { display: flex; grid-template-columns: none; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
+  .muv-serit { display: flex; grid-template-columns: none; gap: var(--s-2); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none }
   .muv-serit::-webkit-scrollbar { display: none; }
   .muv-kart { flex: none; min-width: 140px; scroll-snap-align: start; padding: var(--s-2) var(--s-3); }
   .muv-kart-sayi { font-size: var(--fs-16); }
