@@ -12,10 +12,13 @@ import { useOturum } from "../../kancalar";
 import { ResmiTablolar } from "./ResmiTablolar";
 import { ResmiTablolarKayitli } from "./ResmiTablolarKayitli";
 import { SureSayfa } from "./SureSayfa";
+import { Uyap } from "./Uyap";
 
-const HUKUK = ["Süre hesabı", "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"] as const;
+/** The tab of the papers brought in from UYAP (a name, not a column heading). */
+const UYAP = "UYAP"; // katman: baslik-degil
+const HUKUK = ["Süre hesabı", UYAP, "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"] as const;
 
-const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
+const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, [UYAP]: KAYIT_IKONU.tebligat, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
 
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const [sekme, setSekme] = useState<(typeof HUKUK)[number]>("Süre hesabı");
@@ -36,7 +39,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
       </div>
       {/* kept mounted so what was typed in a calculator survives a look at Resmî tablolar */}
       <div hidden={sekme !== "Hesapla"}><HesaplaKart tablo={tablo} gorunum={gorunum} simdi={simdi} onTablolar={() => setSekme("Resmî tablolar")} /></div>
-      {sekme === "Süre hesabı" ? <SureSayfa simdi={simdi} /> : sekme === "Hesapla" ? null : sekme === "Emsal" ? <Emsal okuma={okuma} simdi={simdi} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli simdi={simdi} /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : <Ictihat />}
+      {sekme === "Süre hesabı" ? <SureSayfa simdi={simdi} /> : sekme === UYAP ? <Uyap okuma={okuma} simdi={simdi} /> : sekme === "Hesapla" ? null : sekme === "Emsal" ? <Emsal okuma={okuma} simdi={simdi} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli simdi={simdi} /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : <Ictihat />}
     </div>
   );
 }

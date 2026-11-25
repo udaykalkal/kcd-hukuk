@@ -29,6 +29,14 @@ const ac = (t: SahteOturum) =>
     </OturumSaglayici>,
   );
 
+describe("Hukuk › tabs", () => {
+  it("UYAP comes right after Süre hesabı (its screen is tested in Uyap.test.tsx)", async () => {
+    ac(sahteOturum());
+    const adlar = (await screen.findAllByRole("tab")).map((s) => s.textContent);
+    expect(adlar).toEqual(["Süre hesabı", "UYAP", "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"]);
+  });
+});
+
 describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());

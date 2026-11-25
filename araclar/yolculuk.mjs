@@ -106,6 +106,29 @@ async function dosyayiKapat(sayfa, adres, neden) {
   await form.getByRole("button", { name: "Kapat", exact: true }).click();
 }
 
+/** A made-up UYAP paper (.udf): a zip with one stored entry, content.xml, its text in CDATA. No real names. */
+function udfYap(metin) {
+  const xml = Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><template format_id="1.8"><content><![CDATA[${metin}]]></content><properties/></template>`, "utf8");
+  const ad = Buffer.from("content.xml", "utf8");
+  const yerel = Buffer.alloc(30);
+  yerel.writeUInt32LE(0x04034b50, 0);
+  yerel.writeUInt32LE(xml.length, 18);
+  yerel.writeUInt32LE(xml.length, 22);
+  yerel.writeUInt16LE(ad.length, 26);
+  const merkez = Buffer.alloc(46);
+  merkez.writeUInt32LE(0x02014b50, 0);
+  merkez.writeUInt32LE(xml.length, 20);
+  merkez.writeUInt32LE(xml.length, 24);
+  merkez.writeUInt16LE(ad.length, 28);
+  const son = Buffer.alloc(22);
+  son.writeUInt32LE(0x06054b50, 0);
+  son.writeUInt16LE(1, 8);
+  son.writeUInt16LE(1, 10);
+  son.writeUInt32LE(46 + ad.length, 12);
+  son.writeUInt32LE(30 + ad.length + xml.length, 16);
+  return Buffer.concat([yerel, ad, xml, merkez, ad, son]);
+}
+
 /** Each journey: a name and a function (browser, address). It throws on the first thing that is not true. */
 const YOLCULUKLAR = [
   {
@@ -360,6 +383,43 @@ const YOLCULUKLAR = [
       const g = await form();
       await g.getByRole("button", { name: "Duruşmayı kaydet" }).click();
       await sayfa.getByRole("alert", { name: "Komut sonucu" }).getByText(/aynı gün ve saatte/).waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
+  {
+    ad: "UYAP: bırakılan UDF tanınır, dosyası seçilir, onaylanınca süre dosyada görünür",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+      await baglanVeKisi(sayfa);
+      const u = new URL(sayfa.url());
+      u.hash = "#hukuk";
+      await sayfa.goto(u.toString());
+      await sayfa.getByRole("tab", { name: "UYAP" }).click();
+      const metin = "T.C.\nİSTANBUL 3. ASLİYE TİCARET MAHKEMESİ\nESAS NO : 2025/123\nBİLİRKİŞİ RAPORU\nDAVACI : Örnek Gıda A.Ş.\nRAPOR TARİHİ : 18.11.2026";
+      await sayfa.getByLabel("UYAP evrakı").setInputFiles({ name: "rapor.udf", mimeType: "application/octet-stream", buffer: udfYap(metin) });
+      const liste = sayfa.getByRole("region", { name: "Gelen evrak" });
+      const satir = liste.getByRole("button").first();
+      await satir.getByText("Bilirkişi raporu · İst. 3. Asliye Ticaret").waitFor();
+      bekle(((await satir.textContent()) ?? "").includes("2025/123 Esas"), "esas no okunmalı");
+      await satir.click();
+      const pencere = sayfa.getByRole("dialog", { name: /Bilirkişi raporu/ });
+      await pencere.getByRole("button", { name: /^D-0001/ }).click();
+      const oneri = pencere.getByRole("region", { name: "Öneriler" });
+      await oneri.getByRole("switch", { name: /Süre: Bilirkişi raporuna itiraz/ }).waitFor();
+      // a working day two days ago, whatever day the journey runs
+      const gun = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+      await oneri.getByLabel("Tebliğ tarihi?").fill(gun.split("-").reverse().join("."));
+      await oneri.getByText(/tebliğ sayılır/).waitFor();
+      await oneri.getByRole("checkbox", { name: "Evraktan kontrol ettim" }).check();
+      await oneri.getByRole("button", { name: "Onayla ve kaydet" }).click();
+      const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
+      await bildirim.getByText(/UYAP evrakı işlendi/).waitFor();
+      await pencere.waitFor({ state: "detached" });
+      await liste.getByText("Onaylandı").waitFor();
+      u.hash = "#dosyalar?k=D-0001";
+      await sayfa.goto(u.toString());
+      await sayfa.getByText("Bilirkişi raporuna itiraz").first().waitFor();
       await baglam.close();
       return sorunlar;
     },
