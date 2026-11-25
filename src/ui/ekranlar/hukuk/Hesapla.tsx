@@ -17,7 +17,6 @@ const BOS: Record<HesapAraci, Record<string, string>> = {
   arabuluculuk: { tutar: "", taraf: "2" },
   bilirkisi: { saat: "" },
   gecikme: { kanun: "6183", ana: "", ay: "" },
-  infaz: { ay: "" },
   asgari: { brut: "" },
   faiz: { ana: "", baslangic: "", bitis: "", tur: "yasal", oran: "" },
 };
@@ -227,14 +226,6 @@ function Alanlar({
         <Alan ad="ana" etiket="Asıl alacak" deger={deger("ana")} yaz={yaz} not="Örnek 100.000,00" />
         <Alan ad="ay" etiket="Gecikilen ay" deger={deger("ay")} yaz={yaz} />
         <Alan ad="oran" etiket="Aylık oran (%)" deger={deger("oran", deger("kanun") === "VUK" ? tablo.gzVuk : deger("kanun") === "5510" ? tablo.gz5510 : tablo.gz6183)} yaz={yaz} not="Seçilen kanunun aylık oranı" />
-      </>
-    );
-  }
-  if (arac === "infaz") {
-    return (
-      <>
-        <Alan ad="ay" etiket="Hapis cezası (ay)" deger={deger("ay")} yaz={yaz} not="Suç türüne göre oran değişir" />
-        <Alan ad="oran" etiket="Koşullu salıverilme oranı (%)" deger={deger("oran", tablo.infazOran)} yaz={yaz} not="Örnek 50" />
       </>
     );
   }

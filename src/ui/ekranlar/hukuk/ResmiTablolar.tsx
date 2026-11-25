@@ -15,7 +15,6 @@ const SATIRLAR: { alan: ResmiHucre; etiket: string; hint: string }[] = [
   { alan: "gz6183", etiket: "6183 aylık oran (%)", hint: "3,5" },
   { alan: "gzVuk", etiket: "VUK aylık oran (%)", hint: "3,5" },
   { alan: "gz5510", etiket: "5510 aylık oran (%)", hint: "3" },
-  { alan: "infazOran", etiket: "Koşullu salıverilme (%)", hint: "50" },
   { alan: "asgariBrut", etiket: "Brüt asgari ücret", hint: "0,00" },
   { alan: "kidemTavan", etiket: "Kıdem tavanı", hint: "0,00" },
 ];

@@ -58,9 +58,10 @@ describe("Hukuk › Hesapla", () => {
   it("with the table typed, the result is worked line by line and can be copied", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^İnfaz/ }));
-    fireEvent.change(screen.getByLabelText("Hapis cezası (ay)"), { target: { value: "24" } });
-    fireEvent.change(screen.getByLabelText("Koşullu salıverilme oranı (%)"), { target: { value: "50" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Gecikme zammı/ }));
+    fireEvent.change(screen.getByLabelText("Asıl alacak"), { target: { value: "100.000,00" } });
+    fireEvent.change(screen.getByLabelText("Gecikilen ay"), { target: { value: "24" } });
+    fireEvent.change(screen.getByLabelText("Aylık oran (%)"), { target: { value: "3" } });
     const sonuc = (await screen.findByText("Sonuç")).closest(".lk")!;
     expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect((sonuc as HTMLElement).querySelectorAll("ol li").length).toBeGreaterThan(0);
@@ -74,9 +75,10 @@ describe("Hukuk › Dosyaya kaydet", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^İnfaz/ }));
-    fireEvent.change(screen.getByLabelText("Hapis cezası (ay)"), { target: { value: "24" } });
-    fireEvent.change(screen.getByLabelText("Koşullu salıverilme oranı (%)"), { target: { value: "50" } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Gecikme zammı/ }));
+    fireEvent.change(screen.getByLabelText("Asıl alacak"), { target: { value: "100.000,00" } });
+    fireEvent.change(screen.getByLabelText("Gecikilen ay"), { target: { value: "24" } });
+    fireEvent.change(screen.getByLabelText("Aylık oran (%)"), { target: { value: "3" } });
     fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
     const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
     fireEvent.change(within(pencere).getByLabelText("Hangi dosya?"), { target: { value: "D-0001" } });

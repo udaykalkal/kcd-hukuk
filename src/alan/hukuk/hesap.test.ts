@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Kurus } from "../../cekirdek/para";
-import { aaut, arabuluculuk, asgariUcret, bilirkisi, gecikmeZammi, infaz, yuzdeAl } from "./hesap";
+import { aaut, arabuluculuk, asgariUcret, bilirkisi, gecikmeZammi, yuzdeAl } from "./hesap";
 
 const k = (n: number) => n as Kurus;
 
@@ -176,39 +176,6 @@ describe("gecikmeZammi", () => {
       ok: false,
       kod: "resmi_deger_yok",
       p: { tablo: "Gecikme zammı", deger: "VUK aylık oran" },
-    });
-  });
-});
-
-describe("infaz", () => {
-  it("answers in hundredths of a month", () => {
-    const sonuc = infaz(36, 50_000);
-    expect(sonuc).toEqual({
-      ok: true,
-      deger: 1_800,
-      adimlar: [
-        "Ceza 36 ay. Koşullu salıverilme oranı %50.",
-        "Oran suçun türüne bağlıdır. Denetimli serbestlik ayrıdır.",
-        "Koşullu salıverilme 18,00 ay.",
-      ],
-    });
-    if (sonuc.ok) {
-      expect(sonuc.adimlar.join(" ")).toContain("suçun türüne");
-      expect(sonuc.adimlar.join(" ")).toContain("Denetimli serbestlik");
-    }
-  });
-
-  it("rounds 66,667 hundredths to 67", () => {
-    expect(infaz(1, 66_667)).toMatchObject({ ok: true, deger: 67 });
-  });
-
-  it("refuses the term before a missing rate", () => {
-    expect(infaz(0, 50_000)).toEqual({ ok: false, kod: "ay_gecersiz" });
-    expect(infaz(1.5, undefined)).toEqual({ ok: false, kod: "ay_gecersiz" });
-    expect(infaz(36, undefined)).toEqual({
-      ok: false,
-      kod: "resmi_deger_yok",
-      p: { tablo: "İnfaz · koşullu salıverilme" },
     });
   });
 });

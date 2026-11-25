@@ -34,7 +34,6 @@ interface Tanim {
 const AAUT: Tanim = { ad: "aaut", baslik: "AAÜT", var: (t) => dolu(t.aautMaktu) && dolu(t.aautOran) }; // katman: baslik-degil
 const ARB: Tanim = { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", var: (t) => dolu(t.arbAsgari) && dolu(t.arbOran) };
 const BLK: Tanim = { ad: "bilirkisi", baslik: "Bilirkişi ücreti", var: (t) => dolu(t.blkTaban) && dolu(t.blkSaat) };
-const INFAZ: Tanim = { ad: "infaz", baslik: "İnfaz", var: (t) => dolu(t.infazOran) };
 const ASGARI: Tanim = { ad: "asgari-ucret", baslik: "Asgari ücret", var: (t) => dolu(t.asgariBrut) };
 const KIDEM: Tanim = { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", var: (t) => dolu(t.kidemTavan), istege: true };
 const gecikme = (kanun: string): Tanim => ({
@@ -56,7 +55,6 @@ export function gerekenTanimlar(arac: HesapAraci, secenek = ""): Tanim[] {
   if (arac === "aaut") return [AAUT];
   if (arac === "arabuluculuk") return [ARB];
   if (arac === "bilirkisi") return [BLK];
-  if (arac === "infaz") return [INFAZ];
   if (arac === "asgari") return [ASGARI, KIDEM];
   if (arac === "gecikme") return [gecikme(secenek)];
   const f = faiz(secenek || "yasal");

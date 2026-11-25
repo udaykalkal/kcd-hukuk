@@ -6,14 +6,13 @@ import {
   asgariUcret,
   bilirkisi,
   gecikmeZammi,
-  infaz,
   tlMetni,
   type GecikmeKanunu,
   type HesapKodu,
 } from "../alan/hukuk/hesap";
 import { faizHesapla } from "../alan/hukuk/faiz";
 
-export type HesapAraci = "aaut" | "arabuluculuk" | "bilirkisi" | "gecikme" | "infaz" | "asgari" | "faiz";
+export type HesapAraci = "aaut" | "arabuluculuk" | "bilirkisi" | "gecikme" | "asgari" | "faiz";
 
 const METIN: Record<HesapKodu, string> = {
   resmi_deger_yok: "Önce resmî değerleri girin.",
@@ -120,7 +119,6 @@ export interface ResmiGirdi {
   gz6183?: string;
   gzVuk?: string;
   gz5510?: string;
-  infazOran?: string;
   asgariBrut?: string;
   kidemTavan?: string;
   yasalGun?: string;
@@ -164,12 +162,6 @@ function eksik(parcalar: readonly { bos: boolean; ad: string }[]): string | null
   if (adlar.length === 1) return `${adlar[0]} yazın.`;
   const son = adlar[adlar.length - 1];
   return `${adlar.slice(0, -1).join(", ")} ve ${son} yazın.`;
-}
-
-function ayYazi(yuzdeAy: number): string {
-  const tamKisim = Math.trunc(Math.abs(yuzdeAy) / 100);
-  const kirik = String(Math.abs(yuzdeAy) % 100).padStart(2, "0");
-  return `${tamKisim},${kirik} ay`;
 }
 
 export function hesaplaGoster(
@@ -250,17 +242,6 @@ export function hesaplaGoster(
     const sonuc = gecikmeZammi(ana.deger, ay, kanun, oran.deger);
     if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
     return goster(tlMetni(sonuc.deger), `${kanun} · ${ay} ay`, sonuc.adimlar);
-  }
-  if (arac === "infaz") {
-    const ay = tam(hucre(alan, "ay", undefined));
-    if (ay === undefined) return SUS;
-    if (ay === null || ay < 1) return ret("Hapis cezasını ay olarak tam sayı yazın.");
-    const oran = oranAl(hucre(alan, "oran", tablo.infazOran), "Koşullu salıverilme oranını");
-    if ("hata" in oran) return ret(oran.hata);
-    if (oran.bos) return ret("Koşullu salıverilme oranını yazın. Oran suçun türüne göre değişir.");
-    const sonuc = infaz(ay, oran.deger);
-    if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
-    return goster(ayYazi(sonuc.deger), "Koşullu salıverilme", sonuc.adimlar);
   }
   if (arac === "asgari") {
     const brut = para(hucre(alan, "brut", undefined), "Aylık brüt ücreti");

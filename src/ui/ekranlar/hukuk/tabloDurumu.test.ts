@@ -61,9 +61,9 @@ describe("tabloDurumu", () => {
   });
 
   it("not connected: a typed value counts and says there is no day", () => {
-    const d = tabloDurumu("infaz", "", { infazOran: "x" }, null, "2026-11-25");
+    const d = tabloDurumu("aaut", "", { aautMaktu: "x", aautOran: "y" }, null, "2026-11-25");
     expect(d.hazir).toBe(true);
-    expect(d.tablolar[0]?.satir).toBe("İnfaz girildi");
+    expect(d.tablolar[0]?.satir).toBe("AAÜT girildi");
   });
 
   it("the kıdem tavanı is shown only when it is entered and never blocks", () => {

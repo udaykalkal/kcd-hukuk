@@ -109,12 +109,6 @@ function saatMetni(yuzde: number): string {
   return kirik ? `${tam},${kirik}` : String(tam);
 }
 
-function ayMetni(yuzde: number): string {
-  const tam = Math.trunc(Math.abs(yuzde) / 100);
-  const kirik = String(Math.abs(yuzde) % 100).padStart(2, "0");
-  return `${yuzde < 0 ? "-" : ""}${tam},${kirik}`;
-}
-
 function gecikmeAdi(kanun: GecikmeKanunu): string {
   if (kanun === "6183") return "6183 aylık oran";
   if (kanun === "VUK") return "VUK aylık oran";
@@ -216,24 +210,6 @@ export function gecikmeZammi(
     ok: true,
     deger: zam,
     adimlar: [`${ad} ${yuzdeMetni(oran)}, ${ay} ay.`, `${tlMetni(ana)} üzerinden ${yuzdeMetni(bilesik)} = ${tlMetni(zam)}.`],
-  };
-}
-
-/** Koşullu salıverilme, in hundredths of a month. Never rounded to a whole month. */
-export function infaz(ay: number | null, oran: number | undefined): HesapSonuc<number> {
-  if (!tamSayi(ay, 1)) return hesapRed("ay_gecersiz");
-  if (oran === undefined) return hesapRed("resmi_deger_yok", { p: { tablo: "İnfaz · koşullu salıverilme" } });
-  if (!ybVar(oran)) return hesapRed("oran_gecersiz");
-  const yuzdeAy = yarimUzak(BigInt(ay) * BigInt(oran), 1_000n);
-  if (yuzdeAy === null) return hesapRed("ay_gecersiz");
-  return {
-    ok: true,
-    deger: yuzdeAy,
-    adimlar: [
-      `Ceza ${ay} ay. Koşullu salıverilme oranı ${yuzdeMetni(oran)}.`,
-      "Oran suçun türüne bağlıdır. Denetimli serbestlik ayrıdır.",
-      `Koşullu salıverilme ${ayMetni(yuzdeAy)} ay.`,
-    ],
   };
 }
 

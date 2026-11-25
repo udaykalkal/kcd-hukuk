@@ -27,7 +27,6 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", tur: "parametre", degerler: [{ ad: "Asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] },
   { ad: "bilirkisi", baslik: "Bilirkişi ücreti", tur: "parametre", degerler: [{ ad: "Taban ücret", tur: "tl" }, { ad: "Saat ücreti", tur: "tl" }] },
   { ad: "gecikme-zammi", baslik: "Gecikme zammı", tur: "parametre", degerler: [{ ad: "6183 aylık oran", tur: "yuzde" }, { ad: "VUK aylık oran", tur: "yuzde" }, { ad: "5510 aylık oran", tur: "yuzde" }] },
-  { ad: "infaz", baslik: "İnfaz", tur: "parametre", degerler: [{ ad: "Koşullu salıverilme oranı", tur: "yuzde" }] },
   { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", tur: "parametre", degerler: [{ ad: "Kıdem tazminatı tavanı", tur: "tl" }] },
   { ad: "asgari-ucret", baslik: "Asgari ücret", tur: "parametre", degerler: [{ ad: "Brüt asgari ücret", tur: "tl" }] },
   {

@@ -45,7 +45,7 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   },
   {
     ad: "Ceza",
-    var: [{ id: "infaz", ad: "İnfaz", ne: "Koşullu salıverilmeye kadar çekilecek süre." }, ...isCezaKartlari("Ceza")],
+    var: isCezaKartlari("Ceza"),
     yakinda: [],
   },
   { ad: "Aile ve miras", var: [], yakinda: ["Nafaka artışı", "Katılma alacağı", "Miras payları", "Saklı pay ve tenkis", "Veraset ve intikal vergisi"] },
