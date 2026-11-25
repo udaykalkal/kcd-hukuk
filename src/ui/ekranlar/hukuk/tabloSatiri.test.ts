@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RESMI_TABLOLAR } from "../../../alan/hukuk/tablolar";
+import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { tabloSatirlari, tabloSatiri } from "./tabloSatiri";
 

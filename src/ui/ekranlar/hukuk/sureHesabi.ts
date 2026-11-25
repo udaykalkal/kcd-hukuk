@@ -6,7 +6,7 @@ import { tarihOku } from "../../../cekirdek/tarih";
 const KANUNLAR: readonly { on: string; ad: string }[] = [
   { on: "hmk", ad: "HMK" },
   { on: "iik", ad: "İİK" },
-  { on: "iyuk", ad: "İYUK" },
+  { on: "iyuk", ad: "İYUK" }, // katman: baslik-degil
   { on: "cmk", ad: "CMK" },
   { on: "ise", ad: "İş Kanunu" },
   { on: "tbk", ad: "TBK" },

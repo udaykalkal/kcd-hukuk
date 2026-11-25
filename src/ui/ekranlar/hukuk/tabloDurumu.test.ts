@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { RESMI_TABLOLAR } from "../../../alan/hukuk/tablolar";
+import { RESMI_TABLOLAR } from "../../../alan/hukuk/sorgular";
 import { gerekenTanimlar, tabloDurumu } from "./tabloDurumu";
 
 const tanim = (ad: string) => RESMI_TABLOLAR.find((t) => t.ad === ad)!;

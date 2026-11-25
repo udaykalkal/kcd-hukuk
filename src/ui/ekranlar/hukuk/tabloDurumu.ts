@@ -31,7 +31,7 @@ interface Tanim {
   istege?: boolean;
 }
 
-const AAUT: Tanim = { ad: "aaut", baslik: "AAÜT", var: (t) => dolu(t.aautMaktu) && dolu(t.aautOran) };
+const AAUT: Tanim = { ad: "aaut", baslik: "AAÜT", var: (t) => dolu(t.aautMaktu) && dolu(t.aautOran) }; // katman: baslik-degil
 const ARB: Tanim = { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", var: (t) => dolu(t.arbAsgari) && dolu(t.arbOran) };
 const BLK: Tanim = { ad: "bilirkisi", baslik: "Bilirkişi ücreti", var: (t) => dolu(t.blkTaban) && dolu(t.blkSaat) };
 const INFAZ: Tanim = { ad: "infaz", baslik: "İnfaz", var: (t) => dolu(t.infazOran) };
