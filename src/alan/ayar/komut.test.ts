@@ -42,8 +42,12 @@ describe("ayarYaz", () => {
     ["Y5 a lock time that is not offered", { anahtar: "otomatikKilit", deger: "7" }, "deger_gecersiz", ["deger"]],
     ["a value too large", { anahtar: "x", deger: "a".repeat(20001) }, "deger_buyuk", ["deger"]],
     ["a switch that is not true or false", { anahtar: "sabahOzeti", deger: "belki" }, "deger_gecersiz", ["deger"]],
+    ["the test-records switch that is not true or false", { anahtar: "denemeKayitlariGoster", deger: "\"evet\"" }, "deger_gecersiz", ["deger"]],
   ])("%s is refused", (_a, girdi, beklenen, alanlar) => {
     expect(kod(ayarYaz(g(), { komutId: "k", ...girdi }))).toEqual({ kod: beklenen, alanlar });
+  });
+  it("the test-records switch is written as true", () => {
+    expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "denemeKayitlariGoster", deger: "true" }))).toBe(true);
   });
   it("an unknown key is kept as it is", () => {
     expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "benimAyarim", deger: "{\"a\":1}" })).plan.adimlar[0]).toMatchObject({ tur: "ekle" });

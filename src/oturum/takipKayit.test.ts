@@ -45,7 +45,7 @@ describe("Calendar follows a görev", () => {
     expect(y.yanit.durum).toBe("yazildi");
     const olaylar = t.takvim.olaylar(KCD_GOREV);
     expect(olaylar).toHaveLength(1);
-    expect(olaylar[0]).toMatchObject({ baslik: "Görev · Dilekçeyi yaz · Kurgu Ltd", baslangic: "2026-11-25", bitis: "2026-11-26", tumGun: true, renk: "2", katilimcilar: ["ayse@example.test"] });
+    expect(olaylar[0]).toMatchObject({ baslik: "Görev · Dilekçeyi yaz · Kurgu Ltd", baslangic: "2026-11-25", bitis: "2026-11-26", tumGun: true, renk: "5", katilimcilar: ["ayse@example.test"] });
     const no = gorevNo(t);
     expect(olaylar[0]?.aciklama).toContain(`KCD-ID: ${no}/m-gorev`);
     expect(olaylar[0]?.aciklama).toContain("Örnek Hukuk Bürosu");
@@ -208,13 +208,13 @@ describe("Calendar follows a görev", () => {
 describe("Calendar follows a toplantı", () => {
   const TOPLANTI = { komutId: "t1", baslik: "Müvekkille görüşme", tarih: "2026-11-25", saat: "10:00", dosya: "D-0001", takvim: "ekle" };
 
-  it("goes to the duruşma calendar, blue, an hour long, titled by its kind", async () => {
+  it("goes to the duruşma calendar, Gök (Peacock), an hour long, titled by its kind", async () => {
     const t = await hazir();
     await t.oturum.komut("toplantiEkle", TOPLANTI);
     expect(t.takvim.olaylar(KCD_GOREV)).toEqual([]);
     const o = t.takvim.olaylar(KCD_DURUSMA);
     expect(o).toHaveLength(1);
-    expect(o[0]).toMatchObject({ baslik: "Toplantı · Müvekkille görüşme · Kurgu Ltd", baslangic: "2026-11-25T10:00:00", bitis: "2026-11-25T11:00:00", tumGun: false, renk: "9", katilimcilar: ["ayse@example.test"] });
+    expect(o[0]).toMatchObject({ baslik: "Toplantı · Müvekkille görüşme · Kurgu Ltd", baslangic: "2026-11-25T10:00:00", bitis: "2026-11-25T11:00:00", tumGun: false, renk: "7", katilimcilar: ["ayse@example.test"] });
     expect(o[0]?.aciklama).toContain("/m-toplanti");
   });
 
@@ -229,7 +229,7 @@ describe("Calendar follows a toplantı", () => {
 describe("Calendar follows a süre", () => {
   const SURE = { komutId: "s1", kaynak: "elle", dosya: "D-0001", baslik: "Cevap süresi", sonGun: "2026-12-17", neden: "Tebliğden", takvim: "ekle" };
 
-  it("is an all-day orange event on the safe day in the görev calendar", async () => {
+  it("is an all-day Tangerine event on the safe day in the görev calendar", async () => {
     const t = await hazir();
     const y = await t.oturum.komut("sureBelirle", SURE);
     expect(y.yanit.durum).toBe("yazildi");
@@ -274,11 +274,11 @@ describe("Calendar follows a duruşma's choice", () => {
   const DURUSMA = { komutId: "d1", dosya: "D-0001", tarih: "2026-12-10", saat: "10:30" };
   const durusmaNo = (t: SahteOturum) => satirlar(t, SAHTE_DOSYA.durusma as string, "DURUŞMALAR")[0]?.["KCD NO"] ?? "";
 
-  it("is on by default, red, with the sorumlu invited; added with the line off it makes none", async () => {
+  it("is on by default, Deniz (Basil), with the sorumlu invited; added with the line off it makes none", async () => {
     const t = await hazir();
     await t.oturum.komut("durusmaEkle", DURUSMA);
     expect(t.takvim.olaylar(KCD_DURUSMA)).toHaveLength(1);
-    expect(t.takvim.olaylar(KCD_DURUSMA)[0]).toMatchObject({ renk: "11", baslik: "Duruşma · D-0001 · Kurgu Ltd" });
+    expect(t.takvim.olaylar(KCD_DURUSMA)[0]).toMatchObject({ renk: "10", baslik: "Duruşma · D-0001 · Kurgu Ltd" });
     const k = await hazir();
     await k.oturum.komut("durusmaEkle", { ...DURUSMA, takvim: "yok" });
     expect(k.takvim.olaylar(KCD_DURUSMA)).toEqual([]);

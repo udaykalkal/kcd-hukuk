@@ -8,19 +8,22 @@
   "scripts": {
     "dev": "vite",
     "test": "vitest",
-    "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && vitest run\"",
+    "kontrol": "node araclar/sureli.mjs 120 \"tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs && vitest run\"",
     "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs\"",
     "sahte": "vite build --mode sahte --outDir dist-sahte",
     "yolculuk": "node araclar/sureli.mjs 180 \"npm run sahte && node araclar/yolculuk.mjs\"",
     "yayinla": "npm run tam && node --test hizmet/aktarici/aktarici.test.mjs && gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet"
   },
   "devDependencies": {
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@fontsource/source-serif-4": "5.3.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.10.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
+    "axe-core": "4.14.1",
     "jsdom": "28.1.0",
     "playwright": "1.64.1",
     "react": "19.3.1",

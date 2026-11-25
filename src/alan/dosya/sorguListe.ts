@@ -1,6 +1,7 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { tarihOku } from "../../cekirdek/tarih";
 import { sorumluKisa, type EkipUyesi } from "../yazim";
+import { durusmaZamani, zamanOku } from "../takvim/zaman";
 
 /**
  * What the Dosyalar list needs to look and filter the way the office looks for a case (owner, 24.11.2026): a tone for a
@@ -28,7 +29,7 @@ const gunSayisi = (iso: string): number => Date.UTC(Number(iso.slice(0, 4)), Num
 
 export interface Sonraki {
   /** `acil`: today or tomorrow. `yakin`: within a week. `gecmis`: the date has passed. `yok`: nothing written. */
-  ton: "acil" | "yakin" | "normal" | "gecmis" | "yok";
+  ton: "acil" | "yakin" | "normal" | "gecmis" | "bekliyor" | "yok";
   ana: string;
   alt: string;
   /** The date as ISO, when the cell held one. */
@@ -37,7 +38,10 @@ export interface Sonraki {
   gun: number | null;
 }
 
-/** The "next hearing" cell as the office writes it ("27.11.2026", "27.11.2026 10:30", free words) against today. */
+/**
+ * The "next hearing" cell as the office writes it ("27.11.2026", "27.11.2026 10:30", free words) against today. `bugun` may
+ * carry the time of day ("2026-11-24T15:00"): a hearing of today whose hour plus an hour has passed is `bekliyor`.
+ */
 export function sonrakiBilgi(ham: string | undefined, bugun: string): Sonraki {
   const metin = (ham ?? "").trim();
   if (!metin) return { ton: "yok", ana: "", alt: "", iso: null, gun: null };
@@ -49,6 +53,8 @@ export function sonrakiBilgi(ham: string | undefined, bugun: string): Sonraki {
   const saat = /(\d{1,2}:\d{2})/.exec(metin)?.[1] ?? "";
   const tarih = `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
   if (gun < 0) return { ton: "gecmis", ana: tarih, alt: `${-gun} gün önce`, iso, gun };
+  const an = zamanOku(bugun);
+  if (gun === 0 && saat && an && durusmaZamani({ tarih: iso, saat }, an) === "sonuc_bekleniyor") return { ton: "bekliyor", ana: `Sonuç bekleniyor · bugün ${saat}`, alt: tarih, iso, gun };
   if (gun === 0) return { ton: "acil", ana: `Bugün${saat ? ` ${saat}` : ""}`, alt: tarih, iso, gun };
   if (gun === 1) return { ton: "acil", ana: `Yarın${saat ? ` ${saat}` : ""}`, alt: tarih, iso, gun };
   return { ton: gun <= 7 ? "yakin" : "normal", ana: tarih, alt: `${gun} gün${saat ? ` · ${saat}` : ""}`, iso, gun };

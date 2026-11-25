@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
@@ -26,7 +27,7 @@ function DosyaBaglantisi({ no }: { no: string }) {
 /** Dosyalar: this client's dosyalar in the Dosyalar list's own row, the open ones first and the closed ones under them. */
 export function DosyalarSekmesi({ ozet, ekip, simdi }: { ozet: MuvekkilOzeti; ekip: readonly { kisa: string; ad: string }[]; simdi: Date }) {
   const yeni = useYeni();
-  const gun = bugunIso(simdi);
+  const gun = zamanIso(simdi);
   const satirlar = useMemo(() => {
     const kisa = sorumluKisaYap(ozet.dosyalar.map((d) => d.satir), ekip);
     return ozet.dosyalar.map((d, i) => ({ ...d, satir: kisa[i] ?? d.satir }));
