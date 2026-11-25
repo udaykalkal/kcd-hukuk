@@ -2,7 +2,7 @@ import { kayitAnahtari } from "../../cekirdek/kayit";
 import { TUR } from "../../sema/tur";
 import { birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { OkunanKayit } from "../../veri/oku";
-import { adCiftleri, temizAd } from "../aktarim/eslesme";
+import { ciftleriBul } from "../aktarim/cift";
 import { baglantilar, metin, type DosyaDeposu, type Referans } from "../dosya/depo";
 
 /** The fields of a müvekkil a merge fills or chooses between, with the words the lawyer reads. `alinabilir` false: never taken over a filled value. */
@@ -137,6 +137,11 @@ function taraf(k: OkunanKayit, sayac: ReturnType<typeof sayacKur>): Taraf {
   return { no: k.kayitNo, ad: metin(k, "ad"), tur: metin(k, "tur"), buro: metin(k, "buro"), durum: metin(k, "durum"), sorumlu: metin(k, "sorumlu"), sayilar, sonHareket: son, alanlar };
 }
 
+/** The reasons, strongest first: the list is ordered by the strongest reason a pair has. */
+export const NEDEN = { vkn: "aynı VKN/TCKN", ayniAd: "aynı ad", iceriyor: "ad biri öbürünü içeriyor", iletisim: "aynı telefon/e-posta", etiket: "tablolarda yazılan ad ikisine de uyuyor" } as const;
+const SIRA: readonly string[] = [NEDEN.vkn, NEDEN.ayniAd, NEDEN.iceriyor, NEDEN.iletisim, NEDEN.etiket];
+const guc = (nedenler: readonly string[]): number => Math.min(...nedenler.map((n) => { const i = SIRA.findIndex((x) => n.startsWith(x)); return i < 0 ? SIRA.length : i; }));
+const adlar = (s: string): string[] => s.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
 const rakamlar = (s: string): string => s.replace(/\D/g, "");
 const telefonlar = (s: string): string[] => s.split(/[;,/\n]/).map(rakamlar).filter((x) => x.length >= 10).map((x) => x.slice(-10));
 const postalar = (s: string): string[] => s.toLowerCase().split(/[,;\s]+/).filter((x) => x.includes("@"));
@@ -149,7 +154,7 @@ const ORTAK_HAT = 5;
  * office dismissed (`ayri`, as `ciftAnahtari`) are left out. Nothing is ever merged by this; a lawyer looks at each pair.
  * The name rule is the import's own (`adCiftleri`).
  */
-export function olasiCiftler(depo: DosyaDeposu, secenek: { ayri?: ReadonlySet<string>; bugun?: string } = {}): OlasiCift[] {
+export function olasiCiftler(depo: DosyaDeposu, secenek: { ayri?: ReadonlySet<string>; bugun?: string; etiketler?: readonly { ad: string; sayi: number }[] } = {}): OlasiCift[] {
   const kayitlar = depo.muvekkil.kayitlar.filter((k) => !birlestirildiMi(metin(k, "durum")));
   const bul = new Map(kayitlar.map((k) => [kayitAnahtari(k.kayitNo), k]));
   const nedenler = new Map<string, Set<string>>();
@@ -158,7 +163,11 @@ export function olasiCiftler(depo: DosyaDeposu, secenek: { ayri?: ReadonlySet<st
     const a = ciftAnahtari(x, y);
     nedenler.set(a, (nedenler.get(a) ?? new Set()).add(neden));
   };
-  for (const [a, b] of adCiftleri(kayitlar.map((k) => ({ id: k.kayitNo, ad: metin(k, "ad") })))) ekle(a.id, b.id, temizAd(a.ad) === temizAd(b.ad) ? "aynı ad" : "ad biri öbürünü içeriyor");
+  // the import report's own function: names, and the typed labels that fit both
+  for (const c of ciftleriBul(kayitlar.map((k) => ({ id: k.kayitNo, ad: metin(k, "ad"), digerAdlar: adlar(metin(k, "digerAdlar")) })), secenek.etiketler ?? [])) {
+    if (c.adBenzer) ekle(c.a.id, c.b.id, c.adBenzer === "ayni" ? NEDEN.ayniAd : NEDEN.iceriyor);
+    if (c.etiketler.length > 0) ekle(c.a.id, c.b.id, `${NEDEN.etiket}: ${c.etiketler.slice(0, 2).map((e) => `“${e.ad}”`).join(", ")}`);
+  }
   const kovaYap = (neden: string, anahtarlar: (k: OkunanKayit) => string[]): void => {
     const kova = new Map<string, Set<string>>();
     for (const k of kayitlar) for (const a of anahtarlar(k)) kova.set(a, (kova.get(a) ?? new Set()).add(k.kayitNo));
@@ -168,8 +177,8 @@ export function olasiCiftler(depo: DosyaDeposu, secenek: { ayri?: ReadonlySet<st
       for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) ekle(l[i] ?? "", l[j] ?? "", neden);
     }
   };
-  kovaYap("aynı VKN/TCKN", (k) => (rakamlar(metin(k, "vergi")).length >= 10 ? [rakamlar(metin(k, "vergi"))] : []));
-  kovaYap("aynı telefon/e-posta", (k) => [...telefonlar(metin(k, "telefon")).map((t) => `t${t}`), ...postalar(metin(k, "eposta")).map((e) => `e${e}`)]);
+  kovaYap(NEDEN.vkn, (k) => (rakamlar(metin(k, "vergi")).length >= 10 ? [rakamlar(metin(k, "vergi"))] : []));
+  kovaYap(NEDEN.iletisim, (k) => [...telefonlar(metin(k, "telefon")).map((t) => `t${t}`), ...postalar(metin(k, "eposta")).map((e) => `e${e}`)]);
 
   const farkli = new Set<string>();
   for (const k of kayitlar) for (const o of baglantilar(k, "farkliKisiler")) farkli.add(ciftAnahtari(k.kayitNo, o));
@@ -181,9 +190,9 @@ export function olasiCiftler(depo: DosyaDeposu, secenek: { ayri?: ReadonlySet<st
     const a = bul.get(x ?? "");
     const b = bul.get(y ?? "");
     if (!a || !b) continue;
-    cikti.push({ anahtar, a: taraf(a, sayac), b: taraf(b, sayac), nedenler: [...n] });
+    cikti.push({ anahtar, a: taraf(a, sayac), b: taraf(b, sayac), nedenler: [...n].sort((p, q) => guc([p]) - guc([q])) });
   }
-  return cikti.sort((p, q) => q.nedenler.length - p.nedenler.length || p.anahtar.localeCompare(q.anahtar));
+  return cikti.sort((p, q) => guc(p.nedenler) - guc(q.nedenler) || q.nedenler.length - p.nedenler.length || p.anahtar.localeCompare(q.anahtar));
 }
 
 /** One side by number, with its counts: the pair the lawyer picked by hand (Müvekkil page › "Başka bir kayıtla birleştir"). */

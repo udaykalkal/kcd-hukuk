@@ -3,6 +3,8 @@ import { birlestirildiMi } from "../sema/durumlar";
 import { TUR } from "../sema/tur";
 import { birlestirmeAdaylari, muvekkilTarafi, olasiCiftler, type OlasiCift, type Taraf } from "../alan/muvekkil";
 import type { Magaza } from "./baglan";
+import { tarafAdi } from "../alan/yazim";
+import { eslesmemisGirdisi } from "./eslesmemisVeri";
 import { depoKur } from "./komutlar";
 
 /** The AYARLAR key that remembers the pairs a lawyer said are not the same person ("Aynı kişi değil"): one JSON list of `M-0081|M-0249`. */
@@ -14,10 +16,21 @@ export function ayriCiftler(m: Magaza | null): string[] {
   return Array.isArray(d) ? d.filter((x): x is string => typeof x === "string") : [];
 }
 
+/** The names typed on rows that carry no müvekkil number (Gelir, Masraf, anlaşma, dosya), once each with its row count: what the import offers pairs from. */
+export function yazilanAdlar(m: Magaza): { ad: string; sayi: number }[] {
+  const sayac = new Map<string, number>();
+  for (const r of eslesmemisGirdisi(m).satirlar) {
+    if (r.silindi || r.muvekkilNo.trim() !== "" || r.etiket.trim() === "") continue;
+    const ad = tarafAdi(r.etiket).deger;
+    sayac.set(ad, (sayac.get(ad) ?? 0) + 1);
+  }
+  return [...sayac].map(([ad, sayi]) => ({ ad, sayi }));
+}
+
 /** The probable duplicate pairs of this session's store, minus the dismissed ones. Nothing is merged by looking. */
 export function birlestirmeCiftleri(m: Magaza | null, bugun: string): OlasiCift[] {
   const d = m ? depoKur(m) : null;
-  return d?.ok ? olasiCiftler(d.deger, { ayri: new Set(ayriCiftler(m)), bugun }) : [];
+  return d?.ok && m ? olasiCiftler(d.deger, { ayri: new Set(ayriCiftler(m)), bugun, etiketler: yazilanAdlar(m) }) : [];
 }
 
 /** Both sides of a pair chosen by hand, with their counts; null when either is not there or already merged. */

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
+import { gunMetni } from "../../../cekirdek/tarih";
 import { AYRI_CIFTLER_ANAHTARI, ayriCiftler } from "../../../oturum/birlestirVeri";
 import { pasifMi } from "../../../alan/dosya/sorgular";
 import { BIRLESTIRME_ALANLARI, ciftAnahtari, type Taraf } from "../../../alan/muvekkil/sorgular";
@@ -29,7 +30,7 @@ function TarafKarti({ t, kalan }: { t: Taraf; kalan: boolean }) {
         <dt>Büro</dt><dd>{t.buro || "—"}</dd>
         <dt>Durum</dt><dd>{t.durum || "—"}</dd>
         <dt>Sorumlu</dt><dd>{t.sorumlu || "—"}</dd>
-        <dt>Son hareket</dt><dd>{t.sonHareket || "—"}</dd>
+        <dt>Son hareket</dt><dd>{t.sonHareket ? gunMetni(t.sonHareket) : "—"}</dd>
         {SAYI_ADLARI.map(([k, ad]) => (<span key={k} className="bk-sayi"><dt>{ad}</dt><dd>{t.sayilar[k]}</dd></span>))}
         {dolu.map((f) => (<span key={f.alan} className="bk-sayi"><dt>{f.ad}</dt><dd>{t.alanlar[f.alan]}</dd></span>))}
       </dl>

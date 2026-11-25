@@ -208,7 +208,7 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   for (const [, grup] of ayni) {
     const a = grup[0];
     const b = grup[1];
-    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${a.ad}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilBirlestir" }] });
+    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${a.ad}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilleriBirlestir" }] });
   }
   return cikti.sort((x, y) => (x.sinif === y.sinif ? 0 : x.sinif === "isim" ? -1 : 1) || SIRA.indexOf(x.tur) - SIRA.indexOf(y.tur));
 }

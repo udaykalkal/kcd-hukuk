@@ -14,7 +14,6 @@ import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
 import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
-import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
@@ -57,7 +56,6 @@ export const KOMUTLAR = {
   dosyaSil,
   muvekkilSil,
   kayitGeriGetir,
-  muvekkilBirlestir,
   muvekkilleriBirlestir,
   durusmaEkle,
   durusmaTasi,

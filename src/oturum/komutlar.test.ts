@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { SABIT } from "../alan/dosya/sahteDepo";
-import { birlestirmeOnizle } from "../alan/muvekkil/birlestir";
 import type { SahteSheets } from "../google/sheets.sahte";
 import { depoSahte } from "../google/depo.sahte";
 import { sheetsSahte } from "../google/sheets.sahte";
@@ -250,28 +249,6 @@ describe("session commands", () => {
     expect(log.at(-1)).toEqual(expect.arrayContaining(["Yanlış girildi", "M-0009"]));
     expect(o.al().magaza && depoKur(o.al().magaza as never)).toMatchObject({ ok: true });
     expect((await o.komut("muvekkilSil", { komutId: "k8", kayitNo: "M-0009", neden: "x", onayKelimesi: "SİL" })).yanit).toMatchObject({ kod: "kayit_yok" });
-  });
-
-  it("merges two clients across the files: links and labels first, the absorbed row retired last", async () => {
-    const d0150 = { kayit: "D-0150", buro: "KCD", durum: "Derdest", merci: "İst. 1. Asliye", muvekkil: "Örnek Yapı A.Ş.", muvekkilNo: "M-0009" };
-    const { o, sheets, goruntu } = await kur({}, undefined, { dava: [...SABIT.dava, d0150] });
-    const once = goruntu();
-    const m = o.al().magaza;
-    const depo = m ? depoKur(m) : null;
-    const imza = depo?.ok ? birlestirmeOnizle(depo.deger, "M-0007", "M-0009").imza : "";
-    expect((await o.komut("muvekkilBirlestir", { komutId: "k9", kalan: "M-0007", yutulan: "M-0009", imza: "eski" })).yanit).toMatchObject({ kod: "liste_degisti" });
-    const y = await o.komut("muvekkilBirlestir", { komutId: "k9", kalan: "M-0007", yutulan: "M-0009", imza });
-    expect(y.yanit.durum).toBe("yazildi");
-    expect(fark(once, goruntu()).filter((x) => !x.startsWith("SİLİNENLER"))).toEqual(
-      [
-        'DAVALAR r4 MÜVEKKİL NO: "M-0009" → "M-0007"',
-        'DAVALAR r4 MÜVEKKİL: "Örnek Yapı A.Ş." → "Kurgu Ltd"',
-        'MÜVEKKİLLER r2 DİĞER ADLAR: "" → "Örnek Yapı A.Ş."',
-        'MÜVEKKİLLER r2 DERDEST DOSYA: "2" → "3"',
-        'MÜVEKKİLLER r2 TOPLAM DOSYA: "3" → "4"',
-      ].sort(),
-    );
-    expect(sheets.hucreler(SAHTE_DOSYA.muvekkil as string, "SİLİNENLER").at(-1)).toEqual(expect.arrayContaining(["BİRLEŞTİ → M-0007", "M-0009"]));
   });
 
   it("a row that vanished from the sheet can be written back from what was last read", async () => {

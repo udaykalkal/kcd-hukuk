@@ -44,7 +44,7 @@ export interface KosuBaglami {
  */
 export const YENILENEN: Readonly<Record<string, readonly string[]>> = { dosyaAc: ["dosya", "muvekkil"], muvekkilEkle: ["muvekkil"], muvekkilKlasorBagla: ["muvekkil"], sureBelirle: ["uygulama", "dosya", "durusma"], gorevEkle: ["uygulama", "dosya"], toplantiEkle: ["uygulama", "dosya"], notEkle: ["uygulama", "dosya"], tebligatKaydet: ["uygulama", "dosya", "durusma"], belgeKaydet: ["uygulama", "dosya"], tahsilatKaydet: ["gelir", "muvekkil", "dosya"], anlasmaKaydet: ["gelir", "muvekkil", "dosya"] };
 
-const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilBirlestir", "muvekkilleriBirlestir"];
+const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilleriBirlestir"];
 
 const AZAMI_DENEME = 3;
 
