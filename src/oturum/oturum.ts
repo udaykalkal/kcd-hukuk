@@ -1,3 +1,4 @@
+import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
@@ -15,7 +16,8 @@ import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
-import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
+import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
+import { ayarYamasi, dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
@@ -204,6 +206,8 @@ export interface Oturum {
   komutNo(): string;
   /** "Geri al": runs the inverse of a command written in this session as a normal command (it conflicts per cell if someone changed them since). */
   geriAl(komutId: string): Promise<Yanit>;
+  /** The page is going: the one retry timer of the waiting list is cleared. */
+  kapat(): void;
   /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
   bekleyenDene(id?: string): Promise<void>;
   /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
@@ -243,8 +247,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   let nesil = 0;
   const cihaz = k.cihaz ?? "yerel";
   const bekleyen = bekleyenKur(cihazDeposu(k.depo, cihaz), cihaz);
-  bekleyen.abone(() => yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() }));
+  bekleyen.abone(() => {
+    yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() });
+    sonraDene();
+  });
   let aktifSheets: SheetsPlug | null = null;
+  /** The tab lists of the files, kept for a minute: a save does not ask for them again (docs/MIMARI.md §10). */
+  const bilgiDeposu: BilgiDeposu = new Map();
+  const komutPlug = (s: SheetsPlug) => bilgiOnbellekli(butceliPlug(s, butce, simdiMs, () => "kayit"), bilgiDeposu, simdiMs);
   let aktif = 1;
   let kalpler = new Map<string, KalpGozlemi>();
   let sayac = 0;
@@ -306,7 +316,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (d.magaza !== m) return;
       const sheets = await sheetsAl();
       if (!sheets) return;
-      const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
+      const bp = komutPlug(sheets);
       const yeni = await dokunulanlariYenile(m, plan, bp);
       if (d.magaza !== m) return;
       if (yeni) {
@@ -334,35 +344,54 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   };
 
   let denemeSaati: ReturnType<typeof setTimeout> | null = null;
-  /** One timer for the whole waiting list: it fires when the earliest wait has passed, retries, and sets itself again. */
+  let denemeZamani = 0;
+  /**
+   * One timer for the whole waiting list: it fires when the earliest wait has passed, retries, and sets itself again. It is set
+   * again whenever the list changes (a new item may be due sooner), and `kapat` clears it when the page goes.
+   */
   const sonraDene = (): void => {
-    if (denemeSaati !== null) return;
     const sirada = bekleyen.liste().filter((o) => o.durum !== "cakisma");
     if (sirada.length === 0) return;
     const simdi = simdiMs();
     // a wait the budget named is honoured; anything else (network) is tried every half minute
     const enYakin = Math.min(...sirada.map((o) => o.sonraki ?? simdi + 30_000));
+    const hedef = simdi + Math.max(1_000, enYakin - simdi + 250);
+    if (denemeSaati !== null) {
+      if (denemeZamani <= hedef) return;
+      clearTimeout(denemeSaati);
+    }
+    denemeZamani = hedef;
     denemeSaati = setTimeout(() => {
       denemeSaati = null;
       void oturumRef.bekleyenDene().then(sonraDene, sonraDene);
-    }, Math.max(1_000, enYakin - simdi + 250));
+    }, hedef - simdi);
   };
 
-  const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
-    const m = d.magaza;
+  const calistir = async (plan: Plan, kaydet = true, tazeRoller: readonly string[] = []): Promise<Yanit> => {
+    let m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
     const sheets = await sheetsAl();
     if (!sheets) return { durum: "reddedildi", kod: "giris_yok" };
-    const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
-    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
+    const bp = komutPlug(sheets);
+    const tazeDosyalar = new Set(tazeRoller.flatMap((r) => (m?.dosyalar[r]?.id ? [m.dosyalar[r]?.id ?? ""] : [])));
+    const geriOkuma = new Map<string, Map<number, Deger[][]>>();
+    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m), ...(tazeDosyalar.size ? { taze: tazeDosyalar } : {}), geriOkuma: (dosya, sekmeId, grid) => void geriOkuma.set(dosya, (geriOkuma.get(dosya) ?? new Map()).set(sekmeId, grid)) });
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
-    if (y.durum === "bekliyor") sonraDene();
+    if (y.durum === "bekliyor" || y.durum === "kismen") sonraDene();
     if (y.durum === "yazildi") geri.koy(plan);
+    // a settings row that was written and read back shows on the screens at once, whether or not the reload below is answered
+    if ((y.durum === "yazildi" || y.durum === "kismen") && d.magaza === m) {
+      const yama = ayarYamasi(m, plan, y.durum === "kismen" ? (y.yazilanDosyalar ?? []) : undefined);
+      if (yama) {
+        yap({ magaza: yama });
+        m = yama;
+      }
+    }
     let taze = true;
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
-      const yeni = await dokunulanlariYenile(m, plan, bp);
+      const yeni = await dokunulanlariYenile(m, plan, bp, geriOkuma);
       taze = yeni !== null || d.magaza !== m;
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
       // the read was refused (request budget, network): the store would stay behind the sheet, so it is read again later
@@ -376,6 +405,10 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   const oturum: Oturum = {
     cihazMetni,
     zamanKontrolu: () => cihazMetni.olay("zaman", k.simdi()),
+    kapat() {
+      if (denemeSaati !== null) clearTimeout(denemeSaati);
+      denemeSaati = null;
+    },
     al: () => d,
     abone(f) {
       aboneler.add(f);
@@ -420,7 +453,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         return;
       }
       const m = await baglanOku({
-        sheets,
+        sheets: bilgiOnbellekli(sheets, bilgiDeposu, simdiMs, true),
         baglantiDosyasi: i.id,
         kurulumNo: i.kurulumNo,
         ilerleme: (okunan, toplam) => {
@@ -560,7 +593,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           magaza: () => d.magaza,
           magazaYaz: (m) => yap({ magaza: m }),
           sheets: sheetsAl,
-          butceli: (s) => butceliPlug(s, butce, simdiMs, () => "kayit"),
+          butceli: komutPlug,
           kim,
           simdi: k.simdi,
           pasif: () => d.pasifler,

@@ -1,3 +1,4 @@
+import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
@@ -89,7 +90,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   }, [cihazMetni, zamanKontrolu]);
 
   // this device's heartbeat sets how many requests it may make (MIMARI §10); a list that is only in memory warns on close (D-65)
-  const { nabiz } = oturum.islem;
+  const { nabiz, kapat: oturumuKapat } = oturum.islem;
+  useEffect(() => () => oturumuKapat(), [oturumuKapat]);
   useEffect(() => {
     if (oturum.asama !== "bagli") return;
     void nabiz();
@@ -106,6 +108,15 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     window.addEventListener("beforeunload", uyar);
     return () => window.removeEventListener("beforeunload", uyar);
   }, [kayitsizTaslak]);
+
+  // a long tie of the Eşleşmemiş window goes on after the window is closed; closing the tab in the middle would leave it half done
+  const eslesmemisCalisiyor = useEslesmemisCalisiyor();
+  useEffect(() => {
+    if (!eslesmemisCalisiyor) return;
+    const uyar = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", uyar);
+    return () => window.removeEventListener("beforeunload", uyar);
+  }, [eslesmemisCalisiyor]);
 
   useEffect(() => {
     if (oturum.bekleyen.length === 0 || oturum.bekleyenKalici) return;

@@ -16,9 +16,9 @@ export interface SahteOturum {
   depo: SahteDepo;
   takvim: SahteTakvim;
   /** Weather for tests: `yazHatasi` makes every write fail with "no network". */
-  hava: { yazHatasi: boolean };
+  hava: { yazHatasi: boolean; /** After the next write, this many reads are answered and every later one is refused (the request budget ran out): null = off. */ yazdiktanSonraOku: number | null };
   /** Every call that reached the Sheets plug since the last `sifirla`, by plug method (a call is one request to Google). */
-  istek: { sayi(): number; yazma(): number; okuma(): number; sifirla(): void };
+  istek: { sayi(): number; yazma(): number; okuma(): number; sifirla(): void; /** One line per request since the last `sifirla`. */ iz(): string[] };
   /** Moves the session's clock on, so the request budget of a minute refills. */
   ileri(ms: number): void;
 }
@@ -33,15 +33,27 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   const depo = depoSahte();
   const takvim = takvimSahte();
   let n = 0;
-  const hava = { yazHatasi: false };
+  const hava: SahteOturum["hava"] = { yazHatasi: false, yazdiktanSonraOku: null };
+  let yazdi = false;
+  let sonraOkunan = 0;
+  const kota = () => hava.yazdiktanSonraOku !== null && yazdi && sonraOkunan++ >= hava.yazdiktanSonraOku;
   let ek = 0;
   let yazmaSayisi = 0;
   let okumaSayisi = 0;
-  const plug0: SheetsPlug = { ...sheets, yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yaz(d, a, v)), yazCok: async (d, l) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : sheets.yazCok(d, l)) };
-  const say = <F extends (...a: never[]) => unknown>(f: F, tur: "y" | "o"): F => ((...a: never[]) => { if (tur === "y") yazmaSayisi++; else okumaSayisi++; return (f as (...x: never[]) => unknown).apply(plug0, a); }) as F;
+  let iz: string[] = [];
+  const yazIzle = <T,>(f: () => Promise<T>): Promise<T> => ((yazdi = true), sonraOkunan = 0, f());
+  const plug0: SheetsPlug = {
+    ...sheets,
+    yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : yazIzle(() => sheets.yaz(d, a, v))),
+    yazCok: async (d, l) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : yazIzle(() => sheets.yazCok(d, l))),
+    oku: async (d, a) => (kota() ? { ok: false, kod: "kota" } : sheets.oku(d, a)),
+    okuCok: async (d, a) => (kota() ? { ok: false, kod: "kota" } : sheets.okuCok(d, a)),
+    bilgi: async (d) => (kota() ? { ok: false, kod: "kota" } : sheets.bilgi(d)),
+  };
+  const say = <F extends (...a: never[]) => unknown>(f: F, tur: "y" | "o"): F => ((...a: never[]) => { if (tur === "y") yazmaSayisi++; else okumaSayisi++; iz.push(`${tur === "y" ? "yaz" : "oku"} ${String(a[0]).slice(0, 8)} ${JSON.stringify(a[1] ?? "").slice(0, 70)}`); return (f as (...x: never[]) => unknown).apply(plug0, a); }) as F;
   const plug: SheetsPlug = { ...plug0, oku: say(plug0.oku, "o"), okuCok: say(plug0.okuCok, "o"), bilgi: say(plug0.bilgi, "o"), yapi: say(plug0.yapi, "o"), yaz: say(plug0.yaz, "y"), yazCok: say(plug0.yazCok, "y"), duzenle: say(plug0.duzenle, "y") };
   const oturum = oturumKur({ depo, sheets: async () => (secenek.kaynakYok ? null : plug), simdi: () => new Date(new Date("2026-11-23T07:00:00Z").getTime() + ek), uuid: () => `u${++n}`, cihaz: "test", takvim: async () => (secenek.kaynakYok ? null : takvim), ...(secenek.hizliBekle ? { bekle: async (ms: number) => void (ek += ms) } : {}), ...(secenek.kimlik ? { kimlik: async () => secenek.kimlik ?? null, otomatikBaglan: true } : {}), ...(secenek.model ? { model: () => secenek.model ?? null } : {}), ...(secenek.anahtarKasasi ? { anahtarKasasi: secenek.anahtarKasasi } : secenek.anahtarlar ? { anahtarKasasi: anahtarKasasiSahte(secenek.anahtarlar) } : {}), ...(secenek.belgeler ? { belgeler: secenek.belgeler } : {}), ...(secenek.veritabani ? { veritabani: secenek.veritabani } : {}) });
-  return { oturum, sheets, depo, takvim, hava, istek: { sayi: () => yazmaSayisi + okumaSayisi, yazma: () => yazmaSayisi, okuma: () => okumaSayisi, sifirla: () => { yazmaSayisi = 0; okumaSayisi = 0; } }, ileri: (ms) => void (ek += ms) };
+  return { oturum, sheets, depo, takvim, hava, istek: { sayi: () => yazmaSayisi + okumaSayisi, yazma: () => yazmaSayisi, okuma: () => okumaSayisi, sifirla: () => { yazmaSayisi = 0; okumaSayisi = 0; iz = []; yazdi = false; }, iz: () => iz }, ileri: (ms) => void (ek += ms) };
 }
 
 /** A folder made in the fake documents source: where it lies, its name and its id. */

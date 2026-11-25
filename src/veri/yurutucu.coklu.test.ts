@@ -45,7 +45,7 @@ describe("two files", () => {
     // the second read of B is the one right before its write: someone edits the cell in between
     const sar: SahteSheets = { ...f, okuCok: async (d, a) => { if (d === B && ++n === 2) f.elleYaz(B, "DAVALAR", 2, 3, "başkası"); return f.okuCok(d, a); } };
     const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"]), yaz(B, "D-0001", ["durum", "Derdest", "İstinaf"])]);
-    expect(await yurut({ plan: p, sheets: sar, baglam })).toEqual({ durum: "kismen", komutId: "k1", kod: "cakisma" });
+    expect(await yurut({ plan: p, sheets: sar, baglam })).toEqual({ durum: "kismen", komutId: "k1", kod: "cakisma", yazilanDosyalar: [A] });
     expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("İstinaf");
     expect(hucreAl(f, B, "DAVALAR", 2, 3)).toBe("başkası");
     f.elleYaz(B, "DAVALAR", 2, 3, "Derdest");

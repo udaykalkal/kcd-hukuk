@@ -72,8 +72,8 @@ describe("eslesmemisBagla: a big group in parts", () => {
     const bir = await say(1);
     const yirmi = await say(20);
     expect(yirmi).toEqual(bir);
-    // one yazCok for the 20 rows (Tahsilatlar) and one for the activity line (uygulama file); the rest are reads
+    // one yazCok for the 20 rows (Tahsilatlar) and one for the activity line (uygulama file); reads: first look at both files, guard and read-back of both, one full read of Gelir
     expect(yirmi.yazma).toBe(2);
-    expect(yirmi.okuma).toBe(13);
+    expect(yirmi.okuma).toBe(7); // was 13: tab list cached, snapshots reused, read-back of the activity line refreshes its tab
   });
 });
