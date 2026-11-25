@@ -641,6 +641,12 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
+- [ ] **4a.9e A remark on every record that could not be tied** (owner, 25.11.2026: "at least write somewhere in
+      remarks, based on what is written in the sheets, so it is easy for them to assign"). Every eşleşmemiş tahsilat,
+      masraf, dosya, duruşma or belge carries "Tabloda yazan": the cells of its own row that say whose it is — the
+      typed client name, açıklama, nevi, the dosya or esas text, court, parties, date, amount, who entered it, and
+      the tab and row it came from. Shown on the row in Mali › Eşleşmemiş and in the import's lists, searchable,
+      kept on the record in the database (`eslesmeNotu`) and written beside the row in the nightly backup workbook.
 - [~] **4a.9d Eşleşmemiş: money is tied only when certain, the rest by a person** — built and published 25.11.2026.
       On the copies: 287 money rows are not tied (tahsilat 279 rows · 6.164.779,09 TL under 85 typed names, many with
       a suggestion); accepting one suggestion tied its 3 rows and the total fell by their 184.000 TL. With the helper:
@@ -925,7 +931,27 @@ when all eight have an answer and what was found is fixed or listed:
       - The bottom-right notice had white words on a white card (the empty box with "Kapat" in the owner's
         screenshot): fixed 24.11.2026. A notice that only says "done" closes itself after a few seconds: to do.
 - [ ] **5.7 Takvim.** Week and month that show hearings and deadlines; result entry; clashes.
-- [ ] **5.8 Mali.** New Gelir sheet, Gelir and Masraf dashboards (§4c).
+- [ ] **5.8 Mali: dashboards and views by müvekkil** (owner, 25.11.2026: "gelir and masraf should have good
+      dashboards and views based on müvekkil"; real money, so every figure must be traceable to its rows). Built from
+      the kit (standard point 8), on the tables as they are today and on the database when the source is switched.
+      - **Özet** (first tab): a period switch (Bu ay · Bu yıl · Geçen yıl · Tümü · iki tarih arası) and a büro /
+        sorumlu filter; cards: tahsilat (net; brüt, KDV, stopaj beneath), masraf, müvekkillerden alınacak masraf
+        (yansıtılan − tahsil edilen), vadesi geçen taksit, bu ay vadesi gelen taksit, e-SMM kesilmemiş tahsilat,
+        eşleşmemiş (links to its tab); tahsilat by month as bars with last year beside it; masraf by nevi; the ten
+        largest müvekkil by tahsilat; by sorumlu avukat.
+      - **Müvekkile göre**: one row per müvekkil — tahsilat, masraf, yansıtılan, tahsil edilen masraf, bakiye, açık
+        taksit, son işlem, açık dosya — sortable, searchable, filter chips (borçlu · alacaklı · hareketsiz · büro ·
+        sorumlu), totals row, "Eşleşmemiş" as its own last row; a row opens the müvekkil's Mali tab.
+      - **Dosyaya göre** and **Aya göre** (the year grid as a view, not a sheet): the same figures by dosya and by
+        month; a cell opens the rows behind it.
+      - **Müvekkil › Mali** (on the Müvekkil page): the client's statement — anlaşmalar with their taksit plan and
+        what is paid, tahsilatlar, masraflar, balance over time; "Ekstre indir" (PDF / Excel) for sending to the
+        client.
+      - Every number opens the list of rows it is the sum of; every list can be downloaded (CSV); amounts never go
+        to the model; who may see Gelir stays as it is today. Sums are checked against the tables in tests (the
+        same totals the import's checks use).
+      - Tahsilat, Anlaşmalar, Masraf, Eşleşmemiş stay as the working tabs for entering and correcting rows.
+
 - [ ] **5.9 Hesaplamalar, rebuilt** (owner, 24.11.2026: "not good, not detailed, and they should be"). Design in
       `docs/KURULUM-VE-BAKIM.md` §4i E. One page per calculation; every result shows its steps line by line, the rate
       or tariff used with its date, and can be saved to a dosya, copied as a paragraph for a dilekçe, or printed.
