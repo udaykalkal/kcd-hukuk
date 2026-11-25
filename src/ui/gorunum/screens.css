@@ -869,12 +869,12 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .dl2-ust { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
   .dl2-arac { display: contents; }
   .dl2-arac .grow { display: none; }
-  .dl2-q { order: 1; flex: 1 1 140px; }
+  .dl2-q { order: 1; flex: 1 1 100%; }
   .dl2-suzgec { order: 2; }
   .dl2-sira { order: 3; flex: 0 1 112px; min-width: 0; }
   .dl2-bicim { display: none; }
-  .dl2-gorler { order: 5; flex: 1 1 160px; min-width: 0; }
-  .dl2-say { order: 6; flex: none; }
+  .dl2-gorler { order: 5; flex: 1 1 100%; min-width: 0; }
+  .dl2-say { order: 4; flex: none; margin-left: auto; }
   .dl2-satir { grid-template-columns: 32px minmax(0, 1fr); align-items: start; min-height: 44px; }
   .dl2-sag { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; }
   .dl2-ac, .dl2-sira, .dl2-gor, .dl2-cip, .dl2-hepsini { min-height: 36px; }
