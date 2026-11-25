@@ -94,7 +94,7 @@ function SatirTablosu({ g, tur, yazabilir, onBagla }: { g: Grup; tur: Tur; yazab
           <tr key={s.kayitNo}>
             <td>{s.tarih ?? ""}</td>
             <td className="sag es-tutar">{tutarMetni(s.tutar)}</td>
-            <td>{s.aciklama ?? ""}</td>
+            <td>{s.aciklama ?? ""}{s.not ? <div className="small muted es-not">Tabloda yazan: {s.not}</div> : null}</td>
             <td>{s.dosya ?? ""}</td>
             {yazabilir ? <td><button type="button" className="btn ghost sm es-btn" onClick={() => onBagla({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar })}>Bağla</button></td> : null}
           </tr>
@@ -126,6 +126,7 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
           <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
         </span>
       </div>
+      {g.satirlar[0]?.not && !satirlar ? <p className="small muted es-not">Tabloda yazan: {g.satirlar[0].not}</p> : null}
       {satirlar ? <SatirTablosu g={g} tur={tur} yazabilir={yazabilir} onBagla={ac} /> : null}
     </li>
   );
@@ -216,7 +217,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
         <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
         <Rakam sayi={ozet.ad} ad="ad" />
       </div>
-      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar. Tutarlar bu ekranda kalır, modele gitmez.</p>
+      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
+      <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
       {calisan ? (
         <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
       ) : son ? (
@@ -236,7 +238,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
       </div>
       {aktif ? (
         <SayfaliListe key={`${aktif}|${sira}`} etiket={`Eşleşmemiş ${TUR_ADI[aktif]}`} baslangic={ara} ogeler={gruplar}
-          metin={(g) => `${g.etiket} ${g.satirlar.map((r) => `${r.aciklama ?? ""} ${tutarMetni(r.tutar)}`).join(" ")}`}
+          metin={(g) => `${g.etiket} ${g.satirlar.map((r) => `${r.aciklama ?? ""} ${tutarMetni(r.tutar)} ${r.not ?? ""}`).join(" ")}`}
           satirlar={(sayfa) => <ul className="es-liste" aria-label={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ul>} />
       ) : null}
       {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}

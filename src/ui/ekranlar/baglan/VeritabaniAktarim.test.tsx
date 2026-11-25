@@ -162,6 +162,8 @@ describe("Veritabanına aktarım: preview", () => {
     await onizle();
     const t = within(screen.getByRole("table", { name: "Türe göre kayıt sayısı" }));
     expect(t.getByRole("columnheader", { name: "Müvekkile bağlı" })).toBeTruthy();
+    expect(t.queryByText("muvekkilOzetleri")).toBeNull();
+    expect(t.getByText("Müvekkil özetleri")).toBeTruthy();
     expect(t.getByText("Dosyalar").closest("tr")?.textContent).toMatch(/\d+ \/ \d+/);
   });
 
@@ -169,7 +171,8 @@ describe("Veritabanına aktarım: preview", () => {
     await hazir();
     await onizle();
     sekme("Denetimler");
-    expect(screen.getByText("Bütün denetimler geçti.")).toBeTruthy();
+    expect(screen.getByText(/Bütün denetimler geçti\./)).toBeTruthy();
+    expect(screen.getByText(/Tarihi onarılan para satırı: \d/)).toBeTruthy();
     expect(within(screen.getByRole("table", { name: "Denetimler" })).getAllByText("✓ geçti").length).toBeGreaterThan(3);
     yazSekmesi();
     expect((screen.getByRole("button", { name: "Deneme veritabanına yaz" }) as HTMLButtonElement).disabled).toBe(false);

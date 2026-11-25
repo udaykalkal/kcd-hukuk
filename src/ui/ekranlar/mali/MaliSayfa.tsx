@@ -72,7 +72,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
-        <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>
+        {sekme === "Eşleşmemiş" ? null : <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>}
         <span className="grow" />
         {sekme === "Eşleşmemiş" ? null : <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>}
       </div>

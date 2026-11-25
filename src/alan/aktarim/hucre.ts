@@ -51,6 +51,12 @@ export function tarihSaatTipla(o: Okunan): Tipli<string> {
   }
   const t = tarihOku(o.ham);
   if (t.ok) return { durum: "deger", deger: t.deger, degisiklik: { eski: o.ham, yeni: t.deger, kural: "tarih" } };
+  // an ISO moment with an offset ("2026-11-24T22:06:00+03:00") is read by the naming rule, in Istanbul time
+  const y = tarihYaz(o.ham);
+  if (y.iso) {
+    const yeni = y.saat ? `${y.iso}T${y.saat}` : y.iso;
+    return { durum: "deger", deger: yeni, degisiklik: { eski: o.ham, yeni, kural: "tarih" } };
+  }
   return ham(o.ham, "Tarih ve saat okunamadı.");
 }
 

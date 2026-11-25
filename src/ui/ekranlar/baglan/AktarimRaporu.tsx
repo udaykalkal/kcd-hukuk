@@ -7,6 +7,7 @@ import { KararGruplari, type KararSatiri } from "./KararGruplari";
 /** The collections in the lawyer's words. */
 export const KOLEKSIYON_ADI: Readonly<Record<string, string>> = {
   muvekkiller: "Müvekkiller",
+  muvekkilOzetleri: "Müvekkil özetleri",
   dosyalar: "Dosyalar",
   durusmalar: "Duruşmalar",
   gorevler: "Görevler ve toplantılar",
@@ -210,21 +211,24 @@ export function CiftSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   );
 }
 
-/** "Denetimler": the checks the first load must pass, each with a tick or the difference. */
-export function DenetimSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
+/** "Denetimler": the checks the first load must pass, each with a tick or the difference; a finding that closes nothing is shown with a neutral "i". */
+export function DenetimSekmesi({ sonuc, onEslesmemis }: { sonuc: AktarimSonucu; onEslesmemis?: () => void }) {
   const l = sonuc.rapor.denetimler;
-  const basarisiz = l.filter((x) => !x.gecti).length;
+  const basarisiz = l.filter((x) => !x.gecti && x.tur === "engel").length;
+  const bilgi = l.filter((x) => !x.gecti && x.tur === "bilgi");
+  const onarilan = sonuc.rapor.tarihiOnarilan;
+  const lira = (t: Record<string, number>): string => Object.entries(t).map(([b, k]) => `${(k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${b}`).join(" · ");
   return (
     <div role="tabpanel" aria-label="Denetimler" className="ayar-sekme-g">
-      <p className="small muted">Yükleme ancak bu denetimlerin hepsi geçerse yazılır: tablodaki satır sayısı = veritabanındaki kayıt = müvekkilden ulaşılan kayıt; tahsilat ve masraf toplamları yıl ve para birimine göre aynı; müvekkil numarası tek; var olmayan müvekkile bağlantı yok.</p>
-      <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; yazma kapalı.`}</p>
+      <p className="small muted">Yükleme ancak tutarsızlık bulan denetimlerin hiçbiri geçmezlik göstermezse yazılır: tablodaki satır sayısı = veritabanındaki kayıt = müvekkilden ulaşılan kayıt; tahsilat ve masraf toplamları yıl ve para birimine göre aynı; müvekkil numarası tek; var olmayan müvekkile bağlantı yok. “i” ile gösterilenler sayılır ve gösterilir, yazmayı kapatmaz.</p>
+      <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; yazma kapalı.`}{bilgi.length > 0 ? ` ${bilgi.length} bilgi notu.` : ""}</p>
       <table className="ayar-tablo" aria-label="Denetimler">
         <thead><tr><th scope="col">Denetim</th><th scope="col">Sonuç</th><th scope="col" className="sag">Beklenen</th><th scope="col" className="sag">Bulunan</th><th scope="col">Fark</th></tr></thead>
         <tbody>
           {l.map((x) => (
             <tr key={x.ad}>
               <td>{x.ad}</td>
-              <td>{x.gecti ? "✓ geçti" : "✗ geçmedi"}</td>
+              <td>{x.gecti ? "✓ geçti" : x.tur === "bilgi" ? <span><span className="es-bilgi-i" aria-label="bilgi">i</span> {say(x.bulunan)}{onEslesmemis && x.ad.startsWith("Eşleşmemiş dosya") ? <> · <button type="button" className="btn ghost sm" onClick={onEslesmemis}>Eşleşmemiş sekmesi</button></> : null}</span> : "✗ geçmedi"}</td>
               <td className="sag">{say(x.beklenen)}</td>
               <td className="sag">{say(x.bulunan)}</td>
               <td>{x.ayrinti ?? ""}</td>
@@ -232,6 +236,16 @@ export function DenetimSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
           ))}
         </tbody>
       </table>
+      <h4>Tarihi onarılan para satırı: {say(onarilan.satirlar.length)}{onarilan.satirlar.length > 0 ? ` · toplam ${lira(onarilan.toplam)}` : ""}</h4>
+      <p className="small muted">Yazılan tarih yazım kuralıyla okunabilen satırlar (ör. “22/072025”): yılı değişmiş olabilir.</p>
+      {onarilan.satirlar.length === 0 ? <p className="small muted">Yok.</p> : (
+        <SayfaliListe etiket="Tarihi onarılan para satırları" ogeler={onarilan.satirlar} metin={(r) => `${r.id} ${r.eski} ${r.yeni}`} satirlar={(sayfa) => (
+          <table className="ayar-tablo" aria-label="Tarihi onarılan para satırları">
+            <thead><tr><th scope="col">Kayıt</th><th scope="col">Yazılan tarih</th><th scope="col">Okunan tarih</th><th scope="col" className="sag">Tutar</th></tr></thead>
+            <tbody>{sayfa.map((r) => <tr key={`${r.koleksiyon}|${r.id}`}><td>{r.id}</td><td>{r.eski}</td><td>{r.yeni}</td><td className="sag">{lira(r.tutar)}</td></tr>)}</tbody>
+          </table>
+        )} />
+      )}
     </div>
   );
 }
@@ -249,7 +263,7 @@ export function EslesmemisSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
           <SayfaliListe etiket={`Eşleşmemiş ${ad(tur)}`} ogeler={t.gruplar} metin={(g) => g.etiket} bos="Yok." satirlar={(sayfa) => (
             <table className="ayar-tablo" aria-label={`Eşleşmemiş ${ad(tur)} grupları`}>
               <thead><tr><th scope="col">Yazılan ad</th><th scope="col" className="sag">Satır</th><th scope="col">Toplam</th><th scope="col">Yıllar</th><th scope="col">Öneri</th></tr></thead>
-              <tbody>{sayfa.map((g) => <tr key={g.etiket}><td>{g.etiket === "" ? "(adsız)" : g.etiket}</td><td className="sag">{say(g.satir)}</td><td>{lira(g.toplam)}</td><td>{g.yillar.join(", ")}</td><td>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}</td></tr>)}</tbody>
+              <tbody>{sayfa.map((g) => <tr key={g.etiket}><td>{g.etiket === "" ? "(adsız)" : g.etiket}</td><td className="sag">{say(g.satir)}</td><td>{lira(g.toplam)}</td><td>{g.yillar.join(", ")}</td><td>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}{g.notlar.map((n) => <div key={n} className="small muted">Tabloda yazan: {n}</div>)}</td></tr>)}</tbody>
             </table>
           )} />
         </section>

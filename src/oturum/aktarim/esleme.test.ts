@@ -192,9 +192,9 @@ describe("4 · the checks: eşleşmemiş rows do not block, a real inconsistency
     expect(ad("Masraf toplamı: tablo = kayıt = müvekkil özetleri")).toMatchObject({ gecti: true });
   });
   it("what is listed or eşleşmemiş is shown and counted but closes nothing", () => {
-    expect(ad("Müvekkile bağlanamayan kayıt: notlar")).toMatchObject({ gecti: false, engelleyici: false });
-    expect(ad("Eşleşmemiş dosya (müvekkili belli olmayan)")).toMatchObject({ gecti: false, engelleyici: false, bulunan: 1 });
-    expect(s.rapor.denetimler.filter((x) => !x.gecti && x.engelleyici !== false)).toEqual([]);
+    expect(ad("Dosyasız kayıt: notlar")).toMatchObject({ gecti: false, tur: "bilgi" });
+    expect(ad("Eşleşmemiş dosya (müvekkili belli olmayan)")).toMatchObject({ gecti: false, tur: "bilgi", bulunan: 1 });
+    expect(s.rapor.denetimler.filter((x) => !x.gecti && x.tur === "engel")).toEqual([]);
   });
   it("a deliberately broken sum fails the check, names the year and blocks", () => {
     const bozuk = JSON.parse(JSON.stringify(s.koleksiyonlar)) as typeof s.koleksiyonlar;
@@ -203,7 +203,7 @@ describe("4 · the checks: eşleşmemiş rows do not block, a real inconsistency
     const d = denetimleriKos(girdi(HEPSI), bozuk, muvekkilEndeksi(bozuk), []);
     const sum = d.find((y) => y.ad === "Tahsilat toplamı: tablo = kayıt = müvekkil özetleri");
     expect(sum).toMatchObject({ gecti: false });
-    expect(sum?.engelleyici).toBeUndefined();
+    expect(sum?.tur).toBe("engel");
     expect(sum?.ayrinti).toMatch(/2026/);
   });
   it("a link to a müvekkil that does not exist blocks", () => {

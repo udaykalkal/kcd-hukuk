@@ -94,7 +94,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
     { id: "duzeltme", ad: "Düzeltmeler", ...(o ? { sayi: o.degisiklik } : {}) },
     { id: "karar", ad: "Olduğu gibi bırakılanlar", ...(o ? { sayi: o.soru } : {}) },
     { id: "cift", ad: "Olası çift müvekkil", ...(o ? { sayi: o.cift } : {}) },
-    { id: "denetim", ad: "Denetimler", ...(onizleme ? { sayi: onizleme.rapor.denetimler.filter((x) => !x.gecti).length } : {}) },
+    { id: "denetim", ad: "Denetimler", ...(onizleme ? { sayi: onizleme.rapor.denetimler.filter((x) => !x.gecti && x.tur === "engel").length } : {}) },
     { id: "eslesmemis", ad: "Eşleşmemiş", ...(onizleme ? { sayi: Object.values(onizleme.rapor.eslesmemis).reduce((n, t) => n + t.satir, 0) } : {}) },
     { id: "eslesme", ad: "Onay bekleyen eşleşmeler", ...(onizleme ? { sayi: onizleme.rapor.kismiEslesmeler.length } : {}) },
     { id: "kisa", ad: "Kısa listeler", ...(onizleme ? { sayi: onizleme.kisaListeler.sureler.length + onizleme.kisaListeler.gorevler.length + onizleme.kisaListeler.durusmalar.length } : {}) },
@@ -125,7 +125,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
         {onizleme && secili === "duzeltme" ? <DuzeltmelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "karar" ? <KararSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "cift" ? <CiftSekmesi sonuc={onizleme} /> : null}
-        {onizleme && secili === "denetim" ? <DenetimSekmesi sonuc={onizleme} /> : null}
+        {onizleme && secili === "denetim" ? <DenetimSekmesi sonuc={onizleme} onEslesmemis={() => d.setSekme("eslesmemis")} /> : null}
         {onizleme && secili === "eslesmemis" ? <EslesmemisSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "eslesme" ? <EslesmeSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "kisa" ? <KisaListelerSekmesi sonuc={onizleme} /> : null}

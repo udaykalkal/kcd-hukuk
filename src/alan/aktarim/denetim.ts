@@ -1,7 +1,8 @@
 import { muvekkilleriOku, tahsilatTutarlari } from "./endeks";
-import { paraBirimiTipla } from "./hucre";
+import { paraBirimiTipla, tarihTipla } from "./hucre";
 import { SPECLER } from "./spec";
-import type { AktarimGirdisi, AtlananSatir, Baglanamayan, Denetim, Kayit, KaynakTablo } from "./tip";
+import type { AktarimGirdisi, AtlananSatir, Baglanamayan, Denetim, Kayit, KaynakTablo, Rapor, TarihOnarilan } from "./tip";
+import type { Okunan } from "../../veri/deger";
 import { TUR } from "../../sema/tur";
 
 /** The kinds whose every record must reach a müvekkil. */
@@ -13,6 +14,45 @@ export const MUVEKKILE_BAGLI: readonly string[] = ["dosyalar", "durusmalar", "su
 const topla = (m: ReadonlyMap<string, number>): number => [...m.values()].reduce((t, n) => t + n, 0);
 const ekle = (m: Map<string, number>, k: string, n: number): void => void m.set(k, (m.get(k) ?? 0) + n);
 const gun = (x: unknown): string => (typeof x === "string" && /^\d{4}-/.test(x) ? x.slice(0, 4) : "tarihsiz");
+
+
+/** The year a table cell counts in: read by the import's own rule (`tarihTipla`), so both sides of a sum attribute years the same way. */
+const tabloYili = (o: Okunan | undefined): string => {
+  if (!o) return "tarihsiz";
+  const t = tarihTipla(o);
+  return t.durum === "deger" ? gun(t.deger) : "tarihsiz";
+};
+
+/** A money cell read by the table: whole kuruş, or null. */
+const kurusOku = (o: Okunan | undefined): number | null => (o?.ok && typeof o.deger === "number" ? o.deger : null);
+
+/** The money rows whose date cell was only readable by the naming rule: they changed year against the plain reading. Listed, with their total. */
+export function tarihiOnarilanRapor(g: AktarimGirdisi): Rapor["tarihiOnarilan"] {
+  const liste: TarihOnarilan[] = [];
+  const toplam: Record<string, number> = {};
+  for (const [tur, koleksiyon] of [[TUR.tahsilat, "tahsilatlar"], [TUR.masraf, "masraflar"]] as const) {
+    for (const r of satirlar(g, tur)) {
+      const o = r.alanlar.tarih;
+      if (!o || o.ham.trim() === "" || (o.ok && typeof o.deger === "string")) continue;
+      const t = tarihTipla(o);
+      if (t.durum !== "deger") continue;
+      const tutar: Record<string, number> = {};
+      if (tur === TUR.tahsilat) {
+        const net = kurusOku(r.alanlar.net);
+        if (net !== null) tutar.TRY = net;
+        const doviz = kurusOku(r.alanlar.doviz);
+        const birim = paraBirimiTipla(r.alanlar.paraBirimi?.ham ?? "");
+        if (doviz !== null && birim.durum === "deger" && birim.deger !== "TRY") tutar[birim.deger] = doviz;
+      } else {
+        const t2 = (kurusOku(r.alanlar.gider) ?? 0) + (kurusOku(r.alanlar.gelir) ?? 0);
+        if (t2 !== 0) tutar.TRY = t2;
+      }
+      liste.push({ koleksiyon, id: r.kayitNo, eski: o.ham, yeni: t.deger, tutar });
+      for (const [b, n] of Object.entries(tutar)) toplam[b] = (toplam[b] ?? 0) + n;
+    }
+  }
+  return { satirlar: liste, toplam };
+}
 
 /** Per kind: records tied to a müvekkil that exists, and all records. */
 export function baglantiSayilari(k: Readonly<Record<string, readonly Kayit[]>>): Record<string, { bagli: number; toplam: number; eslesmemis?: number }> {
@@ -44,7 +84,7 @@ function fark(ad: string, ...haritalar: ReadonlyMap<string, number>[]): { gecti:
  * records and over the müvekkil index; no müvekkil number twice; no link to a müvekkil that does not exist.
  */
 export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, readonly Kayit[]>>, ozetler: readonly Kayit[], atlananlar: readonly AtlananSatir[], baglanamayanlar: readonly Baglanamayan[] = []): Denetim[] {
-  const cikti: Denetim[] = [];
+  const cikti: (Omit<Denetim, "tur"> & { tur?: Denetim["tur"] })[] = [];
   const olusturan = (r: Kayit): boolean => typeof r.kaynak === "object" && r.kaynak !== null && (r.kaynak as { olusturan?: unknown }).olusturan === "aktarım";
   for (const spec of SPECLER) {
     const beklenen = spec.kaynaklar.reduce((t, s) => t + satirlar(g, s.tur).length, 0);
@@ -65,7 +105,7 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
       cikti.push({ ad: `Bağlı + eşleşmemiş = bütün satırlar: ${kol}`, gecti: bagli + yok === l.length, beklenen: l.length, bulunan: bagli + yok, ...(yok ? { ayrinti: `${yok} satır eşleşmemiş (sayıldı, gösteriliyor)` } : {}) });
     } else if (kol === "dosyalar") {
       const yok = eslesmemisDosyalar.size;
-      cikti.push({ ad: "Eşleşmemiş dosya (müvekkili belli olmayan)", gecti: yok === 0, engelleyici: false, beklenen: 0, bulunan: yok });
+      cikti.push({ ad: "Eşleşmemiş dosya (müvekkili belli olmayan)", gecti: yok === 0, tur: "bilgi", beklenen: 0, bulunan: yok, ...(yok ? { ayrinti: `${yok} dosyanın müvekkili tek bir kesin yolla bulunamadı; Mali › Eşleşmemiş sekmesinden bağlanır` } : {}) });
     } else {
       // a record on a dosya that is tied must reach its müvekkil; those on an unmatched dosya or with nothing to go by are listed, not lost
       const dosyaEslesmemis = l.filter((r) => typeof r.dosya === "string" && eslesmemisDosyalar.has(r.dosya)).length;
@@ -73,13 +113,21 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
       const beklenen = l.length - dosyaEslesmemis - listede;
       const bulunan = bagli;
       cikti.push({ ad: `Müvekkilden ulaşılan kayıt: ${kol}`, gecti: bulunan === beklenen, beklenen, bulunan });
-      if (listede > 0) cikti.push({ ad: `Müvekkile bağlanamayan kayıt: ${kol}`, gecti: false, engelleyici: false, beklenen: 0, bulunan: listede });
+      const nedenle = (sebep: Baglanamayan["sebep"]) => baglanamayanlar.filter((x) => x.koleksiyon === kol && x.sebep === sebep);
+      const idler = (l: readonly Baglanamayan[]) => l.slice(0, 20).map((x) => (x.not ? `${x.id} (${x.not})` : x.id)).join("; ");
+      const dosyasiz = nedenle("dosyasiz");
+      const kirik = nedenle("kirik");
+      const dosyaMuvekkilsiz = nedenle("dosyaMuvekkilsiz");
+      // (a) its dosya is eşleşmemiş: it follows the dosya when that is tied; (b) no dosya and none named: listed; (c) its dosya number points to no dosya: broken
+      if (dosyaEslesmemis + dosyaMuvekkilsiz.length > 0) cikti.push({ ad: `Müvekkile bağlanamayan kayıt, dosyası eşleşmemiş: ${kol}`, gecti: false, tur: "bilgi", beklenen: 0, bulunan: dosyaEslesmemis + dosyaMuvekkilsiz.length, ayrinti: "Dosyası bir müvekkile bağlanınca kendiliğinden ona bağlanır" });
+      if (dosyasiz.length > 0) cikti.push({ ad: `Dosyasız kayıt: ${kol}`, gecti: false, tur: "bilgi", beklenen: 0, bulunan: dosyasiz.length, ayrinti: idler(dosyasiz) });
+      if (kirik.length > 0) cikti.push({ ad: `Kopuk dosya bağlantısı: ${kol}`, gecti: false, tur: "engel", beklenen: 0, bulunan: kirik.length, ayrinti: idler(kirik) });
     }
   }
   // sums per year and currency
   const tabloT = new Map<string, number>();
   for (const r of satirlar(g, TUR.tahsilat)) {
-    const yil = gun(r.alanlar.tarih?.deger);
+    const yil = tabloYili(r.alanlar.tarih);
     const net = r.alanlar.net;
     if (net?.ok && typeof net.deger === "number") ekle(tabloT, `${yil}|TRY`, net.deger);
     const doviz = r.alanlar.doviz;
@@ -93,12 +141,23 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
     const yil = ((o.tahsilat as { yilaGore?: Record<string, Record<string, number>> } | undefined)?.yilaGore) ?? {};
     for (const [y, p] of Object.entries(yil)) for (const [birim, n] of Object.entries(p)) ekle(ozetT, `${y}|${birim}`, n);
   }
+
+  // a check that uses no dates at all: the grand total per currency, table = records
+  const tabloG = new Map<string, number>();
+  for (const [b, n] of tabloT) ekle(tabloG, b.split("|")[1] ?? "", n);
+  const kayitG = new Map<string, number>();
+  for (const [b, n] of kayitT) ekle(kayitG, b.split("|")[1] ?? "", n);
+  for (const b of [...new Set([...tabloG.keys(), ...kayitG.keys()])].sort()) {
+    const a = tabloG.get(b) ?? 0;
+    const c = kayitG.get(b) ?? 0;
+    cikti.push({ ad: `Genel toplam: tablo = kayıt (${b})`, gecti: a === c, beklenen: a, bulunan: c, ...(a === c ? {} : { ayrinti: `fark ${c - a} kuruş` }) });
+  }
   const t3 = fark("tahsilat", tabloT, kayitT, ozetT);
   cikti.push({ ad: "Tahsilat toplamı: tablo = kayıt = müvekkil özetleri", gecti: t3.gecti, beklenen: t3.sayilar[0] ?? 0, bulunan: t3.sayilar[2] ?? 0, ...(t3.ayrinti ? { ayrinti: t3.ayrinti } : {}) });
 
   const tabloM = new Map<string, number>();
   for (const r of satirlar(g, TUR.masraf)) {
-    const yil = gun(r.alanlar.tarih?.deger);
+    const yil = tabloYili(r.alanlar.tarih);
     for (const [alan, ad] of [["gider", "gider"], ["gelir", "gelir"]] as const) {
       const o = r.alanlar[alan];
       if (o?.ok && typeof o.deger === "number") ekle(tabloM, `${yil}|${ad}`, o.deger);
@@ -117,6 +176,12 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
       for (const n of Object.values(p.gelir)) ekle(ozetM, `${y}|gelir`, n);
     }
   }
+
+  for (const alan of ["gider", "gelir"]) {
+    const a = [...tabloM].filter(([b]) => b.endsWith(`|${alan}`)).reduce((t, [, n]) => t + n, 0);
+    const c = [...kayitM].filter(([b]) => b.endsWith(`|${alan}`)).reduce((t, [, n]) => t + n, 0);
+    cikti.push({ ad: `Genel toplam masraf: tablo = kayıt (${alan})`, gecti: a === c, beklenen: a, bulunan: c, ...(a === c ? {} : { ayrinti: `fark ${c - a} kuruş` }) });
+  }
   const m3 = fark("masraf", tabloM, kayitM, ozetM);
   cikti.push({ ad: "Masraf toplamı: tablo = kayıt = müvekkil özetleri", gecti: m3.gecti, beklenen: m3.sayilar[0] ?? 0, bulunan: m3.sayilar[2] ?? 0, ...(m3.ayrinti ? { ayrinti: m3.ayrinti } : {}) });
 
@@ -128,5 +193,5 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
   const eksik: string[] = [];
   for (const kol of MUVEKKILE_BAGLI) for (const r of k[kol] ?? []) for (const id of muvekkilleriOku(r)) if (!muvekkiller.has(id)) eksik.push(`${kol} ${r.id} → ${id}`);
   cikti.push({ ad: "Var olmayan müvekkile bağlantı yok", gecti: eksik.length === 0, beklenen: 0, bulunan: eksik.length, ...(eksik.length ? { ayrinti: eksik.slice(0, 20).join("; ") } : {}) });
-  return cikti;
+  return cikti.map((c) => ({ ...c, tur: c.tur ?? "engel" }));
 }

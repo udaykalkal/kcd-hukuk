@@ -72,6 +72,7 @@ export class Toplayici {
   readonly baglanamayanlar: Baglanamayan[] = [];
   readonly dosyaKazandilar: DosyaKazandi[] = [];
   denetimler: Denetim[] = [];
+  tarihiOnarilan: Rapor["tarihiOnarilan"] = { satirlar: [], toplam: {} };
   baglanti: Record<string, { bagli: number; toplam: number; eslesmemis?: number }> = {};
   readonly bagliOzeti = { numara: 0, mahkemeEsas: 0, esas: 0, metin: 0 };
 
@@ -169,6 +170,7 @@ export class Toplayici {
       baglanamayanlar: this.baglanamayanlar,
       dosyaKazandilar: this.dosyaKazandilar,
       denetimler: this.denetimler,
+      tarihiOnarilan: this.tarihiOnarilan,
       baglanti: this.baglanti,
       olasiCiftMuvekkiller: [...this.ciftler.values()].sort((a, b) => b.etiketler.reduce((t, e) => t + e.sayi, 0) - a.etiketler.reduce((t, e) => t + e.sayi, 0) || (a.muvekkiller[0] < b.muvekkiller[0] ? -1 : 1)),
       kismiEslesmeler: [...this.kismi.values()].sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr")),

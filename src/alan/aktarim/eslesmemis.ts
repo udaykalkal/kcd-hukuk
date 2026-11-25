@@ -15,6 +15,8 @@ export interface EslesmemisSatir {
   avans?: Record<string, number>;
   dosya?: string;
   oneri?: Oneri;
+  /** "Tabloda yazan": the sheet's own words of the row. */
+  not?: string;
 }
 
 const topla = (a: Record<string, number>, b: Record<string, number>): void => {
@@ -30,7 +32,7 @@ export function eslesmemisGrupla(satirlar: readonly EslesmemisSatir[]): Eslesmem
     const anahtar = yaziAnahtari(s.etiket);
     let g = gruplar.get(anahtar);
     if (!g) {
-      g = { etiket: s.etiket, satir: 0, toplam: {}, yillar: [], ornekler: [], ...(s.oneri ? { oneri: s.oneri } : {}) };
+      g = { etiket: s.etiket, satir: 0, toplam: {}, yillar: [], ornekler: [], notlar: [], ...(s.oneri ? { oneri: s.oneri } : {}) };
       gruplar.set(anahtar, g);
     }
     g.satir++;
@@ -43,6 +45,7 @@ export function eslesmemisGrupla(satirlar: readonly EslesmemisSatir[]): Eslesmem
     const yil = s.tarih?.slice(0, 4);
     if (yil && /^\d{4}$/.test(yil) && !g.yillar.includes(yil)) g.yillar.push(yil);
     if (g.ornekler.length < 5) g.ornekler.push(s.id);
+    if (s.not && g.notlar.length < 3) g.notlar.push(s.not);
   }
   const liste = [...gruplar.values()].map((g) => ({ ...g, yillar: [...g.yillar].sort() }));
   liste.sort((a, b) => buyukluk(b.toplam) - buyukluk(a.toplam) || b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
@@ -78,7 +81,8 @@ export function eslesmemisRaporu(k: Readonly<Record<string, readonly Kayit[]>>):
       const dosya = str(r.dosya);
       const aciklama = str(r.aciklama);
       const oneri = r.oneri as Oneri | undefined;
-      satirlar.push({ id: r.id, etiket: typeof r.muvekkilEtiketi === "string" ? r.muvekkilEtiketi : "", ...(tarih ? { tarih } : {}), ...(aciklama ? { aciklama } : {}), tutar: t.tutar, ...(t.avans ? { avans: t.avans } : {}), ...(dosya ? { dosya } : {}), ...(oneri ? { oneri } : {}) });
+      const not = str(r.eslesmeNotu);
+      satirlar.push({ id: r.id, etiket: typeof r.muvekkilEtiketi === "string" ? r.muvekkilEtiketi : "", ...(tarih ? { tarih } : {}), ...(aciklama ? { aciklama } : {}), tutar: t.tutar, ...(t.avans ? { avans: t.avans } : {}), ...(dosya ? { dosya } : {}), ...(oneri ? { oneri } : {}), ...(not ? { not } : {}) });
     }
     if (satirlar.length) cikti[kol] = eslesmemisGrupla(satirlar);
   }
