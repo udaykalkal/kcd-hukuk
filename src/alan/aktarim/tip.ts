@@ -151,6 +151,48 @@ export interface OlasiCift {
   etiketler: { ad: string; sayi: number }[];
   /** Why they are offered: a label fitted both, their cleaned names are equal or one begins with the other, or both. */
   sebep: "etiket" | "ad" | "ikisi";
+  /** The number a label that fitted the whole group was tied to (the lowest), and the rows it took. */
+  kazanan?: string;
+  satirlar?: number;
+}
+
+/** One check the first load must pass (docs/VERITABANI.md §8.2d). */
+export interface Denetim {
+  ad: string;
+  gecti: boolean;
+  beklenen: number;
+  bulunan: number;
+  /** What differs, when the check failed. */
+  ayrinti?: string;
+}
+
+/** A müvekkil record made from a Gelir or Masraf label (or a dosya's label) that fitted no one. */
+export interface OlusturulanMuvekkil {
+  id: string;
+  ad: string;
+  /** The labels behind it, with the rows each has. */
+  etiketler: { ad: string; sayi: number }[];
+  /** Rows tied to it, and the amounts: tahsilat net and masraf gider in lira kuruş. */
+  satir: number;
+  tahsilat: number;
+  masraf: number;
+  /** The label is a common noun ("Arabuluculuk", "İhtiyari"): a person sees these first. */
+  etiketGibi: boolean;
+}
+
+export interface Baglanamayan {
+  koleksiyon: string;
+  id: string;
+  neden: string;
+}
+
+export interface DosyaKazandi {
+  koleksiyon: string;
+  id: string;
+  etiket: string;
+  /** The müvekkil the label led to (empty when it fitted none), and the one the row's dosya gave. */
+  eski: string;
+  yeni: string;
 }
 
 export interface Rapor {
@@ -170,6 +212,16 @@ export interface Rapor {
   okunmayanSekmeler: OkunmayanSekme[];
   /** Names tied to a müvekkil by a whole-word part of its name: marked `muvekkilEslesme: "kismi"` on the record. */
   kismiEslesmeler: KismiEslesme[];
+  /** Rows tied to a müvekkil, by how: `ad`, `kismi`, `dosya`, `taraf`, `ciftGrup`, `olusturuldu`. */
+  eslesmeYontemleri: Record<string, number>;
+  olusturulanMuvekkiller: OlusturulanMuvekkil[];
+  /** The only rows allowed to remain without a müvekkil, with the reason. The aim is none. */
+  baglanamayanlar: Baglanamayan[];
+  /** Rows whose own dosya decided over what their label said. */
+  dosyaKazandilar: DosyaKazandi[];
+  denetimler: Denetim[];
+  /** Per kind: records tied to a müvekkil, and all records. */
+  baglanti: Record<string, { bagli: number; toplam: number }>;
   /** Pairs of müvekkil records that may be one client. */
   olasiCiftMuvekkiller: OlasiCift[];
   /** Who or what wrote lines but is not on the team (a script, a former user, the owner): each distinct text with its count. Not questions. */
@@ -178,7 +230,7 @@ export interface Rapor {
   bagliOzeti: { numara: number; mahkemeEsas: number; esas: number; metin: number };
   /** A collection of the sheets that came out empty, and why: an empty collection is never silent. */
   bosKoleksiyonlar: BosKoleksiyon[];
-  toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number; olasiCift: number };
+  toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number; olasiCift: number; baglanamayan: number };
 }
 
 export interface KisaListeSatiri {

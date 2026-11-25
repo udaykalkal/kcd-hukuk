@@ -114,12 +114,13 @@ export function OzetSekmesi({ sonuc, sayilar }: { sonuc: AktarimSonucu; sayilar:
     <div role="tabpanel" aria-label="Özet" className="ayar-sekme-g">
       <table className="ayar-tablo ayar-dar" aria-label="Türe göre kayıt sayısı">
         <thead>
-          <tr><th scope="col">Tür</th><th scope="col" className="sag">Kayıt</th></tr>
+          <tr><th scope="col">Tür</th><th scope="col" className="sag">Kayıt</th><th scope="col" className="sag">Müvekkile bağlı</th></tr>
         </thead>
         <tbody>
-          {Object.entries(sayilar.koleksiyonlar).map(([k, n]) => (
-            <tr key={k}><td>{ad(k)}</td><td className="sag">{say(n)}</td></tr>
-          ))}
+          {Object.entries(sayilar.koleksiyonlar).map(([k, n]) => {
+            const b = r.baglanti[k];
+            return <tr key={k}><td>{ad(k)}</td><td className="sag">{say(n)}</td><td className="sag">{b ? `${say(b.bagli)} / ${say(b.toplam)}` : "—"}</td></tr>;
+          })}
         </tbody>
       </table>
       <div className="ayar-rakamlar">
@@ -192,7 +193,7 @@ export function CiftSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
       <p className="small muted">Aynı müvekkil iki kayıtta olabilir. Birleştirmek müvekkil hakkında bir karardır: burada yalnız önerilir, kendiliğinden yapılmaz.</p>
       <SayfaliListe etiket="Olası çift müvekkil" ogeler={l} metin={(c) => `${c.muvekkiller.join(" ")} ${c.adlar.join(" ")} ${c.etiketler.map((e) => e.ad).join(" ")}`} bos="Olası çift müvekkil yok." satirlar={(sayfa) => (
         <table className="ayar-tablo" aria-label="Olası çift müvekkil">
-          <thead><tr><th scope="col">Birinci kayıt</th><th scope="col">İkinci kayıt</th><th scope="col">Neden</th><th scope="col">Etiketler (satır)</th></tr></thead>
+          <thead><tr><th scope="col">Birinci kayıt</th><th scope="col">İkinci kayıt</th><th scope="col">Neden</th><th scope="col">Etiketler (satır)</th><th scope="col">Gruba bağlanan</th></tr></thead>
           <tbody>
             {sayfa.map((c) => (
               <tr key={c.muvekkiller.join("|")}>
@@ -200,6 +201,61 @@ export function CiftSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
                 <td>{c.muvekkiller[1]} · {c.adlar[1]}</td>
                 <td>{sebep[c.sebep]}</td>
                 <td>{c.etiketler.map((e) => `${e.ad} (${say(e.sayi)})`).join(", ")}</td>
+                <td>{c.kazanan ? `${c.kazanan} · ${say(c.satirlar ?? 0)} satır` : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )} />
+    </div>
+  );
+}
+
+/** "Denetimler": the checks the first load must pass, each with a tick or the difference. */
+export function DenetimSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
+  const l = sonuc.rapor.denetimler;
+  const basarisiz = l.filter((x) => !x.gecti).length;
+  return (
+    <div role="tabpanel" aria-label="Denetimler" className="ayar-sekme-g">
+      <p className="small muted">Yükleme ancak bu denetimlerin hepsi geçerse yazılır: tablodaki satır sayısı = veritabanındaki kayıt = müvekkilden ulaşılan kayıt; tahsilat ve masraf toplamları yıl ve para birimine göre aynı; müvekkil numarası tek; var olmayan müvekkile bağlantı yok.</p>
+      <p role="status" className={basarisiz === 0 ? "small" : "small bad"}>{basarisiz === 0 ? "Bütün denetimler geçti." : `${basarisiz} denetim geçmedi; yazma kapalı.`}</p>
+      <table className="ayar-tablo" aria-label="Denetimler">
+        <thead><tr><th scope="col">Denetim</th><th scope="col">Sonuç</th><th scope="col" className="sag">Beklenen</th><th scope="col" className="sag">Bulunan</th><th scope="col">Fark</th></tr></thead>
+        <tbody>
+          {l.map((x) => (
+            <tr key={x.ad}>
+              <td>{x.ad}</td>
+              <td>{x.gecti ? "✓ geçti" : "✗ geçmedi"}</td>
+              <td className="sag">{say(x.beklenen)}</td>
+              <td className="sag">{say(x.bulunan)}</td>
+              <td>{x.ayrinti ?? ""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** "Oluşturulan müvekkiller": the records made for labels that fitted no one (§8.2d step 5), the common nouns first. */
+export function OlusturulanSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
+  const l = sonuc.rapor.olusturulanMuvekkiller;
+  const lira = (kurus: number): string => (kurus / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (
+    <div role="tabpanel" aria-label="Oluşturulan müvekkiller" className="ayar-sekme-g">
+      <p className="small muted">Gelir ve masraf tablolarında adı geçen ama müvekkil listesinde olmayan etiketler için açılan kayıtlar. Bilgileri eksiktir (“Eksik bilgiler” işi); sıradan bir söz gibi görünenler en üstte.</p>
+      <SayfaliListe etiket="Oluşturulan müvekkiller" ogeler={l} metin={(o) => `${o.id} ${o.ad} ${o.etiketler.map((e) => e.ad).join(" ")}`} bos="Oluşturulan müvekkil yok." satirlar={(sayfa) => (
+        <table className="ayar-tablo" aria-label="Oluşturulan müvekkiller">
+          <thead><tr><th scope="col">Kayıt</th><th scope="col">Ad</th><th scope="col">Arkasındaki etiketler (satır)</th><th scope="col" className="sag">Satır</th><th scope="col" className="sag">Tahsilat (TL)</th><th scope="col" className="sag">Masraf (TL)</th></tr></thead>
+          <tbody>
+            {sayfa.map((o) => (
+              <tr key={o.id}>
+                <td>{o.id}</td>
+                <td>{o.ad}{o.etiketGibi ? " · sıradan söz gibi" : ""}</td>
+                <td>{o.etiketler.map((e) => `${e.ad} (${say(e.sayi)})`).join(", ")}</td>
+                <td className="sag">{say(o.satir)}</td>
+                <td className="sag">{lira(o.tahsilat)}</td>
+                <td className="sag">{lira(o.masraf)}</td>
               </tr>
             ))}
           </tbody>

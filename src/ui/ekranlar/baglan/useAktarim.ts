@@ -50,6 +50,9 @@ export function useAktarim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** A failed check closes the write; the report can still be downloaded. */
+  const basarisiz = onizleme?.rapor.denetimler.filter((x) => !x.gecti) ?? [];
+  const engel = basarisiz.length > 0 ? `Yazma kapalı: ${basarisiz.length} denetim geçmedi (ilki: ${basarisiz[0]?.ad}). Ayrıntı “Denetimler” sekmesinde; rapor yine indirilebilir.` : null;
   const sayilar = onizleme ? aktarimSayilari(onizleme.koleksiyonlar) : null;
 
   function onizle(): void {
@@ -62,7 +65,7 @@ export function useAktarim() {
   }
 
   async function yaz(g: { basla?: AktarimKonumu; kismen?: boolean } = {}): Promise<void> {
-    if (!onizleme || !kapi || yaziyor) return;
+    if (!onizleme || !kapi || yaziyor || engel !== null) return;
     const kontrol = new AbortController();
     dur.current = kontrol;
     setOnayBekliyor(false);
@@ -92,7 +95,7 @@ export function useAktarim() {
     if (onizleme) dosyaIndir(aktarimRaporuMetni(onizleme, onizlemeGunu), `aktarim-raporu-${onizlemeGunu}.json`);
   }
 
-  return { yonetici, magaza: o.magaza, devirGunu, setDevirGunu, onizleme, onizlemeGunu, sonuc, durum, sekme, setSekme, onayBekliyor, setOnayBekliyor, yaziyor, ilerleme, durumHata, kapi, sayilar, onizle, yaz, durdur: () => dur.current?.abort(), veritabaniniGor, raporuIndir };
+  return { yonetici, magaza: o.magaza, devirGunu, setDevirGunu, onizleme, onizlemeGunu, sonuc, durum, sekme, setSekme, onayBekliyor, setOnayBekliyor, yaziyor, ilerleme, durumHata, kapi, sayilar, engel, onizle, yaz, durdur: () => dur.current?.abort(), veritabaniniGor, raporuIndir };
 }
 
 export type AktarimDurumu = ReturnType<typeof useAktarim>;

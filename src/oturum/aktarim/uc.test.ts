@@ -73,12 +73,12 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
     expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "kismi", muvekkilEtiketi: "Haksan" });
     expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkil: "M-0002", muvekkilEslesme: "kismi" });
   });
-  it("an exact match is not marked", () => {
-    expect(bul(s, "tahsilatlar", "T-0007")).toMatchObject({ muvekkil: "M-0001" });
-    expect(bul(s, "tahsilatlar", "T-0007")?.muvekkilEslesme).toBeUndefined();
+  it("an exact match is marked ad", () => {
+    expect(bul(s, "tahsilatlar", "T-0007")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "ad" });
   });
-  it("a word that is only part of a word does not match", () => {
-    expect(bul(s, "tahsilatlar", "T-0006")?.muvekkil).toBeUndefined();
+  it("a word that is only part of a word does not match: it becomes a record of its own", () => {
+    expect(bul(s, "tahsilatlar", "T-0006")?.muvekkilEslesme).toBe("olusturuldu");
+    expect(bul(s, "tahsilatlar", "T-0006")?.muvekkil).not.toBe("M-0001");
   });
   it("applies to dosyalar and masraflar too", () => {
     expect(bul(s, "dosyalar", "D-0001")).toMatchObject({ muvekkiller: ["M-0001"], muvekkilEslesme: "kismi" });
@@ -90,12 +90,10 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
       { ad: "Çelik", muvekkil: "M-0002", muvekkilAdi: "Çelik Gıda Ltd. Şti.", sayi: 1 },
     ]);
   });
-  it("a label that fits several müvekkiller, or none, stays a label: the link empty, the pair offered to a person", () => {
-    const q = s.rapor.koleksiyonlar.tahsilatlar?.sorular ?? [];
-    expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEtiketi: "Gıda" });
-    expect(bul(s, "tahsilatlar", "T-0004")?.muvekkil).toBeUndefined();
-    expect(bul(s, "tahsilatlar", "T-0005")).toMatchObject({ muvekkilEtiketi: "Bilinmez Hukuk" });
-    expect(q.filter((x) => x.id === "T-0004" || x.id === "T-0005").every((x) => x.tur === "Müvekkile bağlanmayan etiket")).toBe(true);
+  it("a label that fits several müvekkiller that are not duplicates of one another is not guessed: it gets a record of its own, the pair is offered", () => {
+    expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEtiketi: "Gıda", muvekkilEslesme: "olusturuldu" });
+    expect(["M-0002", "M-0003"]).not.toContain(bul(s, "tahsilatlar", "T-0004")?.muvekkil);
+    expect(bul(s, "tahsilatlar", "T-0005")).toMatchObject({ muvekkilEtiketi: "Bilinmez Hukuk", muvekkilEslesme: "olusturuldu" });
     expect(s.rapor.olasiCiftMuvekkiller).toContainEqual({ muvekkiller: ["M-0002", "M-0003"], adlar: ["Çelik Gıda Ltd. Şti.", "Yıldız Gıda A.Ş."], etiketler: [{ ad: "Gıda", sayi: 1 }], sebep: "etiket" });
   });
 });
@@ -118,8 +116,7 @@ describe("labels that fit several müvekkiller are tied by the table's rules", (
       tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL NO": "M-0249" }]),
       tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Yapı", "DOSYA NO": "D-0001", "NET (TL)": "1" }]),
     ]);
-    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEtiketi: "Yapı" });
-    expect(bul(r, "tahsilatlar", "T-0001")?.muvekkil).toBeUndefined();
+    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEtiketi: "Yapı", muvekkil: "M-0249", muvekkilEslesme: "dosya" });
     const r2 = kos([
       muv,
       tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL NO": "M-0301" }]),

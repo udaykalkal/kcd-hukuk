@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { AktarimKonumu } from "../../../servis/aktarim";
 import { Pencere, Sekmeler } from "../../ds";
-import { ad, CiftSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
+import { ad, CiftSekmesi, DenetimSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, OlusturulanSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
 import type { AktarimDurumu } from "./useAktarim";
 
 function DevamEt({ konum, yaziyor, yaz }: { konum: AktarimKonumu; yaziyor: boolean; yaz: (g: { basla: AktarimKonumu }) => Promise<void> }) {
@@ -43,9 +43,10 @@ function VeritabaniSekmesi({ d }: { d: AktarimDurumu }) {
         kapi ? (
           <>
             <div className="btn-row">
-              <button type="button" className="btn primary" disabled={yaziyor || sayilar.toplam === 0} onClick={() => d.setOnayBekliyor(true)}>Deneme veritabanına yaz</button>
+              <button type="button" className="btn primary" disabled={yaziyor || sayilar.toplam === 0 || d.engel !== null} onClick={() => d.setOnayBekliyor(true)}>Deneme veritabanına yaz</button>
               {yaziyor ? <button type="button" className="btn" onClick={d.durdur}>Durdur</button> : null}
             </div>
+            {d.engel ? <p role="alert" className="small bad">{d.engel}</p> : null}
             {onayBekliyor ? (
               <div role="group" aria-label="Yazmayı onayla">
                 <p className="small">{sayilar.toplam} kayıt deneme veritabanına yazılacak. Tablolardaki hiçbir şey değişmez; aynı kayıt tekrar yazılırsa üstüne yazılır.</p>
@@ -93,6 +94,8 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
     { id: "duzeltme", ad: "Düzeltmeler", ...(o ? { sayi: o.degisiklik } : {}) },
     { id: "karar", ad: "Olduğu gibi bırakılanlar", ...(o ? { sayi: o.soru } : {}) },
     { id: "cift", ad: "Olası çift müvekkil", ...(o ? { sayi: o.cift } : {}) },
+    { id: "denetim", ad: "Denetimler", ...(onizleme ? { sayi: onizleme.rapor.denetimler.filter((x) => !x.gecti).length } : {}) },
+    { id: "olusturulan", ad: "Oluşturulan müvekkiller", ...(onizleme ? { sayi: onizleme.rapor.olusturulanMuvekkiller.length } : {}) },
     { id: "eslesme", ad: "Onay bekleyen eşleşmeler", ...(onizleme ? { sayi: onizleme.rapor.kismiEslesmeler.length } : {}) },
     { id: "kisa", ad: "Kısa listeler", ...(onizleme ? { sayi: onizleme.kisaListeler.sureler.length + onizleme.kisaListeler.gorevler.length + onizleme.kisaListeler.durusmalar.length } : {}) },
     { id: "diger", ad: "Diğer bulgular" },
@@ -122,6 +125,8 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
         {onizleme && secili === "duzeltme" ? <DuzeltmelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "karar" ? <KararSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "cift" ? <CiftSekmesi sonuc={onizleme} /> : null}
+        {onizleme && secili === "denetim" ? <DenetimSekmesi sonuc={onizleme} /> : null}
+        {onizleme && secili === "olusturulan" ? <OlusturulanSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "eslesme" ? <EslesmeSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "kisa" ? <KisaListelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "diger" ? <DigerSekmesi sonuc={onizleme} /> : null}

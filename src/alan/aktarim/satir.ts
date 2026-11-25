@@ -417,6 +417,8 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
       koy(bagHedef, tekMi ? m : [m]);
       baglar.push({ alan: bagHedef, hedefler: [m], koleksiyonlar: ["muvekkiller"], kontrol: true });
       degisiklik(bagHedef, ad, m, "muvekkilAdindan");
+      koy(hedef, ad);
+      alanlar.muvekkilEslesme = "ad";
       continue;
     }
     const adaylar = b.muvekkilKismi(ad);
@@ -432,7 +434,6 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     } else {
       // a label, not a link: no müvekkil record is made from it
       koy(hedef, ad);
-      b.topla.birak(kol, id, hedef, ad, "muvekkilEtiketi");
     }
   }
 

@@ -174,7 +174,7 @@ describe("Ayarlar: the tools open in their own window", () => {
     const pencere = within(await screen.findByRole("dialog", { name: "Veritabanına aktarım (deneme)" }));
     fireEvent.click(pencere.getByRole("button", { name: "Önizle" }));
     await pencere.findByRole("table", { name: "Türe göre kayıt sayısı" });
-    expect(pencere.getAllByRole("tab")).toHaveLength(8);
+    expect(pencere.getAllByRole("tab")).toHaveLength(10);
     fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
     git(/Ben/);
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
