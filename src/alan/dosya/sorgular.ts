@@ -1,6 +1,7 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import type { AlanBaslik } from "../../sema/baslik";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
+import { birlestirildiMi } from "../../sema/durumlar";
 import { tabloOku } from "../../sema/oku";
 
 export interface OfisIzgara {
@@ -73,8 +74,9 @@ export function icraSatirlari(grid: string[][] | undefined, emekli?: readonly st
   return gorunen(liste(grid, "icra"), emekli);
 }
 
+/** The listed clients: a merged one (DURUM Birleştirildi) is kept in the sheet and left out here, the one place the lists read. */
 export function muvekkilSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {
-  return gorunen(liste(grid, "muvekkil"), emekli);
+  return gorunen(liste(grid, "muvekkil"), emekli).filter((s) => !birlestirildiMi(s.durum ?? ""));
 }
 
 export function durusmaSatirlari(grid: string[][] | undefined, emekli?: readonly string[]): Record<string, string>[] {

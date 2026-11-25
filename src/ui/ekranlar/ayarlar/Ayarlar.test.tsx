@@ -102,11 +102,12 @@ describe("Ayarlar: the groups", () => {
     }
   });
 
-  it("Yönetim: Yazım düzeltme, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
+  it("Yönetim: Yazım düzeltme, Müvekkil birleştir, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
     await screen.findByRole("region", { name: "Veritabanına aktarım" });
-    expect(kartlar()).toEqual(["Yazım düzeltme", "Veritabanına aktarım", "Denetim kaydı"]);
+    await screen.findByRole("region", { name: "Müvekkil birleştir" });
+    expect(kartlar()).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "Veritabanına aktarım", "Denetim kaydı"]);
     for (const k of screen.getAllByRole("region")) expect(within(k).getAllByRole("button", { name: "Aç" })).toHaveLength(1);
   });
 });

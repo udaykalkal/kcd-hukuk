@@ -1435,3 +1435,24 @@ a.bl-ac:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; b
 .es-arac .select { width: auto; flex: 0 0 auto; }
 .es-arac label { margin-left: auto; }
 .es-bilgi-i { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; border: var(--hair) solid var(--line-strong); color: var(--ink-3); font-size: var(--fs-12); font-style: italic; }
+
+/* Müvekkil birleştir: the two records side by side; on a phone they stack */
+.bk-g { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4) var(--s-5) var(--s-5); }
+.bk-cift { display: flex; flex-direction: column; gap: var(--s-3); }
+.bk-iki { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.bk-taraf { border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); padding: var(--s-3) var(--s-4); min-width: 0; overflow-wrap: anywhere; }
+.bk-baslik { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
+.bk-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px var(--s-3); margin: var(--s-2) 0 0; }
+.bk-kv dt { color: var(--ink-2); font-size: var(--fs-12); }
+.bk-kv dd { margin: 0; font-size: var(--fs-13); }
+.bk-kv .bk-sayi { display: contents; }
+.bk-secim, .bk-alan { border: var(--hair) solid var(--line); border-radius: var(--r-card); padding: var(--s-2) var(--s-4); margin: 0; min-width: 0; }
+.bk-secim legend, .bk-alan legend { font-size: var(--fs-12); font-weight: var(--w-600); color: var(--ink-2); padding: 0 var(--s-1); }
+.bk-radyo { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-13); padding: 4px 0; overflow-wrap: anywhere; }
+.bk-farklar { display: flex; flex-direction: column; gap: var(--s-2); }
+.bk-ozet { margin: 0; padding: var(--s-3) var(--s-4); border-radius: var(--r-card); background: var(--hover); font-size: var(--fs-13); }
+.bk-onay, .bk-sonuc { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); }
+.bk-sonuc p, .bk-onay p { margin: 0; }
+.bk-satir { gap: var(--s-3); }
+.bk-aday { width: 100%; justify-content: flex-start; text-align: left; }
+@media (max-width: 719px) { .bk-g { padding: var(--s-3); } .bk-iki { grid-template-columns: minmax(0, 1fr); } }

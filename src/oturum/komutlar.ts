@@ -15,6 +15,7 @@ import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../ala
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
 import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
+import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
@@ -57,6 +58,7 @@ export const KOMUTLAR = {
   muvekkilSil,
   kayitGeriGetir,
   muvekkilBirlestir,
+  muvekkilleriBirlestir,
   durusmaEkle,
   durusmaTasi,
   durusmaAlanDuzenle,
@@ -126,7 +128,7 @@ const OLAY_ADI: Record<string, string> = {
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
-  yazimDuzelt: "Yazım düzeltildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
+  yazimDuzelt: "Yazım düzeltildi", muvekkilleriBirlestir: "Müvekkiller birleştirildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 
