@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useSyncExternalStore } from "react";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ictihatSahte } from "../../../servis/ictihat";
 import { BelgePencere } from "./BelgePencere";
@@ -70,7 +70,8 @@ describe("İçtihat from the document window", () => {
     const metin = pencere.querySelector("[data-karar-metni]")!;
     secimKoy("  Kira bedelinin tespiti\n davasında   kiracının itirazı yerindedir. ", metin);
     const etkin = within(pencere).getByRole("button", { name: "Dilekçeye ekle" }) as HTMLButtonElement;
-    expect(etkin.disabled).toBe(false);
+    // the button follows the selection after the page hears of it; on a slow machine that is not the same instant
+    await waitFor(() => expect(etkin.disabled).toBe(false));
     fireEvent.click(etkin);
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf", "Üçüncü paragraf", `${KUNYE}: “Kira bedelinin tespiti davasında kiracının itirazı yerindedir.”`]);
     expect(screen.queryByRole("dialog", { name: "İçtihat" })).toBeNull();
@@ -84,6 +85,7 @@ describe("İçtihat from the document window", () => {
     odakla("Birinci paragraf");
     const pencere = await pencereAcVeKarar();
     secimKoy("itirazı yerindedir", pencere.querySelector("[data-karar-metni]"));
+    await waitFor(() => expect((within(pencere).getByRole("button", { name: "Dilekçeye ekle" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(within(pencere).getByRole("button", { name: "Dilekçeye ekle" }));
     const m = metinler(id);
     expect(m.slice(0, 2)).toEqual(["Birinci paragraf", `${KUNYE}: “itirazı yerindedir”`]);
