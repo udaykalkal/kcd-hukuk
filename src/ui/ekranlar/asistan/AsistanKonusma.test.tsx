@@ -56,7 +56,6 @@ async function kur(secenek: Secenek = {}, drive = "klasor12345") {
 }
 
 async function agentAc() {
-  fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
   await screen.findByLabelText("Agent’a yazın");
 }
 
@@ -69,6 +68,21 @@ async function gonder() {
 }
 
 describe("Agent panel of a dosya", () => {
+  it("shows the model as one small line with a link to Ayarlar, no pickers, and the quick actions as the composer's first line", async () => {
+    await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
+    await agentAc();
+    const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
+    const satir = await within(panel).findByText(/^Model:/);
+    expect(satir.textContent).toMatch(/^Model: .+/);
+    expect(within(satir).getByRole("link", { name: "değiştir" }).getAttribute("href")).toBe("#ayarlar?g=asistan");
+    expect(within(panel).queryByRole("combobox", { name: "Model" })).toBeNull();
+    expect(within(panel).queryByRole("combobox", { name: "Efor" })).toBeNull();
+    expect(within(panel).queryByRole("button", { name: "Hızlı işler" })).toBeNull();
+    const alt = kutu().closest(".ag-alt") as HTMLElement;
+    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Belgeleri özetle", "Süreleri çıkar", "Eksikleri bul", "Müvekkile yaz"]) expect(within(alt).getByRole("button", { name: ad })).toBeTruthy();
+    expect(within(panel).queryByRole("combobox", { name: "İş" })).toBeNull();
+  });
+
   it("a quick action fills the box, sets the job and sends nothing", async () => {
     const istemler: string[] = [];
     const model: Model = { sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) };
@@ -133,7 +147,6 @@ describe("Agent panel of a dosya", () => {
     // the conversation folds the helpers away and survives a tab switch
     expect(screen.getByText("Belgeler (2)")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
     expect(screen.getByText("Özet metni")).toBeTruthy();
   });
 
@@ -200,7 +213,6 @@ describe("Agent panel of a dosya", () => {
 
   it("without a model: one line, a link to Ayarlar and no composer", async () => {
     await kur();
-    fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
     expect(await screen.findByText(/Model anahtarı yok\. Ayarlar › Asistan’dan bir anahtar ekleyin\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Ayarlar" }).getAttribute("href")).toBe("#ayarlar");
     expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
