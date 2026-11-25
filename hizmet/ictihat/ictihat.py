@@ -406,11 +406,7 @@ def _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
         return []
     rids = s.fast_field_values("rid", [h[1] for h in r.hits])
     puan = {rid: -h[0] for rid, h in zip(rids, r.hits)}
-    d = sqlite3.connect(f"file:{paket_yolu(k)}?mode=ro", uri=True)
-    try:
-        satir = {x[0]: x for x in d.execute(f"SELECT id,kimlik,mahkeme,esas,karar,tarih FROM belge WHERE id IN ({','.join('?' * len(puan))})", list(puan))}
-    finally:
-        d.close()
+    satir = {x[0]: x for x in _kollu_oku(k, rids, "SELECT id,kimlik,mahkeme,esas,karar,tarih FROM belge WHERE id=?", lambda x: x) if x}
     return [(puan[rid], k, satir[rid]) for rid in rids if rid in satir]
 
 
@@ -441,32 +437,34 @@ def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
 OKUMA_KOLU = 8  # aday metinleri diskten bu kadar kolla birlikte okunur (yavaş diskte sırayla okumak aramanın en uzun kısmıydı)
 
 
-def _metinler(kaynak, idler):
-    """Verilen satır numaralarının metinleri, aynı sırayla. Her kol kendi bağlantısını açar (SQLite bağlantısı kollar arasında paylaşılmaz)."""
+def _kollu_oku(kaynak, idler, sql, cevir):
+    """Satır numaralarıyla tek tek okunan kayıtlar, aynı sırayla; bulunmayan için cevir(None). Her kol kendi salt-okunur
+    bağlantısını açar (SQLite bağlantısı kollar arasında paylaşılmaz)."""
     def oku(parca):
-        d = sqlite3.connect(paket_yolu(kaynak))
+        d = sqlite3.connect(f"file:{paket_yolu(kaynak)}?mode=ro", uri=True)
         try:
-            cikti = []
-            for i in parca:
-                z = d.execute("SELECT z FROM metin WHERE id=?", (i,)).fetchone()
-                cikti.append(zlib.decompress(z[0]).decode("utf-8") if z else "")
-            return cikti
+            return [cevir(d.execute(sql, (i,)).fetchone()) for i in parca]
         finally:
             d.close()
 
+    idler = list(idler)
     if len(idler) <= 2:
         return oku(idler)
     from concurrent.futures import ThreadPoolExecutor
 
     n = min(OKUMA_KOLU, len(idler))
-    parcalar = [idler[i::n] for i in range(n)]
     with ThreadPoolExecutor(max_workers=n) as h:
-        okunan = list(h.map(oku, parcalar))
-    sonuc = [""] * len(idler)
+        okunan = list(h.map(oku, [idler[k::n] for k in range(n)]))
+    sonuc = [None] * len(idler)
     for k, parca in enumerate(okunan):
-        for j, metin in enumerate(parca):
-            sonuc[k + j * n] = metin
+        for j, deger in enumerate(parca):
+            sonuc[k + j * n] = deger
     return sonuc
+
+
+def _metinler(kaynak, idler):
+    """Verilen satır numaralarının metinleri, aynı sırayla."""
+    return _kollu_oku(kaynak, idler, "SELECT z FROM metin WHERE id=?", lambda z: zlib.decompress(z[0]).decode("utf-8") if z else "")
 
 
 ADAY_KATI = 2  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
@@ -851,6 +849,7 @@ def isit(cikti=None):
             pass
         if cikti:
             cikti(f"{k}: dizin belleğe okundu ({toplam >> 20} MB toplam)")
+            sys.stdout.flush()
     return toplam
 
 
