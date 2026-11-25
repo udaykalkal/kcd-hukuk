@@ -85,10 +85,6 @@
 .agent-empty { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; margin-top: auto; }
 .sugg { border: var(--hair) solid var(--line); background: var(--surface); border-radius: var(--r-pill); padding: 6px 12px; font-size: var(--fs-13); color: var(--ink); text-align: left; }
 .sugg:hover { border-color: var(--line-strong); }
-.msg { display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
-.msg.me { align-items: flex-end; }
-.msg .bubble { background: var(--accent-wash); color: var(--ink); padding: 8px 12px; border-radius: var(--r-card) var(--r-card) var(--r-sm) var(--r-card); max-width: 88%; font-size: var(--fs-14); }
-.msg.ai p { font-size: var(--fs-14); line-height: 1.6; color: var(--ink); }
 .ai-skel { width: 100%; padding: 4px 0; }
 .src { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 4px; margin: 0 1px; border-radius: var(--r-sm); border: var(--hair) solid var(--accent-line); background: var(--accent-wash); color: var(--accent); font-size: var(--fs-12); font-weight: var(--w-600); vertical-align: 1px; font-variant-numeric: tabular-nums; }
 .src:hover { background: var(--accent); color: var(--surface); }
@@ -248,7 +244,7 @@
 .as-main { display: flex; flex-direction: column; min-width: 0; overflow: hidden !important; width: 100%; max-width: 860px; margin: 0 auto; }
 .as-msgs { flex: 1; overflow: auto; min-height: 0; }
 .as-comp { padding: 0 var(--s-4) var(--s-3); }
-.composer.big { max-width: none; margin: 0 auto; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow-paper); }
+.composer.big { max-width: none; margin: 0 auto; border: var(--hair) solid var(--line-strong); border-radius: 22px; box-shadow: var(--shadow-paper); }
 .composer.big .textarea { border: 0; box-shadow: none; padding: 4px; min-height: 48px; }
 
 /* ---------- ASİSTAN SAYFASI (as3-) ---------- */
@@ -902,7 +898,7 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
 .as2-etiket { color: var(--ink-3); font-size: var(--fs-13); }
 /* Who said what: the lawyer's own words sit in a tinted block on the right, the answer reads as a document. */
-.as2-ben { align-self: flex-end; max-width: min(85%, 640px); margin: var(--s-3) 0 var(--s-2) auto; padding: var(--s-2) var(--s-3); border-radius: 12px; background: var(--accent-wash); width: fit-content; }
+.as2-ben { align-self: flex-end; max-width: min(85%, 640px); margin: var(--s-3) 0 var(--s-2) auto; padding: var(--s-2) var(--s-4); border-radius: 18px 18px 6px 18px; background: var(--accent); color: var(--on-accent); width: fit-content; }   /* the person's own words: an accent bubble, as in Messages */
 .as2-ben p { margin: 0; }
 .as2-model { margin-bottom: var(--s-3); }
 .ym { color: var(--ink); line-height: 1.55; }
