@@ -321,6 +321,18 @@ describe("Takvim: duruşma", () => {
   });
 });
 
+describe("Bugün: a hearing of today asks for its result only after its hour (U2)", () => {
+  it("at 10:00, the 08:00 hearing offers 'Sonucu gir' and the 15:00 one does not", async () => {
+    const t = await hazir();
+    expect((await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-11-23", saat: "08:00", sekil: "Fiziki" })).yanit.durum).toBe("yazildi");
+    expect((await t.oturum.komut("durusmaEkle", { komutId: "d2", dosya: "D-0001", tarih: "2026-11-23", saat: "15:00", sekil: "Fiziki" })).yanit.durum).toBe("yazildi");
+    t.ileri(120_000);
+    ac(t, "#bugun");
+    await screen.findAllByText(/15:00/);
+    expect(screen.getAllByRole("button", { name: "Sonucu gir" })).toHaveLength(1);
+  });
+});
+
 describe("windows name their record; Görevi düzenle", () => {
   it("every window of a görev says which record it acts on, under its title", async () => {
     const t = await hazir();

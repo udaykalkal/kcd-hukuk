@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { kayitDetayi } from "../../../alan/kayit/sorgular";
+import { durusmaZamani } from "../../../alan/takvim/zaman";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisIzgara } from "../../../oturum/ortak";
@@ -61,8 +62,10 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
   const tamam = yapildi || kapaliMi(durum || gorev?.durum || sure?.durum);
   const durusmaGunu = hearing ? (tarihOku(hearing.tarih ?? "").ok ? (tarihOku(hearing.tarih ?? "") as { deger: string }).deger : "") : "";
   const sonucluMu = hearing ? (hearing.sonuc ?? "") !== "" || (hearing.sonucTur ?? "") !== "" : false;
-  const sonucIstenir = tur === "durusma" && durusmaGunu !== "" && durusmaGunu <= gun && !sonucluMu;
-  const tasinamaz = durusmaGunu !== "" && durusmaGunu <= gun ? "Geçmiş duruşmanın günü değiştirilemez; sonucunu girin." : sonucluMu ? "Sonucu girilmiş duruşma taşınamaz." : "";
+  // the hour counts too (U2): a hearing of today asks for its result only once its time has passed
+  const gecti = durusmaGunu !== "" && durusmaZamani({ tarih: durusmaGunu, ...(hearing?.saat ? { saat: hearing.saat } : {}), sonuclu: false }, simdi ?? new Date()) === "sonuc_bekleniyor";
+  const sonucIstenir = tur === "durusma" && gecti && !sonucluMu;
+  const tasinamaz = gecti ? "Geçmiş duruşmanın günü değiştirilemez; sonucunu girin." : sonucluMu ? "Sonucu girilmiş duruşma taşınamaz." : "";
   const ad = baslik || kayitNo;
   const soz = SOZ[tur];
   const gerekli = NEDEN_ZORUNLU.has(tur);
