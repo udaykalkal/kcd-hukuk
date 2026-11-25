@@ -227,7 +227,8 @@ describe("Dosya page: Dava özeti", () => {
     const kart = screen.getByRole("region", { name: "Dava özeti" });
     expect(within(kart).getByText("Bu dosya için özet yazılmadı.")).toBeTruthy();
     expect(within(kart).queryByRole("button", { name: /Özeti yaz|Güncelle/ })).toBeNull();
-    expect(within(kart).getByRole("button", { name: "Düzenle" })).toBeTruthy();
+    // nothing to edit yet: the hand-written way says so
+    expect(within(kart).getByRole("button", { name: "Elle yaz" })).toBeTruthy();
   });
 
   it("Düzenle then Kaydet runs the command and the new text shows", async () => {
@@ -261,7 +262,7 @@ describe("Dosya page: Dava özeti", () => {
   it("a refusal keeps the text in the box and shows the reason", async () => {
     await kur(sayfa(ofis()));
     const kart = screen.getByRole("region", { name: "Dava özeti" });
-    fireEvent.click(within(kart).getByRole("button", { name: "Düzenle" }));
+    fireEvent.click(within(kart).getByRole("button", { name: "Elle yaz" }));
     fireEvent.change(within(kart).getByRole("textbox"), { target: { value: "Müvekkil 12345678901 numaralı." } });
     await act(async () => {
       fireEvent.click(within(kart).getByRole("button", { name: "Kaydet" }));

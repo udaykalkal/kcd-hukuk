@@ -111,7 +111,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
           {!duzen && !yaziyor && agentVar ? (
             <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
           ) : null}
-          {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>Düzenle</button> : null}
+          {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>{mevcut ? "Düzenle" : "Elle yaz"}</button> : null}
         </>
       }
     >
