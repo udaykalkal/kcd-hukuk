@@ -1,7 +1,9 @@
 # The approved Apple samples — the specification for every screen (owner, 25.11.2026)
 
 The owner approved these four sample images (made in the phone session) and said: "this is what you promised me in samples —
-everywhere in the app". They are the target. Every screen, light and dark, in all four looks, must look like them.
+everywhere in the app". They are phone-sized REFERENCES for the look and feel (owner: "just samples showing sort of a mobile
+layout … use them for reference"), not pixel specs: on a phone follow them closely; on desktop build the macOS equivalent of the
+same feel (the sidebar keeps its labels, wider screens use the width). Every component, pop-up and filter follows this feel. Every screen, light and dark, in all four looks, must look like them.
 
 - `ornekler/liste-acik-koyu.webp` — app shell + list (light and dark)
 - `ornekler/bugun-mali-acik-koyu.webp` — Bugün list card + Mali card (light and dark)
@@ -9,8 +11,8 @@ everywhere in the app". They are the target. Every screen, light and dark, in al
 - `ornekler/menu-anahtar-tema.webp` — menu, switch, theme picker (before → after)
 
 ## 1. Shell
-- **Rail, light:** a solid column in the look's accent colour (`--accent-fill`), full height, icons only (white glyphs, 22px,
-  no labels on desktop either — labels as tooltips; the open rail with labels is dropped), the chosen item on a
+- **Rail, light:** a solid column in the look's accent colour (`--accent-fill`), full height, white glyphs; on a phone the bar/rail is icons only,
+  on desktop the sidebar shows white labels too and can fold to icons, the chosen item on a
   white 20–25 % rounded-square tile (radius 12). Logo at the top in white on the accent.
 - **Rail, dark:** black column; glyphs secondary grey; chosen item = accent glyph on a dark accent-tinted tile.
 - **Canvas:** light `#F2F2F7`, dark `#000`. Content sits in white cards (dark `#1C1C1E`), radius 16, no outline.
