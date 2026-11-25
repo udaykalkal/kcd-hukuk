@@ -3,7 +3,7 @@ import { red, tamam, type Sonuc } from "../../../cekirdek/yanit";
 /** Device preferences. Profiles mirror the office rows until that file is written. */
 
 export type Tema = "acik" | "koyu" | "sistem";
-export type AyarSayfa = "ben" | "buro" | "asistan" | "baglanti";
+export type AyarSayfa = "ben" | "buro" | "asistan" | "takvim" | "veri" | "yonetim";
 /** How this computer opens. `sor` shows the choice again. */
 export type Giris = "sor" | "agentsiz" | "anahtar" | "claude" | "deneme";
 export type Hat = "ofis" | "deneme";
@@ -45,7 +45,15 @@ const ANAHTAR = "kcd2:yz";
 const PROFILLER = "kcd2:profiller";
 
 const TEMALAR: readonly Tema[] = ["acik", "koyu", "sistem"];
-const SAYFALAR: readonly AyarSayfa[] = ["ben", "buro", "asistan", "baglanti"];
+const SAYFALAR: readonly AyarSayfa[] = ["ben", "buro", "asistan", "takvim", "veri", "yonetim"];
+/** The page ids of the earlier Ayarlar, so a stored choice or an old address still opens the right group. */
+const ESKI_SAYFA: Readonly<Record<string, AyarSayfa>> = { baglanti: "veri" };
+
+/** A group id as stored or written in an address, old ones included; null when it is none. */
+export function sayfaOku(deger: unknown): AyarSayfa | null {
+  if (typeof deger !== "string") return null;
+  return (SAYFALAR as readonly string[]).includes(deger) ? (deger as AyarSayfa) : (ESKI_SAYFA[deger] ?? null);
+}
 const GIRISLER: readonly Giris[] = ["sor", "agentsiz", "anahtar", "claude", "deneme"];
 const EPOSTA = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -74,7 +82,7 @@ export function tercihOkuMetin(metin: string | null): Tercih {
     return {
       tema: biri(TEMALAR, o.tema, VARSAYILAN.tema),
       kilit: typeof kilit === "number" && Number.isInteger(kilit) && kilit >= 1 && kilit <= 240 ? kilit : VARSAYILAN.kilit,
-      sayfa: biri(SAYFALAR, o.sayfa, VARSAYILAN.sayfa),
+      sayfa: sayfaOku(o.sayfa) ?? VARSAYILAN.sayfa,
       saglayici: saglayiciAdi(o.saglayici) ?? VARSAYILAN.saglayici,
       giris: biri(GIRISLER, o.giris, VARSAYILAN.giris),
       kisi: eposta(o.kisi) ?? "",

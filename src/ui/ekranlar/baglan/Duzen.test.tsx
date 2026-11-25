@@ -47,6 +47,8 @@ describe("Tablo düzeni panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Tablo düzenini denetle" }));
     });
+    // the files, the confirmation and the result are in the window
+    fireEvent.click(await screen.findByRole("button", { name: "Ayrıntı ve güncelleme" }));
     const kutu = await screen.findByLabelText(/Onaylamak için kısa adınızı yazın \(AY\)/);
     fireEvent.change(kutu, { target: { value: "SK" } });
     await act(async () => {
@@ -68,6 +70,7 @@ describe("Tablo düzeni panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Tablo düzenini denetle" }));
     });
+    fireEvent.click(await screen.findByRole("button", { name: "Ayrıntı ve güncelleme" }));
     expect(await screen.findByText(/önce kimin çalıştığını seçin/)).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Düzen onayı" })).toBeNull();
   });

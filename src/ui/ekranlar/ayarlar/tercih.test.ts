@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { anahtarGecerli, apiEkle, profilGiris, saglayiciAdi, tercihOkuMetin } from "./tercih";
+import { anahtarGecerli, apiEkle, profilGiris, saglayiciAdi, sayfaOku, tercihOkuMetin } from "./tercih";
+
+describe("sayfaOku", () => {
+  it("knows the six groups and the old Bağlantı ve durum id", () => {
+    for (const g of ["ben", "buro", "asistan", "takvim", "veri", "yonetim"]) expect(sayfaOku(g)).toBe(g);
+    expect(sayfaOku("baglanti")).toBe("veri");
+    expect(sayfaOku("yok")).toBeNull();
+    expect(tercihOkuMetin('{"sayfa":"baglanti"}').sayfa).toBe("veri");
+  });
+});
 
 describe("tercihOkuMetin", () => {
   it("starts light, with a 15 minute lock", () => {

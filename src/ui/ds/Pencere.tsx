@@ -14,9 +14,10 @@ function kayitliBoy(ad: string): { en: number; boy: number } | null {
 /**
  * The one pop-up window of the program: a title, a close button, a body that scrolls, and a corner the lawyer drags to
  * resize it. The size a person gives a window is kept on that device under the window's title. Escape and a click
- * outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click.
+ * outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click. `alt` is a footer that stays at
+ * the bottom of the window (the buttons of a tool that belong to the whole window).
  */
-export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", disKapatir = true }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: "dar" | "orta" | "genis"; disKapatir?: boolean }) {
+export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", disKapatir = true, alt }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: "dar" | "orta" | "genis"; disKapatir?: boolean; alt?: ReactNode }) {
   const kutu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = kutu.current;
@@ -52,6 +53,7 @@ export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "orta", 
           <button type="button" className="btn ghost icon" aria-label="Pencereyi kapat" title="Kapat (Esc)" onClick={onKapat}>✕</button>
         </header>
         <div className="pencere-g">{children}</div>
+        {alt ? <footer className="pencere-a">{alt}</footer> : null}
       </div>
     </div>
   );

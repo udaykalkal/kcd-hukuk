@@ -2,6 +2,7 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { DosyaIcerik } from "../../../oturum/baglan";
 import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
+import { Kart, Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 const DOSYA_AD: Record<string, string> = {
@@ -11,6 +12,9 @@ const DOSYA_AD: Record<string, string> = {
   uygulama: "Uygulama kayıtları",
   gelir: "Gelir",
 };
+
+/** A card lists at most this many lines on the page; the rest is one click away. */
+const KART_SATIRI = 5;
 
 function dosyaAdi(rol: string): string {
   return DOSYA_AD[rol] ?? (rol.startsWith("masraf:") ? `Masraf ${rol.slice(7)}` : rol);
@@ -55,20 +59,25 @@ function KuruRapor({ r }: { r: Rapor }) {
       setKopyalandi(false);
     }
   }
+  const fazla = Math.max(0, r.sorunTurleri.length - KART_SATIRI) + Math.max(0, sorunlu.length - KART_SATIRI);
   return (
-    <section aria-label="Kuru bağlantı raporu">
-      <h3>Kuru bağlantı raporu</h3>
-      <p className="small">{r.toplam.dosya} dosya · {r.toplam.tablo} tablo · {r.toplam.satir} satır · {r.toplam.sorun} bulgu</p>
+    <Kart
+      baslik="Veri bulguları"
+      etiket="Kuru bağlantı raporu"
+      aciklama="Okunurken bulunan sorunların türü ve sayısı. Hücre değeri içermez; olduğu gibi destek ekibine gönderilebilir."
+      durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} tablo · ${r.toplam.satir} satır · ${r.toplam.sorun} bulgu`}
+      dugmeler={<button type="button" className="btn ghost" onClick={() => void kopyala()}>Raporu kopyala</button>}
+    >
       {r.sorunTurleri.length === 0 ? <p className="small muted">Okumada sorun bulunmadı.</p> : (
         <ul className="set-list">
-          {r.sorunTurleri.map((t) => (
+          {r.sorunTurleri.slice(0, KART_SATIRI).map((t) => (
             <li key={t.tur} className="set-row"><span className="set-n">{SORUN_METNI[t.tur] ?? t.tur}</span><span className="set-status">{t.sayi}</span></li>
           ))}
         </ul>
       )}
       {sorunlu.length > 0 ? (
         <ul className="set-list">
-          {sorunlu.map((t) => (
+          {sorunlu.slice(0, KART_SATIRI).map((t) => (
             <li key={`${t.dosya}/${t.ad}`} className="set-row">
               <span className="set-n">{t.ad}</span>
               <span className="set-status">
@@ -78,17 +87,17 @@ function KuruRapor({ r }: { r: Rapor }) {
           ))}
         </ul>
       ) : null}
+      {fazla > 0 ? <p className="small muted">{fazla} satır daha var; tamamı “Raporu kopyala” ile alınır.</p> : null}
       {r.taninmayan.length > 0 ? <p className="small">Tanınmayan ayar anahtarı: {r.taninmayan.join(", ")}</p> : null}
       {r.masrafRaporu ? <p className="small">Masraf defteri: {r.masrafRaporu.okunan} satır · {r.masrafRaporu.emekli} emekli · {r.masrafRaporu.numarasiz} numarasız</p> : null}
-      <button type="button" className="btn ghost sm" onClick={() => void kopyala()}>Raporu kopyala</button>
-      {kopyalandi === true ? <span role="status" className="small"> Kopyalandı.</span> : null}
-      {kopyalandi === false ? <span role="alert" className="small bad"> Kopyalanamadı; rapor ekranda.</span> : null}
-    </section>
+      {kopyalandi === true ? <span role="status" className="small">Kopyalandı.</span> : null}
+      {kopyalandi === false ? <span role="alert" className="small bad">Kopyalanamadı; rapor ekranda.</span> : null}
+    </Kart>
   );
 }
 
 /**
- * The connect panel (docs/spec/oturum.md §1): choose the connection file once, press «Tablolara bağlan», watch the
+ * The connect cards (docs/spec/oturum.md §1): choose the connection file once, press «Tablolara bağlan», watch the
  * strip tick, then say who is at the keyboard. E-mail and password select the person; they do not authenticate.
  */
 export function BaglanPaneli() {
@@ -96,35 +105,40 @@ export function BaglanPaneli() {
   const [baglanti, setBaglanti] = useState("");
   const [eposta, setEposta] = useState("");
   const [sifre, setSifre] = useState("");
+  const [tumu, setTumu] = useState(false);
   const okunuyor = o.asama === "okunuyor";
   const m = o.magaza;
   const rapor = useSorgu(DURUM);
 
   if (!o.isaretci) {
     return (
-      <section className="card" aria-label="Bağlantı dosyası">
-        <div className="card-h"><h2 className="card-t">Bağlantı dosyasını seçin</h2></div>
-        <div className="card-b">
-          <p className="small muted">Bu bilgisayar bağlantı dosyasını henüz bilmiyor. Dosyanın bağlantısını yapıştırın.</p>
-          <input className="input" aria-label="Bağlantı dosyası bağlantısı" placeholder="https://docs.google.com/spreadsheets/d/…" value={baglanti} onChange={(e) => setBaglanti(e.target.value)} />
-          <button type="button" className="btn primary" onClick={() => void o.islem.dosyaSec(baglanti)}>Seç</button>
-          {o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
-        </div>
-      </section>
+      <Kart baslik="Bağlantı dosyasını seçin" etiket="Bağlantı dosyası" aciklama="Bu bilgisayar bağlantı dosyasını henüz bilmiyor. Dosyanın bağlantısını yapıştırın." dugmeler={<button type="button" className="btn primary" onClick={() => void o.islem.dosyaSec(baglanti)}>Seç</button>}>
+        <input className="input" aria-label="Bağlantı dosyası bağlantısı" placeholder="https://docs.google.com/spreadsheets/d/…" value={baglanti} onChange={(e) => setBaglanti(e.target.value)} />
+        {o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
+      </Kart>
     );
   }
 
+  // a failed file comes first so it is not hidden behind the fifth line
+  const dosyalar = m ? Object.values(m.dosyalar).sort((a, b) => Number(b.hata !== null) - Number(a.hata !== null)) : [];
+  const gorunen = dosyalar.slice(0, KART_SATIRI);
+  const toplamSatir = dosyalar.reduce((n, d) => n + satirSayisi(d), 0);
+  const yeniden = () => void o.islem.baglan();
+
   return (
-    <section className="card" aria-label="Tablolara bağlan">
-      <div className="card-h">
-        <h2 className="card-t">Tablolara bağlan</h2>
-        <span className="grow" />
-        <span className="small muted">Bağlantı dosyası …{o.isaretci.id.slice(-6)}</span>
-      </div>
-      <div className="card-b">
-        <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>
-          {m ? "Yeniden oku" : "Tablolara bağlan"}
-        </button>
+    <>
+      <Kart
+        baslik="Tablolara bağlan"
+        aciklama={`Ofis tablolarını bu bilgisayara okur; okuma hiçbir şey yazmaz. Bağlantı dosyası …${o.isaretci.id.slice(-6)}`}
+        dugmeler={
+          <>
+            <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>
+              {m ? "Yeniden oku" : "Tablolara bağlan"}
+            </button>
+            {dosyalar.length > KART_SATIRI ? <button type="button" className="btn ghost" onClick={() => setTumu(true)}>Tüm tablolar ({dosyalar.length})</button> : null}
+          </>
+        }
+      >
         {okunuyor ? <p role="status" className="small">Okunuyor · {o.ilerleme?.okunan ?? 0} / {o.ilerleme?.toplam || "—"}</p> : null}
         {o.asama === "ulasilamadi" ? <p role="alert" className="small bad">Tablolara ulaşılamadı. {o.red ? hataMetni(o.red.kod, o.red.p) : ""}</p> : null}
         {o.asama === "kaynak_yok" ? <p role="alert" className="small bad">{hataMetni("giris_yok")}</p> : null}
@@ -134,15 +148,18 @@ export function BaglanPaneli() {
         {m ? (
           <>
             <p role="status" className="small">Tablolara bağlı.</p>
+            <p className="small muted">{dosyalar.length} dosya · {toplamSatir} satır</p>
             <ul className="set-list">
-              {Object.values(m.dosyalar).map((d) => (
-                <DosyaSatiri key={d.rol} d={d} onYeniden={() => void o.islem.baglan()} />
+              {gorunen.map((d) => (
+                <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />
               ))}
             </ul>
-            <KuruRapor r={rapor} />
           </>
         ) : null}
-        {m && !o.profil ? (
+      </Kart>
+      {m ? <KuruRapor r={rapor} /> : null}
+      {m && !o.profil ? (
+        <Kart baslik="Kim çalışıyor?" etiket="Kim çalışıyor" aciklama="E-posta ve şifre yalnız kişiyi seçer; giriş sayılmaz.">
           <form
             aria-label="Kim çalışıyor"
             onSubmit={(e) => {
@@ -151,21 +168,27 @@ export function BaglanPaneli() {
               setSifre("");
             }}
           >
-            <h3>Kim çalışıyor?</h3>
-            <p className="small muted">E-posta ve şifre yalnız kişiyi seçer; giriş sayılmaz.</p>
             <input className="input" type="email" autoComplete="off" aria-label="E-posta" placeholder="E-posta" value={eposta} onChange={(e) => setEposta(e.target.value)} />
             <input className="input" type="password" autoComplete="off" aria-label="Şifre" placeholder="Şifre" value={sifre} onChange={(e) => setSifre(e.target.value)} />
             <button type="submit" className="btn primary">Seç</button>
             {o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
           </form>
-        ) : null}
-        {o.profil ? (
-          <p className="small">
-            Çalışan: <b>{o.profil.kisa}</b>{" "}
-            <button type="button" className="btn ghost sm" onClick={() => void o.islem.profiliDegistir()}>Profili değiştir</button>
-          </p>
-        ) : null}
-      </div>
-    </section>
+        </Kart>
+      ) : null}
+      {o.profil ? (
+        <Kart baslik="Çalışan" aciklama="Bu bilgisayarda kimin adına yazıldığı." dugmeler={<button type="button" className="btn ghost" onClick={() => void o.islem.profiliDegistir()}>Profili değiştir</button>}>
+          <p className="small">Çalışan: <b>{o.profil.kisa}</b></p>
+        </Kart>
+      ) : null}
+      {tumu ? (
+        <Pencere baslik="Okunan tablolar" boyut="orta" onKapat={() => setTumu(false)}>
+          <ul className="set-list ayar-pencere-liste">
+            {dosyalar.map((d) => (
+              <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />
+            ))}
+          </ul>
+        </Pencere>
+      ) : null}
+    </>
   );
 }

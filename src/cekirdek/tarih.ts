@@ -47,6 +47,12 @@ export function uzunTarih(simdi: Date): string {
   return UZUN.format(simdi);
 }
 
+/** An ISO day ("2026-11-24", a time after it is ignored) as the lawyer writes it, "24.11.2026"; anything else is returned as it is. */
+export function gunMetni(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
 export interface Gun {
   iso: IsoTarih;
   kisa: string;

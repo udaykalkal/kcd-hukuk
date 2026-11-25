@@ -9,6 +9,7 @@ import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
 import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
+import type { AracDepo } from "../ds";
 import { useOturum, useSorgu } from "../kancalar";
 import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
@@ -51,6 +52,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [adres, setAdres] = useState(() => location.hash);
   const [tercih, setTercih] = useState<Tercih>(() => tercihYukle());
   const [anahtarVar, setAnahtarVar] = useState(() => anahtarVarMi());
+  // the last run of each Ayarlar tool, kept in memory for as long as this page is open
+  const aracDepo = useRef<AracDepo>(new Map());
   const [dar, setDar] = useState(rayOku);
   const [ara, setAra] = useState(false);
   const [sorgu, setSorgu] = useState("");
@@ -257,7 +260,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           </header>
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
-              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={okuma !== null} onTercih={setTercih} onAnahtar={setAnahtarVar} />
+              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={okuma !== null} onTercih={setTercih} onAnahtar={setAnahtarVar} aracDepo={aracDepo.current} />
             ) : (
               <Sayfa key={tercih.kisi} yer={yer} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
             )}

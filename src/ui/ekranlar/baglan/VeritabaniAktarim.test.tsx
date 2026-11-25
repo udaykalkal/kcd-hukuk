@@ -13,6 +13,7 @@ import { VeritabaniAktarimPaneli } from "./VeritabaniAktarim";
 afterEach(cleanup);
 
 const DAVALAR = "DAVALAR"; // katman: baslik-degil
+const PENCERE = "Veritabanına aktarım (deneme)";
 
 /** Dosyalar with capital letters and a name that may be two people, so the report has lines to show. */
 const kirli: Satir[] = [
@@ -28,17 +29,29 @@ const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
     </OturumSaglayici>,
   );
 
+/** The card is on the page; its "Aç" opens the window of the tool. */
 const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonetici?: boolean } = {}) => {
   const kapi = ek.kapi === undefined ? dbKapisiSahte() : ek.kapi;
   const k = await kur({}, undefined, { ...(ek.dava ? { dava: ek.dava } : {}), ...(kapi ? { veritabani: kapi } : {}), yonetici: ek.yonetici ?? true });
   ac(k.o);
   await screen.findByRole("region", { name: "Veritabanına aktarım" });
+  fireEvent.click(screen.getByRole("button", { name: "Aç" }));
+  await screen.findByRole("dialog", { name: PENCERE });
   return { ...k, kapi: kapi as SahteDbKapisi };
 };
 
 const onizle = async () => {
   fireEvent.click(screen.getByRole("button", { name: "Önizle" }));
-  await screen.findByRole("list", { name: "Türe göre kayıt sayısı" });
+  await screen.findByRole("table", { name: "Türe göre kayıt sayısı" });
+};
+
+const sekme = (ad: string) => fireEvent.click(screen.getByRole("tab", { name: new RegExp(`^${ad}`) }));
+
+/** The Veritabanı tab, where the write is. */
+const yazSekmesi = () => fireEvent.click(screen.getByRole("tab", { name: "Veritabanı" }));
+const yaz = () => {
+  fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
+  fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
 };
 
 describe("Veritabanına aktarım: who sees it", () => {
@@ -51,7 +64,7 @@ describe("Veritabanına aktarım: who sees it", () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: false });
     ac(k.o);
     await waitFor(() => expect(screen.queryByRole("region", { name: "Veritabanına aktarım" })).toBeNull());
-    expect(screen.queryByRole("button", { name: "Önizle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
   });
 
   it("a host with no key store (so no way to know) does not show it either", async () => {
@@ -61,74 +74,99 @@ describe("Veritabanına aktarım: who sees it", () => {
     expect(screen.queryByRole("region", { name: "Veritabanına aktarım" })).toBeNull();
   });
 
-  it("a yönetici sees the titled panel with a labelled date, today by default", async () => {
-    await hazir();
-    expect(screen.getByRole("heading", { name: "Veritabanına aktarım (deneme)" })).toBeTruthy();
-    const gun = screen.getByLabelText("Devir günü") as HTMLInputElement;
+  it("a yönetici sees a card with one line and one button; the window holds a labelled date, today by default", async () => {
+    const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true });
+    ac(k.o);
+    const kart = await screen.findByRole("region", { name: "Veritabanına aktarım" });
+    expect(within(kart).getByRole("heading", { name: "Veritabanına aktarım" })).toBeTruthy();
+    expect(kart.textContent).toContain("Henüz önizlenmedi");
+    expect(kart.textContent).toContain("Henüz yazılmadı");
+    expect(within(kart).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByLabelText("Devir günü")).toBeNull();
+    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    const gun = (await screen.findByLabelText("Devir günü")) as HTMLInputElement;
     expect(gun.type).toBe("date");
     expect(gun.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
 describe("Veritabanına aktarım: preview", () => {
-  it("shows the counts per kind and writes nothing", async () => {
+  it("shows the counts per kind in a two-column table and writes nothing", async () => {
     const { sheets, kapi } = await hazir({ dava: kirli });
     const once = JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR));
     await onizle();
-    const liste = within(screen.getByRole("list", { name: "Türe göre kayıt sayısı" }));
-    expect(liste.getByText("Dosyalar").parentElement?.textContent).toMatch(/\d+ kayıt/);
-    expect(liste.getByText("Müvekkiller")).toBeTruthy();
-    expect(liste.getByText("Kişiler")).toBeTruthy();
+    const tablo = within(screen.getByRole("table", { name: "Türe göre kayıt sayısı" }));
+    expect(tablo.getByText("Dosyalar").parentElement?.textContent).toMatch(/\d+/);
+    expect(tablo.getAllByRole("columnheader")).toHaveLength(2);
+    expect(tablo.getByText("Müvekkiller")).toBeTruthy();
+    expect(tablo.getByText("Kişiler")).toBeTruthy();
     expect(screen.getByText(/Önizleme hazır: \d+ kayıt/)).toBeTruthy();
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
     expect(kapi?.istekler).toEqual([]);
   });
 
-  it("shows the totals, split by kind with counts first, each kind opening to its lines old → new", async () => {
+  it("shows the totals as five small cards and the seven tabs", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    const ozet = within(screen.getByRole("list", { name: "Rapor özeti" }));
-    expect(ozet.getAllByText("Düzeltilen değerler")[0]?.parentElement?.textContent).toMatch(/\d+/);
-    expect(ozet.getByText(/Mahkeme: \d+/)).toBeTruthy();
-    expect(screen.queryByRole("list", { name: "Düzeltilen değerler: türler" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
-    expect(screen.getByRole("list", { name: "Düzeltilen değerler: türler" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler: Mahkeme" }));
-    const satirlar = within(screen.getByRole("list", { name: "Düzeltilen değerler: Mahkeme" }));
-    expect(satirlar.getByText(/D-0201 · merci: ISTANBUL 23 IS MAH\. → İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Gizle Düzeltilen değerler" }));
-    expect(screen.queryByRole("list", { name: "Düzeltilen değerler: türler" })).toBeNull();
+    for (const ad of ["düzeltilen", "karar bekleyen", "ada göre bağlanan", "ekip dışı yazan", "kopuk bağlantı / yinelenen / atlanan"]) {
+      expect(screen.getByText(ad).parentElement?.querySelector("b")?.textContent).toMatch(/\d/);
+    }
+    const sekmeler = within(screen.getByRole("tablist", { name: "Aktarım raporu" })).getAllByRole("tab").map((t) => t.textContent);
+    expect(sekmeler).toHaveLength(7);
+    for (const ad of ["Özet", "Düzeltmeler", "Karar bekleyenler", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
+      expect(sekmeler.some((s) => (s ?? "").startsWith(ad))).toBe(true);
+    }
   });
 
-  it("the questions are grouped by kind of question, with counts", async () => {
+  it("the corrections are filtered by kind and shown old → new", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    expect(within(screen.getByRole("list", { name: "Rapor özeti" })).getByText(/İki kişi olabilecek ad: 1/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler" }));
-    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler: İki kişi olabilecek ad" }));
+    sekme("Düzeltmeler");
+    fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "Mahkeme" } });
+    const satirlar = within(screen.getByRole("list", { name: "Düzeltilen değerler" }));
+    expect(satirlar.getByText(/D-0201 · merci: ISTANBUL 23 IS MAH\. → İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
+  });
+
+  it("the questions are grouped by kind of question, then by value, with counts", async () => {
+    await hazir({ dava: kirli });
+    await onizle();
+    sekme("Karar bekleyenler");
+    expect(within(screen.getByRole("list", { name: "Karar bekleyenler" })).getByText(/İki kişi olabilecek ad/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Göster İki kişi olabilecek ad" }));
     // the distinct values come first, with their row counts; the lines only when a value is opened
-    const degerler = within(screen.getByRole("list", { name: "Karar bekleyenler: İki kişi olabilecek ad: değerler" }));
+    const degerler = within(screen.getByRole("list", { name: "İki kişi olabilecek ad: değerler" }));
     expect(degerler.getByText("1- ALİ VELİ 2- AYŞE VELİ: 1 satır")).toBeTruthy();
     expect(screen.queryByText(/D-0202 · karsi/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler: İki kişi olabilecek ad: 1- ALİ VELİ 2- AYŞE VELİ" }));
+    fireEvent.click(screen.getByRole("button", { name: "Göster İki kişi olabilecek ad: 1- ALİ VELİ 2- AYŞE VELİ" }));
     expect(screen.getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
   });
 
-  it("a Drive link or a date that only changes its storage form is counted under Biçim çevirileri, not listed as a correction", async () => {
+  it("storage-form changes are one muted line with Turkish names, and not listed as corrections", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    expect(screen.getByText(/Biçim çevirileri: \d+/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
-    expect(screen.queryByRole("button", { name: /Göster Düzeltilen değerler: Biçim/ })).toBeNull();
+    const satir = screen.getByText(/Biçim çevirileri: \d/);
+    expect(satir.textContent).not.toMatch(/\b(bag|secim|sayi|evetHayir|paraBirimi|tarihSaat) \d/);
+    expect(satir.textContent).toMatch(/bağlantı \d|seçim \d|sayı \d|tarih \d|tutar \d/);
+    sekme("Düzeltmeler");
+    expect(screen.queryByRole("option", { name: /Biçim/ })).toBeNull();
   });
 
-  it("shows only the first 50 lines of a long kind and says where the rest is", async () => {
+  it("a long kind is paged 50 a page and can be searched", async () => {
     await hazir({ dava: cok });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
-    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler: Mahkeme" }));
-    expect(within(screen.getByRole("list", { name: "Düzeltilen değerler: Mahkeme" })).getAllByRole("listitem")).toHaveLength(50);
-    expect(screen.getByText(/İlk 50 satır gösterildi/)).toBeTruthy();
+    sekme("Düzeltmeler");
+    fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "Mahkeme" } });
+    expect(within(screen.getByRole("list", { name: "Düzeltilen değerler" })).getAllByRole("listitem")).toHaveLength(50);
+    expect(screen.getByText(/Sayfa 1 \/ 2/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sonraki" }));
+    const ikinci = within(screen.getByRole("list", { name: "Düzeltilen değerler" })).getAllByRole("listitem").length;
+    expect(ikinci).toBeGreaterThan(0);
+    expect(ikinci).toBeLessThan(50);
+    fireEvent.change(screen.getByLabelText("Düzeltilen değerler: ara"), { target: { value: "D-0307" } });
+    const l = within(screen.getByRole("list", { name: "Düzeltilen değerler" })).getAllByRole("listitem");
+    expect(l.length).toBeGreaterThan(0);
+    expect(l.every((li) => (li.textContent ?? "").includes("D-0307"))).toBe(true);
+    expect(screen.queryByText(/Sayfa \d+ \//)).toBeNull();
   });
 
   it("the empty collections are listed with the reason", async () => {
@@ -142,34 +180,55 @@ describe("Veritabanına aktarım: preview", () => {
   it("there is one Deneme veritabanına yaz, not two", async () => {
     await hazir();
     await onizle();
+    yazSekmesi();
     expect(screen.getAllByText("Deneme veritabanına yaz")).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Deneme veritabanına yaz" })).toHaveLength(1);
   });
 
-  it("a group with no lines has nothing to open", async () => {
+  it("the other findings come under one tab, and a group with no lines says Yok.", async () => {
     await hazir();
     await onizle();
-    expect(screen.queryByRole("button", { name: /Göster Atlanan satırlar/ })).toBeNull();
+    sekme("Diğer bulgular");
+    expect(screen.getByText(/Atlanan satırlar/)).toBeTruthy();
+    expect(screen.getAllByText("Yok.").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("list", { name: "Atlanan satırlar" })).toBeNull();
   });
 
   it("shows the three short lists, with Yok. where empty", async () => {
     await hazir();
     await onizle();
+    sekme("Kısa listeler");
     expect(screen.getByText(/Süresi son 30 günde dolmuş/)).toBeTruthy();
     expect(screen.getByText(/Günü son 14 günde geçmiş/)).toBeTruthy();
     expect(screen.getByText(/sonucu girilmemiş duruşmalar/)).toBeTruthy();
     expect(screen.getAllByText("Yok.").length).toBeGreaterThan(0);
   });
 
-  it("a different devir günü changes the preview", async () => {
+  it("a different devir günü changes the preview, and the card says it in GG.AA.YYYY", async () => {
     await hazir();
-    fireEvent.change(screen.getByLabelText("Devir günü"), { target: { value: "2030-01-01" } });
+    fireEvent.change(screen.getByLabelText("Devir günü"), { target: { value: "2030-01-31" } });
     await onizle();
     expect(screen.getByText(/Önizleme hazır/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
+    expect(screen.getByText(/devir günü 31\.01\.2030/)).toBeTruthy();
   });
 
-  it("builds the report as a file in the page, no server", async () => {
+  it("closing the window and opening it again shows the same preview, without running it again", async () => {
     await hazir({ dava: kirli });
+    await onizle();
+    sekme("Düzeltmeler");
+    fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText(/Son önizleme: \d+ kayıt/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Aç" }));
+    expect(await screen.findByText(/Önizleme hazır: \d+ kayıt/)).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Düzeltmeler/ }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();
+  });
+
+  it("builds the report as a file in the page, no server; the button is in the window's footer", async () => {
+    await hazir({ dava: kirli });
+    expect(screen.queryByRole("button", { name: "Raporu indir" })).toBeNull();
     await onizle();
     let blob: Blob | null = null;
     const olustur = vi.fn((b: Blob) => ((blob = b), "blob:rapor"));
@@ -179,7 +238,9 @@ describe("Veritabanına aktarım: preview", () => {
     const tikla = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
       indirilen = this.download;
     });
-    fireEvent.click(screen.getByRole("button", { name: "Raporu indir" }));
+    const dugme = screen.getByRole("button", { name: "Raporu indir" });
+    expect(dugme.closest("footer")).toBeTruthy();
+    fireEvent.click(dugme);
     expect(tikla).toHaveBeenCalledTimes(1);
     expect(indirilen).toMatch(/^aktarim-raporu-\d{4}-\d{2}-\d{2}\.json$/);
     expect(iptal).toHaveBeenCalled();
@@ -195,6 +256,7 @@ describe("Veritabanına aktarım: write", () => {
   it("asks first: how many records go where, and that the tables do not change", async () => {
     const { kapi } = await hazir();
     await onizle();
+    yazSekmesi();
     fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
     const onay = within(screen.getByRole("group", { name: "Yazmayı onayla" }));
     expect(onay.getByText(/\d+ kayıt deneme veritabanına yazılacak\. Tablolardaki hiçbir şey değişmez/)).toBeTruthy();
@@ -204,16 +266,18 @@ describe("Veritabanına aktarım: write", () => {
     expect(kapi?.istekler).toEqual([]);
   });
 
-  it("writes after the yes, and tells the result; the tables are untouched", async () => {
+  it("writes after the yes, and tells the result; the tables are untouched; the card keeps the last write", async () => {
     const { kapi, sheets } = await hazir({ dava: kirli });
     const once = JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR));
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     expect(await screen.findByText(/Tüm kayıtlar deneme veritabanına yazıldı: \d+/)).toBeTruthy();
     expect(kapi?.kayitlar.dosyalar?.has("D-0201")).toBe(true);
     expect(kapi?.kayitlar.kisiler?.has("AY")).toBe(true);
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
+    fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
+    expect(screen.getByText(/Son yazma: tamamlandı/)).toBeTruthy();
   });
 
   it("shows the progress while it runs, and a stop button", async () => {
@@ -230,8 +294,8 @@ describe("Veritabanına aktarım: write", () => {
     };
     await hazir({ kapi });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     await waitFor(() => expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy());
     await waitFor(() => expect(screen.getByText(/^[^\d]+\d+ \/ \d+$/)).toBeTruthy());
     expect((screen.getByRole("button", { name: "Önizle" }) as HTMLButtonElement).disabled).toBe(true);
@@ -254,8 +318,8 @@ describe("Veritabanına aktarım: write", () => {
     };
     await hazir({ kapi });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     fireEvent.click(await screen.findByRole("button", { name: "Durdur" }));
     (birakilan as (() => void) | null)?.();
     expect(await screen.findByText(/Durduruldu/)).toBeTruthy();
@@ -267,8 +331,8 @@ describe("Veritabanına aktarım: write", () => {
   it("when the day's allowance is too small it says so and writes nothing", async () => {
     const { kapi } = await hazir({ kapi: dbKapisiSahte({ sinir: 5 }) });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     expect(await screen.findByText(/bugünkü kalan yazma hakkını \(5\) aşıyor/)).toBeTruthy();
     expect(kapi?.istekler).toEqual([]);
   });
@@ -276,8 +340,8 @@ describe("Veritabanına aktarım: write", () => {
   it("then it can write what the allowance allows, explains the day's limit and offers tomorrow's resume", async () => {
     const { kapi } = await hazir({ kapi: dbKapisiSahte({ sinir: 20 }) });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     fireEvent.click(await screen.findByRole("button", { name: "Bugün yazılabilenleri yaz" }));
     expect(await screen.findByText(/Bugünkü yazma hakkı doldu/)).toBeTruthy();
     expect(screen.getByText(/Yarın «Kaldığı yerden devam et»/)).toBeTruthy();
@@ -290,8 +354,8 @@ describe("Veritabanına aktarım: write", () => {
     kapi.hataKoy("db_gunluk_sinir", 1, { kalan: "0" });
     await hazir({ kapi });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     expect(await screen.findByText(/Bugünkü yazma hakkı doldu/)).toBeTruthy();
   });
 
@@ -300,14 +364,15 @@ describe("Veritabanına aktarım: write", () => {
     kapi.hataKoy("db_yetki_yok");
     await hazir({ kapi });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     expect(await screen.findByText(/durdu .*Sunucunun veritabanına erişim izni yok/)).toBeTruthy();
   });
 
   it("a page with no database door says so and offers no write", async () => {
     await hazir({ kapi: null });
     await onizle();
+    yazSekmesi();
     expect(screen.getByText(/veritabanına bağlı değil/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Deneme veritabanına yaz" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Veritabanında ne var?" })).toBeNull();
@@ -315,28 +380,35 @@ describe("Veritabanına aktarım: write", () => {
 });
 
 describe("Veritabanına aktarım: Veritabanında ne var?", () => {
+  const satirlar = (): HTMLElement[] => within(screen.getByRole("table", { name: "Veritabanındaki kayıt sayısı" })).getAllByRole("row").slice(1);
+
   it("shows the database's counts beside the preview's, and the day's allowance", async () => {
     await hazir({ dava: kirli, kapi: dbKapisiSahte({ baslangicSayilari: { dosyalar: 1 } }) });
     await onizle();
+    yazSekmesi();
     fireEvent.click(screen.getByRole("button", { name: "Veritabanında ne var?" }));
-    const liste = within(await screen.findByRole("list", { name: "Veritabanındaki kayıt sayısı" }));
-    expect(liste.getByText("Dosyalar").parentElement?.textContent).toMatch(/Önizleme: \d+ · Veritabanında: 1/);
+    await screen.findByRole("table", { name: "Veritabanındaki kayıt sayısı" });
+    const dosyalar = satirlar().find((r) => within(r).queryByText("Dosyalar"));
+    const h = within(dosyalar as HTMLElement).getAllByRole("cell");
+    expect(h[1]?.textContent).toMatch(/^\d+$/);
+    expect(h[2]?.textContent).toBe("1");
     expect(screen.getByText(/Bugünkü yazma hakkı: 0 yazıldı · 20000 kaldı/)).toBeTruthy();
   });
 
-  it("works without a preview, and after a write the two sides agree", async () => {
+  it("works without a preview (the Veritabanı tab alone), and after a write the two sides agree", async () => {
     await hazir();
+    expect(screen.getAllByRole("tab")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Veritabanında ne var?" }));
     expect(await screen.findByText(/Bugünkü yazma hakkı: 0 yazıldı/)).toBeTruthy();
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: "Evet, yaz" }));
+    yazSekmesi();
+    yaz();
     await screen.findByText(/Tüm kayıtlar/);
     fireEvent.click(screen.getByRole("button", { name: "Veritabanında ne var?" }));
-    const liste = within(await screen.findByRole("list", { name: "Veritabanındaki kayıt sayısı" }));
-    for (const li of liste.getAllByRole("listitem")) {
-      const m = /Önizleme: (\d+) · Veritabanında: (\d+)/.exec(li.textContent ?? "");
-      expect(m?.[1]).toBe(m?.[2]);
+    await waitFor(() => expect(satirlar().length).toBeGreaterThan(0));
+    for (const r of satirlar()) {
+      const h = within(r).getAllByRole("cell");
+      expect(h[1]?.textContent).toBe(h[2]?.textContent);
     }
   });
 

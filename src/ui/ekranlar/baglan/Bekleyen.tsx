@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { BekleyenEylem } from "../../../oturum/bekleyen";
-import { Pencere } from "../../ds";
+import { Kart, Pencere } from "../../ds";
 import { useBekleyen, useOturum } from "../../kancalar";
 
 const ETIKET: Record<BekleyenEylem, string> = {
@@ -17,35 +17,53 @@ const ETIKET: Record<BekleyenEylem, string> = {
  */
 export function BekleyenPaneli({ simdi }: { simdi: () => number }) {
   const b = useBekleyen(simdi);
+  const [tumu, setTumu] = useState(false);
   if (b.sayi === 0) return null;
   const ilkler = new Map(b.satirlar.map((s) => [s.id, s]));
+  const KART_SATIRI = 5;
+  // the lines that carry buttons come first, so what a person can act on is never hidden behind the fifth line
+  const eyleme = (s: (typeof b.satirlar)[number]): number => (s.eylemler.length > 0 && ilkler.get(s.id) === s ? 0 : 1);
+  const kartSatirlari = [...b.satirlar].sort((x, y) => eyleme(x) - eyleme(y)).slice(0, KART_SATIRI);
+
+  const liste = (satirlar: typeof b.satirlar) => (
+    <ul className="set-list">
+      {satirlar.map((s, i) => (
+        <li key={`${s.id}-${i}`} className="set-row">
+          <span className="set-n">{s.kayitNo} · {s.alan}{s.yeniDeger ? ` → ${s.yeniDeger}` : ""}</span>
+          <span className="set-status">{s.nedenMetni}</span>
+          {ilkler.get(s.id) === s || s.eylemler.length === 0
+            ? s.eylemler.map((e) => (
+                <button key={e} type="button" className="btn ghost sm" onClick={() => void b.eylem(e, s.id)}>
+                  {e === "vazgec" && b.onay === s.id ? "Emin misiniz? Bir kez daha basın" : ETIKET[e]}
+                </button>
+              ))
+            : null}
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
-    <section className="card" aria-label="Yazılmayı bekleyenler">
-      <div className="card-h">
-        <h2 className="card-t">Yazılmayı bekleyenler<span className="count">{b.sayi}</span></h2>
-      </div>
-      <div className="card-b">
-        {!b.kalici ? <p role="alert" className="small bad">Bu liste yalnız bu sayfanın belleğinde. Sayfayı kapatmayın.</p> : null}
-        <ul className="set-list">
-          {b.satirlar.map((s, i) => (
-            <li key={`${s.id}-${i}`} className="set-row">
-              <span className="set-n">{s.kayitNo} · {s.alan}{s.yeniDeger ? ` → ${s.yeniDeger}` : ""}</span>
-              <span className="set-status">{s.nedenMetni}</span>
-              {ilkler.get(s.id) === s || s.eylemler.length === 0
-                ? s.eylemler.map((e) => (
-                    <button key={e} type="button" className="btn ghost sm" onClick={() => void b.eylem(e, s.id)}>
-                      {e === "vazgec" && b.onay === s.id ? "Emin misiniz? Bir kez daha basın" : ETIKET[e]}
-                    </button>
-                  ))
-                : null}
-            </li>
-          ))}
-        </ul>
-        {b.mesaj ? <p role="alert" className="small bad">{b.mesaj}</p> : null}
-        <button type="button" className="btn ghost sm" onClick={() => void navigator.clipboard?.writeText(b.kopya())}>Listeyi kopyala</button>
-      </div>
-    </section>
+    <Kart
+      baslik="Yazılmayı bekleyenler"
+      aciklama="Tabloya ulaşmayan değişiklikler; her birinin nedeni ve yapılabilecek işlem yanında."
+      durum={`${b.sayi} değişiklik bekliyor`}
+      dugmeler={
+        <>
+          <button type="button" className="btn ghost" onClick={() => void navigator.clipboard?.writeText(b.kopya())}>Listeyi kopyala</button>
+          {b.satirlar.length > KART_SATIRI ? <button type="button" className="btn ghost" onClick={() => setTumu(true)}>Tüm satırlar ({b.satirlar.length})</button> : null}
+        </>
+      }
+    >
+      {!b.kalici ? <p role="alert" className="small bad">Bu liste yalnız bu sayfanın belleğinde. Sayfayı kapatmayın.</p> : null}
+      {liste(kartSatirlari)}
+      {b.mesaj ? <p role="alert" className="small bad">{b.mesaj}</p> : null}
+      {tumu ? (
+        <Pencere baslik="Yazılmayı bekleyenler: tümü" boyut="genis" onKapat={() => setTumu(false)}>
+          {liste(b.satirlar)}
+        </Pencere>
+      ) : null}
+    </Kart>
   );
 }
 

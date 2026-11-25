@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kurusOku, kurusTopla, liraMetni, type Kurus } from "./para";
-import { bugun, guncellemeDamgasi, hafta, saatOku, tarihOku, uzunTarih } from "./tarih";
+import { bugun, guncellemeDamgasi, gunMetni, hafta, saatOku, tarihOku, uzunTarih } from "./tarih";
 import { hataMetni } from "./hata";
 
 const k = (n: number) => n as Kurus;
@@ -77,6 +77,15 @@ describe("hafta", () => {
     ]);
     expect(gunler[6]?.bugunMu).toBe(true);
     expect(gunler[5]?.haftaSonu).toBe(true);
+  });
+});
+
+describe("gunMetni", () => {
+  it("writes an ISO day the way the lawyer reads it and leaves anything else alone", () => {
+    expect(gunMetni("2026-11-24")).toBe("24.11.2026");
+    expect(gunMetni("2026-11-24T10:00:00")).toBe("24.11.2026");
+    expect(gunMetni("24.11.2026")).toBe("24.11.2026");
+    expect(gunMetni("")).toBe("");
   });
 });
 
