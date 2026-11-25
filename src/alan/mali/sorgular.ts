@@ -1,3 +1,4 @@
+import { trKarsilastir } from "../../cekirdek/sirala";
 import { kayitAnahtari } from "../../cekirdek/kayit";
 import { gorunenTaraf } from "../yazim";
 import { ayOku, ayinSonGunu } from "../../cekirdek/donem";
@@ -291,7 +292,7 @@ export function grupla(g: MaliGirdi, s: MaliSecenek, tur: GrupTuru): GrupSonucu 
   };
   const hepsi = [...gruplar.entries()].map(([a, x]) => satirKur(a, x));
   const bos = hepsi.find((r) => r.anahtar === "") ?? null;
-  const satirlar = hepsi.filter((r) => r.anahtar !== "").sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+  const satirlar = hepsi.filter((r) => r.anahtar !== "").sort((a, b) => trKarsilastir(a.ad, b.ad));
   const toplam = [...satirlar, ...(bos ? [bos] : [])].reduce<GrupSatiri>(
     (t, r) => ({
       ...t,
@@ -338,7 +339,7 @@ export function kategoriyeGore(g: MaliGirdi, s: MaliSecenek): { satirlar: Katego
     x.gider += m.gider;
     h.set(a, x);
   }
-  const satirlar = [...h.values()].sort((a, b) => b.gider - a.gider || a.kategori.localeCompare(b.kategori, "tr"));
+  const satirlar = [...h.values()].sort((a, b) => b.gider - a.gider || trKarsilastir(a.kategori, b.kategori));
   return { satirlar, toplam: toplaSayi(satirlar, (x) => x.gider) };
 }
 

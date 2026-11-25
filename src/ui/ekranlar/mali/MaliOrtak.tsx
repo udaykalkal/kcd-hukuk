@@ -1,3 +1,4 @@
+import { trKarsilastir } from "../../../cekirdek/sirala";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
@@ -5,6 +6,7 @@ import { csvMetni } from "../../../cekirdek/csv";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
+import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
@@ -51,7 +53,7 @@ export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): Filtr
   const say = (l: readonly string[]): { deger: string; adet: number }[] => {
     const h = new Map<string, number>();
     for (const x of l) h.set(x, (h.get(x) ?? 0) + 1);
-    return [...h.entries()].sort(([a], [b]) => a.localeCompare(b, "tr")).map(([deger, adet]) => ({ deger, adet }));
+    return [...h.entries()].sort(([a], [b]) => trKarsilastir(a, b)).map(([deger, adet]) => ({ deger, adet }));
   };
   const muv = girdi?.muvekkiller ?? [];
   const sor = [...muv.map((m) => m.sorumlu.trim()), ...(girdi?.tahsilatlar ?? []).map((t) => t.sorumlu.trim()), ...(girdi?.masraflar ?? []).map((x) => x.sorumlu.trim())].filter(Boolean);
@@ -126,7 +128,7 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
   const tutar = (s: MaliSatir): string => paraMetni({ [s.kod]: s.tutar });
   const indir = () => csvIndir("mali-satirlar.csv", csvMetni(["Tarih", "Tür", "Kayıt", "Müvekkil", "Dosya", "Açıklama", "Tutar", "Sayılmaz"], satirlar.map((s) => [gunMetni(s.tarih, s.ay), s.tur, s.kayitNo, s.ad, s.dosyaNo, s.aciklama, tutar(s), s.sayilmaz ? "evet" : ""])));
   return (
-    <Pencere baslik={baslik} altBaslik={`${satirlar.length.toLocaleString("tr-TR")} kayıt`} boyut="genis" onKapat={onKapat} alt={<><span className="small grow">Toplam: <Tutar p={toplam} /></span><button type="button" className="btn" onClick={indir}>CSV indir</button><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
+    <Pencere baslik={baslik} altBaslik={`${satirlar.length.toLocaleString("tr-TR")} kayıt`} boyut="L" onKapat={onKapat} alt={<><span className="small grow">Toplam: <Tutar p={toplam} /></span><button type="button" className="btn" onClick={indir}>CSV indir</button><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
       <SayfaliListe
         etiket={baslik}
         ogeler={satirlar}
@@ -154,4 +156,9 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
       />
     </Pencere>
   );
+}
+
+/** The small lock that says amounts stay on this screen; beside the period select, once per tab. */
+export function MaliKilit() {
+  return <span className="mali-kilit" role="img" title="Tutarlar bu ekranda kalır, modele gitmez." aria-label="Tutarlar bu ekranda kalır, modele gitmez."><Ikon ad="lock" sm /></span>;
 }

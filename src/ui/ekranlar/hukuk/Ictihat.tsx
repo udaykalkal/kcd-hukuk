@@ -121,7 +121,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
       <div className="card-b ic-ekran">
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} />
         {kaynaklar && (!ofis || yonetici) && yonetimAcik ? (
-          <Pencere baslik="İçtihat kaynakları (yönetici)" onKapat={() => setYonetimAcik(false)} boyut="genis">
+          <Pencere baslik="İçtihat kaynakları (yönetici)" onKapat={() => setYonetimAcik(false)} boyut="L">
             <Kaynaklar plug={plug} kaynaklar={kaynaklar} yenile={() => void yenile()} ofis={ofis} />
           </Pencere>
         ) : null}

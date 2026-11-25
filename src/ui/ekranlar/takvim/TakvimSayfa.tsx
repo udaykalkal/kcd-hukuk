@@ -261,7 +261,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
         </Pencere>
       ) : null}
       {gunPen ? (
-        <Pencere baslik={`${gunAdi(gunPen.gun)} ${gunMetni(gunPen.gun)}`} onKapat={() => setGunPen(null)} boyut="dar">
+        <Pencere baslik={`${gunAdi(gunPen.gun)} ${gunMetni(gunPen.gun)}`} onKapat={() => setGunPen(null)} boyut="S">
           <div className="tkv-gun-liste">
             {gunPen.ogeler.map((x) => <OgeDugmesi key={x.id} oge={x} uyarilar={uyarilar.get(x.id) ?? []} onAc={ogeAc} />)}
           </div>

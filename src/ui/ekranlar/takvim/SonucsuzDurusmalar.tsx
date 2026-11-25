@@ -25,7 +25,7 @@ export function SonucsuzPenceresi({ sonuc, yazabilir, buYil, onSonuc, onKapat }:
   const [eskiDahil, setEskiDahil] = useState(sonuc.yeni.length === 0);
   const liste = eskiDahil ? [...sonuc.yeni, ...sonuc.eski] : sonuc.yeni;
   return (
-    <Pencere baslik="Sonuç bekleyen duruşmalar" boyut="genis" onKapat={onKapat}>
+    <Pencere baslik="Sonuç bekleyen duruşmalar" boyut="L" onKapat={onKapat}>
       {sonuc.eski.length > 0 ? (
         <p className="small">
           Bir yıldan eski: {sonuc.eski.length.toLocaleString("tr-TR")}{" "}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { OtomatikGrupSonucu } from "../../../alan/eslesmemis";
 import { Ikon } from "../../app/Ikon";
 import { SatirKaynagi } from "./SatirKaynagi";
+import { SatirTablosu } from "./SatirTablosu";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 
 export type OtoTur = "tahsilat" | "masraf" | "anlasma" | "dosya";
@@ -36,19 +37,7 @@ function OtoGrup({ s, turGoster, yazabilir, mesgul, onDogru, onYanlis }: { s: Ot
       </div>
       {ilk && !satirlar ? <SatirKaynagi s={ilk} tamSatir /> : null}
       {satirlar ? (
-        <table className="ayar-tablo es-satirlar" aria-label={`${g.etiket} satırları`}>
-          <thead><tr><th scope="col">Tarih</th><th scope="col" className="sag">Tutar</th><th scope="col">Açıklama</th><th scope="col">Dosya</th></tr></thead>
-          <tbody>
-            {g.satirlar.map((r) => (
-              <tr key={r.kayitNo}>
-                <td>{r.tarih ?? ""}</td>
-                <td className="sag es-tutar">{tutarMetni(r.tutar)}</td>
-                <td>{r.aciklama ?? ""}<SatirKaynagi s={r} tamSatir={false} /></td>
-                <td>{r.dosya ?? ""}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <SatirTablosu ad="otomatik" etiket={`${g.etiket} satırları`} satirlar={g.satirlar} />
       ) : null}
     </li>
   );

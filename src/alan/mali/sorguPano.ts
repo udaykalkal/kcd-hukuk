@@ -1,3 +1,4 @@
+import { trKarsilastir } from "../../cekirdek/sirala";
 import { ayinSonGunu } from "../../cekirdek/donem";
 import { ayaGore, maliOzet, muvekkileGore, satirlar, TRY } from "./sorgular";
 import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim, TahsilatGirdi } from "./tip";
@@ -136,7 +137,7 @@ export function enCokOdeyenler(g: MaliGirdi, s: MaliSecenek, n: number): { topla
   const hepsi = r.satirlar
     .map((x) => ({ anahtar: x.anahtar, ad: x.ad, muvekkilNo: x.muvekkilNo, tutar: lira(x.tahsilat) }))
     .filter((x) => x.tutar > 0)
-    .sort((a, b) => b.tutar - a.tutar || a.ad.localeCompare(b.ad, "tr"));
+    .sort((a, b) => b.tutar - a.tutar || trKarsilastir(a.ad, b.ad));
   const ilk = hepsi.slice(0, Math.max(0, n));
   const kalan = hepsi.slice(Math.max(0, n));
   const dt = kalan.reduce((t, x) => t + x.tutar, 0);
@@ -285,8 +286,8 @@ export function alacakYasi(hareketler: readonly Hareket[], bugun: string): Yas {
       bakiyeler.push({ muv, ad: k.ad, bakiye: -borc, enEskiGun: enEski });
     } else if (avans > 0) bakiyeler.push({ muv, ad: k.ad, bakiye: avans, enEskiGun: null });
   }
-  musteriler.sort((a, b) => b.borc - a.borc || a.ad.localeCompare(b.ad, "tr"));
-  bakiyeler.sort((a, b) => a.bakiye - b.bakiye || a.ad.localeCompare(b.ad, "tr"));
+  musteriler.sort((a, b) => b.borc - a.borc || trKarsilastir(a.ad, b.ad));
+  bakiyeler.sort((a, b) => a.bakiye - b.bakiye || trKarsilastir(a.ad, b.ad));
   const kovalar = musteriler.reduce<[number, number, number]>((t, m) => [t[0] + m.kovalar[0], t[1] + m.kovalar[1], t[2] + m.kovalar[2]], [0, 0, 0]);
   return { musteriler, kovalar, toplamBorc: musteriler.reduce((t, m) => t + m.borc, 0), doksandanEski: musteriler.filter((m) => m.kovalar[2] > 0 && (m.enEskiGun === null || m.enEskiGun > 90)).length, bakiyeler };
 }

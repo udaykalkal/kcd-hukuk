@@ -1,10 +1,11 @@
+import { trKarsilastir } from "../../../cekirdek/sirala";
 import { useMemo, useState, type ReactNode } from "react";
 import { ayaGore, grupla, paraBirlestir } from "../../../alan/mali/sorgular";
 import type { AyaSatiri, GrupSatiri, MaliGirdi, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
 import { FiltreCipleri, etkinFiltreler } from "../ortak/FiltrePaneli";
 import { ListeCubugu } from "../ortak/ListeCubugu";
-import { DonemSecici, MaliFiltre, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
+import { DonemSecici, MaliFiltre, MaliKilit, SatirlarPenceresi, Tutar, csvIndir, filtreGruplari, muvAdresi } from "./MaliOrtak";
 import { ayAdi, kurusMetni, lira, paraMetni, sonMetni, type ChipId, type GorunumId, type MaliDurum } from "./maliDurum";
 
 type Ozel = "toplam" | "bos" | undefined;
@@ -142,8 +143,8 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
     return [...l].sort((a, b) => {
       const x = kolon.deger(a);
       const y = kolon.deger(b);
-      const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "tr");
-      return c * yon || gorunum.ad(a).localeCompare(gorunum.ad(b), "tr");
+      const c = typeof x === "number" && typeof y === "number" ? x - y : trKarsilastir(String(x), String(y));
+      return c * yon || trKarsilastir(gorunum.ad(a), gorunum.ad(b));
     });
   }, [gorunum, durum.ara, durum.chip, durum.azalan, g, kolon, bir]);
 
@@ -168,7 +169,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
         sira={{ deger: kolon?.id ?? "", secenekler: kolonlar.map((k) => ({ id: k.id, ad: `Sırala: ${k.ad}` })), onDegis: (id) => guncelle({ sira: id, azalan: id !== "ad" && id !== "ay" }) }}
         ekstra={
           <div className="mali-ekstra">
-            <DonemSecici durum={durum} guncelle={guncelle} />
+            <DonemSecici durum={durum} guncelle={guncelle} /><MaliKilit />
             <select className="dl2-sira" aria-label="Görünüm" value={g} onChange={(e) => { const y = e.target.value as GorunumId; guncelle({ gorunum: y, sira: y === "ay" ? "ay" : "tahsilat", azalan: y !== "ay", chip: "hepsi" }); }}>
               {(Object.keys(SIRA_ADI) as GorunumId[]).map((k) => <option key={k} value={k}>{SIRA_ADI[k]}</option>)}
             </select>

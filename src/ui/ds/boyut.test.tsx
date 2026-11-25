@@ -160,8 +160,8 @@ describe("Takvim saat yüksekliği", () => {
 });
 
 describe("Pencere boyut sınıfları", () => {
-  it("S, M, L and XL give a size class; the old words map onto S, M, L", () => {
-    const sinif = (b: "S" | "M" | "L" | "XL" | "dar" | "orta" | "genis") => {
+  it("S, M, L and XL give a size class", () => {
+    const sinif = (b: "S" | "M" | "L" | "XL") => {
       const { unmount } = render(<Pencere baslik="Deneme" boyut={b} onKapat={() => undefined}>x</Pencere>);
       const c = screen.getByRole("dialog").className;
       unmount();
@@ -171,8 +171,6 @@ describe("Pencere boyut sınıfları", () => {
     expect(sinif("M")).toContain("pw-m");
     expect(sinif("L")).toContain("pw-l");
     expect(sinif("XL")).toContain("pw-xl");
-    expect(sinif("dar")).toContain("pw-s");
-    expect(sinif("genis")).toContain("pw-l");
     render(<Pencere baslik="Varsayılan" onKapat={() => undefined} alt={<button type="button">Kaydet</button>}>x</Pencere>);
     expect(screen.getByRole("dialog", { name: "Varsayılan" }).className).toContain("pw-m");
     expect(screen.getByRole("button", { name: "Kaydet" }).closest("footer")).toBeTruthy();

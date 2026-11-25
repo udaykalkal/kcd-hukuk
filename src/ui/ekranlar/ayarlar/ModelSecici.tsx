@@ -40,7 +40,7 @@ function TumModeller({ gruplar, secili, onSec, onKapat }: { gruplar: readonly Mo
   const [kadar, setKadar] = useState<Record<string, number>>({});
   const q = katla(ara);
   return (
-    <Pencere baslik="Tüm modeller" onKapat={onKapat} boyut="orta">
+    <Pencere baslik="Tüm modeller" onKapat={onKapat} boyut="M">
       <input className="input" type="search" aria-label="Model ara" placeholder="Model ara: ad, sağlayıcı, kimlik" value={ara} onChange={(e) => setAra(e.target.value)} autoFocus />
       <div className="mm-gruplar">
         {gruplar.map((g) => {

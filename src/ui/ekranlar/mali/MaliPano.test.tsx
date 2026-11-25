@@ -25,7 +25,7 @@ const TAHSILAT: readonly (readonly string[])[] = [
   ["01.11.2026", "", "Kurgu Ltd", "M-0001", "500,00", "Silindi"],
 ];
 
-async function hazir(haric: readonly string[] = []): Promise<SahteOturum> {
+async function hazir(haric: readonly string[] = [], masrafBagli = false): Promise<SahteOturum> {
   const t = sahteOturum({ haric });
   if (!haric.includes(GELIR)) TAHSILAT.forEach(([tarih, ay, ad, no, net, durum], i) => {
     const s = i + 2;
@@ -38,6 +38,7 @@ async function hazir(haric: readonly string[] = []): Promise<SahteOturum> {
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 19, durum ?? "");
   });
   t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 2, 2, "01.02.2026");
+  if (masrafBagli) for (let r = 2; r <= 12; r++) t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", r, 3, "M-0001");
   // a masraf of the same client, next to the avans of the ledger's first row (which has no müvekkil)
   t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 1, "X-0002-k7z");
   t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 2, "12.03.2026");
@@ -149,6 +150,16 @@ describe("Mali › Özet", () => {
     fireEvent.click(es);
     expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
     expect(location.hash).toContain("p=eslesmemis");
+  });
+
+  it("the Masraf tab counts masraf rows only: with none unmatched there is no button and no sentence, while Gelir still has its own", async () => {
+    ac(await hazir([], true));
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    expect(await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Masraf" }));
+    await screen.findByRole("region", { name: "Masraf kartları" });
+    expect(screen.queryByRole("button", { name: /^Eşleşmemiş/ })).toBeNull();
+    expect(screen.queryByText(/Bütün satırlar bir müvekkile bağlı/)).toBeNull();
   });
 
   it("an empty period says what to do instead of showing zeros", async () => {

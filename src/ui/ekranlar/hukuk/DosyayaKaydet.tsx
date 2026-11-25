@@ -19,7 +19,7 @@ export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kay
   const komut = useKomut();
   const [secim, setSecim] = useState<Secim | null>(null);
   return (
-    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false} boyut="orta">
+    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false} boyut="M">
       <form
         aria-label={baslik}
         onSubmit={(e) => {

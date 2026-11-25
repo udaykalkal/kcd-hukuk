@@ -20,7 +20,7 @@ export function OgePenceresi({ oge, simdi, onKapat }: { oge: TakvimOgesi; simdi:
     );
   }
   return (
-    <Pencere baslik={TUR_ADI[oge.tur]} onKapat={onKapat} boyut="dar">
+    <Pencere baslik={TUR_ADI[oge.tur]} onKapat={onKapat} boyut="S">
       {kunye}
       <dl className="tkv-ayrinti">
         <dt>Gün</dt>
