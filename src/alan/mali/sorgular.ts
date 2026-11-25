@@ -1,5 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
-import { ayOku, ayinSonGunu } from "./ay";
+import { ayOku, ayinSonGunu } from "./sorguAy";
 import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOzet, MaliSatir, MaliSecenek, MasrafGirdi, Para, Secim, TahsilatGirdi, TaksitOzeti } from "./tip";
 
 /**

@@ -12,7 +12,8 @@ import { DosyaBilgiler } from "./DosyaBilgiler";
 import { klasorAdresi } from "./DriveListesi";
 import { NedenFormu } from "./NedenFormu";
 import { BilgilerSekmesi } from "./MuvekkilBilgiler";
-import { BelgelerSekmesi, DosyalarSekmesi, IsSekmesi, MaliSekmesi, TakvimSekmesi } from "./MuvekkilSekmeleri";
+import { MaliSekmesi } from "./MuvekkilMali";
+import { BelgelerSekmesi, DosyalarSekmesi, IsSekmesi, TakvimSekmesi } from "./MuvekkilSekmeleri";
 import { muvekkilOzeti } from "./MuvekkilVeri";
 
 const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";

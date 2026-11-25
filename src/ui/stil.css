@@ -2,6 +2,7 @@
 @import "./gorunum/components.css";
 @import "./gorunum/shell.css";
 @import "./gorunum/screens.css";
+@import "./gorunum/mali.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }

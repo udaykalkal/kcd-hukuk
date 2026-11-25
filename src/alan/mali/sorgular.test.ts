@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ayOku, ayinSonGunu } from "./ay";
+import { ayOku, ayinSonGunu } from "./sorguAy";
 import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, neviyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 

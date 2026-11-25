@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  history.replaceState(null, "", "#mali");
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const GELIR = SAHTE_DOSYA.gelir ?? "";
+const MASRAF = SAHTE_DOSYA.masraf ?? "";
+/** [tarih, ay, müvekkil, no, net, durum]: a dated row, last year's, a month-only row with no müvekkil no, and a removed one. */
+const TAHSILAT: readonly (readonly string[])[] = [
+  ["10.03.2026", "", "Kurgu Ltd", "M-0001", "10.000,00", "Geçerli"],
+  ["05.03.2025", "", "Kurgu Ltd", "M-0001", "2.000,00", "Geçerli"],
+  ["", "Şubat 2026", "Haksan", "", "17.600,00", "Geçerli"],
+  ["01.11.2026", "", "Kurgu Ltd", "M-0001", "500,00", "Silindi"],
+];
+
+async function hazir(haric: readonly string[] = []): Promise<SahteOturum> {
+  const t = sahteOturum({ haric });
+  if (!haric.includes(GELIR)) TAHSILAT.forEach(([tarih, ay, ad, no, net, durum], i) => {
+    const s = i + 2;
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-000${i + 1}`);
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 2, tarih ?? "");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 3, ay ?? "");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 4, ad ?? "");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 5, no ?? "");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 8, net ?? "");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 19, durum ?? "");
+  });
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 2, 2, "01.02.2026");
+  // a masraf of the same client, next to the avans of the ledger's first row (which has no müvekkil)
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 1, "X-0002-k7z");
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 2, "12.03.2026");
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 3, "M-0001");
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 6, "Harç");
+  t.sheets.elleYaz(MASRAF, "MASRAF DEFTERİ", 3, 9, "1.200,00");
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+const kart = async (ad: RegExp) => screen.findByRole("button", { name: ad });
+const donem = (id: string) => fireEvent.change(screen.getByLabelText("Dönem"), { target: { value: id } });
+
+describe("Mali › Özet", () => {
+  it("shows the cards of the chosen period and changes with it (an AY-only row counts in its month, a removed row nowhere)", async () => {
+    ac(await hazir());
+    expect(await kart(/^Tahsilat \(net\).*: 27\.600,00 TL/)).toBeTruthy();
+    donem("gecenYil");
+    expect(await kart(/^Tahsilat \(net\).*: 2\.000,00 TL/)).toBeTruthy();
+    donem("tumu");
+    expect(await kart(/^Tahsilat \(net\).*: 29\.600,00 TL/)).toBeTruthy();
+    donem("buAy");
+    expect(await kart(/^Tahsilat \(net\).*: —/)).toBeTruthy();
+    expect(location.hash).toContain("d=buAy");
+  });
+
+  it("a card opens the rows behind it, searchable, with the total and a CSV button", async () => {
+    ac(await hazir());
+    fireEvent.click(await kart(/^Tahsilat \(net\)/));
+    const p = await screen.findByRole("dialog", { name: "Tahsilat (net)" });
+    expect(within(p).getByText("Şubat 2026")).toBeTruthy();
+    expect(within(p).getByText("10.03.2026")).toBeTruthy();
+    expect(within(p).getByRole("button", { name: "CSV indir" })).toBeTruthy();
+    expect(p.textContent).toContain("Toplam: 27.600,00 TL");
+    fireEvent.change(within(p).getByLabelText("Tahsilat (net): ara"), { target: { value: "haksan" } });
+    expect(within(p).queryByText("10.03.2026")).toBeNull();
+    expect(within(p).getByText("Şubat 2026")).toBeTruthy();
+    fireEvent.click(within(p).getByRole("button", { name: "Kapat" }));
+    expect(screen.queryByRole("dialog", { name: "Tahsilat (net)" })).toBeNull();
+  });
+
+  it("the Eşleşmemiş card is in front: the rows with no müvekkil, with their money, and a way to match them", async () => {
+    ac(await hazir());
+    const k = await screen.findByRole("region", { name: "Eşleşmemiş kayıtlar" });
+    expect(k.textContent).toContain("1 tahsilat");
+    expect(k.textContent).toContain("17.600,00 TL");
+    expect(k.textContent).toContain("1 masraf");
+    expect(within(k).getByRole("link", { name: "Eşleştir" }).getAttribute("href")).toBe("#mali?s=eslesmemis");
+  });
+
+  it("the month chart exposes its numbers as a table, with last year beside", async () => {
+    ac(await hazir());
+    const k = await screen.findByRole("region", { name: "Aylara göre tahsilat" });
+    expect(within(k).getByRole("img", { name: /Aylara göre tahsilat\./ })).toBeTruthy();
+    fireEvent.click(within(k).getByRole("button", { name: "Tablo olarak göster" }));
+    const t = within(k).getByRole("table", { name: "Aylara göre tahsilat (tablo)" });
+    expect(within(t).getByText("Şub 26")).toBeTruthy();
+    expect(t.textContent).toContain("17.600,00 TL");
+    expect(t.textContent).toContain("Bir yıl önce");
+  });
+
+  it("a bar of the chart opens its month's rows", async () => {
+    ac(await hazir());
+    const k = await screen.findByRole("region", { name: "Aylara göre tahsilat" });
+    fireEvent.click(within(k).getByRole("button", { name: /^Şub 26: 17\.600,00 TL/ }));
+    const p = await screen.findByRole("dialog", { name: "Tahsilat · Şubat 2026" });
+    expect(p.textContent).toContain("Haksan");
+  });
+
+  it("the biggest müvekkiller are drawn as bars with their share", async () => {
+    ac(await hazir());
+    const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
+    expect(within(k).getByRole("button", { name: /^Kurgu Ltd \(%/ })).toBeTruthy();
+  });
+
+  it("an empty period says what to do instead of showing zeros", async () => {
+    ac(await hazir());
+    donem("aralik");
+    fireEvent.change(screen.getByLabelText("Başlangıç günü"), { target: { value: "2020-01-01" } });
+    fireEvent.change(screen.getByLabelText("Bitiş günü"), { target: { value: "2020-01-31" } });
+    expect(await screen.findByRole("button", { name: /^Tahsilat \(net\).*: —/ })).toBeTruthy();
+    expect(location.hash).toContain("bas=2020-01-01");
+  });
+
+  it("a person the Gelir file is not shared with sees no amount", async () => {
+    ac(await hazir([GELIR]));
+    expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Tahsilat \(net\)/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Müvekkile göre" }));
+    expect(await screen.findByText("Gelir tabloları okunamadı")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("27.600,00");
+  });
+
+  it("not connected: nothing is invented", () => {
+    ac(sahteOturum());
+    expect(screen.getByText("Önce tablolara bağlanın.")).toBeTruthy();
+  });
+});
+
+describe("Mali › Müvekkile göre", () => {
+  async function tablo() {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Müvekkile göre" }));
+    return await screen.findByRole("table", { name: "Müvekkile göre" });
+  }
+  const adlar = (t: HTMLElement) => within(t).getAllByRole("row").slice(1, -1).map((r) => r.textContent ?? "");
+
+  it("lists the müvekkil, the Eşleşmemiş row last and a totals row that equals the Özet card", async () => {
+    const t = await tablo();
+    const s = adlar(t);
+    expect(s[0]).toContain("Kurgu Ltd");
+    expect(s[s.length - 1]).toContain("Eşleşmemiş");
+    const son = within(t).getAllByRole("row").slice(-1)[0] as HTMLElement;
+    expect(son.textContent).toContain("Toplam");
+    expect(son.textContent).toContain("27.600,00 TL");
+    expect(within(t).getByRole("link", { name: /Eşleşmemiş — eşleştir/ }).getAttribute("href")).toBe("#mali?s=eslesmemis");
+    fireEvent.click(screen.getByRole("tab", { name: "Özet" }));
+    expect(await kart(/^Tahsilat \(net\).*: 27\.600,00 TL/)).toBeTruthy();
+  });
+
+  it("a müvekkil's name links to its page on the Mali tab", async () => {
+    const t = await tablo();
+    expect(within(t).getByRole("link", { name: "Kurgu Ltd" }).getAttribute("href")).toBe("#dosyalar?m=M-0001&s=mali");
+  });
+
+  it("the Eşleşmemiş row is a real row: the 17.600,00 TL is on it", async () => {
+    const t = await tablo();
+    const es = adlar(t).find((x) => x.includes("Eşleşmemiş")) ?? "";
+    expect(es).toContain("17.600,00 TL");
+    expect(es).toContain("500,00 TL");
+  });
+
+  it("sorts by a column header and keeps the order in the address", async () => {
+    const t = await tablo();
+    fireEvent.click(within(t).getByRole("button", { name: "Masraf" }));
+    expect(location.hash).toContain("o=masraf");
+    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("descending");
+    fireEvent.click(within(t).getByRole("button", { name: /Masraf/ }));
+    expect(within(t).getByRole("columnheader", { name: /Masraf/ }).getAttribute("aria-sort")).toBe("ascending");
+    expect(location.hash).toContain("y=a");
+  });
+
+  it("filters by search and by chip: borçlu keeps the client who owes, alacaklı drops it", async () => {
+    const t = await tablo();
+    fireEvent.click(screen.getByRole("button", { name: "Alacaklı" }));
+    expect(adlar(t).some((x) => x.includes("Kurgu Ltd"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Borçlu" }));
+    expect(adlar(t).some((x) => x.includes("Kurgu Ltd"))).toBe(true);
+    expect(location.hash).toContain("c=borclu");
+    fireEvent.click(screen.getByRole("button", { name: "Tümü" }));
+    fireEvent.change(screen.getByLabelText("Tabloda ara"), { target: { value: "zzz" } });
+    expect(adlar(t).some((x) => x.includes("Kurgu Ltd"))).toBe(false);
+    expect(screen.getByText(/Toplam satırı dönemin tümünü sayar/)).toBeTruthy();
+  });
+
+  it("a negative balance is in the danger tone and the zero cells read —", async () => {
+    const t = await tablo();
+    const satir = within(t).getByRole("link", { name: "Kurgu Ltd" }).closest("tr") as HTMLElement;
+    expect(satir.querySelector(".mali-eksi")?.textContent).toBe("-1.200,00 TL");
+    expect(satir.textContent).toContain("—");
+  });
+
+  it("the Dosyaya göre and Aya göre views are the same table with other rows; a month cell opens its rows", async () => {
+    await tablo();
+    fireEvent.change(screen.getByLabelText("Görünüm"), { target: { value: "dosya" } });
+    expect(await screen.findByRole("table", { name: "Dosyaya göre" })).toBeTruthy();
+    expect(screen.getByText("Dosyasız")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Görünüm"), { target: { value: "ay" } });
+    const ay = await screen.findByRole("table", { name: "Aya göre" });
+    expect(location.hash).toContain("g=ay");
+    fireEvent.click(within(ay).getAllByRole("button", { name: /17\.600,00 TL/ })[0] as HTMLElement);
+    const p = await screen.findByRole("dialog", { name: "Tahsilat · Şubat 2026" });
+    expect(p.textContent).toContain("Haksan");
+  });
+
+  it("the address brings the same view back", async () => {
+    history.replaceState(null, "", "#mali?s=muvekkil&d=tumu&g=ay");
+    ac(await hazir());
+    expect(await screen.findByRole("table", { name: "Aya göre" })).toBeTruthy();
+    expect((screen.getByLabelText("Dönem") as HTMLSelectElement).value).toBe("tumu");
+  });
+});
+
+describe("Müvekkil page › Mali tab", () => {
+  it("shows the statement from the same queries and downloads it", async () => {
+    history.replaceState(null, "", "#dosyalar?m=M-0001&s=mali");
+    ac(await hazir());
+    const g = await screen.findByRole("group", { name: "Ekstre özeti" });
+    expect(g.textContent).toContain("12.000,00 TL");
+    expect(g.textContent).toContain("1.200,00 TL");
+    expect(g.textContent).toContain("-1.200,00 TL");
+    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).toContain("10.000,00 TL");
+    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).not.toContain("17.600,00 TL");
+    expect(screen.getByRole("button", { name: "Ekstre indir" })).toBeTruthy();
+  });
+});

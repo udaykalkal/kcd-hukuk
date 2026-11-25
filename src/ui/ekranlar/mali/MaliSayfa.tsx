@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
+import { Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
 import { Eslesmemis, useEslesmemisSayisi } from "../ortak/Eslesmemis";
+import { MaliOzet } from "./MaliOzet";
+import { MaliTablo } from "./MaliTablo";
+import { DonemSecici, MaliFiltre, useMaliDurum, useMaliVeri } from "./MaliOrtak";
+import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 
-type Sekme = "Gelir" | "Anlaşmalar" | "Masraf" | "Eşleşmemiş";
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
-
-/** `#mali?e=<name>`: the Müvekkil page's link opens Eşleşmemiş with the search filled. */
-const esOku = (hash: string): string | null => new URLSearchParams(hash.split("?")[1] ?? "").get("e");
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
@@ -25,26 +26,19 @@ const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as 
 export function MaliSayfa({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const komut = useKomut();
-  const [sekme, setSekme] = useState<Sekme>(() => (esOku(location.hash) !== null ? "Eşleşmemiş" : "Gelir"));
+  const [durum, guncelle] = useMaliDurum();
+  const sekme = SEKMELER.find((x) => x.id === durum.sekme)?.ad ?? "Özet";
   const [acik, setAcik] = useState<Acik>(null);
   const [ara, setAra] = useState("");
-  const [esAra, setEsAra] = useState(() => esOku(location.hash) ?? "");
   const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
   const eslesmemisSayi = useEslesmemisSayisi();
-  useEffect(() => {
-    const dinle = () => {
-      const e = esOku(location.hash);
-      if (e === null) return;
-      setEsAra(e);
-      setSekme("Eşleşmemiş");
-    };
-    window.addEventListener("hashchange", dinle);
-    return () => window.removeEventListener("hashchange", dinle);
-  }, []);
+  const esAra = durum.es ?? "";
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
   const g = useMemo(() => (m ? maliGorunumu(m, { bugun, ara }) : null), [m, bugun, ara]);
+  const veri = useMaliVeri(simdi, durum);
+  const panoSekmesi = sekme === "Özet" || sekme === "Müvekkile göre";
   const muvekkiller = g?.muvekkiller ?? [];
   const kapat = () => setAcik(null);
 
@@ -55,20 +49,18 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const masrafListe = g?.masrafListe ?? null;
   const bakiye = g?.bakiye ?? null;
 
-  const dugme = sekme === "Gelir" ? "Tahsilat ekle" : sekme === "Masraf" ? "Masraf ekle" : "Anlaşma ekle";
-  const ac = () => setAcik(sekme === "Gelir" ? { tur: "tahsilat" } : sekme === "Masraf" ? { tur: "masraf" } : { tur: "anlasma" });
+  const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
+  const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
+  const bosPano = veri.girdi !== null && veri.girdi.tahsilatlar.length + veri.girdi.masraflar.length === 0;
 
   return (
     <div className="page mali">
       <div className="tabs-row">
-        <div className="tabs" role="tablist">
-          {((["Gelir", "Anlaşmalar", "Masraf", "Eşleşmemiş"]) as const).map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}{ad === "Eşleşmemiş" && eslesmemisSayi > 0 ? <span className="badge"> {eslesmemisSayi}</span> : null}</button>
-          ))}
-        </div>
+        <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad, ...(x.id === "eslesmemis" && eslesmemisSayi > 0 ? { sayi: eslesmemisSayi } : {}) }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, es: null })} />
       </div>
       <div className="toolbar">
-        {sekme === "Eşleşmemiş" ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
+        {sekme === "Eşleşmemiş" || panoSekmesi ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
+        {sekme === "Özet" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
@@ -79,6 +71,12 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
 
       {!bagli ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} okunmadı</h3><p>Önce tablolara bağlanın.</p></div>
+      ) : panoSekmesi && !veri.okundu ? (
+        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
+      ) : sekme === "Özet" && veri.girdi ? (
+        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} />
+      ) : sekme === "Müvekkile göre" && veri.girdi ? (
+        <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
       ) : sekme === "Eşleşmemiş" ? (
         <Eslesmemis key={esAra} yazabilir={o.profil !== null} ara={esAra} />
       ) : sekme === "Gelir" ? (

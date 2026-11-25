@@ -2,9 +2,12 @@ import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Kurus } from "../cekirdek/para";
 import { anlasmaListesi, gelirDefteri, son12Ay, type GelirVeri } from "../alan/gelir/sorgular";
 import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
+import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
+import type { GrupSatiri, MaliSatir } from "../alan/mali/tip";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
+import { maliGirdisi } from "./maliPano";
 
 const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
 const para = (k: OkunanKayit, alan: string): Kurus => {
@@ -69,6 +72,8 @@ export interface MuvekkilMalisi {
   tahsilatlar: ReturnType<typeof gelirDefteri>["satirlar"];
   /** The client's rows of the masraf ledger and its balance; null when the ledger is not in the read. */
   masraf: { satirlar: ReturnType<typeof masrafDefteri>["satirlar"]; bakiye: Kurus; avans: Kurus; gider: Kurus } | null;
+  /** The client's statement from the Mali queries (all time): the figures per currency and the rows behind each. */
+  ekstre: { ozet: GrupSatiri | null; tahsilat: MaliSatir[]; gider: MaliSatir[]; avans: MaliSatir[] };
 }
 
 /**
@@ -84,7 +89,16 @@ export function muvekkilMalisi(m: Magaza, muvekkilNo: string, bugun: string): Mu
   const bekleyen = anlasmalar.flatMap((a) => a.taksitler).filter((t) => t.durum !== "Ödendi").reduce((s, t) => s + t.tutar, 0);
   const veri = masrafVeriKur(m);
   const defter = veri ? masrafDefteri(veri, { muvekkil: muvekkilNo }) : null;
+  const pano = maliGirdisi(m);
+  const sec = { simdi: bugun };
+  const ekstre = {
+    ozet: grupla(pano, sec, "muvekkil").satirlar.find((x) => x.anahtar === anahtar) ?? null,
+    tahsilat: maliSatirlari(pano, sec, { hedef: "tahsilat", muvekkil: muvekkilNo }),
+    gider: maliSatirlari(pano, sec, { hedef: "gider", muvekkil: muvekkilNo }),
+    avans: maliSatirlari(pano, sec, { hedef: "tahsilEdilen", muvekkil: muvekkilNo }),
+  };
   return {
+    ekstre,
     tahsilEdilen: tahsilatlar.toplam,
     bekleyen: bekleyen as Kurus,
     anlasmalar,
