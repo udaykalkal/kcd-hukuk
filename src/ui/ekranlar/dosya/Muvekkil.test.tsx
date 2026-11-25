@@ -245,6 +245,8 @@ describe("Müvekkil page on a connected session", () => {
     fireEvent.click(screen.getByRole("tab", { name: /^Mali/ }));
     expect(location.hash).toBe("#dosyalar?m=M-0001&s=mali");
     expect(screen.getByText("Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.")).toBeTruthy();
+    const bag = screen.getByRole("link", { name: /Eşleşmemiş kayıtlarda ara: / }) as HTMLAnchorElement;
+    expect(decodeURIComponent(bag.getAttribute("href") ?? "")).toMatch(/^#mali\?e=.+/);
   });
 
   it("Mali counts paid and still-waiting money from the same ledger Mali uses, for this client only", async () => {

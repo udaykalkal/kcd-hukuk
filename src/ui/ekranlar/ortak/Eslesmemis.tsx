@@ -1,41 +1,66 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { baglamaSecenekleri, eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
-import { useOturum, useSorgu, useKomut } from "../../kancalar";
-import { Pencere, SayfaliListe } from "../../ds";
+import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
+import { Ikon } from "../../app/Ikon";
+import { Pencere, Rakam, SayfaliListe } from "../../ds";
+import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 
 type Tur = "tahsilat" | "masraf" | "anlasma" | "dosya";
 type Sonuc = NonNullable<ReturnType<typeof eslesmemisListesi>>;
 type Grup = NonNullable<Sonuc["turler"][Tur]>["gruplar"][number];
+type Sira = "toplam" | "satir" | "ad";
 
-const TUR_ADI: Readonly<Record<Tur, string>> = { tahsilat: "Tahsilatlar", masraf: "Masraflar", anlasma: "Anlaşmalar", dosya: "Dosyalar" };
+const TUR_ADI: Readonly<Record<Tur, string>> = { tahsilat: "Tahsilat", masraf: "Masraf", anlasma: "Anlaşma", dosya: "Dosya" };
 const TURLER: readonly Tur[] = ["tahsilat", "masraf", "anlasma", "dosya"];
 
 /** "1.250,00 TL · 300,00 USD" from kuruş by currency. */
 export const tutarMetni = (t: Record<string, number>): string =>
   Object.entries(t).filter(([, k]) => k !== 0).map(([b, k]) => `${liraMetni(k as never)} ${b === "TRY" ? "TL" : b}`).join(" · ");
 
+const toplamla = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
+  const c = { ...a };
+  for (const [k, v] of Object.entries(b)) c[k] = (c[k] ?? 0) + v;
+  return c;
+};
+
+/** "2019–2026", or the one year. */
+const yilAraligi = (y: readonly string[]): string => (y.length === 0 ? "" : y.length === 1 ? (y[0] ?? "") : `${y[0]}–${y[y.length - 1]}`);
+
 /** How many rows are not tied, for the badge of the Mali tab. */
 export function useEslesmemisSayisi(): number {
   return useSorgu((m) => eslesmemisListesi(m)?.toplamSatir ?? 0);
 }
 
-function BaglaPenceresi({ tur, grup, onKapat }: { tur: Tur; grup: Grup; onKapat: () => void }) {
-  const komut = useKomut();
+/** What a window is about: the rows of one group (or one row), and what the program suggests for them. */
+interface Hedef {
+  kip: "bagla" | "yeni";
+  tur: Tur;
+  etiket: string;
+  kayitNolar: string[];
+  toplam: Record<string, number>;
+  oneri?: { muvekkil: string; aciklama: string };
+}
+
+function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void; onBagla: (muvekkil: string, dosya: string) => void }) {
   const secenekler = useSorgu(baglamaSecenekleri);
   const [ara, setAra] = useState("");
-  const [muvekkil, setMuvekkil] = useState("");
+  const [muvekkil, setMuvekkil] = useState(h.oneri?.muvekkil ?? "");
   const [dosya, setDosya] = useState("");
   const aday = useMemo(() => {
     const a = ara.trim().toLocaleLowerCase("tr");
-    return secenekler.filter((s) => a === "" || `${s.ad} ${s.no}`.toLocaleLowerCase("tr").includes(a)).slice(0, 50);
-  }, [secenekler, ara]);
+    const l = secenekler.filter((s) => a === "" || s.no === muvekkil || `${s.ad} ${s.no}`.toLocaleLowerCase("tr").includes(a));
+    return l.slice(0, 50).concat(l.slice(50).filter((s) => s.no === muvekkil));
+  }, [secenekler, ara, muvekkil]);
   const sec = secenekler.find((s) => s.no === muvekkil);
-  const toplam = tutarMetni(grup.toplam);
+  const toplam = tutarMetni(h.toplam);
   return (
-    <Pencere baslik="Müvekkile bağla" altBaslik={grup.etiket === "" ? "(adsız)" : grup.etiket} onKapat={onKapat} boyut="dar" disKapatir={false}>
-      <p className="small">{grup.satir} satır{toplam !== "" ? ` · ${toplam}` : ""} bu müvekkile bağlanacak.</p>
+    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="dar" disKapatir={false}>
+      <p className="es-ozet-satir" role="status">
+        {h.kayitNolar.length} satır{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
+      </p>
+      {h.oneri ? <p className="small muted">Önerinin nedeni: {h.oneri.aciklama}</p> : null}
       <label className="small" htmlFor="eb-ara">Müvekkil ara</label>
       <input id="eb-ara" className="input" value={ara} onChange={(e) => setAra(e.target.value)} />
       <label className="small" htmlFor="eb-muv">Müvekkil</label>
@@ -43,7 +68,7 @@ function BaglaPenceresi({ tur, grup, onKapat }: { tur: Tur; grup: Grup; onKapat:
         <option value="">Seçin</option>
         {aday.map((s) => <option key={s.no} value={s.no}>{s.ad} · {s.no}</option>)}
       </select>
-      {tur !== "dosya" && sec ? (
+      {h.tur !== "dosya" && sec ? (
         <>
           <label className="small" htmlFor="eb-dosya">Dosya</label>
           <select id="eb-dosya" className="select" value={dosya} onChange={(e) => setDosya(e.target.value)}>
@@ -54,88 +79,176 @@ function BaglaPenceresi({ tur, grup, onKapat }: { tur: Tur; grup: Grup; onKapat:
       ) : null}
       <div className="form-alt">
         <button type="button" className="btn" onClick={onKapat}>Vazgeç</button>
-        <button type="button" className="btn primary" disabled={muvekkil === "" || komut.calisiyor} onClick={() => {
-          void komut.calistir("kayitMuvekkileBagla", { tur, kayitNolar: grup.satirlar.map((s) => s.kayitNo), muvekkil, ...(dosya !== "" ? { dosya } : {}) }).then((y) => { if (y && y.yanit.durum !== "reddedildi") onKapat(); });
-        }}>Bağla</button>
+        <button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button>
       </div>
     </Pencere>
   );
 }
 
-function YeniPenceresi({ tur, grup, onKapat }: { tur: Tur; grup: Grup; onKapat: () => void }) {
-  const komut = useKomut();
+function SatirTablosu({ g, tur, yazabilir, onBagla }: { g: Grup; tur: Tur; yazabilir: boolean; onBagla: (h: Hedef) => void }) {
   return (
-    <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${grup.satir} satır bu müvekkile bağlanacak`} onKapat={onKapat} boyut="dar" disKapatir={false}>
-      <YeniMuvekkilFormu adOn={grup.etiket} onKapat={onKapat} onBitti={({ etkinlik }) => {
-        const no = etkinlik?.split(" · ")[1]?.trim() ?? "";
-        if (no === "") { onKapat(); return; }
-        void komut.calistir("kayitMuvekkileBagla", { tur, kayitNolar: grup.satirlar.map((s) => s.kayitNo), muvekkil: no }).finally(onKapat);
-      }} />
-    </Pencere>
+    <table className="ayar-tablo es-satirlar" aria-label={`${g.etiket} satırları`}>
+      <thead><tr><th scope="col">Tarih</th><th scope="col" className="sag">Tutar</th><th scope="col">Açıklama</th><th scope="col">Dosya</th>{yazabilir ? <th scope="col"><span className="sr-only">Bağla</span></th> : null}</tr></thead>
+      <tbody>
+        {g.satirlar.map((s) => (
+          <tr key={s.kayitNo}>
+            <td>{s.tarih ?? ""}</td>
+            <td className="sag es-tutar">{tutarMetni(s.tutar)}</td>
+            <td>{s.aciklama ?? ""}</td>
+            <td>{s.dosya ?? ""}</td>
+            {yazabilir ? <td><button type="button" className="btn ghost sm es-btn" onClick={() => onBagla({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar })}>Bağla</button></td> : null}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function GrupSatiri({ tur, g, yazabilir }: { tur: Tur; g: Grup; yazabilir: boolean }) {
-  const komut = useKomut();
-  const [acik, setAcik] = useState<"bagla" | "yeni" | null>(null);
+function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: boolean; ac: (h: Hedef) => void }) {
   const [satirlar, setSatirlar] = useState(false);
-  const toplam = tutarMetni(g.toplam);
+  const hedef = (kip: Hedef["kip"], oneri?: boolean): Hedef => ({ kip, tur, etiket: g.etiket, kayitNolar: g.satirlar.map((s) => s.kayitNo), toplam: g.toplam, ...(oneri && g.oneri ? { oneri: { muvekkil: g.oneri.muvekkil, aciklama: g.oneri.aciklama } } : {}) });
   return (
-    <li className="ayar-satir">
-      <div>
-        <strong>{g.etiket === "" ? "(adsız)" : g.etiket}</strong> · {g.satir} satır{toplam !== "" ? ` · ${toplam}` : ""}{g.yillar.length > 0 ? ` · ${g.yillar.join(", ")}` : ""}
-        {g.oneri ? <span className="chip" aria-label="Öneri"> Öneri: {g.oneriAdi ?? g.oneri.muvekkil} ({g.oneri.muvekkil}) · {g.oneri.aciklama}</span> : null}
+    <li className="es-grup">
+      <div className="es-ust">
+        <strong className="es-ad">{g.etiket === "" ? "(adsız)" : g.etiket}</strong>
+        <span className="es-sag"><span className="es-tutar">{tutarMetni(g.toplam)}</span><span className="small muted">{g.satir} satır{g.yillar.length > 0 ? ` · ${yilAraligi(g.yillar)}` : ""}</span></span>
       </div>
-      <div className="ayar-eylemler">
-        {yazabilir ? (
-          <>
-            <button type="button" className="btn" onClick={() => setAcik("bagla")}>Müvekkile bağla</button>
-            {g.oneri ? <button type="button" className="btn" disabled={komut.calisiyor} onClick={() => void komut.calistir("kayitMuvekkileBagla", { tur, kayitNolar: g.satirlar.map((s) => s.kayitNo), muvekkil: g.oneri?.muvekkil ?? "" })}>Öneriyi kabul et</button> : null}
-            <button type="button" className="btn" onClick={() => setAcik("yeni")}>Yeni müvekkil oluştur</button>
-          </>
-        ) : null}
-        <button type="button" className="btn ghost" aria-expanded={satirlar} onClick={() => setSatirlar(!satirlar)}>{satirlar ? "Satırları gizle" : "Satırları göster"}</button>
+      <div className="es-alt">
+        {g.oneri ? <span className="chip accent" aria-label="Öneri">Öneri: {g.oneriAdi ?? g.oneri.muvekkil} ({g.oneri.muvekkil}) · {g.oneri.aciklama}</span> : <span className="small muted">Öneri yok</span>}
+        <span className="es-eylem">
+          {yazabilir ? (
+            <>
+              <button type="button" className="btn primary es-btn" onClick={() => ac(hedef("bagla"))}>Müvekkile bağla</button>
+              {g.oneri ? <button type="button" className="btn es-btn" onClick={() => ac(hedef("bagla", true))}>Öneriyi kabul et</button> : null}
+              <button type="button" className="btn es-btn" onClick={() => ac(hedef("yeni"))}>Yeni müvekkil</button>
+            </>
+          ) : null}
+          <button type="button" className="btn ghost es-btn es-ok" aria-expanded={satirlar} aria-label={satirlar ? "Satırları gizle" : "Satırları göster"} title={satirlar ? "Satırları gizle" : "Satırları göster"} onClick={() => setSatirlar(!satirlar)}><Ikon ad={satirlar ? "chevD" : "chevR"} /></button>
+        </span>
       </div>
-      {satirlar ? (
-        <table className="ayar-tablo" aria-label={`${g.etiket} satırları`}>
-          <thead><tr><th scope="col">Kayıt</th><th scope="col">Tarih</th><th scope="col">Açıklama</th><th scope="col" className="sag">Tutar</th><th scope="col">Dosya</th></tr></thead>
-          <tbody>{g.satirlar.map((s) => <tr key={s.kayitNo}><td>{s.kayitNo}</td><td>{s.tarih ?? ""}</td><td>{s.aciklama ?? ""}</td><td className="sag">{tutarMetni(s.tutar)}</td><td>{s.dosya ?? ""}</td></tr>)}</tbody>
-        </table>
-      ) : null}
-      {acik === "bagla" ? <BaglaPenceresi tur={tur} grup={g} onKapat={() => setAcik(null)} /> : null}
-      {acik === "yeni" ? <YeniPenceresi tur={tur} grup={g} onKapat={() => setAcik(null)} /> : null}
+      {satirlar ? <SatirTablosu g={g} tur={tur} yazabilir={yazabilir} onBagla={ac} /> : null}
     </li>
   );
 }
 
+const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Satır sayısı", ad: "Ad" };
+
 /**
- * The rows that are not tied to a müvekkil, grouped by the name typed in them, per kind: a summary line, then each group with its
- * count, total and years, the program's suggestion when it has exactly one, and the ways to tie it. Only a person who may write
- * sees the actions; a reader sees the list. Rows leave the list the moment they are tied.
+ * The rows that are not tied to a müvekkil, grouped by the name typed in them, per kind: three cards, one search box, the kinds as
+ * chips with counts, a sort, then each group as a two-line row (name, total, rows and years; the suggestion) with its actions. Only a
+ * person who may write sees the actions; a reader sees the list. Nothing is tied before "Bağla" is pressed; rows leave the list the moment
+ * they are tied. A group of more than twenty rows goes in parts through the one-at-a-time runner, with progress and Durdur.
  */
-export function Eslesmemis({ yazabilir, tur: yalniz }: { yazabilir?: boolean; tur?: Tur }) {
+export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: boolean; tur?: Tur; ara?: string }) {
   const o = useOturum();
+  const komut = useKomut();
   const s = useSorgu(eslesmemisListesi);
+  const [secili, setSecili] = useState<Tur | null>(yalniz ?? null);
+  const [sira, setSira] = useState<Sira>("toplam");
+  const [hedef, setHedef] = useState<Hedef | null>(null);
+  const [calisan, setCalisan] = useState<{ yapilan: number; toplam: number } | null>(null);
+  const [son, setSon] = useState<{ komutlar: string[]; satir: number; mesaj: string } | null>(null);
+  const [bilgi, setBilgi] = useState("");
+  const durdurIstendi = useRef(false);
   const yaz = yazabilir ?? o.profil !== null;
+
+  const turler = useMemo(() => TURLER.filter((t) => s?.turler[t] && (!yalniz || t === yalniz)), [s, yalniz]);
+  const aktif: Tur | null = secili && turler.includes(secili) ? secili : (turler[0] ?? null);
+  const ozet = useMemo(() => {
+    let toplam: Record<string, number> = {};
+    let ad = 0;
+    for (const t of turler) {
+      const v = s?.turler[t];
+      if (!v) continue;
+      toplam = toplamla(toplam, v.toplam);
+      ad += v.gruplar.length;
+    }
+    return { toplam, ad };
+  }, [s, turler]);
+  const gruplar = useMemo(() => {
+    const l = [...(aktif ? (s?.turler[aktif]?.gruplar ?? []) : [])];
+    if (sira === "satir") l.sort((a, b) => b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
+    else if (sira === "ad") l.sort((a, b) => a.etiket.localeCompare(b.etiket, "tr"));
+    return l;
+  }, [s, aktif, sira]);
+
+  async function bagla(h: Hedef, muvekkil: string, dosya: string): Promise<void> {
+    setHedef(null);
+    setBilgi("");
+    setSon(null);
+    if (h.kayitNolar.length <= PARCA) {
+      await komut.calistir("kayitMuvekkileBagla", { tur: h.tur, kayitNolar: h.kayitNolar, muvekkil, ...(dosya !== "" ? { dosya } : {}) });
+      return;
+    }
+    durdurIstendi.current = false;
+    setCalisan({ yapilan: 0, toplam: h.kayitNolar.length });
+    const r = await eslesmemisBagla({
+      oturum: eslesmemisOturumu(o.islem),
+      tur: h.tur,
+      kayitNolar: h.kayitNolar,
+      muvekkil,
+      ...(dosya !== "" ? { dosya } : {}),
+      durdur: () => durdurIstendi.current,
+      ilerleme: (yapilan, toplam) => setCalisan({ yapilan, toplam }),
+      bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
+    });
+    setCalisan(null);
+    const kalan = r.toplam - r.yazilan;
+    const mesaj = r.durduruldu ? `Durduruldu: ${r.yazilan} / ${r.toplam} satır bağlandı.` : r.beklemede ? `${r.yazilan} / ${r.toplam} satır bağlandı; kalanı bekleme listesinde (istek sınırı).` : r.hatalar.length > 0 ? `${r.yazilan} / ${r.toplam} satır bağlandı; ${kalan} satır bağlanamadı.` : `Kaydedildi: ${r.yazilan} satır bağlandı.`;
+    if (r.komutlar.length > 0) setSon({ komutlar: r.komutlar, satir: r.yazilan, mesaj });
+    else setBilgi(mesaj);
+  }
+
+  async function sonuGeriAl(): Promise<void> {
+    if (!son) return;
+    const r = await eslesmemisGeriAl(eslesmemisOturumu(o.islem), son.komutlar, (ms) => new Promise((tamam) => setTimeout(tamam, ms)));
+    setSon(null);
+    setBilgi(r.hata ? `${r.geriAlinan} / ${son.komutlar.length} parça geri alındı; kalanı alınamadı (${r.hata}).` : "Geri alındı.");
+  }
+
   if (!s) return <p className="small muted">Önce tablolara bağlanın.</p>;
-  const turler = TURLER.filter((t) => (yalniz ? t === yalniz : true) && s.turler[t]);
   if (turler.length === 0) return <p role="status" className="small">Eşleşmemiş kayıt yok.</p>;
+  const toplamMetni = tutarMetni(ozet.toplam);
   return (
-    <div className="ayar-sekme-g" aria-label="Eşleşmemiş kayıtlar">
-      <p role="status" className="small">{s.toplamSatir} satır müvekkile bağlı değil. Para satırları yalnız kesin olduğunda bağlanır; kalanlar yazıldığı adla durur.</p>
-      {turler.map((t) => {
-        const v = s.turler[t];
-        if (!v) return null;
-        const top = tutarMetni(v.toplam);
-        return (
-          <section key={t} aria-label={`Eşleşmemiş ${TUR_ADI[t]}`}>
-            <h4>{TUR_ADI[t]} · {v.satir} satır{top !== "" ? ` · ${top}` : ""}</h4>
-            <SayfaliListe etiket={`Eşleşmemiş ${TUR_ADI[t]}`} ogeler={v.gruplar} metin={(g) => g.etiket} satirlar={(sayfa) => (
-              <ul className="set-list" aria-label={`Eşleşmemiş ${TUR_ADI[t]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={t} g={g} yazabilir={yaz} />)}</ul>
-            )} />
-          </section>
-        );
-      })}
+    <div className="es" aria-label="Eşleşmemiş kayıtlar">
+      <div className="es-rakamlar">
+        <Rakam sayi={s.toplamSatir} ad="eşleşmemiş satır" />
+        <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
+        <Rakam sayi={ozet.ad} ad="ad" />
+      </div>
+      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar. Tutarlar bu ekranda kalır, modele gitmez.</p>
+      {calisan ? (
+        <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
+      ) : son ? (
+        <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
+      ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null}
+      <div className="es-arac">
+        <span className="es-chipler" role="group" aria-label="Tür">
+          {turler.map((t) => (
+            <button key={t} type="button" className="chip toggle lg" aria-pressed={t === aktif} onClick={() => setSecili(t)}>{TUR_ADI[t]} ({s.turler[t]?.satir ?? 0})</button>
+          ))}
+        </span>
+        <span className="grow" />
+        <label className="small" htmlFor="es-sira">Sırala</label>
+        <select id="es-sira" className="select" value={sira} onChange={(e) => setSira(e.target.value as Sira)}>
+          {(Object.keys(SIRALAR) as Sira[]).map((k) => <option key={k} value={k}>{SIRALAR[k]}</option>)}
+        </select>
+      </div>
+      {aktif ? (
+        <SayfaliListe key={`${aktif}|${sira}`} etiket={`Eşleşmemiş ${TUR_ADI[aktif]}`} baslangic={ara} ogeler={gruplar}
+          metin={(g) => `${g.etiket} ${g.satirlar.map((r) => `${r.aciklama ?? ""} ${tutarMetni(r.tutar)}`).join(" ")}`}
+          satirlar={(sayfa) => <ul className="es-liste" aria-label={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ul>} />
+      ) : null}
+      {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}
+      {hedef?.kip === "yeni" ? (
+        <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${hedef.kayitNolar.length} satır bu müvekkile bağlanacak`} onKapat={() => setHedef(null)} boyut="dar" disKapatir={false}>
+          <YeniMuvekkilFormu adOn={hedef.etiket} onKapat={() => setHedef(null)} onBitti={({ etkinlik }) => {
+            const no = etkinlik?.split(" · ")[1]?.trim() ?? "";
+            if (no === "") { setHedef(null); return; }
+            void bagla(hedef, no, "");
+          }} />
+        </Pencere>
+      ) : null}
     </div>
   );
 }

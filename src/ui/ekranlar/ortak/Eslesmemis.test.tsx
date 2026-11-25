@@ -65,7 +65,7 @@ describe("Mali › Eşleşmemiş", () => {
     // the made-up office's masraf ledger holds one nameless row besides the nine typed ones
     expect(sekme.textContent).toContain("10");
     fireEvent.click(sekme);
-    expect((await screen.findByRole("status")).textContent).toContain("10 satır");
+    expect((await screen.findByText("eşleşmemiş satır")).parentElement?.textContent).toContain("10");
     expect(grup("Modavizyon").textContent).toContain("4 satır");
     expect(grup("Modavizyon").textContent).toContain("1.000,00 TL");
     expect(grup("Kurgu Holding").textContent).toContain("1.750,00 TL");
@@ -110,7 +110,7 @@ describe("Mali › Eşleşmemiş", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
-    fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Yeni müvekkil oluştur" }));
+    fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Yeni müvekkil" }));
     const p = await screen.findByRole("dialog", { name: /Yeni müvekkil oluştur/ });
     expect((within(p).getByLabelText("Ad / unvan") as HTMLInputElement).value).toBe("Modavizyon");
     fireEvent.click(within(p).getByRole("button", { name: "Müvekkili ekle" }));
@@ -120,17 +120,84 @@ describe("Mali › Eşleşmemiş", () => {
     await waitFor(() => expect(screen.queryByText("Modavizyon", { selector: "strong" })).toBeNull());
   });
 
-  it("offers the one candidate as a suggestion, ties nothing until it is accepted, then ties both rows", async () => {
+  it("accepting a suggestion opens the same window pre-filled and writes nothing until Bağla is pressed", async () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
     expect(grup("Aksoy").textContent).toContain("Aksoy Mimarlık Ltd");
-    expect(satirlar(t)[8]?.[4] ?? "").toBe("");
     fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Öneriyi kabul et" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    expect(p.textContent).toContain("2 satır · 1.000,00 TL → Aksoy Mimarlık Ltd (M-0002)");
+    expect(p.textContent).toContain("adın bir bölümü");
+    expect((within(p).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0002");
+    expect((within(p).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("");
+    expect(satirlar(t)[8]?.[4] ?? "").toBe("");
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await waitFor(() => expect(satirlar(t)[8]?.[4]).toBe("M-0002"));
     expect(satirlar(t)[9]?.[4]).toBe("M-0002");
     await waitFor(() => expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull());
   });
+
+  it("one row of a group can be tied alone from the opened rows", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Satırları göster" }));
+    fireEvent.click(within(grup("Aksoy")).getAllByRole("button", { name: "Bağla" })[0] as HTMLElement);
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    expect(p.textContent).toContain("1 satır");
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0002" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    await waitFor(() => expect(satirlar(t)[8]?.[4]).toBe("M-0002"));
+    expect(satirlar(t)[9]?.[4] ?? "").toBe("");
+  });
+
+  it("shows three cards, one search box, the kind chips with counts and a sort", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    expect(screen.getByText("eşleşmemiş satır").parentElement?.textContent).toContain("10");
+    expect(screen.getByText("ad").parentElement?.textContent).toMatch(/\d/);
+    expect(screen.getByText("Tutarlar bu ekranda kalır, modele gitmez.")).toBeTruthy();
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /Tahsilat \(9\)/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Masraf \(1\)/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "ad" } });
+    const adlar = screen.getAllByRole("listitem").map((l) => l.querySelector("strong")?.textContent).filter(Boolean);
+    expect(adlar).toEqual([...adlar].sort((a, b) => (a ?? "").localeCompare(b ?? "", "tr")));
+  });
+
+  it("the Müvekkil page's link opens Mali › Eşleşmemiş with the search filled", async () => {
+    const t = await hazir();
+    location.hash = "#mali?e=Modavizyon";
+    ac(t);
+    expect(await screen.findByText("Modavizyon", { selector: "strong" })).toBeTruthy();
+    expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull();
+  });
+
+  it("a group of 45 rows goes in parts with the status line, and the run's undo is offered", async () => {
+    const t = sahteOturum({ hizliBekle: true });
+    for (let i = 0; i < 45; i++) {
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 1, `T-${String(i + 1).padStart(4, "0")}`);
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 4, "Toplu Ad");
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 8, "10,00");
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 19, "Tahsil edildi");
+    }
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Toplu Ad")).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    expect(p.textContent).toContain("45 satır");
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    expect(await screen.findByRole("button", { name: "Son bağlamayı geri al" }, { timeout: 20000 })).toBeTruthy();
+    expect(screen.getByText(/Kaydedildi: 45 satır bağlandı/)).toBeTruthy();
+    expect(satirlar(t).slice(1, 46).filter((r) => r[4] === "M-0001")).toHaveLength(45);
+    // the undo of all parts, in reverse, is tested in servis/eslesmemisKos.test.ts (it waits for the request budget on the clock)
+  }, 40000);
 
   it("shows the rows of a group on request", async () => {
     const t = await hazir();
@@ -145,6 +212,6 @@ describe("Mali › Eşleşmemiş", () => {
     render(<OturumSaglayici oturum={t.oturum}><Eslesmemis yazabilir={false} /></OturumSaglayici>);
     expect(await screen.findByText("Modavizyon", { selector: "strong" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Müvekkile bağla" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Yeni müvekkil oluştur" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yeni müvekkil" })).toBeNull();
   });
 });

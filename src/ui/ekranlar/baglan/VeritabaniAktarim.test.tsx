@@ -197,6 +197,7 @@ describe("Veritabanına aktarım: preview", () => {
     const t = within(screen.getByRole("table", { name: "Eşleşmemiş Dosyalar grupları" }));
     expect(t.getByText("Bilinmeyen Kişi")).toBeTruthy();
     expect(screen.queryByRole("tab", { name: /^Oluşturulan/ })).toBeNull();
+    expect((screen.getByRole("link", { name: "Mali’de aç" }) as HTMLAnchorElement).getAttribute("href")).toBe("#mali?e=");
   });
 
   it("the tab Olası çift müvekkil is the one list for a person, with the pairs, the reason and the labels", async () => {

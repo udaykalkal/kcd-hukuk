@@ -159,12 +159,16 @@ const para = (k: number): string => `${liraMetni(k as never)} TL`;
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 
 /** Mali: the client's agreements with instalments, payments and masraf lines; only what the session's store holds. */
-export function MaliSekmesi({ mali }: { mali: NonNullable<ReturnType<typeof muvekkilMalisi>> }) {
+export function MaliSekmesi({ mali, ad = "" }: { mali: NonNullable<ReturnType<typeof muvekkilMalisi>>; ad?: string }) {
   const tahsilatlar = mali.tahsilatlar.filter((t) => !t.silindi);
   const bos = mali.anlasmalar.length === 0 && tahsilatlar.length === 0 && (mali.masraf?.satirlar.length ?? 0) === 0;
-  if (bos) return <div className="empty compact"><p>Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.</p></div>;
+  const eslesmemis = ad === "" ? null : (
+    <p className="small"><a className="link" href={`#mali?e=${encodeURIComponent(ad)}`}>Eşleşmemiş kayıtlarda ara: {ad}</a></p>
+  );
+  if (bos) return <div className="empty compact"><p>Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.</p>{eslesmemis}</div>;
   return (
     <div>
+      {eslesmemis}
       <section aria-label="Anlaşmalar">
         <h3 className="card-t dy-alt-baslik">Anlaşmalar<span className="count">{mali.anlasmalar.length}</span></h3>
         {mali.anlasmalar.length === 0 ? BOS("Anlaşma yok.") : null}

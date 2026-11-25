@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { maliGorunumu } from "../../../oturum/maliVeri";
@@ -11,6 +11,9 @@ import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./Mal
 type Sekme = "Gelir" | "Anlaşmalar" | "Masraf" | "Eşleşmemiş";
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
 
+/** `#mali?e=<name>`: the Müvekkil page's link opens Eşleşmemiş with the search filled. */
+const esOku = (hash: string): string | null => new URLSearchParams(hash.split("?")[1] ?? "").get("e");
+
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
 
@@ -22,11 +25,22 @@ const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as 
 export function MaliSayfa({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const komut = useKomut();
-  const [sekme, setSekme] = useState<Sekme>("Gelir");
+  const [sekme, setSekme] = useState<Sekme>(() => (esOku(location.hash) !== null ? "Eşleşmemiş" : "Gelir"));
   const [acik, setAcik] = useState<Acik>(null);
   const [ara, setAra] = useState("");
+  const [esAra, setEsAra] = useState(() => esOku(location.hash) ?? "");
   const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
   const eslesmemisSayi = useEslesmemisSayisi();
+  useEffect(() => {
+    const dinle = () => {
+      const e = esOku(location.hash);
+      if (e === null) return;
+      setEsAra(e);
+      setSekme("Eşleşmemiş");
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
@@ -54,7 +68,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         </div>
       </div>
       <div className="toolbar">
-        <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar" || sekme === "Eşleşmemiş"} />
+        {sekme === "Eşleşmemiş" ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
@@ -66,7 +80,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       {!bagli ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} okunmadı</h3><p>Önce tablolara bağlanın.</p></div>
       ) : sekme === "Eşleşmemiş" ? (
-        <Eslesmemis yazabilir={o.profil !== null} />
+        <Eslesmemis key={esAra} yazabilir={o.profil !== null} ara={esAra} />
       ) : sekme === "Gelir" ? (
         <>
           {ozet ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
