@@ -165,7 +165,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
       brut: yabanci ? sayi(t.dovizBrut ?? t.doviz) : sayi(t.brut ?? t.net),
       kdv: sayi(t.kdv),
       stopaj: sayi(t.stopaj),
-      kesildi: esmmKesildiMi(t.esmm),
+      kesildi: esmmKesildiMi(t.esmm) || esmmKesildiMi(t.makbuz ?? ""),
     };
     if (durumGecersiz(t.durum)) {
       if (donemde(k, d)) e.gecersizTh.push(k);

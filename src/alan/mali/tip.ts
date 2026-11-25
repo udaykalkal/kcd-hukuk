@@ -41,6 +41,9 @@ export interface TahsilatGirdi {
   durum: string;
   sorumlu: string;
   aciklama: string;
+  /** TÜR (Vekâlet ücreti · Arabuluculuk · …), MAKBUZ (Kesildi · Kesilmedi): columns the Gelir sheet is getting (docs/KURULUM-VE-BAKIM.md §4c). Absent or empty until a row has a value. */
+  tur?: string | undefined;
+  makbuz?: string | undefined;
 }
 
 export interface AnlasmaGirdi {
@@ -83,6 +86,9 @@ export interface MasrafGirdi {
   /** TAHSİL EDİLECEK. */
   tahsil: string;
   sorumlu: string;
+  /** KATEGORİ (the column beside the free NEVİ text) and BELGE DURUMU (VAR · YOK). Absent or empty until a row has a value. */
+  kategori?: string | undefined;
+  belgeDurumu?: string | undefined;
 }
 
 export interface MuvekkilGirdi {
