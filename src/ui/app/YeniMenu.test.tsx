@@ -36,12 +36,19 @@ describe("Yeni", () => {
     expect(kapandi).toBe(1);
   });
 
-  it("lists the eleven kinds in three labelled rows and none of them is greyed out (a kind is listed only when its form works)", async () => {
+  it("lists the eleven kinds under three group tabs, one row of equal tiles each, none greyed out (a kind is listed only when its form works)", async () => {
     const t = await hazir();
     menu(t);
-    const sira = within(screen.getByRole("group", { name: "Ne eklenecek" })).getAllByRole("button") as HTMLButtonElement[];
-    expect(sira.map((b) => b.textContent)).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Tahsilat", "Masraf", "Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
-    expect(sira.some((b) => b.disabled)).toBe(false);
+    const sekmeler = within(screen.getByRole("tablist", { name: "Ne eklenecek" })).getAllByRole("tab");
+    expect(sekmeler.map((b) => b.textContent)).toEqual(["Takvim", "Para", "Kayıt"]);
+    const tum: string[] = [];
+    for (const sekme of sekmeler) {
+      fireEvent.click(sekme);
+      const kutular = within(screen.getByRole("group", { name: sekme.textContent ?? "" })).getAllByRole("button") as HTMLButtonElement[];
+      expect(kutular.some((k) => k.disabled)).toBe(false);
+      tum.push(...kutular.map((k) => k.textContent ?? ""));
+    }
+    expect(tum).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Tahsilat", "Masraf", "Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 
   it("writes nothing and shows no form until a person is chosen", async () => {
