@@ -484,7 +484,7 @@ function OkunanSatiri({ adlar }: { adlar: readonly string[] }) {
   const [acik, setAcik] = useState(false);
   return (
     <>
-      <button type="button" className="as2-okunan" aria-expanded={acik} onClick={() => setAcik(!acik)}>{adlar.length} belge okundu</button>
+      <button type="button" className="btn link as2-okunan" aria-expanded={acik} onClick={() => setAcik(!acik)}>{adlar.length} belge okundu</button>
       {acik ? <ul className="as2-okunan-liste">{adlar.map((a, i) => <li key={`${i}|${a}`}>{a}</li>)}</ul> : null}
     </>
   );

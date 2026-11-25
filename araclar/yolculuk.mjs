@@ -179,7 +179,7 @@ const YOLCULUKLAR = [
       await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Tablolara ulaşılamadı/).first().waitFor();
+      await sayfa.getByText(/Ofis dosyasına ulaşılamadı/).first().waitFor();
       await sayfa.goto(`${adres}?sahte=ulasilamaz#dosyalar`);
       bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "satır görünmemeli");
       await baglam.close();
@@ -252,7 +252,7 @@ const YOLCULUKLAR = [
     },
   },
   {
-    ad: "başkası hücreyi değiştirmiş: çakışma gösterilir, Tablodakini koru bırakır",
+    ad: "başkası hücreyi değiştirmiş: çakışma gösterilir, Kayıttakini koru bırakır",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
       await baglanVeKisi(sayfa);
@@ -261,9 +261,9 @@ const YOLCULUKLAR = [
       const uyari = sayfa.getByRole("alert", { name: "Komut sonucu" });
       await uyari.waitFor();
       const metin = (await uyari.textContent()) ?? "";
-      bekle(metin.includes('tabloda "İstinaf"') && metin.includes('sizin "Kapandı"'), "iki değer de görünmeli");
+      bekle(metin.includes('kayıtta "İstinaf"') && metin.includes('sizin "Kapandı"'), "iki değer de görünmeli");
       bekle((await sayfa.locator(".dyh-olgu").getByText("Kapandı").count()) === 0, "çakışmada sayfa Kapandı dememeli");
-      await sayfa.getByRole("button", { name: "Tablodakini koru" }).click();
+      await sayfa.getByRole("button", { name: "Kayıttakini koru" }).click();
       await uyari.waitFor({ state: "detached" });
       await sayfa.locator(".dyh-olgu").getByText("İstinaf").waitFor();
       await baglam.close();
