@@ -20,6 +20,8 @@ const kirli: Satir[] = [
   { kayit: "D-0201", buro: "KCD", durum: "DERDEST", sorumlu: "ay", acilis: "02.03.2026", merci: "ISTANBUL 23 IS MAH.", esas: "2025 / 385 E.", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007", karsi: "KAÇMAZ GRUP" },
   { kayit: "D-0202", buro: "KCD", durum: "Derdest", acilis: "05.04.2026", merci: "İstanbul 9. Asliye Hukuk Mahkemesi", esas: "2026/88", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007", karsi: "1- ALİ VELİ 2- AYŞE VELİ", sorumlu: "MEHMET ZORLU" },
 ];
+/** The dosya the made-up office's hearing belongs to, kept when a test replaces the dosya list. */
+const D_0118: Satir = { kayit: "D-0118", buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "İstanbul 3. Asliye Hukuk Mahkemesi", esas: "2026/41", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" };
 const cok: Satir[] = Array.from({ length: 60 }, (_, i) => ({ kayit: `D-${String(301 + i).padStart(4, "0")}`, buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "ISTANBUL 5 IS MAH.", esas: `2026/${i + 1}`, muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" }));
 
 const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
@@ -30,9 +32,14 @@ const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
   );
 
 /** The card is on the page; its "Aç" opens the window of the tool. */
-const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonetici?: boolean } = {}) => {
+const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonetici?: boolean; masrafBagsiz?: boolean } = {}) => {
   const kapi = ek.kapi === undefined ? dbKapisiSahte() : ek.kapi;
-  const k = await kur({}, undefined, { ...(ek.dava ? { dava: ek.dava } : {}), ...(kapi ? { veritabani: kapi } : {}), yonetici: ek.yonetici ?? true });
+  const k = await kur({}, undefined, { ...(ek.dava ? { dava: [...ek.dava, D_0118] } : {}), ...(kapi ? { veritabani: kapi } : {}), yonetici: ek.yonetici ?? true });
+  // the made-up office has one expense line with no client: tied here so the load's checks pass, unless the test wants them to fail
+  if (!ek.masrafBagsiz) {
+    await k.sheets.yaz(SAHTE_DOSYA.masraf as string, "'MASRAF DEFTERİ'!C2", [["M-0007"]]); // katman: baslik-degil
+    await k.o.baglan();
+  }
   ac(k.o);
   await screen.findByRole("region", { name: "Veritabanına aktarım" });
   fireEvent.click(screen.getByRole("button", { name: "Aç" }));
@@ -97,7 +104,7 @@ describe("Veritabanına aktarım: preview", () => {
     await onizle();
     const tablo = within(screen.getByRole("table", { name: "Türe göre kayıt sayısı" }));
     expect(tablo.getByText("Dosyalar").parentElement?.textContent).toMatch(/\d+/);
-    expect(tablo.getAllByRole("columnheader")).toHaveLength(2);
+    expect(tablo.getAllByRole("columnheader")).toHaveLength(3);
     expect(tablo.getByText("Müvekkiller")).toBeTruthy();
     expect(tablo.getByText("Kişiler")).toBeTruthy();
     expect(screen.getByText(/Önizleme hazır: \d+ kayıt/)).toBeTruthy();
@@ -112,8 +119,8 @@ describe("Veritabanına aktarım: preview", () => {
       expect(screen.getByText(ad).parentElement?.querySelector("b")?.textContent).toMatch(/\d/);
     }
     const sekmeler = within(screen.getByRole("tablist", { name: "Aktarım raporu" })).getAllByRole("tab").map((t) => t.textContent);
-    expect(sekmeler).toHaveLength(8);
-    for (const ad of ["Özet", "Düzeltmeler", "Olduğu gibi bırakılanlar", "Olası çift müvekkil", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
+    expect(sekmeler).toHaveLength(10);
+    for (const ad of ["Özet", "Düzeltmeler", "Olduğu gibi bırakılanlar", "Olası çift müvekkil", "Denetimler", "Oluşturulan müvekkiller", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
       expect(sekmeler.some((s) => (s ?? "").startsWith(ad))).toBe(true);
     }
   });
@@ -147,6 +154,48 @@ describe("Veritabanına aktarım: preview", () => {
     sekme("Düzeltmeler");
     fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "Ad / unvan" } });
     expect(screen.getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ → Ali Veli; Ayşe Veli/)).toBeTruthy();
+  });
+
+  it("the counts table has a column Müvekkile bağlı, N / N per kind", async () => {
+    await hazir();
+    await onizle();
+    const t = within(screen.getByRole("table", { name: "Türe göre kayıt sayısı" }));
+    expect(t.getByRole("columnheader", { name: "Müvekkile bağlı" })).toBeTruthy();
+    expect(t.getByText("Dosyalar").closest("tr")?.textContent).toMatch(/\d+ \/ \d+/);
+  });
+
+  it("the tab Denetimler shows each check with a tick, and the write is open when all pass", async () => {
+    await hazir();
+    await onizle();
+    sekme("Denetimler");
+    expect(screen.getByText("Bütün denetimler geçti.")).toBeTruthy();
+    expect(within(screen.getByRole("table", { name: "Denetimler" })).getAllByText("✓ geçti").length).toBeGreaterThan(3);
+    yazSekmesi();
+    expect((screen.getByRole("button", { name: "Deneme veritabanına yaz" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a failed check shows the difference and closes the write with the reason; the report can still be downloaded", async () => {
+    const { kapi } = await hazir({ masrafBagsiz: true });
+    await onizle();
+    sekme("Denetimler");
+    expect(screen.getByText(/denetim geçmedi; yazma kapalı/)).toBeTruthy();
+    expect(screen.getAllByText("✗ geçmedi").length).toBeGreaterThan(0);
+    expect(screen.getByText(/tarihsiz gelir/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();
+    yazSekmesi();
+    expect((screen.getByRole("button", { name: "Deneme veritabanına yaz" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toMatch(/Yazma kapalı: 2 denetim geçmedi/);
+    expect(kapi.istekler).toEqual([]);
+  });
+
+  it("the tab Oluşturulan müvekkiller lists the records made for labels, the common nouns first", async () => {
+    await hazir({ dava: [{ kayit: "D-0201", buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "İstanbul 9. Asliye Hukuk Mahkemesi", esas: "2026/88", muvekkil: "Bilinmeyen Kişi" }] });
+    await onizle();
+    sekme("Oluşturulan müvekkiller");
+    const t = within(screen.getByRole("table", { name: "Oluşturulan müvekkiller" }));
+    expect(t.getByText("Bilinmeyen Kişi")).toBeTruthy();
+    expect(t.getByText(/Bilinmeyen Kişi \(1\)/)).toBeTruthy();
   });
 
   it("the tab Olası çift müvekkil is the one list for a person, with the pairs, the reason and the labels", async () => {

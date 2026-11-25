@@ -180,26 +180,27 @@ describe("aktarimKur: naming rules", () => {
 describe("aktarimKur: names where a number should be", () => {
   it("a dosya whose müvekkil is a name is tied to the müvekkil that carries it", () => {
     expect(bul(s, "dosyalar", "D-0003")?.muvekkiller).toEqual(["M-0002"]);
-    expect(bul(s, "dosyalar", "D-0003")?.muvekkilEtiketi).toBeUndefined();
+    expect(bul(s, "dosyalar", "D-0003")).toMatchObject({ muvekkilEtiketi: "Numan Özbey", muvekkilEslesme: "ad" });
     expect(degisiklikler("dosyalar", "D-0003")).toContainEqual({ id: "D-0003", alan: "muvekkiller", eski: "Numan Özbey", yeni: "M-0002", kural: "muvekkilAdindan" });
   });
-  it("a name that matches nobody is a label, not a link: kept in muvekkilEtiketi, counted", () => {
-    expect(bul(s, "dosyalar", "D-0005")?.muvekkilEtiketi).toBe("Bilinmeyen Kişi");
-    expect(bul(s, "dosyalar", "D-0005")?.muvekkiller).toBeUndefined();
-    expect(sorular("dosyalar", "D-0005").some((q) => q.alan === "muvekkilEtiketi" && q.tur === "Müvekkile bağlanmayan etiket")).toBe(true);
+  it("a name that matches nobody becomes a müvekkil record of its own (§8.2d step 5), the label kept", () => {
+    const d = bul(s, "dosyalar", "D-0005");
+    expect(d).toMatchObject({ muvekkilEtiketi: "Bilinmeyen Kişi", muvekkilEslesme: "olusturuldu" });
+    const m = s.koleksiyonlar.muvekkiller?.find((x) => x.ad === "Bilinmeyen Kişi");
+    expect(m).toMatchObject({ eksikBilgi: true, durum: "Aktif" });
+    expect(d?.muvekkiller).toEqual([m?.id]);
   });
-  it("a name that matches two müvekkiller is not guessed", () => {
+  it("a name that matches two müvekkiller that are possible duplicates goes to the lowest number (step 4)", () => {
     const r = kos([
       tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [{ "KCD NO": "M-0001", "AD / UNVAN": "Ali Veli" }, { "KCD NO": "M-0002", "AD / UNVAN": "ALİ VELİ" }]),
       tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL": "Ali Veli" }]),
     ]);
     const d = bul(r, "dosyalar", "D-0001");
-    expect(d?.muvekkiller).toBeUndefined();
-    expect(d?.muvekkilEtiketi).toBe("Ali Veli");
-    expect(r.rapor.olasiCiftMuvekkiller).toMatchObject([{ muvekkiller: ["M-0001", "M-0002"], etiketler: [{ ad: "Ali Veli", sayi: 1 }] }]);
+    expect(d).toMatchObject({ muvekkiller: ["M-0001"], muvekkilEslesme: "ciftGrup", muvekkilEtiketi: "Ali Veli" });
+    expect(r.rapor.olasiCiftMuvekkiller).toMatchObject([{ muvekkiller: ["M-0001", "M-0002"], etiketler: [{ ad: "Ali Veli", sayi: 1 }], kazanan: "M-0001", satirlar: 1 }]);
   });
   it("a row with a number and a name keeps the number and drops the name", () => {
-    expect(bul(s, "dosyalar", "D-0002")?.muvekkilEtiketi).toBeUndefined();
+    expect(bul(s, "dosyalar", "D-0002")?.muvekkilEslesme).toBeUndefined();
   });
 });
 
@@ -236,7 +237,7 @@ describe("aktarimKur: links that point to nothing", () => {
 
 describe("aktarimKur: counts and report totals", () => {
   it("counts the records of each collection", () => {
-    expect(s.rapor.sayilar.muvekkiller).toBe(6);
+    expect(s.rapor.sayilar.muvekkiller).toBe(7);
     expect(s.rapor.sayilar.dosyalar).toBe(8);
     expect(s.rapor.sayilar.durusmalar).toBe(6);
     expect(s.rapor.sayilar.gorevler).toBe(6);

@@ -1,4 +1,4 @@
-import type { AtlananSatir, BosKoleksiyon, KismiEslesme, OlasiCift, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+import type { AtlananSatir, Baglanamayan, BosKoleksiyon, Denetim, DosyaKazandi, KismiEslesme, OlasiCift, OlusturulanMuvekkil, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
 
 /** Rules that only change how a value is stored: counted, not listed among the corrections. */
 export const BICIM_KURALLARI: readonly string[] = ["tarih", "saat", "para", "sayi", "drive", "kayitNo"];
@@ -66,6 +66,12 @@ export class Toplayici {
   private readonly kismi = new Map<string, KismiEslesme>();
   private readonly ciftler = new Map<string, OlasiCift>();
   private readonly yazanlar = new Map<string, number>();
+  readonly eslesmeYontemleri: Record<string, number> = {};
+  olusturulanMuvekkiller: OlusturulanMuvekkil[] = [];
+  readonly baglanamayanlar: Baglanamayan[] = [];
+  readonly dosyaKazandilar: DosyaKazandi[] = [];
+  denetimler: Denetim[] = [];
+  baglanti: Record<string, { bagli: number; toplam: number }> = {};
   readonly bagliOzeti = { numara: 0, mahkemeEsas: 0, esas: 0, metin: 0 };
 
   kismiEslesme(ad: string, muvekkil: string, muvekkilAdi: string): void {
@@ -92,6 +98,27 @@ export class Toplayici {
       if (c.sebep === "ad") c.sebep = "ikisi";
     } else if (c.sebep === "etiket") c.sebep = "ikisi";
     this.ciftler.set(k, c);
+  }
+
+  ciftVarMi(a: string, b: string): boolean {
+    const [x, y] = a < b ? [a, b] : [b, a];
+    // only a pair whose NAMES are alike counts: a label that fits both is no proof that they are one client
+    const c = this.ciftler.get(`${x}\u0000${y}`);
+    return c !== undefined && c.sebep !== "etiket";
+  }
+
+  /** A label fitting a whole group of possible duplicates was tied to its lowest number: the pairs of the group note it. */
+  ciftGrubaSatir(idler: readonly string[], kazanan: string): void {
+    for (let i = 0; i < idler.length; i++) {
+      for (let j = i + 1; j < idler.length; j++) {
+        const [x, y] = (idler[i] ?? "") < (idler[j] ?? "") ? [idler[i], idler[j]] : [idler[j], idler[i]];
+        const c = this.ciftler.get(`${x}\u0000${y}`);
+        if (c) {
+          c.kazanan = kazanan;
+          c.satirlar = (c.satirlar ?? 0) + 1;
+        }
+      }
+    }
   }
 
   ekipDisiYazan(deger: string): void {
@@ -149,11 +176,17 @@ export class Toplayici {
       varsayilanlar: this.varsayilanlar,
       okunmayanSekmeler: this.okunmayanSekmeler,
       bosKoleksiyonlar: this.bosKoleksiyonlar,
+      eslesmeYontemleri: this.eslesmeYontemleri,
+      olusturulanMuvekkiller: this.olusturulanMuvekkiller,
+      baglanamayanlar: this.baglanamayanlar,
+      dosyaKazandilar: this.dosyaKazandilar,
+      denetimler: this.denetimler,
+      baglanti: this.baglanti,
       olasiCiftMuvekkiller: [...this.ciftler.values()].sort((a, b) => b.etiketler.reduce((t, e) => t + e.sayi, 0) - a.etiketler.reduce((t, e) => t + e.sayi, 0) || (a.muvekkiller[0] < b.muvekkiller[0] ? -1 : 1)),
       kismiEslesmeler: [...this.kismi.values()].sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr")),
       ekipDisiYazanlar: [...this.yazanlar.entries()].map(([deger, sayi]) => ({ deger, sayi })).sort((a, b) => b.sayi - a.sayi || a.deger.localeCompare(b.deger, "tr")),
       bagliOzeti: this.bagliOzeti,
-      toplam: { degisiklik, soru, kopukBaglanti: this.kopukBaglantilar.length, yinelenen: this.yinelenenler.length, atlanan: this.atlananlar.length, kimlikCakismasi: this.kimlikCakismalari.length, olasiCift: this.ciftler.size },
+      toplam: { degisiklik, soru, kopukBaglanti: this.kopukBaglantilar.length, yinelenen: this.yinelenenler.length, atlanan: this.atlananlar.length, kimlikCakismasi: this.kimlikCakismalari.length, olasiCift: this.ciftler.size, baglanamayan: this.baglanamayanlar.length },
     };
   }
 }

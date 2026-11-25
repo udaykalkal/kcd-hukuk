@@ -1,7 +1,10 @@
 import type { OkunanKayit } from "../../veri/oku";
 import { MASRAF_YARDIMCI } from "../../sema/tur";
 import { anahtar } from "../yazim/harf";
+import { baglantiSayilari, denetimleriKos } from "./denetim";
+import { muvekkilEndeksi } from "./endeks";
 import { bagliCoz, ciftAdlar, kismiIndeksiKur } from "./eslesme";
+import { muvekkilEsle } from "./muvekkilEsle";
 import { baglantiKoleksiyonlari, sayaclarKur } from "./baglanti";
 import { devirUygula, kisaListeKur } from "./devir";
 import { baslikNorm } from "../../cekirdek/metin";
@@ -179,8 +182,14 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   }
 
   bagliCoz(koleksiyonlar.dosyalar ?? [], topla, kimlikSon, baglar, g.ekip);
+  muvekkilEsle(koleksiyonlar, g, topla);
   Object.assign(koleksiyonlar, baglantiKoleksiyonlari(g, topla));
   for (const ad of Object.keys(koleksiyonlar)) if (!koleksiyonlar[ad]?.length) delete koleksiyonlar[ad];
+
+  const ozetler = muvekkilEndeksi(koleksiyonlar);
+  if (ozetler.length) koleksiyonlar.muvekkilOzetleri = ozetler;
+  topla.baglanti = baglantiSayilari(koleksiyonlar);
+  topla.denetimler = denetimleriKos(g, koleksiyonlar, ozetler, topla.atlananlar);
 
   // links that point to no record
   const var_ = new Map<string, Set<string>>();
@@ -211,7 +220,7 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   }
 
   // counters
-  const kullanilan = [...Object.entries(koleksiyonlar).filter(([ad]) => ad !== "kisiler" && ad !== "burolar" && ad !== "ayarlar").flatMap(([, l]) => l.map((k) => k.id)), ...silinmis];
+  const kullanilan = [...Object.entries(koleksiyonlar).filter(([ad]) => ad !== "kisiler" && ad !== "burolar" && ad !== "ayarlar" && ad !== "muvekkilOzetleri").flatMap(([, l]) => l.map((k) => k.id)), ...silinmis];
   const sayaclar = sayaclarKur(kullanilan, g.baglanti.numaralar);
   if (sayaclar.length) koleksiyonlar.sayaclar = sayaclar;
 
