@@ -776,6 +776,16 @@ when all eight have an answer and what was found is fixed or listed:
       Each of the three also changes the calendar entry tied to the record (moved, marked done, removed, guests told),
       and a change made in Google Calendar comes back as a proposal (`docs/VERITABANI.md` §8.4). A removed record is
       a data matter and is allowed; **files are never deleted** (the safety rule).
+      **Calendar choice: built 25.11.2026** (one reconciler for duruşma, toplantı, görev and süre; the choice line on
+      every add and edit form; the mark and "Takvime ekle / Takvimden çıkar" on each row; a second büro's calendar is
+      written when its YAZMA is VAR). Walked on the copies against the KCD DENEME calendar: a görev created (title
+      with its kind, day, colour, guest, marker), finished (title gets "✓"), taken off (cancelled); a duruşma and a
+      toplantı created with hour, colour and place; the form at phone width. Found and fixed on the walk: no existing
+      entry could ever be changed (the request method went out in lower case; hearings were affected too). Not
+      walked: süre with the calendar, a second büro in the browser, moving a day, guests other than oneself, the
+      live site. Open: a blank YAZMA now means read-only — the real connection file must say VAR on KCD's rows before
+      cut-over; after a reload a change not yet written is only picked up by "Onar" for open records; reminders;
+      changes made in Google Calendar coming back as proposals; reading the office calendars in without duplicates.
       **Calendar choice on every form** (owner, 24.11.2026 night, on the "Görevi düzenle" window: "option to add or
       not to calendar as well"): each add and each edit window of a görev, toplantı, süre and duruşma has one line
       "Takvime ekle" — on or off, and for whom (me, the sorumlu, chosen teammates). Default: on for duruşma and
