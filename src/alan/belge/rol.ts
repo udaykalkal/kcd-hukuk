@@ -1,9 +1,14 @@
-export type Rol = "baslik" | "tarih" | "taraf" | "bolum" | "govde" | "madde" | "ek" | "imza" | "bos";
+import type { BicimAlanlari } from "./bicim";
 
-export interface Paragraf {
+export type Rol ="baslik" | "tarih" | "taraf" | "bolum" | "govde" | "madde" | "ek" | "imza" | "bos";
+
+export interface Paragraf extends BicimAlanlari {
   metin: string;
   /** A heading tag (H1–H4) the editor gave the line. */
   etiket?: string;
+  /** The style the lawyer chose; the writers use it only together with `rolSecildi`. */
+  rol?: Rol;
+  rolSecildi?: true;
 }
 
 const ETIKETLER = ["DOSYA NO", "ESAS NO", "KARAR NO", "TAKİP NO", "TAKIP NO", "DAVACI", "DAVALI", "VEKİLİ", "VEKILI", "KONU", "TALEP EDEN", "KARŞI TARAF", "İHTAR EDEN", "İHTAR OLUNAN", "MUHATAP", "ALACAKLI", "BORÇLU", "SANIK", "MÜŞTEKİ", "ŞİKAYETÇİ", "ŞÜPHELİ"]; // katman: baslik-degil

@@ -1,6 +1,7 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import { red, tamam, type Sonuc } from "../../cekirdek/yanit";
 import { KANALLAR, TARAF } from "../../sema/yazi";
+import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 
 export const SABLONLAR = ["Dilekçe", "Sözleşme", "Talep", "İhtarname", "Şablonsuz"] as const;
 export type Sablon = (typeof SABLONLAR)[number];
@@ -22,10 +23,13 @@ export interface KagitDosya {
   sorumlu: string;
 }
 
-export interface Paragraf {
+export interface Paragraf extends BicimAlanlari {
   id: string;
-  rol: "baslik" | "taraf" | "bolum" | "madde" | "govde" | "imza";
+  rol: "baslik" | "taraf" | "bolum" | "madde" | "govde" | "ek" | "imza";
+  /** The plain text. When `parcalar` (inline runs) is present, the runs joined are this text. */
   metin: string;
+  /** Set when the lawyer chose the style: the exported file then uses `rol` instead of guessing it from the text. */
+  rolSecildi?: true;
 }
 
 export interface Surum {
@@ -196,7 +200,7 @@ export function oneriSil(taslak: Taslak): Taslak {
 export function uygula(taslak: Taslak, kim: string, zaman: string): Taslak {
   const oneri = taslak.oneri;
   if (!oneri) return taslak;
-  const paragraflar = taslak.paragraflar.map((p) => (p.id === oneri.paragrafId ? { ...p, metin: oneri.yeni } : p));
+  const paragraflar = taslak.paragraflar.map((p) => (p.id === oneri.paragrafId ? metinDegistirDuz(p, oneri.yeni) : p));
   const no = (taslak.surumler[0]?.no ?? 0) + 1;
   const { oneri: _birak, ...kalan } = taslak;
   void _birak;
@@ -209,15 +213,17 @@ export function uygula(taslak: Taslak, kim: string, zaman: string): Taslak {
 
 export function alanUygula(taslak: Taslak, degerler: Readonly<Record<string, string>>, kim: string, zaman: string): Taslak {
   let n = 0;
-  const paragraflar = taslak.paragraflar.map((p) => ({
-    ...p,
-    metin: p.metin.replace(/\[DOLDURULACAK:\s*([^\]]+)\]/g, (tum, etiket: string) => {
-      const deger = (degerler[etiket.trim()] ?? "").trim();
-      if (!deger) return tum;
-      n += 1;
-      return deger;
-    }),
-  }));
+  const paragraflar = taslak.paragraflar.map((p) =>
+    metinDegistirKoru(
+      p,
+      p.metin.replace(/\[DOLDURULACAK:\s*([^\]]+)\]/g, (tum, etiket: string) => {
+        const deger = (degerler[etiket.trim()] ?? "").trim();
+        if (!deger) return tum;
+        n += 1;
+        return deger;
+      }),
+    ),
+  );
   if (!n) return taslak;
   const no = (taslak.surumler[0]?.no ?? 0) + 1;
   return { ...taslak, paragraflar, surumler: [{ no, kim, ne: `${n} alan dolduruldu`, zaman }, ...taslak.surumler] };

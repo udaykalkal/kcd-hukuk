@@ -9,7 +9,7 @@ const ROLLER: readonly (readonly [Paragraf["rol"], string])[] = [
   ["govde", "Paragraf"],
   ["imza", "İmza"],
 ];
-const ROL_AD: Record<Paragraf["rol"], string> = { baslik: "Başlık", taraf: "Taraf", bolum: "Bölüm", madde: "Madde", govde: "Paragraf", imza: "İmza" };
+const ROL_AD: Record<Paragraf["rol"], string> = { baslik: "Başlık", taraf: "Taraf", bolum: "Bölüm", madde: "Madde", govde: "Paragraf", ek: "Ek", imza: "İmza" };
 
 /** An Agent rewrite of this paragraph while it is being written. */
 export interface AgentAkisi {

@@ -12,3 +12,32 @@ export {
   SABLONLAR,
 } from "./kagit";
 export type { DosyaTuru, Gonderim, KagitDosya, Kanal, Oneri, Paragraf, Sablon, Surum, Taslak } from "./kagit";
+export {
+  bicimiTemizle,
+  duzMetindenParagraflar,
+  enter,
+  geriSil,
+  girintiUygula,
+  hizaUygula,
+  ileriSil,
+  isaretDurumu,
+  isaretUygula,
+  listeIsaretleri,
+  listeUygula,
+  metinDegistirDuz,
+  metinDegistirKoru,
+  metinEkle,
+  paragrafBirlestir,
+  paragrafBol,
+  parcalarTutarli,
+  rolUygula,
+  secimBosMu,
+  secimDuzelt,
+  sil,
+  yapistir,
+} from "./bicim";
+export type { BicimAlanlari, BicimliParagraf, Girinti, Hiza, Isaret, Konum, ListeTuru, Parca, Secim } from "./bicim";
+export { htmlOku, htmlOlustur, rolSinifi } from "./bicimHtml";
+export type { OkunanParagraf } from "./bicimHtml";
+export { GECMIS_SINIRI, geriAl, gecmisBos, gecmiseEkle, yinele } from "./gecmis";
+export type { Anlik, Gecmis } from "./gecmis";

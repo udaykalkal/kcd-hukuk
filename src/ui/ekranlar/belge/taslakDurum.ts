@@ -1,6 +1,6 @@
 import type { CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { yasliMi } from "../../../oturum/cihazMetni";
-import { kagitKur, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
+import { kagitKur, metinDegistirDuz, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 
 let liste: Taslak[] = [];
 let sira = 0;
@@ -137,13 +137,14 @@ function oneriTemiz(t: Taslak, id: string): Taslak {
 export function metniDegistir(t: Taslak, id: string, metin: string): Taslak {
   const p = t.paragraflar.find((x) => x.id === id);
   if (!p || p.metin === metin) return t;
-  return oneriTemiz({ ...t, paragraflar: t.paragraflar.map((x) => (x.id === id ? { ...x, metin } : x)) }, id);
+  // the marks of a paragraph whose text is replaced as a whole (the Agent's rewrite) are dropped
+  return oneriTemiz({ ...t, paragraflar: t.paragraflar.map((x) => (x.id === id ? metinDegistirDuz(x, metin) : x)) }, id);
 }
 
 export function rolDegistir(t: Taslak, id: string, rol: Rol): Taslak {
   const p = t.paragraflar.find((x) => x.id === id);
   if (!p || p.rol === rol) return t;
-  return { ...t, paragraflar: t.paragraflar.map((x) => (x.id === id ? { ...x, rol } : x)) };
+  return { ...t, paragraflar: t.paragraflar.map((x) => (x.id === id ? { ...x, rol, rolSecildi: true as const } : x)) };
 }
 
 /** A new empty body paragraph after the given one (at the end when the id is unknown). */
