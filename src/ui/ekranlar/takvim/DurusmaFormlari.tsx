@@ -4,6 +4,7 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { YazimNotu } from "../ortak/YazimNotu";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -85,6 +86,7 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
         <>
           <label className="small" htmlFor="dk-yer">Mahkeme / yer</label>
           <input id="dk-yer" className="input" value={yer} onChange={(e) => setYer(e.target.value)} />
+          <YazimNotu tur="durusma" alan="mahkeme" deger={yer} mevcut={ilk?.yer ?? ""} />
         </>
       ) : null}
       {!duzenle || duzenle.mod === "alan" ? (
@@ -100,6 +102,7 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
         <>
           <label className="small" htmlFor="dk-not">Not</label>
           <input id="dk-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+          <YazimNotu tur="durusma" alan="not" deger={not} mevcut={ilk?.not ?? ""} />
         </>
       ) : null}
       {takvimGoster ? <TakvimSecimi tur="durusma" dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}

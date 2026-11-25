@@ -10,6 +10,7 @@ import { Ikon, type IkonAd } from "../../app/Ikon";
 import { hataMetni } from "../../../cekirdek/hata";
 import { taslaklariTemizle } from "../belge/taslakDurum";
 import { apiEkle, profilGuncelle, profilleriYukle, type AyarSayfa, type Hat, type Profil, type Tercih } from "./tercih";
+import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
 
 const MENU: { id: AyarSayfa; ad: string; ikon: IkonAd }[] = [
   { id: "ben", ad: "Ben", ikon: "user" },
@@ -218,6 +219,7 @@ function Baglanti({ anahtarVar, tablolarOkundu }: { anahtarVar: boolean; tablola
       <BaglanPaneli />
       <BekleyenPaneli simdi={() => Date.now()} />
       <DuzenPaneli />
+      <YazimDuzeltmePaneli />
       <Denetim />
       <Grup baslik="Bağlantılar">
         {ISLER.map(([ad, aciklama]) => (

@@ -152,7 +152,7 @@ describe("gorevDuzenle", () => {
 
   it("tamamlanmış görevin notunu düzeltir", () => {
     const p = plan(gorevDuzenle(depo(), { komutId: "k", gorev: "G-0041-k2", alanlar: { not: "x" } }, SIMDI, "AY"));
-    expect(p.adimlar[0]).toMatchObject({ hucreler: [{ alan: "NOT", once: null, sonra: "x" }] });
+    expect(p.adimlar[0]).toMatchObject({ hucreler: [{ alan: "NOT", once: null, sonra: "X" }] });
     expect(p.kirli.map((k) => k.kayitNo)).toEqual(["G-0041-k2"]);
   });
 });

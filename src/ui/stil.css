@@ -59,3 +59,7 @@
 .toast .btn.ghost { color: var(--ink-2); }
 .toast button:hover { background: var(--hover); }
 .toast .btn-row { justify-content: flex-end; }
+
+/* "Şöyle kaydedilecek": the corrected form under a field, and the rules' question in the warn tone */
+.yazim-not { margin: 2px 0 8px; white-space: pre-line; }
+.yazim-soru { margin: 2px 0 8px; color: var(--warn); }

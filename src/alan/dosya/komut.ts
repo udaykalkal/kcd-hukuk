@@ -6,6 +6,7 @@ import type { Adim } from "../../veri/plan";
 import { damga, epostaGecerli, katla, paraHatasi, paraHucre, reddet, tarihGecerli, tcVarMi, trTarih, type KomutSonuc } from "../ortak";
 import { benzerMuvekkil, catismaKontrolu, mukerrerDosya } from "./arama";
 import { DOSYA_TURLERI, baglantilar, damgala, dosyaBul, kapaliMi, metin, muvekkilBul, refOf, sayilar, sonrakiNo, yazAdimi, type Baglam, type DosyaTuru, type Tablo } from "./depo";
+import { girdiYaz, yazimDegeri, yazimListe } from "../yazim";
 
 const SEMA: Record<DosyaTuru, readonly AlanBaslik[]> = { dava: DAVA_ALAN, icra: ICRA_ALAN, sorusturma: SORUSTURMA_ALAN, arabuluculuk: ARABULUCULUK_ALAN };
 
@@ -59,8 +60,11 @@ export interface DosyaAcGirdi {
 }
 
 /** "Yeni dosya": a new row of the right kind with the next D- number taken from the sheet just read (docs/spec/dosya.md §3.1). */
-export function dosyaAc(ctx: Baglam, g: DosyaAcGirdi): KomutSonuc {
+export function dosyaAc(ctx: Baglam, girilen: DosyaAcGirdi): KomutSonuc {
   const d = ctx.depo;
+  // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
+  const yazilan = girdiYaz(girilen, "dosya", { mahkeme: "merci", esas: "esas", karsi: "karsi", karsiVekil: "karsiVekil", konu: "konu", sorumlu: "sorumlu" }, d.ekip, girilen.tur);
+  const g: DosyaAcGirdi = yazilan.buro === undefined ? yazilan : { ...yazilan, buro: yazimListe(yazilan.buro, d.burolar) };
   if (!DOSYA_TURLERI.includes(g.tur as DosyaTuru)) return reddet("gecersiz_secim", ["tur"]);
   const tur = g.tur as DosyaTuru;
   const m = muvekkilBul(d, g.m);
@@ -217,6 +221,8 @@ export function dosyaAlanDuzenle(ctx: Baglam, g: DosyaDuzenleGirdi): KomutSonuc 
       sonra = paraHucre(g.deger);
     } else {
       sonra = String(g.deger).trim();
+      // a value equal to the cell is not a change by the person; any other typed value is written in the one form
+      if (sonra !== metin(kayit, hedefAlan)) sonra = yazimDegeri("dosya", g.alan, sonra, d.ekip, tur);
       if (["merci", "esas", "karsi", "konu"].includes(g.alan) && g.alan === "merci" && !sonra) return reddet("zorunlu_alan", [g.alan]);
       if (tcVarMi(sonra)) return reddet("tc_kimlik_yasak", [g.alan]);
       if (g.alan === "sorumlu" && !d.ekip.some((e) => katla(e) === katla(sonra))) return reddet("gecersiz_secim", [g.alan]);

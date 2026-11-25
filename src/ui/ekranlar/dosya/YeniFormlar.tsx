@@ -6,6 +6,7 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
 import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { YazimNotu } from "../ortak/YazimNotu";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -98,10 +99,13 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
       </select>
       <label className="small" htmlFor="yd-merci">{merci}</label>
       <input id="yd-merci" className="input" value={mahkeme} onChange={(e) => setMahkeme(e.target.value)} />
+      <YazimNotu tur="dosya" alan="merci" deger={mahkeme} dosyaTuru={tur} />
       <label className="small" htmlFor="yd-esas">Esas no</label>
       <input id="yd-esas" className="input" value={esas} onChange={(e) => setEsas(e.target.value)} />
+      <YazimNotu tur="dosya" alan="esas" deger={esas} />
       <label className="small" htmlFor="yd-karsi">Karşı taraf</label>
       <input id="yd-karsi" className="input" value={karsi} onChange={(e) => setKarsi(e.target.value)} />
+      <YazimNotu tur="dosya" alan="karsi" deger={karsi} />
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
@@ -158,6 +162,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik }: { on
     <form onSubmit={(e) => void gonder(e)} aria-label="Yeni müvekkil">
       <label className="small" htmlFor="ym-ad">Ad / unvan</label>
       <input id="ym-ad" className="input" value={ad} onChange={(e) => setAd(e.target.value)} />
+      <YazimNotu tur="muvekkil" alan="ad" deger={ad} />
       <label className="small" htmlFor="ym-tur">Tür</label>
       <select id="ym-tur" value={tur} onChange={(e) => setTur(e.target.value)}>
         <option>Gerçek kişi</option>
@@ -165,8 +170,10 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik }: { on
       </select>
       <label className="small" htmlFor="ym-tel">Telefon</label>
       <input id="ym-tel" className="input" value={tel} onChange={(e) => setTel(e.target.value)} />
+      <YazimNotu tur="muvekkil" alan="telefon" deger={tel} />
       <label className="small" htmlFor="ym-eposta">E-posta</label>
       <input id="ym-eposta" className="input" value={eposta} onChange={(e) => setEposta(e.target.value)} />
+      <YazimNotu tur="muvekkil" alan="eposta" deger={eposta} />
       {tur === "Tüzel kişi" ? (
         <>
           <label className="small" htmlFor="ym-vkn">Vergi no</label>

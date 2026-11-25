@@ -21,6 +21,7 @@ import {
 import { ekle, hucre, planKur, reddet, ref, sekme, sil, yaz } from "./plan";
 import { toplantiMetni } from "./sorgular";
 import type { Hucre, KayitDeposu, PlanSonuc } from "./tipler";
+import { girdiYaz } from "../yazim";
 
 const ACIK = "Açık";
 const TAMAM = "Tamamlandı";
@@ -175,11 +176,16 @@ function saatAl(s: string): { deger: string | null; red?: PlanSonuc } {
   return { deger: t };
 }
 
+/** The short names of the active team, for the writing rules. */
+const ekipKisalari = (store: KayitDeposu): string[] => store.ekip.filter((e) => e.aktif).map((e) => e.kisa);
+
 function normMu(x: PlanSonuc | Norm): x is Norm {
   return !("durum" in x);
 }
 
-export function gorevEkle(store: KayitDeposu, girdi: GorevEkleGirdi, simdi: Date, kim: string): PlanSonuc {
+export function gorevEkle(store: KayitDeposu, girilen: GorevEkleGirdi, simdi: Date, kim: string): PlanSonuc {
+  // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
+  const girdi = girdiYaz(girilen, "gorev", { is: "gorev", not: "not", sorumlu: "sorumlu" }, ekipKisalari(store));
   const n = denetle(store, {
     is: girdi.is,
     dosya: girdi.dosya ?? "",
@@ -234,9 +240,11 @@ export interface GorevDuzenGirdi {
   alanlar: Record<string, string>;
 }
 
-export function gorevDuzenle(store: KayitDeposu, girdi: GorevDuzenGirdi, simdi: Date, kim: string): PlanSonuc {
-  const g = gorevBul(store, girdi.gorev);
+export function gorevDuzenle(store: KayitDeposu, girilen: GorevDuzenGirdi, simdi: Date, kim: string): PlanSonuc {
+  const g = gorevBul(store, girilen.gorev);
   if (!g) return reddet("kayit_yok");
+  // only the fields the person typed are written in the one form; a cell they did not touch stays as it is
+  const girdi: GorevDuzenGirdi = { ...girilen, alanlar: girdiYaz(girilen.alanlar, "gorev", { is: "gorev", not: "not", sorumlu: "sorumlu" }, ekipKisalari(store), undefined, { is: g.is, not: g.not, sorumlu: g.sorumlu }) };
   for (const k of Object.keys(girdi.alanlar)) if (!IZIN.includes(k)) return reddet("alan_salt_okunur", k);
   const sec = (k: string, eski: string | null | undefined) => (k in girdi.alanlar ? (girdi.alanlar[k] ?? "") : (eski ?? ""));
   const n = denetle(store, {
@@ -364,7 +372,8 @@ export interface ToplantiGirdi {
   takvim?: string;
 }
 
-export function toplantiEkle(store: KayitDeposu, girdi: ToplantiGirdi, simdi: Date, kim: string): PlanSonuc {
+export function toplantiEkle(store: KayitDeposu, girilen: ToplantiGirdi, simdi: Date, kim: string): PlanSonuc {
+  const girdi = girdiYaz(girdiYaz(girilen, "toplanti", { baslik: "gorev", not: "not", sorumlu: "sorumlu" }, ekipKisalari(store)), "toplanti", { katilanlar: "sorumlu" }, ekipKisalari(store));
   if (bos(girdi.baslik)) return reddet("zorunlu_alan", "baslik");
   if (girdi.tarih == null || girdi.tarih === "") return reddet("zorunlu_alan", "tarih");
   if (girdi.saat == null || girdi.saat === "") return reddet("zorunlu_alan", "saat");

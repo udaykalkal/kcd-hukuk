@@ -28,6 +28,7 @@ import { notDuzenle, notEkle, notKaldir } from "../alan/kayit/not";
 import { gorevTakvimKimligiYaz, gorevTakvimSecimiYaz } from "../alan/kayit/takvimKomut";
 import type { KayitDeposu, PlanSonuc } from "../alan/kayit/tipler";
 import { alanlaraCevir } from "./baslikCevir";
+import { yazimDuzelt } from "./yazimKomut";
 import { kayitDeposuKur } from "./kayitDepo";
 import { sureDeposuKur } from "./sureDepo";
 import { emekliNumaralar } from "../veri/oku";
@@ -123,7 +124,7 @@ const OLAY_ADI: Record<string, string> = {
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
-  sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
+  yazimDuzelt: "Yazım düzeltildi", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 
@@ -162,6 +163,7 @@ const takvimSecimi: MagazaliKomut<TakvimSecimiGirdi> = (ctx, m, g) => {
 
 export const MAGAZALI = {
   takvimSecimiYaz: takvimSecimi,
+  yazimDuzelt,
   gorevTakvimSecimiYaz: gorevTakvimSecimi,
   gorevTakvimKimligiYaz: kayitMagazali<Parameters<typeof gorevTakvimKimligiYaz>[1]>(gorevTakvimKimligiYaz),
   sureTakvimSecimiYaz: sureTakvimSecimi,

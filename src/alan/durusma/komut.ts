@@ -6,6 +6,7 @@ import type { Adim } from "../../veri/plan";
 import { baglantilar, damgala, dosyaBul, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
 import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
 import { cakisiyor, durusmaBul, durusmalar, gorunumler, gunAdi, sonrakiDurusmaNo, sonucluMu, tarihKontrol, yansiAdimi, type Durusma, type Gorunum, type Hucreler } from "./ortak";
+import { girdiYaz } from "../yazim";
 
 const SEKILLER = ["Fiziki", "e-Duruşma"];
 const SONUC_TURLERI = ["Ertelendi", "Ara karar", "Karar", "Yapılamadı"];
@@ -105,8 +106,10 @@ function hedefTablo(ctx: Baglam, tarih: string): Tablo | KomutSonuc {
 
 const sonucMu = (x: Tablo | KomutSonuc): x is KomutSonuc => "durum" in x;
 
-export function durusmaEkle(ctx: Baglam, g: DurusmaEkleGirdi): KomutSonuc {
+export function durusmaEkle(ctx: Baglam, girilen: DurusmaEkleGirdi): KomutSonuc {
   const d = ctx.depo;
+  // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b); what the dosya gives is stored as the dosya has it
+  const g = girdiYaz(girdiYaz(girilen, "durusma", { davaci: "davaci", davali: "davali", yer: "mahkeme", konu: "konu", not: "not" }, d.ekip), "gorev", { katilan: "sorumlu" }, d.ekip);
   const b = dosyaBul(d, g.dosya);
   if (!b) return reddet("dosya_yok");
   if (b.tur === "arabuluculuk") return reddet("arabuluculuk_durusmasi_olmaz");
@@ -175,10 +178,12 @@ export function durusmaAlanDuzenle(ctx: Baglam, g: DurusmaAlanGirdi): KomutSonuc
   const h = durusmaBul(ctx.depo, g.kayitNo);
   if (!h) return reddet("durusma_yok");
   const yasak = Object.keys(g.alanlar).filter((a) => YASAK_ALAN.includes(a));
+  const mevcut = { yer: metin(h.kayit, "mahkeme"), dosyaNo: metin(h.kayit, "esas"), davaci: metin(h.kayit, "davaci"), davali: metin(h.kayit, "davali"), konu: metin(h.kayit, "konu"), not: metin(h.kayit, "not") };
+  const alanlar = girdiYaz(girdiYaz(g.alanlar, "durusma", { yer: "mahkeme", dosyaNo: "esas", davaci: "davaci", davali: "davali", konu: "konu", not: "not" }, ctx.depo.ekip, undefined, mevcut), "gorev", { katilan: "sorumlu" }, ctx.depo.ekip, undefined, { katilan: metin(h.kayit, "katilan") });
   if (yasak.length) return reddet("alan_duzenlenemez", yasak);
   const hucreler: Record<string, string> = {};
   let katilanlar: string[] = [];
-  for (const [a, v] of Object.entries(g.alanlar)) {
+  for (const [a, v] of Object.entries(alanlar)) {
     const alan = ALAN_HARITA[a];
     if (!alan || v === undefined) continue;
     const metinDeger = Array.isArray(v) ? v.join(", ") : v;
