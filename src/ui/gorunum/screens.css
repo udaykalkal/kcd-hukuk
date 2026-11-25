@@ -411,6 +411,9 @@
 .as2-mesaj { min-width: 0; overflow-wrap: anywhere; }
 .as2-alt { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
 .as2-kapsam { color: var(--ink-3); font-size: var(--fs-13); }
+.as2-okunan { background: none; border: 0; padding: 0; color: var(--ink-3); font-size: var(--fs-13); cursor: pointer; }
+.as2-okunan:hover { color: var(--ink-2); text-decoration: underline; }
+.as2-okunan-liste { flex-basis: 100%; margin: 0; padding-left: var(--s-4); color: var(--ink-3); font-size: var(--fs-13); }
 .as2-secenek, .as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
 .as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
 .as2-etiket { color: var(--ink-3); font-size: var(--fs-13); }

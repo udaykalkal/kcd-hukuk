@@ -109,8 +109,8 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
               <h3>{YINELENEN}</h3>
             ) : (
               <>
-                <h3>Önce tablolara bağlanın</h3>
-                <p>Kayıtlar her açılışta tablodan okunur. Bu cihazda kopyası tutulmaz.</p>
+                <h3>Önce ofis dosyasına bağlanın</h3>
+                <p>Kayıtlar her açılışta ofis dosyasından okunur. Bu cihazda kopyası tutulmaz.</p>
               </>
             )}
           </div>

@@ -46,7 +46,7 @@ describe("yanitGorunumu", () => {
   it("a conflict names the cells and points at the waiting item", () => {
     const g = yanitGorunumu(b(ky({ durum: "cakisma", komutId: "k1", cakismalar: [{ ref: { dosya: "f", sekmeId: 1, kayitNo: "D-0118" as never }, alan: "karsi", tablodaki: "Elle", benimki: "Yeni" }] })));
     expect(g).toMatchObject({ tur: "cakisma", bekleyenId: "k1" });
-    expect(g.satirlar).toEqual(['D-0118 · karsi: tabloda "Elle", sizin "Yeni"']);
+    expect(g.satirlar).toEqual(['D-0118 · karsi: kayıtta "Elle", sizin "Yeni"']);
   });
 
   it("a long conflict is cut with a count", () => {
@@ -54,6 +54,6 @@ describe("yanitGorunumu", () => {
     const g = yanitGorunumu(b(ky({ durum: "cakisma", komutId: "k1", cakismalar: c })));
     expect(g.satirlar).toHaveLength(6);
     expect(g.satirlar[5]).toBe("… ve 3 değer daha");
-    expect(g.satirlar[0]).toContain('tabloda boş');
+    expect(g.satirlar[0]).toContain('kayıtta boş');
   });
 });

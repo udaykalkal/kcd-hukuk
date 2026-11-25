@@ -1,9 +1,8 @@
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 
-/** What sits under an answer: the scope line, the model, and whether it may become a draft. */
+/** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
 export interface MesajEk {
-  kapsam: string;
-  model: string;
+  okunan: string[];
   acilabilir: boolean;
   baslik: string;
 }

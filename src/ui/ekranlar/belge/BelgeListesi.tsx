@@ -108,7 +108,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
             ) : !baglandi ? (
               <>
                 <h3>Kayıtlı belge yok</h3>
-                <p role="status">Önce tablolara bağlanın. Taslak bu ekranda kalır.</p>
+                <p role="status">Önce ofis dosyasına bağlanın. Taslak bu ekranda kalır.</p>
               </>
             ) : g === null ? (
               <>

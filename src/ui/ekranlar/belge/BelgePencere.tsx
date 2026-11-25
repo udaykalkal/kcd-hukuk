@@ -447,7 +447,7 @@ export function BelgePencere({
           </div>
         </div>
         <div className="dw-acts bw-acts">
-          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce tablolara bağlanın"} onClick={() => setPencere("drive")}>
+          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce ofis dosyasına bağlanın"} onClick={() => setPencere("drive")}>
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {mode === "page" ? (

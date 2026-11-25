@@ -77,7 +77,7 @@ describe("Ayarlar: the groups", () => {
   it("Büro ve ekip: the page of the team", async () => {
     await ac();
     git(/Büro ve ekip/);
-    expect(await screen.findByText(/Büro profili|Önce tablolara bağlanın/)).toBeTruthy();
+    expect(await screen.findByText(/Büro profili|Önce ofis dosyasına bağlanın/)).toBeTruthy();
   });
 
   it("Veri: one plain sentence and Yeniden oku first; the technical cards sit behind a closed Teknik ayrıntılar for the yönetici", async () => {

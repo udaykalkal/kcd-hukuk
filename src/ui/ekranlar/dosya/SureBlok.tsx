@@ -65,7 +65,7 @@ export function SureBlok({
     >
         {gorunum.okundu ? (
           gorunum.salt ? (
-            <BolumBos>Süre listesi okundu; yinelenen başlık yüzünden satır gösterilmez.</BolumBos>
+            <BolumBos>Süre listesi okundu; yinelenen başlık yüzünden kayıt gösterilmez.</BolumBos>
           ) : gorunum.acik.length || Object.keys(yapilan).length ? (
             <ul className="lk-l">
               {gorunum.acik.map((s) => (

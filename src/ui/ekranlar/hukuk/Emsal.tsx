@@ -21,7 +21,7 @@ export function Emsal({ okuma, simdi, plug: verilen }: { okuma: OfisIzgara | nul
     <Bolum baslik="Emsal" eylemler={plug ? <button type="button" className="btn primary sm" onClick={() => setEkleAcik(true)}>Emsal ekle</button> : undefined}>
       <>
         {ekleAcik && plug ? <EmsalEkle plug={plug} bugun={bugun(simdi)} onKapat={() => setEkleAcik(false)} /> : null}
-        {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin." : "Önce tablolara bağlanın."}</p> : null}
+        {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin." : "Önce ofis dosyasına bağlanın."}</p> : null}
         {okunan.durum === "salt_okunur" ? <p>{YINELENEN}</p> : null}
         {okunan.durum === "okundu" ? (
           <>

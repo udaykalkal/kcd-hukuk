@@ -47,7 +47,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
   const etkin = (v: CubukVeri) => ({
     tabIndex: 0,
     role: "button" as const,
-    "aria-label": `${v.etiket}: ${v.metin}${onSec ? " — satırları aç" : ""}`,
+    "aria-label": `${v.etiket}: ${v.metin}${onSec ? " — kayıtları aç" : ""}`,
     onClick: () => onSec?.(v.id),
     onKeyDown: (e: React.KeyboardEvent) => {
       if (e.key === "Enter" || e.key === " ") {

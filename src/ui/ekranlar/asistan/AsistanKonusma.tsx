@@ -1,5 +1,3 @@
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
-import { modelEtiketi } from "../ayarlar/modelEtiket";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -222,7 +220,7 @@ export function AsistanKonusma({
           // what was written before Durdur is kept as it is, marked unfinished
           yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
         } else if (s.durum === "yanit") {
-          yanitEkle(s.metin, { kapsam: s.kapsam, model: s.model, acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
+          yanitEkle(s.metin, { okunan: s.okunan.map((o) => o.ad), acilabilir: BELGE_ISLERI.includes(is), baslik: soru });
         } else if (s.durum === "okunamadi") {
           yanitEkle(`Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}`);
         } else {
@@ -338,7 +336,7 @@ export function AsistanKonusma({
           {m.kim === "ben" ? <p>{m.metin}</p> : <YanitMetni metin={m.metin} />}
           {burada || kopyalanabilir || uygulanabilir ? (
             <div className="as2-alt">
-              {burada ? <span className="as2-kapsam">{burada.kapsam} · {asistanModelAdi(oturum.magaza, burada.model) ?? (modelEtiketi(burada.model).etiket || burada.model)}</span> : null}
+              {burada && burada.okunan.length > 0 ? <OkunanSatiri adlar={burada.okunan} /> : null}
               {taslak && uygulanabilir ? (
                 uygulanan === i ? (
                   <>
@@ -477,6 +475,17 @@ export function AsistanKonusma({
       </div>
     </div>
     {secimler}
+    </>
+  );
+}
+
+/** The one quiet line under an answer that read documents ("3 belge okundu"); a tap lists their names. */
+function OkunanSatiri({ adlar }: { adlar: readonly string[] }) {
+  const [acik, setAcik] = useState(false);
+  return (
+    <>
+      <button type="button" className="as2-okunan" aria-expanded={acik} onClick={() => setAcik(!acik)}>{adlar.length} belge okundu</button>
+      {acik ? <ul className="as2-okunan-liste">{adlar.map((a, i) => <li key={`${i}|${a}`}>{a}</li>)}</ul> : null}
     </>
   );
 }

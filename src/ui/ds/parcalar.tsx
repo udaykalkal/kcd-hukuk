@@ -41,7 +41,7 @@ export function Galeri() {
       <p role="status">{altCubuk(599) ? "Alt çubuk" : "Ray"}</p>
       <Dugme onClick={() => undefined}>Kaydet</Dugme>
       <BosDurum tur="suzulmus" />
-      <HataKutu neden="Tablolara ulaşılamadı" onRetry={() => undefined} />
+      <HataKutu neden="Ofis dosyasına ulaşılamadı" onRetry={() => undefined} />
       <Sayac bagli={false} n={0} />
     </div>
   );

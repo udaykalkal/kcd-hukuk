@@ -83,7 +83,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
 
       <div className="mali-grafikler">
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
-        <Kart baslik="Sorumluya göre" aciklama="Satırın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
+        <Kart baslik="Sorumluya göre" aciklama="Kaydın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
           {sorumlu.satirlar.length + (sorumlu.bos ? 1 : 0) === 0 ? <p className="small muted">Bu dönemde kayıt yok.</p> : (
             <div className="grid-box mali-tablo">
               <table className="grid" aria-label="Sorumluya göre">

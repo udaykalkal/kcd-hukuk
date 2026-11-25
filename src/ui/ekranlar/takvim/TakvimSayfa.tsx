@@ -229,7 +229,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   const takvimBagsiz = o.takvim.durum === "bos";
   const bagsizSatiri = takvimBagsiz && yonetici;
   const takvimUyarisi = takvimBagsiz || o.takvim.durum === "esit" ? null : (
-    <button type="button" className="tkv-bildirim tkv-takvim-uyari" onClick={() => void o.islem.takvimiOnar()} title="Takvimi tabloya göre yeniden eşitle">
+    <button type="button" className="tkv-bildirim tkv-takvim-uyari" onClick={() => void o.islem.takvimiOnar()} title="Takvimi kayıtlara göre yeniden eşitle">
       <span>Takvim'e ulaşılamıyor</span><span className="tkv-takvim-eylem">Yeniden eşitle</span>
     </button>
   );
@@ -237,7 +237,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
     <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
       {(kapat) => (
         <>
-          {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar tablodan gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
+          {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar ofis dosyasından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
           {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=yonetim" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
         </>
       )}

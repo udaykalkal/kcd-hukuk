@@ -7,7 +7,7 @@ import { ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
 /** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
 export function Sayi({ ad, deger, acik, alt }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void } }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  const kutu = <RakamKutusu ad={ad} deger={metin} ton={olumsuzMu(deger) ? "bad" : undefined} baslik="Satırları aç" onClick={acik} />;
+  const kutu = <RakamKutusu ad={ad} deger={metin} ton={olumsuzMu(deger) ? "bad" : undefined} baslik="Kayıtları aç" onClick={acik} />;
   if (!alt) return kutu;
   return (
     <div className="mali-kart-kut">
@@ -40,7 +40,7 @@ export function PanoKartlari({ etiket, kartlar }: { etiket: string; kartlar: rea
   return (
     <RakamKarti etiket={etiket}>
       {kartlar.map((k) => (
-        <RakamKutusu key={k.id} ad={k.ad} deger={k.deger} alt={k.alt} onClick={k.acik} baslik={k.acik ? "Satırları aç" : undefined} />
+        <RakamKutusu key={k.id} ad={k.ad} deger={k.deger} alt={k.alt} onClick={k.acik} baslik={k.acik ? "Kayıtları aç" : undefined} />
       ))}
     </RakamKarti>
   );
