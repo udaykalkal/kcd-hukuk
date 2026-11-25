@@ -171,7 +171,20 @@ export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string
 }
 
 /** What a screen asks about a status word: is it closed, is a client passive. */
-export { kapandiMi, pasifMi } from "../../sema/durumlar";
+export { dosyaGrubu, kapandiMi, pasifMi, type DosyaGrubu } from "../../sema/durumlar";
 
 /** The dosya rows of one kind, for a screen that has to pick one. */
 export const dosyaSatirlari = turSatirlari;
+
+/**
+ * A client row that was merged into another (DURUM Birleştirildi): the lists leave it out, but its number still opens a page
+ * that says where it went. The target is read from the note the merge wrote ("→ M-0042 ile birleştirildi").
+ */
+export function birlesmisBul(okuma: OfisIzgara | null, no: string): { ad: string; hedef: string } | null {
+  if (!okuma || !no) return null;
+  const d = listeDurumu("muvekkil", okuma.muvekkiller);
+  const satir = d.durum === "okundu" ? d.satirlar.find((r) => r.kayit === no && birlestirildiMi(r.durum ?? "")) : undefined;
+  if (!satir) return null;
+  const hedef = [...(satir.not ?? "").matchAll(/→\s*(M-\d+)\s+ile birleştirildi/g)].pop()?.[1] ?? "";
+  return { ad: satir.ad ?? "", hedef };
+}

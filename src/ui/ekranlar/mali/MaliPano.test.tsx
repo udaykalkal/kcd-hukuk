@@ -273,12 +273,14 @@ describe("Müvekkil page › Mali tab", () => {
   it("shows the statement from the same queries and downloads it", async () => {
     history.replaceState(null, "", "#dosyalar?m=M-0001&s=mali");
     ac(await hazir());
-    const g = await screen.findByRole("group", { name: "Ekstre özeti" });
-    expect(g.textContent).toContain("12.000,00 TL");
-    expect(g.textContent).toContain("1.200,00 TL");
-    expect(g.textContent).toContain("-1.200,00 TL");
-    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).toContain("10.000,00 TL");
-    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).not.toContain("17.600,00 TL");
+    await screen.findByRole("region", { name: "Tahsilatlar" });
+    // the statement opens on its tables: no card row of its own
+    expect(screen.queryByRole("group", { name: "Ekstre özeti" })).toBeNull();
+    const masraf = screen.getByRole("region", { name: "Masraflar" });
+    expect(masraf.textContent).toContain("1.200,00");
+    expect(masraf.textContent).toContain("müvekkil borçlu");
+    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).toContain("10.000,00");
+    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).not.toContain("17.600,00");
     expect(screen.getByRole("button", { name: "Ekstre indir" })).toBeTruthy();
   });
 });
