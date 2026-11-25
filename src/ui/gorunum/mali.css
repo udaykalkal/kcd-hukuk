@@ -53,7 +53,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
   .mali-ekstra > * { order: 4; }
   .mali-ekstra > .mali-csv { order: 5; }
 }
-@media (max-width: 719px) {
+@media (max-width: 899px) {
   .mali-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mali-grafikler { grid-template-columns: minmax(0, 1fr); }
   .mali-gun { flex: 1 1 130px; width: auto; }
