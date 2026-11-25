@@ -5,7 +5,7 @@ import { Kart } from "../../ds";
 import { useEslesmemisTurSayisi } from "../ortak/EslesmemisDugmesi";
 import { AylikTahsilat, Grup, Sayi } from "./MaliKartlar";
 import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
-import { ayAdi, durumAdresi, type MaliDurum } from "./maliDurum";
+import { ayAdi, durumAdresi, paraEsit, paraVar, type MaliDurum } from "./maliDurum";
 
 interface Acik {
   baslik: string;
@@ -25,6 +25,11 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
   const masrafEs = useEslesmemisTurSayisi("masraf");
   const adres = (sekme: "gelir" | "masraf") => durumAdresi({ ...durum, sekme, p: true, es: null });
   const t = ozet.tarihsiz;
+  // a card that only repeats another, or has no value, is not drawn (docs/PLAN.md U26): one tahsilat figure until the sheet carries brüt, KDV, stopaj and makbuz
+  const brutGoster = !paraEsit(ozet.tahsilat.brut, ozet.tahsilat.net);
+  const esmmGoster = ozet.esmmKesilen > 0 && ozet.esmmKesilmemis.adet > 0;
+  const yansitilanGoster = ozet.masraf.yansitilan !== ozet.masraf.gider;
+  const taksitGoster = ozet.taksit.acik.adet > 0;
 
   if (bos) {
     return (
@@ -39,29 +44,31 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
     <div className="mali-ozet">
       {gelirEs + masrafEs > 0 ? (
         <p className="mali-es-baglar">
-          {gelirEs > 0 ? <a className="btn" href={adres("gelir")}>Gelirde {gelirEs} eşleşmemiş</a> : null}
-          {masrafEs > 0 ? <a className="btn" href={adres("masraf")}>Masrafta {masrafEs} eşleşmemiş</a> : null}
+          {gelirEs > 0 ? <a className="btn" href={adres("gelir")}>Gelirde {gelirEs} eşleşmemiş · tüm yıllar</a> : null}
+          {masrafEs > 0 ? <a className="btn" href={adres("masraf")}>Masrafta {masrafEs} eşleşmemiş · tüm yıllar</a> : null}
         </p>
       ) : null}
 
       <Grup baslik="Tahsilat">
         <Sayi ad={`Tahsilat (net) · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
-        <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} />
-        <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} />
-        <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} />
-        <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} />
+        {brutGoster ? <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} /> : null}
+        {paraVar(ozet.tahsilat.kdv) ? <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} /> : null}
+        {paraVar(ozet.tahsilat.stopaj) ? <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} /> : null}
+        {esmmGoster ? <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} /> : null}
       </Grup>
       <Grup baslik="Masraf">
         <Sayi ad={`Masraf gideri · ${ozet.masraf.adet} satır`} deger={ozet.masraf.gider} acik={ac("Masraf gideri", { hedef: "gider" })} />
-        <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
+        {yansitilanGoster ? <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} /> : null}
         <Sayi ad="Tahsil edilen (avans)" deger={ozet.masraf.tahsilEdilen} acik={ac("Tahsil edilen masraf avansı", { hedef: "tahsilEdilen" })} />
         <Sayi ad="Alınacak" deger={ozet.masraf.alinacak} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
       </Grup>
+      {taksitGoster ? (
       <Grup baslik="Taksitler">
         <Sayi ad={`Vadesi geçen · ${ozet.taksit.vadesiGecen.adet} taksit`} deger={ozet.taksit.vadesiGecen.tutar} acik={ac("Vadesi geçen taksitler", { hedef: "taksitGecen" })} />
         <Sayi ad={`Bu ay vadesi gelen · ${ozet.taksit.buAy.adet} taksit`} deger={ozet.taksit.buAy.tutar} acik={ac("Bu ay vadesi gelen taksitler", { hedef: "taksitBuAy" })} />
         <Sayi ad={`Açık taksitlerin tümü · ${ozet.taksit.acik.adet}`} deger={ozet.taksit.acik.tutar} acik={ac("Açık taksitler", { hedef: "taksitAcik" })} />
       </Grup>
+      ) : null}
       {t.tahsilatAdet + t.masrafAdet > 0 ? (
         <p className="small mali-not">
           <b>{t.tahsilatAdet + t.masrafAdet} kayıtta tarih okunamadı</b> ({t.tahsilatAdet} tahsilat, {t.masrafAdet} masraf). Yalnız “Tümü” döneminde sayılırlar.{" "}

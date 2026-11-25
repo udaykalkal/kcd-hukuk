@@ -89,35 +89,44 @@ function BilgiDuzenle({ m, no, onKapat }: { m: Record<string, string>; no: strin
   );
 }
 
-const satir = (etiket: string, deger: string | undefined, sinif?: string) => (deger && deger.trim() ? [<dt key={`${etiket}-t`}>{etiket}</dt>, <dd key={`${etiket}-d`} {...(sinif ? { className: sinif } : {})}>{deger}</dd>] : null);
+const alan = (etiket: string, deger: string | undefined, sinif?: string) => (deger && deger.trim() ? [<dt key={`${etiket}-t`}>{etiket}</dt>, <dd key={`${etiket}-d`} {...(sinif ? { className: sinif } : {})}>{deger}</dd>] : null);
 
-/** Bilgiler: contact and record details in cards, only the fields that hold a value; "Düzenle" opens the edit window. */
+/**
+ * Bilgiler: every fact of the client in one two-column definition grid (only the fields that hold a value); "Düzenle" opens the
+ * edit window. The Drive folder and the free note close the list.
+ */
 export function BilgilerSekmesi({ m, no }: { m: Record<string, string>; no: string }) {
   const o = useOturum();
   const [duzen, setDuzen] = useState(false);
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const iletisim = [satir("Telefon", m.telefon, "num"), satir("E-posta", m.eposta), satir("Adres", m.adres), satir("Yetkili kişi", m.yetkili), satir("İletişim notu", m.iletisim)].filter(Boolean);
-  const kayit = [satir("Tür", m.tur), satir("Büro", m.buro), satir("Sorumlu", m.sorumlu), satir("Vergi no", m.vergi, "num"), satir("Vergi dairesi", m.vergiDairesi), satir("Diğer adlar", m.digerAdlar), satir("Pasif nedeni", m.pasifNedeni)].filter(Boolean);
+  const alanlar = [
+    alan("Tür", m.tur),
+    alan("Telefon", m.telefon, "num"),
+    alan("E-posta", m.eposta),
+    alan("Adres", m.adres),
+    alan("Yetkili kişi", m.yetkili),
+    alan("Vergi no", m.vergi, "num"),
+    alan("Vergi dairesi", m.vergiDairesi),
+    alan("Sorumlu", m.sorumlu),
+    alan("Büro", m.buro),
+    alan("Diğer adlar", m.digerAdlar),
+    alan("İletişim notu", m.iletisim),
+    alan("Pasif nedeni", m.pasifNedeni),
+  ].filter(Boolean);
   return (
-    <div className="muv-cols">
-      <Kart
-        baslik="İletişim"
-        aciklama="Müvekkile ulaşmak için bilinenler."
-        dugmeler={<button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => setDuzen(true)}>Düzenle</button>}
-      >
-        {iletisim.length ? <dl className="kv">{iletisim}</dl> : <p className="muted">İletişim bilgisi yazılmamış.</p>}
-      </Kart>
-      <Kart baslik="Kayıt" aciklama="Büro kaydındaki bilgiler.">
-        <dl className="kv">
-          {kayit}
-          <dt>Drive klasörü</dt>
-          <dd>{m.drive ? <a href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Drive klasörü ↗</a> : <KlasoruSimdiAc muvekkil={no} />}</dd>
-        </dl>
-      </Kart>
-      <Kart baslik="Notlar" aciklama="Müvekkil kaydındaki serbest not.">
-        <p>{m.not || "Not yok."}</p>
-      </Kart>
+    <Kart
+      baslik="Bilgiler"
+      aciklama="Müvekkil kaydındaki bilgiler."
+      dugmeler={<button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_KAPALI} onClick={() => setDuzen(true)}>Düzenle</button>}
+    >
+      <dl className="muv-tanim">
+        {alanlar}
+        <dt>Drive klasörü</dt>
+        <dd>{m.drive ? <a href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Drive klasörü ↗</a> : <KlasoruSimdiAc muvekkil={no} />}</dd>
+        <dt className="muv-genis-ad">Not</dt>
+        <dd className="muv-tanim-not">{m.not || "Not yok."}</dd>
+      </dl>
       {duzen ? <BilgiDuzenle m={m} no={no} onKapat={() => setDuzen(false)} /> : null}
-    </div>
+    </Kart>
   );
 }

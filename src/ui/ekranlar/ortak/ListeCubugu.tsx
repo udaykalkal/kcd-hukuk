@@ -23,21 +23,21 @@ export function ListeCubugu({
   sira,
   ekstra,
   say,
-  gorunumler,
-  gorunum,
-  onGorunum,
+  gorunumler = [],
+  gorunum = "",
+  onGorunum = () => undefined,
 }: {
   yerTutucu: string;
   aramaAdi: string;
   sorgu: string;
   onSorgu: (s: string) => void;
-  filtre: ReactNode;
-  sira: { deger: string; secenekler: readonly GorunumSecenegi[]; onDegis: (id: string) => void };
+  filtre?: ReactNode;
+  sira?: { deger: string; secenekler: readonly GorunumSecenegi[]; onDegis: (id: string) => void };
   ekstra?: ReactNode;
   say: string;
-  gorunumler: readonly GorunumSecenegi[];
-  gorunum: string;
-  onGorunum: (id: string) => void;
+  gorunumler?: readonly GorunumSecenegi[];
+  gorunum?: string;
+  onGorunum?: (id: string) => void;
 }) {
   const ara = useRef<HTMLInputElement>(null);
   // "/" jumps to the search box from anywhere on the page except a field being typed in
@@ -58,11 +58,13 @@ export function ListeCubugu({
           <input ref={ara} className="input" type="search" placeholder={yerTutucu} aria-label={aramaAdi} value={sorgu} onChange={(e) => onSorgu(e.target.value)} />
         </div>
         {filtre}
-        <select className="dl2-sira" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
-          {sira.secenekler.map((s) => (
-            <option key={s.id} value={s.id}>{s.ad}</option>
-          ))}
-        </select>
+        {sira ? (
+          <select className="dl2-sira" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
+            {sira.secenekler.map((s) => (
+              <option key={s.id} value={s.id}>{s.ad}</option>
+            ))}
+          </select>
+        ) : null}
         {ekstra}
         <span className="grow" />
         <span className="small faint num dl2-say" role="status">{say}</span>

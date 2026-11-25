@@ -26,8 +26,12 @@ export interface Istenen {
 /** What the reconciler is told about a record: the event, or why there is none to make. */
 export type IstenenSonuc = Istenen | "yok" | "dokunma" | "takvim_yok";
 
-/** Google Calendar colour ids per kind (docs/VERITABANI.md §8.4): red, blue, orange, green, yellow. */
-export const RENK = { durusma: "11", toplanti: "9", sure: "6", gorev: "2", tebligat: "5" } as const;
+/**
+ * Google Calendar colour ids per kind, the nearest to the app's kind tones (U9, one map for the app and Calendar):
+ * Duruşma Deniz = Basil (10), Süre Kiremit = Tangerine (6), Görev Kum = Banana (5), Toplantı Gök = Peacock (7),
+ * Arabuluculuk Gül = Flamingo (4). Tebligat has no tone of its own: Graphite (8).
+ */
+export const RENK = { durusma: "10", toplanti: "7", sure: "6", gorev: "5", arabuluculuk: "4", tebligat: "8" } as const;
 
 /** The marker line every event of ours carries; the record's number and the kind. */
 export const isaretSatiri = (kayitNo: string, tur: TakvimTuru): string => `KCD-ID: ${kayitNo}/m-${tur}`;

@@ -1,0 +1,45 @@
+import type { DosyaTur } from "../../../alan/dosya/sorgular";
+import { paraBicimle } from "../../ds";
+import type { BilgiAlani } from "./DosyaBilgiler";
+import { KARSI, MERCI } from "./dosyaTur";
+
+/**
+ * The fields of the Bilgiler tab: only what the header does not already say (kayıt no, the parties' short form, court,
+ * esas, durum, büro and sorumlu are up there). The sheet's own stage text stays here, never in the stepper.
+ */
+export function bilgiBolumleri(tur: DosyaTur, satir: Record<string, string>): { baslik: string; alanlar: BilgiAlani[] }[] {
+  const h = (alan: string): string => satir[alan] ?? "";
+  const para = (alan: string): string => (h(alan).trim() ? `${paraBicimle(h(alan))} TL` : "");
+  return [
+    {
+      baslik: "Kayıt",
+      alanlar: [
+        { etiket: "Açılış", deger: h("acilis"), alan: "acilis", sinif: "num" },
+        { etiket: "Kapanış", deger: h("kapanis"), sinif: "num" },
+        { etiket: "Hangi aşamada", deger: h("asama") },
+        { etiket: "Süreli iş", deger: h("sureli") },
+        { etiket: "Bağlı dosya", deger: h("bagli") },
+        { etiket: "Önceki dosya", deger: h("onceki") },
+      ],
+    },
+    {
+      baslik: "Taraflar",
+      alanlar: [
+        { etiket: "Müvekkil", deger: h("muvekkil"), alan: "muvekkil" },
+        { etiket: "Sıfat", deger: h("sifat"), alan: "sifat" },
+        { etiket: KARSI[tur], deger: h("karsi"), alan: "karsi", uzun: true },
+        { etiket: "Karşı vekil", deger: h("karsiVekil") },
+      ],
+    },
+    {
+      baslik: MERCI[tur],
+      alanlar: [
+        { etiket: MERCI[tur], deger: h("merci"), alan: "merci" },
+        { etiket: "Dosya değeri", deger: para("davaDegeri") },
+        { etiket: "Alacak", deger: para("alacak") },
+        { etiket: "Teminat", deger: [h("teminatTur"), h("teminat")].filter(Boolean).join(" · ") },
+        { etiket: "Not", deger: h("not"), alan: "not", uzun: true },
+      ],
+    },
+  ];
+}

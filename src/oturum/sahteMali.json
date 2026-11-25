@@ -1,0 +1,245 @@
+{
+ "muvekkilListesiId00001": {
+  "MÜVEKKİLLER": [
+   {
+    "KCD NO": "M-0002",
+    "AD / UNVAN": "Borsan CNC Sanayi",
+    "DURUM": "Aktif",
+    "DERDEST DOSYA": "0",
+    "TOPLAM DOSYA": "0",
+    "TÜR": "Tüzel kişi"
+   },
+   {
+    "KCD NO": "M-0003",
+    "AD / UNVAN": "APS Teknoloji Ltd. Şti.",
+    "DURUM": "Aktif",
+    "DERDEST DOSYA": "0",
+    "TOPLAM DOSYA": "0",
+    "TÜR": "Tüzel kişi"
+   },
+   {
+    "KCD NO": "M-0004",
+    "AD / UNVAN": "APS Teknoloji A.Ş.",
+    "DURUM": "Aktif",
+    "DERDEST DOSYA": "0",
+    "TOPLAM DOSYA": "0",
+    "TÜR": "Tüzel kişi"
+   },
+   {
+    "KCD NO": "M-0005",
+    "AD / UNVAN": "Yıldız Gıda A.Ş.",
+    "DURUM": "Aktif",
+    "DERDEST DOSYA": "0",
+    "TOPLAM DOSYA": "0",
+    "TÜR": "Tüzel kişi"
+   },
+   {
+    "KCD NO": "M-0006",
+    "AD / UNVAN": "Yıldız Tekstil Ltd. Şti.",
+    "DURUM": "Aktif",
+    "DERDEST DOSYA": "0",
+    "TOPLAM DOSYA": "0",
+    "TÜR": "Tüzel kişi"
+   }
+  ]
+ },
+ "gelirTablosuId00000001": {
+  "KCD Tahsilatlar": [
+   {
+    "KCD NO": "T-0001",
+    "TARİH": "05.01.2026",
+    "AY": "Ocak 2026",
+    "MÜVEKKİL": "Kurgu Ltd",
+    "MÜVEKKİL NO": "M-0001",
+    "NET (TL)": "12.000,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0002",
+    "TARİH": "12.01.2026",
+    "AY": "Ocak 2026",
+    "MÜVEKKİL": "Kurgu",
+    "MÜVEKKİL NO": "M-0001",
+    "NET (TL)": "5.000,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0003",
+    "TARİH": "03.02.2026",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "Borsan",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "8.500,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0004",
+    "TARİH": "10.02.2026",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "BORSAN CNC SANAYİ",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "1.200,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0005",
+    "TARİH": "",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "Borsan CNC Sanayi",
+    "MÜVEKKİL NO": "M-0002",
+    "NET (TL)": "3.000,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0006",
+    "TARİH": "14.02.2026",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "APS",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "4.000,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0007",
+    "TARİH": "18.02.2026",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "Yıldız",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "2.500,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0008",
+    "TARİH": "25.02.2026",
+    "AY": "Şubat 2026",
+    "MÜVEKKİL": "Arabuluculuk",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "1.500,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0009",
+    "TARİH": "02.03.2026",
+    "AY": "Mart 2026",
+    "MÜVEKKİL": "Bilinmeyen Müşteri Ltd.",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "900,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0010",
+    "TARİH": "09.03.2026",
+    "AY": "Mart 2026",
+    "MÜVEKKİL": "Yıldız Gıda",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "6.000,00",
+    "DURUM": "Geçerli"
+   },
+   {
+    "KCD NO": "T-0011",
+    "TARİH": "20.03.2026",
+    "AY": "Mart 2026",
+    "MÜVEKKİL": "Kurgu Ltd",
+    "MÜVEKKİL NO": "M-0001",
+    "NET (TL)": "35.000,00",
+    "DURUM": "Geçerli",
+    "PARA BİRİMİ": "USD",
+    "DÖVİZ TUTARI": "1.000,00",
+    "KUR": "35,00"
+   },
+   {
+    "KCD NO": "T-0012",
+    "TARİH": "22.04.2026",
+    "AY": "Nisan 2026",
+    "MÜVEKKİL": "Mehmet Yılmaz",
+    "MÜVEKKİL NO": "",
+    "NET (TL)": "750,00",
+    "DURUM": "Geçerli"
+   }
+  ]
+ },
+ "masraf2026DefteriId0001": {
+  "MASRAF DEFTERİ": [
+   {
+    "KCD NO": "X-0002",
+    "TARİH": "05.01.2026",
+    "MÜVEKKİL NO": "M-0001",
+    "MÜVEKKİL": "Kurgu Ltd",
+    "NEVİ": "Harç",
+    "GELİR": "",
+    "GİDER": "1.250,00",
+    "TAHSİL EDİLECEK": "Müvekkil",
+    "DOSYA NO": "D-0001"
+   },
+   {
+    "KCD NO": "X-0003",
+    "TARİH": "06.01.2026",
+    "MÜVEKKİL NO": "M-0001",
+    "MÜVEKKİL": "Kurgu Ltd",
+    "NEVİ": "Avans",
+    "GELİR": "5.000,00",
+    "GİDER": ""
+   },
+   {
+    "KCD NO": "X-0004",
+    "TARİH": "12.02.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "Borsan",
+    "NEVİ": "Posta",
+    "GELİR": "",
+    "GİDER": "320,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   },
+   {
+    "KCD NO": "X-0005",
+    "TARİH": "15.02.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "APS",
+    "NEVİ": "Yol",
+    "GELİR": "",
+    "GİDER": "90,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   },
+   {
+    "KCD NO": "X-0006",
+    "TARİH": "20.02.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "Yıldız",
+    "NEVİ": "Posta",
+    "GELİR": "",
+    "GİDER": "140,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   },
+   {
+    "KCD NO": "X-0007",
+    "TARİH": "21.02.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "Arabuluculuk",
+    "NEVİ": "Harç",
+    "GELİR": "",
+    "GİDER": "60,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   },
+   {
+    "KCD NO": "X-0008",
+    "TARİH": "02.03.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "Yıldız Gıda",
+    "NEVİ": "Harç",
+    "GELİR": "",
+    "GİDER": "75,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   },
+   {
+    "KCD NO": "X-0009",
+    "TARİH": "10.03.2026",
+    "MÜVEKKİL NO": "",
+    "MÜVEKKİL": "Mehmet Yılmaz",
+    "NEVİ": "Posta",
+    "GELİR": "",
+    "GİDER": "30,00",
+    "TAHSİL EDİLECEK": "Müvekkil"
+   }
+  ]
+ }
+}

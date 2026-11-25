@@ -41,6 +41,9 @@ export interface TahsilatGirdi {
   durum: string;
   sorumlu: string;
   aciklama: string;
+  /** TÜR (Vekâlet ücreti · Arabuluculuk · …), MAKBUZ (Kesildi · Kesilmedi): columns the Gelir sheet is getting (docs/KURULUM-VE-BAKIM.md §4c). Absent or empty until a row has a value. */
+  tur?: string | undefined;
+  makbuz?: string | undefined;
 }
 
 export interface AnlasmaGirdi {
@@ -83,6 +86,9 @@ export interface MasrafGirdi {
   /** TAHSİL EDİLECEK. */
   tahsil: string;
   sorumlu: string;
+  /** KATEGORİ (the column beside the free NEVİ text) and BELGE DURUMU (VAR · YOK). Absent or empty until a row has a value. */
+  kategori?: string | undefined;
+  belgeDurumu?: string | undefined;
 }
 
 export interface MuvekkilGirdi {
@@ -129,6 +135,8 @@ export interface MaliOzet {
   masraf: { gider: number; yansitilan: number; tahsilEdilen: number; alinacak: number; adet: number };
   taksit: { vadesiGecen: TaksitOzeti; buAy: TaksitOzeti; acik: TaksitOzeti };
   esmmKesilmemis: TaksitOzeti;
+  /** Rows whose e-SMM / MAKBUZ cell says it was issued: while none, "kesilmemiş" would only repeat the whole tahsilat. */
+  esmmKesilen: number;
   eslesmemis: { adet: number; tutar: Para; masrafAdet: number; masrafGider: number };
   /** Counted rows without a readable date, whatever the period (they are inside the figures only for "Tümü"). */
   tarihsiz: { tahsilatAdet: number; tahsilat: Para; masrafAdet: number; masrafGider: number };
@@ -182,9 +190,9 @@ export interface Secim {
   muvekkil?: string;
   dosya?: string;
   ay?: string;
-  nevi?: string;
-  /** Every nevi except these (the rows behind the "Diğer" bar of the nevi chart). */
-  neviDisinda?: readonly string[];
+  kategori?: string;
+  /** Every kategori except these (the rows behind the "Diğer" bar of the kategori chart). */
+  kategoriDisinda?: readonly string[];
   sorumlu?: string;
 }
 

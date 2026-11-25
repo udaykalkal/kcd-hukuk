@@ -28,7 +28,7 @@ describe("görev ve not on the case page", () => {
         <DosyaSayfa no="D-0118" okuma={ofis()} simdi={SAAT} giris="agentsiz" />
       </OturumSaglayici>,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "İş" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));
     expect(screen.getByText("Bu dosyada açık görev yok.")).toBeTruthy();
     expect(screen.getByText("Bu dosyada not yok.")).toBeTruthy();
     expect(screen.getAllByText("Kaydedilmedi. Yazma kapalı.").length).toBeGreaterThan(0);

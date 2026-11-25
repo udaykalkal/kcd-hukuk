@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
+import { MuvekkillerListesi } from "./MuvekkillerListesi";
+
+const DAVA_BASLIK = ["KCD NO", "MÜVEKKİL", "MÜVEKKİL NO", "DURUM", "SORUMLU AVUKAT", "MAHKEME", "ESAS NO", "KARŞI TARAF", "DURUŞMA TARİHİ", "DAVA KONUSU", "BÜRO"];
+const MV_BASLIK = ["KCD NO", "AD / UNVAN", "DURUM", "DERDEST DOSYA", "TOPLAM DOSYA", "TÜR", "TELEFON", "SORUMLU AVUKAT"];
+
+const okuma: OfisIzgara = {
+  davalar: [
+    DAVA_BASLIK,
+    ["D-0001", "Zeki Ltd", "M-0003", "Derdest", "Ayşe Yılmaz", "Ankara 3. Asliye Hukuk", "2026/11", "Örnek AŞ", "03.12.2026 10:30", "Alacak", "KCD"],
+    ["D-0002", "Zeki Ltd", "M-0003", "Derdest", "Ayşe Yılmaz", "", "", "", "", "", "KCD"],
+    ["D-0003", "Zeki Ltd", "M-0003", "Karar", "Ayşe Yılmaz", "", "", "", "", "", "KCD"],
+  ],
+  icra: [["KCD NO", "MÜVEKKİL"]],
+  sorusturma: [["KCD NO", "MÜVEKKİL"]],
+  arabuluculuk: [["KCD NO", "MÜVEKKİL"]],
+  muvekkiller: [
+    MV_BASLIK,
+    ["M-0001", "ÜMİT GÜMÜŞ", "Aktif", "0", "0", "Gerçek kişi", "0555 000 00 01", ""],
+    ["M-0002", "Gürsel Aydın", "Aktif", "0", "0", "Gerçek kişi", "0555 000 00 02", ""],
+    ["M-0003", "Zeki Ltd", "Aktif", "2", "3", "Tüzel kişi", "0555 000 00 03", ""],
+    ["M-0004", "Ahmet Can", "Aktif", "0", "0", "Gerçek kişi", "0555 000 00 04", ""],
+  ],
+  durusmalar: [["KCD NO"]],
+};
+
+beforeEach(() => {
+  localStorage.clear();
+  history.replaceState(null, "", "#muvekkiller");
+});
+afterEach(cleanup);
+
+function ac(o: OfisIzgara | null = okuma) {
+  const t = sahteOturum();
+  return render(
+    <OturumSaglayici oturum={t.oturum}>
+      <MuvekkillerListesi okuma={o} simdi={new Date("2026-11-24T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+}
+
+const adlar = () => screen.getAllByText(/^M-\d{4}$/).map((e) => e.closest("a")?.querySelector(".dd-ad")?.textContent);
+
+describe("MuvekkillerListesi", () => {
+  it("a row is two lines: the name with its kind icon, then running dosyalar and the next date; the kayıt no is at the right", () => {
+    ac();
+    const satir = screen.getByText("M-0003").closest("a") as HTMLElement;
+    expect(satir.getAttribute("href")).toBe("#dosyalar?m=M-0003");
+    expect(within(satir).getByText("Zeki Ltd.")).toBeTruthy();
+    expect(within(satir).getByText("2 süren dosya · sıradaki 3 Ara")).toBeTruthy();
+    // a company has the building, a person the person icon
+    expect(satir.querySelector(".dd-l1 svg path")?.getAttribute("d")).toContain("M6 5h.01");
+    expect((screen.getByText("M-0001").closest("a") as HTMLElement).querySelector(".dd-l1 svg path")?.getAttribute("d")).not.toContain("M6 5h.01");
+  });
+
+  it("names are in Turkish order (Ü after U, Ğ after G) and a name typed in capitals shows in title case", () => {
+    ac();
+    expect(adlar()).toEqual(["Ahmet Can", "Gürsel Aydın", "Ümit Gümüş", "Zeki Ltd."]);
+    expect(screen.getByText("4 müvekkil")).toBeTruthy();
+  });
+
+  it("the sort select names the order that is applied, and 'Kayıt no' reorders", () => {
+    ac();
+    const sira = screen.getByLabelText("Sırala") as HTMLSelectElement;
+    expect(within(sira).getByRole("option", { name: "Ad (A–Z)" })).toBeTruthy();
+    expect(sira.value).toBe("ad");
+    fireEvent.change(sira, { target: { value: "kayit" } });
+    expect(adlar()).toEqual(["Ümit Gümüş", "Gürsel Aydın", "Zeki Ltd.", "Ahmet Can"]);
+    expect(location.hash).toBe("#muvekkiller?sira=kayit");
+  });
+
+  it("the search finds a client by its number and the address carries it", () => {
+    ac();
+    fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "M-0003" } });
+    expect(screen.getByText("1 müvekkil")).toBeTruthy();
+    expect(location.hash).toBe("#muvekkiller?ara=M-0003");
+  });
+
+  it("an empty result offers to clear the filters; no read at all asks to connect", () => {
+    ac();
+    fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "zzzz" } });
+    expect(screen.getByText("Bu süzgeçlerle müvekkil yok.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Süzgeçleri temizle" }));
+    expect(screen.getByText("4 müvekkil")).toBeTruthy();
+    cleanup();
+    ac(null);
+    expect(screen.getByText("Önce tablolara bağlanın")).toBeTruthy();
+  });
+});

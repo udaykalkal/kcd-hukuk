@@ -6,6 +6,7 @@ import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
 import { Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
+import { AcilirMenu } from "../ortak/AcilirMenu";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { MaliOzet } from "./MaliOzet";
 import { GelirPanosu, MasrafPanosu } from "./MaliPanolar";
@@ -17,6 +18,15 @@ import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./Mal
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+/** The ⋯ of a ledger row: the one place a row can be removed (docs/PLAN.md U26); the answer carries "Geri al". */
+function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
+  return (
+    <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
+      {(kapat) => <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); onSil(); }}>Sil…</button>}
+    </AcilirMenu>
+  );
+}
+
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
 
 /**
@@ -53,6 +63,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const masraf = g?.masrafVar ? g : null;
   const masrafListe = g?.masrafListe ?? null;
   const bakiye = g?.bakiye ?? null;
+  // "Geçerli" on every row says nothing: the column appears only when a row is not valid
+  const durumKolonu = !!defter && defter.satirlar.some((r) => r.silindi || (r.durum !== "" && r.durum !== "Geçerli"));
 
   const dugme = sekme === "Masraf" ? "Masraf ekle" : sekme === "Anlaşmalar" ? "Anlaşma ekle" : "Tahsilat ekle";
   const ac = () => setAcik(sekme === "Masraf" ? { tur: "masraf" } : sekme === "Anlaşmalar" ? { tur: "anlasma" } : { tur: "tahsilat" });
@@ -69,7 +81,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
-        <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>
+        <span className="mali-kilit" role="img" title="Tutarlar bu ekranda kalır, modele gitmez." aria-label="Tutarlar bu ekranda kalır, modele gitmez."><Ikon ad="lock" sm /></span>
         <span className="grow" />
         {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} /> : null}
         <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
@@ -86,21 +98,21 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : sekme === "Gelir" ? (
         <>
           {veri.girdi && veri.okundu ? <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={(oto) => esAc(true, oto === true)} /> : null}
-          {ozet ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
+          {ozet && (ozet.toplam > 0 || !defter || defter.sayi === 0) ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
           <div className="grid-box">
             <table className="grid">
-              <thead><tr>{["Tarih", "Müvekkil", "Açıklama", "Net", "Durum", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
+              <thead><tr>{["Tarih", "Müvekkil", "Açıklama", "Net", ...(durumKolonu ? ["Durum"] : []), ""].map((b, i) => <th key={i} className={b === "Net" ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
               <tbody>
                 {defter && defter.satirlar.length > 0 ? defter.satirlar.map((s) => (
                   <tr key={s.kayitNo} style={s.silindi ? { textDecoration: "line-through" } : undefined}>
-                    <td className="num">{trGun(s.tarih)}</td>
+                    <td className="num">{trGun(s.tarih) || s.ay || "Tarih yok"}</td>
                     <td>{s.muvekkil}</td>
                     <td>{s.aciklama}</td>
-                    <td className="num">{para(s.net)}</td>
-                    <td>{s.silindi ? "Silindi" : s.durum}</td>
-                    <td>{s.silindi ? null : <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "tahsilatSil", no: s.kayitNo })}>Sil</button>}</td>
+                    <td className="num r">{para(s.net)}</td>
+                    {durumKolonu ? <td>{s.silindi ? "Silindi" : s.durum}</td> : null}
+                    <td>{s.silindi ? null : <SatirMenusu ad={`${s.muvekkil || s.kayitNo} tahsilatı`} onSil={() => setAcik({ tur: "tahsilatSil", no: s.kayitNo })} />}</td>
                   </tr>
-                )) : <tr><td colSpan={6}><div className="empty"><h3>Defterde tahsilat yok</h3></div></td></tr>}
+                )) : <tr><td colSpan={durumKolonu ? 6 : 5}><div className="empty"><h3>Defterde tahsilat yok</h3></div></td></tr>}
               </tbody>
             </table>
           </div>
@@ -154,20 +166,19 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : (
         <div className="grid-box">
           <table className="grid">
-            <thead><tr>{["Kayıt", "Tarih", "Müvekkil", "Nevi", "Açıklama", "Gelir", "Gider", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
+            <thead><tr>{["Tarih", "Müvekkil", "Nevi", "Açıklama", "Gelir", "Gider", ""].map((b, i) => <th key={i} className={b === "Gelir" || b === "Gider" ? "r" : ""}><div className="th">{b}</div></th>)}</tr></thead>
             <tbody>
               {masrafListe && masrafListe.satirlar.length > 0 ? masrafListe.satirlar.map((s) => (
                 <tr key={s.kayitNo} style={s.silindi ? { textDecoration: "line-through" } : undefined}>
-                  <td className="num">{s.kayitNo}</td>
                   <td className="num">{trGun(s.tarih)}</td>
                   <td>{s.muvekkil}</td>
                   <td>{s.nevi}</td>
                   <td>{s.aciklama}</td>
-                  <td className="num">{para(s.gelir)}</td>
-                  <td className="num">{para(s.gider)}</td>
-                  <td>{s.silindi ? null : <button type="button" className="btn ghost" onClick={() => setAcik({ tur: "masrafSil", no: s.kayitNo })}>Sil</button>}</td>
+                  <td className="num r">{para(s.gelir)}</td>
+                  <td className="num r">{para(s.gider)}</td>
+                  <td>{s.silindi ? null : <SatirMenusu ad={`${s.muvekkil || s.nevi || "Masraf"} satırı`} onSil={() => setAcik({ tur: "masrafSil", no: s.kayitNo })} />}</td>
                 </tr>
-              )) : <tr><td colSpan={8}><div className="empty"><h3>Defterde satır yok</h3></div></td></tr>}
+              )) : <tr><td colSpan={7}><div className="empty"><h3>Defterde satır yok</h3></div></td></tr>}
             </tbody>
           </table>
         </div>

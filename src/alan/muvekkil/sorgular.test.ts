@@ -84,3 +84,16 @@ describe("muvekkilTarafi and birlestirmeAdaylari", () => {
     expect(l.some((x) => x.no === "M-0249")).toBe(true);
   });
 });
+
+describe("the counts of a müvekkil include rows that still carry the number of a record merged into it", () => {
+  it("a masraf row left on the going number counts under the surviving record", () => {
+    const d = sahteDepo({
+      muvekkil: [m("M-0081", "APS", { durum: "Birleştirildi", not: "→ M-0249 ile birleştirildi (25.11.2026, AY)" }), m("M-0249", "APS Ltd. Şti.")],
+      dava: [],
+      icra: [],
+      digerReferanslar: [ref(TUR.masraf, "X-0001", "M-0081", SEKME.masraf), ref(TUR.masraf, "X-0002", "M-0249", SEKME.masraf)],
+    });
+    expect(muvekkilTarafi(d, "M-0249", "2026-11-23")?.sayilar).toMatchObject({ masraf: 2, satir: 2 });
+    expect(muvekkilTarafi(d, "M-0081", "2026-11-23")?.sayilar).toMatchObject({ masraf: 0, satir: 0 });
+  });
+});

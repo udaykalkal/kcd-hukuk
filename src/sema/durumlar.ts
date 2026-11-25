@@ -13,3 +13,9 @@ export const birlestirildiMi = (s: string): boolean => s.trim().toLocaleLowerCas
 export const pasifMi = (s: string): boolean => katla(s) === "PASIF" || birlestirildiMi(s);
 /** A mediation where we are the mediator (ROL): not counted among the client's dosyalar. */
 export const arabulucuMu = (s: string): boolean => katla(s) === "ARABULUCU";
+
+/** Where a dosya stands for its client's page: still being fought, in the appeal courts, or decided and closed. */
+export type DosyaGrubu = "suren" | "kanunYolu" | "kapanan";
+const KANUN_YOLU = new Set([katla(DURUM.istinaf), katla(DURUM.temyiz)]);
+const KAPANAN = new Set([katla(DURUM.karar), katla(DURUM.kapandi)]);
+export const dosyaGrubu = (durum: string): DosyaGrubu => (KANUN_YOLU.has(katla(durum)) ? "kanunYolu" : KAPANAN.has(katla(durum)) ? "kapanan" : "suren");

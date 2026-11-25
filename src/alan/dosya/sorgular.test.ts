@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baglantiNolari, davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilinDosyalari, muvekkilSatirlari, type OfisIzgara } from "./sorgular";
+import { baglantiNolari, davaSatirlari, durusmaDosya, durusmaGun, durusmaSatirlari, durusmaSonra, listeDurumu, muvekkilListesi, muvekkilinDosyalari, muvekkilSatirlari, type OfisIzgara } from "./sorgular";
 
 const SATIR = [
   { tarih: "22.11.2026", saat: "14:00", dosya: "D-0002", mahkeme: "İkinci" },
@@ -97,5 +97,22 @@ describe("a client's dosyalar are linked by kayıt no", () => {
   it("hides a retired dosya", () => {
     const o = { ...izgara([BAS, ["D-0001", "A", "M-0001"], ["D-0002", "A", "M-0001"]]), emekli: ["D-0002"] };
     expect(muvekkilinDosyalari(o, "M-0001").map((x) => x.satir.kayit)).toEqual(["D-0001"]);
+  });
+});
+
+describe("muvekkilListesi", () => {
+  const MV = ["KCD NO", "AD / UNVAN", "TÜR", "DURUM"];
+  const DV = ["KCD NO", "MÜVEKKİL", "MÜVEKKİL NO", "DURUM", "DURUŞMA TARİHİ"];
+  const o: OfisIzgara = {
+    davalar: [DV, ["D-0001", "A", "M-0001", "Derdest", "03.12.2026 10:00"], ["D-0002", "A", "M-0001 M-0002", "Derdest", "30.11.2026 09:00"], ["D-0003", "A", "M-0001", "Kapandı", "26.11.2026"], ["D-0004", "A", "M-0001", "İstinaf", ""]],
+    icra: [], sorusturma: [], arabuluculuk: [], durusmalar: [],
+    muvekkiller: [MV, ["M-0001", "Ali Demir", "Gerçek kişi", "Aktif"], ["M-0002", "Kurgu Ltd", "Tüzel kişi", "Aktif"], ["M-0003", "Boş Müvekkil", "Gerçek kişi", "Aktif"]],
+  };
+  it("counts the running dosyalar by the client number, takes the nearest day among them and the balance by number", () => {
+    const l = muvekkilListesi(o, "2026-11-24T10:00", new Map([["M-0001", -124000]]));
+    expect(l.map((m) => [m.kayit, m.suren, m.sonraki ?? "", m.bakiye ?? ""])).toEqual([["M-0001", "2", "30.11.2026", "-124000"], ["M-0002", "1", "30.11.2026", ""], ["M-0003", "0", "", ""]]);
+  });
+  it("nothing read gives nothing", () => {
+    expect(muvekkilListesi(null, "2026-11-24", null)).toEqual([]);
   });
 });

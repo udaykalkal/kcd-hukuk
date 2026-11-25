@@ -22,7 +22,7 @@ import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOz
 export const TRY = "TRY";
 /** The label of the rows with no sorumlu, as the sorumlu filter and table name them. */
 export const SORUMLUSUZ = "Sorumlusuz";
-export const NEVISIZ = "Nevi yazılmamış";
+export const KATEGORISIZ = "Kategorisiz";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const tarihi = (s: string): string => (ISO.test(s.trim()) ? s.trim() : "");
@@ -165,7 +165,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
       brut: yabanci ? sayi(t.dovizBrut ?? t.doviz) : sayi(t.brut ?? t.net),
       kdv: sayi(t.kdv),
       stopaj: sayi(t.stopaj),
-      kesildi: esmmKesildiMi(t.esmm),
+      kesildi: esmmKesildiMi(t.esmm) || esmmKesildiMi(t.makbuz ?? ""),
     };
     if (durumGecersiz(t.durum)) {
       if (donemde(k, d)) e.gecersizTh.push(k);
@@ -220,6 +220,7 @@ export function maliOzet(g: MaliGirdi, s: MaliSecenek): MaliOzet {
     },
     masraf: { gider: toplaSayi(e.ms, (m) => m.gider), yansitilan, tahsilEdilen, alinacak: yansitilan - tahsilEdilen, adet: e.ms.length },
     taksit: { vadesiGecen: taksitOzeti(e.tk.filter((x) => gecen(x, s))), buAy: taksitOzeti(e.tk.filter((x) => buAy(x, s))), acik: taksitOzeti(e.tk) },
+    esmmKesilen: e.th.filter((t) => t.kesildi).length,
     esmmKesilmemis: { adet: e.th.filter((t) => !t.kesildi).length, tutar: topla(e.th.filter((t) => !t.kesildi), (t) => t.kod, (t) => t.net) },
     eslesmemis: { adet: yok.length, tutar: topla(yok, (t) => t.kod, (t) => t.net), masrafAdet: yokMs.length, masrafGider: toplaSayi(yokMs, (m) => m.gider) },
     tarihsiz: { tahsilatAdet: e.tsTh.length, tahsilat: topla(e.tsTh, (t) => t.kod, (t) => t.net), masrafAdet: e.tsMs.length, masrafGider: toplaSayi(e.tsMs, (m) => m.gider) },
@@ -308,26 +309,31 @@ export const muvekkileGore = (g: MaliGirdi, s: MaliSecenek): GrupSonucu => grupl
 export const dosyayaGore = (g: MaliGirdi, s: MaliSecenek): GrupSonucu => grupla(g, s, "dosya");
 export const sorumluyaGore = (g: MaliGirdi, s: MaliSecenek): GrupSonucu => grupla(g, s, "sorumlu");
 
-export interface NeviSatiri {
-  nevi: string;
+export interface KategoriSatiri {
+  kategori: string;
   adet: number;
   gider: number;
 }
 
-/** Masraf by nevi (the NEVİ text, folded so "Harç" and "harç " are one); rows with no GİDER are not an expense. */
-export function neviyeGore(g: MaliGirdi, s: MaliSecenek): { satirlar: NeviSatiri[]; toplam: number } {
+/**
+ * Masraf by KATEGORİ (folded so "Harç" and "harç " are one); rows with no GİDER are not an expense. The free NEVİ text is not a
+ * category (it holds court names and esas numbers): while no row has a KATEGORİ the answer is empty and the chart is not drawn.
+ */
+export function kategoriyeGore(g: MaliGirdi, s: MaliSecenek): { satirlar: KategoriSatiri[]; toplam: number } {
   const e = evren(g, s, s);
-  const h = new Map<string, NeviSatiri>();
+  if (!e.ms.some((m) => (m.g.kategori ?? "").trim() !== "")) return { satirlar: [], toplam: 0 };
+  const h = new Map<string, KategoriSatiri>();
   for (const m of e.ms) {
     if (m.gider === 0) continue;
-    const ad = m.g.nevi.trim() === "" ? NEVISIZ : m.g.nevi.trim();
+    const kat = (m.g.kategori ?? "").trim();
+    const ad = kat === "" ? KATEGORISIZ : kat;
     const a = kucuk(ad);
-    const x = h.get(a) ?? { nevi: ad, adet: 0, gider: 0 };
+    const x = h.get(a) ?? { kategori: ad, adet: 0, gider: 0 };
     x.adet += 1;
     x.gider += m.gider;
     h.set(a, x);
   }
-  const satirlar = [...h.values()].sort((a, b) => b.gider - a.gider || a.nevi.localeCompare(b.nevi, "tr"));
+  const satirlar = [...h.values()].sort((a, b) => b.gider - a.gider || a.kategori.localeCompare(b.kategori, "tr"));
   return { satirlar, toplam: toplaSayi(satirlar, (x) => x.gider) };
 }
 
@@ -421,8 +427,8 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
   for (const k of [...e.ms, ...e.tsMs, ...e.gecersizMs]) kaynak.set(`${k.g.kayitNo}`, k);
   const kalemi = (r: MaliSatir): Kalem | undefined => (r.tur === "Taksit" ? e.tk.find((x) => `${x.anlasma}/${x.no}` === r.kayitNo) : kaynak.get(r.kayitNo));
   const dosyaA = secim.dosya === undefined ? undefined : secim.dosya === "" ? "" : kayitAnahtari(secim.dosya);
-  const neviA = secim.nevi === undefined ? undefined : kucuk(secim.nevi);
-  const neviDisi = secim.neviDisinda === undefined ? undefined : new Set(secim.neviDisinda.map(kucuk));
+  const kategoriA = secim.kategori === undefined ? undefined : kucuk(secim.kategori);
+  const kategoriDisi = secim.kategoriDisinda === undefined ? undefined : new Set(secim.kategoriDisinda.map(kucuk));
   const muvA = secim.muvekkil === undefined ? undefined : secim.muvekkil === "" ? "" : kayitAnahtari(secim.muvekkil);
   const sonuc = l.filter((r) => {
     if (muvA !== undefined && (kalemi(r)?.muv ?? "") !== muvA) return false;
@@ -432,17 +438,12 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
       const k = kalemi(r);
       if (!k || sorumluAdi(k) !== secim.sorumlu) return false;
     }
-    if (neviDisi !== undefined) {
+    if (kategoriDisi !== undefined || kategoriA !== undefined) {
       if (r.tur === "Taksit") return false;
       const m = kaynak.get(r.kayitNo) as MK | undefined;
-      const n = kucuk(m?.g.nevi ?? "") === "" ? kucuk(NEVISIZ) : kucuk(m?.g.nevi ?? "");
-      if (neviDisi.has(n)) return false;
-    }
-    if (neviA !== undefined) {
-      if (r.tur === "Taksit") return false;
-      const m = kaynak.get(r.kayitNo) as MK | undefined;
-      const n = kucuk(m?.g.nevi ?? "") === "" ? kucuk(NEVISIZ) : kucuk(m?.g.nevi ?? "");
-      if (n !== neviA) return false;
+      const n = kucuk(m?.g.kategori ?? "") === "" ? kucuk(KATEGORISIZ) : kucuk(m?.g.kategori ?? "");
+      if (kategoriDisi?.has(n)) return false;
+      if (kategoriA !== undefined && n !== kategoriA) return false;
     }
     return true;
   });

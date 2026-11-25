@@ -1,4 +1,5 @@
 import { tarihOku } from "../../cekirdek/tarih";
+import { durumTonu, siradakiOge } from "./sorguListe";
 import type { AlanBaslik } from "../../sema/baslik";
 import { ARABULUCULUK_ALAN, DAVA_ALAN, DURUSMA_ALAN, ICRA_ALAN, MUVEKKIL_ALAN, SORUSTURMA_ALAN } from "../../sema/listeler";
 import { birlestirildiMi } from "../../sema/durumlar";
@@ -171,7 +172,57 @@ export function muvekkilinDosyalari(okuma: OfisIzgara | null, muvekkilNo: string
 }
 
 /** What a screen asks about a status word: is it closed, is a client passive. */
-export { kapandiMi, pasifMi } from "../../sema/durumlar";
+export { dosyaGrubu, kapandiMi, pasifMi, type DosyaGrubu } from "../../sema/durumlar";
 
 /** The dosya rows of one kind, for a screen that has to pick one. */
 export const dosyaSatirlari = turSatirlari;
+
+/**
+ * A client row that was merged into another (DURUM Birleştirildi): the lists leave it out, but its number still opens a page
+ * that says where it went. The target is read from the note the merge wrote ("→ M-0042 ile birleştirildi").
+ */
+export function birlesmisBul(okuma: OfisIzgara | null, no: string): { ad: string; hedef: string } | null {
+  if (!okuma || !no) return null;
+  const d = listeDurumu("muvekkil", okuma.muvekkiller);
+  const satir = d.durum === "okundu" ? d.satirlar.find((r) => r.kayit === no && birlestirildiMi(r.durum ?? "")) : undefined;
+  if (!satir) return null;
+  const hedef = [...(satir.not ?? "").matchAll(/→\s*(M-\d+)\s+ile birleştirildi/g)].pop()?.[1] ?? "";
+  return { ad: satir.ad ?? "", hedef };
+}
+
+/**
+ * The rows of the Müvekkiller list: each client with the number of its running dosyalar (`suren`: durum still Derdest, not on
+ * appeal, decided or closed), the day of the nearest hearing or süre among them (`sonraki`, written as the dosya list reads
+ * it) and, when the masraf ledger was read, the balance in kuruş (`bakiye`). Linked by the client's kayıt no, never by name
+ * (Y-02). `zaman` is the day with the hour; `bakiyeler` is keyed by the upper-case kayıt no.
+ */
+export function muvekkilListesi(okuma: OfisIzgara | null, zaman: string, bakiyeler: ReadonlyMap<string, number> | null): Record<string, string>[] {
+  if (!okuma) return [];
+  const suren = new Map<string, { adet: number; gun: number; iso: string }>();
+  for (const tur of TURLER) {
+    for (const satir of turSatirlari(okuma, tur)) {
+      if (durumTonu(satir.durum) !== "gok") continue;
+      const o = siradakiOge(satir, "", zaman);
+      for (const no of new Set(baglantiNolari(satir.muvekkilNo))) {
+        const x = suren.get(no) ?? { adet: 0, gun: Infinity, iso: "" };
+        x.adet += 1;
+        if (o.iso !== null && o.gun !== null && o.gun >= 0 && o.gun < x.gun) {
+          x.gun = o.gun;
+          x.iso = o.iso;
+        }
+        suren.set(no, x);
+      }
+    }
+  }
+  return muvekkilSatirlari(okuma.muvekkiller, okuma.emekli).map((m) => {
+    const no = (m.kayit ?? "").trim().toUpperCase();
+    const x = suren.get(no);
+    const bakiye = bakiyeler?.get(no);
+    return {
+      ...m,
+      suren: String(x?.adet ?? 0),
+      ...(x && x.iso ? { sonraki: `${x.iso.slice(8, 10)}.${x.iso.slice(5, 7)}.${x.iso.slice(0, 4)}` } : {}),
+      ...(bakiye === undefined ? {} : { bakiye: String(bakiye) }),
+    };
+  });
+}

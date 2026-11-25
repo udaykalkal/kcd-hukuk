@@ -59,6 +59,12 @@ tablo("kisiAdi", kisiAdi, [
   ["CNC USTA", "CNC Usta"],
   ["EDA NUR ŞEN", "Eda Nur Şen"],
   ["WILLIAM TAYLOR", "William Taylor"],
+  ["WILLIAM SMITH", "William Smith"],
+  ["MICHAEL KING", "Michael King"],
+  ["ELIF KING", "Elif King"],
+  ["IŞIK ISITMA", "Işık Isıtma"],
+  ["ILGAZ", "Ilgaz"],
+  ["ILGAZ SMITH", "Ilgaz Smith"],
 ]);
 
 tablo("sirketAdi", sirketAdi, [
@@ -93,7 +99,11 @@ tablo("sirketAdi", sirketAdi, [
   ["CHINAWAY", "Chinaway"],
   ["CHINAWAY GLOBAL LTD ŞTİ", "Chinaway Global Ltd. Şti."],
   ["SKYWAY TECH İNŞAAT", "Skyway Tech İnşaat"],
-  ["ELITE İNŞAAT", "Elıte İnşaat"],
+  ["ELITE İNŞAAT", "Elite İnşaat"],
+  ["INTERNATIONAL TRADING LTD", "International Trading Ltd."],
+  ["WILLIAM SMITH LTD ŞTİ", "William Smith Ltd. Şti."],
+  ["IŞIK ISITMA LTD ŞTİ", "Işık Isıtma Ltd. Şti."],
+  ["ILGAZ LTD ŞTİ", "Ilgaz Ltd. Şti."],
   ["Ali Gıda A.Ş. / Veli Gıda A.Ş.", "Ali Gıda A.Ş.; Veli Gıda A.Ş."],
   ["1- Ali Gıda A.Ş. 2- Veli Gıda A.Ş.", "Ali Gıda A.Ş.; Veli Gıda A.Ş."],
 ]);

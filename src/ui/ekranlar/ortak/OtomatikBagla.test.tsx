@@ -6,6 +6,7 @@ import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 import { Eslesmemis } from "./Eslesmemis";
+import { calismaSifirla } from "./eslesmemisCalisma";
 
 /** docs/VERITABANI.md §8.2d: the rows the program ties by itself are shown for review; "Doğru" writes the number, "Yanlış — ayır" sends them back for good. */
 beforeEach(() => {
@@ -14,6 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  calismaSifirla();
   localStorage.clear();
 });
 
@@ -88,6 +90,20 @@ describe("Mali › Otomatik bağlananlar", () => {
     expect(within(p).queryByText("Borsan", { selector: "strong" })).toBeNull();
   });
 
+  it("each automatic group opens its rows (date, amount, açıklama) before \"Doğru\" is pressed", async () => {
+    const t = await hazir();
+    ac(t);
+    const p = await otomatigeAc();
+    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    expect(within(g).queryByRole("table")).toBeNull();
+    fireEvent.click(within(g).getByRole("button", { name: "Satırları göster" }));
+    const tablo = within(g).getByRole("table", { name: "Borsan satırları" });
+    expect(within(tablo).getAllByRole("row")).toHaveLength(3);
+    expect(tablo.textContent).toContain("1.000,00 TL");
+    expect(tablo.textContent).toContain("500,00 TL");
+    expect(satirlar(t)[1]?.[4] ?? "").toBe("");
+  });
+
   it("\"Doğru\" writes MÜVEKKİL NO into the group's rows; it becomes an ordinary tie and the group leaves the list", async () => {
     const t = await hazir();
     ac(t);
@@ -112,6 +128,27 @@ describe("Mali › Otomatik bağlananlar", () => {
     fireEvent.click(await within(d).findByRole("button", { name: "Tahsilat (3)" }));
     expect(within(d).getByText("Borsan", { selector: "strong" })).toBeTruthy();
     expect(d.textContent).toContain("BORSAN CNC SANAYİ");
+  });
+
+  it("\"Yanlış — ayır\" updates the open pop-up at once even when the sheet cannot be read again: group leaves, counts and badge change, a notice with Geri al appears, and Geri al takes the pair back", async () => {
+    const t = await hazir();
+    ac(t);
+    const p = await otomatigeAc();
+    t.istek.sifirla();
+    t.hava.yazdiktanSonraOku = 1; // the read-back of the write is answered; the later reload is refused (request budget)
+    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    fireEvent.click(within(g).getByRole("button", { name: "Yanlış — ayır" }));
+    expect(within(g).getByRole("button", { name: "Doğru" }).hasAttribute("disabled")).toBe(true);
+    expect(within(g).getByRole("button", { name: "Yanlış — ayır" }).hasAttribute("disabled")).toBe(true);
+    const d = await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" });
+    await waitFor(() => expect(within(d).getByRole("status").textContent).toContain("Borsan ayrıldı; artık otomatik bağlanmayacak."));
+    expect(within(d).queryByRole("button", { name: /^Otomatik bağlananlar/ })).toBeNull();
+    expect(within(d).getByRole("button", { name: "Tahsilat (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+$/ }).textContent).toContain("3");
+    t.hava.yazdiktanSonraOku = null;
+    fireEvent.click(within(d).getByRole("button", { name: "Geri al" }));
+    await waitFor(() => expect(within(d).getByRole("button", { name: /Otomatik bağlananlar/ }), d.textContent ?? "").toBeTruthy());
+    expect(JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"))).not.toContain("borsan|M-0003");
   });
 
   it("\"Hepsini doğrula\" asks once, then writes every automatic row, and one undo is offered", async () => {

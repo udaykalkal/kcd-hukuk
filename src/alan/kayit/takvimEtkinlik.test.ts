@@ -59,7 +59,7 @@ describe("istenenGorev", () => {
       baslangic: "2026-12-03",
       bitis: "2026-12-04",
       tumGun: true,
-      renk: "2",
+      renk: "5",
       katilimcilar: ["ay@kcd.test", "sk@kcd.test"],
       aciklama: "KCD\nD-0118 · Alacak davası\nKCD-ID: G-0001-k1/m-gorev",
       isaret: "KCD-ID: G-0001-k1/m-gorev",
@@ -89,14 +89,14 @@ describe("istenenGorev", () => {
 describe("istenenToplanti", () => {
   const T = (ek: Partial<GorevKaydi> = {}) => G({ tur: "Toplantı", is: "Müvekkil görüşmesi", saat: "10:00", ...ek });
   it("blue, an hour, titled Toplantı", () => {
-    expect(istenenToplanti(T(), { ...AYAR, takvim: "durusma-takvimi" }, "2026-12-01")).toMatchObject({ baslik: "Toplantı · Müvekkil görüşmesi · Kurgu Ltd", renk: "9", baslangic: "2026-12-03T10:00:00", bitis: "2026-12-03T11:00:00", takvim: "durusma-takvimi" });
+    expect(istenenToplanti(T(), { ...AYAR, takvim: "durusma-takvimi" }, "2026-12-01")).toMatchObject({ baslik: "Toplantı · Müvekkil görüşmesi · Kurgu Ltd", renk: "7", baslangic: "2026-12-03T10:00:00", bitis: "2026-12-03T11:00:00", takvim: "durusma-takvimi" });
   });
   it("a past or finished toplantı is left alone; a görev is not a toplantı", () => {
     expect(istenenToplanti(T(), AYAR, "2026-12-04")).toBe("dokunma");
     expect(istenenToplanti(T({ durum: "Tamamlandı" }), AYAR, "2026-12-01")).toBe("dokunma");
     expect(istenenToplanti(G(), AYAR, "2026-12-01")).toBe("yok");
     expect(istenenGorev(T(), AYAR)).toBe("yok");
-    expect(istenenKayit(T(), AYAR, "2026-12-01")).toMatchObject({ renk: "9" });
+    expect(istenenKayit(T(), AYAR, "2026-12-01")).toMatchObject({ renk: "7" });
   });
 });
 
@@ -106,9 +106,9 @@ describe("a hearing's choice cell", () => {
     return istenenEtkinlik(c.depo, "E-0501-k2", { takvim: "kcd-d", buroAdi: "KCD" }, c.bugun);
   };
   it("empty and `ekle` want an event, an id keeps it, `yok` cancels it, the names after | are invited", () => {
-    expect(sor("")).toMatchObject({ renk: "11" });
-    expect(sor("ekle")).toMatchObject({ renk: "11" });
-    expect(sor("ev_1")).toMatchObject({ renk: "11" });
+    expect(sor("")).toMatchObject({ renk: "10" });
+    expect(sor("ekle")).toMatchObject({ renk: "10" });
+    expect(sor("ev_1")).toMatchObject({ renk: "10" });
     expect(sor("yok")).toBe("yok");
     expect(sor("ev_1|SK")).toMatchObject({ katilimcilar: ["ay@kcd.test", "sk@kcd.test"] });
   });

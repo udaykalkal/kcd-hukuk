@@ -1,4 +1,5 @@
 import { baslikNorm } from "../../cekirdek/metin";
+import { YABANCI_SOZCUKLER, YABANCI_TARAFSIZ } from "../../sema/yabanci";
 
 export const kucuk = (s: string): string => s.toLocaleLowerCase("tr");
 export const buyuk = (s: string): string => s.toLocaleUpperCase("tr");
@@ -24,6 +25,31 @@ export function duzBas(w: string): string {
 /** A letter Turkish does not have (q, w, x) marks a foreign word. */
 export const yabanciHarfli = (w: string): boolean => /[qwxQWX]/.test(w);
 
+const TURKCE_OZEL = /[çğıİöşüÇĞÖŞÜ]/u;
+const harfler = (w: string): string => w.replace(/[^\p{L}]/gu, "");
+
+/** A foreign word by itself: q, w or x in it, or it is in the foreign-word list (`sema/yabanci.ts`). A word holding a Turkish letter never is. */
+export function yabanciSozcukMu(w: string): boolean {
+  const h = harfler(w);
+  if (h === "" || TURKCE_OZEL.test(h)) return false;
+  return yabanciHarfli(h) || YABANCI_SOZCUKLER.has(h.toLowerCase());
+}
+
+/**
+ * For each word of one name, whether it is lowered the plain (English) way: it is a foreign word by itself, or every other word of
+ * the name (company kinds and joining words left out) is, so a name written wholly in a foreign language is not half Turkish
+ * ("WILLIAM SMITH" is "William Smith", "IŞIK ISITMA" stays Turkish). A word holding a Turkish letter is always Turkish.
+ */
+export function yabanciIsaretle(sozler: readonly string[]): boolean[] {
+  const kendi = sozler.map(yabanciSozcukMu);
+  return sozler.map((w, i) => {
+    if (kendi[i]) return true;
+    if (TURKCE_OZEL.test(harfler(w))) return false;
+    const digerleri = sozler.filter((x, j) => j !== i && harfler(x) !== "" && !YABANCI_TARAFSIZ.has(harfler(x).toLowerCase()));
+    return digerleri.length > 0 && digerleri.every((x) => yabanciSozcukMu(x));
+  });
+}
+
 const TURKCE_UNLU = /[aeıioöuüâîû]/;
 /** A word with no vowel (CNC, KMB). */
 export const unluSuz = (w: string): boolean => !TURKCE_UNLU.test(kucuk(w));
@@ -38,10 +64,10 @@ export function kisaBuyukKalir(w: string, siradan: (k: string) => boolean): bool
 }
 
 /** A word written in one case is capitalised; a word already written with mixed case is left as the person wrote it. */
-export function sozcuk(w: string): string {
-  if (w.includes("-")) return w.split("-").map(sozcuk).join("-");
+export function sozcuk(w: string, yabanci = false): string {
+  if (w.includes("-")) return w.split("-").map((p) => sozcuk(p, yabanci)).join("-");
   if (!(tamBuyuk(w) || tamKucuk(w))) return w;
-  return yabanciHarfli(w) ? duzBas(w) : basHarf(w);
+  return yabanciHarfli(w) || yabanci ? duzBas(w) : basHarf(w);
 }
 
 const KELIME = /[\p{L}\p{N}][\p{L}\p{N}'’.]*/gu;

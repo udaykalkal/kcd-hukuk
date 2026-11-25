@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
-import { Pencere } from "../../ds";
+import { Pencere, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
 
 /** What can be done to a saved document's row from a list. */
@@ -41,7 +41,7 @@ function SunulduFormu({ satir, bugun, onKapat }: { satir: BelgeSatiri; bugun: st
         </div>
         <div>
           <label className="small" htmlFor="bg-tarih">Tarih</label>
-          <input id="bg-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id="bg-tarih" deger={tarih} onDegis={setTarih} />
         </div>
       </div>
     </Cerceve>
@@ -57,7 +57,7 @@ function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => v
     setDeger(a === "ad" ? satir.ad : a === "tur" ? satir.tur : (satir.dosya ?? ""));
   };
   return (
-    <Cerceve baslik="Belge bilgisini düzelt" dugme="Kaydet" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
+    <Cerceve baslik="Belge bilgisini düzelt" dugme="Bilgiyi kaydet" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeAlanDuzenle", { kayitNo: satir.kayitNo ?? "", alan, deger: alan === "dosya" && deger.trim() === "" ? null : deger });
       return !!y && y.yanit.durum !== "reddedildi";
     }}>

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { takvimHedefi, type TakvimTuru } from "../../../alan/kayit/sorguTakvim";
 import { takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
@@ -38,7 +38,7 @@ export function takvimIstegi(tur: TakvimTuru, d: TakvimDegeri, gunVar: boolean):
 }
 
 /** The "Takvime ekle" line of an add or edit window: a checkbox, the guests, and one muted line saying where it goes. */
-export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur: TakvimTuru; dosya: string; gun: string; sorumlu: string; deger: TakvimDegeri; onDegis: (d: TakvimDegeri) => void }) {
+export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = false }: { tur: TakvimTuru; dosya: string; gun: string; sorumlu: string; deger: TakvimDegeri; onDegis: (d: TakvimDegeri) => void; yeni?: boolean }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
   const kimlik = useId();
@@ -49,8 +49,15 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
   const gunYok = tur === "gorev" && !gun;
   const ekip = (b?.ekip ?? []).filter((e) => e.aktif);
   const sorumluKisa = sorumlu || o.profil?.kisa || "";
-  const etkin = deger.ac && !gunYok;
-  const not = gunYok ? "Önce gün seçin" : !hedef.yazilir ? "Bu büro için yazılabilir takvim tanımlı değil" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
+  const yazilamaz = !hedef.yazilir;
+  // a box that is ticked but cannot be done is never shown: with no writable calendar it is unticked and disabled
+  const etkin = deger.ac && !gunYok && !yazilamaz;
+  const not = gunYok ? "Önce gün seçin" : yazilamaz ? "Büronun takvimini yönetici bağlayınca açılır" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
+
+  // a new record must not carry "ekle" for a calendar it cannot write to; an existing record keeps what its cell says
+  useEffect(() => {
+    if (yeni && yazilamaz && deger.ac) onDegis({ ...deger, ac: false });
+  }, [yeni, yazilamaz, deger, onDegis]);
 
   function degis(ac: boolean) {
     if (tur === "gorev") {
@@ -67,7 +74,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
   return (
     <div className="ts-satir">
       <label className="small ts-ac" htmlFor={`${kimlik}-ac`}>
-        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok} onChange={(e) => degis(e.target.checked)} /> Takvime ekle
+        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok || yazilamaz} onChange={(e) => degis(e.target.checked)} /> Takvime ekle
       </label>
       {etkin ? (
         <>

@@ -15,6 +15,14 @@ describe("yerOku", () => {
     expect(yerOku("#dosyalar?k=D-0048")).toBe("dosyalar");
   });
 
+  it("a client list or a client's page belongs to Müvekkiller; old links to them keep working", () => {
+    expect(yerOku("#muvekkiller")).toBe("muvekkiller");
+    expect(yerOku("#muvekkiller?m=M-0001")).toBe("muvekkiller");
+    expect(yerOku("#dosyalar?m=M-0001")).toBe("muvekkiller");
+    expect(yerOku("#dosyalar?sekme=M%C3%BCvekkiller")).toBe("muvekkiller");
+    expect(yerOku("#dosyalar?k=D-0001&m=M-0001")).toBe("dosyalar");
+  });
+
   it("reads an opened record without changing the place", () => {
     expect(kayitOku("#dosyalar?k=D-0048")).toEqual({ tur: "dosya", no: "D-0048" });
     expect(kayitOku("#dosyalar?m=M-0007")).toEqual({ tur: "muvekkil", no: "M-0007" });

@@ -29,6 +29,10 @@ export function baglamKur(m: Magaza): YurutucuBaglami {
       return d && t ? baglamlaSekme(d, t) : null;
     },
     silinenYok: (dosya) => m.baglantiDosyasi?.id === dosya,
+    ham(dosya, sekmeId) {
+      const t = dosyaBul(dosya)?.tablolar.find((x) => x.sekme.sheetId === sekmeId);
+      return t?.ham ?? null;
+    },
     silinen(dosya) {
       const d = dosyaBul(dosya);
       const t = d?.tablolar.find((x) => x.sekme.tur === TUR.silinen);
