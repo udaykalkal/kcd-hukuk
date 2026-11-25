@@ -3,6 +3,7 @@ import { gunMetni } from "../../../cekirdek/tarih";
 import type { AktarimSonucu } from "../../../servis/aktarim";
 import { Rakam, SayfaliListe } from "../../ds";
 import { KararGruplari, type KararSatiri } from "./KararGruplari";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 /** The collections in the lawyer's words. */
 export const KOLEKSIYON_ADI: Readonly<Record<string, string>> = {
@@ -152,7 +153,7 @@ export function DuzeltmelerSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   const turler = useMemo(() => {
     const m = new Map<string, number>();
     for (const x of l) m.set(x.tur, (m.get(x.tur) ?? 0) + 1);
-    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "tr"));
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || trKarsilastir(a[0], b[0]));
   }, [l]);
   const gorunen = tur === "" ? l : l.filter((x) => x.tur === tur);
   return (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bol, oranla, type Kurus } from "../../cekirdek/para";
-import { anlasmaListesi, gelirDefteri, odemePlaniOzeti, siradakiTaksit, son12Ay, taksitPlaniKontrol, type GelirVeri } from "./sorgular";
+import { anlasmaListesi, gelirDefteri, odemePlaniOzeti, siradakiTaksit, taksitPlaniKontrol, type GelirVeri } from "./sorgular";
 
 const K = (n: number) => n as Kurus;
 const G: GelirVeri = {
@@ -44,7 +44,7 @@ describe("anlasmaListesi and siradakiTaksit", () => {
   });
 });
 
-describe("gelirDefteri and son12Ay", () => {
+describe("gelirDefteri", () => {
   const D: GelirVeri = { ...G, tahsilatlar: [...G.tahsilatlar, { kayitNo: "T-2", tarih: "2026-11-03", ay: "Kasım", muvekkilNo: "", muvekkil: "Can", net: K(500000), durum: "Geçerli", aciklama: "" }, { kayitNo: "T-3", tarih: "2026-11-04", ay: "Kasım", muvekkilNo: "M-0102", muvekkil: "Silinen", net: K(700000), durum: "Silindi", aciklama: "" }] };
   it("removed rows are shown but not counted; unlinked ones can be filtered", () => {
     const d = gelirDefteri(D, {});
@@ -53,15 +53,6 @@ describe("gelirDefteri and son12Ay", () => {
     expect(gelirDefteri(D, { baglanmamis: true }).satirlar.map((s) => s.kayitNo)).toEqual(["T-2"]);
     expect(gelirDefteri(D, { ay: "2026-10" }).toplam).toBe(1000000);
     expect(gelirDefteri(D, { ara: "can" }).sayi).toBe(1);
-  });
-  it("the 12 months end at the current month; the average is an integer share", () => {
-    const s = son12Ay(D, "2026-11-20");
-    expect(s.aylar).toHaveLength(12);
-    expect(s.aylar[0]?.ay).toBe("2025-12");
-    expect(s.aylar.at(-1)).toEqual({ ay: "2026-11", toplam: 500000 });
-    expect(s.aylar.find((a) => a.ay === "2026-10")?.toplam).toBe(1000000);
-    expect(s.toplam).toBe(1500000);
-    expect(s.aylikOrtalama).toBe(125000);
   });
 });
 

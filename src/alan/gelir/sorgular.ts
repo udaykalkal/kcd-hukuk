@@ -1,4 +1,4 @@
-import { bol, type Kurus } from "../../cekirdek/para";
+import type { Kurus } from "../../cekirdek/para";
 
 /** Rows of the gelir file as the queries read them (money in kuruş, dates `YYYY-AA-GG`). The session builds it. */
 export interface GelirVeri {
@@ -53,17 +53,6 @@ export function gelirDefteri(v: GelirVeri, p: { ara?: string; ay?: string; bagla
     .map((t) => ({ ...t, silindi: silindi(t.durum) }));
   const sayilan = satirlar.filter((t) => !t.silindi);
   return { satirlar, sayi: sayilan.length, toplam: sayilan.reduce((s, t) => s + t.net, 0) as Kurus };
-}
-
-/** The last 12 months from the month of `bugun`, valid rows only, by the date's month; the average is an integer share (no float). */
-export function son12Ay(v: GelirVeri, bugun: string): { aylar: { ay: string; toplam: Kurus }[]; toplam: Kurus; aylikOrtalama: Kurus } {
-  const [yil = 0, ay = 1] = bugun.split("-").map(Number);
-  const aylar = Array.from({ length: 12 }, (_, i) => {
-    const t = new Date(Date.UTC(yil, ay - 1 - (11 - i), 1));
-    return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}`;
-  }).map((a) => ({ ay: a, toplam: v.tahsilatlar.filter((t) => !silindi(t.durum) && t.tarih.startsWith(a)).reduce((s, t) => s + t.net, 0) as Kurus }));
-  const toplam = aylar.reduce((s, a) => s + a.toplam, 0) as Kurus;
-  return { aylar, toplam, aylikOrtalama: (bol(toplam, 12)[0] ?? 0) as Kurus };
 }
 
 /** ÖDEME PLANI: how many instalments and the first day, or the one day, or nothing. */

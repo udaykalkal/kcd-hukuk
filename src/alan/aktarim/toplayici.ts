@@ -1,4 +1,5 @@
 import type { AtlananSatir, EslesmemisTur, Baglanamayan, BosKoleksiyon, Denetim, DosyaKazandi, KismiEslesme, OlasiCift, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** Rules that only change how a value is stored: counted, not listed among the corrections. */
 export const BICIM_KURALLARI: readonly string[] = ["tarih", "saat", "para", "sayi", "drive", "kayitNo"];
@@ -180,8 +181,8 @@ export class Toplayici {
       tarihAyUyusmuyor: this.tarihAyUyusmuyor,
       baglanti: this.baglanti,
       olasiCiftMuvekkiller: [...this.ciftler.values()].sort((a, b) => b.etiketler.reduce((t, e) => t + e.sayi, 0) - a.etiketler.reduce((t, e) => t + e.sayi, 0) || (a.muvekkiller[0] < b.muvekkiller[0] ? -1 : 1)),
-      kismiEslesmeler: [...this.kismi.values()].sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr")),
-      ekipDisiYazanlar: [...this.yazanlar.entries()].map(([deger, sayi]) => ({ deger, sayi })).sort((a, b) => b.sayi - a.sayi || a.deger.localeCompare(b.deger, "tr")),
+      kismiEslesmeler: [...this.kismi.values()].sort((a, b) => b.sayi - a.sayi || trKarsilastir(a.ad, b.ad)),
+      ekipDisiYazanlar: [...this.yazanlar.entries()].map(([deger, sayi]) => ({ deger, sayi })).sort((a, b) => b.sayi - a.sayi || trKarsilastir(a.deger, b.deger)),
       bagliOzeti: this.bagliOzeti,
       toplam: { degisiklik, soru, kopukBaglanti: this.kopukBaglantilar.length, yinelenen: this.yinelenenler.length, atlanan: this.atlananlar.length, kimlikCakismasi: this.kimlikCakismalari.length, olasiCift: this.ciftler.size, baglanamayan: this.baglanamayanlar.length },
     };

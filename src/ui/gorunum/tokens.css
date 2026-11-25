@@ -80,6 +80,7 @@
   --ton-gul: #993556;     --ton-gul-wash: #FBEAF0;
   --ton-kiremit: #993C1D; --ton-kiremit-wash: #FAECE7;
   --ton-tas: #5F5E5A;     --ton-tas-wash: #F1EFE8;
+  --grafik-onceki: #B97309;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
   /* the logo and the four person tints (the only places a colour is not a tone) */
   --logo-bg: #141B2D;
   --logo-fg: #F4F1EA;
@@ -133,6 +134,7 @@
     --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
     --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
     --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
+    --grafik-onceki: #EF9F27;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
     --on-ink: #0F1115;
     --on-accent: #0F1115;
     --hover: rgba(233, 235, 239, .05);
@@ -172,6 +174,7 @@
   --ton-gul: #ED93B1;     --ton-gul-wash: #3A1524;
   --ton-kiremit: #F0997B; --ton-kiremit-wash: #331B12;
   --ton-tas: #B4B2A9;     --ton-tas-wash: #2A2B28;
+  --grafik-onceki: #EF9F27;   /* the year before in a chart: amber beside Deniz, checked for colour-blind separation and contrast (grafikRenkleri.test.ts) */
   --on-ink: #0F1115;
   --on-accent: #0F1115;
   --hover: rgba(233, 235, 239, .05);

@@ -10,6 +10,7 @@ import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
+import { GorevTemizleKarti } from "./GorevTemizle";
 import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
@@ -91,6 +92,7 @@ function Yonetim() {
     <>
       <YazimDuzeltmePaneli />
       <MuvekkilBirlestirKarti />
+      <GorevTemizleKarti />
       <VeritabaniAktarimPaneli />
       <VeriKaynagiPaneli />
       <TabloKopyasiPaneli />

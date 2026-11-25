@@ -24,8 +24,8 @@ const GORUNUMLER: { id: BelgeGorunum; ad: string }[] = [
 ];
 
 const SIRALAR: { id: BelgeSira; ad: string }[] = [
-  { id: "son", ad: "Son değişiklik" },
-  { id: "ad", ad: "Ad" },
+  { id: "son", ad: "Son değişikliğe göre" },
+  { id: "ad", ad: "Ada göre" },
 ];
 
 const ALAN_AD: Record<BelgeAlani, string> = { tur: "Tür", dosya: "Dosya", muvekkil: "Müvekkil", yazan: "Yazan", kanal: "Kanal" };

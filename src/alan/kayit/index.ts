@@ -1,5 +1,9 @@
 export { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "./gorev";
 export type { GorevDuzenGirdi, GorevEkleGirdi, ToplantiGirdi } from "./gorev";
+export { gorevleriDuzenle } from "./gorevTemizle";
+export type { GorevleriDuzenleGirdi } from "./gorevTemizle";
+export { gorevOnerisi, gorevTemizlikOnerileri } from "./sorguTemizle";
+export type { GorevOnerisi } from "./sorguTemizle";
 export { notDuzenle, notEkle, notKaldir } from "./not";
 export type { NotGirdi } from "./not";
 export { etkinlikSatiri } from "./etkinlik";

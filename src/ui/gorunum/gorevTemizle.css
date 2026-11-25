@@ -1,0 +1,16 @@
+/* İçe aktarılan görevleri düzenle (Ayarlar › Yönetim): one row of equal counts, the table, the footer of the window */
+.gt-sayilar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.gt-sayilar li { display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.gt-sayilar strong { font-size: var(--fs-20); font-variant-numeric: tabular-nums; }
+.gt-sayilar span { font-size: var(--fs-13); color: var(--ink-2); }
+.gt-tablo { font-size: var(--fs-13); }
+.gt-tablo th:first-child, .gt-tablo td:first-child { width: 32px; }
+.gt-tablo td { overflow-wrap: anywhere; }
+.gt-tamam { display: block; margin-top: 2px; }
+.gt-kontrol { color: var(--warn); }
+.gt-alt { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-3); width: 100%; }
+.gt-durum { margin: 0; margin-right: auto; }
+.gt-onay { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
+@media (max-width: 600px) {
+  .gt-sayilar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
