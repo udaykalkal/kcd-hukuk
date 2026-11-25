@@ -1241,8 +1241,9 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ts-kisi { display: inline-flex; align-items: center; gap: var(--s-1); }
 .ts-not { flex-basis: 100%; margin: 0; }
 .ke-takvim { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; font-size: 12px; line-height: 1; padding: 0; border: 0; background: none; color: inherit; }
-.ke-takvim-bekliyor { opacity: 0.6; }
-.ke-takvim-hata { cursor: pointer; font-weight: var(--w-600); }
+.ke-takvim { color: var(--ink-3); }
+.ke-takvim-bekliyor { opacity: 0.5; }
+.ke-takvim-hata { cursor: pointer; color: var(--bad); }
 .ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }
 .ke-satir { align-items: center; gap: var(--s-2); }
 .ke-baslik { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }

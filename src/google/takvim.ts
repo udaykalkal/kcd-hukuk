@@ -75,7 +75,7 @@ export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
     if (!t.ok) return t;
     let y: GetirYanit;
     try {
-      y = await getir(adres, { method: yontem, headers: { authorization: `Bearer ${t.deger}`, ...(gov === undefined ? {} : { "content-type": "application/json" }) }, ...(gov === undefined ? {} : { body: JSON.stringify(gov) }) });
+      y = await getir(adres, { method: yontem.toUpperCase(), headers: { authorization: `Bearer ${t.deger}`, ...(gov === undefined ? {} : { "content-type": "application/json" }) }, ...(gov === undefined ? {} : { body: JSON.stringify(gov) }) });
     } catch {
       return red("baglanti_yok");
     }

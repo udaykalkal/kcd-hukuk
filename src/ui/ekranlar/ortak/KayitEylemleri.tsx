@@ -1,3 +1,4 @@
+import { Ikon } from "../../app/Ikon";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
@@ -164,9 +165,9 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     <span className="ke-eylem">
       {tamamla}
       {takvimIsareti === "hata" ? (
-        <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}>▦</button>
+        <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}><Ikon ad="calendar" sm /></button>
       ) : takvimIsareti ? (
-        <span className={`ke-takvim ke-takvim-${takvimIsareti}`} role="img" title={isaretMetni} aria-label={isaretMetni}>▦</span>
+        <span className={`ke-takvim ke-takvim-${takvimIsareti}`} role="img" title={isaretMetni} aria-label={isaretMetni}><Ikon ad="calendar" sm /></span>
       ) : null}
       <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_KAPALI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (

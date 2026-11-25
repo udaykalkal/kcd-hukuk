@@ -53,13 +53,13 @@ sozlesme("fake", () => {
 /** A server for the few endpoints the adapter calls, over the same in-memory events. */
 function sahteSunucu() {
   const olaylar = new Map<string, Record<string, unknown>>();
-  const istekler: { yontem: string; adres: string; govde?: Record<string, unknown> }[] = [];
+  const istekler: { yontem: string; buyukMu: boolean; adres: string; govde?: Record<string, unknown> }[] = [];
   let hata: number | null = null;
   let sayac = 0;
   const yanit = (status: number, g: unknown): GetirYanit => ({ status, json: async () => g });
   const getir: Getir = async (adres, init) => {
     const govde = init.body ? (JSON.parse(init.body) as Record<string, unknown>) : undefined;
-    istekler.push({ yontem: init.method, adres, ...(govde ? { govde } : {}) });
+    istekler.push({ yontem: init.method.toLowerCase(), buyukMu: init.method === init.method.toUpperCase(), adres, ...(govde ? { govde } : {}) });
     if (hata) {
       const k = hata;
       hata = null;
@@ -68,18 +68,18 @@ function sahteSunucu() {
     const u = new URL(adres);
     const parca = u.pathname.split("/");
     const id = parca[6] ? decodeURIComponent(parca[6]) : "";
-    if (init.method === "post") {
+    if (init.method.toLowerCase() === "post") {
       const yeni = `ev_${++sayac}`;
       olaylar.set(yeni, { ...govde, id: yeni });
       return yanit(200, { id: yeni });
     }
-    if (init.method === "patch") {
+    if (init.method.toLowerCase() === "patch") {
       const var_ = olaylar.get(id);
       if (!var_) return yanit(404, {});
       olaylar.set(id, { ...var_, ...govde });
       return yanit(200, { id });
     }
-    if (init.method === "delete") {
+    if (init.method.toLowerCase() === "delete") {
       if (!olaylar.has(id)) return yanit(410, {});
       olaylar.delete(id);
       return yanit(204, null);
@@ -111,6 +111,15 @@ describe("Calendar REST adapter", () => {
     await p.sil(TAKVIM, id.ok ? id.deger : "");
     for (const i of s.istekler) expect(i.adres).toContain("sendUpdates=none");
     expect(s.istekler[0]?.govde).toMatchObject({ start: { dateTime: "2026-12-03T10:30:00", timeZone: "Europe/Istanbul" }, attendees: [{ email: "ay@kcd.test" }] });
+  });
+  it("every request names its method in capitals: a browser sends a lower-case patch as it is, and the server refuses it", async () => {
+    const s = sahteSunucu();
+    const p = takvimRest(async () => ({ ok: true, deger: "jeton" }), s.getir);
+    const id = await p.olustur(TAKVIM, GIRDI);
+    await p.guncelle(TAKVIM, id.ok ? id.deger : "", GIRDI);
+    await p.sil(TAKVIM, id.ok ? id.deger : "");
+    expect(s.istekler.map((i) => i.yontem)).toEqual(["post", "patch", "delete"]);
+    expect(s.istekler.every((i) => i.buyukMu)).toBe(true);
   });
   it("sends the kind's colour as colorId and reads it back; no colour sends none", async () => {
     const s = sahteSunucu();
