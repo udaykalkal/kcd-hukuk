@@ -25,6 +25,8 @@ import {
   turkceDisiHarf,
 } from "./taslakDurum";
 
+/** How a save to Drive is written into the draft's history; the next file's version is counted from these lines. */
+const DRIVE_IZI = "Drive'a kaydedildi";
 const SEKME = ["kontrol", "alan", "surum"] as const;
 type Sekme = (typeof SEKME)[number] | "paper";
 const SEKME_AD: Record<(typeof SEKME)[number], string> = { kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
@@ -155,7 +157,8 @@ export function BelgePencere({
         return;
       }
       const t = guncel();
-      const no = (t.surumler[0]?.no ?? 0) + 1;
+      // the file's version counts the saves to Drive: the first file is v1, whatever happened to the draft before
+      const no = t.surumler.filter((x) => x.ne.startsWith(DRIVE_IZI)).length + 1;
       const r = await belgeyiDriveKaydet({
         drive,
         oturum: oturum.islem,
@@ -172,7 +175,7 @@ export function BelgePencere({
         setIleti({ hata: true, metin: `Kaydedilmedi. ${hataMetni(r.kod, r.p ?? {})} Belge bu cihazda duruyor, yeniden deneyin.` });
         return;
       }
-      const { degisti, ...kalan } = surumEkle(guncel(), kim, `Drive'a kaydedildi · ${bicim}`, simdi);
+      const { degisti, ...kalan } = surumEkle(guncel(), kim, `${DRIVE_IZI} · v${no} · ${bicim}`, simdi);
       void degisti;
       taslakYaz({ ...kalan, drive: { no, url: r.deger.url, ad: r.deger.ad } });
       setIleti({ hata: false, metin: `Drive'a kaydedildi: ${r.deger.ad}` });
@@ -422,7 +425,7 @@ export function BelgePencere({
             ) : null}
             {panel === "surum" ? (
               <div>
-                <ul className="rows">{taslak.surumler.map((s) => <li key={s.no} className="row tall"><span className="main"><span className="t">v{s.no} · {s.ne}</span><span className="s">{s.zaman}</span></span></li>)}</ul>
+                <ul className="rows">{taslak.surumler.map((s) => <li key={s.no} className="row tall"><span className="main"><span className="t">{s.no}. {s.ne}</span><span className="s">{s.zaman}</span></span></li>)}</ul>
                 <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
               </div>
             ) : null}

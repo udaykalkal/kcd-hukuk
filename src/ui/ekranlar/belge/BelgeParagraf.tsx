@@ -1,3 +1,4 @@
+import { Ikon } from "../../app/Ikon";
 import { useState } from "react";
 import type { Oneri } from "../../../alan/belge/sorgular";
 
@@ -42,7 +43,7 @@ export function ParagrafYan({
       {dugme("Aşağı taşı", "↓", () => onTasi(1), sira === adet - 1)}
       {dugme("Paragrafı sil", "×", onSil, adet <= 1)}
       {modelli ? (
-        <button type="button" className="btn ghost sm" disabled={agentMesgul} onMouseDown={(e) => e.preventDefault()} onClick={onAgent}>Agent’a düzelt</button>
+        <button type="button" className="btn ghost sm" disabled={agentMesgul} onMouseDown={(e) => e.preventDefault()} onClick={onAgent} title="Bu paragrafı Agent’a düzelttir"><Ikon ad="spark" sm /><span className="bw-yan-ad">Agent’a düzelt</span></button>
       ) : null}
     </>
   );

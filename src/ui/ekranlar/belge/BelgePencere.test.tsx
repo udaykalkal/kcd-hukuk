@@ -548,11 +548,11 @@ describe("Drive’a kaydet", () => {
     expect(yuklenen).toHaveLength(1);
     expect(yuklenen[0]).toMatch(/\.udf$/);
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);
-    const baglanti = screen.getByRole("link", { name: "Drive'da · v2" });
+    const baglanti = screen.getByRole("link", { name: "Drive'da · v1" });
     expect(baglanti.getAttribute("href")).toBe("https://drive.example/f1");
     // a later change makes the chip say Taslak again
     duzenle("Birinci paragraf", "Değişti");
-    expect(screen.queryByRole("link", { name: "Drive'da · v2" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Drive'da · v1" })).toBeNull();
     expect(govde()).toMatch(/Taslak · bu cihazda \d/);
   });
 

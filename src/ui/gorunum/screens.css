@@ -1155,6 +1155,14 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .bw-i { font-style: italic; }
 .bw-a { text-decoration: underline; text-underline-offset: 2px; }
 .bw-yan { position: absolute; right: 8px; top: 0; transform: translateY(-70%); z-index: 2; display: flex; gap: 2px; align-items: center; padding: 2px; background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); box-shadow: var(--shadow-overlay); font-family: var(--font-ui); }
+/* The handle hangs in the grey beside the paper, never over a line of text; on a narrow window it waits at the bottom corner. */
+.bw-yan { right: 6px; transform: none; flex-direction: column; align-items: stretch; }
+.bw-yan .btn { justify-content: center; }
+.bw-yan-ad { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 1099px) {
+  .bw-yan { position: fixed; top: auto !important; right: 12px; bottom: 84px; transform: none; flex-direction: row; }
+  .bw-yan-ad { position: static; width: auto; height: auto; clip-path: none; }
+}
 .bw-agent { width: 100%; max-width: 72ch; margin: var(--s-3) auto 0; font-family: var(--font-ui); box-sizing: border-box; }
 .bw-agent-ust { margin: 0 0 4px; }
 @media (max-width: 599px), (pointer: coarse) {

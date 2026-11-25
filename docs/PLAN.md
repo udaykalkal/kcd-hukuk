@@ -665,7 +665,16 @@ when all eight have an answer and what was found is fixed or listed:
       folder and row BK-0002 with D-9001 in BELGE KAYITLARI. Left: the first saved file says v2 (should be v1);
       "Agent'a düzelt", İndir (UDF, PDF), Yazdır and "Sunuldu" tried on the hosted site; dock and phone width looked
       at; drafts still live only on this device until saved (the database fixes that).
-- [ ] **5.4g The paper is edited like Word** (owner, 25.11.2026, on the Belge window: "ability to edit and format like
+- [~] **5.4g The paper is edited like Word** — built 25.11.2026 and tried in a real browser on the test dosya
+      (desktop): typing, Enter, selecting, K / İ / A from the toolbar and from ⌘B ⌘U, centring, undo, and "Drive'a
+      kaydet" as Word into the dosya's test folder. Found and fixed: the paragraph handle covered the line above; the
+      first saved file said v2. Not looked at: phone width, lists and indent, paste from Word, the saved file opened
+      in Word and the UDF in UYAP, Yazdır, the Agent card under the paper, Safari. Decided by the helper and kept:
+      lists are written as "•" / "1." with a hanging indent (not Word's own numbering); a paper marked Sunuldu is no
+      longer editable. Known gaps: İndir › PDF answers "biçim yok"; a Gövde paragraph is left-aligned on screen and
+      justified in the file. **Serious, older than this task:** a draft lives only in the page's memory — a reload
+      before "Drive'a kaydet" loses it ("Taslak yok"), although the chip says "bu cihazda". Fix next: keep drafts on
+      the device (and in the database when it comes). Original task: (owner, 25.11.2026, on the Belge window: "ability to edit and format like
       Word on top here"). One toolbar fixed above the paper: paragraph style (Başlık, Bölüm başlığı, Gövde, Madde, Ek,
       İmza), **K** *İ* A̲, left / centre / right / justified, bulleted and numbered list, indent, undo and redo,
       "Biçimi temizle". The paper is one continuous page: click anywhere and type, Enter starts a paragraph,
