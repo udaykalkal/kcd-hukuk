@@ -74,6 +74,12 @@ export function kesinEslesme(ad: string, b: KesinBaglam): KesinSonuc | null {
   if (t === "") return null;
   const tam = b.kayitlar.filter((k) => k.m.ad !== "" && (temizAd(k.m.ad) === t || k.m.digerAdlar.some((x) => temizAd(x) === t)));
   if (tam.length === 1 && tam[0]) return { muvekkilNo: tam[0].m.id, yol: "ad", neden: "adı aynı" };
+  // the same name on several records (the client written twice): the one active record, or the smallest number among the active ones
+  const tamAktif = tam.filter((k) => k.m.aktif).sort((x, y) => numara(x.m.id) - numara(y.m.id));
+  if (tam.length > 1 && tamAktif[0] && !b.reddedilen.has(redAnahtari(ad, tamAktif[0].m.id))) {
+    const neden = tamAktif.length === 1 ? `adı aynı; aynı adlı öbür kayıt etkin değil (${tam.filter((k) => !k.m.aktif).map((k) => k.m.id).join(", ")})` : `adı aynı kayıtlar: ${tamAktif.map((k) => k.m.id).join(", ")} (en küçük numara)`;
+    return { muvekkilNo: tamAktif[0].m.id, yol: "kesin_oneri", neden };
+  }
 
   if (IKI_TARAF.test(ad) || unvanVarMi(ad)) return null;
   const w = [...new Set(sozcukler(ad))];

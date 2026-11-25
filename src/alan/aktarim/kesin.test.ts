@@ -86,4 +86,13 @@ describe("kesinEslesme · left to a person", () => {
     const yalniz = [m("M-0010", "Tekin Gıda", [], false)];
     expect(kesinEslesme("Tekin", kesinBaglamKur(yalniz, ciftBaglantisi(yalniz)))).toBeNull();
   });
+  it("a short exact name on two records (APS written twice, one of them pasif) goes to the active one; two active ones to the smaller number", () => {
+    const l = [m("M-0081", "APS"), m("M-0249", "APS", [], false)];
+    expect(kesinEslesme("APS", kesinBaglamKur(l, ciftBaglantisi(l)))).toMatchObject({ muvekkilNo: "M-0081", yol: "kesin_oneri" });
+    const iki = [m("M-0249", "APS"), m("M-0081", "APS")];
+    expect(kesinEslesme("APS", kesinBaglamKur(iki, ciftBaglantisi(iki)))).toMatchObject({ muvekkilNo: "M-0081" });
+    expect(kesinEslesme("APS", kesinBaglamKur(iki, ciftBaglantisi(iki), [redAnahtari("APS", "M-0081")]))).toBeNull();
+    const pasif = [m("M-0081", "APS", [], false), m("M-0249", "APS", [], false)];
+    expect(kesinEslesme("APS", kesinBaglamKur(pasif, ciftBaglantisi(pasif)))).toBeNull();
+  });
 });
