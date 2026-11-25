@@ -93,7 +93,6 @@ describe("Mali", () => {
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
     fireEvent.click(within(f).getByRole("button", { name: "Masrafı kaydet" }));
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ")).toHaveLength(3));
-    fireEvent.click(screen.getByRole("button", { name: "Bakiyeler" }));
     expect((await screen.findAllByText("450,00 TL")).length).toBeGreaterThan(0);
   });
 

@@ -1,4 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
+import { gorunenTaraf } from "../yazim";
 import { ayOku, ayinSonGunu } from "../../cekirdek/donem";
 import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOzet, MaliSatir, MaliSecenek, MasrafGirdi, Para, Secim, TahsilatGirdi, TaksitOzeti } from "./tip";
 
@@ -143,7 +144,11 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
   const sorumluDe = (own: string, muv: string): string => own.trim() || muvler.get(muv)?.sorumlu.trim() || "";
   const filtreOk = (muv: string, sorumlu: string): boolean =>
     (buroSec.length === 0 || (muv !== "" && (muvler.get(muv)?.buro ?? []).some((b) => buroSec.includes(b)))) && (sorSec.length === 0 || sorSec.includes(sorumlu === "" ? SORUMLUSUZ : sorumlu));
-  const adDe = (muv: string, yazilan: string, ham: string): string => muvler.get(muv)?.ad.trim() || yazilan.trim() || ham.trim();
+  /** A client's name as it is shown (display only: capitals typed in the sheet read as a name); a bare number stays as it is. */
+  const adDe = (muv: string, yazilan: string, ham: string): string => {
+    const ad = muvler.get(muv)?.ad.trim() || yazilan.trim();
+    return ad ? gorunenTaraf(ad) : ham.trim();
+  };
 
   const e: Evren = { th: [], ms: [], tk: [], tsTh: [], tsMs: [], gecersizTh: [], gecersizMs: [] };
   for (const t of g.tahsilatlar) {
@@ -262,14 +267,14 @@ export function grupla(g: MaliGirdi, s: MaliSecenek, tur: GrupTuru): GrupSonucu 
   const satirKur = (anahtar: string, x: { th: TK[]; ms: MK[]; tk: XK[]; kalemler: Kalem[] }): GrupSatiri => {
     const ilk = x.kalemler.find((k) => k.ad !== "") ?? x.kalemler[0];
     const m = tur === "muvekkil" ? muvler.get(anahtar) : undefined;
-    const harf = anahtar === "" ? (tur === "muvekkil" ? "Eşleşmemiş" : tur === "dosya" ? "Dosyasız" : SORUMLUSUZ) : tur === "dosya" ? (x.kalemler[0]?.dosya ?? anahtar) : tur === "sorumlu" ? anahtar : (m?.ad.trim() || ilk?.ad || anahtar);
+    const harf = anahtar === "" ? (tur === "muvekkil" ? "Eşleşmemiş" : tur === "dosya" ? "Dosyasız" : SORUMLUSUZ) : tur === "dosya" ? (x.kalemler[0]?.dosya ?? anahtar) : tur === "sorumlu" ? anahtar : (m?.ad.trim() ? gorunenTaraf(m.ad.trim()) : ilk?.ad || anahtar);
     const gider = toplaSayi(x.ms, (k) => k.gider);
     const avans = toplaSayi(x.ms, (k) => k.gelir);
     const muvNo = tur === "muvekkil" ? (m?.no ?? anahtar) : (x.kalemler.find((k) => k.muv !== "")?.muv ?? "");
     return {
       anahtar,
       ad: harf,
-      altAd: tur === "dosya" ? (muvler.get(muvNo)?.ad.trim() ?? ilk?.ad ?? "") : "",
+      altAd: tur === "dosya" ? (gorunenTaraf(muvler.get(muvNo)?.ad.trim() ?? "") || (ilk?.ad ?? "")) : "",
       muvekkilNo: muvNo,
       tahsilat: topla(x.th, (k) => k.kod, (k) => k.net),
       tahsilatAdet: x.th.length,
@@ -337,27 +342,6 @@ export function kategoriyeGore(g: MaliGirdi, s: MaliSecenek): { satirlar: Katego
   return { satirlar, toplam: toplaSayi(satirlar, (x) => x.gider) };
 }
 
-export interface BuyukMuvekkil {
-  anahtar: string;
-  ad: string;
-  muvekkilNo: string;
-  tahsilat: number;
-  /** Basis points (1/100 of a percent) of the period's TRY tahsilat, integer. */
-  pay: number;
-}
-
-/** The `n` müvekkiller with the most TRY tahsilat in the period (foreign currencies are not ranked against the lira). */
-export function enBuyukMuvekkiller(g: MaliGirdi, s: MaliSecenek, n: number): BuyukMuvekkil[] {
-  const r = muvekkileGore(g, s);
-  const toplam = r.toplam.tahsilat[TRY] ?? 0;
-  return r.satirlar
-    .map((x) => ({ anahtar: x.anahtar, ad: x.ad, muvekkilNo: x.muvekkilNo, tahsilat: x.tahsilat[TRY] ?? 0, pay: 0 }))
-    .filter((x) => x.tahsilat > 0)
-    .sort((a, b) => b.tahsilat - a.tahsilat || a.ad.localeCompare(b.ad, "tr"))
-    .slice(0, Math.max(0, n))
-    .map((x) => ({ ...x, pay: toplam > 0 ? Math.round((x.tahsilat * 10000) / toplam) : 0 }));
-}
-
 const yilGeri = (d: string): string => `${Number(d.slice(0, 4)) - 1}${d.slice(4)}`;
 const ayEkle = (ay: string, n: number): string => {
   const t = new Date(Date.UTC(Number(ay.slice(0, 4)), Number(ay.slice(5, 7)) - 1 + n, 1));
@@ -396,13 +380,19 @@ export function ayaGore(g: MaliGirdi, s: MaliSecenek): { aylar: AyaSatiri[]; tar
 
 const sorumluAdi = (k: Kalem): string => (k.sorumlu === "" ? SORUMLUSUZ : k.sorumlu);
 
+/** The NEVİ text of a masraf row as a description: the English words the old ledger holds ("Expense") say nothing and read as nothing. */
+export const neviMetni = (nevi: string): string => (/^(expense|income|advance|payment|fee|cost|other)s?$/i.test(nevi.trim()) ? "" : nevi.trim());
+
+/** A BELGE DURUMU that says there is no document (the cell holds VAR · YOK, and also YES, NO, yok …). */
+export const belgesizMi = (d: string): boolean => /^(yok|no|hayir|hayır|belgesiz)\b/.test(kucuk(d));
+
 /** The rows behind a figure, newest first, optionally narrowed by müvekkil, dosya, month, nevi or sorumlu. Their amounts add up to the figure. */
 export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[] {
   const e = evren(g, s, s);
   const tahsilat = (l: readonly TK[], sec: "net" | "brut" | "kdv" | "stopaj", sayilmaz = false): MaliSatir[] =>
     l.filter((t) => sec === "net" || sec === "brut" || t[sec] !== 0).map((t, i) => ({ id: `T${i}:${t.g.kayitNo}`, tur: "Tahsilat" as const, kayitNo: t.g.kayitNo, tarih: t.tarih, ay: t.ay, muvekkilNo: t.muv, ad: t.ad, dosyaNo: t.dosya, aciklama: t.g.aciklama, kod: sec === "kdv" || sec === "stopaj" ? TRY : t.kod, tutar: t[sec], sayilmaz }));
   const masraf = (l: readonly MK[], alan: "gider" | "yansitilan" | "gelir", sayilmaz = false): MaliSatir[] =>
-    l.filter((m) => m[alan] !== 0).map((m, i) => ({ id: `M${i}:${m.g.kayitNo}`, tur: (alan === "gelir" ? "Avans" : "Masraf") as "Avans" | "Masraf", kayitNo: m.g.kayitNo, tarih: m.tarih, ay: m.ay, muvekkilNo: m.muv, ad: m.ad, dosyaNo: m.dosya, aciklama: [m.g.nevi, m.g.aciklama].filter((x) => x.trim() !== "").join(" · "), kod: TRY, tutar: m[alan], sayilmaz }));
+    l.filter((m) => m[alan] !== 0).map((m, i) => ({ id: `M${i}:${m.g.kayitNo}`, tur: (alan === "gelir" ? "Avans" : "Masraf") as "Avans" | "Masraf", kayitNo: m.g.kayitNo, tarih: m.tarih, ay: m.ay, muvekkilNo: m.muv, ad: m.ad, dosyaNo: m.dosya, aciklama: [neviMetni(m.g.nevi), m.g.aciklama].filter((x) => x.trim() !== "").join(" · "), kod: TRY, tutar: m[alan], sayilmaz }));
   const taksit = (l: readonly XK[]): MaliSatir[] => l.map((x, i) => ({ id: `X${i}:${x.anlasma}/${x.no}`, tur: "Taksit" as const, kayitNo: `${x.anlasma}/${x.no}`, tarih: x.vade, ay: x.ay, muvekkilNo: x.muv, ad: x.ad, dosyaNo: x.dosya, aciklama: "", kod: x.kod, tutar: x.tutar, sayilmaz: false }));
   let l: MaliSatir[];
   switch (secim.hedef) {
@@ -437,6 +427,10 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
     if (secim.sorumlu !== undefined) {
       const k = kalemi(r);
       if (!k || sorumluAdi(k) !== secim.sorumlu) return false;
+    }
+    if (secim.belgesiz) {
+      if (r.tur === "Taksit") return false;
+      if (!belgesizMi((kaynak.get(r.kayitNo) as MK | undefined)?.g.belgeDurumu ?? "")) return false;
     }
     if (kategoriDisi !== undefined || kategoriA !== undefined) {
       if (r.tur === "Taksit") return false;

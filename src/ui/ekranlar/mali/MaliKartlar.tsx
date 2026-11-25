@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { ayaGore, maliOzet } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Para } from "../../../alan/mali/tip";
 import { Cubuklar, Kart, Rakam } from "../../ds";
@@ -30,31 +30,34 @@ export function Grup({ baslik, children }: { baslik: string; children: ReactNode
   );
 }
 
-const ANAHTAR = "kcd2:mali:ozetGizli";
-const gizliOku = (): boolean => {
-  try {
-    return localStorage.getItem(ANAHTAR) === "1";
-  } catch {
-    return false;
-  }
-};
+/** One card of the Gelir and Masraf tabs: what it measures, the figure, and a line under it. With `acik` the whole card opens the rows behind it. */
+export interface PanoKartiTanimi {
+  id: string;
+  ad: string;
+  deger: string;
+  alt?: string;
+  acik?: () => void;
+}
 
-/** The dashboard strip of a tab: it can be folded ("Özeti gizle"), and the choice is kept on this device. */
-export function PanoKutusu({ children }: { children: ReactNode }) {
-  const [gizli, setGizli] = useState(gizliOku);
-  const degistir = () => {
-    const y = !gizli;
-    setGizli(y);
-    try {
-      localStorage.setItem(ANAHTAR, y ? "1" : "0");
-    } catch { /* a closed store only forgets the choice */ }
-  };
+/** The cards of a dashboard in one row of equal cards; a card with nothing to say is never in the list. */
+export function PanoKartlari({ etiket, kartlar }: { etiket: string; kartlar: readonly PanoKartiTanimi[] }) {
+  if (kartlar.length === 0) return null;
   return (
-    <section className="mali-pano-kutu" aria-label="Özet">
-      <div className="mali-pano-ust">
-        <button type="button" className="btn ghost sm" aria-expanded={!gizli} onClick={degistir}>{gizli ? "Özeti göster" : "Özeti gizle"}</button>
-      </div>
-      {gizli ? null : <div className="mali-ozet">{children}</div>}
+    <section className="mpk-sira" aria-label={etiket} style={{ "--n": kartlar.length } as CSSProperties}>
+      {kartlar.map((k) => {
+        const icerik = (
+          <>
+            <span className="mpk-ad">{k.ad}</span>
+            <span className="mpk-deger">{k.deger}</span>
+            {k.alt ? <span className="mpk-alt">{k.alt}</span> : null}
+          </>
+        );
+        return k.acik ? (
+          <button key={k.id} type="button" className="mpk mpk-acik" title="Satırları aç" onClick={k.acik}>{icerik}</button>
+        ) : (
+          <div key={k.id} className="mpk">{icerik}</div>
+        );
+      })}
     </section>
   );
 }

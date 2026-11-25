@@ -109,8 +109,8 @@ export const ayAdi = (ay: string): string => (/^\d{4}-\d{2}$/.test(ay) ? `${AY_A
 export const ayKisa = (ay: string): string => `${(AY_ADI[Number(ay.slice(5)) - 1] ?? "").slice(0, 3)} ${ay.slice(2, 4)}`;
 /** A day as "GG.AA.YYYY", a month-only row as "Şubat 2026", nothing as "". */
 export const gunMetni = (tarih: string, ay = ""): string => (tarih ? `${tarih.slice(8, 10)}.${tarih.slice(5, 7)}.${tarih.slice(0, 4)}` : ay ? ayAdi(ay) : "");
-/** The last movement of a group: a day, or a month for a row that has only a month. */
-export const sonMetni = (s: string): string => (s.length === 7 ? ayAdi(s) : gunMetni(s));
+/** The last movement of a group: a day, or "Kas 2026" for a row that has only a month. */
+export const sonMetni = (s: string): string => (s.length === 7 ? `${(AY_ADI[Number(s.slice(5)) - 1] ?? "").slice(0, 3)} ${s.slice(0, 4)}` : gunMetni(s));
 
 const birim = (k: string): string => (k === "TRY" ? "TL" : k);
 /** "1.250,50 TL", or one amount per currency joined with " · "; "—" for nothing. */
