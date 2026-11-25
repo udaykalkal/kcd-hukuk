@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { kayitDetayi } from "../../../alan/kayit/sorgular";
-import { durusmaZamani } from "../../../alan/takvim/zaman";
+import { durusmaZamani } from "../../../alan/takvim/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisIzgara } from "../../../oturum/ortak";
