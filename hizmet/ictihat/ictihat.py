@@ -475,6 +475,7 @@ def _metinler(kaynak, idler):
 ADAY_KATI = 2  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
 
 
+ORTA_BOY = 6000  # sıklık ölçüsünde "ortalama karar" boyu, karakter (bütün kaynaklar için aynı)
 YER_SINIRI = 40  # bir kelimenin metindeki en çok bu kadar geçişine bakılır (uzun kararda puanlama süresi sınırlı kalsın)
 
 
@@ -500,9 +501,10 @@ def _en_dar_pencere(yerler):
 
 
 def _puan(metin, parcalar, oran):
-    """Bir kararın aramaya uygunluğu, 1-100. Üç ölçü: aranan kelime ve ifadelerin kaçı metinde geçiyor (40); bulunanlar
-    metinde ne kadar bir arada (35: aynı cümlede tam puan, sayfalarca arayla sıfıra yakın — konuyu yalnız anarak geçen
-    uzun kararı, konunun kendisi olan karardan ayırır); kaynağının en iyi sonucuna göre BM25 oranı (25). Aynı sorguda
+    """Bir kararın aramaya uygunluğu, 1-100. Üç ölçü: aranan kelime ve ifadelerin kaçı metinde geçiyor (30); bulunanlar
+    metinde ne kadar bir arada (30: aynı cümlede tam puan, sayfalarca arayla sıfıra yakın); kelimeler kararın boyuna
+    göre ne sıklıkta geçiyor (35: konuyu yalnız anarak geçen uzun kararı, konunun kendisi olan karardan ayırır);
+    kaynağının en iyi sonucuna göre BM25 oranı (5, eşitlik bozar). Aynı sorguda
     kararları sıralar; başka bir sorgunun puanıyla karşılaştırılmaz."""
     if not parcalar:
         return 1
@@ -519,6 +521,10 @@ def _puan(metin, parcalar, oran):
         if bulunan:
             yerler.append(bulunan)
     kapsama = len(yerler) / len(parcalar)
+    # konunun ağırlığı: kelimeler kararın boyuna göre ne sıklıkta geçiyor. Kaynaktan bağımsız ölçülür (BM25'in sıklık
+    # kısmı, sabit ortalama boyla): küçük bir kaynakta seyrek kelimeye verilen yüksek puan büyük kaynağın kararlarını ezmez.
+    boy = 0.25 + 0.75 * len(k) / ORTA_BOY
+    guc = sum(len(y) * 2.2 / (len(y) + 1.2 * boy) for y in yerler) / (2.2 * len(parcalar))
     if not yerler:
         yakin = 0.0
     elif len(yerler) == 1:
@@ -529,7 +535,7 @@ def _puan(metin, parcalar, oran):
         esik = 60 * len(yerler)
         yakin = 1.0 if en <= esik else max(0.0, 1.0 - (en - esik) / (esik * 40))
         yakin *= kapsama
-    return max(1, min(100, round(40 * kapsama + 35 * yakin + 25 * max(0.0, min(1.0, oran)))))
+    return max(1, min(100, round(30 * kapsama + 30 * yakin + 35 * min(1.0, guc) + 5 * max(0.0, min(1.0, oran)))))
 
 
 def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atla=0, herhangi=False, motor=None):
