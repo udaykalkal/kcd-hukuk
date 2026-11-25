@@ -65,6 +65,58 @@ describe("disaAktar", () => {
     expect(d(var_).indexOf("KCD Hukuk")).toBeLessThan(d(var_).indexOf("Metin"));
     expect(d(yok)).not.toContain("KCD Hukuk");
   });
+  describe("biçimli kâğıt", () => {
+    const biçimli = [
+      { metin: "Düz bir paragraf." },
+      { metin: "Kalın italik altı çizili son", hiza: "orta" as const, girinti: 2 as const, parcalar: [{ metin: "Kalın ", k: true as const }, { metin: "italik ", i: true as const }, { metin: "altı çizili", a: true as const }, { metin: " son" }] },
+      { metin: "madde bir", liste: "madde" as const },
+      { metin: "sayı bir", liste: "numara" as const },
+      { metin: "sayı iki", liste: "numara" as const, girinti: 1 as const },
+    ];
+    const belge = (b: "docx" | "udf") => {
+      const r = disaAktar(biçimli, b);
+      return ac(r.ok ? r.deger : new Uint8Array()).get(b === "docx" ? "word/document.xml" : "content.xml") ?? "";
+    };
+    const paragraflar = (xml: string) => xml.split("<w:p>").slice(1);
+
+    it("Word: bold, italic and underline runs, alignment, indent; a plain paragraph has none of them", () => {
+      const [duz, bicimli] = paragraflar(belge("docx"));
+      expect(duz).not.toMatch(/<w:b\/>|<w:i\/>|<w:u /);
+      expect(duz).toContain('<w:jc w:val="both"/>');
+      expect(bicimli).toContain("<w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">Kalın </w:t>");
+      expect(bicimli).toContain("<w:rPr><w:i/></w:rPr><w:t xml:space=\"preserve\">italik </w:t>");
+      expect(bicimli).toContain('<w:rPr><w:u w:val="single"/></w:rPr><w:t xml:space="preserve">altı çizili</w:t>');
+      expect(bicimli).toContain('<w:jc w:val="center"/>');
+      expect(bicimli).toContain(`<w:ind w:left="${Math.round((2 / 2.54) * 1440)}"/>`);
+    });
+
+    it("Word: lists are literal prefixes with a tab and a hanging indent (not Word's own numbering)", () => {
+      const [, , madde, sayi, alt] = paragraflar(belge("docx"));
+      expect(madde).toContain('<w:t xml:space="preserve">•</w:t><w:tab/>');
+      expect(madde).toContain(`w:hanging="${Math.round((0.6 / 2.54) * 1440)}"`);
+      expect(sayi).toContain('<w:t xml:space="preserve">1.</w:t><w:tab/>');
+      expect(alt).toContain('<w:t xml:space="preserve">1.</w:t><w:tab/>');
+      expect(belge("docx")).not.toContain("numPr");
+    });
+
+    it("UDF: bold, italic and underline on their own content elements, alignment and the list prefix in the text", () => {
+      const x = belge("udf");
+      expect(x).toContain("<![CDATA[Düz bir paragraf.\nKalın italik altı çizili son\n•\tmadde bir\n1.\tsayı bir\n1.\tsayı iki\n]]>");
+      expect(x).toMatch(/<content bold="true" family="Times New Roman" size="12" startOffset="18" length="6" \/>/);
+      expect(x).toMatch(/<content italic="true" family="Times New Roman" size="12" startOffset="24" length="7" \/>/);
+      expect(x).toMatch(/<content underline="true" family="Times New Roman" size="12" startOffset="31" length="11" \/>/);
+      expect(x).toContain('<paragraph Alignment="1"');
+      const duz = x.split("<paragraph ")[1] ?? "";
+      expect(duz).not.toMatch(/bold|italic|underline/);
+    });
+
+    it("a style the lawyer chose is used; without the choice the role is still read from the text", () => {
+      const sec = disaAktar([{ metin: "Bir başlık gibi", rol: "baslik", rolSecildi: true }, { metin: "Bir başlık gibi", rol: "baslik" }], "docx");
+      const ps = paragraflar(ac(sec.ok ? sec.deger : new Uint8Array()).get("word/document.xml") ?? "");
+      expect(ps[0]).toContain("<w:b/>");
+      expect(ps[1]).not.toContain("<w:b/>");
+    });
+  });
   it("PDF is not made yet and says so", () => {
     expect(disaAktar(p("x"), "pdf")).toMatchObject({ ok: false, kod: "bicim_yok", p: { bicim: "pdf" } });
   });

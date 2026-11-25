@@ -1,4 +1,5 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import { listeIsaretleri, type Hiza, type Parca } from "../alan/belge/bicim";
 import { paragrafRolleri, type Paragraf, type Rol } from "../alan/belge/rol";
 
 export type Bicim = "docx" | "udf" | "pdf";
@@ -87,10 +88,43 @@ function antetSatirlari(a: Antet | undefined): Paragraf[] {
   return [a.tamAd, a.vekil, a.antet].filter((x): x is string => !!x && x.trim() !== "").map((metin) => ({ metin }));
 }
 
-function satirlar(paragraflar: readonly Paragraf[], antet?: Antet): { metin: string; rol: Rol; antet: boolean }[] {
+interface Satir {
+  metin: string;
+  rol: Rol;
+  antet: boolean;
+  hiza?: Hiza;
+  girinti: number;
+  /** The list prefix ("•" or "1."), "" outside a list. */
+  no: string;
+  parcalar?: Parca[];
+}
+
+/** The role comes from the lawyer's own choice of style when there is one, else from the text (as it always did). */
+function satirlar(paragraflar: readonly Paragraf[], antet?: Antet): Satir[] {
   const ust = antetSatirlari(antet);
   const roller = paragrafRolleri(paragraflar);
-  return [...ust.map((p) => ({ metin: p.metin, rol: "baslik" as Rol, antet: true })), ...paragraflar.map((p, i) => ({ metin: p.metin, rol: roller[i] ?? "govde", antet: false }))];
+  const isaret = listeIsaretleri(paragraflar);
+  return [
+    ...ust.map((p) => ({ metin: p.metin, rol: "baslik" as Rol, antet: true, girinti: 0, no: "" })),
+    ...paragraflar.map((p, i): Satir => ({
+      metin: p.metin,
+      rol: p.rolSecildi && p.rol ? (p.metin === "" ? "bos" : p.rol) : (roller[i] ?? "govde"),
+      antet: false,
+      girinti: p.girinti ?? 0,
+      no: isaret[i] ?? "",
+      ...(p.hiza ? { hiza: p.hiza } : {}),
+      ...(p.parcalar ? { parcalar: p.parcalar } : {}),
+    })),
+  ];
+}
+
+const HIZA_YAZI: Record<Hiza, Biçim["hiza"]> = { sol: "left", orta: "center", sag: "right", iki: "both" };
+
+/** The role's look with the paragraph's own alignment, indent and list on top (a list hangs its prefix 0,6 cm left of the text). */
+function duzen(s: Satir): Biçim {
+  const b = ROL_BICIMI[s.rol];
+  const liste = s.no !== "";
+  return { ...b, hiza: s.hiza ? HIZA_YAZI[s.hiza] : b.hiza, sol: b.sol + s.girinti + (liste ? 1 : 0), asili: liste ? 0.6 : b.asili };
 }
 
 const BASLIK = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
@@ -98,11 +132,17 @@ const BASLIK = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 function docx(paragraflar: readonly Paragraf[], antet?: Antet): Uint8Array {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   const govde = satirlar(paragraflar, antet)
-    .map(({ metin, rol }) => {
-      const b = ROL_BICIMI[rol];
+    .map((s) => {
+      const { metin } = s;
+      const b = duzen(s);
       const ind = b.sol || b.asili ? `<w:ind w:left="${tw(b.sol)}"${b.asili ? ` w:hanging="${tw(b.asili)}"` : ""}/>` : "";
-      const parcalar = metin.split("\t").map((x) => `<w:t xml:space="preserve">${xesc(x)}</w:t>`).join("<w:tab/>");
-      return `<w:p><w:pPr><w:spacing w:before="${b.once * 20}" w:after="${b.sonra * 20}" w:line="276" w:lineRule="auto"/>${ind}<w:jc w:val="${b.hiza}"/></w:pPr>${metin === "" ? "" : `<w:r><w:rPr>${b.kalin ? "<w:b/>" : ""}</w:rPr>${parcalar}</w:r>`}</w:p>`;
+      const bicimi = (k: boolean, i: boolean, a: boolean) => `<w:rPr>${k ? "<w:b/>" : ""}${i ? "<w:i/>" : ""}${a ? '<w:u w:val="single"/>' : ""}</w:rPr>`;
+      const yazi = (m: string) => m.split("\t").map((x) => `<w:t xml:space="preserve">${xesc(x)}</w:t>`).join("<w:tab/>");
+      // a list prefix is literal text with a tab after it (the paragraph hangs it), not Word's own numbering
+      const onek = s.no === "" ? "" : `<w:r>${bicimi(b.kalin, false, false)}<w:t xml:space="preserve">${xesc(s.no)}</w:t><w:tab/></w:r>`;
+      const parcalar = s.parcalar ?? [{ metin }];
+      const icerik = metin === "" ? "" : parcalar.map((x) => `<w:r>${bicimi(b.kalin || x.k === true, x.i === true, x.a === true)}${yazi(x.metin)}</w:r>`).join("");
+      return `<w:p><w:pPr><w:spacing w:before="${b.once * 20}" w:after="${b.sonra * 20}" w:line="276" w:lineRule="auto"/>${ind}<w:jc w:val="${b.hiza}"/></w:pPr>${onek}${icerik}</w:p>`;
     })
     .join("");
   const belge = `${BASLIK}<w:document ${W}><w:body>${govde}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="${tw(2)}" w:right="${tw(2)}" w:bottom="${tw(2)}" w:left="${tw(2.5)}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
@@ -129,11 +169,26 @@ const HIZA_UDF: Record<Biçim["hiza"], string> = { left: "0", center: "1", right
 function udf(paragraflar: readonly Paragraf[], antet?: Antet): Uint8Array {
   const sat = satirlar(paragraflar, antet);
   let metin = "";
-  const ogeler = sat.map(({ metin: m, rol }) => {
-    const b = ROL_BICIMI[rol];
+  const parca = (yer: number, uzun: number, k: boolean, i: boolean, a: boolean) =>
+    `<content${k ? ' bold="true"' : ""}${i ? ' italic="true"' : ""}${a ? ' underline="true"' : ""} family="Times New Roman" size="12" startOffset="${yer}" length="${uzun}" />`;
+  const ogeler = sat.map((s) => {
+    const { metin: m } = s;
+    const b = duzen(s);
     const basla = metin.length;
-    metin += `${m}\n`;
-    const icerik = m === "" ? "" : `<content${b.kalin ? ' bold="true"' : ""} family="Times New Roman" size="12" startOffset="${basla}" length="${m.length}" />`;
+    // a list prefix is literal text with a tab after it
+    const onek = s.no === "" ? "" : `${s.no}\t`;
+    metin += `${onek}${m}\n`;
+    const parcalar = s.parcalar ?? [{ metin: m }];
+    let yer = basla + onek.length;
+    const icerik =
+      onek === "" && m === ""
+        ? ""
+        : (onek === "" ? "" : parca(basla, onek.length, b.kalin, false, false)) +
+          (m === "" ? "" : parcalar.map((x) => {
+            const e = parca(yer, x.metin.length, b.kalin || x.k === true, x.i === true, x.a === true);
+            yer += x.metin.length;
+            return e;
+          }).join(""));
     return `<paragraph Alignment="${HIZA_UDF[b.hiza]}" LeftIndent="${(b.sol * 28.35).toFixed(1)}" FirstLineIndent="${(-b.asili * 28.35).toFixed(1)}" SpaceBefore="${b.once}" SpaceAfter="${b.sonra}" LineSpacing="0.2">${icerik || `<content startOffset="${basla}" length="0" />`}</paragraph>`;
   });
   const xml = `${BASLIK}<template format_id="1.8"><content><![CDATA[${metin.replace(/]]>/g, "]]]]><![CDATA[>")}]]></content><properties><pageFormat mediaSizeName="1" leftMargin="70.9" rightMargin="56.7" topMargin="56.7" bottomMargin="56.7" paperOrientation="1" headerFOffset="20.0" footerFOffset="20.0" /></properties><elements resolver="hvl-default">${ogeler.join("")}</elements></template>`;
