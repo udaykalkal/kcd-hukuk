@@ -124,7 +124,7 @@ const OLAY_ADI: Record<string, string> = {
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
-  sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
+  yazimDuzelt: "Yazım düzeltildi", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 

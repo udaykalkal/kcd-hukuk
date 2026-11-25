@@ -25,7 +25,7 @@ describe("session commands", () => {
       'DAVALAR r4 DURUM: "" → "Derdest"',
       'DAVALAR r4 SORUMLU AVUKAT: "" → "AY"',
       'DAVALAR r4 DAVA TARİHİ: "" → "23.11.2026"',
-      'DAVALAR r4 MAHKEME: "" → "İst. 5. Asliye Ticaret"',
+      'DAVALAR r4 MAHKEME: "" → "İstanbul 5. Asliye Ticaret"',
       'DAVALAR r4 ESAS NO: "" → "2026/77"',
       'DAVALAR r4 MÜVEKKİL: "" → "Kurgu Ltd"',
       'DAVALAR r4 MÜVEKKİL NO: "" → "M-0007"',

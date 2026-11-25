@@ -4,6 +4,7 @@ import { gorevHucreleri } from "./gorev";
 import { anlik, dosyaBul, dosyaEtiketi, ekipKisa, isoGun, kayitNo, muvekkilBul, notBul, siradakiNo, tcVar } from "./kural";
 import { ekle, hucre, planKur, reddet, ref, sekme, sil, yaz } from "./plan";
 import type { Hucre, KayitDeposu, PlanSonuc } from "./tipler";
+import { girdiYaz } from "../yazim";
 
 export interface NotGirdi {
   komutId: string;
@@ -14,8 +15,13 @@ export interface NotGirdi {
   geriArama?: { son?: string; sorumlu?: string };
 }
 
+/** The short names of the active team, for the writing rules. */
+const ekipKisalari = (store: KayitDeposu): string[] => store.ekip.filter((e) => e.aktif).map((e) => e.kisa);
+
 /** A note belongs to one kayıt no: a dosya or a müvekkil. Chats are not stored. */
-export function notEkle(store: KayitDeposu, girdi: NotGirdi, simdi: Date, kim: string): PlanSonuc {
+export function notEkle(store: KayitDeposu, girilen: NotGirdi, simdi: Date, kim: string): PlanSonuc {
+  // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
+  const girdi = girdiYaz(girilen, "not", { metin: "not" }, ekipKisalari(store));
   const dosya = (girdi.dosya ?? "").trim();
   const m = (girdi.m ?? "").trim();
   if ((dosya === "") === (m === "")) return reddet("tek_baglanti");
@@ -90,7 +96,8 @@ export function notEkle(store: KayitDeposu, girdi: NotGirdi, simdi: Date, kim: s
 }
 
 /** The words of a note are corrected in place; who wrote it, when and where it belongs stay as they were. */
-export function notDuzenle(store: KayitDeposu, girdi: { komutId: string; not: string; metin: string }, simdi: Date, kim: string): PlanSonuc {
+export function notDuzenle(store: KayitDeposu, girilen: { komutId: string; not: string; metin: string }, simdi: Date, kim: string): PlanSonuc {
+  const girdi = girdiYaz(girilen, "not", { metin: "not" }, ekipKisalari(store));
   const n = notBul(store, girdi.not);
   if (!n) return reddet("kayit_yok");
   const metin = girdi.metin.trim();

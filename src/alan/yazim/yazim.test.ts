@@ -190,6 +190,7 @@ tablo("isMetni", isMetni, [
   ["İş Mahkemesi'nden belge iste", "İş Mahkemesi'nden belge iste"],
   ["(Önemli) dosya", "(Önemli) dosya"],
   ["99/99/2026 geçersiz tarih", "99/99/2026 geçersiz tarih"],
+  ["görüşme  yapıldı.\n  rapor bekleniyor \n\n\n\nyarın ara", "Görüşme yapıldı.\nrapor bekleniyor\n\nyarın ara"],
   ["", ""],
 ]);
 

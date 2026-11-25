@@ -56,22 +56,22 @@ describe("muvekkilEkle", () => {
 describe("muvekkilAlanDuzenle", () => {
   it("a new name keeps the old one as an other name and follows on the labels and the future hearing", () => {
     const r = plan(muvekkilAlanDuzenle(baglam(), { komutId: "k", m: "M-0007", alan: "ad", deger: "Kurgu Limited" }));
-    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ ad: ["Kurgu Ltd", "Kurgu Limited"], digerAdlar: ["", "Kurgu Ltd"] });
-    expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ muvekkil: ["Kurgu Ltd", "Kurgu Limited"] });
-    expect(hucreler(r.plan, SEKME.icra, "D-0120")).toEqual({ muvekkil: ["Kurgu Ltd", "Kurgu Limited"] });
-    expect(hucreler(r.plan, SEKME.durusma, "E-0501-k2")).toEqual({ davaci: ["Kurgu Ltd", "Kurgu Limited"] });
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ ad: ["Kurgu Ltd", "Kurgu Ltd."], digerAdlar: ["", "Kurgu Ltd"] });
+    expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ muvekkil: ["Kurgu Ltd", "Kurgu Ltd."] });
+    expect(hucreler(r.plan, SEKME.icra, "D-0120")).toEqual({ muvekkil: ["Kurgu Ltd", "Kurgu Ltd."] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0501-k2")).toEqual({ davaci: ["Kurgu Ltd", "Kurgu Ltd."] });
     expect(r.plan.kirli).toEqual([{ dosya: "fDur", sekmeId: SEKME.durusma, kayitNo: "E-0501-k2" }]);
   });
 
   it("does not add the old name when it is already an other name in any case", () => {
     const ctx = baglam({ muvekkil: m7({ digerAdlar: "kurgu ltd" }) });
     const r = plan(muvekkilAlanDuzenle(ctx, { komutId: "k", m: "M-0007", alan: "ad", deger: "Kurgu Limited" }));
-    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ ad: ["Kurgu Ltd", "Kurgu Limited"] });
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ ad: ["Kurgu Ltd", "Kurgu Ltd."] });
   });
 
   it("a plain field is one cell", () => {
     const r = plan(muvekkilAlanDuzenle(baglam(), { komutId: "k", m: "M-0007", alan: "tel", deger: "0212 000 00 00" }));
-    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ telefon: ["", "0212 000 00 00"] });
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ telefon: ["", "+90 212 000 00 00"] });
     expect(r.plan.kirli).toEqual([]);
   });
 

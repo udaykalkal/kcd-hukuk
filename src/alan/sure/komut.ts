@@ -24,6 +24,7 @@ import { enErkenMetin, kapaliDurum, projeksiyon, sureliAdim, type SureGorunum } 
 import { noYap, type Adim, type Hucre, type SurePlan } from "./plan";
 import { istanbulDamga } from "./saat";
 import { ayrintiAnahtariYaz } from "../takvimOrtak";
+import { girdiYaz } from "../yazim";
 
 const KAYNAKLAR = new Set(["uygulama", "elle"]);
 
@@ -161,6 +162,7 @@ export function sureBelirle(
   kim: string,
   secenek: { tebligatNo?: string } = {},
 ): SurePlan | Reddet {
+  girdi = girdiYaz(girdi, "sure", { sorumlu: "sorumlu" }, depo.ekip.map((e) => e.ad));
   if (!KAYNAKLAR.has(girdi.kaynak)) return red("sure_kaynagi_gecersiz");
   const kayitNo = (girdi.kayitNo ?? "").trim();
   const mevcut = kayitNo ? sureBul(depo, kayitNo) : null;

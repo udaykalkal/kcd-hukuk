@@ -58,7 +58,8 @@ function tarihYaz(s: string): string {
 
 /** Görev / toplantı / not text: capital first letter, single spaces, GG.AA.YYYY dates, SS:DD hours; a trailing source note goes to `kaynak`. */
 export function isMetni(girdi: string): MetinYazim {
-  let s = bosluk(girdi);
+  // line breaks of a longer note stay; each line has single spaces
+  let s = girdi.replace(/\r\n?/g, "\n").split("\n").map(bosluk).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   let kaynak: string | undefined;
   const not = /\s*\(([^()]*?)\s*[—–-]\s*kontrol edin\)$/iu.exec(s);
   if (not && not.index > 0) {

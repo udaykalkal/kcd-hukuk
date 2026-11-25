@@ -47,8 +47,8 @@ describe("dosyaAlanDuzenle: plan", () => {
 
   it("the court changes the mahkeme of the future hearing", () => {
     const r = plan(dosyaAlanDuzenle(baglam(), G({ alan: "merci", deger: "İst. 7. Asliye Hukuk" })));
-    expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ merci: ["İst. 3. Asliye Hukuk", "İst. 7. Asliye Hukuk"] });
-    expect(hucreler(r.plan, SEKME.durusma, "E-0501-k2")).toEqual({ mahkeme: ["İst. 3. Asliye Hukuk", "İst. 7. Asliye Hukuk"] });
+    expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ merci: ["İst. 3. Asliye Hukuk", "İstanbul 7. Asliye Hukuk"] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0501-k2")).toEqual({ mahkeme: ["İst. 3. Asliye Hukuk", "İstanbul 7. Asliye Hukuk"] });
   });
 
   it("money goes in as the lawyer reads it", () => {

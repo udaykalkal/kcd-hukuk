@@ -20,7 +20,7 @@ describe("dosyaAc: plan", () => {
     const r = plan(dosyaAc(baglam(), G({})));
     expect(eklenen(r.plan, SEKME.dava)).toEqual({
       kayitNo: "D-0121",
-      degerler: { kayit: "D-0121", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "23.11.2026", merci: "İst. 5. Asliye Ticaret", esas: "2026/77", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007", karsi: "Mavi A.Ş.", catisma: "temiz · AY · 23.11.2026", kaynak: "uygulama" },
+      degerler: { kayit: "D-0121", buro: "KCD", durum: "Derdest", sorumlu: "AY", acilis: "23.11.2026", merci: "İstanbul 5. Asliye Ticaret", esas: "2026/77", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007", karsi: "Mavi A.Ş.", catisma: "temiz · AY · 23.11.2026", kaynak: "uygulama" },
     });
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ derdest: ["2", "3"], toplam: ["3", "4"] });
     expect(r.plan.kirli).toEqual([{ dosya: "fDosya", sekmeId: SEKME.dava, kayitNo: "D-0121" }]);
@@ -39,7 +39,7 @@ describe("dosyaAc: plan", () => {
     const r = plan(dosyaAc(baglam(), G({ tur: "icra", mahkeme: "İst. 4. İcra", esas: undefined, karsi: undefined, alacak: 1250050 })));
     const e = eklenen(r.plan, SEKME.icra);
     expect(e?.kayitNo).toBe("D-0121");
-    expect(e?.degerler).toMatchObject({ merci: "İst. 4. İcra", alacak: "12.500,50", durum: "Derdest" });
+    expect(e?.degerler).toMatchObject({ merci: "İstanbul 4. İcra", alacak: "12.500,50", durum: "Derdest" });
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({ derdest: ["2", "3"], toplam: ["3", "4"] });
   });
 

@@ -89,6 +89,37 @@ export function alanYaz(tur: YazimTuru, alan: string, deger: string, b: YazimBag
   }
 }
 
+/** For the commands: the value typed, in its corrected form; as typed when the field has no rule or the rules have a question (the command's own checks then decide). */
+export function yazimDegeri(tur: YazimTuru, alan: string, deger: string, ekip: readonly string[], dosyaTuru?: string): string {
+  if (deger.trim() === "") return deger;
+  const r = alanYaz(tur, alan, deger.trim(), { ekip }, dosyaTuru);
+  return r && !r.soru ? r.deger : deger;
+}
+
+/** A value of a short list in the list's spelling; as typed when it is not in the list. */
+export function yazimListe(deger: string, liste: readonly string[]): string {
+  if (deger.trim() === "") return deger;
+  const r = listeDegeri(deger, liste);
+  return r.soru ? deger : r.deger;
+}
+
+/**
+ * A command's input with its typed text fields written by the rules. `harita` maps an input field to the field of the kind it is
+ * written as; only strings and lists of strings that are present are touched, everything else passes through as given.
+ * `mevcut` holds what the cells hold now: a typed value equal to its cell is left alone.
+ */
+export function girdiYaz<T extends object>(g: T, tur: YazimTuru, harita: Readonly<Record<string, string>>, ekip: readonly string[], dosyaTuru?: string, mevcut: Readonly<Record<string, string | null | undefined>> = {}): T {
+  const kopya = { ...g } as Record<string, unknown>;
+  for (const [girdiAlani, alan] of Object.entries(harita)) {
+    const v = kopya[girdiAlani];
+    // a value equal to what the cell holds is not a change by the person: it is left as it is
+    if (typeof v === "string" && mevcut[girdiAlani] !== undefined && v.trim() === (mevcut[girdiAlani] ?? "").trim()) continue;
+    if (typeof v === "string") kopya[girdiAlani] = yazimDegeri(tur, alan, v, ekip, dosyaTuru);
+    else if (Array.isArray(v) && v.every((x) => typeof x === "string")) kopya[girdiAlani] = (v as string[]).map((x) => yazimDegeri(tur, alan, x, ekip, dosyaTuru));
+  }
+  return kopya as T;
+}
+
 /** The proposed separate names behind a question about a name, for the list that shows them. */
 export const onerilenAdlar = (deger: string): string[] => cokluAd(deger);
 

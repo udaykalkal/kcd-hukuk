@@ -1,9 +1,10 @@
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { pasifMi } from "../../sema/durumlar";
 import { baglantilar, damgala, DOSYA_TURLERI, metin, muvekkilBul, refOf, sayilar, sonrakiNo, yazAdimi, type Baglam } from "../dosya/depo";
-import { benzerMuvekkil } from "../dosya/arama";
+import { adAyni, benzerMuvekkil } from "../dosya/arama";
 import { epostaGecerli, katla, reddet, tcVarMi, type KomutSonuc } from "../ortak";
 import type { Adim } from "../../veri/plan";
+import { girdiYaz, yazimDegeri, yazimListe } from "../yazim";
 
 const TURLER = ["Gerçek kişi", "Tüzel kişi"] as const;
 
@@ -29,8 +30,11 @@ function metinler(g: Record<string, string | undefined>): string | null {
 }
 
 /** "Yeni müvekkil": a new row with the next M- number taken from the sheet read just now (docs/spec/dosya.md §3.9). */
-export function muvekkilEkle(ctx: Baglam, g: MuvekkilEkleGirdi): KomutSonuc {
+export function muvekkilEkle(ctx: Baglam, girilen: MuvekkilEkleGirdi): KomutSonuc {
   const d = ctx.depo;
+  // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
+  const yazilan = girdiYaz(girilen, "muvekkil", { ad: "ad", tel: "telefon", eposta: "eposta", yetkili: "yetkili", sorumlu: "sorumlu", tur: "tur" }, d.ekip);
+  const g: MuvekkilEkleGirdi = yazilan.buro === undefined ? yazilan : { ...yazilan, buro: yazimListe(yazilan.buro, d.burolar) };
   if (!g.ad.trim()) return reddet("zorunlu_alan", ["ad"]);
   const tur = g.tur ?? "Gerçek kişi";
   if (!TURLER.includes(tur as (typeof TURLER)[number])) return reddet("gecersiz_secim", ["tur"]);
@@ -92,10 +96,12 @@ export function muvekkilAlanDuzenle(ctx: Baglam, g: MuvekkilDuzenleGirdi): Komut
   if (g.alan === "durum" || g.alan === "pasifNedeni") return reddet("durum_ayri_komut", [g.alan]);
   if (SALT_OKUNUR.includes(g.alan) || !(g.alan in DUZENLENEN)) return reddet("alan_salt_okunur", [g.alan], { alan: g.alan });
   const sutun = DUZENLENEN[g.alan] ?? g.alan;
-  const deger = g.deger.trim();
+  // the typed value is written in the one written form; the other cells of the row are not touched
+  const yazilan = g.deger.trim();
+  const deger = yazilan === metin(m, DUZENLENEN[g.alan] ?? g.alan) ? yazilan : g.alan === "buro" ? yazimListe(yazilan, d.burolar) : yazimDegeri("muvekkil", g.alan === "tel" ? "telefon" : g.alan, yazilan, d.ekip);
   if (g.alan === "ad" && !deger) return reddet("zorunlu_alan", ["ad"]);
   if (g.alan === "ad") {
-    const baska = d.muvekkil.kayitlar.find((k) => kayitAnahtari(k.kayitNo) !== kayitAnahtari(g.m) && (katla(metin(k, "ad")) === katla(deger) || metin(k, "digerAdlar").split(/[;\n]/).map(katla).includes(katla(deger))));
+    const baska = d.muvekkil.kayitlar.find((k) => kayitAnahtari(k.kayitNo) !== kayitAnahtari(g.m) && (adAyni(metin(k, "ad"), deger) || metin(k, "digerAdlar").split(/[;\n]/).some((x) => adAyni(x, deger))));
     if (baska && !g.kuskuOnay) return reddet("mukerrer_onay_gerekli", undefined, { kayitNo: baska.kayitNo });
   }
   if (g.alan === "tur") {
