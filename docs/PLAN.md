@@ -622,8 +622,8 @@ when all eight have an answer and what was found is fixed or listed:
       skipped rows, 0 broken links, 0 duplicate numbers, 366 real questions; all 2,522 were written to `deneme` on the
       live site and every kind's count in the database equals the preview's (dosya 737, masraf 745, tahsilat 391,
       duruşma 275, müvekkil 246, etkinlik 71, görev 21 …). Five records read back: typed, linked and traceable to their
-      cell. Open: the day's write counter lives in the relay's memory and starts again when the service restarts
-      (make it durable before the real import); a tahsilat read back without a date (check the column); the 366
+      cell. The day's write count is now kept in the database itself (25.11.2026), so a restart cannot start the allowance
+      again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
 - [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
