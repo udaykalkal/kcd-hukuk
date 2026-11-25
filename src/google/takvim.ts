@@ -32,6 +32,7 @@ interface Google {
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
   attendees?: { email?: string }[];
+  colorId?: string;
   recurringEventId?: string;
   recurrence?: string[];
 }
@@ -50,6 +51,7 @@ function olaya(takvim: string, g: Google): TakvimOlay {
     tumGun,
     aciklama: g.description ?? "",
     katilimcilar: (g.attendees ?? []).map((a) => a.email ?? "").filter(Boolean),
+    ...(g.colorId ? { renk: g.colorId } : {}),
     tekrarli: g.recurringEventId !== undefined || (g.recurrence?.length ?? 0) > 0,
   };
 }
@@ -62,6 +64,7 @@ function govde(g: TakvimGirdi): Google {
     start: g.tumGun ? { date: g.baslangic } : { dateTime: g.baslangic, ...{ timeZone: SAAT_DILIMI } },
     end: g.tumGun ? { date: g.bitis } : { dateTime: g.bitis, ...{ timeZone: SAAT_DILIMI } },
     attendees: g.katilimcilar.map((email) => ({ email })),
+    ...(g.renk ? { colorId: g.renk } : {}),
   } as Google;
 }
 

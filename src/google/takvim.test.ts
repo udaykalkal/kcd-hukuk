@@ -112,6 +112,18 @@ describe("Calendar REST adapter", () => {
     for (const i of s.istekler) expect(i.adres).toContain("sendUpdates=none");
     expect(s.istekler[0]?.govde).toMatchObject({ start: { dateTime: "2026-12-03T10:30:00", timeZone: "Europe/Istanbul" }, attendees: [{ email: "ay@kcd.test" }] });
   });
+  it("sends the kind's colour as colorId and reads it back; no colour sends none", async () => {
+    const s = sahteSunucu();
+    const p = takvimRest(async () => ({ ok: true, deger: "jeton" }), s.getir);
+    const renkli = await p.olustur(TAKVIM, { ...GIRDI, renk: "11" });
+    const duz = await p.olustur(TAKVIM, GIRDI);
+    expect(s.istekler[0]?.govde).toMatchObject({ colorId: "11" });
+    expect(s.istekler[1]?.govde).not.toHaveProperty("colorId");
+    const o = await p.al(TAKVIM, renkli.ok ? renkli.deger : "");
+    expect(o.ok && o.deger?.renk).toBe("11");
+    const d = await p.al(TAKVIM, duz.ok ? duz.deger : "");
+    expect(d.ok && d.deger?.renk).toBeUndefined();
+  });
   it("a quota answer and a network failure are codes", async () => {
     const s = sahteSunucu();
     const p = takvimRest(async () => ({ ok: true, deger: "jeton" }), s.getir);

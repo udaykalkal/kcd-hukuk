@@ -1,15 +1,24 @@
 import type { RowRef } from "../cekirdek/kayit";
 import type { HataKodu } from "../cekirdek/hata";
+import { takvimHucresiOku } from "../cekirdek/takvimHucresi";
 import { baglantilar, dosyaBul, metin, type DosyaDeposu } from "../alan/dosya/depo";
-import { istenenEtkinlik, type Istenen } from "../alan/durusma/etkinlik";
+import { istenenEtkinlik } from "../alan/durusma/etkinlik";
 import { durusmaBul, durusmalar } from "../alan/durusma/ortak";
+import { durumKat, gorevBul } from "../alan/kayit/kural";
+import { gorevTakvimTuru, istenenKayit, type KayitAyari } from "../alan/kayit/takvimEtkinlik";
+import type { KayitDeposu } from "../alan/kayit/tipler";
+import { istenenSure } from "../alan/sure/etkinlik";
+import type { SureDeposu } from "../alan/sure/depo";
+import { buroAdi, isaretSatiri, takvimSec, yazilabilirTakvimler, type Istenen, type IstenenSonuc, type TakvimTuru } from "../alan/takvimOrtak";
 import type { TakvimGirdi, TakvimOlay, TakvimPlug } from "../google/takvim";
 import { TUR } from "../sema/tur";
 import type { Magaza } from "./baglan";
 import { depoKur } from "./komutlar";
+import { kayitDeposuKur } from "./kayitDepo";
+import { sureDeposuKur } from "./sureDepo";
 
-/** What the Calendar chip says (docs/spec/durusma.md §1). */
-export type TakvimDurumu = { durum: "bos" } | { durum: "esit" } | { durum: "bekliyor"; kod: HataKodu; sayi: number };
+/** What the Calendar chip says (docs/spec/durusma.md §1). `kayitlar` are the records still waiting, as `tür:kayıt no`. */
+export type TakvimDurumu = { durum: "bos" } | { durum: "esit" } | { durum: "bekliyor"; kod: HataKodu; sayi: number; kayitlar?: string[] };
 
 export type TakipSonucu = "olusturuldu" | "guncellendi" | "silindi" | "esit" | "dokunulmadi";
 const SONUCLAR: readonly string[] = ["olusturuldu", "guncellendi", "silindi", "esit", "dokunulmadi"];
@@ -17,63 +26,161 @@ const SONUCLAR: readonly string[] = ["olusturuldu", "guncellendi", "silindi", "e
 export interface TakipBaglami {
   takvim(): Promise<TakvimPlug | null>;
   magaza(): Magaza | null;
-  /** Writes the new event's id back to the hearing row, as an ordinary command. */
-  kimlikYaz(kayitNo: string, takvimKimligi: string): Promise<void>;
+  /** Writes the new event's id back to the record's calendar cell, as an ordinary command. */
+  kimlikYaz(tur: TakvimTuru, kayitNo: string, takvimKimligi: string): Promise<void>;
   bugun(): string;
 }
 
-/** The hearing kayıt nos a plan marked dirty: refs into the hearing file's DURUŞMALAR or BİTEN tabs. */
-export function kirliDurusmalar(m: Magaza, kirli: readonly RowRef[]): string[] {
-  const d = m.dosyalar.durusma;
-  if (!d) return [];
-  const sekmeler = new Set(d.tablolar.filter((t) => t.sekme.tur === TUR.durusma || t.sekme.tur === TUR.biten).map((t) => t.sekme.sheetId));
-  return [...new Set(kirli.filter((r) => r.dosya === d.id && sekmeler.has(r.sekmeId)).map((r) => r.kayitNo as string))];
+/** The key a record is dirty under: its kind and its kayıt no. A görev and a toplantı share one key kind (`gorev`): one tab. */
+export type KirliTuru = "durusma" | "gorev" | "sure";
+export const kirliAnahtari = (tur: KirliTuru, kayitNo: string): string => `${tur}:${kayitNo}`;
+
+/** The records a plan marked dirty, by key: refs into the hearing file's tabs, the görev tab and the süre tab. */
+export function kirliKayitlar(m: Magaza, kirli: readonly RowRef[]): string[] {
+  const cikti = new Set<string>();
+  const sekmeler = (rol: string, turler: readonly string[]): Set<number> => new Set((m.dosyalar[rol]?.tablolar ?? []).filter((t) => turler.includes(t.sekme.tur)).map((t) => t.sekme.sheetId));
+  const turler: [KirliTuru, string, readonly string[]][] = [
+    ["durusma", "durusma", [TUR.durusma, TUR.biten]],
+    ["gorev", "uygulama", [TUR.gorev]],
+    ["sure", "uygulama", [TUR.sure]],
+  ];
+  for (const [tur, rol, adlar] of turler) {
+    const d = m.dosyalar[rol];
+    if (!d) continue;
+    const s = sekmeler(rol, adlar);
+    for (const r of kirli) if (r.dosya === d.id && s.has(r.sekmeId)) cikti.add(kirliAnahtari(tur, r.kayitNo as string));
+  }
+  return [...cikti];
 }
 
-const ayniMi = (o: TakvimOlay, i: Istenen): boolean =>
-  o.baslik === i.baslik && o.yer === i.yer && o.baslangic === i.baslangic && o.bitis === i.bitis && o.tumGun === i.tumGun && o.aciklama === i.aciklama && [...o.katilimcilar].sort().join() === [...i.katilimcilar].sort().join();
+/** The hearing kayıt nos a plan marked dirty. */
+export const kirliDurusmalar = (m: Magaza, kirli: readonly RowRef[]): string[] => kirliKayitlar(m, kirli).filter((k) => k.startsWith("durusma:")).map((k) => k.slice(8));
 
-const girdi = (i: Istenen): TakvimGirdi => ({ takvim: i.takvim, baslik: i.baslik, yer: i.yer, baslangic: i.baslangic, bitis: i.bitis, tumGun: i.tumGun, aciklama: i.aciklama, katilimcilar: i.katilimcilar });
+const ayniMi = (o: TakvimOlay, i: Istenen): boolean =>
+  o.baslik === i.baslik &&
+  o.yer === i.yer &&
+  o.baslangic === i.baslangic &&
+  o.bitis === i.bitis &&
+  o.tumGun === i.tumGun &&
+  o.aciklama === i.aciklama &&
+  (o.renk ?? "") === i.renk &&
+  [...o.katilimcilar].sort().join() === [...i.katilimcilar].sort().join();
+
+const girdi = (i: Istenen): TakvimGirdi => ({ takvim: i.takvim, baslik: i.baslik, yer: i.yer, baslangic: i.baslangic, bitis: i.bitis, tumGun: i.tumGun, aciklama: i.aciklama, katilimcilar: i.katilimcilar, renk: i.renk });
+
+/** What the reconciler works out about one dirty record. */
+interface Hedef {
+  istenen: IstenenSonuc;
+  /** The record's calendar cell as it stands (empty when the record is gone). */
+  hucre: string;
+  /** The kind the id is written back for. */
+  tur: TakvimTuru;
+  /** The marker lines an event of ours may carry, for cancelling it. */
+  isaretler: string[];
+  /** False when no event of ours can exist (the record never asked for one): nothing is looked for. */
+  ara: boolean;
+}
+
+interface Depolar {
+  m: Magaza;
+  d: DosyaDeposu;
+  kayit(): KayitDeposu | null;
+  sure(): SureDeposu | null;
+  bugun: string;
+}
+
+/** Where a record's calendar entry goes: the büro of its dosya (else the main büro) and the kind. */
+function ayarla(dp: Depolar, dosyaNo: string, tur: TakvimTuru): Pick<KayitAyari, "takvim" | "buroAdi" | "dosyaNo" | "dosyaAdi" | "muvekkil"> {
+  const b = dp.m.baglanti;
+  const dosya = dosyaNo ? dosyaBul(dp.d, dosyaNo) : null;
+  const buro = (dosya ? metin(dosya.kayit, "buro") : "").split(/[+;,]/)[0]?.trim() || b?.anaBuro || "";
+  return {
+    takvim: takvimSec(b, buro, tur),
+    buroAdi: buroAdi(b, buro),
+    dosyaNo,
+    dosyaAdi: dosya ? metin(dosya.kayit, "konu") || dosya.kayit.kayitNo : dosyaNo,
+    muvekkil: dosya ? metin(dosya.kayit, "muvekkil") : "",
+  };
+}
+
+function durusmaHedefi(dp: Depolar, kayitNo: string): Hedef {
+  const h = durusmaBul(dp.d, kayitNo);
+  const ayar = ayarla(dp, h ? (baglantilar(h.kayit, "dosya")[0] ?? "") : "", "durusma");
+  return { istenen: istenenEtkinlik(dp.d, kayitNo, ayar, dp.bugun), hucre: h ? metin(h.kayit, "takvim") : "", tur: "durusma", isaretler: [isaretSatiri(kayitNo, "durusma")], ara: true };
+}
+
+function gorevHedefi(dp: Depolar, kayitNo: string): Hedef | HataKodu {
+  const k = dp.kayit();
+  if (!k) return "sekme_yok";
+  const g = gorevBul(k, kayitNo);
+  const isaretler = [isaretSatiri(kayitNo, "gorev"), isaretSatiri(kayitNo, "toplanti")];
+  if (!g) return { istenen: "yok", hucre: "", tur: "gorev", isaretler, ara: true };
+  const tur = gorevTakvimTuru(g);
+  const ayar: KayitAyari = { ...ayarla(dp, g.dosyaNo ?? "", tur), ekipEposta: dp.d.ekipEposta };
+  const hucre = g.takvimKimligi ?? "";
+  // a record that never asked for a calendar entry has none to look for
+  return { istenen: istenenKayit(g, ayar, dp.bugun), hucre, tur, isaretler, ara: takvimHucresiOku(hucre).durum !== "bos" };
+}
+
+function sureHedefi(dp: Depolar, kayitNo: string): Hedef | HataKodu {
+  const s = dp.sure();
+  if (!s) return "sekme_yok";
+  const kayit = s.sureler.find((x) => x.kayitNo === kayitNo) ?? null;
+  const isaretler = [isaretSatiri(kayitNo, "sure")];
+  if (!kayit) return { istenen: "yok", hucre: "", tur: "sure", isaretler, ara: true };
+  const ayar = { ...ayarla(dp, kayit.dosya, "sure"), ekipEposta: dp.d.ekipEposta };
+  const hucre = kayit.takvim ?? "";
+  return { istenen: istenenSure(kayit, s, ayar), hucre, tur: "sure", isaretler, ara: takvimHucresiOku(hucre).durum !== "bos" };
+}
 
 /**
- * The reconciler (docs/MIMARI.md §7): for each dirty hearing it works out the wanted event, finds the one there is (by
- * the stored id, else by the marker line), and makes Calendar equal to it. The sheet wins (K-222). A failed Calendar
- * call never touches the sheet; the hearing stays dirty and is tried again (K-224).
+ * The reconciler (docs/MIMARI.md §7): for each dirty record, whatever its kind, it works out the wanted event, finds the
+ * one there is (by the stored id, else by the marker line), and makes Calendar equal to it. The sheet wins (K-222). A
+ * failed Calendar call never touches the sheet; the record stays dirty and is tried again (K-224).
  */
 export function takipKur(b: TakipBaglami) {
   const kirli = new Set<string>();
   let son: TakvimDurumu = { durum: "bos" };
 
-  function takvimAdi(d: DosyaDeposu, anahtar: Magaza["baglanti"], dosyaNo: string): { takvim: string | null; buroAdi: string } {
-    const dosya = dosyaBul(d, dosyaNo);
-    const buro = (dosya ? metin(dosya.kayit, "buro") : "").split(/[+;,]/)[0]?.trim() || anahtar?.anaBuro || "";
-    const id = anahtar?.takvimler[buro]?.durusma ?? null;
-    // a calendar the program must never write (another büro's, YAZMA YOK) is treated as none: the sheet is unaffected
-    return { takvim: id && !anahtar?.saltOkunur.includes(id) ? id : null, buroAdi: anahtar?.burolar.find((x) => x.kod === buro)?.ad ?? buro };
+  function depolar(m: Magaza, d: DosyaDeposu): Depolar {
+    let k: KayitDeposu | null | undefined;
+    let s: SureDeposu | null | undefined;
+    return {
+      m,
+      d,
+      bugun: b.bugun(),
+      kayit: () => (k === undefined ? (k = (() => { const r = kayitDeposuKur(m, "", ""); return r.ok ? r.deger : null; })()) : k),
+      sure: () => (s === undefined ? (s = (() => { const r = sureDeposuKur(m, ""); return r.ok ? r.deger : null; })()) : s),
+    };
   }
 
-  async function bir(plug: TakvimPlug, m: Magaza, d: DosyaDeposu, kayitNo: string): Promise<TakipSonucu | HataKodu> {
-    const h = durusmaBul(d, kayitNo);
-    const ayar = h ? takvimAdi(d, m.baglanti, baglantilar(h.kayit, "dosya")[0] ?? "") : { takvim: null, buroAdi: "" };
-    const istenen = istenenEtkinlik(d, kayitNo, ayar, b.bugun());
+  async function bir(plug: TakvimPlug, dp: Depolar, anahtar: string): Promise<TakipSonucu | HataKodu> {
+    const i = anahtar.indexOf(":");
+    const kirliTur = anahtar.slice(0, i) as KirliTuru;
+    const kayitNo = anahtar.slice(i + 1);
+    const h = kirliTur === "durusma" ? durusmaHedefi(dp, kayitNo) : kirliTur === "gorev" ? gorevHedefi(dp, kayitNo) : sureHedefi(dp, kayitNo);
+    if (typeof h === "string") return h;
+    const istenen = h.istenen;
     if (istenen === "dokunma") return "dokunulmadi";
     if (istenen === "takvim_yok") return "takvim_yok";
     if (istenen === "yok") {
-      // the record is gone: the event goes only if it carries our marker (K-223), in any duruşma calendar
-      const isaret = `KCD-ID: ${kayitNo}/m-durusma`;
+      // the record is gone, cancelled or switched off: our event goes, and only one that carries our marker (K-223)
+      if (!h.ara) return "dokunulmadi";
       let silindi = false;
-      for (const t of new Set(Object.values(m.baglanti?.takvimler ?? {}).flatMap((x) => (x.durusma ? [x.durusma] : [])))) {
-        const o = await plug.bul(t, isaret);
-        if (!o.ok) return o.kod;
-        if (o.deger) {
-          const s = await plug.sil(t, o.deger.id);
-          if (!s.ok) return s.kod;
-          silindi = true;
+      for (const t of yazilabilirTakvimler(dp.m.baglanti)) {
+        for (const isaret of h.isaretler) {
+          const o = await plug.bul(t, isaret);
+          if (!o.ok) return o.kod;
+          if (o.deger) {
+            const s = await plug.sil(t, o.deger.id);
+            if (!s.ok) return s.kod;
+            silindi = true;
+          }
         }
       }
       return silindi ? "silindi" : "dokunulmadi";
     }
-    const id = h ? metin(h.kayit, "takvim") : "";
+    const id = takvimHucresiOku(h.hucre).kimlik;
     let var_: TakvimOlay | null = null;
     if (id) {
       const o = await plug.al(istenen.takvim, id);
@@ -86,45 +193,68 @@ export function takipKur(b: TakipBaglami) {
       var_ = o.deger;
     }
     if (!var_) {
+      if (istenen.yalnizVarsa) return "dokunulmadi";
       const s = await plug.olustur(istenen.takvim, girdi(istenen));
       if (!s.ok) return s.kod;
-      await b.kimlikYaz(kayitNo, s.deger);
+      await b.kimlikYaz(h.tur, kayitNo, s.deger);
       return "olusturuldu";
     }
     if (ayniMi(var_, istenen)) {
-      if (id !== var_.id) await b.kimlikYaz(kayitNo, var_.id);
+      if (id !== var_.id) await b.kimlikYaz(h.tur, kayitNo, var_.id);
       return "esit";
     }
     const s = await plug.guncelle(istenen.takvim, var_.id, girdi(istenen));
     if (!s.ok) return s.kod;
-    if (id !== var_.id) await b.kimlikYaz(kayitNo, var_.id);
+    if (id !== var_.id) await b.kimlikYaz(h.tur, kayitNo, var_.id);
     return "guncellendi";
   }
 
-  async function isle(kayitNolar: readonly string[]): Promise<TakvimDurumu> {
-    for (const n of kayitNolar) kirli.add(n);
+  const bekliyor = (kod: HataKodu): TakvimDurumu => ({ durum: "bekliyor", kod, sayi: kirli.size, kayitlar: [...kirli] });
+
+  async function isle(anahtarlar: readonly string[]): Promise<TakvimDurumu> {
+    for (const n of anahtarlar) kirli.add(n);
     const m = b.magaza();
     const plug = await b.takvim();
-    if (!m || !plug) return (son = kirli.size ? { durum: "bekliyor", kod: "baglanti_yok", sayi: kirli.size } : { durum: "bos" });
+    if (!m || !plug) return (son = kirli.size ? bekliyor("baglanti_yok") : { durum: "bos" });
     const dep = depoKur(m);
     let sonHata: HataKodu | null = null;
+    const dp = dep.ok ? depolar(m, dep.deger) : null;
     for (const n of [...kirli]) {
-      const d = dep.ok ? dep.deger : null;
-      if (!d) break;
-      const s = await bir(plug, m, d, n);
+      if (!dp) break;
+      const s = await bir(plug, dp, n);
       if (SONUCLAR.includes(s)) kirli.delete(n);
       else sonHata = s as HataKodu;
     }
-    return (son = sonHata ? { durum: "bekliyor", kod: sonHata, sayi: kirli.size } : { durum: "esit" });
+    return (son = sonHata ? bekliyor(sonHata) : { durum: "esit" });
+  }
+
+  /** The records Onar covers besides what is dirty: upcoming hearings, open görev and toplantı with a day, open süreler that asked for an entry. */
+  function onarAdaylari(m: Magaza, d: DosyaDeposu): string[] {
+    const cikti: string[] = [];
+    const bugun = b.bugun();
+    for (const h of durusmalar(d)) if (h.tarih >= bugun) cikti.push(kirliAnahtari("durusma", h.kayit.kayitNo));
+    const istek = (ham: string | undefined) => {
+      const o = takvimHucresiOku(ham ?? "").durum;
+      return o !== "bos" && o !== "yok";
+    };
+    const k = kayitDeposuKur(m, "", "");
+    if (k.ok) for (const g of k.deger.gorevler) if (durumKat(g.durum) === "acik" && g.son && istek(g.takvimKimligi ?? "") && (gorevTakvimTuru(g) === "gorev" || g.son >= bugun) && gorevBul(k.deger, g.kayitNo)) cikti.push(kirliAnahtari("gorev", g.kayitNo));
+    const s = sureDeposuKur(m, "");
+    if (s.ok) for (const x of s.deger.sureler) if (x.durum.trim() !== "Yapıldı" && x.durum.trim() !== "İptal" && istek(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
+    return cikti;
   }
 
   return {
     isle,
-    /** "Google Takvim'e yaz" / "Onar" (D-23): every upcoming hearing and everything still dirty is made equal again. */
+    /** Records that must be reconciled later (the store was not fresh): they only wait. */
+    isaretle(anahtarlar: readonly string[]): void {
+      for (const n of anahtarlar) kirli.add(n);
+    },
+    /** "Google Takvim'e yaz" / "Onar" (D-23): everything wanted on the calendar and everything still dirty is made equal again. */
     async onar(): Promise<TakvimDurumu> {
       const m = b.magaza();
       const dep = m ? depoKur(m) : null;
-      if (dep?.ok) for (const h of durusmalar(dep.deger)) if (h.tarih >= b.bugun()) kirli.add(h.kayit.kayitNo);
+      if (m && dep?.ok) for (const n of onarAdaylari(m, dep.deger)) kirli.add(n);
       return isle([]);
     },
     durum: () => son,

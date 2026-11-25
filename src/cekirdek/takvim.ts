@@ -9,6 +9,8 @@ export interface TakvimOlay {
   tumGun: boolean;
   aciklama: string;
   katilimcilar: string[];
+  /** Google's colour id of the event (the kind's colour); empty when it has none. */
+  renk?: string;
   /** A recurring event is never a hearing (K-225). */
   tekrarli: boolean;
 }

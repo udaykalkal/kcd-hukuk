@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TATIL_VERISI } from "../../cekirdek/sure";
 import type { SureDeposu } from "./depo";
-import { istenenSureEtkinligi } from "./etkinlik";
+import { istenenSure } from "./etkinlik";
 import type { SureSatiri } from "./depo";
 import { acikSureler, ivediOnerisi, sureKutusu, sureKurallari, sureYenidenKontrol, tatilYiliInbox } from "./sorgular";
 
@@ -149,13 +149,17 @@ describe("sorgular", () => {
     expect(tatilYiliInbox("2027-09-30")).toBeNull();
     expect(tatilYiliInbox("2027-10-01")).toBe("2028");
     const kayit = d.sureler[0]!;
-    const olay = istenenSureEtkinligi(kayit, d, { takvimId: d.takvimId, buro: d.buro });
-    expect(olay).toMatchObject({ tumGun: true, tarih: "2026-11-16", takvimId: "takvim-1" });
-    if (olay === "yok" || olay === "dokunma") throw new Error(olay);
-    expect(olay.ozet).toBe(`SON GÜN (güvenli) · İstinaf · ${d.dosyalar[0]?.muvekkil}`);
+    const ayar = { takvim: d.takvimId, buroAdi: "KCD", ekipEposta: {} };
+    const acik = { ...kayit, takvim: "ekle" };
+    const olay = istenenSure(acik, d, ayar);
+    expect(olay).toMatchObject({ tumGun: true, baslangic: "2026-11-16", bitis: "2026-11-17", takvim: "takvim-1", renk: "6" });
+    if (olay === "yok" || olay === "dokunma" || olay === "takvim_yok") throw new Error(olay);
+    expect(olay.baslik).toBe(`Süre · İstinaf · ${d.dosyalar[0]?.muvekkil}`);
     expect(olay.isaret).toBe("KCD-ID: E-0700-k1/m-sure");
-    expect(istenenSureEtkinligi({ ...kayit, durum: "Yapıldı" }, d, { takvimId: d.takvimId, buro: d.buro })).toBe("dokunma");
-    expect(istenenSureEtkinligi({ ...kayit, durum: "İptal" }, d, { takvimId: d.takvimId, buro: d.buro })).toBe("yok");
-    expect(istenenSureEtkinligi(null, d, { takvimId: d.takvimId, buro: d.buro })).toBe("yok");
+    expect(istenenSure({ ...acik, durum: "Yapıldı" }, d, ayar)).toBe("dokunma");
+    expect(istenenSure({ ...acik, durum: "İptal" }, d, ayar)).toBe("yok");
+    expect(istenenSure(null, d, ayar)).toBe("yok");
+    expect(istenenSure(kayit, d, ayar)).toBe("yok");
+    expect(istenenSure(acik, d, { ...ayar, takvim: null })).toBe("takvim_yok");
   });
 });

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { kayitDetayi } from "../../../alan/kayit/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
+import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
@@ -73,6 +74,21 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       saat={tur === "durusma" ? hearing?.saat : tur === "gorev" || tur === "toplanti" ? gorev?.saat : undefined}
     />
   );
+  // the calendar choice of this record: its cell, and what the mark and the menu say
+  const hamHucre = tur === "durusma" ? (hearing?.takvim ?? "") : tur === "sure" ? ayrintidenTakvim(sure?.ayrinti) : tur === "not" ? "" : ayrintidenTakvim(gorev?.ayrinti);
+  const hucre = takvimHucresiOku(hamHucre);
+  const takvimli = tur !== "not";
+  const kirliAnahtar = `${tur === "durusma" ? "durusma" : tur === "sure" ? "sure" : "gorev"}:${kayitNo}`;
+  const yazilamadi = o.takvim.durum === "bekliyor" && (o.takvim.kayitlar ?? []).includes(kirliAnahtar);
+  const beklemede = hucre.durum === "ekle" || (hucre.durum === "bos" && tur === "durusma" && durusmaGunu >= gun);
+  const takvimIsareti: "hata" | "var" | "bekliyor" | null = !takvimli ? null : yazilamadi ? "hata" : hucre.durum === "kimlik" ? "var" : beklemede ? "bekliyor" : null;
+  const takvimde = takvimIsareti !== null;
+  const gunYok = (tur === "gorev" || tur === "toplanti") && !gorev?.son;
+
+  async function takvimSec(durum: "ekle" | "yok") {
+    if (tur !== "not") await komut.calistir("takvimSecimiYaz", { tur, kayitNo, durum });
+  }
+
   const nedenYeter = !gerekli || neden.trim().length >= 3;
 
   async function bitir(ad2: "gorevTamamla" | "gorevGeriAl", s: EylemSonucu) {
@@ -143,15 +159,24 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
     );
   }
 
+  const isaretMetni = takvimIsareti === "var" ? "Takvimde" : takvimIsareti === "bekliyor" ? "Takvime yazılacak" : "Takvime yazılamadı · yeniden dene";
   return (
     <span className="ke-eylem">
       {tamamla}
+      {takvimIsareti === "hata" ? (
+        <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}>▦</button>
+      ) : takvimIsareti ? (
+        <span className={`ke-takvim ke-takvim-${takvimIsareti}`} role="img" title={isaretMetni} aria-label={isaretMetni}>▦</span>
+      ) : null}
       <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_KAPALI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (
           <>
             <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</button>
             {tur === "durusma" ? (
               <button type="button" role="menuitem" className="mi" disabled={tasinamaz !== ""} title={tasinamaz || undefined} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</button>
+            ) : null}
+            {takvimli ? (
+              <button type="button" role="menuitem" className="mi" disabled={!takvimde && gunYok} title={!takvimde && gunYok ? "Önce gün seçin" : undefined} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</button>
             ) : null}
             <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
           </>
@@ -162,11 +187,11 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       {pen === "duzenle" ? (
         <Pencere baslik={soz.duzenle} onKapat={kapat} disKapatir={false}>
           {kunye}
-          {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
-          {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "", takvim: hamHucre }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "", takvim: hamHucre, sorumlu: gorev?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "not" ? <NotFormu dosya={dosya} muvekkil="" ilk={{ metin: not?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
-          {tur === "sure" ? <SureFormu dosya={dosya} simdi={simdi ?? new Date()} ilk={{ baslik: sure?.tur ?? baslik, sonGun: sure?.son ?? "", guvenli: sure?.guvenli ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
-          {tur === "durusma" ? <DurusmaFormu dosya={dosya} ilk={{ tarih: "", saat: "", sekil: hearing?.sekil ?? "", yer: hearing?.mahkeme ?? "", not: hearing?.not ?? "" }} duzenle={{ kayitNo, mod: "alan" }} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "sure" ? <SureFormu dosya={dosya} simdi={simdi ?? new Date()} ilk={{ baslik: sure?.tur ?? baslik, sonGun: sure?.son ?? "", guvenli: sure?.guvenli ?? "", takvim: hamHucre, sorumlu: sure?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "durusma" ? <DurusmaFormu dosya={dosya} ilk={{ tarih: "", saat: "", sekil: hearing?.sekil ?? "", yer: hearing?.mahkeme ?? "", not: hearing?.not ?? "", takvim: hamHucre }} duzenle={{ kayitNo, mod: "alan" }} onBitti={kapat} onKapat={kapat} /> : null}
         </Pencere>
       ) : null}
       {pen === "tasi" ? (

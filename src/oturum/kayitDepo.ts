@@ -14,6 +14,13 @@ const gun = (k: OkunanKayit, alan: string): string | null => {
   return typeof d === "string" ? d : bos(ham(k, alan));
 };
 
+/** One key of the AYRINTI cell as text; empty when the cell is empty or not an object. */
+export function ayrintiAnahtari(k: OkunanKayit, anahtar: string): string {
+  const a = k.alanlar.ayrinti?.deger;
+  const d = a !== null && typeof a === "object" && !Array.isArray(a) ? (a as Record<string, unknown>)[anahtar] : undefined;
+  return typeof d === "string" ? d.trim() : "";
+}
+
 const TURLER: readonly [string, DosyaTuru][] = [
   [TUR.dava, "dava"],
   [TUR.icra, "icra"],
@@ -60,6 +67,8 @@ export function kayitDeposuKur(m: Magaza, kim: string, cihazEki: string): Sonuc<
     bitis: gun(k, "bitis"),
     tur: bos(ham(k, "tur")),
     belge: bos(ham(k, "belge")),
+    takvimKimligi: bos(ayrintiAnahtari(k, "takvimKimligi")),
+    ayrintiHam: bos(ham(k, "ayrinti")),
   }));
   const notlar: NotKaydi[] = notT.okuma.kayitlar.map((k) => ({ kayitNo: k.kayitNo as KayitNo, tarih: ham(k, "tarih"), kim: ham(k, "kim"), kayit: ham(k, "kayit") as KayitNo, kayitAdi: ham(k, "kayitAdi"), metin: ham(k, "not"), tur: ham(k, "tur") }));
   const etkinlik = (etkT?.okuma?.kayitlar ?? []).map((k) => ({ kayitNo: k.kayitNo as KayitNo, zaman: ham(k, "tarihSaat"), kim: ham(k, "kim"), cihaz: ham(k, "cihaz"), kayit: ham(k, "kayit"), olay: ham(k, "olay") }));

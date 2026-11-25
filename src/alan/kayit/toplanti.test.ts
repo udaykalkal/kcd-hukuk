@@ -87,7 +87,7 @@ describe("toplantiEkle", () => {
       ),
     );
     expect(adimEkle(p).degerler.KAYNAK).toBe("Google Takvim");
-    expect(adimEkle(p).degerler["TAKVİM KİMLİĞİ"]).toBe("ev-77");
+    expect(adimEkle(p).degerler.AYRINTI).toBe('{"takvimKimligi":"ev-77"}');
     expect(p.adimlar.some((a) => a.tur === "yaz")).toBe(false);
     expect(p.kirli).toHaveLength(1);
   });

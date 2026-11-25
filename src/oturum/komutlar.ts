@@ -14,17 +14,18 @@ import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../ala
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
 import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { muvekkilBirlestir } from "../alan/muvekkil/birlestir";
-import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi } from "../alan/durusma/komut";
+import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
 import { MASRAF_YARDIMCI, TUR, turTanimiAl } from "../sema/tur";
-import { sureBelirle, sureIptal, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
+import { sureBelirle, sureIptal, sureTakvimKimligiYaz, sureTakvimSecimiYaz, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
 import { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
 import { notDuzenle, notEkle, notKaldir } from "../alan/kayit/not";
+import { gorevTakvimKimligiYaz, gorevTakvimSecimiYaz } from "../alan/kayit/takvimKomut";
 import type { KayitDeposu, PlanSonuc } from "../alan/kayit/tipler";
 import { alanlaraCevir } from "./baslikCevir";
 import { kayitDeposuKur } from "./kayitDepo";
@@ -60,6 +61,7 @@ export const KOMUTLAR = {
   durusmaSonucGir,
   durusmaIptal,
   durusmaTakvimKimligiYaz,
+  durusmaTakvimSecimiYaz,
   bitenGecir,
   yazismaKaydet,
   ozetKaydet,
@@ -119,6 +121,8 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
 const OLAY_ADI: Record<string, string> = {
   gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı",
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
+  gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
+  gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
   sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
@@ -137,7 +141,31 @@ function kayitMagazali<G>(f: (depo: KayitDeposu, g: G, simdi: Date, kim: string)
   };
 }
 
+const gorevTakvimSecimi = kayitMagazali<Parameters<typeof gorevTakvimSecimiYaz>[1]>(gorevTakvimSecimiYaz);
+const sureTakvimSecimi = magazali<Parameters<typeof sureTakvimSecimiYaz>[1] & { komutId?: string }>(sureTakvimSecimiYaz);
+
+/** The one "Takvime ekle / Takvimden çıkar" command: the kind says which record's cell it writes. */
+export interface TakvimSecimiGirdi {
+  komutId: string;
+  tur: "durusma" | "toplanti" | "gorev" | "sure";
+  kayitNo: string;
+  durum: "ekle" | "yok";
+  kisiler?: string[];
+}
+const takvimSecimi: MagazaliKomut<TakvimSecimiGirdi> = (ctx, m, g) => {
+  const { komutId, kayitNo, durum } = g;
+  const kisiler = g.kisiler ?? [];
+  if (g.tur === "durusma") return durusmaTakvimSecimiYaz(ctx, { komutId, kayitNo, durum, kisiler });
+  if (g.tur === "sure") return sureTakvimSecimi(ctx, m, { komutId, kayitNo, durum, kisiler });
+  return gorevTakvimSecimi(ctx, m, { komutId, gorev: kayitNo, durum, kisiler });
+};
+
 export const MAGAZALI = {
+  takvimSecimiYaz: takvimSecimi,
+  gorevTakvimSecimiYaz: gorevTakvimSecimi,
+  gorevTakvimKimligiYaz: kayitMagazali<Parameters<typeof gorevTakvimKimligiYaz>[1]>(gorevTakvimKimligiYaz),
+  sureTakvimSecimiYaz: sureTakvimSecimi,
+  sureTakvimKimligiYaz: magazali<Parameters<typeof sureTakvimKimligiYaz>[1]>(sureTakvimKimligiYaz),
   gorevEkle: kayitMagazali<Parameters<typeof gorevEkle>[1]>(gorevEkle),
   gorevDuzenle: kayitMagazali<Parameters<typeof gorevDuzenle>[1]>(gorevDuzenle),
   gorevTamamla: kayitMagazali<Parameters<typeof gorevTamamla>[1]>(gorevTamamla),
