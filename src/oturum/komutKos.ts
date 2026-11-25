@@ -1,4 +1,6 @@
+import { baslikNorm } from "../cekirdek/metin";
 import { numaraParcala } from "../cekirdek/kayit";
+import { TUR } from "../sema/tur";
 import { bugun } from "../cekirdek/tarih";
 import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
@@ -71,6 +73,47 @@ export function rezerveli(m: Magaza, idler: readonly string[], cihazEki: string)
     }
   }
   return degisti ? { ...m, baglanti: { ...m.baglanti, numaralar: yeni } } : m;
+}
+
+/**
+ * What a written plan says about the office settings, laid on the store at once: the read-back of the write already proved it, so the
+ * screens need not wait for the reload (which the request budget may refuse). `yazilan` limits it to the files that were written.
+ */
+export function ayarYamasi(m: Magaza, plan: Plan, yazilan?: readonly string[]): Magaza | null {
+  const id = m.baglantiDosyasi?.id;
+  if (!m.baglanti || !id || (yazilan && !yazilan.includes(id))) return null;
+  const yeni: Record<string, unknown> = { ...m.baglanti.ayarlar };
+  let degisti = false;
+  const koy = (anahtar: string, ham: unknown): void => {
+    if (typeof ham !== "string" || anahtar === "") return;
+    try {
+      yeni[anahtar] = JSON.parse(ham) as unknown;
+    } catch {
+      yeni[anahtar] = ham;
+    }
+    degisti = true;
+  };
+  for (const a of plan.adimlar) {
+    if (a.tur === "ekle" && a.sekme.dosya === id && a.degerler.anahtar !== undefined) koy(String(a.degerler.anahtar), a.degerler.deger);
+    else if (a.tur === "yaz" && a.ref.dosya === id) for (const h of a.hucreler) if (h.alan === "deger") koy(String(a.ref.kayitNo), h.sonra);
+  }
+  if (!degisti) return null;
+  // the AYARLAR rows the next plan reads must show the same, or a second change of a key would plan "add" for a row that now exists
+  const bd = m.baglantiDosyasi;
+  const tablolar = bd?.tablolar.map((t) => {
+    if (t.sekme.tur !== TUR.ayar || !t.okuma) return t;
+    let kayitlar = [...t.okuma.kayitlar];
+    for (const [anahtar, deger] of Object.entries(yeni)) {
+      if (m.baglanti?.ayarlar[anahtar] === deger) continue;
+      const ham = typeof deger === "string" ? JSON.stringify(deger) : JSON.stringify(deger);
+      const alan = { ham, deger: deger as never, ok: true };
+      const var_ = kayitlar.find((k) => baslikNorm(k.kayitNo) === baslikNorm(anahtar));
+      if (var_) kayitlar = kayitlar.map((k) => (k === var_ ? { ...k, alanlar: { ...k.alanlar, deger: alan } } : k));
+      else kayitlar.push({ kayitNo: anahtar, satir: Math.max(t.sekme.veriBaslangici - 1, ...kayitlar.map((k) => k.satir)) + 1, alanlar: { anahtar: { ham: anahtar, deger: anahtar, ok: true }, deger: alan }, saltOkunur: false, nedenler: [] });
+    }
+    return { ...t, okuma: { ...t.okuma, kayitlar } };
+  });
+  return { ...m, baglanti: { ...m.baglanti, ayarlar: yeni }, ...(bd && tablolar ? { baglantiDosyasi: { ...bd, tablolar } } : {}) };
 }
 
 /** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */

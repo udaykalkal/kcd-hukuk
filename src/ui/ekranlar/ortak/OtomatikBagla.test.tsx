@@ -114,6 +114,27 @@ describe("Mali › Otomatik bağlananlar", () => {
     expect(d.textContent).toContain("BORSAN CNC SANAYİ");
   });
 
+  it("\"Yanlış — ayır\" updates the open pop-up at once even when the sheet cannot be read again: group leaves, counts and badge change, a notice with Geri al appears, and Geri al takes the pair back", async () => {
+    const t = await hazir();
+    ac(t);
+    const p = await otomatigeAc();
+    t.istek.sifirla();
+    t.hava.yazdiktanSonraOku = 1; // the read-back of the write is answered; the later reload is refused (request budget)
+    const g = within(p).getByRole("listitem", { name: /Borsan →/ });
+    fireEvent.click(within(g).getByRole("button", { name: "Yanlış — ayır" }));
+    expect(within(g).getByRole("button", { name: "Doğru" }).hasAttribute("disabled")).toBe(true);
+    expect(within(g).getByRole("button", { name: "Yanlış — ayır" }).hasAttribute("disabled")).toBe(true);
+    const d = await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" });
+    await waitFor(() => expect(within(d).getByRole("status").textContent).toContain("Borsan ayrıldı; artık otomatik bağlanmayacak."));
+    expect(within(d).queryByRole("button", { name: /^Otomatik bağlananlar/ })).toBeNull();
+    expect(within(d).getByRole("button", { name: "Tahsilat (3)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+$/ }).textContent).toContain("3");
+    t.hava.yazdiktanSonraOku = null;
+    fireEvent.click(within(d).getByRole("button", { name: "Geri al" }));
+    await waitFor(() => expect(within(d).getByRole("button", { name: /Otomatik bağlananlar/ }), d.textContent ?? "").toBeTruthy());
+    expect(JSON.stringify(t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR"))).not.toContain("borsan|M-0003");
+  });
+
   it("\"Hepsini doğrula\" asks once, then writes every automatic row, and one undo is offered", async () => {
     const t = await hazir();
     ac(t);

@@ -15,7 +15,7 @@ import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
-import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
+import { ayarYamasi, dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
@@ -349,7 +349,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   };
 
   const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
-    const m = d.magaza;
+    let m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
     const sheets = await sheetsAl();
     if (!sheets) return { durum: "reddedildi", kod: "giris_yok" };
@@ -360,6 +360,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
     if (y.durum === "bekliyor") sonraDene();
     if (y.durum === "yazildi") geri.koy(plan);
+    // a settings row that was written and read back shows on the screens at once, whether or not the reload below is answered
+    if ((y.durum === "yazildi" || y.durum === "kismen") && d.magaza === m) {
+      const yama = ayarYamasi(m, plan, y.durum === "kismen" ? (y.yazilanDosyalar ?? []) : undefined);
+      if (yama) {
+        yap({ magaza: yama });
+        m = yama;
+      }
+    }
     let taze = true;
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);

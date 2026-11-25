@@ -392,7 +392,7 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
   const cakisan = sonuclar.flatMap(([, x]) => (x.durum === "cakisma" ? x.cakismalar : []));
   // another file is already written and verified: the answer is "partly written", and the whole plan can be run again safely
   const yazilmis = sonuclar.some(([, x]) => x.durum === "yazildi" && x.yazilan > 0);
-  if (yazilmis) return { durum: "kismen", komutId, kod: bekleyen ? bekleyen.kod : "cakisma" };
+  if (yazilmis) return { durum: "kismen", komutId, kod: bekleyen ? bekleyen.kod : "cakisma", yazilanDosyalar: sonuclar.filter(([, x]) => x.durum === "yazildi" && x.yazilan > 0).map(([d]) => d) };
   if (cakisan.length) return { durum: "cakisma", komutId, cakismalar: cakisan };
   return { durum: "bekliyor", komutId, kod: bekleyen ? bekleyen.kod : "dogrulanamadi" };
 }

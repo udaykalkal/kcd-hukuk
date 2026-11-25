@@ -149,6 +149,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const [calisan, setCalisan] = useState<{ yapilan: number; toplam: number } | null>(null);
   const [son, setSon] = useState<{ komutlar: string[]; satir: number; mesaj: string } | null>(null);
   const [bilgi, setBilgi] = useState("");
+  const [ayrilan, setAyrilan] = useState<{ ad: string; onceki: string[] } | null>(null);
   const durdurIstendi = useRef(false);
   const yaz = yazabilir ?? o.profil !== null;
 
@@ -179,6 +180,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
 
   async function bagla(h: Hedef, muvekkil: string, dosya: string): Promise<void> {
     setHedef(null);
+    setAyrilan(null);
     setBilgi("");
     setSon(null);
     if (h.kayitNolar.length <= PARCA) {
@@ -211,9 +213,25 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   async function yanlis(x: OtoGrupSatiri): Promise<void> {
     setBilgi("");
     setSon(null);
-    const liste = [...new Set([...(o.magaza ? reddedilenler(o.magaza) : []), redAnahtari(x.g.etiket, x.g.muvekkilNo)])];
+    setAyrilan(null);
+    const onceki = o.magaza ? reddedilenler(o.magaza) : [];
+    const liste = [...new Set([...onceki, redAnahtari(x.g.etiket, x.g.muvekkilNo)])];
     const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(liste) });
-    if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” Eşleşmemiş listesine döndü; bir daha otomatik bağlanmayacak.`);
+    const anahtar = redAnahtari(x.g.etiket, x.g.muvekkilNo);
+    const son0 = o.islem.al().magaza;
+    const yazildi = y !== null && y.yanit.durum !== "reddedildi" && son0 !== null && reddedilenler(son0).includes(anahtar);
+    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : x.g.etiket, onceki });
+    else if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
+  }
+
+  /** "Geri al" after "Yanlış — ayır": the pair is taken out of the rejected list again, so the program may tie it by itself. */
+  async function ayirmayiGeriAl(): Promise<void> {
+    if (!ayrilan) return;
+    const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki) });
+    if (y && y.yanit.durum !== "reddedildi") {
+      setAyrilan(null);
+      setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: satırlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
+    }
   }
 
   /** "Hepsini doğrula": every automatic group, one müvekkil and kind at a time through the one-at-a-time runner; one undo takes all back. */
@@ -269,6 +287,8 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
   ) : son ? (
     <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
+  ) : ayrilan ? (
+    <p role="status" className="es-durum">{ayrilan.ad} ayrıldı; artık otomatik bağlanmayacak. <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={() => void ayirmayiGeriAl()}>Geri al</button></p>
   ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null;
   // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
   if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
