@@ -6,7 +6,7 @@ import { EVRAK_TURLERI, EVRAK_TURU_ADI, eslestir, type EslesenDosya, type EvrakT
 import { dosyaDurusmalari, evrakDosyaAdi, oneriler, tebligSayilir, varsayilanSecim, type Oneriler } from "../../../alan/uyap/sorguOneri";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { evrakiDriveKaydet } from "../../../servis/uyapOku";
-import { Anahtar, FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri, Pencere, TarihAlani } from "../../ds";
+import { Anahtar, FormKarti, FormSatiri, ListeKarti, ListeSatiri, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
 import { KayitSecici } from "../ortak/KayitSecici";
@@ -50,7 +50,7 @@ export function UyapPencere({ evrak, okuma, dosyalar, simdi, onKapat }: { evrak:
   return (
     <Pencere baslik={evrakBasligi(evrak) || "UYAP evrakı"} altBaslik={evrak.ad} onKapat={onKapat} disKapatir={false} boyut="L">
       {evrak.okunamadi ? <p className="small uy-uyari" role="status">Bu evrakın metni okunamadı (taranmış olabilir). Bilgileri evraktan bakarak yazın.</p> : null}
-      <div className="hk-iki uy-iki">
+      <div className="uy-govde">
         <FormKarti baslik="Evrak" etiket="Evrak bilgileri">
           <FormSatiri etiket="Türü" htmlFor="uy-tur" not={t.tur.emin ? undefined : "Emin değiliz; evraktan kontrol edin."}>
             <select id="uy-tur" className="select" value={t.tur.deger} onChange={(e) => turDegis(e.target.value as EvrakTuru)}>
@@ -69,35 +69,33 @@ export function UyapPencere({ evrak, okuma, dosyalar, simdi, onKapat }: { evrak:
             </FormSatiri>
           ) : null}
           <FormSatiri etiket="Evrak tarihi" htmlFor="uy-tarih" not={kuskulu(t.tarih)}>
-            <TarihAlani id="uy-tarih" deger={t.tarih.deger} onDegis={(v) => alan("tarih", v)} simdi={simdi} />
+            <TarihAlani id="uy-tarih" deger={t.tarih.deger} onDegis={(v) => alan("tarih", v)} simdi={simdi} kisayol={false} />
           </FormSatiri>
           <FormSatiri etiket="Sonraki duruşma" htmlFor="uy-durusma" not={t.durusmaTarihi.deger && !t.durusmaTarihi.emin ? "Emin değiliz; evraktan kontrol edin." : undefined}>
             <div className="uy-gun-saat">
-              <TarihAlani id="uy-durusma" deger={t.durusmaTarihi.deger} onDegis={(v) => alan("durusmaTarihi", v)} simdi={simdi} />
+              <TarihAlani id="uy-durusma" deger={t.durusmaTarihi.deger} onDegis={(v) => alan("durusmaTarihi", v)} simdi={simdi} kisayol={false} />
               <input className="input num uy-saat" aria-label="Duruşma saati" placeholder="10:30" value={t.durusmaSaati} onChange={(e) => saatDegis(e.target.value)} />
             </div>
           </FormSatiri>
           {t.ozet ? <FormSatiri etiket="Özet"><p className="small uy-ozet">{t.ozet}</p></FormSatiri> : null}
         </FormKarti>
 
-        <div className="uy-sag">
-          {dosya ? (
-            <ListeKarti baslik="Dosya" etiket="Dosya">
-              <ListeSatiri ton="deniz" baslik={`${dosya.kayit}${dosya.muvekkil ? ` · ${dosya.muvekkil}` : ""}`} alt={[dosya.merci ? gorunenMahkeme(dosya.merci) : "", dosya.esas ? `${dosya.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} sag={<Kapsul ton="deniz">Dosya</Kapsul>} eylemler={evrak.onaylandi ? undefined : <button type="button" className="btn sm" onClick={() => dosyaSec("")}>Değiştir</button>} />
-            </ListeKarti>
-          ) : (
-            <ListeKarti baslik="Hangi dosya?" etiket="Hangi dosya?">
-              {eslesme.yakin.map((d) => (
-                <ListeSatiri key={d.kayit} ton="tas" baslik={`${d.kayit}${d.muvekkil ? ` · ${d.muvekkil}` : ""}`} alt={[d.merci ? gorunenMahkeme(d.merci) : "", d.esas ? `${d.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} sag={<Kapsul ton="accent">Seç</Kapsul>} onClick={() => dosyaSec(d.kayit)} etiket={`${d.kayit} dosyasını seç`} />
-              ))}
-              <li className="ls uy-secici">
-                <KayitSecici dosya muvekkil={false} deger={null} onSec={(s) => s && dosyaSec(s.no)} bugun={bugunIso} etiket="Başka bir dosya" />
-                <button type="button" className="btn" onClick={() => { onKapat(); yeni.ac("Dosya"); }}>Yeni dosya aç</button>
-              </li>
-            </ListeKarti>
-          )}
-          {dosya && o2 ? <OneriFormu key={`${dosya.kayit}|${t.tur.deger}|${t.durusmaTarihi.deger}`} evrak={evrak} dosya={dosya} oneri={o2} simdi={simdi} onKapat={onKapat} /> : null}
-        </div>
+        {dosya ? (
+          <ListeKarti baslik="Dosya" etiket="Dosya">
+            <ListeSatiri ton="deniz" baslik={`${dosya.kayit}${dosya.muvekkil ? ` · ${dosya.muvekkil}` : ""}`} alt={[dosya.merci ? gorunenMahkeme(dosya.merci) : "", dosya.esas ? `${dosya.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} eylemler={evrak.onaylandi ? undefined : <button type="button" className="btn sm" onClick={() => dosyaSec("")}>Değiştir</button>} />
+          </ListeKarti>
+        ) : (
+          <ListeKarti baslik="Hangi dosya?" etiket="Hangi dosya?">
+            {eslesme.yakin.map((d) => (
+              <ListeSatiri key={d.kayit} ton="tas" baslik={`${d.kayit}${d.muvekkil ? ` · ${d.muvekkil}` : ""}`} alt={[d.merci ? gorunenMahkeme(d.merci) : "", d.esas ? `${d.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} onClick={() => dosyaSec(d.kayit)} />
+            ))}
+            <li className="ls uy-secici">
+              <KayitSecici dosya muvekkil={false} deger={null} onSec={(s) => s && dosyaSec(s.no)} bugun={bugunIso} etiket="Başka bir dosya" />
+              <button type="button" className="btn" onClick={() => { onKapat(); yeni.ac("Dosya"); }}>Yeni dosya aç</button>
+            </li>
+          </ListeKarti>
+        )}
+        {dosya && o2 ? <OneriFormu key={`${dosya.kayit}|${t.tur.deger}|${t.durusmaTarihi.deger}`} evrak={evrak} dosya={dosya} oneri={o2} simdi={simdi} onKapat={onKapat} /> : null}
       </div>
       {!dosya ? (
         <div className="btn-row uy-alt">
@@ -195,7 +193,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
                 </select>
               </FormSatiri>
               <FormSatiri etiket="Tebliğ tarihi?" htmlFor="uy-teblig" not={uets ? "e-Tebligatta adrese ulaştığı gün; tebliğ, ondan sonraki 5. günün sonunda sayılır." : undefined}>
-                <TarihAlani id="uy-teblig" deger={gun} onDegis={setGun} simdi={simdi} />
+                <TarihAlani id="uy-teblig" deger={gun} onDegis={setGun} simdi={simdi} kisayol={false} />
               </FormSatiri>
               {t.ulasmaGunu && gun !== t.ulasmaGunu ? (
                 <FormSatiri><button type="button" className="btn sm" onClick={() => { setKanal(UETS); setGun(t.ulasmaGunu); }}>Evraktaki ulaşma günü {gunMetni(t.ulasmaGunu)}</button></FormSatiri>

@@ -74,6 +74,13 @@ describe("tani: what a paper is, from its text", () => {
     expect(t.durusmaSaati).toBe("10:30");
   });
 
+  it("a zabıt whose session line is right above the decision: the session day is not taken for the next hearing", () => {
+    const t = tani("DURUŞMA ZAPTI\nESAS NO : 2024/88\nDURUŞMA TARİHİ : 20/11/2026\nduruşmanın 12/03/2027 günü saat 10:30'a bırakılmasına karar verildi.");
+    expect(t.durusmaTarihi.deger).toBe("2027-03-12");
+    expect(t.durusmaSaati).toBe("10:30");
+    expect(t.tarih.deger).toBe("2026-11-20");
+  });
+
   it("a gerekçeli karar: karar no and karar tarihi; the HÜKÜM gives the summary", () => {
     const t = tani(GEREKCELI);
     expect(t.tur.deger).toBe("gerekceli");

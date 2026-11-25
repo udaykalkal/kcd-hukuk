@@ -106,7 +106,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
             <ListeKarti etiket="Gelen evrak">
               {evraklar.map((e) => {
                 const durum = evrakDurumu(e);
-                return <ListeSatiri key={e.id} ton={TON[durum]} baslik={evrakBasligi(e)} alt={altSatir(e)} sag={<Kapsul ton={TON[durum]}>{durum}</Kapsul>} onClick={() => setAcik(e.id)} />;
+                return <ListeSatiri key={e.id} ton={TON[durum]} baslik={evrakBasligi(e, true)} alt={altSatir(e)} sag={<Kapsul ton={TON[durum]}>{durum}</Kapsul>} onClick={() => setAcik(e.id)} />;
               })}
             </ListeKarti>
           ) : gorunum === "tebligat" ? (
@@ -115,7 +115,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
             ) : (
               <ListeKarti etiket="Tebligatlar">
                 {tebligatlar.map((e) => (
-                  <ListeSatiri key={e.id} ton="sure" baslik={evrakBasligi(e)} alt={tebligatAlti(e)} sag={e.sonuc?.sonGun ? <Kapsul ton="sure">Son gün {gunMetni(e.sonuc.sonGun)}</Kapsul> : <Kapsul ton="kum">Bekliyor</Kapsul>} onClick={() => setAcik(e.id)} />
+                  <ListeSatiri key={e.id} ton="sure" baslik={evrakBasligi(e, true)} alt={tebligatAlti(e)} sag={e.sonuc?.sonGun ? <Kapsul ton="sure">Son gün {gunMetni(e.sonuc.sonGun)}</Kapsul> : <Kapsul ton="kum">Bekliyor</Kapsul>} onClick={() => setAcik(e.id)} />
                 ))}
               </ListeKarti>
             )
@@ -124,7 +124,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
           ) : (
             <ListeKarti etiket="Duruşma farkları">
               {farklar.map(({ e, neden }) => (
-                <ListeSatiri key={e.id} ton="durusma" baslik={`${e.dosya} · ${evrakBasligi(e)}`} alt={neden} sag={<Kapsul ton="kum">Fark</Kapsul>} onClick={() => setAcik(e.id)} />
+                <ListeSatiri key={e.id} ton="durusma" baslik={`${e.dosya} · ${evrakBasligi(e, true)}`} alt={neden} sag={<Kapsul ton="kum">Fark</Kapsul>} onClick={() => setAcik(e.id)} />
               ))}
             </ListeKarti>
           )}

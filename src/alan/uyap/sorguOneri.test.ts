@@ -25,7 +25,7 @@ describe("oneriler", () => {
   it("names the rule and its basis; the Drive save needs the dosya's folder", () => {
     const o = oneriler(temel);
     expect(o.sure).toMatchObject({ kuralId: "hmk_bilirkisi", ad: "Bilirkişi raporuna itiraz" });
-    expect(o.sure?.neden).toMatch(/^Bilirkişi raporuna itiraz · HMK m\. 281/);
+    expect(o.sure?.neden).toMatch(/^HMK m\. 281\/1/);
     expect(o.belge.mumkun).toBe(true);
     expect(oneriler({ ...temel, dosya: { ...DOSYA, drive: "" } }).belge).toMatchObject({ mumkun: false, neden: expect.stringMatching(/klasörü yok/) });
     expect(o.gorev.neden).toBe("Dosyanın sorumlusu AY için açılır.");

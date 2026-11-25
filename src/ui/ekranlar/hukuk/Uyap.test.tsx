@@ -71,7 +71,7 @@ describe("Hukuk › UYAP", () => {
     expect(satirlar).toHaveLength(2);
     // newest first: the scan was the second file
     expect(satirlar[0]?.textContent).toContain("Okunamadı");
-    expect(satirlar[1]?.textContent).toContain("Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi");
+    expect(satirlar[1]?.textContent).toContain("Bilirkişi raporu · İst. 3. Asliye Ticaret");
     expect(satirlar[1]?.textContent).toContain("2025/123 Esas · 18.11.2026");
     expect(satirlar[1]?.textContent).toContain("Eşleşmedi");
     expect(JSON.stringify(Object.keys(localStorage))).not.toMatch(/uyap|evrak/i);
@@ -93,12 +93,12 @@ describe("Hukuk › UYAP", () => {
     expect((within(p).getByLabelText("Türü") as HTMLSelectElement).value).toBe("bilirkisi");
     const secim = within(p).getByRole("region", { name: "Hangi dosya?" });
     expect(within(secim).getByRole("button", { name: "Yeni dosya aç" })).toBeTruthy();
-    fireEvent.click(within(secim).getByRole("button", { name: /D-0001 dosyasını seç/ }));
+    fireEvent.click(within(secim).getByRole("button", { name: /^D-0001/ }));
 
     const oneri = await within(p).findByRole("region", { name: "Öneriler" });
     const sure = within(oneri).getByRole("switch", { name: /Süre: Bilirkişi raporuna itiraz/ }) as HTMLInputElement;
     expect(sure.checked).toBe(true);
-    expect(within(oneri).getByText(/HMK m\. 281\/1/)).toBeTruthy();
+    expect(within(oneri).getByText(/^HMK m\. 281\/1/)).toBeTruthy();
     // the Drive folder is missing: the switch is off and says why
     const drive = within(oneri).getByRole("switch", { name: /Drive klasörüne/ }) as HTMLInputElement;
     expect(drive.checked).toBe(false);
@@ -121,6 +121,38 @@ describe("Hukuk › UYAP", () => {
     const tebligat = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "TEBLİGAT") as string[][];
     expect(tebligat.map((r) => r.join("|")).join("\n")).toContain("D-0001");
     expect(within(screen.getByRole("region", { name: "Gelen evrak" })).getByText("Onaylandı")).toBeTruthy();
+  });
+
+  it("a hearing day that differs from the list: listed under Duruşma farkları; the lawyer picks UYAP's day and the hearing moves", async () => {
+    const t = await hazir();
+    expect((await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2027-03-05", saat: "09:00" })).yanit.durum).toBe("yazildi");
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf("T.C.\nANKARA 7. ASLİYE HUKUK MAHKEMESİ\nDURUŞMA ZAPTI\nESAS NO : 2024/88\nDURUŞMA TARİHİ : 20/11/2026\nduruşmanın 12/03/2027 günü saat 10:30'a bırakılmasına karar verildi.")]);
+    fireEvent.click(within(await screen.findByRole("region", { name: "Gelen evrak" })).getByRole("button"));
+    let p = await screen.findByRole("dialog", { name: /Duruşma zaptı/ });
+    fireEvent.click(within(within(p).getByRole("region", { name: "Hangi dosya?" })).getByRole("button", { name: /^D-0001/ }));
+    fireEvent.click(within(p).getByRole("button", { name: "Kapat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Duruşma farkları" }));
+    const farklar = screen.getByRole("region", { name: "Duruşma farkları" });
+    expect(within(farklar).getByText("UYAP'ta 12.03.2027, listede 05.03.2027")).toBeTruthy();
+    fireEvent.click(within(farklar).getByRole("button"));
+    p = await screen.findByRole("dialog", { name: /Duruşma zaptı/ });
+    const oneri = within(p).getByRole("region", { name: "Öneriler" });
+    expect((within(oneri).getByRole("switch", { name: /Duruşma gününü düzelt/ }) as HTMLInputElement).checked).toBe(true);
+    const secim = within(oneri).getByRole("group", { name: "Hangi duruşma günü doğru" });
+    expect(within(secim).getByRole("button", { name: "UYAP'taki 12.03.2027" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(secim).getByRole("button", { name: "Listedeki 05.03.2027" })).toBeTruthy();
+    // a zabıt starts no süre: no süre switch and no tebliğ day asked
+    expect(within(oneri).queryByRole("switch", { name: /Süre:/ })).toBeNull();
+    await act(async () => {
+      fireEvent.click(within(oneri).getByRole("button", { name: "Onayla ve kaydet" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Duruşma zaptı/ })).toBeNull());
+    const durusmalar = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR") as string[][];
+    expect(durusmalar.map((r) => r.join("|")).join("\n")).toContain("12.03.2027");
+    expect(durusmalar.map((r) => r.join("|")).join("\n")).not.toContain("05.03.2027");
   });
 
   it("not connected: the paper is read, but there is no save button", async () => {

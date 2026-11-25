@@ -114,7 +114,10 @@ function turBul(k: string): TaniAlani<EvrakTuru> {
 
 /** The next hearing: "duruşmanın 12/03/2027 günü saat 10:30'a bırakılmasına", "ön inceleme duruşmasının … yapılmasına". */
 function durusmaBul(metin: string, tur: EvrakTuru): { tarih: TaniAlani; saat: string } {
-  const cumle = new RegExp(String.raw`duruşma(?:sı|sının|nın|nin)?[^.]{0,80}?${TARIH}(?:\s*(?:günü|tarihinde|tarihine))?(?:\s*saat\s*(\d{1,2})[:.](\d{2}))?[^.]{0,60}?(?:bırakılmas|ertelenmes|yapılmas|belirlenmes|ertelen)`, "iu").exec(metin);
+  // between "duruşma" and the day no other date (a zaptın "DURUŞMA TARİHİ" line above is not the next hearing); between the
+  // day (and its hour) and the verb no figure at all
+  const arada = String.raw`(?:(?!\d{1,2}\s*[./]\s*\d{1,2}\s*[./]\s*\d{4})[^.]){0,80}?`;
+  const cumle = new RegExp(String.raw`duruşma(?:sı|sının|nın|nin)?${arada}${TARIH}(?:\s*(?:günü|tarihinde|tarihine))?(?:\s*saat\s*(\d{1,2})[:.](\d{2}))?[^.\d]{0,60}?(?:bırakılmas|ertelenmes|yapılmas|belirlenmes|ertelen)`, "iu").exec(metin);
   if (cumle) {
     const t = iso(cumle[1] ?? "", cumle[2] ?? "", cumle[3] ?? "");
     if (t) return { tarih: { deger: t, emin: true }, saat: cumle[4] ? `${cumle[4].padStart(2, "0")}:${cumle[5]}` : "" };

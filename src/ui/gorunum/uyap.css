@@ -6,10 +6,11 @@
 .uy-bos { margin: 0; }
 .uy-gorunum { width: fit-content; max-width: 100%; }
 
-/* the window: the paper's fields at the left, the dosya and the proposals at the right; one column on a phone */
-.uy-iki { align-items: start; }
-.uy-sag { display: grid; gap: var(--s-4); min-width: 0; }
-.uy-sag > .lk, .uy-iki > .lk { margin: 0; }
+/* the window: the paper's fields, then the dosya, then the proposals, one card under the other */
+.uy-govde { display: grid; gap: var(--s-4); min-width: 0; }
+.uy-govde > .lk { margin: 0; }
+/* the drop card's words wrap on a phone instead of being cut */
+.uy-birak .ls-t, .uy-birak .ls-a { white-space: normal; }
 .uy-uyari { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); }
 .uy-gun-saat { display: flex; gap: var(--s-2); align-items: center; min-width: 0; }
 .uy-gun-saat > :first-child { flex: 1; min-width: 0; }

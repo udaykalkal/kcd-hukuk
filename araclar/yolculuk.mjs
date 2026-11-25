@@ -400,13 +400,13 @@ const YOLCULUKLAR = [
       await sayfa.getByLabel("UYAP evrakı").setInputFiles({ name: "rapor.udf", mimeType: "application/octet-stream", buffer: udfYap(metin) });
       const liste = sayfa.getByRole("region", { name: "Gelen evrak" });
       const satir = liste.getByRole("button").first();
-      await satir.getByText("Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi").waitFor();
+      await satir.getByText("Bilirkişi raporu · İst. 3. Asliye Ticaret").waitFor();
       bekle(((await satir.textContent()) ?? "").includes("2025/123 Esas"), "esas no okunmalı");
       await satir.click();
       const pencere = sayfa.getByRole("dialog", { name: /Bilirkişi raporu/ });
-      await pencere.getByRole("button", { name: "D-0001 dosyasını seç" }).click();
+      await pencere.getByRole("button", { name: /^D-0001/ }).click();
       const oneri = pencere.getByRole("region", { name: "Öneriler" });
-      await oneri.getByText(/Bilirkişi raporuna itiraz · HMK m\. 281/).waitFor();
+      await oneri.getByRole("switch", { name: /Süre: Bilirkişi raporuna itiraz/ }).waitFor();
       // a working day two days ago, whatever day the journey runs
       const gun = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
       await oneri.getByLabel("Tebliğ tarihi?").fill(gun.split("-").reverse().join("."));

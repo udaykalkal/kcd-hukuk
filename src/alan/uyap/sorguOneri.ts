@@ -96,7 +96,7 @@ export function oneriler(g: OneriGirdisi): Oneriler {
   const tarih = g.tarih ? ` (${gunMetni(g.tarih)})` : "";
   return {
     belge: { mumkun: klasor, neden: klasor ? "Dosyanın Drive klasörüne büronun adlandırmasıyla eklenir; var olan dosyalara dokunulmaz." : "Dosyanın Drive klasörü yok; önce dosyaya klasör bağlayın." },
-    sure: kural && kuralId ? { kuralId, ad: kural.ad, neden: `${kural.ad} · ${kural.dayanak}` } : null,
+    sure: kural && kuralId ? { kuralId, ad: kural.ad, neden: kural.dayanak } : null,
     durusma: durusmaOnerisi(g),
     gorev: { is: IS[g.tur], neden: sorumlu ? `Dosyanın sorumlusu ${sorumlu} için açılır.` : "Dosyanın sorumlusu yazılı değil; sizin adınıza açılır." },
     not: { metin: `UYAP: ${ad} geldi${tarih}`, neden: "Dosyanın geçmişine tek satır not düşülür." },

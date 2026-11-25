@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { EVRAK_TURU_ADI, type Tani } from "../../../alan/uyap/sorgular";
-import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
+import { gorunenMahkeme, mahkemeKisa } from "../../../alan/yazim/sorgular";
 import type { EvrakBicimi } from "../../../servis/uyapOku";
 
 /**
@@ -27,9 +27,10 @@ export interface UyapEvraki {
   sonuc?: { teblig: string; tebligSayilir: string; sonGun: string };
 }
 
-/** "Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi": the kind and the court of a paper. */
-export function evrakBasligi(e: UyapEvraki): string {
-  const mahkeme = e.tani.mahkeme.deger ? gorunenMahkeme(e.tani.mahkeme.deger) : "";
+/** "Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi" (a window's title), or with `kisa` "… · İst. 3. Asliye Ticaret" (a row). */
+export function evrakBasligi(e: UyapEvraki, kisa = false): string {
+  const m = e.tani.mahkeme.deger;
+  const mahkeme = m ? (kisa ? mahkemeKisa(m) : gorunenMahkeme(m)) : "";
   return [EVRAK_TURU_ADI[e.tani.tur.deger], mahkeme].filter(Boolean).join(" · ");
 }
 
