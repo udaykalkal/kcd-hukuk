@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { useOturum } from "../../kancalar";
+import { Pencere } from "../../ds";
 import { belgeAktar } from "../asistan/belgeAktar";
 import { dosyaAdresi } from "../dosya/DriveListesi";
 import { BelgeDurum } from "./BelgeDurum";
@@ -62,13 +63,21 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
     location.hash = "#asistan";
   };
   return (
-    <aside className="ba-onizleme" aria-label="Belge önizleme">
-      <div className="ba-ust">
-        <h3 className="ba-baslik">{baslik}</h3>
-        <button type="button" className="btn ghost icon" aria-label="Önizlemeyi kapat" onClick={onKapat}><span aria-hidden="true">×</span></button>
-      </div>
-      <div className="ba-durum"><BelgeDurum d={satirDurumu(satir, undefined)} /></div>
-      <dl className="ba-bilgi">
+    <Pencere
+      baslik={baslik}
+      onKapat={onKapat}
+      boyut="L"
+      sinif="ba-onizleme"
+      alt={
+        <>
+          {drive ? <a className="btn" href={drive} target="_blank" rel="noopener">Drive’da aç</a> : null}
+          <button type="button" className="btn" disabled={!okunur} title={okunur ? undefined : "Asistan’a vermek için Drive okuması gerekir."} onClick={asistanaVer}>Asistan’a ver</button>
+          {satir.kayitNo && satir.durum === "Taslak" ? <button type="button" className="btn" onClick={onSunuldu}>Sunuldu olarak işaretle</button> : null}
+        </>
+      }
+    >
+      <div><BelgeDurum d={satirDurumu(satir, undefined)} /></div>
+      <dl className="kv ba-bilgi">
         <dt>Dosya</dt>
         <dd>{[satir.dosyaEtiketi, satir.muvekkil].filter(Boolean).join(" · ")}</dd>
         {satir.surum ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
@@ -76,7 +85,7 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
         {satir.tur ? (<><dt>Tür</dt><dd>{satir.tur}</dd></>) : null}
         {satir.kim ? (<><dt>Yazan</dt><dd>{satir.kim}</dd></>) : null}
         <dt>Dosya adı</dt>
-        <dd className="small muted ba-ad">{satir.ad}</dd>
+        <dd className="small muted">{satir.ad}</dd>
       </dl>
       <div className="ba-sayfa" aria-label="İlk sayfa">
         {sayfa.durum === "okunuyor" ? <p className="small muted" role="status">İlk sayfa okunuyor…</p> : null}
@@ -88,11 +97,6 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
           </>
         ) : null}
       </div>
-      <div className="ba-dugmeler">
-        {drive ? <a className="btn" href={drive} target="_blank" rel="noopener">Drive’da aç</a> : null}
-        <button type="button" className="btn" disabled={!okunur} title={okunur ? undefined : "Asistan’a vermek için Drive okuması gerekir."} onClick={asistanaVer}>Asistan’a ver</button>
-        {satir.kayitNo && satir.durum === "Taslak" ? <button type="button" className="btn" onClick={onSunuldu}>Sunuldu olarak işaretle</button> : null}
-      </div>
-    </aside>
+    </Pencere>
   );
 }

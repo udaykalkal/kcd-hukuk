@@ -1,7 +1,7 @@
 export { altCubuk } from "./olcu";
 export { AracDepoBaglami, Kart, SAYFA_BOYU, SayfaliListe, Sekmeler, useKalici, type AracDepo } from "./ayarParcalari";
 export { Cubuklar, DIGER_ID, type CubukVeri } from "./Cubuklar";
-export { BosDurum, Dugme, Galeri, HataKutu, Sayac } from "./parcalar";
+export { BosDurum, Dugme, Galeri, HataKutu, NedenSatiri, Sayac } from "./parcalar";
 export { Pencere, type PencereBoyutu } from "./Pencere";
 export { Anahtar } from "./Anahtar";
 export { Ayirici, useBolme, type Bolme } from "./Ayirici";

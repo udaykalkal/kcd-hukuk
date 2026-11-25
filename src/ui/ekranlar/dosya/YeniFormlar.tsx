@@ -110,7 +110,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Dosyayı kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }
@@ -184,7 +184,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}
       {klasorde ? <p role="status" className="small">Drive klasörü açılıyor…</p> : null}
-      <FormAlt dugme="Müvekkili kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
+      <FormAlt dugme="Müvekkili kaydet" mesgul={komut.calisiyor || klasorde} devre={onay !== null && !onayli} ipucu="Devam etmek için yukarıdaki kutuyu işaretleyin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
 }

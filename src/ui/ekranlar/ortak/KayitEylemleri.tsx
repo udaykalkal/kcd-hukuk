@@ -7,7 +7,7 @@ import { durusmaZamani } from "../../../alan/takvim/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisIzgara } from "../../../oturum/ortak";
-import { Pencere } from "../../ds";
+import { NedenSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
@@ -233,6 +233,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
             <div className="btn-row">
               <button type="submit" className="btn primary" disabled={komut.calisiyor || !nedenYeter} title={nedenYeter ? undefined : "Nedeni yazın (en az 3 harf)."}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
               <button type="button" className="btn ghost" onClick={kapat}>Vazgeç</button>
+              {nedenYeter ? null : <NedenSatiri neden="Nedeni yazın (en az 3 harf)." />}
             </div>
           </form>
         </Pencere>
