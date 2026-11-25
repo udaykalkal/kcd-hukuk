@@ -14,6 +14,7 @@ ENV NODE_ENV=production KCD_AKTARICI_SAYFA=/uygulama/dist/index.html KCD_AKTARIC
 COPY hizmet/aktarici/package.json hizmet/aktarici/package-lock.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY hizmet/aktarici/aktarici.mjs ./aktarici.mjs
+COPY hizmet/aktarici/veritabani.mjs ./veritabani.mjs
 COPY hizmet/aktarici/simge ./simge
 COPY --from=derleme /is/dist/index.html ./dist/index.html
 USER node

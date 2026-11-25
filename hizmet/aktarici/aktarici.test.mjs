@@ -877,3 +877,39 @@ test("takvim: yalnız büronun bağladığı takvimler; yazma yalnız YAZMA=VAR 
   assert.equal((await ist(K, "POST", { summary: "x" }, "uye@example.test", "https://kotu.example")).status, 403);
   await a.kapat();
 });
+
+test("veritabanı kapısı: yalnız yönetici, yalnız deneme ortamı; üye ve girişsiz kişi yazamaz", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push({ adres: String(adres), yontem: init.method ?? "GET" });
+    if (String(adres).startsWith("http://metadata.google.internal/")) return new Response(String(adres).endsWith("/token") ? JSON.stringify({ access_token: "hizmet" }) : "kcd-proje");
+    if (String(adres).endsWith(":runAggregationQuery")) return new Response(JSON.stringify([{ result: { aggregateFields: { n: { integerValue: "3" } } } }]));
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const istek = (ortam = "deneme") => JSON.stringify({ ortam, koleksiyon: "dosyalar", kayitlar: [{ id: "D-0001", konu: "Kira" }] });
+  assert.equal((await fetch(`${a.taban}/aktarici/db/aktar`, { method: "POST", headers: { origin: "http://localhost:0", "content-type": "application/json" }, body: istek() })).status, 401);
+  const uye = await fetch(`${a.taban}/aktarici/db/aktar`, { method: "POST", headers: h("uye@example.test"), body: istek() });
+  assert.equal(uye.status, 403);
+  assert.equal((await uye.json()).kod, "yonetici_degil");
+  assert.equal((await fetch(`${a.taban}/aktarici/db/durum`, { headers: h("uye@example.test") })).status, 403);
+  assert.equal(giden.some((g) => g.adres.includes("firestore")), false);
+  const y = await fetch(`${a.taban}/aktarici/db/aktar`, { method: "POST", headers: h("sahip@example.test"), body: istek() });
+  assert.equal(y.status, 200);
+  assert.equal((await y.json()).yazilan, 1);
+  assert.match(giden.at(-1).adres, /firestore\.googleapis\.com\/v1\/projects\/kcd-proje\/databases\/\(default\)\/documents:commit$/);
+  const canli = await fetch(`${a.taban}/aktarici/db/aktar`, { method: "POST", headers: h("sahip@example.test"), body: istek("canli") });
+  assert.equal(canli.status, 400);
+  assert.equal((await canli.json()).kod, "canli_kapali");
+  const d = await fetch(`${a.taban}/aktarici/db/durum?ortam=deneme`, { headers: h("sahip@example.test") });
+  assert.equal(d.status, 200);
+  const dj = await d.json();
+  assert.equal(dj.sayilar.dosyalar, 3);
+  assert.equal(dj.kota.yazilan, 1);
+  // no other verb and no other address under the door
+  assert.equal((await fetch(`${a.taban}/aktarici/db/aktar`, { method: "DELETE", headers: h("sahip@example.test") })).status, 405);
+  assert.equal((await fetch(`${a.taban}/aktarici/db/sil`, { method: "POST", headers: h("sahip@example.test"), body: "{}" })).status === 200, false);
+  assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
+  await a.kapat();
+});

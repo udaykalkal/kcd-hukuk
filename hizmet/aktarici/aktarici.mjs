@@ -8,6 +8,7 @@ import { inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { veritabaniKapisi } from "./veritabani.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -633,6 +634,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   /** The gazette pages already fetched, by the day that was asked for. */
   const gazeteler = new Map();
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
+  // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
+  const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
@@ -1220,6 +1223,30 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
 
     // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----
+    // The database door. Import and counts are the owner's business: a member cannot write the office's data wholesale.
+    if (yol === `${KOK}/db/aktar` || yol === `${KOK}/db/durum`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      const yontem = req.method ?? "GET";
+      if (yol === `${KOK}/db/durum`) {
+        if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
+        const s = await db.say(u.searchParams.get("ortam") ?? "deneme");
+        if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "ortam_yok" ? 400 : 502, { kod: s.kod });
+        return yanit(res, 200, { sayilar: s.sayilar, kota: db.kota() });
+      }
+      if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let istek;
+      try {
+        istek = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        return yanit(res, 400, { kod: "kayit_bozuk" });
+      }
+      const s = await db.aktar({ ortam: istek.ortam, koleksiyon: istek.koleksiyon, kayitlar: istek.kayitlar });
+      if (s.ok) return yanit(res, 200, { yazilan: s.yazilan, kalan: s.kalan });
+      const durum = s.kod === "gunluk_sinir" ? 429 : s.kod === "db_yok" ? 503 : ["db_hata", "db_yetki_yok", "db_kota", "baglanti_yok"].includes(s.kod) ? 502 : 400;
+      return yanit(res, durum, { kod: s.kod, ...(s.kalan !== undefined ? { kalan: s.kalan } : {}) });
+    }
+
     if (yol === `${KOK}/takvim` || yol.startsWith(`${KOK}/takvim/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const takvimler = await takvimlerAl();
