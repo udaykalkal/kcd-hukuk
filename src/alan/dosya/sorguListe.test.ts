@@ -176,14 +176,14 @@ describe("words of a row", () => {
 describe("the lines of a client row", () => {
   it("running dosyalar, the next day and the balance in words; what is not known is left out", () => {
     expect(muvekkilAdi({ ad: "ÜMİT GÜMÜŞ" })).toBe("Ümit Gümüş");
-    expect(muvekkilAltMetni({ suren: "5", sonraki: "03.12.2026", bakiye: "-124000" }, "2026-11-24T10:00")).toBe("5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)");
+    expect(muvekkilAltMetni({ suren: "5", sonraki: "03.12.2026", bakiye: "-124000" }, "2026-11-24T10:00")).toBe("5 süren dosya · sıradaki 3 Ara · borcu 1.240 TL");
     expect(muvekkilAltMetni({ suren: "1", bakiye: "50050" }, "2026-11-24")).toBe("1 süren dosya · bakiye 500,50 TL");
     expect(muvekkilAltMetni({ suren: "0" }, "2026-11-24")).toBe("süren dosya yok");
     expect(muvekkilAltMetni({}, "2026-11-24")).toBe("");
   });
   it("money without ,00 and a company is told from a person", () => {
-    expect(bakiyeMetni(0)).toBe("0 TL");
-    expect(bakiyeMetni(-124000)).toBe("−1.240 TL (borçlu)");
+    expect(bakiyeMetni(0)).toBe("bakiye 0 TL");
+    expect(bakiyeMetni(-124000)).toBe("borcu 1.240 TL");
     expect(tuzelMi("Tüzel kişi")).toBe(true);
     expect(tuzelMi("Gerçek kişi")).toBe(false);
     expect(tuzelMi(undefined)).toBe(false);

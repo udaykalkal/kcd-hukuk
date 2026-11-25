@@ -32,7 +32,8 @@ const BAKIYE_SUTUNLARI: readonly TabloSutun<Bakiye>[] = [
   { id: "ekstre", baslik: "Ekstre", hucre: (b) => <a className="link" href={muvAdresi(b.muv)} aria-label={`Ekstre · ${b.ad}`}>Ekstre</a> },
 ];
 
-const bakiyeMetni = (b: number): string => `${b < 0 ? "−" : "+"}${liraMetni(Math.abs(b) as Kurus)} TL`;
+// the word says the side; no minus or plus sign beside it
+const bakiyeMetni = (b: number): string => `${liraMetni(Math.abs(b) as Kurus)} TL`;
 
 /**
  * Mali › Masraf: what the office holds for clients and what clients owe (cards), how old that debt is, the clients' balances with a

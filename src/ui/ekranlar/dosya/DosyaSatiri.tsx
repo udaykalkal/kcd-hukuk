@@ -58,7 +58,7 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
   return href ? <a className={`dd-kart t-${SEKME_TON[sekme]}`} href={href}>{ic}</a> : <div className={`dd-kart t-${SEKME_TON[sekme]}`}>{ic}</div>;
 }
 
-/** A client: the name over "5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)"; a status other than Aktif as the capsule. */
+/** A client: the name over "5 süren dosya · sıradaki 3 Ara · borcu 1.240 TL"; a status other than Aktif as the capsule. */
 export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durum = (r.durum ?? "").trim();
   return (

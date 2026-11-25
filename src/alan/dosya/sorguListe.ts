@@ -272,10 +272,10 @@ export function muvekkilAdi(r: Satir): string {
   return gorunenTaraf((r.ad ?? r.muvekkil ?? "").trim());
 }
 
-/** A balance as the client list says it: "−1.240 TL (borçlu)", "1.240 TL"; whole lira without ",00". */
+/** A balance as the client list says it, in words, never a minus sign: "borcu 1.240 TL", "bakiye 500,50 TL"; whole lira without ",00". */
 export function bakiyeMetni(kurus: number): string {
   const m = liraMetni(Math.abs(kurus) as Kurus).replace(/,00$/, "");
-  return kurus < 0 ? `−${m} TL (borçlu)` : `${m} TL`;
+  return kurus < 0 ? `borcu ${m} TL` : `bakiye ${m} TL`;
 }
 
 /** Is the client a company or an institution (the building icon) rather than a person? */
@@ -283,13 +283,13 @@ export function tuzelMi(tur: string | undefined): boolean {
   return /tüzel|şirket|kurum|dernek|vakıf/iu.test(tur ?? "");
 }
 
-/** The second line of a client row: "5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)". What is not known is left out. */
+/** The second line of a client row: "5 süren dosya · sıradaki 3 Ara · borcu 1.240 TL". What is not known is left out. */
 export function muvekkilAltMetni(r: Satir, zaman: string): string {
   const adet = Number(r.suren ?? "");
   const o = siradakiOge({ sonraki: r.sonraki ?? "" }, "", zaman);
   return [
     r.suren !== undefined && Number.isFinite(adet) ? (adet === 0 ? "süren dosya yok" : `${adet} süren dosya`) : "",
     o.iso !== null && o.gun !== null && o.gun >= 0 ? `sıradaki ${kisaGun(o.iso)}` : "",
-    r.bakiye !== undefined && r.bakiye !== "" ? `bakiye ${bakiyeMetni(Number(r.bakiye))}` : "",
+    r.bakiye !== undefined && r.bakiye !== "" ? bakiyeMetni(Number(r.bakiye)) : "",
   ].filter(Boolean).join(" · ");
 }
