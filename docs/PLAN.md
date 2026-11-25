@@ -641,7 +641,11 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
-- [ ] **4a.9d Eşleşmemiş: money is tied only when certain, the rest by a person** (owner, 25.11.2026: "unmapped in
+- [~] **4a.9d Eşleşmemiş: money is tied only when certain, the rest by a person** — built and published 25.11.2026.
+      On the copies: 287 money rows are not tied (tahsilat 279 rows · 6.164.779,09 TL under 85 typed names, many with
+      a suggestion); accepting one suggestion tied its 3 rows and the total fell by their 184.000 TL. With the helper:
+      a confirmation before a suggestion is applied, the list in the product's look, the Müvekkil page link, large
+      groups in parts. Not walked: Müvekkile bağla with a dosya, Yeni müvekkil oluştur, undo, phone. Original: (owner, 25.11.2026: "unmapped in
       gelir can stay as unmapped with the name … ability to map manually to a müvekkil or create a new müvekkil …
       matching with müvekkil plus a dosya under it, or just müvekkil"). `docs/VERITABANI.md` §8.2d (corrected). Import:
       certain ties only, suggestions kept beside the row, nothing created. Program: Mali › Eşleşmemiş (grouped by
