@@ -128,7 +128,7 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
   const tutar = (s: MaliSatir): string => paraMetni({ [s.kod]: s.tutar });
   const indir = () => csvIndir("mali-satirlar.csv", csvMetni(["Tarih", "Tür", "Kayıt", "Müvekkil", "Dosya", "Açıklama", "Tutar", "Sayılmaz"], satirlar.map((s) => [gunMetni(s.tarih, s.ay), s.tur, s.kayitNo, s.ad, s.dosyaNo, s.aciklama, tutar(s), s.sayilmaz ? "evet" : ""])));
   return (
-    <Pencere baslik={baslik} altBaslik={`${satirlar.length.toLocaleString("tr-TR")} kayıt`} boyut="genis" onKapat={onKapat} alt={<><span className="small grow">Toplam: <Tutar p={toplam} /></span><button type="button" className="btn" onClick={indir}>CSV indir</button><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
+    <Pencere baslik={baslik} altBaslik={`${satirlar.length.toLocaleString("tr-TR")} kayıt`} boyut="L" onKapat={onKapat} alt={<><span className="small grow">Toplam: <Tutar p={toplam} /></span><button type="button" className="btn" onClick={indir}>CSV indir</button><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
       <SayfaliListe
         etiket={baslik}
         ogeler={satirlar}

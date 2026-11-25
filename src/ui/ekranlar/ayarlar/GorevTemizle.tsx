@@ -82,7 +82,7 @@ function GorevTemizlePenceresi({ onKapat }: { onKapat: () => void }) {
   );
 
   return (
-    <Pencere baslik="İçe aktarılan görevleri düzenle" altBaslik={`${sayi(liste.length)} görev`} boyut="genis" disKapatir={false} onKapat={onKapat} alt={alt}>
+    <Pencere baslik="İçe aktarılan görevleri düzenle" altBaslik={`${sayi(liste.length)} görev`} boyut="L" disKapatir={false} onKapat={onKapat} alt={alt}>
       <div className="ayar-pencere gt-g">
         <ul className="gt-sayilar" aria-label="Özet">
           <li><strong>{sayi(liste.length)}</strong><span>düzenlenecek görev</span></li>

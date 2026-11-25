@@ -14,7 +14,7 @@ interface Kaynak {
  */
 export function SatirKaynagi({ s, tamSatir }: { s: Kaynak; tamSatir: boolean }) {
   if (!s.yer && !s.not) return null;
-  const parcalar = [...(tamSatir ? [s.tarih ?? "", tutarMetni(s.tutar)] : []), s.yer ? yerMetni(s.yer) : ""].filter((x) => x !== "");
+  const parcalar = [...(tamSatir ? [(s.tarih ?? "").replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1"), tutarMetni(s.tutar)] : []), s.yer ? yerMetni(s.yer) : ""].filter((x) => x !== "");
   return (
     <div className="small muted es-not">
       {parcalar.length > 0 ? <span>{parcalar.join(" · ")}</span> : null}

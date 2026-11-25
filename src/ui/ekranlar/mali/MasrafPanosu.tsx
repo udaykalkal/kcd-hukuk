@@ -5,7 +5,7 @@ import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafKartlari } from "../../../alan/mali/sorguPano";
 import type { DefterSatiri } from "../../../alan/masraf/defter";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
-import { Cubuklar, DIGER_ID, Kart, SayfaliListe } from "../../ds";
+import { Cubuklar, DIGER_ID, Kart, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
 import { PanoKartlari, type PanoKartiTanimi } from "./MaliKartlar";
 import { SatirMenusu, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
@@ -23,6 +23,14 @@ const BANT = [
   { ad: "31–90 gün", sinif: "mpk-b1" },
   { ad: "90+ gün", sinif: "mpk-b2" },
 ] as const;
+
+type Bakiye = ReturnType<typeof masrafKartlari>["yas"]["bakiyeler"][number];
+const BAKIYE_SUTUNLARI: readonly TabloSutun<Bakiye>[] = [
+  { id: "muvekkil", baslik: "Müvekkil", hucre: (b) => <a href={muvAdresi(b.muv)}>{gorunenTaraf(b.ad)}</a> },
+  { id: "bakiye", baslik: "Bakiye", sag: true, hucre: (b) => <span className={`num${b.bakiye < 0 ? " mali-eksi" : ""}`}>{bakiyeMetni(b.bakiye)} {b.bakiye < 0 ? "borçlu" : "avans"}</span> },
+  { id: "eski", baslik: "En eski", sag: true, hucre: (b) => (b.bakiye < 0 && b.enEskiGun !== null ? `${b.enEskiGun} gün` : "") },
+  { id: "ekstre", baslik: "Ekstre", hucre: (b) => <a className="link" href={muvAdresi(b.muv)} aria-label={`Ekstre · ${b.ad}`}>Ekstre</a> },
+];
 
 const bakiyeMetni = (b: number): string => `${b < 0 ? "−" : "+"}${liraMetni(Math.abs(b) as Kurus)} TL`;
 
@@ -72,23 +80,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil }: { girdi: 
             ogeler={yas.bakiyeler}
             sayfaBoyu={10}
             metin={(b) => b.ad}
-            satirlar={(sayfa) => (
-              <div className="grid-box mali-tablo">
-                <table className="grid" aria-label="Müvekkil bakiyeleri tablosu">
-                  <thead><tr><th><div className="th">Müvekkil</div></th><th className="r"><div className="th">Bakiye</div></th><th className="r"><div className="th">En eski</div></th><th><div className="th"><span className="sr-only">Ekstre</span></div></th></tr></thead>
-                  <tbody>
-                    {sayfa.map((b) => (
-                      <tr key={b.muv}>
-                        <td><a href={muvAdresi(b.muv)}>{b.ad}</a></td>
-                        <td className={`num r${b.bakiye < 0 ? " mali-eksi" : ""}`}>{bakiyeMetni(b.bakiye)} {b.bakiye < 0 ? "borçlu" : "avans"}</td>
-                        <td className="num r">{b.bakiye < 0 && b.enEskiGun !== null ? `${b.enEskiGun} gün` : ""}</td>
-                        <td><a className="link" href={muvAdresi(b.muv)} aria-label={`Ekstre · ${b.ad}`}>Ekstre</a></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+            satirlar={(sayfa) => <Tablo ad="mali-bakiyeler" etiket="Müvekkil bakiyeleri tablosu" sutunlar={BAKIYE_SUTUNLARI} satirlar={sayfa} anahtar={(b) => b.muv} />}
           />
         </section>
       ) : null}

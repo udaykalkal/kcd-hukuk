@@ -2,9 +2,9 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 const ANAHTAR = "kcd2:pencere:";
 
-/** S 480 · M 640 · L 880 · XL 1120. The old words (dar, orta, genis) still map onto S, M and L until the last caller is moved. */
-export type PencereBoyutu = "S" | "M" | "L" | "XL" | "dar" | "orta" | "genis";
-const BOYUT_SINIFI: Record<PencereBoyutu, string> = { S: "pw-s", M: "pw-m", L: "pw-l", XL: "pw-xl", dar: "pw-s", orta: "pw-m", genis: "pw-l" };
+/** S 480 · M 640 · L 880 · XL 1120. */
+export type PencereBoyutu = "S" | "M" | "L" | "XL";
+const BOYUT_SINIFI: Record<PencereBoyutu, string> = { S: "pw-s", M: "pw-m", L: "pw-l", XL: "pw-xl" };
 
 function kayitliBoy(ad: string): { en: number; boy: number } | null {
   try {

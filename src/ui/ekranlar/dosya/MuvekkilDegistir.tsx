@@ -19,7 +19,7 @@ export function MuvekkilDegistir({ dosya, simdikiNo, okuma, onKapat }: { dosya: 
   const a = kucuk(sorgu.trim());
   const bulunan = (a === "" ? adaylar : adaylar.filter((m) => kucuk(`${m.kayit ?? ""} ${m.ad ?? ""}`).includes(a))).slice(0, SINIR);
   return (
-    <Pencere baslik="Müvekkili değiştir" onKapat={onKapat} boyut="dar" disKapatir={false}>
+    <Pencere baslik="Müvekkili değiştir" onKapat={onKapat} boyut="S" disKapatir={false}>
       <form
         aria-label="Müvekkili değiştir"
         onSubmit={(e) => {

@@ -122,7 +122,7 @@ const tarihAnahtar = (t: { tarih: string; ay: string }): string => t.tarih || t.
 
 function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) {
   return (
-    <Pencere baslik={`Tahsilat ${t.kayitNo}`} altBaslik={gunMetni(t.tarih, t.ay)} boyut="dar" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=gelir&q=${encodeURIComponent(t.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
+    <Pencere baslik={`Tahsilat ${t.kayitNo}`} altBaslik={gunMetni(t.tarih, t.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=gelir&q=${encodeURIComponent(t.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
       <dl className="kv">
         <dt>Tutar</dt><dd><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></dd>
         <dt>Tarih</dt><dd>{gunMetni(t.tarih, t.ay) || "Tarih yok"}</dd>
@@ -137,7 +137,7 @@ function TahsilatDetay({ t, onKapat }: { t: MuvTahsilat; onKapat: () => void }) 
 
 function MasrafDetay({ m, onKapat }: { m: MuvMasraf; onKapat: () => void }) {
   return (
-    <Pencere baslik={`${m.avans ? "Avans" : "Masraf"} ${m.kayitNo}`} altBaslik={gunMetni(m.tarih, m.ay)} boyut="dar" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=masraf&q=${encodeURIComponent(m.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
+    <Pencere baslik={`${m.avans ? "Avans" : "Masraf"} ${m.kayitNo}`} altBaslik={gunMetni(m.tarih, m.ay)} boyut="S" onKapat={onKapat} alt={<><a className="btn" href={`#mali?s=masraf&q=${encodeURIComponent(m.kayitNo)}`}>Mali sayfasında aç</a><button type="button" className="btn primary" onClick={onKapat}>Kapat</button></>}>
       <dl className="kv">
         <dt>Tutar</dt><dd><ParaYazi metin={kurusMetni(m.tutar)} /></dd>
         <dt>Tarih</dt><dd>{gunMetni(m.tarih, m.ay) || "Tarih yok"}</dd>

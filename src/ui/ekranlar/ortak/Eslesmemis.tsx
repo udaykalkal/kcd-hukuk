@@ -9,6 +9,7 @@ import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
 import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { SatirKaynagi } from "./SatirKaynagi";
+import { SatirTablosu } from "./SatirTablosu";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
 
 export { tutarMetni };
@@ -58,7 +59,7 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
   const sec = secenekler.find((s) => s.no === muvekkil);
   const toplam = tutarMetni(h.toplam);
   return (
-    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="dar" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
+    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
       <div className="pencere-form">
       <p className="es-ozet-satir" role="status">
         {h.kayitNolar.length} satır{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
@@ -85,25 +86,6 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
   );
 }
 
-function SatirTablosu({ g, tur, yazabilir, onBagla }: { g: Grup; tur: Tur; yazabilir: boolean; onBagla: (h: Hedef) => void }) {
-  return (
-    <table className="ayar-tablo es-satirlar" aria-label={`${g.etiket} satırları`}>
-      <thead><tr><th scope="col">Tarih</th><th scope="col" className="sag">Tutar</th><th scope="col">Açıklama</th><th scope="col">Dosya</th>{yazabilir ? <th scope="col"><span className="sr-only">Bağla</span></th> : null}</tr></thead>
-      <tbody>
-        {g.satirlar.map((s) => (
-          <tr key={s.kayitNo}>
-            <td>{s.tarih ?? ""}</td>
-            <td className="sag es-tutar">{tutarMetni(s.tutar)}</td>
-            <td>{s.aciklama ?? ""}<SatirKaynagi s={s} tamSatir={false} /></td>
-            <td>{s.dosya ?? ""}</td>
-            {yazabilir ? <td><button type="button" className="btn ghost sm es-btn" onClick={() => onBagla({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar })}>Bağla</button></td> : null}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: boolean; ac: (h: Hedef) => void }) {
   const [satirlar, setSatirlar] = useState(false);
   const hedef = (kip: Hedef["kip"], oneri?: boolean): Hedef => ({ kip, tur, etiket: g.etiket, kayitNolar: g.satirlar.map((s) => s.kayitNo), toplam: g.toplam, ...(oneri && g.oneri ? { oneri: { muvekkil: g.oneri.muvekkil, aciklama: g.oneri.aciklama } } : {}) });
@@ -127,7 +109,7 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
         </span>
       </div>
       {g.satirlar[0] && !satirlar ? <SatirKaynagi s={g.satirlar[0]} tamSatir /> : null}
-      {satirlar ? <SatirTablosu g={g} tur={tur} yazabilir={yazabilir} onBagla={ac} /> : null}
+      {satirlar ? <SatirTablosu ad={`eslesmemis-${tur}`} etiket={`${g.etiket} satırları`} satirlar={g.satirlar} {...(yazabilir ? { bagla: (s) => ac({ kip: "bagla", tur, etiket: g.etiket, kayitNolar: [s.kayitNo], toplam: s.tutar }) } : {})} /> : null}
     </li>
   );
 }
@@ -332,7 +314,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
           satirlar={(sayfa) => <ul className="es-liste" aria-label={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ul>} />
       ) : null}
       {hepsiOnay ? (
-        <Pencere baslik="Hepsini doğrula" altBaslik={`${otoSatir} satır · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="dar" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
+        <Pencere baslik="Hepsini doğrula" altBaslik={`${otoSatir} satır · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
           <div className="pencere-form">
             <p>Program bu {otoSatir} satırı yazıldığı adla bağladı. Hepsi doğruysa, her satıra bağlandığı müvekkilin numarası tabloya yazılır; bu, tabloda bir değişikliktir.</p>
             <p className="small muted">Parçalar halinde yazılır; “Son bağlamayı geri al” hepsini birden geri alır.</p>
@@ -341,7 +323,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       ) : null}
       {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}
       {hedef?.kip === "yeni" ? (
-        <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${hedef.kayitNolar.length} satır bu müvekkile bağlanacak`} onKapat={() => setHedef(null)} boyut="dar" disKapatir={false}>
+        <Pencere baslik="Yeni müvekkil oluştur" altBaslik={`${hedef.kayitNolar.length} satır bu müvekkile bağlanacak`} onKapat={() => setHedef(null)} boyut="S" disKapatir={false}>
           <YeniMuvekkilFormu adOn={hedef.etiket} onKapat={() => setHedef(null)} onBitti={({ etkinlik }) => {
             const no = etkinlik?.split(" · ")[1]?.trim() ?? "";
             if (no === "") { setHedef(null); return; }
