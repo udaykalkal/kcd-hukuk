@@ -100,7 +100,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   if (!m) {
     return (
       <div className="page">
-        <div className="empty">
+        <div className="empty kartta">
           <h3>Kayıt bulunamadı</h3>
           <p>Bu kayıt no okunan kayıtlarda yok.</p>
           <a className="btn" href="#muvekkiller">Müvekkillere dön</a>

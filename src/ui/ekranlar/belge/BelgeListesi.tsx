@@ -97,7 +97,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
       <FiltreCipleri gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} />
       <div className="dl2-liste">
         {gorunen.length === 0 ? (
-          <div className="empty">
+          <div className="empty kartta">
             <div className="art neutral"><Ikon ad="file" /></div>
             {tum.length > 0 ? (
               <>

@@ -171,7 +171,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
       <SuzgecCipleri f={f} onF={suzguc} />
       <div className="dl2-liste">
         {kayitlar.length === 0 ? (
-          <div className="empty">
+          <div className="empty kartta">
             <div className="art neutral"><Ikon ad="folder" /></div>
             {ham.length > 0 ? (
               <>

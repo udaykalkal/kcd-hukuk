@@ -52,7 +52,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   if (birlesmis) {
     return (
       <div className="page">
-        <div className="empty">
+        <div className="empty kartta">
           <h3>{no} birleştirildi</h3>
           <p>{birlesmis.hedef ? <>Bu dosya <a href={`#dosyalar?k=${encodeURIComponent(birlesmis.hedef)}`}>{birlesmis.hedef}</a> ile birleştirildi.</> : "Bu dosya başka bir dosyayla birleştirildi."} Duruşmalar, işler ve mali kayıtlar orada görünür.</p>
           <a className="btn" href="#dosyalar">Dosyalara dön</a>
@@ -63,7 +63,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   if (!bulunan) {
     return (
       <div className="page">
-        <div className="empty">
+        <div className="empty kartta">
           <h3>Kayıt bulunamadı</h3>
           <p>Bu kayıt no okunan kayıtlarda yok.</p>
           <a className="btn" href="#dosyalar">Dosyalara dön</a>
@@ -189,7 +189,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             ) : null}
             {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
-            {sekme === "gecmis" ? <div className="empty compact"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
+            {sekme === "gecmis" ? <div className="empty compact kartta"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
             {sekme === "bilgiler" ? <div className="dy-bilgi-sekme"><DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir)} /></div> : null}
           </div>
         </div>

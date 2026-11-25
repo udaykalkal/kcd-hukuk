@@ -71,9 +71,9 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       </div>
 
       {!bagli ? (
-        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} şu an gösterilemiyor</h3><p>Önce ofis dosyasına bağlanın.</p></div>
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} şu an gösterilemiyor</h3><p>Önce ofis dosyasına bağlanın.</p></div>
       ) : panoSekmesi && !veri.okundu ? (
-        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
       ) : sekme === "Özet" && veri.girdi ? (
         <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
@@ -81,7 +81,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : sekme === "Gelir" && veri.girdi ? (
         <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
       ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
-        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
         <div className="grid-box">
           <table className="grid">
@@ -113,7 +113,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
           </table>
         </div>
       ) : masraf === null ? (
-        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
         <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
       ) : null}

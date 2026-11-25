@@ -211,7 +211,7 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
       <FiltreCipleri gruplar={gruplar} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} />
       {etkinFiltreler(gruplar).length > 0 && gorunum.bos && g === "muvekkil" ? <p className="small muted">Büro süzgeci açıkken müvekkile bağlı olmayan tahsilatlar listelenmez.</p> : null}
       {gorunum.satirlar.length === 0 && !gorunum.bos ? (
-        <div className="empty"><h3>Bu dönemde kayıt yok</h3><p>Dönemi ya da Filtreleri değiştirin.</p></div>
+        <div className="empty kartta"><h3>Bu dönemde kayıt yok</h3><p>Dönemi ya da Filtreleri değiştirin.</p></div>
       ) : dar ? (
         <ListeKarti etiket={SIRA_ADI[g]}>
           {[...gorunenler.map((r) => ({ r, ozel: undefined as Ozel, k: gorunum.anahtar(r) })), ...(gorunum.bos ? [{ r: gorunum.bos, ozel: "bos" as Ozel, k: "bos" }] : []), { r: gorunum.toplam, ozel: "toplam" as Ozel, k: "toplam" }].map(({ r, ozel, k }) => {

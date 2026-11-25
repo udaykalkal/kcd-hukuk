@@ -98,7 +98,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
       <SuzgecCipleri f={f} onF={suzguc} />
       <div className="dl2-liste">
         {kayitlar.length === 0 ? (
-          <div className="empty">
+          <div className="empty kartta">
             <div className="art neutral"><Ikon ad="users" /></div>
             {ham.length > 0 ? (
               <>

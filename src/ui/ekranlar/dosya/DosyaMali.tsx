@@ -39,7 +39,7 @@ export function DosyaMali({ dosya, muvekkilNo, gun }: { dosya: string; muvekkilN
   );
   if (hareketler.length === 0) {
     return (
-      <div className="empty compact dy-mali-bos">
+      <div className="empty compact kartta dy-mali-bos">
         <p>Bu dosyada henüz para hareketi yok</p>
         <div className="btn-row">{dugmeler}</div>
       </div>

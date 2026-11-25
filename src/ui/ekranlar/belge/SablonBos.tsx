@@ -21,7 +21,7 @@ export function SablonBos() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <div className="empty">
+    <div className="empty kartta">
       <div className="art neutral"><Ikon ad="file" /></div>
       {yonetici ? (
         <>
