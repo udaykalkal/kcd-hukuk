@@ -48,7 +48,7 @@ describe("DosyaListesi", () => {
     const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
     expect(within(satir).getByText("Kurgu – Örnek")).toBeTruthy();
     expect(within(satir).getByText("Ankara 3. Asliye Hukuk")).toBeTruthy();
-    expect(within(satir).getByText("2026/11")).toBeTruthy();
+    expect(within(satir).getByText("2026/11 E.")).toBeTruthy();
     expect(within(satir).getByText("Alacak")).toBeTruthy();
     // Derdest is the ordinary state: no pill for it
     expect(within(satir).queryByText("Derdest")).toBeNull();

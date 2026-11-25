@@ -1,4 +1,5 @@
 import { sonrakiBilgi } from "../../../alan/dosya/sorguListe";
+import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { gunYaz } from "../../../cekirdek/sure";
 import { durusmaGorunen } from "../../../servis/goster";
 import type { AcikSure } from "../../../alan/sure/sorgular";
@@ -46,14 +47,15 @@ export function siradakiler(
     const gun = b.gun ?? 9999;
     const sonuclu = (d.sonuc ?? "") !== "" || (d.sonucTur ?? "") !== "";
     if (an && b.iso && gun === 0 && durusmaZamani({ tarih: b.iso, ...(d.saat ? { saat: d.saat } : {}), sonuclu }, an) === "sonuc_bekleniyor") {
-      const ne = d.mahkeme ? `Duruşma · ${d.mahkeme}` : "Duruşma";
+      const mahkeme = gorunenMahkeme(d.mahkeme ?? "");
+      const ne = mahkeme ? `Duruşma · ${mahkeme}` : "Duruşma";
       satirlar.push({
         anahtar: `d-${d.kayit || d.tarih}-${d.saat ?? ""}`,
         tur: "durusma",
         kayit: d.kayit ?? "",
         zaman: `bugün ${d.saat ?? ""}`.trim(),
         ne: "Duruşmanın sonucu bekleniyor",
-        alt: [d.mahkeme, d.esas].filter(Boolean).join(" · "),
+        alt: [mahkeme, d.esas].filter(Boolean).join(" · "),
         ton: "bekliyor",
         gun: 0,
         bekliyor: true,
@@ -66,7 +68,7 @@ export function siradakiler(
       tur: "durusma",
       kayit: d.kayit ?? "",
       zaman: [d.tarih, d.saat].filter(Boolean).join(" "),
-      ne: d.mahkeme ? `Duruşma · ${d.mahkeme}` : "Duruşma",
+      ne: d.mahkeme ? `Duruşma · ${gorunenMahkeme(d.mahkeme)}` : "Duruşma",
       alt: [d.esas, durusmaGorunen(d)].filter(Boolean).join(" · "),
       ton: ton(gun),
       gun,

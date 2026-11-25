@@ -85,12 +85,9 @@ function GorevTemizlePenceresi({ onKapat }: { onKapat: () => void }) {
     <Pencere baslik="İçe aktarılan görevleri düzenle" altBaslik={`${sayi(liste.length)} görev`} boyut="L" disKapatir={false} onKapat={onKapat} alt={alt}>
       <div className="ayar-pencere gt-g">
         <ul className="gt-sayilar" aria-label="Özet">
-          <li><strong>{sayi(liste.length)}</strong><span>düzenlenecek görev</span></li>
-          <li><strong>{sayi(say.gunTasinan)}</strong><span>günü başlıktan çıkarılacak</span></li>
-          <li><strong>{sayi(say.kontrol)}</strong><span>kontrol edilecek</span></li>
-          <li><strong>{sayi(say.tamamla)}</strong><span>tamamlandı önerisi</span></li>
+          {[[liste.length, "düzenlenecek görev"], [say.gunTasinan, "gün başlıktan alınacak"], [say.kontrol, "kontrol edilecek"], [say.tamamla, "tamamlandı önerisi"]].map(([n, ad]) => (n === 0 ? null : <li key={ad}><strong>{sayi(Number(n))}</strong><span>{ad}</span></li>))}
         </ul>
-        <p className="small muted">Başlığa yazılmış gün ve saat kendi alanına taşınır; “(Drive incelemesi — kontrol edin)” eki kaldırılır. Eski başlık görevin notunda “Önceki başlık” olarak kalır. Kontrol edilecek görevlerde tabloda başka bir gün yazılıdır; işaretlerseniz o gün korunur.</p>
+        <p className="small muted">Eski başlık görevin notunda kalır; tik kaldırılan satır değişmez.</p>
         <SayfaliListe
           etiket="Görevler"
           ogeler={liste}

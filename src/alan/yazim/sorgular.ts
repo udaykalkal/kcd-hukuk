@@ -1,1 +1,1 @@
-export { gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";
+export { gorunenEsas, gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";

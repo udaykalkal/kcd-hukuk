@@ -243,7 +243,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               onSec={(t) => setDetay({ tahsilat: t })}
               kolonlar={[
                 { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (t) => <span className="num">{gunMetni(t.tarih, t.ay) || "Tarih yok"}</span> },
-                { id: "aciklama", baslik: "Açıklama", yer: "ana", goster: (t) => <span className="muv-aciklama" title={t.aciklama}>{t.aciklama || t.kayitNo}<Otomatik neden={t.otomatik} /></span> },
+                { id: "aciklama", baslik: "Açıklama", yer: "ana", goster: (t) => <span className="muv-aciklama" title={t.aciklama}>{t.aciklama || <span className="muted">—</span>}<Otomatik neden={t.otomatik} /></span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (t) => <span className="num"><DosyaBaglantisi no={t.dosyaNo} /></span> },
                 { id: "esmm", baslik: "e-SMM", yer: "meta", goster: (t) => <span className={`chip mini ${t.esmm ? "good" : ""}`}>{t.esmm ? "Kesildi" : "Kesilmedi"}</span> },
                 { id: "tutar", baslik: "Tutar", yer: "tutar", sag: true, sirala: (t) => t.tutar, goster: (t) => <span className="muv-tutar num"><ParaYazi metin={paraMetni({ [t.kod]: t.tutar })} /></span> },
@@ -268,7 +268,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                 onSec={(m) => setDetay({ masraf: m })}
                 kolonlar={[
                   { id: "tarih", baslik: "Tarih", yer: "meta", sirala: tarihAnahtar, goster: (m) => <span className="num">{gunMetni(m.tarih, m.ay) || "Tarih yok"}</span> },
-                  { id: "nevi", baslik: "Nevi", yer: "ana", goster: (m) => <span className="muv-aciklama" title={[m.nevi, m.aciklama].filter(Boolean).join(" · ")}>{m.nevi || m.aciklama || m.kayitNo}{m.nevi && m.aciklama ? <span className="small muted"> · {m.aciklama}</span> : null}<Otomatik neden={m.otomatik} /></span> },
+                  { id: "nevi", baslik: "Nevi", yer: "ana", goster: (m) => <span className="muv-aciklama" title={[m.nevi, m.aciklama].filter(Boolean).join(" · ")}>{m.nevi || m.aciklama || <span className="muted">—</span>}{m.nevi && m.aciklama ? <span className="small muted"> · {m.aciklama}</span> : null}<Otomatik neden={m.otomatik} /></span> },
                   { id: "dosya", baslik: "Dosya", yer: "meta", goster: (m) => <span className="num"><DosyaBaglantisi no={m.dosyaNo} /></span> },
                   { id: "odeyen", baslik: "Ödeyen", yer: "meta", goster: (m) => <span>{m.odeyen}</span> },
                   { id: "tahsil", baslik: "Tahsil", yer: "meta", goster: (m) => (m.tahsil ? <span className={`chip mini ${m.tahsil === "Alınacak" ? "warn" : ""}`}>{m.tahsil}</span> : null) },
@@ -298,7 +298,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               bos="Anlaşma yok."
               satirlar={mali.anlasmalar.map((a) => ({ ...a, id: a.kayitNo }))}
               kolonlar={[
-                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}<span className="small muted num"> · {a.kayitNo}</span></span> },
+                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}</span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (a) => <span className="num"><DosyaBaglantisi no={a.dosya} /></span> },
                 {
                   id: "ilerleme",

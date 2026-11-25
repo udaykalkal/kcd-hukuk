@@ -11,6 +11,8 @@
 .tkv-tur-cip .tkv-tur-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--tkv-c); flex: none; }
 .tkv-tur-cip[aria-pressed="false"] .tkv-tur-nokta { opacity: .35; }
 .tkv-say { margin-left: auto; flex: none; }
+.tkv-mi-durum:disabled { color: var(--ink-3); cursor: default; }
+.tkv-mi-durum:disabled:hover { background: none; }
 .tkv .tk-range { font-size: var(--fs-20); font-weight: var(--w-600); margin-left: var(--s-2); min-width: 0; white-space: nowrap; }
 .tkv-hafta-no { flex: none; white-space: nowrap; }
 .tkv-bildirim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--s-3); padding: 6px 12px; border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-14); font-weight: var(--w-500); }
@@ -64,10 +66,17 @@
 .tkv-saatler { position: relative; }
 .tkv-saat-etiketleri { display: flex; flex-direction: column; }
 .tkv-saat-etiketleri span { height: var(--tkv-hp); box-sizing: border-box; padding-right: 6px; text-align: right; font-size: var(--fs-12); color: var(--ink-3); transform: translateY(-7px); }
+.tkv-saat-etiketleri span:first-child { transform: translateY(2px); }
 .tkv-sutun { position: relative; height: calc(var(--tkv-hp) * var(--tkv-saat-sayisi)); background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--tkv-hp) - 1px), var(--line) calc(var(--tkv-hp) - 1px), var(--line) var(--tkv-hp)); }
 .tkv-sutun.tkv-hs { background-color: color-mix(in srgb, var(--raised) 60%, var(--surface)); }
 .tkv-sutun.tkv-bugun { background-color: color-mix(in srgb, var(--accent-wash) 40%, var(--surface)); }
-.tkv-yerli { position: absolute; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; }
+.tkv-yerli { position: absolute; padding-top: 2px; padding-bottom: 2px; box-sizing: border-box; container-type: inline-size; }
+.tkv-yerli.tkv-tasmali { padding-right: 30px; }
+/* a lane under 96 px keeps the time and the kind edge; the whole text is in its tooltip and its spoken name */
+@container (max-width: 95px) { .tkv-oge-ad, .tkv-oge-a { display: none; } }
+.tkv-fazla { position: absolute; right: 2px; z-index: 1; min-width: 26px; height: 20px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: var(--ink-2); color: var(--surface); font-size: var(--fs-12); font-weight: var(--w-600); }
+.tkv-fazla:hover { background: var(--ink); }
+.tkv-fazla:focus-visible { outline: none; box-shadow: var(--focus); }
 .tkv-simdi { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid var(--bad); z-index: 2; pointer-events: none; }
 .tkv-simdi-et { position: absolute; left: 2px; top: -9px; padding: 0 4px; border-radius: var(--r-sm); background: var(--bad); color: var(--surface); font-size: var(--fs-12); font-weight: var(--w-600); line-height: 16px; }
 @media (max-width: 899px) { .tkv-satir { min-width: 720px; } }
@@ -112,7 +121,17 @@
 
 @media (max-width: 599px) {
   .tkv-nav-yazi { display: none; }
-  .tkv-say { margin-left: 0; }
+  /* the phone's three rows: ‹ Bugün › and the range; the views and Benim/Herkes; one scrolling line of kinds and Filtreler */
+  .tkv-tel { flex-direction: column; align-items: stretch; gap: var(--s-2); width: 100%; min-width: 0; }
+  .tkv-tel > * { min-width: 0; max-width: 100%; }
+  .tkv-tel-1, .tkv-tel-2 { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+  .tkv-tel-1 .tk-nav { flex: 1; min-width: 0; flex-wrap: wrap; row-gap: 0; }
+  .tkv-tel-1 .tk-range { margin-left: var(--s-2); }
+  .tkv-tel-2 .tkv-kimin { flex-wrap: nowrap; }
+  .tkv-tel-3 { display: flex; align-items: center; gap: var(--s-2); overflow-x: auto; scrollbar-width: none }
+  .tkv-tel-3::-webkit-scrollbar { display: none; }
+  .tkv-tel-3 > *, .tkv-tel-3 .tkv-turler > *, .tkv-tel-3 .dl2-suzgec { flex: none; }
+  .tkv-tel-3 .tkv-turler { flex-wrap: nowrap; }
   .tkv-ay-bas span { padding: 6px 2px; text-align: center; }
   .tkv-ay-izgara { grid-auto-rows: 54px; }
   .tkv-ay-hucre { height: 54px; padding: 0; cursor: default; }

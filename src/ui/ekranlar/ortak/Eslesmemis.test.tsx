@@ -101,7 +101,7 @@ describe("Mali › Eşleşmemiş", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     await screen.findByRole("tab", { name: "Gelir", selected: true });
-    expect(screen.queryByText(/Bütün satırlar bir müvekkile bağlı/)).toBeNull();
+    expect(screen.queryByText(/bir müvekkile bağlı/)).toBeNull();
     expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeNull();
   });
 

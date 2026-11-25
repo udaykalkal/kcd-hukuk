@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ListeDurumu } from "../../../alan/dosya/sorgular";
 import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
-import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
+import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
 import { TUR_ADI, TUR_SIRASI, ogeSirala, takvimOgeleri, type OgeTuru, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
@@ -10,7 +10,7 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
 import { Pencere } from "../../ds";
-import { useOturum, useSorgu } from "../../kancalar";
+import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
@@ -52,6 +52,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   const okuma = useSorgu(ofisIzgara);
   const bugunIso = bugun(simdi);
   const dar = useDar();
+  const yonetici = useYonetici();
   const [d, setD] = useState<TakvimDurumu>(() => adresOku(location.hash, bugunIso));
   const [form, setForm] = useState<{ tur: "ekle"; tarih?: string } | { tur: "sonuc"; kayitNo: string } | null>(null);
   const [acikOge, setAcikOge] = useState<TakvimOgesi | null>(null);
@@ -167,58 +168,86 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
     [veri, liste, bugunIso, simdi, durusmaTurleri.join("|")],
   );
 
+  const gorunumSecici = (
+    <div className="seg" role="group" aria-label="Görünüm">
+      {GORUNUMLER.map(({ id, ad }) => (
+        <button key={id} type="button" aria-pressed={d.g === id} onClick={() => degistir({ g: id })}>{ad}</button>
+      ))}
+    </div>
+  );
+  const gezinti = liste ? null : (
+    <div className="tk-nav">
+      <button type="button" className="btn" aria-label={onceki} onClick={() => kaydir(-1)}><span aria-hidden="true">‹</span><span className="tkv-nav-yazi"> Önceki</span></button>
+      <button type="button" className="btn" title="Bugüne git" onClick={bugunuAc}>Bugün</button>
+      <button type="button" className="btn" aria-label={sonraki} onClick={() => kaydir(1)}><span className="tkv-nav-yazi">Sonraki </span><span aria-hidden="true">›</span></button>
+      <span className="tk-range num" role="status" aria-label="Gösterilen aralık">{dar && d.g === "hafta" ? haftaKisaMetni(d.t, bugunIso.slice(0, 4)) : aralik}</span>
+      {d.g === "hafta" ? <span className="tkv-hafta-no small faint num" role="status" aria-label="Hafta numarası">{dar ? "· " : ""}{haftaNo(d.t)}. hafta</span> : null}
+    </div>
+  );
+  const kimin = liste ? null : (
+    <div className="tkv-kimin" role="group" aria-label="Kimin kayıtları">
+      {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
+        <button key={id} type="button" className="chip lg dl2-gor" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
+      ))}
+    </div>
+  );
+  const turler = (
+    <div className="tkv-turler" role="group" aria-label="Kayıt türleri">
+      {TUR_SIRASI.map((tur) => (
+        <button key={tur} type="button" className={`chip lg toggle tkv-tur-cip tkv-t-${tur}`} aria-pressed={d.turler.includes(tur)} onClick={() => turSec(tur)}><span className="tkv-tur-nokta" />{TUR_ADI[tur]}</button>
+      ))}
+    </div>
+  );
+  const suzgecPaneli = liste ? null : <FiltrePaneli gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />;
+  // "not connected" is a state, not something to press: only a yönetici sees it, as a line of the ⋯ menu; the other two states are buttons that stay
+  const takvimBagsiz = o.takvim.durum === "bos";
+  const bagsizSatiri = takvimBagsiz && yonetici;
+  const takvimDugmesi = takvimBagsiz ? null : (
+    <button type="button" className={o.takvim.durum === "esit" ? "chip lg" : "chip warn lg"} onClick={() => void o.islem.takvimiOnar()} title="Takvimi tabloya göre yeniden eşitle">
+      {o.takvim.durum === "esit" ? "Google Takvim ile eşit" : "Takvim'e ulaşılamıyor"}
+    </button>
+  );
+  const menu = durusmalar.length > 0 || bagsizSatiri ? (
+    <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
+      {(kapat) => (
+        <>
+          {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar tablodan gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
+          {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=yonetim" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
+        </>
+      )}
+    </AcilirMenu>
+  ) : null;
+
   return (
     <div className="page tk tkv">
-      <div className="tk-head" role="toolbar" aria-label="Takvim araçları">
-        <div className="seg" role="group" aria-label="Görünüm">
-          {GORUNUMLER.map(({ id, ad }) => (
-            <button key={id} type="button" aria-pressed={d.g === id} onClick={() => degistir({ g: id })}>{ad}</button>
-          ))}
+      {dar ? (
+        <div className="tk-head tkv-tel" role="toolbar" aria-label="Takvim araçları">
+          {gezinti || menu ? <div className="tkv-tel-1">{gezinti}{menu}</div> : null}
+          <div className="tkv-tel-2">{gorunumSecici}{kimin}</div>
+          <div className="tkv-tel-3">{turler}{suzgecPaneli}</div>
+          {takvimDugmesi && o.takvim.durum !== "esit" ? takvimDugmesi : null}
         </div>
-        {liste ? null : (
-          <div className="tk-nav">
-            <button type="button" className="btn" aria-label={onceki} onClick={() => kaydir(-1)}><span aria-hidden="true">‹</span><span className="tkv-nav-yazi"> Önceki</span></button>
-            <button type="button" className="btn" title="Bugüne git" onClick={bugunuAc}>Bugün</button>
-            <button type="button" className="btn" aria-label={sonraki} onClick={() => kaydir(1)}><span className="tkv-nav-yazi">Sonraki </span><span aria-hidden="true">›</span></button>
-            <span className="tk-range num" role="status" aria-label="Gösterilen aralık">{aralik}</span>
-            {d.g === "hafta" ? <span className="tkv-hafta-no small faint num" role="status" aria-label="Hafta numarası">{haftaNo(d.t)}. hafta</span> : null}
+      ) : (
+        <>
+          <div className="tk-head" role="toolbar" aria-label="Takvim araçları">
+            {gorunumSecici}
+            {gezinti}
+            <span className="grow" />
+            {takvimDugmesi}
+            {menu}
+            <button type="button" className="btn primary" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" />Yeni kayıt</button>
           </div>
-        )}
-        <span className="grow" />
-        {o.takvim.durum === "bos" ? (
-          <button type="button" className="chip lg" disabled title="Kayıtlar tablodan gösterilir; Google Takvim'e bir şey yazılmaz.">{bosMetin(durum, "Google Takvim bağlı değil")}</button>
-        ) : (
-          <button type="button" className={o.takvim.durum === "esit" ? "chip lg" : "chip warn lg"} onClick={() => void o.islem.takvimiOnar()} title="Takvimi tabloya göre yeniden eşitle">
-            {o.takvim.durum === "esit" ? "Google Takvim ile eşit" : "Takvim'e ulaşılamıyor"}
-          </button>
-        )}
-        {durusmalar.length > 0 ? (
-          <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
-            {(kapat) => <a role="menuitem" className="mi" href="#ayarlar?g=yonetim" onClick={kapat}>Eski duruşma listesini içe al</a>}
-          </AcilirMenu>
-        ) : null}
-        <button type="button" className="btn primary" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" />Yeni kayıt</button>
-      </div>
-
-      <div className="tkv-suzgec">
-        {liste ? null : (
-          <div className="tkv-kimin" role="group" aria-label="Kimin kayıtları">
-            {([["benim", "Benim"], ["herkes", "Herkes"]] as const).map(([id, ad]) => (
-              <button key={id} type="button" className="chip lg dl2-gor" aria-pressed={d.sorumlular.length === 0 && d.k === id} onClick={() => degistir({ k: id, sorumlular: [] })}>{ad}</button>
-            ))}
+          <div className="tkv-suzgec">
+            {kimin}
+            {turler}
+            {suzgecPaneli}
+            {d.g === "hafta" ? (
+              <button type="button" className="btn ghost sm" title={haftaSonuGizli && hsKayit > 0 ? `Hafta sonunda ${hsKayit} kayıt var` : undefined} onClick={haftaSonuDegistir}>{haftaSonuGizli ? "Hafta sonunu göster" : "Hafta sonu gizle"}</button>
+            ) : null}
+            {liste ? null : <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{ogeler.length} kayıt</span>}
           </div>
-        )}
-        <div className="tkv-turler" role="group" aria-label="Kayıt türleri">
-          {TUR_SIRASI.map((tur) => (
-            <button key={tur} type="button" className={`chip lg toggle tkv-tur-cip tkv-t-${tur}`} aria-pressed={d.turler.includes(tur)} onClick={() => turSec(tur)}><span className="tkv-tur-nokta" />{TUR_ADI[tur]}</button>
-          ))}
-        </div>
-        {liste ? null : <FiltrePaneli gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
-        {d.g === "hafta" && !dar ? (
-          <button type="button" className="btn ghost sm" title={haftaSonuGizli && hsKayit > 0 ? `Hafta sonunda ${hsKayit} kayıt var` : undefined} onClick={haftaSonuDegistir}>{haftaSonuGizli ? "Hafta sonunu göster" : "Hafta sonu gizle"}</button>
-        ) : null}
-        {liste ? null : <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{ogeler.length} kayıt</span>}
-      </div>
+        </>
+      )}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
 
       <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
@@ -246,7 +275,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
       ) : (
         <>
           {d.g === "hafta" && dar ? <HaftaGundemi gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} onAc={ogeAc} /> : null}
-          {d.g === "hafta" && !dar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} /> : null}
+          {d.g === "hafta" && !dar ? <HaftaGorunumu gunler={gunler} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} simdi={simdi} onAc={ogeAc} haftaSonuGizli={haftaSonuGizli} simdiyeGit={simdiyeGit} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} /> : null}
           {d.g === "ay" ? (
             <AyGorunumu t={d.t} ogeler={ogeler} uyarilar={uyarilar} bugunIso={bugunIso} dar={dar} onAc={ogeAc} onGun={(gun, l) => setGunPen({ gun, ogeler: l })} onYeni={yeniOnGun} onGit={(gun) => degistir({ t: gun })} />
           ) : null}

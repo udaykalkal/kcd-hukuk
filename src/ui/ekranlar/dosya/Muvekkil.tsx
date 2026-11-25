@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
@@ -81,8 +82,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="pane grow dosya-main">
           <div className="dosya-in">
             <div className="dh">
-              <div className="dh-crumb small muted"><a href="#dosyalar?sekme=M%C3%BCvekkiller">Müvekkiller</a></div>
-              <h2 className="dh-title serif muv-baslik" title={birlesmis.ad}>{birlesmis.ad || no}</h2>
+              <div className="dh-crumb small muted"><a href="#muvekkiller">Müvekkiller</a></div>
+              <h2 className="dh-title serif muv-baslik" title={gorunenTaraf(birlesmis.ad)}>{gorunenTaraf(birlesmis.ad) || no}</h2>
               <div className="dh-chips"><span className="chip num">{no}</span><span className="dl2-pill dl2-t-pasif">Birleştirildi</span></div>
             </div>
             <p className="muv-uyari muv-birlesti" role="status">
@@ -100,7 +101,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="empty">
           <h3>Kayıt bulunamadı</h3>
           <p>Bu kayıt no okunan tablolarda yok.</p>
-          <a className="btn" href="#dosyalar?sekme=M%C3%BCvekkiller">Müvekkillere dön</a>
+          <a className="btn" href="#muvekkiller">Müvekkillere dön</a>
         </div>
       </div>
     );
@@ -162,8 +163,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <div className="dosya-in">
           <div className="dh-row">
             <div className="dh">
-              <div className="dh-crumb small muted"><a href="#dosyalar?sekme=M%C3%BCvekkiller">Müvekkiller</a></div>
-              <h2 className="dh-title serif muv-baslik" title={m.ad}>{m.ad}</h2>
+              <div className="dh-crumb small muted"><a href="#muvekkiller">Müvekkiller</a></div>
+              <h2 className="dh-title serif muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
               <div className="dh-chips">
                 <span className="chip num">{kayit}</span>
                 {m.tur ? <span className="chip">{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
@@ -204,7 +205,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             <Sekmeler etiket="Müvekkil sekmeleri" sekmeler={sekmeler} secili={acik} onSec={(id) => sec(id)} />
           </div>
           <div className="tab-body" role="tabpanel">
-            {acik === "genel" ? <GenelSekmesi ozet={ozet} ekip={ekip} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}
+            {acik === "genel" ? <GenelSekmesi ozet={ozet} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}
             {acik === "dosyalar" ? <DosyalarSekmesi ozet={ozet} ekip={ekip} simdi={simdi} /> : null}
             {acik === "is" ? <IsSekmesi ozet={ozet} muvekkil={kayit} simdi={simdi} /> : null}
             {acik === "takvim" ? <TakvimSekmesi ozet={ozet} simdi={simdi} /> : null}

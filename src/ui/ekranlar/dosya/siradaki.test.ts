@@ -20,3 +20,13 @@ describe("siradakiler: the next thing respects the clock", () => {
     expect(siradakiler([D("25.11.2026", "10:35")], "", [], "2026-11-25")[0]?.bekliyor).toBeUndefined();
   });
 });
+
+describe("siradakiler: courts are shown in the display form", () => {
+  it("a court written in capitals reads in title case on the row and the waiting line", () => {
+    const d = D("30.11.2026", "10:00", { mahkeme: "KONYA 5. İCRA CEZA MAHKEMESİ" });
+    expect(siradakiler([d], "", [], "2026-11-25T15:00")[0]?.ne).toBe("Duruşma · Konya 5. İcra Ceza Mahkemesi");
+    const bekleyen = siradakiler([{ ...d, tarih: "25.11.2026", saat: "10:35" }], "", [], "2026-11-25T15:00")[0];
+    expect(bekleyen?.alt).toContain("Konya 5. İcra Ceza Mahkemesi");
+    expect(bekleyen?.ad).toBe("Duruşma · Konya 5. İcra Ceza Mahkemesi");
+  });
+});

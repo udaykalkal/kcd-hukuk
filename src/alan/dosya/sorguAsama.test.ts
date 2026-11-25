@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ASAMA_ADIMLARI, gecmisDurusmaVarMi, gercekAsama } from "./sorguAsama";
+import { ASAMA_ADIMLARI, adlandirilanAsama, gecmisDurusmaVarMi, gercekAsama } from "./sorguAsama";
 
 const dava = (durum: string, asama = "", gecmisDurusma = false) => gercekAsama("dava", { durum, asama, gecmisDurusma });
 
@@ -53,5 +53,15 @@ describe("gecmisDurusmaVarMi", () => {
     expect(gecmisDurusmaVarMi([{ tarih: "20.11.2026" }], "2026-11-23")).toBe(true);
     expect(gecmisDurusmaVarMi([{ tarih: "23.11.2026" }, { tarih: "30.11.2026" }], "2026-11-23")).toBe(false);
     expect(gecmisDurusmaVarMi([], "2026-11-23")).toBe(false);
+  });
+});
+
+describe("adlandirilanAsama", () => {
+  it("maps the office's text to a step, and says nothing when the text names none or is empty", () => {
+    expect(adlandirilanAsama("dava", { durum: "Derdest", asama: "TAHKİKAT" })).toBe("Tahkikat");
+    expect(adlandirilanAsama("dava", { durum: "Derdest", asama: "C22 YAPILACAK" })).toBe("");
+    expect(adlandirilanAsama("dava", { durum: "Derdest", asama: "11.04.2022 tarihinde …" })).toBe("");
+    expect(adlandirilanAsama("dava", { durum: "Derdest", asama: "" })).toBe("");
+    expect(adlandirilanAsama("dava", { durum: "Karara çıktı", asama: "" })).toBe("Karar");
   });
 });

@@ -1,6 +1,6 @@
 import { sirketMi, tarafAdi, taraflar } from "./ad";
 import { kucuk } from "./harf";
-import { mahkemeAdi } from "./mahkeme";
+import { esasNo, mahkemeAdi } from "./mahkeme";
 
 /**
  * Display forms (docs/PLAN.md U3). Display only: the sheet keeps what was typed. These use the naming rules of this folder
@@ -42,6 +42,13 @@ const bellek = <T,>(f: (s: string) => T): ((s: string) => T) => {
 export const gorunenMahkeme = bellek((girdi: string): string => {
   const d = mahkemeAdi(girdi).deger;
   return kisaltmalariKoru(d);
+});
+
+/** An esas number as a list or a header shows it: "2018/590 ESAS" gives "2018/590 E."; one with a kind keeps it ("2023/1 Soruşturma"); what is no court number stays as typed. */
+export const gorunenEsas = bellek((girdi: string): string => {
+  const e = esasNo(girdi);
+  if (!/^\d{4}\/\d+$/.test(e.deger)) return girdi.trim();
+  return `${e.deger} ${e.tur ?? "E."}`;
 });
 
 /** A party (person, company, or several in one cell) as it is read: Turkish capitals, foreign words by the plain rule. */

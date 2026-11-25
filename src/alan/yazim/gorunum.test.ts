@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";
 
 describe("gorunenMahkeme", () => {
   it("writes a court in capitals by the naming rule, numbers kept", () => {
@@ -71,5 +71,17 @@ describe("mahkemeKisa", () => {
     expect(gorunenTaraf("SALEH BIN SALEH; HILAL NOMAN BIN SALEH")).toBe("Saleh bin Saleh; Hilal Noman bin Saleh");
     expect(gorunenTaraf("FATIMA BINT KHALID")).toBe("Fatima bint Khalid");
     expect(gorunenTaraf("AHMED NAEL JAWDAT ASHHAB")).toBe("Ahmed Nael Jawdat Ashhab");
+  });
+});
+
+describe("gorunenEsas", () => {
+  it("shows a court number as 'YYYY/N E.', never in capitals with the word ESAS", () => {
+    expect(gorunenEsas("2018/590 ESAS")).toBe("2018/590 E.");
+    expect(gorunenEsas("2018/590")).toBe("2018/590 E.");
+    expect(gorunenEsas("2023/1 Sor No")).toBe("2023/1 Soruşturma");
+  });
+  it("leaves what is no court number as typed", () => {
+    expect(gorunenEsas(" 385 ")).toBe("385");
+    expect(gorunenEsas("")).toBe("");
   });
 });

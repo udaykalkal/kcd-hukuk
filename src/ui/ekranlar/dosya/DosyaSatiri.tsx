@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from "react";
-import { asamaMetni, basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
+import { basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
+import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import type { Sekme } from "./listeAdres";
 
 /** The rows of the Dosyalar list: one look for a dosya or a müvekkil wherever it is listed (the list, a client's page). */
@@ -9,6 +11,7 @@ import type { Sekme } from "./listeAdres";
 export const SEKME_TON: Record<Sekme, Ton> = { Davalar: "deniz", İcra: "kum", Soruşturma: "yaprak", Arabuluculuk: "gul" };
 
 /** What the "sonraki" cell is on each kind of dosya. */
+const SEKME_TUR: Record<Sekme, DosyaTur> = { Davalar: "dava", İcra: "icra", Soruşturma: "sorusturma", Arabuluculuk: "arabuluculuk" };
 const OGE_ETIKET: Record<Sekme, string> = { Davalar: "Duruşma", İcra: "Teslim", Soruşturma: "", Arabuluculuk: "Toplantı" };
 
 export function Baglanti({ r, muvekkil, className, children }: { r: Satir; muvekkil: boolean; className: string; children: ReactNode }) {
@@ -58,9 +61,9 @@ function Oge({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
   );
 }
 
-/** Durum only when the dosya is not simply running, then the stage, then the person in charge. */
-function Etiketler({ r }: { r: Satir }) {
-  const asama = asamaMetni(r.asama);
+/** Durum only when the dosya is not simply running, then the stage (the step the office's text names; nothing when it names none), then the person in charge. */
+function Etiketler({ r, sekme }: { r: Satir; sekme: Sekme }) {
+  const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
   return (
     <span className="dd-etiket">
       {derdestMi(r.durum) ? null : <Hap durum={r.durum} />}
@@ -73,7 +76,7 @@ function Etiketler({ r }: { r: Satir }) {
 function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
   return (
     <span className="dd-sag">
-      <Etiketler r={r} />
+      <Etiketler r={r} sekme={sekme} />
       <Oge r={r} sekme={sekme} zaman={zaman} />
       {r.kayit ? <span className="dd-no num">{r.kayit}</span> : null}
     </span>

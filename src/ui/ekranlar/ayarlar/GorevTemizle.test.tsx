@@ -53,6 +53,9 @@ describe("İçe aktarılan görevleri düzenle", () => {
     expect(within(ozet).getByText("düzenlenecek görev").previousSibling?.textContent).toBe("4");
     expect(within(ozet).getByText("kontrol edilecek").previousSibling?.textContent).toBe("1");
     expect(within(ozet).getByText("tamamlandı önerisi").previousSibling?.textContent).toBe("1");
+    expect(within(ozet).getByText("gün başlıktan alınacak")).toBeTruthy();
+    expect(within(p).queryByText(/çıkarılacak/)).toBeNull();
+    expect(within(p).getByText("Eski başlık görevin notunda kalır; tik kaldırılan satır değişmez.")).toBeTruthy();
     const tablo = within(p).getByRole("table", { name: "Düzenlenecek görevler" });
     expect(within(tablo).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Seç", "Önce", "Sonra", "Gün"]);
     expect(within(tablo).getByText("17.11.2026 11:15 Cevap dilekçesi hazırlanacak (Drive incelemesi — kontrol edin)")).toBeTruthy();
