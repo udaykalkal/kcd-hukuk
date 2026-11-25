@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        parca: [1, 2]
+        parca: [1, 2, 3, 4]
     env:
       TZ: Europe/Istanbul
     steps:
@@ -38,8 +38,8 @@ jobs:
         with:
           node-version: 24
       - run: npm install --no-audit --no-fund
-      - name: Tip, katman ve birim testleri (${{ matrix.parca }}/2)
-        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/2"
+      - name: Tip, katman ve birim testleri (${{ matrix.parca }}/4)
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/4"
 
   yayin:
     needs: birim
