@@ -12,7 +12,7 @@
   --fs-14: 14px;   /* body */
   --fs-16: 16px;   /* card title */
   --fs-20: 20px;   /* section title */
-  --fs-28: 28px;   /* record title (serif) */
+  --fs-28: 28px;   /* record title, large and bold */
   --fs-26: var(--fs-28); /* legacy name */
   --fs-display: 32px; /* the two big dates */
   --fs-paper: 15.5px; /* document text */

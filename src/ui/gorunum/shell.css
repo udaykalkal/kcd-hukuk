@@ -12,10 +12,10 @@
 .nav { display: flex; flex-direction: column; gap: 1px; }
 .nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); color: var(--ink-2); font-weight: var(--w-500); white-space: nowrap; text-decoration: none; position: relative; }
 .nav a:hover { background: var(--hover); color: var(--ink); text-decoration: none; }
-.nav a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.nav a[aria-current="page"] { background: var(--accent-wash); color: var(--accent); }
 .nav a .lbl { flex: 1; overflow: hidden; }
 .nav a .ic, .rail-search .ic { color: var(--ink-2); width: 18px; height: 18px; }
-.nav a[aria-current="page"] .ic { color: var(--ink); }
+.nav a[aria-current="page"] .ic, .tabbar a[aria-current="page"] .ic { color: var(--accent); fill: color-mix(in srgb, currentColor 22%, transparent); }   /* the chosen place: its icon takes the accent and a soft fill, like Apple's selected tab */
 .nav-gap { height: 10px; }
 .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .profile { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; border-radius: var(--r-ctl); border: 0; background: none; text-align: left; width: 100%; }
