@@ -230,7 +230,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <button type="button" className="rail-search" aria-label="Ara veya komut" onClick={() => setAra(true)}>
             <Ikon ad="search" />
             <span className="lbl">Ara veya komut</span>
-            <span className="kbd">⌘K</span>
+            <span className="kbd" aria-hidden="true">⌘K</span>
           </button>
           <div className="nav">
             {MENU.map((m) => (
@@ -244,9 +244,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             ))}
           </div>
           <div className="rail-bottom">
-            <button type="button" className="profile" aria-label={`${profil.ad}, ayarlar ve profil`} title={sakin && okunduAn ? okunduMetni(okunduAn) : undefined} onClick={() => git("ayarlar")}>
-              <span className="av lg av-sync">
-                {profil.bas}
+            <button type="button" className="profile" aria-label={`${profil.ad} ${profil.ofis || "Ayarlar ve profil"}, profil ve ayarlar`} title={sakin && okunduAn ? okunduMetni(okunduAn) : undefined} onClick={() => git("ayarlar")}>
+              <span className="av-sync">
+                <span className="av lg" aria-hidden="true">{profil.bas}</span>
                 {sakin && okunduAn ? <i className="sync-dot" role="img" aria-label={okunduMetni(okunduAn)} title={okunduMetni(okunduAn)} /> : null}
               </span>
               <span className="who">

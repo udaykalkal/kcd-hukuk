@@ -1029,7 +1029,6 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .dy-simdi { color: var(--ink); font-weight: var(--w-600); }
 .dy-simdi .dy-isaret { border-color: var(--accent); background: var(--accent); }
 .dy-simdi .dy-ad { background: var(--accent-wash); color: var(--accent); padding: 3px 8px; border-radius: var(--r-pill); }
-.dy-asama-bos .dy-adim { opacity: .55; }
 .dy-asama-not { color: var(--ink-3); }
 
 .dy-ozet { margin-top: var(--s-4); }

@@ -107,7 +107,7 @@ describe("phone bar and profile (U16, U17)", () => {
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t.oturum);
-    const profil = await screen.findByRole("button", { name: /ayarlar ve profil/ });
+    const profil = await screen.findByRole("button", { name: /profil ve ayarlar/ });
     expect(profil.querySelector(".av")?.textContent).toMatch(/^[A-ZÇĞİÖŞÜ]{1,2}$/);
     expect(within(profil).queryByText("Ayarlar ve profil")).toBeNull();
     expect(document.querySelector(".topbar .chip.sync")).toBeNull();
