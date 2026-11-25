@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { dosyaIkonu, muvekkilIkonu } from "../../ikonHaritasi";
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import type { Sekme } from "./listeAdres";
@@ -87,6 +88,7 @@ function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
 export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
   return (
     <Baglanti r={r} muvekkil={false} className={`dd-satir dd-k-${SEKME_TON[sekme]}`}>
+      <span className="dd-kutu" aria-hidden="true"><Ikon ad={dosyaIkonu(sekme)} /></span>
       <span className="dd-orta">
         <span className="dd-l1"><span className="dd-ad">{dosyaBasligi(r)}</span></span>
         <span className="dd-l2"><Ayrik parcalar={dosyaAltSatiri(r)} /></span>
@@ -112,8 +114,9 @@ export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durum = (r.durum ?? "").trim();
   return (
     <Baglanti r={r} muvekkil className="dd-satir dd-k-gok">
+      <span className="dd-kutu" aria-hidden="true"><Ikon ad={muvekkilIkonu(muvekkilAdi(r), tuzelMi(r.tur) ? "tüzel kişi" : (r.tur ?? ""))} /></span>
       <span className="dd-orta">
-        <span className="dd-l1"><Ikon ad={tuzelMi(r.tur) ? "building" : "user"} /><span className="dd-ad">{muvekkilAdi(r)}</span></span>
+        <span className="dd-l1"><span className="dd-ad">{muvekkilAdi(r)}</span></span>
         <span className="dd-l2">{alt}</span>
       </span>
       <span className="dd-sag">

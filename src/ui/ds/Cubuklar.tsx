@@ -91,6 +91,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
         <div className="cb-kaydir">
           <div className="cb-zemin" style={{ minWidth: Math.round(vw * 0.75), maxWidth: Math.round(vw * 1.4) }}>
             <svg className="cb-svg" role="img" aria-label={`${ad}. ${ozet}`} viewBox={`0 0 ${vw} ${vh}`} width="100%">
+              {[0.5, 1].map((p) => <line key={p} className="cb-izgi" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + Math.round(DIKEY.yukseklik * (1 - p))} y2={DIKEY.ust + Math.round(DIKEY.yukseklik * (1 - p))} />)}
               <line className="cb-eksen" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + DIKEY.yukseklik} y2={DIKEY.ust + DIKEY.yukseklik} />
               {veri.map((v, i) => {
                 const x = DIKEY.sol + i * DIKEY.grup + (onceki ? 6 : (DIKEY.grup - DIKEY.cubuk) / 2);
@@ -99,8 +100,8 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
                 return (
                   <g key={v.id} onMouseEnter={() => setIpucu(i)} onMouseLeave={() => setIpucu(null)} onFocus={() => setIpucu(i)} onBlur={() => setIpucu(null)}>
                     <rect className="cb-alan" x={DIKEY.sol + i * DIKEY.grup} y={DIKEY.ust} width={DIKEY.grup} height={DIKEY.yukseklik + DIKEY.alt} />
-                    {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={2} /> : null}
-                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={2} {...etkin(v)} />
+                    {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={Math.min(5, ho / 2)} /> : null}
+                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={Math.min(5, h / 2)} {...etkin(v)} />
                     <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
                       {sar(v.etiket, 9).map((s, j) => <tspan key={j} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                     </text>
@@ -128,7 +129,7 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec
                   <text className="cb-yazi" x={YATAY.sol} y={y + 13}>
                     {sar(v.etiket, 46).map((s, j) => <tspan key={j} x={YATAY.sol} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                   </text>
-                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={2} {...etkin(v)}>
+                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={YATAY.cubuk / 2} {...etkin(v)}>
                     <title>{`${v.etiket}: ${v.metin}`}</title>
                   </rect>
                   <text className="cb-yazi cb-deger" x={YATAY.sol + w + 6} y={y + 39}>{v.metin}</text>

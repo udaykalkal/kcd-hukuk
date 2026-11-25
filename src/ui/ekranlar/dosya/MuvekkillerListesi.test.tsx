@@ -47,15 +47,15 @@ function ac(o: OfisIzgara | null = okuma) {
 const adlar = () => screen.getAllByText(/^M-\d{4}$/).map((e) => e.closest("a")?.querySelector(".dd-ad")?.textContent);
 
 describe("MuvekkillerListesi", () => {
-  it("a row is two lines: the name with its kind icon, then running dosyalar and the next date; the kayıt no is at the right", () => {
+  it("a row is two lines: its kind icon tile, the name, then running dosyalar and the next date; the kayıt no is at the right", () => {
     ac();
     const satir = screen.getByText("M-0003").closest("a") as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?m=M-0003");
     expect(within(satir).getByText("Zeki Ltd.")).toBeTruthy();
     expect(within(satir).getByText("2 süren dosya · sıradaki 3 Ara")).toBeTruthy();
     // a company has the building, a person the person icon
-    expect(satir.querySelector(".dd-l1 svg path")?.getAttribute("d")).toContain("M6 5h.01");
-    expect((screen.getByText("M-0001").closest("a") as HTMLElement).querySelector(".dd-l1 svg path")?.getAttribute("d")).not.toContain("M6 5h.01");
+    expect(satir.querySelector(".dd-kutu svg path")?.getAttribute("d")).toContain("M6 5h.01");
+    expect((screen.getByText("M-0001").closest("a") as HTMLElement).querySelector(".dd-kutu svg path")?.getAttribute("d")).not.toContain("M6 5h.01");
   });
 
   it("names are in Turkish order (Ü after U, Ğ after G) and a name typed in capitals shows in title case", () => {

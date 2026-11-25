@@ -37,9 +37,9 @@
 .cb-bu { fill: var(--accent); }
 .cb-bu.cb-uyari { fill: var(--warn); }
 .cb-onceki { fill: var(--grafik-onceki); }
-.cb-cubuk:hover, .cb-cubuk:focus-visible { fill: var(--ton-gok); outline: none; }
-.cb-onceki:hover { fill: var(--ton-kum); }
+.cb-cubuk:hover, .cb-cubuk:focus-visible { filter: brightness(0.9); outline: none; }
 .cb-eksen { stroke: var(--line-strong); stroke-width: 1; }
+.cb-izgi { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
 .cb-yazi { fill: var(--ink-2); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
 .cb-deger { fill: var(--ink); font-weight: 600; }
 .cb-anahtar { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
