@@ -4,6 +4,9 @@ The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`)
 
 ## CLOUD HANDOVER (25.11.2026, late night — START HERE in a cloud session)
 
+**Read `docs/devir/BULUT-DEVIR.md` first: the full cloud handover (rules, setup, checks, every task).** The UX review it
+refers to is `docs/devir/UX-INCELEME-2026-11-25.md`; the helper brief is `docs/devir/yardimci-ortak-brif.md`.
+
 You are continuing on **branch `faz5/entegrasyon`** (= the laptop's local `main`, ~107 commits ahead of `origin/main`).
 The owner is away from the laptop and steers you from the phone. Hard rules for this period:
 - **Never push to `main`** (a push to main deploys to the live site, `.github/workflows/yayin.yml`). Work on
@@ -29,7 +32,7 @@ Müvekkil, Dosya page, Dosyalar, Müvekkiller, Mali Gelir/Masraf/Müvekkile gör
    yaşı" bar full width; client names in display case incl. "bin"/foreign words; lone lock icon; Turkish sort in Mali
    and Eşleşmemiş; Pencere sizes S/M/L/XL only; Mali tables on the kit `Tablo`). May be unfinished: read its log, check
    each item, finish what is missing.
-3. `faz5/ux-cila-1` — polish of 15 walk findings (Takvim lanes/+N, hour label, phone header, Google Takvim status to
+3. `faz5/ux-cila-1` (latest c74a942) — polish of 15 walk findings (Takvim lanes/+N, hour label, phone header, Google Takvim status to
    yönetici ⋯; Müvekkil display names, compact Süren dosyalar row, raw ids in Açıklama, phone card strip; back link
    `#muvekkiller`; Agent tree height on the Dosya page; no "Bütün dosyalar bir müvekkile bağlı."; stage chip mapped
    (no "C22 yapılacak"); "2018/590 E." instead of "ESAS"; Müvekkiller A–Z by displayed name; task clean-up card labels).
