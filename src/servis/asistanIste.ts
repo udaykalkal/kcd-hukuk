@@ -6,7 +6,7 @@ import type { ModelAkisi, Oturum } from "../oturum/oturum";
 import { asistanBaglami } from "./asistan";
 
 /** The jobs a lawyer may hand to the model from the Asistan screen or a dosya's Agent. */
-export type AsistanIs = "cevap" | "rapor" | "yaz" | "duzenle" | "eksik" | "arastir" | "eposta" | "takvim";
+export type AsistanIs = "cevap" | "rapor" | "yaz" | "duzenle" | "eksik" | "arastir" | "eposta" | "takvim" | "emsal";
 
 export interface AsistanIstegi {
   is: AsistanIs;

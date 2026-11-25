@@ -1,12 +1,26 @@
 import type { ClaudeHost } from "../google/claude";
 
+const GENEL =
+  "Kira bedelinin tespiti davasında, kira sözleşmesindeki artış koşulu ve piyasa rayici birlikte değerlendirilmelidir.\n\nDavalı tarafın itirazı, bilirkişi raporundaki emsal karşılaştırmasına dayanmaktadır; bu nedenle raporun denetime elverişli olup olmadığının ayrıca incelenmesi gerekir.\n\nKaynaklar: dava dilekçesi, kira sözleşmesi.";
+
+/** The made-up answer of the emsal work: two questions, a score for every candidate of a batch, or one summary sentence. */
+function emsalYaniti(istem: string): string {
+  if (istem.includes("Taslağın dayandığı hukuki soruları")) {
+    return JSON.stringify({ sorular: [{ soru: "Kira bedelinin tespitinde kiracının itirazı dinlenir mi?", sozler: "kira tespit itiraz" }, { soru: "Kira artışında hakkaniyet indirimi", sozler: "kira artış hakkaniyet" }] });
+  }
+  const etiketler = [...istem.matchAll(/^(A\d+) \| /gm)].map((m) => m[1]);
+  if (etiketler.length) {
+    return JSON.stringify({
+      puanlar: etiketler.map((id, i) => ({ id, soru: 36 - 8 * i, olay: 20 - 4 * i, mahkeme: 13, guncel: 8 - i, gerekce: 8, neden: i === 0 ? "Aynı hukuki soruyu doğrudan çözüyor." : "Konu yakın, olaylar farklı.", yon: i === 1 ? "aleyhe" : "lehe", alinti: i === 0 ? "kiracının itirazı yerindedir" : "" })),
+    });
+  }
+  return JSON.stringify({ ozet: "Kira bedelinin tespitinde kiracının itirazı haklı bulunmuştur." });
+}
+
 /**
  * The made-up model of the FAKE build only (`?sahte=model`), so a conversation can be looked at in a browser. The published
  * page never contains this file (docs/MIMARI.md §11).
  */
 export const sahteModel: ClaudeHost = {
-  sample: async () => ({
-    text: "Kira bedelinin tespiti davasında, kira sözleşmesindeki artış koşulu ve piyasa rayici birlikte değerlendirilmelidir.\n\nDavalı tarafın itirazı, bilirkişi raporundaki emsal karşılaştırmasına dayanmaktadır; bu nedenle raporun denetime elverişli olup olmadığının ayrıca incelenmesi gerekir.\n\nKaynaklar: dava dilekçesi, kira sözleşmesi.",
-    model: "sahte",
-  }),
+  sample: async (istem) => ({ text: istem.includes("Emsal karar araştırması") ? emsalYaniti(istem) : GENEL, model: "sahte" }),
 };

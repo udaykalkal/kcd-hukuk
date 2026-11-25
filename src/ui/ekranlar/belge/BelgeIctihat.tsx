@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { AtifGirdisi } from "../../../alan/belge/sorgular";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import type { AtifGirdisi, HukukiSoru, Yon } from "../../../alan/belge/sorgular";
 import { atifMetni } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
+import { adayDurumu, type EmsalAday } from "./emsalDurum";
+import { EmsalBul, kunyeGirdisi as girdi, type EmsalBaglami } from "./EmsalBul";
+import { EmsalKarar } from "./EmsalKarar";
 
 /** The decision a button of the tab acts on. */
 export type SecilenKarar = AtifGirdisi & { kimlik: string };
 
+/** What a decision of the emsal work puts into the draft: a passage copied from its text, or the lawyer's summary sentence. */
+export type EmsalEki = { alinti: string } | { ozet: string };
+
 const gunMetni = (t: string): string => (/^\d{4}-\d{2}-\d{2}/.test(t) ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}` : t);
-const girdi = (k: KararOzeti): SecilenKarar => ({ kimlik: k.kimlik, mahkeme: k.mahkeme, kaynak: k.kaynak, esas: k.esas, karar: k.karar, tarih: k.tarih });
 
 /** What a result carries when it is dragged onto the paper. */
 export const KARAR_SURUKLE = "application/x-kcd-karar";
@@ -21,6 +26,9 @@ export const KARAR_SURUKLE = "application/x-kcd-karar";
  */
 export function BelgeIctihat({
   plug,
+  emsal,
+  ust,
+  onEmsal,
   ilkSorgu,
   kaynakca,
   onKaynakca,
@@ -29,6 +37,12 @@ export function BelgeIctihat({
   onAgent,
 }: {
   plug: IctihatPlug;
+  /** The emsal work (§4i A); null without a model key: the tab is then the search alone, with one line saying why. */
+  emsal: EmsalBaglami | null;
+  /** The Atıf kontrolü of the draft, drawn under the emsal work. */
+  ust?: ReactNode;
+  /** A decision of the emsal work goes into the draft; false when nothing could be put in. */
+  onEmsal: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined) => boolean;
   ilkSorgu: string;
   kaynakca: boolean;
   onKaynakca: (a: boolean) => void;
@@ -42,6 +56,10 @@ export function BelgeIctihat({
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState("");
   const [alinti, setAlinti] = useState<SecilenKarar | null>(null);
+  const [acik, setAcik] = useState<{ a: EmsalAday; soru: HukukiSoru } | null>(null);
+  // a key that the model refuses turns the tab into the search alone for this open window
+  const [anahtarYok, setAnahtarYok] = useState(false);
+  const calisma = anahtarYok ? null : emsal;
   const sira = useRef(0);
 
   async function ara(soru: string) {
@@ -73,8 +91,21 @@ export function BelgeIctihat({
     onAgent(k, r.deger.metin);
   }
 
+  function kararAc(a: EmsalAday, soru: HukukiSoru) {
+    if (emsal) adayDurumu(emsal.taslakId, a.k.kimlik, "incelendi");
+    setAcik({ a, soru });
+  }
+  function emsalEkle(ek: EmsalEki) {
+    if (!acik || !onEmsal(girdi(acik.a.k), ek, acik.soru, acik.a.puan?.yon)) return;
+    if (emsal) adayDurumu(emsal.taslakId, acik.a.k.kimlik, "eklendi");
+    setAcik(null);
+  }
+
   return (
     <div className="bic">
+      {calisma ? <EmsalBul plug={plug} baglam={calisma} onAc={kararAc} onAnahtarYok={() => setAnahtarYok(true)} /> : <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>}
+      {ust}
+      {calisma ? <h3 className="em-ara-b">Sözcükle ara</h3> : null}
       <form className="bic-ara" onSubmit={(e: FormEvent) => { e.preventDefault(); void ara(q); }}>
         <input className="input" type="search" aria-label="İçtihatta ara" placeholder="Karar ara" value={q} onChange={(e) => setQ(e.target.value)} />
         <button type="submit" className="btn sm" disabled={mesgul || !q.trim()}>Ara</button>
@@ -113,6 +144,18 @@ export function BelgeIctihat({
             );
           })}
         </ListeKarti>
+      ) : null}
+      {acik ? (
+        <EmsalKarar
+          plug={plug}
+          karar={acik.a.k}
+          soru={acik.soru}
+          puan={acik.a.puan}
+          ozet={calisma ? { oturum: calisma.oturum, bugun: calisma.bugun } : undefined}
+          onKapat={() => setAcik(null)}
+          onAlinti={(parca) => emsalEkle({ alinti: parca })}
+          onOzet={(cumle) => emsalEkle({ ozet: cumle })}
+        />
       ) : null}
       {alinti ? <AlintiPenceresi plug={plug} karar={alinti} onKapat={() => setAlinti(null)} onEkle={(secilen) => { onAlinti(alinti, secilen); setAlinti(null); }} /> : null}
     </div>

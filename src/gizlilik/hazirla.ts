@@ -133,7 +133,6 @@ function dosyaBlok(dosya: IstekDosya | undefined, tutarlar: readonly number[]): 
 /** The only function that may build a model request. */
 export function hazirla(istek: Istek): Sonuc<{ govde: Govde; iz: string }> {
   if (!(ISLER as readonly string[]).includes(istek.is)) return red("is_gecersiz");
-  if (istek.is === "emsal") return red("ictihat_yok");
   if (!istek.soru.trim()) return red("soru_bos");
   const secilmeyen = istek.belgeler.find((b) => !b.isaretli);
   if (secilmeyen) return red("belge_secilmedi", { ad: secilmeyen.ad });

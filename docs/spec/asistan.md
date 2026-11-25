@@ -107,7 +107,7 @@ type Istek = { is: Is; soru: string; rapor?: RaporTuru; dosya?: IstekDosya;
 
 Rules (in this order; MIMARI §9):
 
-1. `is` is a known job → else `is_gecersiz`; `emsal` → `ictihat_yok` (Y-09).
+1. `is` is a known job → else `is_gecersiz`. `emsal` (5.3, emsal while writing) has its own rules: one answer object, passages copied word for word.
 2. `soru` not blank → else `soru_bos`.
 3. Every document with `isaretli: false` → `belge_secilmedi` p.ad. The caller passes only ticked documents; this check
    catches a caller bug (K-203, K-204: nothing is read "to be ready").
@@ -134,7 +134,7 @@ Rules (in this order; MIMARI §9):
 | H4 | `soru:"  "` | Red `soru_bos` |
 | H5 | `soru:"50.000 TL'lik talep ne olur?"`, tutarlar `[5000000]` | istem contains "50.000 TL'lik" (Q-07); Gelir tutarı gizlendi: 0 |
 | H6 | `soru:"Özetle"`, dosya with extra keys `vekaletUcreti: 500000`, `vergiNo: "1234567890"` | neither value nor key appears in istem (only whitelist keys are read) |
-| H7 | `is:"emsal"` | Red `ictihat_yok` |
+| H7 | `is:"emsal"` | Accepted; its rules ask for one answer object and word-for-word passages |
 | H8 | belge text "ücret 500,00 TL", tutarlar `[]` (the 1 000 TL floor is applied by `gizlenecekTutarlar`; `hazirla` masks exactly the list it is given) | text unchanged; gizlendi: 0 |
 | H9 | belge text "12500,50 ve 12500.50 ve 12.500", tutarlar `[1250050]` | "[Gelir tutarı gizlendi] ve [Gelir tutarı gizlendi] ve 12.500"; gizlendi: 2 |
 | H10 | `talimat:"Kimlik 12345678901 yazma"` | istem has "Kimlik [11 haneli no gizlendi] yazma" |

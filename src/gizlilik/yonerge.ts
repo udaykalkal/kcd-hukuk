@@ -83,6 +83,12 @@ const IS: Record<string, string[]> = {
     "Sonuç vaat etme, olasılık yüzdesi verme, kesinleşmemiş bir şeyi kesinmiş gibi yazma. Müvekkilden bir şey isteniyorsa ne, ne zamana kadar istendiğini açıkça yaz.",
     "Saygılı bir hitapla başla; kapanışta büronun ya da avukatın adını yazma, imza yerini boş bırak.",
   ],
+  emsal: [
+    "Görevin emsal karar aramasına yardım etmek: taslaktan hukuki soruları çıkarmak, aday kararları sabit ölçüye göre puanlamak ya da bir kararı tek cümleyle özetlemek. Son seçimi avukat yapar.",
+    "Yanıtı yalnız istenen biçimde ver: tek bir süslü ayraçlı nesne. Açıklama, başlık, biçim işareti ya da “Kontrol edilecekler” bölümü ekleme.",
+    "Bir karardan alıntı istendiğinde cümleyi yalnız sana verilen metinden, harfi harfine kopyala; değiştirme, kısaltma, birleştirme. Metinde yoksa alıntıyı boş bırak.",
+    "Taslağı yazan tarafın aleyhine olan kararları da gör ve öyle işaretle; gizleme.",
+  ],
   takvim: ["Görevin metindeki tarihleri ve süreleri çıkarmak. Her satırda: tarih, ne olduğu, kimin yapacağı, kaynak. Süreyi sen hesaplama; yalnız metinde yazan tarihi ve süreyi aktar ve hesaplanması gerekenleri ayrıca belirt."],
 };
 
@@ -115,6 +121,6 @@ export function yonerge(is: string, rapor: string | undefined, b: YonergeBaglami
 
 /** A short name of the job for the first line of the request. */
 export function gorevAdi(is: string, rapor?: string): string {
-  const ad: Record<string, string> = { cevap: "Soruyu yanıtla", rapor: "Rapor yaz", yaz: "Belge taslağı yaz", duzenle: "Belgeyi düzenle", eksik: "Eksikleri bul", arastir: "Belgelerde ara", eposta: "Müvekkile e-posta taslağı yaz", takvim: "Tarih ve süreleri çıkar", disa: "Dışa aktar" };
+  const ad: Record<string, string> = { cevap: "Soruyu yanıtla", rapor: "Rapor yaz", yaz: "Belge taslağı yaz", duzenle: "Belgeyi düzenle", eksik: "Eksikleri bul", arastir: "Belgelerde ara", eposta: "Müvekkile e-posta taslağı yaz", takvim: "Tarih ve süreleri çıkar", emsal: "Emsal karar araştırması", disa: "Dışa aktar" };
   return (ad[is] ?? is) + (rapor ? ` · ${rapor}` : "");
 }
