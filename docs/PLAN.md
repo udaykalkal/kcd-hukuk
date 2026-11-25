@@ -674,8 +674,9 @@ when all eight have an answer and what was found is fixed or listed:
 - [~] **5.4g The paper is edited like Word** — built 25.11.2026 and tried in a real browser on the test dosya
       (desktop): typing, Enter, selecting, K / İ / A from the toolbar and from ⌘B ⌘U, centring, undo, and "Drive'a
       kaydet" as Word into the dosya's test folder. Found and fixed: the paragraph handle covered the line above; the
-      first saved file said v2. Not looked at: phone width, lists and indent, paste from Word, the saved file opened
-      in Word and the UDF in UYAP, Yazdır, the Agent card under the paper, Safari. Decided by the helper and kept:
+      first saved file said v2. On the live site (25.11.2026): numbered list, indent, leaving a list, a Word-like paste (bold, italic and bullets
+      kept; font, colour, script and image dropped) and phone width (header overflow fixed). Not looked at: the
+      saved file opened in Word and the UDF in UYAP, Yazdır, the Agent card under the paper, Safari. Decided by the helper and kept:
       lists are written as "•" / "1." with a hanging indent (not Word's own numbering); a paper marked Sunuldu is no
       longer editable. Known gaps: İndir › PDF answers "biçim yok"; a Gövde paragraph is left-aligned on screen and
       justified in the file. **Serious, older than this task:** a draft lives only in the page's memory — a reload
