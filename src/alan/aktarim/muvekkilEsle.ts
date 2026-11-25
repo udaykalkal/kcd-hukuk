@@ -1,3 +1,4 @@
+import { gecerliCozucu } from "../muvekkil/gecerli";
 import { muvekkilleriOku } from "./endeks";
 import { satirTutari } from "./eslesmemis";
 import { kelimeIndeksiKur, kismiIndeksiKur } from "./eslesme";
@@ -41,6 +42,9 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
   const dosyalar = k.dosyalar ?? [];
   const dosyaIdx = new Map(dosyalar.map((d) => [d.id, d]));
   const dosyaMuv = (id: unknown): string[] => (typeof id === "string" ? ((dosyaIdx.get(id)?.muvekkiller as string[] | undefined) ?? []) : []);
+  // a number of a merged müvekkil is tied to the record it went into
+  const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
+  const coz = gecerliCozucu(muvekkiller.map((m) => ({ kayitNo: m.id, durum: yazi(m.durum), not: yazi(m.not) })));
   const kismiAra = kismiIndeksiKur(muvekkiller);
   const kelimeAra = kelimeIndeksiKur(muvekkiller);
 
@@ -70,7 +74,15 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
   const bekleyen: { r: Kayit; etiket: string; t: Tur }[] = [];
   for (const t of TURLER) {
     for (const r of k[t.kol] ?? []) {
-      const mevcut = baglariOku(r, t);
+      const mevcutHam = baglariOku(r, t);
+      const mevcut = [...new Set(mevcutHam.map(coz))];
+      const birlesen = mevcut.length > 0 && mevcut.some((n, i) => n !== mevcutHam[i]);
+      if (birlesen) {
+        r[t.alan] = t.tek ? (mevcut[0] ?? "") : mevcut;
+        r.muvekkilEslesme = "birlesen";
+        r.eslesme = { yol: "birlesen", neden: `${mevcutHam.filter((n) => !mevcut.includes(n)).join(", ")} birleştirilmiş; ${mevcut.join(", ")} altında`, otomatik: false };
+        continue;
+      }
       const etiket = typeof r.muvekkilEtiketi === "string" ? r.muvekkilEtiketi : "";
       const dosyadan = t.kol === "dosyalar" ? [] : dosyaMuv(r.dosya);
       if (mevcut.length > 0) {

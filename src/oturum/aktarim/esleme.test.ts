@@ -125,6 +125,23 @@ describe("1a · a pair a person rejected is not tied by the import either", () =
   });
 });
 
+describe("1c · a row that carries the number of a merged müvekkil is tied to the record it went into", () => {
+  const muv = tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [
+    { "KCD NO": "M-0081", "AD / UNVAN": "APS", DURUM: "Birleştirildi", NOTLAR: "→ M-0249 ile birleştirildi (25.11.2026, AY)" },
+    { "KCD NO": "M-0249", "AD / UNVAN": "APS Teknoloji A.Ş.", DURUM: "Aktif" },
+  ]);
+  const dosya = tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL NO": "M-0081", DURUM: "Derdest" }]);
+  const gelir = tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "TARİH": "05.03.2026", "MÜVEKKİL NO": "M-0081", "NET (TL)": "1,00" }, { "KCD NO": "T-0002", "TARİH": "05.03.2026", "MÜVEKKİL NO": "M-0249", "NET (TL)": "2,00" }]);
+  const masraf = tablo("masraf:2026", "MASRAF DEFTERİ", TUR.masraf, [{ "KCD NO": "X-0001", "TARİH": "01.03.2026", "MÜVEKKİL NO": "M-0081", GİDER: "10,00" }]);
+  const r = kos([muv, dosya, gelir, masraf]);
+  it("the typed record takes the surviving number, marked birlesen", () => {
+    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0249", muvekkilEslesme: "birlesen", eslesme: { yol: "birlesen" } });
+    expect(bul(r, "masraflar", "X-0001")).toMatchObject({ muvekkil: "M-0249", muvekkilEslesme: "birlesen" });
+    expect(bul(r, "tahsilatlar", "T-0002")).toMatchObject({ muvekkil: "M-0249", muvekkilEslesme: "numara" });
+    expect(bul(r, "dosyalar", "D-0001")).toMatchObject({ muvekkiller: ["M-0249"], muvekkilEslesme: "birlesen" });
+  });
+});
+
 describe("1b · the report of what stayed eşleşmemiş", () => {
   const e = s.rapor.eslesmemis;
   it("per kind, grouped by the typed name, the biggest total first", () => {
