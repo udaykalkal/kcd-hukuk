@@ -1029,6 +1029,19 @@ in a browser before a merge, and checks the live site after each publish. A row 
 390 px and answer four questions. Does it show anything twice? Is any sentence about the program? Does any line show
 the wrong time? Can every split be dragged? A "yes" to any of the first three, or a "no" to the last, holds the publish.
 
+**Status 25.11.2026, evening (main is green: `npm run tam` passed on every merge; nothing is deployed).** Merged: data and
+trust (U1 test records hidden, U2 time respected, U3 display casing — unit-tested, not yet seen on screen with real
+test records), the shared parts (U7–U11, U13, U16, U17 — U7, U8, U13, U16, U17 and U11 ticked after a walk of the made-up
+office at desktop and phone width: the two font families load with no outside request, body 14 px, one green primary
+button, the quiet sync dot, the profile with name and office, the five-item phone bar; the axe check and the colour
+lint run inside `tam`), ⌘K record search (U14), the person directory (U4, wired into Mali), Hukuk (U31), Belgeler and
+the per-person model favourites (U29, U30), Yeni, the money and date fields and the Veri status sentence (U32, U33),
+and Mali U26 (cards that repeat or are empty are not drawn, counts name their period, "Sil" only in the row's ⋯, the
+Durum column only when needed, the KATEGORİ chart, the privacy sentence as one lock). Still open in U26: the
+Eşleşmemiş pop-up's cell-reference words, one date style in "Son işlem", and the Gelir tab's repeated net card (comes
+with U27). The sign-in of the product is Google at the relay (Y-49); the e-posta/şifre gate seen in the made-up
+build is only its test harness and goes with 4a.5.
+
 **Data and trust (first)**
 - [ ] U1 Test records live in a "DENEME" büro that is hidden everywhere by default (lists, counts, Bugün, Takvim, Mali, Belgeler); shown only with a filter. Hide, never delete.
 - [ ] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red.
@@ -1038,19 +1051,19 @@ the wrong time? Can every split be dragged? A "yes" to any of the first three, o
 - [ ] U6 Imported tasks with dates in their titles: a yönetici clean-up with a preview and Geri al (title without the date, the date as the task's day, the note kept). Built, previewed on copies; run on the office's word.
 
 **Shared parts (design system)**
-- [ ] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
-- [ ] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
+- [x] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
+- [x] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
 - [ ] U9 One kind colour map in the app and Google Calendar: Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül.
 - [ ] U10 Colour jobs: amounts in ink; only an owed balance in Kiremit and with words; durum chip only when not Derdest; stage chip shown.
-- [ ] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
+- [x] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
 - [ ] U12 Parts follow one rule: equal cards in one row, a card with no value is not drawn; chips only when they tell rows apart; meaningful leading marks (kind edge, person / company icon); row actions = one quick action + ⋯, destructive only in ⋯ with Geri al; menus anchored with state-valid actions; Pencere footers sticky; a control that cannot work is disabled with one line saying why.
-- [ ] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
+- [x] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
 
 **Shell, search, space**
 - [ ] U14 ⌘K finds records: dosya (parties, esas, mahkeme, kayıt no), müvekkil, this month's hearings, documents; grouped, keyboard; commands below.
 - [ ] U15 Müvekkiller is a rail item of its own.
-- [ ] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
-- [ ] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
+- [x] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
+- [x] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
 - [ ] U18 Resizing: rail 56–280, record side panel 300–640 (collapsible), Asistan pane 35–70 % with double-click reset, Takvim hour height; every divider dragged and remembered per device.
 - [ ] U19 Tables: columns resizable and chosen per person; density Sıkı / Rahat; list screens use the full width (no 1320 cap, max 1680); Pencere size classes S 480 · M 640 · L 880 · XL 1120.
 
