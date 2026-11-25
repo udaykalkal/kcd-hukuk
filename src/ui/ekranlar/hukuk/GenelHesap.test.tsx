@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#hukuk";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const ac = () =>
+  render(
+    <OturumSaglayici oturum={sahteOturum().oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+
+async function hesapla(ad: RegExp) {
+  ac();
+  fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+  fireEvent.click(await screen.findByRole("button", { name: ad }));
+}
+
+describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
+  it("the index lists the calculators by field of law as rows", async () => {
+    ac();
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    const is = await screen.findByRole("region", { name: "İş hukuku" });
+    expect(within(is).getByRole("button", { name: /Kıdem tazminatı/ })).toBeTruthy();
+    expect(within(is).getByRole("button", { name: /Brütten nete bordro/ })).toBeTruthy();
+    const ceza = screen.getByRole("region", { name: "Ceza" });
+    expect(within(ceza).getByRole("button", { name: /Cezanın belirlenmesi/ })).toBeTruthy();
+    expect(within(ceza).getByRole("button", { name: /Ön ödeme/ })).toBeTruthy();
+  });
+
+  it("a calculator without tables works line by line and carries the office-approval mark", async () => {
+    await hesapla(/^Fazla mesai/);
+    expect(screen.getByText("Ofis onayı bekliyor")).toBeTruthy();
+    expect(screen.getByText("Soldaki bilgileri doldurun; sonuç adım adım burada görünür.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Aylık brüt ücret"), { target: { value: "30000" } });
+    fireEvent.change(screen.getByLabelText("Haftalık fazla çalışma (saat)"), { target: { value: "10" } });
+    fireEvent.change(screen.getByLabelText("Hafta sayısı"), { target: { value: "52" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
+    expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("104.000,00 TL");
+    expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThanOrEqual(3);
+    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect(within(sonuc).getByRole("button", { name: "Yazdır" })).toBeTruthy();
+    expect(within(sonuc).getByText(/4857 m\.41/, { selector: "li" })).toBeTruthy();
+  });
+
+  it("a missing table is named in plain words with a link to the tables, and nothing is guessed", async () => {
+    await hesapla(/^Ayrımcılık tazminatı/);
+    fireEvent.change(screen.getByLabelText("Aylık ücret"), { target: { value: "20000" } });
+    fireEvent.change(screen.getByLabelText("Tazminat (ay)"), { target: { value: "3" } });
+    const satir = await screen.findByText(/Damga vergisi oranı 2026 girilmedi · Resmî tablolar'dan yönetici girer/);
+    expect(satir).toBeTruthy();
+    expect(screen.getByText("Bu hesap için Damga vergisi oranı girilmemiş; yönetici Resmî tablolar'a girince burada sonuç görünür.")).toBeTruthy();
+    fireEvent.click(within(satir.closest("p") as HTMLElement).getByRole("button", { name: /Resmî tablolar/ }));
+    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+  });
+
+  it("a typed table value gives the result; a sentence from the law is shown with its article", async () => {
+    await hesapla(/^Ayrımcılık tazminatı/);
+    fireEvent.change(screen.getByLabelText("Aylık ücret"), { target: { value: "20000" } });
+    fireEvent.change(screen.getByLabelText("Tazminat (ay)"), { target: { value: "3" } });
+    fireEvent.change(screen.getByLabelText("Damga vergisi oranı (%)"), { target: { value: "0,759" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
+    expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("59.544,60 TL");
+    expect(within(sonuc).getAllByText(/4857 m\.5\/6/).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText("Tazminat (ay)"), { target: { value: "5" } });
+    expect(await screen.findByText(/en çok dört aylık ücret/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
+    expect(await screen.findByRole("region", { name: "İş hukuku" })).toBeTruthy();
+  });
+
+  it("ceza: the order of TCK 61 is worked from the words the lawyer types", async () => {
+    await hesapla(/^Cezanın belirlenmesi/);
+    fireEvent.change(screen.getByLabelText("Takdir edilen temel ceza"), { target: { value: "3 yıl 6 ay" } });
+    fireEvent.change(screen.getByLabelText("Artırım oranı"), { target: { value: "1/2" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
+    expect(within(sonuc).getByText("5 yıl 3 ay hapis")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Artırım oranı"), { target: { value: "yarım" } });
+    expect(await screen.findByText("Artırım oranı okunamadı.")).toBeTruthy();
+  });
+});

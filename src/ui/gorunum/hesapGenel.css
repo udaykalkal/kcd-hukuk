@@ -1,0 +1,10 @@
+/* Calculator pages built from a description of their fields (iş hukuku, ceza) */
+.hg-baslik { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.hg-kalemler { margin: var(--s-3) 0 0; padding: 0; display: grid; border-top: var(--hair) solid var(--line); }
+.hg-kalem { display: flex; justify-content: space-between; gap: var(--s-3); padding: 8px 0; border-bottom: var(--hair) solid var(--line); }
+.hg-kalem dt { margin: 0; color: var(--ink-2); }
+.hg-kalem dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hg-kural { display: block; font-size: var(--fs-13); color: var(--ink-2); }
+.hg-dayanak, .hg-uyarilar { margin: var(--s-3) 0 0; padding-left: var(--s-4); font-size: var(--fs-13); color: var(--ink-2); display: grid; gap: var(--s-1); }
+.hg-uyarilar li { color: var(--warn); }
+.hg-metin { min-height: 4.5em; resize: vertical; width: 100%; }
