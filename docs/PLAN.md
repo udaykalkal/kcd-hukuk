@@ -55,6 +55,23 @@ Keep this section current: tick what you finish, list what needs a walk on the c
 **When the laptop is back (main session):** merge `faz5/entegrasyon` into local `main`, run tam, walk on the office
 copies everything listed as "needs a walk", then ask the owner about deploy (`npm run yayinla` or push main).
 
+## Apple look (owner, 25.11.2026, from the phone: "every little component … filters, pop-ups, flows, icons, calendar, buttons, every little thing")
+
+Decided: four looks built only from Apple's system colours, chosen in Ayarlar › Görünüm (saved on the device, no setup): **Gökyüzü** (blue, the base, no attribute), **Lagün**, **Zümrüt**, **Alacakaranlık**. No old look is kept. The old Deniz palette, its separate dark colour lists, the IBM Plex font, the underline tabs, the second toast and two hand-made copies of shared controls are deleted. SF Symbols and SF fonts cannot be bundled (Apple's licence): the interface uses the device's own system font (SF on Apple devices) and our own icon set.
+
+Rules kept: text colours are Apple's accessible variants (4.5:1, `paletler.test.ts` checks every look in light and dark, the chart's two series too); fills, dots and edges use the standard system colours; one `light-dark()` token set; the colour lint stays (hex only in `tokens.css`).
+
+Built and pushed (all tests, 24 journeys and axe green each time):
+- [x] Tokens and the four looks, picker with small previews, adaptive logo (top rule takes the accent).
+- [x] Buttons (quiet filled; the one primary), fields, segmented control, tabs (rounded track, chosen tab lifts), menus and the pop-over (frosted), the switch, toast (one clean copy, frosted), windows (frosted backdrop, rounder, bottom sheet with grab bar on a phone), calendar kinds in the bright colours.
+- [ ] Icons: Apple-like weight and a filled form for the chosen tab/rail item, coloured rounded tiles in lists.
+- [ ] Grouped lists with large titles (Dosyalar, Dosya içi, Müvekkiller), swipe row actions with "Geri al" (never delete), phone bottom tab bar polish.
+- [ ] Month calendar with dots and a day list; Mali chart cards with big number and ring chart.
+- [ ] Asistan as a chat (bubbles, source chips, suggestion chips; models shown only as Hızlı / Ayrıntılı).
+- [ ] Filter panel, empty states, confirmation and undo bars, the sign-in gate, Belgeler, Hukuk.
+
+Needs a walk on the office copies (numbers pass, eyes not yet): every screen in each of the four looks in light and dark; the tab row's scroll arrows over the new track; menu hover colours; a window on a phone as a sheet; the toast over the phone tab bar; Lagün and Zümrüt button text in light mode.
+
 ## Where we stopped (25.11.2026, night — resume from here; the 24.11 block below is older history)
 
 **State of `main` (commit `ef406d5` or later): green. `npm run tam` passed at every merge (about 100 s; 24 browser
