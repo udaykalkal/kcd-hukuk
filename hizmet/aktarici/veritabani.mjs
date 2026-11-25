@@ -24,7 +24,10 @@ export const GUNLUK_YAZMA_SINIRI = 18_000;
 /** Firestore takes at most 500 writes in one commit; smaller batches keep one request small. */
 export const PARTI = 400;
 
-const KIMLIK = /^[A-Za-z0-9][A-Za-z0-9_.\-]{0,199}$/;
+// A record's id is the office's own number or short name: letters of any alphabet ("ŞK", "ayar.büro"), digits and
+// "_ . - @ :". Never a slash (it would name another place), never a leading dot or Firestore's reserved "__x__" form.
+const KIMLIK = /^[\p{L}\p{N}][\p{L}\p{N}_.\-@:]{0,199}$/u;
+const kimlikUygun = (id) => typeof id === "string" && KIMLIK.test(id) && !/^__.*__$/.test(id);
 
 /** A JavaScript value as a Firestore value. Dates stay text (`YYYY-MM-DD`), money is whole kuruş (an integer). */
 export function degerYaz(v) {
@@ -70,7 +73,7 @@ export function aktarimHatasi({ ortam, koleksiyon, kayitlar }, canliAcik = false
   const gorulen = new Set();
   for (const k of kayitlar) {
     if (!k || typeof k !== "object" || Array.isArray(k)) return "kayit_bozuk";
-    if (typeof k.id !== "string" || !KIMLIK.test(k.id)) return "kimlik_bozuk";
+    if (!kimlikUygun(k.id)) return "kimlik_bozuk";
     if (gorulen.has(k.id)) return "kimlik_cift";
     gorulen.add(k.id);
   }
@@ -167,14 +170,14 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
 
     /** One record, as the import wrote it; null when there is none. */
     async oku(ortam, koleksiyon, id) {
-      if (!ORTAMLAR.includes(ortam) || !KOLEKSIYONLAR.includes(koleksiyon) || !KIMLIK.test(String(id))) return { ok: false, kod: "kimlik_bozuk" };
+      if (!ORTAMLAR.includes(ortam) || !KOLEKSIYONLAR.includes(koleksiyon) || !kimlikUygun(String(id))) return { ok: false, kod: "kimlik_bozuk" };
       let k;
       try {
         k = await kimlik();
       } catch {
         return { ok: false, kod: "db_yok" };
       }
-      const y = await getir(`${TABAN}/${k.kok}/ortam/${ortam}/${koleksiyon}/${id}`, { headers: { authorization: `Bearer ${k.t}` } });
+      const y = await getir(`${TABAN}/${k.kok}/ortam/${ortam}/${koleksiyon}/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${k.t}` } });
       if (y.status === 404) return { ok: true, kayit: null };
       if (y.status !== 200) return { ok: false, kod: "db_hata", durum: y.status };
       return { ok: true, kayit: { id, ...degerOku({ mapValue: { fields: (await y.json()).fields ?? {} } }) } };

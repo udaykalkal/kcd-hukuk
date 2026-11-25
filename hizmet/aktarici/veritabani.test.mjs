@@ -51,6 +51,9 @@ test("bozuk aktarım isteği Google'a gitmeden reddedilir", () => {
   assert.equal(aktarimHatasi({ ...iyi, kayitlar: [["x"]] }), "kayit_bozuk");
   assert.equal(aktarimHatasi({ ...iyi, kayitlar: [{ konu: "kimliksiz" }] }), "kimlik_bozuk");
   for (const kotu of ["", "../x", "a/b", "D 1", ".gizli", "x".repeat(201)]) assert.equal(aktarimHatasi({ ...iyi, kayitlar: [{ id: kotu }] }), "kimlik_bozuk", kotu);
+  // the office's short names and keys are ids too: Turkish letters, a dot, an at sign
+  for (const iyiKimlik of ["ŞK", "GC", "ayar.büro", "ad@ornek.test", "E-D-0321-2026-11-19-1255", "OZ-D-0118", "masraf:2026"]) assert.equal(aktarimHatasi({ ...iyi, kayitlar: [{ id: iyiKimlik }] }), null, iyiKimlik);
+  for (const kotu of ["__ad__", "a b", "a/b", "/x", "..", "-x"]) assert.equal(aktarimHatasi({ ...iyi, kayitlar: [{ id: kotu }] }), "kimlik_bozuk", kotu);
   assert.equal(aktarimHatasi({ ...iyi, kayitlar: [{ id: "D-1" }, { id: "D-1" }] }), "kimlik_cift");
 });
 

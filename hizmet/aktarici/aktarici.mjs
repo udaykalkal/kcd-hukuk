@@ -1224,7 +1224,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 
     // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----
     // The database door. Import and counts are the owner's business: a member cannot write the office's data wholesale.
-    if (yol === `${KOK}/db/aktar` || yol === `${KOK}/db/durum`) {
+    if (yol === `${KOK}/db/aktar` || yol === `${KOK}/db/durum` || yol === `${KOK}/db/kayit`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       const yontem = req.method ?? "GET";
@@ -1233,6 +1233,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const s = await db.say(u.searchParams.get("ortam") ?? "deneme");
         if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "ortam_yok" ? 400 : 502, { kod: s.kod });
         return yanit(res, 200, { sayilar: s.sayilar, kota: db.kota() });
+      }
+      // one record as it lies in the database, to check an import against its source
+      if (yol === `${KOK}/db/kayit`) {
+        if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
+        const s = await db.oku(u.searchParams.get("ortam") ?? "deneme", u.searchParams.get("koleksiyon") ?? "", u.searchParams.get("id") ?? "");
+        if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "kimlik_bozuk" ? 400 : 502, { kod: s.kod });
+        return s.kayit ? yanit(res, 200, { kayit: s.kayit }) : yanit(res, 404, { kod: "kayit_yok" });
       }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       let istek;
