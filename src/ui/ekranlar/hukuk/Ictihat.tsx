@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { useOturumOpsiyonel } from "../../kancalar";
-import { ictihatAktarici, ictihatRest, type IctihatAyar, type IctihatPlug, type KaynakDurumu } from "../../../servis/ictihat";
+import { ictihatAktarici, ictihatRest, OFIS_KAYNAGI, type IctihatAyar, type IctihatPlug, type KaynakDurumu } from "../../../servis/ictihat";
 import { Pencere } from "../../ds";
-import { IctihatArama, useKaynaklar } from "./IctihatArama";
+import { IctihatArama, useKaynaklar, type KararBilgisi } from "./IctihatArama";
+import { KararEkle } from "./KararEkle";
+import { KaynakOzetleri } from "./KaynakOzetleri";
 
 const ANAHTAR = "kcd2:ictihat";
 
@@ -104,6 +106,15 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   const plug = useMemo(() => verilen ?? (ofis ? ictihatAktarici((u, i) => fetch(u, i)) : ayar ? ictihatRest(ayar, (u, i) => fetch(u, i)) : null), [verilen, ayar, ofis]);
   const { kaynaklar, hata, yenile, sifirla } = useKaynaklar(plug);
   const [yonetimAcik, setYonetimAcik] = useState(false);
+  const [ekleAcik, setEkleAcik] = useState(false);
+  const [kaynakAcik, setKaynakAcik] = useState(false);
+  const [bilgi, setBilgi] = useState("");
+  const yoneticiMi = !ofis || yonetici;
+  // a decision the office added can be taken out of the search by the yönetici (it stays on record)
+  const arsivDugmesi = (k: KararBilgisi) =>
+    plug && yoneticiMi && k.kaynak === OFIS_KAYNAGI ? (
+      <button type="button" className="btn ghost sm" onClick={() => void plug.arsivle(k.kimlik).then((r) => setBilgi(r.ok ? "Karar aramadan çıkarıldı. Kayıt silinmedi." : hataMetni(r.kod, r.p ?? {})))}>Aramadan çıkar</button>
+    ) : null;
 
   if (!plug) {
     return <section className="card sh"><div className="card-b"><Baglan onBaglan={(a) => { ayarYaz(a); setAyar(a); }} /></div></section>;
@@ -114,17 +125,22 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
       <div className="card-h">
         <h3 className="card-t">İçtihat</h3>
         <span className="ic-ust-d">
-          {kaynaklar && (!ofis || yonetici) ? <button type="button" className="btn ghost sm" onClick={() => setYonetimAcik(true)}>Yönetici</button> : null}
+          {kaynaklar ? <button type="button" className="btn ghost sm" onClick={() => setKaynakAcik(true)}>Kaynaklar</button> : null}
+          {kaynaklar && yoneticiMi ? <button type="button" className="btn ghost sm" onClick={() => setYonetimAcik(true)}>Yönetici</button> : null}
           {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); sifirla(); }}>Bağlantıyı değiştir</button> : null}
+          {kaynaklar ? <button type="button" className="btn primary sm" onClick={() => setEkleAcik(true)}>Karar ekle</button> : null}
         </span>
       </div>
       <div className="card-b ic-ekran">
-        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} />
-        {kaynaklar && (!ofis || yonetici) && yonetimAcik ? (
+        {bilgi ? <p className="small" role="status">{bilgi}</p> : null}
+        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} eylemler={arsivDugmesi} />
+        {kaynaklar && yoneticiMi && yonetimAcik ? (
           <Pencere baslik="İçtihat kaynakları (yönetici)" onKapat={() => setYonetimAcik(false)} boyut="L">
-            <Kaynaklar plug={plug} kaynaklar={kaynaklar} yenile={() => void yenile()} ofis={ofis} />
+            <Kaynaklar plug={plug} kaynaklar={kaynaklar.filter((k) => k.kaynak !== OFIS_KAYNAGI)} yenile={() => void yenile()} ofis={ofis} />
           </Pencere>
         ) : null}
+        {kaynakAcik ? <KaynakOzetleri plug={plug} yonetici={yoneticiMi} onKapat={() => setKaynakAcik(false)} /> : null}
+        {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { setBilgi(`Karar eklendi: ${k}. Aramada hemen çıkar.`); void yenile(); }} /> : null}
       </div>
     </section>
   );

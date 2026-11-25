@@ -477,6 +477,250 @@ class Uyku(Temel):
         self.assertEqual(float(open(ic.etkinlik_yolu()).read()), 511.0)
 
 
+KUNYELER = [
+    ("T.C.\nYARGITAY\n9. HUKUK DAİRESİ\nESAS NO : 2023/1234\nKARAR NO : 2024/567\nKARAR TARİHİ : 12.03.2024\nDavacı vekili dava dilekçesinde...", ("Yargıtay", "9. Hukuk Dairesi", "2023/1234", "2024/567", "2024-03-12")),
+    ("Yargıtay 3. Hukuk Dairesi 2022/5678 E., 2023/910 K.\nTaraflar arasındaki davanın incelenmesi... Karar verildi. 03.05.2023", ("Yargıtay", "3. Hukuk Dairesi", "2022/5678", "2023/910", "2023-05-03")),
+    ("T.C. DANIŞTAY\n4. DAİRE\nEsas No : 2021/321\nKarar No : 2022/654\nİstemin özeti... 15/06/2022 tarihinde oybirliğiyle karar verildi.", ("Danıştay", "4. Daire", "2021/321", "2022/654", "2022-06-15")),
+    ("İSTANBUL BÖLGE ADLİYE MAHKEMESİ 12. HUKUK DAİRESİ\nESAS NO: 2022/100\nKARAR NO: 2023/200\nKARAR TARİHİ: 01/02/2023", ("İstanbul Bölge Adliye Mahkemesi", "12. Hukuk Dairesi", "2022/100", "2023/200", "2023-02-01")),
+    ("ANKARA BÖLGE İDARE MAHKEMESİ 2. İDARİ DAVA DAİRESİ\nESAS NO : 2020/55\nKARAR NO : 2021/77\nKARAR TARİHİ : 9.9.2021", ("Ankara Bölge İdare Mahkemesi", "2. İdari Dava Dairesi", "2020/55", "2021/77", "2021-09-09")),
+    ("T.C. ANAYASA MAHKEMESİ\nESAS SAYISI : 2019/45\nKARAR SAYISI : 2021/12\nKARAR GÜNÜ : 14/5/2021\nİPTAL DAVASI", ("Anayasa Mahkemesi", "", "2019/45", "2021/12", "2021-05-14")),
+    ("Anayasa Mahkemesi E.2019/45, K.2021/12, T.14/5/2021 sayılı kararı", ("Anayasa Mahkemesi", "", "2019/45", "2021/12", "2021-05-14")),
+    ("T.C. ANAYASA MAHKEMESİ BİRİNCİ BÖLÜM KARAR BİREYSEL BAŞVURU (AHMET YILMAZ) Başvuru Numarası: 2018/12345 Karar Tarihi: 3/2/2021", ("Anayasa Mahkemesi", "", "2018/12345", "", "2021-02-03")),
+    ("T.C. YARGITAY HUKUK GENEL KURULU E. 2019/3-123 K. 2021/45 T. 17.2.2021", ("Yargıtay", "Hukuk Genel Kurulu", "2019/3-123", "2021/45", "2021-02-17")),
+    ("T.C. DANIŞTAY İDARİ DAVA DAİRELERİ KURULU Esas No : 2018/1048 Karar No : 2020/1051 Karar Tarihi : 5 Mart 2020", ("Danıştay", "İdari Dava Daireleri Kurulu", "2018/1048", "2020/1051", "2020-03-05")),
+    ("YARGITAY 12. CEZA DAİRESİ 2020/1234 E. 2021/5678 K.\nSanık hakkında... 11.05.2021 tarihinde karar verildi.", ("Yargıtay", "12. Ceza Dairesi", "2020/1234", "2021/5678", "2021-05-11")),
+]
+
+ORNEK = {"mahkeme": "Yargıtay", "daire": "9. Hukuk Dairesi", "esas": "2023/1234", "karar": "2024/567", "tarih": "2024-03-12"}
+
+
+class OfisKararlari(Temel):
+    def tearDown(self):
+        ic._tv_unut("ofis")
+        super().tearDown()
+
+    def ekle(self, metin="Kiracının tahliyesi için zamanaşımı itirazı yerindedir; ihtiyaç sebebi ispatlanmıştır.", kunye=None, onizle=False, kim="ayse@example.test", **ek):
+        return ic.karar_ekle({"metin": metin, "kunye": kunye or ORNEK, "kim": kim, **ek}, onizle)
+
+    def test_kunye_okuma_on_baslik(self):
+        for metin, bekle in KUNYELER:
+            with self.subTest(metin[:40]):
+                k = ic.kunye_cikar(metin)
+                self.assertEqual((k["mahkeme"], k["daire"], k["esas"], k["karar"], k["tarih"]), bekle)
+
+    def test_kunye_bos_metinde_bos(self):
+        self.assertEqual(ic.kunye_cikar("Sıradan bir yazı."), {"mahkeme": "", "daire": "", "esas": "", "karar": "", "tarih": ""})
+
+    def test_onizleme_kunyeyi_okur_ve_bir_sey_eklemez(self):
+        kod, g = ic.karar_ekle({"metin": KUNYELER[0][0]}, onizle=True)
+        self.assertEqual(kod, 200)
+        self.assertEqual(g["onizleme"]["kunye"]["esas"], "2023/1234")
+        self.assertIn("Davacı vekili", g["onizleme"]["ozet"])
+        self.assertNotIn("ayni", g)
+        self.assertFalse(os.path.exists(ic.paket_yolu("ofis")))
+        # künyesi okunamayan metin de önizlenir (eksik alanı avukat girer); ekleme ise reddedilir
+        kod, g = ic.karar_ekle({"metin": "Sıradan bir yazı."}, onizle=True)
+        self.assertEqual((kod, g["onizleme"]["kunye"]["esas"]), (200, ""))
+        self.assertEqual(ic.karar_ekle({"metin": "Sıradan bir yazı.", "kim": "a"})[0], 400)
+
+    def test_eklenen_karar_hemen_aranir_ve_ofis_olarak_isaretlenir(self):
+        self.hazirla()
+        kod, g = self.ekle(dosyaNo="K-2024-001")
+        self.assertEqual((kod, g["id"]), (200, "ofis:1"))
+        r = ic.ara("zamanaşımı itirazı ispatlanmıştır")["sonuclar"]
+        self.assertEqual([x["kimlik"] for x in r], ["ofis:1"])
+        self.assertEqual((r[0]["kaynak"], r[0]["mahkeme"], r[0]["esas"], r[0]["tarih"]), ("ofis", "Yargıtay 9. Hukuk Dairesi", "2023/1234", "2024-03-12"))
+        # ikinci karar da hemen aranır; ilk karar yerinde kalır
+        self.ekle(metin="Boşanma davasında nafaka takdiri.", kunye={**ORNEK, "esas": "2023/9", "karar": "2024/9"})
+        self.assertEqual([x["kimlik"] for x in ic.ara("nafaka takdiri")["sonuclar"]], ["ofis:2"])
+        self.assertEqual(len(ic.ara("ispatlanmıştır")["sonuclar"]), 1)
+        a = ic.karar_getir("ofis:1")
+        self.assertEqual((a["ekleyen"], a["dosya_no"], a["arsivde"]), ("ayse@example.test", "K-2024-001", False))
+        self.assertTrue(a["eklendi"])
+        # diğer kaynaklar etkilenmez
+        self.assertEqual([x["kimlik"] for x in ic.ara("kira bedelinin")["sonuclar"]], ["yargitay:2"])
+
+    def test_ayni_karar_ikinci_kez_reddedilir(self):
+        self.ekle()
+        kod, g = self.ekle(metin="Başka bir metin ama aynı künye.")
+        self.assertEqual((kod, g["kod"], g["id"]), (409, "zaten_var", "ofis:1"))
+        # mahkeme yazımı/büyük harf farkı aynı karardır
+        kod, g = self.ekle(kunye={**ORNEK, "daire": "9. HUKUK DAİRESİ"})
+        self.assertEqual(kod, 409)
+        # önizleme aynısını gösterir
+        kod, g = self.ekle(onizle=True)
+        self.assertEqual((kod, g["ayni"]), (200, "ofis:1"))
+        # esas ya da karar farklıysa başka karardır
+        self.assertEqual(self.ekle(kunye={**ORNEK, "karar": "2024/568"})[0], 200)
+
+    def test_arsivle_aramadan_gizler_kayit_diskte_kalir(self):
+        self.ekle()
+        self.assertEqual(len(ic.ara("tahliyesi")["sonuclar"]), 1)
+        self.assertEqual(ic.karar_arsivle("ofis:1", "mehmet@example.test"), (200, {"id": "ofis:1", "arsivde": True}))
+        self.assertEqual(ic.ara("tahliyesi")["sonuclar"], [])
+        k = ic.karar_getir("ofis:1")
+        self.assertIn("tahliyesi", k["metin"])  # silinmedi
+        self.assertTrue(k["arsivde"])
+        d = sqlite3.connect(ic.paket_yolu("ofis"))
+        self.assertEqual(d.execute("SELECT arsiv, arsiv_kim FROM ofis_ek WHERE id=1").fetchone(), (1, "mehmet@example.test"))
+        self.assertEqual(d.execute("SELECT COUNT(*) FROM belge").fetchone()[0], 1)
+        d.close()
+        # aynı künye arşivdeyken yeniden eklenmez, arşivde olduğu söylenir
+        kod, g = self.ekle()
+        self.assertEqual((kod, g["arsivde"]), (409, True))
+        self.assertEqual(ic.karar_arsivle("ofis:9", "x")[0], 404)
+
+    def test_metinsiz_yalniz_kunye_kunyeyle_aranir(self):
+        kod, g = ic.karar_ekle({"kunye": ORNEK, "kim": "ayse@example.test"})
+        self.assertEqual(kod, 200)
+        self.assertEqual([x["kimlik"] for x in ic.ara("2023/1234")["sonuclar"]], ["ofis:1"])
+        self.assertTrue(ic.karar_getir("ofis:1")["metinsiz"])
+
+    def test_gecersiz_girdiler(self):
+        self.assertEqual(ic.karar_ekle({"metin": "x", "kim": "a"}), (400, {"kod": "kunye_eksik"}))
+        self.assertEqual(ic.karar_ekle({"kunye": {"esas": "2023/1"}, "kim": "a"}), (400, {"kod": "mahkeme_eksik"}))
+        self.assertEqual(ic.karar_ekle({"kunye": {**ORNEK, "tarih": "32.13.2024"}, "kim": "a"}), (400, {"kod": "tarih_gecersiz"}))
+        self.assertEqual(ic.karar_ekle({"kunye": {**ORNEK, "esas": "abc"}, "kim": "a"}), (400, {"kod": "esas_gecersiz"}))
+        self.assertEqual(ic.karar_ekle({"kunye": ORNEK}), (400, {"kod": "kim_yok"}))
+        self.assertEqual(ic.karar_ekle({"metin": "x" * (ic.OFIS_METIN_SINIRI + 1), "kunye": ORNEK, "kim": "a"}), (400, {"kod": "metin_buyuk"}))
+        self.assertFalse(os.path.exists(ic.paket_yolu("ofis")))
+
+    def test_kaynak_listesi(self):
+        self.hazirla()
+        l = {k["kaynak"]: k for k in ic.kaynak_listesi()}
+        self.assertNotIn("ofis", l)  # ilk karara dek görünmez
+        self.assertTrue(l["yargitay"]["guncellenebilir"])
+        self.assertEqual(l["yargitay"]["karar"], 3)
+        self.assertFalse(l["danistay"]["guncellenebilir"])  # hazır değil
+        self.ekle()
+        self.ekle(kunye={**ORNEK, "karar": "2024/9"})
+        ic.karar_arsivle("ofis:2", "a")
+        l = {k["kaynak"]: k for k in ic.kaynak_listesi()}
+        self.assertEqual((l["ofis"]["karar"], l["ofis"]["son_karar"], l["ofis"]["guncellenebilir"]), (1, "2024-03-12", False))
+        durum = {k["kaynak"]: k for k in ic.durum()}
+        self.assertEqual(durum["ofis"]["indirilen_karar"], 1)
+
+    def test_ofis_indirilmez_ve_kaldirilamaz(self):
+        with self.assertRaises(ValueError):
+            ic.indir("ofis")
+        with self.assertRaises(ValueError):
+            ic.guncelle("ofis")
+
+
+class Guncelleme(Temel):
+    def setUp(self):
+        super().setUp()
+        self.hazirla()
+        yeni = [("yargitay:10", "9. Hukuk Dairesi", "2026/1", "2026/2", "2026-11-20", 2026, "Yeni çıkan karar: haksız fesih ve kıdem tazminatı.")]
+        self.yeni = parquet_yaz(os.path.join(self.kok, "yeni"), "yeni.parquet", yeni)
+        self.liste = [("data/yargitay/x.parquet", 10), ("data/yargitay/yeni.parquet", 10)]
+        self.indirilen = []
+        self.eski = (ic.dosya_listesi, urllib.request.urlretrieve)
+        ic.dosya_listesi = lambda k: self.liste
+
+        def getir(adres, hedef):
+            self.indirilen.append(adres)
+            shutil.copy(self.yeni, hedef)
+
+        urllib.request.urlretrieve = getir
+
+    def tearDown(self):
+        ic.dosya_listesi, urllib.request.urlretrieve = self.eski
+        ic._tv_unut("yargitay")
+        super().tearDown()
+
+    def test_yalniz_yeni_dosya_iner_ve_aranir(self):
+        self.assertEqual(ic.yeni_dosyalar("yargitay", self.liste), [("data/yargitay/yeni.parquet", 10)])
+        self.assertTrue(ic.guncelle("yargitay"))
+        self.assertEqual(len(self.indirilen), 1)
+        self.assertTrue(self.indirilen[0].endswith("data/yargitay/yeni.parquet"))
+        self.assertEqual(ic.IS["yargitay"]["durum"], "hazir")
+        self.assertEqual(sorted(x["kimlik"] for x in ic.ara("haksız fesih")["sonuclar"]), ["yargitay:1", "yargitay:10"])
+        self.assertEqual(ic.karar_sayisi("yargitay"), 4)
+        # ikinci güncelleme yeni bir şey indirmez; kontrol zamanı yazılır
+        ic.guncelle("yargitay")
+        self.assertEqual(len(self.indirilen), 1)
+        self.assertTrue(ic.guncelleme_durumu()["yargitay"]["kontrol"])
+        self.assertEqual(ic.guncelleme_durumu()["yargitay"]["hata"], "")
+
+    def test_hata_kaydedilir_ve_arama_surer(self):
+        def patla(k):
+            raise OSError("ağ yok")
+
+        ic.dosya_listesi = patla
+        ic.guncelle("yargitay")
+        self.assertEqual(ic.IS["yargitay"]["durum"], "hata")
+        self.assertIn("ağ yok", ic.guncelleme_durumu()["yargitay"]["hata"])
+        self.assertNotIn("kontrol", ic.guncelleme_durumu()["yargitay"])  # başarısız kontrol sayılmaz
+        self.assertEqual(len(ic.ara("kira bedelinin")["sonuclar"]), 1)
+
+    def test_gunluk_kontrol_zamani(self):
+        self.assertTrue(ic.guncelleme_gerek("yargitay"))  # hiç kontrol yok
+        ic._guncelleme_yaz("yargitay", kontrol="2026-11-24 10:00:00")
+        simdi = time.mktime(time.strptime("2026-11-25 09:00:00", "%Y-%m-%d %H:%M:%S"))
+        self.assertFalse(ic.guncelleme_gerek("yargitay", simdi))
+        self.assertTrue(ic.guncelleme_gerek("yargitay", simdi + 2 * 3600))
+
+    def test_otomatik_tur_yalniz_zamani_gelenleri_gunceller(self):
+        cagrilan = []
+        self.assertEqual(ic.otomatik_tur(calistir=lambda k: cagrilan.append(k)), ["yargitay"])
+        ic._guncelleme_yaz("yargitay", kontrol=time.strftime("%Y-%m-%d %H:%M:%S"))
+        self.assertEqual(ic.otomatik_tur(calistir=lambda k: cagrilan.append(k)), [])
+        self.assertEqual(cagrilan, ["yargitay"])
+
+    def test_surerken_ikinci_istek_atlanir(self):
+        ic.IS["yargitay"] = {"durum": "guncelleniyor"}
+        self.assertFalse(ic.guncelle("yargitay"))
+
+
+class OfisSunucu(Temel):
+    def setUp(self):
+        super().setUp()
+        self.hazirla()
+        self.s = ic.sunucu_kur("127.0.0.1", 0, token="gizli")
+        self.port = self.s.server_address[1]
+        threading.Thread(target=self.s.serve_forever, daemon=True).start()
+
+    def tearDown(self):
+        self.s.shutdown()
+        ic._tv_unut("ofis")
+        super().tearDown()
+
+    def cagir(self, yontem, yol, govde=None, token="gizli"):
+        r = urllib.request.Request(f"http://127.0.0.1:{self.port}{yol}", data=None if govde is None else json.dumps(govde).encode(), method=yontem, headers={"Authorization": f"Bearer {token}"} if token else {})
+        try:
+            with urllib.request.urlopen(r) as y:
+                return y.status, json.load(y)
+        except urllib.error.HTTPError as e:
+            try:
+                return e.code, json.load(e)
+            finally:
+                e.close()
+
+    def test_karar_ekleme_arsivleme_ve_kaynaklar_uclari(self):
+        g = {"metin": KUNYELER[0][0], "kim": "ayse@example.test", "dosyaNo": "K-1"}
+        self.assertEqual(self.cagir("POST", "/karar?onizle=1", g, token=None)[0], 401)
+        kod, on = self.cagir("POST", "/karar?onizle=1", g)
+        self.assertEqual((kod, on["onizleme"]["kunye"]["karar"]), (200, "2024/567"))
+        self.assertEqual(self.cagir("POST", "/karar", g)[1]["id"], "ofis:1")
+        self.assertEqual(self.cagir("POST", "/karar", g)[0], 409)
+        self.assertEqual(self.cagir("GET", "/ara?q=davac%C4%B1%20vekili")[1]["sonuclar"][0]["kaynak"], "ofis")
+        l = {k["kaynak"]: k for k in self.cagir("GET", "/kaynaklar")[1]["kaynaklar"]}
+        self.assertEqual((l["ofis"]["karar"], l["ofis"]["guncellenebilir"], l["yargitay"]["guncellenebilir"]), (1, False, True))
+        self.assertEqual(self.cagir("GET", "/kaynaklar", token="yanlis")[0], 401)
+        self.assertEqual(self.cagir("POST", "/karar/ofis:1/arsivle", {"kim": "mehmet@example.test"})[0], 200)
+        self.assertEqual(self.cagir("GET", "/ara?q=davac%C4%B1%20vekili")[1]["sonuclar"], [])
+        self.assertEqual(self.cagir("POST", "/karar/ofis:7/arsivle", {})[0], 404)
+
+    def test_ofis_icin_indir_kaldir_guncelle_reddedilir(self):
+        self.cagir("POST", "/karar", {"metin": KUNYELER[0][0], "kim": "a"})
+        self.assertEqual(self.cagir("POST", "/indir", {"kaynak": "ofis"})[0], 400)
+        self.assertEqual(self.cagir("POST", "/kaldir", {"kaynak": "ofis"})[0], 404)
+        self.assertTrue(os.path.exists(ic.paket_yolu("ofis")))
+        self.assertEqual(self.cagir("POST", "/guncelle?kaynak=ofis", {})[1], {"kod": "guncellenemez"})
+        self.assertEqual(self.cagir("POST", "/guncelle?kaynak=danistay", {})[0], 400)
+
+
 if __name__ == "__main__":
     unittest.main()
 

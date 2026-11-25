@@ -1,0 +1,18 @@
+/* Karar ekle (İçtihat) and the Kaynaklar view; "İçtihada ekle" in a dosya's belge list */
+.kk { display: grid; gap: var(--s-3); }
+.kk .seg { justify-self: start; }
+.kk-metin { min-height: 220px; resize: vertical; font: inherit; }
+.kk-dosya { display: grid; gap: var(--s-2); }
+.kk-gizli { display: none; }
+.kk-secili { margin: 0; font-weight: var(--w-600); overflow-wrap: anywhere; }
+.kk-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.kk-ozet { display: grid; gap: var(--s-1); margin: 0; padding: var(--s-3); border-radius: var(--r-ctl); background: var(--fill); color: var(--ink-2); font-size: var(--fs-13); overflow-wrap: anywhere; }
+.kk-uyari { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-ctl); background: var(--fill); }
+.kk-hata { color: var(--bad); margin: 0; }
+.kk-kaynaklar .ls-sag { display: inline-flex; gap: var(--s-1); }
+.dy-bel-dosya { display: flex; align-items: center; min-width: 0; }
+.dy-bel-dosya > .dy-bel-ac { flex: 1; width: auto; }
+.dy-bel-dosya > .bw-menu-d { flex: none; margin-right: var(--s-2); }
+@media (max-width: 599px) {
+  .kk-form { grid-template-columns: minmax(0, 1fr); }
+}

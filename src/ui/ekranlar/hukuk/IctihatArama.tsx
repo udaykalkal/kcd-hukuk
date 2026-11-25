@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Kapsul, ListeSatiri, Pencere } from "../../ds";
-import type { AramaIstegi, IctihatPlug, KararOzeti, KaynakDurumu } from "../../../servis/ictihat";
+import { OFIS_KAYNAGI, type AramaIstegi, type IctihatPlug, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 import { uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 
 const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
@@ -67,10 +67,13 @@ export interface KararBilgisi {
   ad: string;
   metin: string;
   secilen: string;
+  /** Which decision this is: its id in the search service and its source ("ofis" = added by the office). */
+  kimlik: string;
+  kaynak: string;
 }
 
 /** The whole decision: a find-in-text bar (matches highlighted, counted, stepped), a copy-the-citation button and the screen's own actions. */
-function KararGorunumu({ ad, metin, eylemler }: { ad: string; metin: string; eylemler?: (k: KararBilgisi) => ReactNode }) {
+function KararGorunumu({ ad, metin, kimlik, kaynak, eylemler }: { ad: string; metin: string; kimlik: string; kaynak: string; eylemler?: (k: KararBilgisi) => ReactNode }) {
   const [bul, setBul] = useState("");
   const [sira, setSira] = useState(0);
   const [kopyalandi, setKopyalandi] = useState(false);
@@ -118,7 +121,7 @@ function KararGorunumu({ ad, metin, eylemler }: { ad: string; metin: string; eyl
         <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(-1)}>Önceki</button>
         <button type="button" className="btn ghost sm" disabled={!adet} onClick={() => git(1)}>Sonraki</button>
         <button type="button" className="btn sm" onClick={() => void kopyala()}>Künyeyi kopyala</button>
-        {eylemler?.({ ad, metin, secilen })}
+        {eylemler?.({ ad, metin, secilen, kimlik, kaynak })}
         {kopyalandi ? <span className="small" role="status">Kopyalandı</span> : null}
       </div>
       <div ref={govde} className="ic-metin" data-karar-metni="">
@@ -158,7 +161,7 @@ export function IctihatArama({
   const [yilBas, setYilBas] = useState("");
   const [yilSon, setYilSon] = useState("");
   const [sonuc, setSonuc] = useState<KararOzeti[] | null>(null);
-  const [acik, setAcik] = useState<{ ad: string; metin: string } | null>(null);
+  const [acik, setAcik] = useState<{ ad: string; metin: string; kimlik: string; kaynak: string } | null>(null);
   const [aranior, setAraniyor] = useState(false);
   const [gecen, setGecen] = useState(0);
   const [aramaHata, setAramaHata] = useState("");
@@ -226,7 +229,7 @@ export function IctihatArama({
   async function ac(k: KararOzeti) {
     const r = await plug.karar(k.kimlik);
     if (r.ok) {
-      setAcik({ ad: kunye(k, adlar), metin: r.deger.metin });
+      setAcik({ ad: kunye(k, adlar), metin: r.deger.metin, kimlik: k.kimlik, kaynak: k.kaynak });
       setAcmaHata("");
     } else setAcmaHata(hataMetni(r.kod, r.p ?? {}));
   }
@@ -259,7 +262,12 @@ export function IctihatArama({
                   etiket="Kararı aç"
                   baslik={<strong className="ic-kunye">{kunye(k, adlar)}</strong>}
                   alt={k.parca}
-                  sag={k.puan !== undefined ? <Kapsul ton={k.puan >= 80 ? "yaprak" : "tas"} baslik="Bu aramaya uygunluk puanı (100 üzerinden)">{k.puan}</Kapsul> : undefined}
+                  sag={
+                    <>
+                      {k.kaynak === OFIS_KAYNAGI ? <Kapsul ton="gok" baslik="Ofisin kendi eklediği karar">Ofis kararı</Kapsul> : null}
+                      {k.puan !== undefined ? <Kapsul ton={k.puan >= 80 ? "yaprak" : "tas"} baslik="Bu aramaya uygunluk puanı (100 üzerinden)">{k.puan}</Kapsul> : null}
+                    </>
+                  }
                   onClick={() => void ac(k)}
                 />
               ))}
@@ -308,7 +316,7 @@ export function IctihatArama({
                 <strong className="ia-karar-ad">{acik.ad}</strong>
                 <button type="button" className="btn ghost sm" aria-label="Kararı kapat" onClick={() => setAcik(null)}>Kapat</button>
               </header>
-              <KararGorunumu key={acik.ad} ad={acik.ad} metin={acik.metin} {...(eylemler ? { eylemler } : {})} />
+              <KararGorunumu key={acik.kimlik} ad={acik.ad} metin={acik.metin} kimlik={acik.kimlik} kaynak={acik.kaynak} {...(eylemler ? { eylemler } : {})} />
             </section>
           ) : null}
         </div>
@@ -316,7 +324,7 @@ export function IctihatArama({
       <p className="small muted">Veri seti kamuya açık kararlardan derlenmiştir; eksik ya da hatalı kayıt olabilir. Bir kararı kullanmadan önce kaynağından doğrulayın.</p>
       {karar === "pencere" && acik ? (
         <Pencere baslik={acik.ad} onKapat={() => setAcik(null)} boyut="XL">
-          <KararGorunumu ad={acik.ad} metin={acik.metin} {...(eylemler ? { eylemler } : {})} />
+          <KararGorunumu ad={acik.ad} metin={acik.metin} kimlik={acik.kimlik} kaynak={acik.kaynak} {...(eylemler ? { eylemler } : {})} />
         </Pencere>
       ) : null}
     </div>

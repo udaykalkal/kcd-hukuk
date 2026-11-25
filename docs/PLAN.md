@@ -978,7 +978,23 @@ when all eight have an answer and what was found is fixed or listed:
       copies' present data is from the rules, per kind; (3) forms and commands store only the corrected form;
       (4) "Yazım düzeltme" preview and apply on the copies; (5) the import (4a.8 stage 2) calls the same rules and
       its cleaning report lists every change; (6) on the real tables only at cut-over. Part of package 2.
-- [ ] **5.3b Keeping the case-law set current, from the app** (owner, 24.11.2026: "2 new karars from Yargıtay got
+- [~] **5.3b Keeping the case-law set current, from the app** — BUILT 26.11.2026 on `faz5/karar-ekle`, tests green; NOT yet
+      installed on the VM, NOT walked in a browser on the copies. Done: VM (`hizmet/ictihat/ictihat.py`): source `ofis`
+      ("Ofis kararları", same index and search, results marked), `POST /karar[?onizle=1]` (künye read from the header by
+      regexes for Yargıtay / Danıştay / BAM / BİM / AYM, editable; duplicate = same mahkeme+daire+esas+karar refused as
+      `zaten_var`; records who / when / dosya no; searchable at once), `POST /karar/<id>/arsivle` (hidden, kept on disk),
+      `GET /kaynaklar` (count, newest decision, last check, `guncellenebilir`), `POST /guncelle?kaynak=` (only dataset files
+      the package has not taken yet; nothing is deleted) and an automatic pass at start / hourly that updates a source whose
+      last check is over 24 h old, in the background. Only the Hugging Face dataset sources have a fetcher (`guncellenebilir:
+      true`); `ofis` has none and no court site is scraped. Relay: the new routes (members add; yönetici archives / updates),
+      text from a pasted text, a Drive file (the documents' own reading) or a PDF / UDF from the computer (UDF read in the
+      relay; a PDF is converted by Drive once and the copy kept in the reading cache). Page: Hukuk › İçtihat has "Karar ekle"
+      (paste / file from the computer or Drive / künye only → editable künye + duplicate warning → Ekle), "Kaynaklar" (list
+      card, "Şimdi güncelle" for yönetici), the capsule "Ofis kararı", "Aramadan çıkar" for yönetici; in a dosya's Belgeler
+      list a file's ⋯ menu has "İçtihada ekle" (adds to the source and to the dosya's Emsal list; a decision already in the
+      source can be tied to the dosya alone). Install steps: `hizmet/ictihat/KURULUM.md` §3. LEFT: install on the VM; walk
+      the screens in a browser (desktop and narrow); correcting a decision's text after adding (only withdraw + add again
+      for now); the Hukuk › Emsal tab's own "Emsal ekle" button is still disabled. Original text: (owner, 24.11.2026: "2 new karars from Yargıtay got
       added, how to add those to our data set from the app"). Three ways in, all ending in the same index:
       (1) **Otomatik güncelleme**: the case-law machine asks each source nightly for what is newer than its last
       decision and adds only those (no full reload); Hukuk › İçtihat › Kaynaklar shows per source the last decision

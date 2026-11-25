@@ -424,7 +424,7 @@ function sahteDrive() {
       const govde = Buffer.from(init.body).toString("utf8");
       const meta = JSON.parse(/\r\n\r\n(\{.*?\})\r\n--/s.exec(govde)[1]);
       const id = `yeniBelge0000000${++n}`;
-      D[id] = { name: meta.name, mimeType: "application/x-yeni", parents: meta.parents, govde };
+      D[id] = { name: meta.name, mimeType: meta.mimeType ?? "application/x-yeni", parents: meta.parents, govde, ...(meta.mimeType === "application/vnd.google-apps.document" ? { metin: "PDF'den okunan karar metni" } : {}) };
       kayit.yuklenen = [...(kayit.yuklenen ?? []), { id, ad: meta.name, ust: meta.parents[0], tur: init.headers["content-type"].split(";")[0], icerikVar: govde.includes("BELGE İÇERİĞİ") }];
       return j({ id, name: meta.name, mimeType: "application/x-yeni" });
     }
@@ -527,6 +527,60 @@ test("belgeler: yalnız bağlı klasörlerin altı görünür, listelenir, aran�
   // only GET is accepted here, and no DELETE is ever sent to Drive: the program cannot delete a file
   assert.equal((await fetch(`${a.taban}/aktarici/belge/metin?id=belgeGdoc00000001`, { method: "POST", headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } })).status, 405);
   assert.equal(d.kayit.istek.filter((x) => x.startsWith("DELETE")).length, 0);
+  await a.kapat();
+});
+
+test("içtihat karar ekleme: üye ekler (yapıştırılan metin, Drive'daki ya da bilgisayardaki dosya), kim kaydedilir; geri çekme ve güncelleme yalnız yönetici; hiçbir şey silinmez", async () => {
+  const d = sahteDrive();
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    if (!String(adres).startsWith("http://ictihat.ic")) return d.getir(adres, init);
+    giden.push({ adres: String(adres), yontem: init.method ?? "GET", govde: init.body ? JSON.parse(Buffer.from(init.body).toString("utf8")) : null });
+    if (String(adres).includes("onizle=1")) return new Response(JSON.stringify({ onizleme: { kunye: { esas: "2022/5678" }, ozet: "özet" } }));
+    return new Response(JSON.stringify({ id: "ofis:1" }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ictihatAdres: "http://ictihat.ic:8765", ictihatAnahtari: "gizli" }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const gonder = async (yol, govde, kim = "uye@example.test") => {
+    const y = await fetch(a.taban + yol, { method: "POST", headers: kim ? h(kim) : { origin: "http://localhost:0" }, body: JSON.stringify(govde) });
+    return { durum: y.status, g: await y.json() };
+  };
+  assert.equal((await gonder("/aktarici/ictihat/karar", {}, null)).durum, 401);
+  // pasted text: the relay says who sent it, whatever the page claims
+  const yapistirilan = await gonder("/aktarici/ictihat/karar?onizle=1", { metin: "Yargıtay 3. Hukuk Dairesi 2022/5678 E.", dosyaNo: "K-1", kim: "baskasi@example.test" });
+  assert.equal(yapistirilan.durum, 200);
+  assert.deepEqual(giden.at(-1).govde, { metin: "Yargıtay 3. Hukuk Dairesi 2022/5678 E.", kunye: {}, dosyaNo: "K-1", kim: "uye@example.test" });
+  assert.equal(giden.at(-1).adres, "http://ictihat.ic:8765/karar?onizle=1");
+  assert.equal("metin" in yapistirilan.g, false);
+  // a file already in the office's Drive (read the way documents are read); the text is handed back for the page to add
+  const drivedan = await gonder("/aktarici/ictihat/karar?onizle=1", { dosyaId: "belgeGdoc00000001" });
+  assert.equal(giden.at(-1).govde.metin, "Cevap dilekçesi metni");
+  assert.equal(drivedan.g.metin, "Cevap dilekçesi metni");
+  assert.deepEqual((await gonder("/aktarici/ictihat/karar?onizle=1", { dosyaId: "ozelBelge00000001" })).g, { kod: "izin_yok" });
+  assert.deepEqual((await gonder("/aktarici/ictihat/karar?onizle=1", { dosyaId: "belgeBos000000001" })).g, { kod: "okunamadi" });
+  // a .udf from the computer is read here; a PDF is converted by Drive once and the copy is kept
+  const udf = zipYap("content.xml", "<content><![CDATA[Tensip zaptı]]></content>", true);
+  await gonder("/aktarici/ictihat/karar?onizle=1", { dosya: { ad: "karar.udf", mime: "application/octet-stream", icerik: udf.toString("base64") } });
+  assert.equal(giden.at(-1).govde.metin, "Tensip zaptı");
+  const pdf = { ad: "karar.pdf", mime: "application/pdf", icerik: Buffer.from("%PDF-1.4 sahte").toString("base64") };
+  const birinci = await gonder("/aktarici/ictihat/karar?onizle=1", { dosya: pdf });
+  assert.equal(birinci.g.metin, "PDF'den okunan karar metni");
+  await gonder("/aktarici/ictihat/karar", { dosya: pdf, kunye: { esas: "2022/5678" } });
+  assert.equal(d.kayit.yuklenen.length, 1);
+  assert.deepEqual(giden.at(-1).govde.kunye, { esas: "2022/5678" });
+  // withdrawing a decision and updating a source are the yönetici's
+  assert.equal((await gonder("/aktarici/ictihat/karar/ofis:1/arsivle", { kim: "x" })).durum, 403);
+  assert.equal((await gonder("/aktarici/ictihat/guncelle?kaynak=yargitay", {})).durum, 403);
+  assert.equal((await gonder("/aktarici/ictihat/karar/ofis:1/arsivle", {}, "sahip@example.test")).durum, 200);
+  assert.equal(giden.at(-1).adres, "http://ictihat.ic:8765/karar/ofis:1/arsivle");
+  assert.equal((await gonder("/aktarici/ictihat/guncelle?kaynak=yargitay", {}, "sahip@example.test")).durum, 200);
+  assert.equal(giden.at(-1).adres, "http://ictihat.ic:8765/guncelle?kaynak=yargitay");
+  const k = await fetch(a.taban + "/aktarici/ictihat/kaynaklar", { headers: cerez("uye@example.test") });
+  assert.equal(k.status, 200);
+  assert.equal(giden.at(-1).adres, "http://ictihat.ic:8765/kaynaklar");
+  assert.equal((await fetch(a.taban + "/aktarici/ictihat/karar/ofis:1/sil", { method: "POST", headers: h("sahip@example.test"), body: "{}" })).status, 404);
+  assert.equal(d.kayit.istek.some((x) => x.startsWith("DELETE")), false);
+  assert.deepEqual(d.kayit.silinen, []);
   await a.kapat();
 });
 
