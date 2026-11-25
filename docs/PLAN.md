@@ -618,7 +618,14 @@ when all eight have an answer and what was found is fixed or listed:
       0 broken links, 0 duplicate numbers, the three short lists filled (7 open görev, 3 hearings without a result).
       Faults found reading the report, with the helper: 204 hearings skipped because of their long record numbers;
       ~2,000 questions that are only a lawyer's first name; company-name rules; no anlaşma or taksit came through;
-      the report needs grouping. Next: preview again, then write to `deneme` on the live site and compare counts.
+      the report needs grouping. **Written 25.11.2026:** after three rounds of fixes the preview gives 2,522 records, 0
+      skipped rows, 0 broken links, 0 duplicate numbers, 366 real questions; all 2,522 were written to `deneme` on the
+      live site and every kind's count in the database equals the preview's (dosya 737, masraf 745, tahsilat 391,
+      duruşma 275, müvekkil 246, etkinlik 71, görev 21 …). Five records read back: typed, linked and traceable to their
+      cell. Open: the day's write counter lives in the relay's memory and starts again when the service restarts
+      (make it durable before the real import); a tahsilat read back without a date (check the column); the 366
+      questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
+      check the real tables; then stage 3: the program reading the database.
 - [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
       forms and commands, "Yazım düzeltme" in Ayarlar › Bağlantı ve durum). On the copies the scan proposes 3,072
       corrections and 253 questions; two were applied and written; the form note shows the corrected form. After the
@@ -827,6 +834,12 @@ when all eight have an answer and what was found is fixed or listed:
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
+- [ ] **5.12b Ayarlar, rebuilt** (owner, 25.11.2026, on the import report: "ayarlar looks like a mess"). Ayarlar holds
+      settings only, grouped as a lawyer thinks of them (Ben · Büro ve ekip · Asistan ve anahtarlar · Takvim ve
+      Drive · Veri), each group one short page. Long tools leave the page: "Yazım düzeltme" and "Veritabanına aktarım"
+      become one line each with a state and a button that opens the tool in its own window (counts as cards, the
+      report in tabs: Özet · Düzeltmeler · Karar bekleyenler · Kısa listeler, each list searchable, 50 a page).
+      Yönetici-only tools sit under one "Yönetim" heading that others do not see.
 - [~] **5.5b Dosyalar list, second pass** — built and published 25.11.2026; walked on the copies at desktop and phone
       width (filters behind "Filtreler" with counts, chips, saved views, sort, the address keeps the state, empty state).
       With the helper: counts per tab, one line per lawyer, the search box's own line on a phone. Original task: (owner, 24.11.2026: "the filter takes so much of the screen"). Filters fold
