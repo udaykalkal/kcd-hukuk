@@ -7,7 +7,6 @@ const YASAKLI = [/bu okumada/i, /yazma kapalı/i, /hücre yazmaz/i, /iskelet/i, 
 
 /** Files that may still carry a banned phrase, each with the reason. Remove the entry when the text is changed. */
 const IZIN: Record<string, string> = {
-  "src/ui/app/Giris.tsx": "obsolete e-posta/şifre gate of the fake build only (owner: do not touch); never shown in the live office",
 };
 
 function dosyalar(klasor: string): string[] {
