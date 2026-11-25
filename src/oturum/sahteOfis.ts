@@ -3,6 +3,7 @@ import type { SahteSheets } from "../google/sheets.sahte";
 import baglanti from "./sahteBaglanti.json";
 import veri from "./sahteOfis.json";
 import maliKatman from "./sahteMali.json";
+import vitrinKatman from "./sahteVitrin.json";
 
 interface SahteDosyaTanimi {
   ad: string;
@@ -34,11 +35,43 @@ function maliKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>): Rec
   return cikti;
 }
 
+/** "@+N" is the day N days from `bugun` as GG.AA.YYYY, "@@+N" the same as YYYY-AA-GG (the way the program writes a task's date). */
+function vitrinTarihi(deger: string, bugun: Date): string {
+  const m = /^(@@?)([+-]\d+)$/.exec(deger);
+  if (!m) return deger;
+  const g = new Date(bugun.getFullYear(), bugun.getMonth(), bugun.getDate() + Number(m[2]));
+  const iki = (n: number) => String(n).padStart(2, "0");
+  return m[1] === "@@" ? `${g.getFullYear()}-${iki(g.getMonth() + 1)}-${iki(g.getDate())}` : `${iki(g.getDate())}.${iki(g.getMonth() + 1)}.${g.getFullYear()}`;
+}
+
+/**
+ * The show layer (`sahteVitrin.json`, `?sahte=vitrin` only): more files, a week of hearings, tasks, a meeting and deadlines dated from
+ * today, so every screen has something to look at. A tab that has only its key heading gets the headings its rows use.
+ */
+function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bugun: Date): Record<string, Deger[][]> {
+  const katman = (vitrinKatman as MaliKatmani)[id];
+  if (!katman) return sekmeler;
+  const cikti = { ...sekmeler };
+  for (const [sekme, satirlar] of Object.entries(katman)) {
+    const g = sekmeler[sekme];
+    if (!g?.[0]) continue;
+    const baslik = [...g[0]];
+    for (const r of satirlar) for (const b of Object.keys(r)) if (!baslik.includes(b)) baslik.push(b);
+    const eski = g.slice(1).map((r) => baslik.map((_, i) => r[i] ?? ""));
+    cikti[sekme] = [baslik, ...eski, ...satirlar.map((r) => baslik.map((b) => vitrinTarihi(r[String(b)] ?? "", bugun)))];
+  }
+  return cikti;
+}
+
 /** Fills a fake Sheets plug with the connection file, the six office workbooks and the login workbook. */
-/** `haric` leaves some files out, to test a file Google cannot find; `mali` adds the money layer (the browser build has it, the tests ask for it). */
-export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali = false): void {
+/** `haric` leaves some files out, to test a file Google cannot find; `mali` adds the money layer (the browser build has it, the tests ask for it); `vitrin` (today) adds the show layer. */
+export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali = false, vitrin?: Date): void {
   f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", baglanti as unknown as Record<string, Deger[][]>);
-  for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) if (!haric.includes(id)) f.dosyaKur(id, d.ad, mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler, { sekmeIdleri: d.idler });
+  for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) {
+    if (haric.includes(id)) continue;
+    const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;
+    f.dosyaKur(id, d.ad, vitrin ? vitrinKatmaniUygula(id, sekmeler, vitrin) : sekmeler, { sekmeIdleri: d.idler });
+  }
 }
 
 /** Puts the money layer into an office that is already made: the müvekkil, Gelir and Masraf files are made again with it. */
