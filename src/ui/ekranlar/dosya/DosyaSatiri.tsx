@@ -1,17 +1,15 @@
 import { Fragment, type ReactNode } from "react";
-import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
-import { basHarf, durumTonu, sonrakiBilgi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
+import { asamaMetni, basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import type { Sekme } from "./listeAdres";
 
 /** The rows of the Dosyalar list: one look for a dosya or a müvekkil wherever it is listed (the list, a client's page). */
 
-export const SEKME_TON: Record<Exclude<Sekme, "Müvekkiller">, { ton: Ton; ikon: IkonAd }> = {
-  Davalar: { ton: "deniz", ikon: "scale" },
-  İcra: { ton: "kum", ikon: "coins" },
-  Soruşturma: { ton: "gul", ikon: "search" },
-  Arabuluculuk: { ton: "yaprak", ikon: "users" },
-};
+/** The tone of each kind of dosya: the 4 px edge of its row (Gül is arabuluculuk everywhere). */
+export const SEKME_TON: Record<Sekme, Ton> = { Davalar: "deniz", İcra: "kum", Soruşturma: "yaprak", Arabuluculuk: "gul" };
+
+/** What the "sonraki" cell is on each kind of dosya. */
+const OGE_ETIKET: Record<Sekme, string> = { Davalar: "Duruşma", İcra: "Teslim", Soruşturma: "", Arabuluculuk: "Toplantı" };
 
 export function Baglanti({ r, muvekkil, className, children }: { r: Satir; muvekkil: boolean; className: string; children: ReactNode }) {
   const no = r.kayit;
@@ -44,90 +42,84 @@ export function Rozet({ ad }: { ad: string | undefined }) {
   return <span className="dl2-rozet" title={ad}>{/\s/.test(ad.trim()) || ad.trim().length > 4 ? basHarf(ad) : ad.trim()}</span>;
 }
 
-export function Tarih({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
-  const s = sonrakiBilgi(r.sonraki, bugunIso);
-  if (s.ton === "yok") return <span className="dl2-tarih dl2-yok">{sekme === "İcra" ? "—" : "Duruşma yok"}</span>;
-  return (
-    <span className="dl2-tarih">
-      <span className={`dl2-ana dl2-s-${s.ton}`}>{s.ana}</span>
-      {s.alt ? <span className="dl2-alt">{s.alt}</span> : null}
-    </span>
-  );
-}
-
-export function Ayrinti({ r }: { r: Satir }) {
-  return (
-    <span className="dl2-l3">
-      {r.asama ? <span>Aşama: {r.asama}</span> : null}
-      {r.sureli ? <span className="dl2-sure">Süre: {r.sureli}</span> : null}
-      {r.buro ? <span>{r.buro}</span> : null}
-    </span>
-  );
-}
-
-export function Baslik({ r }: { r: Satir }) {
-  return <span className="dl2-l1">{tarafKisa(r.muvekkil ?? "")}{r.konu ? ` — ${r.konu}` : ""}</span>;
-}
-
-export function Orta({ r }: { r: Satir }) {
-  return <span className="dl2-l2"><Ayrik parcalar={[r.karsi ? `Karşı taraf: ${tarafKisa(r.karsi)}` : "", gorunenMahkeme(r.merci ?? ""), r.esas, r.kayit]} /></span>;
-}
-
 export function Kutu({ ton, ikon }: { ton: Ton; ikon: IkonAd }) {
   return <span className={`dl2-kutu dl2-t-${ton}`}><Ikon ad={ikon} /></span>;
 }
 
-/** "03.12 14:00 duruşma": the next hearing in one short line; past dates take the danger tone. */
-export function TarihSatiri({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
-  const s = sonrakiBilgi(r.sonraki, bugunIso);
-  if (s.ton === "yok") return null;
-  if (s.iso === null || s.gun === null) return <span className="dl2-ts dl2-s-normal">{s.ana}</span>;
-  if (s.ton === "bekliyor") return <span className="dl2-ts dl2-s-bekliyor" title={s.alt}>{s.ana}</span>;
-  const saat = /(\d{1,2}:\d{2})/.exec(r.sonraki ?? "")?.[1];
-  const gun = s.gun === 0 ? "Bugün" : s.gun === 1 ? "Yarın" : `${s.iso.slice(8, 10)}.${s.iso.slice(5, 7)}`;
-  const metin = `${gun}${saat ? ` ${saat}` : ""}${sekme === "Davalar" ? " duruşma" : ""}`;
-  return <span className={`dl2-ts dl2-s-${s.ton}`} title={s.alt}>{metin}</span>;
+/** The next thing on a dosya in its kind's tone: "Duruşma 30 Kas 11:00", "Süre 9 Ara", "Sonuç bekleniyor" with "bugün 10:35" under it. */
+function Oge({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
+  const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
+  if (!o.ana) return null;
+  return (
+    <span className={`dd-oge dd-t-${o.ton}`}>
+      <span className="dd-oge-ana">{o.ana}</span>
+      {o.alt ? <span className="dd-oge-alt">{o.alt}</span> : null}
+    </span>
+  );
 }
 
-export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Exclude<Sekme, "Müvekkiller">; bugunIso: string }) {
-  const t = SEKME_TON[sekme];
+/** Durum only when the dosya is not simply running, then the stage, then the person in charge. */
+function Etiketler({ r }: { r: Satir }) {
+  const asama = asamaMetni(r.asama);
   return (
-    <Baglanti r={r} muvekkil={false} className="dl2-satir">
-      <Kutu ton={t.ton} ikon={t.ikon} />
-      <span className="dl2-orta"><Baslik r={r} /><Orta r={r} /></span>
-      <span className="dl2-sag">
-        <Hap durum={r.durum} />
-        <Rozet ad={r.sorumlu} />
-        {r.sureli ? <span className="dl2-ts dl2-sure">Süre: {r.sureli}</span> : null}
-        <TarihSatiri r={r} sekme={sekme} bugunIso={bugunIso} />
+    <span className="dd-etiket">
+      {derdestMi(r.durum) ? null : <Hap durum={r.durum} />}
+      {asama ? <span className="dl2-pill dl2-t-tas" title={`Aşama: ${asama}`}>{asama}</span> : null}
+      <Rozet ad={r.sorumlu} />
+    </span>
+  );
+}
+
+function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
+  return (
+    <span className="dd-sag">
+      <Etiketler r={r} />
+      <Oge r={r} sekme={sekme} zaman={zaman} />
+      {r.kayit ? <span className="dd-no num">{r.kayit}</span> : null}
+    </span>
+  );
+}
+
+/** `bugunIso` carries the hour when the page has it ("2026-11-25T15:00"), so a hearing that has passed waits for its result. */
+export function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
+  return (
+    <Baglanti r={r} muvekkil={false} className={`dd-satir dd-k-${SEKME_TON[sekme]}`}>
+      <span className="dd-orta">
+        <span className="dd-l1"><span className="dd-ad">{dosyaBasligi(r)}</span></span>
+        <span className="dd-l2"><Ayrik parcalar={dosyaAltSatiri(r)} /></span>
       </span>
+      <Sag r={r} sekme={sekme} zaman={bugunIso} />
     </Baglanti>
   );
 }
 
-export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Exclude<Sekme, "Müvekkiller">; bugunIso: string }) {
-  const t = SEKME_TON[sekme];
+export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
   return (
-    <Baglanti r={r} muvekkil={false} className="dl2-kart">
-      <span className="dl2-kart-ust"><Kutu ton={t.ton} ikon={t.ikon} /><Hap durum={r.durum} /><span className="dl2-bosluk" /><Rozet ad={r.sorumlu} /></span>
-      <Baslik r={r} />
-      <Orta r={r} />
-      <Ayrinti r={r} />
-      <Tarih r={r} sekme={sekme} bugunIso={bugunIso} />
+    <Baglanti r={r} muvekkil={false} className={`dd-kart dd-k-${SEKME_TON[sekme]}`}>
+      <span className="dd-l1"><span className="dd-ad">{dosyaBasligi(r)}</span></span>
+      <span className="dd-l2"><Ayrik parcalar={dosyaAltSatiri(r)} /></span>
+      <Sag r={r} sekme={sekme} zaman={bugunIso} />
     </Baglanti>
   );
 }
 
-export function MuvekkilSatiri({ r }: { r: Satir }) {
+/** A client: name and a person or building icon over "5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)". */
+export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
+  const alt = muvekkilAltMetni(r, zaman);
+  const durum = (r.durum ?? "").trim();
   return (
-    <Baglanti r={r} muvekkil className="dl2-satir dl2-mv">
-      <Kutu ton="gok" ikon="user" />
-      <span className="dl2-orta">
-        <span className="dl2-l1">{r.ad}</span>
-        <span className="dl2-l2"><Ayrik parcalar={[r.tur, r.telefon, r.eposta]} /></span>
-        <span className="dl2-l3"><span>Derdest {r.derdest ?? ""} · Toplam {r.toplam ?? ""}</span></span>
+    <Baglanti r={r} muvekkil className="dd-satir dd-k-gok">
+      <span className="dd-orta">
+        <span className="dd-l1"><Ikon ad={tuzelMi(r.tur) ? "building" : "user"} /><span className="dd-ad">{muvekkilAdi(r)}</span></span>
+        <span className="dd-l2">{alt}</span>
       </span>
-      <span className="dl2-sag"><Hap durum={r.durum} /><Rozet ad={r.sorumlu} /></span>
+      <span className="dd-sag">
+        <span className="dd-etiket">
+          {durum && durum.toLocaleLowerCase("tr") !== "aktif" ? <Hap durum={durum} /> : null}
+          <Rozet ad={r.sorumlu} />
+        </span>
+        {r.kayit ? <span className="dd-no num">{r.kayit}</span> : null}
+      </span>
     </Baglanti>
   );
 }

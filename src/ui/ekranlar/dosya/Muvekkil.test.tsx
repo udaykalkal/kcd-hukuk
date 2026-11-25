@@ -173,7 +173,7 @@ describe("Müvekkil page: tabs", () => {
     const suren = screen.getByRole("region", { name: "Süren dosyalar" });
     const satir = within(suren).getByText("D-0001").closest("a") as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
-    expect(within(satir).getByText("Derdest").className).toContain("dl2-t-");
+    expect(satir.className).toContain("dd-k-deniz");
     expect(within(screen.getByRole("region", { name: "Kapanan" })).getByText("D-0002")).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Kanun yolunda" })).toBeNull();
     expect(screen.queryByText("D-0003")).toBeNull();

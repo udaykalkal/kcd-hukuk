@@ -14,6 +14,7 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.mi
 const AXE_SAYFALARI = [
   ["#bugun", /İyi günler/],
   ["#dosyalar", /Dosyalar/],
+  ["#muvekkiller", /Müvekkiller/],
   ["#dosyalar?k=D-0001", /D-0001/],
   ["#takvim", /Takvim/],
   ["#mali", /Mali/],

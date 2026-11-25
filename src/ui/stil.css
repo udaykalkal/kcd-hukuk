@@ -13,6 +13,7 @@
 @import "./gorunum/ara.css";
 @import "./gorunum/muvekkil.css";
 @import "./gorunum/dosya.css";
+@import "./gorunum/dosyalar.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }

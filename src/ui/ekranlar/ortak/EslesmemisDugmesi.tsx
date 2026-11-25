@@ -33,7 +33,7 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
           {ad.dugme} <span className="chip warn es-sayi">{sayi}</span>
         </button>
       ) : (
-        <span className="small muted">{ad.temiz}</span>
+        <span className="small muted es-temiz">{ad.temiz}</span>
       )}
       {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
