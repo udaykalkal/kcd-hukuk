@@ -19,6 +19,12 @@ const TURLER: readonly Tur[] = [
   { kol: "masraflar", alan: "muvekkil", tek: true },
 ];
 
+/** The pairs a person rejected ("Yanlış — ayır", the AYARLAR key `eslesmeReddedilen`): the program-side list and the import read the same key. */
+const reddedilenAyari = (g: AktarimGirdisi): string[] => {
+  const d = g.baglanti.ayarlar.eslesmeReddedilen;
+  return Array.isArray(d) ? d.filter((x): x is string => typeof x === "string") : [];
+};
+
 const baglariOku = (r: Kayit, t: Tur): string[] => (t.tek ? (typeof r[t.alan] === "string" ? [r[t.alan] as string] : []) : Array.isArray(r[t.alan]) ? (r[t.alan] as string[]) : []);
 const baglaYaz = (r: Kayit, t: Tur, id: string): void => {
   r[t.alan] = t.tek ? id : [id];
@@ -31,7 +37,6 @@ const baglaYaz = (r: Kayit, t: Tur, id: string): void => {
  * created and no suggestion is applied. Then every other kind gets `muvekkiller` from its dosya or its text.
  */
 export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topla: Toplayici): void {
-  void g;
   const muvekkiller = (k.muvekkiller ??= []);
   const dosyalar = k.dosyalar ?? [];
   const dosyaIdx = new Map(dosyalar.map((d) => [d.id, d]));
@@ -91,7 +96,7 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
     if (t.kol === "dosyalar") tarafKur();
   }
   // the rows the program ties by itself: money rows whose typed name is unambiguous (docs/VERITABANI.md §8.2d); the rest get a suggestion
-  const kesin = kesinBaglamKur(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", digerAdlar: [...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string"), aktif: !/^(pasif|silindi|emekli|birle[sş]tirildi)/i.test(typeof m.durum === "string" ? m.durum.trim() : "") })), ciftBaglantisi(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" }))));
+  const kesin = kesinBaglamKur(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", digerAdlar: [...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string"), aktif: !/^(pasif|silindi|emekli|birle[sş]tirildi)/i.test(typeof m.durum === "string" ? m.durum.trim() : "") })), ciftBaglantisi(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" }))), reddedilenAyari(g));
   for (const { r, etiket, t } of bekleyen) {
     if (t.kol === "dosyalar" || etiket === "") continue;
     const kes = kesinEslesme(etiket, kesin);

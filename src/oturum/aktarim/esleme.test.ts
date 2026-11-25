@@ -116,6 +116,15 @@ describe("1 · money rows are tied only when it is certain", () => {
   });
 });
 
+describe("1a · a pair a person rejected is not tied by the import either", () => {
+  it("the key eslesmeReddedilen of the connection file is passed to the rule", () => {
+    const r = kos(HEPSI, { baglanti: { burolar: [], ayarlar: { eslesmeReddedilen: ["aps|M-0010"] }, numaralar: {} } });
+    expect(bul(r, "tahsilatlar", "T-0008")).toMatchObject({ muvekkilEslesme: "yok" });
+    expect(bul(r, "tahsilatlar", "T-0008")?.muvekkil).toBeUndefined();
+    expect(bul(r, "tahsilatlar", "T-0008")?.eslesme).toBeUndefined();
+  });
+});
+
 describe("1b · the report of what stayed eşleşmemiş", () => {
   const e = s.rapor.eslesmemis;
   it("per kind, grouped by the typed name, the biggest total first", () => {
