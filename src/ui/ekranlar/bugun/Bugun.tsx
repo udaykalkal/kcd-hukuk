@@ -1,21 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { bugunuBol, gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
+import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, nounlar, type Satir } from "../../../alan/bugun/sorgular";
+import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
-import { useOturum, useSorgu } from "../../kancalar";
+import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 
-const GUN_ADI = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
-const AY_ADI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 const SAYFA_ESIK = 50;
 const GUNDEM_SINIR = 12;
 
-const gunNo = (iso: string): number => Number(iso.slice(8, 10));
-const ayAdi = (iso: string): string => AY_ADI[Number(iso.slice(5, 7)) - 1] ?? "";
-const haftaGunu = (iso: string): number => new Date(`${iso}T12:00:00Z`).getUTCDay();
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 
 function aralik(a: string, b: string): string {
@@ -58,19 +54,19 @@ type Gazete =
  * The morning page: what I have today and in the next two weeks (durusma, süre, meeting, görev), what is overdue, and
  * on the right the day's Resmî Gazete titles. It owns no command; a görev is ticked with the görev slice's command.
  */
-/** How many overdue rows show before "Tümünü göster". */
-const GECIKEN_ILK = 5;
-/** Titles about the laws and work of a law office: shown before the rest of the day's gazette. */
-const ONCELIKLI = /muhakeme|icra|iflas|avukat|baro|noter|hâkim|savcı|yargı|adalet|arabulucu|tebligat|harç|iş kanunu|borçlar|ticaret kanunu|tüketici|kira|infaz|ceza|vergi usul|kişisel veri|anayasa mahkemesi/i;
+/** How many overdue rows show before "N daha". */
+const GECIKEN_ILK = 3;
 
 export function Bugun({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
+  const yonetici = useYonetici();
   const [filtre, setFiltre] = useState<"benim" | "herkes">(tercihOku);
   const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
   const [eskiAcik, setEskiAcik] = useState(false);
-  // the overdue list never pushes today off the screen: five rows, the rest on request
+  // the overdue list never pushes today off the screen: three rows, the rest on request
   const [gecikenAcik, setGecikenAcik] = useState(false);
+  const [gozdenAcik, setGozdenAcik] = useState(false);
   const [eskiSayi, setEskiSayi] = useState(SAYFA_ESIK);
   const [gazete, setGazete] = useState<Gazete>({ faz: "okunuyor" });
   // what was finished on this page stays on it, struck through, until the page is left; then it leaves the open lists
@@ -113,16 +109,15 @@ export function Bugun({ simdi }: { simdi: Date }) {
     return (
       <div className="page bugun">
         <div className="page-h"><div className="grow"><h2>İyi günler</h2><p>Tablolara bağlanın ve kim olduğunuzu seçin.</p></div></div>
-        <div className="tiles">
-          {["Bugün", "Bu hafta", "Süre · 14 gün", "Geciken"].map((ad) => (
-            <a className="tile" href="#bugun" key={ad}><span className="n num">—</span><span className="tl-txt"><span className="eyebrow">{ad}</span></span></a>
+        <div className="bg-kartlar bg-kartlar-4">
+          {["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"].map((ad) => (
+            <a className="bg-kart" href="#bugun" key={ad}><span className="eyebrow">{ad}</span><span className="bg-k-sayi"><span className="n num">—</span></span></a>
           ))}
         </div>
       </div>
     );
   }
 
-  const s = selamlama(veri, p);
   const h = ikiHafta(veri, p);
   const eskiler = gelenKutusu(veri, p).filter((x) => x.tur === "sonuc");
   // a day whose only row was finished here stays on the page, with that row struck through
@@ -146,16 +141,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
   }
   bosKapat();
 
-  const gundemSirali =
-    gazete.faz === "hazir"
-      ? gazete.maddeler
-          // what a law office reads first: court decisions, then changes to the laws it works with every day. A title is
-          // not tied to single dosyalar here: matching a word of the title to a dosya's subject named cases that had
-          // nothing to do with it.
-          .map((m, i) => ({ m, i, sira: m.bolum === "Yargı" ? 0 : ONCELIKLI.test(m.baslik) ? 1 : 2 }))
-          .sort((a, b) => a.sira - b.sira || a.i - b.i)
-          .slice(0, GUNDEM_SINIR)
-      : [];
+  // what the office's practice areas make relevant, by the one function Hukuk › Gündem also uses
+  const gundemSirali = gazete.faz === "hazir" ? gundemSirala(gazete.maddeler).filter((x) => x.ilgili).slice(0, GUNDEM_SINIR).map((x) => x.madde) : [];
 
   const hatirla = (x: Satir, bolum: string, sira: number) => (r: EylemSonucu) =>
     setYapilan((m) => {
@@ -172,16 +159,17 @@ export function Bugun({ simdi }: { simdi: Date }) {
   };
 
   function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0) {
-    const geciken = bolum === "geciken";
+    const ince = bolum === "geciken" || bolum === "gozden";
+    // pink only for a süre whose last day is today or past
+    const sureAcil = x.tur === "sure" && (ince || bolum === gunIso);
     const baslik = x.dosya ? <a className="bg-t bg-bag" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>{x.baslik}</a> : <span className="bg-t">{x.baslik}</span>;
     return (
-      <li key={`${x.tur}-${x.kayitNo}`} className={`bg-row${x.dosya ? " bg-link" : ""}${yapildi ? " ke-bitti-satir" : ""}`}>
-        <span className="bg-saat num">{x.saat || "—"}</span>
+      <li key={`${x.tur}-${x.kayitNo}`} className={`bg-row${x.dosya ? " bg-link" : ""}${ince ? " bg-ince" : ""}${sureAcil ? " bg-sure-acil" : ""}${yapildi ? " ke-bitti-satir" : ""}`}>
+        {ince ? null : <span className="bg-saat num">{x.saat || "—"}</span>}
         <span className={`bg-tur tur-chip ${x.tur}`}>{TUR_ETIKET[x.tur]}</span>
         <span className="bg-main">{baslik}{x.alt || yapildi ? <span className="bg-alt">{yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt}</span> : null}</span>
         <span className="bg-end">
           {filtre === "herkes" && x.sorumlu ? <span className="bg-kim" title={x.sorumlu}>{bas(x.sorumlu)}</span> : null}
-          {geciken && x.dosya ? <a className="btn ghost sm bg-ust" href={`#dosyalar?k=${encodeURIComponent(x.dosya)}`}>Dosyayı aç</a> : null}
           <KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />
         </span>
       </li>
@@ -201,54 +189,63 @@ export function Bugun({ simdi }: { simdi: Date }) {
       <>
         <h4 className="bg-alt-baslik bg-bekliyor">Sonuç bekleniyor</h4>
         {goster(bek)}
-        {sirada.length > 0 ? <h4 className="bg-alt-baslik">Sırada</h4> : null}
+        <h4 className={`bg-alt-baslik${sirada.length === 0 ? " bg-sakin" : ""}`}>{sirada.length > 0 ? "Sırada" : "Sırada · bugün başka kayıt yok"}</h4>
         {sirada.length > 0 ? goster(sirada) : null}
       </>
     );
   }
 
-  const kutular = [
-    { ad: "Bugün", sayi: h.sayilar.bugun, alt: "kayıt", git: dolu[0]?.gun === gunIso ? `bg-gun-${gunIso}` : "bg-ajanda", ton: "" },
-    { ad: "Bu hafta", sayi: h.sayilar.buHafta, alt: "kayıt", git: "bg-ajanda", ton: "" },
-    { ad: "Süre · 14 gün", sayi: h.sayilar.sure14, alt: "açık süre", git: "bg-ajanda", ton: "" },
-    { ad: "Geciken", sayi: h.sayilar.geciken, alt: "süre ve görev", git: h.sayilar.geciken > 0 ? "bg-geciken" : "bg-ajanda", ton: h.sayilar.geciken > 0 ? " bad" : "" },
-  ];
+  const kartlar = bugunKartlari(h);
 
   return (
     <div className="page bugun">
       <div className="page-h">
         <div className="grow">
-          <h2>İyi günler, {s.ad}</h2>
-          <p>{s.tarihUzun}</p>
+          <h2>İyi günler, {veri.ad}</h2>
+          <p>{gunOzeti(h)}</p>
         </div>
         <div className="seg" role="group" aria-label="Kimin işleri">
           <button type="button" aria-pressed={filtre === "benim"} onClick={() => secimDegis("benim")}>Benim</button>
           <button type="button" aria-pressed={filtre === "herkes"} onClick={() => secimDegis("herkes")}>Herkes</button>
         </div>
       </div>
-      <div className="tiles">
-        {kutular.map((t) => (
-          <button type="button" className={`tile bg-tile${t.ton}`} key={t.ad} onClick={() => kaydir(t.git)}>
-            <span className="n num">{t.sayi}</span>
-            <span className="tl-txt"><span className="eyebrow">{t.ad}</span><span className="s">{t.alt}</span></span>
-          </button>
-        ))}
-      </div>
+      {kartlar.length > 0 ? (
+        <div className={`bg-kartlar bg-kartlar-${kartlar.length}`}>
+          {kartlar.map((k) => (
+            <button type="button" className={`bg-kart${k.acil ? " bad" : ""}`} key={k.id} onClick={() => kaydir(k.git)}>
+              <span className="eyebrow">{k.ad}</span>
+              <span className="bg-k-sayi"><span className="n num">{k.sayi}</span>{k.birim ? <span className="bg-k-birim">{k.birim}</span> : null}</span>
+              {k.alt ? <span className="bg-k-alt" title={k.alt}>{k.alt}</span> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="bg-cols">
         <div className="bg-sol" id="bg-ajanda">
           {h.geciken.length > 0 || Object.values(yapilan).some((y) => y.bolum === "geciken") ? (
             <section className="card bg-geciken" id="bg-geciken" aria-label="Geciken">
-              <div className="card-h"><h2 className="card-t">Geciken<span className="count">{h.geciken.length}</span></h2></div>
+              <div className="card-h"><h2 className="card-t">Geciken</h2></div>
               <ul className="bg-rows">{yapilanlarla("geciken", gecikenAcik ? h.geciken : h.geciken.slice(0, GECIKEN_ILK)).map((y, i) => satirGor(y.satir, "geciken", y.yapildi, i))}</ul>
               {h.geciken.length > GECIKEN_ILK ? (
                 <button type="button" className="btn ghost sm bg-daha" aria-expanded={gecikenAcik} onClick={() => setGecikenAcik(!gecikenAcik)}>
-                  {gecikenAcik ? "Daha az göster" : `Tümünü göster (${h.geciken.length})`}
+                  {gecikenAcik ? "Daha az" : `${h.geciken.length - GECIKEN_ILK} daha`}
                 </button>
               ) : null}
             </section>
           ) : null}
+          {h.gozdenGecir.length > 0 || Object.values(yapilan).some((y) => y.bolum === "gozden") ? (
+            <div className="bg-not" id="bg-gozden">
+              <span><strong>Gözden geçir</strong> · duruşması geçmiş gecikmiş işler</span>
+              <button type="button" className="btn ghost sm" aria-expanded={gozdenAcik} onClick={() => setGozdenAcik((a) => !a)}>{gozdenAcik ? "Gizle" : "Göster"}</button>
+            </div>
+          ) : null}
+          {gozdenAcik ? (
+            <section className="card" aria-label="Gözden geçir">
+              <ul className="bg-rows">{yapilanlarla("gozden", h.gozdenGecir).map((y, i) => satirGor(y.satir, "gozden", y.yapildi, i))}</ul>
+            </section>
+          ) : null}
           <section className="bg-ajanda" aria-label="Ajanda">
-            {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki hafta için kayıt yok.</p> : null}
+            {dolu.length === 0 ? <p className="bg-bos-tum">Önümüzdeki iki haftada iş yok.</p> : null}
             {dolu.length > 0
               ? bloklar.map((b) =>
                   b.tur === "bos" ? (
@@ -256,9 +253,9 @@ export function Bugun({ simdi }: { simdi: Date }) {
                   ) : (
                     <div key={b.gun.gun} className={`bg-gun${[0, 6].includes(haftaGunu(b.gun.gun)) ? " bg-hsonu" : ""}`} id={`bg-gun-${b.gun.gun}`}>
                       <h3 className="bg-gun-h">
-                        <span>{b.gun.etiket ? `${b.gun.etiket} · ` : ""}{GUN_ADI[haftaGunu(b.gun.gun)]} {gunNo(b.gun.gun)} {ayAdi(b.gun.gun)}</span>
+                        <span>{b.gun.etiket ? `${b.gun.etiket} · ` : ""}{gunAdi(b.gun.gun)} {gunNo(b.gun.gun)} {ayAdi(b.gun.gun)}</span>
                         {[0, 6].includes(haftaGunu(b.gun.gun)) ? <span className="bg-hs">hafta sonu</span> : null}
-                        <span className="count">{b.gun.satirlar.length} kayıt</span>
+                        {b.gun.satirlar.length > 0 ? <span className="count">{nounlar(b.gun.satirlar).join(" · ")}</span> : null}
                       </h3>
                       {gunSatirlari(b.gun.gun, b.gun.satirlar)}
                     </div>
@@ -288,7 +285,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
               {eskiler.length > eskiSayi ? <div className="card-b"><button type="button" className="btn sm" onClick={() => setEskiSayi((n) => n + SAYFA_ESIK)}>Daha fazla</button></div> : null}
             </section>
           ) : null}
-          {h.veriBulgu > 0 ? (
+          {yonetici && h.veriBulgu > 0 ? (
             <div className="bg-not">
               <a href="#ayarlar">{h.veriBulgu} veri bulgusu · Ayarlar › Bağlantı ve durum</a>
             </div>
@@ -304,14 +301,13 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {gazete.faz === "okunuyor" ? <p className="small muted">Okunuyor…</p> : null}
             {gazete.faz === "hata" ? <p className="small muted" role="status">{gazete.metin}</p> : null}
             {gazete.faz === "hazir" ? <p className="small muted">Resmî Gazete · {trGun(gazete.tarih)}</p> : null}
-            {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün için başlık yok.</p> : null}
+            {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün ilgili yayın yok</p> : null}
             {gundemSirali.length > 0 ? (
               <ul className="bg-gl">
-                {gundemSirali.map(({ m, sira }) => (
+                {gundemSirali.map((m) => (
                   <li key={m.id}>
                     <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
                     <span className="bg-gbas">{m.baslik}</span>
-                    {sira === 1 ? <span className="bg-gchip"><span className="chip accent sm">Büroyu ilgilendirebilir</span></span> : null}
                   </li>
                 ))}
               </ul>
