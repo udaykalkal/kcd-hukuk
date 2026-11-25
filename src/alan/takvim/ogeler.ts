@@ -1,3 +1,4 @@
+import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { BugunVeri } from "../bugun/sorgular";
 import { durusmaZamani, yerelZaman } from "./zaman";
@@ -162,7 +163,7 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
       gun: g.son,
       ...(saat ? { saat } : {}),
       sureDk: toplanti ? 60 : 0,
-      baslik: g.is || (toplanti ? "Toplantı" : "Görev"),
+      baslik: gorevBasligiGorunen(g.is) || (toplanti ? "Toplantı" : "Görev"),
       altBaslik: [muvekkilAdi(g.dosya), g.dosya].filter((x) => x !== "").join(" · "),
       dosyaNo: g.dosya,
       esas: dosya(g.dosya)?.esas ?? "",

@@ -1,3 +1,4 @@
+import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
 import { gorunenMahkeme, tarafKisa } from "../yazim";
 
 /**
@@ -119,7 +120,7 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
     if (kapali(g.durum) || g.son === "" || !gorunur(v, p, g.sorumlu, g.dosya)) continue;
     const toplanti = g.tur === "Toplantı";
     const gecmis = !toplanti && g.son < bugun && (/duruşma/i.test(g.is) || (g.dosya !== "" && v.durusmalar.some((d) => d.dosya === g.dosya && d.tarih === g.son)));
-    hepsi.push({ gun: g.son, gecmis, satir: { tur: toplanti ? (arabuluculuk.has(g.dosya) ? "arabuluculuk" : "toplanti") : "gorev", saat: g.saat, baslik: g.is, alt: dosyaAlt(g.dosya), ...(g.dosya ? { dosya: g.dosya } : {}), sorumlu: kimin(g.sorumlu, g.dosya), acil: "", kayitNo: g.kayitNo } });
+    hepsi.push({ gun: g.son, gecmis, satir: { tur: toplanti ? (arabuluculuk.has(g.dosya) ? "arabuluculuk" : "toplanti") : "gorev", saat: g.saat, baslik: gorevBasligiGorunen(g.is), alt: dosyaAlt(g.dosya), ...(g.dosya ? { dosya: g.dosya } : {}), sorumlu: kimin(g.sorumlu, g.dosya), acil: "", kayitNo: g.kayitNo } });
   }
 
   const sirala = (a: Satir, b: Satir): number => (a.saat === "" ? 1 : 0) - (b.saat === "" ? 1 : 0) || a.saat.localeCompare(b.saat) || SIRA_TUR[a.tur] - SIRA_TUR[b.tur];

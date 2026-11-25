@@ -22,7 +22,7 @@
 .bg-geciken { border-left: 4px solid var(--bad); }
 .bg-geciken .card-h { padding-bottom: 0; }
 .bg-geciken .card-t { color: var(--bad); }
-.bg-row.bg-ince { grid-template-columns: 92px minmax(0, 1fr) auto; padding-block: 6px; }
+.bg-row.bg-ince { grid-template-columns: 92px minmax(0, 1fr) minmax(112px, max-content); padding-block: 6px; }
 .bg-row.bg-sure-acil { background: var(--bad-wash); }
 .bg-row.bg-sure-acil.bg-link:hover { background: var(--bad-wash); }
 @media (max-width: 599px) {

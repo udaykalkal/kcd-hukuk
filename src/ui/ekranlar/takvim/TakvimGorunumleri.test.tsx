@@ -110,7 +110,7 @@ describe("Takvim: week and month", () => {
     expect(await sayi()).toBe("14 kayıt");
     expect(aralik()).toBe("23–29 Kasım 2026");
     expect(screen.getByRole("grid", { name: "Hafta" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Duruşma, 24 Kasım 09:30 Konya 2\. Asliye Ticaret, Kurgu – Akkuş Gıda, D-0001/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^24 Kasım 2026: 2 duruşma/ }).textContent).toBe("2 duruşma · 09:30");
     expect(screen.getByRole("button", { name: /^Süre, 27 Kasım, İstinaf, Kurgu – Akkuş Gıda, D-0001/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Toplantı, 27 Kasım 15:00 Müvekkille görüşme/ })).toBeTruthy();
     // SK's hearing is not mine
@@ -175,9 +175,9 @@ describe("Takvim: clashes", () => {
   it("two hearings of mine that overlap are marked, counted above the grid and listed", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
-    const e1 = screen.getByRole("button", { name: /^Duruşma, 24 Kasım 09:30/ });
-    expect(e1.getAttribute("aria-label")).toContain("Aynı saatte: 10:00 Ankara 5. İş Mahkemesi (AY)");
-    expect(e1.getAttribute("title")).toContain("Aynı saatte");
+    const blok = screen.getByRole("button", { name: /^24 Kasım 2026: 2 duruşma/ });
+    expect(blok.className).toContain("tkv-cakisma");
+    expect(blok.querySelector(".tkv-uyari")).toBeNull();
     const satir = screen.getByRole("button", { name: "! 1 çakışma".replace("! ", "") });
     fireEvent.click(satir);
     const pen = await screen.findByRole("dialog", { name: "Çakışmalar" });
@@ -256,22 +256,22 @@ describe("Takvim: month", () => {
   });
 });
 
-describe("Takvim: lanes and the +N chip", () => {
-  it("at most two entries stand side by side; the third overlapping one is a +1 chip that opens the day's list", async () => {
+describe("Takvim: overlapping entries", () => {
+  it("entries that overlap share one readable block with the count and the first time; it opens the day's list", async () => {
     ac(await hazir(true));
     const grid = await screen.findByRole("grid", { name: "Hafta" });
-    expect(within(grid).getByRole("button", { name: /^Duruşma, 25 Kasım 15:00/ }).className).toContain("tkv-tasmali");
-    expect(within(grid).getByRole("button", { name: /^Duruşma, 25 Kasım 15:15/ })).toBeTruthy();
-    expect(within(grid).queryByRole("button", { name: /^Duruşma, 25 Kasım 15:30/ })).toBeNull();
-    fireEvent.click(within(grid).getByRole("button", { name: "25 Kasım 2026: 1 kayıt daha" }));
+    expect(within(grid).queryByRole("button", { name: /^Duruşma, 25 Kasım 15:00/ })).toBeNull();
+    const blok = within(grid).getByRole("button", { name: /^25 Kasım 2026: 3 duruşma/ });
+    expect(blok.textContent).toBe("3 duruşma · 15:00");
+    fireEvent.click(blok);
     const pen = await screen.findByRole("dialog");
-    expect(within(pen).getByRole("button", { name: /^Duruşma, 25 Kasım 15:30/ })).toBeTruthy();
+    for (const saat of ["15:00", "15:15", "15:30"]) expect(within(pen).getByRole("button", { name: new RegExp(`^Duruşma, 25 Kasım ${saat}`) })).toBeTruthy();
   });
   it("an entry keeps its time as its own part, so a narrow lane can show the time alone", async () => {
     ac(await hazir());
-    const dugme = await screen.findByRole("button", { name: /^Duruşma, 24 Kasım 09:30/ });
-    expect(dugme.querySelector(".tkv-oge-saat")?.textContent).toBe("09:30");
-    expect(dugme.querySelector(".tkv-oge-ad")?.textContent).toContain("Konya 2. Asliye Ticaret");
+    const dugme = await screen.findByRole("button", { name: /^Duruşma, 27 Kasım 14:00/ });
+    expect(dugme.querySelector(".tkv-oge-saat")?.textContent).toBe("14:00");
+    expect(dugme.querySelector(".tkv-oge-ad")?.textContent).toContain("Konya 4. Asliye Ticaret");
   });
 });
 
@@ -445,7 +445,7 @@ describe("Takvim: an entry in the grid", () => {
     expect(turler.map((x) => [x.textContent, [...x.classList].find((c) => c.startsWith("tkv-t-"))])).toEqual([
       ["Duruşma", "tkv-t-durusma"], ["Süre", "tkv-t-sure"], ["Görev", "tkv-t-gorev"], ["Toplantı", "tkv-t-toplanti"], ["Arabuluculuk", "tkv-t-arabuluculuk"],
     ]);
-    expect(screen.getByRole("button", { name: /^Duruşma, 24 Kasım 09:30/ }).className).toContain("tkv-t-durusma");
+    expect(screen.getByRole("button", { name: /^Duruşma, 27 Kasım 14:00/ }).className).toContain("tkv-t-durusma");
     expect(screen.getByRole("button", { name: /^Süre, 27 Kasım/ }).className).toContain("tkv-t-sure");
   });
 

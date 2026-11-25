@@ -172,7 +172,7 @@ input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color:
 .tabs::-webkit-scrollbar { display: none; }
 /* a tab row wider than its window: arrows with a fade at the cut edge (Sekmeler in ds/ayarParcalari) */
 .sekme-sar { position: relative; min-width: 0; max-width: 100%; }
-.sekme-ok { position: absolute; top: 0; bottom: 1px; width: 36px; border: 0; padding: 0; cursor: pointer; font-size: var(--fs-18, 18px); line-height: 1; color: var(--ink); z-index: 1; display: flex; align-items: center; }
+.sekme-ok { position: absolute; top: 0; bottom: 1px; width: 36px; border: 0; padding: 0; cursor: pointer; font-size: 18px; line-height: 1; color: var(--ink); z-index: 1; display: flex; align-items: center; }
 .sekme-ok.sol { left: 0; justify-content: flex-start; padding-left: 6px; background: linear-gradient(to right, var(--surface) 55%, transparent); }
 .sekme-ok.sag { right: 0; justify-content: flex-end; padding-right: 6px; background: linear-gradient(to left, var(--surface) 55%, transparent); }
 .tab { height: 30px; padding: 0 14px; border: 0; background: none; color: var(--ink-2); font-weight: var(--w-500); font-size: var(--fs-14); position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border-radius: calc(var(--r-ctl) - 2px); }
@@ -546,3 +546,6 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 }
 /* a link inside running text is told apart by more than colour (axe link-in-text-block) */
 p a:not(.btn), li > p a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
+
+/* a whole row, card, chip or button that is a link is never underlined on hover: it gets a soft tint instead (only running-text links underline) */
+a:is(.btn, .chip, .mi, .dl2-satir, .bg-kart, .dd-satir, .dd-kart):hover, .dl2-satir:hover * { text-decoration: none; }
