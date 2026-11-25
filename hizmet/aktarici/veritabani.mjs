@@ -16,7 +16,7 @@ export const ORTAMLAR = ["deneme", "canli"];
 export const KOLEKSIYONLAR = [
   "dosyalar", "muvekkiller", "durusmalar", "sureler", "tebligatlar", "gorevler", "notlar", "etkinlikler", "ozetler", "emsaller",
   "belgeKayitlari", "yazismalar", "hatalar", "anlasmalar", "taksitler", "tahsilatlar", "masraflar", "resmiTablolar", "silinenler",
-  "burolar", "kisiler", "ayarlar", "sayaclar", "aktarim",
+  "burolar", "kisiler", "ayarlar", "sayaclar", "aktarim", "muvekkilOzetleri",
 ];
 
 /** Google's free allowance is 20,000 writes a day; the program stops well before it. */
