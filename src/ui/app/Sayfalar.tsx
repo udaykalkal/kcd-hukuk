@@ -45,7 +45,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
             <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
-        <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
+        <button type="button" className="btn" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonBos />}
     </div>

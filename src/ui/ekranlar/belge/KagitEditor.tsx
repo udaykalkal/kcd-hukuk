@@ -469,24 +469,28 @@ export function KagitEditor({
               <option key={k} value={k}>{ad}</option>
             ))}
           </select>
-          <span className="tb-sep" aria-hidden="true" />
-          {harf("Kalın", "Ctrl+B", "bw-k", "k", "K")}
-          {harf("İtalik", "Ctrl+I", "bw-i", "i", "İ")}
-          {harf("Altı çizili", "Ctrl+U", "bw-a", "a", "A")}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Sola hizala", "alignL", () => hizala("sol"), hiza === "sol")}
-          {dugme("Ortala", "alignC", () => hizala("orta"), hiza === "orta")}
-          {dugme("Sağa hizala", "alignR", () => hizala("sag"), hiza === "sag")}
-          {dugme("İki yana yasla", "alignJ", () => hizala("iki"), hiza === "iki")}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Madde işaretli liste", "listBul", () => uygula((par, s) => ({ par: listeUygula(par, s, "madde"), secim: s })), p0?.liste === "madde")}
-          {dugme("Numaralı liste", "listNum", () => uygula((par, s) => ({ par: listeUygula(par, s, "numara"), secim: s })), p0?.liste === "numara")}
-          {dugme("Girintiyi azalt", "indentOut", () => uygula((par, s) => ({ par: girintiUygula(par, s, -1), secim: s })), undefined, (p0?.girinti ?? 0) === 0)}
-          {dugme("Girintiyi artır", "indentIn", () => uygula((par, s) => ({ par: girintiUygula(par, s, 1), secim: s })), undefined, (p0?.girinti ?? 0) >= 3)}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Geri al", "undo", geri, undefined, gecmis.current.geri.length === 0, "Ctrl+Z")}
-          {dugme("Yinele", "redo", ileri, undefined, gecmis.current.ileri.length === 0, "Ctrl+Shift+Z")}
-          {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+          <span className="bw-grup" role="group" aria-label="Yazı biçimi">
+            {harf("Kalın", "Ctrl+B", "bw-k", "k", "K")}
+            {harf("İtalik", "Ctrl+I", "bw-i", "i", "İ")}
+            {harf("Altı çizili", "Ctrl+U", "bw-a", "a", "A")}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Listeler">
+            {dugme("Madde işaretli liste", "listBul", () => uygula((par, s) => ({ par: listeUygula(par, s, "madde"), secim: s })), p0?.liste === "madde")}
+            {dugme("Numaralı liste", "listNum", () => uygula((par, s) => ({ par: listeUygula(par, s, "numara"), secim: s })), p0?.liste === "numara")}
+            {dugme("Girintiyi azalt", "indentOut", () => uygula((par, s) => ({ par: girintiUygula(par, s, -1), secim: s })), undefined, (p0?.girinti ?? 0) === 0)}
+            {dugme("Girintiyi artır", "indentIn", () => uygula((par, s) => ({ par: girintiUygula(par, s, 1), secim: s })), undefined, (p0?.girinti ?? 0) >= 3)}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Hizalama">
+            {dugme("Sola hizala", "alignL", () => hizala("sol"), hiza === "sol")}
+            {dugme("Ortala", "alignC", () => hizala("orta"), hiza === "orta")}
+            {dugme("Sağa hizala", "alignR", () => hizala("sag"), hiza === "sag")}
+            {dugme("İki yana yasla", "alignJ", () => hizala("iki"), hiza === "iki")}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Geri al">
+            {dugme("Geri al", "undo", geri, undefined, gecmis.current.geri.length === 0, "Ctrl+Z")}
+            {dugme("Yinele", "redo", ileri, undefined, gecmis.current.ileri.length === 0, "Ctrl+Shift+Z")}
+            {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+          </span>
         </div>
       ) : null}
       <div className="bw-sarma">

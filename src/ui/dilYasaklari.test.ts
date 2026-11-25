@@ -3,10 +3,11 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Words that describe the program, not the case. A lawyer must never read them on a screen. */
-const YASAKLI = [/bu okumada/i, /yazma kapalı/i, /hücre yazmaz/i, /iskelet/i, /codex/i];
+const YASAKLI = [/bu okumada/i, /yazma kapalı/i, /hücre yazmaz/i, /iskelet/i, /codex/i, /PIN sorulmaz/i];
 
 /** Files that may still carry a banned phrase, each with the reason. Remove the entry when the text is changed. */
 const IZIN: Record<string, string> = {
+  "src/ui/app/Giris.tsx": "the e-posta/şifre gate is obsolete (fake build only) and is not styled or edited",
 };
 
 function dosyalar(klasor: string): string[] {

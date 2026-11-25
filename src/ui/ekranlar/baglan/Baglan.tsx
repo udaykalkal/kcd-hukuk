@@ -132,7 +132,7 @@ export function BaglanPaneli() {
         aciklama={`Ofis tablolarını bu bilgisayara okur; okuma hiçbir şey yazmaz. Bağlantı dosyası …${o.isaretci.id.slice(-6)}`}
         dugmeler={
           <>
-            <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>
+            <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={() => void o.islem.baglan()}>
               {m ? "Yeniden oku" : "Tablolara bağlan"}
             </button>
             {dosyalar.length > KART_SATIRI ? <button type="button" className="btn ghost" onClick={() => setTumu(true)}>Tüm tablolar ({dosyalar.length})</button> : null}

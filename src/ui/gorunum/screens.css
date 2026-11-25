@@ -43,7 +43,6 @@
 .dw-meta a.chip { text-decoration: none; color: var(--ink-2); }
 .dw-meta a.chip:hover { border-color: var(--line-strong); color: var(--ink); }
 .dw-acts { display: flex; gap: var(--s-2); flex-wrap: wrap; }
-.tb-sep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
 .dw-ask { padding: 10px var(--s-4); background: var(--accent-wash); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .dw-ask .btn-row { gap: 6px; }
 .dw-body { flex: 1; min-height: 0; display: flex; }
@@ -627,7 +626,12 @@
 .bw-yazdir .bw-b.target { background: none; box-shadow: none; }
 /* the toolbar above the paper: it stays in view while the paper scrolls and wraps on a narrow window */
 .bw .dw-paper-wrap { padding-top: 0; }
-.bw-arac { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto var(--s-3); padding: 4px var(--s-2); background: var(--surface); border: var(--hair) solid var(--line); border-top: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: var(--shadow-paper); font-family: var(--font-ui); }
+.bw-arac { position: sticky; top: 8px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 8px auto var(--s-3); padding: 5px 8px; background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); border: var(--hair) solid var(--line); border-radius: var(--r-menu); box-shadow: var(--shadow-overlay); font-family: var(--font-ui); }
+/* the tools in groups: style, text, lists, alignment, undo; each group a quiet grey capsule like a segmented control */
+.bw-grup { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border-radius: var(--r-ctl); background: var(--fill); }
+.bw-grup .bw-ab { border: 0; background: none; border-radius: 6px; }
+.bw-grup .bw-ab:hover:not([disabled]) { background: var(--fill-hover); }
+.bw-grup .bw-ab[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--lift); }
 .bw-stil { width: 132px; height: 28px; margin: 0 2px; font-size: var(--fs-13); }
 .bw-ab { width: 28px; height: 28px; padding: 0; justify-content: center; }
 .bw-ab[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); border-color: var(--line-strong); }

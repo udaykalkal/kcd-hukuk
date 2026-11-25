@@ -16,7 +16,7 @@ const TEMALAR = [
 /** The group "Ben": who is at the keyboard, the look of the page and this device's lock time. */
 export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
   const oturum = useOturum();
-  const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık. PIN sorulmaz.` : "Giriş e-posta ve şifredir. PIN sorulmaz.";
+  const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık.` : "Giriş e-posta ve şifredir.";
   const [yogunluk, yogunlukKoy] = useYogunluk();
   const tema = TEMALAR.find(([id]) => id === tercih.tema)?.[1] ?? "";
   return (

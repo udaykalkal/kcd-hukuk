@@ -19,7 +19,6 @@
 @import "./gorunum/palet.css";
 @import "./gorunum/liste.css";
 @import "./gorunum/form.css";
-@import "./gorunum/yazim.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }
