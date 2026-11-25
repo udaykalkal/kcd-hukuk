@@ -3,6 +3,7 @@ import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, muvek
 import { BOS_SUZGEC, durumTonu, sayim, secenekSayimi, sirala, sorumluKisaYap, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ikon } from "../../app/Ikon";
+import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { useOturum } from "../../kancalar";
 import { Baglanti, KartGorunum, MuvekkilSatiri, SatirGorunum } from "./DosyaSatiri";
@@ -112,6 +113,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const [d, setD] = useState<ListeDurumu>(() => adresOku(location.hash));
   const { sekme, f, sira } = d;
   const [bicim, setBicim] = useState<Bicim>(bicimOku);
+  const [esAcik, setEsAcik] = useState(false);
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   const bugunIso = bugun(simdi);
   const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).length), [okuma]);
@@ -182,11 +184,14 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as Sira }) }}
         ekstra={
           muv ? null : (
+            <>
+            <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
             <div className="dl2-bicim">
               {([["satir", "Satır"], ["kart", "Kart"], ["pano", "Pano"]] as const).map(([k, ad]) => (
                 <button key={k} type="button" className="dl2-bic" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
               ))}
             </div>
+            </>
           )
         }
         say={`${kayitlar.length} ${muv ? "müvekkil" : "dosya"}`}

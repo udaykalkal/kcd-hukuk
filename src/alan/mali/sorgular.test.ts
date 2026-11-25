@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ayOku, ayinSonGunu } from "./sorguAy";
+import { ayinSonGunu } from "../../cekirdek/donem";
 import { ayaGore, dosyayaGore, enBuyukMuvekkiller, esmmKesildiMi, muvekkileGore, maliOzet, neviyeGore, paraBirlestir, paraEsit, satirlar, sorumluyaGore, SORUMLUSUZ } from "./sorgular";
 import type { AnlasmaGirdi, MaliGirdi, MaliSecenek, MasrafGirdi, Para, TahsilatGirdi, TaksitGirdi } from "./tip";
 
@@ -58,19 +58,6 @@ function ofis(): MaliGirdi {
 const TOP = (o: Para, k = "TRY") => o[k] ?? 0;
 
 describe("ay cell", () => {
-  it("reads month names in any casing and the numeric spellings", () => {
-    expect(ayOku("Şubat 2026")).toBe("2026-02");
-    expect(ayOku("ŞUBAT 2026")).toBe("2026-02");
-    expect(ayOku("subat 2026")).toBe("2026-02");
-    expect(ayOku("Ağustos 2025")).toBe("2025-08");
-    expect(ayOku("EYLÜL 2025")).toBe("2025-09");
-    expect(ayOku("02.2026")).toBe("2026-02");
-    expect(ayOku("2/2026")).toBe("2026-02");
-    expect(ayOku("2026-02")).toBe("2026-02");
-  });
-  it("gives nothing for what is not a month", () => {
-    for (const x of ["", "Foo 2026", "13.2026", "2026-13", "Şubat", "2026"]) expect(ayOku(x)).toBe("");
-  });
   it("knows the last day of a month, leap years included", () => {
     expect(ayinSonGunu("2026-02")).toBe("2026-02-28");
     expect(ayinSonGunu("2024-02")).toBe("2024-02-29");

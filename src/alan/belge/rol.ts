@@ -24,6 +24,13 @@ const buyuk = (s: string): boolean => {
   return harf.length >= 3 && tr(s) === s;
 };
 
+/** A line the first pass would take for a heading: a heading tag, or a short all-capitals line without closing punctuation. */
+const baslikGibi = (p: Paragraf | undefined): boolean => {
+  if (!p) return false;
+  const m = p.metin.trim();
+  return /^H[1-4]$/.test(p.etiket ?? "") || (m !== "" && buyuk(m) && m.length < 80 && !/[.,;:]$/.test(m));
+};
+
 /** The alignment each role has in the saved file (Word and UDF), and so on the paper on screen when the paragraph has none of its own. */
 export const ROL_HIZASI: Readonly<Record<Rol, Hiza>> = {
   baslik: "orta",
@@ -54,7 +61,7 @@ export function paragrafRolleri(paragraflar: readonly Paragraf[]): Rol[] {
     if (i < 6 && up && MAKAM.test(m)) return "baslik";
     if (TARIH.test(m)) return i < 4 ? "tarih" : "imza";
     if (i >= n - 8 && IMZA.test(m)) return "imza";
-    if (i >= n - 3 && m.length <= 45 && !/[.,;:!?]$/.test(m) && !MADDE.test(m) && !up) return "imza";
+    if (i >= n - 3 && !m.startsWith("[DOLDURULACAK") && !baslikGibi(paragraflar[i - 1]) && m.length <= 45 && !/[.,;:!?]$/.test(m) && !MADDE.test(m) && !up) return "imza";
     if (/^H[1-4]$/.test(p.etiket ?? "") || (up && m.length < 80 && !/[.,;]$/.test(m))) return i < 3 && m.length < 40 && !m.includes(":") ? "baslik" : "bolum";
     if (MADDE.test(m)) return "madde";
     return "govde";

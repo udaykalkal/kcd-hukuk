@@ -173,6 +173,8 @@ export interface Secim {
   dosya?: string;
   ay?: string;
   nevi?: string;
+  /** Every nevi except these (the rows behind the "Diğer" bar of the nevi chart). */
+  neviDisinda?: readonly string[];
   sorumlu?: string;
 }
 

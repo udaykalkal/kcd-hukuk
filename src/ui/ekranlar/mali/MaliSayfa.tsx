@@ -6,8 +6,9 @@ import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
 import { Sekmeler } from "../../ds";
 import { NedenFormu } from "../dosya/NedenFormu";
-import { Eslesmemis, useEslesmemisSayisi } from "../ortak/Eslesmemis";
+import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";
 import { MaliOzet } from "./MaliOzet";
+import { GelirPanosu, MasrafPanosu } from "./MaliPanolar";
 import { MaliTablo } from "./MaliTablo";
 import { DonemSecici, MaliFiltre, useMaliDurum, useMaliVeri } from "./MaliOrtak";
 import { SEKMELER } from "./maliDurum";
@@ -31,8 +32,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const [acik, setAcik] = useState<Acik>(null);
   const [ara, setAra] = useState("");
   const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
-  const eslesmemisSayi = useEslesmemisSayisi();
   const esAra = durum.es ?? "";
+  const esAc = (p: boolean) => guncelle({ p });
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
@@ -56,17 +57,18 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   return (
     <div className="page mali">
       <div className="tabs-row">
-        <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad, ...(x.id === "eslesmemis" && eslesmemisSayi > 0 ? { sayi: eslesmemisSayi } : {}) }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, es: null })} />
+        <Sekmeler etiket="Mali sekmeleri" sekmeler={SEKMELER.map((x) => ({ id: x.id, ad: x.ad }))} secili={durum.sekme} onSec={(id) => guncelle({ sekme: id as typeof durum.sekme, p: false, es: null })} />
       </div>
       <div className="toolbar">
-        {sekme === "Eşleşmemiş" || panoSekmesi ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
-        {sekme === "Özet" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
+        {panoSekmesi ? null : <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />}
+        {sekme === "Özet" || sekme === "Gelir" || sekme === "Masraf" ? <><MaliFiltre girdi={veri.girdi} durum={durum} guncelle={guncelle} /><DonemSecici durum={durum} guncelle={guncelle} /></> : null}
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
-        {sekme === "Eşleşmemiş" ? null : <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>}
+        <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>
         <span className="grow" />
-        {sekme === "Eşleşmemiş" ? null : <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>}
+        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} /> : null}
+        <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
       {!bagli ? (
@@ -74,13 +76,12 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : panoSekmesi && !veri.okundu ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
       ) : sekme === "Özet" && veri.girdi ? (
-        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} />
+        <MaliOzet girdi={veri.girdi} secenek={veri.secenek} bos={bosPano} durum={durum} />
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
-      ) : sekme === "Eşleşmemiş" ? (
-        <Eslesmemis key={esAra} yazabilir={o.profil !== null} ara={esAra} />
       ) : sekme === "Gelir" ? (
         <>
+          {veri.girdi && veri.okundu ? <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={() => esAc(true)} /> : null}
           {ozet ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
           <div className="grid-box">
             <table className="grid">
@@ -132,7 +133,10 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         </div>
       ) : masraf === null ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri bu okumada yok</h3><p>Kaydedilmedi. Deftere yazılmadı.</p></div>
-      ) : masrafGorunum === "bakiye" && bakiye ? (
+      ) : (
+        <>
+        {veri.girdi ? <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={() => esAc(true)} durum={durum} /> : null}
+        {masrafGorunum === "bakiye" && bakiye ? (
         <div className="grid-box">
           <table className="grid">
             <thead><tr>{["Müvekkil", "Avans", "Masraf", "Bakiye", "Satır"].map((b) => <th key={b}><div className="th">{b}</div></th>)}</tr></thead>
@@ -163,6 +167,8 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
             </tbody>
           </table>
         </div>
+      )}
+        </>
       )}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}

@@ -13,7 +13,7 @@ import { etiketliKimlik, guvenliKimlik, kimlikCoz, type KimlikBilgisi } from "./
 import { satirCevir, type BagKaydi } from "./satir";
 import { SPECLER, type KaynakSekme, type Spec } from "./spec";
 import type { AktarimGirdisi, AktarimSonucu, Kayit, KaynakTablo } from "./tip";
-import { donemBul } from "./donem";
+import { donemBul } from "../../cekirdek/donem";
 import { tahsilatTutarlari } from "./endeks";
 import { eslesmeNotu, NOT_TURU } from "./not";
 import { Toplayici } from "./toplayici";

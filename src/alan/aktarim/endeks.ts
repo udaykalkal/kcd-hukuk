@@ -1,4 +1,4 @@
-import { donemYili } from "./donem";
+import { donemYili } from "../../cekirdek/donem";
 import type { Kayit } from "./tip";
 
 /** The müvekkil numbers a record is tied to: a list, or the one number of a single link. */

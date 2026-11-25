@@ -1,49 +1,29 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { ayaGore, enBuyukMuvekkiller, maliOzet, neviyeGore, sorumluyaGore } from "../../../alan/mali/sorgular";
-import type { MaliGirdi, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
-import { Cubuklar, Kart, Rakam } from "../../ds";
+import { useMemo, useState } from "react";
+import { maliOzet, sorumluyaGore } from "../../../alan/mali/sorgular";
+import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
+import { Kart } from "../../ds";
+import { useEslesmemisTurSayisi } from "../ortak/EslesmemisDugmesi";
+import { AylikTahsilat, Grup, Sayi } from "./MaliKartlar";
 import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
-import { ayAdi, ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
+import { ayAdi, durumAdresi, type MaliDurum } from "./maliDurum";
 
 interface Acik {
   baslik: string;
   secim: Secim;
 }
 
-/** One figure of the Özet: a button that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
-function Sayi({ ad, deger, acik }: { ad: string; deger: Para | number; acik: () => void }) {
-  const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  return (
-    <button type="button" className={`mali-kart${olumsuzMu(deger) ? " mali-eksi" : ""}`} aria-label={`${ad}: ${metin}. Satırları aç`} onClick={acik}>
-      <Rakam sayi={metin} ad={ad} />
-    </button>
-  );
-}
-
-function Grup({ baslik, children }: { baslik: string; children: ReactNode }) {
-  return (
-    <section className="mali-grup" aria-label={baslik}>
-      <h3 className="card-t">{baslik}</h3>
-      <div className="ayar-rakamlar mali-rakamlar">{children}</div>
-    </section>
-  );
-}
-
 /**
  * Mali › Özet: the cards of the chosen period (each opens the rows behind it), the unmatched rows kept in front, then
  * tahsilat by month with last year beside it, masraf by nevi, the ten biggest müvekkiller and the sorumlu table.
  */
-export function MaliOzet({ girdi, secenek, bos }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean }) {
+export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; secenek: MaliSecenek; bos: boolean; durum: MaliDurum }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
-  const aylar = useMemo(() => ayaGore(girdi, secenek), [girdi, secenek]);
-  const nevi = useMemo(() => neviyeGore(girdi, secenek), [girdi, secenek]);
-  const buyuk = useMemo(() => enBuyukMuvekkiller(girdi, secenek, 10), [girdi, secenek]);
   const sorumlu = useMemo(() => sorumluyaGore(girdi, secenek), [girdi, secenek]);
   const ac = (baslik: string, secim: Secim) => () => setAcik({ baslik, secim });
-  const toplamTL = lira(ozet.tahsilat.net);
-  const yabanci = Object.entries(ozet.tahsilat.net).filter(([k]) => k !== "TRY");
-  const e = ozet.eslesmemis;
+  const gelirEs = useEslesmemisTurSayisi("tahsilat");
+  const masrafEs = useEslesmemisTurSayisi("masraf");
+  const adres = (sekme: "gelir" | "masraf") => durumAdresi({ ...durum, sekme, p: true, es: null });
   const t = ozet.tarihsiz;
 
   if (bos) {
@@ -57,18 +37,11 @@ export function MaliOzet({ girdi, secenek, bos }: { girdi: MaliGirdi; secenek: M
 
   return (
     <div className="mali-ozet">
-      {e.adet + e.masrafAdet > 0 ? (
-        <Kart
-          baslik="Eşleşmemiş kayıtlar"
-          aciklama="Müvekkile bağlanmamış tahsilat ve masraf satırları. Müvekkil tablolarında ayrı bir satırdır; müvekkile eşlenmeden o müvekkilin ekstresinde görünmez."
-          durum={<>{e.adet} tahsilat · <Tutar p={e.tutar} />{e.masrafAdet > 0 ? <> · {e.masrafAdet} masraf · <Tutar p={e.masrafGider} /></> : null}</>}
-          dugmeler={
-            <>
-              <button type="button" className="btn" onClick={ac("Eşleşmemiş kayıtlar", { hedef: "eslesmemis" })}>Satırları aç</button>
-              <a className="btn primary" href="#mali?s=eslesmemis">Eşleştir</a>
-            </>
-          }
-        />
+      {gelirEs + masrafEs > 0 ? (
+        <p className="mali-es-baglar">
+          {gelirEs > 0 ? <a className="btn" href={adres("gelir")}>Gelirde {gelirEs} eşleşmemiş</a> : null}
+          {masrafEs > 0 ? <a className="btn" href={adres("masraf")}>Masrafta {masrafEs} eşleşmemiş</a> : null}
+        </p>
       ) : null}
 
       <Grup baslik="Tahsilat">
@@ -102,35 +75,7 @@ export function MaliOzet({ girdi, secenek, bos }: { girdi: MaliGirdi; secenek: M
       ) : null}
 
       <div className="mali-grafikler">
-        <Kart baslik="Aylara göre tahsilat" aciklama="Her ayın net tahsilatı, yanında bir yıl öncesi. Bir çubuğa basınca o ayın kayıtları açılır." etiket="Aylara göre tahsilat">
-          <Cubuklar
-            ad="Aylara göre tahsilat"
-            ozet={`${aylar.aylar.length} ay, toplam ${paraMetni({ TRY: toplamTL })}`}
-            yon="dikey"
-            oncekiAdi="Bir yıl önce"
-            veri={aylar.aylar.map((a) => ({ id: a.ay, etiket: ayKisa(a.ay), deger: lira(a.tahsilat), metin: paraMetni(a.tahsilat), onceki: { deger: lira(a.onceki.tahsilat), metin: paraMetni(a.onceki.tahsilat) } }))}
-            onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })}
-          />
-          {yabanci.length > 0 ? <p className="small muted">Grafik yalnız lirayı gösterir; ayrıca {paraMetni(Object.fromEntries(yabanci))} tahsil edilmiş.</p> : null}
-        </Kart>
-        <Kart baslik="Nevine göre masraf" aciklama="Dönemin masraf giderleri, nevine göre." etiket="Nevine göre masraf">
-          <Cubuklar
-            ad="Nevine göre masraf"
-            ozet={`${nevi.satirlar.length} nevi, toplam ${kurusMetni(nevi.toplam)}`}
-            yon="yatay"
-            veri={nevi.satirlar.map((n) => ({ id: n.nevi, etiket: `${n.nevi} (${n.adet})`, deger: n.gider, metin: kurusMetni(n.gider) }))}
-            onSec={(id) => setAcik({ baslik: `Masraf · ${id}`, secim: { hedef: "gider", nevi: id } })}
-          />
-        </Kart>
-        <Kart baslik="En büyük on müvekkil" aciklama="Dönemin liradaki net tahsilatına göre." etiket="En büyük on müvekkil">
-          <Cubuklar
-            ad="En büyük on müvekkil"
-            ozet={`${buyuk.length} müvekkil`}
-            yon="yatay"
-            veri={buyuk.map((b) => ({ id: b.anahtar, etiket: `${b.ad} (%${(b.pay / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })})`, deger: b.tahsilat, metin: kurusMetni(b.tahsilat) }))}
-            onSec={(id) => setAcik({ baslik: `Tahsilat · ${buyuk.find((b) => b.anahtar === id)?.ad ?? id}`, secim: { hedef: "tahsilat", muvekkil: id } })}
-          />
-        </Kart>
+        <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
         <Kart baslik="Sorumluya göre" aciklama="Satırın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
           {sorumlu.satirlar.length + (sorumlu.bos ? 1 : 0) === 0 ? <p className="small muted">Bu dönemde kayıt yok.</p> : (
             <div className="grid-box mali-tablo">

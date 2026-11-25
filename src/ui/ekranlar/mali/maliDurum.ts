@@ -1,15 +1,14 @@
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
-import { ayinSonGunu } from "../../../alan/mali/sorguAy";
+import { ayinSonGunu } from "../../../cekirdek/donem";
 import type { Para } from "../../../alan/mali/tip";
 
 /** The places of the Mali page, as the address names them (`#mali?s=ozet`). */
 export const SEKMELER = [
   { id: "ozet", ad: "Özet" },
-  { id: "muvekkil", ad: "Müvekkile göre" },
   { id: "gelir", ad: "Gelir" },
-  { id: "anlasma", ad: "Anlaşmalar" },
   { id: "masraf", ad: "Masraf" },
-  { id: "eslesmemis", ad: "Eşleşmemiş" },
+  { id: "anlasma", ad: "Anlaşmalar" },
+  { id: "muvekkil", ad: "Müvekkile göre" },
 ] as const;
 export type SekmeId = (typeof SEKMELER)[number]["id"];
 
@@ -38,11 +37,13 @@ export interface MaliDurum {
   sira: string;
   azalan: boolean;
   ara: string;
-  /** The name Eşleşmemiş is opened with (the Müvekkil page's link). */
+  /** The name the Eşleşmemiş pop-up is opened with (the Müvekkil page's link). */
   es: string | null;
+  /** The Eşleşmemiş pop-up of the Gelir or Masraf tab is open. */
+  p: boolean;
 }
 
-export const ILK_DURUM: MaliDurum = { sekme: "ozet", donem: "buYil", bas: "", bit: "", buro: [], sorumlu: [], gorunum: "muvekkil", chip: "hepsi", sira: "tahsilat", azalan: true, ara: "", es: null };
+export const ILK_DURUM: MaliDurum = { sekme: "ozet", donem: "buYil", bas: "", bit: "", buro: [], sorumlu: [], gorunum: "muvekkil", chip: "hepsi", sira: "tahsilat", azalan: true, ara: "", es: null, p: false };
 
 const sec = <T extends string>(l: readonly { id: T }[], v: string | null, yedek: T): T => l.find((x) => x.id === v)?.id ?? yedek;
 const liste = (v: string | null): string[] => (v ? v.split("|").filter(Boolean) : []);
@@ -50,8 +51,11 @@ const liste = (v: string | null): string[] => (v ? v.split("|").filter(Boolean) 
 export function durumOku(hash: string): MaliDurum {
   const p = new URLSearchParams(hash.split("?")[1] ?? "");
   const es = p.get("e");
+  // the old links (`?e=<ad>`, `?s=eslesmemis`) open the Gelir tab with the pop-up open
+  const eski = es !== null || p.get("s") === "eslesmemis";
   return {
-    sekme: es !== null ? "eslesmemis" : sec(SEKMELER, p.get("s"), ILK_DURUM.sekme),
+    sekme: eski ? "gelir" : sec(SEKMELER, p.get("s"), ILK_DURUM.sekme),
+    p: eski || p.get("p") === "eslesmemis",
     donem: sec(DONEMLER, p.get("d"), ILK_DURUM.donem),
     bas: p.get("bas") ?? "",
     bit: p.get("bit") ?? "",
@@ -82,10 +86,8 @@ export function durumAdresi(d: MaliDurum): string {
   if (d.sira !== ILK_DURUM.sira) p.set("o", d.sira);
   if (!d.azalan) p.set("y", "a");
   if (d.ara) p.set("q", d.ara);
-  if (d.es !== null && d.sekme === "eslesmemis") {
-    p.delete("s");
-    p.set("e", d.es);
-  }
+  if (d.p) p.set("p", "eslesmemis");
+  if (d.es !== null && d.p) p.set("e", d.es);
   const s = p.toString();
   return s ? `#mali?${s}` : "#mali";
 }

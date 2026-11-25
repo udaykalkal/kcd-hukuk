@@ -21,4 +21,13 @@ describe("paragrafRolleri", () => {
     const girdi = [g, g, g, g, g, { metin: "Sonuç ve istem", etiket: "H2" }, ...Array.from({ length: 8 }, () => g)];
     expect(paragrafRolleri(girdi)[5]).toBe("bolum");
   });
+
+  it("a short line right after a heading is not a signature", () => {
+    const r = paragrafRolleri(p("İSTANBUL 3. ASLİYE HUKUK MAHKEMESİ'NE", "Davanın reddini arz ederim.", "SONUÇ VE İSTEM", "Davanın kabulüne karar verilsin"));
+    expect(r[3]).not.toBe("imza");
+  });
+  it("a placeholder paragraph is not a signature", () => {
+    const r = paragrafRolleri(p("İSTANBUL 3. ASLİYE HUKUK MAHKEMESİ'NE", "Davanın reddini arz ederim.", "Açıklama burada biter.", "[DOLDURULACAK: sonuç ve istem]"));
+    expect(r[3]).not.toBe("imza");
+  });
 });

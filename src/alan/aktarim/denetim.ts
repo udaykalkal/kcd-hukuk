@@ -1,6 +1,6 @@
 import { muvekkilleriOku, tahsilatTutarlari } from "./endeks";
 import { paraBirimiTipla, tarihTipla } from "./hucre";
-import { donemBul, donemYili } from "./donem";
+import { donemBul, donemYili } from "../../cekirdek/donem";
 import { SPECLER } from "./spec";
 import type { AktarimGirdisi, AtlananSatir, Baglanamayan, Denetim, Kayit, KaynakTablo, Rapor, TarihOnarilan } from "./tip";
 import type { Okunan } from "../../veri/deger";
