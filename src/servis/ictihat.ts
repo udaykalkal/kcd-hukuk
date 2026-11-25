@@ -78,6 +78,8 @@ export interface KararGirdisi {
   kunye?: Partial<KararKunyesi>;
   /** The dosya the decision was received in. */
   dosyaNo?: string;
+  /** Correcting an office decision: its id. The old entry goes to the archive (never deleted) in the same step the corrected one is added. */
+  yerine?: string;
 }
 
 /** The künye read from the text, a short excerpt, and (when the same decision is already there) its id. */
@@ -309,8 +311,11 @@ export function ictihatSahte(): SahteIctihat {
     async kararEkle(g) {
       const kunye = birlestir(g);
       if (!kunye.esas && !kunye.karar) return red("karar_kunye_eksik");
-      const ayni = ofisKararlari().find((k) => ayniMi(kunye, k));
+      const eski = g.yerine ? ofisKararlari().find((k) => k.kimlik === g.yerine) : undefined;
+      if (g.yerine && !eski) return red("kayit_yok");
+      const ayni = ofisKararlari().find((k) => k !== eski && ayniMi(kunye, k));
       if (ayni) return red("karar_zaten_var", { id: ayni.kimlik });
+      if (eski) eski.arsivde = true;
       const kimlik = `${OFIS_KAYNAGI}:${ofisKararlari().length + 1}`;
       kararlar.push({ kimlik, kaynak: OFIS_KAYNAGI, mahkeme: `${kunye.mahkeme} ${kunye.daire}`.trim(), esas: kunye.esas, karar: kunye.karar, tarih: kunye.tarih, metin: g.metin?.trim() || `${kunye.mahkeme} ${kunye.daire} ${kunye.esas} E., ${kunye.karar} K.` });
       hazir.add(OFIS_KAYNAGI);

@@ -46,6 +46,6 @@ describe("the import's pair list and the Müvekkil birleştir list are one funct
     expect(liste.map((c) => c.anahtar).sort()).toEqual(ithal);
     // "aynı ad" ranks before a pair known only from a typed name
     expect(liste[0]?.anahtar).toBe("M-0003|M-0004");
-    expect(liste.find((c) => c.anahtar === "M-0001|M-0002")?.nedenler[0]).toMatch(/^tablolarda yazılan ad ikisine de uyuyor: “Özge”/);
+    expect(liste.find((c) => c.anahtar === "M-0001|M-0002")?.nedenler[0]).toMatch(/^kayıtlarda yazılan ad ikisine de uyuyor: “Özge”/);
   });
 });

@@ -4,6 +4,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 import { ictihatAktarici, ictihatRest, OFIS_KAYNAGI, type IctihatAyar, type IctihatPlug, type KaynakDurumu } from "../../../servis/ictihat";
 import { Pencere } from "../../ds";
 import { IctihatArama, useKaynaklar, type KararBilgisi } from "./IctihatArama";
+import { KararDuzelt } from "./KararDuzelt";
 import { KararEkle } from "./KararEkle";
 import { KaynakOzetleri } from "./KaynakOzetleri";
 
@@ -111,9 +112,13 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   const [bilgi, setBilgi] = useState("");
   const yoneticiMi = !ofis || yonetici;
   // a decision the office added can be taken out of the search by the yönetici (it stays on record)
+  const [duzeltilen, setDuzeltilen] = useState<KararBilgisi | null>(null);
   const arsivDugmesi = (k: KararBilgisi) =>
     plug && yoneticiMi && k.kaynak === OFIS_KAYNAGI ? (
-      <button type="button" className="btn ghost sm" onClick={() => void plug.arsivle(k.kimlik).then((r) => setBilgi(r.ok ? "Karar aramadan çıkarıldı. Kayıt silinmedi." : hataMetni(r.kod, r.p ?? {})))}>Aramadan çıkar</button>
+      <>
+        <button type="button" className="btn ghost sm" onClick={() => setDuzeltilen(k)}>Düzelt</button>
+        <button type="button" className="btn ghost sm" onClick={() => void plug.arsivle(k.kimlik).then((r) => setBilgi(r.ok ? "Karar aramadan çıkarıldı. Kayıt silinmedi." : hataMetni(r.kod, r.p ?? {})))}>Aramadan çıkar</button>
+      </>
     ) : null;
 
   if (!plug) {
@@ -140,6 +145,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
           </Pencere>
         ) : null}
         {kaynakAcik ? <KaynakOzetleri plug={plug} yonetici={yoneticiMi} onKapat={() => setKaynakAcik(false)} /> : null}
+        {duzeltilen ? <KararDuzelt plug={plug} kimlik={duzeltilen.kimlik} kunye={duzeltilen.kunye} metin={duzeltilen.metin} onKapat={() => setDuzeltilen(null)} onDuzeltildi={(ad) => { duzeltilen.kapat(); setBilgi(`Karar düzeltildi: ${ad}. Eski kayıt aramadan çıkarıldı, silinmedi.`); void yenile(); }} /> : null}
         {ekleAcik ? <KararEkle plug={plug} onKapat={() => setEkleAcik(false)} onEklendi={(k) => { setBilgi(`Karar eklendi: ${k}. Aramada hemen çıkar.`); void yenile(); }} /> : null}
       </div>
     </section>
