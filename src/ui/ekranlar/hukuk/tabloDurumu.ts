@@ -1,5 +1,6 @@
 import { type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { yenilemeNotu } from "./yenilemeNotu";
 
 /** One table a calculation reads, and whether the office has entered it. Nothing here holds a legal number. */
 export interface GerekenTablo {
@@ -11,6 +12,8 @@ export interface GerekenTablo {
   satir: string;
   /** Present but nothing says which day it is in force from. A quiet note, not a block. */
   tarihsiz: boolean;
+  /** A quiet reminder when this year's entry is due (`yenilemeNotu`); empty otherwise. */
+  not: string;
 }
 
 export interface TabloDurumu {
@@ -73,11 +76,12 @@ export function tabloDurumu(arac: HesapAraci, tablo: ResmiGirdi, gorunum: readon
     const var_ = t.var(tablo);
     if (!var_ && t.istege) continue;
     if (!var_) {
-      tablolar.push({ ad: t.ad, baslik: t.baslik, var: false, satir: `${t.baslik} ${bugunIso.slice(0, 4)} girilmedi`, tarihsiz: false });
+      tablolar.push({ ad: t.ad, baslik: t.baslik, var: false, satir: `${t.baslik} ${bugunIso.slice(0, 4)} girilmedi`, tarihsiz: false, not: "" });
       continue;
     }
-    const y = satirYaz(t.baslik, gorunum?.find((g) => g.tanim.ad === t.ad), bugunIso);
-    tablolar.push({ ad: t.ad, baslik: t.baslik, var: true, satir: y.satir, tarihsiz: y.tarihsiz });
+    const g = gorunum?.find((x) => x.tanim.ad === t.ad);
+    const y = satirYaz(t.baslik, g, bugunIso);
+    tablolar.push({ ad: t.ad, baslik: t.baslik, var: true, satir: y.satir, tarihsiz: y.tarihsiz, not: g ? yenilemeNotu(g, bugunIso) : "" });
   }
   const eksik = tablolar.filter((t) => !t.var).map((t) => t.baslik);
   return { hazir: eksik.length === 0, tablolar, eksik };

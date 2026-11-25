@@ -96,7 +96,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
         {durum.tablolar.map((t) =>
           t.var ? (
-            <p key={t.ad} className="hk-tablo small muted">{t.satir}</p>
+            <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
           ) : (
             <p key={t.ad} className="hk-tablo hk-tablo-eksik small" role="status">
               {t.satir} · Resmî tablolar'dan yönetici girer <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>

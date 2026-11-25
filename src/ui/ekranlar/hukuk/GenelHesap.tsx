@@ -5,6 +5,7 @@ import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
+import { yenilemeNotu } from "./yenilemeNotu";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
@@ -22,20 +23,21 @@ function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, giril
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 /** One line per table the calculation reads: its state, or the plain sentence that it is not entered. */
-function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | null, deger: (a: Alan) => string, yil: string): { ad: string; var: boolean; satir: string }[] {
-  const sonuc: { ad: string; var: boolean; satir: string }[] = [];
+function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | null, deger: (a: Alan) => string, gunIso: string): { ad: string; var: boolean; satir: string; not: string }[] {
+  const yil = gunIso.slice(0, 4);
+  const sonuc: { ad: string; var: boolean; satir: string; not: string }[] = [];
   for (const a of tanim.alanlar) {
     if (!a.tablo || a.istege || sonuc.some((s) => s.ad === a.tablo?.ad)) continue;
     const hepsi = tanim.alanlar.filter((x) => x.tablo?.ad === a.tablo?.ad);
     const kayit = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);
     const var_ = kayit?.tanim.tur === "oran" ? kayit.satirlar.length > 0 : hepsi.every((x) => deger(x).trim() !== "");
     if (!var_) {
-      sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${yil} girilmedi` });
+      sonuc.push({ ad: a.tablo.ad, var: false, satir: `${a.tablo.baslik} ${yil} girilmedi`, not: "" });
       continue;
     }
     const t = gorunum?.find((g) => g.tanim.ad === a.tablo?.ad);
     const gun = t?.elle?.z ? (/^\d{2}\.\d{2}\.\d{4}/.exec(t.elle.z)?.[0] ?? (/^\d{4}-\d{2}-\d{2}/.test(t.elle.z) ? trGun(t.elle.z) : "")) : "";
-    sonuc.push({ ad: a.tablo.ad, var: true, satir: gun ? `${a.tablo.baslik} · güncel olarak işaretli ${gun}` : `${a.tablo.baslik} girildi` });
+    sonuc.push({ ad: a.tablo.ad, var: true, satir: gun ? `${a.tablo.baslik} · güncel olarak işaretli ${gun}` : `${a.tablo.baslik} girildi`, not: t ? yenilemeNotu(t, gunIso) : "" });
   }
   return sonuc;
 }
@@ -67,7 +69,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   const ham: Record<string, string> = {};
   for (const a of tanim.alanlar) ham[a.ad] = deger(a);
   const sonuc = tanim.hesapla(ham);
-  const tablolar = tabloSatirlari(tanim, gorunum, deger, gunIso.slice(0, 4));
+  const tablolar = tabloSatirlari(tanim, gorunum, deger, gunIso);
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -129,7 +131,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
           {tablolar.map((t) =>
             t.var ? (
-              <p key={t.ad} className="hk-tablo small muted">{t.satir}</p>
+              <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
             ) : (
               <p key={t.ad} className="hk-tablo hk-tablo-eksik small" role="status">
                 {t.satir} · Resmî tablolar'dan yönetici girer <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>

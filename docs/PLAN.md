@@ -1397,7 +1397,7 @@ when all eight have an answer and what was found is fixed or listed:
         "Trafik sigortası limitleri", "Sermaye artırımı giderleri", "Marka yenileme ücretleri". Rate tables are read by the day the
         form names (the row in force). Open: Yİ-ÜFE endeks values for değer artışı kazancı are typed per calculation (the table kit
         holds percentages by date, not index numbers); "Pay devrinde vergi ve harç", tasfiye ve birleşme takvimi, tasarım süreleri.
-- [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
+- [~] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
       in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
       the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,
       tebligat ve bilirkişi ücretleri), asgari ücret and kıdem tavanı, gelir vergisi dilimleri — each stored with its
@@ -1405,6 +1405,15 @@ when all eight have an answer and what was found is fixed or listed:
       To check first: which of these have an official data service and its terms and cost (nothing paid is switched
       on); whether a legal-data connector (such as the one used while building) may be used by the program itself;
       what must stay a once-a-year confirmed entry.
+      **Built 26.11.2026 (branch `faz5/resmi-oran`, not deployed):** source = TCMB EVDS (free, needs a personal key a
+      person creates; the program never creates an account; no key = feature off). Fetched: ticari avans, TÜFE, Yİ-ÜFE
+      (two new tables `tufe`, `yi-ufe`, index numbers with 2 decimals). The relay (`resmiOran.mjs`, routes
+      `/aktarici/oran/*`, yönetici only, daily check inside the page heartbeat) only PROPOSES; the yönetici approves
+      on Resmî tablolar › "Güncel oranlar" and the existing table command writes the row (history: source + approver).
+      Everything else stays typed by the office; yearly tables show "2027 tarifesi henüz girilmedi" from 15 January
+      (asgari ücret and kıdem tavanı also after 15 July). **To verify with the first real key:** the avans series code
+      `TP.APIFON4` (the other two are the documented TÜFE/Yİ-ÜFE codes), the exact answer shape and the host
+      (`evds2` vs a newer address). Not yet looked at in a real browser.
 - [ ] **5.9b Müvekkil, Belgeler, Büro / Ayarlar, profile photos.**
 - [~] **5.12 Logo** (owner chose A · Lacivert, 24.11.2026): K C D together in serif on the firm's navy with the two
       rules of the firm's wordmark. In: app icons (180, 192, 512), the mark inside the program and on its entry

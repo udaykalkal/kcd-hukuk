@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
+import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
@@ -742,6 +743,44 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
   const uyku = ictihatUyku({ getir });
+  // official rates (docs/PLAN.md 5.9d): the key of the free TCMB data service is the office's, set by a yönetici; the relay only
+  // fetches and keeps PROPOSALS (memory and veri/oran.json), a person approves them on the page and the page writes the table
+  const ORAN_ANAHTARI = "tcmb-evds";
+  const ORAN_ARASI_MS = 24 * 3600 * 1000;
+  const oranYolu = join(veri, "oran.json");
+  const oranKayit = jsonOku(oranYolu) ?? {};
+  const oran = { sonKontrol: oranKayit.sonKontrol ?? null, hata: oranKayit.hata ?? null, oneriler: Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oranKaydet = () => {
+    try {
+      jsonYaz(oranYolu, { sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler });
+    } catch {
+      /* a read-only disk: the proposals live as long as this process and are fetched again */
+    }
+  };
+  /** Fetches now (one at a time). `mevcut`: the rows the page has confirmed, to drop what is already in the tables. */
+  const oranKontrol = (mevcut) => {
+    oran.calisiyor ??= (async () => {
+      try {
+        const k = await anahtarlar.al(ORAN_ANAHTARI);
+        if (!k) return;
+        const s = await oranlariGetir({ anahtar: k.anahtar, getir });
+        oran.sonKontrol = new Date().toISOString();
+        oran.hata = s.hata ?? null;
+        if (!s.hata) oran.oneriler = mevcut ? yeniOneriler(mevcut, s.oranlar) : s.oranlar;
+        oranKaydet();
+      } catch {
+        oran.hata = "ulasilamadi";
+      } finally {
+        oran.calisiyor = null;
+      }
+    })();
+    return oran.calisiyor;
+  };
+  const oranGunluk = async () => {
+    if (oran.calisiyor || !(await anahtarlar.ozet(ORAN_ANAHTARI))) return;
+    if (oran.sonKontrol && Date.now() - Date.parse(oran.sonKontrol) < ORAN_ARASI_MS) return;
+    void oranKontrol();
+  };
   const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
@@ -1090,6 +1129,38 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return res.end();
     }
 
+    // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
+    if (yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      const yontem = req.method ?? "GET";
+      const durum = async () => {
+        const o = await anahtarlar.ozet(ORAN_ANAHTARI);
+        return { acik: Boolean(o), son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+      };
+      if (yol === `${KOK}/oran/durum`) return yontem === "GET" ? yanit(res, 200, await durum()) : yanit(res, 405, { kod: "yontem_yok" });
+      if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let g = null;
+      try {
+        g = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        /* handled below */
+      }
+      if (yol === `${KOK}/oran/anahtar`) {
+        const k = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
+        if (k.length < 8 || k.length > 200 || /\s/.test(k)) return yanit(res, 400, { kod: "anahtar_bicimi" });
+        await anahtarlar.koy(ORAN_ANAHTARI, { saglayici: "tcmb", anahtar: k, ad: "TCMB EVDS", model: "", tarih: new Date().toISOString().slice(0, 10) });
+        oran.sonKontrol = null;
+        oran.hata = null;
+        oran.oneriler = [];
+        return yanit(res, 200, await durum());
+      }
+      if (!(await anahtarlar.ozet(ORAN_ANAHTARI))) return yanit(res, 409, { kod: "anahtar_yok" });
+      const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
+      await oranKontrol(mevcut);
+      return yanit(res, 200, await durum());
+    }
+
     // ---- model keys and the model itself: signed-in members only ----
     if (yol === `${KOK}/anahtar` || yol === `${KOK}/anahtar/modeller` || yol === `${KOK}/anahtar/dene` || yol === `${KOK}/model` || yol === `${KOK}/kullanim`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
@@ -1257,6 +1328,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // ---- case-law search: one machine of the office holds the decisions; this is its only door ----
     if (yol.startsWith(`${KOK}/ictihat/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      // the page's heartbeat also starts the daily rate check (at most once in 24 h, never waited for)
+      if (yol === `${KOK}/ictihat/uyan`) void oranGunluk().catch(() => undefined);
       const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
       const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
       if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });
