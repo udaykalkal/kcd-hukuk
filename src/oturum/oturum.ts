@@ -13,6 +13,7 @@ import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
 import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
+import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
@@ -90,6 +91,8 @@ export interface OturumKaynagi {
   cikisAdresi?: string;
   /** The office's Drive folders for browsing, searching and reading documents, when the host can reach them. */
   belgeler?: BelgeKaynagi;
+  /** The relay's door to the office database, when the host has one (the transfer of docs/VERITABANI.md writes through it). */
+  veritabani?: VeritabaniKapisi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -177,6 +180,8 @@ export interface Oturum {
   belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
   /** Opens a folder with its subfolders under a folder the office may write (or finds the one of that name). */
   belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
+  /** The relay's door to the office database, or null where the host has none. */
+  veritabaniKapisi(): VeritabaniKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -477,6 +482,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
+    veritabaniKapisi: () => k.veritabani ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),

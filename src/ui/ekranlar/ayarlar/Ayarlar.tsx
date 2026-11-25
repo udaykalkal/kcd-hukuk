@@ -11,6 +11,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { taslaklariTemizle } from "../belge/taslakDurum";
 import { apiEkle, profilGuncelle, profilleriYukle, type AyarSayfa, type Hat, type Profil, type Tercih } from "./tercih";
 import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
+import { VeritabaniAktarimPaneli } from "../baglan/VeritabaniAktarim";
 
 const MENU: { id: AyarSayfa; ad: string; ikon: IkonAd }[] = [
   { id: "ben", ad: "Ben", ikon: "user" },
@@ -220,6 +221,7 @@ function Baglanti({ anahtarVar, tablolarOkundu }: { anahtarVar: boolean; tablola
       <BekleyenPaneli simdi={() => Date.now()} />
       <DuzenPaneli />
       <YazimDuzeltmePaneli />
+      <VeritabaniAktarimPaneli />
       <Denetim />
       <Grup baslik="Bağlantılar">
         {ISLER.map(([ad, aciklama]) => (
