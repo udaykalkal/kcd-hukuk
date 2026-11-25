@@ -1,25 +1,25 @@
-import { baslikNorm } from "../../../cekirdek/metin";
 import { Ikon } from "../../app/Ikon";
 
 /**
- * The stage line of a dosya: earlier stages ticked, the current one filled and named, later ones hollow. With no stage
- * recorded (or one this kind of dosya does not list) the line is muted and says so. The stage itself is changed
- * elsewhere; this only shows it.
+ * The stepper of a dosya: the steps before the current one are ticked, the current one is filled and named, the later ones
+ * are plain. It only shows the stage (mapped from the sheet by `gercekAsama`); the stage is moved by events, never by a
+ * click here, so a step is no button. With no known stage every step is plain and a short note says so.
  */
-export function AsamaCubugu({ adimlar, asama }: { adimlar: readonly string[]; asama: string }) {
-  const sira = adimlar.findIndex((ad) => baslikNorm(ad) === baslikNorm(asama));
-  const bos = asama.trim() === "";
+export function AsamaCubugu({ adimlar, gecerli, girilmis }: { adimlar: readonly string[]; gecerli: string; /** The sheet holds some stage text, even if no step can be read from it. */ girilmis: boolean }) {
+  const sira = adimlar.indexOf(gecerli);
+  const bilinmiyor = sira < 0;
+  const not = girilmis ? "Aşama belli değil" : "Aşama girilmemiş";
   return (
-    <div className={bos ? "dy-asama dy-asama-bos" : "dy-asama"}>
-      <ol className="dy-adimlar" aria-label={bos ? "Aşama girilmemiş" : `Aşama: ${asama}`}>
+    <div className={bilinmiyor ? "dy-asama dy-asama-bos" : "dy-asama"}>
+      <ol className="dy-adimlar" aria-label={bilinmiyor ? not : `Aşama: ${gecerli}`}>
         {adimlar.map((ad, i) => (
-          <li key={ad} className={sira < 0 ? "dy-adim" : i < sira ? "dy-adim dy-bitti" : i === sira ? "dy-adim dy-simdi" : "dy-adim"} aria-current={i === sira ? "step" : undefined}>
-            <span className="dy-isaret">{i < sira ? <Ikon ad="check" sm /> : null}</span>
+          <li key={ad} className={bilinmiyor ? "dy-adim" : i < sira ? "dy-adim dy-bitti" : i === sira ? "dy-adim dy-simdi" : "dy-adim"} aria-current={i === sira ? "step" : undefined}>
+            {i < sira ? <Ikon ad="check" sm /> : null}
             <span className="dy-ad">{ad}</span>
           </li>
         ))}
       </ol>
-      {bos ? <span className="dy-asama-not small">Aşama girilmemiş</span> : sira < 0 ? <span className="dy-asama-not small">Aşama: {asama}</span> : null}
+      {bilinmiyor ? <span className="dy-asama-not small">{not}</span> : null}
     </div>
   );
 }

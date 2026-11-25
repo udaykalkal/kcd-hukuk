@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
+import { TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
@@ -29,7 +30,7 @@ function kendimEkle(d: TakvimDegeri, kisa: string): TakvimDegeri {
   return kisa && !d.kisiler.includes(kisa) ? { ...d, kisiler: [kisa, ...d.kisiler] } : d;
 }
 
-export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" } } & YeniFormOz) {
+export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi?: Date; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" }; onTarih?: () => void } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
@@ -74,13 +75,16 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
         <div className="pencere-2">
           <div>
             <label className="small" htmlFor="dk-tarih">Tarih</label>
-            <input id="dk-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+            <TarihAlani id="dk-tarih" deger={tarih} onDegis={setTarih} {...(simdi ? { simdi } : {})} />
           </div>
           <div>
             <label className="small" htmlFor="dk-saat">Saat</label>
             <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
           </div>
         </div>
+      ) : null}
+      {duzenle?.mod === "alan" && onTarih ? (
+        <p className="small">Gün ve saat ayrı değiştirilir. <button type="button" className="btn link" onClick={onTarih}>Tarihi değiştir</button></p>
       ) : null}
       {duzenle?.mod === "alan" ? (
         <>
@@ -105,15 +109,15 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
           <YazimNotu tur="durusma" alan="not" deger={not} mevcut={ilk?.not ?? ""} />
         </>
       ) : null}
-      {takvimGoster ? <TakvimSecimi tur="durusma" dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
+      {takvimGoster ? <TakvimSecimi tur="durusma" yeni={!duzenle} dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı ekle"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }
 
 /** "Yeni duruşma" on Takvim: the same fields, with a drop-down of the office's dosyalar above them. */
-export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
+export function DurusmaEkleFormu({ onKapat, tarih }: { onKapat: () => void; tarih?: string }) {
   const okuma = useSorgu(ofisIzgara);
   const dosyalar = okuma ? [...dosyaSatirlari(okuma, "dava"), ...dosyaSatirlari(okuma, "icra"), ...dosyaSatirlari(okuma, "sorusturma")] : [];
   const [dosya, setDosya] = useState("");
@@ -121,6 +125,7 @@ export function DurusmaEkleFormu({ onKapat }: { onKapat: () => void }) {
   return (
     <DurusmaFormu
       dosya={secili}
+      {...(tarih ? { ilk: { tarih, saat: "", sekil: "", yer: "", not: "" } } : {})}
       ust={
         <>
           <label className="small" htmlFor="dk-dosya">Dosya</label>
@@ -183,7 +188,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
       {adim === 3 ? (
         <div>
           <label className="small" htmlFor="sf-sonraki">Sonraki duruşma günü</label>
-          <input id="sf-sonraki" className="input" type="date" value={sonraki} onChange={(e) => setSonraki(e.target.value)} />
+          <TarihAlani id="sf-sonraki" deger={sonraki} onDegis={setSonraki} />
           {tur === "Karar" ? <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label> : null}
         </div>
       ) : null}

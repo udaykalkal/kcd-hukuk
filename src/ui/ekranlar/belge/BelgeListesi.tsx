@@ -6,6 +6,8 @@ import { useOturum } from "../../kancalar";
 import { FiltreCipleri, FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { belgeAcikAdresi, belgeAdresiOku, belgeAdresiYaz, type BelgeListeDurumu } from "./belgeAdres";
+import { BelgeKayitPenceresi } from "./BelgeKayitFormlari";
+import { BelgeOnizleme } from "./BelgeOnizleme";
 import { BelgeSatirlari } from "./BelgeSatirlari";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
@@ -35,6 +37,8 @@ const ALAN_AD: Record<BelgeAlani, string> = { tur: "Tür", dosya: "Dosya", muvek
 export function BelgeListesi({ bugun }: { bugun: string }) {
   const o = useOturum();
   const [d, setD] = useState<BelgeListeDurumu>(() => belgeAdresiOku(location.hash));
+  const [onizlenen, setOnizlenen] = useState<string | null>(null);
+  const [sunuldu, setSunuldu] = useState(false);
   const [kadar, setKadar] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const { f, sira } = d;
@@ -63,13 +67,22 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
     return () => window.removeEventListener("hashchange", dinle);
   }, []);
 
+  // a view chip is drawn only when choosing it would change the list (some, not all, of the rows); the chosen one always stays
+  const hepsiSay = belgeSuz(tum, { ...f, gorunum: "hepsi" }, bugun, kim).length;
+  const gorunumler = GORUNUMLER.flatMap((g) => {
+    const n = g.id === "hepsi" ? hepsiSay : belgeSuz(tum, { ...f, gorunum: g.id }, bugun, kim).length;
+    return g.id === "hepsi" || g.id === f.gorunum || (n > 0 && n < hepsiSay) ? [{ id: g.id, ad: `${g.ad} ${n}` }] : [];
+  });
+  const onizleme = onizlenen ? kayitli.find((s) => s.kayitNo === onizlenen) : undefined;
+
   const gruplar: FiltreGrubu[] = BELGE_ALANLARI.map((a) => ({ id: a, ad: ALAN_AD[a], secili: f[a], secenekler: belgeSecenekleri(tum, f, a, bugun, kim) }));
   const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
   const bos = { tur: [], dosya: [], muvekkil: [], yazan: [], kanal: [] };
   const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && gruplar.every((x) => x.secili.length === 0);
 
   return (
-    <>
+    <div className={onizleme ? "ba-iki ba-acik" : "ba-iki"}>
+      <div className="ba-liste">
       <ListeCubugu
         yerTutucu="Ara: ad, dosya, müvekkil  ( / )"
         aramaAdi="Belge ara"
@@ -78,7 +91,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
         filtre={<FiltrePaneli gruplar={gruplar} onDegis={(id, secili) => suzguc({ ...f, [id]: secili })} onTemizle={() => suzguc({ ...f, ...bos })} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as BelgeSira }) }}
         say={`${gorunen.length} belge`}
-        gorunumler={GORUNUMLER}
+        gorunumler={gorunumler}
         gorunum={f.gorunum}
         onGorunum={(id) => suzguc({ ...f, gorunum: id as BelgeGorunum })}
       />
@@ -121,7 +134,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
             {kayitli.length > 0 ? (
               <section aria-label="Kayıtlı belgeler">
                 {kayitsiz.length > 0 ? <h3 className="card-t bl-baslik">Kayıtlı belgeler<span className="count">{kayitli.length}</span></h3> : null}
-                <BelgeSatirlari satirlar={kayitli.slice(0, adet)} bugun={bugun} taslaklar={taslaklar} />
+                <BelgeSatirlari satirlar={kayitli.slice(0, adet)} bugun={bugun} taslaklar={taslaklar} secili={onizlenen} onSec={(s) => setOnizlenen(s.kayitNo)} />
                 {kalan > 0 ? (
                   <button type="button" className="btn dl2-daha" onClick={() => setKadar({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
                 ) : null}
@@ -130,6 +143,9 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
           </>
         )}
       </div>
-    </>
+      </div>
+      {onizleme ? <BelgeOnizleme satir={onizleme} onKapat={() => setOnizlenen(null)} onSunuldu={() => setSunuldu(true)} /> : null}
+      {onizleme && sunuldu ? <BelgeKayitPenceresi eylem="sunuldu" satir={onizleme} bugun={bugun} onKapat={() => setSunuldu(false)} /> : null}
+    </div>
   );
 }

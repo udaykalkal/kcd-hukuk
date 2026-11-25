@@ -1,0 +1,155 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#hukuk";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+async function hazir(): Promise<SahteOturum> {
+  const t = sahteOturum();
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+
+describe("Hukuk › Hesapla", () => {
+  it("is an index by field of law: built calculators are cards, the rest a quiet Yakında line", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    const usul = await screen.findByRole("region", { name: "Usul ve genel" });
+    expect(within(usul).getByRole("button", { name: /Faiz/ })).toBeTruthy();
+    expect(within(usul).getByText(/^Yakında: /)).toBeTruthy();
+    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
+    expect(within(icra).queryAllByRole("button")).toHaveLength(0);
+    expect(within(icra).getByText(/^Yakında: /)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Hesap türü" })).toBeNull();
+  });
+
+  it("a calculator whose table is missing says so at the top and in the result, with a link to the tables", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^AAÜT/ }));
+    const satir = await screen.findByText(/AAÜT 2026 girilmedi · Resmî tablolar'dan yönetici girer/);
+    expect(satir).toBeTruthy();
+    expect(screen.getByText(/AAÜT girilmemiş/)).toBeTruthy();
+    expect(screen.queryByText("—")).toBeNull();
+    fireEvent.click(within(satir.closest("p")!).getByRole("button", { name: /Resmî tablolar/ }));
+    expect(screen.getByRole("tab", { name: "Resmî tablolar", selected: true })).toBeTruthy();
+  });
+
+  it("with the table typed, the result is worked line by line and can be copied", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^İnfaz/ }));
+    fireEvent.change(screen.getByLabelText("Hapis cezası (ay)"), { target: { value: "24" } });
+    fireEvent.change(screen.getByLabelText("Koşullu salıverilme oranı (%)"), { target: { value: "50" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".card")!;
+    expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+    expect((sonuc as HTMLElement).querySelectorAll("ol li").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
+    expect(await screen.findByRole("region", { name: "Ceza" })).toBeTruthy();
+  });
+});
+
+describe("Hukuk › Dosyaya kaydet", () => {
+  it("a worked calculation is saved to the chosen dosya as a note", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^İnfaz/ }));
+    fireEvent.change(screen.getByLabelText("Hapis cezası (ay)"), { target: { value: "24" } });
+    fireEvent.change(screen.getByLabelText("Koşullu salıverilme oranı (%)"), { target: { value: "50" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
+    const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
+    fireEvent.change(within(pencere).getByLabelText("Hangi dosya?"), { target: { value: "D-0001" } });
+    fireEvent.click(await within(pencere).findByRole("option"));
+    fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Dosyaya kaydet" })).toBeNull());
+    expect(await screen.findByText(/dosyasına not olarak kaydedildi/)).toBeTruthy();
+  });
+});
+
+describe("Hukuk › Süre hesabı", () => {
+  it("rules are grouped by law, the date is empty with a hint, and Bugün fills it", async () => {
+    ac(sahteOturum());
+    const secim = (await screen.findByLabelText("Süre")) as HTMLSelectElement;
+    const gruplar = Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label);
+    expect(gruplar).toEqual(["HMK", "İİK", "İYUK", "CMK", "İş Kanunu", "TBK", "AYM"]);
+    const gun = screen.getByLabelText("Ulaşma günü") as HTMLInputElement;
+    expect(gun.value).toBe("");
+    expect(gun.placeholder).toBe("GG.AA.YYYY");
+    expect(screen.getByText(/Günü yazın ya da Bugün/)).toBeTruthy();
+    expect(screen.queryByText(/Yazma kapalı/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Bugün" }));
+    expect(gun.value).toBe("23.11.2026");
+    fireEvent.click(screen.getByRole("button", { name: "Dün" }));
+    expect(gun.value).toBe("22.11.2026");
+  });
+
+  it("the search narrows the list; the result shows the last day large with its arithmetic", async () => {
+    ac(sahteOturum());
+    fireEvent.change(await screen.findByLabelText("Kural ara"), { target: { value: "cmk" } });
+    const secim = screen.getByLabelText("Süre") as HTMLSelectElement;
+    expect(Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label)).toEqual(["CMK"]);
+    fireEvent.change(screen.getByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
+    const sonuc = screen.getByText("Sonuç").closest(".card") as HTMLElement;
+    expect(sonuc.querySelector(".hk-buyuk")?.textContent).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
+    expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);
+    expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
+  });
+
+  it("not connected there is no save button and no word about writing being off", async () => {
+    ac(sahteOturum());
+    fireEvent.change(await screen.findByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
+    expect(screen.queryByRole("button", { name: "Dosyaya kaydet" })).toBeNull();
+    expect(screen.queryByText(/Yazma kapalı|Kaydedilmedi/)).toBeNull();
+  });
+
+  it("connected, Dosyaya kaydet opens the dosya chooser", async () => {
+    ac(await hazir());
+    fireEvent.change(await screen.findByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Dosyaya kaydet" }));
+    const pencere = await screen.findByRole("dialog", { name: "Dosyaya kaydet" });
+    expect(within(pencere).getByLabelText("Hangi dosya?")).toBeTruthy();
+    expect((within(pencere).getByRole("button", { name: "Kaydet" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("Hukuk › Resmî tablolar", () => {
+  it("one row per table; the missing ones first, each says Girilmedi", async () => {
+    ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
+    const aaut = await screen.findByRole("group", { name: "AAÜT" });
+    expect(within(aaut).getByText("Girilmedi")).toBeTruthy();
+    const adlar = screen.getAllByRole("group").filter((g) => g.classList.contains("hk-trow")).map((g) => g.getAttribute("aria-label"));
+    expect(adlar[0]).toBe("Yasal faiz");
+    expect(adlar.slice(-2)).toEqual(["Adli tatil", "Resmî tatil"]);
+    expect(screen.queryByText("Değer yok")).toBeNull();
+  });
+});
+
+describe("Hukuk › Gündem", () => {
+  it("reads the gazette when the tab opens, not only on Yenile", async () => {
+    ac(sahteOturum());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gündem" }));
+    expect(screen.queryByText(/henüz okunmadı/)).toBeNull();
+    await waitFor(() => expect(screen.queryByText("Resmî Gazete okunuyor.")).toBeNull());
+  });
+});

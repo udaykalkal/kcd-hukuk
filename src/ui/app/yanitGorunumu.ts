@@ -23,9 +23,10 @@ const deger = (v: unknown): string => (v === "" || v === null || v === undefined
 
 /**
  * What a command's answer says on screen, in plain Turkish (docs/MIMARI.md §3): the one place that turns `Yanit` into
- * words. A conflict names the cells, not the plan; a refusal names the fields; a wait says it is on the list.
+ * words. A conflict names the cells, not the plan; a refusal names the fields; a wait says it is on the list and, when the
+ * session knows when it will try again (`bekleSn`), that it writes itself in about that many seconds.
  */
-export function yanitGorunumu(b: Bildirim): YanitGorunumu {
+export function yanitGorunumu(b: Bildirim, bekleSn?: number | null): YanitGorunumu {
   const { yanit, uyarilar, etkinlik } = b.yaniti;
   const bos = { geriAl: false, bekleyenId: null };
   if (yanit.durum === "yazildi") {
@@ -45,7 +46,7 @@ export function yanitGorunumu(b: Bildirim): YanitGorunumu {
   }
   if (!("cakismalar" in yanit)) {
     const bekliyor = yanit.durum === "bekliyor";
-    return { tur: bekliyor ? "bekliyor" : "kismen", baslik: bekliyor ? "Yazılamadı, listeye alındı" : "Kısmen yazıldı", satirlar: [hataMetni(yanit.kod), "Yazılmayı bekleyenler listesinden yeniden denenir."], ...bos };
+    return { tur: bekliyor ? "bekliyor" : "kismen", baslik: bekliyor ? "Yazılamadı, listeye alındı" : "Kısmen yazıldı", satirlar: [hataMetni(yanit.kod), bekliyor && bekleSn !== undefined && bekleSn !== null ? (bekleSn > 0 ? `Yaklaşık ${bekleSn} sn sonra kendiliğinden yazılacak.` : "Birazdan kendiliğinden yazılacak.") : "Yazılmayı bekleyenler listesinden yeniden denenir."], ...bos };
   }
   const satirlar = yanit.cakismalar.slice(0, AZAMI_SATIR).map((c) => `${c.ref.kayitNo} · ${c.alan}: tabloda ${deger(c.tablodaki)}, sizin ${deger(c.benimki)}`);
   if (yanit.cakismalar.length > AZAMI_SATIR) satirlar.push(`… ve ${yanit.cakismalar.length - AZAMI_SATIR} hücre daha`);

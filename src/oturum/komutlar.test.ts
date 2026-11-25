@@ -56,10 +56,10 @@ describe("session commands", () => {
       return {
         ...s,
         okuCok: async (dosya, araliklar) => {
-          const r = await s.okuCok(dosya, araliklar);
-          // the first re-read of the dosya file is the command's refresh; right after it, someone else takes D-1140
-          if (dosya === SAHTE_DOSYA.dosya && araliklar.length === 1 && ++okunan === 1) s.elleYaz(dosya, "DAVALAR", 4, 1, "D-1140");
-          return r;
+          // the command's refresh has been read and planned on; the first read of cells right before the write (the guard) finds that
+          // someone else took D-1140 in between
+          if (dosya === SAHTE_DOSYA.dosya && !araliklar.some((x) => x.includes(":BZ")) && ++okunan === 1) s.elleYaz(dosya, "DAVALAR", 4, 1, "D-1140");
+          return s.okuCok(dosya, araliklar);
         },
       };
     });

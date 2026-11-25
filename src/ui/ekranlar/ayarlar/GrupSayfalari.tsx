@@ -11,7 +11,7 @@ import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
-import { TabloKopyasiPaneli, VeriKaynagiPaneli } from "./VeriKaynagi";
+import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
 const TABLOLAR = ["Dosya listesi", "Müvekkil listesi", "Duruşma listesi", "Gelir tablosu", "Masraf listesi", "Uygulama kayıtları"];
@@ -59,16 +59,29 @@ function TakvimDrive() {
   );
 }
 
-/** "Veri": the connection to the tables, what waits to be written, what the read found and the table layout. */
+/**
+ * "Veri": one plain sentence on the state of the tables and "Yeniden oku"; what waits to be written stays in view for
+ * everyone; the connection details, the read findings, the tables and the table layout are behind "Teknik ayrıntılar",
+ * which only a yönetici sees. Until a connection file and a person are chosen, the chooser is the page.
+ */
 function Veri({ tablolarOkundu }: Ortak) {
+  const o = useOturum();
+  // until a connection file and a person are chosen the full chooser is the page; afterwards one sentence and "Yeniden oku"
+  if (!o.isaretci || !o.profil) return <BaglanPaneli />;
   return (
     <>
-      <BaglanPaneli />
+      <VeriDurumu
+        teknik={
+          <>
+            <BaglanPaneli />
+            <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"}>
+              <p className="small muted">{TABLOLAR.join(" · ")}</p>
+            </Kart>
+            <DuzenPaneli />
+          </>
+        }
+      />
       <BekleyenPaneli simdi={() => Date.now()} />
-      <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz. Program henüz bir hücre yazmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"}>
-        <p className="small muted">{TABLOLAR.join(" · ")}</p>
-      </Kart>
-      <DuzenPaneli />
     </>
   );
 }

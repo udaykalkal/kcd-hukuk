@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useBekleyen, useBildirim, useKomut } from "../kancalar";
+import { useBekleyen, useBildirim, useKomut, useOturum } from "../kancalar";
 import { yanitGorunumu } from "./yanitGorunumu";
 
 /**
@@ -16,6 +16,7 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
   const { son, kapat } = useBildirim();
   const { geriAl, calisiyor } = useKomut();
   const liste = useBekleyen(() => Date.now());
+  const oturum = useOturum();
   // the pointer is over the notice or focus is inside it: the clock waits
   const [durak, setDurak] = useState(false);
   const gorunum = son ? yanitGorunumu(son) : null;
@@ -31,7 +32,8 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
     // a new answer (a new `son`) starts the clock again
   }, [son, tamamMi, durak, sureMs, kapat]);
   if (!son) return null;
-  const g = yanitGorunumu(son);
+  const oge = oturum.bekleyen.find((x) => x.id === son.komutId);
+  const g = yanitGorunumu(son, oge?.sonraki != null ? Math.max(0, Math.ceil((oge.sonraki - Date.now()) / 1000)) : null);
   const uyari = g.tur !== "tamam";
 
   return (

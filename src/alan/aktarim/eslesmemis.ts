@@ -1,6 +1,7 @@
 import { yaziAnahtari } from "./oneri";
 import type { EslesmemisGrup, EslesmemisTur, Kayit, Oneri } from "./tip";
 import { tahsilatTutarlari } from "./endeks";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** One row that is not tied to a müvekkil, as the lists need it. */
 export interface EslesmemisSatir {
@@ -50,7 +51,7 @@ export function eslesmemisGrupla(satirlar: readonly EslesmemisSatir[]): Eslesmem
     if (s.not && g.notlar.length < 3) g.notlar.push(s.not);
   }
   const liste = [...gruplar.values()].map((g) => ({ ...g, yillar: [...g.yillar].sort() }));
-  liste.sort((a, b) => buyukluk(b.toplam) - buyukluk(a.toplam) || b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
+  liste.sort((a, b) => buyukluk(b.toplam) - buyukluk(a.toplam) || b.satir - a.satir || trKarsilastir(a.etiket, b.etiket));
   return { satir: satirlar.length, toplam, gruplar: liste };
 }
 

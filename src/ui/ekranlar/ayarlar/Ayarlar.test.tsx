@@ -80,16 +80,32 @@ describe("Ayarlar: the groups", () => {
     expect(await screen.findByText(/Büro profili|Önce tablolara bağlanın/)).toBeTruthy();
   });
 
-  it("Veri: the connection, the findings, the tables and the table layout; no tool of the Yönetim group", async () => {
+  it("Veri: one plain sentence and Yeniden oku first; the technical cards sit behind a closed Teknik ayrıntılar for the yönetici", async () => {
     await ac();
     git(/Bağlantı ve durum/);
-    expect(screen.getByText("Tablolara bağlı.")).toBeTruthy();
+    const durum = screen.getByRole("region", { name: "Tabloların durumu" });
+    expect(within(durum).getByRole("status").textContent).toMatch(/^(Tablolar okundu · her şey yerinde|\d+ sorun var · gözden geçir)$/);
     expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
+    expect(screen.queryByText(/Program henüz bir hücre yazmaz/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Tablo düzeni" })).toBeNull();
+    const ayr = await screen.findByRole("button", { name: "Teknik ayrıntılar" });
+    expect(ayr.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(ayr);
     expect(screen.getByRole("region", { name: "Kuru bağlantı raporu" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Ofis tabloları" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Tablo düzeni" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yazım düzeltme" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Denetim kaydı" })).toBeNull();
+  });
+
+  it("Veri: a person who is not a yönetici sees the sentence and Yeniden oku but no Teknik ayrıntılar", async () => {
+    await ac({ yonetici: false });
+    git(/Bağlantı ve durum/);
+    expect(screen.getByRole("region", { name: "Tabloların durumu" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Teknik ayrıntılar" })).toBeNull());
+    expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
   });
 
   it("no card prints more than five lines of a list on the page", async () => {

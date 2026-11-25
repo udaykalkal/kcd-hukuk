@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
@@ -6,6 +6,7 @@ import { Pencere, Rakam, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
+import { calismaOku, calismaYaz, useEslesmemisCalisma, type EslesmemisCalisma } from "./eslesmemisCalisma";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
 
 export { tutarMetni };
@@ -146,10 +147,12 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const [hepsiOnay, setHepsiOnay] = useState(false);
   const [sira, setSira] = useState<Sira>("toplam");
   const [hedef, setHedef] = useState<Hedef | null>(null);
-  const [calisan, setCalisan] = useState<{ yapilan: number; toplam: number } | null>(null);
-  const [son, setSon] = useState<{ komutlar: string[]; satir: number; mesaj: string } | null>(null);
-  const [bilgi, setBilgi] = useState("");
-  const durdurIstendi = useRef(false);
+  // the run lives outside this window: closing the window does not stop it (eslesmemisCalisma.ts)
+  const { calisan, son, bilgi } = useEslesmemisCalisma();
+  const setCalisan = (calisan: EslesmemisCalisma["calisan"]) => calismaYaz({ calisan });
+  const setSon = (son: EslesmemisCalisma["son"]) => calismaYaz({ son });
+  const setBilgi = (bilgi: string) => calismaYaz({ bilgi });
+  const [ayrilan, setAyrilan] = useState<{ ad: string; onceki: string[]; anahtar: string } | null>(null);
   const yaz = yazabilir ?? o.profil !== null;
 
   const turler = useMemo(() => TURLER.filter((t) => s?.turler[t] && (!yalniz || t === yalniz)), [s, yalniz]);
@@ -179,13 +182,14 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
 
   async function bagla(h: Hedef, muvekkil: string, dosya: string): Promise<void> {
     setHedef(null);
+    setAyrilan(null);
     setBilgi("");
     setSon(null);
     if (h.kayitNolar.length <= PARCA) {
       await komut.calistir("kayitMuvekkileBagla", { tur: h.tur, kayitNolar: h.kayitNolar, muvekkil, ...(dosya !== "" ? { dosya } : {}) });
       return;
     }
-    durdurIstendi.current = false;
+    calismaYaz({ durdurIstendi: false });
     setCalisan({ yapilan: 0, toplam: h.kayitNolar.length });
     const r = await eslesmemisBagla({
       oturum: eslesmemisOturumu(o.islem),
@@ -193,7 +197,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       kayitNolar: h.kayitNolar,
       muvekkil,
       ...(dosya !== "" ? { dosya } : {}),
-      durdur: () => durdurIstendi.current,
+      durdur: () => calismaOku().durdurIstendi,
       ilerleme: (yapilan, toplam) => setCalisan({ yapilan, toplam }),
       bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
     });
@@ -211,9 +215,25 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   async function yanlis(x: OtoGrupSatiri): Promise<void> {
     setBilgi("");
     setSon(null);
-    const liste = [...new Set([...(o.magaza ? reddedilenler(o.magaza) : []), redAnahtari(x.g.etiket, x.g.muvekkilNo)])];
+    setAyrilan(null);
+    const onceki = o.magaza ? reddedilenler(o.magaza) : [];
+    const liste = [...new Set([...onceki, redAnahtari(x.g.etiket, x.g.muvekkilNo)])];
     const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(liste) });
-    if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” Eşleşmemiş listesine döndü; bir daha otomatik bağlanmayacak.`);
+    const anahtar = redAnahtari(x.g.etiket, x.g.muvekkilNo);
+    const son0 = o.islem.al().magaza;
+    const yazildi = y !== null && y.yanit.durum !== "reddedildi" && son0 !== null && reddedilenler(son0).includes(anahtar);
+    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : x.g.etiket, onceki, anahtar });
+    else if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
+  }
+
+  /** "Geri al" after "Yanlış — ayır": the pair is taken out of the rejected list again, so the program may tie it by itself. */
+  async function ayirmayiGeriAl(): Promise<void> {
+    if (!ayrilan) return;
+    const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki), cikar: [ayrilan.anahtar] });
+    if (y && y.yanit.durum !== "reddedildi") {
+      setAyrilan(null);
+      setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: satırlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
+    }
   }
 
   /** "Hepsini doğrula": every automatic group, one müvekkil and kind at a time through the one-at-a-time runner; one undo takes all back. */
@@ -229,7 +249,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
       isler.set(k, is);
     }
     const toplam = [...isler.values()].reduce((n, i) => n + i.kayitNolar.length, 0);
-    durdurIstendi.current = false;
+    calismaYaz({ durdurIstendi: false });
     setCalisan({ yapilan: 0, toplam });
     const komutlar: string[] = [];
     let yapilan = 0;
@@ -240,7 +260,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
         tur: is.tur,
         kayitNolar: is.kayitNolar,
         muvekkil: is.muvekkil,
-        durdur: () => durdurIstendi.current,
+        durdur: () => calismaOku().durdurIstendi,
         ilerleme: (y) => setCalisan({ yapilan: yapilan + y, toplam }),
         bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
       });
@@ -266,9 +286,11 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
 
   if (!s) return <p className="small muted">Önce tablolara bağlanın.</p>;
   const durumSatiri = calisan ? (
-    <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
+    <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => calismaYaz({ durdurIstendi: true })}>Durdur</button></p>
   ) : son ? (
     <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
+  ) : ayrilan ? (
+    <p role="status" className="es-durum">{ayrilan.ad} ayrıldı; artık otomatik bağlanmayacak. <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={() => void ayirmayiGeriAl()}>Geri al</button></p>
   ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null;
   // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
   if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;

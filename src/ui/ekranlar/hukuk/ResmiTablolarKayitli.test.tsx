@@ -34,7 +34,7 @@ describe("Resmî tablolar, saved", () => {
   it("not connected: the values stay on the page, as before", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Resmî tablolar" }));
-    expect(screen.getByText(/Bu bilgisayarda durur/)).toBeTruthy();
+    expect(screen.getByText(/bu bilgisayarda kalır/)).toBeTruthy();
   });
 
   it("a row is saved to the connection file, marked current, and shows its history", async () => {

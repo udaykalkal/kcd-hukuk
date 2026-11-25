@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
-import { enBuyukMuvekkiller, maliOzet, muvekkileGore, neviyeGore } from "../../../alan/mali/sorgular";
+import { enBuyukMuvekkiller, maliOzet, muvekkileGore, kategoriyeGore } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { Cubuklar, DIGER_ID, Kart } from "../../ds";
 import { AylikTahsilat, Grup, PanoKutusu, Sayi } from "./MaliKartlar";
 import { useOtomatikSayisi } from "../ortak/Eslesmemis";
 import { SatirlarPenceresi, Tutar, muvAdresi } from "./MaliOrtak";
-import { ayAdi, durumAdresi, kurusMetni, lira, type MaliDurum } from "./maliDurum";
+import { ayAdi, durumAdresi, kurusMetni, lira, paraEsit, paraVar, type MaliDurum } from "./maliDurum";
 
 interface Acik {
   baslik: string;
@@ -40,11 +40,11 @@ export function GelirPanosu({ girdi, secenek, esAc }: Girdiler) {
     <PanoKutusu>
       <Grup baslik="Tahsilat">
         <Sayi ad={`Tahsilat (net) · ${ozet.tahsilat.adet} kayıt`} deger={ozet.tahsilat.net} acik={ac("Tahsilat (net)", { hedef: "tahsilat" })} />
-        <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} />
-        <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} />
-        <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} />
-        <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} />
-        <Sayi ad={`Eşleşmemiş · ${e.adet} kayıt`} deger={e.tutar} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} />
+        {!paraEsit(ozet.tahsilat.brut, ozet.tahsilat.net) ? <Sayi ad="Brüt" deger={ozet.tahsilat.brut} acik={ac("Tahsilat (brüt)", { hedef: "brut" })} /> : null}
+        {paraVar(ozet.tahsilat.kdv) ? <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} /> : null}
+        {paraVar(ozet.tahsilat.stopaj) ? <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} /> : null}
+        {ozet.esmmKesilen > 0 && ozet.esmmKesilmemis.adet > 0 ? <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} /> : null}
+        {e.adet > 0 || oto > 0 ? <Sayi ad={`Eşleşmemiş · ${e.adet} kayıt · bu dönem`} deger={e.tutar} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} /> : null}
       </Grup>
       <div className="mali-grafikler">
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
@@ -64,13 +64,13 @@ export function GelirPanosu({ girdi, secenek, esAc }: Girdiler) {
 }
 
 /**
- * The dashboard strip of the Masraf tab: the masraf cards, masraf by nevi (ten biggest and the rest), and the ten müvekkiller
+ * The dashboard strip of the Masraf tab: the masraf cards, masraf by KATEGORİ (ten biggest and the rest; drawn only once the column has values), and the ten müvekkiller
  * with the most masraf still to be collected, with a link to all of them.
  */
 export function MasrafPanosu({ girdi, secenek, esAc, durum }: Girdiler & { durum: MaliDurum }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const ozet = useMemo(() => maliOzet(girdi, secenek), [girdi, secenek]);
-  const nevi = useMemo(() => neviyeGore(girdi, secenek), [girdi, secenek]);
+  const kategori = useMemo(() => kategoriyeGore(girdi, secenek), [girdi, secenek]);
   const muv = useMemo(
     () =>
       muvekkileGore(girdi, secenek).satirlar
@@ -87,23 +87,25 @@ export function MasrafPanosu({ girdi, secenek, esAc, durum }: Girdiler & { durum
     <PanoKutusu>
       <Grup baslik="Masraf">
         <Sayi ad={`Masraf gideri · ${ozet.masraf.adet} satır`} deger={ozet.masraf.gider} acik={ac("Masraf gideri", { hedef: "gider" })} />
-        <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
+        {ozet.masraf.yansitilan !== ozet.masraf.gider ? <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} /> : null}
         <Sayi ad="Tahsil edilen (avans)" deger={ozet.masraf.tahsilEdilen} acik={ac("Tahsil edilen masraf avansı", { hedef: "tahsilEdilen" })} />
         <Sayi ad="Alınacak" deger={ozet.masraf.alinacak} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
-        <Sayi ad={`Eşleşmemiş · ${e.masrafAdet} satır`} deger={e.masrafGider} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} />
+        {e.masrafAdet > 0 || oto > 0 ? <Sayi ad={`Eşleşmemiş · ${e.masrafAdet} satır · bu dönem`} deger={e.masrafGider} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} /> : null}
       </Grup>
       <div className="mali-grafikler">
-        <Kart baslik="Masraf — en büyük kalemler" aciklama="Dönemin masraf giderleri, nevi sütununa göre; en büyük on ve kalanı." etiket="Masraf — en büyük kalemler">
-          <Cubuklar
-            ad="Masraf — en büyük kalemler"
-            ozet={`${nevi.satirlar.length} kalem, toplam ${kurusMetni(nevi.toplam)}`}
-            yon="yatay"
-            enFazla={10}
-            toplamMetni={kurusMetni}
-            veri={nevi.satirlar.map((n) => ({ id: n.nevi, etiket: `${n.nevi} (${n.adet})`, deger: n.gider, metin: kurusMetni(n.gider) }))}
-            onSec={(id) => setAcik(id === DIGER_ID ? { baslik: "Masraf · diğer kalemler", secim: { hedef: "gider", neviDisinda: nevi.satirlar.slice(0, 10).map((n) => n.nevi) } } : { baslik: `Masraf · ${id}`, secim: { hedef: "gider", nevi: id } })}
-          />
-        </Kart>
+        {kategori.satirlar.length > 0 ? (
+          <Kart baslik="Masraf — en büyük kalemler" aciklama="Dönemin masraf giderleri, kategoriye göre; en büyük on ve kalanı." etiket="Masraf — en büyük kalemler">
+            <Cubuklar
+              ad="Masraf — en büyük kalemler"
+              ozet={`${kategori.satirlar.length} kalem, toplam ${kurusMetni(kategori.toplam)}`}
+              yon="yatay"
+              enFazla={10}
+              toplamMetni={kurusMetni}
+              veri={kategori.satirlar.map((n) => ({ id: n.kategori, etiket: `${n.kategori} (${n.adet})`, deger: n.gider, metin: kurusMetni(n.gider) }))}
+              onSec={(id) => setAcik(id === DIGER_ID ? { baslik: "Masraf · diğer kalemler", secim: { hedef: "gider", kategoriDisinda: kategori.satirlar.slice(0, 10).map((n) => n.kategori) } } : { baslik: `Masraf · ${id}`, secim: { hedef: "gider", kategori: id } })}
+            />
+          </Kart>
+        ) : null}
         <Kart baslik="Müvekkile göre masraf bakiyesi" aciklama="Müvekkile yansıtılıp henüz alınmamış masraf; en çok olan on müvekkil." etiket="Müvekkile göre masraf bakiyesi">
           {muv.length === 0 ? <p className="small muted">Alınacak masraf yok.</p> : (
             <div className="grid-box mali-tablo">

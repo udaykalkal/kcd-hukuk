@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { TebligTuru } from "../../../cekirdek/sure";
+import { TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
@@ -41,11 +42,11 @@ function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: 
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="sd-son">Son gün</label>
-          <input id="sd-son" className="input" type="date" value={son} onChange={(e) => setSon(e.target.value)} />
+          <TarihAlani id="sd-son" deger={son} onDegis={setSon} />
         </div>
         <div>
           <label className="small" htmlFor="sd-guvenli">Güvenli son gün</label>
-          <input id="sd-guvenli" className="input" type="date" value={guvenli} onChange={(e) => setGuvenli(e.target.value)} />
+          <TarihAlani id="sd-guvenli" deger={guvenli} onDegis={setGuvenli} />
         </div>
       </div>
       <label className="small" htmlFor="sd-neden">Neden değiştiriyorsunuz?</label>
@@ -129,7 +130,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="tb-tarih">Tebliğ günü</label>
-          <input id="tb-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id="tb-tarih" deger={tarih} onDegis={setTarih} simdi={simdi} />
         </div>
         <div>
           <label className="small" htmlFor="tb-kanal">Nasıl geldi?</label>

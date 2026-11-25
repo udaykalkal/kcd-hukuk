@@ -5,6 +5,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 /** The address that opens a Drive folder in the browser: the cell's own link, or one built from a bare id. */
 export function klasorAdresi(deger: string): string {
@@ -63,7 +64,7 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
     );
   }
   if (!belgeli) return null;
-  const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? a.ad.localeCompare(b.ad, "tr") : a.tur === "klasor" ? -1 : 1));
+  const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? trKarsilastir(a.ad, b.ad) : a.tur === "klasor" ? -1 : 1));
   return (
     <div className="dy-bel">
       {hata ? (

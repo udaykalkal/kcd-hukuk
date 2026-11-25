@@ -6,6 +6,8 @@ import { birlestirildiMi } from "../sema/durumlar";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
+import { muvekkilCozucu } from "./gecerliVeri";
+import { trKarsilastir } from "../cekirdek/sirala";
 
 export { redAnahtari } from "../alan/aktarim/kesin";
 
@@ -37,7 +39,9 @@ const DOSYA_TURLERI = [TUR.dava, TUR.icra, TUR.sorusturma, TUR.arabuluculuk];
  */
 export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   const satirlar: EslesmemisGirdiSatiri[] = [];
-  const ortak = (k: OkunanKayit) => ({ kayitNo: k.kayitNo, muvekkilNo: bagNolari(k, "muvekkilNo")[0] ?? "", etiket: ham(k, "muvekkil"), dosyaNo: bagNolari(k, "dosyaNo")[0] ?? "", silindi: /^silindi$/i.test(ham(k, "durum")) });
+  /** A number of a merged müvekkil is read under the record it went into. */
+  const coz = muvekkilCozucu(m);
+  const ortak = (k: OkunanKayit) => ({ kayitNo: k.kayitNo, muvekkilNo: coz(bagNolari(k, "muvekkilNo")[0] ?? ""), etiket: ham(k, "muvekkil"), dosyaNo: bagNolari(k, "dosyaNo")[0] ?? "", silindi: /^silindi$/i.test(ham(k, "durum")) });
   const adT = sekmeAdlari(m, "gelir", [TUR.tahsilat, TUR.anlasma]);
   for (const k of kayitlar(m, "gelir", [TUR.tahsilat])) {
     const tutar: Record<string, number> = {};
@@ -63,7 +67,7 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   }
   const dosyaSatirlari = kayitlar(m, "dosya", DOSYA_TURLERI);
   const adD = sekmeAdlari(m, "dosya", DOSYA_TURLERI);
-  for (const k of dosyaSatirlari) satirlar.push({ tur: "dosya", ...notu("dosya", k, adD), kayitNo: k.kayitNo, muvekkilNo: bagNolari(k, "muvekkilNo")[0] ?? "", etiket: ham(k, "muvekkil"), dosyaNo: "", tarih: gun(k, "acilis"), aciklama: ham(k, "konu"), tutar: {}, silindi: false });
+  for (const k of dosyaSatirlari) satirlar.push({ tur: "dosya", ...notu("dosya", k, adD), kayitNo: k.kayitNo, muvekkilNo: coz(bagNolari(k, "muvekkilNo")[0] ?? ""), etiket: ham(k, "muvekkil"), dosyaNo: "", tarih: gun(k, "acilis"), aciklama: ham(k, "konu"), tutar: {}, silindi: false });
   const taraflar = kayitlar(m, "durusma", [TUR.durusma, TUR.biten]).flatMap((k) => {
     const dosya = bagNolari(k, "dosya")[0] ?? "";
     return dosya === "" ? [] : [...bol(ham(k, "davaci")), ...bol(ham(k, "davali"))].map((ad) => ({ dosya, ad }));
@@ -73,7 +77,7 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
     // a merged müvekkil is never suggested or tied to: it holds nothing and its name now belongs to the one it went into
     muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).filter((k) => !birlestirildiMi(ham(k, "durum"))).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")), durum: ham(k, "durum") })),
     reddedilen: reddedilenler(m),
-    dosyalar: dosyaSatirlari.map((k) => ({ kayitNo: k.kayitNo, muvekkiller: bagNolari(k, "muvekkilNo").map((n) => kayitAnahtari(n)), karsi: bol(ham(k, "karsi")) })),
+    dosyalar: dosyaSatirlari.map((k) => ({ kayitNo: k.kayitNo, muvekkiller: [...new Set(bagNolari(k, "muvekkilNo").map((n) => kayitAnahtari(coz(n))))], karsi: bol(ham(k, "karsi")) })),
     taraflar,
   };
 }
@@ -127,5 +131,5 @@ export function baglamaSecenekleri(m: Magaza | null): BaglamaSecenegi[] {
       ad: ham(k, "ad") || k.kayitNo,
       dosyalar: dosyalar.filter((d) => bagNolari(d, "muvekkilNo").some((n) => kayitAnahtari(n) === kayitAnahtari(k.kayitNo))).map((d) => ({ no: d.kayitNo, ad: [d.kayitNo, ham(d, "karsi"), ham(d, "esas")].filter(Boolean).join(" · ") })),
     }))
-    .sort((a, b) => a.ad.localeCompare(b.ad, "tr"));
+    .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }

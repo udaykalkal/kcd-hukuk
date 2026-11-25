@@ -53,7 +53,7 @@ async function dosyaAc() {
   fireEvent.change(within(f).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
   fireEvent.change(within(f).getByLabelText("Esas no"), { target: { value: "2026/77" } });
   await act(async () => {
-    fireEvent.click(within(f).getByRole("button", { name: "Dosyayı aç" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Dosyayı kaydet" }));
   });
 }
 
@@ -81,7 +81,7 @@ describe("Yeni dosya / Yeni müvekkil open the Drive folder by themselves", () =
     const f = screen.getByRole("form", { name: "Yeni müvekkil" });
     fireEvent.change(within(f).getByLabelText("Ad / unvan"), { target: { value: "Mavi Gıda A.Ş." } });
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili ekle" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili kaydet" }));
     });
     await waitFor(() => expect(screen.getByRole("link", { name: "Klasör açıldı: M-0289 Mavi Gıda A.Ş." })).toBeTruthy());
     expect(depo.klasorler).toEqual([{ id: "sahte-klasor-0001", ust: "kok-istanbul-001", ad: "M-0289 Mavi Gıda A.Ş." }]);
