@@ -1,12 +1,13 @@
 import { KANALLAR, type Kanal, type Taslak } from "../../../alan/belge/sorgular";
 import type { Bicim } from "../../../servis/disaAktar";
 import { Pencere } from "../../ds";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { BICIMLER } from "./belgeYardim";
 
 /** "Drive'a kaydet": the format and the place the paper goes to, then the save. */
 export function DriveFormu({ taslak, bicim, onBicim, onKaydet, onKapat }: { taslak: Taslak; bicim: Bicim; onBicim: (b: Bicim) => void; onKaydet: () => void; onKapat: () => void }) {
   return (
-    <Pencere baslik="Drive’a kaydet" boyut="S" onKapat={onKapat}>
+    <Pencere baslik="Drive’a kaydet" ikon={KAYIT_IKONU.drive} boyut="S" onKapat={onKapat}>
       <div className="bw-form">
         <div className="seg" role="group" aria-label="Biçim">
           {BICIMLER.filter(([b]) => b !== "pdf").map(([b, ad]) => (
@@ -46,7 +47,7 @@ export function SunulduFormu({
   onKapat: () => void;
 }) {
   return (
-    <Pencere baslik="Sunuldu olarak işaretle" boyut="S" disKapatir={false} onKapat={onKapat}>
+    <Pencere baslik="Sunuldu olarak işaretle" ikon={EYLEM_IKONU.tamamla} boyut="S" disKapatir={false} onKapat={onKapat}>
       <div className="bw-form">
         <div className="seg" role="group" aria-label="Kanal">
           {KANALLAR.map((k) => (

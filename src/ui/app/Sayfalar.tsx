@@ -15,6 +15,7 @@ import { MuvekkillerListesi } from "../ekranlar/dosya/MuvekkillerListesi";
 import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { useYeni } from "./yeniBaglam";
+import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
@@ -41,7 +42,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {(["Belgeler", "Şablonlar"] as const).map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
+            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
         <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>

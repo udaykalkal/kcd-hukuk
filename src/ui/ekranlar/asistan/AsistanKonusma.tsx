@@ -4,7 +4,8 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
 import { denemeSor } from "../../../servis/deneme";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
-import { Ikon } from "../../app/Ikon";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { KAYIT_IKONU } from "../../ikonHaritasi";
 import { useOturum } from "../../kancalar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { YanitMetni } from "./YanitMetni";
@@ -37,13 +38,13 @@ const RAPORLAR: readonly Rapor[] = ["Durum", "İnceleme", "Karşılaştır", "Kr
 const BELGE_ISLERI: readonly AsistanIs[] = ["yaz", "rapor", "eposta"];
 
 /** The quick actions of a dosya: the job, whether the şablon picker opens, and the sentence put in the box. */
-const HIZLI: readonly { ad: string; ne: string; is: AsistanIs; sablon?: true; cumle: string }[] = [
-  { ad: "Dilekçe yaz", ne: "Seçtiğiniz belgelerden", is: "yaz", cumle: "Bu dosya için dilekçe yaz: " },
-  { ad: "Şablonla yaz", ne: "Bir şablon ve belgeler", is: "yaz", sablon: true, cumle: "Seçtiğim şablonla bu dosya için yaz: " },
-  { ad: "Belgeleri özetle", ne: "İşaretlediğiniz belgeler", is: "cevap", cumle: "İşaretlediğim belgeleri özetle: " },
-  { ad: "Süreleri çıkar", ne: "Belgelerdeki tarihler", is: "takvim", cumle: "İşaretlediğim belgelerden süreleri ve tarihleri çıkar: " },
-  { ad: "Eksikleri bul", ne: "Okunan belgeler", is: "eksik", cumle: "Bu dosyada eksik olan belge ve bilgileri bul: " },
-  { ad: "Müvekkile yaz", ne: "Taslak; siz gönderirsiniz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
+const HIZLI: readonly { ad: string; ne: string; ikon: IkonAd; is: AsistanIs; sablon?: true; cumle: string }[] = [
+  { ad: "Dilekçe yaz", ikon: KAYIT_IKONU.dilekce, ne: "Seçtiğiniz belgelerden", is: "yaz", cumle: "Bu dosya için dilekçe yaz: " },
+  { ad: "Şablonla yaz", ikon: KAYIT_IKONU.sablon, ne: "Bir şablon ve belgeler", is: "yaz", sablon: true, cumle: "Seçtiğim şablonla bu dosya için yaz: " },
+  { ad: "Belgeleri özetle", ikon: KAYIT_IKONU.belge, ne: "İşaretlediğiniz belgeler", is: "cevap", cumle: "İşaretlediğim belgeleri özetle: " },
+  { ad: "Süreleri çıkar", ikon: KAYIT_IKONU.sure, ne: "Belgelerdeki tarihler", is: "takvim", cumle: "İşaretlediğim belgelerden süreleri ve tarihleri çıkar: " },
+  { ad: "Eksikleri bul", ikon: KAYIT_IKONU.sorusturma, ne: "Okunan belgeler", is: "eksik", cumle: "Bu dosyada eksik olan belge ve bilgileri bul: " },
+  { ad: "Müvekkile yaz", ikon: KAYIT_IKONU.tebligat, ne: "Taslak; siz gönderirsiniz", is: "eposta", cumle: "Müvekkile bu dosyanın durumunu anlatan bir e-posta taslağı yaz: " },
 ];
 
 /** What sits under an answer: the scope line, the model, and whether it may become a draft. */
@@ -410,6 +411,7 @@ export function AsistanKonusma({
             <div className="as3-kartlar">
               {HIZLI.map((h) => (
                 <button key={h.ad} type="button" className="as3-kart" disabled={!acik || gonderiliyor} title={acik ? "Kutuya yazar. Göndermez." : "Bu açılışta soru gitmez."} onClick={() => hizliIs(h)}>
+                  <Ikon ad={h.ikon} />
                   <span className="t">{h.ad}</span>
                   <span className="s">{h.ne}</span>
                 </button>

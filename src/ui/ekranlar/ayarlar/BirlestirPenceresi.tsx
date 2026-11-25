@@ -3,6 +3,7 @@ import { bugun } from "../../../cekirdek/tarih";
 import { birlestirmeCiftleri, birlestirmeSecenekleri, birlestirmeTaraflari } from "../../../oturum/birlestirVeri";
 import type { Taraf } from "../../../alan/muvekkil/sorgular";
 import { Pencere, SayfaliListe } from "../../ds";
+import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { useOturum } from "../../kancalar";
 import { BirlestirCifti } from "./BirlestirCifti";
 
@@ -45,7 +46,7 @@ export function BirlestirPenceresi({ ilk, onKapat, bekle }: { ilk?: string; onKa
   const geri = () => setCift(null);
 
   return (
-    <Pencere baslik="Müvekkil birleştir" altBaslik={ilk ? ilk : `${ciftler.length} olası çift`} boyut="L" disKapatir={false} onKapat={onKapat}>
+    <Pencere baslik="Müvekkil birleştir" ikon={EYLEM_IKONU.birlestir} altBaslik={ilk ? ilk : `${ciftler.length} olası çift`} boyut="L" disKapatir={false} onKapat={onKapat}>
       <div className="ayar-pencere bk-g">
         {cift ? (
           <BirlestirCifti key={`${cift.a.no}|${cift.b.no}`} a={cift.a} b={cift.b} onGeri={geri} onKapat={onKapat} {...(bekle ? { bekle } : {})} />

@@ -17,6 +17,7 @@ import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
 import { GirisEkrani } from "./Giris";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
+import { EYLEM_IKONU, KAYIT_IKONU, YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { Sayfa } from "./Sayfalar";
@@ -24,26 +25,12 @@ import { YeniMenu } from "./YeniMenu";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
 
-const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
-  { id: "bugun", ikon: "sun" },
-  { id: "dosyalar", ikon: "folder" },
-  { id: "muvekkiller", ikon: "users" },
-  { id: "takvim", ikon: "calendar" },
-  { id: "belgeler", ikon: "file" },
-  { id: "mali", ikon: "coins" },
-  { id: "hukuk", ikon: "scale" },
-  { id: "asistan", ikon: "spark" },
-];
+const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = (["bugun", "dosyalar", "muvekkiller", "takvim", "belgeler", "mali", "hukuk", "asistan"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
+
+const YENI_IKONU = { Dosya: KAYIT_IKONU.klasor, Müvekkil: EYLEM_IKONU.kisiEkle, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf, Duruşma: KAYIT_IKONU.durusma } as const;
 
 /** The phone's "Daha" sheet (U17): everything the bar has no room for. */
-const DAHA: { id: Yer; ikon: IkonAd }[] = [
-  { id: "muvekkiller", ikon: "users" },
-  { id: "mali", ikon: "coins" },
-  { id: "belgeler", ikon: "file" },
-  { id: "hukuk", ikon: "scale" },
-  { id: "asistan", ikon: "spark" },
-  { id: "ayarlar", ikon: "user" },
-];
+const DAHA: { id: Yer; ikon: IkonAd }[] = (["muvekkiller", "mali", "belgeler", "hukuk", "asistan", "ayarlar"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
 const RAY_AYARI = { varsayilan: 224, min: 160, max: 280, seritBoy: 56 } as const;
 
@@ -200,8 +187,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const araKapat = useCallback(() => setAra(false), []);
   const araKomutlari = useMemo<AraKomut[]>(
     () => [
-      ...(["Dosya", "Müvekkil", "Tahsilat", "Masraf", "Duruşma"] as const).map((k) => ({ id: `yeni-${k}`, ad: `Yeni ${k.toLocaleLowerCase("tr")}`, ikon: "plus" as IkonAd, calistir: () => yeniAc(k) })),
-      ...[...MENU, { id: "ayarlar" as const, ikon: "user" as IkonAd }].map((m) => ({ id: `git-${m.id}`, ad: YER_ADI[m.id], ikon: m.ikon, calistir: () => { location.hash = m.id; setYer(m.id); } })),
+      ...(["Dosya", "Müvekkil", "Tahsilat", "Masraf", "Duruşma"] as const).map((k) => ({ id: `yeni-${k}`, ad: `Yeni ${k.toLocaleLowerCase("tr")}`, ikon: YENI_IKONU[k], calistir: () => yeniAc(k) })),
+      ...[...MENU, { id: "ayarlar" as const, ikon: YER_IKONU.ayarlar }].map((m) => ({ id: `git-${m.id}`, ad: YER_ADI[m.id], ikon: m.ikon, calistir: () => { location.hash = m.id; setYer(m.id); } })),
     ],
     [yeniAc],
   );
@@ -281,11 +268,11 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       </div>
       <nav className="tabbar" aria-label="Sekmeler">
         <a href="#bugun" aria-current={yer === "bugun" ? "page" : undefined} onClick={() => { setYer("bugun"); setDaha(false); }}>
-          <Ikon ad="sun" />
+          <Ikon ad={YER_IKONU.bugun} />
           <span>Bugün</span>
         </a>
         <a href="#dosyalar" aria-current={yer === "dosyalar" ? "page" : undefined} onClick={() => { setYer("dosyalar"); setDaha(false); }}>
-          <Ikon ad="folder" />
+          <Ikon ad={YER_IKONU.dosyalar} />
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
@@ -294,7 +281,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           </button>
         </span>
         <a href="#takvim" aria-current={yer === "takvim" ? "page" : undefined} onClick={() => { setYer("takvim"); setDaha(false); }}>
-          <Ikon ad="calendar" />
+          <Ikon ad={YER_IKONU.takvim} />
           <span>Takvim</span>
         </a>
         <button type="button" className="tab-daha" aria-haspopup="dialog" aria-expanded={daha} aria-current={dahaYerde ? "page" : undefined} onClick={() => setDaha(!daha)}>

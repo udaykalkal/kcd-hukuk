@@ -503,13 +503,15 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 .menu.sekme { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: var(--s-3) var(--s-5); border-bottom: var(--hair) solid var(--line); background: var(--raised); }
 .menu.sekme .mi { width: auto; height: 30px; padding: 0 12px; border: var(--hair) solid var(--line-strong); border-radius: 999px; background: var(--surface); }
 .menu.sekme .mi[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent-line); color: var(--accent); font-weight: var(--w-500); }
+.menu.sekme .mi[aria-pressed="true"] .ic { color: var(--accent); }
 .menu.sekme .mi:disabled { opacity: .45; cursor: not-allowed; }
 /* a form inside any pop-up: each label over its field, the buttons at the bottom right */
 .scrim :is(form, .pencere-form) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; padding: var(--s-4) var(--s-5) var(--s-5); }
 .scrim form > h3 { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-600); }
 .scrim :is(form, .pencere-form) label { display: block; margin-top: var(--s-2); font-size: var(--fs-13); font-weight: var(--w-500); color: var(--ink-2); }
 .scrim :is(form, .pencere-form) label:has(input[type="checkbox"]), .scrim :is(form, .pencere-form) label:has(input[type="radio"]) { display: flex; align-items: center; gap: 8px; font-size: var(--fs-14); font-weight: var(--w-400); color: var(--ink); }
-.scrim :is(form, .pencere-form) > .btn-row { margin-top: var(--s-4); padding-top: var(--s-3); border-top: var(--hair) solid var(--line); justify-content: flex-start; flex-direction: row-reverse; }
+/* the save row of a form stays at the bottom edge of the window while the form scrolls (the window is the scroll box) */
+.scrim :is(form, .pencere-form) > .btn-row { position: sticky; bottom: 0; z-index: 1; margin: var(--s-4) calc(-1 * var(--s-5)) calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5); background: var(--surface); border-top: var(--hair) solid var(--line); justify-content: flex-start; flex-direction: row-reverse; }
 .scrim :is(form, .pencere-form) [role="alert"] { color: var(--bad); }
 /* every drop-down and text box looks the same, with or without a class */
 select:not([class]), textarea:not([class]), .scrim form input:not([class]):not([type="checkbox"]):not([type="radio"]):not([type="file"]) {

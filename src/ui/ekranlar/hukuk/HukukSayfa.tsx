@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { KAYIT_IKONU } from "../../ikonHaritasi";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import type { ResmiGirdi } from "../../../servis/hesapla";
 import { Emsal } from "./Emsal";
@@ -13,6 +15,8 @@ import { SureSayfa } from "./SureSayfa";
 
 const HUKUK = ["Süre hesabı", "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"] as const;
 
+const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
+
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const [sekme, setSekme] = useState<(typeof HUKUK)[number]>("Süre hesabı");
   const o = useOturum();
@@ -26,7 +30,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {HUKUK.map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
+            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={HUKUK_IKONU[ad]} />{ad}</button>
           ))}
         </div>
       </div>

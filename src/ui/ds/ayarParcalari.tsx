@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Ikon, type IkonAd } from "../app/Ikon";
 
 /**
  * The parts the rebuilt Ayarlar is made of: a card (title, one muted sentence, its state in one line, at most two buttons),
@@ -37,6 +38,8 @@ export interface SekmeTanimi {
   ad: string;
   /** A count shown after the name. */
   sayi?: number;
+  /** An icon before the name (from `ikonHaritasi`). */
+  ikon?: IkonAd;
 }
 
 /**
@@ -85,6 +88,7 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
       <div ref={kap} className="tabs ayar-sekmeler" role="tablist" aria-label={etiket} onScroll={olc} onKeyDown={tus}>
         {sekmeler.map((s) => (
           <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
+            {s.ikon ? <Ikon ad={s.ikon} /> : null}
             {s.ad}
             {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}
           </button>

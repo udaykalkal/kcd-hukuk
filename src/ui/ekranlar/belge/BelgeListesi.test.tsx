@@ -140,7 +140,8 @@ describe("Belgeler", () => {
     await waitFor(() => expect(within(satir("Cevap")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
     // a sunuldu record's own removal stays closed
     fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
-    expect((await screen.findByRole("menuitem", { name: "Kaydı kaldır" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByRole("menuitem", { name: "Bilgisini düzelt" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Kaydı kaldır" })).toBeNull();
   });
 
   it("this session's unsaved drafts come first under their own heading with the reminder, and a row opens the document", async () => {

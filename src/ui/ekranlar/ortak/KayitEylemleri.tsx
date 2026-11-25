@@ -11,7 +11,8 @@ import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
 import { DurusmaFormu, SonucFormu } from "../takvim/DurusmaFormlari";
-import { AcilirMenu } from "./AcilirMenu";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "./AcilirMenu";
 import { KayitKunyesi } from "./KayitKunyesi";
 
 export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
@@ -172,21 +173,22 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} baslik={yazabilir ? "Diğer işlemler" : YAZMA_KAPALI} sinif="btn ghost sm ke-menu" devre={!yazabilir}>
         {(menuKapat) => (
           <>
-            <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</button>
-            {tur === "durusma" ? (
-              <button type="button" role="menuitem" className="mi" disabled={tasinamaz !== ""} title={tasinamaz || undefined} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</button>
+            <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzenle")(); }}>Düzenle</MenuOgesi>
+            {tur === "durusma" && tasinamaz === "" ? (
+              <MenuOgesi ikon={EYLEM_IKONU.tarihDegistir} onClick={() => { menuKapat(); ac("tasi")(); }}>Tarihi değiştir</MenuOgesi>
             ) : null}
-            {takvimli ? (
-              <button type="button" role="menuitem" className="mi" disabled={!takvimde && gunYok} title={!takvimde && gunYok ? "Önce gün seçin" : undefined} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</button>
+            {takvimli && (takvimde || !gunYok) ? (
+              <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
             ) : null}
-            <button type="button" role="menuitem" className="mi" onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</button>
+            <MenuAyirac />
+            <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</MenuOgesi>
           </>
         )}
       </AcilirMenu>
       {createPortal(
         <>
       {pen === "duzenle" ? (
-        <Pencere baslik={soz.duzenle} onKapat={kapat} disKapatir={false}>
+        <Pencere baslik={soz.duzenle} ikon={KAYIT_IKONU[tur]} onKapat={kapat} disKapatir={false}>
           {kunye}
           {tur === "gorev" ? <GorevFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ is: gorev?.gorev ?? "", son: gorev?.son ?? "", sorumlu: gorev?.sorumlu ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "", takvim: hamHucre }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "", takvim: hamHucre, sorumlu: gorev?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
@@ -196,19 +198,19 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         </Pencere>
       ) : null}
       {pen === "tasi" ? (
-        <Pencere baslik="Duruşmanın tarihini değiştir" onKapat={kapat} disKapatir={false}>
+        <Pencere baslik="Duruşmanın tarihini değiştir" ikon={EYLEM_IKONU.tarihDegistir} onKapat={kapat} disKapatir={false}>
           {kunye}
           <DurusmaFormu dosya={dosya} ilk={{ tarih: durusmaGunu, saat: hearing?.saat ?? "", sekil: "", yer: "", not: "" }} duzenle={{ kayitNo, mod: "tarih" }} onBitti={kapat} onKapat={kapat} />
         </Pencere>
       ) : null}
       {pen === "sonuc" ? (
-        <Pencere baslik="Duruşma sonucu" onKapat={kapat} disKapatir={false}>
+        <Pencere baslik="Duruşma sonucu" ikon={KAYIT_IKONU.durusma} onKapat={kapat} disKapatir={false}>
           {kunye}
           <SonucFormu kayitNo={kayitNo} onKapat={kapat} />
         </Pencere>
       ) : null}
       {pen === "yapildi" ? (
-        <Pencere baslik="Süre yapıldı" boyut="S" onKapat={kapat}>
+        <Pencere baslik="Süre yapıldı" ikon={KAYIT_IKONU.sure} boyut="S" onKapat={kapat}>
           {kunye}
           <form onSubmit={(e) => void sureYapildi(e)} aria-label="Süre yapıldı">
             <label className="small"><input type="checkbox" checked={uyap} onChange={(e) => setUyap(e.target.checked)} /> UYAP'a verildi</label>
@@ -220,7 +222,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         </Pencere>
       ) : null}
       {pen === "kaldir" ? (
-        <Pencere baslik={soz.kaldir} boyut="S" onKapat={kapat}>
+        <Pencere baslik={soz.kaldir} ikon={EYLEM_IKONU.arsivle} boyut="S" onKapat={kapat}>
           {kunye}
           <form onSubmit={(e) => void kaldir(e)} aria-label={soz.kaldir}>
             <p>{soz.soru} {soz.not}</p>

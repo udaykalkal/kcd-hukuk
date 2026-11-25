@@ -1,4 +1,4 @@
-/** Phone width uses the bottom bar. 720 stays the side rail (kabuk.md §3, KB-1). */
+/** Phone width (below 600) uses the bottom bar. 600 and up keep the side rail. */
 export function altCubuk(genislik: number): boolean {
-  return genislik < 720;
+  return genislik < 600;
 }

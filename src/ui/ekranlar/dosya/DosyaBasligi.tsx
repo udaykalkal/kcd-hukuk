@@ -2,7 +2,8 @@ import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
 import { useYeni } from "../../app/yeniBaglam";
-import { AcilirMenu } from "../ortak/AcilirMenu";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { AsamaCubugu } from "./AsamaCubugu";
 import { klasorAdresi } from "./DriveListesi";
@@ -15,6 +16,8 @@ const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
 
 /** What "+ Ekle" offers on a dosya: the kinds of the Yeni window that can be tied to a dosya, with this dosya already chosen. */
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;
+
+const EKLE_IKONU = { Duruşma: KAYIT_IKONU.durusma, Süre: KAYIT_IKONU.sure, Görev: KAYIT_IKONU.gorev, Toplantı: KAYIT_IKONU.toplanti, Not: KAYIT_IKONU.not, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf } as const;
 
 export interface DosyaBasligiGirdi {
   tur: DosyaTur;
@@ -93,18 +96,19 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           <AcilirMenu etiket="İşlemler" sinif="btn bw-caret">
             {(kapat) => (
               <>
-                {g.kapali ? (
-                  <button type="button" role="menuitem" className="mi" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Yeniden aç</button>
-                ) : (
-                  <button type="button" role="menuitem" className="mi" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Kapat</button>
-                )}
-                <button type="button" role="menuitem" className="mi" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</button>
+                <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
                 {drive ? (
-                  <a role="menuitem" className="mi" href={klasorAdresi(drive)} target="_blank" rel="noopener" onClick={() => kapat()}>Klasörü aç</a>
+                  <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi>
                 ) : klasor.uygun ? (
-                  <button type="button" role="menuitem" className="mi" disabled={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</button>
+                  <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
-                <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</button>
+                <MenuOgesi ikon="saat" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</MenuOgesi>
+                <MenuAyirac />
+                {g.kapali ? (
+                  <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Yeniden aç</MenuOgesi>
+                ) : (
+                  <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Kapat</MenuOgesi>
+                )}
               </>
             )}
           </AcilirMenu>
@@ -112,9 +116,9 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             {(kapat) => (
               <>
                 {EKLENEBILIR.map((k) => (
-                  <button key={k} type="button" role="menuitem" className="mi" onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</button>
+                  <MenuOgesi key={k} ikon={EKLE_IKONU[k]} onClick={() => { kapat(); yeni.ac(k, { dosya: g.kayit }); }}>{k}</MenuOgesi>
                 ))}
-                <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</button>
+                <MenuOgesi ikon={KAYIT_IKONU.belge} onClick={() => { kapat(); g.onYeniBelge(); }}>Belge</MenuOgesi>
               </>
             )}
           </AcilirMenu>

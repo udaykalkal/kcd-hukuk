@@ -1,3 +1,4 @@
+import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { useEffect, useState } from "react";
 import { dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari } from "../../alan/dosya/sorgular";
@@ -30,18 +31,18 @@ type Grup = (typeof GRUPLAR)[number];
 
 /** The kinds of the window, in the order they are offered in their row. A kind is listed only when its form works. */
 const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: Secici | null }[] = [
-  { ad: "Duruşma", ikon: "scale", grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Süre", ikon: "hourglass", grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Duruşma", ikon: KAYIT_IKONU.durusma, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Süre", ikon: KAYIT_IKONU.sure, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: true } },
   // the görev and toplantı commands keep a dosya link only, so a müvekkil is not offered for them
-  { ad: "Görev", ikon: "check", grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
-  { ad: "Toplantı", ikon: "users", grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
-  { ad: "Tahsilat", ikon: "coins", grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Masraf", ikon: "receipt", grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Not", ikon: "note", grup: "Kayıt", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Tebligat", ikon: "mail", grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Belge", ikon: "file", grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Dosya", ikon: "folder", grup: "Kayıt", secici: null },
-  { ad: "Müvekkil", ikon: "user", grup: "Kayıt", secici: null },
+  { ad: "Görev", ikon: KAYIT_IKONU.gorev, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
+  { ad: "Toplantı", ikon: KAYIT_IKONU.toplanti, grup: "Takvim", secici: { dosya: true, muvekkil: false, zorunlu: false } },
+  { ad: "Tahsilat", ikon: KAYIT_IKONU.tahsilat, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Masraf", ikon: KAYIT_IKONU.masraf, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Not", ikon: KAYIT_IKONU.not, grup: "Kayıt", secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Tebligat", ikon: KAYIT_IKONU.tebligat, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Dosya", ikon: KAYIT_IKONU.klasor, grup: "Kayıt", secici: null },
+  { ad: "Müvekkil", ikon: KAYIT_IKONU.muvekkil, grup: "Kayıt", secici: null },
 ];
 
 const SON_KALEM = "kcd2:yeni:son:";

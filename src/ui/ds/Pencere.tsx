@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { Ikon, type IkonAd } from "../app/Ikon";
 
 const ANAHTAR = "kcd2:pencere:";
 
@@ -21,7 +22,7 @@ function kayitliBoy(ad: string): { en: number; boy: number } | null {
  * outside close it; `disKapatir={false}` keeps a half-filled form open on a stray click. `alt` is a footer that stays at
  * the bottom of the window (the buttons of a tool that belong to the whole window).
  */
-export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "M", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
+export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; /** The kind the window is about (from `ikonHaritasi`), drawn before the title. */ ikon?: IkonAd; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
   const kutu = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = kutu.current;
@@ -53,6 +54,7 @@ export function Pencere({ baslik, altBaslik, onKapat, children, boyut = "M", dis
     <div className="scrim" onClick={disKapatir ? onKapat : undefined}>
       <div ref={kutu} className={`cmd pencere ${BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
         <header className="pencere-h">
+          {ikon ? <span className="pencere-ikon"><Ikon ad={ikon} /></span> : null}
           <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>
           <button type="button" className="btn ghost icon" aria-label="Pencereyi kapat" title="Kapat (Esc)" onClick={onKapat}>✕</button>
         </header>
