@@ -72,8 +72,9 @@ describe("eslesmemisBagla: a big group in parts", () => {
     const bir = await say(1);
     const yirmi = await say(20);
     expect(yirmi).toEqual(bir);
-    // one yazCok for the 20 rows (Tahsilatlar) and one for the activity line (uygulama file); the rest are reads
+    // one yazCok for the 20 rows (Tahsilatlar) and one for the activity line (uygulama file); the rest are reads, among them the two that
+    // read the Tahsilatlar file again right before the command is planned (a tie another person made a minute ago is recognised, src/oturum/karar.ts)
     expect(yirmi.yazma).toBe(2);
-    expect(yirmi.okuma).toBe(13);
+    expect(yirmi.okuma).toBe(15);
   });
 });
