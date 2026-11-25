@@ -88,9 +88,12 @@ export function muvekkilleriBirlestir(ctx: Baglam, g: MuvekkilBirlestirGirdi): K
     for (const h of hucreler) if (!s.hucreler.some((x) => x.alan === h.alan)) s.hucreler.push(h);
     satirlar.set(anahtar, s);
   }
-  const sirali = [...satirlar.values()].filter((s) => s.hucreler.length > 0).sort((a, b) => `${a.sekme}/${a.kayitNo}`.localeCompare(`${b.sekme}/${b.kayitNo}`));
-  // the live masraf ledger is not written by the program (Y-30)
-  if (d.masraf && !d.masraf.yazilabilir && sirali.some((s) => s.dosya === d.masraf?.defter.dosya && s.sekmeId === d.masraf.defter.sekmeId)) return reddet("canli_defter");
+  const tumu = [...satirlar.values()].filter((s) => s.hucreler.length > 0).sort((a, b) => `${a.sekme}/${a.kayitNo}`.localeCompare(`${b.sekme}/${b.kayitNo}`));
+  // the live masraf ledger is not written by the program (Y-30): its rows stay as they are and are read under the surviving record
+  // (`alan/muvekkil/gecerli.ts`), so the merge does not stop for them; the summary says how many stay
+  const defterde = (s: { dosya: string; sekmeId: number }): boolean => d.masraf !== undefined && !d.masraf.yazilabilir && s.dosya === d.masraf.defter.dosya && s.sekmeId === d.masraf.defter.sekmeId;
+  const sirali = tumu.filter((s) => !defterde(s));
+  const yerindeKalan = tumu.length - sirali.length;
 
   const bu = sirali.slice(0, BIRLESTIRME_PARCASI);
   const son = sirali.length <= BIRLESTIRME_PARCASI;
@@ -129,11 +132,12 @@ export function muvekkilleriBirlestir(ctx: Baglam, g: MuvekkilBirlestirGirdi): K
     if (gidenYaz) adimlar.push(gidenYaz);
   }
 
+  const yerinde = son && yerindeKalan > 0 ? `Masraf defterindeki ${yerindeKalan} satır yerinde kalır; program onları ${kalan.kayitNo} altında sayar.` : "";
   const tablolar: Tablo[] = [d.muvekkil, ...Object.values(d.dosyalar), ...d.digerTablolar, ...Object.values(d.gelirTablolari), ...(d.masraf ? [d.masraf.defter] : [])].filter((t): t is Tablo => t !== undefined);
   return {
     durum: "plan",
     plan: { komutId: g.komutId, ad: "Müvekkiller birleştirildi", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] },
-    uyarilar: [],
-    etkinlik: son ? `Müvekkiller birleştirildi · ${giden.kayitNo} → ${kalan.kayitNo}` : `Müvekkil birleştirme sürüyor · ${giden.kayitNo} → ${kalan.kayitNo} (${bu.length} satır)`,
+    uyarilar: yerinde ? [{ kod: "masraf_yerinde_kalir", p: { n: String(yerindeKalan), kayitNo: kalan.kayitNo } }] : [],
+    etkinlik: son ? `Müvekkiller birleştirildi · ${giden.kayitNo} → ${kalan.kayitNo}${yerinde ? ` — ${yerinde}` : ""}` : `Müvekkil birleştirme sürüyor · ${giden.kayitNo} → ${kalan.kayitNo} (${bu.length} satır)`,
   };
 }

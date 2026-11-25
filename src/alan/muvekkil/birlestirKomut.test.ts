@@ -60,9 +60,13 @@ describe("muvekkilleriBirlestir: references", () => {
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0300").farkliKisiler).toEqual(["M-0249", "M-0081"]);
   });
 
-  it("the live masraf ledger is not written: the merge is refused when the going client has rows there", () => {
-    const ctx = kur({ masrafKapali: true, digerReferanslar: [{ ...ref(TUR.masraf, "X-0001", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }] });
-    expect(kod(muvekkilleriBirlestir(ctx, gir))).toBe("canli_defter");
+  it("the live masraf ledger is not written: its rows stay, are counted in the summary and are read under the surviving record", () => {
+    const ctx = kur({ masrafKapali: true, digerReferanslar: [{ ...ref(TUR.masraf, "X-0001", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }, { ...ref(TUR.masraf, "X-0002", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }] });
+    const r = plan(muvekkilleriBirlestir(ctx, gir));
+    expect(r.plan.adimlar.some((a) => a.tur === "yaz" && (a.ref.kayitNo === "X-0001" || a.ref.kayitNo === "X-0002"))).toBe(false);
+    expect(r.uyarilar).toEqual([{ kod: "masraf_yerinde_kalir", p: { n: "2", kayitNo: "M-0081" } }]);
+    expect(r.etkinlik).toContain("Masraf defterindeki 2 satır yerinde kalır; program onları M-0081 altında sayar.");
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0249").durum).toEqual(["Aktif", "Birleştirildi"]);
   });
 });
 

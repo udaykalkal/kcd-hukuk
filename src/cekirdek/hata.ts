@@ -28,6 +28,7 @@ export const HATA_METNI = {
   numara_dolu: "Bu kayıt numarası başka bir satırda duruyor.",
   liste_degisti: "Birleştirilecek satırlar önizlemeden sonra değişti. Önizlemeyi yenileyin.",
   eski_masraf_sekmesi: "Bu müvekkilin eski masraf sekmesi var; birleştirilemez.",
+  masraf_yerinde_kalir: "Masraf defterindeki {n} satır yerinde kalır; program onları {kayitNo} altında sayar.",
   zaten_birlestirildi: "{kayitNo} daha önce birleştirilmiş; yeniden birleştirilemez.",
   buro_farkli: "İki kayıt farklı büroların: {kalan} / {giden}. Yine de birleştirmek için onay verin.",
   birlestirme_alani_yok: "Bu alan birleştirmede seçilemez: {alan}.",
