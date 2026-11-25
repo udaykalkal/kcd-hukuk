@@ -82,7 +82,10 @@ export interface GorevKaydi {
   bitis?: string | null;
   tur?: string | null;
   belge?: string | null;
+  /** The calendar choice cell (AYRINTI `takvimKimligi`), see cekirdek/takvimHucresi. */
   takvimKimligi?: string | null;
+  /** The AYRINTI cell as it stands. */
+  ayrintiHam?: string | null;
 }
 
 export interface NotKaydi {

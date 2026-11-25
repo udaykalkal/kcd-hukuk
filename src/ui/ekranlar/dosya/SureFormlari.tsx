@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { TebligTuru } from "../../../cekirdek/sure";
-import { useKomut } from "../../kancalar";
+import { useKomut, useOturum } from "../../kancalar";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
 
@@ -9,24 +10,28 @@ export interface SureIlk {
   baslik: string;
   sonGun: string;
   guvenli: string;
+  /** The record's calendar cell, when it is edited. */
+  takvim?: string;
+  sorumlu?: string;
 }
 
 /** "Yeni süre", or with `duzenle` the correction of an existing one (its last day and safe day, by hand, with the reason). */
 export function SureFormu({ ilk, duzenle, ...yeni }: { dosya: string; simdi: Date; ilk?: SureIlk; duzenle?: string } & YeniFormOz) {
-  if (duzenle) return <SureDuzenleFormu kayitNo={duzenle} ilk={ilk} onBitti={yeni.onBitti} onKapat={yeni.onKapat} />;
+  if (duzenle) return <SureDuzenleFormu kayitNo={duzenle} dosya={yeni.dosya} ilk={ilk} onBitti={yeni.onBitti} onKapat={yeni.onKapat} />;
   return <SureYeniFormu {...yeni} />;
 }
 
 /** The days of a süre are corrected by hand; the program says so by asking for the reason, which `sureBelirle` keeps on the row. */
-function SureDuzenleFormu({ kayitNo, ilk, onBitti, onKapat }: { kayitNo: string; ilk: SureIlk | undefined; onBitti: YeniFormOz["onBitti"]; onKapat: () => void }) {
+function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: string; dosya: string; ilk: SureIlk | undefined; onBitti: YeniFormOz["onBitti"]; onKapat: () => void }) {
   const komut = useKomut();
   const [son, setSon] = useState(ilk?.sonGun ?? "");
   const [guvenli, setGuvenli] = useState(ilk?.guvenli ?? "");
   const [neden, setNeden] = useState("");
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("sure", ilk?.takvim));
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const y = await komut.calistir("sureBelirle", { kayitNo, kaynak: "elle", sonGun: son, ...(guvenli ? { guvenli } : {}), neden: neden.trim() });
+    const y = await komut.calistir("sureBelirle", { kayitNo, kaynak: "elle", sonGun: son, ...(guvenli ? { guvenli } : {}), neden: neden.trim(), takvim: takvimIstegi("sure", takvim, true) as string });
     if (y && y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
   }
 
@@ -45,6 +50,7 @@ function SureDuzenleFormu({ kayitNo, ilk, onBitti, onKapat }: { kayitNo: string;
       </div>
       <label className="small" htmlFor="sd-neden">Neden değiştiriyorsunuz?</label>
       <input id="sd-neden" className="input" value={neden} onChange={(e) => setNeden(e.target.value)} />
+      <TakvimSecimi tur="sure" dosya={dosya} gun={son} sorumlu={ilk?.sorumlu ?? ""} deger={takvim} onDegis={setTakvim} />
       <FormAlt dugme="Kaydet" mesgul={komut.calisiyor} devre={!son || neden.trim().length < 3} ipucu="Son günü ve değiştirme nedenini (en az 3 harf) yazın." onKapat={onKapat} />
     </form>
   );
@@ -55,11 +61,13 @@ function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: {
   const komut = useKomut();
   const h = useSureHesap(simdi, undefined, true);
   const girdi = h.girdi(dosya);
+  const o = useOturum();
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (!girdi) return;
-    const y = await komut.calistir("sureBelirle", girdi);
+    const y = await komut.calistir("sureBelirle", { ...girdi, takvim: takvimIstegi("sure", takvim, true) as string });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) h.sifirla();
     onBitti({ etkinlik: y.etkinlik });
@@ -72,6 +80,7 @@ function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: {
         <button type="button" className="btn sm" disabled={!h.kuralId} onClick={h.hesapla}>Son günü hesapla</button>
       </div>
       <SureSonucu h={h} />
+      <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
       <FormAlt dugme="Süreyi kaydet" mesgul={komut.calisiyor} devre={!dosya || !girdi} ipucu={dosya ? "Önce son günü hesaplayın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />
     </form>
   );
@@ -97,10 +106,12 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
   const tur = KANALLAR.find((k) => k.ad === kanal)?.tur ?? "fiziki";
   const h = useSureHesap(simdi, { baslangic: tarih, tebligat: tur }, true);
   const sure = sureli ? h.girdi(dosya) : null;
+  const o = useOturum();
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const y = await komut.calistir("tebligatKaydet", { dosya, tebligTarihi: tarih, konu, kanal, evrakKontrol: evrak, ...(sure ? { sure } : {}) });
+    const y = await komut.calistir("tebligatKaydet", { dosya, tebligTarihi: tarih, konu, kanal, evrakKontrol: evrak, ...(sure ? { sure: { ...sure, takvim: takvimIstegi("sure", takvim, true) as string } } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) {
       setKonu("");
@@ -138,6 +149,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
             <button type="button" className="btn sm" disabled={!h.kuralId || !tarih} onClick={h.hesapla}>Son günü hesapla</button>
           </div>
           <SureSonucu h={h} />
+          <TakvimSecimi tur="sure" dosya={dosya} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
         </>
       ) : null}
       <FormAlt dugme="Tebligatı kaydet" mesgul={komut.calisiyor} devre={eksik !== ""} ipucu={eksik} onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik} />

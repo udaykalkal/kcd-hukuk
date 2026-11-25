@@ -233,7 +233,8 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
     if (!buroVar(r.buro ?? "")) sorunlar.push({ tur: "buro_bilinmiyor", sekme: AD.takvim });
     const rol = baslikNorm(r.rol ?? "").toLowerCase().includes("gorev") ? "gorev" : "durusma";
     (takvimler[r.buro ?? ""] ??= {})[rol] = r.takvim;
-    if (baslikNorm(r.yazma ?? "").startsWith("Y") || !anaMi(r.buro ?? "")) saltOkunur.add(r.takvim);
+    // a calendar is written only when its row says VAR, whichever büro it belongs to
+    if (baslikNorm(r.yazma ?? "") !== "VAR") saltOkunur.add(r.takvim);
   }
 
   const numaralar: Record<string, number> = {};

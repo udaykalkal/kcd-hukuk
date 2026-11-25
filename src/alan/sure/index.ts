@@ -1,4 +1,4 @@
-export { istenenSureEtkinligi, type IstenenSure } from "./etkinlik";
+export { istenenSure, type SureAyari } from "./etkinlik";
 export { sureliIsMetni } from "./is";
 export {
   sureBelirle,

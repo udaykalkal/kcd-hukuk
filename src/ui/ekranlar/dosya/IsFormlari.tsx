@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 
 /** The values a form starts from when an existing record is edited, and which record that is. */
 export interface DuzenOz<T> {
@@ -10,7 +11,7 @@ export interface DuzenOz<T> {
 }
 
 /** "Yeni görev": what is to be done and by which day. A görev is tied to a dosya when one is chosen, to nothing otherwise. With `duzenle` the same fields correct an existing görev. */
-export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ is: string; son: string; sorumlu?: string; saat?: string; not?: string }> & YeniFormOz) {
+export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ is: string; son: string; sorumlu?: string; saat?: string; not?: string; takvim?: string }> & YeniFormOz) {
   const komut = useKomut();
   const o = useOturum();
   const [is, setIs] = useState(ilk?.is ?? "");
@@ -18,6 +19,7 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
   const [sorumlu, setSorumlu] = useState(ilk?.sorumlu ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
   const [not, setNot] = useState(ilk?.not ?? "");
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("gorev", ilk?.takvim));
   const ekip = (o.magaza?.baglanti?.ekip ?? []).filter((e) => e.aktif).map((e) => e.kisa);
   // an old row may hold a value that is not a short name of the team (a full name): it stays selectable, marked as old
   const eskiDeger = duzenle && ilk?.sorumlu !== undefined && ilk.sorumlu !== "" && !ekip.includes(ilk.sorumlu) ? ilk.sorumlu : "";
@@ -25,11 +27,11 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (duzenle) {
-      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, saat, not, ...(ilk?.sorumlu !== undefined && sorumlu !== ilk.sorumlu ? { sorumlu } : {}) } });
+      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, saat, not, ...(ilk?.sorumlu !== undefined && sorumlu !== ilk.sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) } });
       if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
       return;
     }
-    const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}) });
+    const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     // "bir tane daha": the day stays, the words are asked again
     if (ardisik) setIs("");
@@ -64,28 +66,32 @@ export function GorevFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onA
           <textarea id="gf-not" className="textarea" rows={3} value={not} onChange={(e) => setNot(e.target.value)} />
         </>
       ) : null}
+      <TakvimSecimi tur="gorev" dosya={dosya} gun={son} sorumlu={duzenle ? sorumlu : (o.profil?.kisa ?? "")} deger={takvim} onDegis={setTakvim} />
       <FormAlt dugme={duzenle ? "Kaydet" : "Görevi ekle"} mesgul={komut.calisiyor} devre={!is.trim()} ipucu="Ne yapılacağını yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }
 
 /** "Yeni toplantı": a title, the day and the hour (the command stores a toplantı as a görev of that kind). */
-export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ baslik: string; tarih: string; saat: string; not: string }> & YeniFormOz) {
+export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string } & DuzenOz<{ baslik: string; tarih: string; saat: string; not: string; takvim?: string; sorumlu?: string }> & YeniFormOz) {
   const komut = useKomut();
   const [baslik, setBaslik] = useState(ilk?.baslik ?? "");
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
   const [not, setNot] = useState(ilk?.not ?? "");
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("toplanti", ilk?.takvim));
+  const o = useOturum();
+  const istek = takvimIstegi("toplanti", takvim, true) as string;
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (duzenle) {
       // a toplantı is a görev row of that kind: the görev command corrects it
-      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is: baslik, son: tarih, saat, not } });
+      const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is: baslik, son: tarih, saat, not, takvim: istek } });
       if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
       return;
     }
-    const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, ...(dosya ? { dosya } : {}), ...(not.trim() ? { not: not.trim() } : {}) });
+    const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, takvim: istek, ...(dosya ? { dosya } : {}), ...(not.trim() ? { not: not.trim() } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) {
       setBaslik("");
@@ -111,6 +117,7 @@ export function ToplantiFormu({ dosya, ilk, duzenle, onBitti, onKapat, ardisik, 
       </div>
       <label className="small" htmlFor="tf-not">Not</label>
       <input id="tf-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
+      <TakvimSecimi tur="toplanti" dosya={dosya} gun={tarih} sorumlu={ilk?.sorumlu ?? o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />
       <FormAlt dugme={duzenle ? "Kaydet" : "Toplantıyı ekle"} mesgul={komut.calisiyor} devre={!baslik.trim() || !tarih || !saat} ipucu="Toplantının adını, gününü ve saatini yazın." onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );

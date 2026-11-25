@@ -11,7 +11,7 @@ import { baglamKur } from "./komut";
 import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisim";
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
-import { kirliDurusmalar, takipKur, type TakvimDurumu } from "./takip";
+import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
 import type { TakvimPlug } from "../google/takvim";
 import { dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
@@ -265,12 +265,24 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   const takip = takipKur({
     takvim: async () => (d.isaretci && k.takvim ? await k.takvim(d.isaretci.id) : null),
     magaza: () => d.magaza,
-    kimlikYaz: async (kayitNo, takvimKimligi) => void (await oturumRef.komut("durusmaTakvimKimligiYaz", { komutId: k.uuid(), kayitNo, takvimKimligi })),
+    kimlikYaz: async (tur, kayitNo, takvimKimligi) => {
+      const komutId = k.uuid();
+      if (tur === "durusma") await oturumRef.komut("durusmaTakvimKimligiYaz", { komutId, kayitNo, takvimKimligi });
+      else if (tur === "sure") await oturumRef.komut("sureTakvimKimligiYaz", { komutId, kayitNo, takvimKimligi });
+      else await oturumRef.komut("gorevTakvimKimligiYaz", { komutId, gorev: kayitNo, takvimKimligi });
+    },
     bugun: () => bugunIstanbul(k.simdi()),
   });
-  const takipTetikle = async (plan: Plan) => {
-    const kn = d.magaza ? kirliDurusmalar(d.magaza, plan.kirli) : [];
-    if (kn.length) yap({ takvim: await takip.isle(kn) });
+  /**
+   * After a write: the records the plan marked dirty are reconciled with Calendar. When the store could not be read
+   * again (the request budget refused it) it still shows the old record, so the records only wait; `yenileTekrar`
+   * reconciles them when the store is fresh.
+   */
+  const takipTetikle = async (plan: Plan, taze = true) => {
+    const kn = d.magaza ? kirliKayitlar(d.magaza, plan.kirli) : [];
+    if (!kn.length) return;
+    if (taze) yap({ takvim: await takip.isle(kn) });
+    else takip.isaretle(kn);
   };
   /**
    * A refused read after a write is tried again, at most five times, waiting what the budget asked for (at least two
@@ -289,6 +301,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (d.magaza !== m) return;
       if (yeni) {
         yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
+        if (takip.kirliSayisi() > 0) yap({ takvim: await takip.isle([]) });
         return;
       }
       bekleme = bp.sonBekleme();
@@ -337,13 +350,15 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
     if (y.durum === "bekliyor") sonraDene();
     if (y.durum === "yazildi") geri.koy(plan);
+    let taze = true;
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
       const yeni = await dokunulanlariYenile(m, plan, bp);
+      taze = yeni !== null || d.magaza !== m;
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
       // the read was refused (request budget, network): the store would stay behind the sheet, so it is read again later
       else if (!yeni) void yenileTekrar(m, plan, bp.sonBekleme());
     }
-    if (y.durum === "yazildi") await takipTetikle(plan);
+    if (y.durum === "yazildi") await takipTetikle(plan, taze);
     return y;
   };
 

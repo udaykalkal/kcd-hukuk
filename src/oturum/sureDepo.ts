@@ -76,6 +76,8 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
       tutuklu: a.tutuklu === true,
       n: typeof a.n === "number" ? a.n : null,
       birim: typeof a.birim === "string" ? (a.birim as Birim) : null,
+      takvim: typeof a.takvimKimligi === "string" ? a.takvimKimligi.trim() : "",
+      ayrintiHam: metin(k, "ayrinti"),
     };
   });
 

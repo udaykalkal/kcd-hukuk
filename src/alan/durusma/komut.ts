@@ -1,4 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
+import { takvimHucresiIstek, takvimHucresiKimlik, takvimHucresiSecim } from "../../cekirdek/takvimHucresi";
 import { DURUM } from "../../sema/durumlar";
 import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
@@ -33,6 +34,9 @@ function yansilar(ctx: Baglam, dosyalar: readonly string[], sonra: readonly Goru
   return adimlar;
 }
 
+/** The team short name as the list spells it, `null` when it is not on the list. */
+const ekipAdi = (ctx: Baglam, k: string): string | null => Object.keys(ctx.depo.ekipEposta).find((x) => katla(x) === katla(k)) ?? null;
+
 function davetliUyarilari(ctx: Baglam, adlar: readonly string[]): Uyari[] {
   return adlar.filter((a) => !Object.keys(ctx.depo.ekipEposta).some((k) => katla(k) === katla(a))).map((ad) => ({ kod: "davetli_eposta_yok" as const, p: { ad } }));
 }
@@ -52,6 +56,8 @@ export interface DurusmaEkleGirdi {
   not?: string;
   onceki?: string;
   takvimKimligi?: string;
+  /** The calendar choice: `ekle`, `ekle|AB,GCB` (extra invited teammates) or `yok`; absent keeps the default (an entry is made). */
+  takvim?: string;
   kuskuOnay?: boolean;
 }
 
@@ -82,6 +88,7 @@ function yeniDegerler(ctx: Baglam, g: DurusmaEkleGirdi, no: string): Hucreler | 
   if (g.not) v.not = g.not;
   if (g.onceki) v.onceki = g.onceki;
   if (g.takvimKimligi) v.takvim = g.takvimKimligi;
+  else if (g.takvim) v.takvim = takvimHucresiIstek("", g.takvim, (k) => ekipAdi(ctx, k));
   return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== ""));
 }
 
@@ -159,10 +166,10 @@ export interface DurusmaAlanGirdi {
   alanlar: Record<string, string | string[] | undefined>;
 }
 
-const ALAN_HARITA: Record<string, string> = { yer: "mahkeme", dosyaNo: "esas", davaci: "davaci", davali: "davali", konu: "konu", ofis: "ofis", katilan: "katilan", sekil: "sekil", not: "not" };
+const ALAN_HARITA: Record<string, string> = { takvim: "takvim", yer: "mahkeme", dosyaNo: "esas", davaci: "davaci", davali: "davali", konu: "konu", ofis: "ofis", katilan: "katilan", sekil: "sekil", not: "not" };
 const YASAK_ALAN = ["tarih", "saat", "sonuc", "sonucTuru", "lehe", "takvimKimligi"];
 /** These shape the Calendar event (place, guests, title), so the row is marked for the reconciler. */
-const ETKINLIGI_DEGISTIREN = ["mahkeme", "katilan", "sekil"];
+const ETKINLIGI_DEGISTIREN = ["mahkeme", "katilan", "sekil", "takvim"];
 
 export function durusmaAlanDuzenle(ctx: Baglam, g: DurusmaAlanGirdi): KomutSonuc {
   const h = durusmaBul(ctx.depo, g.kayitNo);
@@ -177,7 +184,7 @@ export function durusmaAlanDuzenle(ctx: Baglam, g: DurusmaAlanGirdi): KomutSonuc
     const metinDeger = Array.isArray(v) ? v.join(", ") : v;
     if (a === "sekil" && !SEKILLER.includes(metinDeger)) return reddet("sekil_gecersiz", ["sekil"]);
     if (a === "katilan") katilanlar = Array.isArray(v) ? v : [v];
-    hucreler[alan] = metinDeger;
+    hucreler[alan] = a === "takvim" ? takvimHucresiIstek(metin(h.kayit, "takvim"), metinDeger, (k) => ekipAdi(ctx, k)) : metinDeger;
   }
   const yaz = yazAdimi(h.tablo, h.kayit, hucreler);
   if (!yaz) return reddet("degisiklik_yok");
@@ -216,9 +223,30 @@ export function durusmaTakvimKimligiYaz(ctx: Baglam, g: TakvimKimligiGirdi): Kom
   const h = durusmaBul(ctx.depo, g.kayitNo);
   if (!h) return reddet("durusma_yok");
   if (!g.takvimKimligi.trim()) return reddet("takvim_kimligi_bos");
-  const yaz = yazAdimi(h.tablo, h.kayit, { takvim: g.takvimKimligi.trim() });
+  // the invited names after `|` stay
+  const yaz = yazAdimi(h.tablo, h.kayit, { takvim: takvimHucresiKimlik(metin(h.kayit, "takvim"), g.takvimKimligi.trim()) });
   if (!yaz) return reddet("degisiklik_yok");
   return plan(ctx, g.komutId, "Takvim kimliği yazıldı", [yaz], [], [], `Takvim kimliği yazıldı · ${h.kayit.kayitNo}`);
+}
+
+export interface TakvimSecimiGirdi {
+  komutId: string;
+  kayitNo: string;
+  durum: "ekle" | "yok";
+  kisiler?: string[];
+}
+
+/** The "Takvime ekle / Takvimden çıkar" choice of a hearing: only the cell changes, the row is marked dirty. */
+export function durusmaTakvimSecimiYaz(ctx: Baglam, g: TakvimSecimiGirdi): KomutSonuc {
+  const h = durusmaBul(ctx.depo, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  const kisiler = (g.kisiler ?? []).flatMap((k) => {
+    const a = ekipAdi(ctx, k);
+    return a ? [a] : [];
+  });
+  const yaz = yazAdimi(h.tablo, h.kayit, { takvim: takvimHucresiSecim(metin(h.kayit, "takvim"), g.durum, kisiler) });
+  if (!yaz) return reddet("degisiklik_yok");
+  return plan(ctx, g.komutId, "Takvim tercihi değişti", [yaz], [refOf(h.tablo, h.kayit.kayitNo)], [], `Takvim tercihi değişti · ${h.kayit.kayitNo}`);
 }
 
 /** Moves a hearing to its year's BİTEN tab: the row as read (with `degisim` on top) is added there, then emptied here (K-078). */

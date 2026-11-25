@@ -48,6 +48,22 @@ describe("baglantiCoz: the clean 2.0 file", () => {
   });
 });
 
+describe("baglantiCoz: which calendars may be written", () => {
+  const yazma = (deger: string) => {
+    const a = kopya();
+    a["TAKVİMLER"] = (a["TAKVİMLER"] ?? []).map((r) => (r[0] === "AYH" ? [r[0] ?? "", r[1] ?? "", r[2] ?? "", deger] : r));
+    return coz(a);
+  };
+  it("a second büro's calendar with YAZMA = VAR is writable; YOK or empty stays read-only", () => {
+    const var_ = yazma("VAR");
+    expect(var_.ok && var_.deger.saltOkunur).not.toContain("ayh@group.calendar.example.test");
+    for (const d of ["YOK", ""]) {
+      const r = yazma(d);
+      expect(r.ok && r.deger.saltOkunur).toContain("ayh@group.calendar.example.test");
+    }
+  });
+});
+
 describe("baglantiCoz: refusals carry every error", () => {
   it("refuses a newer layout and a missing one", () => {
     const a = kopya();

@@ -45,6 +45,9 @@ const TAM_YENILEME: readonly string[] = ["dosyaSil", "muvekkilSil", "muvekkilBir
 
 const AZAMI_DENEME = 3;
 
+/** Commands the session runs by itself: no activity line, and no "Kaydedildi" text for the person. */
+const SESSIZ: ReadonlySet<string> = new Set(["durusmaTakvimKimligiYaz", "gorevTakvimKimligiYaz", "sureTakvimKimligiYaz"]);
+
 const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit: { durum: "reddedildi", kod, ...(p ? { p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false });
 
 /** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */
@@ -118,7 +121,8 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     const simdi = b.simdi();
     const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, m);
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
-    const ek = ad === "hataKaydet" ? null : etkinlikAdimi(m, s.plan, s.etkinlik, b.cihazEki(), simdi);
+    // a hataKaydet plan is itself a log row, and an id the reconciler wrote back is not the person's own action
+    const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(m, s.plan, s.etkinlik, b.cihazEki(), simdi);
     if (ek) s.plan.adimlar.push(ek);
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
     let yanit = await b.calistir(s.plan, sonDeneme);
@@ -130,7 +134,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     // the waiting list if it still cannot be written.
     else if ((yanit.durum === "bekliyor" || yanit.durum === "kismen") && !sonDeneme) yanit = await b.calistir(s.plan, true);
     const yazildi = yanit.durum === "yazildi";
-    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
+    return { yanit, uyarilar: s.uyarilar, etkinlik: yazildi && !SESSIZ.has(ad) ? s.etkinlik : null, geriAlinabilir: yazildi && geriPlan(s.plan, "") !== null && !s.plan.adimlar.some((a) => a.tur === "ekle" && a.sekme.dosya === m?.baglantiDosyasi?.id) };
   }
   return red("bagli_degil");
 }

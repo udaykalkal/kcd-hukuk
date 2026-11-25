@@ -2,6 +2,7 @@ import { baslikNorm } from "../../cekirdek/metin";
 import type { HataKodu } from "../../cekirdek/hata";
 import type { RowRef } from "../../cekirdek/kayit";
 import { tarihOku } from "../../cekirdek/tarih";
+import { takvimHucresiIstek, takvimHucresiKimlik, takvimHucresiSecim } from "../../cekirdek/takvimHucresi";
 import {
   gunEkle,
   hesapMi,
@@ -22,6 +23,7 @@ import type { SureDeposu, SureSatiri } from "./depo";
 import { enErkenMetin, kapaliDurum, projeksiyon, sureliAdim, type SureGorunum } from "./is";
 import { noYap, type Adim, type Hucre, type SurePlan } from "./plan";
 import { istanbulDamga } from "./saat";
+import { ayrintiAnahtariYaz } from "../takvimOrtak";
 
 const KAYNAKLAR = new Set(["uygulama", "elle"]);
 
@@ -43,6 +45,19 @@ export interface SureBelirleGirdi {
   dayanak?: string;
   neden?: string;
   sorumlu?: string;
+  /** The calendar choice: `ekle`, `ekle|AB,GCB` (extra invited teammates) or `yok`; absent leaves the cell as it is. */
+  takvim?: string;
+}
+
+export interface SureTakvimSecimi {
+  kayitNo: string;
+  durum: "ekle" | "yok";
+  kisiler?: string[];
+}
+
+export interface SureTakvimKimligi {
+  kayitNo: string;
+  takvimKimligi: string;
 }
 
 export interface TebligatGirdi {
@@ -131,6 +146,10 @@ function elleGuvenli(son: string, karsi: boolean): string {
   return karsi ? aciga(gunEkle(son, 1), true) : aciga(son, false);
 }
 
+function kisaAd(depo: SureDeposu, kisa: string): string | null {
+  return depo.ekip.find((e) => baslikNorm(e.ad) === baslikNorm(kisa))?.ad ?? null;
+}
+
 function refSure(depo: SureDeposu, no: string): RowRef {
   return { dosya: depo.yer.kayitlarDosya, sekmeId: depo.yer.sureler, kayitNo: noYap(no) };
 }
@@ -208,6 +227,7 @@ export function sureBelirle(
 
   if (!mevcut) {
     const kural = kuralBul(kuralId, liste);
+    const secim = takvimHucresiIstek("", girdi.takvim ?? "", (k) => kisaAd(depo, k));
     adimlar.push({
       tur: "ekle",
       sekme: { dosya: depo.yer.kayitlarDosya, sekmeId: depo.yer.sureler, tur: "sureler" },
@@ -237,6 +257,7 @@ export function sureBelirle(
           tutuklu: girdi.tutuklu === true,
           n: girdi.n ?? null,
           birim: girdi.birim ?? null,
+          ...(secim ? { takvimKimligi: secim } : {}),
         }),
       },
     });
@@ -250,6 +271,12 @@ export function sureBelirle(
       { alan: H.neden, once: mevcut.neden, sonra: (girdi.neden ?? "").trim() },
     ];
     if (kuralId) hucreler.push({ alan: H.kural, once: mevcut.kural, sonra: kuralId });
+    if (girdi.takvim !== undefined) {
+      const ham = mevcut.ayrintiHam ?? "";
+      const yeni = ayrintiAnahtariYaz(ham, "takvimKimligi", takvimHucresiIstek(mevcut.takvim, girdi.takvim, (k) => kisaAd(depo, k)));
+      if (yeni === null) return red("alan_salt_okunur");
+      if (yeni !== ham.trim()) hucreler.push({ alan: H.ayrinti, once: ham.trim() || null, sonra: yeni });
+    }
     adimlar.push({ tur: "yaz", ref: refSure(depo, mevcut.kayitNo), hucreler });
   }
   if (isAdimi) adimlar.push(isAdimi);
@@ -359,4 +386,34 @@ export function sureKuraliOnayla(depo: SureDeposu, girdi: { kuralId: string }, s
     degerler: { [H.anahtar]: anahtar, [H.deger]: deger },
   };
   return planYap("sureKuraliOnayla", kim, simdi, [adim], [], []);
+}
+
+function takvimHucreYaz(depo: SureDeposu, no: string, yeni: string, ad: string, simdi: Date, kim: string, kirli: boolean): SurePlan | Reddet {
+  const mevcut = sureBul(depo, no.trim());
+  if (!mevcut) return red("sure_yok");
+  const ham = mevcut.ayrintiHam ?? "";
+  const sonra = ayrintiAnahtariYaz(ham, "takvimKimligi", yeni);
+  if (sonra === null) return red("alan_salt_okunur");
+  if (sonra === ham.trim()) return red("degisiklik_yok");
+  const r = refSure(depo, mevcut.kayitNo);
+  return planYap(ad, kim, simdi, [{ tur: "yaz", ref: r, hucreler: [{ alan: H.ayrinti, once: ham.trim() || null, sonra }] }], kirli ? [r] : [], []);
+}
+
+/** The "Takvime ekle / Takvimden çıkar" choice of a süre: only the cell changes, the record is marked dirty. */
+export function sureTakvimSecimiYaz(depo: SureDeposu, g: SureTakvimSecimi, simdi: Date, kim: string): SurePlan | Reddet {
+  const mevcut = sureBul(depo, g.kayitNo.trim());
+  if (!mevcut) return red("sure_yok");
+  const kisiler = (g.kisiler ?? []).flatMap((k) => {
+    const kisa = kisaAd(depo, k);
+    return kisa ? [kisa] : [];
+  });
+  return takvimHucreYaz(depo, g.kayitNo, takvimHucresiSecim(mevcut.takvim, g.durum, kisiler), "sureTakvimSecimiYaz", simdi, kim, true);
+}
+
+/** Written by the reconciler after it made an event; it never marks the row dirty again (no loop). */
+export function sureTakvimKimligiYaz(depo: SureDeposu, g: SureTakvimKimligi, simdi: Date, kim: string): SurePlan | Reddet {
+  const mevcut = sureBul(depo, g.kayitNo.trim());
+  if (!mevcut) return red("sure_yok");
+  if (bos(g.takvimKimligi)) return red("takvim_kimligi_bos");
+  return takvimHucreYaz(depo, g.kayitNo, takvimHucresiKimlik(mevcut.takvim, g.takvimKimligi.trim()), "sureTakvimKimligiYaz", simdi, kim, false);
 }

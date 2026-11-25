@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
-import { useKomut, useSorgu } from "../../kancalar";
+import { useKomut, useOturum, useSorgu } from "../../kancalar";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 
 /** What the edit forms of a duruşma start from. */
@@ -11,6 +12,8 @@ export interface DurusmaIlk {
   sekil: string;
   yer: string;
   not: string;
+  /** The record's calendar cell, when it is edited. */
+  takvim?: string;
 }
 
 /** The refusal that a typed "Yine de kaydet" lifts: a Saturday, a Sunday, an odd hour or year. */
@@ -29,19 +32,22 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
   const [not, setNot] = useState(ilk?.not ?? "");
   const [onayla, setOnayla] = useState(false);
   const [sor, setSor] = useState(false);
+  const o = useOturum();
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("durusma", ilk?.takvim));
+  const takvimGoster = !duzenle || duzenle.mod === "alan";
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     if (duzenle) {
       const y = duzenle.mod === "tarih"
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
-        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not } });
+        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, takvim: takvimIstegi("durusma", takvim, true) as string } });
       if (!y) return;
       if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
       else if (y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
       return;
     }
-    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, ...(onayla ? { kuskuOnay: true } : {}) });
+    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", takvim, true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
     else if (y.yanit.durum !== "reddedildi") {
@@ -91,6 +97,7 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
           <input id="dk-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
         </>
       ) : null}
+      {takvimGoster ? <TakvimSecimi tur="durusma" dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
       <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı ekle"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>

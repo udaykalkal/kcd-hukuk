@@ -1233,6 +1233,16 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .bg-row:has(.ke-eylem [aria-expanded="true"]) { position: relative; z-index: 30; }
 .ke-menu { min-width: 28px; padding: 0 var(--s-2); font-weight: var(--w-600); letter-spacing: .06em; }
 .ke-yap, .ke-sonuc { white-space: nowrap; }
+/* Takvime ekle: the line in the add and edit windows, and the small mark on a row */
+.ts-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
+.ts-ac { display: inline-flex; align-items: center; gap: var(--s-2); }
+.ts-davetli { display: flex; flex-direction: column; gap: var(--s-1); max-width: 100%; }
+.ts-liste { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 1px solid currentColor; border-radius: 6px; padding: var(--s-2); margin: 0; }
+.ts-kisi { display: inline-flex; align-items: center; gap: var(--s-1); }
+.ts-not { flex-basis: 100%; margin: 0; }
+.ke-takvim { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; font-size: 12px; line-height: 1; padding: 0; border: 0; background: none; color: inherit; }
+.ke-takvim-bekliyor { opacity: 0.6; }
+.ke-takvim-hata { cursor: pointer; font-weight: var(--w-600); }
 .ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }
 .ke-satir { align-items: center; gap: var(--s-2); }
 .ke-baslik { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }

@@ -1,4 +1,7 @@
 import type { Deger } from "../../cekirdek/kayit";
+import { takvimHucresiIstek } from "../../cekirdek/takvimHucresi";
+import { H } from "../../sema/yazi";
+import { ayrintiAnahtariYaz } from "../takvimOrtak";
 import { B, T } from "./basliklar";
 import {
   anlik,
@@ -22,7 +25,7 @@ import type { Hucre, KayitDeposu, PlanSonuc } from "./tipler";
 const ACIK = "Açık";
 const TAMAM = "Tamamlandı";
 const KAYNAK = "uygulama";
-const IZIN = ["is", "dosya", "sorumlu", "son", "saat", "bitis", "tur", "belge", "not"];
+const IZIN = ["is", "dosya", "sorumlu", "son", "saat", "bitis", "tur", "belge", "not", "takvim"];
 
 export interface GorevEkleGirdi {
   komutId: string;
@@ -35,6 +38,8 @@ export interface GorevEkleGirdi {
   tur?: string;
   belge?: string;
   not?: string;
+  /** The calendar choice: `ekle`, `ekle|AB,GCB` (extra invited teammates) or `yok`; absent or empty leaves the görev off the calendar. */
+  takvim?: string;
 }
 
 export interface GorevAlan {
@@ -103,7 +108,8 @@ export function gorevHucreleri(g: GorevHucre): Record<string, Deger> {
   if (g.bitis) d[B.bitis] = g.bitis;
   if (g.tur) d[B.tur] = g.tur;
   if (g.belge) d[B.belge] = g.belge;
-  if (g.takvim) d[B.takvim] = g.takvim;
+  // the choice and the entry's id live in the AYRINTI cell (docs/sozlesme/uygulama-kayitlari.md: `takvimKimligi`)
+  if (g.takvim) d[H.ayrinti] = ayrintiAnahtariYaz("", "takvimKimligi", g.takvim) ?? "";
   return d;
 }
 
@@ -209,7 +215,7 @@ export function gorevEkle(store: KayitDeposu, girdi: GorevEkleGirdi, simdi: Date
       bitis: n.bitis,
       tur: n.tur,
       belge: n.belge,
-      takvim: null,
+      takvim: takvimHucresiIstek("", girdi.takvim ?? "", (k) => ekipKisa(store, k)) || null,
     }),
   );
   return planKur({
@@ -259,6 +265,12 @@ export function gorevDuzenle(store: KayitDeposu, girdi: GorevDuzenGirdi, simdi: 
   hucre(hucreler, B.dosyaNo, g.dosyaNo ?? null, n.dosyaNo);
   hucre(hucreler, B.dosya, eskiEtiket(store, g), n.etiket);
   hucre(hucreler, B.muvekkilNo, eskiMuvekkil(store, g), n.muvekkilNo);
+  if ("takvim" in girdi.alanlar) {
+    const ham = g.ayrintiHam ?? "";
+    const yeni = ayrintiAnahtariYaz(ham, "takvimKimligi", takvimHucresiIstek(g.takvimKimligi, girdi.alanlar.takvim ?? "", (k) => ekipKisa(store, k)));
+    if (yeni === null) return reddet("alan_salt_okunur", "takvim");
+    if (yeni !== ham.trim()) hucreler.push({ alan: H.ayrinti, once: ham.trim() || null, sonra: yeni });
+  }
   if (hucreler.length === 0) return reddet("degisiklik_yok");
   const no = kayitNo(g.kayitNo);
   const an = anlik(simdi);
@@ -348,6 +360,8 @@ export interface ToplantiGirdi {
   katilanlar?: readonly string[];
   not?: string;
   takvimKimligi?: string;
+  /** The calendar choice, as for a görev: `ekle`, `ekle|AB,GCB` or `yok`. An id handed in by the Calendar import wins. */
+  takvim?: string;
 }
 
 export function toplantiEkle(store: KayitDeposu, girdi: ToplantiGirdi, simdi: Date, kim: string): PlanSonuc {
@@ -367,6 +381,7 @@ export function toplantiEkle(store: KayitDeposu, girdi: ToplantiGirdi, simdi: Da
   const an = anlik(simdi);
   const no = siradakiNo(store, "G");
   const takvim = girdi.takvimKimligi?.trim() ?? "";
+  const secim = takvim || takvimHucresiIstek("", girdi.takvim ?? "", (k) => ekipKisa(store, k));
   const adimlar = [
     ekle(
       sekme(store.uygulamaId, store.sekmeId.gorev, T.gorev),
@@ -388,7 +403,7 @@ export function toplantiEkle(store: KayitDeposu, girdi: ToplantiGirdi, simdi: Da
         bitis: null,
         tur: "Toplantı",
         belge: null,
-        takvim: takvim || null,
+        takvim: secim || null,
       }),
     ),
   ];

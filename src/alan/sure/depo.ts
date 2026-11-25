@@ -49,6 +49,10 @@ export interface SureSatiri {
   tutuklu: boolean;
   n: number | null;
   birim: Birim | null;
+  /** The calendar choice cell (AYRINTI `takvimKimligi`), see cekirdek/takvimHucresi. */
+  takvim?: string;
+  /** The AYRINTI cell as it stands, so one key can be changed without losing the others. */
+  ayrintiHam?: string;
 }
 
 export interface TebligatSatiri {
