@@ -3,7 +3,7 @@ import type { Kurus } from "../cekirdek/para";
 import { anlasmaListesi, gelirDefteri, son12Ay, type GelirVeri } from "../alan/gelir/sorgular";
 import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
 import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
-import type { GrupSatiri, MaliSatir } from "../alan/mali/tip";
+import type { GrupSatiri, MaliGirdi, MaliSatir } from "../alan/mali/tip";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
@@ -81,6 +81,8 @@ export interface MuvekkilMalisi {
   masraf: { satirlar: ReturnType<typeof masrafDefteri>["satirlar"]; bakiye: Kurus; avans: Kurus; gider: Kurus } | null;
   /** The client's statement from the Mali queries (all time): the figures per currency and the rows behind each. */
   ekstre: { ozet: GrupSatiri | null; tahsilat: MaliSatir[]; gider: MaliSatir[]; avans: MaliSatir[] };
+  /** The rows the Mali queries read, so the page can cut the same figures by period (one source of numbers). */
+  girdi: MaliGirdi;
 }
 
 /**
@@ -106,6 +108,7 @@ export function muvekkilMalisi(m: Magaza, muvekkilNo: string, bugun: string): Mu
   };
   return {
     ekstre,
+    girdi: pano,
     tahsilEdilen: tahsilatlar.toplam,
     bekleyen: bekleyen as Kurus,
     anlasmalar,

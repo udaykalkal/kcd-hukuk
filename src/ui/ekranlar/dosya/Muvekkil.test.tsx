@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
@@ -20,6 +20,11 @@ const okuma: OfisIzgara = {
     ["D-0001", "Kurgu Ltd", "M-0001", "Derdest", "Ayşe Yılmaz", "Ankara 3. Asliye Hukuk", "2026/11", "25.11.2026", "Alacak", "KCD"],
     ["D-0002", "Kurgu Ltd", "M-0001", "Kapandı", "Ayşe Yılmaz", "İzmir 1. Asliye Hukuk", "2024/9", "", "Tazminat", "KCD"],
     ["D-0003", "Başka AŞ", "M-0002", "Derdest", "Ayşe Yılmaz", "Bursa 2. İş Mahkemesi", "2026/77", "26.11.2026", "İşçilik alacağı", "KCD"],
+    ["D-0004", "Zincir AŞ", "M-0004", "İstinaf", "Ayşe Yılmaz", "Ankara BAM 5. HD", "2025/10", "", "Alacak", "KCD"],
+    ["D-0005", "Zincir AŞ", "M-0004", "Karara çıktı", "Ayşe Yılmaz", "Ankara 1. Asliye Hukuk", "2025/20", "", "Tazminat", "KCD"],
+    ["D-0006", "Zincir AŞ", "M-0004", "Derdest", "Ayşe Yılmaz", "Ankara 2. Asliye Hukuk", "2026/30", "", "Itiraz", "KCD"],
+    ["D-0007", "Zincir AŞ", "M-0004", "Kapandı", "Ayşe Yılmaz", "Ankara 4. Asliye Hukuk", "2020/40", "", "Alacak", "KCD"],
+    ["D-0008", "Zincir AŞ", "M-0004", "Yargıtay", "Ayşe Yılmaz", "Yargıtay 3. HD", "2024/50", "", "Alacak", "KCD"],
   ],
   icra: [["KCD NO", "MÜVEKKİL"]],
   sorusturma: [["KCD NO", "MÜVEKKİL"]],
@@ -29,6 +34,8 @@ const okuma: OfisIzgara = {
     ["M-0001", "Kurgu Ltd", "Aktif", "Tüzel kişi", "0555 000 00 00", "kurgu@example.test", "1234567890", "Ayşe Yılmaz", "https://drive.google.com/drive/folders/klasor1", "Eski müşteri"],
     ["M-0002", "Başka AŞ", "Aktif", "Tüzel kişi", "", "", "", "", "", ""],
     ["M-0003", "Boş Kişi", "Aktif", "Gerçek kişi", "", "", "", "", "", ""],
+    ["M-0004", "Zincir AŞ", "Aktif", "Tüzel kişi", "", "", "", "", "", ""],
+    ["M-0009", "Eski Kayıt", "Birleştirildi", "Gerçek kişi", "", "", "", "", "", "→ M-0001 ile birleştirildi"],
   ],
   durusmalar: [
     ["KCD NO", "TARİH", "SAAT", "MAHKEME", "DOSYA NO", "DOSYA KCD NO"],
@@ -97,19 +104,53 @@ describe("Müvekkil page: header and numbers", () => {
     expect(within(chips).getByText("Şirket")).toBeTruthy();
     expect(within(chips).getByText("Aktif").className).toContain("dl2-pill");
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
-    expect((screen.getByRole("link", { name: "Klasörü Drive’da aç" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
+    expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
     // not connected: "Yeni" and the "⋯" command stay closed with their reason
     expect((screen.getByRole("button", { name: "Bu müvekkile yeni kayıt" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeTruthy();
   });
 
-  it("the cards count only this client's records: open dosya, coming hearings, open görev, open süre", () => {
+  it("the phone and the e-mail are copyable text in the header, and \"Ara\" and \"E-posta yaz\" show them as words", async () => {
+    const yaz = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: yaz }, configurable: true });
     ac("M-0001");
-    const kart = (ad: string) => (screen.getByText(ad).parentElement as HTMLElement).querySelector("b")?.textContent;
-    expect(kart("Açık dosya")).toBe("1");
-    expect(kart("Yaklaşan duruşma")).toBe("1");
-    expect(kart("Açık görev")).toBe("1");
-    expect(kart("Açık süre")).toBe("0");
+    const grup = screen.getByRole("group", { name: "İletişim" });
+    await act(async () => {
+      fireEvent.click(within(grup).getByRole("button", { name: /Tel 0555 000 00 00/ }));
+    });
+    expect(yaz).toHaveBeenCalledWith("0555 000 00 00");
+    expect(within(grup).getByText("Kopyalandı")).toBeTruthy();
+    expect(within(grup).getByRole("button", { name: /E-posta kurgu@example.test/ })).toBeTruthy();
+    // nothing is promised by a link that may not open: the number is written out
+    expect(within(grup).queryByText(/Aramak için/)).toBeNull();
+    fireEvent.click(within(grup).getByRole("button", { name: "Ara" }));
+    expect(within(grup).getByText(/Aramak için:/).textContent).toContain("0555 000 00 00");
+    fireEvent.click(within(grup).getByRole("button", { name: "E-posta yaz" }));
+    expect(within(grup).getByText(/Yazmak için:/).textContent).toContain("kurgu@example.test");
+    expect(within(grup).queryByText(/Aramak için/)).toBeNull();
+  });
+
+  it("a client with no phone and no e-mail draws no contact line and no buttons", () => {
+    ac("M-0002");
+    expect(screen.queryByRole("group", { name: "İletişim" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ara" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "E-posta yaz" })).toBeNull();
+  });
+
+  it("one row of equal cards: without the money file only the three that have a value are drawn", () => {
+    ac("M-0001");
+    const serit = screen.getByRole("group", { name: "Özet" });
+    const kartlar = within(serit).getAllByRole("button");
+    expect(kartlar.map((k) => k.querySelector(".muv-kart-ad")?.textContent)).toEqual(["Süren dosya", "Yaklaşan duruşma", "Açık iş"]);
+    expect(kartlar.map((k) => k.querySelector(".muv-kart-sayi")?.textContent)).toEqual(["1", "1", "1"]);
+    expect(screen.queryByText("Tahsilat bu yıl")).toBeNull();
+    expect(screen.queryByText("Masraf bakiyesi")).toBeNull();
+  });
+
+  it("a card opens the tab it counts", () => {
+    ac("M-0001");
+    fireEvent.click(within(screen.getByRole("group", { name: "Özet" })).getByRole("button", { name: /Yaklaşan duruşma/ }));
+    expect(sekme(/^Takvim/).getAttribute("aria-selected")).toBe("true");
   });
 
   it("the next date is said under the name", () => {
@@ -126,15 +167,33 @@ describe("Müvekkil page: header and numbers", () => {
 });
 
 describe("Müvekkil page: tabs", () => {
-  it("Dosyalar lists this client's dosyalar in the list's own row, open ones first and closed ones apart", () => {
+  it("Dosyalar lists this client's dosyalar in the list's own row; a closed one is not under \"Süren\"", () => {
     ac("M-0001");
-    const acikGrup = screen.getByRole("region", { name: "Açık dosyalar" });
-    const satir = within(acikGrup).getByText("D-0001").closest("a") as HTMLElement;
+    fireEvent.click(sekme(/^Dosyalar/));
+    const suren = screen.getByRole("region", { name: "Süren dosyalar" });
+    const satir = within(suren).getByText("D-0001").closest("a") as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
     expect(within(satir).getByText("Derdest").className).toContain("dl2-t-");
-    const kapaliGrup = screen.getByRole("region", { name: "Kapalı dosyalar" });
-    expect(within(kapaliGrup).getByText("D-0002")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Kapanan" })).getByText("D-0002")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Kanun yolunda" })).toBeNull();
     expect(screen.queryByText("D-0003")).toBeNull();
+  });
+
+  it("\"Süren\" holds only a dosya still being fought: İstinaf and Yargıtay are Kanun yolunda, Karara çıktı and Kapandı are Kapanan, never under \"Açık\"", () => {
+    ac("M-0004");
+    expect(screen.queryByRole("region", { name: /Açık/ })).toBeNull();
+    fireEvent.click(sekme(/^Dosyalar/));
+    const grup = (ad: string) => within(screen.getByRole("region", { name: ad }));
+    expect(grup("Süren dosyalar").getByText("D-0006")).toBeTruthy();
+    expect(grup("Süren dosyalar").queryAllByText(/^D-/)).toHaveLength(1);
+    expect(grup("Kanun yolunda").getByText("D-0004")).toBeTruthy();
+    expect(grup("Kanun yolunda").getByText("D-0008")).toBeTruthy();
+    expect(grup("Kapanan").getByText("D-0005")).toBeTruthy();
+    expect(grup("Kapanan").getByText("D-0007")).toBeTruthy();
+    // the strip counts the same: one running, and the rest named under it
+    const kart = within(screen.getByRole("group", { name: "Özet" })).getByRole("button", { name: /Süren dosya/ });
+    expect(kart.querySelector(".muv-kart-sayi")?.textContent).toBe("1");
+    expect(kart.querySelector(".muv-kart-alt")?.textContent).toBe("2 kanun yolunda · 2 kapanan");
   });
 
   it("İş shows this client's görev and not, and not another client's", () => {
@@ -173,10 +232,8 @@ describe("Müvekkil page: tabs", () => {
   it("Bilgiler shows the contact and the record, and the edit button is closed when not connected", () => {
     ac("M-0001");
     fireEvent.click(sekme(/^Bilgiler/));
-    expect(screen.getByText("0555 000 00 00")).toBeTruthy();
-    expect(screen.getByText("kurgu@example.test")).toBeTruthy();
-    // the panel beside the page does not repeat what the tab says
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByText("0555 000 00 00", { selector: "dd" })).toBeTruthy();
+    expect(screen.getByText("kurgu@example.test", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("1234567890", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("Eski müşteri")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Düzenle" }) as HTMLButtonElement).disabled).toBe(true);
@@ -184,8 +241,11 @@ describe("Müvekkil page: tabs", () => {
 
   it("a client with nothing shows the empty states of every tab and no panel", () => {
     ac("M-0003");
+    expect(screen.getByText("Yaklaşan duruşma, süre ya da görev yok.")).toBeTruthy();
+    expect(screen.getByText("Henüz bir hareket yok.")).toBeTruthy();
+    expect(screen.getByText("Süren dosya yok.")).toBeTruthy();
+    fireEvent.click(sekme(/^Dosyalar/));
     expect(screen.getByText("Bu müvekkilin dosyası yok.")).toBeTruthy();
-    expect(screen.queryByRole("complementary")).toBeNull();
     fireEvent.click(sekme(/^İş/));
     expect(screen.getByText("Bu müvekkilin görevi ya da toplantısı yok.")).toBeTruthy();
     expect(screen.getByText("Bu müvekkilin notu yok.")).toBeTruthy();
@@ -197,12 +257,47 @@ describe("Müvekkil page: tabs", () => {
   });
 });
 
+describe("Müvekkil page: Genel and no side panel", () => {
+  it("opens on Genel: what is coming, the last things that happened and the running dosyalar, with no panel beside the page", () => {
+    ac("M-0001");
+    expect(sekme(/^Genel/).getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    const yak = screen.getByRole("list", { name: "Yaklaşanlar" });
+    expect(yak.textContent).toContain("Duruşma");
+    expect(yak.textContent).toContain("Cevap dilekçesini yaz");
+    expect(screen.getByRole("list", { name: "Son hareketler" }).textContent).toContain("Müvekkil sabah aranmalı");
+    expect(within(screen.getByRole("list", { name: "Süren dosyalar" })).getByText("D-0001")).toBeTruthy();
+    // a closed dosya is not offered as a running one
+    expect(screen.queryByText("D-0002")).toBeNull();
+    // Sorumlu and Büro are chips in the header, said once; there is no panel repeating them
+    expect(screen.queryByText("Müvekkil paneli")).toBeNull();
+  });
+
+  it("no tab draws a side panel", () => {
+    ac("M-0001");
+    for (const ad of [/^Genel/, /^Dosyalar/, /^İş/, /^Takvim/, /^Belgeler/, /^Bilgiler/]) {
+      fireEvent.click(sekme(ad));
+      expect(screen.queryByRole("complementary")).toBeNull();
+    }
+  });
+
+  it("a merged client's number opens a page that says where it went and offers no actions", () => {
+    ac("M-0009");
+    expect(screen.getByRole("heading", { name: "Eski Kayıt" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain("M-0001 ile birleştirildi");
+    expect((screen.getByRole("link", { name: "M-0001" }) as HTMLAnchorElement).getAttribute("href")).toBe("#dosyalar?m=M-0001");
+    expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+});
+
 describe("Müvekkil page: address and money", () => {
   it("the address keeps the open tab and a link to it opens that tab", () => {
     ac("M-0001");
+    expect(sekme(/^Genel/).getAttribute("aria-selected")).toBe("true");
     fireEvent.click(sekme(/^Takvim/));
     expect(location.hash).toBe("#dosyalar?m=M-0001&s=takvim");
-    fireEvent.click(sekme(/^Dosyalar/));
+    fireEvent.click(sekme(/^Genel/));
     expect(location.hash).toBe("#dosyalar?m=M-0001");
     cleanup();
     history.replaceState(null, "", "#dosyalar?m=M-0001&s=is");
@@ -213,13 +308,12 @@ describe("Müvekkil page: address and money", () => {
   it("Mali is not offered, and no amount is shown, when the session holds no gelir data", () => {
     ac("M-0001");
     expect(screen.queryByRole("tab", { name: /^Mali/ })).toBeNull();
-    expect(screen.queryByText("Tahsil edilen")).toBeNull();
-    expect(screen.queryByText("Bekleyen")).toBeNull();
+    expect(screen.queryByText("Tahsilat bu yıl")).toBeNull();
     history.replaceState(null, "", "#dosyalar?m=M-0001&s=mali");
     cleanup();
     ac("M-0001");
     // a tab the page does not offer falls back to the first
-    expect(sekme(/^Dosyalar/).getAttribute("aria-selected")).toBe("true");
+    expect(sekme(/^Genel/).getAttribute("aria-selected")).toBe("true");
   });
 });
 
@@ -237,16 +331,19 @@ describe("Müvekkil page on a connected session", () => {
     expect((screen.getByRole("checkbox", { name: "Dilekçeyi yaz tamamlandı" }) as HTMLInputElement).checked).toBe(true);
   });
 
-  it("Mali is offered with its two numbers, and shows an empty client's empty state", async () => {
+  it("with the money file the strip has five equal cards in one row, and Mali opens on the statement with no card row", async () => {
     const t = await hazir();
     kabuk(t, "#dosyalar?m=M-0001");
-    expect(await screen.findByText("Tahsil edilen")).toBeTruthy();
-    expect(screen.getByText("Bekleyen")).toBeTruthy();
+    expect(await screen.findByText("Tahsilat bu yıl")).toBeTruthy();
+    const serit = screen.getByRole("group", { name: "Özet" });
+    expect(within(serit).getAllByRole("button").map((k) => k.querySelector(".muv-kart-ad")?.textContent)).toEqual(["Süren dosya", "Yaklaşan duruşma", "Açık iş", "Tahsilat bu yıl", "Masraf bakiyesi"]);
     fireEvent.click(screen.getByRole("tab", { name: /^Mali/ }));
-    expect(location.hash).toBe("#dosyalar?m=M-0001&s=mali");
+    expect(location.hash).toBe("#dosyalar?m=M-0001&s=mali&d=buYil");
+    // an empty client: one sentence, three ways to add, no card row, no table and no stray green link
     expect(screen.getByText("Bu müvekkil için anlaşma, tahsilat ya da masraf kaydı yok.")).toBeTruthy();
-    const bag = screen.getByRole("link", { name: /Eşleşmemiş kayıtlarda ara: / }) as HTMLAnchorElement;
-    expect(decodeURIComponent(bag.getAttribute("href") ?? "")).toMatch(/^#mali\?e=.+/);
+    expect(screen.queryByRole("link", { name: /Eşleşmemiş kayıtlarda ara/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Ekstre özeti" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Tahsilat ekle" })).toBeTruthy();
   });
 
   it("Mali counts paid and still-waiting money from the same ledger Mali uses, for this client only", async () => {
@@ -258,10 +355,12 @@ describe("Müvekkil page on a connected session", () => {
     t.ileri(120_000);
     await t.oturum.komut("tahsilatKaydet", { komutId: "t2", muvekkil: "M-0002", tarih: "2026-11-21", net: 500000 });
     kabuk(t, "#dosyalar?m=M-0001&s=mali");
-    expect((await screen.findByText("Tahsil edilen")).previousElementSibling?.textContent).toBe("10.000,00 TL");
-    expect(screen.getByText("Bekleyen").previousElementSibling?.textContent).toBe("20.000,00 TL");
-    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).toContain("10.000,00 TL");
-    expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).not.toContain("5.000,00 TL");
+    const kart = await screen.findByRole("button", { name: /Tahsilat bu yıl/ });
+    expect(kart.querySelector(".muv-kart-sayi")?.textContent).toContain("10.000,00");
+    const tahsilat = screen.getByRole("region", { name: "Tahsilatlar" });
+    expect(tahsilat.textContent).toContain("10.000,00");
+    expect(tahsilat.textContent).not.toContain("5.000,00");
+    expect(screen.getByRole("region", { name: "Anlaşmalar" }).textContent).toContain("1 / 3 taksit");
   });
 
   it("the contact is edited in a window and the sheet row changes", async () => {
@@ -281,8 +380,10 @@ describe("Müvekkil page on a connected session", () => {
     const t = await hazir();
     kabuk(t, "#dosyalar?m=M-0001&s=is");
     fireEvent.click(await screen.findByRole("button", { name: "Bu müvekkile yeni kayıt" }));
+    // the button opens a menu of what can be added for this client: dosya, tahsilat, masraf, görev, not
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosya", "Tahsilat", "Masraf", "Görev", "Not"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Not" }));
     const p = await screen.findByRole("dialog", { name: "Yeni" });
-    fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("Müvekkil M-0001");
   });
 });

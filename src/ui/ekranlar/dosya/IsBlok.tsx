@@ -4,8 +4,8 @@ import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSatiri } from "../../kayitDurumu";
-import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { trGun } from "../ortak/KayitKunyesi";
+import { GorevSatiri, NotSatiri } from "./IsSatirlari";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
 
 const KAPALI = kayitSatiri({ tur: "kapali" });
@@ -66,19 +66,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         <h3 className="card-t dy-alt-baslik">Görev</h3>
         {okunanGorev.length === 0 && yerelG.length === 0 ? <p className="muted">Bu dosyada açık görev yok.</p> : null}
         <ul className="rows">
-          {okunanGorev.map((s) => {
-            const alt = gorevAltSatiri(s, gun);
-            const bitti = KAPALI_DURUM.test(s.durum.trim().toLocaleLowerCase("tr"));
-            return (
-              <li key={s.kayit} title={s.kayit} className={`row ke-satir${bitti ? " ke-bitti-satir" : ""}`}>
-                <span className="dy-is-ana">
-                  <span className="ke-baslik">{s.gorev}</span>
-                  {alt.metin ? <span className={`small dy-is-meta${alt.gec ? " dy-is-gec" : ""}`}>{alt.metin}</span> : null}
-                </span>
-                <KayitEylemleri tur={s.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={s.kayit} baslik={s.gorev} dosya={dosyaNo} durum={s.durum} simdi={simdi} />
-              </li>
-            );
-          })}
+          {okunanGorev.map((s) => <GorevSatiri key={s.kayit} g={s} gun={gun} simdi={simdi} dosya={dosyaNo} />)}
           {yerelG.map((s) => (
             <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
           ))}
@@ -109,18 +97,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
         <h3 className="card-t dy-alt-baslik">Not</h3>
         {okunanNot.length === 0 && yerelN.length === 0 ? <p className="muted">Bu dosyada not yok.</p> : null}
         <ul className="rows">
-          {okunanNot.map((s) => {
-            const alt = [s.kim.trim(), s.tarih.trim() ? gunMetni(s.tarih) : ""].filter(Boolean).join(" · ");
-            return (
-              <li key={s.kayit} title={s.kayit} className="row ke-satir">
-                <span className="dy-is-ana">
-                  <span className="ke-baslik">{s.metin}</span>
-                  {alt ? <span className="small dy-is-meta">{alt}</span> : null}
-                </span>
-                <KayitEylemleri tur="not" kayitNo={s.kayit} baslik={s.metin.slice(0, 40)} dosya={dosyaNo} simdi={simdi} />
-              </li>
-            );
-          })}
+          {okunanNot.map((s) => <NotSatiri key={s.kayit} n={s} dosya={dosyaNo} simdi={simdi} />)}
           {yerelN.map((s) => (
             <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
           ))}
