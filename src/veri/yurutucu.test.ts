@@ -91,8 +91,8 @@ describe("conflicts write nothing", () => {
   it("a hand edit between the read and the re-read before the write is caught by the guard", async () => {
     const f = kur();
     let okumalar = 0;
-    const plug: SheetsPlug = { ...f, okuCok: async (d, a) => { const s = await f.okuCok(d, a); if (++okumalar === 2) f.elleYaz(A, "DAVALAR", 2, 3, "araya girdi"); return s; } };
-    // read 1 = classification (twice, before and inside the attempt); the edit lands before the guard's re-read
+    const plug: SheetsPlug = { ...f, okuCok: async (d, a) => { const s = await f.okuCok(d, a); if (++okumalar === 1) f.elleYaz(A, "DAVALAR", 2, 3, "araya girdi"); return s; } };
+    // read 1 = classification; the edit lands before the guard's re-read
     const y = await yurut({ plan: plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"])]), sheets: plug, baglam });
     expect(y.durum).toBe("cakisma");
     expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("araya girdi");
@@ -101,7 +101,7 @@ describe("conflicts write nothing", () => {
   it("a row that now carries another number (someone sorted the tab) is a conflict", async () => {
     const f = kur();
     let okumalar = 0;
-    const plug: SheetsPlug = { ...f, okuCok: async (d, a) => { const s = await f.okuCok(d, a); if (++okumalar === 2) { f.elleYaz(A, "DAVALAR", 2, 1, "D-0099"); } return s; } };
+    const plug: SheetsPlug = { ...f, okuCok: async (d, a) => { const s = await f.okuCok(d, a); if (++okumalar === 1) { f.elleYaz(A, "DAVALAR", 2, 1, "D-0099"); } return s; } };
     const y = await yurut({ plan: plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"])]), sheets: plug, baglam });
     expect(y.durum).toBe("cakisma");
     expect(hucreAl(f, A, "DAVALAR", 2, 3)).toBe("Derdest");

@@ -1,13 +1,13 @@
 import type { HataKodu } from "../cekirdek/hata";
 import type { Deger, RowRef } from "../cekirdek/kayit";
 import { kayitAnahtari, numaraParcala, sonrakiNumara } from "../cekirdek/kayit";
-import type { Cakisma, Red, Yanit } from "../cekirdek/yanit";
+import { tamam, type Cakisma, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { sutunAd } from "../google/a1";
 import type { SheetsPlug } from "../google/sheets";
 import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir } from "./hucre";
 import type { Adim, Plan } from "./plan";
-import { adres, hucre, kimlikParcasi, satirAnahtari, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
+import { adres, anlikKur, hucre, kimlikParcasi, satirAnahtari, sekmeleriOku, type SekmeAnlik, type SekmeBaglami } from "./sekmeOku";
 import { araliklar, type Duzenleme } from "./duzenleme";
 import { ozelAdimlar } from "./ozelAdimlar";
 import { izgaraYeterli } from "./izgara";
@@ -21,15 +21,30 @@ export interface YurutucuBaglami {
   silinen(dosya: string): SekmeBaglami | null;
   /** A file that keeps no removal log and never deletes a row (the connection file): a new row needs no SİLİNENLER to check. */
   silinenYok?(dosya: string): boolean;
+  /** The cells of a tab as the session read them (from row 1), or null. Asked only for a file named in `YurutucuGirdi.taze`. */
+  ham?(dosya: string, sekmeId: number): Deger[][] | null;
 }
 
 export interface YurutucuGirdi {
   plan: Plan;
   sheets: SheetsPlug;
   baglam: YurutucuBaglami;
+  /**
+   * Files the caller read in full a moment ago, for this very command (the number a new record takes comes from that read).
+   * The first look at such a file uses that read instead of asking again; the re-read right before the write is never skipped,
+   * so a cell changed since is still found there. A second run of the plan (a retry) always reads again.
+   */
+  taze?: ReadonlySet<string>;
+  /**
+   * Called with every tab the read-back of a file read (its cells from the heading row down) once that file's write was proved:
+   * the caller refreshes its screens from these cells and need not read the file again.
+   */
+  geriOkuma?: (dosya: string, sekmeId: number, grid: Deger[][]) => void;
 }
 
 interface Siniflama {
+  /** The tabs as read for this classification; the write step needs their heading map and kayıt column. */
+  anlik?: Map<number, SekmeAnlik>;
   duzenlemeler: Duzenleme[];
   cakismalar: Cakisma[];
   red?: Red;
@@ -85,7 +100,7 @@ function hucreleriBirlestir(adimlar: readonly Extract<Adim, { tur: "yaz" }>[]): 
   return m;
 }
 
-async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Plan, dosya: string, adimlar: readonly Adim[]): Promise<Siniflama> {
+async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Plan, dosya: string, adimlar: readonly Adim[], taze = false): Promise<Siniflama> {
   const cikti: Siniflama = { duzenlemeler: [], cakismalar: [] };
   const sekmeler = new Map<number, SekmeBaglami>();
   const gerek = (id: number) => {
@@ -112,9 +127,10 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   const silinenSb = silinenGerek ? baglam.silinen(dosya) : null;
   if (silinenSart && !silinenSb) return { ...cikti, red: hata("salt_okunur", { sekme: SILINEN_SEKME_AD }) };
   const okunacak = [...sekmeler.values(), ...(silinenSb ? [silinenSb] : [])];
-  const o = await sekmeleriOku(sheets, okunacak);
+  const o = await sekmeleriOkuTaze(sheets, baglam, dosya, okunacak, taze);
   if (!o.ok) return { ...cikti, bekle: o.kod };
   const anlik = new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const));
+  cikti.anlik = anlik;
   const silinen = silinenSb ? anlik.get(silinenSb.sekmeId) : undefined;
   for (const x of o.deger) if (x.yinelenen || (x.kayitKol === null && x.sb.izgara !== true)) return { ...cikti, red: hata("salt_okunur", { sekme: x.sb.ad }) };
   const emekli = (no: string): boolean => !!silinen && !no.includes("/") && silinen.satirlar.has(kayitAnahtari(no));
@@ -259,6 +275,20 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
   return cikti;
 }
 
+/** The tabs of one file: from the caller's fresh read when it has them all, else one request for them. */
+async function sekmeleriOkuTaze(sheets: SheetsPlug, baglam: YurutucuBaglami, dosya: string, sekmeler: readonly SekmeBaglami[], taze: boolean): Promise<Sonuc<SekmeAnlik[]>> {
+  if (taze && baglam.ham) {
+    const anlikler: SekmeAnlik[] = [];
+    for (const sb of sekmeler) {
+      const ham = baglam.ham(dosya, sb.sekmeId);
+      if (!ham || ham.length < sb.baslikSatiri) break;
+      anlikler.push(anlikKur(sb, ham.slice(sb.baslikSatiri - 1)));
+    }
+    if (anlikler.length === sekmeler.length) return tamam(anlikler);
+  }
+  return sekmeleriOku(sheets, sekmeler);
+}
+
 const refDe = (e: Duzenleme, dosya: string): RowRef => e.ref ?? { dosya, sekmeId: e.tab.sekmeId, kayitNo: e.kayitNo as RowRef["kayitNo"] };
 
 /**
@@ -291,7 +321,7 @@ interface Sonuc2 {
   bekle?: HataKodu;
 }
 
-async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boolean | HataKodu> {
+async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[], dosya: string, bildir?: YurutucuGirdi["geriOkuma"]): Promise<boolean | HataKodu> {
   const tablar = new Map<number, SekmeBaglami>();
   for (const e of d) tablar.set(e.tab.sekmeId, e.tab);
   const o = await sekmeleriOku(sheets, [...tablar.values()]);
@@ -308,6 +338,7 @@ async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[]): Promise<boo
     }
     if (kanonik(e.tur, hucre(a, satir, e.sutun)) !== e.beklenen) return false;
   }
+  if (bildir) for (const x of o.deger) bildir(dosya, x.sb.sekmeId, x.grid);
   return true;
 }
 
@@ -325,11 +356,8 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     const yer = sin.duzenlemeler.some((e) => e.yeni) ? await izgaraYeterli(g.sheets, dosya, sin.duzenlemeler) : null;
     if (yer) return { durum: "bekliyor", kod: yer, yazilan };
 
-    const tablar = new Map<number, SekmeBaglami>();
-    for (const e of sin.duzenlemeler) tablar.set(e.tab.sekmeId, e.tab);
-    const o = await sekmeleriOku(g.sheets, [...tablar.values()]);
-    if (!o.ok) return { durum: "bekliyor", kod: o.kod, yazilan };
-    const bek = await bekcisi(g.sheets, dosya, sin.duzenlemeler, new Map(o.deger.map((x) => [x.sb.sekmeId, x] as const)));
+    // the heading map and kayıt column of the tabs come from the classification just made: no second read of the same tabs
+    const bek = await bekcisi(g.sheets, dosya, sin.duzenlemeler, sin.anlik ?? new Map());
     if (bek.bekle) return { durum: "bekliyor", kod: bek.bekle, yazilan };
     if (bek.cakismalar) return { durum: "cakisma", cakismalar: bek.cakismalar };
 
@@ -339,7 +367,7 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     const y = await g.sheets.yazCok(dosya, sirali.map((r) => ({ aralik: `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, degerler: [r.degerler] })));
     if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
     for (const r of sirali) yazilan += r.degerler.length;
-    const d = await dogrula(g.sheets, sin.duzenlemeler);
+    const d = await dogrula(g.sheets, sin.duzenlemeler, dosya, g.geriOkuma);
     if (d === true) return { durum: "yazildi", yazilan };
     if (typeof d === "string") return { durum: "bekliyor", kod: d, yazilan };
     // read-back did not match: the next attempt decides by cell state (target → done, old → write again, other → conflict)
@@ -362,7 +390,7 @@ export async function yurut(g: YurutucuGirdi): Promise<Yanit> {
   // Refuse before any write: the whole plan must be understood in every file.
   const ilkler = new Map<string, Siniflama>();
   for (const [dosya, adimlar] of dosyalar) {
-    const s = await siniflandir(g.sheets, g.baglam, g.plan, dosya, adimlar);
+    const s = await siniflandir(g.sheets, g.baglam, g.plan, dosya, adimlar, g.taze?.has(dosya) === true);
     if (s.red) return { durum: "reddedildi", kod: s.red.kod, ...(s.red.p ? { p: s.red.p } : {}) };
     ilkler.set(dosya, s);
   }

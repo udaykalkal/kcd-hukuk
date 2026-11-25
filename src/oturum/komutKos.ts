@@ -8,7 +8,8 @@ import type { SheetsPlug } from "../google/sheets";
 import type { PasifKayit } from "../alan/dosya/depo";
 import type { Plan } from "../veri/plan";
 import { dosyaAnahtari, geriPlan } from "../veri/yurutucu";
-import { baglantiyiYenile, dosyaOku, type Magaza } from "./baglan";
+import type { Deger } from "../cekirdek/kayit";
+import { baglantiyiYenile, dosyaOku, tabloKur, type DosyaIcerik, type Magaza } from "./baglan";
 import { etkinlikAdimi } from "./etkinlik";
 import { depoKur, komutPlanla, numaraCakismasi } from "./komutlar";
 
@@ -37,7 +38,7 @@ export interface KosuBaglami {
   /** Ids that waiting plans already hold (every `ekle` of every queued item): no new command may be given one of them. */
   rezerve?(): readonly string[];
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
-  calistir(plan: Plan, kaydet: boolean): Promise<Yanit>;
+  calistir(plan: Plan, kaydet: boolean, taze?: readonly string[]): Promise<Yanit>;
 }
 
 /**
@@ -116,14 +117,50 @@ export function ayarYamasi(m: Magaza, plan: Plan, yazilan?: readonly string[]): 
   return { ...m, baglanti: { ...m.baglanti, ayarlar: yeni }, ...(bd && tablolar ? { baglantiDosyasi: { ...bd, tablolar } } : {}) };
 }
 
-/** After a write: the files the plan touched are read again, so the screens show what the sheet holds now. */
-export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug): Promise<Magaza | null> {
+/** Roles whose other tabs hold formulas over the written ones (the balances of Masraf) or that are the connection itself: they are read in full again. */
+const TAM_OKUNUR = (rol: string): boolean => rol.startsWith("masraf:") || rol === "baglanti" || rol === "gelir";
+
+/**
+ * The tabs the executor read back to prove a write (`geriOkuma`), laid over the file as the session holds it: the screens show
+ * what the sheet held at the read-back, and nothing is asked of Google a second time. Null when a tab is not among them.
+ */
+function okunanlaBirlestir(f: DosyaIcerik, geri: ReadonlyMap<number, Deger[][]>): DosyaIcerik | null {
+  let sayi = 0;
+  const tablolar = f.tablolar.map((t) => {
+    const g = geri.get(t.sekme.sheetId);
+    if (!g || t.baslik === null) return t;
+    sayi++;
+    const once = (t.ham ?? []).slice(0, Math.max(0, t.sekme.baslikSatiri - 1));
+    while (once.length < t.sekme.baslikSatiri - 1) once.push([]);
+    return tabloKur(f.rol, t.sekme, t.baslik, [...once, ...g]);
+  });
+  return sayi === geri.size ? { ...f, tablolar } : null;
+}
+
+/**
+ * After a write: the screens show what the sheet holds now. A file whose write was read back is refreshed from that read-back
+ * (`geriOkuma`: file → tab → cells); any other file the plan touched is read again, as before.
+ */
+export async function dokunulanlariYenile(m: Magaza, plan: Plan, sheets: SheetsPlug, geriOkuma?: ReadonlyMap<string, ReadonlyMap<number, Deger[][]>>): Promise<Magaza | null> {
   const idler = new Set(plan.adimlar.map(dosyaAnahtari));
-  const roller = Object.entries(m.dosyalar).filter(([, d]) => idler.has(d.id)).map(([rol]) => rol);
+  let roller = Object.entries(m.dosyalar).filter(([, d]) => idler.has(d.id)).map(([rol]) => rol);
   if (!m.baglanti) return null;
   let yeni: Magaza | null = null;
+  if (geriOkuma && roller.length > 0) {
+    const dosyalar = { ...m.dosyalar };
+    const kalan: string[] = [];
+    for (const rol of roller) {
+      const f = m.dosyalar[rol];
+      const g = f ? geriOkuma.get(f.id) : undefined;
+      const b = f && g && !TAM_OKUNUR(rol) && f.hata === null ? okunanlaBirlestir(f, g) : null;
+      if (b) dosyalar[rol] = b;
+      else kalan.push(rol);
+    }
+    roller = kalan;
+    yeni = { ...m, dosyalar };
+  }
   if (roller.length > 0) {
-    const y = await yenile(null, m, sheets, roller);
+    const y = await yenile(null, yeni ?? m, sheets, roller);
     // all or nothing: a store that is only partly read again would show the new rows of one file beside the old rows of another
     if (!("m" in y)) return null;
     yeni = y.m;
@@ -192,7 +229,9 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(mp, s.plan, s.etkinlik, b.cihazEki(), simdi);
     if (ek) s.plan.adimlar.push(ek);
     const sonDeneme = deneme === AZAMI_DENEME || roller.length === 0;
-    let yanit = await b.calistir(s.plan, sonDeneme);
+    // the files read a moment ago for this very plan are not read for a third time by the executor's first look; the
+    // second run of the same plan below (after a conflict or a refusal) always reads again
+    let yanit = await b.calistir(s.plan, sonDeneme, roller);
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
     if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
     // a save that could not be written now (request budget, network) on an attempt that does not record: it was

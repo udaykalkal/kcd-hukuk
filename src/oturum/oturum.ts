@@ -1,3 +1,4 @@
+import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
@@ -15,6 +16,7 @@ import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
+import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
 import { ayarYamasi, dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
@@ -245,6 +247,9 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   const bekleyen = bekleyenKur(cihazDeposu(k.depo, cihaz), cihaz);
   bekleyen.abone(() => yap({ bekleyen: bekleyen.liste(), bekleyenKalici: bekleyen.kalici() }));
   let aktifSheets: SheetsPlug | null = null;
+  /** The tab lists of the files, kept for a minute: a save does not ask for them again (docs/MIMARI.md §10). */
+  const bilgiDeposu: BilgiDeposu = new Map();
+  const komutPlug = (s: SheetsPlug) => bilgiOnbellekli(butceliPlug(s, butce, simdiMs, () => "kayit"), bilgiDeposu, simdiMs);
   let aktif = 1;
   let kalpler = new Map<string, KalpGozlemi>();
   let sayac = 0;
@@ -306,7 +311,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (d.magaza !== m) return;
       const sheets = await sheetsAl();
       if (!sheets) return;
-      const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
+      const bp = komutPlug(sheets);
       const yeni = await dokunulanlariYenile(m, plan, bp);
       if (d.magaza !== m) return;
       if (yeni) {
@@ -348,13 +353,15 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     }, Math.max(1_000, enYakin - simdi + 250));
   };
 
-  const calistir = async (plan: Plan, kaydet = true): Promise<Yanit> => {
+  const calistir = async (plan: Plan, kaydet = true, tazeRoller: readonly string[] = []): Promise<Yanit> => {
     let m = d.magaza;
     if (!m) return { durum: "reddedildi", kod: "bagli_degil" };
     const sheets = await sheetsAl();
     if (!sheets) return { durum: "reddedildi", kod: "giris_yok" };
-    const bp = butceliPlug(sheets, butce, simdiMs, () => "kayit");
-    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m) });
+    const bp = komutPlug(sheets);
+    const tazeDosyalar = new Set(tazeRoller.flatMap((r) => (m?.dosyalar[r]?.id ? [m.dosyalar[r]?.id ?? ""] : [])));
+    const geriOkuma = new Map<string, Map<number, Deger[][]>>();
+    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m), ...(tazeDosyalar.size ? { taze: tazeDosyalar } : {}), geriOkuma: (dosya, sekmeId, grid) => void geriOkuma.set(dosya, (geriOkuma.get(dosya) ?? new Map()).set(sekmeId, grid)) });
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
@@ -370,7 +377,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     }
     let taze = true;
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
-      const yeni = await dokunulanlariYenile(m, plan, bp);
+      const yeni = await dokunulanlariYenile(m, plan, bp, geriOkuma);
       taze = yeni !== null || d.magaza !== m;
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
       // the read was refused (request budget, network): the store would stay behind the sheet, so it is read again later
@@ -428,7 +435,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         return;
       }
       const m = await baglanOku({
-        sheets,
+        sheets: bilgiOnbellekli(sheets, bilgiDeposu, simdiMs, true),
         baglantiDosyasi: i.id,
         kurulumNo: i.kurulumNo,
         ilerleme: (okunan, toplam) => {
@@ -568,7 +575,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           magaza: () => d.magaza,
           magazaYaz: (m) => yap({ magaza: m }),
           sheets: sheetsAl,
-          butceli: (s) => butceliPlug(s, butce, simdiMs, () => "kayit"),
+          butceli: komutPlug,
           kim,
           simdi: k.simdi,
           pasif: () => d.pasifler,
