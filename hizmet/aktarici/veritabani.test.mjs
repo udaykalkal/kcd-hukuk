@@ -143,7 +143,7 @@ test("GÜVENLİK: veritabanı kapısında silme yoktur", async () => {
   assert.equal(/:batchDelete|deleteDocument/i.test(kaynak), false);
   const g = sahteGoogle();
   const db = veritabaniKapisi({ getir: g.getir });
-  assert.deepEqual(Object.keys(db).sort(), ["aktar", "kota", "kotaTazele", "oku", "say"]);
+  assert.deepEqual(Object.keys(db).sort(), ["aktar", "belge", "kota", "kotaTazele", "oku", "say", "yazdir"]);
   await db.aktar({ ortam: "deneme", koleksiyon: "notlar", kayitlar: [{ id: "N-1" }] });
   assert.equal(g.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
 });

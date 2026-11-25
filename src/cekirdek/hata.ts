@@ -272,6 +272,11 @@ export const HATA_METNI = {
   db_yetki_yok: "Sunucunun veritabanına erişim izni yok.",
   db_kota: "Veritabanı istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
   db_hata: "Veritabanı beklenmedik bir hata verdi.",
+  yeniden_dene: "Aynı anda başka biri de kaydetti; bu işlem yapılmadı. Lütfen yeniden deneyin.",
+  yetki_yok: "Bu tabloya erişim izniniz yok.",
+  db_tablo_yok: "Bu tablo henüz veritabanına kopyalanmamış (Ayarlar › Yönetim › Tabloları veritabanına kopyala).",
+  db_tablo_bozuk: "Veritabanındaki tablo eksik görünüyor; yönetici tabloyu yeniden kopyalamalı.",
+  kopya_okunamadi: "Tablo Google'dan okunamadı; dosya kimliğini ve erişim iznini yoklayın.",
   aktarim_sigmiyor: "Yazılacak {yazilacak} kayıt bugünkü kalan yazma hakkını ({kalan}) aşıyor. Yarın ya da hak yenilendikten sonra deneyin.",
   aktarim_durdu: "Aktarım {koleksiyon} kayıtlarında durdu ({sira}. kayıt). Neden: {neden}",
 } as const satisfies Record<string, string>;

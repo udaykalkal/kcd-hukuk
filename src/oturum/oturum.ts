@@ -27,6 +27,7 @@ import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, Belg
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
+import type { TabloKaynagi } from "./kaynakSecimi";
 import type { Kurus } from "../cekirdek/para";
 
 export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
@@ -93,6 +94,8 @@ export interface OturumKaynagi {
   belgeler?: BelgeKaynagi;
   /** The relay's door to the office database, when the host has one (the transfer of docs/VERITABANI.md writes through it). */
   veritabani?: VeritabaniKapisi;
+  /** The choice of where the tables live (Google Sheets or the office database) with both plugs, when the host has a relay. */
+  tabloKaynagi?: TabloKaynagi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -182,6 +185,8 @@ export interface Oturum {
   belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
   /** The relay's door to the office database, or null where the host has none. */
   veritabaniKapisi(): VeritabaniKapisi | null;
+  /** The source of the tables and its switch (Ayarlar › Yönetim), or null where the host has no relay. */
+  tabloKaynagi(): TabloKaynagi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -483,6 +488,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
     veritabaniKapisi: () => k.veritabani ?? null,
+    tabloKaynagi: () => k.tabloKaynagi ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),

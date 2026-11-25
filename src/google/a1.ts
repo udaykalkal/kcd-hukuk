@@ -30,11 +30,13 @@ export function sekmeAdi(ad: string): string {
   return `'${ad.replace(/'/g, "''")}'`;
 }
 
-/** `'Tab'!A1:C3`, `A1:C3`, `A:C`, `A2:C`, `A1`. Returns null for anything else. */
+/** `'Tab'!A1:C3`, `A1:C3`, `A:C`, `A2:C`, `A1`, and a whole tab `'Tab'`. Returns null for anything else. */
 export function araligiOku(metin: string): Aralik | null {
   let sekme: string | null = null;
   let gövde = metin;
   const ayrac = metin.lastIndexOf("!");
+  // a whole tab: just its quoted name
+  if (ayrac < 0 && metin.length >= 2 && metin.startsWith("'") && metin.endsWith("'")) return { sekme: metin.slice(1, -1).replace(/''/g, "'"), sutun1: 1, satir1: 1, sutun2: null, satir2: null };
   if (ayrac >= 0) {
     const ham = metin.slice(0, ayrac);
     sekme = ham.startsWith("'") && ham.endsWith("'") ? ham.slice(1, -1).replace(/''/g, "'") : ham;

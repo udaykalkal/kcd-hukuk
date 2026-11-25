@@ -7,6 +7,8 @@ import { ortam } from "../google/ortam";
 import { driveClaude } from "../google/drive";
 import { plugKur } from "../google/plug";
 import { sheetsClaude } from "../google/sheets";
+import { sheetsDb } from "../google/sheetsDb";
+import { kaynakOku, kaynakYaz } from "./kaynakSecimi";
 import { isaretciOku, isaretciSec } from "./isaretci";
 import type { OturumKaynagi } from "./oturum";
 
@@ -42,6 +44,9 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
   const depo = depoTarayici(tarayici);
   const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
   const aktarici = ortam() === "claude" ? null : await aktariciDurumu(getir);
+  // where the tables live: Google Sheets (default) or the office database; read once, changed in Ayarlar › Yönetim
+  const kaynak = kaynakOku(tarayici(), typeof location === "undefined" ? "" : location.search);
+  const veritabaniPlug = aktarici ? sheetsDb(getir) : null;
   // behind the relay nobody types a password or a key into the page: what an older version left in this browser goes
   if (aktarici) eskiSirlariSil(typeof localStorage === "undefined" ? null : localStorage);
   if (aktarici?.baglanti) {
@@ -72,12 +77,14 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
           belgeler: belgeAktarici(getir),
           veritabani: dbAktarici(getir),
+          ...(veritabaniPlug ? { tabloKaynagi: { secili: kaynak, sec: (k: "tablo" | "veritabani") => kaynakYaz(tarayici(), k), tablolar: sheetsAktarici(getir), veritabani: veritabaniPlug } } : {}),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there
           takvim: async () => (aktarici.giris ? takvimAktarici(getir) : null),
         }
       : {}),
     async sheets(dosya) {
-      if (aktarici) return aktarici.giris ? sheetsAktarici(getir) : null;
+      // in `veritabani` mode the plug has no request budget (it says `butcesiz`; the budget wrapper passes it through)
+      if (aktarici) return aktarici.giris ? (kaynak === "veritabani" && veritabaniPlug ? veritabaniPlug : sheetsAktarici(getir)) : null;
       if (ortam() !== "claude") return null;
       const p = await plugKur({ dosya, sheets: { claude: sheetsClaude(), rest: null }, restKod: "giris_yok", claudeModel: null, anahtarModel: null });
       return p.sheets.plug;

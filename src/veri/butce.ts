@@ -76,6 +76,8 @@ export function butceKur(aktifCihaz: () => number): Butce {
  * into "waiting", and the waiting list retries after `sonBekleme()` seconds. No sleeping, no hidden queue.
  */
 export function butceliPlug(plug: SheetsPlug, butce: Butce, simdi: () => number, oncelik: () => Oncelik = () => "kayit"): SheetsPlug & { sonBekleme(): number | null } {
+  // a plug that says it has no budget (the database plug: nothing here is metered) is passed through untouched
+  if ((plug as { butcesiz?: unknown }).butcesiz === true) return { ...plug, sonBekleme: () => null };
   let bekleme: number | null = null;
   const kapi = <T>(is: () => Promise<Sonuc<T>>): Promise<Sonuc<T>> => {
     const k = butce.dene(oncelik(), simdi());

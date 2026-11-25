@@ -9,6 +9,7 @@ import { Anahtarlar } from "./Anahtarlar";
 import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
 import { Denetim } from "./Denetim";
+import { TabloKopyasiPaneli, VeriKaynagiPaneli } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
 const TABLOLAR = ["Dosya listesi", "Müvekkil listesi", "Duruşma listesi", "Gelir tablosu", "Masraf listesi", "Uygulama kayıtları"];
@@ -76,6 +77,8 @@ function Yonetim() {
     <>
       <YazimDuzeltmePaneli />
       <VeritabaniAktarimPaneli />
+      <VeriKaynagiPaneli />
+      <TabloKopyasiPaneli />
       <Denetim />
     </>
   );

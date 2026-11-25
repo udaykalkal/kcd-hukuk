@@ -1,0 +1,192 @@
+import type { Deger } from "../cekirdek/kayit";
+import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import type { Getir, GetirYanit } from "./oauth";
+import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
+
+/**
+ * The second Sheets plug (docs/VERITABANI.md §8.6, stage 3a): the same seven calls, answered by the relay from the office
+ * database where the tables are kept as they are. The program above it does not change.
+ *
+ * There is no per-minute request budget here (the database has none): the plug says so with `butcesiz`, and the
+ * budget wrapper (`butceliPlug`) hands such a plug back untouched. A write that meets another writer is refused whole
+ * by the relay and tried once more there; if it still meets one the answer is `yeniden_dene`.
+ */
+const DB_TABLO = "/aktarici/db/tablo";
+
+export type TabloOrtami = "deneme";
+
+export interface OfisSekmesi {
+  sekmeId: number;
+  ad: string;
+  satir: number;
+  sutun: number;
+  degerler: Deger[][];
+}
+export interface OfisDosyasi {
+  ad: string;
+  locale: string;
+  saatDilimi: string;
+  sekmeler: OfisSekmesi[];
+}
+/** Every tab of the asked workbooks, read in one request. */
+export interface OfisAnlik {
+  surum: number;
+  dosyalar: Record<string, OfisDosyasi>;
+  /** Asked workbooks that are not in the database (not copied in yet). */
+  yok: string[];
+}
+export interface KopyaSonucu {
+  ad: string;
+  tablolar: { ad: string; sekmeId: number; satirSayisi: number; sutunSayisi: number; doluSatir: number; ozet: string }[];
+}
+
+export interface SheetsDb extends SheetsPlug {
+  /** The request budget is not applied to this plug. */
+  readonly butcesiz: true;
+  /** The start-up read: every tab of the workbooks in one answer; the last answer is kept while nothing changed. */
+  ofis(dosyalar: readonly string[]): Promise<Sonuc<OfisAnlik>>;
+  /** Copies one workbook from Google Sheets into the database (yönetici only). */
+  kopyala(dosya: string): Promise<Sonuc<KopyaSonucu>>;
+}
+
+/** The relay's words for what went wrong, as the program's own error codes. */
+function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: unknown; kalan?: unknown } | null): Sonuc<never> {
+  const kod = String(g?.kod ?? "");
+  if (durum === 401) return red("giris_yok");
+  switch (kod) {
+    case "yonetici_degil":
+      return red("db_yonetici_degil");
+    case "silme_yasak":
+      return red("silme_yasak");
+    case "tablo_izinli_degil":
+      return red("yetki_yok");
+    case "sekme_yok":
+      return red("sekme_yok", { sekme: String(g?.sekme ?? "") });
+    case "aralik_gecersiz":
+      return red("aralik_gecersiz", { aralik: String(g?.aralik ?? "") });
+    case "dosya_yok":
+      return red("db_tablo_yok");
+    case "yeniden_dene":
+      return red("yeniden_dene");
+    case "canli_kapali":
+      return red("db_canli_kapali");
+    case "ortam_yok":
+      return red("db_ortam_yok");
+    case "gunluk_sinir":
+      return typeof g?.kalan === "number" ? red("db_gunluk_sinir", { kalan: String(g.kalan) }) : red("db_gunluk_sinir");
+    case "db_kota":
+      return red("db_kota");
+    case "db_yok":
+      return red("db_yok");
+    case "db_yetki_yok":
+      return red("db_yetki_yok");
+    case "db_hata":
+      return red("db_hata");
+    case "tablo_bozuk":
+      return red("db_tablo_bozuk");
+    case "kopya_okunamadi":
+      return red("kopya_okunamadi");
+    case "kota":
+      return red("kota");
+    default:
+      return red("baglanti_yok");
+  }
+}
+
+const dizi = (v: unknown): Deger[][][] => (Array.isArray(v) ? (v as Deger[][][]) : []);
+
+export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""): SheetsDb {
+  /** Answers of earlier reads by what was asked, each with the counter it was read at; sent back to the relay to ask "unchanged?". */
+  const onbellek = new Map<string, { surum: number; degerler: Deger[][][] }>();
+  let anlik: { anahtar: string; deger: OfisAnlik } | null = null;
+
+  async function cagir(yol: string, yontem: "get" | "post", govde?: unknown): Promise<Sonuc<Record<string, unknown>>> {
+    let y: GetirYanit;
+    try {
+      y = await getir(`${kok}${DB_TABLO}/${yol}`, { method: yontem, headers: govde === undefined ? {} : { "content-type": "application/json" }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
+    } catch {
+      return red("baglanti_yok");
+    }
+    let g: Record<string, unknown> | null = null;
+    try {
+      g = (await y.json()) as Record<string, unknown> | null;
+    } catch {
+      /* an answer without a body is a failure below */
+    }
+    if (y.status >= 200 && y.status < 300 && g) return tamam(g);
+    return hataCevir(y.status, g);
+  }
+
+  const bosalt = (dosya: string) => {
+    for (const k of [...onbellek.keys()]) if (k.startsWith(`${dosya}\u0001`)) onbellek.set(k, { surum: -1, degerler: [] });
+    anlik = null;
+  };
+
+  async function okuIc(dosya: string, araliklar: readonly string[]): Promise<Sonuc<Deger[][][]>> {
+    if (araliklar.length === 0) return tamam([]);
+    const anahtar = `${dosya}\u0001${araliklar.join("\u0002")}`;
+    const eski = onbellek.get(anahtar);
+    const s = await cagir("oku", "post", { ortam, dosya, araliklar, ...(eski && eski.surum >= 0 ? { surum: eski.surum } : {}) });
+    if (!s.ok) return s;
+    if (s.deger.degismedi === true && eski && eski.surum >= 0) return tamam(structuredClone(eski.degerler));
+    const d = dizi(s.deger.degerler);
+    if (d.length !== araliklar.length) return red("baglanti_yok");
+    if (onbellek.size > 300) onbellek.clear();
+    if (typeof s.deger.surum === "number") onbellek.set(anahtar, { surum: s.deger.surum, degerler: structuredClone(d) });
+    return tamam(d);
+  }
+
+  async function yazIc(yol: "yaz" | "duzenle", dosya: string, govde: Record<string, unknown>): Promise<Sonuc<void>> {
+    const s = await cagir(yol, "post", { ortam, dosya, ...govde });
+    bosalt(dosya); // after our own write the counter has moved: nothing read before it may be answered from memory
+    return s.ok ? tamam(undefined) : s;
+  }
+
+  return {
+    butcesiz: true,
+
+    async oku(dosya, aralik) {
+      const s = await okuIc(dosya, [aralik]);
+      return s.ok ? tamam(s.deger[0] ?? []) : s;
+    },
+    okuCok: (dosya, araliklar) => okuIc(dosya, araliklar),
+    yaz: (dosya, aralik, degerler) => yazIc("yaz", dosya, { yazimlar: [{ aralik, degerler }] }),
+    yazCok: (dosya, yazimlar) => (yazimlar.length === 0 ? Promise.resolve(tamam(undefined)) : yazIc("yaz", dosya, { yazimlar })),
+    duzenle: (dosya, istekler) => yazIc("duzenle", dosya, { istekler }),
+
+    async bilgi(dosya) {
+      const s = await cagir(`bilgi?ortam=${ortam}&dosya=${encodeURIComponent(dosya)}`, "get");
+      if (!s.ok) return s;
+      const b = s.deger.bilgi as DosyaBilgi | undefined;
+      return b && Array.isArray(b.sekmeler) ? tamam(b) : red("baglanti_yok");
+    },
+    async yapi(dosya) {
+      const s = await cagir(`yapi?ortam=${ortam}&dosya=${encodeURIComponent(dosya)}`, "get");
+      if (!s.ok) return s;
+      const y = s.deger.yapi as DosyaYapisi | undefined;
+      return y && Array.isArray(y.sekmeler) ? tamam(y) : red("baglanti_yok");
+    },
+
+    async ofis(dosyalar) {
+      const anahtar = [...dosyalar].join("\u0002");
+      const bilinen = anlik && anlik.anahtar === anahtar ? anlik.deger : null;
+      const s = await cagir("ofis", "post", { ortam, dosyalar, ...(bilinen ? { surum: bilinen.surum } : {}) });
+      if (!s.ok) return s;
+      if (s.deger.degismedi === true && bilinen) return tamam(structuredClone(bilinen));
+      if (typeof s.deger.surum !== "number" || typeof s.deger.dosyalar !== "object" || s.deger.dosyalar === null) return red("baglanti_yok");
+      const yeni: OfisAnlik = { surum: s.deger.surum, dosyalar: s.deger.dosyalar as Record<string, OfisDosyasi>, yok: Array.isArray(s.deger.yok) ? (s.deger.yok as string[]) : [] };
+      anlik = { anahtar, deger: structuredClone(yeni) };
+      return tamam(yeni);
+    },
+
+    async kopyala(dosya) {
+      const s = await cagir("kopyala", "post", { ortam, dosya });
+      bosalt(dosya);
+      if (!s.ok) return s;
+      return Array.isArray(s.deger.tablolar) ? tamam({ ad: String(s.deger.ad ?? ""), tablolar: s.deger.tablolar as KopyaSonucu["tablolar"] }) : red("baglanti_yok");
+    },
+  };
+}
+
+/** Is this plug one that has no request budget? */
+export const butcesizMi = (plug: SheetsPlug): boolean => (plug as { butcesiz?: unknown }).butcesiz === true;
