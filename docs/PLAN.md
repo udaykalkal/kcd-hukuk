@@ -600,6 +600,15 @@ when all eight have an answer and what was found is fixed or listed:
       find-in-text, "Künyeyi kopyala", "Sohbete ekle" (the decision becomes one of the request's sources, so the Agent
       can use and cite it), and inside the Belge window "Dilekçeye ekle" (verbatim, copied by the program). On Bugün,
       the gündem later also lists new decisions of the high courts. First step of 5.3; built before the scoring.
+- [x] **5.3c Search speed and the best fifteen** (owner, 24.11.2026 night: "it needs to be very fast"; "just top 15
+      … with scoring"). Done 25.11.2026: all three loaded sources are on the new engine; the service loads its
+      index into memory at start and reads the candidates' rows and texts in parallel. Measured on the machine, ten
+      questions never asked before, Yargıtay (9.8 million decisions): 0.4–0.8 s each; three sources together 1.3 s
+      (the old engine: 59–122 s). Every search returns its best 15 with a 1–100 score, sorted. Left: after a restart
+      the index needs about two minutes to be in memory again (searches in that time take 2–10 s); the old index
+      still occupies ~12 GB on the disk (`yeniden-dizinle <kaynak> --fts-sil` frees it); Emsal and Danıştay are not
+      loaded, and with them the indexes will no longer fit in this machine's memory — a larger machine or a faster
+      disk costs money and waits for the owner's yes; results source by source as they arrive.
 - [ ] **5.3b Keeping the case-law set current, from the app** (owner, 24.11.2026: "2 new karars from Yargıtay got
       added, how to add those to our data set from the app"). Three ways in, all ending in the same index:
       (1) **Otomatik güncelleme**: the case-law machine asks each source nightly for what is newer than its last
@@ -656,6 +665,15 @@ when all eight have an answer and what was found is fixed or listed:
       folder and row BK-0002 with D-9001 in BELGE KAYITLARI. Left: the first saved file says v2 (should be v1);
       "Agent'a düzelt", İndir (UDF, PDF), Yazdır and "Sunuldu" tried on the hosted site; dock and phone width looked
       at; drafts still live only on this device until saved (the database fixes that).
+- [ ] **5.4g The paper is edited like Word** (owner, 25.11.2026, on the Belge window: "ability to edit and format like
+      Word on top here"). One toolbar fixed above the paper: paragraph style (Başlık, Bölüm başlığı, Gövde, Madde, Ek,
+      İmza), **K** *İ* A̲, left / centre / right / justified, bulleted and numbered list, indent, undo and redo,
+      "Biçimi temizle". The paper is one continuous page: click anywhere and type, Enter starts a paragraph,
+      Backspace at its start joins it to the one above, text can be selected across paragraphs; ⌘B ⌘I ⌘U ⌘Z work.
+      Pasting from Word keeps bold, italic, underline and lists and drops fonts and colours. What is formatted on
+      screen is what "Drive'a kaydet", "İndir" (Word, UDF, PDF) and "Yazdır" produce. "Agent'a düzelt", Kontrol,
+      Alanlar and Sürümler keep working on the same paragraphs. Fonts, sizes, tables, images, page numbers and
+      footnotes are a second step (the office's papers use one font and size by rule).
 - [x] **SAFETY RULE — the program never deletes a file** (owner, 24.11.2026 night: "ZERO chance… it can read files,
       create new folders and save new files"). Built: the relay refuses every delete or trash request at the one
       function all Drive calls pass through (tested with eight ways of asking); reading a PDF or Word file no longer
