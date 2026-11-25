@@ -24,7 +24,7 @@ describe("kayitMuvekkileBagla", () => {
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0001").muvekkilNo).toEqual(["", "M-0007"]);
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0002").muvekkilNo).toEqual(["", "M-0007"]);
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0001").muvekkil).toBeUndefined();
-    expect(r.etkinlik).toBe("Müvekkile bağlandı · T-0001 (+1) → M-0007");
+    expect(r.etkinlik).toBe("Müvekkile bağlandı · 2 satır → M-0007");
   });
 
   it("writes the name only into an empty MÜVEKKİL cell, and the dosya when one is given", () => {
@@ -32,6 +32,7 @@ describe("kayitMuvekkileBagla", () => {
     const h = hucreler(r.plan, SEKME.tahsilat, "T-0003");
     expect(h.muvekkil?.[1]).toBe("Kurgu Ltd");
     expect(h.dosyaNo?.[1]).toBe("D-0118");
+    expect(r.etkinlik).toBe("Müvekkile bağlandı · T-0003 → M-0007 · D-0118");
   });
 
   it("ties masraf rows through the masraf ledger", () => {

@@ -60,4 +60,20 @@ describe("eslesmemisBagla: a big group in parts", () => {
     expect(s.komutlar).toHaveLength(1);
     expect(s.yazilan).toBe(3);
   });
+
+  it("tying 20 rows of one group is one write to the sheet plus one activity-line write, and costs the same requests as one row", async () => {
+    const say = async (n: number) => {
+      const t = await hazir(n);
+      t.istek.sifirla();
+      const s = await eslesmemisBagla({ oturum: eslesmemisOturumu(t.oturum), tur: "tahsilat", kayitNolar: Array.from({ length: n }, (_, i) => no(i)), muvekkil: "M-0001", durdur: () => false, ilerleme: () => undefined, bekle: async () => undefined });
+      expect(s.yazilan).toBe(n);
+      return { yazma: t.istek.yazma(), okuma: t.istek.okuma() };
+    };
+    const bir = await say(1);
+    const yirmi = await say(20);
+    expect(yirmi).toEqual(bir);
+    // one yazCok for the 20 rows (Tahsilatlar) and one for the activity line (uygulama file); the rest are reads
+    expect(yirmi.yazma).toBe(2);
+    expect(yirmi.okuma).toBe(13);
+  });
 });

@@ -77,6 +77,6 @@ export function kayitMuvekkileBagla(ctx: Baglam, g: BaglaGirdi): KomutSonuc {
   }
   if (adimlar.length === 0) return reddet("degisiklik_yok");
   const ilk = g.kayitNolar[0] ?? "";
-  const etkinlik = kaldir ? `Müvekkil bağı kaldırıldı · ${ilk}${g.kayitNolar.length > 1 ? ` (+${g.kayitNolar.length - 1})` : ""} — ${(g.neden ?? "").trim()}` : `Müvekkile bağlandı · ${g.kayitNolar.length > 1 ? `${ilk} (+${g.kayitNolar.length - 1})` : ilk} → ${m?.kayitNo ?? ""}`;
+  const etkinlik = kaldir ? `Müvekkil bağı kaldırıldı · ${ilk}${g.kayitNolar.length > 1 ? ` (+${g.kayitNolar.length - 1})` : ""} — ${(g.neden ?? "").trim()}` : `Müvekkile bağlandı · ${g.kayitNolar.length > 1 ? `${g.kayitNolar.length} satır` : ilk} → ${m?.kayitNo ?? ""}${g.dosya ? ` · ${g.dosya}` : ""}`;
   return { durum: "plan", plan: { komutId: g.komutId, ad: kaldir ? "Müvekkil bağı kaldırıldı" : "Müvekkile bağlandı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, kullanilan, ctx), kirli: [] }, uyarilar: [], etkinlik };
 }
