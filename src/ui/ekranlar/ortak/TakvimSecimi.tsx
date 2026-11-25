@@ -70,8 +70,8 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
         <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok} onChange={(e) => degis(e.target.checked)} /> Takvime ekle
       </label>
       {etkin ? (
-        <div className="ts-davetli">
-          <button type="button" className="btn ghost sm" aria-expanded={acik} aria-controls={`${kimlik}-liste`} onClick={() => setAcik(!acik)}>
+        <>
+          <button type="button" className="btn ghost sm ts-dugme" aria-expanded={acik} aria-controls={`${kimlik}-liste`} onClick={() => setAcik(!acik)}>
             Davetliler: {[sorumluKisa, ...deger.kisiler].filter(Boolean).join(", ") || "—"}
           </button>
           {acik ? (
@@ -81,14 +81,14 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
                 const sorumluMu = e.kisa === sorumluKisa;
                 return (
                   <label key={e.kisa} className="small ts-kisi" title={e.eposta ? undefined : "E-posta tanımlı değil"}>
-                    <input type="checkbox" checked={sorumluMu || deger.kisiler.includes(e.kisa)} disabled={sorumluMu || !e.eposta} onChange={(x) => kisiDegis(e.kisa, x.target.checked)} /> {e.kisa}
+                    <input type="checkbox" checked={sorumluMu || deger.kisiler.includes(e.kisa)} disabled={sorumluMu || !e.eposta} onChange={(x) => kisiDegis(e.kisa, x.target.checked)} /> {e.ad ? `${e.ad} (${e.kisa})` : e.kisa}
                     {sorumluMu ? " (sorumlu)" : ""}
                   </label>
                 );
               })}
             </fieldset>
           ) : null}
-        </div>
+        </>
       ) : null}
       <p className="small muted ts-not">{not}</p>
     </div>

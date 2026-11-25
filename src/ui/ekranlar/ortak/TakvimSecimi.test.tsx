@@ -82,7 +82,7 @@ describe("Takvime ekle: the line in the forms", () => {
     const t = await hazir();
     await gorevEkle(t, "D-0001", () => {
       fireEvent.click(screen.getByRole("button", { name: /Davetliler/ }));
-      fireEvent.click(screen.getByLabelText("SK"));
+      fireEvent.click(screen.getByLabelText(/\bSK\b/));
     });
     await waitFor(() => expect(t.takvim.olaylar(GOREV_TAKVIMI)).toHaveLength(1));
     expect([...(t.takvim.olaylar(GOREV_TAKVIMI)[0]?.katilimcilar ?? [])].sort()).toEqual(["ayse@example.test", "selim@example.test"]);

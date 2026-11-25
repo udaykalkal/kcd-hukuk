@@ -1249,7 +1249,8 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ts-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
 .ts-ac { display: inline-flex; align-items: center; gap: var(--s-2); }
 .ts-davetli { display: flex; flex-direction: column; gap: var(--s-1); max-width: 100%; }
-.ts-liste { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 1px solid currentColor; border-radius: 6px; padding: var(--s-2); margin: 0; }
+.ts-liste { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); border: var(--hair) solid var(--line); border-radius: 8px; padding: var(--s-2) var(--s-3); margin: 0; }
+.ts-dugme { margin-left: auto; }
 .ts-kisi { display: inline-flex; align-items: center; gap: var(--s-1); }
 .ts-not { flex-basis: 100%; margin: 0; }
 .ke-takvim { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; font-size: 12px; line-height: 1; padding: 0; border: 0; background: none; color: inherit; }

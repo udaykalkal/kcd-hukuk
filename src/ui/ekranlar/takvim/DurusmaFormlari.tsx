@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
-import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 
 /** What the edit forms of a duruşma start from. */
@@ -23,6 +23,11 @@ const OLAGAN_DISI = "durusma_olagan_disi";
  * The fields of "Yeni duruşma" (Takvim kaydı sheet): which day and hour and how; the court, the parties and the subject
  * come from the dosya. The place that draws it brings the dosya (a drop-down on Takvim, the chosen card in "Yeni").
  */
+/** A hearing's guests come from its "Katılan" cell; the line shows the person adding it as invited, so the choice names them. */
+function kendimEkle(d: TakvimDegeri, kisa: string): TakvimDegeri {
+  return kisa && !d.kisiler.includes(kisa) ? { ...d, kisiler: [kisa, ...d.kisiler] } : d;
+}
+
 export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; ilk?: DurusmaIlk; duzenle?: { kayitNo: string; mod: "tarih" | "alan" } } & YeniFormOz) {
   const komut = useKomut();
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
@@ -41,13 +46,13 @@ export function DurusmaFormu({ dosya, ust, ilk, duzenle, onBitti, onKapat, ardis
     if (duzenle) {
       const y = duzenle.mod === "tarih"
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
-        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, takvim: takvimIstegi("durusma", takvim, true) as string } });
+        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
       if (!y) return;
       if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
       else if (y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
       return;
     }
-    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", takvim, true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
+    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
     else if (y.yanit.durum !== "reddedildi") {
