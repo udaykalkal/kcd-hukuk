@@ -187,6 +187,48 @@ Every active dosya gets a **completeness line** (what is missing: müvekkil link
 folder, next step, ücret anlaşması) and the office gets one worklist "Eksik bilgiler", most important first. Nothing is
 invented: a field is filled only from a source that is named beside it.
 
+### 8.2b One way of writing everything (owner, 25.11.2026)
+
+Owner: "clean and upload the full DB once the naming for dosya, müvekkil etc. is decided, so they all look the same
+format; work on the existing data so every görev, müvekkil, dosya sticks to the same naming rules; future manual adds
+from the app should follow the same."
+
+**The rules** (one module, `alan/yazim`, pure and tested; the importer, the forms and the commands all call it):
+
+| What | Written as | Examples of what it corrects |
+|---|---|---|
+| Person (müvekkil, karşı taraf, kişi) | "Ad Soyad", Turkish capitals (İ/ı, I/ı), one space | "NUMAN ÖZBEY", "numan  özbey" → "Numan Özbey" |
+| Company | each word capitalised, the kind at the end in one spelling: "A.Ş.", "Ltd. Şti.", "San. ve Tic." | "MARBEL MERMER LTD ŞTİ", "Marbel Mermer Limited Şirketi" → "Marbel Mermer Ltd. Şti." |
+| Several people in one name | one record each, tied to the dosya — never "1- … 2- …" in one cell | "1- SERHAT … 2- ORHAN …" → two müvekkil records |
+| Court | "İl N. Mahkeme adı", capitals by rule, number with a dot | "İSTANBUL 23. İŞ MAHKEMESİ", "istanbul 23 iş mah." → "İstanbul 23. İş Mahkemesi" |
+| Esas / karar no | "YYYY/N", no spaces, no "E." / "K." | "2025 / 385 E." → "2025/385" |
+| Dosya konu | sentence case, no trailing full stop, no court or party repeated in it | "ALACAK (İŞÇİ İLE İŞVEREN…)" → "Alacak (işçi ile işveren ilişkisinden kaynaklanan)" |
+| Görev / toplantı / not text | starts with a capital, single spaces, dates "GG.AA.YYYY", hours "SS:DD"; where the row came from goes to its own field, not into the sentence | "17/11/2026 09:25 duruşması (… ) (Drive incelemesi — kontrol edin)" → "17.11.2026 09:25 duruşması (…)", source "Drive incelemesi" |
+| Sorumlu, atayan, katılan | the team's short name (EKİP), never a full name | "Gökçe Coşkuner Bayram" → "GCB" |
+| Büro, durum, tür, aşama, kanal | a value of the short list, in the list's spelling | "derdest", "DERDEST" → "Derdest" |
+| Day and hour | stored ISO, shown "GG.AA.YYYY" and "SS:DD" | "17/11/2026", "17.11.26" |
+| Money | a number with two decimals and a currency | "1.250,5 TL" → 1250.50 TRY |
+| Phone, e-mail, TCKN / VKN, IBAN | "+90 5XX XXX XX XX"; lower case; digits only (checked); "TR.. .... …" (checked) | |
+| Record numbers | "D-0347", "M-0289", "G-0074": letter, dash, at least four digits, no device tag | "G-0074-kk" → "G-0074" (at the import) |
+| Drive folder and file names | as today: "<no> <ad>" for folders, "<tarih> <müvekkil> <esas> <başlık> vN" for files | |
+
+**Three places they act:**
+
+1. **The import** (the starting data set, §8.1): every value passes the rules; the cleaning report lists each change
+   as old → new, grouped by rule, and a separate short list of what a person must decide (a name that may be two
+   people, a court the rules cannot place, a sorumlu not in the team list). Nothing ambiguous is guessed.
+2. **Existing data, before the import** — "Yazım düzeltme" in Ayarlar › Veri: the same rules run over the current
+   tables, show the list of proposed corrections (count per kind, each old → new), and apply the accepted ones through
+   ordinary commands (Geri al works, the activity line says "Yazım düzeltildi"). Run on the copies now; on the real
+   tables only at cut-over or when the owner says so.
+3. **Every add and edit from the app**: the form shows the corrected form as the lawyer leaves the field ("Şöyle
+   kaydedilecek: İstanbul 23. İş Mahkemesi") and the command stores only the corrected form, so a record typed in
+   capitals, pasted from UYAP or written by the Agent ends up the same. A value the rules refuse (a sorumlu outside the
+   team, a wrong TCKN) is refused with the reason, as today.
+
+A rule never changes meaning: it changes capitals, spacing, punctuation, the spelling of a known list value and the
+form of a number. Anything else is a proposal.
+
 ### 8.3 Gelir and Masraf
 
 Imported in full with the typed shape of §2: each tahsilat with its date, amount in kuruş, KDV and stopaj apart, the

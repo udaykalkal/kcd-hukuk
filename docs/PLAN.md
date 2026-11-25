@@ -609,6 +609,12 @@ when all eight have an answer and what was found is fixed or listed:
       still occupies ~12 GB on the disk (`yeniden-dizinle <kaynak> --fts-sil` frees it); Emsal and Danıştay are not
       loaded, and with them the indexes will no longer fit in this machine's memory — a larger machine or a faster
       disk costs money and waits for the owner's yes; results source by source as they arrive.
+- [ ] **4a.9 One way of writing everything** (owner, 25.11.2026: "all look the same format … existing data … future
+      manual adds from the app also follow the same"). Rules and the three places they act: `docs/VERITABANI.md`
+      §8.2b. Steps: (1) the rules module `alan/yazim` with a table of examples as tests; (2) a count of how far the
+      copies' present data is from the rules, per kind; (3) forms and commands store only the corrected form;
+      (4) "Yazım düzeltme" preview and apply on the copies; (5) the import (4a.8 stage 2) calls the same rules and
+      its cleaning report lists every change; (6) on the real tables only at cut-over. Part of package 2.
 - [ ] **5.3b Keeping the case-law set current, from the app** (owner, 24.11.2026: "2 new karars from Yargıtay got
       added, how to add those to our data set from the app"). Three ways in, all ending in the same index:
       (1) **Otomatik güncelleme**: the case-law machine asks each source nightly for what is newer than its last
