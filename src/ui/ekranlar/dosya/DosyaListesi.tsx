@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { BOS_SUZGEC, basHarf, durumTonu, sayim, sirala, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
+import { BOS_SUZGEC, basHarf, durumTonu, sayim, secenekSayimi, sirala, sorumluKisaYap, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
@@ -91,7 +91,8 @@ function Hap({ durum }: { durum: string | undefined }) {
 
 function Rozet({ ad }: { ad: string | undefined }) {
   if (!ad) return null;
-  return <span className="dl2-rozet" title={ad}>{basHarf(ad)}</span>;
+  // a short name from the team list ("AD", "GCB") shows as it is; a full name of a person not on the list shows its initials
+  return <span className="dl2-rozet" title={ad}>{/\s/.test(ad.trim()) || ad.trim().length > 4 ? basHarf(ad) : ad.trim()}</span>;
 }
 
 function Tarih({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
@@ -224,11 +225,24 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const ara = useRef<HTMLInputElement>(null);
   const bugunIso = bugun(simdi);
   const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).length), [okuma]);
-  const ham = useMemo(() => satirlar(sekme, okuma), [sekme, okuma]);
-  const secenekler = useMemo(() => ({ durum: sayim(ham, "durum"), sorumlu: sayim(ham, "sorumlu"), buro: sayim(ham, "buro") }), [ham]);
+  const takim = oturum.magaza?.baglanti?.ekip;
+  const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad })), [takim]);
+  // old rows hold full names, new ones short names: every spelling the team list can place becomes the short name
+  const ham = useMemo(() => sorumluKisaYap(satirlar(sekme, okuma), ekip), [sekme, okuma, ekip]);
   const kisa = oturum.profil?.kisa;
-  const ben = (kisa ? oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.ad : "") ?? "";
+  const ben = kisa && ekip.some((e) => e.kisa === kisa) ? kisa : "";
   const kayitlar = useMemo(() => sirala(suz(ham, f, bugunIso, ben), sira, bugunIso), [ham, f, bugunIso, ben, sira]);
+  const secenekler = useMemo(() => {
+    const adlar = new Map(ekip.map((e) => [e.kisa, e.ad]));
+    return {
+      durum: secenekSayimi(ham, f, "durum", bugunIso, ben),
+      sorumlu: secenekSayimi(ham, f, "sorumlu", bugunIso, ben).map((x) => {
+        const ad = adlar.get(x.deger);
+        return ad === undefined ? { ...x, diger: true } : { ...x, etiket: ad && ad !== x.deger ? `${ad} (${x.deger})` : x.deger };
+      }),
+      buro: secenekSayimi(ham, f, "buro", bugunIso, ben),
+    };
+  }, [ham, f, bugunIso, ben, ekip]);
   const muv = sekme === "Müvekkiller";
   const durum = sekmeDurumu(sekme, okuma);
   const imza = adresYaz(d);
@@ -279,6 +293,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
           </button>
         ))}
       </div>
+      <div className="dl2-ust">
       <div className="dl2-arac">
         <div className="input-icon dl2-q">
           <Ikon ad="search" />
@@ -304,6 +319,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         {GORUNUMLER.filter((g) => !muv || g.deger === "hepsi").map((g) => (
           <button key={g.deger} type="button" className="chip lg dl2-gor" aria-pressed={f.gorunum === g.deger} onClick={() => { gorunumYaz(g.deger); suzguc({ ...f, gorunum: g.deger }); }}>{g.ad}</button>
         ))}
+      </div>
       </div>
       <SuzgecCipleri f={f} onF={suzguc} />
       <div className="dl2-liste">

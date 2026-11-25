@@ -4,6 +4,10 @@ import { durumTonu, type Suzgec } from "../../../alan/dosya/sorguListe";
 export interface Secenek {
   deger: string;
   adet: number;
+  /** What the panel shows when it is not the value itself ("Ad Soyad (KISA)"). */
+  etiket?: string;
+  /** A value the naming rule could not place: listed under a small "Diğer" heading. */
+  diger?: boolean;
 }
 
 export interface SuzgecSecenekleri {
@@ -89,6 +93,18 @@ export function SuzgecPaneli({ f, onF, secenekler }: { f: Suzgec; onF: (f: Suzge
     };
   }, [acik]);
 
+  function secenekSatiri(s: Secenek, i: number, g: (typeof GRUPLAR)[number]) {
+    const id = `${kimlik}-${g.alan}-${i}`;
+    return (
+      <div key={s.deger} className={`dl2-sec${s.adet === 0 ? " dl2-sifir" : ""}`}>
+        <input id={id} type="checkbox" checked={f[g.alan].includes(s.deger)} onChange={() => onF({ ...f, [g.alan]: degistir(f[g.alan], s.deger) })} />
+        {g.tonlu ? <span className={`dl2-nokta dl2-d-${durumTonu(s.deger)}`} /> : null}
+        <label htmlFor={id} className="dl2-sec-ad">{s.etiket ?? s.deger}</label>
+        <span className={`dl2-n${s.adet === 0 ? " dl2-sifir" : ""}`}>{s.adet}</span>
+      </div>
+    );
+  }
+
   return (
     <div className="dl2-suzgec">
       <button ref={dugme} type="button" className="btn dl2-ac" aria-haspopup="dialog" aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
@@ -105,17 +121,9 @@ export function SuzgecPaneli({ f, onF, secenekler }: { f: Suzgec; onF: (f: Suzge
                 return (
                   <fieldset key={g.alan} className="dl2-grup">
                     <legend>{g.ad}</legend>
-                    {liste.map((s, i) => {
-                      const id = `${kimlik}-${g.alan}-${i}`;
-                      return (
-                        <div key={s.deger} className="dl2-sec">
-                          <input id={id} type="checkbox" checked={f[g.alan].includes(s.deger)} onChange={() => onF({ ...f, [g.alan]: degistir(f[g.alan], s.deger) })} />
-                          {g.tonlu ? <span className={`dl2-nokta dl2-d-${durumTonu(s.deger)}`} /> : null}
-                          <label htmlFor={id} className="dl2-sec-ad">{s.deger}</label>
-                          <span className="dl2-n">{s.adet}</span>
-                        </div>
-                      );
-                    })}
+                    {liste.map((s, i) => (s.diger ? null : secenekSatiri(s, i, g)))}
+                    {liste.some((s) => s.diger) ? <div className="dl2-diger">Diğer</div> : null}
+                    {liste.map((s, i) => (s.diger ? secenekSatiri(s, i, g) : null))}
                   </fieldset>
                 );
               })}
