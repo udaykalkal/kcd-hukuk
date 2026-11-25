@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject } from "react";
 import {
   bicimiTemizle,
   duzMetindenParagraflar,
@@ -25,6 +25,7 @@ import {
   yapistir,
   yinele,
   type Anlik,
+  type BicimliParagraf,
   type Gecmis,
   type Hiza,
   type Isaret,
@@ -34,6 +35,7 @@ import {
 } from "../../../alan/belge/sorgular";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { AgentKarti, ParagrafYan, type AgentAkisi, type AgentIslemleri } from "./BelgeParagraf";
+import { KARAR_SURUKLE } from "./BelgeIctihat";
 import { ayniParagraflar, domdanOku, secimOku, secimYaz } from "./kagitDom";
 
 type Sonuc = { par: Paragraf[]; secim: Secim };
@@ -47,7 +49,23 @@ const STILLER: readonly (readonly [Paragraf["rol"], string])[] = [
   ["imza", "İmza"],
 ];
 
+/** What the pages around the paper (the Agent, the İçtihat tab) may do to it: put paragraphs in, take the last one back. */
+export interface KagitIslemleri {
+  /**
+   * Puts paragraphs where the caret is: they replace the selected words when there are some, else go in at the caret,
+   * else (the paper was never touched) at its end. `nokta` is a drop point on the screen: the caret goes there first.
+   * One undo step. False when the paper cannot be edited.
+   */
+  ekle(par: readonly BicimliParagraf[], secenek?: { nokta?: { x: number; y: number }; /** A single inline piece gets a space before it when the caret follows a word. */ bosluk?: boolean; /** Selected words stay: the piece goes in after them instead of replacing them. */ secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] }): boolean;
+  geriAl(): void;
+  /** The words selected in the paper now (or last), "" when none. */
+  secilen(): string;
+  /** The text of the paragraph that holds the caret (or last held it). */
+  imlecMetni(): string;
+}
+
 let kimlikSayaci = 0;
+let adimSayaci = 0;
 /** A paragraph id nobody used in this paper (ids of removed paragraphs are not handed out again in this session). */
 function idUretici(par: readonly Paragraf[]): () => string {
   const kullanilan = new Set(par.map((p) => p.id));
@@ -83,6 +101,8 @@ export function KagitEditor({
   onDegis,
   onOdak,
   odakIste,
+  islemRef,
+  onKararBirak,
 }: {
   taslakId: string;
   paragraflar: readonly Paragraf[];
@@ -100,6 +120,10 @@ export function KagitEditor({
   onOdak(id: string | null): void;
   /** Asks the paper to show a paragraph (and put the caret in it when `odakla`). */
   odakIste: { id: string; odakla: boolean; n: number } | null;
+  /** Filled with the paper's own commands for the panels beside it. */
+  islemRef?: MutableRefObject<KagitIslemleri | null>;
+  /** A decision dragged from the İçtihat tab was dropped on the paper at this point. */
+  onKararBirak?: ((veri: string, nokta: { x: number; y: number }) => void) | undefined;
 }) {
   const kokRef = useRef<HTMLElement>(null);
   const yanRef = useRef<HTMLDivElement>(null);
@@ -247,6 +271,51 @@ export function KagitEditor({
     gecmis.current = r.g;
     anlikUygula(r.anlik);
   }
+
+  function disaridanEkle(gelen: readonly BicimliParagraf[], secenek: { nokta?: { x: number; y: number }; bosluk?: boolean; secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] } = {}): boolean {
+    const nokta = secenek.nokta;
+    const kok = kokRef.current;
+    if (!kok || !son.current.duzenlenebilir || gelen.length === 0) return false;
+    if (nokta) {
+      const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
+      const yer = d.caretPositionFromPoint?.(nokta.x, nokta.y);
+      let aralik: Range | null = null;
+      if (yer) {
+        aralik = document.createRange();
+        aralik.setStart(yer.offsetNode, yer.offset);
+      } else aralik = d.caretRangeFromPoint?.(nokta.x, nokta.y) ?? null;
+      if (aralik && kok.contains(aralik.startContainer)) {
+        aralik.collapse(true);
+        const s = window.getSelection();
+        s?.removeAllRanges();
+        s?.addRange(aralik);
+        const oku = secimOku(kok);
+        if (oku) sonSecim.current = oku;
+      }
+    }
+    const par = parRef.current;
+    const sonP = par.length - 1;
+    let s = secimAl() ?? imlec(sonP, (par[sonP]?.metin ?? "").length);
+    if (secenek.secimSonrasi) {
+      const geride = s.bas.p > s.son.p || (s.bas.p === s.son.p && s.bas.o > s.son.o);
+      const son = geride ? s.bas : s.son;
+      s = { bas: son, son };
+    }
+    const yeniId = idUretici(par);
+    const onceki = par[s.bas.p]?.metin.slice(Math.max(s.bas.o - 1, 0), s.bas.o) ?? "";
+    const ilk = gelen[0];
+    const girenler = secenek.bosluk && gelen.length === 1 && ilk && secimBosMu(secimDuzelt(par, s)) && onceki !== "" && !/\s/.test(onceki) ? [{ ...ilk, metin: ` ${ilk.metin}` }] : gelen;
+    const r = yapistir(par, s, girenler, yeniId);
+    adimSayaci += 1;
+    degistir(secenek.sonra ? secenek.sonra(r.par, yeniId) : r.par, r.secim, `dis-${adimSayaci}`);
+    return true;
+  }
+  function secilenMetin(): string {
+    const s = secimAl();
+    if (!s || secimBosMu(secimDuzelt(parRef.current, s))) return "";
+    return secimParagraflari(parRef.current, s).map((p) => p.metin).join(" ");
+  }
+  if (islemRef) islemRef.current = { ekle: disaridanEkle, geriAl: geri, secilen: secilenMetin, imlecMetni: () => parRef.current[(secimAl() ?? imlec(0, 0)).son.p]?.metin ?? "" };
 
   const isaretDegistir = (a: Isaret) => uygula((par, s) => ({ par: isaretUygula(par, s, a), secim: s }));
   const hizala = (h: Hiza) => uygula((par, s) => ({ par: hizaUygula(par, s, h), secim: s }));
@@ -400,24 +469,28 @@ export function KagitEditor({
               <option key={k} value={k}>{ad}</option>
             ))}
           </select>
-          <span className="tb-sep" aria-hidden="true" />
-          {harf("Kalın", "Ctrl+B", "bw-k", "k", "K")}
-          {harf("İtalik", "Ctrl+I", "bw-i", "i", "İ")}
-          {harf("Altı çizili", "Ctrl+U", "bw-a", "a", "A")}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Sola hizala", "alignL", () => hizala("sol"), hiza === "sol")}
-          {dugme("Ortala", "alignC", () => hizala("orta"), hiza === "orta")}
-          {dugme("Sağa hizala", "alignR", () => hizala("sag"), hiza === "sag")}
-          {dugme("İki yana yasla", "alignJ", () => hizala("iki"), hiza === "iki")}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Madde işaretli liste", "listBul", () => uygula((par, s) => ({ par: listeUygula(par, s, "madde"), secim: s })), p0?.liste === "madde")}
-          {dugme("Numaralı liste", "listNum", () => uygula((par, s) => ({ par: listeUygula(par, s, "numara"), secim: s })), p0?.liste === "numara")}
-          {dugme("Girintiyi azalt", "indentOut", () => uygula((par, s) => ({ par: girintiUygula(par, s, -1), secim: s })), undefined, (p0?.girinti ?? 0) === 0)}
-          {dugme("Girintiyi artır", "indentIn", () => uygula((par, s) => ({ par: girintiUygula(par, s, 1), secim: s })), undefined, (p0?.girinti ?? 0) >= 3)}
-          <span className="tb-sep" aria-hidden="true" />
-          {dugme("Geri al", "undo", geri, undefined, gecmis.current.geri.length === 0, "Ctrl+Z")}
-          {dugme("Yinele", "redo", ileri, undefined, gecmis.current.ileri.length === 0, "Ctrl+Shift+Z")}
-          {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+          <span className="bw-grup" role="group" aria-label="Yazı biçimi">
+            {harf("Kalın", "Ctrl+B", "bw-k", "k", "K")}
+            {harf("İtalik", "Ctrl+I", "bw-i", "i", "İ")}
+            {harf("Altı çizili", "Ctrl+U", "bw-a", "a", "A")}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Listeler">
+            {dugme("Madde işaretli liste", "listBul", () => uygula((par, s) => ({ par: listeUygula(par, s, "madde"), secim: s })), p0?.liste === "madde")}
+            {dugme("Numaralı liste", "listNum", () => uygula((par, s) => ({ par: listeUygula(par, s, "numara"), secim: s })), p0?.liste === "numara")}
+            {dugme("Girintiyi azalt", "indentOut", () => uygula((par, s) => ({ par: girintiUygula(par, s, -1), secim: s })), undefined, (p0?.girinti ?? 0) === 0)}
+            {dugme("Girintiyi artır", "indentIn", () => uygula((par, s) => ({ par: girintiUygula(par, s, 1), secim: s })), undefined, (p0?.girinti ?? 0) >= 3)}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Hizalama">
+            {dugme("Sola hizala", "alignL", () => hizala("sol"), hiza === "sol")}
+            {dugme("Ortala", "alignC", () => hizala("orta"), hiza === "orta")}
+            {dugme("Sağa hizala", "alignR", () => hizala("sag"), hiza === "sag")}
+            {dugme("İki yana yasla", "alignJ", () => hizala("iki"), hiza === "iki")}
+          </span>
+          <span className="bw-grup" role="group" aria-label="Geri al">
+            {dugme("Geri al", "undo", geri, undefined, gecmis.current.geri.length === 0, "Ctrl+Z")}
+            {dugme("Yinele", "redo", ileri, undefined, gecmis.current.ileri.length === 0, "Ctrl+Shift+Z")}
+            {dugme("Biçimi temizle", "clearFormat", () => uygula((par, s) => ({ par: bicimiTemizle(par, s), secim: s })))}
+          </span>
         </div>
       ) : null}
       <div className="bw-sarma">
@@ -435,7 +508,12 @@ export function KagitEditor({
           onCopy={(e) => kopyala(e, false)}
           onCut={(e) => kopyala(e, true)}
           onPaste={yapistirOlay}
-          onDrop={(e) => e.preventDefault()}
+          onDragOver={(e) => { if (onKararBirak && e.dataTransfer.types.includes(KARAR_SURUKLE)) e.preventDefault(); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            const veri = e.dataTransfer.getData(KARAR_SURUKLE);
+            if (veri && onKararBirak) onKararBirak(veri, { x: e.clientX, y: e.clientY });
+          }}
         />
         {duzenlenebilir && yanSira >= 0 ? (
           <div ref={yanRef} className="bw-yan" role="toolbar" aria-label="Paragraf işlemleri">

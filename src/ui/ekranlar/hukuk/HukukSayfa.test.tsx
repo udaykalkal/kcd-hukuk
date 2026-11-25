@@ -30,15 +30,16 @@ const ac = (t: SahteOturum) =>
   );
 
 describe("Hukuk › Hesapla", () => {
-  it("is an index by field of law: built calculators are cards, the rest a quiet Yakında line", async () => {
+  it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     const usul = await screen.findByRole("region", { name: "Usul ve genel" });
     expect(within(usul).getByRole("button", { name: /Faiz/ })).toBeTruthy();
-    expect(within(usul).getByText(/^Yakında: /)).toBeTruthy();
-    const icra = screen.getByRole("region", { name: "İcra ve iflas" });
-    expect(within(icra).queryAllByRole("button")).toHaveLength(0);
-    expect(within(icra).getByText(/^Yakında: /)).toBeTruthy();
+    const yakinda = screen.getByRole("region", { name: "Yakında" });
+    expect(within(yakinda).queryAllByRole("button")).toHaveLength(0);
+    expect(within(yakinda).getByText("İcra ve iflas")).toBeTruthy();
+    expect(within(yakinda).getByText(/İcra dosya hesabı/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "İcra ve iflas" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Hesap türü" })).toBeNull();
   });
 
@@ -60,7 +61,7 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^İnfaz/ }));
     fireEvent.change(screen.getByLabelText("Hapis cezası (ay)"), { target: { value: "24" } });
     fireEvent.change(screen.getByLabelText("Koşullu salıverilme oranı (%)"), { target: { value: "50" } });
-    const sonuc = (await screen.findByText("Sonuç")).closest(".card")!;
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk")!;
     expect(within(sonuc as HTMLElement).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();
     expect((sonuc as HTMLElement).querySelectorAll("ol li").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "← Hesaplamalar" }));
@@ -109,7 +110,7 @@ describe("Hukuk › Süre hesabı", () => {
     const secim = screen.getByLabelText("Süre") as HTMLSelectElement;
     expect(Array.from(secim.querySelectorAll("optgroup")).map((g) => g.label)).toEqual(["CMK"]);
     fireEvent.change(screen.getByLabelText("Ulaşma günü"), { target: { value: "02.03.2026" } });
-    const sonuc = screen.getByText("Sonuç").closest(".card") as HTMLElement;
+    const sonuc = screen.getByText("Sonuç").closest(".lk") as HTMLElement;
     expect(sonuc.querySelector(".hk-buyuk")?.textContent).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
     expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);
     expect(within(sonuc).getByRole("button", { name: "Paragraf olarak kopyala" })).toBeTruthy();

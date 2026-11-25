@@ -1,7 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { bugun } from "../../../cekirdek/tarih";
-import { Pencere } from "../../ds";
+import { Bolum, Kapsul, Pencere } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { tabloSatirlari } from "./tabloSatiri";
 
@@ -59,12 +59,8 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const satirlar = tabloSatirlari(g, bugun(simdi));
   const eksik = satirlar.filter((s) => !s.var).length;
   return (
-    <section className="card sh">
-      <div className="card-h">
-        <h3 className="card-t">Resmî tablolar</h3>
-        {eksik > 0 ? <span className="chip warn">{eksik} tablo girilmedi</span> : null}
-      </div>
-      <div className="card-b">
+    <Bolum baslik="Resmî tablolar" eylemler={eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : undefined}>
+      <div className="hk-son">
         <p className="small muted">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
         <div className="hk-tablo-liste">
           {satirlar.map((s) => {
@@ -110,6 +106,6 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
         </div>
       </div>
       {acik && secili ? <SatirFormu tablo={secili} acik={acik} onKapat={() => setAcik(null)} /> : null}
-    </section>
+    </Bolum>
   );
 }

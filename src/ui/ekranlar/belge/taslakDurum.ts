@@ -44,6 +44,14 @@ export function taslakAc(dosya: KagitDosya, sablon: Sablon, talimat: string, zam
 }
 
 /** An unsaved draft whose body is the given text: paragraphs are the blocks between blank lines, the first one heads the paper. */
+/** The first line of the history of a draft that an answer of the Agent made. */
+const AGENT_SURUMU = "Asistan yanıtı · taslak";
+
+/** The draft was made from an answer of the Agent (the window then opens on the Agent tab). */
+export function agentTaslagiMi(t: Taslak): boolean {
+  return t.surumler.some((s) => s.ne === AGENT_SURUMU);
+}
+
 export function taslakMetinden(baslik: string, metin: string, zaman: string, kim: string, dosyaNo = ""): Taslak {
   sira += 1;
   const ad = istekGibiMi(baslik) ? belgeAdiOner(metin) : baslik;
@@ -53,7 +61,7 @@ export function taslakMetinden(baslik: string, metin: string, zaman: string, kim
   const paragraflar = (bloklar.length ? bloklar : [""]).map((m, i) => ({ id: `p${i + 1}`, rol: i === 0 ? ("baslik" as const) : ("govde" as const), metin: m }));
   const { oneri: _birak, ...kalan } = temel;
   void _birak;
-  const taslak: Taslak = { ...kalan, ...(dosyaNo ? { dosyaNo } : {}), paragraflar, surumler: [{ no: 1, kim, ne: "Asistan yanıtı · taslak", zaman }] };
+  const taslak: Taslak = { ...kalan, ...(dosyaNo ? { dosyaNo } : {}), paragraflar, surumler: [{ no: 1, kim, ne: AGENT_SURUMU, zaman }] };
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
   yayin([taslak, ...liste]);
   return taslak;

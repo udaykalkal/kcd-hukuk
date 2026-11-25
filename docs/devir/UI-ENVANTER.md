@@ -52,7 +52,9 @@ anything else says why.
 | Element | Where | Style source | Status |
 |---|---|---|---|
 | button (.btn family) | everywhere | components.css: 32/28 computer, 40/36 phone, radius 8; primary (accent-solid), tinted, plain, destructive | changed |
-| one primary per page | all pages | top bar "Yeni"; page buttons are tinted | changed except: Belgeler "Yeni belge", Mali "Tahsilat/Masraf ekle", Ayarlar "Yeniden oku" stay primary (they are the page's own main act; on a phone "Yeni" is hidden) |
+| one primary per page | all pages | top bar "Yeni" (opens on Belge on Belgeler, on Tahsilat on Mali); page buttons are tinted | changed ✓: Belgeler "Yeni belge", Mali "Tahsilat/Masraf ekle", Ayarlar "Yeniden oku" / "Anahtar ekle" / "Kişi ekle" are tinted now; the buttons stay because their own forms are tested and the top bar only preselects the kind |
+| form card (ds/Form) | Hukuk calculators, Süre hesabı, Resmî tablolar | FormKarti + FormSatiri: inset-grouped, label left / control right, stacked on a phone | changed ✓ (new) |
+| right panel control (ds/YanPanel) | Dosya page, Belge window | YanDugme in the header (sidebar-right glyph), strip with icons when folded, divider drag, width and open/closed kept per device, ⌘⌥0 and ⌘\ , a sheet on a narrow window | changed ✓ (new) |
 | a (links) | everywhere | tokens.css: accent, dim on hover, no underline | changed |
 | input, textarea, select | every form | components.css `.input/.select/.textarea`: filled (--fill), radius 10, 32 / 44 high, soft accent focus ring, red ring when invalid, chevron | changed |
 | checkbox | choices in a list (filter options, row selection, görev done, consents) | round Apple check, accent fill + white tick | changed |
@@ -85,13 +87,13 @@ anything else says why.
 | Müvekkil page | changed ✓ | same; Bilgiler as grouped rows |
 | Takvim | changed ✓ | phone month = sample; computer = macOS grid; week; list; day pop-up |
 | Belgeler | changed ✓ | list card; preview pane as grouped rows (not seen with a document: the made-up office has none) |
-| Belge window | partly | versions/kontrol lists on the kit; toolbar chrome not restyled (could not be opened in the harness) |
+| Belge window | changed ✓ | toolbar: frosted bar, grouped capsules (style · text · lists · alignment · undo), tooltips; right panel = YanPanel with Agent / İçtihat / Kontrol / Alanlar / Sürümler, header toggle, ⌘⌥0; paper stays serif |
 | Mali (5 tabs) | changed ✓ | figure cards, Apple tables, list on a phone; Anlaşmalar table stays a table on a phone |
 | Eşleşmemiş, Birleştir, Görev temizle | changed | groups as list cards (Görev temizle and Birleştir need a yönetici: not seen) |
-| Hukuk (6 tools) | partly | Emsal/Gündem/İçtihat on the kit; Süre hesabı, Hesapla, Resmî tablolar keep their card layout (already white cards and filled fields) |
-| Asistan | partly | bubbles and capsule composer by CSS; never seen with a conversation (no model in the made-up office) |
+| Hukuk (6 tools) | changed ✓ | Süre hesabı, Hesapla pages and Resmî tablolar: inset form card (label left / control right, stacked on a phone) + result card (figure large, steps as numbered rows); calculator index = one ListeKarti per field of law + one "Yakında" card |
+| Asistan | changed ✓ | seen with a conversation (`?sahte=model`): accent bubble right, answer plain on the canvas, suggestion chips above the capsule composer |
 | Ayarlar (6 groups) | changed | System Settings list with icon tiles; Yönetim not seen (needs a yönetici) |
-| Bağlan / import report | partly | tables restyled; report paragraphs not yet in Bolum cards |
+| Bağlan / import report | changed | report Özet: RakamKarti with eight counts, Bolum cards for empty kinds and details; Yazım düzeltme, Görev temizle and Birleştir not restructured (a yönetici is needed to open them; not looked at) |
 | First-run chooser | changed | centred card, tiles, one primary (CSS only; it lives in Giris.tsx) |
 | Yeni window and forms | changed ✓ | inset segmented groups, grey kind tiles, filled fields, bottom sheet on a phone |
 | ⌘K | changed ✓ | Spotlight-like |

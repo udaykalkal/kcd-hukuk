@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+import { FormKarti, FormSatiri } from "../../ds";
 import type { FaizDonemGirdisi, ResmiGirdi } from "../../../servis/hesapla";
 import { hucreYaz, satirlarYaz } from "./oranlar";
 
@@ -34,43 +36,34 @@ function faizListe(tur: "yasal" | "ticari" | "ttk", tablo: ResmiGirdi): FaizDone
 
 export function ResmiTablolar({ tablo, onTablo }: { tablo: ResmiGirdi; onTablo: (tablo: ResmiGirdi) => void }) {
   return (
-    <section className="card sh">
-      <div className="card-h"><h3 className="card-t">Resmî tablolar</h3></div>
-      <div className="card-b">
-        <p>Girdikleriniz bu bilgisayarda kalır, tablolara yazılmaz. Örnek tarife yoktur.</p>
-        <div className="sh-form">
-          {SATIRLAR.map((satir) => (
-            <div className="field" key={satir.alan}>
-              <label htmlFor={`rt-${satir.alan}`}>{satir.etiket}</label>
-              <input
-                id={`rt-${satir.alan}`}
-                className="input"
-                inputMode="decimal"
-                placeholder={satir.hint}
-                value={tablo[satir.alan] ?? ""}
-                onChange={(e) => onTablo(hucreYaz(tablo, satir.alan, e.target.value))}
-              />
-            </div>
-          ))}
-          {FAIZ.map((grup) => {
-            const satirlar = faizListe(grup.tur, tablo);
-            const yaz = (sonraki: FaizDonemGirdisi[]) => onTablo(satirlarYaz(tablo, grup.tur, sonraki));
-            return (
-              <div className="field" key={grup.tur}>
-                {satirlar.map((satir, i) => (
-                  <div key={`${grup.tur}-${i}`}>
-                    <label htmlFor={`rt-${grup.tur}-gun-${i}`}>{grup.etiket} yürürlük{satirlar.length > 1 ? ` ${i + 1}` : ""}</label>
-                    <input id={`rt-${grup.tur}-gun-${i}`} className="input" placeholder="22.11.2026" value={satir.gun} onChange={(e) => yaz(satirlar.map((s, n) => (n === i ? { ...s, gun: e.target.value } : s)))} />
-                    <label htmlFor={`rt-${grup.tur}-oran-${i}`}>Yıllık oran (%)</label>
-                    <input id={`rt-${grup.tur}-oran-${i}`} className="input" inputMode="decimal" value={satir.oran} onChange={(e) => yaz(satirlar.map((s, n) => (n === i ? { ...s, oran: e.target.value } : s)))} />
-                  </div>
-                ))}
-                <button type="button" className="btn ghost sm" onClick={() => yaz([...satirlar, { gun: "", oran: "" }])}>Yürürlük satırı ekle</button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <div className="hk-yigin">
+      <p className="small muted">Girdikleriniz bu bilgisayarda kalır, tablolara yazılmaz. Örnek tarife yoktur.</p>
+      <FormKarti baslik="Resmî tablolar" etiket="Resmî tablolar">
+        {SATIRLAR.map((satir) => (
+          <FormSatiri key={satir.alan} etiket={satir.etiket} htmlFor={`rt-${satir.alan}`}>
+            <input id={`rt-${satir.alan}`} className="input" inputMode="decimal" placeholder={satir.hint} value={tablo[satir.alan] ?? ""} onChange={(e) => onTablo(hucreYaz(tablo, satir.alan, e.target.value))} />
+          </FormSatiri>
+        ))}
+      </FormKarti>
+      {FAIZ.map((grup) => {
+        const satirlar = faizListe(grup.tur, tablo);
+        const yaz = (sonraki: FaizDonemGirdisi[]) => onTablo(satirlarYaz(tablo, grup.tur, sonraki));
+        return (
+          <FormKarti key={grup.tur} baslik={grup.etiket} etiket={grup.etiket}>
+            {satirlar.map((satir, i) => (
+              <Fragment key={`${grup.tur}-${i}`}>
+                <FormSatiri etiket={`${grup.etiket} yürürlük${satirlar.length > 1 ? ` ${i + 1}` : ""}`} htmlFor={`rt-${grup.tur}-gun-${i}`}>
+                  <input id={`rt-${grup.tur}-gun-${i}`} className="input" placeholder="22.11.2026" value={satir.gun} onChange={(e) => yaz(satirlar.map((x, n) => (n === i ? { ...x, gun: e.target.value } : x)))} />
+                </FormSatiri>
+                <FormSatiri etiket="Yıllık oran (%)" htmlFor={`rt-${grup.tur}-oran-${i}`}>
+                  <input id={`rt-${grup.tur}-oran-${i}`} className="input" inputMode="decimal" value={satir.oran} onChange={(e) => yaz(satirlar.map((x, n) => (n === i ? { ...x, oran: e.target.value } : x)))} />
+                </FormSatiri>
+              </Fragment>
+            ))}
+            <FormSatiri><button type="button" className="btn ghost sm" onClick={() => yaz([...satirlar, { gun: "", oran: "" }])}>Yürürlük satırı ekle</button></FormSatiri>
+          </FormKarti>
+        );
+      })}
+    </div>
   );
 }

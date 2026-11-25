@@ -256,7 +256,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
                   <span className="desk-txt">{c.metin}</span>
                 </button>
               ))}
-              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc()}>
+              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc(yer === "belgeler" ? "Belge" : yer === "mali" ? "Tahsilat" : "")}>
                 <Ikon ad="plus" />
                 <span className="yeni-yazi">Yeni</span>
               </button>

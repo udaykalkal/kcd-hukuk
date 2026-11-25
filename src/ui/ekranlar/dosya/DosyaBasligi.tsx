@@ -13,7 +13,7 @@ import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
 import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
-import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, YanDugme, type ListeTon, type YanKontrol } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -47,8 +47,8 @@ export interface DosyaBasligiGirdi {
   onBirlestir: () => void;
   onGecmis: () => void;
   onYeniBelge: () => void;
-  /** Narrow windows: opens the Agent panel as a sheet; absent when the panel stands beside the page or there is none. */
-  onAsistan: (() => void) | undefined;
+  /** The right panel's show/hide control; absent when the page has no panel. */
+  yan: YanKontrol | undefined;
 }
 
 /**
@@ -104,7 +104,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
         <div className="dyh-araclar">
           {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-          {g.onAsistan ? <button type="button" className="btn" onClick={g.onAsistan}><Ikon ad="spark" sm />Agent</button> : null}
+          {g.yan ? <YanDugme kontrol={g.yan} /> : null}
           <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha">
             {(kapat) => (
               <>

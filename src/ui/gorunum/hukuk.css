@@ -1,20 +1,7 @@
 /* Hukuk: Hesapla index and calculator pages, Süre hesabı, Resmî tablolar rows. Built from the shared tokens only. */
 
-.hk-indeks { display: grid; gap: var(--s-6); }
-.hk-grup { display: grid; gap: var(--s-2); }
-.hk-grup-ad { margin: 0; font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); }
-.hk-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); }
-.hk-kart {
-  display: grid; gap: var(--s-1); align-content: start; text-align: left;
-  padding: var(--s-3) var(--s-4); min-height: 72px;
-  background: var(--surface); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card);
-  font: inherit; color: var(--ink); cursor: pointer;
-  transition: background var(--t-fast) var(--ease);
-}
-.hk-kart:hover { background: var(--raised); }
-.hk-kart:focus-visible { outline: none; box-shadow: var(--focus); }
-.hk-kart-ad { font-weight: var(--w-600); }
-.hk-yakinda { margin: 0; }
+.hk-indeks { display: grid; gap: var(--s-4); }
+.hk-indeks > .lk + .lk { margin-top: 0; }
 
 .hk-sayfa { display: grid; gap: var(--s-4); }
 .hk-ust { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-3); }
@@ -32,17 +19,17 @@
 .hk-iki { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 @media (max-width: 599px) { .hk-iki { grid-template-columns: minmax(0, 1fr); } }
 
-.hk-buyuk { margin: 0; font-size: var(--fs-26); font-weight: var(--w-600); line-height: var(--lh-tight); white-space: nowrap; }
+/* the result card: the figure large, then the worked steps as rows of a list */
+.hk-son { padding: 4px var(--pad-row-x) var(--pad-card); display: grid; gap: var(--s-1); }
+.hk-buyuk { margin: 0; font-size: var(--fs-28); font-weight: var(--w-700); letter-spacing: var(--ls-title); line-height: var(--lh-tight); white-space: nowrap; }
 .hk-ikinci-ad { margin: var(--s-3) 0 0; }
-.hk-adimlar { margin: var(--s-4) 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); }
-.hk-adimlar li { overflow-wrap: anywhere; }
+.hk-adimlar { margin: var(--s-3) 0; padding: 0; list-style: none; counter-reset: adim; border-top: var(--hair) solid var(--line); }
+.hk-adimlar li { counter-increment: adim; display: flex; gap: var(--s-3); align-items: baseline; padding: 8px 0; border-bottom: var(--hair) solid var(--line); overflow-wrap: anywhere; }
+.hk-adimlar li::before { content: counter(adim); flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink-2); font-size: var(--fs-11); font-weight: var(--w-600); font-variant-numeric: tabular-nums; }
 .hk-bos { margin: 0; }
 .hk-eylem { margin-top: var(--s-4); flex-wrap: wrap; }
 .hk-gun { display: flex; gap: var(--s-2); align-items: center; }
 .hk-gun .input { flex: 1 1 auto; min-width: 11ch; }
-.field:has(> .hk-gun) { grid-column: span 2; }
-.hk-secenek { display: grid; gap: var(--s-2); grid-column: 1 / -1; }
-.hk-secenek .anahtar { width: 100%; font-size: var(--fs-14); font-weight: var(--w-400); color: var(--ink); }
 
 /* Resmî tablolar: one row per table */
 .hk-tablo-liste { display: grid; margin-top: var(--s-3); border-top: var(--hair) solid var(--line); }
@@ -65,3 +52,7 @@
 .ia-hazirlik { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
 /* Gündem: a gazette title is long, it may take two lines */
 .hk-gundem .ls-t { white-space: normal; }
+
+.hk-yigin { display: grid; gap: var(--s-4); }
+.hk-yigin > .lk + .lk { margin-top: 0; }
+.hk-iki > .lk + .lk { margin-top: 0; }

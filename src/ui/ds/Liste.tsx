@@ -1,4 +1,4 @@
-import { Children, useRef, type ReactNode } from "react";
+import { Children, useRef, type DragEvent, type ReactNode } from "react";
 import { useSanal } from "./sanal";
 
 /**
@@ -53,7 +53,7 @@ export function ListeKarti({ baslik, bilgi, etiket, children, sinif }: { baslik?
  * One row. `href` makes the row a link, `onClick` a button, neither a plain row. `sag` is the capsule (or any short text at
  * the right); `eylemler` are the row's own controls (a ⋯ menu, a tick), drawn after the capsule and outside the link.
  */
-export function ListeSatiri({ ton, baslik, alt, sag, href, yeniSekme = false, onClick, eylemler, secili, sinif, etiket, ipucu }: { ton: ListeTon; baslik: ReactNode; alt?: ReactNode; sag?: ReactNode; href?: string | undefined; /** The link opens in a new tab (a Drive file). */ yeniSekme?: boolean; onClick?: (() => void) | undefined; eylemler?: ReactNode; secili?: boolean | undefined; sinif?: string | undefined; /** The row's spoken name when the title alone is not enough. */ etiket?: string | undefined; /** Hover text of the whole row (the record number of a task). */ ipucu?: string | undefined }) {
+export function ListeSatiri({ ton, baslik, alt, sag, href, yeniSekme = false, onClick, eylemler, ek, surukle, secili, sinif, etiket, ipucu }: { ton: ListeTon; baslik: ReactNode; alt?: ReactNode; sag?: ReactNode; href?: string | undefined; /** The link opens in a new tab (a Drive file). */ yeniSekme?: boolean; onClick?: (() => void) | undefined; eylemler?: ReactNode; /** A line of the row's own buttons under the row. */ ek?: ReactNode; /** The row can be dragged onto another place (a decision onto the paper). */ surukle?: ((e: DragEvent<HTMLLIElement>) => void) | undefined; secili?: boolean | undefined; sinif?: string | undefined; /** The row's spoken name when the title alone is not enough. */ etiket?: string | undefined; /** Hover text of the whole row (the record number of a task). */ ipucu?: string | undefined }) {
   const ic = (
     <>
       <span className={`ls-cubuk t-${ton}`} aria-hidden="true" />
@@ -76,9 +76,10 @@ export function ListeSatiri({ ton, baslik, alt, sag, href, yeniSekme = false, on
     <div className="ls-ana">{ic}</div>
   );
   return (
-    <li className={sinif ? `ls ${sinif}` : "ls"} title={ipucu}>
+    <li className={sinif ? `ls ${sinif}` : "ls"} title={ipucu} {...(surukle ? { draggable: true, onDragStart: surukle } : {})}>
       {ana}
       {eylemler ? <span className="ls-e">{eylemler}</span> : null}
+      {ek ? <div className="ls-ek">{ek}</div> : null}
     </li>
   );
 }

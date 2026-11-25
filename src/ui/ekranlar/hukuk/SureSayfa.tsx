@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { type Birim, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { gunEkle } from "../../../cekirdek/sure";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
-import { Anahtar } from "../../ds";
+import { Anahtar, Bolum, FormKarti, FormSatiri } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { DosyayaKaydet } from "./DosyayaKaydet";
@@ -70,71 +70,56 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
         <span className="small muted">Usul ve genel</span>
       </div>
       <div className="hk-iki">
-        <div className="card hk-girdi">
-          <div className="card-h"><h4 className="card-t">Bilgiler</h4></div>
-          <div className="card-b">
-            <div className="sh-form">
-              <div className="field">
-                <label htmlFor="sh-ara">Kural ara</label>
-                <input className="input" id="sh-ara" type="search" placeholder="ör. istinaf, itiraz, İİK" autoComplete="off" value={ara} onChange={(e) => setAra(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="sh-tip">Süre</label>
-                <select className="select" id="sh-tip" value={kuralId} disabled={gruplar.length === 0} onChange={(e) => degis(() => setSecili(e.target.value))}>
-                  {gruplar.map((g) => (
-                    <optgroup key={g.kanun} label={g.kanun}>
-                      {g.kurallar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-                {gruplar.length === 0 ? <span className="small muted">Eşleşen kural yok.</span> : null}
-              </div>
-              <div className="field">
-                <label htmlFor="sh-tur">Tebliğ türü</label>
-                <select className="select" id="sh-tur" value={teblig} onChange={(e) => degis(() => setTeblig(e.target.value as TebligTuru))}>
-                  {TEBLIG.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="sh-gun">{teblig === "uets" ? "Ulaşma günü" : "Tebliğ günü"}</label>
-                <div className="hk-gun">
-                  <input
-                    className="input num"
-                    id="sh-gun"
-                    placeholder="GG.AA.YYYY" // katman: baslik-degil
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={gun}
-                    onChange={(e) => degis(() => setGun(e.target.value))}
-                  />
-                  <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(bugunIso)))}>Bugün</button>
-                  <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(gunEkle(bugunIso, -1))))}>Dün</button>
-                </div>
-              </div>
-              {kural?.n === null ? (
-                <>
-                  <div className="field">
-                    <label htmlFor="sh-n">Belgede yazan süre</label>
-                    <input className="input" id="sh-n" inputMode="numeric" value={n} onChange={(e) => degis(() => setN(e.target.value))} />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="sh-birim">Birim</label>
-                    <select className="select" id="sh-birim" value={birim} onChange={(e) => degis(() => setBirim(e.target.value as Birim))}>
-                      {BIRIM.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
-                    </select>
-                  </div>
-                </>
-              ) : null}
-              <div className="field hk-secenek">
-                <Anahtar etiket="Adli tatilde görülen iş" acik={ivedi} onDegis={(v) => degis(() => setIvedi(v))} />
-                <Anahtar etiket="Tutuklu" acik={tutuklu} onDegis={(v) => degis(() => setTutuklu(v))} />
-              </div>
+        <FormKarti baslik="Bilgiler" etiket="Bilgiler">
+          <FormSatiri etiket="Kural ara" htmlFor="sh-ara">
+            <input className="input" id="sh-ara" type="search" placeholder="ör. istinaf, itiraz, İİK" autoComplete="off" value={ara} onChange={(e) => setAra(e.target.value)} />
+          </FormSatiri>
+          <FormSatiri etiket="Süre" htmlFor="sh-tip" not={gruplar.length === 0 ? "Eşleşen kural yok." : undefined}>
+            <select className="select" id="sh-tip" value={kuralId} disabled={gruplar.length === 0} onChange={(e) => degis(() => setSecili(e.target.value))}>
+              {gruplar.map((g) => (
+                <optgroup key={g.kanun} label={g.kanun}>
+                  {g.kurallar.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </FormSatiri>
+          <FormSatiri etiket="Tebliğ türü" htmlFor="sh-tur">
+            <select className="select" id="sh-tur" value={teblig} onChange={(e) => degis(() => setTeblig(e.target.value as TebligTuru))}>
+              {TEBLIG.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
+            </select>
+          </FormSatiri>
+          <FormSatiri etiket={teblig === "uets" ? "Ulaşma günü" : "Tebliğ günü"} htmlFor="sh-gun">
+            <div className="hk-gun">
+              <input
+                className="input num"
+                id="sh-gun"
+                placeholder="GG.AA.YYYY" // katman: baslik-degil
+                inputMode="numeric"
+                autoComplete="off"
+                value={gun}
+                onChange={(e) => degis(() => setGun(e.target.value))}
+              />
+              <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(bugunIso)))}>Bugün</button>
+              <button type="button" className="btn sm" onClick={() => degis(() => setGun(gunMetni(gunEkle(bugunIso, -1))))}>Dün</button>
             </div>
-          </div>
-        </div>
-        <div className="card hk-sonuc" aria-live="polite">
-          <div className="card-h"><h4 className="card-t">Sonuç</h4></div>
-          <div className="card-b">
+          </FormSatiri>
+          {kural?.n === null ? (
+            <>
+              <FormSatiri etiket="Belgede yazan süre" htmlFor="sh-n">
+                <input className="input" id="sh-n" inputMode="numeric" value={n} onChange={(e) => degis(() => setN(e.target.value))} />
+              </FormSatiri>
+              <FormSatiri etiket="Birim" htmlFor="sh-birim">
+                <select className="select" id="sh-birim" value={birim} onChange={(e) => degis(() => setBirim(e.target.value as Birim))}>
+                  {BIRIM.map((b) => <option key={b.id} value={b.id}>{b.ad}</option>)}
+                </select>
+              </FormSatiri>
+            </>
+          ) : null}
+          <FormSatiri><Anahtar etiket="Adli tatilde görülen iş" acik={ivedi} onDegis={(v) => degis(() => setIvedi(v))} /></FormSatiri>
+          <FormSatiri><Anahtar etiket="Tutuklu" acik={tutuklu} onDegis={(v) => degis(() => setTutuklu(v))} /></FormSatiri>
+        </FormKarti>
+        <Bolum baslik="Sonuç">
+          <div className="hk-son" aria-live="polite">
             {h.durum === "tamam" && kural ? (
               <>
                 <span className="eyebrow">Son gün</span>
@@ -158,7 +143,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
               <p className="hk-bos muted">Günü yazın ya da Bugün'e basın; son gün ve hesabı burada görünür.</p>
             )}
           </div>
-        </div>
+        </Bolum>
       </div>
       {kayitAcik && h.girdi ? (
         <DosyayaKaydet

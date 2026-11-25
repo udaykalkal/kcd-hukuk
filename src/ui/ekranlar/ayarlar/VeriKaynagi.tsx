@@ -86,7 +86,7 @@ export function VeriDurumu({ teknik, tablolar }: { teknik: ReactNode; /** The na
           <p role="status" className="veri-cumle">
             {sorun > 0 && yonetici && !acik ? <>{sorun} sorun var · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
           </p>
-          <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
+          <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
         </div>
         {o.profil ? <p className="small muted ayar-durum-alt">Çalışan: <b>{o.profil.kisa}</b></p> : null}
         <div className="ayar-durum-alt ayar-tablolar" role="group" aria-label="Okunan tablolar">

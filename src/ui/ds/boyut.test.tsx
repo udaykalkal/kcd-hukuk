@@ -6,7 +6,7 @@ import { Pencere } from "./Pencere";
 import { Tablo } from "./Tablo";
 import { useSaatYuksekligi } from "./useSaatYuksekligi";
 import { useYogunluk } from "./yogunluk";
-import { YanPanel } from "./YanPanel";
+import { useYanKontrol, YanDugme, YanPanel } from "./YanPanel";
 
 beforeEach(() => {
   localStorage.clear();
@@ -71,6 +71,17 @@ describe("Ayirici", () => {
   });
 });
 
+/** A panel with its header button, the way a page draws them. */
+function Sayfa({ serit }: { serit?: boolean }) {
+  const k = useYanKontrol("dosya-yan");
+  return (
+    <>
+      <YanDugme kontrol={k} />
+      <YanPanel kontrol={k} etiket="Dosya paneli" baslik="Agent" {...(serit ? { serit: <button type="button">Not</button> } : {})}><p>İçerik</p></YanPanel>
+    </>
+  );
+}
+
 describe("YanPanel on a narrow window", () => {
   beforeEach(() => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
@@ -79,31 +90,49 @@ describe("YanPanel on a narrow window", () => {
     vi.unstubAllGlobals();
   });
 
-  it("is not drawn beside the page, and opens as a sheet that Escape and Kapat close", () => {
-    let kapandi = 0;
-    const { rerender } = render(<YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" onKapat={() => kapandi++}><p>İçerik</p></YanPanel>);
+  it("is not drawn beside the page, and opens from the header button as a sheet that Escape and Kapat close", () => {
+    render(<Sayfa />);
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.queryByText("İçerik")).toBeNull();
-    rerender(<YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" acik onKapat={() => kapandi++}><p>İçerik</p></YanPanel>);
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
     const sayfa = screen.getByRole("dialog", { name: "Dosya paneli" });
     expect(sayfa.textContent).toContain("İçerik");
     expect(screen.queryByRole("separator")).toBeNull();
     fireEvent.keyDown(document, { key: "Escape" });
-    expect(kapandi).toBe(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı göster" }));
     fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
-    expect(kapandi).toBe(2);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
 describe("YanPanel", () => {
-  it("collapses to a strip and reopens", () => {
-    render(<YanPanel ad="dosya-yan" etiket="Bilgiler" serit={<button type="button">Not</button>}><p>İçerik</p></YanPanel>);
+  it("collapses to a strip with its icons and reopens, from the header button and from the strip", () => {
+    render(<Sayfa serit />);
     expect(screen.getByText("İçerik")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Bilgiler panelini daralt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
     expect(screen.queryByText("İçerik")).toBeNull();
     expect(screen.getByRole("button", { name: "Not" })).toBeTruthy();
-    expect((screen.getByRole("complementary", { name: "Bilgiler" }) as HTMLElement).style.width).toBe("40px");
-    fireEvent.click(screen.getByRole("button", { name: "Bilgiler panelini aç" }));
+    expect((screen.getByRole("complementary", { name: "Dosya paneli" }) as HTMLElement).style.width).toBe("40px");
+    expect(screen.getByRole("button", { name: "Agent'ı göster" }).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "Dosya paneli panelini aç" }));
+    expect(screen.getByText("İçerik")).toBeTruthy();
+  });
+
+  it("remembers open or closed on this device", () => {
+    const { unmount } = render(<Sayfa />);
+    fireEvent.click(screen.getByRole("button", { name: "Agent'ı gizle" }));
+    unmount();
+    render(<Sayfa />);
+    expect(screen.queryByText("İçerik")).toBeNull();
+    expect(screen.getByRole("button", { name: "Agent'ı göster" })).toBeTruthy();
+  });
+
+  it("toggles with ⌘⌥0 and with ⌘\\", () => {
+    render(<Sayfa />);
+    fireEvent.keyDown(document, { key: "º", code: "Digit0", metaKey: true, altKey: true });
+    expect(screen.queryByText("İçerik")).toBeNull();
+    fireEvent.keyDown(document, { key: "\\", code: "Backslash", metaKey: true });
     expect(screen.getByText("İçerik")).toBeTruthy();
   });
 });

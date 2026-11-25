@@ -243,8 +243,8 @@ describe("Veritabanına aktarım: preview", () => {
     await hazir();
     await onizle();
     const l = within(screen.getByRole("list", { name: "Boş gelen türler" }));
-    expect(l.getByText(/Anlaşmalar: Sekme var/)).toBeTruthy();
-    expect(l.getByText(/Taksitler: Sekme var/)).toBeTruthy();
+    expect(l.getByText("Anlaşmalar").closest("li")?.textContent).toMatch(/Sekme var/);
+    expect(l.getByText("Taksitler").closest("li")?.textContent).toMatch(/Sekme var/);
   });
 
   it("there is one Deneme veritabanına yaz, not two", async () => {

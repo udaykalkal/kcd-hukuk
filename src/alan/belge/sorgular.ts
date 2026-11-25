@@ -11,6 +11,8 @@ export {
   KANALLAR,
   SABLONLAR,
 } from "./kagit";
+export { atifListeMetni, atifMetni, kaynakcayaEkle } from "./atif";
+export type { AtifGirdisi } from "./atif";
 export type { DosyaTuru, Gonderim, KagitDosya, Kanal, Oneri, Paragraf, Sablon, Surum, Taslak } from "./kagit";
 export {
   bicimiTemizle,

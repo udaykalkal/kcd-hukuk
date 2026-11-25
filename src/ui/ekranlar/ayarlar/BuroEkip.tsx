@@ -136,7 +136,7 @@ export function BuroEkip() {
         <div className="set-gh">
           <h3 className="card-t">Ekip</h3>
           <span className="grow" />
-          <button type="button" className="btn primary sm" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button>
+          <button type="button" className="btn sm" onClick={() => setAcik({ tur: "ekle" })}>Kişi ekle</button>
         </div>
         <div className="set-note">Herkes her şeyi görür ve yapar. Kişiye özel yetki yoktur.</div>
         <div className="card set-card">
