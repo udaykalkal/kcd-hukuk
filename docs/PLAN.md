@@ -729,7 +729,7 @@ when all eight have an answer and what was found is fixed or listed:
         kind and the same dosya (three masraf in a row is common).
       - The forms that exist elsewhere (duruşma on Takvim, tahsilat / anlaşma / masraf on Mali, görev and not on the
         dosya's İş tab, süre on the dosya) are the same components here, not second copies (audit question 4).
-- [ ] **5.13 Speed pass over the whole product** (owner, 24.11.2026 night: "check everything and make everything
+- [ ] **5.13 Speed pass over the whole product** (owner, 24.11.2026 night: "check everything and make everything **Defect to fix first (25.11.2026):** on the publishing machine the unit tests take about 80 of their 120 seconds and one run went over (a publish failed, the next passed); the slowest files are the UI tests (`KayitEylemleri`, `Ictihat`, `yazma`, `AsistanSayfa`, `BelgePencere`) — cut their waits, do not raise the limit.
       faster… how it can feel and be faster"). Measured first, then fixed, one line per item in the note:
       - *What is known already:* a save costs about a dozen Sheets requests and several seconds, and this device may
         make 48 requests a minute, so the fifth save in a minute is refused; opening reads 6 files and 36 tabs every
