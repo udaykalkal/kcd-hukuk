@@ -3,11 +3,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { red } from "../../../cekirdek/yanit";
-import type { VeritabaniKapisi } from "../../../google/aktariciDb";
-import { dbKapisiSahte, type SahteDbKapisi } from "../../../google/aktariciDb.sahte";
 import { kur } from "../../../oturum/sahteKur";
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
+import { dbKapisiSahte, type SahteDbKapisi, type VeritabaniKapisi } from "../../../oturum/sahteVeritabani";
 import { OturumSaglayici } from "../../kancalar";
 import { VeritabaniAktarimPaneli } from "./VeritabaniAktarim";
 
