@@ -75,6 +75,8 @@ export interface OturumKaynagi {
   uuid: () => string;
   /** This device's name in the shared app database (kept in browser storage). Default "yerel". */
   cihaz?: string;
+  /** New record numbers from the relay (one counter, under the file's write lock); absent or null answers mean local numbering. */
+  numaraAyir?: (dosya: string, onek: string, etiket: string, adet: number, en: number) => Promise<number | null>;
   /** The Calendar source, or null when nobody can serve it (the chip then says so). Optional: a page with no Calendar still works. */
   takvim?: (baglantiDosyasi: string) => Promise<TakvimPlug | null>;
   /** The Drive source, or null when nobody can serve it (documents then stay in memory). */
@@ -599,6 +601,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           simdi: k.simdi,
           pasif: () => d.pasifler,
           cihazEki: () => cihazEki(cihaz),
+          ...(k.numaraAyir ? { numaraAyir: k.numaraAyir } : {}),
           rezerve: () => bekleyen.liste().flatMap((o) => o.plan.adimlar.flatMap((a) => (a.tur === "ekle" ? [String(a.kayitNo)] : []))),
           calistir,
         },

@@ -63,6 +63,93 @@ export function hedefAdres(yolVeSorgu) {
   return null;
 }
 
+// ---------- write lock (PLAN 4a.3) ----------
+// Cloud Run runs ONE instance of the relay (max instances = 1), so a lock in this process is enough. A second instance
+// would need a lock kept in Firestore instead; until then the instance count must stay at one.
+
+/** The same small hash as the page's `src/google/beklenen.ts` (cyrb53): of the cells the page's guard read. */
+export function beklenenOzeti(araliklar) {
+  const duz = araliklar.map((r) => {
+    const satirlar = (Array.isArray(r) ? r : []).map((s) => {
+      const h = (Array.isArray(s) ? s : []).map((x) => (x === null || x === undefined ? "" : String(x)));
+      while (h.length && h[h.length - 1] === "") h.pop();
+      return h;
+    });
+    while (satirlar.length && satirlar[satirlar.length - 1].length === 0) satirlar.pop();
+    return JSON.stringify(satirlar);
+  }).join("|");
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < duz.length; i++) {
+    const c = duz.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+/** One writer at a time per key: the next call starts when the one before has ended, however it ended. */
+export function kilitKur() {
+  const son = new Map();
+  return async function kilitli(anahtar, is) {
+    const onceki = son.get(anahtar) ?? Promise.resolve();
+    let birak;
+    const bu = new Promise((r) => (birak = r));
+    const kuyruk = onceki.then(() => bu);
+    son.set(anahtar, kuyruk);
+    await onceki;
+    try {
+      return await is();
+    } finally {
+      birak();
+      if (son.get(anahtar) === kuyruk) son.delete(anahtar);
+    }
+  };
+}
+
+const baslikKatla = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toUpperCase().trim();
+
+/**
+ * Takes `adet` numbers of a series from the NUMARALAR tab of the connection file: the row of this series (TÜR) holds the
+ * highest number issued (TAVAN). The new ceiling is the larger of that and `en` (the highest number the page already
+ * sees) plus `adet`; the answer is the new ceiling, so the numbers are `son - adet + 1 … son`. The caller holds the lock.
+ */
+export async function numaraAl({ getir, token, dosya, onek, adet, en }) {
+  const baslik = { authorization: `Bearer ${token}` };
+  const kok = `https://sheets.googleapis.com/v4/spreadsheets/${dosya}/values`;
+  const aralik = encodeURIComponent("NUMARALAR!A1:Z500");
+  let o;
+  try {
+    o = await getir(`${kok}/${aralik}`, { headers: baslik });
+  } catch {
+    return { ok: false, kod: "baglanti_yok" };
+  }
+  if (!o.ok) return { ok: false, kod: "baglanti_yok" };
+  const satirlar = (await o.json().catch(() => null))?.values;
+  if (!Array.isArray(satirlar) || !Array.isArray(satirlar[0])) return { ok: false, kod: "numara_sekmesi_yok" };
+  const turKol = satirlar[0].findIndex((h) => baslikKatla(h) === "TUR");
+  const tavanKol = satirlar[0].findIndex((h) => baslikKatla(h) === "TAVAN");
+  if (turKol < 0 || tavanKol < 0) return { ok: false, kod: "numara_sekmesi_yok" };
+  let satir = satirlar.findIndex((r, i) => i > 0 && baslikKatla(r?.[turKol]) === onek);
+  const mevcut = satir > 0 ? Number(String(satirlar[satir]?.[tavanKol] ?? "").replace(/\D/g, "")) || 0 : 0;
+  const son = Math.max(mevcut, en) + adet;
+  const sutun = (n) => String.fromCharCode(65 + n);
+  const hedefSatir = satir > 0 ? satir + 1 : satirlar.length + 1;
+  const yaz = async (hucre, deger) => {
+    const y = await getir(`${kok}/${encodeURIComponent(`NUMARALAR!${hucre}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", headers: { ...baslik, "content-type": "application/json" }, body: JSON.stringify({ values: [[deger]] }) });
+    return y.ok;
+  };
+  try {
+    if (satir <= 0 && !(await yaz(`${sutun(turKol)}${hedefSatir}`, onek))) return { ok: false, kod: "baglanti_yok" };
+    if (!(await yaz(`${sutun(tavanKol)}${hedefSatir}`, son))) return { ok: false, kod: "baglanti_yok" };
+  } catch {
+    return { ok: false, kod: "baglanti_yok" };
+  }
+  return { ok: true, son };
+}
+
 // ---------- documents: the office's own Drive folders only ----------
 
 /** KLASÖRLER rows of the connection file (first row = headings) → the folders the office has bound, with their role. */
@@ -644,6 +731,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
   };
+  const kilitli = kilitKur();
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
@@ -1361,6 +1449,28 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return void res.end(b);
     }
 
+    // a new record number: taken under the same lock as every write of that file, so two devices never get the same one
+    if (yol === `${KOK}/numara`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let istek;
+      try {
+        istek = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        return yanit(res, 400, { kod: "kayit_bozuk" });
+      }
+      const onek = String(istek.onek ?? "").trim().toUpperCase();
+      const adet = Number.isInteger(istek.adet) ? istek.adet : 1;
+      const en = Number.isInteger(istek.en) && istek.en > 0 ? istek.en : 0;
+      // only the connection file this relay is set up for: the page cannot point the counter at another workbook
+      if (!/^[A-Z]{1,3}$/.test(onek) || adet < 1 || adet > 50 || !a.baglanti || istek.dosya !== a.baglanti) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
+      const tn = await erisimAl();
+      if (!tn) return yanit(res, 401, { kod: "giris_yok" });
+      const sonuc = await kilitli(a.baglanti, () => numaraAl({ getir, token: tn, dosya: a.baglanti, onek, adet, en }));
+      if (!sonuc.ok) return yanit(res, 502, { kod: sonuc.kod });
+      return yanit(res, 200, { son: sonuc.son, adet });
+    }
+
     const hedef = hedefAdres(yol + u.search);
     if (!hedef) return yanit(res, 404, { kod: "adres_yok" });
     if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
@@ -1371,11 +1481,41 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!t) return yanit(res, 401, { kod: "giris_yok" });
     const yontem = req.method ?? "GET";
     const govde = yontem === "GET" || yontem === "HEAD" ? undefined : await govdeOku(req);
-    const y = await getir(hedef, {
-      method: yontem,
-      headers: { authorization: `Bearer ${t}`, ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}) },
-      ...(govde && govde.length ? { body: govde } : {}),
-    });
+    const gonder = () =>
+      getir(hedef, {
+        method: yontem,
+        headers: { authorization: `Bearer ${t}`, ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}) },
+        ...(govde && govde.length ? { body: govde } : {}),
+      });
+    let y;
+    if (yontem === "GET" || yontem === "HEAD" || !tablo) y = await gonder();
+    else {
+      // a write of a workbook goes one at a time; when the page said what its last guard read held, the cells are read
+      // again inside the lock and compared before anything is written
+      let beklenen = null;
+      try {
+        const h = req.headers["x-kcd-beklenen"];
+        if (typeof h === "string" && h) beklenen = JSON.parse(decodeURIComponent(h));
+      } catch {
+        return yanit(res, 400, { kod: "beklenen_bozuk" });
+      }
+      if (beklenen && (!Array.isArray(beklenen.r) || typeof beklenen.h !== "string" || beklenen.r.length === 0 || beklenen.r.length > 200 || beklenen.r.some((x) => typeof x !== "string"))) return yanit(res, 400, { kod: "beklenen_bozuk" });
+      const sonuc = await kilitli(tablo, async () => {
+        if (beklenen) {
+          const q = beklenen.r.map((r) => `ranges=${encodeURIComponent(r)}`).join("&");
+          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` } });
+          if (!o.ok) return { okuma: o };
+          const j = await o.json().catch(() => null);
+          const v = j?.valueRanges;
+          if (!Array.isArray(v) || v.length !== beklenen.r.length) return { okuma: o };
+          if (beklenenOzeti(v.map((x) => x.values ?? [])) !== beklenen.h) return { cakisma: true };
+        }
+        return { y: await gonder() };
+      });
+      if (sonuc.cakisma) return yanit(res, 409, { kod: "cakisma" });
+      if (sonuc.okuma) return yanit(res, 502, { kod: "baglanti_yok" });
+      y = sonuc.y;
+    }
     const b = Buffer.from(await y.arrayBuffer());
     res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
     res.end(b);

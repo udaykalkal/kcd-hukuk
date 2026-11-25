@@ -34,7 +34,7 @@ export function bilgiOnbellekli<P extends SheetsPlug>(plug: P, depo: BilgiDeposu
     oku: (d, a) => izle(d, () => plug.oku(d, a)),
     okuCok: (d, a) => izle(d, () => plug.okuCok(d, a)),
     yaz: (d, a, v) => izle(d, () => plug.yaz(d, a, v)),
-    yazCok: (d, l) => izle(d, () => plug.yazCok(d, l)),
+    yazCok: (d, l, b) => izle(d, () => plug.yazCok(d, l, b)),
     async duzenle(dosya, istekler) {
       at(dosya);
       return plug.duzenle(dosya, istekler);

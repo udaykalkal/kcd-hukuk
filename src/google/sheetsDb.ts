@@ -148,7 +148,7 @@ function gorunum(plug: SheetsDb, dosyalar: ReadonlyMap<string, OfisDosyasi>): Sh
     },
     okuCok: cok,
     yaz: (d, a, v) => plug.yaz(d, a, v),
-    yazCok: (d, y) => plug.yazCok(d, y),
+    yazCok: (d, y, b) => plug.yazCok(d, y, b),
     duzenle: (d, i) => plug.duzenle(d, i),
     yapi: (d) => plug.yapi(d),
     bilgi: async (dosya) => {
