@@ -58,7 +58,6 @@
 .status.compact { flex-direction: column; align-items: stretch; gap: var(--s-2); margin: 0; }
 .status.compact .next-act { margin-left: 0; justify-content: space-between; }
 .status.compact .steps { min-width: 0; }
-.dosya-in > .tabs { margin-top: var(--s-3); }
 .tab-body { padding-top: var(--s-4); }
 .nx-lead { width: 18px; flex: none; display: flex; justify-content: center; color: var(--ink-3); }
 .nx-list .row .when { width: 112px; }
@@ -311,10 +310,10 @@
 .proto-box { border: 1.5px dashed var(--line-strong); border-radius: var(--r-card); padding: var(--s-4); display: flex; flex-direction: column; gap: 8px; background: var(--raised); }
 .switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: var(--w-500); min-height: 32px; }
 .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .sw { width: 34px; height: 20px; border-radius: var(--r-card); background: var(--line-strong); position: relative; flex: none; transition: background var(--t-fast); }
-.switch .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform var(--t-fast) var(--ease); }
-.switch input:checked + .sw { background: var(--accent); }
-.switch input:checked + .sw::after { transform: translateX(14px); }
+.switch .sw { width: 42px; height: 26px; border-radius: var(--r-pill); background: var(--fill-hover); position: relative; flex: none; transition: background var(--t-mid) var(--ease); }
+.switch .sw::after { content: ""; position: absolute; left: 2px; top: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--knob); box-shadow: var(--lift); transition: transform var(--t-mid) var(--ease); }
+.switch input:checked + .sw { background: var(--accent-fill); }
+.switch input:checked + .sw::after { transform: translateX(16px); }
 .switch input:focus-visible + .sw { box-shadow: var(--focus); }
 .set-foot { padding: 4px 0; }
 
@@ -414,8 +413,6 @@ body.first-run-on .app, body.first-run-on .tabbar { display: none; }
 .belge-page > .docwin { flex: 1; min-height: 0; }
 .agent-empty { margin-top: 0; }
 .sh { max-width: 1040px; }
-.tabs-row { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-3); border-bottom: var(--hair) solid var(--line); }
-.tabs-row .tabs { flex: 1; border-bottom: 0; }
 
 .status.compact .steps { flex: none; }
 .dh-meta .num { white-space: nowrap; }
@@ -585,9 +582,8 @@ body.first-run-on .app, body.first-run-on .tabbar { display: none; }
 
 /* ---------- one page skeleton ---------- */
 .page { padding: var(--s-5) var(--s-6) var(--s-8); max-width: 1320px; margin: 0; }
-.tabs-row { display: flex; align-items: flex-end; gap: var(--s-3); margin-bottom: var(--s-4); border-bottom: var(--hair) solid var(--line); min-width: 0; }
-.tabs-row .tabs { flex: 1; border-bottom: 0; }
-.tabs-row > .btn { margin-bottom: 6px; }
+.tabs-row { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); min-width: 0; }
+.tabs-row .tabs { flex: 1; }
 .toolbar, .dl-tools { margin-bottom: var(--s-3); }
 .dl-tools { padding: 0; }
 .row .t.plain { font-weight: var(--w-400); }
@@ -816,10 +812,7 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .dl2-sifir { opacity: .5; }
 .dl2-sifir .dl2-sifir { opacity: 1; }
 .dl2-q { flex: 1 1 240px; min-width: 0; }
-.dl2-bicim { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
-.dl2-bic { border: 0; background: var(--surface); color: var(--ink-2); padding: 6px var(--s-3); font-size: var(--fs-14); cursor: pointer; }
-.dl2-bic[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); font-weight: var(--w-600); }
-.dl2-sira { height: 32px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); padding: 0 var(--s-2); font-size: var(--fs-14); }
+.dl2-sira { width: auto; }
 .dl2-satirlar { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); overflow: hidden; }
 .dl2-satir { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
 .dl2-satir:last-child { border-bottom: 0; }

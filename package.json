@@ -15,7 +15,6 @@
     "yayinla": "npm run tam && node --test hizmet/aktarici/aktarici.test.mjs && gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet"
   },
   "devDependencies": {
-    "@fontsource/ibm-plex-sans": "5.3.0",
     "@fontsource/source-serif-4": "5.3.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/react": "16.3.3",

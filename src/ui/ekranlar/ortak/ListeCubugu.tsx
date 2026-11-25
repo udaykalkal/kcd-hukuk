@@ -59,7 +59,7 @@ export function ListeCubugu({
         </div>
         {filtre}
         {sira ? (
-          <select className="dl2-sira" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
+          <select className="select dl2-sira" aria-label="Sırala" value={sira.deger} onChange={(e) => sira.onDegis(e.target.value)}>
             {sira.secenekler.map((s) => (
               <option key={s.id} value={s.id}>{s.ad}</option>
             ))}

@@ -151,9 +151,9 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
         ekstra={
           <>
             <EslesmemisDugmesi tur="dosya" acik={esAcik} onAcik={setEsAcik} />
-            <div className="dl2-bicim">
+            <div className="seg dl2-bicim">
               {([["satir", "Satır"], ["kart", "Kart"]] as const).map(([k, ad]) => (
-                <button key={k} type="button" className="dl2-bic" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
+                <button key={k} type="button" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
               ))}
             </div>
           </>
