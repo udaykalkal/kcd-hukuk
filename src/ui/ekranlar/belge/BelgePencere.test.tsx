@@ -8,6 +8,7 @@ import type { Oturum } from "../../../oturum/oturum";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
+import { bloklar, girdiOlayi, odakla, sec, yaz } from "./kagitTest";
 import { taslakAc, taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 type Secenek = NonNullable<Parameters<typeof sahteOturum>[0]>;
@@ -44,11 +45,9 @@ function ac(mode: "page" | "dock" = "page", oturum?: ReturnType<typeof sahteOtur
 const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);
 const govde = () => document.body.textContent ?? "";
 
+/** Types in the paragraph that shows this text: its text becomes `yeni`, as when the browser typed it. */
 function duzenle(metin: string, yeni: string) {
-  fireEvent.click(screen.getByText(metin));
-  const kutu = screen.getByRole("textbox", { name: /Paragraf \d+ metni/ }) as HTMLTextAreaElement;
-  fireEvent.change(kutu, { target: { value: yeni } });
-  return kutu;
+  yaz(odakla(metin), yeni);
 }
 
 beforeEach(() => {
@@ -104,59 +103,221 @@ describe("belge penceresi başlık ve durum", () => {
 });
 
 describe("kâğıdı düzenlemek", () => {
-  it("a click opens the paragraph; blur writes it to the store at once, adds no version and shows the local-change chip", () => {
+  it("typing writes the paragraph to the store at once, adds no version and shows the local-change chip; the page is not drawn again", () => {
     const id = ac();
     const once = taslakBul(id)?.surumler.length;
-    const kutu = duzenle("İkinci paragraf", "İkinci, değişti");
-    fireEvent.blur(kutu);
+    const blok = bloklar()[1];
+    duzenle("İkinci paragraf", "İkinci, değişti");
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci, değişti", "Üçüncü paragraf"]);
     expect(taslakBul(id)?.surumler.length).toBe(once);
     expect(govde()).toMatch(/Taslak · bu cihazda \d{2}[:.]\d{2}/);
-    expect(screen.queryByRole("textbox", { name: /metni/ })).toBeNull();
+    // the same element is still there: the caret of a real browser would not have moved
+    expect(bloklar()[1]).toBe(blok);
   });
 
-  it("Enter on the paragraph opens it; Ctrl+Enter commits; Escape cancels", () => {
-    const id = ac();
-    const p = screen.getByText("Birinci paragraf").closest("p") as HTMLElement;
-    fireEvent.keyDown(p, { key: "Enter" });
-    const kutu = screen.getByRole("textbox", { name: /Paragraf 1 metni/ });
-    fireEvent.change(kutu, { target: { value: "Kısa" } });
-    fireEvent.keyDown(kutu, { key: "Enter", ctrlKey: true });
-    expect(metinler(id)[0]).toBe("Kısa");
-
-    const k2 = duzenle("Üçüncü paragraf", "Vazgeçildi");
-    fireEvent.keyDown(k2, { key: "Escape" });
-    expect(metinler(id)[2]).toBe("Üçüncü paragraf");
+  it("the paper is one editable page; a draft without the new fields renders and is saved unchanged", () => {
+    const eski = TASLAK.paragraflar;
+    const { container } = render(<BelgePencere taslak={TASLAK} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" />);
+    expect(container.querySelectorAll("[contenteditable='true']")).toHaveLength(1);
+    expect(screen.getByLabelText("Belge metni").getAttribute("contenteditable")).toBe("true");
+    expect(bloklar().map((b) => b.textContent)).toEqual(["Metin"]);
+    expect(TASLAK.paragraflar).toBe(eski);
+    expect(TASLAK.paragraflar).toEqual([{ id: "a1", rol: "govde", metin: "Metin" }]);
+    // reading the page back (an input without a change) writes nothing
+    const yazildi = vi.fn();
+    const dinle = taslaklariDinle(yazildi);
+    fireEvent.input(screen.getByLabelText("Belge metni"));
+    dinle();
+    expect(yazildi).not.toHaveBeenCalled();
   });
 
-  it("committing empty text removes the paragraph, but never the last one", () => {
+  it("emptying a paragraph leaves it empty; a paragraph is removed from its handle, never the last one", () => {
     const id = ac();
-    fireEvent.blur(duzenle("İkinci paragraf", "  "));
+    duzenle("İkinci paragraf", "");
+    expect(metinler(id)).toEqual(["Birinci paragraf", "", "Üçüncü paragraf"]);
+    sec(1, 0);
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı sil" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "Üçüncü paragraf"]);
-    fireEvent.blur(duzenle("Birinci paragraf", ""));
-    fireEvent.blur(duzenle("Üçüncü paragraf", ""));
-    expect(metinler(id)).toEqual([""]);
+    sec(0, 0);
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı sil" }));
+    sec(0, 0);
+    expect(screen.getByRole("button", { name: "Paragrafı sil" }).hasAttribute("disabled")).toBe(true);
+    expect(metinler(id)).toEqual(["Üçüncü paragraf"]);
   });
 
-  it("the row of the focused paragraph changes its role, moves it and adds one below", () => {
+  it("the handle of the paragraph that holds the caret moves it; the Stil list changes its role", () => {
     const id = ac();
-    fireEvent.click(screen.getByText("İkinci paragraf"));
-    fireEvent.change(screen.getByRole("combobox", { name: "Rol" }), { target: { value: "imza" } });
-    expect(taslakBul(id)?.paragraflar[1]?.rol).toBe("imza");
-    const roller = within(screen.getByRole("combobox", { name: "Rol" })).getAllByRole("option").map((o) => o.textContent);
-    expect(roller).toEqual(["Başlık", "Bölüm", "Paragraf", "İmza"]);
+    odakla("İkinci paragraf");
+    const stil = screen.getByRole("combobox", { name: "Stil" });
+    expect(within(stil).getAllByRole("option").map((o) => o.textContent)).toEqual(["Başlık", "Bölüm başlığı", "Gövde", "Madde", "Ek", "İmza"]);
+    fireEvent.change(stil, { target: { value: "imza" } });
+    expect(taslakBul(id)?.paragraflar[1]).toMatchObject({ rol: "imza", rolSecildi: true });
+    expect(bloklar()[1]?.getAttribute("data-rol")).toBe("imza");
+    expect(bloklar()[1]?.className).toContain("r");
 
-    fireEvent.click(screen.getByRole("button", { name: "↑" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yukarı taşı" }));
     expect(metinler(id)).toEqual(["İkinci paragraf", "Birinci paragraf", "Üçüncü paragraf"]);
-    fireEvent.click(screen.getByRole("button", { name: "↓" }));
+    expect((document.getSelection()?.anchorNode?.parentElement as HTMLElement).closest("p")).toBe(bloklar()[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Aşağı taşı" }));
     expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf", "Üçüncü paragraf"]);
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Paragraf" }));
-    expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci paragraf", "", "Üçüncü paragraf"]);
-    // the new paragraph is open for typing
-    expect(screen.getByRole("textbox", { name: /Paragraf 3 metni/ })).toBeTruthy();
+  it("Enter splits the paragraph at the caret and the caret goes to the new one", () => {
+    const id = ac();
+    odakla("İkinci paragraf", 6);
+    expect(girdiOlayi("insertParagraph")).toBe(false);
+    expect(metinler(id)).toEqual(["Birinci paragraf", "İkinci", " paragraf", "Üçüncü paragraf"]);
+    expect(taslakBul(id)?.paragraflar[2]?.rol).toBe("govde");
+    expect(bloklar().map((b) => b.textContent)).toEqual(metinler(id));
+    const s = document.getSelection();
+    expect((s?.anchorNode?.parentElement as HTMLElement).closest("p")).toBe(bloklar()[2]);
+    expect(s?.anchorOffset).toBe(0);
+  });
+
+  it("Backspace at the start of a paragraph joins it to the one above; in the middle of a word the browser deletes", () => {
+    const id = ac();
+    odakla("İkinci paragraf", 0);
+    expect(girdiOlayi("deleteContentBackward")).toBe(false);
+    expect(metinler(id)).toEqual(["Birinci paragrafİkinci paragraf", "Üçüncü paragraf"]);
+    odakla("Üçüncü", 3);
+    expect(girdiOlayi("deleteContentBackward")).toBe(true);
+    expect(metinler(id)).toHaveLength(2);
+  });
+
+  it("a selection across paragraphs is deleted as one range and typing over it replaces it", () => {
+    const id = ac();
+    sec(0, 8, 2, 6);
+    expect(girdiOlayi("deleteContentBackward")).toBe(false);
+    expect(metinler(id)).toEqual(["Birinci  paragraf"]);
+    sec(0, 0, 0, 7);
+    expect(girdiOlayi("insertText", "Yedinci")).toBe(false);
+    expect(metinler(id)[0]).toBe("Yedinci  paragraf");
   });
 });
+
+describe("biçim araçları", () => {
+  const dugme = (ad: string) => screen.getByRole("button", { name: ad });
+
+  it("every tool has a name and a title; a sunuldu paper has no toolbar and cannot be edited", () => {
+    ac();
+    for (const b of within(screen.getByRole("toolbar", { name: "Biçim araçları" })).getAllByRole("button")) {
+      expect(b.getAttribute("aria-label")).toBeTruthy();
+      expect(b.getAttribute("title")).toBeTruthy();
+    }
+    expect(screen.getByRole("combobox", { name: "Stil" }).getAttribute("title")).toBeTruthy();
+    cleanup();
+    const sunuldu: Taslak = { ...TASLAK, gonderim: { kanal: "UYAP", tarih: "2026-11-21" } };
+    render(<BelgePencere taslak={sunuldu} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" />);
+    expect(screen.queryByRole("toolbar", { name: "Biçim araçları" })).toBeNull();
+    expect(screen.getByLabelText("Belge metni").getAttribute("contenteditable")).toBe("false");
+    expect(girdiOlayi("insertText", "x")).toBe(false);
+  });
+
+  it("K bolds the selected words: the store holds the runs, the text is unchanged, the button shows pressed; a second press removes it", () => {
+    const id = ac();
+    sec(0, 0, 0, 7);
+    fireEvent.click(dugme("Kalın"));
+    expect(taslakBul(id)?.paragraflar[0]).toMatchObject({ metin: "Birinci paragraf", parcalar: [{ metin: "Birinci", k: true }, { metin: " paragraf" }] });
+    expect(bloklar()[0]?.innerHTML).toContain("<b>Birinci</b> paragraf");
+    sec(0, 0, 0, 7);
+    expect(dugme("Kalın").getAttribute("aria-pressed")).toBe("true");
+    expect(dugme("İtalik").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(dugme("Kalın"));
+    expect(taslakBul(id)?.paragraflar[0]?.parcalar).toBeUndefined();
+  });
+
+  it("the shortcuts bold, italicise and underline, and undo and redo", () => {
+    const id = ac();
+    sec(1, 0, 1, 6);
+    fireEvent.keyDown(kagitEl(), { key: "b", ctrlKey: true });
+    fireEvent.keyDown(kagitEl(), { key: "i", metaKey: true });
+    fireEvent.keyDown(kagitEl(), { key: "u", ctrlKey: true });
+    expect(taslakBul(id)?.paragraflar[1]?.parcalar).toEqual([{ metin: "İkinci", k: true, i: true, a: true }, { metin: " paragraf" }]);
+    fireEvent.keyDown(kagitEl(), { key: "z", ctrlKey: true });
+    expect(taslakBul(id)?.paragraflar[1]?.parcalar?.[0]).toEqual({ metin: "İkinci", k: true, i: true });
+    fireEvent.keyDown(kagitEl(), { key: "z", ctrlKey: true, shiftKey: true });
+    expect(taslakBul(id)?.paragraflar[1]?.parcalar?.[0]).toEqual({ metin: "İkinci", k: true, i: true, a: true });
+  });
+
+  it("Geri al and Yinele walk back through typing (grouped) and formatting", () => {
+    const id = ac();
+    expect(dugme("Geri al").hasAttribute("disabled")).toBe(true);
+    duzenle("Birinci paragraf", "Birinci paragrafa");
+    duzenle("Birinci paragrafa", "Birinci paragrafak");
+    expect(metinler(id)[0]).toBe("Birinci paragrafak");
+    sec(2, 0, 2, 6);
+    fireEvent.click(dugme("Ortala"));
+    expect(taslakBul(id)?.paragraflar[2]?.hiza).toBe("orta");
+    fireEvent.click(dugme("Geri al"));
+    expect(taslakBul(id)?.paragraflar[2]?.hiza).toBeUndefined();
+    // the two typed letters were one step
+    fireEvent.click(dugme("Geri al"));
+    expect(metinler(id)[0]).toBe("Birinci paragraf");
+    expect(dugme("Geri al").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(dugme("Yinele"));
+    expect(metinler(id)[0]).toBe("Birinci paragrafak");
+  });
+
+  it("alignment, style, lists and indent change the paragraphs of the selection and draw the page", () => {
+    const id = ac();
+    sec(0, 1, 1, 2);
+    fireEvent.click(dugme("Sağa hizala"));
+    expect(taslakBul(id)?.paragraflar.map((p) => p.hiza)).toEqual(["sag", "sag", undefined]);
+    expect(bloklar()[0]?.getAttribute("data-hiza")).toBe("sag");
+    expect(dugme("Sağa hizala").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(dugme("Numaralı liste"));
+    expect(taslakBul(id)?.paragraflar.map((p) => p.liste)).toEqual(["numara", "numara", undefined]);
+    expect(bloklar()[1]?.getAttribute("data-no")).toBe("2.");
+    fireEvent.click(dugme("Girintiyi artır"));
+    expect(taslakBul(id)?.paragraflar.map((p) => p.girinti)).toEqual([1, 1, undefined]);
+    fireEvent.click(dugme("Madde işaretli liste"));
+    expect(taslakBul(id)?.paragraflar[0]?.liste).toBe("madde");
+    fireEvent.click(dugme("Biçimi temizle"));
+    expect(taslakBul(id)?.paragraflar.slice(0, 2).every((p) => p.hiza === undefined && p.liste === undefined && p.girinti === undefined)).toBe(true);
+  });
+
+  it("Enter in a list starts the same kind of list item; Enter on an empty item leaves the list", () => {
+    const id = ac();
+    sec(2, 0);
+    fireEvent.click(dugme("Madde işaretli liste"));
+    odakla("Üçüncü paragraf");
+    girdiOlayi("insertParagraph");
+    expect(taslakBul(id)?.paragraflar[3]).toMatchObject({ metin: "", liste: "madde" });
+    girdiOlayi("insertParagraph");
+    expect(taslakBul(id)?.paragraflar).toHaveLength(4);
+    expect(taslakBul(id)?.paragraflar[3]?.liste).toBeUndefined();
+  });
+
+  it("pasted Word HTML keeps bold and a list and drops the font tag and the script; plain text splits on line breaks", () => {
+    const id = ac();
+    sec(2, 15);
+    const html = '<p style="font-family:Calibri">Eklenen <b>kalın</b> <font face="Arial" color="red">yazı</font><script>alert(1)</script></p><ul><li>bir</li><li>iki</li></ul>';
+    fireEvent.paste(kagitEl(), { clipboardData: { getData: (t: string) => (t === "text/html" ? html : "düz") } });
+    const p = taslakBul(id)?.paragraflar ?? [];
+    expect(p.map((x) => x.metin)).toEqual(["Birinci paragraf", "İkinci paragraf", "Üçüncü paragrafEklenen kalın yazı", "bir", "iki"]);
+    expect(p[2]?.parcalar).toEqual([{ metin: "Üçüncü paragrafEklenen " }, { metin: "kalın", k: true }, { metin: " yazı" }]);
+    expect(p[3]).toMatchObject({ liste: "madde" });
+    expect(JSON.stringify(p)).not.toMatch(/alert|font|Calibri|script/);
+    expect(kagitEl().innerHTML).not.toMatch(/<script|<font|style=/);
+
+    fireEvent.paste(kagitEl(), { clipboardData: { getData: (t: string) => (t === "text/html" ? "" : "ilk satır\nikinci satır") } });
+    expect(taslakBul(id)?.paragraflar.map((x) => x.metin).slice(-2)).toEqual(["ikiilk satır", "ikinci satır"]);
+  });
+
+  it("copy puts the marked text on the clipboard as HTML and as plain text", () => {
+    ac();
+    sec(0, 0, 0, 7);
+    fireEvent.click(dugme("Kalın"));
+    sec(0, 0, 1, 5);
+    const veri: Record<string, string> = {};
+    fireEvent.copy(kagitEl(), { clipboardData: { setData: (t: string, v: string) => { veri[t] = v; } } });
+    expect(veri["text/plain"]).toBe("Birinci paragraf\nİkinc");
+    expect(veri["text/html"]).toContain("<b>Birinci</b> paragraf");
+    expect(veri["text/html"]).not.toContain("data-id");
+  });
+});
+
+const kagitEl = () => screen.getByLabelText("Belge metni");
 
 describe("Agent’a düzelt", () => {
   const model = (sample: Model["sample"]): Model => ({ sample });
@@ -171,7 +332,7 @@ describe("Agent’a düzelt", () => {
 
   it("is absent without a model, and the old Öner box is gone", () => {
     ac();
-    fireEvent.click(screen.getByText("Birinci paragraf"));
+    odakla("Birinci paragraf");
     expect(screen.queryByRole("button", { name: "Agent’a düzelt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Öner" })).toBeNull();
     expect(govde()).not.toContain("Model çağrılmadı");
@@ -189,7 +350,7 @@ describe("Agent’a düzelt", () => {
       });
     });
     const id = ac("page", o);
-    fireEvent.click(screen.getByText("İkinci paragraf"));
+    odakla("İkinci paragraf");
     fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
     fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: "daha kısa yaz" } });
     await act(async () => {
@@ -218,7 +379,7 @@ describe("Agent’a düzelt", () => {
   it("Durdur ends the request and changes nothing; Vazgeç drops a proposal", async () => {
     const o = await modelli((_i, _s, sinyal) => new Promise((_coz, reddet) => sinyal?.addEventListener("abort", () => reddet(new Error("durduruldu")))));
     const id = ac("page", o);
-    fireEvent.click(screen.getByText("Birinci paragraf"));
+    odakla("Birinci paragraf");
     fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
     fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: "x" } });
     await act(async () => {
@@ -238,9 +399,9 @@ describe("yan panel", () => {
     const t = taslakMetinden("Dilekçe", "Başlık\n\nTarih [DOLDURULACAK: olay tarihi] gelmedi.\n\nDavalı 한국어 yazdı.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
     render(<Bagli id={t.id} />);
     fireEvent.click(screen.getByRole("button", { name: /Boşluk: olay tarihi/ }));
-    expect(screen.getByRole("textbox", { name: /Paragraf 2 metni/ })).toBeTruthy();
+    expect(document.getSelection()?.anchorNode?.parentElement?.closest("p")).toBe(bloklar()[1]);
     fireEvent.click(screen.getByRole("button", { name: /Türkçe dışı harf: 한국어/ }));
-    expect(screen.getByRole("textbox", { name: /Paragraf 3 metni/ })).toBeTruthy();
+    expect(document.getSelection()?.anchorNode?.parentElement?.closest("p")).toBe(bloklar()[2]);
   });
 
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
@@ -390,7 +551,7 @@ describe("Drive’a kaydet", () => {
     const baglanti = screen.getByRole("link", { name: "Drive'da · v2" });
     expect(baglanti.getAttribute("href")).toBe("https://drive.example/f1");
     // a later change makes the chip say Taslak again
-    fireEvent.blur(duzenle("Birinci paragraf", "Değişti"));
+    duzenle("Birinci paragraf", "Değişti");
     expect(screen.queryByRole("link", { name: "Drive'da · v2" })).toBeNull();
     expect(govde()).toMatch(/Taslak · bu cihazda \d/);
   });

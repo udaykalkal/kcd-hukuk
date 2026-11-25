@@ -1126,16 +1126,42 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .is-dock .paper { padding: 22px 20px; min-height: 0; flex: 1; max-width: none; width: 100%; box-sizing: border-box; }
 .is-dock .dw-h { flex-wrap: nowrap; }
 .is-dock .dw-dtabs { flex-wrap: nowrap; overflow-x: auto; }
-.bw-m { white-space: pre-wrap; cursor: text; border-radius: var(--r-sm); outline-offset: 2px; }
-.bw-m:hover { background: var(--hover); }
-.bw-m:focus-visible { outline: 2px solid var(--accent); }
-.bw-bos::before { content: "Boş paragraf"; color: var(--ink-3); font-family: var(--font-ui); font-size: var(--fs-13); }
-.bw-yazi { display: block; width: 100%; box-sizing: border-box; resize: none; overflow: hidden; border: var(--hair) solid var(--accent); border-radius: var(--r-sm); background: var(--surface); color: inherit; font: inherit; line-height: inherit; padding: 0 4px; margin: 0 0 .85em; }
-.bw-yazi.c { text-align: center; }
-.bw-yazi.r { text-align: right; }
-.bw-yazi:focus { outline: none; box-shadow: 0 0 0 2px var(--accent-wash); }
-.bw-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: -.4em 0 .85em; font-family: var(--font-ui); }
-.bw-rol { width: 104px; height: 26px; font-size: var(--fs-12); }
+/* the paper: one continuous editable page, each paragraph a block that carries its format as data attributes */
+.bw-kab { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.bw-sarma { position: relative; flex: 1; display: flex; flex-direction: column; }
+.bw-kagit { white-space: pre-wrap; outline: none; cursor: text; caret-color: var(--ink); }
+.bw-kagit[contenteditable="false"] { cursor: default; }
+.bw-kagit:focus-within { box-shadow: var(--shadow-paper), 0 0 0 2px var(--accent-wash); }
+.paper .bw-b[data-hiza="sol"] { text-align: left; }
+.paper .bw-b[data-hiza="orta"] { text-align: center; }
+.paper .bw-b[data-hiza="sag"] { text-align: right; }
+.paper .bw-b[data-hiza="iki"] { text-align: justify; }
+.paper .bw-b[data-girinti="1"] { margin-left: 2.4em; }
+.paper .bw-b[data-girinti="2"] { margin-left: 4.8em; }
+.paper .bw-b[data-girinti="3"] { margin-left: 7.2em; }
+.paper .bw-b[data-liste] { position: relative; padding-left: 1.6em; }
+.paper .bw-b[data-liste]::before { content: attr(data-no); position: absolute; left: 0; width: 1.4em; text-align: left; user-select: none; }
+.bw-b.target { background: var(--accent-wash); border-radius: var(--r-sm); box-shadow: -10px 0 0 var(--accent-wash), 10px 0 0 var(--accent-wash), -13px 0 0 var(--accent); }
+.bw-yazdir .bw-b.target { background: none; box-shadow: none; }
+/* the toolbar above the paper: it stays in view while the paper scrolls and wraps on a narrow window */
+.bw .dw-paper-wrap { padding-top: 0; }
+.bw-arac { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto var(--s-3); padding: 4px var(--s-2); background: var(--surface); border: var(--hair) solid var(--line); border-top: 0; border-radius: 0 0 var(--r-card) var(--r-card); box-shadow: var(--shadow-paper); font-family: var(--font-ui); }
+.bw-stil { width: 132px; height: 28px; margin: 0 2px; font-size: var(--fs-12); }
+.bw-ab { width: 28px; height: 28px; padding: 0; justify-content: center; }
+.bw-ab[aria-pressed="true"] { background: var(--accent-wash); color: var(--ink); border-color: var(--line-strong); }
+.bw-ab[disabled] { opacity: .35; }
+.bw-k, .bw-i, .bw-a { font-family: var(--font-paper); font-size: var(--fs-14); line-height: 1; }
+.bw-k { font-weight: 700; }
+.bw-i { font-style: italic; }
+.bw-a { text-decoration: underline; text-underline-offset: 2px; }
+.bw-yan { position: absolute; right: 8px; top: 0; transform: translateY(-70%); z-index: 2; display: flex; gap: 2px; align-items: center; padding: 2px; background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); box-shadow: var(--shadow-overlay); font-family: var(--font-ui); }
+.bw-agent { width: 100%; max-width: 72ch; margin: var(--s-3) auto 0; font-family: var(--font-ui); box-sizing: border-box; }
+.bw-agent-ust { margin: 0 0 4px; }
+@media (max-width: 599px), (pointer: coarse) {
+  .bw-ab { width: 36px; height: 36px; }
+  .bw-stil { height: 36px; }
+  .bw-yan .btn { min-height: 36px; min-width: 36px; }
+}
 .bw-soru { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 .85em; font-family: var(--font-ui); }
 .bw-soru .input { flex: 1 1 200px; }
 .bw-akis { margin-top: 0; }

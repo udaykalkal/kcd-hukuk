@@ -10,16 +10,13 @@ import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { AcilirMenu } from "../ortak/AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
-import { BelgeParagraf, type AgentAkisi, type ParagrafIslemleri } from "./BelgeParagraf";
+import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
+import { KagitEditor } from "./KagitEditor";
 import {
   adDegistir,
   bosluklarYeri,
   kararAlintisiEkle,
   metniDegistir,
-  paragrafEkle,
-  paragrafSil,
-  paragrafTasi,
-  rolDegistir,
   surumEkle,
   taslakBul,
   taslakMetni,
@@ -62,15 +59,13 @@ export function BelgePencere({
   const oturum = useOturumOpsiyonel();
   const ictihatPlug = useMemo(() => ictihat ?? (oturum?.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum?.kimlikli]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
-  // the paragraph that was last focused (the click inside the İçtihat window clears `odak`), and the new one to scroll to
+  // the paragraph that last held the caret (clicking inside the İçtihat window takes the focus away), and the one to show next
   const sonOdak = useRef<string | null>(null);
-  const [kaydir, setKaydir] = useState<string | null>(null);
+  const [odakIste, setOdakIste] = useState<{ id: string; odakla: boolean; n: number } | null>(null);
   const baglandi = oturum?.magaza != null && oturum.profil != null;
   const modelli = oturum?.modelli === true;
   const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : "kontrol");
   const [alan, setAlan] = useState<Record<string, string>>({});
-  const [duzenle, setDuzenle] = useState<string | null>(null);
-  const [odak, setOdak] = useState<string | null>(null);
   const [adDuzeni, setAdDuzeni] = useState(false);
   const [adYazi, setAdYazi] = useState("");
   const [ileti, setIleti] = useState<{ hata: boolean; metin: string } | null>(null);
@@ -86,7 +81,6 @@ export function BelgePencere({
   const [agentHata, setAgentHata] = useState<{ id: string; metin: string } | null>(null);
   const [gecen, setGecen] = useState(0);
   const durdurucu = useRef<AbortController | null>(null);
-  const kagit = useRef<HTMLElement>(null);
   const bosluklar = alanlar(taslak);
   const panel = mode === "page" ? (gorunum === "paper" ? "kontrol" : gorunum) : gorunum;
 
@@ -106,23 +100,21 @@ export function BelgePencere({
     return () => clearInterval(t);
   }, [agent !== null]);
 
-  // a click outside the paper puts the paragraph row away
-  useEffect(() => {
-    const dis = (e: MouseEvent) => {
-      if (!kagit.current?.contains(e.target as Node)) setOdak(null);
-    };
-    document.addEventListener("mousedown", dis);
-    return () => document.removeEventListener("mousedown", dis);
-  }, []);
+  /** Asks the paper to scroll to a paragraph, and to put the caret in it when `odakla`. */
+  function goster(id: string, odakla: boolean) {
+    setOdakIste((o) => ({ id, odakla, n: (o?.n ?? 0) + 1 }));
+  }
 
-  useEffect(() => {
-    if (odak) sonOdak.current = odak;
-  }, [odak]);
-  useEffect(() => {
-    if (!kaydir) return;
-    document.getElementById(`bw-${taslak.id}-${kaydir}`)?.scrollIntoView?.({ block: "center" });
-    setKaydir(null);
-  }, [kaydir, taslak.id]);
+  /** The paper was edited: its paragraphs go to the draft store at once. A proposal of the Agent for a paragraph that was changed or removed is dropped. */
+  function paragraflarDegisti(par: Taslak["paragraflar"]) {
+    degistir((t) => {
+      const o = t.oneri;
+      const eski = o ? t.paragraflar.find((p) => p.id === o.paragrafId) : undefined;
+      const yeni = o ? par.find((p) => p.id === o.paragrafId) : undefined;
+      const kalan = o && (!yeni || yeni.metin !== eski?.metin) ? oneriSil(t) : t;
+      return { ...kalan, paragraflar: par };
+    });
+  }
 
   /** "Dilekçeye ekle": the selected words of the decision as one new paragraph, copied by the program, never rewritten. */
   function karardanEkle(kunye: string, secilen: string) {
@@ -133,10 +125,11 @@ export function BelgePencere({
     taslakYaz({ ...yeni, degisti: saat() });
     sonOdak.current = id;
     setIctihatAcik(false);
-    setKaydir(id);
+    goster(id, false);
   }
 
-  const paragraflar = () => guncel().paragraflar.map((p) => ({ metin: p.metin }));
+  /** What the file writers get: the paragraphs with their marks, alignment, indent, lists and the style the lawyer chose. */
+  const paragraflar = () => guncel().paragraflar;
 
   function indir(b: Bicim) {
     const r = disaAktar(paragraflar(), b);
@@ -248,27 +241,7 @@ export function BelgePencere({
 
   const akis: AgentAkisi | null = agent ? { akan: agent.akan, dusunuyor: agent.dusunuyor, gecen } : null;
 
-  const islem: ParagrafIslemleri = {
-    bitir(id, metin) {
-      setDuzenle((d) => (d === id ? null : d));
-      if (metin === null) return;
-      const yeni = metin.trim();
-      if (yeni === "" && guncel().paragraflar.length > 1) degistir((t) => paragrafSil(t, id));
-      else degistir((t) => metniDegistir(t, id, yeni));
-    },
-    duzenle: (id) => {
-      setDuzenle(id);
-      setOdak(id);
-    },
-    odakla: (id) => setOdak(id),
-    rol: (id, rol) => degistir((t) => rolDegistir(t, id, rol)),
-    tasi: (id, yon) => degistir((t) => paragrafTasi(t, id, yon)),
-    ekle(id) {
-      const { taslak: yeni, id: yid } = paragrafEkle(guncel(), id);
-      taslakYaz({ ...yeni, degisti: saat() });
-      setDuzenle(yid);
-      setOdak(yid);
-    },
+  const islem: AgentIslemleri = {
     agentIste: (id, talimat) => void agentIste(id, talimat),
     durdur: () => durdurucu.current?.abort(),
     uygula() {
@@ -278,11 +251,10 @@ export function BelgePencere({
     vazgec: () => taslakYaz(oneriSil(guncel())),
   };
 
-  /** From the Kontrol list: show the paper, scroll to the paragraph and open it for typing. */
+  /** From the Kontrol list: show the paper, scroll to the paragraph and put the caret in it. */
   function git(id: string) {
     if (mode === "dock") setGorunum("paper");
-    setOdak(id);
-    setDuzenle(id);
+    goster(id, true);
   }
 
   const yabanci = turkceDisiHarf(taslak);
@@ -393,24 +365,22 @@ export function BelgePencere({
       ) : null}
       <div className="dw-body">
         <div className="dw-paper-wrap">
-          <article ref={kagit} className="paper serif bw-kagit" aria-label="Belge metni">
-            {taslak.paragraflar.map((p, i) => (
-              <BelgeParagraf
-                key={p.id}
-                taslakId={taslak.id}
-                p={p}
-                sira={i}
-                adet={taslak.paragraflar.length}
-                duzenleniyor={duzenle === p.id}
-                odakta={odak === p.id}
-                modelli={modelli}
-                oneri={taslak.oneri}
-                akis={agent?.id === p.id ? akis : null}
-                hata={agentHata?.id === p.id ? agentHata.metin : ""}
-                islem={islem}
-              />
-            ))}
-          </article>
+          <KagitEditor
+            taslakId={taslak.id}
+            paragraflar={taslak.paragraflar}
+            oneri={taslak.oneri}
+            duzenlenebilir={!taslak.gonderim}
+            modelli={modelli}
+            akisId={agent?.id ?? null}
+            akis={akis}
+            hata={agentHata}
+            islem={islem}
+            onDegis={paragraflarDegisti}
+            onOdak={(id) => {
+              if (id) sonOdak.current = id;
+            }}
+            odakIste={odakIste}
+          />
         </div>
         <aside className="dw-panel" aria-label="Kontrol, alanlar, sürümler">
           {mode === "page" ? (

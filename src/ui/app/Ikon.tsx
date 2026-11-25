@@ -24,6 +24,17 @@ const YOL = {
   send: '<path d="M8 13V3M3.75 7.25L8 3l4.25 4.25"/>',
   paperclip: '<path d="M13 7.5l-5.25 5.25a3.18 3.18 0 01-4.5-4.5L8.5 3a2.12 2.12 0 013 3l-5.25 5.25a1.06 1.06 0 01-1.5-1.5L9.5 4.9"/>',
   table: '<rect x="2" y="2.5" width="12" height="11" rx="1.25"/><path d="M2 6h12M2 9.5h12M6.25 6v7.5"/>',
+  alignL: '<path d="M2.5 3.5h11M2.5 6.5h7M2.5 9.5h11M2.5 12.5h7"/>',
+  alignC: '<path d="M2.5 3.5h11M4.5 6.5h7M2.5 9.5h11M4.5 12.5h7"/>',
+  alignR: '<path d="M2.5 3.5h11M6.5 6.5h7M2.5 9.5h11M6.5 12.5h7"/>',
+  alignJ: '<path d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11"/>',
+  listBul: '<path d="M6 4h7.5M6 8h7.5M6 12h7.5M2.5 4h.01M2.5 8h.01M2.5 12h.01"/>',
+  listNum: '<path d="M6.5 4h7M6.5 8h7M6.5 12h7M2.25 3.1l1-.6V5.5M2 7.4c.2-.7 1.9-.7 1.9.3 0 .7-1.9 1.3-1.9 2h2M2 11.3h1.6l-.8.9c.6 0 1 .3 1 .8s-.5.9-1.1.9-.8-.2-.9-.5"/>',
+  indentIn: '<path d="M2.5 3.5h11M7.5 6.5h6M7.5 9.5h6M2.5 12.5h11M2.5 6l3 2-3 2z"/>',
+  indentOut: '<path d="M2.5 3.5h11M7.5 6.5h6M7.5 9.5h6M2.5 12.5h11M5.5 6l-3 2 3 2z"/>',
+  undo: '<path d="M3.5 6.5h6a3.5 3.5 0 010 7H6M3.5 6.5L6 4M3.5 6.5L6 9"/>',
+  redo: '<path d="M12.5 6.5h-6a3.5 3.5 0 000 7H10M12.5 6.5L10 4M12.5 6.5L10 9"/>',
+  clearFormat: '<path d="M2.75 3.5h8M6.75 3.5v8M9.5 9.5l4 4M13.5 9.5l-4 4"/>',
 } as const;
 
 export type IkonAd = keyof typeof YOL;

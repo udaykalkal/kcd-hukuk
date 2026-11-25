@@ -17,6 +17,17 @@ import {
   turkceDisiHarf,
 } from "./taslakDurum";
 
+describe("metniDegistir ve işaretler", () => {
+  it("replacing the text of a paragraph drops its marks and no other paragraph's", () => {
+    const k = { metin: "İkinci", k: true as const };
+    const t: Taslak = { ...T, paragraflar: [{ id: "a", rol: "baslik", metin: "Başlık", parcalar: [{ metin: "Başlık", i: true }] }, { id: "b", rol: "govde", metin: "İkinci", parcalar: [k] }] };
+    const y = metniDegistir(t, "b", "Yeni");
+    expect(y.paragraflar[1]).toEqual({ id: "b", rol: "govde", metin: "Yeni" });
+    expect(y.paragraflar[0]).toBe(t.paragraflar[0]);
+    expect(rolDegistir(t, "b", "imza").paragraflar[1]).toMatchObject({ rol: "imza", rolSecildi: true, parcalar: [k] });
+  });
+});
+
 const T: Taslak = {
   id: "b1",
   dosyaNo: "D-0001",

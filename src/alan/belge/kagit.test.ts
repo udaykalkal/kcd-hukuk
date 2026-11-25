@@ -69,6 +69,19 @@ describe("kagitKur", () => {
     expect(alanlar(kagitKur("b1", DAVA, "Dilekçe", "", "2026-11-23", "oturum"))).toEqual(["açıklama", "ilgili tarih", "sonuç ve istem"]);
   });
 
+  it("filling a gap keeps the marks around it; applying an Agent proposal drops the marks of that paragraph only", () => {
+    const bas = { id: "x", rol: "govde" as const, metin: "Tarih [DOLDURULACAK: t] sonra", parcalar: [{ metin: "Tarih ", k: true as const }, { metin: "[DOLDURULACAK: t] sonra" }] };
+    const diger = { id: "y", rol: "govde" as const, metin: "kalın", parcalar: [{ metin: "kalın", k: true as const }] };
+    const t = { ...kagitKur("b1", DAVA, "Şablonsuz", "", "2026-11-23", "oturum"), paragraflar: [bas, diger] };
+    const dolu = alanUygula(t, { t: "01.01.2026" }, "oturum", "2026-11-23");
+    expect(dolu.paragraflar[0]).toMatchObject({ metin: "Tarih 01.01.2026 sonra", parcalar: [{ metin: "Tarih ", k: true }, { metin: "01.01.2026 sonra" }] });
+    expect(dolu.paragraflar[1]).toBe(diger);
+    const onerili = { ...t, oneri: { paragrafId: "x", eski: bas.metin, yeni: "Yeni metin", talimat: "" } };
+    const son = uygula(onerili, "oturum", "2026-11-23");
+    expect(son.paragraflar[0]).toEqual({ id: "x", rol: "govde", metin: "Yeni metin" });
+    expect(son.paragraflar[1]).toBe(diger);
+  });
+
   it("fills a gap in memory and records a send mark without filing", () => {
     const taslak = kagitKur("b1", DAVA, "Talep", "", "2026-11-23", "oturum");
     const dolu = alanUygula(taslak, { "ilgili tarih": "01.01.2026" }, "oturum", "2026-11-23");
