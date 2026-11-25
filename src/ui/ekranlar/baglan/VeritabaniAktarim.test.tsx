@@ -93,8 +93,8 @@ describe("Veritabanına aktarım: who sees it", () => {
     expect(screen.queryByLabelText("Devir günü")).toBeNull();
     fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
     const gun = (await screen.findByLabelText("Devir günü")) as HTMLInputElement;
-    expect(gun.type).toBe("date");
-    expect(gun.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(gun.placeholder).toBe("GG.AA.YYYY");
+    expect(gun.value).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
   });
 });
 

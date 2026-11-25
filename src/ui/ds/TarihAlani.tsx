@@ -109,7 +109,7 @@ export function TarihAlani({ id, deger, onDegis, simdi, kisayol = true, takvim =
           className="input tarih-girdi"
           inputMode="numeric"
           autoComplete="off"
-          placeholder="GG.AA.YYYY"
+          placeholder="GG.AA.YYYY" // katman: baslik-degil
           maxLength={10}
           {...(etiket ? { "aria-label": etiket } : {})}
           aria-invalid={hata ? true : undefined}

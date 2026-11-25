@@ -138,7 +138,7 @@ describe("Yeni: every kind saves through its own command", () => {
     sec("D-0001");
     const f = screen.getByRole("form", { name: "Tahsilat ekle" });
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "7.500,00" } });
-    await gonder(f, "Kaydet");
+    await gonder(f, "Tahsilatı kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     const satir = (sayfa(t, "gelir", "KCD Tahsilatlar")[1] ?? []).join("|");
     expect(satir).toContain("7.500,00");
@@ -151,7 +151,7 @@ describe("Yeni: every kind saves through its own command", () => {
     sec("D-0001");
     const f = screen.getByRole("form", { name: "Masraf ekle" });
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
-    await gonder(f, "Kaydet");
+    await gonder(f, "Masrafı kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     expect(sayfa(t, "masraf", "MASRAF DEFTERİ")).toHaveLength(3);
   });
@@ -217,7 +217,7 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     expect(kutu.checked).toBe(false);
     fireEvent.click(kutu);
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Birinci" } });
-    fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "2026-12-02" } });
+    fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "02.12.2026" } });
     await gonder(f, "Görevi kaydet");
     await waitFor(() => expect(screen.getByText(/^Görev .*eklendi\.$/)).toBeTruthy());
     expect(kapanis.sayi).toBe(0);

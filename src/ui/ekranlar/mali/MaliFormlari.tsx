@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bol, kurusOku, type Kurus } from "../../../cekirdek/para";
-import { Pencere } from "../../ds";
+import { ParaAlani, Pencere, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz } from "../ortak/FormAlt";
 
@@ -117,16 +117,16 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
     return { etkinlik: y.etkinlik };
   }
   return (
-    <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+    <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Tahsilatı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="th-tarih">Tarih</label>
-          <input id="th-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id="th-tarih" deger={tarih} onDegis={setTarih} />
         </div>
         <div>
           <label className="small" htmlFor="th-tutar">Tutar (TL)</label>
-          <input id="th-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} placeholder="12.500,00" />
+          <ParaAlani id="th-tutar" deger={tutar} onDegis={setTutar} />
         </div>
       </div>
       <label className="small" htmlFor="th-yontem">Ödeme şekli</label>
@@ -168,14 +168,14 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
     return !!y && y.yanit.durum !== "reddedildi";
   }
   return (
-    <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata}>
+    <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Anlaşmayı kaydet" hata={hata}>
       <MuvekkilSecimi id="ah-m" muvekkiller={muvekkiller} deger={m} onDegis={setM} />
       <label className="small" htmlFor="ah-tur">Tür</label>
       <select id="ah-tur" className="select" value={tur} onChange={(e) => setTur(e.target.value)}>
         {ANLASMA_TURU.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}
       </select>
       <label className="small" htmlFor="ah-tutar">Toplam tutar (TL)</label>
-      <input id="ah-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} />
+      <ParaAlani id="ah-tutar" deger={tutar} onDegis={setTutar} />
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="ah-adet">Taksit sayısı</label>
@@ -183,7 +183,7 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
         </div>
         <div>
           <label className="small" htmlFor="ah-ilk">İlk vade</label>
-          <input id="ah-ilk" className="input" type="date" value={ilk} onChange={(e) => setIlk(e.target.value)} />
+          <TarihAlani id="ah-ilk" deger={ilk} onDegis={setIlk} />
         </div>
       </div>
     </Cerceve>
@@ -224,7 +224,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
     return { etkinlik: y.etkinlik };
   }
   return (
-    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
+    <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
       <label className="small" htmlFor="mh-nevi">Nevi</label>
       <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>
@@ -234,11 +234,11 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
       <div className="pencere-2">
         <div>
           <label className="small" htmlFor="mh-tarih">Tarih</label>
-          <input id="mh-tarih" className="input" type="date" value={tarih} onChange={(e) => setTarih(e.target.value)} />
+          <TarihAlani id="mh-tarih" deger={tarih} onDegis={setTarih} />
         </div>
         <div>
           <label className="small" htmlFor="mh-tutar">Tutar (TL)</label>
-          <input id="mh-tutar" className="input" inputMode="decimal" value={tutar} onChange={(e) => setTutar(e.target.value)} />
+          <ParaAlani id="mh-tutar" deger={tutar} onDegis={setTutar} />
         </div>
       </div>
       <label className="small" htmlFor="mh-aciklama">Açıklama</label>

@@ -277,7 +277,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 <div className="stat"><span className="eyebrow">Masraf bakiyesi</span><span className="v num">—</span></div>
               </div>
             ) : null}
-            {sekme === "gecmis" ? <div className="empty compact"><p>Geçmiş bu okumada yok. Not ve yazışma hücre yazmaz.</p></div> : null}
+            {sekme === "gecmis" ? <div className="empty compact"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
           </div>
         </div>
       </div>

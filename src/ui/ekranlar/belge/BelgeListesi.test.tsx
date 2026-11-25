@@ -240,7 +240,7 @@ describe("Belgeler", () => {
     const f = await screen.findByRole("dialog", { name: "Belge bilgisini düzelt" });
     fireEvent.change(within(f).getByLabelText("Yeni değer"), { target: { value: "İhtarname v2.pdf" } });
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Bilgiyi kaydet" }));
     });
     await waitFor(() => expect(satirlar(t).some((r) => r.includes("İhtarname v2.pdf"))).toBe(true));
   });
