@@ -287,3 +287,25 @@ describe("DosyaListesi: counts and lawyers in the filter panel", () => {
     expect(within(screen.getByText("D-0001").closest("a") as HTMLElement).getByText("AY")).toBeTruthy();
   });
 });
+
+describe("DosyaListesi: Pano with many rows", () => {
+  it("each column shows its true count, draws its own first 30 cards and has its own Daha fazla göster", () => {
+    const satir = (i: number, durum: string) => [`D-${String(i).padStart(4, "0")}`, `Müvekkil ${i}`, durum, "", "", "", "", "", "", "KCD"];
+    const rows = [...Array.from({ length: 70 }, (_, i) => satir(i + 1, "Derdest")), ...Array.from({ length: 45 }, (_, i) => satir(i + 101, "İstinaf")), ...Array.from({ length: 5 }, (_, i) => satir(i + 201, "Karar"))];
+    ac({ ...okuma, davalar: [DAVA_BASLIK, ...rows] });
+    fireEvent.click(screen.getByRole("button", { name: "Pano" }));
+    const kolon = (ad: string) => screen.getByRole("region", { name: ad });
+    expect(within(kolon("Derdest")).getByRole("heading").textContent).toBe("Derdest70");
+    expect(within(kolon("İstinaf")).getByRole("heading").textContent).toBe("İstinaf45");
+    expect(within(kolon("Karar")).getByRole("heading").textContent).toBe("Karar5");
+    expect(within(kolon("Derdest")).getAllByText(/^Müvekkil \d+$/)).toHaveLength(30);
+    expect(within(kolon("Karar")).getAllByText(/^Müvekkil \d+$/)).toHaveLength(5);
+    expect(within(kolon("Karar")).queryByRole("button", { name: /Daha fazla/ })).toBeNull();
+    fireEvent.click(within(kolon("Derdest")).getByRole("button", { name: "Daha fazla göster (30)" }));
+    expect(within(kolon("Derdest")).getAllByText(/^Müvekkil \d+$/)).toHaveLength(60);
+    expect(within(kolon("İstinaf")).getAllByText(/^Müvekkil \d+$/)).toHaveLength(30);
+    fireEvent.click(within(kolon("Derdest")).getByRole("button", { name: "Daha fazla göster (10)" }));
+    expect(within(kolon("Derdest")).getAllByText(/^Müvekkil \d+$/)).toHaveLength(70);
+    expect(screen.getByText("120 dosya")).toBeTruthy();
+  });
+});
