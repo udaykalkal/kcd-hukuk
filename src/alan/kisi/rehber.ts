@@ -36,7 +36,7 @@ export interface Rehber {
   anahtar(deger: string): string;
 }
 
-const UNVAN = new Set(["AV", "AVUKAT", "STJ", "STAJYER"]);
+const UNVAN = new Set(["AV", "AVUKAT", "STJ", "STAJYER"]); // katman: baslik-degil
 const AYIRAC = /\s*[,;/+]\s*/;
 
 const kelimeler = (s: string): string[] => baslikNorm(s).split(" ").filter((w) => w !== "" && !UNVAN.has(w));
