@@ -394,8 +394,8 @@ def _tv_sorgu(ix, ara_, onbellek, q, herhangi, mahkeme, yil_bas, yil_son):
     return Q.boolean_query(kos) if len(kos) > 1 else govde
 
 
-def _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
-    """İlk n sonuç: [(sıra anahtarı, kaynak, (id, kimlik, mahkeme, esas, karar, tarih))]. Anahtar küçük = iyi (FTS5 bm25 gibi)."""
+def _tv_adaylar(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
+    """İlk n aday, yalnız dizinden (diske dokunmadan): [(sıra anahtarı, satır numarası)]. Anahtar küçük = iyi."""
     _iz, ix, onbellek, _k = _tv_okuyucu(k)
     s = ix.searcher()
     sq = _tv_sorgu(ix, s, onbellek, q, herhangi, mahkeme, yil_bas, yil_son)
@@ -405,9 +405,14 @@ def _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
     if not r.hits:
         return []
     rids = s.fast_field_values("rid", [h[1] for h in r.hits])
-    puan = {rid: -h[0] for rid, h in zip(rids, r.hits)}
-    satir = {x[0]: x for x in _kollu_oku(k, rids, "SELECT id,kimlik,mahkeme,esas,karar,tarih FROM belge WHERE id=?", lambda x: x) if x}
-    return [(puan[rid], k, satir[rid]) for rid in rids if rid in satir]
+    return [(-h[0], rid) for rid, h in zip(rids, r.hits)]
+
+
+def _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n):
+    """İlk n sonuç: [(sıra anahtarı, kaynak, (id, kimlik, mahkeme, esas, karar, tarih))]. Anahtar küçük = iyi (FTS5 bm25 gibi)."""
+    adaylar = _tv_adaylar(k, q, herhangi, mahkeme, yil_bas, yil_son, n)
+    satir = {x[0]: x for x in _kollu_oku(k, [rid for _, rid in adaylar], "SELECT id,kimlik,mahkeme,esas,karar,tarih FROM belge WHERE id=?", lambda x: x) if x}
+    return [(skor, k, satir[rid]) for skor, rid in adaylar if rid in satir]
 
 
 def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
@@ -503,21 +508,45 @@ def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atl
     sec = [k for k in (kaynaklar or hazir) if k in hazir]
     parcalar = _parcala(q)
     n = (limit + atla) * ADAY_KATI
-    adaylar = []
+    # 1) her kaynağın en iyi n adayı, yalnız dizinden; BM25 kaynağın en iyisine oranlanır (kaynaklar arası ölçek farkı kalmaz)
+    havuz = []  # (oran, sıra anahtarı, kaynak, satır numarası, hazır satır ya da None)
     for k in sec:
         if (motor or motor_of(k)) == "tantivy":
             try:
-                bulunan = _ara_tantivy(k, q, herhangi, mahkeme, yil_bas, yil_son, n)
+                bulunan = [(skor, rid, None) for skor, rid in _tv_adaylar(k, q, herhangi, mahkeme, yil_bas, yil_son, n)]
             except (OSError, ValueError, RuntimeError):
                 bulunan = []
         else:
-            bulunan = _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)
+            bulunan = [(skor, r[0], r) for skor, _, r in _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n)]
         if not bulunan:
             continue
-        # BM25 iki motorda da "küçük olan iyi" eksi sayıdır; kaynağın en iyisine oranlanır (kaynaklar arası ölçek farkı kalmaz)
         ust = max(-x[0] for x in bulunan) or 1.0
-        for (skor, _, r), metin in zip(bulunan, _metinler(k, [x[2][0] for x in bulunan])):
-            adaylar.append((_puan(metin, parcalar, -skor / ust if ust > 0 else 0.0), skor, k, r, metin))
+        havuz += [((-skor / ust) if ust > 0 else 0.0, skor, k, rid, r) for skor, rid, r in bulunan]
+    # 2) kaynaklar birlikte sıralanır; diskten yalnız en iyi n adayın künyesi ve metni okunur, kaynaklar aynı anda
+    havuz.sort(key=lambda x: (-x[0], x[1]))
+    havuz = havuz[:n]
+    kaynakca = {}
+    for x in havuz:
+        kaynakca.setdefault(x[2], []).append(x[3])
+
+    def oku(k):
+        satirlar = _kollu_oku(k, kaynakca[k], "SELECT b.id,b.kimlik,b.mahkeme,b.esas,b.karar,b.tarih,m.z FROM belge b LEFT JOIN metin m ON m.id=b.id WHERE b.id=?", lambda x: x)
+        return k, {x[0]: x for x in satirlar if x}
+
+    if len(kaynakca) > 1:
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=len(kaynakca)) as h:
+            okunan = dict(h.map(oku, list(kaynakca)))
+    else:
+        okunan = dict(oku(k) for k in kaynakca)
+    adaylar = []
+    for oran, skor, k, rid, _ in havuz:
+        x = okunan.get(k, {}).get(rid)
+        if not x:
+            continue
+        metin = zlib.decompress(x[6]).decode("utf-8") if x[6] else ""
+        adaylar.append((_puan(metin, parcalar, oran), skor, k, x[:6], metin))
     adaylar.sort(key=lambda x: (-x[0], x[1]))
     sonuc = []
     for puan, _, k, r, metin in adaylar[atla : atla + limit]:
