@@ -438,7 +438,38 @@ def _ara_fts(k, fts, mahkeme, yil_bas, yil_son, n):
     return cikti
 
 
-ADAY_KATI = 3  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
+OKUMA_KOLU = 8  # aday metinleri diskten bu kadar kolla birlikte okunur (yavaş diskte sırayla okumak aramanın en uzun kısmıydı)
+
+
+def _metinler(kaynak, idler):
+    """Verilen satır numaralarının metinleri, aynı sırayla. Her kol kendi bağlantısını açar (SQLite bağlantısı kollar arasında paylaşılmaz)."""
+    def oku(parca):
+        d = sqlite3.connect(paket_yolu(kaynak))
+        try:
+            cikti = []
+            for i in parca:
+                z = d.execute("SELECT z FROM metin WHERE id=?", (i,)).fetchone()
+                cikti.append(zlib.decompress(z[0]).decode("utf-8") if z else "")
+            return cikti
+        finally:
+            d.close()
+
+    if len(idler) <= 2:
+        return oku(idler)
+    from concurrent.futures import ThreadPoolExecutor
+
+    n = min(OKUMA_KOLU, len(idler))
+    parcalar = [idler[i::n] for i in range(n)]
+    with ThreadPoolExecutor(max_workers=n) as h:
+        okunan = list(h.map(oku, parcalar))
+    sonuc = [""] * len(idler)
+    for k, parca in enumerate(okunan):
+        for j, metin in enumerate(parca):
+            sonuc[k + j * n] = metin
+    return sonuc
+
+
+ADAY_KATI = 2  # puanlamak için sayfa boyunun kaç katı aday okunur (her kaynaktan)
 
 
 def _puan(metin, parcalar, oran):
@@ -487,12 +518,8 @@ def ara(q, kaynaklar=None, mahkeme="", yil_bas=None, yil_son=None, limit=15, atl
             continue
         # BM25 iki motorda da "küçük olan iyi" eksi sayıdır; kaynağın en iyisine oranlanır (kaynaklar arası ölçek farkı kalmaz)
         ust = max(-x[0] for x in bulunan) or 1.0
-        d = sqlite3.connect(paket_yolu(k))
-        for skor, _, r in bulunan:
-            z = d.execute("SELECT z FROM metin WHERE id=?", (r[0],)).fetchone()
-            metin = zlib.decompress(z[0]).decode("utf-8") if z else ""
+        for (skor, _, r), metin in zip(bulunan, _metinler(k, [x[2][0] for x in bulunan])):
             adaylar.append((_puan(metin, parcalar, -skor / ust if ust > 0 else 0.0), skor, k, r, metin))
-        d.close()
     adaylar.sort(key=lambda x: (-x[0], x[1]))
     sonuc = []
     for puan, _, k, r, metin in adaylar[atla : atla + limit]:
@@ -799,6 +826,34 @@ class Isleyici(BaseHTTPRequestHandler):
         self._yanit(404, {"hata": "adres yok"})
 
 
+def isit(cikti=None):
+    """Hazır tantivy dizinlerini baştan sona okur: dosyalar işletim sisteminin belleğine girer, ilk arama diskten
+    okumayı beklemez (ölçüm: Yargıtay'da soğuk 5-11 sn, bellekte 0,1-0,3 sn). Dizinler belleğe sığdığı sürece işe yarar;
+    sığmazsa zararsızdır, yalnız en son okunanlar bellekte kalır. Okunan bayt sayısını döndürür."""
+    toplam = 0
+    for k in paketler():
+        if motor_of(k) != "tantivy":
+            continue
+        for kok_, _, dosyalar in os.walk(_tv_yol(k)):
+            for ad in dosyalar:
+                try:
+                    with open(os.path.join(kok_, ad), "rb") as f:
+                        while True:
+                            parca = f.read(8 << 20)
+                            if not parca:
+                                break
+                            toplam += len(parca)
+                except OSError:
+                    pass
+        try:
+            _ara_tantivy(k, "karar", False, "", None, None, 1)  # okuyucu açılsın, ilk aramaya kalmasın
+        except (OSError, ValueError, RuntimeError):
+            pass
+        if cikti:
+            cikti(f"{k}: dizin belleğe okundu ({toplam >> 20} MB toplam)")
+    return toplam
+
+
 def sunucu_kur(adres="127.0.0.1", port=8765, token=None):
     Isleyici.token = token or token_al()
     return ThreadingHTTPServer((adres, port), Isleyici)
@@ -830,6 +885,7 @@ def main(argv=None):
     if a.komut == "sunucu":
         sv_ = sunucu_kur("0.0.0.0" if a.herkese else "127.0.0.1", a.port)
         print(f"İçtihat hizmeti: http://{'0.0.0.0' if a.herkese else '127.0.0.1'}:{a.port}\nErişim anahtarı: {Isleyici.token}\nKlasör: {KLASOR}")
+        threading.Thread(target=isit, args=(print,), daemon=True).start()
         sv_.serve_forever()
     elif a.komut == "indir":
         for k in a.kaynaklar:

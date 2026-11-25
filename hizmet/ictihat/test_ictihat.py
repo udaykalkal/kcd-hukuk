@@ -377,6 +377,15 @@ class TantivyMotoru(MotorTemel):
         ic.paketi_tamamla("yargitay")
         self.assertEqual(self.kimlikler("zzzeklenen"), ["yargitay:900"])
 
+    def test_isit_dizini_okur(self):
+        """Başlangıçta ısıtma hazır tantivy dizinlerinin baytlarını okur; dizin yokken sıfır döner ve hata vermez."""
+        self.assertEqual(ic.isit(), 0)
+        ic.parquet_isle("yargitay", self.yol)
+        ic.paketi_tamamla("yargitay")
+        self.assertGreater(ic.isit(), 0)
+        ic.KLASOR = os.path.join(self.kok, "bos")
+        self.assertEqual(ic.isit(), 0)
+
     def test_durum_motoru_bildirir(self):
         self.eski_paket()
         self.assertEqual(ic.durum()[0]["motor"], "fts5")
