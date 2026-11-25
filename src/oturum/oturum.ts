@@ -9,6 +9,7 @@ import { baglan as baglanOku, type Magaza } from "./baglan";
 import { bekleyenKur, oturumSonuOzeti, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { bekleyenIslemleri } from "./bekleyenIslem";
 import { baglamKur } from "./komut";
+import { IYIMSER_KOMUTLAR, iyimserYama } from "./iyimser";
 import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisim";
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
@@ -378,7 +379,16 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     const bp = komutPlug(sheets);
     const tazeDosyalar = new Set(tazeRoller.flatMap((r) => (m?.dosyalar[r]?.id ? [m.dosyalar[r]?.id ?? ""] : [])));
     const geriOkuma = new Map<string, Map<number, Deger[][]>>();
-    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(m), ...(tazeDosyalar.size ? { taze: tazeDosyalar } : {}), geriOkuma: (dosya, sekmeId, grid) => void geriOkuma.set(dosya, (geriOkuma.get(dosya) ?? new Map()).set(sekmeId, grid)) });
+    // the common commands show their result at once and confirm after; a refusal puts the store back (5.13)
+    const onceki = m;
+    const iyimser = IYIMSER_KOMUTLAR.has(plan.ad) ? iyimserYama(m, plan) : null;
+    if (iyimser) yap({ magaza: iyimser });
+    const y = await yurut({ plan, sheets: bp, baglam: baglamKur(onceki), ...(tazeDosyalar.size ? { taze: tazeDosyalar } : {}), geriOkuma: (dosya, sekmeId, grid) => void geriOkuma.set(dosya, (geriOkuma.get(dosya) ?? new Map()).set(sekmeId, grid)) });
+    if (iyimser) {
+      if (y.durum === "reddedildi") {
+        if (d.magaza === iyimser) yap({ magaza: onceki });
+      } else m = iyimser;
+    }
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
