@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../oturum/sahteOturum";
@@ -10,6 +11,7 @@ import type { YeniBaglami } from "./yeniBaglam";
 afterEach(() => {
   cleanup();
   location.hash = "";
+  localStorage.clear();
 });
 
 const SIMDI = new Date("2026-11-24T07:00:00Z");
@@ -51,11 +53,11 @@ describe("Yeni: every kind saves through its own command", () => {
     const t = await hazir();
     const kapanis = ac(t, "Duruşma");
     const f = screen.getByRole("form", { name: "Yeni duruşma" });
-    expect((within(f).getByRole("button", { name: "Duruşmayı ekle" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(f).getByRole("button", { name: "Duruşmayı kaydet" }) as HTMLButtonElement).disabled).toBe(true);
     sec("D-0001");
     fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: "2026-11-26" } });
     fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: "10:30" } });
-    await gonder(f, "Duruşmayı ekle");
+    await gonder(f, "Duruşmayı kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     const g = sayfa(t, "durusma", "DURUŞMALAR");
     expect(g[1]?.[(g[0] ?? []).indexOf("TARİH")]).toBe("26.11.2026");
@@ -69,7 +71,7 @@ describe("Yeni: every kind saves through its own command", () => {
     const f = screen.getByRole("form", { name: "Yeni görev" });
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Bilirkişi raporuna itiraz" } });
     fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "2026-12-01" } });
-    await gonder(f, "Görevi ekle");
+    await gonder(f, "Görevi kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     const satir = sayfa(t, "uygulama", "GÖREVLER")[1] ?? [];
     expect(satir.join("|")).toContain("Bilirkişi raporuna itiraz");
@@ -80,11 +82,11 @@ describe("Yeni: every kind saves through its own command", () => {
     const t = await hazir();
     const kapanis = ac(t, "Toplantı");
     const f = screen.getByRole("form", { name: "Yeni toplantı" });
-    expect((within(f).getByRole("button", { name: "Toplantıyı ekle" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(f).getByRole("button", { name: "Toplantıyı kaydet" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(f).getByLabelText("Toplantı"), { target: { value: "Müvekkille sulh görüşmesi" } });
     fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: "2026-11-30" } });
     fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: "14:00" } });
-    await gonder(f, "Toplantıyı ekle");
+    await gonder(f, "Toplantıyı kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     const satir = (sayfa(t, "uygulama", "GÖREVLER")[1] ?? []).join("|");
     expect(satir).toContain("Müvekkille sulh görüşmesi");
@@ -123,7 +125,7 @@ describe("Yeni: every kind saves through its own command", () => {
     fireEvent.click(within(screen.getByRole("listbox")).getAllByRole("option")[0] as HTMLElement);
     const f = screen.getByRole("form", { name: "Yeni not" });
     fireEvent.change(within(f).getByLabelText("Not"), { target: { value: "Telefonla arandı, belge bekleniyor" } });
-    await gonder(f, "Notu ekle");
+    await gonder(f, "Notu kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     const satir = (sayfa(t, "uygulama", "NOTLAR")[2] ?? []).join("|");
     expect(satir).toContain("Telefonla arandı, belge bekleniyor");
@@ -178,7 +180,7 @@ describe("Yeni: every kind saves through its own command", () => {
     sec("D-0001");
     const f = screen.getByRole("form", { name: "Yeni belge" });
     fireEvent.change(within(f).getByLabelText("Kısa talimat"), { target: { value: "Cevap dilekçesi taslağı" } });
-    await gonder(f, "Taslağı aç");
+    await gonder(f, "Taslağı başlat");
     expect(kapanis.sayi).toBe(1);
     expect(location.hash).toMatch(/^#dosyalar\?k=D-0001&b=/);
   });
@@ -192,7 +194,7 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Kurgu Ltd")).toBeTruthy();
     const f = screen.getByRole("form", { name: "Yeni görev" });
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Vekâletname getirt" } });
-    await gonder(f, "Görevi ekle");
+    await gonder(f, "Görevi kaydet");
     await waitFor(() => expect(kapanis.sayi).toBe(1));
     expect((sayfa(t, "uygulama", "GÖREVLER")[1] ?? [])).toContain("D-0001");
   });
@@ -200,7 +202,8 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
   it("a müvekkil page chooses the müvekkil for a kind that takes one, and nothing for one that takes only a dosya", async () => {
     const t = await hazir();
     ac(t, "Masraf", { muvekkil: "M-0001" });
-    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Açık dosyalar")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText(/M-0001/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "değiştir" })).toBeTruthy();
     cleanup();
     ac(t, "Duruşma", { muvekkil: "M-0001" });
     expect(screen.getByRole("combobox", { name: "Neyle ilgili?" })).toBeTruthy();
@@ -215,14 +218,86 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     fireEvent.click(kutu);
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Birinci" } });
     fireEvent.change(within(f).getByLabelText("Son gün"), { target: { value: "2026-12-02" } });
-    await gonder(f, "Görevi ekle");
+    await gonder(f, "Görevi kaydet");
     await waitFor(() => expect(screen.getByText(/^Görev .*eklendi\.$/)).toBeTruthy());
     expect(kapanis.sayi).toBe(0);
     expect((within(f).getByLabelText("Ne yapılacak?") as HTMLInputElement).value).toBe("");
-    expect((within(f).getByLabelText("Son gün") as HTMLInputElement).value).toBe("2026-12-02");
+    expect((within(f).getByLabelText("Son gün") as HTMLInputElement).value).toBe("02.12.2026");
     expect(screen.getByRole("region", { name: "Neyle ilgili?" })).toBeTruthy();
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "İkinci" } });
-    await gonder(f, "Görevi ekle");
+    await gonder(f, "Görevi kaydet");
     await waitFor(() => expect(sayfa(t, "uygulama", "GÖREVLER")).toHaveLength(3));
+  });
+});
+
+describe("Yeni: the three rows, the last kind, the notice after saving", () => {
+  it("the kinds sit in three labelled rows: Takvim, Para, Kayıt", async () => {
+    const t = await hazir();
+    ac(t, "");
+    const ad = (g: string) => within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
+    expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
+    expect(ad("Para")).toEqual(["Tahsilat", "Masraf"]);
+    expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
+  });
+
+  it("remembers the last kind per person on this device", async () => {
+    const t = await hazir();
+    ac(t, "");
+    expect(screen.getByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Masraf" }));
+    cleanup();
+    ac(t, "");
+    expect(screen.getByRole("button", { name: "Masraf" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeNull();
+  });
+
+  it("opened from a dosya page the card shows title, court · esas and the next date, and 'değiştir' brings the search box back", async () => {
+    const t = await hazir();
+    ac(t, "Görev", { dosya: "D-0001" });
+    const kart = screen.getByRole("region", { name: "Neyle ilgili?" });
+    expect(kart.textContent).toContain("D-0001");
+    expect(kart.textContent).toContain("Kurgu Ltd");
+    fireEvent.click(within(kart).getByRole("button", { name: "değiştir" }));
+    expect(screen.getByRole("combobox", { name: "Neyle ilgili?" })).toBeTruthy();
+  });
+
+  it("after a save the window closes and a notice says what was made with a link, and 'Bir tane daha' opens the same kind on the same dosya", async () => {
+    const t = await hazir();
+    function Sarmal() {
+      const [acik, setAcik] = useState(true);
+      return <YeniMenu acik={acik} baslangic="Görev" simdi={SIMDI} baglam={{ dosya: "D-0001" }} onKapat={() => setAcik(false)} />;
+    }
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <Sarmal />
+      </OturumSaglayici>,
+    );
+    const f = screen.getByRole("form", { name: "Yeni görev" });
+    fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Tebligatı takip et" } });
+    await gonder(f, "Görevi kaydet");
+    const bildirim = await screen.findByRole("status", { name: "Eklendi" });
+    expect(bildirim.textContent).toMatch(/Görev .*eklendi\./);
+    expect(within(bildirim).getByRole("link", { name: "Dosyayı aç" }).getAttribute("href")).toBe("#dosyalar?k=D-0001");
+    expect(within(bildirim).getByRole("button", { name: "Bir tane daha" })).toBeTruthy();
+    expect(screen.queryByRole("form", { name: "Yeni görev" })).toBeNull();
+  });
+
+  it("Belge: the cards read Ofis şablonu and Boş sayfa, and the hint says what happens without a choice", async () => {
+    const t = await hazir();
+    ac(t, "Belge", { dosya: "D-0001" });
+    expect(screen.getAllByText("Ofis şablonu").length).toBeGreaterThan(0);
+    expect(screen.getByText("Boş sayfa")).toBeTruthy();
+    expect(screen.getByText("Belge seçmezseniz taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
+    expect(screen.queryByText(/Ofis iskeleti|Boş iskelet|işaretli değil/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Taslağı başlat" })).toBeTruthy();
+  });
+
+  it("every form of the window uses the text date field: no browser date input", async () => {
+    const t = await hazir();
+    for (const k of ["Duruşma", "Görev", "Toplantı", "Süre", "Tebligat"]) {
+      ac(t, k, { dosya: "D-0001" });
+      expect(document.querySelector('input[type="date"]'), k).toBeNull();
+      cleanup();
+    }
   });
 });

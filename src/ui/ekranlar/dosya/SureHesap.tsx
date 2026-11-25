@@ -14,6 +14,7 @@ import {
   type TebligTuru,
 } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
+import { TarihAlani } from "../../ds";
 import type { KomutGirdi } from "../../../oturum/komutlar";
 
 export const TEBLIG: { id: TebligTuru; ad: string }[] = [
@@ -139,7 +140,7 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
           </div>
           <div className="dy-alan">
             <label htmlFor={`${k}-gun`}>Tebliğ günü</label>
-            <input id={`${k}-gun`} className="input" type="date" value={h.baslangic} onChange={(e) => h.setBaslangic(e.target.value)} />
+            <TarihAlani id={`${k}-gun`} deger={h.baslangic} onDegis={h.setBaslangic} />
           </div>
         </>
       )}

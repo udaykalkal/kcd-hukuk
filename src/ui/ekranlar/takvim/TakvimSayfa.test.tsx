@@ -35,7 +35,7 @@ async function yeniDurusma(tarih: string, saat: string) {
   fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: tarih } });
   fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: saat } });
   await act(async () => {
-    fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı kaydet" }));
   });
 }
 
@@ -60,7 +60,7 @@ describe("Takvim: writing", () => {
     expect(t.takvim.olaylar("kcd.durusma@example.test")).toEqual([]);
     fireEvent.click(kutu);
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı kaydet" }));
     });
     await waitFor(() => expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1));
   });

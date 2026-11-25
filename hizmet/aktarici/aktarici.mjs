@@ -240,7 +240,7 @@ const GIRIS_SAYFASI = (ileti) =>
 <main style="max-width:22em;padding:2em;text-align:center"><img src="/simge-192.png" alt="" width="72" height="72" style="border-radius:16px;margin-bottom:.8em"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
 <p style="color:#555;margin:0 0 1.6em">${ileti}</p>
 <a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a>
-<p style="margin-top:2.5em;font-size:.9em;color:#777">KCD hukuk bürosunun ekibi için büro programı · <a href="/gizlilik" style="color:#777">Gizlilik</a></p></main></body></html>`;
+<p style="margin-top:2.5em;font-size:.9em;color:#777">KCD Hukuk Bürosu · büro programı · <a href="/gizlilik" style="color:#777">Gizlilik</a></p></main></body></html>`;
 
 function jsonOku(yol) {
   try {

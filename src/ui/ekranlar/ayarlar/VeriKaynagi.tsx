@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Red } from "../../../cekirdek/yanit";
+import { baglantiDurumu } from "../../../oturum/durum";
+import type { Magaza } from "../../../oturum/baglan";
 import { tabloKarsilastir, type TabloKaynagi, type VeriKaynagi } from "../../../oturum/kaynakSecimi";
 import { Kart, Pencere } from "../../ds";
-import { useOturum } from "../../kancalar";
+import { useOturum, useSorgu } from "../../kancalar";
 
 const AD: Record<VeriKaynagi, string> = { tablo: "Tablolar (Google Sheets)", veritabani: "Veritabanı (deneme)" };
 
@@ -23,6 +25,78 @@ function useYonetici(): { kaynak: TabloKaynagi | null; yonetici: boolean } {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return { kaynak: o.islem.tabloKaynagi(), yonetici };
+}
+
+/** How long ago a read was, in the words a lawyer would use. */
+export function gecenSure(ms: number): string {
+  const dk = Math.floor(ms / 60000);
+  if (dk < 1) return "az önce";
+  if (dk < 60) return `${dk} dakika önce`;
+  const sa = Math.floor(dk / 60);
+  return sa < 24 ? `${sa} saat önce` : `${Math.floor(sa / 24)} gün önce`;
+}
+
+const OKUNDU = new WeakMap<Magaza, number>();
+const DURUM = (m: Parameters<typeof baglantiDurumu>[0]) => baglantiDurumu(m);
+
+/**
+ * When the tables were last read, as far as this page saw it: a read that finishes while the page is open is stamped;
+ * a read that was already there when the page opened has no known time (the session keeps none), and the sentence then
+ * says nothing about time rather than guessing.
+ */
+function useOkunduZamani(m: Magaza | null): number | null {
+  const ilk = useRef(m);
+  const [, ciz] = useState(0);
+  if (m && m !== ilk.current && !OKUNDU.has(m)) OKUNDU.set(m, Date.now());
+  useEffect(() => {
+    const t = setInterval(() => ciz((n) => n + 1), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return m ? (OKUNDU.get(m) ?? null) : null;
+}
+
+/** The one sentence that says whether the tables are fine, in plain words. */
+export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; gecen: number | null }): string {
+  if (a.asama === "okunuyor") return "Tablolar okunuyor…";
+  if (!a.bagli) return a.asama === "ulasilamadi" ? "Tablolara ulaşılamıyor · yeniden dene" : "Tablolara bağlı değil";
+  if (a.sorun > 0) return `${a.sorun} sorun var · gözden geçir`;
+  return `Tablolar ${a.gecen === null ? "okundu" : `${gecenSure(a.gecen)} okundu`} · her şey yerinde`;
+}
+
+/**
+ * The top of Ayarlar › Veri: one status sentence built from the data and "Yeniden oku". Everything technical (files,
+ * rows, findings, the table layout) is passed as `teknik` and sits behind a closed "Teknik ayrıntılar" that only a
+ * yönetici sees.
+ */
+export function VeriDurumu({ teknik }: { teknik: ReactNode }) {
+  const o = useOturum();
+  const { yonetici } = useYonetici();
+  const rapor = useSorgu(DURUM);
+  const m = o.magaza;
+  const gecen = useOkunduZamani(m);
+  const [acik, setAcik] = useState(false);
+  const sorun = m ? rapor.toplam.sorun + m.basarisiz.length : 0;
+  const cumle = veriCumlesi({ asama: o.asama, bagli: m !== null, sorun, gecen: gecen === null ? null : Date.now() - gecen });
+  const okunuyor = o.asama === "okunuyor";
+  return (
+    <>
+      <section className="ayar-kart" aria-label="Tabloların durumu">
+        <p role="status" className="veri-cumle">
+          {sorun > 0 && yonetici && !acik ? <>{sorun} sorun var · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
+        </p>
+        <div className="btn-row">
+          <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
+        </div>
+        {o.asama === "ulasilamadi" && o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
+      </section>
+      {yonetici ? (
+        <div className="veri-teknik">
+          <button type="button" className="btn ghost" aria-expanded={acik} onClick={() => setAcik(!acik)}>Teknik ayrıntılar</button>
+          {acik ? teknik : null}
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 const redMetni = (r: Red): string => hataMetni(r.kod, r.p ?? {});

@@ -192,7 +192,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
           {tur === "toplanti" ? <ToplantiFormu dosya={gorev?.dosyaNo ?? dosya} ilk={{ baslik: gorev?.gorev ?? "", tarih: gorev?.son ?? "", saat: gorev?.saat ?? "", not: gorev?.not ?? "", takvim: hamHucre, sorumlu: gorev?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "not" ? <NotFormu dosya={dosya} muvekkil="" ilk={{ metin: not?.not ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
           {tur === "sure" ? <SureFormu dosya={dosya} simdi={simdi ?? new Date()} ilk={{ baslik: sure?.tur ?? baslik, sonGun: sure?.son ?? "", guvenli: sure?.guvenli ?? "", takvim: hamHucre, sorumlu: sure?.sorumlu ?? "" }} duzenle={kayitNo} onBitti={kapat} onKapat={kapat} /> : null}
-          {tur === "durusma" ? <DurusmaFormu dosya={dosya} ilk={{ tarih: "", saat: "", sekil: hearing?.sekil ?? "", yer: hearing?.mahkeme ?? "", not: hearing?.not ?? "", takvim: hamHucre }} duzenle={{ kayitNo, mod: "alan" }} onBitti={kapat} onKapat={kapat} /> : null}
+          {tur === "durusma" ? <DurusmaFormu dosya={dosya} ilk={{ tarih: "", saat: "", sekil: hearing?.sekil ?? "", yer: hearing?.mahkeme ?? "", not: hearing?.not ?? "", takvim: hamHucre }} duzenle={{ kayitNo, mod: "alan" }} {...(tasinamaz === "" ? { onTarih: ac("tasi") } : {})} onBitti={kapat} onKapat={kapat} /> : null}
         </Pencere>
       ) : null}
       {pen === "tasi" ? (
