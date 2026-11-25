@@ -3,12 +3,11 @@ import { BIRLESTIRILDI, birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { Adim, Hucre } from "../../veri/plan";
 import { TUR } from "../../sema/tur";
 import { baglantilar, damgala, DOSYA_TURLERI, muvekkilBul, metin, refOf, sayilar, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
-import { referansBul } from "../dosya/referans";
+import { BIRLESTIRME_PARCASI, baglantiDegistir, referansBul } from "../dosya/referans";
 import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
 import { BIRLESTIRME_ALANLARI } from "./sorgular";
 
-/** Rows rewritten by one command. A merge of more rows is run as several commands (`servis/birlestirKos.ts`), one undo for the run. */
-export const BIRLESTIRME_PARCASI = 20;
+export { BIRLESTIRME_PARCASI };
 
 export interface MuvekkilBirlestirGirdi {
   komutId: string;
@@ -20,19 +19,6 @@ export interface MuvekkilBirlestirGirdi {
   alanlar?: readonly string[];
   /** The two belong to different büros and the lawyer said yes. */
   onay?: boolean;
-}
-
-/** The link cell with the going client replaced by the one that stays (or taken out of the staying client's own list). */
-function yeniListe(ham: string, kalan: string, giden: string, kendisi: boolean): string {
-  const gorulen = new Set<string>();
-  const cikti: string[] = [];
-  for (const t of ham.split(/[\s;,]+/).filter(Boolean)) {
-    const a = kayitAnahtari(t) === kayitAnahtari(giden) ? (kendisi ? "" : kalan) : t;
-    if (!a || gorulen.has(kayitAnahtari(a))) continue;
-    gorulen.add(kayitAnahtari(a));
-    cikti.push(a);
-  }
-  return cikti.join("; ");
 }
 
 const adlar = (s: string): string[] => s.split(/[;\n]/).map((x) => x.trim()).filter(Boolean);
@@ -75,7 +61,7 @@ export function muvekkilleriBirlestir(ctx: Baglam, g: MuvekkilBirlestirGirdi): K
   const kalanHucreleri: Hucre[] = [];
   for (const r of referansBul(d.referanslar, giden.kayitNo)) {
     const kendisi = kayitAnahtari(r.kayitNo) === kalanNo;
-    const sonra = yeniListe(r.ham, kalan.kayitNo, giden.kayitNo, kendisi);
+    const sonra = baglantiDegistir(r.ham, kalan.kayitNo, giden.kayitNo, kendisi);
     const hucreler: Hucre[] = [];
     if (sonra !== r.ham) hucreler.push({ alan: r.alan, once: r.ham, sonra });
     // the row's own name label follows: a row of this client alone always, a row of several only when it carries the going name

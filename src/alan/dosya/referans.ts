@@ -26,3 +26,19 @@ export function referansBul(referanslar: readonly Referans[], kayitNo: string): 
   const a = kayitAnahtari(kayitNo);
   return referanslar.filter((r) => r.numaralar.includes(a) && kayitAnahtari(r.kayitNo) !== a);
 }
+
+/** Rows rewritten by one merge command. A merge of more rows is run as several commands (`servis/birlestirKos.ts`), one undo for the run. */
+export const BIRLESTIRME_PARCASI = 20;
+
+/** A link cell with the going record replaced by the one that stays, or taken out when the cell is the staying record's own. */
+export function baglantiDegistir(ham: string, kalan: string, giden: string, kendisi: boolean): string {
+  const gorulen = new Set<string>();
+  const cikti: string[] = [];
+  for (const t of ham.split(/[\s;,]+/).filter(Boolean)) {
+    const a = kayitAnahtari(t) === kayitAnahtari(giden) ? (kendisi ? "" : kalan) : t;
+    if (!a || gorulen.has(kayitAnahtari(a))) continue;
+    gorulen.add(kayitAnahtari(a));
+    cikti.push(a);
+  }
+  return cikti.join("; ");
+}
