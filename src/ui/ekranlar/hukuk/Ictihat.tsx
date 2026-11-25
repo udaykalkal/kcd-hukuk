@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { ictihatAktarici, ictihatRest, type IctihatAyar, type IctihatPlug, type KaynakDurumu } from "../../../servis/ictihat";
+import { Pencere } from "../../ds";
 import { IctihatArama, useKaynaklar } from "./IctihatArama";
 
 const ANAHTAR = "kcd2:ictihat";
@@ -102,6 +103,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
   }, [ofis]);
   const plug = useMemo(() => verilen ?? (ofis ? ictihatAktarici((u, i) => fetch(u, i)) : ayar ? ictihatRest(ayar, (u, i) => fetch(u, i)) : null), [verilen, ayar, ofis]);
   const { kaynaklar, hata, yenile, sifirla } = useKaynaklar(plug);
+  const [yonetimAcik, setYonetimAcik] = useState(false);
 
   if (!plug) {
     return <section className="card sh"><div className="card-b"><Baglan onBaglan={(a) => { ayarYaz(a); setAyar(a); }} /></div></section>;
@@ -111,15 +113,17 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
     <section className="card sh">
       <div className="card-h">
         <h3 className="card-t">İçtihat</h3>
-        {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); sifirla(); }}>Bağlantıyı değiştir</button> : null}
+        <span className="ic-ust-d">
+          {kaynaklar && (!ofis || yonetici) ? <button type="button" className="btn ghost sm" onClick={() => setYonetimAcik(true)}>Yönetici</button> : null}
+          {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); sifirla(); }}>Bağlantıyı değiştir</button> : null}
+        </span>
       </div>
       <div className="card-b ic-ekran">
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} />
-        {kaynaklar && (!ofis || yonetici) ? (
-          <details className="ic-yonetim">
-            <summary>Kaynaklar (yönetici)</summary>
+        {kaynaklar && (!ofis || yonetici) && yonetimAcik ? (
+          <Pencere baslik="İçtihat kaynakları (yönetici)" onKapat={() => setYonetimAcik(false)} boyut="genis">
             <Kaynaklar plug={plug} kaynaklar={kaynaklar} yenile={() => void yenile()} ofis={ofis} />
-          </details>
+          </Pencere>
         ) : null}
       </div>
     </section>
