@@ -1,10 +1,11 @@
 import { beklemeSuresi } from "../veri/butce";
 import type { HataKodu } from "../cekirdek/hata";
 import { hataMetni } from "../cekirdek/hata";
+import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Deger } from "../cekirdek/kayit";
 import type { Cakisma, Yanit } from "../cekirdek/yanit";
 import type { Depo } from "../google/depo";
-import type { Plan } from "../veri/plan";
+import type { Adim, Plan } from "../veri/plan";
 
 /**
  * The waiting list: changes the person made that did not reach the sheet yet (docs/spec/oturum.md, K-039…K-043,
@@ -104,6 +105,7 @@ export function bekleyenListesi(liste: readonly BekleyenOge[], kim: string, ciha
   for (const o of liste) {
     const benimki = o.kim === kim && o.cihaz === cihaz;
     const hucreler: { kayitNo: string; alan: string; yeni: string | null }[] = [];
+    const cakisan = (kayitNo: string, alan: string): boolean => o.cakismalar.some((c) => kayitAnahtari(c.ref.kayitNo) === kayitAnahtari(kayitNo) && (c.alan === alan || alan.startsWith("(")));
     for (const a of o.plan.adimlar) {
       if (a.tur === "yaz") for (const h of a.hucreler) hucreler.push({ kayitNo: a.ref.kayitNo, alan: h.alan, yeni: degerMetni(h.sonra) });
       else if (a.tur === "ekle") hucreler.push({ kayitNo: a.kayitNo, alan: "(yeni kayıt)", yeni: null });
@@ -118,7 +120,7 @@ export function bekleyenListesi(liste: readonly BekleyenOge[], kim: string, ciha
         at: o.at,
         kim: o.kim,
         neden: o.neden,
-        nedenMetni: nedenMetni(o, simdi),
+        nedenMetni: o.durum === "cakisma" && !cakisan(h.kayitNo, h.alan) ? hataMetni("cakisma_baska_hucre") : nedenMetni(o, simdi),
         eylemler: eylemler(o, benimki, simdi),
         ...(o.durum === "kismen" || hucreler.length > 1 ? { grup: { ad: o.plan.ad, kalan: hucreler.length } } : {}),
       });
@@ -196,14 +198,18 @@ export function benimkiniYazPlani(o: BekleyenOge | undefined, kim: string, cihaz
   if (!o) return { kod: "kayit_yok" };
   if (o.kim !== kim || o.cihaz !== cihaz) return { kod: "baskasinin" };
   if (o.durum !== "cakisma" || o.cakismalar.length === 0) return { kod: "cakisma_degil" };
-  const plan: Plan = {
-    komutId,
-    ad: "Benimkini yaz",
-    kim,
-    at,
-    adimlar: o.cakismalar.map((c) => ({ tur: "yaz" as const, ref: c.ref, hucreler: [{ alan: c.alan, once: c.tablodaki, sonra: c.benimki }] })),
-    kirli: o.plan.kirli,
-  };
+  // an id clash of a new record (the id cell holds my own id): there is no value of mine to write over it
+  const adi = (x: Cakisma) => `${kayitAnahtari(x.ref.kayitNo)}|${x.alan}`;
+  const kimlikCakismasi = (c: Cakisma): boolean =>
+    kayitAnahtari(String(c.tablodaki)) === kayitAnahtari(String(c.benimki)) &&
+    o.plan.adimlar.some((a) => a.tur === "ekle" && !a.gunluk && kayitAnahtari(a.kayitNo) === kayitAnahtari(c.ref.kayitNo));
+  if (o.cakismalar.some(kimlikCakismasi)) return { kod: "numara_baska_kayitta" };
+  const tablodaki = new Map(o.cakismalar.map((c) => [adi(c), c.tablodaki] as const));
+  // the whole original plan stays; only the `once` of a conflicting cell becomes what the sheet holds now
+  const adimlar: Adim[] = o.plan.adimlar.map((a) =>
+    a.tur !== "yaz" ? a : { ...a, hucreler: a.hucreler.map((h) => (tablodaki.has(`${kayitAnahtari(a.ref.kayitNo)}|${h.alan}`) ? { ...h, once: tablodaki.get(`${kayitAnahtari(a.ref.kayitNo)}|${h.alan}`) ?? null } : h)) },
+  );
+  const plan: Plan = { komutId, ad: "Benimkini yaz", kim, at, adimlar, kirli: o.plan.kirli };
   return { ok: true, plan };
 }
 

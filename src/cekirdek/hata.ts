@@ -157,6 +157,8 @@ export const HATA_METNI = {
   numara_alinmis: "Bu kayıt numarası tabloda zaten var.",
   baskasinin: "Bu değişiklik başka bir cihazın; yalnız orada karar verilir.",
   cakisma_degil: "Bu satırda çakışma yok.",
+  numara_baska_kayitta: "Bu numara başka bir kayıtta kullanılmış; değişiklik yazılamadı. Vazgeçip yeniden ekleyin.",
+  cakisma_baska_hucre: "Bu satır, aynı işlemdeki başka bir hücre yüzünden bekliyor.",
   onay_gerekli: "Onaylamak için bir kez daha basın.",
   yazilmayi_bekliyor: "Yazılmayı bekliyor.",
   pasif_kayit: "{kayitNo} pasif: önce etkin yapın.",

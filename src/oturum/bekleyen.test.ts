@@ -129,6 +129,22 @@ describe("keeping my value after a conflict", () => {
     expect(r).toMatchObject({ ok: true });
     if ("ok" in r) expect(r.plan.adimlar).toEqual([{ tur: "yaz", ref, hucreler: [{ alan: "durum", once: "Kapandı", sonra: "İstinaf" }] }]);
   });
+  it("keeps the whole original plan: cells without a conflict stay as they were", () => {
+    const uc: Plan = { ...plan(), adimlar: [{ tur: "yaz", ref, hucreler: [{ alan: "durum", once: "Derdest", sonra: "İstinaf" }] }, { tur: "yaz", ref: { ...ref, kayitNo: no("D-0002") }, hucreler: [{ alan: "durum", once: "A", sonra: "B" }] }, { tur: "yaz", ref: { ...ref, kayitNo: no("D-0003") }, hucreler: [{ alan: "durum", once: "C", sonra: "D" }, { alan: "esas", once: "", sonra: "2026/1" }] }] };
+    const r = benimkiniYazPlani({ ...oge(cakisma()), plan: uc }, "AY", "mac1", "k9", "x");
+    expect("ok" in r).toBe(true);
+    if ("ok" in r) {
+      expect(r.plan.adimlar).toHaveLength(3);
+      expect(r.plan.adimlar[0]).toEqual({ tur: "yaz", ref, hucreler: [{ alan: "durum", once: "Kapandı", sonra: "İstinaf" }] });
+      expect(r.plan.adimlar[1]).toEqual(uc.adimlar[1]);
+      expect(r.plan.adimlar[2]).toEqual(uc.adimlar[2]);
+    }
+  });
+  it("an id clash of a new record cannot be answered with my value: refused, the item stays", () => {
+    const ekle: Plan = { ...plan(), adimlar: [{ tur: "ekle", sekme: { dosya: ref.dosya, sekmeId: 11 }, kayitNo: no("G-0001-kk"), degerler: { kayit: "G-0001-kk" } }] };
+    const c: Yanit = { durum: "cakisma", komutId: "k1", cakismalar: [{ ref: { ...ref, kayitNo: no("G-0001-kk") }, alan: "kayit", tablodaki: "G-0001-kk", benimki: "G-0001-kk" }] };
+    expect(benimkiniYazPlani(ogeYap(ekle, c, undefined, "mac1", SIMDI) ?? undefined, "AY", "mac1", "k9", "x")).toEqual({ kod: "numara_baska_kayitta" });
+  });
   it("is refused for another person's item, a missing item and an item with no conflict", () => {
     expect(benimkiniYazPlani(oge(cakisma()), "SK", "mac1", "k9", "x")).toEqual({ kod: "baskasinin" });
     expect(benimkiniYazPlani(undefined, "AY", "mac1", "k9", "x")).toEqual({ kod: "kayit_yok" });
@@ -191,5 +207,13 @@ describe("the store", () => {
     const b = bekleyenKur(d, "mac1");
     await b.sil("yok");
     expect(b.liste()).toEqual([]);
+  });
+});
+
+describe("the reason on each cell row", () => {
+  it("a conflict item names the conflict only on the cell that conflicts; the others say they wait for it", () => {
+    const iki: Plan = { ...plan(), adimlar: [{ tur: "yaz", ref, hucreler: [{ alan: "durum", once: "Derdest", sonra: "İstinaf" }, { alan: "esas", once: "", sonra: "2026/1" }] }] };
+    const s = bekleyenListesi([{ ...oge(cakisma()), plan: iki }], "AY", "mac1", SIMDI);
+    expect(s.map((x) => [x.alan, x.nedenMetni])).toEqual([["durum", "Bu hücre siz okuduktan sonra değişti."], ["esas", "Bu satır, aynı işlemdeki başka bir hücre yüzünden bekliyor."]]);
   });
 });

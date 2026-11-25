@@ -565,6 +565,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           simdi: k.simdi,
           pasif: () => d.pasifler,
           cihazEki: () => cihazEki(cihaz),
+          rezerve: () => bekleyen.liste().flatMap((o) => o.plan.adimlar.flatMap((a) => (a.tur === "ekle" ? [String(a.kayitNo)] : []))),
           calistir,
         },
         ad,

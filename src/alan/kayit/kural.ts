@@ -1,4 +1,4 @@
-import type { KayitNo } from "../../cekirdek/kayit";
+import { sonrakiNumara, type KayitNo } from "../../cekirdek/kayit";
 import { bugun, tarihOku } from "../../cekirdek/tarih";
 import type { DosyaKaydi, KayitDeposu } from "./tipler";
 
@@ -8,8 +8,6 @@ const SAAT = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
   hourCycle: "h23",
 });
-
-const NO = /^([A-Za-z]+)-(\d+)(?:-([A-Za-z0-9]+))?$/;
 
 export function kayitNo(s: string): KayitNo {
   return s as KayitNo;
@@ -117,8 +115,6 @@ export function durumKat(durum: string | null | undefined): DurumKat {
  */
 export function siradakiNo(store: KayitDeposu, onek: string): KayitNo {
   const hedef = onek.toUpperCase();
-  const etiket = store.cihaz;
-  let max = store.tavan?.[hedef] ?? 0;
   const havuz = [
     ...store.gorevler.map((g) => g.kayitNo),
     ...store.notlar.map((n) => n.kayitNo),
@@ -127,12 +123,5 @@ export function siradakiNo(store: KayitDeposu, onek: string): KayitNo {
     ...(store.emekli ?? []),
     ...(store.ayrilmis ?? []),
   ];
-  for (const id of havuz) {
-    const m = NO.exec(String(id).trim());
-    if (!m || (m[1] ?? "").toUpperCase() !== hedef) continue;
-    if ((m[3] ?? "").toLowerCase() !== etiket.toLowerCase()) continue;
-    const n = Number(m[2]);
-    if (Number.isFinite(n)) max = Math.max(max, n);
-  }
-  return kayitNo(`${hedef}-${String(max + 1).padStart(4, "0")}-${etiket}`);
+  return kayitNo(sonrakiNumara(havuz.map(String), hedef, store.cihaz, store.tavan?.[hedef] ?? 0));
 }

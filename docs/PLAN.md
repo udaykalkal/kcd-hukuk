@@ -951,6 +951,14 @@ when all eight have an answer and what was found is fixed or listed:
         to the model; who may see Gelir stays as it is today. Sums are checked against the tables in tests (the
         same totals the import's checks use).
       - Tahsilat, Anlaşmalar, Masraf, Eşleşmemiş stay as the working tabs for entering and correcting rows.
+      **Layout decided 25.11.2026** (owner: "for gelir I should get it under gelir and for masraf under masraf …
+      don't give me a table, give me a button with a notification so I can open the pop-up … also dashboard views
+      there"): tabs Özet | Gelir | Masraf | Anlaşmalar | Müvekkile göre; no separate Eşleşmemiş tab. Each of Gelir and
+      Masraf has its own dashboard strip on top and an "Eşleşmemiş" button with a count badge that opens the list in a
+      pop-up (tie, new müvekkil, undo inside it). Dosya without müvekkil: the same button on the Dosyalar list.
+      First dashboards (Özet, Müvekkile göre, Müvekkil Mali tab) published 25.11.2026; this layout is in work.
+      Found on the walk and fixed the same day: a change that waited for the per-minute limit could be dropped by
+      "Benimkini yaz" (activity-line number taken meanwhile) — `faz5/bekleyen-kayip`.
 
 - [ ] **5.9 Hesaplamalar, rebuilt** (owner, 24.11.2026: "not good, not detailed, and they should be"). Design in
       `docs/KURULUM-VE-BAKIM.md` §4i E. One page per calculation; every result shows its steps line by line, the rate
