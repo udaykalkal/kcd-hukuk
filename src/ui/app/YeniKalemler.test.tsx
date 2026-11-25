@@ -231,19 +231,32 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
 });
 
 describe("Yeni: the three rows, the last kind, the notice after saving", () => {
-  it("the kinds sit in three labelled rows: Takvim, Para, Kayıt", async () => {
+  it("the kinds sit under three tabs: Takvim, Para, Kayıt", async () => {
     const t = await hazir();
     ac(t, "");
-    const ad = (g: string) => within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
+    const ad = (g: string) => {
+      fireEvent.click(screen.getByRole("tab", { name: g }));
+      return within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
+    };
     expect(ad("Takvim")).toEqual(["Duruşma", "Süre", "Görev", "Toplantı"]);
     expect(ad("Para")).toEqual(["Tahsilat", "Masraf"]);
     expect(ad("Kayıt")).toEqual(["Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
+  });
+
+  it("choosing another tab chooses that group's first kind, and the tab follows the kind chosen", async () => {
+    const t = await hazir();
+    ac(t, "Görev");
+    expect(screen.getByRole("tab", { name: "Takvim" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
+    expect(screen.getByRole("button", { name: "Tahsilat" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("form", { name: "Tahsilat ekle" })).toBeTruthy();
   });
 
   it("remembers the last kind per person on this device", async () => {
     const t = await hazir();
     ac(t, "");
     expect(screen.getByText("Ne eklemek istediğinizi yukarıdan seçin.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Para" }));
     fireEvent.click(screen.getByRole("button", { name: "Masraf" }));
     cleanup();
     ac(t, "");
