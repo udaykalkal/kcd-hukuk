@@ -3,9 +3,11 @@ export { AracDepoBaglami, Kart, SAYFA_BOYU, SayfaliListe, Sekmeler, useKalici, t
 export { Cubuklar, DIGER_ID, type CubukVeri } from "./Cubuklar";
 export { BosDurum, Dugme, Galeri, HataKutu, Sayac } from "./parcalar";
 export { Pencere, type PencereBoyutu } from "./Pencere";
+export { Anahtar } from "./Anahtar";
 export { Ayirici, useBolme, type Bolme } from "./Ayirici";
-export { YanPanel } from "./YanPanel";
+export { useYanYana, YanPanel } from "./YanPanel";
 export { Tablo, type TabloSutun } from "./Tablo";
+export { Bolum, BolumBos } from "./Bolum";
 export { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "./Liste";
 export { RakamKarti, RakamKutusu } from "./RakamKarti";
 export { useYogunluk } from "./yogunluk";

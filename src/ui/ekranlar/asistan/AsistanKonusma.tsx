@@ -8,7 +8,8 @@ import { denemeSor } from "../../../servis/deneme";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
-import { useOturum } from "../../kancalar";
+import { useOturum, useYonetici } from "../../kancalar";
+import { grupAdresi } from "../ayarlar/gruplar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { YanitMetni } from "./YanitMetni";
 import { anahtarOku, type Giris } from "../ayarlar/tercih";
@@ -104,6 +105,7 @@ export function AsistanKonusma({
     return () => clearInterval(t);
   }, [gonderiliyor]);
   const oturum = useOturum();
+  const yonetici = useYonetici();
   const deneme = giris === "deneme";
   const modelli = oturum.modelli;
   const belgeli = oturum.belgeli;
@@ -345,7 +347,11 @@ export function AsistanKonusma({
     if (!modelli) {
       return (
         <div className="ag-kok">
-          <p className="ag-yok">Model anahtarı yok. Ayarlar › Asistan’dan bir anahtar ekleyin. <a href="#ayarlar">Ayarlar</a></p>
+          {yonetici ? (
+            <p className="ag-yok">Asistan için <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a>’dan model seçin</p>
+          ) : (
+            <p className="ag-yok">Asistan henüz hazır değil.</p>
+          )}
         </div>
       );
     }

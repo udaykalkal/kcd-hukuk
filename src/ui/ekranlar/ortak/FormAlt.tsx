@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Anahtar } from "../../ds";
 
 /** What a form tells the window that holds it after a save: the command's activity line ("Görev eklendi · G-0123"). */
 export interface YeniBitti {
@@ -22,9 +23,7 @@ export function FormAlt({ dugme, mesgul, devre = false, onKapat, ardisik, onArdi
       <button type="submit" className="btn primary" disabled={mesgul || devre} title={devre ? ipucu : undefined}>{dugme}</button>
       <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       {onArdisik ? (
-        <label className="yn-bir-daha">
-          <input type="checkbox" checked={ardisik === true} onChange={(e) => onArdisik(e.target.checked)} /> Kaydedince bir tane daha ekle
-        </label>
+        <div className="yn-bir-daha"><Anahtar etiket="Kaydedince bir tane daha ekle" acik={ardisik === true} onDegis={onArdisik} /></div>
       ) : null}
     </div>
   );

@@ -116,12 +116,12 @@
 
 /* the phone's "Daha" sheet: an inset-grouped list above the bar */
 .daha-ortu { align-items: end; padding: 0 0 88px; background: var(--scrim); z-index: 60; }
-.daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 0; overflow: hidden; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
-.daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 16px; border-radius: 0; color: var(--ink); text-decoration: none; }
-.daha-sayfa .mi + .mi { box-shadow: inset 52px var(--hair) 0 -0px var(--glass), inset 0 var(--hair) 0 var(--line); }
-.daha-sayfa .mi:hover { background: var(--hover); text-decoration: none; opacity: 1; }
+.daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; overflow: hidden; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
+.daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+.daha-sayfa .mi:hover { background: var(--accent-solid); color: var(--on-accent); text-decoration: none; opacity: 1; }
 .daha-sayfa .mi[aria-current="page"] { color: var(--accent); }
 .daha-sayfa .mi .ic { color: var(--accent); }
+.daha-sayfa .mi:hover .ic { color: inherit; }
 @media (min-width: 600px) { .daha-ortu { display: none; } }
 
 /* Apple-style: the chosen place shows a filled glyph */

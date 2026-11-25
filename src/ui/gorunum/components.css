@@ -48,7 +48,7 @@
 .chip.plain { background: transparent; }
 button.chip { cursor: pointer; }
 button.chip:hover { background: var(--fill-hover); }
-.chip.lg[aria-pressed="true"]:not(.tkv-tur-cip), .chip.toggle.accent[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
+.chip.lg[aria-pressed="true"], .chip.toggle.accent[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
 button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.chip.accent:hover { filter: brightness(.97); }
 .chip.toggle[aria-pressed="false"] { background: transparent; color: var(--ink-3); }
 .chip.toggle[aria-pressed="false"] .dot { opacity: .4; }
@@ -132,21 +132,35 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 :where(select), .select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 14px) 50%, calc(100% - 10px) 50%; background-size: 4px 4px; background-repeat: no-repeat; }
 /* the one size variant: a drop-down in a toolbar sizes to its text */
 .select.sm { width: auto; }
-/* check boxes and radio buttons take the look's accent */
-input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
+/* radio buttons and sliders take the look's accent */
+input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
+/* a check box (a choice in a list) is Apple's round check: a hairline ring, the accent filled with a white tick when chosen */
+input[type="checkbox"]:not([role="switch"]) { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); display: inline-grid; place-content: center; vertical-align: middle; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
+input[type="checkbox"]:not([role="switch"]):hover { border-color: var(--ink-3); }
+input[type="checkbox"]:not([role="switch"]):checked, input[type="checkbox"]:not([role="switch"]):indeterminate { background: var(--accent-solid); border-color: var(--accent-solid); }
+input[type="checkbox"]:not([role="switch"]):checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg) translate(1px, -1px); }
+input[type="checkbox"]:not([role="switch"]):indeterminate::after { content: ""; width: 9px; height: 2px; background: var(--on-accent); }
+input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not-allowed; }
+/* the Apple switch (kit part Anahtar): the text at the left, the switch at the right */
+.anahtar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 28px; cursor: pointer; font-size: var(--fs-14); color: var(--ink); }
+.anahtar.devre { opacity: .45; cursor: not-allowed; }
+.anahtar .metin { display: grid; gap: 2px; }
+.anahtar .acik { color: var(--ink-2); font-size: var(--fs-13); }
+.anahtar input[role="switch"] { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px; background: var(--switch-off); cursor: inherit; transition: background var(--t-mid) var(--ease); }
+.anahtar input[role="switch"]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--knob); box-shadow: var(--lift); transition: transform var(--t-mid) var(--ease); }
+.anahtar input[role="switch"]:checked { background: var(--switch-on); }
+.anahtar input[role="switch"]:checked::after { transform: translateX(16px); }
+@media (max-width: 599px) {
+  .anahtar { min-height: var(--h-touch); }
+  .anahtar input[role="switch"] { width: 51px; height: 31px; }
+  .anahtar input[role="switch"]::after { width: 27px; height: 27px; }
+  .anahtar input[role="switch"]:checked::after { transform: translateX(20px); }
+}
 .textarea { height: auto; min-height: 84px; padding: 8px 10px; resize: vertical; line-height: var(--lh); }
 .input-icon { position: relative; display: flex; align-items: center; }
 .input-icon > .ic { position: absolute; left: 10px; color: var(--ink-3); pointer-events: none; }
 .input-icon > .input { padding-left: 32px; }
 .input-icon > .kbd { position: absolute; right: 8px; pointer-events: none; }
-.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 24px; }
-.check input { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border-radius: var(--r-sm); border: 1.5px solid var(--line-strong); background: var(--surface); flex: none; display: grid; place-content: center; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
-.check input:hover { border-color: var(--ink-3); }
-.check input:checked { background: var(--accent); border-color: var(--accent); }
-.check input:checked::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg) translate(1px, -1px); }
-.check input:indeterminate { background: var(--accent); border-color: var(--accent); }
-.check input:indeterminate::after { content: ""; width: 8px; height: 2px; background: var(--on-accent); }
-.check input:focus-visible { box-shadow: var(--focus); }
 
 /* segmented */
 .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-ctl); background: var(--fill); min-height: var(--h-ctl); }
@@ -248,21 +262,22 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 /* ---------- popover / menu ---------- */
 .pop {
   position: fixed; z-index: 80; min-width: 200px; max-width: min(360px, calc(100vw - 16px)); background: var(--glass);
-  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
-  border: var(--hair) solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); padding: var(--s-1);
-  opacity: 0; transform: translateY(-4px); transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  border: var(--hair) solid var(--line); border-radius: var(--r-menu); box-shadow: var(--shadow-overlay); padding: 6px;
+  opacity: 0; transform: translateY(-4px) scale(.97); transform-origin: top right; transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
 }
 .pop.open { opacity: 1; transform: none; }
 .menu { display: flex; flex-direction: column; }
-.mi { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-14); text-align: left; width: 100%; white-space: nowrap; }
-.mi:hover, .mi:focus-visible { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.mi { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border: 0; background: none; border-radius: 8px; color: var(--ink); font-size: var(--fs-14); text-align: left; width: 100%; white-space: nowrap; }
+@media (max-width: 599px) { .pop .mi { min-height: var(--h-touch); } }
+.mi:hover, .mi:focus-visible { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
 .mi .ic { color: var(--ink-2); }
 .mi:hover .ic, .mi:focus-visible .ic, .mi:hover .hint, .mi:focus-visible .hint { color: inherit; }
 .mi .hint { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); padding-left: var(--s-4); }
 .mi.danger, .mi.danger .ic { color: var(--bad); }
 .mi.danger:hover, .mi.danger:focus-visible { background: var(--bad); color: var(--on-accent); }
 .mi.danger:hover .ic, .mi.danger:focus-visible .ic { color: inherit; }
-.mi[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border-left: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: rotate(-45deg) translateY(-2px); }
+.mi[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-2px); }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
 
 /* ---------- toast (the answer to a command: done, waiting, refused; with Geri al) ---------- */

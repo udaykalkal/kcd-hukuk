@@ -3,9 +3,8 @@
  * Spacing from the 8-pt tokens (--s-*), one type scale (--fs-*), numbers in tabular figures, amounts never wrap.
  * Breakpoints 900 and 600: below 900 the strip has three cards a row, below 600 two, and the tables turn into two-line rows.
  */
-.muv-page .dosya-in { max-width: 1320px; margin: 0 auto; width: 100%; box-sizing: border-box; }
-.muv-page .tabs { margin-top: var(--s-5); }
-.muv-page .tab-body { padding-top: var(--s-4); }
+.muv-page .dosya-in { max-width: 1320px; }
+.muv-page .muv-uyari { margin: 0; }
 .muv-page .lc { margin-bottom: var(--s-3); }
 
 /* ---------- header ---------- */
@@ -28,7 +27,7 @@
 .mali-eksi .muv-para small { color: inherit; opacity: .7; }
 
 /* ---------- the strip: five equal cards ---------- */
-.muv-serit { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); margin-top: var(--s-4); }
+.muv-serit { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); }
 .muv-kart { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-3) var(--s-4); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .muv-kart:hover { border-color: var(--line-strong); background: var(--hover); }
 .muv-kart:focus-visible { outline: none; box-shadow: var(--focus); }
@@ -51,29 +50,12 @@
 .muv-bos { margin: 0; color: var(--ink-3); font-size: var(--fs-13); }
 .muv-bos-kutu { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: var(--s-4) 0; }
 .muv-bos-kutu p { margin: 0; color: var(--ink-2); }
-.muv-alt-baslik { margin: var(--s-5) 0 var(--s-2); }
 
 /* ---------- Genel ---------- */
 .muv-genel { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 .muv-kolon { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.muv-yak, .muv-hareket { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
-.muv-yak-satir { display: grid; grid-template-columns: 7.5rem auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 40px; border-top: var(--hair) solid var(--line); }
-.muv-yak-satir:first-child, .muv-hareket-satir:first-child { border-top: 0; }
-.muv-yak-tarih { white-space: nowrap; font-size: var(--fs-13); }
-.muv-yak-ne, .muv-hareket-metin { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muv-hareket-satir { display: grid; grid-template-columns: 5.5rem auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 36px; border-top: var(--hair) solid var(--line); }
-.muv-hareket-tarih { color: var(--ink-3); white-space: nowrap; }
-.muv-hareket-ne { color: var(--ink-2); white-space: nowrap; }
-.muv-dosyalar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.muv-dosya { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 48px; padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); color: inherit; text-decoration: none; }
-.muv-dosyalar li:first-child .muv-dosya { border-top: 0; }
-.muv-dosya:hover .muv-dosya-l1 { text-decoration: underline; }
-.muv-dosya:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
-.muv-dosya-ana { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.muv-dosya-l1 { font-weight: var(--w-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muv-dosya-l2 { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.muv-dosya-tarih { flex: none; white-space: nowrap; }
-.muv-satirlar { margin: var(--s-3) 0 0; }
+.muv-kolon > .lk + .lk { margin-top: 0; }
+.muv-satirlar { margin-top: 0; margin-bottom: 0; }
 .muv-satirlar > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); padding: var(--s-2) 0; border-top: var(--hair) solid var(--line); }
 .muv-satirlar dt { color: var(--ink-2); font-size: var(--fs-13); }
 .muv-satirlar dd { margin: 0; font-weight: var(--w-600); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -119,10 +101,6 @@
 
 /* phone: lists lose their side columns; a table row is two lines, title and meta at the left, the amount at the right; no sideways scroll */
 @media (max-width: 599px) {
-  .muv-yak-satir { grid-template-columns: 6.5rem auto minmax(0, 1fr); }
-  .muv-yak-dosya { display: none; }
-  .muv-hareket-satir { grid-template-columns: 5rem minmax(0, 1fr); }
-  .muv-hareket-ne { display: none; }
   .muv-tablo-sar { overflow-x: visible; }
   .muv-tablo thead { display: none; }
   .muv-tablo, .muv-tablo tbody, .muv-tablo tfoot { display: block; width: 100%; }

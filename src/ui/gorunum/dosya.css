@@ -1,20 +1,29 @@
-/* ===================== dosya page: the compact header (dyh-) and the stepper ===================== */
-.dosya-in.dyp { padding-top: 0; }
-.dyh-sabit { background: var(--canvas); margin: 0 calc(-1 * var(--s-6)); padding: var(--s-3) var(--s-6) 0; }
-.dyh-sabit .sekme-sar { margin-top: var(--s-2); }
+/* ===================== dosya and müvekkil pages: the page stack, the header (dyh-), the stepper, sections (bl-) ===================== */
+
+/* the page: one column, 24 px margin (16 on a phone), 16 px between the header, the tabs and every card, no empty bands */
+.dosya-in { display: flex; flex-direction: column; gap: var(--s-4); width: 100%; max-width: 1180px; margin: 0 auto; box-sizing: border-box; padding: var(--s-4) var(--page-x) var(--s-8); }
+.dosya-in > * { min-width: 0; }
+.tab-body { padding-top: 0; min-width: 0; }
+.dy-yigin { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.dy-yigin > .lk + .lk { margin-top: 0; }
+/* the tabs stay in view while the page scrolls */
+.dy-sekmeler { min-width: 0; }
 @media (min-width: 600px) and (min-height: 640px) {
-  .dyh-sabit { position: sticky; top: 0; z-index: 6; }
+  .dy-sekmeler { position: sticky; top: 0; z-index: 6; margin: 0 calc(-1 * var(--page-x)); padding: var(--s-1) var(--page-x); background: var(--canvas); }
 }
-.dyh { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
-.dyh-ust { display: flex; align-items: flex-start; gap: var(--s-3); }
-.dyh-ad { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+/* the header: parties as the title; the actions wrap under it when the width is short, nothing is cut */
+.dyh { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.dyh-kafa { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.dyh-ust { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-2) var(--s-3); }
+.dyh-ad { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dyh-geri { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; margin-left: -4px; color: var(--accent); font-size: var(--fs-14); }
 .dyh-geri .ic { width: 16px; height: 16px; stroke-width: 2.2; }
-.dyh-baslik { margin: 0; font-size: var(--fs-28); font-weight: var(--w-700); line-height: 1.15; letter-spacing: -.4px; overflow-wrap: anywhere; }
+.dyh-baslik { margin: 0; font-size: var(--fs-28); font-weight: var(--w-700); line-height: 1.15; letter-spacing: var(--ls-title); overflow-wrap: anywhere; }
 .dyh-baslik a { color: inherit; text-decoration: none; }
 .dyh-baslik a:hover { color: var(--accent); text-decoration: underline; }
-.dyh-alt { margin: 0; color: var(--ink-3); font-size: var(--fs-13); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dyh-araclar { display: flex; flex: none; align-items: center; gap: var(--s-2); padding-top: var(--s-1); }
+.dyh-alt { margin: 0; color: var(--ink-3); font-size: var(--fs-sub); overflow-wrap: anywhere; }
+.dyh-araclar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-left: auto; padding-top: var(--s-1); }
 .dyh-daha { border-radius: 50%; width: var(--h-ctl); background: var(--tint); color: var(--accent); }
 .dyh-olgu { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); color: var(--ink-3); font-size: var(--fs-13); }
 .dyh-olgu > span + span::before { content: "·"; margin-right: var(--s-2); }
@@ -23,47 +32,54 @@
 .dyh-kisi .av { width: 20px; height: 20px; font-size: 10px; }
 .dyh-not { margin: 0; }
 
-/* the next action: an inset card, a tile in the kind's colour, the words, then the action */
-.dyh-siradaki { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); margin-top: var(--s-1); background: var(--surface); border-radius: 12px; box-shadow: var(--card-shadow); }
-.dyh-simge { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--ton-deniz-fill); color: var(--on-fill); }
-.dyh-bekliyor .dyh-simge, .dyh-s-sonraki { background: var(--ton-gok-fill); }
-.dyh-s-sure { background: var(--ton-kiremit-fill); }
-.dyh-s-durusma { background: var(--ton-deniz-fill); }
-.dyh-metin { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.dyh-metin b { font-size: var(--fs-14); font-weight: var(--w-600); }
-.dyh-metin span { font-size: var(--fs-13); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the next action: one list card, one row (the kind's bar, the words, then the capsule or the action); the words wrap, never cut */
+.dyh-sira .ls-t, .dyh-sira .ls-a { white-space: normal; overflow-wrap: anywhere; }
 .dyh-siradaki .ke-eylem { margin-left: 0; }
-.dyh-siradaki .ke-sonuc { background: var(--accent); color: var(--on-accent); height: 28px; padding: 0 12px; font-size: var(--fs-13); font-weight: var(--w-600); border-radius: var(--r-pill); }
+.dyh-siradaki .ke-sonuc { background: var(--tint); color: var(--accent); height: 28px; padding: 0 12px; font-size: var(--fs-13); font-weight: var(--w-600); border-radius: var(--r-pill); }
 .dyh-siradaki .ke-takvim:not(.ke-takvim-hata) { display: none; }
 .dyh-siradaki .ke-menu { width: 28px; height: 28px; padding: 0; border-radius: 50%; background: var(--fill); color: var(--ink-3); }
 
-/* the stepper: small circles joined by a 2 px line; done = accent with a tick, current = accent ring, later = grey */
-.dyh .dy-asama { padding: var(--s-2) 0 var(--s-1); }
-.dyh .dy-adimlar { flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; align-items: flex-start; }
-.dyh .dy-adimlar::-webkit-scrollbar { display: none; }
-.dyh .dy-adim { flex: 1 0 72px; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: var(--fs-12); color: var(--ink-3); text-align: center; white-space: normal; }
+/* the stepper: a white card; small circles joined by a 2 px line; done = accent with a tick, current = accent ring, later = grey.
+   The steps share the width and their words wrap, so the last step is never cut */
+.dyh .dy-asama { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: var(--s-3) var(--s-2); }
+.dyh .dy-adimlar { flex-wrap: nowrap; gap: 0; align-items: flex-start; }
+.dyh .dy-adim { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: var(--fs-12); line-height: 1.25; color: var(--ink-3); text-align: center; white-space: normal; overflow-wrap: anywhere; padding: 0 2px; }
 .dyh .dy-adim + .dy-adim::before { content: ""; position: absolute; top: 9px; right: 50%; width: 100%; height: 2px; background: var(--fill); z-index: 0; }
 .dyh .dy-bitti + .dy-adim::before, .dyh .dy-bitti + .dy-simdi::before { background: var(--accent-fill); }
-.dyh .dy-nokta { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); box-shadow: 0 0 0 3px var(--canvas); }
+.dyh .dy-nokta { position: relative; z-index: 1; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); box-shadow: 0 0 0 3px var(--surface); }
 .dyh .dy-bitti .dy-nokta { background: var(--accent-fill); color: var(--on-fill); }
 .dyh .dy-bitti .dy-nokta .ic { stroke-width: 2.4; width: 12px; height: 12px; }
-.dyh .dy-simdi .dy-nokta { background: var(--canvas); box-shadow: inset 0 0 0 2px var(--accent-fill), 0 0 0 3px var(--canvas); }
+.dyh .dy-simdi .dy-nokta { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-fill), 0 0 0 3px var(--surface); }
 .dyh .dy-simdi { color: var(--ink); font-weight: var(--w-600); }
 .dyh .dy-simdi .dy-ad { background: none; padding: 0; color: var(--ink); }
 .dyh .dy-bitti { color: var(--ink-2); }
 .dyh .dy-asama-bos .dy-adim { opacity: .7; }
+.dyh .dy-asama-not { padding: var(--s-1) var(--s-2) 0; }
 
-/* the tabs row sits on the header's ground, the body below keeps the page's */
+/* a section of a record page (ds/Bolum.tsx): the list card with its buttons in the header; text and grey lines sit inset */
+.bl .lk-h { align-items: center; min-height: 44px; padding-bottom: var(--s-1); }
+.bl-e { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--s-2); }
+.bl-g { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--pad-card); min-width: 0; }
+.bl-g:has(> .lk-l:last-child) { padding-bottom: 0; }
+.bl-g > :not(.lk-l) { margin-left: var(--pad-row-x); margin-right: var(--pad-row-x); }
+.bl-g > .dy-bel { margin: 0; border-radius: 0; box-shadow: none; }
+.bl-g > .dy-bel .dy-bel-satir:first-child { border-top: var(--hair) solid var(--line); }
+.bl-g > .dy-bel-bos { margin: 0; }
+.bl-bos { margin: 0; color: var(--ink-3); font-size: var(--fs-14); }
+
 .dy-bilgi-sekme .insp-b { padding: 0; overflow: visible; }
 .dy-bilgi-sekme { max-width: 720px; }
 .dy-mali-bos { align-items: flex-start; text-align: left; }
 .dy-mali-bos p { font-weight: var(--w-500); color: var(--ink); }
 
 @media (max-width: 599px) {
-  .dyh-sabit { margin: 0 calc(-1 * var(--s-4)); padding: var(--s-3) var(--s-4) 0; }
-  .dyh-baslik { font-size: 34px; }
-  .dyh-ust { flex-wrap: wrap; }
-  .dyh-araclar { width: 100%; flex-wrap: wrap; }
-  .dyh-siradaki { flex-wrap: wrap; }
-  .dyh .dy-adim { flex-basis: 84px; }
+  /* the Drive link is also in the ⋯ menu; the header keeps one short row of buttons */
+  .dyh-drive { display: none; }
+  .dyh-araclar { margin-left: 0; justify-content: flex-start; }
+  .dyh .dy-adim { font-size: 11px; }
+  .bl .ls-a { white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* ---------- the Agent panel as a sheet when the window is narrow (ds/YanPanel.tsx) ---------- */
+.yan-sayfa .panel-h:not(:has(.seg)) { display: none; }
+.yan-sayfa .yan-icerik { padding: 0; }

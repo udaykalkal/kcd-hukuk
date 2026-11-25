@@ -13,11 +13,8 @@
 .yan-icerik { flex: 1; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .yan-kapat { position: absolute; top: 6px; right: 6px; z-index: 2; }
 .yan-serit { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; }
-@media (max-width: 899px) {
-  .splitter:has(+ .yan-panel) { display: none; }
-  .yan-panel, .yan-panel.kapali { width: 100% !important; border-left: 0; }
-  .yan-panel.kapali .yan-serit { flex-direction: row; justify-content: flex-start; padding: var(--s-2) var(--s-3); }
-}
+/* narrow: the panel is a sheet from the right (.sheet in components.css) holding the same content */
+.yan-sayfa { z-index: 70; }
 
 /* ---------- tables: resizable columns, column chooser ---------- */
 .tablo-kap { display: grid; gap: var(--s-2); min-width: 0; }

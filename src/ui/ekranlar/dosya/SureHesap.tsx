@@ -14,7 +14,7 @@ import {
   type TebligTuru,
 } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
-import { TarihAlani } from "../../ds";
+import { Anahtar, TarihAlani } from "../../ds";
 import type { KomutGirdi } from "../../../oturum/komutlar";
 
 export const TEBLIG: { id: TebligTuru; ad: string }[] = [
@@ -161,12 +161,8 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
         </>
       ) : null}
       <div className="dy-secenekler">
-        <label className="dy-onay" htmlFor={`${k}-ivedi`}>
-          <input id={`${k}-ivedi`} type="checkbox" checked={h.ivedi} onChange={(e) => h.setIvedi(e.target.checked)} /> Adli tatilde görülen iş
-        </label>
-        <label className="dy-onay" htmlFor={`${k}-tutuklu`}>
-          <input id={`${k}-tutuklu`} type="checkbox" checked={h.tutuklu} onChange={(e) => h.setTutuklu(e.target.checked)} /> Tutuklu
-        </label>
+        <Anahtar etiket="Adli tatilde görülen iş" acik={h.ivedi} onDegis={h.setIvedi} />
+        <Anahtar etiket="Tutuklu" acik={h.tutuklu} onDegis={h.setTutuklu} />
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { useKomut, useOturum } from "../../kancalar";
 import { kayitSatiri } from "../../kayitDurumu";
+import { Bolum, BolumBos, ListeSatiri } from "../../ds";
 import { trGun } from "../ortak/KayitKunyesi";
 import { GorevSatiri, NotSatiri } from "./IsSatirlari";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
@@ -60,17 +61,18 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
   void surum;
 
   return (
-    <div>
+    <div className="dy-yigin">
       {yazabilir ? null : <p role="status">{KAPALI}</p>}
-      <section aria-label="Görev">
-        <h3 className="card-t dy-alt-baslik">Görev</h3>
-        {okunanGorev.length === 0 && yerelG.length === 0 ? <p className="muted">Bu dosyada açık görev yok.</p> : null}
-        <ul className="rows">
-          {okunanGorev.map((s) => <GorevSatiri key={s.kayit} g={s} gun={gun} simdi={simdi} dosya={dosyaNo} />)}
-          {yerelG.map((s) => (
-            <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
-          ))}
-        </ul>
+      <Bolum baslik="Görev" etiket="Görev">
+        {okunanGorev.length === 0 && yerelG.length === 0 ? <BolumBos>Bu dosyada açık görev yok.</BolumBos> : null}
+        {okunanGorev.length === 0 && yerelG.length === 0 ? null : (
+          <ul className="lk-l">
+            {okunanGorev.map((s) => <GorevSatiri key={s.kayit} g={s} gun={gun} simdi={simdi} dosya={dosyaNo} />)}
+            {yerelG.map((s) => (
+              <ListeSatiri key={s.id} ton="tas" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
+            ))}
+          </ul>
+        )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-gorev">Görev</label>
           <input id="is-gorev" className="input" value={gorev} onChange={(e) => setGorev(e.target.value)} />
@@ -92,16 +94,17 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
             {yazabilir ? "Görevi ekle" : "Görevi tut"}
           </button>
         </div>
-      </section>
-      <section aria-label="Not">
-        <h3 className="card-t dy-alt-baslik">Not</h3>
-        {okunanNot.length === 0 && yerelN.length === 0 ? <p className="muted">Bu dosyada not yok.</p> : null}
-        <ul className="rows">
-          {okunanNot.map((s) => <NotSatiri key={s.kayit} n={s} dosya={dosyaNo} simdi={simdi} />)}
-          {yerelN.map((s) => (
-            <li key={s.id} className="row"><span>{s.metin}</span>{yazabilir ? null : <span className="small">{KAPALI}</span>}</li>
-          ))}
-        </ul>
+      </Bolum>
+      <Bolum baslik="Not" etiket="Not">
+        {okunanNot.length === 0 && yerelN.length === 0 ? <BolumBos>Bu dosyada not yok.</BolumBos> : null}
+        {okunanNot.length === 0 && yerelN.length === 0 ? null : (
+          <ul className="lk-l">
+            {okunanNot.map((s) => <NotSatiri key={s.kayit} n={s} dosya={dosyaNo} simdi={simdi} />)}
+            {yerelN.map((s) => (
+              <ListeSatiri key={s.id} ton="tas" baslik={s.metin} alt={yazabilir ? undefined : KAPALI} />
+            ))}
+          </ul>
+        )}
         <div className="dy-is-ekle">
           <label className="sr-only" htmlFor="is-not">Not</label>
           <input id="is-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
@@ -123,7 +126,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
             {yazabilir ? "Notu ekle" : "Notu tut"}
           </button>
         </div>
-      </section>
+      </Bolum>
     </div>
   );
 }

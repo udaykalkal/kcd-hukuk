@@ -5,6 +5,7 @@ import { gunYaz } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
 import { useKomut, useOturum } from "../../kancalar";
+import { Bolum, BolumBos } from "../../ds";
 
 interface Red {
   kod: HataKodu;
@@ -102,16 +103,18 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
   const agentVar = modelli && yazabilir;
 
   return (
-    <section className="card dy-ozet" aria-label="Dava özeti">
-      <div className="card-h">
-        <h3 className="card-t">Dava özeti</h3>
-        <span className="grow" />
-        {!duzen && !yaziyor && agentVar ? (
-          <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
-        ) : null}
-        {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>Düzenle</button> : null}
-      </div>
-      <div className="card-b">
+    <Bolum
+      baslik="Dava özeti"
+      etiket="Dava özeti"
+      eylemler={
+        <>
+          {!duzen && !yaziyor && agentVar ? (
+            <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
+          ) : null}
+          {!duzen && !yaziyor && yazabilir ? <button type="button" className="btn sm" onClick={ac}>Düzenle</button> : null}
+        </>
+      }
+    >
         {yaziyor ? (
           <div className="dy-akan">
             {akan ? <p className="dy-ozet-metin muted">{akan}</p> : null}
@@ -144,11 +147,10 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
             {mevcut.duzenleyen || mevcut.tarih ? <p className="small muted dy-imza">{[mevcut.duzenleyen, mevcut.tarih].filter(Boolean).join(" · ")}</p> : null}
           </>
         ) : (
-          <p className="muted">Bu dosya için özet yazılmadı.</p>
+          <BolumBos>Bu dosya için özet yazılmadı.</BolumBos>
         )}
         {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
         {red ? <p role="alert" className="small dy-hata">{hataMetni(red.kod, red.p)}</p> : null}
-      </div>
-    </section>
+    </Bolum>
   );
 }

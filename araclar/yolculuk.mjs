@@ -331,7 +331,7 @@ const YOLCULUKLAR = [
     },
   },
   {
-    ad: "Takvim: yeni duruşma tabloya ve takvime gider, çip eşit der, hafta sonu onay ister",
+    ad: "Takvim: yeni duruşma tabloya ve takvime gider, takvim uyarısı çıkmaz, hafta sonu onay ister",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
       await baglanVeKisi(sayfa);
@@ -351,9 +351,11 @@ const YOLCULUKLAR = [
       };
       const f = await form();
       await f.getByRole("button", { name: "Duruşmayı kaydet" }).click();
-      await sayfa.getByText("Google Takvim ile eşit").waitFor();
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
+      await bildirim.getByText(/Duruşma eklendi/).waitFor();
       bekle(((await bildirim.textContent()) ?? "").includes("Duruşma eklendi"), "Duruşma eklendi demeli");
+      // the calendars are equal: the page shows no warning line
+      bekle((await sayfa.getByText(/Takvim'e ulaşılamıyor/).count()) === 0, "eşitken takvim uyarısı çıkmamalı");
       // the same day and hour again for the same dosya is refused in plain words
       const g = await form();
       await g.getByRole("button", { name: "Duruşmayı kaydet" }).click();

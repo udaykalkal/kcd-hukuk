@@ -1,4 +1,0 @@
-/* U1–U6 (docs/PLAN.md Phase 5U): the parts the data rules need. Tokens only. */
-
-/* U2: a hearing whose hour has passed and waits for its result: the warn tone, never the danger red */
-.dl2-s-bekliyor { color: var(--warn); font-weight: var(--w-600); }

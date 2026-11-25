@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Ayirici, useBolme } from "./Ayirici";
 import { Pencere } from "./Pencere";
 import { Tablo } from "./Tablo";
@@ -68,6 +68,30 @@ describe("Ayirici", () => {
     expect(boy()).toBe(640);
     fireEvent.doubleClick(s);
     expect(boy()).toBe(360);
+  });
+});
+
+describe("YanPanel on a narrow window", () => {
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("is not drawn beside the page, and opens as a sheet that Escape and Kapat close", () => {
+    let kapandi = 0;
+    const { rerender } = render(<YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" onKapat={() => kapandi++}><p>İçerik</p></YanPanel>);
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.queryByText("İçerik")).toBeNull();
+    rerender(<YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" acik onKapat={() => kapandi++}><p>İçerik</p></YanPanel>);
+    const sayfa = screen.getByRole("dialog", { name: "Dosya paneli" });
+    expect(sayfa.textContent).toContain("İçerik");
+    expect(screen.queryByRole("separator")).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(kapandi).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Kapat" }));
+    expect(kapandi).toBe(2);
   });
 });
 

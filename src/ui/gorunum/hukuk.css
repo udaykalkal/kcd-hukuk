@@ -41,7 +41,8 @@
 .hk-gun { display: flex; gap: var(--s-2); align-items: center; }
 .hk-gun .input { flex: 1 1 auto; min-width: 11ch; }
 .field:has(> .hk-gun) { grid-column: span 2; }
-.hk-secenek { display: grid; gap: var(--s-2); }
+.hk-secenek { display: grid; gap: var(--s-2); grid-column: 1 / -1; }
+.hk-secenek .anahtar { width: 100%; font-size: var(--fs-14); font-weight: var(--w-400); color: var(--ink); }
 
 /* Resmî tablolar: one row per table */
 .hk-tablo-liste { display: grid; margin-top: var(--s-3); border-top: var(--hair) solid var(--line); }

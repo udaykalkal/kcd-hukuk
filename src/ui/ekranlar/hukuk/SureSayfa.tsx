@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { type Birim, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { gunEkle } from "../../../cekirdek/sure";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
+import { Anahtar } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { DosyayaKaydet } from "./DosyayaKaydet";
@@ -125,8 +126,8 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
                 </>
               ) : null}
               <div className="field hk-secenek">
-                <label className="dy-onay" htmlFor="sh-ivedi"><input id="sh-ivedi" type="checkbox" checked={ivedi} onChange={(e) => degis(() => setIvedi(e.target.checked))} /> Adli tatilde görülen iş</label>
-                <label className="dy-onay" htmlFor="sh-tutuklu"><input id="sh-tutuklu" type="checkbox" checked={tutuklu} onChange={(e) => degis(() => setTutuklu(e.target.checked))} /> Tutuklu</label>
+                <Anahtar etiket="Adli tatilde görülen iş" acik={ivedi} onDegis={(v) => degis(() => setIvedi(v))} />
+                <Anahtar etiket="Tutuklu" acik={tutuklu} onDegis={(v) => degis(() => setTutuklu(v))} />
               </div>
             </div>
           </div>

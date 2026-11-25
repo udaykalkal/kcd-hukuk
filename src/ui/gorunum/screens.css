@@ -18,17 +18,10 @@
 
 /* ---------- DOSYA ---------- */
 .dosya-main { container-type: inline-size; }
-.dosya-in { padding: var(--s-5) var(--s-6) var(--s-8); max-width: 1180px; }
-.dh-row { display: flex; align-items: flex-start; gap: var(--s-3); }
-.dh { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.dh-title { font-size: var(--fs-28); font-weight: var(--w-700); line-height: 1.15; letter-spacing: -.4px; }   /* a large title, bold, in the system font */
-.dh-tools { display: flex; gap: var(--s-2); flex: none; }
 .status { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin: var(--s-4) 0 var(--s-2); padding: 10px 12px 10px 14px; border: 0; border-radius: var(--r-card); background: var(--raised); }
 .status .steps { flex: 1; min-width: 240px; }
 .status.compact { flex-direction: column; align-items: stretch; gap: var(--s-2); margin: 0; }
 .status.compact .steps { min-width: 0; }
-.tab-body { padding-top: var(--s-4); }
-.nx-list .row .when { width: 112px; }
 .bel-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); flex-wrap: wrap; }
 .bel-head > a { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); }
 .mali-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
@@ -92,9 +85,6 @@
 /* ---------- MÜVEKKİL ---------- */
 
 /* ---------- TAKVİM ---------- */
-.tk-head { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
-.tk-nav { display: flex; align-items: center; gap: 6px; }
-.tk-range { font-weight: var(--w-600); font-size: var(--fs-14); margin-left: 6px; min-width: 150px; }
 .week { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: var(--s-3); }
 .day { background: var(--surface); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); padding: 10px 10px 12px; min-height: 180px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .day.today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -188,18 +178,9 @@
   .topbar h1:not(:has(.crumb)) { font-size: var(--fs-28); font-weight: var(--w-600); letter-spacing: -0.02em; }
   .page-h h2 { font-size: var(--fs-20); }
   #dl-split { display: none !important; }
-  .dosya-in { padding: var(--s-4) var(--s-4) var(--s-8); }
-  .dh-title { font-size: 34px; }
-  .dh-row { flex-wrap: wrap; }
   .status { padding: 10px; }
-  .nx-list .row .when { width: 84px; }
-  .row.nx { flex-wrap: wrap; }
-  .row.nx .end { width: 100%; justify-content: flex-end; }
-  .row.nx .main { flex-basis: calc(100% - 120px); }
   .week { grid-template-columns: 1fr; }
   .day { min-height: 0; }
-  .tk-head .grow { display: none; }
-  .tk-range { min-width: 0; font-size: var(--fs-14); }
   .mc { min-height: 64px; padding: 3px; }
   .strip { gap: 2px; }
   .sh-form, .sh-form.four { grid-template-columns: minmax(0, 1fr); }
@@ -207,7 +188,6 @@
   .bw-h { flex-wrap: wrap; }
   .bw-acts { width: 100%; }
   .kv { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
-  .muv-page .dh-tools { width: 100%; }
 }
 
 /* ---------- fixes after first review ---------- */
@@ -221,22 +201,12 @@
 
 .status.compact .steps { flex: none; }
 .status.compact { flex-wrap: nowrap; min-width: 0; } .status.compact .steps { max-width: 100%; }
-@media (max-width: 599px) {
-  .row.nx { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
-  .row.nx .when { grid-column: 2; grid-row: 1; width: auto; }
-  .row.nx .main { grid-column: 2 / 4; grid-row: 2; }
-  .row.nx .end { grid-column: 3; grid-row: 1; width: auto; }
-}
 /* tablet: secondary panes float over the content instead of squeezing it */
 @media (min-width: 600px) and (max-width: 1199px) {
-  /* the dosya page's own panel is not here: it drops below the main column (see "dosya: content + inspector") */
   #dock-split, #dl-split { display: none !important; }
 }
 
 /* ===================== dosya: content + inspector ===================== */
-.next-card { margin-top: var(--s-3); }
-.next-card .card-b { padding-top: 0; }
-.dosya-in > .tabs { margin-top: var(--s-5); }
 .insp { border-left: 0; background: var(--surface); }
 .insp .panel-h .seg { flex: none; }
 .insp-b { gap: var(--s-5); }
@@ -380,9 +350,6 @@
 .dl2-cipler::-webkit-scrollbar { display: none; }
 .dl2-cip, .dl2-hepsini { flex: none; }
 .dl2-hepsini { white-space: nowrap; }
-.dl2-s-acil { color: var(--ton-kiremit); font-weight: var(--w-600); }
-.dl2-s-yakin { color: var(--ton-kum); font-weight: var(--w-600); }
-.dl2-s-gecmis { color: var(--bad); font-weight: var(--w-600); }
 .dl2-d-deniz { background: var(--ton-deniz-fill); }
 .dl2-d-gok { background: var(--ton-gok-fill); }
 .dl2-d-kum { background: var(--ton-kum-fill); }
@@ -525,8 +492,6 @@
 .dy-simdi .dy-ad { background: var(--accent-wash); color: var(--accent); padding: 3px 8px; border-radius: var(--r-pill); }
 .dy-asama-not { color: var(--ink-3); }
 
-.dy-ozet { margin-top: var(--s-4); }
-.dy-sira-kart { margin-bottom: var(--s-4); }
 .dy-ozet-metin { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .dy-imza { margin: var(--s-2) 0 0; }
 .dy-not { margin: var(--s-2) 0 0; color: var(--ink-2); }
@@ -549,12 +514,9 @@
 .dy-bel-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dy-bel-not { flex: none; color: var(--ink-3); font-size: var(--fs-13); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dy-bel-bos { padding: var(--s-4); margin: 0; }
-.dy-alt-baslik { margin: var(--s-5) 0 var(--s-2); }
 /* İş tab: a row is the title with a muted line under it; the quick-add is one line */
-.dy-is-ana { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.dy-is-meta { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .dy-is-gec { color: var(--bad); }
-.dy-is-ekle { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.dy-is-ekle { display: flex; align-items: center; gap: var(--s-2); }
 .dy-is-ekle .input { flex: 1 1 auto; width: auto; }
 .dy-is-ekle .btn { flex: none; }
 
@@ -567,14 +529,9 @@
 .dy-alan { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; font-size: var(--fs-13); color: var(--ink-2); }
 .dy-alan .input, .dy-alan .select { width: 100%; }
 .dy-secenekler { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4); }
-.dy-onay { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-14); color: var(--ink); }
+.dy-secenekler .anahtar { flex: 1 1 220px; }
 .dy-form-alt { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
 
-/* below about 1100 px two columns no longer fit: the panel (Bilgiler / Agent / Belge) drops under the main column, full width, not floating */
-@media (max-width: 1199px) {
-  .dosya-split { flex-direction: column; height: auto; overflow-y: auto; }
-  .dosya-split > .pane { overflow: visible; flex: none; }
-}
 @media (max-width: 599px) {
   .dy-bel-not { display: none; }
 }
@@ -610,12 +567,6 @@
 .ag-alt .composer-b { flex-wrap: wrap; }
 .ag-yok { margin: 0; padding: var(--s-4); color: var(--ink-2); }
 .ag-yok a { text-decoration: underline; }
-@media (max-width: 599px) {
-  .ag-sar { flex: none; }
-  .ag-kok { flex: none; }
-  .ag-ust { max-height: none; }
-  .ag-msgs { overflow: visible; }
-}
 
 /* Ayarlar › Anahtarlar */
 .an-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; display: inline-block; }
@@ -743,7 +694,7 @@
 .yn-secici { padding: var(--s-4) var(--s-5) 0; }
 .pencere-g > p.yn-son { padding: var(--s-3) var(--s-5) 0; }
 .yn-hesap { display: flex; justify-content: flex-start; margin-top: var(--s-2); }
-.scrim .btn-row > label.yn-bir-daha.yn-bir-daha { margin: 0 auto 0 0; font-size: var(--fs-13); color: var(--ink-2); }
+.scrim .btn-row > .yn-bir-daha { margin: 0 auto 0 0; }
 .ks { display: flex; flex-direction: column; gap: 6px; }
 .ks > label { margin: 0; font-size: var(--fs-13); font-weight: var(--w-500); color: var(--ink-2); }
 .ks-liste { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); }
@@ -765,7 +716,6 @@
 .ke-yap, .ke-sonuc { white-space: nowrap; }
 /* Takvime ekle: the line in the add and edit windows, and the small mark on a row */
 .ts-satir { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0; }
-.ts-ac { display: inline-flex; align-items: center; gap: var(--s-2); }
 .ts-liste { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); border: 0; box-shadow: var(--card-shadow); background: var(--surface); border-radius: 8px; padding: var(--s-2) var(--s-3); margin: 0; }
 .ts-dugme { margin-left: auto; }
 .ts-kisi { display: inline-flex; align-items: center; gap: var(--s-1); }
@@ -776,7 +726,6 @@
 .ke-takvim-hata { cursor: pointer; color: var(--bad); }
 .ke-yap.ke-bitti { color: var(--good); background: var(--good-wash); }
 .ke-satir { align-items: center; gap: var(--s-2); }
-.ke-baslik { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 
 /* ===================== ayarlar: groups of cards, tool windows ===================== */
 .ayar .set-body { gap: var(--s-4); }
@@ -790,7 +739,7 @@
 .ayar-kart-ust .card-t { margin: 0; }
 .ayar-kart > p { margin: 0; }
 .ayar-kart .ayar-durum { color: var(--ink); font-weight: var(--w-500); }
-.ayar-kart .input, .ayar-kart select { width: 100%; }
+.ayar-kart .input, .ayar-kart select, .ayar-kart .anahtar { width: 100%; }
 .ayar-kart .btn-row { margin-top: var(--s-1); }
 .ayar-secimler { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; }
 .ayar-secimler > * { flex: 1 1 200px; min-width: 0; }
@@ -830,14 +779,11 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* ---------- MÜVEKKİL page and BELGELER list: built from the Dosyalar and Ayarlar parts ---------- */
 /* four counts in one row; the two money figures, when the person may see them, share the row beneath */
-.muv-page .dh-tools { flex-wrap: wrap; align-items: center; }
-.muv-page .tabs { margin-top: var(--s-4); }
-.muv-page .tab-body { padding-top: var(--s-3); }
 .bl-baslik { margin: var(--s-2) 0 var(--s-1); }
 .bl-uyari { margin: 0 0 var(--s-2); }
 @media (max-width: 599px) {
-  .muv-page .dh-tools .btn, .ls-e .btn { min-height: 36px; }
-  .muv-page .dh-tools .btn.icon, .ls-e .btn.icon { min-width: 36px; }
+  .dyh-araclar .btn, .ls-e .btn { min-height: 36px; }
+  .dyh-araclar .btn.icon, .ls-e .btn.icon { min-width: 36px; }
 }
 
 /* Mali › Eşleşmemiş: the rows not tied to a müvekkil, grouped by the typed name */

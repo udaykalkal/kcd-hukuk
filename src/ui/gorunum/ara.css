@@ -1,15 +1,15 @@
 /* ⌘K: Ara veya komut (AraPenceresi). Colours come from tokens.css only. */
 .scrim.ara-scrim { padding-top: 10vh; overflow: hidden; }
-.scrim > .cmd.ara-cmd { width: min(640px, 100%); max-width: calc(100vw - 24px); max-height: min(600px, 78dvh); min-height: 0; resize: none; overflow: hidden; display: flex; flex-direction: column; padding: 0; }
+.scrim > .cmd.ara-cmd { width: min(640px, 100%); max-width: calc(100vw - 24px); max-height: min(600px, 78dvh); min-height: 0; resize: none; overflow: hidden; display: flex; flex-direction: column; padding: 0; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
 .ara-giris { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: var(--hair) solid var(--line); flex: none; color: var(--ink-3); }
 .ara-giris input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; box-shadow: none; outline: none; font-size: var(--fs-16); color: var(--ink); }
 .ara-giris input:focus { outline: none; box-shadow: none; }
 .ara-liste { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
 .ara-grup { font-size: var(--fs-11); font-weight: var(--w-600); color: var(--ink-3); padding: 10px 10px 4px; letter-spacing: .06em; text-transform: uppercase; }
-.ara-satir { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; border-radius: var(--r-ctl); cursor: pointer; }
-.ara-satir[aria-selected="true"] { background: var(--accent-wash); }
+.ara-satir { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 10px; border-radius: 8px; cursor: pointer; }
+.ara-satir[aria-selected="true"] { background: var(--accent-solid); color: var(--on-accent); }
 .ara-satir .ic { color: var(--ink-3); flex: none; }
-.ara-satir[aria-selected="true"] .ic { color: var(--accent); }
+.ara-satir[aria-selected="true"] :is(.ic, .ara-alt, .ara-sag) { color: inherit; }
 .ara-orta { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ara-baslik { font-weight: var(--w-500); font-size: var(--fs-14); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ara-alt { color: var(--ink-3); font-size: var(--fs-12); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

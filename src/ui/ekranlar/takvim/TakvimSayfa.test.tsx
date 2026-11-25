@@ -40,11 +40,13 @@ async function yeniDurusma(tarih: string, saat: string) {
 }
 
 describe("Takvim: writing", () => {
-  it("a new hearing reaches the sheet and Calendar, the chip says they are equal, and the day shows it", async () => {
+  it("a new hearing reaches the sheet and Calendar, no warning line shows (they are equal), and the day shows it", async () => {
     const t = await hazir();
     ac(t);
     await yeniDurusma("2026-11-26", "10:30");
-    await waitFor(() => expect(screen.getByText("Google Takvim ile eşit")).toBeTruthy());
+    await waitFor(() => expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1));
+    expect(screen.queryByText("Google Takvim ile eşit")).toBeNull();
+    expect(screen.queryByText(/Takvim'e ulaşılamıyor/)).toBeNull();
     const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
     expect(g[1]?.[(g[0] ?? []).indexOf("TARİH")]).toBe("26.11.2026");
     expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1);

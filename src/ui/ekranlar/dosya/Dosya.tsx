@@ -5,14 +5,14 @@ import { dosyaGorevleri, sureNolulari } from "../../../alan/kayit/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
-import { Sekmeler, YanPanel } from "../../ds";
+import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanYana, YanPanel } from "../../ds";
 import { AsistanKonusma } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
 import type { Giris } from "../ayarlar/tercih";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 import { DosyaBasligi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
@@ -43,6 +43,10 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
+  // narrow windows: the panel is a button in the header that opens it as a sheet on the right
+  const yanYana = useYanYana();
+  const [panelAcik, setPanelAcik] = useState(false);
+  const yonetici = useYonetici();
   const [taslakId, setTaslakId] = useState<string | null>(null);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const birlesmis = bulunan ? null : birlesmisDosyaBul(okuma, no);
@@ -101,6 +105,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
     { id: "bilgiler", ad: "Bilgiler" },
   ];
   const panelBelge = panel === "belge" || taslak !== undefined;
+  // with no model only a yönetici sees the panel (it points at the setting); everyone else has no assistant to show, unless a draft is open
+  const panelVar = o.modelli || yonetici || taslak !== undefined;
 
   return (
     <div className="split dosya-split">
@@ -119,8 +125,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main">
-        <div className="dosya-in dyp">
-          <div className="dyh-sabit">
+        <div className="dosya-in">
             <DosyaBasligi
               g={{
                 tur,
@@ -137,9 +142,11 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onGecmis: () => setSekme("gecmis"),
+                onAsistan: panelVar && !yanYana ? () => setPanelAcik(true) : undefined,
                 onYeniBelge: () => setYeni(true),
               }}
             />
+          <div className="dy-sekmeler">
             <Sekmeler etiket="Dosya sekmeleri" sekmeler={sekmeler} secili={sekme} onSec={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
@@ -158,27 +165,27 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               />
             ) : null}
             {sekme === "belgeler" ? (
-              <div>
-                <div className="bel-head">
-                  <h3 className="card-t">Dosya klasörü</h3>
-                  <span className="grow" />
-                  <button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button>
-                </div>
-                <DriveListesi klasor={drive} dosya={kayit} />
-                <h3 className="card-t dy-alt-baslik">Bu dosyada yazılanlar</h3>
-                {yazilanlar.length ? (
-                  <ul className="rows">
-                    {yazilanlar.map((t) => (
-                      <li key={t.id} className="row">
-                        <button type="button" className="btn ghost sm" onClick={() => { setTaslakId(t.id); setPanel("belge"); }}>{t.ad}</button>
-                        <span className="grow" />
-                        <a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="muted">Bu dosyada henüz yazılmış belge yok.</p>
-                )}
+              <div className="dy-yigin">
+                <Bolum baslik="Dosya klasörü" eylemler={<button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button>}>
+                  <DriveListesi klasor={drive} dosya={kayit} />
+                </Bolum>
+                <Bolum baslik="Bu dosyada yazılanlar">
+                  {yazilanlar.length ? (
+                    <ul className="lk-l">
+                      {yazilanlar.map((t) => (
+                        <ListeSatiri
+                          key={t.id}
+                          ton="deniz"
+                          baslik={t.ad}
+                          onClick={() => { setTaslakId(t.id); setPanel("belge"); setPanelAcik(true); }}
+                          eylemler={<a className="btn sm" href={`#dosyalar?k=${encodeURIComponent(kayit)}&b=${encodeURIComponent(t.id)}`}>Tam sayfa</a>}
+                        />
+                      ))}
+                    </ul>
+                  ) : (
+                    <BolumBos>Bu dosyada henüz yazılmış belge yok.</BolumBos>
+                  )}
+                </Bolum>
               </div>
             ) : null}
             {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
@@ -188,7 +195,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           </div>
         </div>
       </div>
-      <YanPanel ad="dosya-yan" etiket="Dosya paneli" sinif="dock insp panel">
+      {panelVar ? (
+      <YanPanel ad="dosya-yan" etiket="Dosya paneli" baslik="Agent" sinif="dock insp panel" acik={panelAcik} onKapat={() => setPanelAcik(false)}>
         <div className="panel-h">
           {panelBelge ? (
             <span className="seg" role="tablist" aria-label="Panel">
@@ -209,6 +217,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
               setTaslakId(t.id);
               setPanel("belge");
+              setPanelAcik(true);
             }}
           />
         </div>
@@ -216,6 +225,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
           <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} />
         ) : null}
       </YanPanel>
+      ) : null}
       {yeni ? (
         <YeniBelge
           dosya={kagit}

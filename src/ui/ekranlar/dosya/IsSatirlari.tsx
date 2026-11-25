@@ -1,4 +1,5 @@
 import type { DosyaGorev, DosyaNot } from "../../../alan/kayit/sorgular";
+import { Kapsul, ListeSatiri } from "../../ds";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { gorevAltSatiri, gunMetni, KAPALI_DURUM } from "./IsBlok";
 import type { TakvimSatiri as TakvimKaydi } from "./MuvekkilVeri";
@@ -9,26 +10,29 @@ export function DosyaBaglantisi({ no }: { no: string }) {
 }
 
 /**
- * The one row of a görev or toplantı: title, the muted line (last day, who has it, the dosya it is for) and the record's own
- * actions. The dosya's İş block and the client's İş tab both draw it, so a task looks and acts the same everywhere.
+ * The one row of a görev or toplantı: the kind's bar, title, the muted line (last day, who has it, the dosya it is for) and
+ * the record's own actions. The dosya's İş block and the client's İş tab both draw it, so a task looks and acts the same everywhere.
  */
 export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: DosyaGorev; gun: string; simdi?: Date | undefined; dosya: string; dosyaBagi?: boolean }) {
   const alt = gorevAltSatiri(g, gun);
   const bitti = KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"));
   return (
-    <li title={g.kayit} className={`row ke-satir${bitti ? " ke-bitti-satir" : ""}`}>
-      <span className="dy-is-ana">
-        <span className="ke-baslik">{g.gorev}</span>
-        {alt.metin || (dosyaBagi && dosya) ? (
-          <span className={`small dy-is-meta${alt.gec ? " dy-is-gec" : ""}`}>
+    <ListeSatiri
+      sinif={bitti ? "ke-satir ke-bitti-satir bitti" : "ke-satir"}
+      ipucu={g.kayit}
+      ton={g.tur === "Toplantı" ? "toplanti" : "gorev"}
+      baslik={g.gorev}
+      alt={
+        alt.metin || (dosyaBagi && dosya) ? (
+          <span className={alt.gec ? "dy-is-gec" : undefined}>
             {alt.metin}
             {alt.metin && dosyaBagi && dosya ? " · " : ""}
             {dosyaBagi ? <DosyaBaglantisi no={dosya} /> : null}
           </span>
-        ) : null}
-      </span>
-      <KayitEylemleri tur={g.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={g.kayit} baslik={g.gorev} dosya={dosya} durum={g.durum} simdi={simdi} />
-    </li>
+        ) : undefined
+      }
+      eylemler={<KayitEylemleri tur={g.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={g.kayit} baslik={g.gorev} dosya={dosya} durum={g.durum} simdi={simdi} />}
+    />
   );
 }
 
@@ -36,36 +40,41 @@ export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: Do
 export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya: string; simdi?: Date | undefined; bagli?: string }) {
   const alt = [n.kim.trim(), n.tarih.trim() ? gunMetni(n.tarih) : ""].filter(Boolean).join(" · ");
   return (
-    <li title={n.kayit} className="row ke-satir">
-      <span className="dy-is-ana">
-        <span className="ke-baslik">{n.metin}</span>
-        {alt || bagli ? (
-          <span className="small dy-is-meta">
+    <ListeSatiri
+      sinif="ke-satir"
+      ipucu={n.kayit}
+      ton="kum"
+      baslik={n.metin}
+      alt={
+        alt || bagli ? (
+          <span>
             {alt}
             {alt && bagli ? " · " : ""}
             {bagli ? <DosyaBaglantisi no={bagli} /> : null}
           </span>
-        ) : null}
-      </span>
-      <KayitEylemleri tur="not" kayitNo={n.kayit} baslik={n.metin.slice(0, 40)} dosya={dosya} simdi={simdi} />
-    </li>
+        ) : undefined
+      }
+      eylemler={<KayitEylemleri tur="not" kayitNo={n.kayit} baslik={n.metin.slice(0, 40)} dosya={dosya} simdi={simdi} />}
+    />
   );
 }
 
-/** The one row of the coming hearing or süre: its day in the urgency tone, what it is, where, and the record's own actions. */
+/** The one row of the coming hearing or süre: what it is, where, its day in a capsule of the kind's colour, and the record's own actions. */
 export function TakvimSatiri({ r, simdi }: { r: TakvimKaydi; simdi?: Date | undefined }) {
+  const ton = r.tur === "sure" ? "sure" : "durusma";
   return (
-    <li className="row tall nx">
-      <span className={`when num dl2-s-${r.ton}`}>{r.zaman}</span>
-      <span className="main">
-        <span className="t">{r.ne}</span>
-        <span className="s num">
+    <ListeSatiri
+      ton={ton}
+      baslik={r.ne}
+      alt={
+        <span>
           {r.alt}
           {r.alt && !r.alt.includes(r.dosya) ? " · " : ""}
           {r.alt.includes(r.dosya) ? null : <DosyaBaglantisi no={r.dosya} />}
         </span>
-      </span>
-      {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ne} dosya={r.dosya} simdi={simdi} /> : null}
-    </li>
+      }
+      sag={<Kapsul ton={ton}>{r.zaman}</Kapsul>}
+      eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ne} dosya={r.dosya} simdi={simdi} /> : null}
+    />
   );
 }

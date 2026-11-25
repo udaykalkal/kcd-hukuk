@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import type { Ton } from "../../../alan/dosya/sorguListe";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
@@ -32,12 +32,12 @@ const gun = (neZaman: string): string => neZaman.trim().split(/\s+/)[0] ?? "";
  * at the right the status chip the Belge window shows, who and when, and a menu of what can be done. A row opens the Belge
  * window when the session holds its draft, else the file in Drive. Removing a record never touches the Drive file.
  */
-export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, onSec }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[]; secili?: string | null; onSec?: (s: BelgeSatiri) => void }) {
+export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, onSec, baslik }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[]; secili?: string | null; onSec?: (s: BelgeSatiri) => void; /** A title in the card's header (a record page's section). */ baslik?: ReactNode }) {
   const [acik, setAcik] = useState<{ eylem: BelgeEylem; no: string } | null>(null);
   const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
   return (
     <>
-      <ListeKarti etiket="Belgeler">
+      <ListeKarti etiket="Belgeler" baslik={baslik}>
         {satirlar.map((s) => {
           const t = satirinTaslagi(s, taslaklar);
           const drive = s.driveId ? dosyaAdresi(s.driveId) : "";

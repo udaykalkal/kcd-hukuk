@@ -2,7 +2,7 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Ikon } from "../../app/Ikon";
 import { YOGUNLUKLAR } from "../../../cekirdek/boyut";
-import { Kart, useYogunluk } from "../../ds";
+import { Anahtar, Kapsul, Kart, useYogunluk } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { taslaklariTemizle } from "../belge/taslakDurum";
 import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
@@ -42,23 +42,23 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           ))}
         </div>
       </Kart>
-      <Kart baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Dördü yalnızca Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir." durum={`Seçili: ${PALETLER.find((p) => p.id === tercih.palet)?.ad ?? ""}`}>
+      <Kart baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Dördü yalnızca Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir.">
         <div className="palet-sec" role="group" aria-label="Görünüm">
           {PALETLER.map((p) => (
-            <button key={p.id} type="button" aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
-              <span className="palet-onizle" data-palet={p.id} aria-hidden="true">
-                <span className="rayi"><span /><span className="secili" /><span /></span>
-                <span className="sayfa">
-                  <span className="kart">
-                    {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
-                      <span key={t} className="nokta" style={{ background: `var(--ton-${t}-fill)` }} />
-                    ))}
-                    <span className="dugme" />
-                  </span>
-                </span>
+            <button key={p.id} type="button" data-palet={p.id} aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
+              <span className="palet-onizle" aria-hidden="true">
+                <span className="rayi" />
+                <span className="cizgiler"><span /><span /><span /></span>
               </span>
-              <span className="ad">{p.ad}</span>
-              <span className="not">{p.not}</span>
+              <span className="palet-ad">
+                <span className="ad">{p.ad}</span>
+                {tercih.palet === p.id ? <Kapsul ton="accent">Seçili</Kapsul> : null}
+              </span>
+              <span className="noktalar" aria-hidden="true">
+                {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
+                  <span key={t} className="nokta" style={{ background: `var(--ton-${t}-fill)` }} />
+                ))}
+              </span>
             </button>
           ))}
         </div>
@@ -134,17 +134,17 @@ export function Zeka({ tercih, claude, onTercih, onAnahtar }: { tercih: Tercih; 
       </Kart>
       <Kart
         baslik="Yeni anahtar"
-        aciklama="Sağlayıcı herhangi bir ad. İşaretli (deneme) anahtara müvekkil metni gitmez."
+        aciklama="Sağlayıcı herhangi bir ad. Deneme anahtarına müvekkil metni gitmez."
         durum={uyari || undefined}
         dugmeler={
           <>
-            <button type="button" className="btn" aria-pressed={deneme} onClick={() => setDeneme((v) => !v)}>{deneme ? "Deneme" : "Büro hattı"}</button>
             <button type="button" className="btn primary" onClick={ekle}>Ekle</button>
           </>
         }
       >
         <input className="input" aria-label="Sağlayıcı" placeholder="Sağlayıcı" value={ad} onChange={(e) => setAd(e.target.value)} />
         <input className="input" type="password" autoComplete="off" aria-label="Anahtar" placeholder="Anahtar" value={anahtar} onChange={(e) => setAnahtar(e.target.value)} />
+        <Anahtar etiket="Deneme anahtarı" acik={deneme} onDegis={setDeneme} />
       </Kart>
     </>
   );

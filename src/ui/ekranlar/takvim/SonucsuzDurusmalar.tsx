@@ -14,7 +14,6 @@ export function SonucsuzBildirimi({ sonuc, onGoster }: { sonuc: SonucsuzSonuc; o
     <div className="tkv-bildirim" role="status" aria-label="Sonuç bekleyen duruşmalar">
       <span className="tkv-uyari" aria-hidden="true">!</span>
       <span>{n > 0 ? `${n.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor` : `Bir yıldan eski ${sonuc.eski.length.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor`}</span>
-      <span aria-hidden="true">·</span>
       <button type="button" className="btn link" onClick={onGoster}>Göster</button>
     </div>
   );

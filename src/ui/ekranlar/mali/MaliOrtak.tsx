@@ -8,7 +8,7 @@ import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
-import { AcilirMenu } from "../ortak/AcilirMenu";
+import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
 
@@ -94,7 +94,7 @@ export function Tutar({ p }: { p: Para | number }) {
 export function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
-      {(kapat) => <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); onSil(); }}>Sil…</button>}
+      {(kapat) => <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>}
     </AcilirMenu>
   );
 }
