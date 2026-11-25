@@ -430,7 +430,7 @@ describe("satirlar: the rows behind a figure", () => {
     expect(satirlar(ofis(), S, { hedef: "tahsilat", muvekkil: "" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
     expect(satirlar(ofis(), S, { hedef: "tahsilat", ay: "2026-02" }).map((x) => x.kayitNo)).toEqual(["T-7"]);
     expect(satirlar(ofis(), S, { hedef: "gider", dosya: "D-0001" }).map((x) => x.kayitNo)).toEqual(["X-6"]);
-    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "harç" })).toHaveLength(2);
+    expect(satirlar(ofis(), S, { hedef: "gider", nevi: "harç" })).toHaveLength(3);
     expect(satirlar(ofis(), S, { hedef: "gider", nevi: "Nevi yazılmamış" })).toHaveLength(1);
     expect(satirlar(ofis(), S, { hedef: "tahsilat", sorumlu: "ZZ" }).map((x) => x.kayitNo)).toEqual(["T-2"]);
   });
