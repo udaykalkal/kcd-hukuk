@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
-import { isCezaHesabi } from "../../../servis/hesapIsCeza";
+import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { AAUT, faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
@@ -28,7 +28,7 @@ const GRUP_TONU: Record<string, ListeTon> = { "Usul ve genel": "deniz", "İcra v
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
   const [acik, setAcik] = useState<string | null>(null);
-  const genel = acik ? isCezaHesabi(acik) : undefined;
+  const genel = acik ? (isCezaHesabi(acik) ?? digerHesap(acik)) : undefined;
   if (genel) return <GenelHesapSayfasi tanim={genel} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   return (

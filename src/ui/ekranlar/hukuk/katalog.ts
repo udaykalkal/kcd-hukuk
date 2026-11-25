@@ -1,5 +1,5 @@
 import { AAUT } from "../../../servis/hesapla";
-import { IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
+import { DIGER_HESAPLAR, IS_CEZA_HESAPLARI, type HesapTanim } from "../../../servis/hesapIsCeza";
 
 export interface HesapKarti {
   id: string;
@@ -16,8 +16,8 @@ export interface HesapGrubu {
 }
 
 /** The cards of the calculators described by their fields (src/alan/hesap). */
-function isCezaKartlari(grup: "İş hukuku" | "Ceza"): HesapKarti[] {
-  return IS_CEZA_HESAPLARI.filter((h) => h.grup === grup).map((h) => ({ id: h.id, ad: h.ad, ne: h.ne }));
+function isCezaKartlari(grup: HesapTanim["grup"]): HesapKarti[] {
+  return [...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR].filter((h) => h.grup === grup).map((h) => ({ id: h.id, ad: h.ad, ne: h.ne }));
 }
 
 /** The calculators by field of law (docs/PLAN.md 5.9c). A card exists only for a calculator that is built. */
@@ -48,11 +48,11 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
     var: [{ id: "infaz", ad: "İnfaz", ne: "Koşullu salıverilmeye kadar çekilecek süre." }, ...isCezaKartlari("Ceza")],
     yakinda: [],
   },
-  { ad: "Aile ve miras", var: [], yakinda: ["Nafaka artışı", "Katılma alacağı", "Miras payları", "Saklı pay ve tenkis", "Veraset ve intikal vergisi"] },
-  { ad: "Kira ve taşınmaz", var: [], yakinda: ["Kira artışı", "Beş yıl sonrası kira tespiti", "Ecrimisil", "Tapu harcı", "Değer artış kazancı", "Kamulaştırma bedeli faizi"] },
-  { ad: "Tazminat", var: [], yakinda: ["Değer kaybı", "Araç mahrumiyeti", "Kusura göre paylaştırma", "Destekten yoksun kalma"] },
-  { ad: "Ticaret", var: [], yakinda: ["Pay devrinde vergi ve harç", "Toplantı ve karar nisapları", "Yedek akçe ve kâr payı", "Çek ve senet zamanaşımı", "Konkordato süreleri"] },
-  { ad: "Vergi ve idare", var: [], yakinda: ["Vergi gecikme faizi", "Vergi cezasında indirim", "Dava açma süreleri"] },
+  { ad: "Aile ve miras", var: isCezaKartlari("Aile ve miras"), yakinda: [] },
+  { ad: "Kira ve taşınmaz", var: isCezaKartlari("Kira ve taşınmaz"), yakinda: [] },
+  { ad: "Tazminat", var: isCezaKartlari("Tazminat"), yakinda: [] },
+  { ad: "Ticaret", var: isCezaKartlari("Ticaret"), yakinda: ["Pay devrinde vergi ve harç"] },
+  { ad: "Vergi ve idare", var: isCezaKartlari("Vergi ve idare"), yakinda: [] },
 ];
 
 export function hesapKarti(id: string): HesapKarti | undefined {
