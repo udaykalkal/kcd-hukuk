@@ -61,11 +61,12 @@ function TakvimDrive() {
 /**
  * "Veri": one plain sentence on the state of the tables and "Yeniden oku"; what waits to be written stays in view for
  * everyone; the connection details, the read findings, the tables and the table layout are behind "Teknik ayrıntılar",
- * which only a yönetici sees. Until a connection file is chosen the chooser is the page.
+ * which only a yönetici sees. Until a connection file and a person are chosen, the chooser is the page.
  */
 function Veri({ tablolarOkundu }: Ortak) {
   const o = useOturum();
-  if (!o.isaretci) return <BaglanPaneli />;
+  // until a connection file and a person are chosen the full chooser is the page; afterwards one sentence and "Yeniden oku"
+  if (!o.isaretci || !o.profil) return <BaglanPaneli />;
   return (
     <>
       <VeriDurumu

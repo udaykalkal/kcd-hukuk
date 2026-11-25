@@ -86,7 +86,7 @@ async function baglanVeKisi(sayfa) {
   await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
   await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
   await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-  await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+  await sayfa.getByText("Tablolara bağlı.").waitFor();
   await sayfa.getByLabel("E-posta").fill("ayse@example.test");
   await sayfa.getByLabel("Şifre").fill("gizli1");
   await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
@@ -122,7 +122,7 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
       bekle((await sayfa.getByText("D-0001").count()) === 0, "dosya seçmek bağlamaz");
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
       bekle((await sayfa.getByText("Dosya listesi").count()) > 0, "dosya listesi satırı");
       const rapor = sayfa.getByRole("region", { name: "Kuru bağlantı raporu" });
       await rapor.waitFor();
@@ -208,7 +208,7 @@ const YOLCULUKLAR = [
       await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
       const gelir = sayfa.locator("li", { hasText: "Gelir" });
       await gelir.getByRole("button", { name: "Yeniden dene" }).waitFor();
       bekle(((await sayfa.locator("li", { hasText: "Dosya listesi" }).textContent()) ?? "").includes("satır"), "öteki dosyalar okunmalı");
@@ -227,7 +227,7 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
       await sayfa.getByRole("status").filter({ hasText: /Okunuyor · \d+ \/ / }).waitFor();
       bekle(await sayfa.getByRole("button", { name: "Tablolara bağlan" }).isDisabled(), "okurken düğme kapalı olmalı");
-      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
       await baglam.close();
       return sorunlar;
     },
@@ -284,7 +284,7 @@ const YOLCULUKLAR = [
       await sayfa.reload();
       await ayarlarBaglanti(sayfa);
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+      await sayfa.getByText("Tablolara bağlı.").waitFor();
       // the list survives the reload; once the page is connected again the network is back, so the page may already
       // have written the item by itself before the panel is looked at: both are right, the dosya page decides
       const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });
