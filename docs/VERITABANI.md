@@ -375,6 +375,51 @@ This replaces the earlier plan of writing back into the office's old sheets ever
    eleven tabs, the waiting list and the conflict handling made for cells, the "tablo düzeni" format step, the
    Sheets allow-list of the relay. `docs/MIMARI.md` is rewritten for it. The importer stays as a tool.
 
+## 8.6 Stage 3, decided 25.11.2026: the tables move into the database as they are, then the typed model follows
+
+Taken under the owner's "you make decisions": the fastest safe way off Google Sheets, without rewriting the program.
+
+**What the code says.** Everything the program does goes through one narrow door, the Sheets plug (`SheetsPlug` in
+`src/google/sheets.ts`: `oku`, `okuCok`, `yaz`, `yazCok`, `bilgi`, `yapi`, `duzenle`). Reading the office (`baglan`),
+re-reading after a save (`yenile`), the executor with its conflict check and read-back (`yurut`), the numbering and
+some hundred places that read the store all stand on it. A typed store as the *truth* would mean re-pointing all of
+them at once: weeks, with every command at risk.
+
+**Decision.** Two steps instead of one.
+
+- **3a — the same tables, kept in the database.** Each tab of each workbook is stored as it is (its heading row and
+  its rows of cells), and a second Sheets plug (`sheetsDb`) answers the same seven calls from the database through
+  the relay. The program does not change: same commands, same conflict check, same journeys. What changes for the
+  office: opening the program is one request instead of dozens, a save is a fraction of a second, the 48-requests-a-
+  minute budget and its "bekliyor" waits disappear, and Google Sheets is no longer needed for the program to work.
+- **3b — the typed model becomes the truth, screen by screen.** The typed collections of §2 are produced from the
+  tables by the conversion that already exists (`aktarimKur`): kept current after every save as a second copy, used
+  first by the dashboards, the nightly backup and the reports, then by each screen as it is moved over. A screen
+  moves only when its numbers from the typed copy equal the ones from the tables.
+
+**Layout in the database (3a).** `ortam/<ortam>/tablo/<workbook role>~<tab id>~<part>`: one document per tab, cut
+into parts of 250 rows so no document nears Firestore's size limit; `ortam/<ortam>/tabloDurum/surum`: a counter that
+goes up with every write; `ortam/<ortam>/gecmis/<id>`: one line per write (who, when, which tab, which rows, before
+and after). Reads: the relay keeps the tabs in memory and checks the counter (one read) before answering; a page
+that already holds the current counter gets "unchanged". Writes: one transaction per `yazCok` / `duzenle`, which
+re-checks the cells the caller read (the executor's own "bekçi" check, made atomic), writes the parts, the history
+line and the counter. No delete exists: a removed record is archived exactly as today (SİLİNENLER), and a tab is
+never dropped.
+
+**Moving in.** "Tabloları veritabanına kopyala" (yönetici, trial environment first): the relay reads every bound
+workbook once through Sheets and writes the tabs into the database; a count per tab and a cell-by-cell comparison of
+a sample are shown. The connection setting `kaynak` (`tablo` | `veritabani`) chooses the plug at start-up; on the
+copies it is switched to `veritabani` and all journeys and the screen walk are repeated. Naming corrections ("Yazım
+düzeltme") are applied in the database after the copy, not in the sheets. The real tables are copied only at
+cut-over; from then the sheets are an archive and the nightly backup workbook (§8.5) is written from the database.
+
+**What stage 2 (the typed import) is for now:** it is 3b's converter and the cleaning report; its trial data in
+`ortam/deneme` stays as the first typed copy.
+
+**Cost.** Per save: about four writes (parts, history, counter). Per opening: one counter read, or about forty
+document reads on a cold relay. An office of five stays far inside the free allowance; the daily write ceiling of
+the door applies to this path too.
+
 ## 9. What comes after
 
 Stage 2: the importer on the copies (§8.1) with its cleaning report, the three short lists and the Gelir / Masraf

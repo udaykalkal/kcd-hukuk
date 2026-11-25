@@ -641,6 +641,11 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
+- [ ] **4a.8 stage 3a — the tables in the database** (design: `docs/VERITABANI.md` §8.6, decided 25.11.2026).
+      (1) relay: the tab store, the seven calls, the copy-in from Sheets, the history line, the write ceiling, no
+      delete; (2) page: `sheetsDb` plug and the `kaynak` setting; (3) all unit tests and journeys green in both
+      modes; (4) copy the copies in on the live site, switch the trial to `veritabani`, repeat the screen walk and
+      time opening and saving; (5) stage 3b: the typed copy kept current, dashboards and backup first.
 - [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
       forms and commands, "Yazım düzeltme" in Ayarlar › Bağlantı ve durum). On the copies the scan proposes 3,072
       corrections and 253 questions; two were applied and written; the form note shows the corrected form. After the
