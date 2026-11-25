@@ -42,7 +42,7 @@ import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { AsistanKonusma, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import type { Giris } from "../ayarlar/tercih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
-import { BekleSatiri, ListeKarti, ListeSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
+import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
   agentTaslagiMi,
   adDegistir,
@@ -581,6 +581,7 @@ export function BelgePencere({
           <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce ofis dosyasına bağlanın"} onClick={() => setPencere("drive")}>
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
+          {baglandi ? null : <NedenSatiri neden="Önce ofis dosyasına bağlanın." />}
           {mode === "page" ? (
             <>
               {agentAyar ? <YanDugme kontrol={yan} /> : null}

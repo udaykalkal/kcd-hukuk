@@ -181,7 +181,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     expect(satir("Cevap").querySelector("a.ls-ana")).toBeNull();
     fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
-    const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
+    const pano = await screen.findByRole("dialog", { name: "Cevap" });
     expect(within(pano).getByRole("heading", { name: "Cevap" })).toBeTruthy();
     expect(pano.textContent).toContain("D-0001");
     expect(pano.textContent).toContain("v1");
@@ -194,8 +194,19 @@ describe("Belgeler", () => {
     // the row's own menu still offers Drive'da aç
     fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
     expect(await screen.findByRole("menuitem", { name: "Drive’da aç" })).toBeTruthy();
-    fireEvent.click(within(pano).getByRole("button", { name: "Önizlemeyi kapat" }));
-    expect(screen.queryByRole("complementary", { name: "Belge önizleme" })).toBeNull();
+    fireEvent.click(within(pano).getByRole("button", { name: "Pencereyi kapat" }));
+    expect(screen.queryByRole("dialog", { name: "Cevap" })).toBeNull();
+  });
+
+  it("Escape closes the preview window, and its facts are the kit's key/value list", async () => {
+    const t = await hazir();
+    ac(t);
+    await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
+    const pano = await screen.findByRole("dialog", { name: "Cevap" });
+    expect(pano.querySelector("dl.kv")?.textContent).toContain("Dosya adı");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Cevap" })).toBeNull();
   });
 
   it("the preview's Sunuldu olarak işaretle opens the same window as the row menu", async () => {
@@ -203,7 +214,7 @@ describe("Belgeler", () => {
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
-    const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
+    const pano = await screen.findByRole("dialog", { name: "Cevap" });
     fireEvent.click(within(pano).getByRole("button", { name: "Sunuldu olarak işaretle" }));
     expect(await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" })).toBeTruthy();
   });
@@ -214,10 +225,8 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     // two saved rows, both on Drive and both this week: Drive'da and Bu hafta would change nothing, Sunuldu and Kaydedilmemiş find nothing
     const chipler = () => [...(screen.getAllByRole("group", { name: "Görünümler" })[0] as HTMLElement).querySelectorAll("button")].map((x) => x.textContent);
-    expect(chipler()[0]).toBe("Tümü 2");
-    expect(chipler().some((x) => /^Sunuldu/.test(x ?? ""))).toBe(false);
-    expect(chipler().some((x) => /^Drive’da/.test(x ?? ""))).toBe(false);
-    expect(chipler().some((x) => /^Kaydedilmemiş/.test(x ?? ""))).toBe(false);
+    // with only "Tümü" there is nothing to tell apart: no chip row at all
+    expect(screen.queryByRole("group", { name: "Görünümler" })).toBeNull();
     taslakMetinden("Yeni taslak", "Metin", "2026-11-23T07:00:00Z", "AY", "D-0001");
     await waitFor(() => expect(chipler().some((x) => /^Kaydedilmemiş 1$/.test(x ?? ""))).toBe(true));
     expect(chipler().some((x) => /^Drive’da 2$/.test(x ?? ""))).toBe(true);

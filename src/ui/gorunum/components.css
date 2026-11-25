@@ -32,6 +32,7 @@
 .btn .caret { margin-right: -4px; opacity: .7; }
 @media (max-width: 599px) { .btn { padding: 0 16px; } .btn.sm { padding: 0 12px; } .btn.link { padding: 0; } }
 .btn-row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
+.neden-satiri { flex: 1 1 12rem; min-width: 0; text-align: left; }
 
 /* ---------- chip ---------- */
 .chip {

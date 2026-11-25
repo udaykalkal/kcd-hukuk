@@ -111,7 +111,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       ) : null}
       {takvimGoster ? <TakvimSecimi tur="durusma" yeni={!duzenle} dosya={dosya} gun={tarih || "x"} sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /> : null}
       {sor ? <label className="small"><input type="checkbox" checked={onayla} onChange={(e) => setOnayla(e.target.checked)} /> Yine de kaydet</label> : null}
-      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
+      <FormAlt dugme={duzenle ? "Kaydet" : "Duruşmayı kaydet"} mesgul={komut.calisiyor} devre={(sor && !onayla) || (!duzenle && !dosya) || (duzenle?.mod === "tarih" && !tarih)} ipucu={sor && !onayla ? "Devam etmek için “Yine de kaydet” kutusunu işaretleyin." : duzenle ? "Yeni günü yazın." : "Önce hangi dosya olduğunu seçin."} onKapat={onKapat} ardisik={duzenle ? undefined : ardisik} onArdisik={duzenle ? undefined : onArdisik} />
     </form>
   );
 }

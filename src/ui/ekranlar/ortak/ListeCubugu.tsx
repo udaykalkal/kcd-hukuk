@@ -56,7 +56,7 @@ export function ListeCubugu({
     return () => document.removeEventListener("keydown", tus);
   }, []);
   const gorler = (sinif: string) =>
-    gorunumler.length > 0 ? (
+    gorunumler.length > 1 ? (
       <div className={`seg ${sinif}`} role="group" aria-label="Görünümler">
         {gorunumler.map((g) => (
           <button key={g.id} type="button" aria-pressed={gorunum === g.id} onClick={() => onGorunum(g.id)}>{g.ad}</button>
@@ -64,7 +64,7 @@ export function ListeCubugu({
       </div>
     ) : null;
   const ek =
-    sira || ekstra || gorunumler.length > 0 ? (
+    sira || ekstra || gorunumler.length > 1 ? (
       <>
         {gorler("lc-gor-sayfa")}
         {sira ? (

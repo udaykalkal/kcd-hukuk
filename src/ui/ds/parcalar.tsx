@@ -13,6 +13,11 @@ export function Dugme({ children, disabled, onClick, ikon }: { children: ReactNo
   );
 }
 
+/** Why a button is dimmed, in words next to it (a hover tip does not exist on a phone). Drawn only while the reason holds. */
+export function NedenSatiri({ neden }: { neden?: string | undefined }) {
+  return neden ? <span className="small muted neden-satiri">{neden}</span> : null;
+}
+
 /** Empty and filtered-empty are different sentences. */
 export function BosDurum({ tur, eylem }: { tur: "bos" | "suzulmus"; eylem?: string }) {
   if (tur === "suzulmus") return <p role="status">Bu filtreyle kayıt yok</p>;

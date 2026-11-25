@@ -81,8 +81,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
   const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && gruplar.every((x) => x.secili.length === 0);
 
   return (
-    <div className={onizleme ? "ba-iki ba-acik" : "ba-iki"}>
-      <div className="ba-liste">
+    <>
       <ListeCubugu
         yerTutucu="Ara: ad, dosya, müvekkil  ( / )"
         aramaAdi="Belge ara"
@@ -143,9 +142,8 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
           </>
         )}
       </div>
-      </div>
       {onizleme ? <BelgeOnizleme satir={onizleme} onKapat={() => setOnizlenen(null)} onSunuldu={() => setSunuldu(true)} /> : null}
       {onizleme && sunuldu ? <BelgeKayitPenceresi eylem="sunuldu" satir={onizleme} bugun={bugun} onKapat={() => setSunuldu(false)} /> : null}
-    </div>
+    </>
   );
 }
