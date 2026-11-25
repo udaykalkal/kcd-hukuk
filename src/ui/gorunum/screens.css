@@ -899,8 +899,9 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
   .dl2-ac, .dl2-sira, .dl2-bic, .dl2-gor, .dl2-cip, .dl2-hepsini { min-height: 36px; }
   .dl2-sec { min-height: 36px; }
   .dl2-sec input { width: 18px; height: 18px; }
-  .dl2-perde { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(0, 0, 0, .35); }
-  .dl2-panel { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: 80vh; border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0; }
+  .dl2-perde { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .35); }
+  .dl2-panel { position: fixed; z-index: 61; left: 0; right: 0; bottom: 0; top: auto; width: auto; max-height: calc(100dvh - 48px - env(safe-area-inset-top)); border-radius: var(--r-card) var(--r-card) 0 0; border-bottom: 0; }
+  .dl2-panel-alt { flex: none; padding-bottom: max(var(--s-2), env(safe-area-inset-bottom)); }
   .dl2-panel-alt .btn { min-height: 40px; flex: 1; }
 }
 

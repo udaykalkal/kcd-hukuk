@@ -182,23 +182,33 @@ function MuvekkilSatiri({ r }: { r: Satir }) {
   );
 }
 
-function Pano({ kayitlar, bugunIso }: { kayitlar: Satir[]; bugunIso: string }) {
+/** Cards drawn per Pano column at first and per "Daha fazla göster". */
+const KOLON_SAYFA = 30;
+
+function Pano({ kayitlar, bugunIso, imza }: { kayitlar: Satir[]; bugunIso: string; imza: string }) {
+  const [acilan, setAcilan] = useState<{ imza: string; adet: Record<string, number> }>({ imza: "", adet: {} });
+  const adetler = acilan.imza === imza ? acilan.adet : {};
   const sutunlar = sayim(kayitlar, "durum");
   const durumsuz = kayitlar.filter((r) => !(r.durum ?? "").trim());
-  const kolon = (baslik: string, ton: Ton, liste: Satir[]) => (
-    <section key={baslik} className="dl2-kolon" aria-label={baslik}>
-      <h3 className={`dl2-kolon-b dl2-t-${ton}`}><span>{baslik}</span><span className="dl2-n">{liste.length}</span></h3>
-      {liste.map((r, i) => {
-        return (
+  const kolon = (baslik: string, ton: Ton, liste: Satir[]) => {
+    const adet = adetler[baslik] ?? KOLON_SAYFA;
+    const kalan = liste.length - adet;
+    return (
+      <section key={baslik} className="dl2-kolon" aria-label={baslik}>
+        <h3 className={`dl2-kolon-b dl2-t-${ton}`}><span>{baslik}</span><span className="dl2-n">{liste.length}</span></h3>
+        {liste.slice(0, adet).map((r, i) => (
           <Baglanti key={`${r.kayit ?? ""}-${i}`} r={r} muvekkil={false} className="dl2-mini">
             <span className="dl2-l1">{r.muvekkil}</span>
             {r.konu ? <span className="dl2-l2">{r.konu}</span> : null}
             <span className="dl2-l2">{sonrakiBilgi(r.sonraki, bugunIso).ana}</span>
           </Baglanti>
-        );
-      })}
-    </section>
-  );
+        ))}
+        {kalan > 0 ? (
+          <button type="button" className="btn" onClick={() => setAcilan({ imza, adet: { ...adetler, [baslik]: adet + KOLON_SAYFA } })}>Daha fazla göster ({Math.min(KOLON_SAYFA, kalan)})</button>
+        ) : null}
+      </section>
+    );
+  };
   return (
     <div className="dl2-pano">
       {sutunlar.map((s) => kolon(s.deger, durumTonu(s.deger), kayitlar.filter((r) => (r.durum ?? "").trim() === s.deger)))}
@@ -345,13 +355,13 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
             {muv ? (
               <div className="dl2-satirlar">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} />)}</div>
             ) : etkin === "pano" ? (
-              <Pano kayitlar={gorunen} bugunIso={bugunIso} />
+              <Pano kayitlar={kayitlar} bugunIso={bugunIso} imza={imza} />
             ) : etkin === "kart" ? (
               <div className="dl2-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
             ) : (
               <div className="dl2-satirlar">{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
             )}
-            {kalan > 0 ? (
+            {kalan > 0 && etkin !== "pano" ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
             ) : null}
           </>
