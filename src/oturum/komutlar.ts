@@ -24,6 +24,7 @@ import { sureBelirle, sureIptal, sureTakvimKimligiYaz, sureTakvimSecimiYaz, sure
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
+import { gorevleriDuzenle } from "../alan/kayit/gorevTemizle";
 import { gorevDuzenle, gorevEkle, gorevGeriAl, gorevSil, gorevTamamla, toplantiEkle } from "../alan/kayit/gorev";
 import { notDuzenle, notEkle, notKaldir } from "../alan/kayit/not";
 import { gorevTakvimKimligiYaz, gorevTakvimSecimiYaz } from "../alan/kayit/takvimKomut";
@@ -122,7 +123,7 @@ function magazali<G>(f: (depo: SureDeposu, g: G, simdi: Date, kim: string) => Su
 
 /** What a görev, toplantı, not or süre command did, in the words the activity list and the "Kaydedildi" notice show. A name not listed is shown as it is. */
 const OLAY_ADI: Record<string, string> = {
-  gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı",
+  gorevEkle: "Görev eklendi", gorevDuzenle: "Görev düzeltildi", gorevTamamla: "Görev tamamlandı", gorevGeriAl: "Görev yeniden açıldı", gorevSil: "Görev kaldırıldı", gorevleriDuzenle: "Görevler düzenlendi",
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
@@ -173,6 +174,7 @@ export const MAGAZALI = {
   gorevEkle: kayitMagazali<Parameters<typeof gorevEkle>[1]>(gorevEkle),
   gorevDuzenle: kayitMagazali<Parameters<typeof gorevDuzenle>[1]>(gorevDuzenle),
   gorevTamamla: kayitMagazali<Parameters<typeof gorevTamamla>[1]>(gorevTamamla),
+  gorevleriDuzenle: kayitMagazali<Parameters<typeof gorevleriDuzenle>[1]>(gorevleriDuzenle),
   gorevGeriAl: kayitMagazali<Parameters<typeof gorevGeriAl>[1]>(gorevGeriAl),
   gorevSil: kayitMagazali<Parameters<typeof gorevSil>[1]>(gorevSil),
   toplantiEkle: kayitMagazali<Parameters<typeof toplantiEkle>[1]>(toplantiEkle),

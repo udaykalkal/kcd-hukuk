@@ -181,7 +181,7 @@ export function BaglanPaneli() {
         </Kart>
       ) : null}
       {tumu ? (
-        <Pencere baslik="Okunan tablolar" boyut="orta" onKapat={() => setTumu(false)}>
+        <Pencere baslik="Okunan tablolar" boyut="M" onKapat={() => setTumu(false)}>
           <ul className="set-list ayar-pencere-liste">
             {dosyalar.map((d) => (
               <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />

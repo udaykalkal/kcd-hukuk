@@ -1,6 +1,6 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Kurus } from "../cekirdek/para";
-import { anlasmaListesi, gelirDefteri, son12Ay, type GelirVeri } from "../alan/gelir/sorgular";
+import { anlasmaListesi, gelirDefteri, type GelirVeri } from "../alan/gelir/sorgular";
 import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
 import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
 import type { GrupSatiri, MaliGirdi, MaliSatir } from "../alan/mali/tip";
@@ -67,16 +67,13 @@ export function muvekkilSecenekleri(m: Magaza): { kayit: string; ad: string }[] 
 }
 
 /** Everything the Mali page shows, from the session's store: the gelir ledger, the agreements, the masraf ledger and the balances. */
-export function maliGorunumu(m: Magaza, p: { bugun: string; ara: string }) {
+export function maliGorunumu(m: Magaza, p: { bugun: string }) {
   const gelir = gelirVeriKur(m);
   const masraf = masrafVeriKur(m);
   return {
-    defter: gelirDefteri(gelir, { ara: p.ara }),
-    ozet: son12Ay(gelir, p.bugun),
     anlasmalar: anlasmaListesi(gelir, {}, p.bugun).map((a) => ({ ...a, muvekkil: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.muvekkil ?? "", dosya: gelir.anlasmalar.find((x) => x.kayitNo === a.kayitNo)?.dosya ?? "" })),
     masrafVar: masraf !== null,
-    masrafListe: masraf ? masrafDefteri(masraf, { ara: p.ara }) : null,
-    bakiye: masraf ? muvekkilBakiyeleri(masraf) : null,
+    masrafListe: masraf ? masrafDefteri(masraf) : null,
     muvekkiller: muvekkilSecenekleri(m),
   };
 }

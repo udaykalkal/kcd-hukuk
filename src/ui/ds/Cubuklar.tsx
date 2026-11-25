@@ -1,3 +1,4 @@
+import { Tablo } from "./Tablo";
 import { useState } from "react";
 
 export interface CubukVeri {
@@ -30,11 +31,12 @@ const sar = (s: string, n: number): string[] => {
 /**
  * A bar chart as plain SVG: vertical bars with an optional bar of the year before beside each, or horizontal bars with the
  * label above. `role="img"` with `ozet` as its text; each bar is focusable, carries its label and amount in a `<title>`, and
- * opens `onSec` on Enter or click. Colours come from CSS classes (the design tokens), sizes from SVG attributes. "Tablo
+ * opens `onSec` on Enter or click; on hover or focus a month with a bar of the year before shows both values in a small tip. Colours come from CSS classes (the design tokens), sizes from SVG attributes. "Tablo
  * olarak göster" shows the same data as a table. A bar of something that exists is never thinner than 3 units.
  */
-export function Cubuklar({ ad, ozet, veri: tumVeri, yon, oncekiAdi, onSec, enFazla, toplamMetni }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string }) {
+export function Cubuklar({ ad, ozet, veri: tumVeri, yon, buAdi, oncekiAdi, onSec, enFazla, toplamMetni }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; buAdi?: string; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string }) {
   const [tablo, setTablo] = useState(false);
+  const [ipucu, setIpucu] = useState<number | null>(null);
   // with `enFazla` the chart keeps that many bars (in the given order) and one last bar sums the rest; the table lists everything
   const kes = enFazla !== undefined && toplamMetni !== undefined && tumVeri.length > enFazla + 1;
   const kalan = kes ? tumVeri.slice(enFazla) : [];
@@ -57,64 +59,63 @@ export function Cubuklar({ ad, ozet, veri: tumVeri, yon, oncekiAdi, onSec, enFaz
   const onceki = veri.some((v) => v.onceki !== undefined);
 
   if (veri.length === 0) return <p className="small muted">Gösterilecek veri yok.</p>;
+  const vw = veri.length * DIKEY.grup + DIKEY.sol * 2;
+  const vh = DIKEY.yukseklik + DIKEY.alt + DIKEY.ust;
 
   return (
     <div className="cb">
       <div className="cb-ust">
         {onceki && !tablo ? (
           <span className="small muted cb-aciklama">
-            <span className="cb-anahtar cb-bu" aria-hidden="true" /> Bu dönem <span className="cb-anahtar cb-onceki" aria-hidden="true" /> {oncekiAdi ?? "Bir yıl önce"}
+            <span className="cb-anahtar cb-bu" aria-hidden="true" /> {buAdi ?? "Bu dönem"} <span className="cb-anahtar cb-onceki" aria-hidden="true" /> {oncekiAdi ?? "Bir yıl önce"}
           </span>
         ) : null}
         <span className="grow" />
         <button type="button" className="btn ghost sm" aria-pressed={tablo} onClick={() => setTablo(!tablo)}>{tablo ? "Grafik olarak göster" : "Tablo olarak göster"}</button>
       </div>
       {tablo ? (
-        <div className="grid-box cb-tablo">
-          <table className="grid" aria-label={`${ad} (tablo)`}>
-            <thead>
-              <tr>
-                <th><div className="th">{ad}</div></th>
-                <th className="r"><div className="th">Tutar</div></th>
-                {onceki ? <th className="r"><div className="th">{oncekiAdi ?? "Bir yıl önce"}</div></th> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {veri.map((v) => (
-                <tr key={v.id}>
-                  <td>{v.etiket}</td>
-                  <td className="num r">{v.metin}</td>
-                  {onceki ? <td className="num r">{v.onceki?.metin ?? "—"}</td> : null}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="cb-tablo">
+          <Tablo
+            ad={`cubuk-${ad}`}
+            etiket={`${ad} (tablo)`}
+            satirlar={veri}
+            anahtar={(v) => v.id}
+            sutunlar={[
+              { id: "etiket", baslik: ad, hucre: (v) => v.etiket },
+              { id: "tutar", baslik: "Tutar", sag: true, hucre: (v) => v.metin },
+              ...(onceki ? [{ id: "onceki", baslik: oncekiAdi ?? "Bir yıl önce", sag: true, hucre: (v: (typeof veri)[number]) => v.onceki?.metin ?? "—" }] : []),
+            ]}
+          />
         </div>
       ) : yon === "dikey" ? (
         <div className="cb-kaydir">
-          <svg className="cb-svg" role="img" aria-label={`${ad}. ${ozet}`} viewBox={`0 0 ${veri.length * DIKEY.grup + DIKEY.sol * 2} ${DIKEY.yukseklik + DIKEY.alt + DIKEY.ust}`} width={veri.length * DIKEY.grup + DIKEY.sol * 2} height={DIKEY.yukseklik + DIKEY.alt + DIKEY.ust}>
-            <line className="cb-eksen" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + DIKEY.yukseklik} y2={DIKEY.ust + DIKEY.yukseklik} />
-            {veri.map((v, i) => {
-              const x = DIKEY.sol + i * DIKEY.grup + (onceki ? 6 : (DIKEY.grup - DIKEY.cubuk) / 2);
-              const h = boy(v.deger, DIKEY.yukseklik);
-              const ho = boy(v.onceki?.deger ?? 0, DIKEY.yukseklik);
-              return (
-                <g key={v.id}>
-                  {onceki ? (
-                    <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={2}>
-                      <title>{`${v.etiket} (${oncekiAdi ?? "bir yıl önce"}): ${v.onceki?.metin ?? "—"}`}</title>
-                    </rect>
-                  ) : null}
-                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={2} {...etkin(v)}>
-                    <title>{`${v.etiket}: ${v.metin}`}</title>
-                  </rect>
-                  <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
-                    {sar(v.etiket, 9).map((s, j) => <tspan key={j} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+          <div className="cb-zemin" style={{ minWidth: Math.round(vw * 0.75), maxWidth: Math.round(vw * 1.4) }}>
+            <svg className="cb-svg" role="img" aria-label={`${ad}. ${ozet}`} viewBox={`0 0 ${vw} ${vh}`} width="100%">
+              <line className="cb-eksen" x1={DIKEY.sol} x2={veri.length * DIKEY.grup + DIKEY.sol} y1={DIKEY.ust + DIKEY.yukseklik} y2={DIKEY.ust + DIKEY.yukseklik} />
+              {veri.map((v, i) => {
+                const x = DIKEY.sol + i * DIKEY.grup + (onceki ? 6 : (DIKEY.grup - DIKEY.cubuk) / 2);
+                const h = boy(v.deger, DIKEY.yukseklik);
+                const ho = boy(v.onceki?.deger ?? 0, DIKEY.yukseklik);
+                return (
+                  <g key={v.id} onMouseEnter={() => setIpucu(i)} onMouseLeave={() => setIpucu(null)} onFocus={() => setIpucu(i)} onBlur={() => setIpucu(null)}>
+                    <rect className="cb-alan" x={DIKEY.sol + i * DIKEY.grup} y={DIKEY.ust} width={DIKEY.grup} height={DIKEY.yukseklik + DIKEY.alt} />
+                    {onceki ? <rect className="cb-cubuk cb-onceki" x={x} y={DIKEY.ust + DIKEY.yukseklik - ho} width={DIKEY.cubuk} height={ho} rx={2} /> : null}
+                    <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={2} {...etkin(v)} />
+                    <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
+                      {sar(v.etiket, 9).map((s, j) => <tspan key={j} x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+            {ipucu !== null && veri[ipucu] ? (
+              <div className="cb-ipucu" role="tooltip" style={{ left: `${((DIKEY.sol + ipucu * DIKEY.grup + DIKEY.grup / 2) / vw) * 100}%` }}>
+                <b>{veri[ipucu]?.etiket}</b>
+                <span><span className="cb-anahtar cb-bu" aria-hidden="true" /> {buAdi ?? "Bu dönem"}: {veri[ipucu]?.metin}</span>
+                {onceki ? <span><span className="cb-anahtar cb-onceki" aria-hidden="true" /> {oncekiAdi ?? "Bir yıl önce"}: {veri[ipucu]?.onceki?.metin ?? "—"}</span> : null}
+              </div>
+            ) : null}
+          </div>
         </div>
       ) : (
         <div className="cb-kaydir">

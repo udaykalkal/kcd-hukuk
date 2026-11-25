@@ -1,6 +1,7 @@
 import { yaziAnahtari } from "./oneri";
 import type { EslesmemisGrup, EslesmemisTur, Kayit, Oneri } from "./tip";
 import { tahsilatTutarlari } from "./endeks";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** One row that is not tied to a müvekkil, as the lists need it. */
 export interface EslesmemisSatir {
@@ -13,6 +14,8 @@ export interface EslesmemisSatir {
   aciklama?: string;
   /** Money by currency in kuruş: tahsilat net, masraf gider, anlaşma tutar, taksit tutar. */
   tutar: Record<string, number>;
+  /** Where the row is in the office's tables: the tab, the sheet row, and a link that opens it. */
+  yer?: { sekme: string; satir: number; baglanti?: string };
   /** Money received in a masraf ledger (an avans), by currency. */
   avans?: Record<string, number>;
   dosya?: string;
@@ -50,7 +53,7 @@ export function eslesmemisGrupla(satirlar: readonly EslesmemisSatir[]): Eslesmem
     if (s.not && g.notlar.length < 3) g.notlar.push(s.not);
   }
   const liste = [...gruplar.values()].map((g) => ({ ...g, yillar: [...g.yillar].sort() }));
-  liste.sort((a, b) => buyukluk(b.toplam) - buyukluk(a.toplam) || b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
+  liste.sort((a, b) => buyukluk(b.toplam) - buyukluk(a.toplam) || b.satir - a.satir || trKarsilastir(a.etiket, b.etiket));
   return { satir: satirlar.length, toplam, gruplar: liste };
 }
 

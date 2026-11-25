@@ -1,5 +1,6 @@
 import { katla } from "../ortak";
 import type { BelgeSatiri } from "./liste";
+import { trKarsilastir } from "../../cekirdek/sirala";
 
 /**
  * The Belgeler list's own questions: which rows a search, a saved view and the filters leave, in what order, and what each
@@ -76,7 +77,7 @@ export function belgeSuz(satirlar: readonly BelgeSatiri[], f: BelgeSuzgec, bugun
 
 /** "son": the order the rows came in (unsaved drafts, then newest first); "ad": by name in Turkish order. */
 export function belgeSirala(satirlar: readonly BelgeSatiri[], sira: BelgeSira): BelgeSatiri[] {
-  return sira === "ad" ? [...satirlar].sort((a, b) => a.ad.localeCompare(b.ad, "tr")) : [...satirlar];
+  return sira === "ad" ? [...satirlar].sort((a, b) => trKarsilastir(a.ad, b.ad)) : [...satirlar];
 }
 
 /** The values one filter group offers, each with how many rows it would leave under the other filters; chosen values stay listed. */
@@ -91,5 +92,5 @@ export function belgeSecenekleri(satirlar: readonly BelgeSatiri[], f: BelgeSuzge
     const v = alanDegeri(s, alan);
     if (v !== "") sayac.set(v, (sayac.get(v) ?? 0) + 1);
   }
-  return [...sayac.entries()].sort((a, b) => a[0].localeCompare(b[0], "tr")).map(([deger, adet]) => ({ deger, adet }));
+  return [...sayac.entries()].sort((a, b) => trKarsilastir(a[0], b[0])).map(([deger, adet]) => ({ deger, adet }));
 }

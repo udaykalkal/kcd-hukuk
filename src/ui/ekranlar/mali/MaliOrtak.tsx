@@ -6,6 +6,7 @@ import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
 import { useOturum } from "../../kancalar";
+import { AcilirMenu } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
 
@@ -57,7 +58,7 @@ export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): Filtr
   const sorSay = say(sor);
   return [
     { id: "buro", ad: "Büro", secili: durum.buro, secenekler: say(muv.flatMap((m) => m.buro)) },
-    { id: "sorumlu", ad: "Sorumlu", secili: durum.sorumlu, secenekler: [...sorSay, ...(sorSay.length ? [{ deger: SORUMLUSUZ, adet: muv.filter((m) => m.sorumlu.trim() === "").length }] : [])] },
+    { id: "sorumlu", ad: "Avukat", secili: durum.sorumlu, secenekler: [...sorSay, ...(sorSay.length ? [{ deger: SORUMLUSUZ, adet: muv.filter((m) => m.sorumlu.trim() === "").length }] : [])] },
   ];
 }
 
@@ -85,6 +86,15 @@ export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (
 /** An amount, written as the page writes it: zero as "—", a negative one in the danger tone. */
 export function Tutar({ p }: { p: Para | number }) {
   return <span className={`num${olumsuzMu(p) ? " mali-eksi" : ""}`}>{typeof p === "number" ? kurusMetni(p) : paraMetni(p)}</span>;
+}
+
+/** The ⋯ of a ledger row: the one place a row can be removed (docs/PLAN.md U26); the answer carries "Geri al". */
+export function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
+  return (
+    <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
+      {(kapat) => <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); onSil(); }}>Sil…</button>}
+    </AcilirMenu>
+  );
 }
 
 /** The file the page builds itself: no server, no address, nothing sent. */
@@ -131,7 +141,7 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
                   <tr key={s.id} className={s.sayilmaz ? "mali-sayilmaz" : ""}>
                     <td className="num">{gunMetni(s.tarih, s.ay) || "Tarih yok"}</td>
                     <td>{s.tur}{s.sayilmaz ? " (sayılmaz)" : ""}</td>
-                    <td>{s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || s.muvekkilNo}</a> : <a href="#mali?s=eslesmemis">{s.ad || "Eşleşmemiş"}</a>}</td>
+                    <td>{s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : <a href="#mali?s=eslesmemis">{s.ad || "Eşleşmemiş"}</a>}</td>
                     <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : ""}</td>
                     <td>{s.aciklama}</td>
                     <td className="num r"><Tutar p={{ [s.kod]: s.tutar }} /></td>

@@ -61,7 +61,7 @@ const ac = (t: SahteOturum) =>
 /** Gelir tab, then the Eşleşmemiş button with its count: the pop-up holds the list of that tab. */
 const eslesmemisAc = async (sekme: "Gelir" | "Masraf" = "Gelir") => {
   fireEvent.click(await screen.findByRole("tab", { name: sekme }));
-  fireEvent.click(await screen.findByRole("button", { name: /^Eşleşmemiş \d+$/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ }));
   await screen.findByRole("dialog", { name: sekme === "Gelir" ? "Eşleşmemiş gelir" : "Eşleşmemiş masraf" });
 };
 const satirlar = (t: SahteOturum) => t.sheets.hucreler(GELIR, "KCD Tahsilatlar");
@@ -72,10 +72,10 @@ describe("Mali › Eşleşmemiş", () => {
     const t = await hazir();
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
-    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+$/ });
+    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ });
     // the nine typed tahsilat rows; the made-up office's nameless masraf row belongs to the Masraf tab
     expect(dugme.textContent).toContain("9");
-    expect(dugme.getAttribute("title")).toMatch(/^9 satır · .*TL — müvekkile bağlanmayı bekliyor$/);
+    expect(dugme.getAttribute("title")).toMatch(/^9 satır · .*TL \(tüm yıllar\) — müvekkile bağlanmayı bekliyor$/);
     fireEvent.click(dugme);
     expect((await screen.findByText("eşleşmemiş satır")).parentElement?.textContent).toContain("9");
     expect(grup("Modavizyon").textContent).toContain("4 satır");
@@ -101,7 +101,7 @@ describe("Mali › Eşleşmemiş", () => {
     ac(t);
     fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     expect(await screen.findByText("Bütün satırlar bir müvekkile bağlı.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeNull();
   });
 
   it("a tie inside the pop-up lowers the badge without closing it; the pop-up lives in the address and Close removes it", async () => {
@@ -115,7 +115,7 @@ describe("Mali › Eşleşmemiş", () => {
     fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
     await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
     expect(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+$/ }).textContent).toContain("6"));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+/ }).textContent).toContain("6"));
     fireEvent.click(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getByRole("button", { name: "Pencereyi kapat" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeNull());
     await waitFor(() => expect(location.hash).not.toContain("p=eslesmemis"));
@@ -308,7 +308,7 @@ describe("Mali › Eşleşmemiş", () => {
     ac1();
     // the run goes on to the end without the window
     await waitFor(() => expect(satirlar(t).slice(1, 46).filter((r) => r[4] === "M-0001")).toHaveLength(45), { timeout: 20000 });
-    await waitFor(() => expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+$/ })).toBeNull(), { timeout: 20000 });
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeNull(), { timeout: 20000 });
     const son = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(son);
     expect(son.defaultPrevented).toBe(false);
@@ -318,9 +318,13 @@ describe("Mali › Eşleşmemiş", () => {
     const t = await hazir();
     ac(t);
     await eslesmemisAc();
-    expect(grup("Modavizyon").textContent).toContain("Tabloda yazan: Müvekkil: Modavizyon · Dosya: dosyası yok");
+    // in words first ("Tahsilatlar tablosu, satır 93" and a link); the cell words are in a fold
+    expect(grup("Modavizyon").textContent).toMatch(/Tahsilatlar tablosu, satır \d+/);
+    expect(within(grup("Modavizyon")).getByRole("link", { name: "Tabloda aç" }).getAttribute("href")).toContain("/spreadsheets/d/");
+    expect(grup("Modavizyon").textContent).toContain("Tabloda yazanMüvekkil: Modavizyon · Dosya: dosyası yok");
+    expect(grup("Modavizyon").querySelector("details")).not.toBeNull();
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Satırları göster" }));
-    expect(within(grup("Modavizyon")).getAllByText(/Tabloda yazan: .*Kaynak: KCD Tahsilatlar satır \d+/)).toHaveLength(4);
+    expect(within(grup("Modavizyon")).getAllByText(/Müvekkil: .*Kaynak: KCD Tahsilatlar satır \d+/)).toHaveLength(4);
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dosyası yok" } });
     expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull();
     expect(screen.getByText("Modavizyon", { selector: "strong" })).toBeTruthy();

@@ -50,7 +50,7 @@ describe("Ayarlar: the groups", () => {
 
   it("Ben: profile, theme and this device's lock, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Tema", "Bu cihaz"]);
+    expect(kartlar()).toEqual(["Profil", "Tema", "Satır yüksekliği", "Bu cihaz"]);
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
@@ -118,12 +118,12 @@ describe("Ayarlar: the groups", () => {
     }
   });
 
-  it("Yönetim: Yazım düzeltme, Müvekkil birleştir, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
+  it("Yönetim: Yazım düzeltme, Müvekkil birleştir, İçe aktarılan görevleri düzenle, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
     await screen.findByRole("region", { name: "Veritabanına aktarım" });
     await screen.findByRole("region", { name: "Müvekkil birleştir" });
-    expect(kartlar()).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "Veritabanına aktarım", "Denetim kaydı"]);
+    expect(kartlar()).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Denetim kaydı"]);
     for (const k of screen.getAllByRole("region")) expect(within(k).getAllByRole("button", { name: "Aç" })).toHaveLength(1);
   });
 });

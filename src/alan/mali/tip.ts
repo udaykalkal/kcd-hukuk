@@ -191,6 +191,8 @@ export interface Secim {
   dosya?: string;
   ay?: string;
   kategori?: string;
+  /** Only the masraf rows marked as having no document (BELGE DURUMU). */
+  belgesiz?: true;
   /** Every kategori except these (the rows behind the "Diğer" bar of the kategori chart). */
   kategoriDisinda?: readonly string[];
   sorumlu?: string;

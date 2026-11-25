@@ -108,7 +108,7 @@ describe("Belgeler", () => {
     expect(screen.queryByText("Cevap")).toBeNull();
     expect(screen.getByText("İhtarname")).toBeTruthy();
     expect(location.hash).toBe("#belgeler?tur=ihtarname");
-    fireEvent.click(within(panel).getByRole("button", { name: "Uygula" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Kapat" }));
     fireEvent.click(screen.getByRole("button", { name: "Tür: ihtarname süzgecini kaldır" }));
     expect(screen.getByText("Cevap")).toBeTruthy();
   });

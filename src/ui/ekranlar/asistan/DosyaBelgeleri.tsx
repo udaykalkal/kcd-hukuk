@@ -6,6 +6,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { boyutMetni, klasorKimligi, tarihMetni, type SeciliBelge } from "../belge/BelgeSecici";
 import { KlasoruSimdiAc } from "../dosya/KlasoruSimdiAc";
+import { trKarsilastir } from "../../../cekirdek/sirala";
 
 interface Hata {
   kod: HataKodu;
@@ -61,7 +62,7 @@ export function DosyaBelgeleri({
     };
   }, [simdiki, islem, deneme]);
 
-  const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? a.ad.localeCompare(b.ad, "tr") : a.tur === "klasor" ? -1 : 1));
+  const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? trKarsilastir(a.ad, b.ad) : a.tur === "klasor" ? -1 : 1));
   const dosyalar = sirali.filter((o) => o.tur === "dosya");
   const secildi = (id: string) => secili.some((s) => s.id === id);
 
