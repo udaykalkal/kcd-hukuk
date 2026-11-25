@@ -23,6 +23,8 @@
 .hk-son { padding: 4px var(--pad-row-x) var(--pad-card); display: grid; gap: var(--s-1); }
 .hk-buyuk { margin: 0; font-size: var(--fs-28); font-weight: var(--w-700); letter-spacing: var(--ls-title); line-height: var(--lh-tight); white-space: nowrap; }
 .hk-ikinci-ad { margin: var(--s-3) 0 0; }
+/* the second figure is secondary: one size down, never a second headline */
+.hk-buyuk.hk-ikinci { margin-top: var(--s-3); font-size: var(--fs-20); font-weight: var(--w-600); }
 .hk-adimlar { margin: var(--s-3) 0; padding: 0; list-style: none; counter-reset: adim; border-top: var(--hair) solid var(--line); }
 .hk-adimlar li { counter-increment: adim; display: flex; gap: var(--s-3); align-items: baseline; padding: 8px 0; border-bottom: var(--hair) solid var(--line); overflow-wrap: anywhere; }
 .hk-adimlar li::before { content: counter(adim); flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--fill); color: var(--ink-2); font-size: var(--fs-11); font-weight: var(--w-600); font-variant-numeric: tabular-nums; }
@@ -39,7 +41,8 @@
 }
 .hk-tdeger { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); min-width: 0; }
 .hk-tfig .num { white-space: nowrap; }
-.hk-uyari { color: var(--warn); }
+.hk-uyari { color: var(--ink-2); position: relative; padding-left: 14px; margin: var(--s-1) 0 0; }
+.hk-uyari::before { content: ""; position: absolute; left: 2px; top: 0.5em; width: 6px; height: 6px; border-radius: 50%; background: var(--warn-fill); }
 .hk-teylem { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: flex-end; }
 .hk-tdetay { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 899px) {

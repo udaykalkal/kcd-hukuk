@@ -70,7 +70,7 @@ const faizKismi: HesapModulu = {
     const uyarilar = [`Faiz ${r.ad.toLocaleLowerCase("tr")} ile, 365 gün üzerinden basit faiz olarak hesaplandı; işlemiş faize faiz işletilmez (TBK 121).`];
     if (d.fazlaOdeme > 0) uyarilar.push(`Ödemeler borçtan ${tlMetni(d.fazlaOdeme)} fazla.`);
     if (tur === "sozlesme") uyarilar.push("Sözleşme faizinin azami sınırı ayrıca kontrol edilmelidir.");
-    return { ok: true, cikti: { buyuk: tlMetni(d.toplam), alt: "Hesap gününde toplam borç", ikinci: tlMetni(d.kalanAna), ikinciAlt: `Kalan anapara; kalan faiz ${tlMetni(d.kalanFaiz)}`, satirlar: d.satirlar, dayanak: [r.dayanak], uyarilar } };
+    return { ok: true, cikti: { buyuk: tlMetni(d.toplam), alt: `Hesap gününde toplam borç · kalan anapara ${tlMetni(d.kalanAna)}`, ikinci: tlMetni(d.kalanFaiz), ikinciAlt: "İşlemiş faiz", satirlar: d.satirlar, dayanak: [r.dayanak], uyarilar } };
   },
 };
 
