@@ -116,6 +116,11 @@ Last task, after the cut-over is stable. Nothing in Drive is touched; only the c
    delete on the laptop: ask the owner once more right before doing it.
 5. `CLAUDE.md` and `AGENTS.md` trimmed to the rules that stay true after the build (no phase-specific notes).
 
+**PUBLISHED 25.11.2026 ~23:55 (owner's 12-hour go-ahead): revision kcd-hukuk-00074 with the live address — the Apple rebuild,
+Agent/İçtihat in the Belge window, Yeni for every kind, write lock, team check on every request. Case-law server on demand
+INSTALLED and tested: role bound, KCD_ICTIHAT_VM set, new ictihat.py + ictihat-uyku timer on the VM (previous file kept as
+ictihat.py.onceki); server stopped by hand → the live app's wake call started it → search answered in 4 s.**
+
 ## PUBLISH CHECKLIST (run at the owner's word, in this order)
 1. `npm run tam` exit 0 on the branch being published; merge into `main`.
 2. Deploy with the LIVE address: `--update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_ICTIHAT_VM=projects/kcd-hukuk-515707/zones/us-central1-a/instances/kcd-ictihat`
