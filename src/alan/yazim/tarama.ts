@@ -146,6 +146,8 @@ export interface YazimSorusu {
   alan: string;
   deger: string;
   soru: string;
+  /** For a name that may be several people: the separate names the rules propose. */
+  adlar?: string[];
 }
 
 export interface TaramaSonucu {
@@ -169,7 +171,11 @@ export function satirTara(s: TaramaSatiri, b: YazimBaglami): { duzeltmeler: Duze
     if (v.trim() === "") continue;
     const r = alanYaz(s.tur, alan, v, b, s.dosyaTuru);
     if (!r) continue;
-    if (r.soru) sorular.push({ tur: s.tur, kayitNo: s.kayitNo, alan, deger: v, soru: r.soru });
+    if (r.soru) {
+      const kural = KURALLAR[s.tur][alan];
+      const adlar = kural === "taraf" || kural === "kisi" ? cokluAd(v) : [];
+      sorular.push({ tur: s.tur, kayitNo: s.kayitNo, alan, deger: v, soru: r.soru, ...(adlar.length > 1 ? { adlar } : {}) });
+    }
     else if (r.degisti) duzeltmeler.push({ tur: s.tur, kayitNo: s.kayitNo, alan, eski: v, yeni: r.deger });
   }
   return { duzeltmeler, sorular };
