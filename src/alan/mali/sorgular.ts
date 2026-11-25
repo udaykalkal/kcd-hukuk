@@ -1,5 +1,5 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
-import { ayOku, ayinSonGunu } from "./sorguAy";
+import { ayOku, ayinSonGunu } from "../../cekirdek/donem";
 import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOzet, MaliSatir, MaliSecenek, MasrafGirdi, Para, Secim, TahsilatGirdi, TaksitOzeti } from "./tip";
 
 /**
@@ -159,7 +159,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
       dosya: t.dosyaNo.trim(),
       sorumlu,
       tarih: tarihi(t.tarih),
-      ay: tarihi(t.tarih) !== "" ? tarihi(t.tarih).slice(0, 7) : ayOku(t.ay),
+      ay: tarihi(t.tarih) !== "" ? tarihi(t.tarih).slice(0, 7) : (ayOku(t.ay) ?? ""),
       kod: yabanci ? kod0 : TRY,
       net: yabanci ? sayi(t.doviz) : sayi(t.net),
       brut: yabanci ? sayi(t.dovizBrut ?? t.doviz) : sayi(t.brut ?? t.net),
@@ -422,6 +422,7 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
   const kalemi = (r: MaliSatir): Kalem | undefined => (r.tur === "Taksit" ? e.tk.find((x) => `${x.anlasma}/${x.no}` === r.kayitNo) : kaynak.get(r.kayitNo));
   const dosyaA = secim.dosya === undefined ? undefined : secim.dosya === "" ? "" : kayitAnahtari(secim.dosya);
   const neviA = secim.nevi === undefined ? undefined : kucuk(secim.nevi);
+  const neviDisi = secim.neviDisinda === undefined ? undefined : new Set(secim.neviDisinda.map(kucuk));
   const muvA = secim.muvekkil === undefined ? undefined : secim.muvekkil === "" ? "" : kayitAnahtari(secim.muvekkil);
   const sonuc = l.filter((r) => {
     if (muvA !== undefined && (kalemi(r)?.muv ?? "") !== muvA) return false;
@@ -430,6 +431,12 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
     if (secim.sorumlu !== undefined) {
       const k = kalemi(r);
       if (!k || sorumluAdi(k) !== secim.sorumlu) return false;
+    }
+    if (neviDisi !== undefined) {
+      if (r.tur === "Taksit") return false;
+      const m = kaynak.get(r.kayitNo) as MK | undefined;
+      const n = kucuk(m?.g.nevi ?? "") === "" ? kucuk(NEVISIZ) : kucuk(m?.g.nevi ?? "");
+      if (neviDisi.has(n)) return false;
     }
     if (neviA !== undefined) {
       if (r.tur === "Taksit") return false;

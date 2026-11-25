@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ayOku, donemBul } from "./donem";
+import { ayOku, ayinSonGunu, donemBul } from "./donem";
 
 describe("ayOku: a month typed in a month column", () => {
   it.each([
@@ -13,8 +13,11 @@ describe("ayOku: a month typed in a month column", () => {
     ["2.2026", "2026-02"],
     ["2026-02", "2026-02"],
     ["Eki 2025", "2025-10"],
+    ["subat 2026", "2026-02"],
+    ["EYLÜL 2025", "2025-09"],
+    ["2/2026", "2026-02"],
   ])("%s -> %s", (ham, beklenen) => expect(ayOku(ham)).toBe(beklenen));
-  it.each(["", "Zzz 2026", "Şubat", "13.2026", "2026"])("%s is not a month", (ham) => expect(ayOku(ham)).toBeNull());
+  it.each(["", "Zzz 2026", "Şubat", "13.2026", "2026", "2026-13"])("%s is not a month", (ham) => expect(ayOku(ham)).toBeNull());
 });
 
 describe("donemBul", () => {
@@ -24,5 +27,13 @@ describe("donemBul", () => {
     expect(donemBul(undefined, "Şubat 2026")).toMatchObject({ donem: "2026-02", sadeceAy: true });
     expect(donemBul(undefined, "Zzz 2026")).toMatchObject({ ayMetni: "Zzz 2026" });
     expect(donemBul(undefined, "")).toEqual({ uyusmuyor: false, sadeceAy: false });
+  });
+});
+
+describe("ayinSonGunu", () => {
+  it("knows the last day of a month, leap years included", () => {
+    expect(ayinSonGunu("2026-02")).toBe("2026-02-28");
+    expect(ayinSonGunu("2028-02")).toBe("2028-02-29");
+    expect(ayinSonGunu("2026-12")).toBe("2026-12-31");
   });
 });

@@ -2,7 +2,7 @@ import { adCiftleri, kelimeIndeksiKur, kismiIndeksiKur, temizAd } from "../aktar
 import { eslesmemisGrupla, type EslesmemisSatir } from "../aktarim/eslesmemis";
 import { etiketAnahtari, oneriBul, yaziAnahtari } from "../aktarim/oneri";
 import type { EslesmemisGrup, Oneri } from "../aktarim/tip";
-import { donemBul } from "../aktarim/donem";
+import { donemBul } from "../../cekirdek/donem";
 import { tarafAdi } from "../yazim";
 import { anahtar } from "../yazim/harf";
 

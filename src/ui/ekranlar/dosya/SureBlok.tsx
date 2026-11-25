@@ -94,7 +94,7 @@ export function SureBlok({
         <>
         <SureAlanlari h={h} />
         <SureSonucu h={h} />
-        {gorunum.cumle ? <p>Yazılacak cümle: <span>{gorunum.cumle}</span>. Yazılmadı.</p> : null}
+        {gorunum.cumle ? <p>Dosyanın “Süreli iş” alanı: <span>{gorunum.cumle}</span>{ek && !gorunum.cumle.startsWith(gunYaz(ek.sonGun)) ? " (dosyadaki en yakın süre)" : ""}. Yazılmadı.</p> : null}
         {gorunum.birakilan ? <p>Hücredeki cümle olduğu gibi bırakıldı: <span>{gorunum.birakilan}</span></p> : null}
         {yazabilir ? null : <p role="status">{kayitSatiri({ tur: "kapali" })}</p>}
         <TakvimSecimi tur="sure" dosya={dosyaNo} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} />

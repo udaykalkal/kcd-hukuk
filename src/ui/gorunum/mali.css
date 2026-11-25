@@ -35,6 +35,7 @@
 .cb-svg { display: block; max-width: none; }
 .cb-cubuk { stroke: none; }
 .cb-bu { fill: var(--accent); }
+.cb-bu.cb-uyari { fill: var(--warn); }
 .cb-onceki { fill: var(--line-strong); }
 .cb-cubuk:hover, .cb-cubuk:focus-visible { fill: var(--ton-gok); outline: none; }
 .cb-onceki:hover { fill: var(--ink-3); }
@@ -46,6 +47,12 @@ span.cb-anahtar.cb-bu { background: var(--accent); }
 span.cb-anahtar.cb-onceki { background: var(--line-strong); }
 .cb-tablo { max-height: 320px; }
 
+.mali-ekstra { display: contents; }
+@media (max-width: 599px) {
+  /* phone: search first (full width), then Filtreler, Sırala, period, view, direction, and CSV last */
+  .mali-ekstra > * { order: 4; }
+  .mali-ekstra > .mali-csv { order: 5; }
+}
 @media (max-width: 719px) {
   .mali-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mali-grafikler { grid-template-columns: minmax(0, 1fr); }

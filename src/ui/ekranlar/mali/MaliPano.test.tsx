@@ -120,6 +120,19 @@ describe("Mali › Özet", () => {
     expect(within(k).getByRole("button", { name: /^Kurgu Ltd \(%/ })).toBeTruthy();
   });
 
+  it("the bars of the biggest müvekkiller add up to the Tahsilat (net) card: the unmatched rows are the last, warning bar, and open Eşleşmemiş", async () => {
+    ac(await hazir());
+    const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
+    const kurgu = within(k).getByRole("button", { name: /^Kurgu Ltd \(%.*: 10\.000,00 TL/ });
+    const es = within(k).getByRole("button", { name: /^Eşleşmemiş \(%.*: 17\.600,00 TL/ });
+    expect(kurgu).toBeTruthy();
+    expect(es.getAttribute("class")).toContain("cb-uyari");
+    // 10.000,00 + 17.600,00 = the card's 27.600,00
+    expect(await kart(/^Tahsilat \(net\).*: 27\.600,00 TL/)).toBeTruthy();
+    fireEvent.click(es);
+    expect(location.hash).toContain("s=eslesmemis");
+  });
+
   it("an empty period says what to do instead of showing zeros", async () => {
     ac(await hazir());
     donem("aralik");

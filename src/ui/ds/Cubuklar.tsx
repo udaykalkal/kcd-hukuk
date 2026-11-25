@@ -9,7 +9,12 @@ export interface CubukVeri {
   metin: string;
   /** The same thing a year earlier, drawn beside the bar. */
   onceki?: { deger: number; metin: string };
+  /** Drawn in the warning colour (something that needs attention, such as rows with no müvekkil). */
+  uyari?: boolean;
 }
+
+/** The id of the last bar `enFazla` adds ("Diğer (N kalem)"). */
+export const DIGER_ID = "__diger__";
 
 const DIKEY = { grup: 60, cubuk: 20, yukseklik: 190, ust: 10, alt: 34, sol: 6 };
 const YATAY = { satir: 54, cubuk: 14, genislik: 520, ust: 4, sol: 6 };
@@ -28,8 +33,13 @@ const sar = (s: string, n: number): string[] => {
  * opens `onSec` on Enter or click. Colours come from CSS classes (the design tokens), sizes from SVG attributes. "Tablo
  * olarak göster" shows the same data as a table. A bar of something that exists is never thinner than 3 units.
  */
-export function Cubuklar({ ad, ozet, veri, yon, oncekiAdi, onSec }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; oncekiAdi?: string; onSec?: (id: string) => void }) {
+export function Cubuklar({ ad, ozet, veri: tumVeri, yon, oncekiAdi, onSec, enFazla, toplamMetni }: { ad: string; ozet: string; veri: readonly CubukVeri[]; yon: "dikey" | "yatay"; oncekiAdi?: string; onSec?: (id: string) => void; enFazla?: number; toplamMetni?: (deger: number) => string }) {
   const [tablo, setTablo] = useState(false);
+  // with `enFazla` the chart keeps that many bars (in the given order) and one last bar sums the rest; the table lists everything
+  const kes = enFazla !== undefined && toplamMetni !== undefined && tumVeri.length > enFazla + 1;
+  const kalan = kes ? tumVeri.slice(enFazla) : [];
+  const kisa: readonly CubukVeri[] = kes ? [...tumVeri.slice(0, enFazla), { id: DIGER_ID, etiket: `Diğer (${kalan.length} kalem)`, deger: kalan.reduce((t, v) => t + Math.max(0, v.deger), 0), metin: toplamMetni(kalan.reduce((t, v) => t + v.deger, 0)) }] : tumVeri;
+  const veri = tablo ? tumVeri : kisa;
   const enCok = Math.max(1, ...veri.flatMap((v) => [v.deger, v.onceki?.deger ?? 0]));
   const boy = (d: number, tam: number): number => (d <= 0 ? 0 : Math.max(3, Math.round((d / enCok) * tam)));
   const etkin = (v: CubukVeri) => ({
@@ -95,7 +105,7 @@ export function Cubuklar({ ad, ozet, veri, yon, oncekiAdi, onSec }: { ad: string
                       <title>{`${v.etiket} (${oncekiAdi ?? "bir yıl önce"}): ${v.onceki?.metin ?? "—"}`}</title>
                     </rect>
                   ) : null}
-                  <rect className="cb-cubuk cb-bu" x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={2} {...etkin(v)}>
+                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={x + (onceki ? DIKEY.cubuk + 2 : 0)} y={DIKEY.ust + DIKEY.yukseklik - h} width={DIKEY.cubuk} height={h} rx={2} {...etkin(v)}>
                     <title>{`${v.etiket}: ${v.metin}`}</title>
                   </rect>
                   <text className="cb-yazi" x={DIKEY.sol + i * DIKEY.grup + DIKEY.grup / 2} y={DIKEY.ust + DIKEY.yukseklik + 16} textAnchor="middle">
@@ -117,7 +127,7 @@ export function Cubuklar({ ad, ozet, veri, yon, oncekiAdi, onSec }: { ad: string
                   <text className="cb-yazi" x={YATAY.sol} y={y + 13}>
                     {sar(v.etiket, 46).map((s, j) => <tspan key={j} x={YATAY.sol} dy={j === 0 ? 0 : 12}>{s}</tspan>)}
                   </text>
-                  <rect className="cb-cubuk cb-bu" x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={2} {...etkin(v)}>
+                  <rect className={`cb-cubuk cb-bu${v.uyari ? " cb-uyari" : ""}`} x={YATAY.sol} y={y + 28} width={w} height={YATAY.cubuk} rx={2} {...etkin(v)}>
                     <title>{`${v.etiket}: ${v.metin}`}</title>
                   </rect>
                   <text className="cb-yazi cb-deger" x={YATAY.sol + w + 6} y={y + 39}>{v.metin}</text>

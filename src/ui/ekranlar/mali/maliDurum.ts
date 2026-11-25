@@ -1,5 +1,5 @@
 import { liraMetni, type Kurus } from "../../../cekirdek/para";
-import { ayinSonGunu } from "../../../alan/mali/sorguAy";
+import { ayinSonGunu } from "../../../cekirdek/donem";
 import type { Para } from "../../../alan/mali/tip";
 
 /** The places of the Mali page, as the address names them (`#mali?s=ozet`). */

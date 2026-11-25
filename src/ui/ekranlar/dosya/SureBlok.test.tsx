@@ -116,24 +116,38 @@ describe("süre block on the case page", () => {
     expect(screen.queryByText(/yazıldı/i)).toBeNull();
   });
 
+  it("says the Süreli iş value is the dosya's nearest süre when an older open süre is nearer than the one calculated", () => {
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={ACIK} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    const satir = screen.queryByText(/Süreli iş” alanı/)?.textContent ?? "";
+    expect(satir).toContain("16.11.2026");
+    expect(satir).toContain("(dosyadaki en yakın süre)");
+  });
+
   it("the sentence to be written always describes the calculation on screen: another rule or day changes it, and an edited input clears both until Yeniden hesapla", () => {
     render(
       <OturumSaglayici oturum={sahteOturum().oturum}>
         <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
       </OturumSaglayici>,
     );
-    const cumle = () => screen.queryByText(/Yazılacak cümle/)?.textContent ?? "";
+    const cumle = () => screen.queryByText(/Süreli iş” alanı/)?.textContent ?? "";
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
-    expect(cumle()).toBe("Yazılacak cümle: 16.11.2026 HMK istinaf. Yazılmadı.");
+    expect(cumle()).toBe("Dosyanın “Süreli iş” alanı: 16.11.2026 HMK istinaf. Yazılmadı.");
 
     // an input changed: the answer and the sentence go until the next calculation
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-03" } });
     expect(cumle()).toBe("");
     expect(screen.queryByText("Güvenli son gün")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
-    expect(cumle()).toBe("Yazılacak cümle: 17.11.2026 HMK istinaf. Yazılmadı.");
+    expect(cumle()).toBe("Dosyanın “Süreli iş” alanı: 17.11.2026 HMK istinaf. Yazılmadı.");
 
     // another rule, calculated again: the sentence is the new rule's, not the first one's
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_temyiz" } });

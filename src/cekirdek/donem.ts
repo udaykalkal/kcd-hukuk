@@ -58,3 +58,9 @@ export const donemYili = (r: Readonly<Record<string, unknown>>): string => {
   const x = typeof r.donem === "string" ? r.donem : typeof r.tarih === "string" ? r.tarih : "";
   return /^\d{4}-/.test(x) ? x.slice(0, 4) : "tarihsiz";
 };
+
+/** The last day of a month `YYYY-AA`, as `YYYY-AA-GG`. */
+export function ayinSonGunu(ay: string): string {
+  const son = new Date(Date.UTC(Number(ay.slice(0, 4)), Number(ay.slice(5, 7)), 0)).getUTCDate();
+  return `${ay}-${String(son).padStart(2, "0")}`;
+}

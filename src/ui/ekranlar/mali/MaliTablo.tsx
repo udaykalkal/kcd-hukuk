@@ -164,14 +164,14 @@ function Govde({ gorunum, durum, guncelle, girdi, secenek, bugun, acik, kapat }:
         filtre={<MaliFiltre girdi={girdi} durum={durum} guncelle={guncelle} />}
         sira={{ deger: kolon?.id ?? "", secenekler: kolonlar.map((k) => ({ id: k.id, ad: `Sırala: ${k.ad}` })), onDegis: (id) => guncelle({ sira: id, azalan: id !== "ad" && id !== "ay" }) }}
         ekstra={
-          <>
+          <div className="mali-ekstra">
             <DonemSecici durum={durum} guncelle={guncelle} />
             <select className="dl2-sira" aria-label="Görünüm" value={g} onChange={(e) => { const y = e.target.value as GorunumId; guncelle({ gorunum: y, sira: y === "ay" ? "ay" : "tahsilat", azalan: y !== "ay", chip: "hepsi" }); }}>
               {(Object.keys(SIRA_ADI) as GorunumId[]).map((k) => <option key={k} value={k}>{SIRA_ADI[k]}</option>)}
             </select>
             <button type="button" className="btn" aria-label={durum.azalan ? "Azalan sıra" : "Artan sıra"} onClick={() => guncelle({ azalan: !durum.azalan })}>{durum.azalan ? "↓" : "↑"}</button>
-            <button type="button" className="btn" onClick={csv}>CSV indir</button>
-          </>
+            <button type="button" className="btn mali-csv" onClick={csv}>CSV indir</button>
+          </div>
         }
         say={`${gorunenler.length.toLocaleString("tr-TR")} satır`}
         gorunumler={g === "ay" ? [] : CHIPLER}

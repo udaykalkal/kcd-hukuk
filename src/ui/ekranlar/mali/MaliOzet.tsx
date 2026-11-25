@@ -1,9 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ayaGore, enBuyukMuvekkiller, maliOzet, neviyeGore, sorumluyaGore } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
-import { Cubuklar, Kart, Rakam } from "../../ds";
+import { Cubuklar, DIGER_ID, Kart, Rakam } from "../../ds";
 import { Tutar, SatirlarPenceresi } from "./MaliOrtak";
 import { ayAdi, ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
+
+const ES_ID = "__eslesmemis__";
+const yuzde = (pay: number): string => (pay / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 
 interface Acik {
   baslik: string;
@@ -44,6 +47,8 @@ export function MaliOzet({ girdi, secenek, bos }: { girdi: MaliGirdi; secenek: M
   const toplamTL = lira(ozet.tahsilat.net);
   const yabanci = Object.entries(ozet.tahsilat.net).filter(([k]) => k !== "TRY");
   const e = ozet.eslesmemis;
+  const esTL = e.tutar.TRY ?? 0;
+  const esPay = toplamTL > 0 ? Math.round((esTL * 10000) / toplamTL) : 0;
   const t = ozet.tarihsiz;
 
   if (bos) {
@@ -113,22 +118,24 @@ export function MaliOzet({ girdi, secenek, bos }: { girdi: MaliGirdi; secenek: M
           />
           {yabanci.length > 0 ? <p className="small muted">Grafik yalnız lirayı gösterir; ayrıca {paraMetni(Object.fromEntries(yabanci))} tahsil edilmiş.</p> : null}
         </Kart>
-        <Kart baslik="Nevine göre masraf" aciklama="Dönemin masraf giderleri, nevine göre." etiket="Nevine göre masraf">
+        <Kart baslik="Masraf — en büyük kalemler" aciklama="Dönemin masraf giderleri, nevi sütununa göre; en büyük on ve kalanı." etiket="Masraf — en büyük kalemler">
           <Cubuklar
-            ad="Nevine göre masraf"
-            ozet={`${nevi.satirlar.length} nevi, toplam ${kurusMetni(nevi.toplam)}`}
+            ad="Masraf — en büyük kalemler"
+            ozet={`${nevi.satirlar.length} kalem, toplam ${kurusMetni(nevi.toplam)}`}
             yon="yatay"
+            enFazla={10}
+            toplamMetni={kurusMetni}
             veri={nevi.satirlar.map((n) => ({ id: n.nevi, etiket: `${n.nevi} (${n.adet})`, deger: n.gider, metin: kurusMetni(n.gider) }))}
-            onSec={(id) => setAcik({ baslik: `Masraf · ${id}`, secim: { hedef: "gider", nevi: id } })}
+            onSec={(id) => setAcik(id === DIGER_ID ? { baslik: "Masraf · diğer kalemler", secim: { hedef: "gider", neviDisinda: nevi.satirlar.slice(0, 10).map((n) => n.nevi) } } : { baslik: `Masraf · ${id}`, secim: { hedef: "gider", nevi: id } })}
           />
         </Kart>
         <Kart baslik="En büyük on müvekkil" aciklama="Dönemin liradaki net tahsilatına göre." etiket="En büyük on müvekkil">
           <Cubuklar
             ad="En büyük on müvekkil"
-            ozet={`${buyuk.length} müvekkil`}
+            ozet={`${buyuk.length} müvekkil${esTL > 0 ? ", eşleşmemiş tahsilat ayrıca" : ""}`}
             yon="yatay"
-            veri={buyuk.map((b) => ({ id: b.anahtar, etiket: `${b.ad} (%${(b.pay / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })})`, deger: b.tahsilat, metin: kurusMetni(b.tahsilat) }))}
-            onSec={(id) => setAcik({ baslik: `Tahsilat · ${buyuk.find((b) => b.anahtar === id)?.ad ?? id}`, secim: { hedef: "tahsilat", muvekkil: id } })}
+            veri={[...buyuk.map((b) => ({ id: b.anahtar, etiket: `${b.ad} (%${yuzde(b.pay)})`, deger: b.tahsilat, metin: kurusMetni(b.tahsilat) })), ...(esTL > 0 ? [{ id: ES_ID, etiket: `Eşleşmemiş (%${yuzde(esPay)})`, deger: esTL, metin: kurusMetni(esTL), uyari: true }] : [])]}
+            onSec={(id) => id === ES_ID ? (window.location.hash = "#mali?s=eslesmemis") : setAcik({ baslik: `Tahsilat · ${buyuk.find((b) => b.anahtar === id)?.ad ?? id}`, secim: { hedef: "tahsilat", muvekkil: id } })}
           />
         </Kart>
         <Kart baslik="Sorumluya göre" aciklama="Satırın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">
