@@ -1,6 +1,6 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { listeIsaretleri, type Hiza, type Parca } from "../alan/belge/bicim";
-import { paragrafRolleri, type Paragraf, type Rol } from "../alan/belge/rol";
+import { etkinRoller, ROL_HIZASI, type Paragraf, type Rol } from "../alan/belge/rol";
 
 export type Bicim = "docx" | "udf" | "pdf";
 
@@ -70,17 +70,19 @@ interface Biçim {
   sonra: number;
 }
 
+const HIZA_YAZI: Record<Hiza, Biçim["hiza"]> = { sol: "left", orta: "center", sag: "right", iki: "both" };
+
 /** The look of each role: one layout for Word and UDF (margins 2,5 cm left and 2 cm elsewhere, Times New Roman 12). */
 const ROL_BICIMI: Record<Rol, Biçim> = {
-  baslik: { hiza: "center", kalin: true, sol: 0, asili: 0, once: 0, sonra: 12 },
-  tarih: { hiza: "right", kalin: false, sol: 0, asili: 0, once: 0, sonra: 12 },
-  taraf: { hiza: "left", kalin: false, sol: 0, asili: 0, once: 0, sonra: 3 },
-  bolum: { hiza: "center", kalin: true, sol: 0, asili: 0, once: 12, sonra: 6 },
-  govde: { hiza: "both", kalin: false, sol: 0, asili: 0, once: 0, sonra: 6 },
-  madde: { hiza: "both", kalin: false, sol: 1, asili: 1, once: 0, sonra: 3 },
-  ek: { hiza: "left", kalin: false, sol: 1, asili: 0.5, once: 0, sonra: 2 },
-  imza: { hiza: "right", kalin: false, sol: 0, asili: 0, once: 0, sonra: 0 },
-  bos: { hiza: "left", kalin: false, sol: 0, asili: 0, once: 0, sonra: 0 },
+  baslik: { hiza: HIZA_YAZI[ROL_HIZASI.baslik], kalin: true, sol: 0, asili: 0, once: 0, sonra: 12 },
+  tarih: { hiza: HIZA_YAZI[ROL_HIZASI.tarih], kalin: false, sol: 0, asili: 0, once: 0, sonra: 12 },
+  taraf: { hiza: HIZA_YAZI[ROL_HIZASI.taraf], kalin: false, sol: 0, asili: 0, once: 0, sonra: 3 },
+  bolum: { hiza: HIZA_YAZI[ROL_HIZASI.bolum], kalin: true, sol: 0, asili: 0, once: 12, sonra: 6 },
+  govde: { hiza: HIZA_YAZI[ROL_HIZASI.govde], kalin: false, sol: 0, asili: 0, once: 0, sonra: 6 },
+  madde: { hiza: HIZA_YAZI[ROL_HIZASI.madde], kalin: false, sol: 1, asili: 1, once: 0, sonra: 3 },
+  ek: { hiza: HIZA_YAZI[ROL_HIZASI.ek], kalin: false, sol: 1, asili: 0.5, once: 0, sonra: 2 },
+  imza: { hiza: HIZA_YAZI[ROL_HIZASI.imza], kalin: false, sol: 0, asili: 0, once: 0, sonra: 0 },
+  bos: { hiza: HIZA_YAZI[ROL_HIZASI.bos], kalin: false, sol: 0, asili: 0, once: 0, sonra: 0 },
 };
 
 function antetSatirlari(a: Antet | undefined): Paragraf[] {
@@ -102,13 +104,13 @@ interface Satir {
 /** The role comes from the lawyer's own choice of style when there is one, else from the text (as it always did). */
 function satirlar(paragraflar: readonly Paragraf[], antet?: Antet): Satir[] {
   const ust = antetSatirlari(antet);
-  const roller = paragrafRolleri(paragraflar);
+  const roller = etkinRoller(paragraflar);
   const isaret = listeIsaretleri(paragraflar);
   return [
     ...ust.map((p) => ({ metin: p.metin, rol: "baslik" as Rol, antet: true, girinti: 0, no: "" })),
     ...paragraflar.map((p, i): Satir => ({
       metin: p.metin,
-      rol: p.rolSecildi && p.rol ? (p.metin === "" ? "bos" : p.rol) : (roller[i] ?? "govde"),
+      rol: roller[i] ?? "govde",
       antet: false,
       girinti: p.girinti ?? 0,
       no: isaret[i] ?? "",
@@ -117,8 +119,6 @@ function satirlar(paragraflar: readonly Paragraf[], antet?: Antet): Satir[] {
     })),
   ];
 }
-
-const HIZA_YAZI: Record<Hiza, Biçim["hiza"]> = { sol: "left", orta: "center", sag: "right", iki: "both" };
 
 /** The role's look with the paragraph's own alignment, indent and list on top (a list hangs its prefix 0,6 cm left of the text). */
 function duzen(s: Satir): Biçim {

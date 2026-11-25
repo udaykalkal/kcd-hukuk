@@ -16,7 +16,7 @@ import {
   isaretUygula,
   listeUygula,
   metinEkle,
-  rolSinifi,
+  rolHizalari,
   rolUygula,
   secimBosMu,
   secimDuzelt,
@@ -64,14 +64,6 @@ function idUretici(par: readonly Paragraf[]): () => string {
 
 const imlec = (p: number, o: number): Secim => ({ bas: { p, o }, son: { p, o } });
 const ayniSecim = (a: Secim | null, b: Secim | null): boolean => a === b || (!!a && !!b && a.bas.p === b.bas.p && a.bas.o === b.bas.o && a.son.p === b.son.p && a.son.o === b.son.o);
-
-/** The alignment a paragraph shows when it has none of its own: what its role draws on screen. */
-function gorunenHiza(p: Paragraf | undefined): Hiza {
-  if (!p) return "sol";
-  if (p.hiza) return p.hiza;
-  const s = rolSinifi(p.rol);
-  return s === "c" ? "orta" : s === "r" ? "sag" : "sol";
-}
 
 /**
  * The paper as one continuous editable page with the formatting toolbar above it. The DOM of the page is not drawn from state
@@ -135,7 +127,7 @@ export function KagitEditor({
   function ciz(par: readonly Paragraf[], s: Secim | null) {
     const kok = kokRef.current;
     if (!kok) return;
-    kok.innerHTML = htmlOlustur(par, { bosluk: true, onek: `bw-${taslakId}-` });
+    kok.innerHTML = htmlOlustur(par, { bosluk: true, onek: `bw-${taslakId}-`, varsayilanHiza: true });
     hedefIsaretle();
     if (s) secimYaz(kok, s);
   }
@@ -365,7 +357,7 @@ export function KagitEditor({
 
   const p0 = secim ? paragraflar[secim.bas.p] : undefined;
   const isaret = secim ? isaretDurumu(paragraflar, secim) : { k: false, i: false, a: false };
-  const hiza = gorunenHiza(p0);
+  const hiza = p0?.hiza ?? (secim ? (rolHizalari(paragraflar)[secim.bas.p] ?? "sol") : "sol");
   const dugme = (ad: string, ikon: IkonAd, tikla: () => void, basili?: boolean, kapali?: boolean, kisayol?: string) => (
     <button
       key={ad}

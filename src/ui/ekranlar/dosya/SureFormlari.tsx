@@ -59,7 +59,7 @@ function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: 
 /** "Yeni süre": the rule and the day of service give the last day, shown with its arithmetic before anything is saved. */
 function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: { dosya: string; simdi: Date } & YeniFormOz) {
   const komut = useKomut();
-  const h = useSureHesap(simdi, undefined, true);
+  const h = useSureHesap(simdi);
   const girdi = h.girdi(dosya);
   const o = useOturum();
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
@@ -104,7 +104,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
   const [evrak, setEvrak] = useState(false);
   const [sureli, setSureli] = useState(false);
   const tur = KANALLAR.find((k) => k.ad === kanal)?.tur ?? "fiziki";
-  const h = useSureHesap(simdi, { baslangic: tarih, tebligat: tur }, true);
+  const h = useSureHesap(simdi, { baslangic: tarih, tebligat: tur });
   const sure = sureli ? h.girdi(dosya) : null;
   const o = useOturum();
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));

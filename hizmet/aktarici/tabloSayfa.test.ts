@@ -54,7 +54,9 @@ function aktarici(f: SahteSheets) {
   const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), getir: googleKaynak(f), jeton: async () => "j", saat: an });
   const depo = depoKur();
   let hata: "kota" | "ag" | null = null;
+  let istek = 0;
   const getirKur = (d: typeof depo): Getir => async (adres, init) => {
+    istek++;
     if (hata === "ag") {
       hata = null;
       throw new Error("ag");
@@ -68,7 +70,7 @@ function aktarici(f: SahteSheets) {
     return { status: s.durum, json: async () => JSON.parse(JSON.stringify(s.govde)) };
   };
   // `baskaGetir()`: another running copy of the relay (its own memory and its own lock) over the same database
-  return { getir: getirKur(depo), baskaGetir: () => getirKur(depoKur()), depo, firestore: fs, hataVer: (k: "kota" | "ag") => (hata = k) };
+  return { getir: getirKur(depo), baskaGetir: () => getirKur(depoKur()), depo, firestore: fs, istekSayisi: () => istek, hataVer: (k: "kota" | "ag") => (hata = k) };
 }
 
 sozlesme(
@@ -103,21 +105,23 @@ sozlesme(
 );
 
 /** The made-up office copied into the store, and a session (the one the session tests use) running on `sheetsDb`. */
-async function dbOturumu() {
+async function dbOturumu(ortak?: ReturnType<typeof aktarici>) {
   let r!: ReturnType<typeof aktarici>;
   let db!: SheetsDb;
   let hazirlik: Promise<unknown> = Promise.resolve();
   const k = await kur({}, (s) => {
-    r = aktarici(s);
-    db = sheetsDb(r.getir);
-    hazirlik = (async () => {
-      for (const id of [...Object.keys(ofisVeri), SAHTE_BAGLANTI_DOSYASI]) {
-        const y = await r.depo.kopyala("deneme", id, "yonetici");
-        if (!y.ok) throw new Error(`kopya ${id}: ${y.kod}`);
-      }
-    })();
+    // a second session shares the first one's store (through its own copy of the relay) and copies nothing in
+    r = ortak ?? aktarici(s);
+    db = sheetsDb(ortak ? r.baskaGetir() : r.getir);
+    if (!ortak)
+      hazirlik = (async () => {
+        for (const id of [...Object.keys(ofisVeri), SAHTE_BAGLANTI_DOSYASI]) {
+          const y = await r.depo.kopyala("deneme", id, "yonetici");
+          if (!y.ok) throw new Error(`kopya ${id}: ${y.kod}`);
+        }
+      })();
     const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
-    return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y) => bekle(() => db.yazCok(d, y)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)) };
+    return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y) => bekle(() => db.yazCok(d, y)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)), ...(db.onYukle ? { onYukle: (d: readonly string[]) => bekle(() => db.onYukle!(d)) } : {}) };
   });
   const tab = async (rol: string, sekme: string): Promise<Deger[][]> => {
     const s = await db.oku(rol, `'${sekme}'`);
@@ -139,6 +143,27 @@ describe("the session on the database plug (the same behaviours as the session t
     const { o, r } = await dbOturumu();
     expect(o.al().magaza).not.toBeNull();
     expect(r.firestore.commitler().length).toBeGreaterThan(0); // the copy-in only: reading writes nothing
+  });
+
+  it("connecting in database mode is at most 3 relay calls (it was 14)", async () => {
+    const { r } = await dbOturumu();
+    expect(r.istekSayisi()).toBeGreaterThan(0);
+    expect(r.istekSayisi()).toBeLessThanOrEqual(3);
+  });
+
+  it("a second session connected earlier sees the first session's save in its own conflict check, never a stale snapshot", async () => {
+    const a = await dbOturumu();
+    const b = await dbOturumu(a.r); // B connected now; its start-up snapshot is about to go stale
+    const dosya = SAHTE_DOSYA.dosya as string;
+    const sutun = ((await a.tab(dosya, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
+    expect((await a.o.komut("dosyaAlanDuzenle", { komutId: "a1", dosya: "D-0118", alan: "karsi", deger: "A Ltd." })).yanit.durum).toBe("yazildi");
+    const y = await b.o.komut("dosyaAlanDuzenle", { komutId: "b1", dosya: "D-0118", alan: "karsi", deger: "B Ltd." });
+    expect(y.yanit.durum).toBe("cakisma");
+    expect((await b.tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("A Ltd.");
+    // B's own save, made on what B now sees, goes through and both see it
+    expect((await b.o.komut("dosyaAlanDuzenle", { komutId: "b2", dosya: "D-0118", alan: "karsi", deger: "B Ltd." })).yanit.durum).toBe("yazildi");
+    expect((await b.tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("B Ltd.");
+    expect((await a.tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("B Ltd.");
   });
 
   it("gorevEkle: a görev with its label, number and person, and its activity line", async () => {

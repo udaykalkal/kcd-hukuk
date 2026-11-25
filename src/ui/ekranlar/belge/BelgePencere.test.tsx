@@ -258,6 +258,25 @@ describe("biçim araçları", () => {
     expect(metinler(id)[0]).toBe("Birinci paragrafak");
   });
 
+  it("the paper shows the alignment the saved file will hold: a Gövde paragraph is justified on screen and the toolbar says so", () => {
+    ac();
+    sec(0, 1, 0, 1);
+    // three short lines: the file reads the last three as a signature block and right-aligns them, so the paper does too
+    expect(bloklar()[0]?.getAttribute("data-hiza")).toBeNull();
+    expect(bloklar()[0]?.getAttribute("data-rolhiza")).toBe("sag");
+    expect(dugme("Sağa hizala").getAttribute("aria-pressed")).toBe("true");
+    // the lawyer makes it a Gövde: the file justifies it, so the paper and the toolbar do
+    fireEvent.change(screen.getByRole("combobox", { name: "Stil" }), { target: { value: "govde" } });
+    expect(bloklar()[0]?.getAttribute("data-rolhiza")).toBe("iki");
+    expect(bloklar()[0]?.getAttribute("data-hiza")).toBeNull();
+    expect(dugme("İki yana yasla").getAttribute("aria-pressed")).toBe("true");
+    expect(dugme("Sola hizala").getAttribute("aria-pressed")).toBe("false");
+    // a paragraph's own alignment wins on screen and in the file alike
+    fireEvent.click(dugme("Ortala"));
+    expect(dugme("Ortala").getAttribute("aria-pressed")).toBe("true");
+    expect(dugme("İki yana yasla").getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("alignment, style, lists and indent change the paragraphs of the selection and draw the page", () => {
     const id = ac();
     sec(0, 1, 1, 2);

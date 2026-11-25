@@ -66,6 +66,14 @@ export interface SheetsPlug {
   duzenle(dosya: string, istekler: readonly object[]): Promise<Sonuc<void>>;
   /** Freeze, protection, dropdowns, number formats and metadata of every tab: what a format step is recognised by. */
   yapi(dosya: string): Promise<Sonuc<DosyaYapisi>>;
+  /**
+   * Optional start-up read (the database plug has it, the Google plug and the fake do not): every tab of these files in
+   * ONE request. The answer is a read-only view over what that one request returned; it answers `bilgi`, `oku` and
+   * `okuCok` for those files with no network, and hands everything else (and any file or tab it does not hold) to the
+   * plug itself. The view is made for one start-up read and thrown away: the plug itself never serves a read from an old
+   * snapshot, so a read that follows a write is always fresh. The view's own `onYukle` adds more files to a new view.
+   */
+  onYukle?(dosyalar: readonly string[]): Promise<Sonuc<SheetsPlug>>;
 }
 
 /** What a host gives the adapter: one function that calls a named tool of the Sheets connector. */

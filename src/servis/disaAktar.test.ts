@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ROL_HIZASI } from "../alan/belge/rol";
 import { crc32, disaAktar, zipYap } from "./disaAktar";
 
 /** A reader for the stored zips this module writes: walks the central directory and checks every CRC. */
@@ -108,6 +109,15 @@ describe("disaAktar", () => {
       expect(x).toContain('<paragraph Alignment="1"');
       const duz = x.split("<paragraph ")[1] ?? "";
       expect(duz).not.toMatch(/bold|italic|underline/);
+    });
+
+    it("the alignment a role has in the file is the one the paper shows (one table for both)", () => {
+      const rolHizasi = { sol: "left", orta: "center", sag: "right", iki: "both" } as const;
+      for (const rol of ["baslik", "tarih", "taraf", "bolum", "govde", "madde", "ek", "imza"] as const) {
+        const r = disaAktar([{ metin: "Bir satır", rol, rolSecildi: true }], "docx");
+        const xml = ac(r.ok ? r.deger : new Uint8Array()).get("word/document.xml") ?? "";
+        expect(xml, rol).toContain(`<w:jc w:val="${rolHizasi[ROL_HIZASI[rol]]}"/>`);
+      }
     });
 
     it("a style the lawyer chose is used; without the choice the role is still read from the text", () => {

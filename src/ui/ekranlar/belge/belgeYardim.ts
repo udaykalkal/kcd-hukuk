@@ -26,7 +26,7 @@ export function yazdir(t: Taslak) {
   kok.className = "bw-yazdir-kok";
   const kagit = document.createElement("article");
   kagit.className = "paper serif bw-yazdir bw-kagit";
-  kagit.innerHTML = htmlOlustur(t.paragraflar, { kimlik: false });
+  kagit.innerHTML = htmlOlustur(t.paragraflar, { kimlik: false, varsayilanHiza: true });
   kok.append(kagit);
   document.body.append(kok);
   try {

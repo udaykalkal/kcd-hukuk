@@ -38,7 +38,7 @@ export {
   yapistir,
 } from "./bicim";
 export type { BicimAlanlari, BicimliParagraf, Girinti, Hiza, Isaret, Konum, ListeTuru, Parca, Secim } from "./bicim";
-export { htmlOku, htmlOlustur, rolSinifi } from "./bicimHtml";
+export { htmlOku, htmlOlustur, rolHizalari, rolSinifi } from "./bicimHtml";
 export type { OkunanParagraf } from "./bicimHtml";
 export { GECMIS_SINIRI, geriAl, gecmisBos, gecmiseEkle, yinele } from "./gecmis";
 export type { Anlik, Gecmis } from "./gecmis";
