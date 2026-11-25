@@ -1291,6 +1291,15 @@ when all eight have an answer and what was found is fixed or listed:
         nisapları (A.Ş., Ltd.), çağrı ve itiraz süreleri, yedek akçe ve kâr payı, tasfiye ve birleşme takvimi, çek /
         senet zamanaşımı ve faizi, konkordato süreleri, marka ve patent süre ve harçları.
       - *Vergi ve idare:* gecikme faizi ve zammı, vergi cezasında indirim, dava açma süreleri.
+      *Built on `faz5/hesap-usul-icra` (26.11.2026), all "Ofis onayı bekliyor" until the office confirms a worked example:*
+      Usul ve genel — Faiz · kısmi ödemeli (TBK 100), Harçlar, Gider avansı, Vekâlet ücreti (dilimli, maktu, seri, kısmi
+      kabul), Karşı vekâlet ücreti, Arabuluculuk ücreti (dilimli), Tanık ücreti, Damga vergisi, Kamu alacağında gecikme
+      zammı (aylık, dönemli). İcra ve iflas — İcra dosya hesabı (kısmi tahsilat, harç evreleri), İcra vekâlet ücreti,
+      Tahsil ve cezaevi harcı, Nafaka ve kira takibi, İhale teminatı ve bedeli, Sıra cetveli. Nine new Resmî tablolar
+      (Harçlar tarifesi, Gider avansı tarifesi, vekâlet dilimleri ve maktu tutarları, arabuluculuk dilimleri, tanık ücreti,
+      damga vergisi, dönemli gecikme zammı, icra harçları) ship empty; the yönetici enters them. Still to do: the older
+      "AAÜT", "Gecikme zammı" and "Arabuluculuk ücreti" cards are now the simple forms of the new dilimli ones (remove them
+      once the office agrees); Yazdır; Süre hesabı already shows its arithmetic (tested).
 - [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
       in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
       the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,

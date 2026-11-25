@@ -10,9 +10,9 @@ import { paragraf } from "./paragraf";
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
 
 /** One typed cell: the same control whether it sits in the form or in a row of a list. */
-function Kontrol({ id, h, deger, onDegis, simdi, etiket }: { id: string; h: Hucre; deger: string; onDegis: (v: string) => void; simdi: Date; etiket?: string }) {
+function Kontrol({ id, h, deger, onDegis, simdi, etiket, satirda = false }: { id: string; h: Hucre; deger: string; onDegis: (v: string) => void; simdi: Date; etiket?: string; /** A cell of a list row: the date has no calendar button (the row is narrow). */ satirda?: boolean }) {
   if (h.tur === "para") return <ParaAlani id={id} deger={deger} onDegis={onDegis} {...(etiket ? { etiket } : {})} />;
-  if (h.tur === "tarih") return <TarihAlani id={id} deger={deger} onDegis={onDegis} simdi={simdi} kisayol={false} {...(etiket ? { etiket } : {})} />;
+  if (h.tur === "tarih") return <TarihAlani id={id} deger={deger} onDegis={onDegis} simdi={simdi} kisayol={false} takvim={!satirda} {...(etiket ? { etiket } : {})} />;
   if (h.tur === "secim") {
     return (
       <select id={id} className="select" value={deger} aria-label={etiket} onChange={(e) => onDegis(e.target.value)}>
@@ -40,7 +40,10 @@ function ListeBolumu({ liste, satirlar, onDegis, simdi }: { liste: ListeTanimi; 
         <FormSatiri key={`${liste.ad}-${i}`} etiket={`${i + 1}. satır`}>
           <div className="hk-satir">
             {liste.sutunlar.map((s, j) => (
-              <Kontrol key={s.ad} id={`hk-${liste.ad}-${i}-${s.ad}`} h={s} deger={satir[j] ?? ""} onDegis={(v) => yaz(i, j, v)} simdi={simdi} etiket={`${liste.etiket} ${i + 1}. satır ${s.etiket}`} />
+              <div key={s.ad} className="hk-hucre">
+                <span className="small muted" aria-hidden="true">{s.etiket}</span>
+                <Kontrol id={`hk-${liste.ad}-${i}-${s.ad}`} h={s} deger={satir[j] ?? ""} onDegis={(v) => yaz(i, j, v)} simdi={simdi} etiket={`${liste.etiket} ${i + 1}. satır ${s.etiket}`} satirda />
+              </div>
             ))}
             {gorunen.length > 1 ? <button type="button" className="btn ghost sm" onClick={() => onDegis(gorunen.filter((_, n) => n !== i))}>Satırı çıkar</button> : null}
           </div>
