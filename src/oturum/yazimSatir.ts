@@ -33,7 +33,7 @@ function emekli(d: DosyaIcerik): Set<string> {
 
 /** The team's short names. */
 export function yazimBaglami(m: Magaza): YazimBaglami {
-  return { ekip: (m.baglanti?.ekip ?? []).filter((e) => e.aktif).map((e) => e.kisa) };
+  return { ekip: (m.baglanti?.ekip ?? []).filter((e) => e.aktif).map((e) => ({ kisa: e.kisa, ad: e.ad })) };
 }
 
 /** Every live, writable row of the kinds the rules run over, with its cells as text. A toplantı is a görev row whose TÜR says so. */

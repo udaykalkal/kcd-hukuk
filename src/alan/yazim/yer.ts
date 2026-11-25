@@ -48,3 +48,17 @@ export const KUCUK_SOZLER: readonly string[] = ["ve", "ile", "için"];
 const ROMA = /^(?=[IVXLC]{2})L?X{0,3}(?:IX|IV|V?I{0,3})$/;
 /** A Roman numeral written in capitals, two letters or more ("XII", "IV"). */
 export const romaMi = (k: string): boolean => ROMA.test(k);
+
+/** Ordinary short Turkish words, first names and surnames of two or three letters: written with a capital, not kept as capitals like an acronym. */
+const SIRADAN_KISA = [
+  "ve", "ile", "et", "su", "un", "taş", "can", "ali", "nur", "ece", "gül", "cem", "efe", "ege", "eda", "ata", "oya", "ela", "ada", "aya", "asu",
+  "şen", "tan", "ay", "öz", "ak", "kaş", "kuş", "dal", "dağ", "yol", "yer", "göz", "el", "ev", "ot", "at", "az", "çok", "bir", "iki", "üç", "on",
+  "kız", "gün", "ben", "sen", "biz", "var", "yok", "bay", "her", "ana", "koç", "aka", "ala", "bal", "baş", "beş", "dem", "dik", "dur", "fer",
+  "han", "hoş", "kal", "kan", "kor", "nar", "ova", "pak", "çam", "çay", "gök", "kök", "ün", "ur", "us", "ulu", "uz", "iz", "naz", "ner", "sel",
+  "dön", "iş", "üst", "bük", "çal", "çil", "çöl", "der", "dil", "diş", "kır", "kıl", "mor", "pek", "sağ", "tür", "yaş", "yüz", "zor", "gür", "ger", "göl", "kol", "kul", "tek", "ter", "tez", "tok", "tol", "yel", "sır", "tat", "tay", "toy", "tuz", "tül", "yağ", "yıl", "yön", "zer", "ona", "ilk", "ina",
+];
+const SIRADANLAR = new Set(SIRADAN_KISA);
+export const siradanKisaMi = (kucukSoz: string): boolean => SIRADANLAR.has(kucukSoz);
+
+/** Words that mark a place (a village, a quarter): a subject line with one keeps its capitals. */
+export const YER_ISARETLERI: readonly string[] = ["köyü", "mahallesi", "ilçesi", "mevkii", "mevki", "belediyesi", "beldesi"];

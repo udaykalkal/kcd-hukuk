@@ -1,15 +1,38 @@
 import { anahtar, bosluk, buyuk, kucuk } from "./harf";
 import { soruVer, sonuc, type Yazim } from "./tip";
 
-/** Sorumlu, atayan, katılan: the team's short name, whether given as the short name in any case, as initials with dots or as the full name. Null when it cannot be placed. */
-export function sorumluKisa(girdi: string, ekip: readonly string[]): Yazim | null {
+/** A member of the team: the short name, and the full name when the team list has it. */
+export type EkipUyesi = string | { kisa: string; ad?: string };
+
+const kisaOf = (e: EkipUyesi): string => (typeof e === "string" ? e : e.kisa);
+const adOf = (e: EkipUyesi): string => (typeof e === "string" ? "" : (e.ad ?? ""));
+
+/**
+ * Sorumlu, atayan, katılan: the team's short name. The full name is matched first (folded, extra spaces ignored), then the short
+ * name in any case, then the initials of a full name, only when exactly one member fits. Null when it cannot be placed.
+ */
+export function sorumluKisa(girdi: string, ekip: readonly EkipUyesi[]): Yazim | null {
   const s = bosluk(girdi);
   if (!s) return null;
+  const tek = (liste: readonly EkipUyesi[]): string | null => {
+    const kisalar = [...new Set(liste.map(kisaOf))];
+    return kisalar.length === 1 ? (kisalar[0] ?? null) : null;
+  };
+  const ad = ekip.filter((e) => adOf(e) !== "" && anahtar(adOf(e)) === anahtar(s));
+  if (ad.length > 0) {
+    const k = tek(ad);
+    return k === null ? null : sonuc(girdi, k);
+  }
+  const kisa = ekip.filter((e) => anahtar(kisaOf(e)) === anahtar(s));
+  if (kisa.length > 0) {
+    const k = tek(kisa);
+    return k === null ? null : sonuc(girdi, k);
+  }
   const kelimeler = s.split(/[^\p{L}]+/u).filter(Boolean);
   const bas = kelimeler.length >= 2 ? kelimeler.map((k) => Array.from(k)[0] ?? "").join("") : "";
-  const bulunan = ekip.filter((e) => anahtar(e) === anahtar(s) || (bas !== "" && anahtar(e) === anahtar(bas)));
-  if (bulunan.length !== 1 || bulunan[0] === undefined) return null;
-  return sonuc(girdi, bulunan[0]);
+  if (bas === "") return null;
+  const k = tek(ekip.filter((e) => anahtar(kisaOf(e)) === anahtar(bas)));
+  return k === null ? null : sonuc(girdi, k);
 }
 
 /** Büro, durum, tür, aşama, kanal: a value of the short list in the list's spelling; a value not in the list is a question. */

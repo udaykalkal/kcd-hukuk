@@ -43,6 +43,8 @@ export type PlanSonuc =
 
 export interface EkipUyesi {
   kisa: string;
+  /** The full name, when the team list has it. */
+  ad?: string;
   aktif: boolean;
 }
 

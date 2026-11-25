@@ -38,6 +38,15 @@ describe("Yazım düzeltme: scan", () => {
     expect(JSON.stringify(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR))).toBe(once);
   });
 
+  it("a sorumlu written as the full name of a team member becomes his short name", async () => {
+    const dava: Satir[] = [{ kayit: "D-0501", buro: "KCD", durum: "Derdest", sorumlu: "Ayşe Örnek", merci: "İstanbul 1. İş Mahkemesi", muvekkil: "Örnek Yapı A.Ş.", muvekkilNo: "M-0009" }, { kayit: "D-0502", buro: "KCD", durum: "Derdest", sorumlu: "SELİM KAYA", merci: "İstanbul 1. İş Mahkemesi", muvekkil: "Örnek Yapı A.Ş.", muvekkilNo: "M-0009" }];
+    const { o } = await kur({}, undefined, { dava });
+    const s = yazimTaramasi(o.al().magaza);
+    expect(s.duzeltmeler.find((x) => x.kayitNo === "D-0501" && x.alan === "sorumlu")).toMatchObject({ eski: "Ayşe Örnek", yeni: "AY" });
+    expect(s.duzeltmeler.find((x) => x.kayitNo === "D-0502" && x.alan === "sorumlu")?.yeni).toBe("SK");
+    expect(s.sorular.some((x) => x.alan === "sorumlu")).toBe(false);
+  });
+
   it("an unconnected session gives an empty count", () => {
     expect(yazimTaramasi(null).duzeltmeler).toEqual([]);
   });

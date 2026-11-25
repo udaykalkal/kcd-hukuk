@@ -177,7 +177,7 @@ function saatAl(s: string): { deger: string | null; red?: PlanSonuc } {
 }
 
 /** The short names of the active team, for the writing rules. */
-const ekipKisalari = (store: KayitDeposu): string[] => store.ekip.filter((e) => e.aktif).map((e) => e.kisa);
+const ekipKisalari = (store: KayitDeposu): { kisa: string; ad: string }[] => store.ekip.filter((e) => e.aktif).map((e) => ({ kisa: e.kisa, ad: e.ad ?? "" }));
 
 function normMu(x: PlanSonuc | Norm): x is Norm {
   return !("durum" in x);

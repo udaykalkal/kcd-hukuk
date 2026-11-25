@@ -77,7 +77,7 @@ export function kayitDeposuKur(m: Magaza, kim: string, cihazEki: string): Sonuc<
   return tamam({
     kim,
     cihaz: cihazEki,
-    ekip: b.ekip.map((e) => ({ kisa: e.kisa, aktif: e.aktif })),
+    ekip: b.ekip.map((e) => ({ kisa: e.kisa, ad: e.ad, aktif: e.aktif })),
     dosyalar,
     muvekkiller,
     gorevler,

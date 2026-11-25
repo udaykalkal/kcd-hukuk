@@ -52,6 +52,12 @@ tablo("kisiAdi", kisiAdi, [
   ["Ali Veli / Ayşe Veli", null],
   ["Ali Veli & Ayşe Veli", null],
   ["Ali Veli; Ayşe Veli", null],
+  ["APS", "APS"],
+  ["ALİ", "ALİ"],
+  ["ADF KAYA", "ADF Kaya"],
+  ["CNC USTA", "CNC Usta"],
+  ["EDA NUR ŞEN", "Eda Nur Şen"],
+  ["WILLIAM TAYLOR", "William Taylor"],
 ]);
 
 tablo("sirketAdi", sirketAdi, [
@@ -74,6 +80,19 @@ tablo("sirketAdi", sirketAdi, [
   ["IŞIK HOLDING A.Ş.", "Işık Holding A.Ş."],
   ["Işık Holding A.Ş.", "Işık Holding A.Ş."],
   ["", ""],
+  ["ADF MÜHENDİSLİK", "ADF Mühendislik"],
+  ["BORSAN CNC SANAYİ", "Borsan CNC Sanayi"],
+  ["BORSAN CNC SANAYİ VE TİCARET", "Borsan CNC San. ve Tic."],
+  ["BORSAN SANAYİ VE TİCARET ANONİM ŞİRKETİ", "Borsan San. ve Tic. A.Ş."],
+  ["Borsan Sanayi", "Borsan Sanayi"],
+  ["Ankara Ticaret Odası", "Ankara Ticaret Odası"],
+  ["KMB İNŞAAT", "KMB İnşaat"],
+  ["APS GRUP", "APS Grup"],
+  ["ALİ GIDA", "Ali Gıda"],
+  ["CHINAWAY", "Chinaway"],
+  ["CHINAWAY GLOBAL LTD ŞTİ", "Chinaway Global Ltd. Şti."],
+  ["SKYWAY TECH İNŞAAT", "Skyway Tech İnşaat"],
+  ["ELITE İNŞAAT", null],
   ["Ali Gıda A.Ş. / Veli Gıda A.Ş.", null],
   ["1- Ali Gıda A.Ş. 2- Veli Gıda A.Ş.", null],
 ]);
@@ -172,6 +191,13 @@ tablo("konu", konu, [
   ["Menfi tespit", "Menfi tespit"],
   ["Ortaklığın giderilmesi (izale-i şuyu)", "Ortaklığın giderilmesi (izale-i şuyu)"],
   ["tazminat", "Tazminat"],
+  ["Tapu Kaydında Düzeltim (Kayıt Düzeltim İstemli)", "Tapu kaydında düzeltim (kayıt düzeltim istemli)"],
+  ["Tazminat (Maddi-Manevi Tazminat)", "Tazminat (maddi-manevi tazminat)"],
+  ["Nüfus (Diğer Kayıtların Düzeltilmesi İstemli)", "Nüfus (diğer kayıtların düzeltilmesi istemli)"],
+  ["Tapu İptal Ve Tescil", "Tapu iptal ve tescil"],
+  ["İstanbul Boşanma Davası", "İstanbul boşanma davası"],
+  ["Sivas Hafik Şahin Köyü", "Sivas Hafik Şahin Köyü"],
+  ["Kira alacağı Davası (Maddi)", "Kira alacağı Davası (Maddi)"],
   ["Tazminat (Maddi Ve Manevi)", "Tazminat (maddi ve manevi)"],
   ["", ""],
 ]);
@@ -279,6 +305,32 @@ describe("sorumluKisa", () => {
   });
 });
 
+describe("sorumluKisa by the team's full names", () => {
+  const ekip = [
+    { kisa: "AD", ad: "Asena Doğan Kalkal" },
+    { kisa: "ŞK", ad: "Şelen Kolan İmir" },
+    { kisa: "GCB", ad: "Gökçe Coşkuner Bayram" },
+    { kisa: "AB", ad: "Ahmet Bulut" },
+    { kisa: "AK", ad: "Ayşe Kaya" },
+  ];
+  it.each([
+    ["Asena Doğan Kalkal", "AD"],
+    ["ASENA  DOĞAN   KALKAL", "AD"],
+    ["Şelen Kolan İmir", "ŞK"],
+    ["ŞELEN KOLAN İMİR", "ŞK"],
+    ["şk", "ŞK"],
+    ["gcb", "GCB"],
+    ["Gökçe Coşkuner Bayram", "GCB"],
+  ])("%j", (g, b) => {
+    expect(sorumluKisa(g, ekip)?.deger).toBe(b);
+  });
+  it("initials only when exactly one member fits", () => {
+    expect(sorumluKisa("Ahmet Berk", ekip)?.deger).toBe("AB");
+    expect(sorumluKisa("Zeynep Kaya", ekip)).toBeNull();
+    expect(sorumluKisa("Ahmet Berk", [...ekip, { kisa: "AB2", ad: "Ahmet Berk" }, { kisa: "AB", ad: "Ahmet Bulut" }])?.deger).toBe("AB2");
+  });
+});
+
 describe("cokluAd", () => {
   it("numbered list", () => {
     expect(cokluAd("1- SERHAT ATEŞCİDİR 2- ORHAN CERTEL 3- KAMİL DÖN")).toEqual(["Serhat Ateşcidir", "Orhan Certel", "Kamil Dön"]);
@@ -287,7 +339,7 @@ describe("cokluAd", () => {
     expect(cokluAd("NURAN GÜRSES-MURAT DEMİREL")).toEqual(["Nuran Gürses", "Murat Demirel"]);
     expect(cokluAd("Ali Veli ve Ayşe Veli")).toEqual(["Ali Veli", "Ayşe Veli"]);
     expect(cokluAd("Ali Veli / Ayşe Veli")).toEqual(["Ali Veli", "Ayşe Veli"]);
-    expect(cokluAd("CAFER SERVİ-USA")).toEqual(["Cafer Servi", "Usa"]);
+    expect(cokluAd("CAFER SERVİ-USA")).toEqual(["Cafer Servi", "USA"]);
   });
 });
 

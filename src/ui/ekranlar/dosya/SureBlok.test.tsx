@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { kur } from "../../../oturum/sahteKur";
+import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { DosyaSayfa } from "./Dosya";
@@ -57,7 +59,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     expect(screen.getByText("İstinaf")).toBeTruthy();
-    expect(screen.getByText("16.11.2026")).toBeTruthy();
+    expect(screen.getAllByText("16.11.2026").length).toBeGreaterThan(0);
     expect(screen.queryByText("Cevap")).toBeNull();
     expect(screen.queryByText("İtiraz")).toBeNull();
     expect(screen.queryByText("E-0702")).toBeNull();
@@ -74,7 +76,7 @@ describe("süre block on the case page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
 
     expect(screen.getByText("05.07.2026")).toBeTruthy();
-    expect(screen.getByText("HMK istinaf")).toBeTruthy();
+    expect(screen.getAllByText("HMK istinaf").length).toBeGreaterThan(0);
     expect(screen.getByText("17.07.2026")).toBeTruthy();
     expect(screen.getByText("20.07.2026")).toBeTruthy();
     expect(screen.getByText("07.09.2026")).toBeTruthy();
@@ -106,7 +108,7 @@ describe("süre block on the case page", () => {
 
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
-    expect(screen.getByText("16.11.2026")).toBeTruthy();
+    expect(screen.getAllByText("16.11.2026").length).toBeGreaterThan(0);
     expect(screen.queryByText("17.07.2026")).toBeNull();
     expect(screen.getByText("Elle yazılan not")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Kaydet" }).hasAttribute("disabled")).toBe(true);
@@ -131,5 +133,80 @@ describe("süre block on the case page", () => {
     expect(screen.getByText(/Yazılmadı/)).toBeTruthy();
     expect(durum()).toBe("Kaydedilmedi. Yazma kapalı.");
     expect((document.body.textContent ?? "").includes("Kaydedildi.")).toBe(false);
+  });
+
+  it("every input of the calculator is tied to its label", () => {
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    for (const ad of ["Kural", "Tebliğ türü", "Tebliğ günü", "Adli tatilde görülen iş", "Tutuklu"]) {
+      const kutu = screen.getByLabelText(ad);
+      expect(kutu.id, ad).not.toBe("");
+      const etiket = document.querySelector(`label[for="${kutu.id}"]`);
+      expect(etiket?.textContent, ad).toContain(ad);
+    }
+    expect(screen.getByRole("combobox", { name: "Kural" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Tutuklu" })).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Adli tatilde görülen iş" })).toBeTruthy();
+  });
+
+  it("prints each label of the result once", () => {
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    const metin = document.querySelector("dl.kv")?.textContent ?? "";
+    expect(metin).not.toMatch(/Kanuni son gün\s*Kanuni son gün/);
+    expect(metin).not.toMatch(/Kural\s*Kural/);
+    expect(metin).toContain("Kural" + "HMK istinaf");
+  });
+
+  it("has the Takvime ekle line, on, and the saved süre says the entry is wanted; the calculator closes after the save", async () => {
+    const { o, sheets } = await kur();
+    render(
+      <OturumSaglayici oturum={o}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} kapaliBasla />
+      </OturumSaglayici>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Süre ekle" }));
+    const takvim = screen.getByRole("checkbox", { name: "Takvime ekle" }) as HTMLInputElement;
+    // a süre starts with the calendar on, but only once the day is known
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    expect(takvim.checked).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect(screen.queryByLabelText("Kural")).toBeNull());
+    const g = sheets.hucreler(SAHTE_DOSYA.uygulama as string, "SÜRELER") as string[][];
+    const baslik = g[0] ?? [];
+    const sat = g.at(-1) ?? [];
+    expect(sat.length).toBeGreaterThan(0);
+    const ayrinti = String(sat[baslik.findIndex((b) => /AYRINTI/.test(String(b)))] ?? "");
+    expect(ayrinti).toContain("takvimKimligi");
+    expect(ayrinti).toMatch(/ekle/);
+  });
+
+  it("the calendar can be turned off and the save says so", async () => {
+    const { o, sheets } = await kur();
+    render(
+      <OturumSaglayici oturum={o}>
+        <SureBlok dosyaNo="D-0118" sureli="" sureler={undefined} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
+    fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Takvime ekle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
+    await waitFor(() => expect((sheets.hucreler(SAHTE_DOSYA.uygulama as string, "SÜRELER") as string[][]).length).toBeGreaterThan(1));
+    const g = sheets.hucreler(SAHTE_DOSYA.uygulama as string, "SÜRELER") as string[][];
+    const ayrinti = String((g.at(-1) ?? [])[(g[0] ?? []).findIndex((b) => /AYRINTI/.test(String(b)))] ?? "");
+    expect(ayrinti).toMatch(/yok/);
   });
 });
