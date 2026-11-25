@@ -229,6 +229,40 @@ from the app should follow the same."
 A rule never changes meaning: it changes capitals, spacing, punctuation, the spelling of a known list value and the
 form of a number. Anything else is a proposal.
 
+### 8.2c The first load is clean, and nobody is asked to tick a list (owner, 25.11.2026)
+
+Owner, on the "3.081 düzeltme · 242 soru" card: "this you will have to solve all on your own at the first DB
+preparation … we need to start from clean, organised data."
+
+So at the first load into the database **every correction of §8.2b is applied automatically**, and **every question
+is settled by a rule decided here**, not put to a person. What a rule cannot make certain is kept exactly as typed in
+a field of its own and counted in the report; nothing is guessed and nothing is lost. The decisions:
+
+| What was asked | Decision |
+|---|---|
+| Several parties in one name — numbered ("1- A 2- B", "1) A 2) B"), or separated by ";" or " / " | They are separate parties: each name cleaned by the naming rules, kept as a list (in a table cell: joined with "; "). "ve diğerleri" stays as a mark, not a name. A single numbered item ("2. Matbaacılar") is one name. |
+| A hyphen with a space on either side between two full names or a name and a company ("BFM Metal - Furkan Dügen", "Egeos Spa- Berrak Akkoç", "Haksan - Zorkaya") | Two parties, as above. |
+| A hyphen with no spaces inside one name ("Muscan-Gül Kentsel", "Paribu-Kriptomeda", "Ku-Tem", "Servi-Usa") | One name, hyphen kept. |
+| A müvekkil record whose own name is several people | Stays one müvekkil record with its number (dosyalar point to it); its name becomes the list. No number is created or changed. |
+| A client label in the Gelir table that fits no müvekkil ("Ali Bey", "Sevda Abla", "İhtiyari", "Modavizyon" …) | It is a label, not a link: kept in `muvekkilEtiketi`, the link left empty. No müvekkil record is invented from a label. Dashboards group by the link when there is one, else by the label. |
+| A label that fits several müvekkil ("APS": M-0081, M-0249) | Tied when one candidate's name equals the label once the company kind is removed, or when the row's dosya belongs to one of them; otherwise kept as a label. The pairs go to the one list a person is shown: **possible duplicate müvekkil records** (a merge is a decision about a client, so it is offered, not done). |
+| "2023/23587 Sor No", "2026/41 D.İş", "2025/14 İflas" | The number is the esas; the word becomes the number's kind (Soruşturma, Değişik iş, İflas). |
+| "2013/26205 Eski 2025/18866 ESAS" | esas 2025/18866, former esas 2013/26205. |
+| "3015/250151001988" | Not a court esas: kept as typed, esas empty. |
+| durum "Aday" | A real state of a müvekkil (not yet a client): added to the list. |
+| "15.11.2026 10:55" in a date cell; "2026-11-24T22:06:00+03:00" | Read as day and hour. |
+| "22/072025" | 22.07.2025 (one separator missing, no other reading). |
+| "13/20/2025", "31/09/2024" | No such day: kept as typed, the date empty. |
+| sorumlu "ALİ YÜCEAKTAŞ", "MÖ" | People who are not in the team now: kept as typed in the name field, the assignment empty. |
+| "+1 (310) 710-8662" | A number abroad is a valid number: stored in international form. |
+| Two numbers in one phone cell | First and second number. |
+| A capital word with "I" in a Turkish name ("TASARRUF MEVDUATI SİGORTA FONU") | Turkish: when any other word of the same name has a Turkish letter, the whole name follows Turkish capitals. |
+
+After these, the first load reports: corrections applied (by rule, with counts), values kept as typed (by kind, with
+the values), and one short list for a person — possible duplicate müvekkil records. "Yazım düzeltme" keeps its
+tick-list only for the tables while they still live in Sheets; in the database "Tümünü uygula" applies everything in
+one run and writes one history entry.
+
 ### 8.3 Gelir and Masraf
 
 Imported in full with the typed shape of §2: each tahsilat with its date, amount in kuruş, KDV and stopaj apart, the
