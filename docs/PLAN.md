@@ -64,6 +64,17 @@ Preview server for browser walks: `.claude/launch.json` entry `kcd-sahte` (`npm 
 worktrees from before this session are history; `AGENTS.md` says "no parked branches", so delete merged ones when the
 helpers above are done (`git branch -d`; worktrees with `git worktree remove` — never delete Drive files, ever).
 
+**Also pending from the earlier session of 25.11 (data side; still open, in this order):**
+1. Walk on the copies what was merged without a browser look: "Hepsini doğrula" in Otomatik bağlananlar, the two-user
+   behaviour (a second person never sees a tie, rejection or dismissed pair again), the merge rewriting hearing
+   party names and its undo, merged clients counted under the surviving record in Mali, the foreign-name casing.
+2. Check the real tables for the kinds empty on the copies (anlaşma, taksit, not, tebligat, emsal, yazışma) — read only.
+3. Database mode: the full screen walk and the journeys with `kaynak=veritabani`; who may sign in read from the database
+   instead of the EKİP sheet; the daily write ceiling shared between the typed import and the tables.
+4. Stage 3b: the typed copy kept current; the nightly backup workbook to "9- KCDAI / Yedekler"; drafts kept in the
+   database (today a reload loses an unsaved draft).
+5. At cut-over (owner's word): the same clean load from the real tables, then calendar rows YAZMA=VAR.
+
 ## Earlier status (24.11.2026, evening — kept for history)
 
 **Live on the hosted site** (`main`, published): streaming answers, multiple API keys, the navy KCD logo, the Dosya
@@ -734,7 +745,8 @@ when all eight have an answer and what was found is fixed or listed:
       read back equal (müvekkil 247, dosya 737, duruşma 275, tahsilat 391, masraf 745, müvekkil özetleri 248 …);
       5,207 corrections applied in the typed copy, 9 kept as typed, 55 possible duplicate müvekkil pairs (offered,
       not merged), eşleşmemiş 278, all checks pass. 2,921 of the day's 18,000 writes used. Tahsilat now carries
-      `donem` from TARİH, else from AY. Still open: Birleştir screen for the 55 pairs; the kinds empty on the
+      `donem` from TARİH, else from AY. Birleştir built and published 25.11.2026 (59 pairs on the copies, merge and undo
+      walked). Still open: the kinds empty on the
       copies (anlaşma, taksit, not, tebligat, emsal, yazışma) checked on the real tables; the same load from the
       real tables at cut-over.
 - [~] **4a.8 stage 3a — the tables in the database** — parts (1)–(3) built and published 25.11.2026; first trial on the
