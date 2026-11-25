@@ -2,6 +2,56 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
+## CLOUD HANDOVER (25.11.2026, late night — START HERE in a cloud session)
+
+You are continuing on **branch `faz5/entegrasyon`** (= the laptop's local `main`, ~107 commits ahead of `origin/main`).
+The owner is away from the laptop and steers you from the phone. Hard rules for this period:
+- **Never push to `main`** (a push to main deploys to the live site, `.github/workflows/yayin.yml`). Work on
+  `faz5/entegrasyon` (merge finished work into it) or on `faz5/*` branches pushed to origin. No deploy, no `gcloud`.
+- No access to the office copies, Drive or Google sign-in from the cloud: walk screens only in the made-up build
+  (`npm run sahte`, then serve `dist-sahte`), and write down what still needs a walk on the copies when the laptop is back.
+- Everything else in AGENTS.md holds (tests first for defects, no dead code, `npm run tam` exit 0 before a merge, no
+  delete paths, nothing billable). Simpler tasks to Sonnet helpers if the cloud session offers them; you verify.
+
+**Merged into `faz5/entegrasyon` today (all six UX screens + extras):** Bugün (U20), Dosyalar list + Müvekkiller rail item
+(U21, U15), Dosya page + Agent panel (U22, U23), Müvekkil page (U24), Takvim (U25), Gelir/Masraf dashboards (U27, U28,
+U26 leftovers), resizing (U18, U19), Turkish sorting + imported-task clean-up tool (U5, U6), icons + parts rule (U12),
+test records hidden everywhere (U1 fix: the raw grid too), walk fixes (Süre hesabı comment printed on screen, journeys
+follow `.dyh-chips`, links in text underlined for axe). Walked on the office copies at 1366 and 375: Bugün, Takvim,
+Müvekkil, Dosya page, Dosyalar, Müvekkiller, Mali Gelir/Masraf/Müvekkile göre, task clean-up window, Süre hesabı.
+
+**Pushed but NOT merged yet (merge each into `faz5/entegrasyon`, resolve, run tam):**
+1. `faz5/ux-dil` — U34 wording sweep (+ `src/ui/dilYasaklari.test.ts`). After merging, apply its Mali leftovers:
+   MaliSayfa.tsx "Masraf defteri bu okumada yok" → "Masraf defteri şu an gösterilemiyor" / "Sayfayı yenileyip yeniden
+   deneyin."; "{sekme} okunmadı" → "{sekme} şu an gösterilemiyor"; MaliOzet "N satır" → "N masraf"; then drop the
+   MaliSayfa allow-list entry in dilYasaklari.test.ts.
+2. `faz5/ux-mali-2` — Mali second pass (Masraf Eşleşmemiş button counted tahsilat; zero-count draws nothing; "Alacağın
+   yaşı" bar full width; client names in display case incl. "bin"/foreign words; lone lock icon; Turkish sort in Mali
+   and Eşleşmemiş; Pencere sizes S/M/L/XL only; Mali tables on the kit `Tablo`). May be unfinished: read its log, check
+   each item, finish what is missing.
+3. `faz5/ux-cila-1` — polish of 15 walk findings (Takvim lanes/+N, hour label, phone header, Google Takvim status to
+   yönetici ⋯; Müvekkil display names, compact Süren dosyalar row, raw ids in Açıklama, phone card strip; back link
+   `#muvekkiller`; Agent tree height on the Dosya page; no "Bütün dosyalar bir müvekkile bağlı."; stage chip mapped
+   (no "C22 yapılacak"); "2018/590 E." instead of "ESAS"; Müvekkiller A–Z by displayed name; task clean-up card labels).
+   May be unfinished: check each of the 15 against the code.
+Then: `npm run tam` exit 0 on `faz5/entegrasyon` (the 120 s unit-test limit failed only under heavy load on the laptop).
+
+**Then continue the plan in this order** (details further below in this file):
+a. Icons still to wire (from the icons branch report): Dosyalar row marks by kind (`dosyaIkonu`, `muvekkilIkonu`),
+   Bugün cards and Takvim legend by kind, Mali empty-state art and Ekle icons, Pencere `ikon` in MaliFormlari and
+   Eşleşmemiş "Müvekkile bağla"; fold the remaining media queries to 600/900/1200/1600 (screens.css, mali.css …).
+b. "Dosyayı birleştir" in the Dosya İşlemler menu (no dosya-merge command exists yet; design like Müvekkil birleştir:
+   never delete, mark "Birleştirildi", undo).
+c. Asistan: model ids shown to lawyers → plain names chosen in Ayarlar (review "Asistan" section).
+d. Data side (section "Also pending from the earlier session of 25.11" below): everything there that does not need the
+   office copies or Google can be built and unit-tested now (stage 3b typed copy kept current, nightly backup workbook
+   code, drafts kept in the database, sign-in list from the database); the walks wait for the laptop.
+e. Remaining Phase 5U rows not ticked, then Phase 5 tasks in order (5.3 Emsal, 5.3b karar ekleme, 5.5 UYAP, 5.9c/d …).
+Keep this section current: tick what you finish, list what needs a walk on the copies.
+
+**When the laptop is back (main session):** merge `faz5/entegrasyon` into local `main`, run tam, walk on the office
+copies everything listed as "needs a walk", then ask the owner about deploy (`npm run yayinla` or push main).
+
 ## Where we stopped (25.11.2026, night — resume from here; the 24.11 block below is older history)
 
 **State of `main` (commit `ef406d5` or later): green. `npm run tam` passed at every merge (about 100 s; 24 browser
