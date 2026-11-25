@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { Oturum, OturumDurumu } from "../../oturum/oturum";
+import { denemeGizle } from "../../oturum/deneme";
 import { BildirimSaglayici } from "./Bildirim";
 
 const Baglam = createContext<Oturum | null>(null);
@@ -26,12 +27,13 @@ export function useOturum(): OturumGorunumu {
   const o = useContext(Baglam);
   if (!o) throw new Error("useOturum: OturumSaglayici yok");
   const d = useSyncExternalStore(o.abone, o.al, o.al);
-  return { ...d, islem: o };
+  // the one place screens get their data through: test records are left out here (docs/PLAN.md U1)
+  return { ...d, magaza: denemeGizle(d.magaza), islem: o };
 }
 
 /** Like `useOturum`, but null outside a session (a window shown on its own). */
 export function useOturumOpsiyonel(): OturumGorunumu | null {
   const o = useContext(Baglam);
   const d = useSyncExternalStore(o ? o.abone : () => () => undefined, o ? o.al : () => null, o ? o.al : () => null);
-  return o && d ? { ...d, islem: o } : null;
+  return o && d ? { ...d, magaza: denemeGizle(d.magaza), islem: o } : null;
 }

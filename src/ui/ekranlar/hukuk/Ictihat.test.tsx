@@ -23,6 +23,8 @@ describe("İçtihat", () => {
     render(<Ictihat plug={f} />);
     expect(await screen.findByText(/Henüz aranabilir kaynak yok/)).toBeTruthy();
     expect(screen.queryByRole("form", { name: "İçtihat ara" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Yargıtay" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Yönetici" }));
     const grup = await screen.findByRole("group", { name: "Yargıtay" });
     expect(within(grup).getByText(/3,3 GB/)).toBeTruthy();
     fireEvent.click(within(grup).getByRole("button", { name: "İndir" }));
@@ -113,11 +115,21 @@ describe("İçtihat", () => {
     expect(within(d).getByRole("button", { name: "Künyeyi kopyala" })).toBeTruthy();
   });
 
-  it("sources management sits in a closed details", async () => {
+  it("sources management is behind a Yönetici button, not on the lawyer's page", async () => {
     render(<Ictihat plug={await hazirKur()} />);
-    const ozet = await screen.findByText("Kaynaklar (yönetici)");
-    const det = ozet.closest("details")!;
-    expect(det.open).toBe(false);
-    expect(within(det).getByRole("group", { name: "Yargıtay" })).toBeTruthy();
+    await screen.findByLabelText("Ne arıyorsunuz");
+    expect(screen.queryByText(/Kaynaklar \(yönetici\)/)).toBeNull();
+    expect(screen.queryByRole("group", { name: "Yargıtay" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Yönetici" }));
+    const pencere = await screen.findByRole("dialog", { name: /İçtihat kaynakları/ });
+    expect(within(pencere).getByRole("group", { name: "Yargıtay" })).toBeTruthy();
+  });
+
+  it("only ready sources are offered as filter chips", async () => {
+    render(<Ictihat plug={await hazirKur()} />);
+    const cipler = await screen.findByRole("group", { name: "Aranacak kaynaklar" });
+    expect(within(cipler).getByRole("button", { name: "Yargıtay" })).toBeTruthy();
+    expect(cipler.textContent).not.toMatch(/hazır değil|hazırlanıyor/);
+    expect(within(cipler).getAllByRole("button").length).toBe(1);
   });
 });

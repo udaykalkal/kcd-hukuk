@@ -101,6 +101,16 @@ describe("Dosya page: header and dead controls", () => {
     expect(satir.className).toContain("dl2-s-acil");
   });
 
+  it("at 15:00 a 10:35 hearing reads 'Duruşmanın sonucu bekleniyor · bugün 10:35' with Sonucu gir, and is not the next date", () => {
+    const okuma = ofis();
+    okuma.durusmalar = [["KCD NO", "DOSYA KCD NO", "TARİH", "SAAT", "MAHKEME"], ["E-0700-ab", "D-0001", "23.11.2026", "10:35", "İstanbul 23. İş Mahkemesi"], ["E-0701-cd", "D-0001", "30.11.2026", "10:00", "İstanbul 23. İş Mahkemesi"]];
+    render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} giris="sor" /></OturumSaglayici>);
+    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor · bugün 10:35");
+    expect(bekleyen.className).toContain("dl2-s-bekliyor");
+    expect(screen.getByText(/^Sıradaki:/).textContent).toContain("30.11.2026 10:00");
+    expect(screen.queryByText(/^Sıradaki: 23\.11\.2026/)).toBeNull();
+  });
+
   it("says so in the Sıradaki card when nothing is coming, and the Görev button moves to the İş tab", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();

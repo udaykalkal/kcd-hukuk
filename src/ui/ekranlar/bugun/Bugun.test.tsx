@@ -53,6 +53,33 @@ describe("Bugün", () => {
     expect(screen.queryByRole("region", { name: "Geciken" })).toBeNull();
   });
 
+  it("at 15:00 today's passed hearing sits under 'Sonuç bekleniyor' with its result button; a later one under 'Sırada'", async () => {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    const yaz = (satir: number, ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", satir, (g[0] ?? []).indexOf(ad) + 1, v);
+    for (const [satir, no, saat] of [[2, "E-0600-k1", "10:35"], [3, "E-0601-k2", "17:00"]] as const) {
+      yaz(satir, "KCD NO", no);
+      yaz(satir, "DOSYA KCD NO", "D-0001");
+      yaz(satir, "TARİH", "23.11.2026");
+      yaz(satir, "SAAT", saat);
+      yaz(satir, "MAHKEME", "İst. 3. Asliye Hukuk");
+    }
+    await t.oturum.baglan();
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <Kabuk simdi={new Date("2026-11-23T12:00:00Z")} />
+      </OturumSaglayici>,
+    );
+    const bas = await screen.findByRole("heading", { name: "Sonuç bekleniyor" });
+    expect(screen.getByRole("heading", { name: "Sırada" })).toBeTruthy();
+    const gun = bas.closest(".bg-gun") as HTMLElement;
+    const bekleyen = bas.nextElementSibling as HTMLElement;
+    expect(within(bekleyen).getByText("10:35")).toBeTruthy();
+    expect(within(bekleyen).getByRole("button", { name: "Sonucu gir" })).toBeTruthy();
+    expect(within(gun).getByText("17:00")).toBeTruthy();
+    expect(within(bekleyen).queryByText("17:00")).toBeNull();
+  });
+
   it("an old hearing with no result is a folded one-line notice; 'Göster' unfolds the rows with 'Sonucu gir' and 'Tamam'", async () => {
     const t = await hazir();
     const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { denetle } from "./katman.mjs";
 import { sayfaDenetle } from "./boyut.mjs";
+import { renkDenetle } from "./renk.mjs";
 
 const tek = (yol, metin) => denetle([{ yol, metin }]);
 
@@ -80,5 +81,19 @@ describe("boyut", () => {
   it("refuses the dev sheet cache and a gazette host", () => {
     expect(sayfaDenetle('fetch("/okuma.json")').hatalar.join(" ")).toMatch(/okuma/);
     expect(sayfaDenetle("https://www.resmigazete.gov.tr/eskiler/a.htm").hatalar.join(" ")).toMatch(/gazete|dış/);
+  });
+});
+
+describe("renk", () => {
+  it("allows hex colours only in tokens.css", () => {
+    expect(renkDenetle([{ yol: "src/ui/gorunum/tokens.css", metin: ":root { --ink: #1F2421; }" }])).toEqual([]);
+    expect(renkDenetle([{ yol: "src/ui/gorunum/screens.css", metin: ".a { color: var(--ink); }" }])).toEqual([]);
+    expect(renkDenetle([{ yol: "src/ui/gorunum/screens.css", metin: ".a { color: #fff; }" }])).toHaveLength(1);
+    expect(renkDenetle([{ yol: "src/ui/app/Logo.tsx", metin: '<rect fill="#141b2d" />' }])).toHaveLength(1);
+  });
+  it("ignores comments, links and test files", () => {
+    expect(renkDenetle([{ yol: "src/ui/gorunum/a.css", metin: "/* was #E4E9F8 */" }])).toEqual([]);
+    expect(renkDenetle([{ yol: "src/ui/app/Kabuk.tsx", metin: 'href="#dosyalar" x="&#39;"' }])).toEqual([]);
+    expect(renkDenetle([{ yol: "src/ui/app/Kabuk.test.tsx", metin: "const c = '#fff';" }])).toEqual([]);
   });
 });

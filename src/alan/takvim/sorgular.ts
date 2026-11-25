@@ -4,3 +4,6 @@ export { ayAdi, ayEkle, ayIzgarasi, ayKaydir, ayMetni, gunAdi, gunEkle, gunMetni
 export { ogeSirala, takvimOgeleri, TUR_ADI, TUR_SIRASI, type OgeDurumu, type OgeSecenek, type OgeTuru, type TakvimOgesi } from "./ogeler";
 export { sonucsuzDurusmalar, sonucsuzMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "./sonucsuz";
 export { gunYerlesimi, saatAraligi, type Yerlesim } from "./yerlesim";
+
+export { durusmaZamani, zamanIso, zamanOku } from "./zaman";
+export type { DurusmaZamani } from "./zaman";
