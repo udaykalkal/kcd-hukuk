@@ -70,6 +70,24 @@ describe("muvekkilleriBirlestir: references", () => {
   });
 });
 
+describe("muvekkilleriBirlestir: hearings", () => {
+  const E = (kayit: string, tarih: string, ek: Satir = {}): Satir => ({ kayit, dosya: "D-0201", tarih, saat: "10:00", davaci: "APS Ltd. Şti.", davali: "Deneme Ltd", ...ek });
+  it("the going name on open and future hearings of its dosyalar becomes the staying name; past hearings and the archive stay", () => {
+    const ctx = kur({
+      durusma: [E("E-0001-k1", "03.12.2026"), E("E-0002-k1", "01.06.2026"), E("E-0003-k1", "04.12.2026", { davaci: "Deneme Ltd", davali: "aps ltd. şti." }), E("E-0004-k1", "05.12.2026", { dosya: "D-0999", davaci: "APS Ltd. Şti." }), E("E-0005-k1", "06.12.2026", { davaci: "Başka Kişi" })],
+      biten: [E("E-0006-k1", "01.01.2026")],
+    });
+    const r = plan(muvekkilleriBirlestir(ctx, gir));
+    expect(hucreler(r.plan, SEKME.durusma, "E-0001-k1")).toEqual({ davaci: ["APS Ltd. Şti.", "APS"] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0003-k1")).toEqual({ davali: ["aps ltd. şti.", "APS"] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0002-k1")).toEqual({});
+    expect(hucreler(r.plan, SEKME.durusma, "E-0004-k1")).toEqual({});
+    expect(hucreler(r.plan, SEKME.durusma, "E-0005-k1")).toEqual({});
+    expect(r.plan.adimlar.some((a) => a.tur === "yaz" && a.ref.kayitNo === "E-0006-k1")).toBe(false);
+    expect(r.plan.kirli.map((k) => k.kayitNo).sort()).toEqual(["E-0001-k1", "E-0003-k1"]);
+  });
+});
+
 describe("muvekkilleriBirlestir: the two records", () => {
   it("fills the empty fields of the staying client from the going one and keeps its own where both are filled", () => {
     const ctx = kur({ muvekkil: [{ ...M81, telefon: "0532 111 22 33", adres: "Kadıköy" }, { ...M249, telefon: "0212 000 00 00", eposta: "aps@ornek.test", adres: "Beşiktaş", vergi: "1234567890", vergiDairesi: "Kadıköy VD" }] });

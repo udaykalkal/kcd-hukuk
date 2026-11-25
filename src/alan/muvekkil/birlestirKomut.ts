@@ -1,7 +1,8 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
 import { BIRLESTIRILDI, birlestirildiMi, pasifMi } from "../../sema/durumlar";
 import type { Adim, Hucre } from "../../veri/plan";
-import { damgala, muvekkilBul, metin, sayilar, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
+import { TUR } from "../../sema/tur";
+import { baglantilar, damgala, DOSYA_TURLERI, muvekkilBul, metin, refOf, sayilar, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
 import { referansBul } from "../dosya/referans";
 import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
 import { BIRLESTIRME_ALANLARI } from "./sorgular";
@@ -88,6 +89,21 @@ export function muvekkilleriBirlestir(ctx: Baglam, g: MuvekkilBirlestirGirdi): K
     for (const h of hucreler) if (!s.hucreler.some((x) => x.alan === h.alan)) s.hucreler.push(h);
     satirlar.set(anahtar, s);
   }
+  // the going name written as a party on the open and future hearings of its dosyalar follows to the staying name (the archive tabs stay as typed)
+  const durusmaTablosu = d.durusma;
+  const hucre = (a: string, ad: string): Hucre | null => (gidenAdlari.includes(katla(ad)) && ad !== metin(kalan, "ad") ? { alan: a, once: ad, sonra: metin(kalan, "ad") } : null);
+  const durusmaNolari = new Set<string>();
+  if (durusmaTablosu) {
+    const gidenDosyalari = new Set(DOSYA_TURLERI.flatMap((t) => d.dosyalar[t].kayitlar).filter((k) => baglantilar(k, "muvekkilNo").some((x) => kayitAnahtari(x) === kayitAnahtari(giden.kayitNo))).map((k) => kayitAnahtari(k.kayitNo)));
+    for (const h of durusmaTablosu.kayitlar) {
+      const tarih = String(h.alanlar.tarih?.deger ?? "");
+      if (!gidenDosyalari.has(kayitAnahtari(metin(h, "dosya"))) || (/^\d{4}-\d{2}-\d{2}$/.test(tarih) && tarih < ctx.bugun)) continue;
+      const hucreler = [hucre("davaci", metin(h, "davaci")), hucre("davali", metin(h, "davali"))].filter((x): x is Hucre => x !== null);
+      if (hucreler.length === 0) continue;
+      satirlar.set(`${durusmaTablosu.dosya}|${durusmaTablosu.sekmeId}|${kayitAnahtari(h.kayitNo)}`, { dosya: durusmaTablosu.dosya, sekmeId: durusmaTablosu.sekmeId, kayitNo: h.kayitNo, sekme: TUR.durusma, hucreler });
+      durusmaNolari.add(kayitAnahtari(h.kayitNo));
+    }
+  }
   const tumu = [...satirlar.values()].filter((s) => s.hucreler.length > 0).sort((a, b) => `${a.sekme}/${a.kayitNo}`.localeCompare(`${b.sekme}/${b.kayitNo}`));
   // the live masraf ledger is not written by the program (Y-30): its rows stay as they are and are read under the surviving record
   // (`alan/muvekkil/gecerli.ts`), so the merge does not stop for them; the summary says how many stay
@@ -133,10 +149,12 @@ export function muvekkilleriBirlestir(ctx: Baglam, g: MuvekkilBirlestirGirdi): K
   }
 
   const yerinde = son && yerindeKalan > 0 ? `Masraf defterindeki ${yerindeKalan} satır yerinde kalır; program onları ${kalan.kayitNo} altında sayar.` : "";
-  const tablolar: Tablo[] = [d.muvekkil, ...Object.values(d.dosyalar), ...d.digerTablolar, ...Object.values(d.gelirTablolari), ...(d.masraf ? [d.masraf.defter] : [])].filter((t): t is Tablo => t !== undefined);
+  // hearings rewritten in this part: the calendar mirror of each is brought in step
+  const kirli = durusmaTablosu ? bu.filter((x) => x.dosya === durusmaTablosu.dosya && x.sekmeId === durusmaTablosu.sekmeId && durusmaNolari.has(kayitAnahtari(x.kayitNo))).map((x) => refOf(durusmaTablosu, x.kayitNo)) : [];
+  const tablolar: Tablo[] = [d.muvekkil, ...Object.values(d.dosyalar), ...(durusmaTablosu ? [durusmaTablosu] : []), ...d.digerTablolar, ...Object.values(d.gelirTablolari), ...(d.masraf ? [d.masraf.defter] : [])].filter((t): t is Tablo => t !== undefined);
   return {
     durum: "plan",
-    plan: { komutId: g.komutId, ad: "Müvekkiller birleştirildi", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] },
+    plan: { komutId: g.komutId, ad: "Müvekkiller birleştirildi", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli },
     uyarilar: yerinde ? [{ kod: "masraf_yerinde_kalir", p: { n: String(yerindeKalan), kayitNo: kalan.kayitNo } }] : [],
     etkinlik: son ? `Müvekkiller birleştirildi · ${giden.kayitNo} → ${kalan.kayitNo}${yerinde ? ` — ${yerinde}` : ""}` : `Müvekkil birleştirme sürüyor · ${giden.kayitNo} → ${kalan.kayitNo} (${bu.length} satır)`,
   };
