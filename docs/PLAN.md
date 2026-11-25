@@ -1131,6 +1131,37 @@ when all eight have an answer and what was found is fixed or listed:
       - *How it is checked:* a table of timings per screen and action on the copies (open, first use, each save), a
         target beside each (open under 2 s, a save under 1 s felt, a list under 300 ms), and the same table again
         after each change.
+      - *Timings, 25.11.2026 (`faz5/hiz`; made-up build `?sahte=vitrin,buyuk` = 405 dosya, 250 müvekkil, 800 tahsilat; Chromium,
+        1366x768; tool: `npm run sahte && node araclar/hiz.mjs`):*
+
+        | Screen / action | Before | After | Target |
+        |---|---|---|---|
+        | Dosyalar, 405 rows, open to first row | 74 ms (all 405 rows drawn) | 37 ms (21 rows drawn) | < 300 ms |
+        | Dosyalar, scroll through the list | 56 fps, slowest frame 166 ms | 60 fps, slowest frame 19 ms | 60 fps |
+        | Müvekkiller (250), open | 46 ms | 38 ms | < 300 ms |
+        | Mali, open | 25 ms | 26 ms | < 300 ms |
+        | Page file, raw / gzip / brotli | 1.58 MB / 483 kB / 426 kB | same (nothing dead found; see below) | repeat visit: no download |
+        | Page, repeat visit | whole file again (`no-store`) | `no-cache` + ETag: 304, no body; first visit br/gzip | revalidate |
+        | Page script time on a cold start | 30 ms | 30 ms | < 100 ms |
+        | Tick a görev / add görev, not, tahsilat / tie a record | screen after the whole write and re-read | screen at once (0 ms), confirmed after; a refused write puts the screen back | felt < 1 s |
+
+      - *What was done:* every list and table over 100 rows draws only the rows on screen (`ds/sanal.ts`: measured heights, arrows, Home, End,
+        PageUp/PageDown move between rows that are not drawn yet, `aria-posinset` / `aria-setsize` on each drawn row; the card
+        view of Dosyalar still comes in pages of 100); optimistic commands (`oturum/iyimser.ts`: görev ekle/tamamla/yeniden aç,
+        not ekle, tahsilat kaydet, kayıt müvekkile bağla; the plan's cells are put into the store before the write, a refused
+        write restores the store, a waiting or conflicting write keeps the screen and the waiting list offers "Şimdi yaz" as
+        before); grey list shapes (`ds/YerTutucu`) while the tables are being read; `ds/BekleSatiri` (what is happening, and
+        "Vazgeç" after one second) used in the Drive list of a dosya; the relay gives the page compressed once (brotli, gzip), with
+        an ETag, `private, no-cache` and 304 (`hizmet/aktarici/sayfaOnbellek.mjs`, tested).
+      - *Measured and NOT done:* splitting rarely used screens (Belge editor, Asistan, Hukuk) into lazy parts: the single-file build
+        inlines them, `React.lazy` only defers running their code, and that saved nothing measurable (script time 30 ms either way),
+        so it was tried and left out. No dead assets: the page holds two fonts (53 kB) and no pictures; CSS 210 kB and JS 1.37 MB are
+        code in use. The last view is NOT kept in the browser's storage: the connection screen promises "Bu cihazda kopyası
+        tutulmaz" for the office's records, so the view comes from the session's memory only (screens already reuse the store).
+      - *Waits over a second, audit:* with a status line and a way out already: Eşleşmemiş (progress, Durdur), Birleştir (progress,
+        Durdur), Yazım düzelt (progress, Durdur), Görev temizle (progress), the status chip "Okunuyor · n / m". Now also the Drive
+        list of a dosya (Vazgeç). Still to do by the owners of those screens (not touched here): İçtihat search, Asistan answers,
+        Belge editor saves, Hukuk calculators; use `BekleSatiri`.
 - [~] **Calendar through the relay (package 1, slice C)** — built 24.11.2026: the relay's calendar door (only the
       calendars bound in TAKVİMLER; a write only where YAZMA says VAR; a removal is sent as "cancelled", no DELETE
       leaves the relay) and the page's calendar client through it, wired into the hosted page. Checked on the local

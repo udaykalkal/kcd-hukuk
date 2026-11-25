@@ -4,6 +4,7 @@ import baglanti from "./sahteBaglanti.json";
 import veri from "./sahteOfis.json";
 import maliKatman from "./sahteMali.json";
 import vitrinKatman from "./sahteVitrin.json";
+import { buyukKatman } from "./sahteBuyuk";
 
 interface SahteDosyaTanimi {
   ad: string;
@@ -48,8 +49,8 @@ function vitrinTarihi(deger: string, bugun: Date): string {
  * The show layer (`sahteVitrin.json`, `?sahte=vitrin` only): more files, a week of hearings, tasks, a meeting and deadlines dated from
  * today, so every screen has something to look at. A tab that has only its key heading gets the headings its rows use.
  */
-function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bugun: Date): Record<string, Deger[][]> {
-  const katman = (vitrinKatman as MaliKatmani)[id];
+function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bugun: Date, katmanlar: MaliKatmani = vitrinKatman as MaliKatmani): Record<string, Deger[][]> {
+  const katman = katmanlar[id];
   if (!katman) return sekmeler;
   const cikti = { ...sekmeler };
   for (const [sekme, satirlar] of Object.entries(katman)) {
@@ -64,13 +65,15 @@ function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bu
 }
 
 /** Fills a fake Sheets plug with the connection file, the six office workbooks and the login workbook. */
-/** `haric` leaves some files out, to test a file Google cannot find; `mali` adds the money layer (the browser build has it, the tests ask for it); `vitrin` (today) adds the show layer. */
-export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali = false, vitrin?: Date): void {
+/** `buyuk` adds the large office of sahteBuyuk.ts. `haric` leaves some files out, to test a file Google cannot find; `mali` adds the money layer (the browser build has it, the tests ask for it); `vitrin` (today) adds the show layer. */
+export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali = false, vitrin?: Date, buyuk = false): void {
   f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", baglanti as unknown as Record<string, Deger[][]>);
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) {
     if (haric.includes(id)) continue;
     const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;
-    f.dosyaKur(id, d.ad, vitrin ? vitrinKatmaniUygula(id, sekmeler, vitrin) : sekmeler, { sekmeIdleri: d.idler });
+    const vitrinli = vitrin ? vitrinKatmaniUygula(id, sekmeler, vitrin) : sekmeler;
+    // `buyuk`: a large office (400 dosya, 250 müvekkil, 800 tahsilat) for timing the lists (docs/PLAN.md 5.13)
+    f.dosyaKur(id, d.ad, buyuk ? vitrinKatmaniUygula(id, vitrinli, vitrin ?? new Date(), buyukKatman()) : vitrinli, { sekmeIdleri: d.idler });
   }
 }
 
