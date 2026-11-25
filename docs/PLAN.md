@@ -468,6 +468,21 @@ Before a screen or pop-up is built or rebuilt, these are written down for it and
    balance. It never shows a request that goes nowhere.
 6. **One look.** The shared tones for status and urgency, the serif for titles and paper, the same buttons, chips,
    windows and drop-downs everywhere; text in the lawyer's words.
+8. **One product, one kit** (owner, 25.11.2026, with the Ayarlar rebuild: "the whole product needs to look as one
+   product"). Every remaining screen (package 7: Müvekkil, Belgeler, Mali, Takvim, ⌘K, the sign-in pages) is built
+   from the parts the finished screens already use, never from new look-alikes:
+   - page = a title line, then **cards** (`Kart` in `src/ui/ds/ayarParcalari.tsx`: title, one muted sentence, a state
+     line, at most two buttons); numbers as `Rakam`; tabs as `Sekmeler`; any list longer than a screen as
+     `SayfaliListe` (search box, 50 a page);
+   - a list of records = the Dosyalar list's bar (search, "Filtreler" with chips, saved views, sort, count) and its
+     two-line rows with the status chip, the sorumlu chip and the next date;
+   - a row of a record = `KayitEylemleri` (tick, "⋯", the calendar mark); a form = the "Yeni" forms with
+     `YazimNotu` and `TakvimSecimi`; anything long or rare = a `Pencere`, full screen on a phone;
+   - groups inside a page = the left list on desktop and a row of chips on a phone, as in Ayarlar; the address keeps
+     the group, the filters and the open record;
+   - a new part is added to the kit only when no existing one fits, and then every screen that needs it uses it.
+   A screen is not done until it has been put beside Ayarlar, Dosyalar and a Dosya page at desktop and phone width
+   and reads as the same product (same spacing, card edges, heading sizes, chip tones, button order).
 7. **Proof.** Each row of the screen's checklist tried on the copies by the main session, at desktop and phone
    width, before it is called done.
 
@@ -834,11 +849,11 @@ when all eight have an answer and what was found is fixed or listed:
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
-- [~] **5.12b Ayarlar, rebuilt** — built by a helper and merged into local `main` 25.11.2026 (checks pass), NOT pushed.
-      Walk stopped part-way (usage limit): Veri, Ben, Asistan ve anahtarlar and Yönetim were seen at desktop width and
-      look right. To do before pushing: on the local copy Yönetim shows "Yazım düzeltme" and "Denetim kaydı" but no
-      "Veritabanına aktarım" card — find why; look at Takvim ve Drive and Büro ve ekip; open both tool windows and
-      every tab; phone width. Original task: (owner, 25.11.2026, on the import report: "ayarlar looks like a mess"). Ayarlar holds
+- [~] **5.12b Ayarlar, rebuilt** — built and published 25.11.2026. Walked on the copies: Veri, Ben, Asistan ve
+      anahtarlar, Yönetim at desktop; the import window (Özet, Karar bekleyenler) at desktop and phone; the groups as
+      chips on a phone. Not walked: Takvim ve Drive, Büro ve ekip, the Yazım window, Denetim, the other tabs. Small:
+      the import card appears a moment after the others; the window's tab row is cut at the right edge on desktop.
+      Yazım düzeltme and Denetim are now yönetici-only. Original task: (owner, 25.11.2026, on the import report: "ayarlar looks like a mess"). Ayarlar holds
       settings only, grouped as a lawyer thinks of them (Ben · Büro ve ekip · Asistan ve anahtarlar · Takvim ve
       Drive · Veri), each group one short page. Long tools leave the page: "Yazım düzeltme" and "Veritabanına aktarım"
       become one line each with a state and a button that opens the tool in its own window (counts as cards, the
