@@ -613,8 +613,12 @@ when all eight have an answer and what was found is fixed or listed:
       veritabani.mjs`: only a yönetici, only the collections of the design, only the trial environment `deneme` until
       the configuration opens the real one, 18,000 writes a day at most so the free allowance is never passed, no
       delete). A helper is building the conversion of the tables into typed records with the cleaning report, the
-      three short lists and the panel "Veritabanına aktarım (deneme)". Next: run it on the copies on the live site,
-      read the report, count what arrived.
+      three short lists and the panel "Veritabanına aktarım (deneme)". **First preview on the copies (25.11.2026, nothing
+      written):** 2,318 records in 15 kinds (müvekkil 246, dosya 737, duruşma 75, görev 21, tahsilat 391, masraf 745 …),
+      0 broken links, 0 duplicate numbers, the three short lists filled (7 open görev, 3 hearings without a result).
+      Faults found reading the report, with the helper: 204 hearings skipped because of their long record numbers;
+      ~2,000 questions that are only a lawyer's first name; company-name rules; no anlaşma or taksit came through;
+      the report needs grouping. Next: preview again, then write to `deneme` on the live site and compare counts.
 - [~] **4a.9 One way of writing everything** — steps 1–4 built 25.11.2026 (rules module with ~200 examples, scan,
       forms and commands, "Yazım düzeltme" in Ayarlar › Bağlantı ve durum). On the copies the scan proposes 3,072
       corrections and 253 questions; two were applied and written; the form note shows the corrected form. After the
