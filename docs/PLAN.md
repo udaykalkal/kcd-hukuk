@@ -82,6 +82,25 @@ counts as done). FIXED and merged (faz5/yedek-kota); rerun on revision 00071 com
 place — never delete). Then redeploy the test revision and run it again.
 Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
 
+## Final clean-up and product documentation (owner, 25.11.2026: "at the end of the project clean the folder, remove everything
+unnecessary, a proper product documentation, remove unnecessary audit documents … maintain a change log … a proper structure …
+also remove the older KCD Hukuk folder, non-active")
+Last task, after the cut-over is stable. Nothing in Drive is touched; only the code repository and the laptop.
+1. Repository structure: one clear layout (`src/`, `hizmet/`, `araclar/`, `docs/`), no leftover scripts, no dead code
+   (`tsc --noUnusedLocals`), no stale branches (merged `faz5/*` deleted on GitHub), no `.claude/worktrees` leftovers.
+2. Documentation, rewritten for the people who keep the product: `README.md` (what it is, how to open it), `docs/URUN.md` (the
+   product for the office: screens, roles, what each does), `docs/MIMARI.md` (kept current), `docs/BAKIM.md` (deploy, backups,
+   costs, the case-law server, who to call), `docs/KARARLAR.md` (decisions). Audit, review, walk and handover documents that only
+   served the build (`docs/devir/*`, old audits, the walk tables, the 24.11/25.11 status blocks in PLAN) are removed from the tree
+   — git history keeps them. PLAN.md becomes a short "open items" list.
+3. `CHANGELOG.md` from now on: one entry per publish (date, version, what changed for the lawyers in plain words, what changed
+   underneath), written by the session that publishes. Start it at the first publish of Phase 5U with a summary of everything since
+   revision kcd-hukuk-00068.
+4. The old folder `~/Documents/KCD Hukuk 1.0` (read-only reference until now): first check nothing in 2.0 still points at it
+   (AGENTS.md "old paths", tests, scripts), archive it (a zip kept where the owner chooses), then remove the folder — this is a
+   delete on the laptop: ask the owner once more right before doing it.
+5. `CLAUDE.md` and `AGENTS.md` trimmed to the rules that stay true after the build (no phase-specific notes).
+
 ## Cost pass before and after cut-over (owner, 25.11.2026: "make sure everything is optimized for costs at the end — hosting,
 Drive, the İçtihat server with millions of decisions …"). Nothing that bills is switched on without the owner's yes; every
 item below is proposed with its cost and waits for that yes.
@@ -94,7 +113,8 @@ credit, 89 days left on 25.11): when the trial ends or the credit is used, Googl
 services stop unless the owner upgrades — a date to put in the calendar NOW, decided by the owner well before.
 
 To do, in this order, each measured before/after with the billing report:
-1. **Budget and alerts** (free): a budget on the billing account with e-mail alerts at 50 / 90 / 100 % of a monthly amount the
+1. DONE 25.11: budget "KCD Hukuk · aylık 1000 TL" (owner's amount), alerts at 50 / 90 / 100 % and at a forecast of 100 %,
+   counted before credits so the warnings show real usage. Was: **Budget and alerts** (free): a budget on the billing account with e-mail alerts at 50 / 90 / 100 % of a monthly amount the
    owner sets; a separate alert on the İçtihat VM's project spend. Owner sets the amount.
 2. **İçtihat VM:** (a) drop the old FTS tables still occupying ~12 GB (`yeniden-dizinle <kaynak> --fts-sil`) and size the disk to
    the real need (tantivy index + rows + 20 % room) — a disk cannot shrink in place: new smaller disk, copy, swap, keep the old
