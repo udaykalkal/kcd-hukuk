@@ -82,7 +82,7 @@ tablo("sirketAdi", sirketAdi, [
   ["", ""],
   ["ADF MÜHENDİSLİK", "ADF Mühendislik"],
   ["BORSAN CNC SANAYİ", "Borsan CNC Sanayi"],
-  ["BORSAN CNC SANAYİ VE TİCARET", "Borsan CNC San. ve Tic."],
+  ["BORSAN CNC SANAYİ VE TİCARET", "Borsan CNC Sanayi ve Ticaret"],
   ["BORSAN SANAYİ VE TİCARET ANONİM ŞİRKETİ", "Borsan San. ve Tic. A.Ş."],
   ["Borsan Sanayi", "Borsan Sanayi"],
   ["Ankara Ticaret Odası", "Ankara Ticaret Odası"],

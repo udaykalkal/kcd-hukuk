@@ -99,8 +99,11 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
       return;
     }
     if (r.deger === "") return;
-    koy(hedef, r.deger);
-    if (r.degisti) degisiklik(hedef, metin, r.deger, kural);
+    // "ve diğerleri" is not a person: the names stay, the note becomes a flag of the record
+    const deger = r.veDigerleri ? r.deger.replace(/ ve diğerleri$/, "") : r.deger;
+    if (r.veDigerleri) koy("veDigerleri", true);
+    koy(hedef, deger);
+    if (deger !== metin) degisiklik(hedef, metin, deger, kural);
   };
 
   const ekipKisa = (metin: string, hedef: string, liste: boolean): void => {

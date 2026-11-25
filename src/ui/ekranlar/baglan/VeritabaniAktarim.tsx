@@ -126,7 +126,6 @@ export function VeritabaniAktarimPaneli() {
               <button type="button" className="btn" onClick={() => dosyaIndir(aktarimRaporuMetni(onizleme, devirGunu), `aktarim-raporu-${devirGunu}.json`)}>Raporu indir</button>
             </div>
 
-            <h3 className="card-t">Deneme veritabanına yaz</h3>
             {kapi ? (
               <>
                 <div className="btn-row">

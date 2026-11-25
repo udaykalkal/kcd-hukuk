@@ -5,7 +5,7 @@ import { soruVer, sonuc, type Yazim } from "./tip";
 /** Words that mark a name as a company, an association or an office, not a person (lower case, compared after folding). */
 const SIRKET_SOZLERI = [
   "a.ş.", "aş", "ltd", "ltd.", "limited", "şti", "şti.", "anonim", "şirketi", "şirket", "san", "san.", "sanayi", "sanayii", "tic", "tic.", "ticaret",
-  "holding", "grup", "group", "inşaat", "otomotiv", "gıda", "turizm", "nakliyat", "sigorta", "yatırım", "pazarlama", "mühendislik",
+  "holding", "grup", "group", "hizmetler", "hizmetleri", "hizmet", "inşaat", "otomotiv", "gıda", "turizm", "nakliyat", "sigorta", "yatırım", "pazarlama", "mühendislik",
   "mimarlık", "danışmanlık", "ithalat", "ihracat", "enerji", "tekstil", "elektronik", "yazılım", "lojistik", "organizasyon",
 ];
 const SIRKET_SONEKLERI = ["vakfı", "derneği", "belediyesi", "bankası", "kooperatifi", "üniversitesi", "müdürlüğü", "başkanlığı", "bakanlığı", "sendikası", "odası", "federasyonu", "birliği", "kurumu", "başmüdürlüğü", "valiliği", "kaymakamlığı", "hastanesi", "okulu"];
@@ -61,8 +61,34 @@ function kisiBicimi(s: string): string {
 /** A name that is one single word in capitals of up to four letters (APS, CNC) is left exactly as it is. */
 const TEK_KISA_BUYUK = (s: string): boolean => /^\p{L}{1,4}$/u.test(s) && tamBuyuk(s);
 
+const VE_DIGERLERI = /(?:^|[\s,]+)(?:ve\s+d[iı][ğg]erler[iı]|ve\s+d[iı][ğg]\.?|v\.?\s?d\.?)\s*$/u;
+
+/** "… ve diğerleri", "… ve diğ.", "… vd.", "… v.d." at the end of a name: the names before it, and whether the note was there. */
+function digerleriAyir(s: string): { govde: string; var_: boolean } {
+  const m = VE_DIGERLERI.exec(kucuk(s));
+  if (!m || m.index === 0 && m[0].trim() === s) return { govde: s, var_: false };
+  const govde_ = s.slice(0, m.index).replace(/[\s,]+$/, "");
+  return govde_ === "" ? { govde: s, var_: false } : { govde: govde_, var_: true };
+}
+
+const NOT_DIGERLERI = " ve diğerleri";
+
+/** A rule over a name that may end in the note "ve diğerleri": the rule runs on the names, the note is kept in lower case. */
+function digerleriyle(girdi: string, kural: (s: string) => Yazim): Yazim {
+  const s = bosluk(girdi);
+  const { govde: g, var_ } = digerleriAyir(s);
+  if (!var_) return kural(girdi);
+  const r = kural(g);
+  if (r.soru) return { ...r, deger: girdi, degisti: false, veDigerleri: true };
+  return { deger: r.deger + NOT_DIGERLERI, degisti: r.deger + NOT_DIGERLERI !== girdi, veDigerleri: true };
+}
+
 /** Person: "Ad Soyad", Turkish capitals, one space. A name that may be several people is a question. */
 export function kisiAdi(girdi: string): Yazim {
+  return digerleriyle(girdi, kisiAdiTek);
+}
+
+function kisiAdiTek(girdi: string): Yazim {
   const s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   const neden = cokluNeden(s, false);
@@ -92,9 +118,6 @@ function sirketBicimi(girdi: string): { deger: string; soru?: string } {
     const sonraki = cek(i + 1);
     const yaz = (t: string, ek = son) => cikti.push(`${on}${t}${ek}`);
     const noktasiz = son.replace(/^\./, "");
-    // "Sanayi ve Ticaret" is the fixed tail of a company name; a "Sanayi" or "Ticaret" elsewhere is a word of the name
-    const sanayiVeTicaret = /^sanayii?$/.test(k) && sonraki === "ve" && TICARET.test(cek(i + 2));
-    const ticaretSonu = /^ticaret$/.test(k) && (SANAYI.test(cek(i - 1)) || (cek(i - 1) === "ve" && SANAYI.test(cek(i - 2))));
     if (ESKI_KISALTMA.test(k)) yaz("A.Ş.", noktasiz);
     else if (k === "anonim" && sonraki.startsWith("şirket")) {
       yaz("A.Ş.", govde(jetonlar[i + 1] ?? "").son.replace(/^\./, ""));
@@ -106,8 +129,6 @@ function sirketBicimi(girdi: string): { deger: string; soru?: string } {
     else if (/^şti\.?$/.test(k)) yaz("Şti.", noktasiz);
     else if (k === "san") yaz("San.", noktasiz);
     else if (k === "tic") yaz("Tic.", noktasiz);
-    else if (sanayiVeTicaret) yaz("San.", noktasiz);
-    else if (ticaretSonu) yaz("Tic.", noktasiz);
     else if (i > 0 && KUCUK_SOZLER.includes(k)) yaz(k);
     else if (/^\p{L}(\.\p{L})+$/u.test(w)) yaz(buyuk(w));
     else if (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi)) yaz(w);
@@ -121,11 +142,35 @@ function sirketBicimi(girdi: string): { deger: string; soru?: string } {
       yaz(w);
     } else yaz(w.includes("-") ? w.split("-").map((p) => (tamBuyuk(p) || tamKucuk(p) ? basHarf(p) : p)).join("-") : basHarf(w));
   }
+  kuyrukKisalt(cikti);
   return { deger: cikti.join(" "), ...(soru ? { soru } : {}) };
+}
+
+const KUYRUK_SOZLERI = ["sanayi", "sanayii", "san", "ticaret", "tic", "ve", "dış", "iç"];
+const SIRKET_TURU = /^(ltd\. şti\.|a\.ş\.|ltd\.|şti\.)$/;
+
+/** The tail right before the company kind: Sanayi → "San.", Ticaret → "Tic.", joining words kept. Elsewhere the words stay whole. */
+function kuyrukKisalt(t: string[]): void {
+  let tur = -1;
+  for (let i = t.length - 1; i >= 0; i--) {
+    if (SIRKET_TURU.test(kucuk(t[i] ?? ""))) {
+      tur = i;
+      break;
+    }
+  }
+  for (let j = tur - 1; j >= 0 && KUYRUK_SOZLERI.includes(kucuk(govde(t[j] ?? "").cekirdek).replace(/\.$/, "")); j--) {
+    const k = kucuk(govde(t[j] ?? "").cekirdek).replace(/\.$/, "");
+    if (SANAYI.test(k)) t[j] = "San.";
+    else if (TICARET.test(k)) t[j] = "Tic.";
+  }
 }
 
 /** Company: each word capitalised, the kind at the end in one spelling ("A.Ş.", "Ltd. Şti.", "San. ve Tic."). */
 export function sirketAdi(girdi: string): Yazim {
+  return digerleriyle(girdi, sirketAdiTek);
+}
+
+function sirketAdiTek(girdi: string): Yazim {
   const s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   const neden = cokluNeden(s, true);
@@ -137,5 +182,5 @@ export function sirketAdi(girdi: string): Yazim {
 
 /** A party's name: a company when the words say so, a person otherwise. */
 export function tarafAdi(girdi: string): Yazim {
-  return sirketMi(girdi) ? sirketAdi(girdi) : kisiAdi(girdi);
+  return digerleriyle(girdi, (g) => (sirketMi(g) ? sirketAdiTek(g) : kisiAdiTek(g)));
 }

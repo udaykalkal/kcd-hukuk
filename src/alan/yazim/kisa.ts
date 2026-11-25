@@ -1,4 +1,6 @@
-import { anahtar, bosluk, buyuk, kucuk } from "./harf";
+import { baslikNorm } from "../../cekirdek/metin";
+import { bosluk, buyuk, kucuk } from "./harf";
+import { anahtar } from "./harf";
 import { soruVer, sonuc, type Yazim } from "./tip";
 
 /** A member of the team: the short name, and the full name when the team list has it. */
@@ -7,32 +9,39 @@ export type EkipUyesi = string | { kisa: string; ad?: string };
 const kisaOf = (e: EkipUyesi): string => (typeof e === "string" ? e : e.kisa);
 const adOf = (e: EkipUyesi): string => (typeof e === "string" ? "" : (e.ad ?? ""));
 
+const UNVANLAR = ["av", "avukat", "stj", "stajyer"];
+
+/** The words of a name, folded to plain A–Z (ş→s, ğ→g, ı and İ→i …), without a title such as "Av." or "Stj.". */
+function kelimeAnahtari(s: string): string[] {
+  return baslikNorm(s).split(" ").filter((w) => w !== "" && !UNVANLAR.includes(w.toLowerCase()));
+}
+
 /**
- * Sorumlu, atayan, katılan: the team's short name. The full name is matched first (folded, extra spaces ignored), then the short
- * name in any case, then the initials of a full name, only when exactly one member fits. Null when it cannot be placed.
+ * Sorumlu, atayan, katılan, kim: the team's short name. The text is compared folded to plain letters, a title ("Av.", "Stj.")
+ * dropped. Placed in this order: the full name, the short name, any words of a name that fit exactly one member (first name
+ * alone, first + last, first + middle), then the initials of a full name when exactly one member fits. Two members fitting
+ * is a question naming both. Null when nobody fits.
  */
 export function sorumluKisa(girdi: string, ekip: readonly EkipUyesi[]): Yazim | null {
   const s = bosluk(girdi);
   if (!s) return null;
-  const tek = (liste: readonly EkipUyesi[]): string | null => {
+  const kelimeler = kelimeAnahtari(s);
+  if (kelimeler.length === 0) return null;
+  const birlesik = kelimeler.join("");
+  const sec = (liste: readonly EkipUyesi[]): Yazim | null => {
+    if (liste.length === 0) return null;
     const kisalar = [...new Set(liste.map(kisaOf))];
-    return kisalar.length === 1 ? (kisalar[0] ?? null) : null;
+    return kisalar.length === 1 ? sonuc(girdi, kisalar[0] ?? "") : soruVer(girdi, `Birden çok kişiye uyuyor: ${kisalar.join(", ")}.`);
   };
-  const ad = ekip.filter((e) => adOf(e) !== "" && anahtar(adOf(e)) === anahtar(s));
-  if (ad.length > 0) {
-    const k = tek(ad);
-    return k === null ? null : sonuc(girdi, k);
-  }
-  const kisa = ekip.filter((e) => anahtar(kisaOf(e)) === anahtar(s));
-  if (kisa.length > 0) {
-    const k = tek(kisa);
-    return k === null ? null : sonuc(girdi, k);
-  }
-  const kelimeler = s.split(/[^\p{L}]+/u).filter(Boolean);
-  const bas = kelimeler.length >= 2 ? kelimeler.map((k) => Array.from(k)[0] ?? "").join("") : "";
-  if (bas === "") return null;
-  const k = tek(ekip.filter((e) => anahtar(kisaOf(e)) === anahtar(bas)));
-  return k === null ? null : sonuc(girdi, k);
+  const tam = sec(ekip.filter((e) => adOf(e) !== "" && kelimeAnahtari(adOf(e)).join("") === birlesik));
+  if (tam) return tam;
+  const kisa = sec(ekip.filter((e) => kelimeAnahtari(kisaOf(e)).join("") === birlesik));
+  if (kisa) return kisa;
+  const altKume = sec(ekip.filter((e) => adOf(e) !== "" && kelimeler.every((w) => kelimeAnahtari(adOf(e)).includes(w))));
+  if (altKume) return altKume;
+  if (kelimeler.length < 2) return null;
+  const bas = kelimeler.map((k) => Array.from(k)[0] ?? "").join("");
+  return sec(ekip.filter((e) => kelimeAnahtari(kisaOf(e)).join("") === bas));
 }
 
 /** Büro, durum, tür, aşama, kanal: a value of the short list in the list's spelling; a value not in the list is a question. */

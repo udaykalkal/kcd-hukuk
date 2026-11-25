@@ -9,10 +9,16 @@ import type { Magaza } from "./baglan";
 export function aktarimGirdisi(m: Magaza, devirGunu: string): AktarimGirdisi {
   const tablolar: KaynakTablo[] = [];
   for (const [rol, d] of Object.entries(m.dosyalar)) {
-    if (d.hata) continue;
+    if (d.hata) {
+      tablolar.push({ dosya: rol, sekme: rol, tur: "dosya", kayitlar: [], sorunlar: [], okunamadi: d.hata });
+      continue;
+    }
     for (const t of d.tablolar) {
-      if (t.hata !== null) continue;
-      tablolar.push({ dosya: rol, sekme: t.baslik ?? t.sekme.ad, tur: t.sekme.tur, kayitlar: t.okuma?.kayitlar ?? [], sorunlar: t.okuma?.sorunlar ?? [] });
+      if (t.hata !== null) {
+        tablolar.push({ dosya: rol, sekme: t.baslik ?? t.sekme.ad, tur: t.sekme.tur, kayitlar: [], sorunlar: [], okunamadi: t.hata });
+        continue;
+      }
+      tablolar.push({ dosya: rol, sekme: t.baslik ?? t.sekme.ad, tur: t.sekme.tur, kayitlar: t.okuma?.kayitlar ?? [], numarasizlar: t.okuma?.numarasizKayitlar ?? [], sorunlar: t.okuma?.sorunlar ?? [] });
     }
   }
   const b = m.baglanti;

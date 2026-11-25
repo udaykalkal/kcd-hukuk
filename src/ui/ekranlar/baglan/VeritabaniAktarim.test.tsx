@@ -84,33 +84,61 @@ describe("Veritabanına aktarım: preview", () => {
     expect(kapi?.istekler).toEqual([]);
   });
 
-  it("shows the totals and opens each to its lines, old → new", async () => {
+  it("shows the totals, split by kind with counts first, each kind opening to its lines old → new", async () => {
     await hazir({ dava: kirli });
     await onizle();
     const ozet = within(screen.getByRole("list", { name: "Rapor özeti" }));
     expect(ozet.getAllByText("Düzeltilen değerler")[0]?.parentElement?.textContent).toMatch(/\d+/);
-    expect(screen.queryByRole("list", { name: "Düzeltilen değerler" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /Göster Düzeltilen değerler/ }));
-    const satirlar = within(screen.getByRole("list", { name: "Düzeltilen değerler" }));
+    expect(ozet.getByText(/Mahkeme: \d+/)).toBeTruthy();
+    expect(screen.queryByRole("list", { name: "Düzeltilen değerler: türler" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
+    expect(screen.getByRole("list", { name: "Düzeltilen değerler: türler" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler: Mahkeme" }));
+    const satirlar = within(screen.getByRole("list", { name: "Düzeltilen değerler: Mahkeme" }));
     expect(satirlar.getByText(/D-0201 · merci: ISTANBUL 23 IS MAH\. → İstanbul 23\. İş Mahkemesi/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Gizle Düzeltilen değerler/ }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /Gizle Düzeltilen değerler/ }));
-    expect(screen.queryByRole("list", { name: "Düzeltilen değerler" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gizle Düzeltilen değerler" }));
+    expect(screen.queryByRole("list", { name: "Düzeltilen değerler: türler" })).toBeNull();
   });
 
-  it("the questions list names the value and the reason", async () => {
+  it("the questions are grouped by kind of question, with counts", async () => {
     await hazir({ dava: kirli });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: /Göster Karar bekleyenler/ }));
-    expect(within(screen.getByRole("list", { name: "Karar bekleyenler" })).getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
+    expect(within(screen.getByRole("list", { name: "Rapor özeti" })).getByText(/İki kişi olabilecek ad: 1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler" }));
+    fireEvent.click(screen.getByRole("button", { name: "Göster Karar bekleyenler: İki kişi olabilecek ad" }));
+    expect(within(screen.getByRole("list", { name: "Karar bekleyenler: İki kişi olabilecek ad" })).getByText(/D-0202 · karsi: 1- ALİ VELİ 2- AYŞE VELİ/)).toBeTruthy();
   });
 
-  it("shows only the first 50 lines of a long group and says where the rest is", async () => {
+  it("a Drive link or a date that only changes its storage form is counted under Biçim çevirileri, not listed as a correction", async () => {
+    await hazir({ dava: kirli });
+    await onizle();
+    expect(screen.getByText(/Biçim çevirileri: \d+/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
+    expect(screen.queryByRole("button", { name: /Göster Düzeltilen değerler: Biçim/ })).toBeNull();
+  });
+
+  it("shows only the first 50 lines of a long kind and says where the rest is", async () => {
     await hazir({ dava: cok });
     await onizle();
-    fireEvent.click(screen.getByRole("button", { name: /Göster Düzeltilen değerler/ }));
-    expect(within(screen.getByRole("list", { name: "Düzeltilen değerler" })).getAllByRole("listitem")).toHaveLength(50);
+    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler" }));
+    fireEvent.click(screen.getByRole("button", { name: "Göster Düzeltilen değerler: Mahkeme" }));
+    expect(within(screen.getByRole("list", { name: "Düzeltilen değerler: Mahkeme" })).getAllByRole("listitem")).toHaveLength(50);
     expect(screen.getByText(/İlk 50 satır gösterildi/)).toBeTruthy();
+  });
+
+  it("the empty collections are listed with the reason", async () => {
+    await hazir();
+    await onizle();
+    const l = within(screen.getByRole("list", { name: "Boş gelen türler" }));
+    expect(l.getByText(/Anlaşmalar: Sekme var/)).toBeTruthy();
+    expect(l.getByText(/Taksitler: Sekme var/)).toBeTruthy();
+  });
+
+  it("there is one Deneme veritabanına yaz, not two", async () => {
+    await hazir();
+    await onizle();
+    expect(screen.getAllByText("Deneme veritabanına yaz")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Deneme veritabanına yaz" })).toHaveLength(1);
   });
 
   it("a group with no lines has nothing to open", async () => {

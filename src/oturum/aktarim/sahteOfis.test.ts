@@ -28,7 +28,7 @@ export function tablo(dosya: string, sekme: string, tur: string, satirlar: reado
   izgara.push(basliklar);
   for (const s of satirlar) izgara.push(basliklar.map((b) => (s[b] === undefined ? "" : (s[b] as Deger))));
   const okuma = kayitlariOku(izgara, tanim.alanlar, { baslikSatiri: baslik, veriBaslangici: baslik + 1, tekil: tanim.tekil, ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}) });
-  return { dosya, sekme, tur, kayitlar: okuma.kayitlar, sorunlar: okuma.sorunlar };
+  return { dosya, sekme, tur, kayitlar: okuma.kayitlar, numarasizlar: okuma.numarasizKayitlar ?? [], sorunlar: okuma.sorunlar };
 }
 
 export function girdi(tablolar: KaynakTablo[], ek: Partial<AktarimGirdisi> = {}): AktarimGirdisi {
