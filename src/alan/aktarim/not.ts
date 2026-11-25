@@ -31,9 +31,13 @@ export function eslesmeNotu(tur: NotTuru, k: Pick<OkunanKayit, "alanlar" | "sati
     koy("Dosya", ham(k, "dosyaNo"));
     koy("Açıklama", ham(k, "aciklama"));
     koy("Tarih", ham(k, "tarih"));
+    koy("Ay", ham(k, "ay"));
     const doviz = ham(k, "doviz");
     koy("Tutar", [TL(ham(k, "net"), ""), doviz === "" ? "" : `${doviz} ${birim}`.trim()].filter(Boolean).join(" / "));
-    koy("Tahsil eden", ham(k, "sorumlu"));
+    koy("e-SMM", ham(k, "esmm"));
+    koy("Ödeme şekli", ham(k, "odeme"));
+    koy("Sorumlu", ham(k, "sorumlu"));
+    koy("Ay tablosu", ham(k, "ayHucre"));
   } else if (tur === "masraf") {
     koy("Müvekkil", ham(k, "muvekkil"));
     koy("Dosya", ham(k, "dosyaNo"));
@@ -44,6 +48,9 @@ export function eslesmeNotu(tur: NotTuru, k: Pick<OkunanKayit, "alanlar" | "sati
     const gelir = ham(k, "gelir");
     koy("Tutar", [gider === "" ? "" : `${TL(gider, "")} (gider)`, gelir === "" ? "" : `${TL(gelir, "")} (avans)`].filter(Boolean).join(" / "));
     koy("Ödeyen", ham(k, "odeyen"));
+    koy("Avukata ödendi", ham(k, "avukata"));
+    koy("Tahsil edilecek", ham(k, "tahsil"));
+    koy("Sorumlu", ham(k, "sorumlu"));
   } else if (tur === "anlasma") {
     koy("Müvekkil", ham(k, "muvekkil"));
     koy("Dosya", ham(k, "dosyaNo"));

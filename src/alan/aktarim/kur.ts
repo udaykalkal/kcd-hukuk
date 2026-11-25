@@ -13,6 +13,8 @@ import { etiketliKimlik, guvenliKimlik, kimlikCoz, type KimlikBilgisi } from "./
 import { satirCevir, type BagKaydi } from "./satir";
 import { SPECLER, type KaynakSekme, type Spec } from "./spec";
 import type { AktarimGirdisi, AktarimSonucu, Kayit, KaynakTablo } from "./tip";
+import { donemBul } from "./donem";
+import { tahsilatTutarlari } from "./endeks";
 import { eslesmeNotu, NOT_TURU } from "./not";
 import { Toplayici } from "./toplayici";
 
@@ -180,6 +182,20 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
       const kayit: Kayit = { id: s.id, ...r.alanlar, ...(s.sekme.ek ?? {}) };
       if (Object.keys(r.ham).length) kayit.ham = r.ham;
       kayit.kaynak = { dosya: s.tablo.dosya, sekme: s.tablo.sekme, satir: s.kayit.satir };
+      if (spec.koleksiyon === "tahsilatlar") {
+        const dn = donemBul(typeof kayit.tarih === "string" ? kayit.tarih : undefined, s.kayit.alanlar.ay?.ham ?? "");
+        if (dn.donem) kayit.donem = dn.donem;
+        if (dn.ayDonemi) kayit.ayDonemi = dn.ayDonemi;
+        if (dn.ayMetni) {
+          kayit.ayMetni = dn.ayMetni;
+          topla.birak("tahsilatlar", s.id, "ay", dn.ayMetni, "ayMetni");
+        }
+        if (dn.uyusmuyor && typeof kayit.tarih === "string") topla.tarihAyUyusmuyor.push({ id: s.id, tarih: kayit.tarih, ay: (s.kayit.alanlar.ay?.ham ?? "").trim() });
+        const hucre = (s.kayit.alanlar.ayHucre?.ham ?? "").trim();
+        if (hucre !== "") kayit.ayTablosuHucresi = hucre;
+        if (dn.sadeceAy) for (const [b, n] of tahsilatTutarlari(kayit)) topla.sadeceAy.toplam[b] = (topla.sadeceAy.toplam[b] ?? 0) + n;
+        if (dn.sadeceAy) topla.sadeceAy.satir++;
+      }
       const d = devirUygula(spec.koleksiyon, kayit, g.devirGunu);
       if (d.soru) topla.birak(spec.koleksiyon, s.id, "tarih", "", "tarihYok");
       for (const b of r.baglar) baglar.push({ koleksiyon: spec.koleksiyon, id: s.id, b });

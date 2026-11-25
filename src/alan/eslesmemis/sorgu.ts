@@ -2,6 +2,7 @@ import { adCiftleri, kismiIndeksiKur, temizAd } from "../aktarim/eslesme";
 import { eslesmemisGrupla, type EslesmemisSatir } from "../aktarim/eslesmemis";
 import { etiketAnahtari, oneriBul, yaziAnahtari } from "../aktarim/oneri";
 import type { EslesmemisGrup, Oneri } from "../aktarim/tip";
+import { donemBul } from "../aktarim/donem";
 import { tarafAdi } from "../yazim";
 import { anahtar } from "../yazim/harf";
 
@@ -18,6 +19,8 @@ export interface EslesmemisGirdiSatiri {
   etiket: string;
   dosyaNo: string;
   tarih: string;
+  /** The AY column as typed ("Şubat 2026"): the time of a row that has no date. */
+  ay?: string;
   aciklama: string;
   /** Money in kuruş by currency (net, gider, tutar); an avans of the masraf ledger apart. */
   tutar: Record<string, number>;
@@ -97,7 +100,9 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
       if (tur !== "dosya" && r.dosyaNo && (dosyaMuv.get(r.dosyaNo) ?? "") !== "") continue;
       if (etiket !== "" && kesinMuvekkil(etiket, g) !== null) continue;
       const oneri: Oneri | undefined = oneriBul(etiket, baglam);
-      satirlar.push({ id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(r.tarih ? { tarih: r.tarih } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) });
+      const dn = donemBul(r.tarih, r.ay ?? "");
+      const gorunen = r.tarih || (r.ay ?? "").trim();
+      satirlar.push({ id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(gorunen ? { tarih: gorunen } : {}), ...(dn.donem ? { donem: dn.donem } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) });
     }
     if (satirlar.length === 0) continue;
     const grupla = eslesmemisGrupla(satirlar);

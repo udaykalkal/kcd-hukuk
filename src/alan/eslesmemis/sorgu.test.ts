@@ -52,6 +52,13 @@ describe("eslesmemisKayitlar", () => {
     expect(g?.find((x) => x.etiket === "Hiçbiri")?.oneri).toBeUndefined();
   });
 
+  it("a row with only AY shows the typed month as its date and counts in that year", () => {
+    const r = eslesmemisKayitlar(girdi([s("T-1", { etiket: "APS Yeni", tarih: "", ay: "Haziran 2026" }), s("T-2", { etiket: "APS Yeni", tarih: "2025-03-01" })]));
+    const g = r.turler.tahsilat?.gruplar[0];
+    expect(g?.yillar).toEqual(["2025", "2026"]);
+    expect(g?.satirlar.find((x) => x.kayitNo === "T-1")?.tarih).toBe("Haziran 2026");
+  });
+
   it("lists every kind apart: masraf, anlaşma and dosya rows", () => {
     const r = eslesmemisKayitlar(girdi([s("X-1", { tur: "masraf", etiket: "A" }), s("A-1", { tur: "anlasma", etiket: "B" }), s("D-9", { tur: "dosya", etiket: "C" })]));
     expect(Object.keys(r.turler).sort()).toEqual(["anlasma", "dosya", "masraf"]);

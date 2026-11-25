@@ -23,7 +23,7 @@ const not = (kol: string, id: string) => (bul(s, kol, id) as { eslesmeNotu?: str
 describe("eslesmeNotu: the sheet's own words in a fixed order", () => {
   it("tahsilat: typed name, typed dosya text, no açıklama, a date kept as typed, amount, who, source", () => {
     const r = not("tahsilatlar", "T-0001");
-    expect(r?.eslesmeNotu).toBe(`Müvekkil: modavizyon · Dosya: bilinmiyor · Tarih: 22/072025 · Tutar: 1.000,00 TL · Tahsil eden: AY · Kaynak: KCD Tahsilatlar satır ${r?.kaynak?.satir}`);
+    expect(r?.eslesmeNotu).toBe(`Müvekkil: modavizyon · Dosya: bilinmiyor · Tarih: 22/072025 · Tutar: 1.000,00 TL · Sorumlu: AY · Kaynak: KCD Tahsilatlar satır ${r?.kaynak?.satir}`);
   });
   it("masraf: nevi, gider with its kind, ödeyen", () => {
     const r = not("masraflar", "X-0001");

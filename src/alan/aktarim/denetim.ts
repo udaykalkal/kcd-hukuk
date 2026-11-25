@@ -1,5 +1,6 @@
 import { muvekkilleriOku, tahsilatTutarlari } from "./endeks";
 import { paraBirimiTipla, tarihTipla } from "./hucre";
+import { donemBul, donemYili } from "./donem";
 import { SPECLER } from "./spec";
 import type { AktarimGirdisi, AtlananSatir, Baglanamayan, Denetim, Kayit, KaynakTablo, Rapor, TarihOnarilan } from "./tip";
 import type { Okunan } from "../../veri/deger";
@@ -21,6 +22,13 @@ const tabloYili = (o: Okunan | undefined): string => {
   if (!o) return "tarihsiz";
   const t = tarihTipla(o);
   return t.durum === "deger" ? gun(t.deger) : "tarihsiz";
+};
+
+/** The year a tahsilat row counts in on the table side: its date, else its AY column, by the same rule as the import. */
+const tabloDonemYili = (a: Record<string, Okunan | undefined>): string => {
+  const t = a.tarih ? tarihTipla(a.tarih) : null;
+  const d = donemBul(t && t.durum === "deger" ? t.deger : undefined, a.ay?.ham ?? "");
+  return gun(d.donem);
 };
 
 /** A money cell read by the table: whole kuruş, or null. */
@@ -127,7 +135,7 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
   // sums per year and currency
   const tabloT = new Map<string, number>();
   for (const r of satirlar(g, TUR.tahsilat)) {
-    const yil = tabloYili(r.alanlar.tarih);
+    const yil = tabloDonemYili(r.alanlar);
     const net = r.alanlar.net;
     if (net?.ok && typeof net.deger === "number") ekle(tabloT, `${yil}|TRY`, net.deger);
     const doviz = r.alanlar.doviz;
@@ -135,7 +143,7 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
     if (doviz?.ok && typeof doviz.deger === "number" && birim.durum === "deger" && birim.deger !== "TRY") ekle(tabloT, `${yil}|${birim.deger}`, doviz.deger);
   }
   const kayitT = new Map<string, number>();
-  for (const r of k.tahsilatlar ?? []) for (const [birim, kurus] of tahsilatTutarlari(r)) ekle(kayitT, `${gun(r.tarih)}|${birim}`, kurus);
+  for (const r of k.tahsilatlar ?? []) for (const [birim, kurus] of tahsilatTutarlari(r)) ekle(kayitT, `${donemYili(r)}|${birim}`, kurus);
   const ozetT = new Map<string, number>();
   for (const o of ozetler) {
     const yil = ((o.tahsilat as { yilaGore?: Record<string, Record<string, number>> } | undefined)?.yilaGore) ?? {};
