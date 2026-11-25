@@ -56,7 +56,8 @@ export type DurusmaOnerisi =
 
 export interface Oneriler {
   belge: { mumkun: boolean; neden: string };
-  sure: { kuralId: string; ad: string; neden: string } | null;
+  /** `kapali`: proposed but left off, because it applies only on one side (a tensip's cevap süre). */
+  sure: { kuralId: string; ad: string; neden: string; kapali?: boolean } | null;
   durusma: DurusmaOnerisi;
   gorev: { is: string; neden: string };
   not: { metin: string; neden: string };
@@ -96,7 +97,7 @@ export function oneriler(g: OneriGirdisi): Oneriler {
   const tarih = g.tarih ? ` (${gunMetni(g.tarih)})` : "";
   return {
     belge: { mumkun: klasor, neden: klasor ? "Dosyanın Drive klasörüne büronun adlandırmasıyla eklenir; var olan dosyalara dokunulmaz." : "Dosyanın Drive klasörü yok; önce dosyaya klasör bağlayın." },
-    sure: kural && kuralId ? { kuralId, ad: kural.ad, neden: kural.dayanak } : null,
+    sure: kural && kuralId ? (g.tur === "tensip" ? { kuralId, ad: kural.ad, neden: `${kural.dayanak} · davalı vekiliyseniz açın`, kapali: true } : { kuralId, ad: kural.ad, neden: kural.dayanak }) : null,
     durusma: durusmaOnerisi(g),
     gorev: { is: IS[g.tur], neden: sorumlu ? `Dosyanın sorumlusu ${sorumlu} için açılır.` : "Dosyanın sorumlusu yazılı değil; sizin adınıza açılır." },
     not: { metin: `UYAP: ${ad} geldi${tarih}`, neden: "Dosyanın geçmişine tek satır not düşülür." },
@@ -105,7 +106,8 @@ export function oneriler(g: OneriGirdisi): Oneriler {
 
 /** The boxes ticked before the lawyer touches anything: what the paper clearly asks for. */
 export function varsayilanSecim(o: Oneriler): { belge: boolean; sure: boolean; durusma: boolean; gorev: boolean; not: boolean } {
-  return { belge: o.belge.mumkun, sure: o.sure !== null, durusma: o.durusma.durum === "yeni" || o.durusma.durum === "farkli", gorev: o.sure !== null, not: true };
+  const sure = o.sure !== null && !o.sure.kapali;
+  return { belge: o.belge.mumkun, sure, durusma: o.durusma.durum === "yeni" || o.durusma.durum === "farkli", gorev: sure, not: true };
 }
 
 /** The day an e-tebligat counts as served: the end of the fifth day after it reached the address. Other ways: the day itself. */

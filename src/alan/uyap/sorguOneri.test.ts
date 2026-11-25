@@ -33,6 +33,13 @@ describe("oneriler", () => {
     expect(varsayilanSecim(o)).toEqual({ belge: true, sure: true, durusma: false, gorev: true, not: true });
   });
 
+  it("a tensip proposes the cevap süre but leaves it off: it applies only when the office acts for the davalı", () => {
+    const o = oneriler({ ...temel, tur: "tensip" });
+    expect(o.sure).toMatchObject({ kuralId: "hmk_cevap" });
+    expect(o.sure?.neden).toMatch(/davalı vekiliyseniz açın/);
+    expect(varsayilanSecim(o)).toMatchObject({ sure: false, gorev: false });
+  });
+
   it("a paper that starts no süre proposes none", () => {
     const o = oneriler({ ...temel, tur: "araKarar" });
     expect(o.sure).toBeNull();
