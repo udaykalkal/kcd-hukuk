@@ -88,7 +88,7 @@ describe("süre block on the case page", () => {
       expect(dugme.hasAttribute("disabled")).toBe(true);
       expect(dugme.getAttribute("title") ?? "").toMatch(YAZMA);
     }
-    expect(screen.getByRole("heading", { name: "Süre" }).parentElement?.textContent ?? "").toMatch(YAZMA);
+    expect(screen.getByRole("region", { name: "Süre" }).textContent ?? "").toMatch(YAZMA);
     expect(screen.queryByText(/yazıldı/i)).toBeNull();
   });
 
@@ -190,8 +190,8 @@ describe("süre block on the case page", () => {
       expect(etiket?.textContent, ad).toContain(ad);
     }
     expect(screen.getByRole("combobox", { name: "Kural" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Tutuklu" })).toBeTruthy();
-    expect(screen.getByRole("checkbox", { name: "Adli tatilde görülen iş" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Tutuklu" })).toBeTruthy();
+    expect(screen.getByRole("switch", { name: "Adli tatilde görülen iş" })).toBeTruthy();
   });
 
   it("prints each label of the result once", () => {
@@ -217,7 +217,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Süre ekle" }));
-    const takvim = screen.getByRole("checkbox", { name: "Takvime ekle" }) as HTMLInputElement;
+    const takvim = screen.getByRole("switch", { name: "Takvime ekle" }) as HTMLInputElement;
     // a süre starts with the calendar on, but only once the day is known
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
@@ -244,7 +244,7 @@ describe("süre block on the case page", () => {
     fireEvent.change(screen.getByLabelText("Kural"), { target: { value: "hmk_istinaf" } });
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-11-02" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "Takvime ekle" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Takvime ekle" }));
     fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
     await waitFor(() => expect((sheets.hucreler(SAHTE_DOSYA.uygulama as string, "SÜRELER") as string[][]).length).toBeGreaterThan(1));
     const g = sheets.hucreler(SAHTE_DOSYA.uygulama as string, "SÜRELER") as string[][];

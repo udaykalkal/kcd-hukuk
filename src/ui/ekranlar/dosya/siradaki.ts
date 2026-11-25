@@ -1,5 +1,5 @@
 import { sonrakiBilgi } from "../../../alan/dosya/sorguListe";
-import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
+import { gorunenEsas, gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { gunYaz } from "../../../cekirdek/sure";
 import { durusmaGorunen } from "../../../servis/goster";
 import type { AcikSure } from "../../../alan/sure/sorgular";
@@ -55,7 +55,7 @@ export function siradakiler(
         kayit: d.kayit ?? "",
         zaman: `bugün ${d.saat ?? ""}`.trim(),
         ne: "Duruşmanın sonucu bekleniyor",
-        alt: [mahkeme, d.esas].filter(Boolean).join(" · "),
+        alt: [mahkeme, gorunenEsas(d.esas ?? "")].filter(Boolean).join(" · "),
         ton: "bekliyor",
         gun: 0,
         bekliyor: true,
@@ -69,7 +69,7 @@ export function siradakiler(
       kayit: d.kayit ?? "",
       zaman: [d.tarih, d.saat].filter(Boolean).join(" "),
       ne: d.mahkeme ? `Duruşma · ${gorunenMahkeme(d.mahkeme)}` : "Duruşma",
-      alt: [d.esas, durusmaGorunen(d)].filter(Boolean).join(" · "),
+      alt: [gorunenEsas(d.esas ?? ""), durusmaGorunen(d)].filter(Boolean).join(" · "),
       ton: ton(gun),
       gun,
     });

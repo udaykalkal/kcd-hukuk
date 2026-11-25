@@ -3,21 +3,33 @@
 
 :root {
   /* type */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-paper: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
-  /* type scale (U7): body 14, meta 13, floor 12, card title 16, section 20, record title 28 serif */
-  --fs-11: 12px;   /* legacy name, now the floor: nothing is smaller than 12 */
-  --fs-12: 12px;   /* floor: kbd, badges, chart values */
-  --fs-13: 13px;   /* meta */
-  --fs-14: 15px;   /* body (Apple's 15) */
-  --fs-16: 17px;   /* card title (title3) */
-  --fs-20: 22px;   /* section title (title2) */
-  --fs-28: 28px;   /* record title, large and bold */
+  /* Apple's two type ramps, one breakpoint (600): macOS sizes here, iOS sizes in the phone block below.
+     macOS: caption 11, footnote/subheadline 12, body 13, list-row title and headline 13-14 semibold, section 15-17,
+     the page title 17 semibold, a record's large title 24 bold, a figure 22. */
+  --fs-11: 11px;   /* caption (macOS) */
+  --fs-12: 11px;   /* caption: kbd, badges, chart values */
+  --fs-13: 12px;   /* footnote: capsules, meta */
+  --fs-sub: 12px;  /* subheadline: a list row's second line */
+  --fs-14: 13px;   /* body */
+  --fs-callout: 13px;
+  --fs-16: 14px;   /* headline: a card title, a list row's title */
+  --fs-title3: 15px;
+  --fs-20: 17px;   /* a section title */
+  --fs-28: 24px;   /* a record's large title */
   --fs-26: var(--fs-28); /* legacy name */
-  --fs-display: 32px; /* the two big dates */
+  --fs-large: 20px; /* the page title in the top bar */
+  --w-large: var(--w-700);
+  --fs-display: 28px; /* the two big dates */
+  --fs-figure: 22px; /* a figure in a tile (Mali, Bugün counts) */
   --fs-paper: 15.5px; /* document text */
+  --ls-large: .011em;   /* Apple's tracking: large sizes slightly tight, small sizes slightly open */
+  --ls-title: -.019em;
+  --ls-body: -.009em;
+  --ls-small: 0;
   --lh-tight: 1.25;
-  --lh: 1.5;
+  --lh: 1.45;
   --w-400: 400;
   --w-500: 500;
   --w-600: 600;
@@ -33,19 +45,29 @@
   --s-8: 32px;
   --s-10: 40px;
 
-  /* shape */
+  /* shape: inset-grouped cards 12, a tile inside a card 10, a field 10, a control 8, a menu 14, a capsule full */
   --r-sm: 6px;
-  --r-ctl: 10px;
-  --r-card: 14px;
+  --r-ctl: 8px;
+  --r-field: 10px;
+  --r-tile: 10px;
+  --r-card: 12px;
+  --r-menu: 14px;
   --r-pill: 999px;
   --h-ctl: 32px;
-  --h-row: 36px;
+  --h-btn: 32px;     /* a button: 32 (small 28) on a computer, 40 (small 36) on a phone */
+  --h-field: 32px;   /* a field: 32 on a computer, 44 on a phone */
+  --h-row: 40px;   /* a list row: the density setting (boyut.css: 32 · 40 · 48) on a computer, 44 on a phone */
   --h-touch: 44px;
+  --pad-row-y: 7px;    /* a list row: 7 above and below on a computer, 11 on a phone; 14 at the sides */
+  --pad-row-x: 14px;
+  --pad-card: 14px;
+  --page-x: 24px;      /* the page margin: 24 on a computer, 16 on a phone */
+  --gap-section: 32px;
   --hair: 1px;   /* 0.5 px on a retina screen, see below */
 
   /* motion */
   --t-fast: 120ms;   /* hover only */
-  --t-mid: 180ms;    /* every overlay and state change: sheet, popover, toast, chip */
+  --t-mid: 220ms;    /* every overlay and state change: sheet, popover, toast, chip (Apple's 200-250) */
   --ease: cubic-bezier(.2, .7, .2, 1);
 
   /* layout */
@@ -59,7 +81,22 @@
   --canvas: light-dark(#F2F2F7, #000000);
   --surface: light-dark(#FFFFFF, #1C1C1E);
   --raised: color-mix(in srgb, var(--fill) 55%, transparent);   /* a fill nested inside a card (a header row, a field ground, a track): Apple's tertiary system fill */
-  --sidebar: var(--canvas);   /* the rail: Apple's sidebar ground, the same as the canvas */
+  /* the rail: a solid column in the look's accent with white glyphs in light; black with grey glyphs in dark, the chosen
+     place on a white tint (light) or an accent tint with the accent glyph (dark) */
+  --rail-bg: light-dark(var(--accent-solid), #000000);
+  --rail-ink: light-dark(#FFFFFF, var(--ink-3));
+  --rail-ink-strong: light-dark(#FFFFFF, var(--ink-2));
+  /* light: a white tile with the accent glyph and label (a 22 % white tint under white words would drop below 4.5:1 on every accent) */
+  --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 50%, #1C1C1E));
+  --rail-chosen-ink: light-dark(var(--accent-solid), #FFFFFF);
+  --rail-hover: light-dark(rgba(255, 255, 255, .12), rgba(255, 255, 255, .06));
+  --rail-bg-2: light-dark(color-mix(in srgb, var(--accent-solid) 86%, #000000), #000000);   /* the foot of the column: a subtle gradient, never lighter, so white stays at 4.5:1 */
+  --rail-search: light-dark(rgba(255, 255, 255, .18), rgba(118, 118, 128, .24));
+  --rail-logo-bg: light-dark(#FFFFFF, var(--accent-solid));
+  --rail-logo-fg: light-dark(var(--accent-solid), #FFFFFF);
+  --switch-on: light-dark(#34C759, #30D158);   /* Apple's switch is green whatever the look */
+  --switch-off: light-dark(rgba(120, 120, 128, .16), rgba(120, 120, 128, .32));
+  --bar-glass: color-mix(in srgb, var(--surface) 82%, transparent);   /* the phone tab bar and the top bar: frosted */
   --card-shadow: 0 1px 2px light-dark(rgba(0, 0, 0, .07), rgba(0, 0, 0, 0));   /* a grouped card has no outline; at most this soft shadow in light */
   --ink: light-dark(#000000, #FFFFFF);
   --ink-2: light-dark(#3C3C43, #EBEBF5);
@@ -106,6 +143,8 @@
   --shadow-overlay: 0 1px 2px light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .4)), 0 8px 24px light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .45)), 0 24px 48px light-dark(rgba(0, 0, 0, .08), rgba(0, 0, 0, .35));
   --shadow-paper: 0 1px 2px light-dark(rgba(0, 0, 0, .05), rgba(0, 0, 0, .3)), 0 2px 8px light-dark(rgba(0, 0, 0, .04), rgba(0, 0, 0, .2));
   --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --focus-field: 0 0 0 3px color-mix(in srgb, var(--accent-fill) 40%, transparent);   /* a focused field: Apple's soft accent ring */
+  --invalid-field: 0 0 0 3px color-mix(in srgb, var(--bad-fill) 35%, transparent);
 
   /* kinds (calendar edges, dots): one colour map for the app and Google Calendar */
   --k-durusma: var(--ton-deniz);     --k-durusma-w: var(--ton-deniz-wash);
@@ -117,6 +156,17 @@
   --k-durusma-f: var(--ton-deniz-fill);  --k-sure-f: var(--ton-kiremit-fill);  --k-gorev-f: var(--ton-kum-fill);  --k-toplanti-f: var(--ton-gok-fill);  --k-arb-f: var(--ton-gul-fill);
 
   color-scheme: light;
+}
+
+/* the phone takes iOS's ramp (as the approved samples): caption 12, footnote 13, subheadline 15, body 17, headline 17,
+   title3 20, title2 22, title1 28, large title 34 bold; touch rows of 44 with 11 above and below; a 16 margin */
+@media (max-width: 599px) {
+  :root {
+    --fs-11: 12px; --fs-12: 12px; --fs-13: 13px; --fs-sub: 15px; --fs-14: 17px; --fs-callout: 16px; --fs-16: 17px;
+    --fs-title3: 20px; --fs-20: 22px; --fs-28: 28px; --fs-large: 34px; --fs-display: 32px; --fs-figure: 20px;
+    --pad-row-y: 11px; --pad-row-x: 16px; --pad-card: 16px; --page-x: 16px;
+    --h-btn: 40px; --h-field: 44px;
+  }
 }
 
 @media (min-resolution: 2dppx) {
@@ -133,6 +183,7 @@
    sets data-palet for the others. The picker's small previews carry the attribute too, so a preview shows its own colours. */
 :root, [data-palet="gokyuzu"]:not(:root) {
   --accent: light-dark(#0040DD, #409CFF);  --accent-fill: light-dark(#007AFF, #0A84FF);
+  --accent-solid: light-dark(#006CF7, #0A84FF);   /* filled: the primary button, the rail, the chosen day (bright, deepened only as far as white text needs) */
   --ton-deniz: light-dark(#0040DD, #409CFF);   --ton-deniz-fill: light-dark(#007AFF, #0A84FF);
   --ton-kiremit: light-dark(#D70015, #FF6961); --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
   --ton-kum: light-dark(#C93400, #FFB340);     --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
@@ -144,6 +195,7 @@
 /* Lagün */
 :root[data-palet="lagun"], [data-palet="lagun"]:not(:root) {
   --accent: light-dark(#00788D, #5DE6FF);  --accent-fill: light-dark(#30B0C7, #40C8E0);
+  --accent-solid: light-dark(#078096, #40C8E0);
   --ton-deniz: light-dark(#0071A4, #70D7FF);  --ton-deniz-fill: light-dark(#32ADE6, #64D2FF);
   --ton-kiremit: light-dark(#D30F45, #FF6482);  --ton-kiremit-fill: light-dark(#FF2D55, #FF375F);
   --ton-kum: light-dark(#C93400, #FFB340);  --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
@@ -155,6 +207,7 @@
 /* Zümrüt */
 :root[data-palet="zumrut"], [data-palet="zumrut"]:not(:root) {
   --accent: light-dark(#207C37, #30DB5B);  --accent-fill: light-dark(#34C759, #30D158);
+  --accent-solid: light-dark(#22843A, #30D158);
   --ton-deniz: light-dark(#00788D, #5DE6FF);  --ton-deniz-fill: light-dark(#30B0C7, #40C8E0);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
   --ton-kum: light-dark(#B25000, #FFD426);  --ton-kum-fill: light-dark(#FFCC00, #FFD60A);
@@ -166,6 +219,7 @@
 /* Alacakaranlık */
 :root[data-palet="alacakaranlik"], [data-palet="alacakaranlik"]:not(:root) {
   --accent: light-dark(#3634A3, #7D7AFF);  --accent-fill: light-dark(#5856D6, #5E5CE6);
+  --accent-solid: light-dark(#5856D6, #7D7AFF);
   --ton-deniz: light-dark(#3634A3, #7D7AFF);  --ton-deniz-fill: light-dark(#5856D6, #5E5CE6);
   --ton-kiremit: light-dark(#D70015, #FF6961);  --ton-kiremit-fill: light-dark(#FF3B30, #FF453A);
   --ton-kum: light-dark(#B25000, #FFD426);  --ton-kum-fill: light-dark(#FFCC00, #FFD60A);
@@ -186,6 +240,7 @@ body {
   font-size: var(--fs-14);
   line-height: var(--lh);
   font-weight: var(--w-400);
+  letter-spacing: var(--ls-body);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   font-feature-settings: "kern";
@@ -193,7 +248,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 2px; }
+a:hover { text-decoration: none; opacity: .8; }   /* Apple: a link dims on hover, never underlines */
 h1, h2, h3, h4, p, dl, dd, blockquote, figure { margin: 0; }
 ul, ol { margin: 0; padding: 0; }
 ul { list-style: none; }

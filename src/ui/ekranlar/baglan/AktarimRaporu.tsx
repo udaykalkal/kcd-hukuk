@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { gunMetni } from "../../../cekirdek/tarih";
 import type { AktarimSonucu } from "../../../servis/aktarim";
-import { Rakam, SayfaliListe, Tablo } from "../../ds";
+import { RakamKarti, RakamKutusu, SayfaliListe, Tablo } from "../../ds";
 import { KararGruplari, type KararSatiri } from "./KararGruplari";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 
@@ -126,11 +126,11 @@ export function OzetSekmesi({ sonuc, sayilar }: { sonuc: AktarimSonucu; sayilar:
           { id: "bagli", baslik: "Müvekkile bağlı", sag: true, hucre: ([k]) => { const b = r.baglanti[k]; return b ? `${say(b.bagli)} / ${say(b.toplam)}${b.eslesmemis ? ` · eşleşmemiş ${say(b.eslesmemis)}` : ""}` : "—"; } },
         ]}
       />
-      <div className="ayar-rakamlar">
-        <Rakam sayi={o.degisiklik} ad="düzeltilen" />
-        <Rakam sayi={o.soru} ad="olduğu gibi bırakılan" />
-        <Rakam sayi={o.cift} ad="olası çift müvekkil" />
-      </div>
+      <RakamKarti>
+        <RakamKutusu ad="düzeltilen" deger={say(o.degisiklik)} />
+        <RakamKutusu ad="olduğu gibi bırakılan" deger={say(o.soru)} />
+        <RakamKutusu ad="olası çift müvekkil" deger={say(o.cift)} />
+      </RakamKarti>
       <p className="small muted">Ada göre bağlanan {say(o.kismi)} · ekip dışı yazan {say(o.yazan)} · kopuk bağlantı {say(o.kopuk)} · yinelenen {say(o.yinelenen)} · atlanan {say(o.atlanan)}.</p>
       {r.bosKoleksiyonlar.length > 0 ? (
         <>

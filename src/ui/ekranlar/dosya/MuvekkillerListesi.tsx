@@ -7,6 +7,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu } from "../../kancalar";
 import { ListeCubugu } from "../ortak/ListeCubugu";
 import { MuvekkilSatiri } from "./DosyaSatiri";
+import { ListeKarti } from "../../ds";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { muvekkilAdresOku, muvekkilAdresYaz, type MuvekkilDurumu, type MuvekkilSira } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
@@ -87,7 +88,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
         aramaAdi="Hızlı filtre"
         sorgu={f.sorgu}
         onSorgu={(sorgu) => suzguc({ ...f, sorgu })}
-        filtre={<SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} />}
+        filtre={(ek) => <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} ek={ek} />}
         sira={{ deger: sira, secenekler: SIRALAR, onDegis: (id) => setD({ ...d, sira: id as MuvekkilSira }) }}
         say={`${kayitlar.length} müvekkil`}
         gorunumler={[]}
@@ -115,7 +116,7 @@ export function MuvekkillerListesi({ okuma, simdi }: { okuma: OfisIzgara | null;
           </div>
         ) : (
           <>
-            <div className="dl2-satirlar">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} zaman={zaman} />)}</div>
+            <ListeKarti etiket="Müvekkil listesi">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} zaman={zaman} />)}</ListeKarti>
             {kalan > 0 ? (
               <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
             ) : null}

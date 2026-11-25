@@ -4,9 +4,7 @@
 .mali-grup .card-t { margin: 0; }
 .mali-rakamlar { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 .mali-kart { all: unset; display: block; box-sizing: border-box; cursor: pointer; border-radius: var(--r-card); min-width: 0; }
-.mali-kart:hover .ayar-rakam { background: var(--raised); }
 .mali-kart:focus-visible { box-shadow: var(--focus); }
-.mali-kart .ayar-rakam { height: 100%; box-sizing: border-box; }
 .mali-eksi, .mali-eksi b { color: var(--bad); }
 .mali-not { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); }
 .mali-grafikler { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); align-items: start; }
@@ -18,11 +16,11 @@
 .mali-tablo .grid th, .mali-tablo .grid td { max-width: 280px; }
 .mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
 .mali-ilk { position: sticky; left: 0; z-index: 1; background: var(--surface); }
-.mali-tablo .grid th.mali-ilk { z-index: 3; background: var(--raised); }
+.mali-tablo .grid th.mali-ilk { z-index: 3; }
 .mali-es-satir td { background: var(--warn-wash); color: var(--warn); font-weight: var(--w-600); }
 .mali-es-satir td.mali-ilk { background: var(--warn-wash); }
 .mali-es-baglanti { color: var(--warn); text-decoration: underline; }
-.mali-toplam td { position: sticky; bottom: 0; z-index: 2; background: var(--raised); font-weight: var(--w-600); border-top: var(--hair) solid var(--line-strong); }
+.mali-toplam td { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(var(--fill), var(--fill)), var(--surface); font-weight: var(--w-600); border-bottom: 0; }
 .mali-toplam td.mali-ilk { z-index: 3; }
 .mali-sayilmaz td { text-decoration: line-through; color: var(--ink-3); }
 .mali-sayilmaz td a { color: inherit; }
@@ -88,22 +86,13 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .es-ayrinti p { margin: var(--s-1, 4px) 0 0; overflow-wrap: anywhere; }
 
 /* the sticky first column is opaque in every row state and sits above the cells that scroll under it (a translucent hover wash let the amounts show through) */
-.mali-tablo .grid td.mali-ilk, .mali-tablo .grid th.mali-ilk { box-shadow: inset -1px 0 0 var(--line); }
 .mali-tablo .grid tbody tr:hover td.mali-ilk, .mali-tablo .grid tbody tr.acilir:hover td.mali-ilk { background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
 .mali-tablo .grid tbody tr[aria-selected="true"] td.mali-ilk { background: var(--select); }
 .mali-tablo .grid tbody tr.mali-es-satir:hover td.mali-ilk { background: var(--warn-wash); }
-.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk, .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: var(--raised); }
+.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk, .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
 .mali-tablo .grid tbody tr:hover td.mali-ilk:focus-within { z-index: 1; }
 
 /* Gelir and Masraf dashboards: one row of equal cards, the chart beside the ten who paid most, tables, the age bar */
-.mpk-sira { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--s-3); }
-.mpk { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-4); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
-.mpk-acik { cursor: pointer; }
-.mpk-acik:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
-.mpk-acik:focus-visible { box-shadow: var(--focus); outline: none; }
-.mpk-ad { font-size: var(--fs-13); color: var(--ink-2); }
-.mpk-deger { font-size: var(--fs-20); font-weight: var(--w-600); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
-.mpk-alt { font-size: var(--fs-13); color: var(--ink-3); }
 .mpk-izgara { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-3); align-items: start; }
 .mpk-liste { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); min-width: 0; }
 .mpk-baslik { display: flex; align-items: baseline; gap: var(--s-3); }
@@ -115,7 +104,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mpk-sessiz { color: var(--ink-3); font-size: var(--fs-13); }
 .mpk-oto { all: unset; box-sizing: border-box; cursor: pointer; margin-left: var(--s-2); padding: 0 var(--s-2); border-radius: var(--r-ctl); background: var(--ton-tas-wash); color: var(--ton-tas); font-size: var(--fs-12); }
 .mpk-oto:focus-visible { box-shadow: var(--focus); }
-.mpk-toplam td { background: var(--raised); font-weight: var(--w-600); }
+.mpk-toplam td { background: var(--fill); font-weight: var(--w-600); }
 .mpk-kontrol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mpk-kontrol li + li { border-top: var(--hair) solid var(--line); }
 .mpk-kontrol-d { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s-3); width: 100%; padding: var(--s-2) 0; }
@@ -130,11 +119,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mpk-yas-anahtar { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: var(--fs-13); color: var(--ink-2); }
 .mpk-nokta { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: var(--s-2); }
 @media (max-width: 899px) {
-  .mpk-sira { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mpk-izgara { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 599px) {
-  .mpk-sira { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* amounts are ink (a link on an amount shows it is one by an underline on hover); only a balance owed takes the danger tone, with words beside it */
@@ -145,3 +130,9 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .cb-alan { fill: transparent; }
 g:hover > .cb-alan, g:focus-within > .cb-alan { fill: var(--hover); }
 .cb-ipucu { position: absolute; top: 0; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); box-shadow: var(--shadow-overlay); font-size: var(--fs-13); white-space: nowrap; pointer-events: none; }
+
+/* a phone: the figures of Mali are two to a row so an amount is shown whole, never cut */
+@media (max-width: 599px) {
+  .mali .rk-kutular { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mali .rk-kutu:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

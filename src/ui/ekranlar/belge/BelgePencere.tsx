@@ -14,6 +14,7 @@ import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
 import { KagitEditor } from "./KagitEditor";
+import { ListeKarti, ListeSatiri } from "../../ds";
 import {
   adDegistir,
   bosluklarYeri,
@@ -402,7 +403,7 @@ export function BelgePencere({
           <div className="dw-panel-b" role="tabpanel">
             {panel === "kontrol" ? (
               bos.length || yabanci.length ? (
-                <ul className="rows bw-kontrol">
+                <ul className="lk lk-l bw-kontrol">
                   {bos.map((b, i) => (
                     <li key={`b${i}`}>
                       <button type="button" className="bw-kt" onClick={() => git(b.paragrafId)}><span className="kt-ic bad" aria-hidden="true" /><span>Boşluk: {b.etiket}</span></button>
@@ -431,7 +432,7 @@ export function BelgePencere({
             ) : null}
             {panel === "surum" ? (
               <div>
-                <ul className="rows">{taslak.surumler.map((s) => <li key={s.no} className="row tall"><span className="main"><span className="t">{s.no}. {s.ne}</span><span className="s">{s.zaman}</span></span></li>)}</ul>
+                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} />)}</ListeKarti>
                 <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
               </div>
             ) : null}

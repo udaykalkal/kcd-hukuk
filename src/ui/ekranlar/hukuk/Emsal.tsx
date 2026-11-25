@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { emsalListesi, emsalOku } from "../../../alan/hukuk/sorgular";
 import { YINELENEN } from "../../app/bosMetin";
+import { Bolum, Kapsul, ListeSatiri } from "../../ds";
 
 export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
   const [arama, setArama] = useState("");
@@ -10,12 +11,8 @@ export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
   const satirlar = okunan.durum === "okundu" ? emsalListesi(okunan.satirlar, { arama, ...(yon ? { yon } : {}) }) : [];
 
   return (
-    <section className="card sh">
-      <div className="card-h">
-        <h3 className="card-t">Emsal</h3>
-        <button type="button" className="btn ghost sm" disabled title="Emsal henüz bu ekrandan eklenemez.">Emsal ekle</button>
-      </div>
-      <div className="card-b">
+    <Bolum baslik="Emsal" eylemler={<button type="button" className="btn ghost sm" disabled title="Emsal henüz bu ekrandan eklenemez.">Emsal ekle</button>}>
+      <>
         {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin." : "Önce tablolara bağlanın."}</p> : null}
         {okunan.durum === "salt_okunur" ? <p>{YINELENEN}</p> : null}
         {okunan.durum === "okundu" ? (
@@ -35,19 +32,21 @@ export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
               </div>
             </div>
             {satirlar.length === 0 ? <p>Henüz emsal eklenmedi.</p> : (
-              <ul>
+              <ul className="lk-l" aria-label="Emsaller">
                 {satirlar.map((s) => (
-                  <li key={s.kayitNo}>
-                    <strong>{s.kunye || s.kayitNo}</strong>
-                    <span className="small muted"> {s.dosya}{s.yon ? ` · ${s.yon}` : ""}</span>
-                    {s.not ? <span className="small"> {s.not}</span> : null}
-                  </li>
+                  <ListeSatiri
+                    key={s.kayitNo}
+                    ton={s.yon === "Lehe" ? "yaprak" : s.yon === "Aleyhe" ? "kiremit" : "tas"}
+                    baslik={<strong>{s.kunye || s.kayitNo}</strong>}
+                    alt={[s.dosya, s.not].filter((m) => m).join(" · ")}
+                    sag={s.yon ? <Kapsul ton={s.yon === "Lehe" ? "yaprak" : "kiremit"}>{s.yon}</Kapsul> : undefined}
+                  />
                 ))}
               </ul>
             )}
           </>
         ) : null}
-      </div>
-    </section>
+      </>
+    </Bolum>
   );
 }

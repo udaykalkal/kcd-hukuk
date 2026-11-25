@@ -1,36 +1,31 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { ayaGore, maliOzet } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Para } from "../../../alan/mali/tip";
-import { Cubuklar, Kart, Rakam } from "../../ds";
+import { Cubuklar, Kart, RakamKarti, RakamKutusu } from "../../ds";
 import { ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
 
-/** One figure of a dashboard: a button that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
+/** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
 export function Sayi({ ad, deger, acik, alt }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void } }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  const kart = (
-    <button type="button" className={`mali-kart${olumsuzMu(deger) ? " mali-eksi" : ""}`} title="Satırları aç" onClick={acik}>
-      <Rakam sayi={metin} ad={ad} />
-    </button>
-  );
-  if (!alt) return kart;
+  const kutu = <RakamKutusu ad={ad} deger={metin} ton={olumsuzMu(deger) ? "bad" : undefined} baslik="Satırları aç" onClick={acik} />;
+  if (!alt) return kutu;
   return (
     <div className="mali-kart-kut">
-      {kart}
-      <button type="button" className="mali-oto-satir" onClick={alt.ac}>{alt.metin}</button>
+      {kutu}
+      <button type="button" className="btn link mali-oto-satir" onClick={alt.ac}>{alt.metin}</button>
     </div>
   );
 }
 
 export function Grup({ baslik, children }: { baslik: string; children: ReactNode }) {
   return (
-    <section className="mali-grup" aria-label={baslik}>
-      <h3 className="card-t">{baslik}</h3>
-      <div className="ayar-rakamlar mali-rakamlar">{children}</div>
-    </section>
+    <RakamKarti baslik={baslik} etiket={baslik}>
+      {children}
+    </RakamKarti>
   );
 }
 
-/** One card of the Gelir and Masraf tabs: what it measures, the figure, and a line under it. With `acik` the whole card opens the rows behind it. */
+/** One card of the Gelir and Masraf tabs: what it measures, the figure, and a line under it. With `acik` the whole tile opens the rows behind it. */
 export interface PanoKartiTanimi {
   id: string;
   ad: string;
@@ -39,26 +34,15 @@ export interface PanoKartiTanimi {
   acik?: () => void;
 }
 
-/** The cards of a dashboard in one row of equal cards; a card with nothing to say is never in the list. */
+/** The figures of a dashboard as the grey tiles of one card; a tile with nothing to say is never in the list. */
 export function PanoKartlari({ etiket, kartlar }: { etiket: string; kartlar: readonly PanoKartiTanimi[] }) {
   if (kartlar.length === 0) return null;
   return (
-    <section className="mpk-sira" aria-label={etiket} style={{ "--n": kartlar.length } as CSSProperties}>
-      {kartlar.map((k) => {
-        const icerik = (
-          <>
-            <span className="mpk-ad">{k.ad}</span>
-            <span className="mpk-deger">{k.deger}</span>
-            {k.alt ? <span className="mpk-alt">{k.alt}</span> : null}
-          </>
-        );
-        return k.acik ? (
-          <button key={k.id} type="button" className="mpk mpk-acik" title="Satırları aç" onClick={k.acik}>{icerik}</button>
-        ) : (
-          <div key={k.id} className="mpk">{icerik}</div>
-        );
-      })}
-    </section>
+    <RakamKarti etiket={etiket}>
+      {kartlar.map((k) => (
+        <RakamKutusu key={k.id} ad={k.ad} deger={k.deger} alt={k.alt} onClick={k.acik} baslik={k.acik ? "Satırları aç" : undefined} />
+      ))}
+    </RakamKarti>
   );
 }
 

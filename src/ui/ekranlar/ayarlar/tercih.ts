@@ -5,11 +5,11 @@ import { red, tamam, type Sonuc } from "../../../cekirdek/yanit";
 export type Tema = "acik" | "koyu" | "sistem";
 /** The colour family of the whole app, built only from Apple's system colours. Gökyüzü is the base look. */
 export type Palet = "gokyuzu" | "lagun" | "zumrut" | "alacakaranlik";
-export const PALETLER: readonly { id: Palet; ad: string; not: string }[] = [
-  { id: "gokyuzu", ad: "Gökyüzü", not: "Mavi ana renk, klasik Apple görünümü" },
-  { id: "lagun", ad: "Lagün", not: "Turkuaz ana renk, ferah ve sakin" },
-  { id: "zumrut", ad: "Zümrüt", not: "Yeşil ana renk, doğal tonlar" },
-  { id: "alacakaranlik", ad: "Alacakaranlık", not: "İndigo ana renk, koyu modda en iyisi" },
+export const PALETLER: readonly { id: Palet; ad: string }[] = [
+  { id: "gokyuzu", ad: "Gökyüzü" },
+  { id: "lagun", ad: "Lagün" },
+  { id: "zumrut", ad: "Zümrüt" },
+  { id: "alacakaranlik", ad: "Alacakaranlık" },
 ];
 export type AyarSayfa = "ben" | "buro" | "asistan" | "takvim" | "veri" | "yonetim";
 /** How this computer opens. `sor` shows the choice again. */

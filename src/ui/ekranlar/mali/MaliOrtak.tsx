@@ -1,5 +1,5 @@
 import { trKarsilastir } from "../../../cekirdek/sirala";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
@@ -8,7 +8,7 @@ import { gelirOkundu, maliGirdisi } from "../../../oturum/maliPano";
 import { Pencere, SayfaliListe, TarihAlani } from "../../ds";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
-import { AcilirMenu } from "../ortak/AcilirMenu";
+import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
 
@@ -64,8 +64,8 @@ export function filtreGruplari(girdi: MaliGirdi | null, durum: MaliDurum): Filtr
   ];
 }
 
-export const MaliFiltre = ({ girdi, durum, guncelle }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void }) => (
-  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} />
+export const MaliFiltre = ({ girdi, durum, guncelle, ek }: { girdi: MaliGirdi | null; durum: MaliDurum; guncelle: (k: Partial<MaliDurum>) => void; ek?: ReactNode }) => (
+  <FiltrePaneli gruplar={filtreGruplari(girdi, durum)} onDegis={(id, secili) => guncelle(id === "buro" ? { buro: secili } : { sorumlu: secili })} onTemizle={() => guncelle({ buro: [], sorumlu: [] })} ek={ek} />
 );
 
 /** The period switch: Bu ay · Bu yıl · Geçen yıl · Tümü · iki tarih arası (two day fields). */
@@ -94,7 +94,7 @@ export function Tutar({ p }: { p: Para | number }) {
 export function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
-      {(kapat) => <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); onSil(); }}>Sil…</button>}
+      {(kapat) => <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>}
     </AcilirMenu>
   );
 }

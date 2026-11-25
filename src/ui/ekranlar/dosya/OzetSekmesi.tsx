@@ -1,13 +1,16 @@
 import type { DosyaTur, OfisIzgara } from "../../../alan/dosya/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
+import { Bolum, BolumBos, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { OzetKart } from "./OzetKart";
 import type { SiraSatiri } from "./siradaki";
 import { SureBlok } from "./SureBlok";
 
+const TON: Record<SiraSatiri["tur"], ListeTon> = { durusma: "durusma", sure: "sure", sonraki: "gok" };
+
 /**
- * The first tab of a dosya: what the case is (Dava özeti), what comes next (Sıradaki) and the deadlines (Süre). They sit
- * here, under the header, so the working tabs start near the top of the page.
+ * The first tab of a dosya: what the case is (Dava özeti), what comes next (Sıradaki) and the deadlines (Süre). Three
+ * sections of one kind (a white card, its title and buttons in the card's header), 16 px apart, directly under the tabs.
  */
 export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, sira, bosMetin, onGorev }: {
   kayit: string;
@@ -23,31 +26,27 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
   onGorev: () => void;
 }) {
   return (
-    <div>
+    <div className="dy-yigin">
       <OzetKart dosyaNo={kayit} klasor={drive} okunan={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)} simdi={simdi} />
       {sira.length || bosMetin ? (
-      <section className="card next-card dy-sira-kart" aria-label="Sıradaki">
-        <div className="card-h">
-          <h3 className="card-t">Sıradaki</h3>
-          <span className="grow" />
-          <button type="button" className="btn ghost sm" onClick={onGorev}>Görev</button>
-        </div>
-        <div className="card-b">
+        <Bolum baslik="Sıradaki" etiket="Sıradaki" eylemler={<button type="button" className="btn sm" onClick={onGorev}>Görev</button>}>
           {sira.length ? (
-            <ul className="rows nx-list">
+            <ul className="lk-l">
               {sira.map((r) => (
-                <li key={r.anahtar} className="row tall nx">
-                  <span className={`when num dl2-s-${r.ton}`}>{r.zaman}</span>
-                  <span className="main"><span className="t">{r.ne}</span>{r.alt ? <span className="s num">{r.alt}</span> : null}</span>
-                  {r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
-                </li>
+                <ListeSatiri
+                  key={r.anahtar}
+                  ton={TON[r.tur]}
+                  baslik={r.ne}
+                  alt={r.alt}
+                  sag={<Kapsul ton={TON[r.tur]}>{r.zaman}</Kapsul>}
+                  eylemler={r.kayit && (r.tur === "durusma" || r.tur === "sure") ? <KayitEylemleri tur={r.tur} kayitNo={r.kayit} baslik={r.ad ?? r.ne} dosya={kayit} simdi={simdi} /> : null}
+                />
               ))}
             </ul>
           ) : (
-            <div className="empty compact"><p>{bosMetin}</p></div>
+            <BolumBos>{bosMetin}</BolumBos>
           )}
-        </div>
-      </section>
+        </Bolum>
       ) : null}
       <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} simdi={simdi} tur={tur} kapaliBasla />
     </div>

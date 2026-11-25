@@ -102,7 +102,7 @@ describe("Müvekkil page: header and numbers", () => {
     const chips = document.querySelector(".dyh-olgu") as HTMLElement;
     expect(within(chips).getByText("M-0001")).toBeTruthy();
     expect(within(chips).getByText("Şirket")).toBeTruthy();
-    expect(within(chips).getByText("Aktif").className).toContain("dl2-pill");
+    expect(within(chips).getByText("Aktif").className).toContain("kapsul");
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
     expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
     // not connected: "Yeni" and the "⋯" command stay closed with their reason
@@ -171,25 +171,27 @@ describe("Müvekkil page: tabs", () => {
     ac("M-0001");
     fireEvent.click(sekme(/^Dosyalar/));
     const suren = screen.getByRole("region", { name: "Süren dosyalar" });
-    const satir = within(suren).getByText("D-0001").closest("a") as HTMLElement;
+    const satir = suren.querySelector('a[href="#dosyalar?k=D-0001"]') as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
-    expect(satir.className).toContain("dd-k-deniz");
-    expect(within(screen.getByRole("region", { name: "Kapanan" })).getByText("D-0002")).toBeTruthy();
+    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-deniz");
+    expect(satir.textContent).not.toContain("D-0001");
+    expect(screen.getByRole("region", { name: "Kapanan" }).querySelector('a[href="#dosyalar?k=D-0002"]')).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Kanun yolunda" })).toBeNull();
-    expect(screen.queryByText("D-0003")).toBeNull();
+    expect(document.querySelector('a[href="#dosyalar?k=D-0003"]')).toBeNull();
   });
 
   it("\"Süren\" holds only a dosya still being fought: İstinaf and Yargıtay are Kanun yolunda, Karara çıktı and Kapandı are Kapanan, never under \"Açık\"", () => {
     ac("M-0004");
     expect(screen.queryByRole("region", { name: /Açık/ })).toBeNull();
     fireEvent.click(sekme(/^Dosyalar/));
-    const grup = (ad: string) => within(screen.getByRole("region", { name: ad }));
-    expect(grup("Süren dosyalar").getByText("D-0006")).toBeTruthy();
-    expect(grup("Süren dosyalar").queryAllByText(/^D-/)).toHaveLength(1);
-    expect(grup("Kanun yolunda").getByText("D-0004")).toBeTruthy();
-    expect(grup("Kanun yolunda").getByText("D-0008")).toBeTruthy();
-    expect(grup("Kapanan").getByText("D-0005")).toBeTruthy();
-    expect(grup("Kapanan").getByText("D-0007")).toBeTruthy();
+    const grup = (ad: string) => screen.getByRole("region", { name: ad });
+    const var_ = (ad: string, no: string) => grup(ad).querySelector(`a[href="#dosyalar?k=${no}"]`) !== null;
+    expect(var_("Süren dosyalar", "D-0006")).toBe(true);
+    expect(grup("Süren dosyalar").querySelectorAll("a.ls-ana")).toHaveLength(1);
+    expect(var_("Kanun yolunda", "D-0004")).toBe(true);
+    expect(var_("Kanun yolunda", "D-0008")).toBe(true);
+    expect(var_("Kapanan", "D-0005")).toBe(true);
+    expect(var_("Kapanan", "D-0007")).toBe(true);
     // the strip counts the same: one running, and the rest named under it
     const kart = within(screen.getByRole("group", { name: "Özet" })).getByRole("button", { name: /Süren dosya/ });
     expect(kart.querySelector(".muv-kart-sayi")?.textContent).toBe("1");
@@ -222,8 +224,10 @@ describe("Müvekkil page: tabs", () => {
     taslakMetinden("Başka taslak", "Metin", "2026-11-23T07:00:00Z", "AY", "D-0003");
     ac("M-0001");
     fireEvent.click(sekme(/^Belgeler/));
-    const satir = screen.getByText("Cevap dilekçesi").closest(".bl-satir") as HTMLElement;
-    expect(within(satir).getByText("Taslak · kaydedilmedi").className).toContain("warn");
+    const satir = screen.getByText("Cevap dilekçesi").closest("li.ls") as HTMLElement;
+    const kapsul = within(satir).getByText("Taslak · kaydedilmedi");
+    expect(kapsul.className).toContain("kapsul");
+    expect(kapsul.className).toContain("t-kum");
     expect(screen.queryByText("Başka taslak")).toBeNull();
     // the client's folder is linked in its row of the sheet
     expect(screen.getByText("Müvekkil klasörü")).toBeTruthy();

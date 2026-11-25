@@ -23,16 +23,6 @@ export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, children
   );
 }
 
-/** A small number with its name under it (the totals of a report). */
-export function Rakam({ sayi, ad }: { sayi: number | string; ad: string }) {
-  return (
-    <div className="ayar-rakam">
-      <b>{typeof sayi === "number" ? sayi.toLocaleString("tr-TR") : sayi}</b>
-      <span className="small muted">{ad}</span>
-    </div>
-  );
-}
-
 export interface SekmeTanimi {
   id: string;
   ad: string;

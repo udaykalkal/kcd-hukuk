@@ -13,8 +13,12 @@ import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
 import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
+
+/** The kind colour of the next thing: a hearing blue, a deadline red, the "sonraki" cell of the sheet neutral. */
+const SIRA_TONU: Record<SiraSatiri["tur"], ListeTon> = { durusma: "durusma", sure: "sure", sonraki: "gok" };
 
 /** What "+ Ekle" offers on a dosya: the kinds of the Yeni window that can be tied to a dosya, with this dosya already chosen. */
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;
@@ -43,6 +47,8 @@ export interface DosyaBasligiGirdi {
   onBirlestir: () => void;
   onGecmis: () => void;
   onYeniBelge: () => void;
+  /** Narrow windows: opens the Agent panel as a sheet; absent when the panel stands beside the page or there is none. */
+  onAsistan: (() => void) | undefined;
 }
 
 /**
@@ -68,6 +74,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
   const yaz = g.yazabilir ? undefined : YAZMA_KAPALI;
   return (
     <div className="dyh">
+      <div className="dyh-kafa">
       <div className="dyh-ust">
         <div className="dyh-ad">
           <a className="dyh-geri" href={sekmeAdi === "Davalar" ? "#dosyalar" : `#dosyalar?sekme=${encodeURIComponent(sekmeAdi)}`}>
@@ -96,7 +103,8 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           ) : null}
         </div>
         <div className="dyh-araclar">
-          {drive ? <a className="btn" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
+          {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
+          {g.onAsistan ? <button type="button" className="btn" onClick={g.onAsistan}><Ikon ad="spark" sm />Agent</button> : null}
           <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha">
             {(kapat) => (
               <>
@@ -117,7 +125,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               </>
             )}
           </AcilirMenu>
-          <AcilirMenu etiket="+ Ekle" sinif="btn primary bw-caret" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+          <AcilirMenu etiket="+ Ekle" sinif="btn bw-caret" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
             {(kapat) => (
               <>
                 {EKLENEBILIR.map((k) => (
@@ -130,7 +138,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
       </div>
       <p className="dyh-olgu">
-        {durum ? <span className={`dl2-pill dl2-t-${durumTonu(durum)}`}>{durum}</span> : null}
+        {durum ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
         <span className="num">{g.kayit}</span>
         <span>{TUR_AD[g.tur]}</span>
         {h("buro") ? <span>{h("buro")}</span> : null}
@@ -141,23 +149,27 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
           </span>
         ) : null}
       </p>
+      </div>
       {g.bekleyen ? (
-        <div className="dyh-siradaki dyh-bekliyor">
-          <span className="dyh-simge"><Ikon ad="durusma" /></span>
-          <div className="dyh-metin">
-            <b>{g.bekleyen.ne}</b>
-            <span>{[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}</span>
-          </div>
-          {g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
-        </div>
+        <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
+          <ListeSatiri
+            sinif="dyh-siradaki dyh-bekliyor"
+            ton="durusma"
+            baslik={g.bekleyen.ne}
+            alt={[buyuk(g.bekleyen.zaman), g.bekleyen.alt].filter(Boolean).join(" · ")}
+            eylemler={g.bekleyen.kayit ? <KayitEylemleri tur="durusma" kayitNo={g.bekleyen.kayit} baslik={g.bekleyen.ad ?? g.bekleyen.ne} dosya={g.kayit} simdi={g.simdi} /> : null}
+          />
+        </ListeKarti>
       ) : g.ilk ? (
-        <div className="dyh-siradaki">
-          <span className={`dyh-simge dyh-s-${g.ilk.tur}`}><Ikon ad={g.ilk.tur === "durusma" ? "durusma" : "calendar"} /></span>
-          <div className="dyh-metin">
-            <b>Sıradaki: {g.ilk.ne}</b>
-            <span>{[buyuk(g.ilk.zaman), g.ilk.alt].filter(Boolean).join(" · ")}</span>
-          </div>
-        </div>
+        <ListeKarti etiket="Sıradaki" sinif="dyh-sira">
+          <ListeSatiri
+            sinif="dyh-siradaki"
+            ton={SIRA_TONU[g.ilk.tur]}
+            baslik={`Sıradaki: ${g.ilk.ne}`}
+            alt={g.ilk.alt}
+            sag={<Kapsul ton={SIRA_TONU[g.ilk.tur]}>{buyuk(g.ilk.zaman)}</Kapsul>}
+          />
+        </ListeKarti>
       ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}

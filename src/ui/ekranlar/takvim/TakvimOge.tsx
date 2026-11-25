@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { gunMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari, TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { Kapsul, ListeSatiri, type ListeTon } from "../../ds";
 
 /** "3 Aralık" for a day of a view: the year is in the heading, not in every entry. */
 const gunKisa = (iso: string): string => gunMetni(iso).replace(/\s\d{4}$/, "");
@@ -57,5 +58,30 @@ export function OgeDugmesi({ oge, uyarilar = [], onAc, sinif = "", stil, ikinci 
       {kisa && uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}
       {kisa && uyarilar.length === 0 && sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
     </button>
+  );
+}
+
+/** "10:30 · İst. 3. Asliye": the hour, a dot, then the short court or the title. */
+export function ogeBasligi(o: TakvimOgesi): string {
+  const { ust } = ogeSatirlari(o);
+  return o.saat && ust.startsWith(o.saat) ? `${o.saat} · ${ust.slice(o.saat.length).trim()}` : ust;
+}
+
+/** The capsule of an entry that is not plainly open: a hearing waiting for its result, a finished one, a late one; a clash. */
+const DURUM_TONU: Partial<Record<TakvimOgesi["durum"], ListeTon>> = { gecmis_sonucsuz: "kum", yapildi: "yaprak", gecikmis: "kiremit" };
+
+/** One entry as a row of the one list (day pop-up, the chosen day of the month on a phone, the clash window). */
+export function OgeSatiri({ oge, uyarilar = [], onAc }: { oge: TakvimOgesi; uyarilar?: readonly string[]; onAc: (o: TakvimOgesi) => void }) {
+  const ton = DURUM_TONU[oge.durum];
+  const { alt } = ogeSatirlari(oge);
+  return (
+    <ListeSatiri
+      ton={oge.tur}
+      baslik={ogeBasligi(oge)}
+      alt={alt}
+      sag={ton ? <Kapsul ton={ton}>{ogeDurumMetni(oge)}</Kapsul> : uyarilar.length > 0 ? <Kapsul ton="kiremit">Çakışma</Kapsul> : undefined}
+      onClick={() => onAc(oge)}
+      etiket={ogeEtiketi(oge, uyarilar)}
+    />
   );
 }

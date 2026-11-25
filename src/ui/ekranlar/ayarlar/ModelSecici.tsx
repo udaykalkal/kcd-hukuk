@@ -5,7 +5,7 @@ import { asistanSecenekleri } from "../../../oturum/asistanModeller";
 import { favoriGecerli, favoriMi, type ModelFavorisi } from "../../../oturum/modelFavori";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
 import { Kart, Pencere } from "../../ds";
-import { useOturum } from "../../kancalar";
+import { useOturum, useYonetici } from "../../kancalar";
 import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi, type EforSeviyesi } from "./eforSeviye";
 import { AsistanModelleri } from "./AsistanModelleri";
 import { grupAdresi } from "./gruplar";
@@ -145,6 +145,7 @@ function Favoriler({ gruplar }: { gruplar: readonly ModelGrubu[] }) {
  */
 export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdlandirma = false }: { dar?: boolean; satir?: boolean; tazele?: number; /** The person may name the office's two models (Hızlı, Ayrıntılı). */ ofisAdlandirma?: boolean }) {
   const oturum = useOturum();
+  const yonetici = useYonetici();
   const fav = useModelFavorileri();
   const [sec, setSec] = useState<ModelSecenekleriOturum | null>(null);
   const [ileti, setIleti] = useState("");
@@ -244,7 +245,9 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
   const tum = tumAcik ? <TumModeller gruplar={gruplar} secili={{ anahtar: etkinGrup?.anahtar ?? "", model: etkinModel }} onSec={secimYaz} onKapat={() => setTumAcik(false)} /> : null;
 
   if (satir) {
-    const ad = etkinModel ? (favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f.ad || modelEtiketi(etkinModel).etiket || etkinModel) : "seçilmedi";
+    // no model chosen: a yönetici gets one calm line to the setting, everyone else nothing technical
+    if (!etkinModel) return yonetici ? <p className="ag-model small muted">Asistan için <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a>’dan model seçin</p> : null;
+    const ad = favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f.ad || modelEtiketi(etkinModel).etiket || etkinModel;
     const seviye = eforVarMi(etkinModel, eforlar) ? EFOR_SEVIYELERI.find((x) => x.id === eforSeviyesi(secim.efor, eforlar))?.ad : undefined;
     return (
       <p className="ag-model small muted">

@@ -233,11 +233,20 @@ describe("Agent panel of a dosya", () => {
     expect(within(panel).getByRole("button", { name: "Başka klasörden seç" })).toBeTruthy();
   });
 
-  it("without a model: one line, a link to Ayarlar and no composer", async () => {
-    await kur();
-    expect(await screen.findByText(/Model anahtarı yok\. Ayarlar › Asistan’dan bir anahtar ekleyin\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ayarlar" }).getAttribute("href")).toBe("#ayarlar");
+  it("without a model, a yönetici sees one calm line to Ayarlar › Asistan and no composer", async () => {
+    await kur({ anahtarlar: { yonetici: true } });
+    expect(await screen.findByText(/^Asistan için/)).toBeTruthy();
+    expect(screen.getByText(/^Asistan için/).textContent).toBe("Asistan için Ayarlar › Asistan’dan model seçin");
+    expect(screen.getByRole("link", { name: "Ayarlar › Asistan" }).getAttribute("href")).toBe("#ayarlar?g=asistan");
     expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
-    expect(document.body.textContent).not.toMatch(/ağ çağrısı/i);
+    expect(document.body.textContent).not.toMatch(/ağ çağrısı|anahtar|Model:/i);
+  });
+
+  it("without a model, anyone else sees no panel and nothing about models or keys", async () => {
+    await kur();
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Özet" })).toBeTruthy());
+    expect(screen.queryByRole("complementary", { name: "Dosya paneli" })).toBeNull();
+    expect(screen.queryByLabelText("Agent’a yazın")).toBeNull();
+    expect(document.body.textContent).not.toMatch(/model|anahtar/i);
   });
 });

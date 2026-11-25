@@ -71,15 +71,22 @@ describe("Bugün", () => {
         <Kabuk simdi={new Date("2026-11-23T12:00:00Z")} />
       </OturumSaglayici>,
     );
-    const bas = await screen.findByRole("heading", { name: "Sonuç bekleniyor" });
-    expect(screen.getByRole("heading", { name: "Sırada" })).toBeTruthy();
-    expect(screen.queryByText(/bugün başka kayıt yok/)).toBeNull();
-    const gun = bas.closest(".bg-gun") as HTMLElement;
-    const bekleyen = bas.nextElementSibling as HTMLElement;
-    expect(within(bekleyen).getByText("10:35")).toBeTruthy();
+    const gun = await screen.findByRole("region", { name: "Bugün · Pazartesi 23 Kasım" });
+    const satirlar = within(gun).getAllByRole("listitem");
+    expect(satirlar).toHaveLength(2);
+    // the passed hearing comes FIRST with the capsule and its result button; the later one is after it, with its kind
+    const bekleyen = satirlar[0] as HTMLElement;
+    expect(within(bekleyen).getByText(/^10:35 · /)).toBeTruthy();
+    expect(within(bekleyen).getByText("Sonuç bekleniyor").className).toContain("kapsul");
     expect(within(bekleyen).getByRole("button", { name: "Sonucu gir" })).toBeTruthy();
-    expect(within(gun).getByText("17:00")).toBeTruthy();
-    expect(within(bekleyen).queryByText("17:00")).toBeNull();
+    const sirada = satirlar[1] as HTMLElement;
+    expect(within(sirada).getByText(/^17:00 · /)).toBeTruthy();
+    expect(within(sirada).queryByText("Sonuç bekleniyor")).toBeNull();
+    expect(within(sirada).getByText("Duruşma").className).toContain("kapsul");
+    expect(within(bekleyen).queryByText(/^17:00/)).toBeNull();
+    // the old sub-headings are gone
+    expect(screen.queryByRole("heading", { name: "Sırada" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Sonuç bekleniyor" })).toBeNull();
   });
 
   it("when every hearing of today has passed, 'Sırada' says nothing else is left today; the day's figure is in nouns", async () => {
@@ -99,18 +106,19 @@ describe("Bugün", () => {
         <Kabuk simdi={new Date("2026-11-23T12:00:00Z")} />
       </OturumSaglayici>,
     );
-    await screen.findByRole("heading", { name: "Sonuç bekleniyor" });
-    expect(screen.getByRole("heading", { name: "Sırada · bugün başka kayıt yok" })).toBeTruthy();
-    const gun = screen.getByRole("heading", { name: /^Bugün · Pazartesi 23 Kasım/ });
-    expect(gun.textContent).toContain("2 duruşma");
+    const gun = await screen.findByRole("region", { name: "Bugün · Pazartesi 23 Kasım" });
+    // both hearings of today have passed: both wait for their result, nothing is "sırada"
+    expect(within(gun).getAllByText("Sonuç bekleniyor")).toHaveLength(2);
+    expect(screen.queryByRole("heading", { name: /Sırada/ })).toBeNull();
+    expect(within(gun).getByRole("heading", { name: "Bugün" })).toBeTruthy();
     expect(gun.textContent).not.toContain("kayıt");
     // court names read in title case, not in the sheet's capitals
-    expect(screen.getAllByText("İstanbul 23. İş Mahkemesi").length).toBe(2);
-    expect(screen.queryByText("İSTANBUL 23. İŞ MAHKEMESİ")).toBeNull();
+    expect(screen.getAllByText(/ · İstanbul 23\. İş Mahkemesi$/).length).toBe(2);
+    expect(screen.queryByText(/İSTANBUL 23\. İŞ MAHKEMESİ/)).toBeNull();
     // the cards say it in the lawyer's nouns and name no 'kayıt'
-    expect(screen.getByRole("button", { name: /^Bugün/ }).textContent).toBe("Bugün2duruşma");
-    expect(screen.getByRole("button", { name: /^Bu hafta/ }).textContent).toBe("Bu hafta2iş2 duruşma");
-    expect(document.querySelector(".bg-kartlar")?.textContent).not.toMatch(/kayıt/);
+    expect(screen.getByRole("button", { name: /^Bugün/ }).textContent).toBe("Bugün2 duruşma");
+    expect(screen.getByRole("button", { name: /^Bu hafta/ }).textContent).toBe("Bu hafta2 iş2 duruşma");
+    expect((document.querySelector(".rk") as HTMLElement).textContent).not.toMatch(/kayıt/);
     // the line under the greeting
     expect(screen.getByText("Pazartesi 23 Kasım · 2 duruşma bugün")).toBeTruthy();
   });
@@ -144,7 +152,9 @@ describe("Bugün", () => {
     t.ileri(120_000);
     ac(t);
     const ajanda = await screen.findByRole("region", { name: "Ajanda" });
-    expect(within(ajanda).getByRole("heading", { name: /Çarşamba 25 Kasım/ })).toBeTruthy();
+    const gun = within(ajanda).getByRole("region", { name: "Çarşamba 25 Kasım" });
+    expect(within(gun).getByRole("heading", { name: "Çarşamba" })).toBeTruthy();
+    expect(gun.textContent).toContain("25 Kasım");
     expect(within(ajanda).getByText("23–24 Kasım · boş")).toBeTruthy();
     expect(within(ajanda).getByText("26 Kasım–7 Aralık · boş")).toBeTruthy();
     expect(within(ajanda).getByText("Dilekçeyi yaz")).toBeTruthy();
@@ -156,9 +166,11 @@ describe("Bugün", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-24" });
     t.ileri(120_000);
     ac(t);
-    const bag = await screen.findByRole("link", { name: "Dilekçeyi yaz" });
+    const bag = await screen.findByRole("link", { name: /Dilekçeyi yaz/ });
     expect(bag.getAttribute("href")).toBe("#dosyalar?k=D-0001");
-    expect(within(screen.getByRole("region", { name: "Ajanda" })).getByRole("heading", { name: /Yarın · Salı 24 Kasım/ })).toBeTruthy();
+    const gun = within(screen.getByRole("region", { name: "Ajanda" })).getByRole("region", { name: "Yarın · Salı 24 Kasım" });
+    expect(within(gun).getByRole("heading", { name: "Yarın" })).toBeTruthy();
+    expect(gun.textContent).toContain("Salı 24 Kasım");
   });
 
   it("an open görev can be ticked off from the page", async () => {
@@ -183,7 +195,7 @@ describe("Bugün", () => {
     expect(within(gec).getAllByRole("listitem").length).toBe(3);
     expect(gec.textContent).toContain("Geçmiş iş 1");
     expect(gec.textContent).toContain("7 gün gecikti");
-    expect(within(gec).getByRole("link", { name: "Geçmiş iş 1" }).getAttribute("href")).toBe("#dosyalar?k=D-0001");
+    expect(within(gec).getByRole("link", { name: /Geçmiş iş 1/ }).getAttribute("href")).toBe("#dosyalar?k=D-0001");
     expect(within(gec).queryByRole("link", { name: "Dosyayı aç" })).toBeNull();
     expect(within(gec).getByRole("heading", { name: "Geciken" }).textContent).toBe("Geciken");
     fireEvent.click(within(gec).getByRole("button", { name: "2 daha" }));
@@ -218,7 +230,7 @@ describe("Bugün", () => {
     expect(screen.getByRole("button", { name: /^Gecikmiş iş/ }).textContent).toBe("Gecikmiş iş1gözden geçir");
   });
 
-  it("an overdue süre keeps the pink row inside the white Geciken block", async () => {
+  it("an overdue süre stays inside the Geciken card, its bar red (no pink row tint any more)", async () => {
     const t = await hazir();
     const g = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "SÜRELER");
     const yaz = (ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.uygulama ?? "", "SÜRELER", 2, (g[0] ?? []).indexOf(ad) + 1, v);
@@ -231,7 +243,10 @@ describe("Bugün", () => {
     await t.oturum.baglan();
     ac(t);
     const gec = await screen.findByRole("region", { name: "Geciken" });
-    expect(gec.querySelector(".bg-row.bg-sure-acil")?.textContent).toContain("HMK istinaf");
+    const satir = within(gec).getByRole("link", { name: /HMK istinaf/ });
+    expect(satir.textContent).toContain("HMK istinaf");
+    expect(satir.closest("li")?.className).not.toContain("bg-sure-acil");
+    expect(satir.querySelector(".ls-cubuk")?.className).toContain("t-sure");
   });
 
   it("Hukuki gündem lists the day's titles, with Resmî Gazete and its date", async () => {

@@ -13,11 +13,8 @@
 .yan-icerik { flex: 1; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .yan-kapat { position: absolute; top: 6px; right: 6px; z-index: 2; }
 .yan-serit { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; }
-@media (max-width: 899px) {
-  .splitter:has(+ .yan-panel) { display: none; }
-  .yan-panel, .yan-panel.kapali { width: 100% !important; border-left: 0; }
-  .yan-panel.kapali .yan-serit { flex-direction: row; justify-content: flex-start; padding: var(--s-2) var(--s-3); }
-}
+/* narrow: the panel is a sheet from the right (.sheet in components.css) holding the same content */
+.yan-sayfa { z-index: 70; }
 
 /* ---------- tables: resizable columns, column chooser ---------- */
 .tablo-kap { display: grid; gap: var(--s-2); min-width: 0; }
@@ -46,9 +43,9 @@ html.yog-genis { --h-row: 48px; }
 .scrim > .cmd.pw-l { width: min(880px, 100%); }
 .scrim > .cmd.pw-xl { width: min(1120px, 100%); }
 @media (max-width: 599px) {
-  /* on a phone a big window is a sheet that rises from the bottom, with a grab bar, like Apple's */
-  .scrim:has(> .cmd.pencere:not(.pw-s)) { padding: 28px 0 0; align-items: end; }
-  .scrim > .cmd.pencere:not(.pw-s) { width: 100%; max-width: 100vw; height: calc(100dvh - 28px); max-height: calc(100dvh - 28px); border-radius: calc(var(--r-card) + 4px) calc(var(--r-card) + 4px) 0 0; border-bottom: 0; resize: none; }
-  .scrim > .cmd.pencere:not(.pw-s) .pencere-h::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--line-strong); }
+  /* on a phone a window is a sheet from the bottom with a grabber, like Apple's (components.css); a big one is nearly full height */
+  .scrim > .cmd.pencere:not(.pw-s) { height: calc(100dvh - 28px); }
+  .scrim > .cmd.pencere .pencere-h::before { content: ""; position: absolute; top: 6px; left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--line-strong); }
+  .pencere-h { padding-top: 18px; }
 }
 .as3-belge { max-width: calc(100% - 380px); }

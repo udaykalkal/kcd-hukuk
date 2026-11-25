@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
-import { Cubuklar, Kart } from "../../ds";
+import type { DosyaTur } from "../../../alan/dosya/sorgular";
+import { Bolum, BolumBos, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
 import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
@@ -10,14 +11,16 @@ import { alinacakMasraf, type MaliOzetleri } from "./MuvekkilMaliVeri";
 import { ParaYazi } from "./MuvekkilParca";
 import type { MuvekkilOzeti, TakvimSatiri } from "./MuvekkilVeri";
 
-const TUR_TON: Record<string, string> = { "Duruşma": "accent", "Süre": "bad", "Görev": "", "Toplantı": "" };
+/** The kind colour of a coming item and of a kind of dosya: the same bars as the lists. */
+const YAK_TON: Record<string, ListeTon> = { "Duruşma": "durusma", "Süre": "sure", "Görev": "gorev", "Toplantı": "toplanti" };
+const DOSYA_TON: Record<DosyaTur, ListeTon> = { dava: "deniz", icra: "kum", sorusturma: "yaprak", arabuluculuk: "gul" };
 const EN_FAZLA_DOSYA = 6;
 
 /**
  * One line pair of the narrow "Süren dosyalar" card: the other side (the client is the page), or the subject when there is
  * none; under it the court and the esas; at the right the next date in its kind's tone. The whole row opens the dosya.
  */
-function SurenDosya({ r, sonraki }: { r: Record<string, string>; sonraki: TakvimSatiri | undefined }) {
+function SurenDosya({ r, tur, sonraki }: { r: Record<string, string>; tur: DosyaTur; sonraki: TakvimSatiri | undefined }) {
   const karsi = tarafKisa(r.karsi ?? "");
   const mahkemeEsas = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
   // no other side and no subject: the court and esas lead, so the row is never empty
@@ -25,15 +28,13 @@ function SurenDosya({ r, sonraki }: { r: Record<string, string>; sonraki: Takvim
   const alt = ilk === mahkemeEsas ? "" : mahkemeEsas;
   const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
   return (
-    <li>
-      <a className="muv-dosya" href={`#dosyalar?k=${encodeURIComponent(r.kayit ?? "")}`}>
-        <span className="muv-dosya-ana">
-          <span className="muv-dosya-l1" title={ilk}>{ilk}</span>
-          {alt ? <span className="muv-dosya-l2 small">{alt}</span> : null}
-        </span>
-        {tarih ? <span className={`muv-dosya-tarih small num dl2-s-${sonraki?.ton ?? "normal"}`}>{tarih}</span> : null}
-      </a>
-    </li>
+    <ListeSatiri
+      ton={DOSYA_TON[tur]}
+      baslik={ilk}
+      alt={alt || undefined}
+      sag={tarih ? <Kapsul ton={sonraki?.bekliyor ? "kiremit" : sonraki?.tur === "sure" ? "sure" : "durusma"}>{tarih}</Kapsul> : null}
+      href={`#dosyalar?k=${encodeURIComponent(r.kayit ?? "")}`}
+    />
   );
 }
 
@@ -66,51 +67,52 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
   return (
     <div className="muv-genel">
       <div className="muv-kolon">
-        <Kart baslik="Yaklaşanlar" aciklama="Sıradaki duruşma, süre ve görevler.">
+        <Bolum baslik="Yaklaşanlar">
           {yak.length === 0 ? (
-            <p className="muv-bos">Yaklaşan duruşma, süre ya da görev yok.</p>
+            <BolumBos>Yaklaşan duruşma, süre ya da görev yok.</BolumBos>
           ) : (
-            <ul className="muv-yak" aria-label="Yaklaşanlar">
+            <ul className="lk-l" aria-label="Yaklaşanlar">
               {yak.map((y) => (
-                <li key={y.anahtar} className="muv-yak-satir">
-                  <span className={`muv-yak-tarih num dl2-s-${y.ton}`}>{y.zaman}</span>
-                  <span className={`chip mini ${TUR_TON[y.tur] ?? ""}`}>{y.tur}</span>
-                  <span className="muv-yak-ne" title={y.ne}>{y.ne}</span>
-                  <span className="muv-yak-dosya small num"><DosyaBaglantisi no={y.dosya} /></span>
-                </li>
+                <ListeSatiri
+                  key={y.anahtar}
+                  ton={YAK_TON[y.tur] ?? "gok"}
+                  baslik={y.ne}
+                  alt={<>{y.tur} · <DosyaBaglantisi no={y.dosya} /></>}
+                  sag={<Kapsul ton={YAK_TON[y.tur] ?? "gok"}>{y.zaman}</Kapsul>}
+                />
               ))}
             </ul>
           )}
-        </Kart>
-        <Kart baslik="Son hareketler" aciklama="Notlar, biten işler ve tahsilatlar.">
+        </Bolum>
+        <Bolum baslik="Son hareketler">
           {hareket.length === 0 ? (
-            <p className="muv-bos">Henüz bir hareket yok.</p>
+            <BolumBos>Henüz bir hareket yok.</BolumBos>
           ) : (
-            <ul className="muv-hareket" aria-label="Son hareketler">
+            <ul className="lk-l" aria-label="Son hareketler">
               {hareket.map((h) => (
-                <li key={h.anahtar} className="muv-hareket-satir">
-                  <span className="muv-hareket-tarih small num">{gunMetni(h.iso)}</span>
-                  <span className="muv-hareket-ne small">{h.ne}</span>
-                  <span className="muv-hareket-metin" title={h.metin}>{h.metin}</span>
-                  {h.kim ? <span className="small muted">{h.kim}</span> : null}
-                </li>
+                <ListeSatiri
+                  key={h.anahtar}
+                  ton="kum"
+                  baslik={h.metin}
+                  alt={[gunMetni(h.iso), h.ne, h.kim].filter(Boolean).join(" · ")}
+                />
               ))}
             </ul>
           )}
-        </Kart>
+        </Bolum>
       </div>
       <div className="muv-kolon">
-        <Kart baslik="Süren dosyalar" aciklama="Sıradaki tarihi en yakın olandan başlayarak." dugmeler={acik.length > EN_FAZLA_DOSYA ? <button type="button" className="btn ghost sm" onClick={() => onSekme("dosyalar")}>Tümü ({acik.length})</button> : acik.length > 0 ? <button type="button" className="btn ghost sm" onClick={() => onSekme("dosyalar")}>Tümü</button> : undefined}>
+        <Bolum baslik="Süren dosyalar" eylemler={acik.length > 0 ? <button type="button" className="btn sm" onClick={() => onSekme("dosyalar")}>{acik.length > EN_FAZLA_DOSYA ? `Tümü (${acik.length})` : "Tümü"}</button> : undefined}>
           {acik.length === 0 ? (
-            <p className="muv-bos">Süren dosya yok.</p>
+            <BolumBos>Süren dosya yok.</BolumBos>
           ) : (
-            <ul className="muv-dosyalar" aria-label="Süren dosyalar">
-              {acik.slice(0, EN_FAZLA_DOSYA).map(({ d, s }) => <SurenDosya key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} sonraki={s} />)}
+            <ul className="lk-l" aria-label="Süren dosyalar">
+              {acik.slice(0, EN_FAZLA_DOSYA).map(({ d, s }) => <SurenDosya key={`${d.tur}-${d.satir.kayit ?? ""}`} r={d.satir} tur={d.tur} sonraki={s} />)}
             </ul>
           )}
-        </Kart>
+        </Bolum>
         {mali && ozetleri ? (
-          <Kart baslik="Mali özet" aciklama="Son on iki ayın tahsilatı." dugmeler={<button type="button" className="btn ghost sm" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
+          <Bolum baslik="Mali özet" eylemler={<button type="button" className="btn sm" onClick={() => onSekme("mali")}>Mali sekmesi</button>}>
             <div className="muv-mini">
               {toplam12 === 0 ? (
                 <p className="muv-bos">Son on iki ayda tahsilat yok.</p>
@@ -127,7 +129,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
               <div><dt>Masraf alınacak</dt><dd><ParaYazi metin={kurusMetni(alinacak)} /></dd></div>
               <div><dt>Vadesi geçen taksit</dt><dd className={gecikenTaksit.length ? "mali-eksi" : ""}><ParaYazi metin={kurusMetni(gecikenToplam)} />{gecikenTaksit.length ? <span className="small muted"> · {gecikenTaksit.length} taksit</span> : null}</dd></div>
             </dl>
-          </Kart>
+          </Bolum>
         ) : null}
       </div>
     </div>

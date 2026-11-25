@@ -4,6 +4,7 @@ import { gunYaz, hesapMi } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum, type HesapSatiri } from "../../../servis/sureGorunum";
 import { kayitSatiri } from "../../kayitDurumu";
+import { Bolum, BolumBos, Kapsul, ListeSatiri } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
@@ -57,39 +58,39 @@ export function SureBlok({
   const gorunum = { ...ham, acik: sureNolulari(ham.acik, sureler, dosyaNo) };
 
   return (
-    <section className="card" aria-label="Süre">
-      <div className="card-h">
-        <h3 className="card-t">Süre</h3>
-        {kapaliBasla ? <button type="button" className="btn ghost sm" aria-expanded={formAcik} onClick={() => setFormAcik(!formAcik)}>{formAcik ? "Hesabı kapat" : "Süre ekle"}</button> : null}
-        {yazabilir ? null : <span className="small">{YAZMA}</span>}
-      </div>
-      <div className="card-b">
+    <Bolum
+      baslik="Süre"
+      etiket="Süre"
+      eylemler={kapaliBasla ? <button type="button" className="btn sm" aria-expanded={formAcik} onClick={() => setFormAcik(!formAcik)}>{formAcik ? "Hesabı kapat" : "Süre ekle"}</button> : null}
+    >
         {gorunum.okundu ? (
           gorunum.salt ? (
-            <p>Süre listesi okundu; yinelenen başlık yüzünden satır gösterilmez.</p>
+            <BolumBos>Süre listesi okundu; yinelenen başlık yüzünden satır gösterilmez.</BolumBos>
           ) : gorunum.acik.length || Object.keys(yapilan).length ? (
-            <ul className="rows">
+            <ul className="lk-l">
               {gorunum.acik.map((s) => (
-                <li key={s.kayitNo || s.baslik} className="row ke-satir">
-                  <span className="ke-baslik">{s.baslik}</span>
-                  <span className="num">{gunYaz(s.guvenli)}</span>
-                  <span className="small muted">{s.guvenli === s.sonGun ? "Son gün aynı" : `Son gün ${gunYaz(s.sonGun)}`}</span>
-                  {s.kayitNo ? <KayitEylemleri tur="sure" kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
-                </li>
+                <ListeSatiri
+                  key={s.kayitNo || s.baslik}
+                  sinif="ke-satir"
+                  ipucu={s.kayitNo || undefined}
+                  ton="sure"
+                  baslik={s.baslik}
+                  alt={<><span className="num">{gunYaz(s.guvenli)}</span>{s.guvenli === s.sonGun ? " · Son gün aynı" : ` · Son gün ${gunYaz(s.sonGun)}`}</>}
+                  sag={<Kapsul ton="sure">{s.kalanGun < 0 ? `${-s.kalanGun} gün geçti` : s.kalanGun === 0 ? "Bugün son gün" : `${s.kalanGun} gün kaldı`}</Kapsul>}
+                  eylemler={s.kayitNo ? <KayitEylemleri tur="sure" kayitNo={s.kayitNo} baslik={s.baslik} dosya={dosyaNo} simdi={simdi} onDegisti={(r) => r === "tamam" && setYapilan((m) => ({ ...m, [s.kayitNo]: { baslik: s.baslik, gun } }))} /> : null}
+                />
               ))}
               {Object.entries(yapilan).filter(([no]) => !gorunum.acik.some((s) => s.kayitNo === no)).map(([no, y]) => (
-                <li key={no} className="row ke-satir ke-bitti-satir">
-                  <span className="ke-baslik">{y.baslik}</span>
-                  <span className="small muted">Yapıldı {y.gun.slice(8, 10)}.{y.gun.slice(5, 7)}</span>
-                </li>
+                <ListeSatiri key={no} sinif="ke-satir ke-bitti-satir bitti" ton="sure" baslik={y.baslik} alt={`Yapıldı ${y.gun.slice(8, 10)}.${y.gun.slice(5, 7)}`} />
               ))}
             </ul>
           ) : (
-            <p>Bu dosyada açık süre yok.</p>
+            <BolumBos>Bu dosyada açık süre yok.</BolumBos>
           )
         ) : (
-          <p>Süre listesi şu an gösterilemiyor.</p>
+          <BolumBos>Süre listesi şu an gösterilemiyor.</BolumBos>
         )}
+        {yazabilir ? null : <BolumBos>{YAZMA}</BolumBos>}
         {formAcik ? (
         <>
         <SureAlanlari h={h} />
@@ -121,7 +122,6 @@ export function SureBlok({
         </div>
         </>
         ) : null}
-      </div>
-    </section>
+    </Bolum>
   );
 }

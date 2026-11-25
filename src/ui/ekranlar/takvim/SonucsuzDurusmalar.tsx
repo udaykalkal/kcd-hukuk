@@ -2,6 +2,7 @@ import { useState } from "react";
 import { durusmaBasligi, sonucsuzMetni, taraflarMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "../../../alan/takvim/sorgular";
 import { Pencere, SayfaliListe } from "../../ds";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { ListeKarti, ListeSatiri } from "../../ds";
 
 /** "24 Kas 10:00 · Ank. 5. İş · D-0001": the day, hour, short court and dosya number; the year only for another year than this one. */
 const baslikMetni = (x: SonucsuzDurusma, buYil: string): string => durusmaBasligi({ gun: x.gun, saat: x.saat, mahkeme: x.mahkeme, dosyaNo: x.dosyaNo }, buYil);
@@ -14,7 +15,6 @@ export function SonucsuzBildirimi({ sonuc, onGoster }: { sonuc: SonucsuzSonuc; o
     <div className="tkv-bildirim" role="status" aria-label="Sonuç bekleyen duruşmalar">
       <span className="tkv-uyari" aria-hidden="true">!</span>
       <span>{n > 0 ? `${n.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor` : `Bir yıldan eski ${sonuc.eski.length.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor`}</span>
-      <span aria-hidden="true">·</span>
       <button type="button" className="btn link" onClick={onGoster}>Göster</button>
     </div>
   );
@@ -39,18 +39,17 @@ export function SonucsuzPenceresi({ sonuc, yazabilir, buYil, onSonuc, onKapat }:
         sayfaBoyu={20}
         bos="Sonuç bekleyen duruşma yok."
         satirlar={(sayfa) => (
-          <ul className="rows tkv-sonucsuz">
+          <ListeKarti etiket="Sonuç bekleyen duruşmalar">
             {sayfa.map((x) => (
-              <li key={x.kayitNo} className="row">
-                <span className="main">
-                  <span className="t">{baslikMetni(x, buYil)}</span>
-                  <span className="s">{[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}</span>
-                </span>
-                <span className="small muted tkv-sorumlu">{x.sorumlu}</span>
-                <button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>
-              </li>
+              <ListeSatiri
+                key={x.kayitNo}
+                ton="durusma"
+                baslik={baslikMetni(x, buYil)}
+                alt={[taraflarMetni(x), x.esas, x.sorumlu].filter((y) => y !== "").join(" · ")}
+                eylemler={<button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>}
+              />
             ))}
-          </ul>
+          </ListeKarti>
         )}
       />
     </Pencere>

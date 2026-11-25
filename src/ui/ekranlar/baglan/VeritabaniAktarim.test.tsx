@@ -117,7 +117,7 @@ describe("Veritabanına aktarım: preview", () => {
     await hazir({ dava: kirli });
     await onizle();
     for (const ad of ["düzeltilen", "olduğu gibi bırakılan", "olası çift müvekkil"]) {
-      expect(screen.getByText(ad).parentElement?.querySelector("b")?.textContent).toMatch(/\d/);
+      expect(screen.getByText(ad).parentElement?.querySelector(".rk-deger")?.textContent).toMatch(/\d/);
     }
     const sekmeler = within(screen.getByRole("tablist", { name: "Aktarım raporu" })).getAllByRole("tab").map((t) => t.textContent);
     expect(sekmeler).toHaveLength(10);

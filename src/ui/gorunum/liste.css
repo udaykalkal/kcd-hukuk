@@ -1,0 +1,78 @@
+/* The one list (ds/Liste.tsx), the tinted capsule and the tone map they share: docs/devir/APPLE-ORNEKLER.md §2. */
+
+/* the tone map: --ton is the text colour (4.5:1), --ton-f the bright fill (bar, dot, tint) */
+.t-durusma { --ton: var(--k-durusma); --ton-f: var(--k-durusma-f); }
+.t-sure { --ton: var(--k-sure); --ton-f: var(--k-sure-f); }
+.t-gorev { --ton: var(--k-gorev); --ton-f: var(--k-gorev-f); }
+.t-toplanti { --ton: var(--k-toplanti); --ton-f: var(--k-toplanti-f); }
+.t-arabuluculuk { --ton: var(--k-arb); --ton-f: var(--k-arb-f); }
+.t-deniz { --ton: var(--ton-deniz); --ton-f: var(--ton-deniz-fill); }
+.t-kiremit { --ton: var(--ton-kiremit); --ton-f: var(--ton-kiremit-fill); }
+.t-kum { --ton: var(--ton-kum); --ton-f: var(--ton-kum-fill); }
+.t-gok { --ton: var(--ton-gok); --ton-f: var(--ton-gok-fill); }
+.t-gul { --ton: var(--ton-gul); --ton-f: var(--ton-gul-fill); }
+.t-yaprak { --ton: var(--ton-yaprak); --ton-f: var(--ton-yaprak-fill); }
+.t-tas { --ton: var(--ton-tas); --ton-f: var(--ton-tas-fill); }
+.t-accent { --ton: var(--accent); --ton-f: var(--accent-fill); }
+
+/* the capsule: the tone at 10 % behind its own words (the most every look keeps at 4.5:1), 13 semibold */
+.kapsul {
+  display: inline-flex; align-items: center; gap: 4px; max-width: 100%; height: 24px; padding: 0 10px; border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--ton-f) 10%, var(--surface)); color: var(--ton);
+  font-size: var(--fs-13); font-weight: var(--w-600); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.kapsul .ic { width: 12px; height: 12px; }
+
+/* the card: white, radius 12, no outline */
+.lk { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); overflow: hidden; min-width: 0; }
+.lk + .lk { margin-top: var(--s-4); }
+.lk-h { display: flex; align-items: baseline; gap: var(--s-3); padding: 14px var(--pad-row-x) 2px; }
+.lk-t { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
+.lk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
+.lk-l { list-style: none; margin: 0; padding: 0 0 0 var(--pad-row-x); }
+
+/* a row: bar, two lines, capsule; the hairline starts after the bar like Apple's inset separator */
+.ls { display: flex; align-items: center; min-width: 0; position: relative; }
+.ls + .ls::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: var(--hair); background: var(--line); }
+.ls-ana {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--h-row); padding: var(--pad-row-y) var(--pad-row-x) var(--pad-row-y) 0;
+  color: var(--ink); text-decoration: none; background: none; border: 0; text-align: left; font: inherit;
+}
+a.ls-ana:hover, button.ls-ana:hover { text-decoration: none; opacity: 1; }
+a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
+.ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); margin-left: calc(-1 * var(--pad-row-x)); padding-left: var(--pad-row-x); }
+.ls-ana:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
+.ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: 28px; border-radius: 2px; background: var(--ton-f); }
+.ls-orta { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ls-t { font-size: var(--fs-16); font-weight: var(--w-600); line-height: 1.3; letter-spacing: var(--ls-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-a { font-size: var(--fs-sub); color: var(--ink-3); line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-sag { flex: none; max-width: 45%; display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.ls-e { flex: none; display: inline-flex; align-items: center; gap: 2px; padding-right: 8px; margin-left: -8px; }
+.ls.bitti .ls-t { color: var(--ink-3); text-decoration: line-through; }
+@media (max-width: 599px) {
+  .ls-sag { max-width: 42%; }
+  .ls-ana { min-height: var(--h-touch); }
+  /* a row with its own actions keeps the title readable: the bar's colour already names the kind */
+  .ls:has(.ls-e) .ls-sag { display: none; }
+}
+
+/* Cards with figures (ds/RakamKarti.tsx, §4): a white card, its title, grey tiles, the one button */
+.rk { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); padding: 14px var(--pad-card) var(--pad-card); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.rk-h { display: flex; align-items: baseline; gap: var(--s-3); }
+.rk-t { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
+.rk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
+.rk-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); }
+.rk-kutu { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--fill); border: 0; color: var(--ink); text-align: left; font: inherit; text-decoration: none; }
+button.rk-kutu:hover, a.rk-kutu:hover { background: var(--fill-hover); opacity: 1; text-decoration: none; }
+.rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-deger { font-size: var(--fs-figure); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-deger.bad { color: var(--bad); }
+.rk-deger.good { color: var(--good); }
+.rk-alt { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-d { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+@media (max-width: 599px) {
+  .rk { --fs-figure: 20px; }
+  .rk-kutular { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); }
+  .rk-kutu { padding: 10px 12px; }
+}

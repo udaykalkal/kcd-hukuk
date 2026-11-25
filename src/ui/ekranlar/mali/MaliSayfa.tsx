@@ -80,12 +80,14 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
       ) : sekme === "Gelir" && veri.girdi ? (
         <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
+      ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
+        <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
         <div className="grid-box">
           <table className="grid">
             <thead><tr>{["Anlaşma", "Müvekkil", "Tür", "Tutar", "Ödenen", ""].map((b, i) => <th key={i}><div className="th">{b}</div></th>)}</tr></thead>
             <tbody>
-              {anlasmalar.length > 0 ? anlasmalar.flatMap((a) => {
+              {anlasmalar.flatMap((a) => {
                 return [
                   <tr key={a.kayitNo}>
                     <td className="num">{a.kayitNo}</td>
@@ -106,7 +108,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
                     </tr>
                   )),
                 ];
-              }) : <tr><td colSpan={6}><div className="empty"><h3>Anlaşma yok</h3></div></td></tr>}
+              })}
             </tbody>
           </table>
         </div>

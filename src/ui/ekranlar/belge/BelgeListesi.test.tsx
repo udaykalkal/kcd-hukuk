@@ -36,7 +36,7 @@ const ac = (t: SahteOturum) =>
   );
 const satirlar = (t: SahteOturum) => (t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "BELGE KAYITLARI") as string[][]).slice(1);
 /** A row by its title; a saved row's title is the document's own ("Cevap v1.docx" is "Cevap"). */
-const satir = (baslik: string) => screen.getByText(baslik).closest(".bl-satir") as HTMLElement;
+const satir = (baslik: string) => screen.getByText(baslik).closest("li.ls") as HTMLElement;
 const menu = async (dosyaAdi: string, madde: string) => {
   fireEvent.click(screen.getByRole("button", { name: `${dosyaAdi} işlemleri` }));
   await act(async () => {
@@ -64,8 +64,9 @@ describe("Belgeler", () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
-    expect(satir("Cevap").querySelector(".dl2-l2")?.textContent).toMatch(/^D-0001 · v1 · \d{2}\.\d{2}\.\d{4}$/);
-    expect(satir("İhtarname").querySelector(".dl2-l2")?.textContent).toMatch(/^Dosyasız · v1 · /);
+    // who and the day are in the second line too
+    expect(satir("Cevap").querySelector(".ls-a")?.textContent).toMatch(/^D-0001 · v1 · .*\d{2}\.\d{2}\.\d{4}$/);
+    expect(satir("İhtarname").querySelector(".ls-a")?.textContent).toMatch(/^Dosyasız · v1 · .*\d{2}\.\d{2}\.\d{4}$/);
     expect(screen.getByRole("status").textContent).toBe("2 belge");
   });
 
@@ -95,12 +96,12 @@ describe("Belgeler", () => {
     expect(screen.getByText("Yeni taslak")).toBeTruthy();
   });
 
-  it("a filter is chosen in the Filtreler panel, shows as a chip, and the chip removes it", async () => {
+  it("a filter is chosen in the Filtre panel, shows as a chip, and the chip removes it", async () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
-    fireEvent.click(screen.getByRole("button", { name: /^Filtreler/ }));
-    const panel = screen.getByRole("dialog", { name: "Filtreler" });
+    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
+    const panel = screen.getByRole("dialog", { name: "Filtre" });
     // only the groups the data has: no kanal yet, but tür, dosya and yazan
     expect(within(panel).getByText("Tür")).toBeTruthy();
     expect(within(panel).queryByText("Kanal")).toBeNull();
@@ -117,8 +118,9 @@ describe("Belgeler", () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
+    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
     fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "ad" } });
-    const adlar = [...document.querySelectorAll(".bl-satir .dl2-l1")].map((x) => x.textContent);
+    const adlar = [...document.querySelectorAll("li.ls .ls-t")].map((x) => x.textContent);
     expect(adlar).toEqual(["Cevap", "İhtarname"]);
   });
 
@@ -128,8 +130,9 @@ describe("Belgeler", () => {
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     const taslak = within(satir("Yeni taslak")).getByText("Taslak · kaydedilmedi");
-    expect(taslak.className).toContain("warn");
-    expect(within(satir("Cevap")).getByText("Drive'da · v1").className).toContain("good");
+    expect(taslak.className).toContain("kapsul");
+    expect(taslak.className).toContain("t-kum");
+    expect(within(satir("Cevap")).getByText("Drive'da · v1").className).toContain("t-yaprak");
     await menu("Cevap v1.docx", "Sunuldu olarak işaretle");
     const f = await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" });
     fireEvent.change(within(f).getByLabelText("Kanal"), { target: { value: "UYAP" } });
@@ -137,7 +140,7 @@ describe("Belgeler", () => {
       fireEvent.click(within(f).getByRole("button", { name: "İşaretle" }));
     });
     await waitFor(() => expect(satirlar(t).some((r) => r.includes("Gönderildi"))).toBe(true));
-    await waitFor(() => expect(within(satir("Cevap")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
+    await waitFor(() => expect(within(satir("Cevap")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("t-yaprak"));
     // a sunuldu record's own removal stays closed
     fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
     expect(await screen.findByRole("menuitem", { name: "Bilgisini düzelt" })).toBeTruthy();
@@ -152,7 +155,7 @@ describe("Belgeler", () => {
     const grup = screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" });
     expect(within(grup).getByText("Cevap dilekçesi")).toBeTruthy();
     expect(grup.textContent).toContain("Sayfa yenilenirse kaybolur");
-    const hepsi = [...document.querySelectorAll(".bl-satir .dl2-l1")].map((x) => x.textContent);
+    const hepsi = [...document.querySelectorAll("li.ls .ls-t")].map((x) => x.textContent);
     expect(hepsi[0]).toBe("Cevap dilekçesi");
     const baglanti = within(grup).getByText("Cevap dilekçesi").closest("a") as HTMLAnchorElement;
     expect(baglanti.getAttribute("href")).toBe(`#belgeler?b=${taslak.id}`);
@@ -176,8 +179,8 @@ describe("Belgeler", () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
-    expect(satir("Cevap").querySelector("a.bl-ac")).toBeNull();
-    fireEvent.click(satir("Cevap").querySelector("button.bl-ac") as HTMLElement);
+    expect(satir("Cevap").querySelector("a.ls-ana")).toBeNull();
+    fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
     const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
     expect(within(pano).getByRole("heading", { name: "Cevap" })).toBeTruthy();
     expect(pano.textContent).toContain("D-0001");
@@ -199,7 +202,7 @@ describe("Belgeler", () => {
     const t = await hazir();
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
-    fireEvent.click(satir("Cevap").querySelector("button.bl-ac") as HTMLElement);
+    fireEvent.click(satir("Cevap").querySelector("button.ls-ana") as HTMLElement);
     const pano = await screen.findByRole("complementary", { name: "Belge önizleme" });
     fireEvent.click(within(pano).getByRole("button", { name: "Sunuldu olarak işaretle" }));
     expect(await screen.findByRole("dialog", { name: "Sunuldu olarak işaretle" })).toBeTruthy();
@@ -210,7 +213,7 @@ describe("Belgeler", () => {
     ac(t);
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     // two saved rows, both on Drive and both this week: Drive'da and Bu hafta would change nothing, Sunuldu and Kaydedilmemiş find nothing
-    const chipler = () => [...document.querySelectorAll(".dl2-gor")].map((x) => x.textContent);
+    const chipler = () => [...(screen.getAllByRole("group", { name: "Görünümler" })[0] as HTMLElement).querySelectorAll("button")].map((x) => x.textContent);
     expect(chipler()[0]).toBe("Tümü 2");
     expect(chipler().some((x) => /^Sunuldu/.test(x ?? ""))).toBe(false);
     expect(chipler().some((x) => /^Drive’da/.test(x ?? ""))).toBe(false);

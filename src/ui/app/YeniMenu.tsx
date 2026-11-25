@@ -212,7 +212,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
         <span>{sonuc.metin}</span>
         {sonuc.baglanti ? <a href={sonuc.baglanti.adres} onClick={() => setSonuc(null)}>{sonuc.baglanti.metin}</a> : null}
         <button type="button" className="btn sm" onClick={() => yeni.ac(sonuc.kalem, sonuc.baglam)}>Bir tane daha</button>
-        <button type="button" className="btn ghost sm" aria-label="Bildirimi kapat" onClick={() => setSonuc(null)}>✕</button>
+        <button type="button" className="btn ghost icon sm" aria-label="Bildirimi kapat" onClick={() => setSonuc(null)}><Ikon ad="kapat" sm /></button>
       </div>
     );
   }
@@ -223,10 +223,10 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   };
 
   return (
-    <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="M">
-      <div className="yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
+    <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
+      <div className="seg yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
         {GRUPLAR.map((g) => (
-          <button key={g} type="button" role="tab" aria-selected={grup === g} className={grup === g ? "on" : ""} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
+          <button key={g} type="button" role="tab" aria-selected={grup === g} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
         ))}
       </div>
       <div className="yn-kutular" role="group" aria-label={grup}>

@@ -62,13 +62,13 @@ const donem = (id: string) => fireEvent.change(screen.getByLabelText("Dönem"), 
 describe("Mali › Özet", () => {
   it("shows the cards of the chosen period and changes with it (an AY-only row counts in its month, a removed row nowhere)", async () => {
     ac(await hazir());
-    expect(await kart(/^27\.600,00 TL\s*Tahsilat \(net\)/)).toBeTruthy();
+    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
     donem("gecenYil");
-    expect(await kart(/^2\.000,00 TL\s*Tahsilat \(net\)/)).toBeTruthy();
+    expect(await kart(/^Tahsilat \(net\).*?2\.000,00 TL/)).toBeTruthy();
     donem("tumu");
-    expect(await kart(/^29\.600,00 TL\s*Tahsilat \(net\)/)).toBeTruthy();
+    expect(await kart(/^Tahsilat \(net\).*?29\.600,00 TL/)).toBeTruthy();
     donem("buAy");
-    expect(await kart(/^—\s*Tahsilat \(net\)/)).toBeTruthy();
+    expect(await kart(/^Tahsilat \(net\).*?—/)).toBeTruthy();
     expect(location.hash).toContain("d=buAy");
   });
 
@@ -167,7 +167,7 @@ describe("Mali › Özet", () => {
     donem("aralik");
     fireEvent.change(screen.getByLabelText("Başlangıç günü"), { target: { value: "2020-01-01" } });
     fireEvent.change(screen.getByLabelText("Bitiş günü"), { target: { value: "2020-01-31" } });
-    expect(await screen.findByRole("button", { name: /^—\s*Tahsilat \(net\)/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Tahsilat \(net\).*?—/ })).toBeTruthy();
     expect(location.hash).toContain("bas=2020-01-01");
   });
 
@@ -205,7 +205,7 @@ describe("Mali › Müvekkile göre", () => {
     expect(son.textContent).toContain("27.600,00 TL");
     expect(within(t).getByRole("link", { name: /Eşleşmemiş — eşleştir/ }).getAttribute("href")).toBe("#mali?s=eslesmemis");
     fireEvent.click(screen.getByRole("tab", { name: "Özet" }));
-    expect(await kart(/^27\.600,00 TL\s*Tahsilat \(net\)/)).toBeTruthy();
+    expect(await kart(/^Tahsilat \(net\).*?27\.600,00 TL/)).toBeTruthy();
   });
 
   it("a müvekkil's name links to its page on the Mali tab", async () => {
@@ -252,6 +252,8 @@ describe("Mali › Müvekkile göre", () => {
 
   it("the Dosyaya göre and Aya göre views are the same table with other rows; a month cell opens its rows", async () => {
     await tablo();
+    // the view select lives in the Filtre sheet
+    fireEvent.click(screen.getByRole("button", { name: /^Filtre/ }));
     fireEvent.change(screen.getByLabelText("Görünüm"), { target: { value: "dosya" } });
     expect(await screen.findByRole("table", { name: "Dosyaya göre" })).toBeTruthy();
     expect(screen.getByText("Dosyasız")).toBeTruthy();

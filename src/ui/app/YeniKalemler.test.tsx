@@ -213,7 +213,7 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     const t = await hazir();
     const kapanis = ac(t, "Görev", { dosya: "D-0001" });
     const f = screen.getByRole("form", { name: "Yeni görev" });
-    const kutu = within(f).getByRole("checkbox", { name: "Kaydedince bir tane daha ekle" }) as HTMLInputElement;
+    const kutu = within(f).getByRole("switch", { name: "Kaydedince bir tane daha ekle" }) as HTMLInputElement;
     expect(kutu.checked).toBe(false);
     fireEvent.click(kutu);
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Birinci" } });

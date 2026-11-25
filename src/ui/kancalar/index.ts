@@ -7,3 +7,4 @@ export { useBildirim, type Bildirim } from "./Bildirim";
 export { useDegisim } from "./useDegisim";
 export { useYonetici } from "./useYonetici";
 export { useIctihatNabzi } from "./useIctihatNabzi";
+export { useDar } from "./useDar";

@@ -4,7 +4,7 @@ import type { Red } from "../../../cekirdek/yanit";
 import { baglantiDurumu } from "../../../oturum/durum";
 import type { Magaza } from "../../../oturum/baglan";
 import { tabloKarsilastir, type TabloKaynagi, type VeriKaynagi } from "../../../oturum/kaynakSecimi";
-import { Kart, Pencere, Tablo } from "../../ds";
+import { Kapsul, Kart, Pencere, Tablo } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 const AD: Record<VeriKaynagi, string> = { tablo: "Tablolar (Google Sheets)", veritabani: "Veritabanı (deneme)" };
@@ -68,7 +68,7 @@ export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; g
  * rows, findings, the table layout) is passed as `teknik` and sits behind a closed "Teknik ayrıntılar" that only a
  * yönetici sees.
  */
-export function VeriDurumu({ teknik }: { teknik: ReactNode }) {
+export function VeriDurumu({ teknik, tablolar }: { teknik: ReactNode; /** The names of the tables the program reads, shown as the state of each. */ tablolar: readonly string[] }) {
   const o = useOturum();
   const { yonetici } = useYonetici();
   const rapor = useSorgu(DURUM);
@@ -80,13 +80,18 @@ export function VeriDurumu({ teknik }: { teknik: ReactNode }) {
   const okunuyor = o.asama === "okunuyor";
   return (
     <>
-      <section className="ayar-kart" aria-label="Tabloların durumu">
-        <p role="status" className="veri-cumle">
-          {sorun > 0 && yonetici && !acik ? <>{sorun} sorun var · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
-        </p>
-        {o.profil ? <p className="small muted">Çalışan: <b>{o.profil.kisa}</b></p> : null}
-        <div className="btn-row">
+      <section className="card ayar-kart" aria-label="Tabloların durumu">
+        <h3 className="card-t">Tablolar</h3>
+        <div className="ayar-durum-satir">
+          <p role="status" className="veri-cumle">
+            {sorun > 0 && yonetici && !acik ? <>{sorun} sorun var · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
+          </p>
           <button type="button" className="btn primary" disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
+        </div>
+        {o.profil ? <p className="small muted ayar-durum-alt">Çalışan: <b>{o.profil.kisa}</b></p> : null}
+        <div className="ayar-durum-alt ayar-tablolar" role="group" aria-label="Okunan tablolar">
+          <span className="small muted">Okunan tablolar</span>
+          <span className="ayar-kapsullar">{tablolar.map((t) => <Kapsul key={t} ton={m ? "yaprak" : "tas"}>{t}</Kapsul>)}</span>
         </div>
         {o.asama === "ulasilamadi" && o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
       </section>

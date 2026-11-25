@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Bolum } from "../../ds";
 import { DegisimDD } from "./DegisimDD";
 import { klasorAdresi } from "./DriveListesi";
 
@@ -44,14 +45,13 @@ export function DosyaBilgiler({ no, bolumler }: { no: string; bolumler: readonly
         const gorunen = b.alanlar.filter((a) => hepsi || a.deger.trim() !== "");
         if (gorunen.length === 0) return null;
         return (
-          <section key={b.baslik} className="insp-sec">
-            <h3 className="insp-t">{b.baslik}</h3>
+          <Bolum key={b.baslik} baslik={b.baslik}>
             <dl className="kv">
               {gorunen.map((a) => (
                 <BilgiSatir key={a.etiket} no={no} a={a} />
               ))}
             </dl>
-          </section>
+          </Bolum>
         );
       })}
       {bos > 0 ? (

@@ -30,3 +30,14 @@ describe("siradakiler: courts are shown in the display form", () => {
     expect(bekleyen?.ad).toBe("Duruşma · Konya 5. İcra Ceza Mahkemesi");
   });
 });
+
+describe("siradakiler: the esas number is shown as the header shows it", () => {
+  it("a number written with ESAS reads 2025/385 E. on the next row and on the waiting line", () => {
+    const d = D("30.11.2026", "10:00", { esas: "2025/385 ESAS" });
+    expect(siradakiler([d], "", [], "2026-11-25T15:00")[0]?.alt).toContain("2025/385 E.");
+    expect(siradakiler([d], "", [], "2026-11-25T15:00")[0]?.alt).not.toMatch(/ESAS/);
+    const bekleyen = siradakiler([{ ...d, tarih: "25.11.2026", saat: "10:35" }], "", [], "2026-11-25T15:00")[0];
+    expect(bekleyen?.alt).toContain("2025/385 E.");
+    expect(bekleyen?.alt).not.toMatch(/ESAS/);
+  });
+});

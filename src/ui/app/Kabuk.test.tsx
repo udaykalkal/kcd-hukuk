@@ -48,12 +48,13 @@ describe("shell reads only through the session", () => {
     expect(await screen.findByRole("img", { name: /^Tablolar okundu · \d\d:\d\d$/ })).toBeTruthy();
     expect(screen.queryByText("Tablolar okundu")).toBeNull();
     expect(screen.queryByText("Bağlı değil")).toBeNull();
-    expect(document.body.textContent).toContain("D-0001");
-    expect(document.body.textContent).not.toContain("D-0002");
+    // the row no longer shows the kayıt no; its link carries it
+    expect(document.querySelector('a[href="#dosyalar?k=D-0001"]')).toBeTruthy();
+    expect(document.querySelector('a[href="#dosyalar?k=D-0002"]')).toBeNull();
     await act(async () => {
       o.baglantiyiKes();
     });
-    await waitFor(() => expect(screen.queryByText("D-0001")).toBeNull());
+    await waitFor(() => expect(document.querySelector('a[href="#dosyalar?k=D-0001"]')).toBeNull());
     expect(screen.getAllByText("Bağlı değil").length).toBeGreaterThan(0);
   });
 

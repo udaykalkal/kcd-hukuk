@@ -21,7 +21,7 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms. While the page is open a journey changes the weather through browser storage:
+ * `yavas` every read waits 300 ms · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
@@ -30,7 +30,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   const haric = secenek.filter((x) => x.startsWith("haric:")).map((x) => SAHTE_DOSYA[x.slice(6)] ?? "");
   const f = sheetsSahte();
   const takvim = takvimSahte();
-  sahteOfisKur(f, haric, true);
+  sahteOfisKur(f, haric, true, secenek.includes("vitrin") ? new Date() : undefined);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
   const havayiUygula = (): { yazHatasi: boolean } => {

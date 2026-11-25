@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { Pencere } from "../../ds";
+import { Kapsul, ListeSatiri, Pencere } from "../../ds";
 import type { AramaIstegi, IctihatPlug, KararOzeti, KaynakDurumu } from "../../../servis/ictihat";
 import { uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
 
@@ -249,16 +249,22 @@ export function IctihatArama({
         sonuc.length === 0 ? <p className="ic-bos">Bu aramayla karar bulunamadı.</p> : (
           <>
             <p className="small muted ic-adet">{sonuc.length < EN_IYI ? `${sonuc.length} karar` : `En uygun ${EN_IYI} karar`} · uygunluk puanına göre sıralı</p>
-            <ul aria-label="Sonuçlar" className="ic-liste">
+            <section className="lk ic-liste">
+              <ul className="lk-l" aria-label="Sonuçlar">
               {sonuc.map((k) => (
-                <li key={k.kimlik}>
-                  <button type="button" className="ic-satir" aria-label="Kararı aç" onClick={() => void ac(k)}>
-                    <span className="ic-ust">{k.puan !== undefined ? <span className={`ic-puan ic-puan-${k.puan >= 80 ? "yuksek" : k.puan >= 55 ? "orta" : "dusuk"}`} title="Bu aramaya uygunluk puanı (100 üzerinden)" aria-label={`Uygunluk ${k.puan}`}>{k.puan}</span> : null}<strong className="ic-kunye">{kunye(k, adlar)}</strong></span>
-                    <span className="ic-parca">{k.parca}</span>
-                  </button>
-                </li>
+                <ListeSatiri
+                  key={k.kimlik}
+                  sinif="ic-satir"
+                  ton="gul"
+                  etiket="Kararı aç"
+                  baslik={<strong className="ic-kunye">{kunye(k, adlar)}</strong>}
+                  alt={k.parca}
+                  sag={k.puan !== undefined ? <Kapsul ton={k.puan >= 80 ? "yaprak" : "tas"} baslik="Bu aramaya uygunluk puanı (100 üzerinden)">{k.puan}</Kapsul> : undefined}
+                  onClick={() => void ac(k)}
+                />
               ))}
-            </ul>
+              </ul>
+            </section>
           </>
         )
       ) : kaynaklar && hazirlar.length === 0 ? (

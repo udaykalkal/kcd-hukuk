@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ayIzgarasi, gunAdi, gunEkle, gunMetni, haftaSirasi } from "../../../alan/takvim/sorgular";
-import type { TakvimOgesi } from "../../../alan/takvim/sorgular";
-import { OgeDugmesi } from "./TakvimOge";
+import { TUR_ADI, TUR_SIRASI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { ListeKarti } from "../../ds";
+import { OgeDugmesi, OgeSatiri } from "./TakvimOge";
 
 const HAFTA_BASLIKLARI = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"] as const;
+/** On a phone the weekday names are two letters, as on the iPhone calendar. */
+const HAFTA_KISA = ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"] as const;
+/** "25 Kasım": the year is in the title above. */
+const gunKisa = (iso: string): string => gunMetni(iso).replace(/\s\d{4}$/, "");
 /** Entries drawn in a cell before "+N". */
 const SIGAR = 3;
 const sayi = (iso: string): number => Number(iso.slice(8, 10));
@@ -53,7 +58,7 @@ export function AyGorunumu({ t, ogeler, uyarilar, bugunIso, dar, onAc, onGun, on
     <>
       <div ref={kutu} className={`tkv-ay${dar ? " tkv-dar" : ""}`} role="grid" aria-label="Ay" onKeyDown={tus}>
         <div className="tkv-ay-bas" role="row">
-          {HAFTA_BASLIKLARI.map((a) => <span key={a} role="columnheader">{a}</span>)}
+          {(dar ? HAFTA_KISA : HAFTA_BASLIKLARI).map((a) => <span key={a} role="columnheader">{a}</span>)}
         </div>
         <div className="tkv-ay-izgara">
           {izgara.map(({ gun, buAy }) => {
@@ -66,7 +71,7 @@ export function AyGorunumu({ t, ogeler, uyarilar, bugunIso, dar, onAc, onGun, on
                   <button type="button" className="tkv-ay-dugme" data-gun={gun} tabIndex={gun === odak ? 0 : -1} aria-label={etiket} aria-pressed={gun === secili} onClick={() => { setOdak(gun); if (!buAy) onGit(gun); }}>
                     <span className="tkv-ay-no num">{sayi(gun)}</span>
                     <span className="tkv-noktalar" aria-hidden="true">
-                      {liste.slice(0, 4).map((o) => <span key={o.id} className={`tkv-nokta tkv-t-${o.tur}`} />)}
+                      {liste.slice(0, 3).map((o) => <span key={o.id} className={`tkv-nokta tkv-t-${o.tur}`} />)}
                     </span>
                   </button>
                 </div>
@@ -83,12 +88,16 @@ export function AyGorunumu({ t, ogeler, uyarilar, bugunIso, dar, onAc, onGun, on
         </div>
       </div>
       {dar ? (
-        <section className="tkv-secili-gun" aria-label={`${gunAdi(secili)} ${gunMetni(secili)}`}>
-          <h3>{gunAdi(secili)} <span className="num">{gunMetni(secili)}</span></h3>
-          {gunun(secili).length === 0 ? <p className="small faint">Bu günde kayıt yok.</p> : gunun(secili).map((o) => <OgeDugmesi key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} />)}
-          <button type="button" className="btn" onClick={() => onYeni(secili)}>Bu güne ekle</button>
-        </section>
+        <>
+          <ListeKarti sinif="tkv-secili-gun" etiket={`${gunAdi(secili)} ${gunMetni(secili)}`} baslik={gunAdi(secili)} bilgi={<span className="num">{gunKisa(secili)}</span>}>
+            {gunun(secili).length === 0 ? <li className="tkv-bos-satir small faint">Bu günde kayıt yok.</li> : gunun(secili).map((o) => <OgeSatiri key={o.id} oge={o} uyarilar={uyarilar.get(o.id) ?? []} onAc={onAc} />)}
+          </ListeKarti>
+          <button type="button" className="tkv-yeni-gun" onClick={() => onYeni(secili)}>Bu güne ekle</button>
+        </>
       ) : null}
+      <ul className="tkv-aciklama" aria-label="Renklerin anlamı">
+        {TUR_SIRASI.map((tur) => <li key={tur} className={`tkv-t-${tur}`}><span className="tkv-nokta" />{TUR_ADI[tur]}</li>)}
+      </ul>
     </>
   );
 }

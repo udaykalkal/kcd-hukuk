@@ -1,3 +1,4 @@
+import { Kapsul } from "../../ds";
 import { tr } from "./belgeYardim";
 
 /** An unsaved draft lives in the page's memory only (docs/MIMARI.md §8); the chip says so instead of promising the device keeps it. */
@@ -11,10 +12,10 @@ export type BelgeDurumu =
 
 /** "Sunuldu · UYAP · 24.11.2026" (good), "Drive'da · v2" (good, a link when the file's address is known), "Taslak · kaydedilmedi" (warn). */
 export function BelgeDurum({ d }: { d: BelgeDurumu }) {
-  if (d.tur === "sunuldu") return <span className="chip good">{["Sunuldu", d.kanal, d.tarih ? tr(d.tarih) : ""].filter(Boolean).join(" · ")}</span>;
+  if (d.tur === "sunuldu") return <Kapsul ton="yaprak">{["Sunuldu", d.kanal, d.tarih ? tr(d.tarih) : ""].filter(Boolean).join(" · ")}</Kapsul>;
   if (d.tur === "drive") {
     const metin = d.no === null ? "Drive'da" : `Drive'da · v${d.no}`;
-    return d.url ? <a className="chip good" href={d.url} target="_blank" rel="noopener">{metin}</a> : <span className="chip good">{metin}</span>;
+    return d.url ? <a className="kapsul-bag" href={d.url} target="_blank" rel="noopener"><Kapsul ton="yaprak">{metin}</Kapsul></a> : <Kapsul ton="yaprak">{metin}</Kapsul>;
   }
-  return <span className="chip warn" title={KAYIP_UYARI}>Taslak · kaydedilmedi{d.degisti ? ` ${d.degisti}` : ""}</span>;
+  return <Kapsul ton="kum" baslik={KAYIP_UYARI}>Taslak · kaydedilmedi{d.degisti ? ` ${d.degisti}` : ""}</Kapsul>;
 }

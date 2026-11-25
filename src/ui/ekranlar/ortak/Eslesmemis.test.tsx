@@ -126,6 +126,8 @@ describe("Mali › Eşleşmemiş", () => {
     const t = await hazir((x) => { x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Yazılı Bilinmeyen Ltd"); x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 3, ""); });
     location.hash = "#dosyalar";
     ac(t);
+    // the button sits in the Filtre sheet of the list
+    fireEvent.click(await screen.findByRole("button", { name: /^Filtre/ }));
     const dugme = await screen.findByRole("button", { name: /^Müvekkilsiz dosya \d+$/ });
     fireEvent.click(dugme);
     expect(await screen.findByRole("dialog", { name: "Müvekkilsiz dosya" })).toBeTruthy();

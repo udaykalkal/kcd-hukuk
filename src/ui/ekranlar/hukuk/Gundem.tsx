@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
+import { Bolum, Kapsul, ListeSatiri } from "../../ds";
 import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
 
 function gunYaz(iso: string): string {
@@ -55,31 +56,29 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
   }, [gunIso, sayac]);
 
   return (
-    <section className="card sh">
-      <div className="card-h">
-        <h3 className="card-t">Gündem</h3>
-        <button type="button" className="btn ghost sm" onClick={() => setSayac((n) => n + 1)} disabled={faz === "okunuyor"}>Yenile</button>
-      </div>
-      <div className="card-b">
+    <Bolum baslik="Gündem" eylemler={<button type="button" className="btn ghost sm" onClick={() => setSayac((n) => n + 1)} disabled={faz === "okunuyor"}>Yenile</button>}>
+      <>
         <p className="small faint">Kaynak Resmî Gazete. İstenen yalnız günün sayısıdır. Dosya adı ve müvekkil adı gitmez. İlan bölümü listelenmez.</p>
         {faz === "okunuyor" ? <p>Resmî Gazete okunuyor.</p> : null}
         {faz === "hata" ? <p className="err" role="status">{hata}</p> : null}
         {faz === "hazir" && maddeler.length === 0 ? <p>{gunYaz(tarih)} sayısında yürütme veya yargı başlığı seçilemedi.</p> : null}
         {faz === "hazir" && maddeler.length > 0 ? (
-          <ul>
+          <ul className="lk-l hk-gundem" aria-label="Resmî Gazete maddeleri">
             {gundemSirala(maddeler).map(({ madde: m, ilgili: buroyu }) => {
               const ilgili = gundemIlgili({ konular: m.konular }, dosyalar);
               return (
-                <li key={m.id}>
-                  <span className="small muted">{gunYaz(m.tarih)} · {m.bolum} · {m.tur}</span>
-                  <div>{m.baslik}{buroyu ? <> <span className="chip accent sm">Büroyu ilgilendirebilir</span></> : null}</div>
-                  {ilgili.length > 0 ? <span className="small">Konu sözcüğü örtüşen dosya: {ilgili.join(", ")}</span> : null}
-                </li>
+                <ListeSatiri
+                  key={m.id}
+                  ton={buroyu ? "gul" : "deniz"}
+                  baslik={m.baslik}
+                  alt={[`${gunYaz(m.tarih)} · ${m.bolum}`, ilgili.length > 0 ? `Konu sözcüğü örtüşen dosya: ${ilgili.join(", ")}` : ""].filter((x) => x !== "").join(" · ")}
+                  sag={buroyu ? <Kapsul ton="gul">Büroyu ilgilendirebilir</Kapsul> : <Kapsul ton="deniz">{m.tur}</Kapsul>}
+                />
               );
             })}
           </ul>
         ) : null}
-      </div>
-    </section>
+      </>
+    </Bolum>
   );
 }

@@ -3,6 +3,7 @@ import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { takvimHedefi, type TakvimTuru } from "../../../alan/kayit/sorguTakvim";
 import { takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
 import { ofisIzgara } from "../../../oturum/ortak";
+import { Anahtar } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
 /** The line's value: on or off, and the extra invited teammates (short names; the sorumlu is always invited). */
@@ -73,9 +74,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = 
 
   return (
     <div className="ts-satir">
-      <label className="small ts-ac" htmlFor={`${kimlik}-ac`}>
-        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok || yazilamaz} onChange={(e) => degis(e.target.checked)} /> {!gunYok && yazilamaz ? "Takvime ekle (kapalı)" : "Takvime ekle"}
-      </label>
+      <Anahtar etiket={!gunYok && yazilamaz ? "Takvime ekle (kapalı)" : "Takvime ekle"} acik={etkin} devre={gunYok || yazilamaz} onDegis={degis} />
       {etkin ? (
         <>
           <button type="button" className="btn ghost sm ts-dugme" aria-expanded={acik} aria-controls={`${kimlik}-liste`} onClick={() => setAcik(!acik)}>
