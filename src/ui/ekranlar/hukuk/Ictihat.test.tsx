@@ -133,3 +133,62 @@ describe("İçtihat", () => {
     expect(within(cipler).getAllByRole("button").length).toBe(1);
   });
 });
+
+describe("İçtihat: the office's own decisions and the sources view", () => {
+  async function hazir() {
+    const f = ictihatSahte();
+    await f.indir("yargitay");
+    f.ilerlet();
+    f.ilerlet();
+    return f;
+  }
+  const BASLIK = "T.C. YARGITAY 3. Hukuk Dairesi 2022/5678 E., 2023/910 K. 03.05.2023 tarihli karar. Kiracının tahliyesi istenmiştir.";
+
+  it("Karar ekle: paste, read the künye, add; the decision is found at once and marked as the office's", async () => {
+    render(<Ictihat plug={await hazir()} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Karar ekle" }));
+    const pencere = await screen.findByRole("dialog", { name: "Karar ekle" });
+    fireEvent.change(within(pencere).getByLabelText("Karar metni"), { target: { value: BASLIK } });
+    fireEvent.click(within(pencere).getByRole("button", { name: "Künyeyi oku" }));
+    fireEvent.click(await within(pencere).findByRole("button", { name: "Ekle" }));
+    expect((await screen.findByRole("status")).textContent).toContain("Karar eklendi: Yargıtay 3. Hukuk Dairesi · 2022/5678 E., 2023/910 K. · 03.05.2023");
+    expect(screen.queryByRole("dialog", { name: "Karar ekle" })).toBeNull();
+    // the new source appears among the chips and the search finds the decision
+    expect(within(await screen.findByRole("group", { name: "Aranacak kaynaklar" })).getByRole("button", { name: "Ofis kararları" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "tahliyesi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
+    expect(within(liste).getByText("Ofis kararı")).toBeTruthy();
+  });
+
+  it("Kaynaklar: each source with its count, newest decision and last check; the yönetici can update one that has a fetcher", async () => {
+    const f = await hazir();
+    await f.kararEkle({ metin: BASLIK });
+    render(<Ictihat plug={f} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Kaynaklar" }));
+    const pencere = await screen.findByRole("dialog", { name: "Kaynaklar" });
+    const yargitay = (await within(pencere).findByText("Yargıtay")).closest("li")!;
+    expect(yargitay.textContent).toContain("Son kontrol 25.11.2026 10:00");
+    const ofis = within(pencere).getByText("Ofis kararları").closest("li")!;
+    expect(ofis.textContent).toContain("Son karar 03.05.2023");
+    expect(ofis.textContent).toContain("Ofis kararı");
+    expect(within(ofis as HTMLElement).queryByRole("button", { name: /Şimdi güncelle/ })).toBeNull();
+    fireEvent.click(within(yargitay as HTMLElement).getByRole("button", { name: /Şimdi güncelle/ }));
+    await waitFor(() => expect(f.guncellenenler()).toEqual(["yargitay"]));
+  });
+
+  it("the yönetici can take an office decision out of the search; it is not deleted", async () => {
+    const f = await hazir();
+    await f.kararEkle({ metin: BASLIK });
+    render(<Ictihat plug={f} />);
+    fireEvent.change(await screen.findByLabelText("Ne arıyorsunuz"), { target: { value: "tahliyesi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
+    fireEvent.click(within(liste).getByRole("button", { name: "Kararı aç" }));
+    const d = await screen.findByRole("dialog", { name: /3\. Hukuk Dairesi/ });
+    fireEvent.click(within(d).getByRole("button", { name: "Aramadan çıkar" }));
+    expect((await screen.findByText("Karar aramadan çıkarıldı. Kayıt silinmedi.")).tagName).toBe("P");
+    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
+    expect((await f.karar("ofis:1")).ok).toBe(true);
+  });
+});

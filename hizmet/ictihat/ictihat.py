@@ -991,7 +991,7 @@ def _ofis_arsivli():
         return set()
 
 
-def _ofis_hazirla(g):
+def _ofis_hazirla(g, onizle=False):
     """İstekten künyeyi ve metni çıkarır: (künye, metin, metinsiz) ya da ({"kod": …}, None, None)."""
     metin = str(g.get("metin") or g.get("dosyaMetni") or "").strip()
     if len(metin) > OFIS_METIN_SINIRI:
@@ -1007,6 +1007,8 @@ def _ofis_hazirla(g):
         kn[a] = _no(kn[a])
         if kn[a] and not re.fullmatch(r"\d{4}/\d+(-\d+)?", kn[a]):
             return {"kod": f"{a}_gecersiz"}, None, None
+    if onizle:  # önizleme okuduğunu olduğu gibi gösterir; eksik künyeyi avukat tamamlar
+        return kn, metin, not metin
     if not kn["esas"] and not kn["karar"]:
         return {"kod": "kunye_eksik"}, None, None
     if not kn["mahkeme"] and not kn["daire"]:
@@ -1022,7 +1024,7 @@ def _ofis_ayni(d, kn):
 def karar_ekle(g, onizle=False):
     """Bir kararı ofis kaynağına ekler (onizle=True: yalnız künyeyi okur ve aynısı var mı bakar). (http kodu, gövde) döndürür."""
     kim = str(g.get("kim") or "").strip()
-    kn, metin, metinsiz = _ofis_hazirla(g)
+    kn, metin, metinsiz = _ofis_hazirla(g, onizle)
     if metin is None:
         return 400, kn
     if not onizle and not kim:

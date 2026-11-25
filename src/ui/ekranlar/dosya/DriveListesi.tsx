@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeOgesi } from "../../../oturum/oturum";
+import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon } from "../../app/Ikon";
-import { useOturum } from "../../kancalar";
+import { useKomut, useOturum } from "../../kancalar";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
+import { KararEkle } from "../hukuk/KararEkle";
+import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 
@@ -26,8 +29,12 @@ interface Hata {
  * The files of the dosya's Drive folder, listed in place. A folder row opens that folder here; "‹ Üst klasör" goes back
  * (never above the dosya's own folder); a file opens in Drive in a new tab. Reading only.
  */
-export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string }) {
-  const { belgeli, islem } = useOturum();
+export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya?: string; /** The case-law service; the office's own relay when not given. */ ictihat?: IctihatPlug }) {
+  const { belgeli, islem, kimlikli } = useOturum();
+  const komut = useKomut();
+  const plug = useMemo(() => ictihat ?? (kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, kimlikli]);
+  const [eklenecek, setEklenecek] = useState<{ id: string; ad: string } | null>(null);
+  const [bilgi, setBilgi] = useState("");
   const kok = klasor.trim() ? klasorKimligi(klasor) : "";
   const [yigin, setYigin] = useState<string[]>([]);
   const [ogeler, setOgeler] = useState<BelgeOgesi[] | null>(null);
@@ -67,6 +74,17 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
   const sirali = [...(ogeler ?? [])].sort((a, b) => (a.tur === b.tur ? trKarsilastir(a.ad, b.ad) : a.tur === "klasor" ? -1 : 1));
   return (
     <div className="dy-bel">
+      {bilgi ? <p role="status" className="small dy-bel-bos">{bilgi}</p> : null}
+      {eklenecek && plug && dosya ? (
+        <KararEkle
+          plug={plug}
+          dosyaNo={dosya}
+          baslangicDosya={eklenecek}
+          onKapat={() => setEklenecek(null)}
+          onEklendi={(k) => setBilgi(`Karar ofis kararlarına eklendi: ${k}.`)}
+          emsalaEkle={async (kunye) => (await komut.calistir("emsalEkle", { dosya, kunye, not: eklenecek.ad }))?.yanit.durum === "yazildi"}
+        />
+      ) : null}
       {hata ? (
         <div className="dy-bel-bos">
           <p role="alert">{hataMetni(hata.kod, hata.p)}</p>
@@ -93,11 +111,18 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
                   <span className="dy-bel-not">{tarihMetni(o.degisti)}</span>
                 </button>
               ) : (
-                <a className="dy-bel-ac" href={dosyaAdresi(o.id)} target="_blank" rel="noopener">
-                  <span className="dy-bel-ikon"><Ikon ad="file" sm /></span>
-                  <span className="dy-bel-ad">{o.ad}</span>
-                  <span className="dy-bel-not">{[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}</span>
-                </a>
+                <div className="dy-bel-dosya">
+                  <a className="dy-bel-ac" href={dosyaAdresi(o.id)} target="_blank" rel="noopener">
+                    <span className="dy-bel-ikon"><Ikon ad="file" sm /></span>
+                    <span className="dy-bel-ad">{o.ad}</span>
+                    <span className="dy-bel-not">{[tarihMetni(o.degisti), boyutMetni(o.boyut)].filter(Boolean).join(" · ")}</span>
+                  </a>
+                  {plug && dosya ? (
+                    <AcilirMenu etiket="Belge işlemleri" ad={`${o.ad} işlemleri`} ikon="more" sinif="btn ghost icon sm">
+                      {(kapat) => <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setEklenecek({ id: o.id, ad: o.ad }); }}>İçtihada ekle</MenuOgesi>}
+                    </AcilirMenu>
+                  ) : null}
+                </div>
               )}
             </li>
           ))}

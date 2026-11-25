@@ -81,3 +81,66 @@ describe("through the office relay", () => {
     expect(await ictihatAktarici(async () => ({ status: 403, json: async () => ({}) })).indir("yargitay")).toEqual({ ok: false, kod: "ictihat_yetkisiz" });
   });
 });
+
+describe("karar ekleme through the relay", () => {
+  const cevap = (status: number, govde: unknown) => ({ status, json: async () => govde });
+  it("previews with ?onizle=1, brings the file's text back, and adds exactly what was shown", async () => {
+    const istekler: { url: string; yontem: string | undefined; govde: unknown }[] = [];
+    const p = ictihatAktarici(async (url, init) => {
+      istekler.push({ url, yontem: init.method, govde: init.body ? JSON.parse(init.body) : null });
+      return url.includes("onizle") ? cevap(200, { onizleme: { kunye: { mahkeme: "Yargıtay", daire: "", esas: "2022/1", karar: "2023/2", tarih: "2023-05-03" }, ozet: "özet", metinsiz: false }, metin: "tam metin", ayni: "ofis:4", arsivde: true }) : cevap(200, { id: "ofis:9" });
+    });
+    const o = await p.kararOnizle({ dosyaId: "dosya123456", dosyaNo: "D-0001" });
+    expect(o).toEqual({ ok: true, deger: { kunye: { mahkeme: "Yargıtay", daire: "", esas: "2022/1", karar: "2023/2", tarih: "2023-05-03" }, ozet: "özet", metinsiz: false, metin: "tam metin", ayni: "ofis:4", arsivde: true } });
+    expect(await p.kararEkle({ metin: "tam metin" })).toEqual({ ok: true, deger: { id: "ofis:9" } });
+    expect(istekler.map((i) => [i.url, i.yontem])).toEqual([["/aktarici/ictihat/karar?onizle=1", "POST"], ["/aktarici/ictihat/karar", "POST"]]);
+    expect(istekler[0]?.govde).toEqual({ dosyaId: "dosya123456", dosyaNo: "D-0001" }); // the relay says who; the page never claims it
+  });
+
+  it("a duplicate carries the existing id; the relay's refusals come back in plain codes", async () => {
+    const yap = (status: number, govde: unknown) => ictihatAktarici(async () => cevap(status, govde));
+    expect(await yap(409, { kod: "zaten_var", id: "ofis:3", arsivde: true }).kararEkle({ metin: "x" })).toEqual({ ok: false, kod: "karar_zaten_var", p: { id: "ofis:3", arsivde: "1" } });
+    expect(await yap(400, { kod: "kunye_eksik" }).kararEkle({ metin: "x" })).toEqual({ ok: false, kod: "karar_kunye_eksik" });
+    expect(await yap(400, { kod: "esas_gecersiz" }).kararEkle({ metin: "x" })).toEqual({ ok: false, kod: "karar_no_gecersiz" });
+    expect(await yap(422, { kod: "okunamadi" }).kararOnizle({ dosyaId: "abcdefghij" })).toEqual({ ok: false, kod: "belge_metinsiz" });
+    expect(await yap(403, { kod: "yonetici_degil" }).arsivle("ofis:1")).toEqual({ ok: false, kod: "yonetici_degil" });
+    expect(await yap(403, { kod: "yonetici_degil" }).guncelle("yargitay")).toEqual({ ok: false, kod: "yonetici_degil" });
+  });
+
+  it("withdraws and updates through their own routes, and reads the source list", async () => {
+    const adresler: string[] = [];
+    const p = ictihatAktarici(async (url) => {
+      adresler.push(url);
+      return cevap(200, url.endsWith("/kaynaklar") ? { kaynaklar: [{ kaynak: "ofis", ad: "Ofis kararları", hazir: true, karar: 2, son_karar: "2026-11-20", son_kontrol: null, hata: "", guncellenebilir: false, guncelleniyor: false }] } : {});
+    });
+    expect(await p.arsivle("ofis:1")).toEqual({ ok: true, deger: undefined });
+    expect(await p.guncelle("yargitay")).toEqual({ ok: true, deger: undefined });
+    const k = await p.kaynaklar();
+    expect(k.ok && k.deger[0]?.karar).toBe(2);
+    expect(adresler).toEqual(["/aktarici/ictihat/karar/ofis%3A1/arsivle", "/aktarici/ictihat/guncelle?kaynak=yargitay", "/aktarici/ictihat/kaynaklar"]);
+  });
+
+  it("straight to the service on this device the service is told it is this device", async () => {
+    let govde: { kim?: string } = {};
+    const p = ictihatRest({ adres: "http://x", anahtar: "k" }, async (_u, init) => {
+      govde = JSON.parse(init.body ?? "{}");
+      return cevap(200, { id: "ofis:1" });
+    });
+    await p.kararEkle({ metin: "x" });
+    expect(govde.kim).toBe("bu cihaz");
+  });
+});
+
+describe("the fake's own source", () => {
+  it("a decision added is found, a duplicate refused, an archived one hidden and the record kept", async () => {
+    const f = ictihatSahte();
+    const g = { metin: "Yargıtay 3. Hukuk Dairesi 2022/5678 E., 2023/910 K. kira alacağı" };
+    expect(await f.kararEkle(g)).toEqual({ ok: true, deger: { id: "ofis:1" } });
+    expect(await f.kararEkle(g)).toMatchObject({ ok: false, kod: "karar_zaten_var", p: { id: "ofis:1" } });
+    const r = await f.ara({ q: "alacağı" });
+    expect(r.ok && r.deger.map((x) => x.kaynak)).toEqual(["ofis"]);
+    await f.arsivle("ofis:1");
+    expect(await f.ara({ q: "alacağı" })).toEqual({ ok: true, deger: [] });
+    expect((await f.karar("ofis:1")).ok).toBe(true);
+  });
+});

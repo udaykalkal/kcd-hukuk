@@ -518,6 +518,10 @@ class OfisKararlari(Temel):
         self.assertIn("Davacı vekili", g["onizleme"]["ozet"])
         self.assertNotIn("ayni", g)
         self.assertFalse(os.path.exists(ic.paket_yolu("ofis")))
+        # künyesi okunamayan metin de önizlenir (eksik alanı avukat girer); ekleme ise reddedilir
+        kod, g = ic.karar_ekle({"metin": "Sıradan bir yazı."}, onizle=True)
+        self.assertEqual((kod, g["onizleme"]["kunye"]["esas"]), (200, ""))
+        self.assertEqual(ic.karar_ekle({"metin": "Sıradan bir yazı.", "kim": "a"})[0], 400)
 
     def test_eklenen_karar_hemen_aranir_ve_ofis_olarak_isaretlenir(self):
         self.hazirla()
