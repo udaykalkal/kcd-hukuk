@@ -6,6 +6,7 @@
 1. `docs/PLAN.md` — the one task list and the current state (top sections: the latest handover, "Apple look",
    "Cost pass", "TEST REVISION ON CLOUD RUN"). Continue the first open task unless the owner says otherwise.
 2. `docs/devir/BULUT-DEVIR.md` — the full working brief (rules, setup, checks, repository map, what needs the laptop).
+2b. `docs/devir/APPLE-ORNEKLER.md` + `docs/devir/ornekler/*.webp` — the owner-approved Apple samples: THE visual target for every screen.
 3. `docs/devir/UX-INCELEME-2026-11-25.md` — the owner's UX review: the specification for every screen.
 4. `docs/MIMARI.md`, `docs/KARARLAR.md`, `docs/VERITABANI.md` — architecture, decisions, database.
 
