@@ -18,7 +18,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
   const o = useOturum();
   const [is, setIs] = useState(ilk?.is ?? "");
   const [son, setSon] = useState(ilk?.son ?? "");
-  const [sorumlu, setSorumlu] = useState(ilk?.sorumlu ?? "");
+  const [sorumlu, setSorumlu] = useState(ilk?.sorumlu ?? (duzenle ? "" : (o.profil?.kisa ?? "")));
   const [saat, setSaat] = useState(ilk?.saat ?? "");
   const [not, setNot] = useState(ilk?.not ?? "");
   const [takvim, setTakvim] = useState(() => takvimBaslangici("gorev", ilk?.takvim));
@@ -33,7 +33,7 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
       if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
       return;
     }
-    const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) });
+    const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}), ...(saat && son ? { saat } : {}), ...(sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     // "bir tane daha": the day stays, the words are asked again
     if (ardisik) setIs("");
@@ -47,17 +47,13 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
       <YazimNotu tur="gorev" alan="gorev" deger={is} {...(ilk ? { mevcut: ilk.is } : {})} />
       <label className="small" htmlFor="gf-son">Son gün</label>
       <TarihAlani id="gf-son" deger={son} onDegis={setSon} {...(simdi ? { simdi } : {})} />
-      {duzenle ? (
-        <>
-          <label className="small" htmlFor="gf-saat">Saat (isteğe bağlı)</label>
-          <input id="gf-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
-        </>
-      ) : null}
-      {duzenle && ilk?.sorumlu !== undefined ? (
+      <label className="small" htmlFor="gf-saat">Saat (isteğe bağlı)</label>
+      <input id="gf-saat" className="input" type="time" disabled={!son} title={son ? undefined : "Önce son günü seçin."} value={saat} onChange={(e) => setSaat(e.target.value)} />
+      {!duzenle || ilk?.sorumlu !== undefined ? (
         <>
           <label className="small" htmlFor="gf-sorumlu">Sorumlu</label>
           <select id="gf-sorumlu" className="select" value={sorumlu} onChange={(e) => setSorumlu(e.target.value)}>
-            {ilk.sorumlu === "" ? <option value="">—</option> : null}
+            {duzenle && ilk?.sorumlu === "" ? <option value="">—</option> : null}
             {eskiDeger ? <option value={eskiDeger}>{eskiDeger} (eski kayıt)</option> : null}
             {ekip.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
@@ -82,6 +78,7 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
   const [baslik, setBaslik] = useState(ilk?.baslik ?? "");
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
+  const [yer, setYer] = useState("");
   const [not, setNot] = useState(ilk?.not ?? "");
   const [takvim, setTakvim] = useState(() => takvimBaslangici("toplanti", ilk?.takvim));
   const o = useOturum();
@@ -95,11 +92,12 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
       if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
       return;
     }
-    const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, takvim: istek, ...(dosya ? { dosya } : {}), ...(not.trim() ? { not: not.trim() } : {}) });
+    const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, takvim: istek, ...(dosya ? { dosya } : {}), ...(yer.trim() || not.trim() ? { not: [yer.trim() ? `Yer: ${yer.trim()}` : "", not.trim()].filter(Boolean).join(" — ") } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) {
       setBaslik("");
       setSaat("");
+      setYer("");
       setNot("");
     }
     onBitti({ etkinlik: y.etkinlik });
@@ -120,6 +118,12 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
           <input id="tf-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
         </div>
       </div>
+      {duzenle ? null : (
+        <>
+          <label className="small" htmlFor="tf-yer">Yer veya bağlantı</label>
+          <input id="tf-yer" className="input" placeholder="Büro, adres ya da görüşme bağlantısı" value={yer} onChange={(e) => setYer(e.target.value)} />
+        </>
+      )}
       <label className="small" htmlFor="tf-not">Not</label>
       <input id="tf-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
       <YazimNotu tur="toplanti" alan="not" deger={not} {...(ilk ? { mevcut: ilk.not } : {})} />

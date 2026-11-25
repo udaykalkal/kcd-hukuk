@@ -706,6 +706,7 @@
 .ks-kart-t { font-size: var(--fs-14); font-weight: var(--w-600); }
 .ks-kart-d { margin: 0; }
 .ks-kart-d .rows { margin: 0; }
+.ks-borc { color: var(--ton-kiremit); }
 
 /* ---- Record actions (ke-): finish, correct, move or remove a record from wherever it is shown ---- */
 .ke-eylem { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--s-2); flex: none; margin-left: auto; }

@@ -1,8 +1,11 @@
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
-import { baglantiNolari, dosyaBul, dosyaSatirlari, kapandiMi, muvekkilBul, muvekkilSatirlari, muvekkilinDosyalari, pasifMi, type DosyaTur, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { durumTonu, eslesir, sonrakiBilgi } from "../../../alan/dosya/sorguListe";
+import { ara } from "../../../alan/ara/sorgular";
+import { baglantiNolari, dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
+import { durumTonu, sonrakiBilgi } from "../../../alan/dosya/sorguListe";
 import { ofisIzgara } from "../../../oturum/ortak";
-import { useSorgu } from "../../kancalar";
+import { liraMetni } from "../../../cekirdek/para";
+import { muvekkilMalisi } from "../../../oturum/maliVeri";
+import { useOturum, useSorgu } from "../../kancalar";
 import { Kapsul } from "../../ds";
 import { ListeKarti, ListeSatiri } from "../../ds";
 
@@ -17,9 +20,6 @@ export interface Aday extends Secim {
   alt: string;
 }
 
-const TURLER: readonly DosyaTur[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
-const SINIR = 8;
-
 const nokta = (...p: (string | undefined)[]): string => p.map((x) => (x ?? "").trim()).filter(Boolean).join(" · ");
 
 /** The kayıt no of the (first) müvekkil of a dosya row. */
@@ -31,25 +31,19 @@ function acikDosyalar(okuma: OfisIzgara | null, no: string) {
 }
 
 /**
- * The dosyalar and müvekkiller that match what was typed (müvekkil name, other side, court, esas, kayıt no, subject;
- * Turkish letters fold), open ones first, at most eight. Nothing is listed until something is typed.
+ * The dosyalar and müvekkiller the ⌘K search finds for what was typed (the same ranking: kayıt no, esas, names, court,
+ * subject; Turkish letters fold), limited to what the form takes. Nothing is listed until something is typed.
  */
-export function adaylar(okuma: OfisIzgara | null, sorgu: string, ne: { dosya: boolean; muvekkil: boolean }, sinir = SINIR): Aday[] {
+export function adaylar(okuma: OfisIzgara | null, sorgu: string, ne: { dosya: boolean; muvekkil: boolean }, bugun: string): Aday[] {
   if (!okuma || !sorgu.trim()) return [];
-  const bulunan: Aday[] = [];
-  if (ne.dosya) {
-    const satirlar = TURLER.flatMap((t) => dosyaSatirlari(okuma, t)).filter((s) => eslesir(s, sorgu));
-    satirlar.sort((a, b) => Number(kapandiMi(a.durum ?? "")) - Number(kapandiMi(b.durum ?? "")));
-    for (const s of satirlar) bulunan.push({ tur: "dosya", no: s.kayit ?? "", baslik: s.muvekkil ? (s.karsi ? `${s.muvekkil} – ${s.karsi}` : s.muvekkil) : (s.konu || s.kayit || ""), alt: nokta(s.merci, s.esas, s.kayit) });
-  }
-  if (ne.muvekkil) {
-    for (const s of muvekkilSatirlari(okuma.muvekkiller, okuma.emekli)) {
-      if (pasifMi(s.durum ?? "") || !eslesir(s, sorgu)) continue;
-      const adet = acikDosyalar(okuma, s.kayit ?? "").length;
-      bulunan.push({ tur: "muvekkil", no: s.kayit ?? "", baslik: s.ad ?? s.kayit ?? "", alt: nokta(s.kayit, adet ? `${adet} açık dosya` : "açık dosya yok") });
-    }
-  }
-  return bulunan.filter((b) => b.no).slice(0, sinir);
+  const sonuclar = ara({ izgara: okuma, belgeler: [], bugun }, sorgu)
+    .filter((g) => (g.ad === "Dosyalar" && ne.dosya) || (g.ad === "Müvekkiller" && ne.muvekkil))
+    .flatMap((g) => g.sonuclar);
+  return sonuclar.map((r): Aday => {
+    if (r.tur === "dosya") return { tur: "dosya", no: r.sag, baslik: r.baslik, alt: nokta(r.alt, r.sag) };
+    const adet = acikDosyalar(okuma, r.sag).length;
+    return { tur: "muvekkil", no: r.sag, baslik: r.baslik, alt: nokta(r.sag, adet ? `${adet} açık dosya` : "açık dosya yok") };
+  }).filter((a) => a.no);
 }
 
 function DosyaKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string; bugun: string }) {
@@ -73,12 +67,21 @@ function DosyaKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string
   );
 }
 
-function MuvekkilKarti({ okuma, no }: { okuma: OfisIzgara | null; no: string }) {
+function MuvekkilKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string; bugun: string }) {
+  const o = useOturum();
   const m = muvekkilBul(okuma, no);
   const acik = acikDosyalar(okuma, no);
+  const mali = useMemo(() => (o.magaza ? muvekkilMalisi(o.magaza, no, bugun) : null), [o.magaza, no, bugun]);
+  const bakiye = mali?.masraf?.bakiye ?? 0;
   return (
     <div className="ks-kart-d">
       {m ? <p className="small muted">{nokta(m.tur, m.telefon, m.eposta)}</p> : null}
+      {mali && (mali.bekleyen > 0 || bakiye !== 0) ? (
+        <dl className="kv">
+          {mali.bekleyen > 0 ? <><dt>Bekleyen taksit</dt><dd className="num ks-borc">{liraMetni(mali.bekleyen)} TL</dd></> : null}
+          {bakiye !== 0 ? <><dt>Masraf bakiyesi</dt><dd className={bakiye < 0 ? "num ks-borc" : "num"}>{liraMetni(bakiye)} TL</dd></> : null}
+        </dl>
+      ) : null}
       {acik.length === 0 ? <p className="small">Açık dosyası yok.</p> : (
         <>
           <p className="small muted">Açık dosyalar</p>
@@ -104,7 +107,7 @@ export function KayitSecici({ dosya, muvekkil, deger, onSec, bugun, etiket = "Ne
   const [metin, setMetin] = useState("");
   const [acik, setAcik] = useState(false);
   const [sira, setSira] = useState(0);
-  const liste = useMemo(() => adaylar(okuma, metin, { dosya, muvekkil }), [okuma, metin, dosya, muvekkil]);
+  const liste = useMemo(() => adaylar(okuma, metin, { dosya, muvekkil }, bugun), [okuma, metin, dosya, muvekkil, bugun]);
   const gorunur = acik && liste.length > 0;
 
   function sec(a: Aday | undefined) {
@@ -141,7 +144,7 @@ export function KayitSecici({ dosya, muvekkil, deger, onSec, bugun, etiket = "Ne
           <span className="ks-kart-t">{deger.tur === "dosya" ? "Dosya" : "Müvekkil"} <span className="num">{deger.no}</span></span>
           <button type="button" className="btn ghost sm" onClick={() => onSec(null)}>Değiştir</button>
         </div>
-        {deger.tur === "dosya" ? <DosyaKarti okuma={okuma} no={deger.no} bugun={bugun} /> : <MuvekkilKarti okuma={okuma} no={deger.no} />}
+        {deger.tur === "dosya" ? <DosyaKarti okuma={okuma} no={deger.no} bugun={bugun} /> : <MuvekkilKarti okuma={okuma} no={deger.no} bugun={bugun} />}
       </section>
     );
   }

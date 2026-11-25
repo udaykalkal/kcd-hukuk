@@ -7,9 +7,6 @@
 .yn-kutu:hover { background: var(--fill-hover); }
 .yn-kutu.on { background: var(--accent-solid); color: var(--on-accent); font-weight: var(--w-600); }
 .yn-kutu.on .ic { color: var(--on-accent); }
-.yn-ozet { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); border: 0; border-radius: var(--r-card); background: var(--fill); padding: var(--s-3) var(--s-4); }
-.yn-ozet-g { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.yn-ozet-t, .yn-ozet-a { overflow: hidden; text-overflow: ellipsis; }
 .yn-sonuc { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: var(--s-3); width: min(460px, calc(100vw - 24px)); padding: 10px 10px 10px 16px; border: var(--hair) solid var(--line); border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--shadow-overlay); font-size: var(--fs-14); animation: toast-in var(--t-mid) var(--ease); }
 .yn-sonuc > span { flex: 1; min-width: 0; }
 .yn-sonuc a, .yn-sonuc .btn { flex: none; white-space: nowrap; }

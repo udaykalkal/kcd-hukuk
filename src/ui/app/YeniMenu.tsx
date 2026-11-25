@@ -1,8 +1,7 @@
 import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { useEffect, useState } from "react";
-import { dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari } from "../../alan/dosya/sorgular";
-import { sonrakiBilgi } from "../../alan/dosya/sorguListe";
+import { dosyaBul } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { ofisIzgara } from "../../oturum/ortak";
 import { Pencere } from "../ds";
@@ -97,47 +96,14 @@ interface Sonuc {
   baglam: YeniBaglami;
 }
 
-/** What a screen opened "Yeni" on, in a few words: the card the lawyer sees instead of a search box. */
-function BaglamOzeti({ secim, bugunIso, onDegistir }: { secim: Secim; bugunIso: string; onDegistir: () => void }) {
-  const okuma = useSorgu(ofisIzgara);
-  let baslik = secim.no;
-  let alt = "";
-  if (secim.tur === "dosya") {
-    const s = dosyaBul(okuma, secim.no)?.satir;
-    if (s) {
-      baslik = s.muvekkil ? (s.karsi ? `${s.muvekkil} – ${s.karsi}` : s.muvekkil) : (s.konu || secim.no);
-      const sonraki = sonrakiBilgi(s.sonraki, bugunIso);
-      alt = [[s.merci, s.esas].filter(Boolean).join(" · "), sonraki.ton === "yok" ? "" : `Sonraki: ${[sonraki.ana, sonraki.alt].filter(Boolean).join(" · ")}`].filter(Boolean).join("  |  ");
-    }
-  } else {
-    const m = muvekkilBul(okuma, secim.no);
-    if (m) {
-      baslik = m.ad ?? secim.no;
-      const adet = muvekkilinDosyalari(okuma, secim.no).filter((d) => !kapandiMi(d.satir.durum ?? "")).length;
-      alt = adet ? `${adet} açık dosya` : "Açık dosyası yok";
-    }
-  }
-  return (
-    <section className="yn-ozet" aria-label="Neyle ilgili?">
-      <div className="yn-ozet-g">
-        <span className="small muted">Neyle ilgili? · <span className="num">{secim.no}</span></span>
-        <strong className="yn-ozet-t">{baslik}</strong>
-        {alt ? <span className="small muted yn-ozet-a">{alt}</span> : null}
-      </div>
-      <button type="button" className="btn ghost sm" onClick={onDegistir}>değiştir</button>
-    </section>
-  );
-}
-
 /**
  * "Yeni" on every screen: picks what to make (Takvim, Para, Kayıt), asks what it is about ("Neyle ilgili?"), then shows
  * that kind's own fields. Nothing is written until the form is sent. Opened from a dosya or müvekkil page the record
- * is already chosen and shown as a short card; the kind used last is remembered for this person on this device.
+ * is already chosen and shown as the same card the search gives; the kind used last is remembered for this person on this device.
  */
 export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: boolean; baslangic: string; baglam?: YeniBaglami; simdi?: Date; onKapat: () => void }) {
   const [kalem, setKalem] = useState(baslangic);
   const [secim, setSecim] = useState<Secim | null>(null);
-  const [baglamdan, setBaglamdan] = useState(false);
   const [ardisik, setArdisik] = useState(false);
   const [son, setSon] = useState<Sonuc | null>(null);
   const [sonuc, setSonuc] = useState<Sonuc | null>(null);
@@ -154,7 +120,6 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     const c = baglamSecimi(b, secici(k) ?? { dosya: true, muvekkil: true, zorunlu: true });
     setKalem(k);
     setSecim(c);
-    setBaglamdan(c !== null);
     setArdisik(false);
     setSon(null);
     setSonuc(null);
@@ -183,8 +148,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     if (!uyumlu(secim, secici(ad))) {
       const c = baglamSecimi({ ...(baglamDosya ? { dosya: baglamDosya } : {}), ...(baglamMuvekkil ? { muvekkil: baglamMuvekkil } : {}) }, secici(ad));
       setSecim(c);
-      setBaglamdan(c !== null);
-    }
+      }
   }
 
   /** A save went through: say what was made with a link; close, or (with "bir tane daha") stay for the next one. */
@@ -240,11 +204,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       ) : null}
       {yazabilir && s ? (
         <div className="yn-secici">
-          {baglamdan && secim ? (
-            <BaglamOzeti secim={secim} bugunIso={bugun(gun)} onDegistir={() => { setBaglamdan(false); setSecim(null); }} />
-          ) : (
-            <KayitSecici dosya={s.dosya} muvekkil={s.muvekkil} deger={secim} onSec={(c) => { setBaglamdan(false); setSecim(c); }} bugun={bugun(gun)} />
-          )}
+          <KayitSecici dosya={s.dosya} muvekkil={s.muvekkil} deger={secim} onSec={setSecim} bugun={bugun(gun)} />
         </div>
       ) : null}
       {yazabilir && kalem === "Dosya" ? <YeniDosyaFormu {...ortak} /> : null}
