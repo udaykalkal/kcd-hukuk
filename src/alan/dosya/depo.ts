@@ -44,6 +44,8 @@ export interface DosyaDeposu {
   anaBuro: string;
   /** Short names of active team members. */
   ekip: readonly string[];
+  /** Their full names by short name, for the writing rules. */
+  ekipAdlari?: Readonly<Record<string, string>>;
   /** Every link to another record held by a live row of any bound tab (docs/spec/dosya.md §3.12, §3.14). */
   referanslar: readonly Referans[];
   /** Clients that have an old per-client masraf tab: they cannot be merged (K-094). */
@@ -109,6 +111,9 @@ export interface Bulunan {
   tablo: Tablo;
   tur: DosyaTuru;
 }
+
+/** The team as the writing rules want it: short name and full name. */
+export const ekipUyeleri = (d: DosyaDeposu): { kisa: string; ad: string }[] => d.ekip.map((kisa) => ({ kisa, ad: d.ekipAdlari?.[kisa] ?? "" }));
 
 export const metin = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
 

@@ -1,5 +1,5 @@
-import { basHarf, bosluk, buyuk, govde, kucuk, sozcuk, tamBuyuk, tamKucuk } from "./harf";
-import { KUCUK_SOZLER, bilinenKelime } from "./yer";
+import { basHarf, bosluk, buyuk, duzBas, govde, kisaBuyukKalir, kucuk, sozcuk, tamBuyuk, tamKucuk, yabanciHarfli } from "./harf";
+import { KUCUK_SOZLER, bilinenKelime, siradanKisaMi } from "./yer";
 import { soruVer, sonuc, type Yazim } from "./tip";
 
 /** Words that mark a name as a company, an association or an office, not a person (lower case, compared after folding). */
@@ -52,11 +52,14 @@ export function cokluAd(girdi: string): string[] {
   return sonuc_;
 }
 
-const tekAd = (t: string): string => (sirketMi(t) ? sirketBicimi(t) : kisiBicimi(t));
+const tekAd = (t: string): string => (sirketMi(t) ? sirketBicimi(t).deger : kisiBicimi(t));
 
 function kisiBicimi(s: string): string {
-  return s.replace(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu, (w) => sozcuk(w));
+  return s.replace(/[\p{L}\p{N}][\p{L}\p{N}'’.-]*/gu, (w) => (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi) ? w : sozcuk(w)));
 }
+
+/** A name that is one single word in capitals of up to four letters (APS, CNC) is left exactly as it is. */
+const TEK_KISA_BUYUK = (s: string): boolean => /^\p{L}{1,4}$/u.test(s) && tamBuyuk(s);
 
 /** Person: "Ad Soyad", Turkish capitals, one space. A name that may be several people is a question. */
 export function kisiAdi(girdi: string): Yazim {
@@ -64,42 +67,61 @@ export function kisiAdi(girdi: string): Yazim {
   if (!s) return sonuc(girdi, "");
   const neden = cokluNeden(s, false);
   if (neden) return soruVer(girdi, neden);
+  if (TEK_KISA_BUYUK(s)) return sonuc(girdi, s);
   return sonuc(girdi, kisiBicimi(s));
 }
 
 const ESKI_KISALTMA = /^(a\.?ş\.?|a\.s\.)$/;
+const SANAYI = /^(sanayii?|san)\.?$/;
+const TICARET = /^(ticaret|tic)\.?$/;
+/** Shapes of English words: a token with a capital I that has one is lowered by the plain rule. */
+const INGILIZCE = ["ing", "tion", "ion", "way", "air", "line", "star", "tech", "soft", "group", "global", "trade", "media", "vision", "digital", "system", "plus", "fit", "mix", "bio", "ity", "ics"];
 
-/** The company form of a name, no checks. */
-function sirketBicimi(girdi: string): string {
+/** The company form of a name; `soru` is set when a word could not be placed and was left as typed. */
+function sirketBicimi(girdi: string): { deger: string; soru?: string } {
   const s = bosluk(girdi).replace(/(\p{L}{2,})\.(?=\p{L}{2,})/gu, "$1. ");
-  const hepsiBuyuk = s === buyuk(s);
   const jetonlar = s.split(" ");
+  const cek = (i: number): string => kucuk(govde(jetonlar[i] ?? "").cekirdek);
   const cikti: string[] = [];
+  let soru: string | undefined;
   for (let i = 0; i < jetonlar.length; i++) {
     const { cekirdek, son } = govde(jetonlar[i] ?? "");
     const on = /^[("]+/.exec(cekirdek)?.[0] ?? "";
     const w = cekirdek.slice(on.length);
     const k = kucuk(w);
-    const sonraki = kucuk(govde(jetonlar[i + 1] ?? "").cekirdek);
+    const sonraki = cek(i + 1);
     const yaz = (t: string, ek = son) => cikti.push(`${on}${t}${ek}`);
-    if (ESKI_KISALTMA.test(k)) yaz("A.Ş.", son.replace(/^\./, ""));
+    const noktasiz = son.replace(/^\./, "");
+    // "Sanayi ve Ticaret" is the fixed tail of a company name; a "Sanayi" or "Ticaret" elsewhere is a word of the name
+    const sanayiVeTicaret = /^sanayii?$/.test(k) && sonraki === "ve" && TICARET.test(cek(i + 2));
+    const ticaretSonu = /^ticaret$/.test(k) && (SANAYI.test(cek(i - 1)) || (cek(i - 1) === "ve" && SANAYI.test(cek(i - 2))));
+    if (ESKI_KISALTMA.test(k)) yaz("A.Ş.", noktasiz);
     else if (k === "anonim" && sonraki.startsWith("şirket")) {
       yaz("A.Ş.", govde(jetonlar[i + 1] ?? "").son.replace(/^\./, ""));
       i++;
-    } else if (/^(limited|ltd)\.?$/.test(k) && /^(şirketi|şti)\.?$/.test(`${sonraki}`)) {
+    } else if (/^(limited|ltd)\.?$/.test(k) && /^(şirketi|şti)\.?$/.test(sonraki)) {
       yaz("Ltd. Şti.", govde(jetonlar[i + 1] ?? "").son.replace(/^\./, ""));
       i++;
-    } else if (/^(limited|ltd)\.?$/.test(k)) yaz("Ltd.", son.replace(/^\./, ""));
-    else if (/^şti\.?$/.test(k)) yaz("Şti.", son.replace(/^\./, ""));
-    else if (/^(sanayii?|san)\.?$/.test(k)) yaz("San.", son.replace(/^\./, ""));
-    else if (/^(ticaret|tic)\.?$/.test(k)) yaz("Tic.", son.replace(/^\./, ""));
+    } else if (/^(limited|ltd)\.?$/.test(k)) yaz("Ltd.", noktasiz);
+    else if (/^şti\.?$/.test(k)) yaz("Şti.", noktasiz);
+    else if (k === "san") yaz("San.", noktasiz);
+    else if (k === "tic") yaz("Tic.", noktasiz);
+    else if (sanayiVeTicaret) yaz("San.", noktasiz);
+    else if (ticaretSonu) yaz("Tic.", noktasiz);
     else if (i > 0 && KUCUK_SOZLER.includes(k)) yaz(k);
     else if (/^\p{L}(\.\p{L})+$/u.test(w)) yaz(buyuk(w));
-    else if (tamBuyuk(w) && Array.from(w).length <= 3 && !hepsiBuyuk) yaz(w);
-    else if (bilinenKelime(w) && (tamBuyuk(w) || tamKucuk(w))) yaz(basHarf(bilinenKelime(w) ?? w));
-    else yaz(w.includes("-") ? w.split("-").map((p) => (tamBuyuk(p) || tamKucuk(p) ? basHarf(p) : p)).join("-") : tamBuyuk(w) || tamKucuk(w) ? basHarf(w) : w);
+    else if (!w.includes("-") && kisaBuyukKalir(w, siradanKisaMi)) yaz(w);
+    else if (!(tamBuyuk(w) || tamKucuk(w))) yaz(w);
+    else if (yabanciHarfli(w)) yaz(duzBas(w));
+    else if (bilinenKelime(w)) yaz(basHarf(bilinenKelime(w) ?? w));
+    else if (tamBuyuk(w) && w.includes("I") && INGILIZCE.some((x) => w.toLowerCase().includes(x))) yaz(duzBas(w));
+    else if (tamBuyuk(w) && w.includes("I") && !w.includes("İ") && /[EÖÜ]/.test(w)) {
+      // a capital I beside front vowels: Turkish would not write ı there, the word may be foreign; not guessed
+      soru = `"${w}" Türkçe mi yabancı mı belli değil; yazıldığı gibi bırakıldı.`;
+      yaz(w);
+    } else yaz(w.includes("-") ? w.split("-").map((p) => (tamBuyuk(p) || tamKucuk(p) ? basHarf(p) : p)).join("-") : basHarf(w));
   }
-  return cikti.join(" ");
+  return { deger: cikti.join(" "), ...(soru ? { soru } : {}) };
 }
 
 /** Company: each word capitalised, the kind at the end in one spelling ("A.Ş.", "Ltd. Şti.", "San. ve Tic."). */
@@ -108,7 +130,9 @@ export function sirketAdi(girdi: string): Yazim {
   if (!s) return sonuc(girdi, "");
   const neden = cokluNeden(s, true);
   if (neden) return soruVer(girdi, neden);
-  return sonuc(girdi, sirketBicimi(s));
+  if (TEK_KISA_BUYUK(s)) return sonuc(girdi, s);
+  const r = sirketBicimi(s);
+  return r.soru ? soruVer(girdi, r.soru) : sonuc(girdi, r.deger);
 }
 
 /** A party's name: a company when the words say so, a person otherwise. */

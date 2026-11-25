@@ -351,6 +351,7 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     burolar: b.burolar.map((x) => x.kod),
     anaBuro: b.anaBuro,
     ekip,
+    ekipAdlari: Object.fromEntries(b.ekip.filter((e) => e.aktif).map((e) => [e.kisa, e.ad])),
   });
 }
 

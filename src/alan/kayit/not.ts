@@ -16,7 +16,7 @@ export interface NotGirdi {
 }
 
 /** The short names of the active team, for the writing rules. */
-const ekipKisalari = (store: KayitDeposu): string[] => store.ekip.filter((e) => e.aktif).map((e) => e.kisa);
+const ekipKisalari = (store: KayitDeposu): { kisa: string; ad: string }[] => store.ekip.filter((e) => e.aktif).map((e) => ({ kisa: e.kisa, ad: e.ad ?? "" }));
 
 /** A note belongs to one kayıt no: a dosya or a müvekkil. Chats are not stored. */
 export function notEkle(store: KayitDeposu, girilen: NotGirdi, simdi: Date, kim: string): PlanSonuc {

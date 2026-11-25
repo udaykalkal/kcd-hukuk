@@ -1,5 +1,5 @@
-import { basHarf, bosluk, buyuk, kelimeler, kucuk, tamKucuk } from "./harf";
-import { BUYUK_KALANLAR, yerAdi } from "./yer";
+import { basHarf, bosluk, buyuk, kelimeler, kucuk, tamBuyuk } from "./harf";
+import { BUYUK_KALANLAR, YER_ISARETLERI, yerAdi } from "./yer";
 import { sonuc, type MetinYazim, type Yazim } from "./tip";
 
 const ILK_HARF = /\p{L}/u;
@@ -20,14 +20,25 @@ function cumleYap(s: string): string {
   });
 }
 
-const basligaBenzer = (w: string): boolean => /^\p{Lu}[^\p{Lu}]*$/u.test(w) || tamKucuk(w);
+const BAGLAC = ["ve", "ile", "için", "de", "da", "ki", "veya", "ya"];
 
-/** Inside a bracket of three words or more, Title Case becomes lower case: "(İşçi İle İşveren …)" → "(işçi ile işveren …)". */
-function parantezKucult(s: string): string {
-  return s.replace(/\(([^()]*)\)/g, (tam, ic: string) => {
-    const w = ic.match(/[\p{L}\p{N}][\p{L}\p{N}'’]*/gu) ?? [];
-    if (w.length < 3 || !w.every((x) => basligaBenzer(x))) return tam;
-    return `(${kelimeler(ic, (x) => (BUYUK_KALANLAR.includes(kucuk(x)) ? x : kucuk(x)))})`;
+/**
+ * A subject written in Title Case throughout (every word but the joining ones starts with a capital) is put in sentence case;
+ * known places and abbreviations keep their capitals. A subject with a place mark (a village, a quarter) is left as it is,
+ * since its words are names.
+ */
+function baslikCumleYap(s: string): string {
+  const sozler = s.match(/[\p{L}][\p{L}'’]*/gu) ?? [];
+  const ana = sozler.filter((w) => !BAGLAC.includes(kucuk(w)));
+  if (ana.length < 2 || !ana.every((w) => /^\p{Lu}/u.test(w))) return s;
+  if (sozler.some((w) => YER_ISARETLERI.includes(kucuk(w)))) return s;
+  return kelimeler(s, (w) => {
+    if (!/^\p{L}/u.test(w)) return w;
+    const k = kucuk(w);
+    if (BUYUK_KALANLAR.includes(k)) return buyuk(w);
+    const yer = yerAdi(w);
+    if (yer) return basHarf(yer);
+    return tamBuyuk(w) && Array.from(w).length >= 2 && !/[a-zçğıöşü]/.test(w) ? w : k;
   });
 }
 
@@ -36,7 +47,7 @@ export function konu(girdi: string): Yazim {
   let s = bosluk(girdi);
   if (!s) return sonuc(girdi, "");
   if (s === buyuk(s)) s = cumleYap(s);
-  else s = parantezKucult(s);
+  else s = baslikCumleYap(s);
   s = ilkBuyuk(s);
   const son = /([\p{L}]+)\.$/u.exec(s);
   if (son && son[1] && Array.from(son[1]).length >= 4 && !/\p{L}\.\p{L}/u.test(son[1])) s = s.slice(0, -1);

@@ -1,6 +1,6 @@
 import { DURUM } from "../../sema/durumlar";
 import { cokluAd, kisiAdi, tarafAdi } from "./ad";
-import { eposta, listeDegeri, sorumluKisa, telefon } from "./kisa";
+import { eposta, listeDegeri, sorumluKisa, telefon, type EkipUyesi } from "./kisa";
 import { esasNo, mahkemeAdi } from "./mahkeme";
 import { isMetni, konu } from "./metin";
 import { soruVer, type Yazim } from "./tip";
@@ -28,11 +28,11 @@ export const yazimAlanlari = (tur: YazimTuru): readonly string[] => Object.keys(
 
 export interface YazimBaglami {
   /** Short names of the team. */
-  ekip: readonly string[];
+  ekip: readonly EkipUyesi[];
 }
 
 /** A sorumlu cell may hold several short names ("AB, GCB"): each is placed, the separators stay. */
-function sorumluDegeri(girdi: string, ekip: readonly string[]): Yazim {
+function sorumluDegeri(girdi: string, ekip: readonly EkipUyesi[]): Yazim {
   const parcalar = girdi.split(/(\s*[,;/+]\s*)/);
   let degisti = false;
   const yeni: string[] = [];
@@ -90,7 +90,7 @@ export function alanYaz(tur: YazimTuru, alan: string, deger: string, b: YazimBag
 }
 
 /** For the commands: the value typed, in its corrected form; as typed when the field has no rule or the rules have a question (the command's own checks then decide). */
-export function yazimDegeri(tur: YazimTuru, alan: string, deger: string, ekip: readonly string[], dosyaTuru?: string): string {
+export function yazimDegeri(tur: YazimTuru, alan: string, deger: string, ekip: readonly EkipUyesi[], dosyaTuru?: string): string {
   if (deger.trim() === "") return deger;
   const r = alanYaz(tur, alan, deger.trim(), { ekip }, dosyaTuru);
   return r && !r.soru ? r.deger : deger;
@@ -108,7 +108,7 @@ export function yazimListe(deger: string, liste: readonly string[]): string {
  * written as; only strings and lists of strings that are present are touched, everything else passes through as given.
  * `mevcut` holds what the cells hold now: a typed value equal to its cell is left alone.
  */
-export function girdiYaz<T extends object>(g: T, tur: YazimTuru, harita: Readonly<Record<string, string>>, ekip: readonly string[], dosyaTuru?: string, mevcut: Readonly<Record<string, string | null | undefined>> = {}): T {
+export function girdiYaz<T extends object>(g: T, tur: YazimTuru, harita: Readonly<Record<string, string>>, ekip: readonly EkipUyesi[], dosyaTuru?: string, mevcut: Readonly<Record<string, string | null | undefined>> = {}): T {
   const kopya = { ...g } as Record<string, unknown>;
   for (const [girdiAlani, alan] of Object.entries(harita)) {
     const v = kopya[girdiAlani];
