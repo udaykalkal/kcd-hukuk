@@ -42,7 +42,7 @@ const ILERI_GUN = 30;
 
 /** Folded for matching: Turkish letters to A–Z, punctuation to a space, the word ESAS dropped (`2025/385` = `2025-385` = `2025 385 Esas`). */
 export function aramaMetni(s: string): string {
-  return katla(s).split(" ").filter((w) => w && w !== "ESAS").join(" ");
+  return katla(s).split(" ").filter((w) => w && w !== "ESAS").join(" "); // katman: baslik-degil
 }
 
 interface Alan {

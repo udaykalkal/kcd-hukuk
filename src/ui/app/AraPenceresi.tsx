@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ara, eslesenKomutlar, sonuclariCoz, type AraBelge, type AraSonuc } from "../../alan/ara";
+import { ara, eslesenKomutlar, sonuclariCoz, type AraBelge, type AraSonuc } from "../../alan/ara/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { ofisIzgara } from "../../oturum/ortak";
 import { belgeGorunumu, taslakSatirlari } from "../../oturum/belgeVeri";

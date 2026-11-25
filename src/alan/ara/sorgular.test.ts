@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../dosya/sorgular";
-import { ara, aramaMetni, eslesenKomutlar, sonaEkle, sonuclariCoz, toplam, type AraBelge, type AraGirdi } from "./ara";
+import { ara, aramaMetni, eslesenKomutlar, sonaEkle, sonuclariCoz, toplam, type AraBelge, type AraGirdi } from "./sorgular";
 
 const DAVA = ["KCD NO", "MÜVEKKİL", "KARŞI TARAF", "MAHKEME", "ESAS NO", "DURUM", "DAVA KONUSU"];
 const ICRA = ["KCD NO", "MÜVEKKİL", "KARŞI TARAF (BORÇLU)", "İCRA DAİRESİ", "ESAS NO", "DURUM", "TAKİP TÜRÜ"];

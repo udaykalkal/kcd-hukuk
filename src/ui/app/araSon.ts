@@ -1,4 +1,4 @@
-import { sonaEkle } from "../../alan/ara";
+import { sonaEkle } from "../../alan/ara/sorgular";
 
 /** The records this person opened from the search, newest first, kept on this device only (like the rail's width). */
 export const ARA_SON_ANAHTAR = "kcd2:ara:son";
