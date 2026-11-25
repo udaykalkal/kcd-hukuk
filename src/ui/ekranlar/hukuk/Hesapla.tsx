@@ -7,6 +7,7 @@ import { Ikon } from "../../app/Ikon";
 import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
+import { YazdirDugmesi } from "./YazdirDugmesi";
 import { GenelHesapSayfasi } from "./GenelHesap";
 import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
 import { paragraf } from "./paragraf";
@@ -127,6 +128,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
                 {durum.tablolar.filter((t) => t.var).map((t) => <p key={t.ad} className="small muted">Dayanak: {t.satir}</p>)}
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
+                  <YazdirDugmesi baslik={baslik} buyuk={sonuc.buyuk} alt={sonuc.alt} adimlar={sonuc.adimlar} dayanak={durum.tablolar.filter((t) => t.var).map((t) => t.satir)} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}
