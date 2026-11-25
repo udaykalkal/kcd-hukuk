@@ -1078,6 +1078,7 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .ag-alt .as2-cipler { max-height: 72px; overflow: auto; }
 .ag-alt .composer-b { flex-wrap: wrap; }
 .ag-yok { margin: 0; padding: var(--s-4); color: var(--ink-2); }
+.ag-yok a { text-decoration: underline; }
 @media (max-width: 599px) {
   .ag-sar { flex: none; }
   .ag-kok { flex: none; }
