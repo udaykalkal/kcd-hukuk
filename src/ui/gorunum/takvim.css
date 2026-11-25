@@ -1,14 +1,14 @@
 /* ---------- TAKVİM (week, month, agenda) — kinds use the one kind map (U9): duruşma Deniz, süre Kiremit, görev Kum, toplantı Gök, arabuluculuk Gül ---------- */
 .tkv { --tkv-hp: 44px; }
-.tkv-t-durusma { --tkv-c: var(--k-durusma); --tkv-w: var(--k-durusma-w); }
-.tkv-t-toplanti { --tkv-c: var(--k-toplanti); --tkv-w: var(--k-toplanti-w); }
-.tkv-t-sure { --tkv-c: var(--k-sure); --tkv-w: var(--k-sure-w); }
-.tkv-t-gorev { --tkv-c: var(--k-gorev); --tkv-w: var(--k-gorev-w); }
-.tkv-t-arabuluculuk { --tkv-c: var(--k-arb); --tkv-w: var(--k-arb-w); }
+.tkv-t-durusma { --tkv-w: var(--k-durusma-w); --tkv-f: var(--k-durusma-f); }
+.tkv-t-toplanti { --tkv-w: var(--k-toplanti-w); --tkv-f: var(--k-toplanti-f); }
+.tkv-t-sure { --tkv-w: var(--k-sure-w); --tkv-f: var(--k-sure-f); }
+.tkv-t-gorev { --tkv-w: var(--k-gorev-w); --tkv-f: var(--k-gorev-f); }
+.tkv-t-arabuluculuk { --tkv-w: var(--k-arb-w); --tkv-f: var(--k-arb-f); }
 
 .tkv-suzgec { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-3); }
 .tkv-kimin, .tkv-turler { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
-.tkv-tur-cip .tkv-tur-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--tkv-c); flex: none; }
+.tkv-tur-cip .tkv-tur-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--tkv-f); flex: none; }
 .tkv-tur-cip[aria-pressed="false"] .tkv-tur-nokta { opacity: .35; }
 .tkv-say { margin-left: auto; flex: none; }
 .tkv-mi-durum:disabled { color: var(--ink-3); cursor: default; }
@@ -30,7 +30,7 @@
 .tkv-uyari { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--surface); font-size: var(--fs-12); font-weight: var(--w-700, 700); line-height: 1; flex: none; }
 
 /* an entry */
-.tkv-oge { position: relative; display: flex; flex-direction: column; gap: 1px; width: 100%; min-width: 0; text-align: left; padding: 4px 6px 4px 8px; border: 0; border-left: 4px solid var(--tkv-c); border-radius: var(--r-sm); background: var(--tkv-w); color: var(--ink); font-size: var(--fs-13); overflow: hidden; }
+.tkv-oge { position: relative; display: flex; flex-direction: column; gap: 1px; width: 100%; min-width: 0; text-align: left; padding: 4px 6px 4px 8px; border: 0; border-left: 3px solid var(--tkv-f); border-radius: var(--r-sm); background: var(--tkv-w); color: var(--ink); font-size: var(--fs-13); overflow: hidden; }
 .tkv-oge:hover { filter: brightness(.96); }
 .tkv-oge:focus-visible { outline: none; box-shadow: var(--focus); }
 .tkv-oge-ust { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -101,7 +101,7 @@
 .tkv-daha { align-self: flex-start; border: 0; background: none; padding: 1px 4px; font-size: var(--fs-12); font-weight: var(--w-600); color: var(--ink-2); border-radius: var(--r-sm); }
 .tkv-daha:hover { background: var(--hover); }
 .tkv-noktalar { display: flex; gap: 3px; min-height: 8px; }
-.tkv-nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--tkv-c); }
+.tkv-nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--tkv-f); }
 .tkv-secili-gun { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-4); }
 .tkv-secili-gun h3, .tkv-gundem h3 { font-size: var(--fs-14); font-weight: var(--w-600); display: flex; align-items: center; gap: 8px; }
 .tkv-secili-gun .btn { align-self: flex-start; }

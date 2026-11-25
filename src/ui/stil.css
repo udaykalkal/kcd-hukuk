@@ -26,6 +26,8 @@
   inset: 0;
   z-index: 80;
   background: var(--scrim);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: grid;
   align-items: start;
   justify-items: center;
@@ -49,32 +51,6 @@
 .gate-card p { margin: 0; }
 .gate .warn { color: var(--bad); margin: 0; }
 @media (max-width: 599px) { .gate-grid { grid-template-columns: 1fr; } }
-.toast {
-  position: fixed;
-  right: 16px;
-  bottom: 16px;
-  z-index: 90;
-  width: min(420px, calc(100vw - 32px));
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  background: var(--surface);
-  border: var(--hair) solid var(--line-strong);
-  border-left-width: 4px;
-  border-radius: 8px;
-  box-shadow: var(--shadow-overlay);
-}
-.toast-tamam { border-left-color: var(--good); }
-.toast-bekliyor, .toast-kismen { border-left-color: var(--warn); background: var(--warn-wash); }
-.toast-hata, .toast-cakisma { border-left-color: var(--bad); background: var(--bad-wash); }
-.toast p { margin: 0; }
-/* the notice is a light card: its words are dark (the older dark-toast rule made them white on white) */
-.toast { color: var(--ink); align-items: stretch; }
-.toast strong { font-weight: var(--w-600); }
-.toast button, .toast .btn { color: var(--ink); text-decoration: none; }
-.toast .btn.ghost { color: var(--ink-2); }
-.toast button:hover { background: var(--hover); }
-.toast .btn-row { justify-content: flex-end; }
 
 /* "Şöyle kaydedilecek": the corrected form under a field, and the rules' question in the warn tone */
 .yazim-not { margin: 2px 0 8px; white-space: pre-line; }

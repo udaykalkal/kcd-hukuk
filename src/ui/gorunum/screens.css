@@ -186,7 +186,7 @@
 .day-empty { padding: 4px; }
 .evs { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .ev { position: relative; border-radius: var(--r-ctl); background: var(--raised); border: var(--hair) solid var(--line); border-left: 3px solid var(--k-toplanti); display: flex; flex-direction: column; }
-.ev.durusma { border-left-color: var(--k-durusma); } .ev.sure { border-left-color: var(--k-sure); } .ev.gorev { border-left-color: var(--k-gorev); } .ev.arabuluculuk { border-left-color: var(--k-arb); }
+.ev.durusma { border-left-color: var(--k-durusma-f); } .ev.sure { border-left-color: var(--k-sure-f); } .ev.gorev { border-left-color: var(--k-gorev-f); } .ev.arabuluculuk { border-left-color: var(--k-arb-f); }
 .ev-b { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px; border: 0; background: none; text-align: left; width: 100%; border-radius: 0 var(--r-ctl) var(--r-ctl) 0; min-width: 0; }
 .ev-b:hover { background: var(--hover); }
 .ev-top { display: flex; align-items: center; gap: 6px; }
@@ -194,7 +194,7 @@
 .ev-t { font-weight: var(--w-600); font-size: var(--fs-14); line-height: 1.3; overflow-wrap: anywhere; }
 .ev-s { font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 3px; }
 .ev .av { width: 20px; height: 20px; font-size: var(--fs-12); }
-.ev.needs { background: var(--warn-wash); border-color: transparent; border-left-color: var(--k-durusma); }
+.ev.needs { background: var(--warn-wash); border-color: transparent; border-left-color: var(--k-durusma-f); }
 .ev-act { margin: 0 8px 8px; align-self: flex-start; }
 .month { border: var(--hair) solid var(--line); border-radius: var(--r-card); overflow: hidden; background: var(--surface); }
 .mh { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--raised); border-bottom: var(--hair) solid var(--line); }
@@ -602,7 +602,7 @@ body.first-run-on .app, body.first-run-on .tabbar { display: none; }
 }
 @media (max-width: 599px) {
   .bulk { bottom: 76px; max-width: calc(100vw - 16px); overflow-x: auto; padding-left: 10px; }
-  body.bulk-on .toasts { bottom: 128px; }
+  body.bulk-on .toast { bottom: 128px; }
   .grid td.key .row-open { display: none; }
   .tabs-row .tabloda { display: none; }
 }

@@ -85,7 +85,6 @@
   --av-sd: color-mix(in srgb, light-dark(#FF2D55, #FF375F) 16%, var(--surface));
   --av-kk: color-mix(in srgb, light-dark(#34C759, #30D158) 16%, var(--surface));
   --av-es: color-mix(in srgb, light-dark(#FF9500, #FF9F0A) 16%, var(--surface));
-  --on-ink: light-dark(#FFFFFF, #000000);      /* text on the ink-filled toast */
   --on-accent: light-dark(#FFFFFF, #000000);   /* text on the one primary button */
   --fill: light-dark(rgba(118, 118, 128, .12), rgba(118, 118, 128, .24));         /* Apple's tertiary system fill: a quiet button, a field, a segmented track */
   --fill-hover: light-dark(rgba(118, 118, 128, .18), rgba(118, 118, 128, .34));
@@ -107,6 +106,8 @@
   --k-gorev: var(--ton-kum);         --k-gorev-w: var(--ton-kum-wash);
   --k-toplanti: var(--ton-gok);      --k-toplanti-w: var(--ton-gok-wash);
   --k-arb: var(--ton-gul);           --k-arb-w: var(--ton-gul-wash);
+  /* the bright system colour of each kind: dots, edges and the legend (text stays in the accessible --k-*) */
+  --k-durusma-f: var(--ton-deniz-fill);  --k-sure-f: var(--ton-kiremit-fill);  --k-gorev-f: var(--ton-kum-fill);  --k-toplanti-f: var(--ton-gok-fill);  --k-arb-f: var(--ton-gul-fill);
 
   color-scheme: light;
 }

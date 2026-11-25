@@ -34,7 +34,7 @@
 .tarih-gun { height: 30px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
 .tarih-gun:hover { background: var(--accent-wash); }
 .tarih-gun.bugun { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.tarih-gun.secili { background: var(--accent); color: var(--on-ink); }
+.tarih-gun.secili { background: var(--accent); color: var(--on-accent); }
 
 /* Ayarlar > Veri */
 .veri-cumle { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-500); }

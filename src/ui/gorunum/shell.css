@@ -6,7 +6,6 @@
 .rail { width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden; }
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 2px 0 8px; margin-bottom: 6px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: -.01em; flex: 1; white-space: nowrap; overflow: hidden; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-.brand .mark { width: 22px; height: 22px; border-radius: var(--r-ctl); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: var(--fs-12); font-weight: var(--w-600); flex: none; letter-spacing: 0; }
 .rail-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: var(--hair) solid var(--line); background: var(--surface); color: var(--ink-3); width: 100%; text-align: left; margin-bottom: 8px; }
 .rail-search:hover { border-color: var(--line-strong); color: var(--ink-2); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
@@ -109,7 +108,7 @@
   .sheet > .splitter { display: none; }
   .sheet-f { border-radius: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .btn { min-height: 36px; }
-  .toasts { bottom: 76px; }
+  .toast { bottom: 76px; }
   .form-grid { grid-template-columns: 1fr; }
   .choices.two { grid-template-columns: 1fr; }
   .split > .splitter { display: none; }
