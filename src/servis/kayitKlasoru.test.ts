@@ -18,7 +18,7 @@ async function kur(kokler: BelgeKoku[] = KOKLER) {
     klasorAc: depo.klasorAc,
   };
   const t = sahteOturum({ belgeler });
-  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 1, 15, "KCD KLASÖRÜ");
+  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 1, 17, "KCD KLASÖRÜ");
   t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 1, 18, "DRIVE KLASÖRÜ");
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
