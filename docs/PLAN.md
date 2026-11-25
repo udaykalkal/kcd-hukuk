@@ -652,7 +652,15 @@ when all eight have an answer and what was found is fixed or listed:
       question: `docs/VERITABANI.md` §8.2c. Being built: the rules return no question for those shapes; "Tümünü
       uygula"; the import's report shows düzeltilen · olduğu gibi bırakılan · olası çift müvekkil (the only list a
       person sees). At the first load: copy the tables in (3a), apply everything, keep the report.
-- [ ] **4a.8 stage 3a — the tables in the database** (design: `docs/VERITABANI.md` §8.6, decided 25.11.2026).
+- [~] **4a.8 stage 3a — the tables in the database** — parts (1)–(3) built and published 25.11.2026; first trial on the
+      live site: the seven workbooks of the copies were copied into `ortam/deneme` (2 s for the first; 88 tabs),
+      "Karşılaştır" reported every workbook identical (about 34,000 filled cells); start-up measured in the same
+      browser: Sheets 14 requests, last answer at 4.0 s — database 14 requests, 1.1 s; a görev added in database mode
+      was saved and shown in 1.0 s; the whole trial cost 128 writes. This browser was switched back to "tablo".
+      Left: one start-up request instead of 14 (`ofis` exists in the relay, the session does not use it yet); the
+      full screen walk and the 22 journeys in database mode; who may sign in is still read from the EKİP sheet by
+      the relay; the daily write ceiling is shared with the typed import; then the clean load (4a.9b, 4a.9c).
+      Original task: (design: `docs/VERITABANI.md` §8.6, decided 25.11.2026).
       (1) relay: the tab store, the seven calls, the copy-in from Sheets, the history line, the write ceiling, no
       delete; (2) page: `sheetsDb` plug and the `kaynak` setting; (3) all unit tests and journeys green in both
       modes; (4) copy the copies in on the live site, switch the trial to `veritabani`, repeat the screen walk and
