@@ -1,7 +1,7 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Kurus } from "../cekirdek/para";
 import { anlasmaListesi, gelirDefteri, type GelirVeri } from "../alan/gelir/sorgular";
-import { masrafDefteri, type MasrafVeri } from "../alan/masraf/defter";
+import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
 import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
 import type { GrupSatiri, MaliGirdi, MaliSatir } from "../alan/mali/tip";
 import { TUR } from "../sema/tur";
