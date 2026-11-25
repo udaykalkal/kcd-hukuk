@@ -18,7 +18,7 @@ import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { AsistanKonusma, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import type { Giris } from "../ayarlar/tercih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
-import { ListeKarti, ListeSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
+import { BekleSatiri, ListeKarti, ListeSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
   agentTaslagiMi,
   adDegistir,
@@ -481,6 +481,7 @@ export function BelgePencere({
           </div>
         </div>
       ) : null}
+      {kaydediyor ? <BekleSatiri metin="Drive’a kaydediliyor…" sinif="bw-ileti" /> : null}
       {ileti ? (
         <div className={ileti.hata ? "bw-ileti bad" : "bw-ileti"} role="status">
           <span>{ileti.metin}</span>

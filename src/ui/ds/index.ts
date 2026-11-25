@@ -8,6 +8,8 @@ export { Ayirici, useBolme, type Bolme } from "./Ayirici";
 export { useYanKontrol, useYanYana, YanDugme, YanPanel, type YanKontrol } from "./YanPanel";
 export { Tablo, type TabloSutun } from "./Tablo";
 export { Bolum, BolumBos } from "./Bolum";
+export { BekleSatiri } from "./Bekle";
+export { YerTutucu } from "./YerTutucu";
 export { FormKarti, FormSatiri } from "./Form";
 export { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "./Liste";
 export { RakamKarti, RakamKutusu } from "./RakamKarti";

@@ -43,6 +43,7 @@ const filtreAc = () => fireEvent.click(screen.getByRole("button", { name: /^Filt
 /** The row's link: the kayıt no is no longer printed on the row, the address carries it. */
 const satirDe = (no: string) => document.querySelector(`a[href="#dosyalar?k=${no}"]`) as HTMLElement | null;
 const satirlar = () => Array.from(document.querySelectorAll<HTMLAnchorElement>("a.ls-ana")).map((a) => a.getAttribute("href")?.split("=")[1]);
+const kartlar = () => Array.from(document.querySelectorAll(".dd-kartlar > *"));
 const sekme = (ad: RegExp) => screen.getByRole("tab", { name: ad });
 
 describe("DosyaListesi", () => {
@@ -240,19 +241,31 @@ describe("DosyaListesi", () => {
     expect(satirDe("D-0001")).toBeTruthy();
   });
 
-  it("only 100 rows are drawn at first and Daha fazla göster adds 100 more", () => {
+  it("a long list draws only the rows on screen, in the row list; the count still says all of them", () => {
     const cok: OfisIzgara = {
       ...okuma,
       davalar: [DAVA_BASLIK, ...Array.from({ length: 250 }, (_, i) => [`D-${String(i + 1).padStart(4, "0")}`, `Müvekkil ${i}`, "Derdest", "", "", "", "", "", "", "KCD"])],
     };
     ac(cok);
     expect(screen.getByText("250 dosya")).toBeTruthy();
-    expect(satirlar()).toHaveLength(100);
-    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (100)" }));
-    expect(satirlar()).toHaveLength(200);
-    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (50)" }));
-    expect(satirlar()).toHaveLength(250);
+    expect(satirlar().length).toBeGreaterThan(0);
+    expect(satirlar().length).toBeLessThan(100);
     expect(screen.queryByRole("button", { name: /Daha fazla göster/ })).toBeNull();
+  });
+
+  it("the card view still comes in pages of 100", () => {
+    const cok: OfisIzgara = {
+      ...okuma,
+      davalar: [DAVA_BASLIK, ...Array.from({ length: 250 }, (_, i) => [`D-${String(i + 1).padStart(4, "0")}`, `Müvekkil ${i}`, "Derdest", "", "", "", "", "", "", "KCD"])],
+    };
+    ac(cok);
+    filtreAc();
+    fireEvent.click(screen.getByRole("button", { name: "Kart" }));
+    expect(kartlar()).toHaveLength(100);
+    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (100)" }));
+    expect(kartlar()).toHaveLength(200);
+    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (50)" }));
+    expect(kartlar()).toHaveLength(250);
   });
 
   it("no read at all keeps the connect text", () => {

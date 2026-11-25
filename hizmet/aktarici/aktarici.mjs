@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
+import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -1007,7 +1008,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           : yanit(res, 200, SAYFA_KABUGU("Ofis bağlantısı henüz kurulmadı. Yöneticiniz onayladığında program açılacak.", DUGME("/", "Yeniden dene")));
       }
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
-      return yanit(res, 200, kurulumEkle(readFileSync(sayfa, "utf8")));
+      // compressed once, tagged, and answered 304 when the browser's copy is current (5.13)
+      const sy = sayfaYaniti(kurulumEkle(readFileSync(sayfa, "utf8")), req.headers);
+      res.writeHead(sy.kod, sy.basliklar);
+      return res.end(sy.govde ?? undefined);
     }
     if (yol === `${KOK}/durum`) {
       return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(await ofis.oku()), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });

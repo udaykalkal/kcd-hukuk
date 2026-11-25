@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { KLAVYE_ADIMI_PX, sutunDegistir, sutunGenisligi, tabloOku, tabloYaz, type TabloDurumu } from "../../cekirdek/boyut";
 import { useOturumOpsiyonel } from "../kancalar/OturumBaglami";
+import { useSanal } from "./sanal";
 
 const ANAHTAR = "kcd2:boyut:tablo:";
 
@@ -71,6 +72,9 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif }: { a
     genislikKoy(id, sutunGenisligi(w0, e.key === "ArrowRight" ? KLAVYE_ADIMI_PX : -KLAVYE_ADIMI_PX));
   }
 
+  const govde = useRef<HTMLTableSectionElement>(null);
+  // more than 100 rows: only the rows on screen are drawn (5.13)
+  const sanal = useSanal(satirlar.length, govde);
   const gorunen = sutunlar.filter((s) => !durum.gizli.includes(s.id));
   const duzenli = gorunen.some((s) => durum.genislik[s.id] !== undefined);
   return (
@@ -91,7 +95,7 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif }: { a
         </div>
       ) : null}
       <div className="tablo-kaydir">
-        <table className={`ayar-tablo${duzenli ? " tablo-duzenli" : ""}${sinif ? ` ${sinif}` : ""}`} aria-label={etiket}>
+        <table className={`ayar-tablo${duzenli ? " tablo-duzenli" : ""}${sinif ? ` ${sinif}` : ""}`} aria-label={etiket} aria-rowcount={sanal.etkin ? satirlar.length + 1 : undefined}>
           {duzenli ? (
             <colgroup>
               {gorunen.map((s) => <col key={s.id} style={durum.genislik[s.id] !== undefined ? { width: durum.genislik[s.id] } : undefined} />)}
@@ -116,12 +120,14 @@ export function Tablo<T>({ ad, etiket, sutunlar, satirlar, anahtar, sinif }: { a
               ))}
             </tr>
           </thead>
-          <tbody>
-            {satirlar.map((r) => (
+          <tbody ref={govde} onKeyDown={sanal.etkin ? sanal.tus : undefined}>
+            {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.ust }}><td colSpan={gorunen.length} /></tr> : null}
+            {(sanal.etkin ? satirlar.slice(sanal.bas, sanal.son) : satirlar).map((r) => (
               <tr key={anahtar(r)}>
                 {gorunen.map((s) => (s.satirBasi ? <th key={s.id} scope="row" className={s.sag ? "sag" : undefined}>{s.hucre(r)}</th> : <td key={s.id} className={s.sag ? "sag" : undefined}>{s.hucre(r)}</td>))}
               </tr>
             ))}
+            {sanal.etkin ? <tr aria-hidden="true" data-bosluk="" className="tablo-bosluk" style={{ height: sanal.alt }}><td colSpan={gorunen.length} /></tr> : null}
           </tbody>
         </table>
       </div>

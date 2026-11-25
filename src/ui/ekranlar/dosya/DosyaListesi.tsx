@@ -12,7 +12,7 @@ import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
 
-/** Rows drawn at first and per "Daha fazla göster": 750 rows stay light without a virtual list. */
+/** Cards drawn at first and per "Daha fazla göster" (the row list is windowed instead). */
 const SAYFA = 100;
 type Bicim = "satir" | "kart";
 
@@ -109,8 +109,9 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const durum = sekmeDurumu(sekme, okuma);
   const imza = adresYaz(d);
   const adet = gosterilen.imza === imza ? gosterilen.adet : SAYFA;
-  const gorunen = useMemo(() => kayitlar.slice(0, adet), [kayitlar, adet]);
-  const kalan = kayitlar.length - gorunen.length;
+  // the row list is windowed by the kit (ds/sanal.ts); only the card grid still comes in pages
+  const gorunen = useMemo(() => (bicim === "kart" ? kayitlar.slice(0, adet) : kayitlar), [kayitlar, adet, bicim]);
+  const kalan = bicim === "kart" ? kayitlar.length - gorunen.length : 0;
 
   // the address follows the state without a history entry of its own: Back from a record lands on this same list
   useEffect(() => {

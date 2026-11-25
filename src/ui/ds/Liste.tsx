@@ -1,4 +1,5 @@
-import type { DragEvent, ReactNode } from "react";
+import { Children, useRef, type DragEvent, type ReactNode } from "react";
+import { useSanal } from "./sanal";
 
 /**
  * The one list of the app (docs/devir/APPLE-ORNEKLER.md §2): every row of a list lives in ONE white card, rows are split by
@@ -21,6 +22,10 @@ export function Kapsul({ ton, children, baslik }: { ton: ListeTon; children: Rea
 
 /** The card that holds the rows. `baslik` (17 semibold) and `bilgi` (grey, right) make the optional header ("Bugün" · "25 Kasım"). */
 export function ListeKarti({ baslik, bilgi, etiket, children, sinif }: { baslik?: ReactNode; bilgi?: ReactNode; /** The list's spoken name when there is no visible title. */ etiket?: string | undefined; children: ReactNode; sinif?: string | undefined }) {
+  const satirlar = Children.toArray(children);
+  const ul = useRef<HTMLUListElement>(null);
+  // a long list draws only the rows on screen (5.13)
+  const s = useSanal(satirlar.length, ul);
   return (
     <section className={sinif ? `lk ${sinif}` : "lk"} aria-label={etiket}>
       {baslik || bilgi ? (
@@ -29,7 +34,17 @@ export function ListeKarti({ baslik, bilgi, etiket, children, sinif }: { baslik?
           {bilgi ? <span className="lk-b">{bilgi}</span> : null}
         </header>
       ) : null}
-      <ul className="lk-l">{children}</ul>
+      <ul className="lk-l" ref={ul} onKeyDown={s.etkin ? s.tus : undefined}>
+        {s.etkin ? (
+          <>
+            <li aria-hidden="true" data-bosluk="" className="lk-bosluk" style={{ height: s.ust }} />
+            {satirlar.slice(s.bas, s.son)}
+            <li aria-hidden="true" data-bosluk="" className="lk-bosluk" style={{ height: s.alt }} />
+          </>
+        ) : (
+          children
+        )}
+      </ul>
     </section>
   );
 }

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeOgesi } from "../../../oturum/oturum";
 import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
+import { BekleSatiri } from "../../ds";
 import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { trKarsilastir } from "../../../cekirdek/sirala";
@@ -33,6 +34,8 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
   const [ogeler, setOgeler] = useState<BelgeOgesi[] | null>(null);
   const [hata, setHata] = useState<Hata | null>(null);
   const [deneme, setDeneme] = useState(0);
+  const [vazgecildi, setVazgecildi] = useState(false);
+  const vazgecRef = useRef(false);
   const simdiki = yigin[yigin.length - 1] ?? kok;
 
   useEffect(() => {
@@ -44,8 +47,10 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
     let iptal = false;
     setOgeler(null);
     setHata(null);
+    setVazgecildi(false);
+    vazgecRef.current = false;
     void islem.belgeListesi(simdiki).then((s) => {
-      if (iptal) return;
+      if (iptal || vazgecRef.current) return;
       if (s.ok) setOgeler(s.deger.ogeler);
       else setHata({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
     });
@@ -55,6 +60,11 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
   }, [belgeli, simdiki, islem, deneme]);
 
   const yenidenDene = useCallback(() => setDeneme((n) => n + 1), []);
+  // giving up stops this screen from waiting; the answer, when it comes, is dropped
+  const vazgec = useCallback(() => {
+    vazgecRef.current = true;
+    setVazgecildi(true);
+  }, []);
 
   if (!kok) {
     return (
@@ -72,8 +82,13 @@ export function DriveListesi({ klasor, dosya }: { klasor: string; dosya?: string
           <p role="alert">{hataMetni(hata.kod, hata.p)}</p>
           <button type="button" className="btn sm" onClick={yenidenDene}>Yeniden dene</button>
         </div>
+      ) : vazgecildi ? (
+        <div className="dy-bel-bos">
+          <p role="status">Vazgeçildi.</p>
+          <button type="button" className="btn sm" onClick={yenidenDene}>Yeniden dene</button>
+        </div>
       ) : ogeler === null ? (
-        <p role="status" className="muted dy-bel-bos">Belgeler okunuyor…</p>
+        <BekleSatiri metin="Belgeler okunuyor…" onVazgec={vazgec} sinif="muted dy-bel-bos" />
       ) : (
         <ul className="dy-bel-liste">
           {yigin.length > 0 ? (

@@ -31,6 +31,9 @@
 .lk-t { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
 .lk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
 .lk-l { list-style: none; margin: 0; padding: 0 0 0 var(--pad-row-x); }
+/* the unseen rows of a long list (ds/sanal.ts): only their height */
+.lk-bosluk { list-style: none; padding: 0; margin: 0; }
+.tablo-bosluk > td { padding: 0 !important; border: 0 !important; }
 
 /* a row: bar, two lines, capsule; the hairline starts after the bar like Apple's inset separator */
 .ls { display: flex; align-items: center; min-width: 0; position: relative; }
