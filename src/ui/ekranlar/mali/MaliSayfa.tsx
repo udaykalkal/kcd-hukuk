@@ -33,7 +33,11 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const [ara, setAra] = useState("");
   const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
   const esAra = durum.es ?? "";
-  const esAc = (p: boolean) => guncelle({ p });
+  const [otoIlk, setOtoIlk] = useState(false);
+  const esAc = (p: boolean, otomatik = false) => {
+    setOtoIlk(p && otomatik);
+    guncelle({ p });
+  };
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
@@ -67,7 +71,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         ) : null}
         <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>
         <span className="grow" />
-        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} /> : null}
+        {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} /> : null}
         <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
@@ -81,7 +85,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
       ) : sekme === "Gelir" ? (
         <>
-          {veri.girdi && veri.okundu ? <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={() => esAc(true)} /> : null}
+          {veri.girdi && veri.okundu ? <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={(oto) => esAc(true, oto === true)} /> : null}
           {ozet ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
           <div className="grid-box">
             <table className="grid">
@@ -135,7 +139,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri bu okumada yok</h3><p>Kaydedilmedi. Deftere yazılmadı.</p></div>
       ) : (
         <>
-        {veri.girdi ? <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={() => esAc(true)} durum={durum} /> : null}
+        {veri.girdi ? <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} esAc={(oto) => esAc(true, oto === true)} durum={durum} /> : null}
         {masrafGorunum === "bakiye" && bakiye ? (
         <div className="grid-box">
           <table className="grid">

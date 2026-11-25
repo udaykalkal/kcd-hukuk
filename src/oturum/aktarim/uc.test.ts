@@ -69,10 +69,12 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
     tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL": "Haksan" }]),
     tablo("masraf:2026", "MASRAF DEFTERİ", TUR.masraf, [{ "KCD NO": "X-0001", "MÜVEKKİL": "Haksan", GİDER: "5" }]),
   ]);
-  it("a whole-word part is only a suggestion: the row stays eşleşmemiş with its typed name", () => {
-    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Haksan", oneri: { muvekkil: "M-0001", neden: "kismi" } });
-    expect(bul(s, "tahsilatlar", "T-0001")?.muvekkil).toBeUndefined();
-    expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0002", neden: "kismi" } });
+  it("a name that is the first word of exactly one client's name is tied by the program: otomatik, with the reason, the typed name kept", () => {
+    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "otomatik", muvekkilEtiketi: "Haksan", eslesme: { yol: "kesin_oneri", otomatik: true } });
+    expect(bul(s, "tahsilatlar", "T-0002")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "otomatik" });
+    expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkil: "M-0002", muvekkilEslesme: "otomatik" });
+    expect(bul(s, "tahsilatlar", "T-0001")?.oneri).toBeUndefined();
+    expect(typeof (bul(s, "tahsilatlar", "T-0001")?.eslesme as { neden: string }).neden).toBe("string");
   });
   it("the full name is tied: ad", () => {
     expect(bul(s, "tahsilatlar", "T-0007")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "ad" });
@@ -81,14 +83,16 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
     expect(bul(s, "tahsilatlar", "T-0006")).toMatchObject({ muvekkilEslesme: "yok" });
     expect(bul(s, "tahsilatlar", "T-0006")?.oneri).toBeUndefined();
   });
-  it("applies to dosyalar and masraflar too", () => {
+  it("a dosya is never tied by itself (suggestion only); a masraf row is, like a tahsilat", () => {
     expect(bul(s, "dosyalar", "D-0001")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Haksan", oneri: { muvekkil: "M-0001", neden: "kismi" } });
     expect(bul(s, "dosyalar", "D-0001")?.muvekkiller).toBeUndefined();
-    expect(bul(s, "masraflar", "X-0001")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0001", neden: "kismi" } });
+    expect(bul(s, "masraflar", "X-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "otomatik", eslesme: { yol: "kesin_oneri", otomatik: true } });
   });
-  it("the report groups the rows by the typed name with the suggestion and the rows", () => {
-    const g = s.rapor.eslesmemis.tahsilatlar?.gruplar.find((x) => x.etiket === "Haksan");
-    expect(g).toMatchObject({ satir: 2, toplam: { TRY: 300 }, oneri: { muvekkil: "M-0001" } });
+  it("the report counts them apart from the rows tied by number, per kind with the total, and lists no group for them", () => {
+    expect(s.rapor.otomatikBaglanan).toEqual({ tahsilatlar: { satir: 3, toplam: { TRY: 600 } }, masraflar: { satir: 1, toplam: { TRY: 500 } } });
+    expect(s.rapor.eslesmeYontemleri.otomatik).toBe(4);
+    expect(s.rapor.eslesmemis.tahsilatlar?.gruplar.find((x) => x.etiket === "Haksan")).toBeUndefined();
+    expect(s.rapor.eslesmemis.masraflar).toBeUndefined();
   });
   it("a label that fits several müvekkiller that are not duplicates of one another is not guessed, nothing is suggested, the pair is offered", () => {
     expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Gıda" });

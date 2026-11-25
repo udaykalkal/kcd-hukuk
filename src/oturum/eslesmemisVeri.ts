@@ -6,6 +6,8 @@ import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
 
+export { redAnahtari } from "../alan/aktarim/kesin";
+
 const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
 const kurus = (k: OkunanKayit, alan: string): number | null => {
   const d = k.alanlar[alan]?.deger;
@@ -67,15 +69,43 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   });
   return {
     satirlar,
-    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")) })),
+    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")), durum: ham(k, "durum") })),
+    reddedilen: reddedilenler(m),
     dosyalar: dosyaSatirlari.map((k) => ({ kayitNo: k.kayitNo, muvekkiller: bagNolari(k, "muvekkilNo").map((n) => kayitAnahtari(n)), karsi: bol(ham(k, "karsi")) })),
     taraflar,
   };
 }
 
-/** The rows that are not tied to a müvekkil, grouped, from the tables this session holds. */
+/** The setting that keeps the pairs a person said are wrong ("Yanlış — ayır"): typed name and müvekkil, never tied by the program again. */
+export const REDDEDILEN_AYARI = "eslesmeReddedilen";
+
+/** The rejected pairs (`redAnahtari`) of the office's settings. */
+export function reddedilenler(m: Magaza): string[] {
+  const d = m.baglanti?.ayarlar[REDDEDILEN_AYARI];
+  return Array.isArray(d) ? d.filter((x): x is string => typeof x === "string") : [];
+}
+
+const onbellek = new WeakMap<Magaza, { ayar: unknown; sonuc: EslesmemisSonucu }>();
+
+/**
+ * The rows that are not tied to a müvekkil, grouped, and the rows the program ties by itself, from the tables this session holds.
+ * Kept per store object: the Mali figures, the badges and the list ask many times and get one answer.
+ */
 export function eslesmemisListesi(m: Magaza | null): EslesmemisSonucu | null {
-  return m ? eslesmemisKayitlar(eslesmemisGirdisi(m)) : null;
+  if (!m) return null;
+  const ayar = m.baglanti?.ayarlar[REDDEDILEN_AYARI];
+  const var_ = onbellek.get(m);
+  if (var_ && var_.ayar === ayar) return var_.sonuc;
+  const sonuc = eslesmemisKayitlar(eslesmemisGirdisi(m));
+  onbellek.set(m, { ayar, sonuc });
+  return sonuc;
+}
+
+/** The müvekkil a row without a number is read under (exact name, or the program's unambiguous tie), or undefined. One decision for every reader. */
+export function otomatikMuvekkil(m: Magaza, tur: "tahsilat" | "masraf" | "anlasma", kayitNo: string): { muvekkilNo: string; eslesme?: { yol: "kesin_oneri"; neden: string } } | undefined {
+  const k = eslesmemisListesi(m)?.harita.get(`${tur}|${kayitNo}`);
+  if (!k) return undefined;
+  return k.yol === "kesin_oneri" ? { muvekkilNo: k.muvekkilNo, eslesme: { yol: "kesin_oneri", neden: k.neden } } : { muvekkilNo: k.muvekkilNo };
 }
 
 export interface BaglamaSecenegi {

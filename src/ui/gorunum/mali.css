@@ -60,6 +60,14 @@ span.cb-anahtar.cb-onceki { background: var(--line-strong); }
   .mali-tablo .grid th, .mali-tablo .grid td { max-width: 200px; }
 }
 
+/* the line under the Eşleşmemiş card: rows the program tied by itself, for a person to look at */
+.mali-kart-kut { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.mali-oto-satir { all: unset; box-sizing: border-box; cursor: pointer; padding: 2px var(--s-2); font-size: var(--fs-12); color: var(--ink-3); text-decoration: underline; border-radius: var(--r-card); overflow-wrap: anywhere; }
+.mali-oto-satir:hover { color: var(--ink); }
+.mali-oto-satir:focus-visible { box-shadow: var(--focus); }
+.es-oto { display: flex; flex-direction: column; gap: var(--s-2); }
+.es-oto-ust { margin: 0; }
+
 /* Eşleşmemiş button and its pop-up */
 .es-dugme { gap: var(--s-2); }
 .es-sayi { min-width: 20px; justify-content: center; }

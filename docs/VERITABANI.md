@@ -273,16 +273,47 @@ süre, tebligat, görev, toplantı, not, belge, özet and emsal reaches a müvek
 anlaşma, taksit, tahsilat and masraf has its müvekkil, and its dosya when the row names one. The first load is
 accepted only when the report line **"müvekkile bağlanamayan kayıt"** is 0 for every kind.
 
-**Money rows are tied only when it is certain** (owner, 25.11.2026, correcting the first version of this section:
-"unmapped in gelir can stay as unmapped with the name, with the ability to map manually to a müvekkil or to create a
-new müvekkil from there; gelir and masraf are real money, every entry must be accurate"). For an anlaşma, taksit,
-tahsilat or masraf row:
-- **Tied by the program** only by (a) a müvekkil number in the row, (b) the exact name of one müvekkil (also without
-  its company kind, also among its other names), or (c) the row's own dosya number, whose müvekkil it takes.
+**Money rows are tied when it is certain, and the unambiguous ones by the program itself** (owner, 25.11.2026, correcting
+the first version of this section: "gelir and masraf are real money, every entry must be accurate"; then: "you can see
+there are müvekkils available for the majority of them"). For an anlaşma, taksit, tahsilat or masraf row:
+- **Tied by the program** by (a) a müvekkil number in the row, (b) the exact name of one müvekkil (also without its
+  company kind, also among its other names), (c) the row's own dosya number, whose müvekkil it takes, or (d) the rule
+  **"kesin öneri"**, one pure function `kesinEslesme(ad, bağlam)` (`src/alan/aktarim/kesin.ts`) used by the import, by the
+  Eşleşmemiş list and by every Mali query. After the usual folding (case, Turkish letters, titles, punctuation, company
+  kinds), a row with no number and no dosya is tied to müvekkil X when the typed name is X's name or short name (b), OR
+  exactly one ACTIVE müvekkil is a candidate and the name has two words or more, all whole words of X's name, OR is one
+  word of four letters or more that is the first word of X's name, OR the candidates are exactly the members of one
+  group of likely duplicates (the smallest number). Never automatic: one word that is not the first word ("Cengiz"),
+  two or more different candidates, two parties in one name ("Haksan; Zorkaya", "Egeos Spa- Berrak Akkoç"), generic
+  words (`src/sema/genelAd.ts`: Arabuluculuk, Danışmanlık, Diğer, Muhtelif …), titled names ("Ali Bey"), a candidate that
+  is pasif, silindi or Birleştirildi, and a pair a person rejected. A dosya row is never tied by (d).
+  The record carries `eslesme: { yol: "kesin_oneri", neden, otomatik: true }` (`muvekkilEslesme: "otomatik"`); the
+  program's reading of the sheets gives the same `eslesme: { yol, neden }` in the read model and writes nothing. The
+  import report counts "Otomatik bağlanan: N satır · toplam" per kind, apart from the rows tied by number.
+
+  | Typed name | Müvekkil records | Result |
+  |---|---|---|
+  | Cengiz Yılmaz | MEHMET CENGİZ YILMAZ | automatic (all words of one name) |
+  | Nergiz Göktay | Şahver Nergiz Göktay | automatic |
+  | Ahmed Ashhab | AHMED NAEL JAWDAT ASHHAB | automatic |
+  | Borsan, Haksan, Darine | BORSAN CNC SANAYİ, HAKSAN MAKİNA, Darine Hamze | automatic (first word, no other client has it) |
+  | APS | APS Teknoloji Ltd. (M-0081), APS Teknoloji A.Ş. (M-0249), likely duplicates | automatic, to M-0081 |
+  | Cengiz | MEHMET CENGİZ YILMAZ | stays, suggestion kept (not the first word) |
+  | Modavizyon | Modavizyon Ajans, Modavizyon Matbaa | stays (two candidates) |
+  | Haksan; Zorkaya, Egeos Spa- Berrak Akkoç | — | stays (two parties) |
+  | Arabuluculuk, Diğer, Muhtelif, Ali Bey | — | stays (generic word, title) |
+  | Mehmet Said Nutku | none | stays (no candidate) |
+  | Borsan | only a Birleştirildi/pasif Borsan | stays |
+- **Review.** The automatic ties are not hidden: in the Eşleşmemiş pop-up the chip "Otomatik bağlananlar (M)" lists them by
+  typed name → müvekkil with the reason, count, total and "Tabloda yazan". "Doğru" writes MÜVEKKİL NO into the rows (an
+  ordinary tie, `kayitMuvekkileBagla`); "Yanlış — ayır" returns the group to Eşleşmemiş and stores the pair (typed name,
+  müvekkil) under the AYARLAR key `eslesmeReddedilen` so it is never tied again; "Hepsini doğrula" asks once and runs in
+  parts with one undo. The badge of the "Eşleşmemiş" button and the Gelir and Masraf cards count only the truly
+  unmatched rows; a line under the card ("M satır otomatik bağlandı · gözden geçir") opens the pop-up on that chip.
 - **Everything else stays "Eşleşmemiş"**: the row keeps the name it was typed with (`muvekkilEtiketi`), has no
   müvekkil link, and carries the program's **suggestion** when it has one (a whole-word part fitting one müvekkil;
-  a party of exactly one dosya; a group of likely-duplicate records) with the reason. A suggestion is never applied
-  by the program. No müvekkil record is created by the program.
+  a party of exactly one dosya; a group of likely-duplicate records) with the reason. No müvekkil record is created by
+  the program.
 - **A person settles it**, in the program (Mali › Eşleşmemiş, and from the import's report): rows grouped by the
   typed name with their count and total; for a group or a single row — "Müvekkile bağla" (pick the müvekkil; then,
   optionally, one of **that müvekkil's** dosyalar, or "dosya seçmeden"), "Öneriyi kabul et", or "Yeni müvekkil

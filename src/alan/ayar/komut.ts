@@ -38,6 +38,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (/^sureKuralOnayi\./.test(anahtar)) return d === "evet" || d === "hayir";
   if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
+  if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
   if (/^takvimBuro\./.test(anahtar)) return typeof d === "string";
   if (anahtar === "sabahOzeti" || anahtar === "sureHatirlatma" || anahtar === "masrafCanliYaz") return bool(d);

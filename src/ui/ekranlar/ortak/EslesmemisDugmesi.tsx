@@ -1,7 +1,7 @@
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
-import { Eslesmemis, tutarMetni, type Tur } from "./Eslesmemis";
+import { Eslesmemis, tutarMetni, useOtomatikSayisi, type Tur } from "./Eslesmemis";
 
 const AD: Readonly<Record<Tur, { dugme: string; pencere: string; temiz: string }>> = {
   tahsilat: { dugme: "Eşleşmemiş", pencere: "Eşleşmemiş gelir", temiz: "Bütün satırlar bir müvekkile bağlı." },
@@ -18,9 +18,10 @@ export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => esle
  * Eşleşmemiş list of that one kind. With nothing waiting the button gives way to a quiet line. The page owns `acik`
  * (Mali keeps it in its address, so Back closes the pop-up).
  */
-export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "" }: { tur: Tur; acik: boolean; onAcik: (a: boolean) => void; ara?: string }) {
+export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = false }: { tur: Tur; acik: boolean; onAcik: (a: boolean, otomatik?: boolean) => void; ara?: string; otomatik?: boolean }) {
   const o = useOturum();
   const sayi = useEslesmemisTurSayisi(tur);
+  const oto = useOtomatikSayisi(tur);
   const tutar = useSorgu((m) => tutarMetni(eslesmemisListesi(m)?.turler[tur]?.toplam ?? {}));
   const ad = AD[tur];
   return (
@@ -32,9 +33,10 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "" }: { tur: Tur; a
       ) : (
         <span className="small muted">{ad.temiz}</span>
       )}
+      {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{oto} satır otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (
         <Pencere baslik={ad.pencere} onKapat={() => onAcik(false)} boyut="genis" sinif="es-pencere">
-          <Eslesmemis key={ara} tur={tur} yazabilir={o.profil !== null} ara={ara} />
+          <Eslesmemis key={`${ara}|${otomatik}`} tur={tur} yazabilir={o.profil !== null} ara={ara} otomatikAc={otomatik} />
         </Pencere>
       ) : null}
     </>
