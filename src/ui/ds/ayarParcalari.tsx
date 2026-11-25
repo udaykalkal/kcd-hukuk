@@ -54,6 +54,8 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
     const sag = k.scrollLeft + k.clientWidth < k.scrollWidth - 1;
     setTasma((o) => (o.sol === sol && o.sag === sag ? o : { sol, sag }));
   }, []);
+  // the row is measured again when its tabs or their counts change (a text key: the array itself is new on every render)
+  const anahtar = sekmeler.map((s) => `${s.id}:${s.ad}:${s.sayi ?? ""}`).join("|");
   useEffect(() => {
     olc();
     const k = kap.current;
@@ -61,7 +63,7 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
     const r = new ResizeObserver(olc);
     r.observe(k);
     return () => r.disconnect();
-  }, [olc, sekmeler]);
+  }, [olc, anahtar]);
   // the chosen tab is never left behind the cut edge
   useEffect(() => {
     kap.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
