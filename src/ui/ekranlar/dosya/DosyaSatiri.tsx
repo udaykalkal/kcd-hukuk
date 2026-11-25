@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim";
+import { gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
 import { basHarf, durumTonu, sonrakiBilgi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import type { Sekme } from "./listeAdres";

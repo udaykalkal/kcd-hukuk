@@ -213,3 +213,5 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   }
   return cikti.sort((x, y) => (x.sinif === y.sinif ? 0 : x.sinif === "isim" ? -1 : 1) || SIRA.indexOf(x.tur) - SIRA.indexOf(y.tur));
 }
+
+export { bugunuBol, sonucBekliyorMu } from "./bol";

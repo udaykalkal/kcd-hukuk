@@ -8,7 +8,7 @@ import { mahkemeAdi } from "./mahkeme";
  */
 
 /** Abbreviations that stay in capitals wherever they stand in a court name or a party (compared after lower-casing). */
-const BUYUK_KISALTMALAR: readonly string[] = ["T.C.", "A.Ş.", "AYM", "SGK", "HMK", "İİK", "CMK", "TTK", "TCK", "TBK", "TMK", "KDV", "SHM", "BAM", "AİHM", "UYAP", "TBMM"];
+const BUYUK_KISALTMALAR: readonly string[] = ["T.C.", "A.Ş.", "AYM", "SGK", "HMK", "İİK", "CMK", "TTK", "TCK", "TBK", "TMK", "KDV", "SHM", "BAM", "AİHM", "UYAP", "TBMM"]; // katman: baslik-degil
 const KISALTMA_HARITASI = new Map(BUYUK_KISALTMALAR.map((k) => [kucuk(k), k]));
 
 function kisaltmalariKoru(s: string): string {

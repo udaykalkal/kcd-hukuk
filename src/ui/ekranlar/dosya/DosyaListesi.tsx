@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { BOS_SUZGEC, durumTonu, sayim, secenekSayimi, sirala, sorumluKisaYap, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
-import { zamanIso } from "../../../alan/takvim/zaman";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ikon } from "../../app/Ikon";
 import { EslesmemisDugmesi } from "../ortak/EslesmemisDugmesi";

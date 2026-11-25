@@ -3,7 +3,7 @@ import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun } from "../../../cekirdek/tarih";
-import { zamanIso } from "../../../alan/takvim/zaman";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { Rakam, Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";

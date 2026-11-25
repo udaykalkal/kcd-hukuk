@@ -19,8 +19,8 @@ import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { IsBlok } from "./IsBlok";
 import { NedenFormu } from "./NedenFormu";
 import { OzetKart } from "./OzetKart";
-import { gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim";
-import { zamanIso } from "../../../alan/takvim/zaman";
+import { gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim/sorgular";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { siradakiler } from "./siradaki";
 import { SureBlok, sureTablosu } from "./SureBlok";
 

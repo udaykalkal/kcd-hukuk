@@ -2,7 +2,7 @@ import { sonrakiBilgi } from "../../../alan/dosya/sorguListe";
 import { gunYaz } from "../../../cekirdek/sure";
 import { durusmaGorunen } from "../../../servis/goster";
 import type { AcikSure } from "../../../alan/sure/sorgular";
-import { durusmaZamani, zamanOku } from "../../../alan/takvim/zaman";
+import { durusmaZamani, zamanOku } from "../../../alan/takvim/sorgular";
 
 /** `acil`: today, tomorrow or overdue. `yakin`: within a week. `normal`: later. The same words as the list. */
 export type SiraTonu = "acil" | "yakin" | "normal" | "bekliyor";

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { bugunuBol } from "../../../alan/bugun/bol";
-import { gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
+import { bugunuBol, gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";

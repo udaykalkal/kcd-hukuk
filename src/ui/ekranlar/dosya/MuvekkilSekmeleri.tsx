@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { sorumluKisaYap } from "../../../alan/dosya/sorguListe";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
-import { zamanIso } from "../../../alan/takvim/zaman";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { belgeGorunumu, taslakSatirlari } from "../../../oturum/belgeVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
