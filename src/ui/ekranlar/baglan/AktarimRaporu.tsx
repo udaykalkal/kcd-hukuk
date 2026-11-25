@@ -34,6 +34,8 @@ export const RAPOR_SATIRI = 50;
 interface Alt {
   baslik: string;
   satirlar: string[];
+  /** The distinct values of a kind of question with their rows, most frequent first: a person decides per value. */
+  degerler?: { deger: string; satirlar: string[] }[];
 }
 
 interface Grup {
@@ -77,10 +79,10 @@ function grupla<T>(liste: readonly T[], anahtar: (x: T) => string, satir: (x: T)
 function gruplar(s: AktarimSonucu): Grup[] {
   const r = s.rapor;
   const degisiklikler: { k: string; satir: string }[] = [];
-  const sorular: { k: string; satir: string }[] = [];
+  const sorular: { k: string; deger: string; satir: string }[] = [];
   for (const [k, g] of Object.entries(r.koleksiyonlar)) {
     for (const d of g.degisiklikler) degisiklikler.push({ k: kuralAdi(d.kural), satir: `${ad(k)} ${d.id} · ${d.alan}: ${d.eski === "" ? "(boş)" : d.eski} → ${d.yeni}` });
-    for (const q of g.sorular) sorular.push({ k: q.tur, satir: `${ad(k)} ${q.id} · ${q.alan}: ${q.deger} — ${q.soru}${q.oneri ? ` Önerilen ayrı adlar: ${q.oneri.join(" · ")}` : ""}` });
+    for (const q of g.sorular) sorular.push({ k: q.tur, deger: q.deger, satir: `${ad(k)} ${q.id} · ${q.alan}: ${q.deger} — ${q.soru}${q.oneri ? ` Önerilen ayrı adlar: ${q.oneri.join(" · ")}` : ""}` });
   }
   const kopuk = r.kopukBaglantilar.map((b) => `${ad(b.koleksiyon)} ${b.id} · ${b.alan} → ${b.hedef}: böyle bir kayıt yok${b.silinmis ? " (silinmiş numara)" : ""}`);
   const yinelenen = [
@@ -88,12 +90,27 @@ function gruplar(s: AktarimSonucu): Grup[] {
     ...r.kimlikCakismalari.map((c) => `${ad(c.koleksiyon)} ${c.id}: cihaz etiketi atılınca iki numara aynı olacaktı; ${c.yeniler.join(", ")} olarak alındı`),
   ];
   const atlanan = r.atlananlar.map((a) => `${ad(a.koleksiyon)} · ${a.kaynak.sekme}${a.kaynak.satir ? ` satır ${a.kaynak.satir}` : ""}: ${a.neden}`);
-  const bolunmus = (anahtar: string, baslik: string, l: { k: string; satir: string }[]): Grup => {
-    const alt = grupla(l, (x) => x.k, (x) => x.satir);
+  const bolunmus = (anahtar: string, baslik: string, l: { k: string; deger?: string; satir: string }[]): Grup => {
+    const alt: Alt[] = grupla(l, (x) => x.k, (x) => x.satir);
+    for (const a of alt) {
+      const kind = l.filter((x) => x.k === a.baslik);
+      if (kind.some((x) => x.deger !== undefined)) a.degerler = grupla(kind, (x) => x.deger ?? "", (x) => x.satir).map((d) => ({ deger: d.baslik, satirlar: d.satirlar }));
+    }
     return { anahtar, baslik, alt, satirlar: [], toplam: l.length };
   };
   const duz = (anahtar: string, baslik: string, satirlar: string[]): Grup => ({ anahtar, baslik, alt: [], satirlar, toplam: satirlar.length });
-  return [bolunmus("degisiklik", "Düzeltilen değerler", degisiklikler), bolunmus("soru", "Karar bekleyenler", sorular), duz("kopuk", "Kopuk bağlantılar", kopuk), duz("yinelenen", "Yinelenen / çakışan numaralar", yinelenen), duz("atlanan", "Atlanan satırlar", atlanan)];
+  const kismi = r.kismiEslesmeler.map((e) => `${e.ad} → ${e.muvekkil} ${e.muvekkilAdi}: ${e.sayi} satır`);
+  const yazanlar = r.ekipDisiYazanlar.map((y) => `${y.deger}: ${y.sayi}`);
+  const topla = (l: { sayi: number }[]): number => l.reduce((t, x) => t + x.sayi, 0);
+  return [
+    bolunmus("degisiklik", "Düzeltilen değerler", degisiklikler),
+    bolunmus("soru", "Karar bekleyenler", sorular),
+    { ...duz("kismi", "Ada göre bağlanan (onaylayın)", kismi), toplam: topla(r.kismiEslesmeler) },
+    { ...duz("yazan", "Ekip dışı yazan (program, dönüşüm, eski kullanıcı)", yazanlar), toplam: topla(r.ekipDisiYazanlar) },
+    duz("kopuk", "Kopuk bağlantılar", kopuk),
+    duz("yinelenen", "Yinelenen / çakışan numaralar", yinelenen),
+    duz("atlanan", "Atlanan satırlar", atlanan),
+  ];
 }
 
 function Satirlar({ etiket, satirlar }: { etiket: string; satirlar: string[] }) {
@@ -107,6 +124,20 @@ function Satirlar({ etiket, satirlar }: { etiket: string; satirlar: string[] }) 
   );
 }
 
+function DegerGrup({ ust, d }: { ust: string; d: { deger: string; satirlar: string[] } }) {
+  const [acik, setAcik] = useState(false);
+  const kimlik = useId();
+  return (
+    <li className="small">
+      <span>{d.deger || "(boş)"}: {d.satirlar.length} satır</span>{" "}
+      <button type="button" className="btn ghost sm" aria-label={`${acik ? "Gizle" : "Göster"} ${ust}: ${d.deger}`} aria-expanded={acik} aria-controls={kimlik} onClick={() => setAcik((v) => !v)}>
+        {acik ? "Gizle" : "Göster"}
+      </button>
+      {acik ? <div id={kimlik}><Satirlar etiket={`${ust}: ${d.deger}`} satirlar={d.satirlar} /></div> : null}
+    </li>
+  );
+}
+
 function AltGrup({ ust, a }: { ust: string; a: Alt }) {
   const [acik, setAcik] = useState(false);
   const kimlik = useId();
@@ -116,7 +147,17 @@ function AltGrup({ ust, a }: { ust: string; a: Alt }) {
       <button type="button" className="btn ghost sm" aria-label={`${acik ? "Gizle" : "Göster"} ${ust}: ${a.baslik}`} aria-expanded={acik} aria-controls={kimlik} onClick={() => setAcik((v) => !v)}>
         {acik ? "Gizle" : "Göster"}
       </button>
-      {acik ? <div id={kimlik}><Satirlar etiket={`${ust}: ${a.baslik}`} satirlar={a.satirlar} /></div> : null}
+      {acik ? (
+        <div id={kimlik}>
+          {a.degerler ? (
+            <ul className="set-list" aria-label={`${ust}: ${a.baslik}: değerler`}>
+              {a.degerler.map((d) => <DegerGrup key={d.deger} ust={`${ust}: ${a.baslik}`} d={d} />)}
+            </ul>
+          ) : (
+            <Satirlar etiket={`${ust}: ${a.baslik}`} satirlar={a.satirlar} />
+          )}
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -176,6 +217,7 @@ export function AktarimRaporu({ sonuc }: { sonuc: AktarimSonucu }) {
       <ul className="set-list" aria-label="Rapor özeti">
         {gruplar(sonuc).map((g) => <RaporGrubu key={g.anahtar} g={g} />)}
       </ul>
+      <p className="small muted">Bağlı dosyalar: numarayla {sonuc.rapor.bagliOzeti.numara} · mahkeme ve esasla {sonuc.rapor.bagliOzeti.mahkemeEsas} · yalnız esasla {sonuc.rapor.bagliOzeti.esas} · metin olarak kalan {sonuc.rapor.bagliOzeti.metin}.</p>
       <p className="small muted">Biçim çevirileri: {bicim.toplam} (tarih, tutar, Drive bağlantısı gibi yalnız saklama biçimi değişenler; düzeltme sayılmaz{bicim.metin ? ` — ${bicim.metin}` : ""}).</p>
       {sonuc.rapor.okunmayanSekmeler.length > 0 ? <p className="small muted">Aktarılmayan sekme: {sonuc.rapor.okunmayanSekmeler.length} (yıl tabloları ve yardımcı görünümler; veritabanında sorgudan çıkar).</p> : null}
       {sonuc.rapor.bosKoleksiyonlar.length > 0 ? (

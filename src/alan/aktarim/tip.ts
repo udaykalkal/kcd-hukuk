@@ -133,6 +133,16 @@ export interface BosKoleksiyon {
   neden: string;
 }
 
+/** A müvekkil tied to a typed name by a weaker match, for a person to confirm. */
+export interface KismiEslesme {
+  /** The name as typed (after the naming rule). */
+  ad: string;
+  muvekkil: string;
+  muvekkilAdi: string;
+  /** Rows tied this way. */
+  sayi: number;
+}
+
 export interface Rapor {
   /** Records per collection. */
   sayilar: Record<string, number>;
@@ -148,6 +158,12 @@ export interface Rapor {
   /** Fields filled with the sheet's documented default for an empty cell, counted by `koleksiyon.alan`. */
   varsayilanlar: Record<string, number>;
   okunmayanSekmeler: OkunmayanSekme[];
+  /** Names tied to a müvekkil by a whole-word part of its name: marked `muvekkilEslesme: "kismi"` on the record. */
+  kismiEslesmeler: KismiEslesme[];
+  /** Who or what wrote lines but is not on the team (a script, a former user, the owner): each distinct text with its count. Not questions. */
+  ekipDisiYazanlar: { deger: string; sayi: number }[];
+  /** How the related-file descriptions of dosyalar were tied. */
+  bagliOzeti: { numara: number; mahkemeEsas: number; esas: number; metin: number };
   /** A collection of the sheets that came out empty, and why: an empty collection is never silent. */
   bosKoleksiyonlar: BosKoleksiyon[];
   toplam: { degisiklik: number; soru: number; kopukBaglanti: number; yinelenen: number; atlanan: number; kimlikCakismasi: number };

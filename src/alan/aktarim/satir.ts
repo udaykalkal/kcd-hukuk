@@ -27,6 +27,8 @@ export interface SatirBaglami {
   kimlikSon: (token: string) => string;
   /** Folded müvekkil name → the ids that carry it. */
   muvekkilAdlari: ReadonlyMap<string, readonly string[]>;
+  /** The müvekkiller a typed name is a whole-word part of (company tail left out): the weaker match. */
+  muvekkilKismi: (ad: string) => readonly { id: string; ad: string }[];
 }
 
 export interface SatirSonucu {
@@ -116,6 +118,21 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     }
     koy(hedef, liste ? r.deger.split(/\s*[,;/+]\s*/).filter(Boolean) : r.deger);
     if (r.degisti) degisiklik(hedef, metin, r.deger, "sorumlu");
+  };
+
+  /** Provenance: the team member when the rules can place it (a note in brackets is cut off into `<alan>Notu`), otherwise the text as typed in `<alan>Adi`, with no question. */
+  const yazanIsle = (metin: string, hedef: string): void => {
+    const not = /\s*\(([^()]*)\)\s*$/.exec(metin);
+    const ad = not ? metin.slice(0, not.index).trim() : metin.trim();
+    const r = ad === "" ? null : alanYaz("gorev", "sorumlu", ad, yb);
+    if (r && !r.soru) {
+      koy(hedef, r.deger);
+      if (not?.[1]?.trim()) koy(`${hedef}Notu`, not[1].trim());
+      if (r.deger !== metin) degisiklik(hedef, metin, r.deger, "sorumlu");
+      return;
+    }
+    koy(`${hedef}Adi`, metin.trim());
+    b.topla.ekipDisiYazan(metin.trim());
   };
 
   const bagIsle = (metin: string, ozel: Alan & { i: "bag" }, hedef: string, alan: string): void => {
@@ -210,7 +227,7 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
         continue;
       }
       koy("sonGuncelleme", d.zaman);
-      if (d.kim) ekipKisa(d.kim, "sonGuncelleyen", false);
+      if (d.kim) yazanIsle(d.kim, "sonGuncelleyen");
       continue;
     }
 
@@ -239,6 +256,14 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
       case "ekip":
         ekipKisa(o.ham, hedef, false);
         break;
+      case "yazan":
+        yazanIsle(o.ham, hedef);
+        break;
+      case "bagliDosya": {
+        const parcalar = o.ham.split(/[;\n]/).map((p) => p.trim()).filter(Boolean);
+        alanlar.bagliBekleyen = parcalar;
+        break;
+      }
       case "ekipListe":
         ekipKisa(o.ham, hedef, true);
         break;
@@ -353,14 +378,23 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     }
     if (r?.degisti) degisiklik(hedef, o.ham, ad, "taraf");
     const bulunan = b.muvekkilAdlari.get(anahtar(ad)) ?? [];
-    if (bulunan.length === 1) {
+    const kismi = bulunan.length === 0 ? b.muvekkilKismi(ad) : [];
+    if (kismi.length === 1) {
+      const m = kismi[0];
+      koy(bagHedef, tekMi ? m?.id : [m?.id]);
+      baglar.push({ alan: bagHedef, hedefler: [m?.id ?? ""], koleksiyonlar: ["muvekkiller"], kontrol: true });
+      koy(hedef, ad);
+      alanlar.muvekkilEslesme = "kismi";
+      b.topla.kismiEslesme(ad, m?.id ?? "", m?.ad ?? "");
+    } else if (bulunan.length === 1) {
       const m = bulunan[0] ?? "";
       koy(bagHedef, tekMi ? m : [m]);
       baglar.push({ alan: bagHedef, hedefler: [m], koleksiyonlar: ["muvekkiller"], kontrol: true });
       degisiklik(bagHedef, ad, m, "muvekkilAdindan");
     } else {
       koy(hedef, ad);
-      soru(hedef, ad, bulunan.length > 1 ? "Müvekkil numarası yok ve bu ad birden çok müvekkilde var." : "Müvekkil numarası yok ve ad hiçbir müvekkile bağlanamadı.");
+      const adaylar = bulunan.length > 1 ? [...bulunan] : kismi.map((x) => x.id);
+      soru(hedef, ad, adaylar.length > 1 ? `Müvekkil numarası yok ve bu ad birden çok müvekkile uyuyor: ${adaylar.join(", ")}.` : "Müvekkil numarası yok ve ad hiçbir müvekkile bağlanamadı.");
     }
   }
 

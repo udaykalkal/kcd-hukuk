@@ -1,4 +1,4 @@
-import type { AtlananSatir, BosKoleksiyon, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
+import type { AtlananSatir, BosKoleksiyon, KismiEslesme, Degisiklik, KimlikCakismasi, KopukBaglanti, KoleksiyonRaporu, OkunmayanSekme, Rapor, Soru, Yinelenen } from "./tip";
 
 /** Rules that only change how a value is stored: counted, not listed among the corrections. */
 export const BICIM_KURALLARI: readonly string[] = ["tarih", "saat", "para", "sayi", "drive", "kayitNo"];
@@ -41,6 +41,20 @@ export class Toplayici {
   readonly varsayilanlar: Record<string, number> = {};
   readonly okunmayanSekmeler: OkunmayanSekme[] = [];
   readonly bosKoleksiyonlar: BosKoleksiyon[] = [];
+  private readonly kismi = new Map<string, KismiEslesme>();
+  private readonly yazanlar = new Map<string, number>();
+  readonly bagliOzeti = { numara: 0, mahkemeEsas: 0, esas: 0, metin: 0 };
+
+  kismiEslesme(ad: string, muvekkil: string, muvekkilAdi: string): void {
+    const k = `${ad}\u0000${muvekkil}`;
+    const var_ = this.kismi.get(k);
+    if (var_) var_.sayi++;
+    else this.kismi.set(k, { ad, muvekkil, muvekkilAdi, sayi: 1 });
+  }
+
+  ekipDisiYazan(deger: string): void {
+    this.yazanlar.set(deger, (this.yazanlar.get(deger) ?? 0) + 1);
+  }
 
   private kol(ad: string): KoleksiyonRaporu {
     return (this.koleksiyonlar[ad] ??= { sayi: 0, degisiklikler: [], sorular: [] });
@@ -93,6 +107,9 @@ export class Toplayici {
       varsayilanlar: this.varsayilanlar,
       okunmayanSekmeler: this.okunmayanSekmeler,
       bosKoleksiyonlar: this.bosKoleksiyonlar,
+      kismiEslesmeler: [...this.kismi.values()].sort((a, b) => b.sayi - a.sayi || a.ad.localeCompare(b.ad, "tr")),
+      ekipDisiYazanlar: [...this.yazanlar.entries()].map(([deger, sayi]) => ({ deger, sayi })).sort((a, b) => b.sayi - a.sayi || a.deger.localeCompare(b.deger, "tr")),
+      bagliOzeti: this.bagliOzeti,
       toplam: { degisiklik, soru, kopukBaglanti: this.kopukBaglantilar.length, yinelenen: this.yinelenenler.length, atlanan: this.atlananlar.length, kimlikCakismasi: this.kimlikCakismalari.length },
     };
   }
