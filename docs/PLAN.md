@@ -74,6 +74,12 @@ KCD_ADRES points there). OAuth client "KCD aktarici" got the redirect URI `https
 CLEAN-UP WHEN DONE (do all three): (1) `gcloud run services update-traffic kcd-hukuk --remove-tags deneme …`; (2) remove that
 redirect URI in the console; (3) BEFORE THE NEXT REAL DEPLOY the service template carries KCD_ADRES = the test address: deploy with
 `--update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app` (or the live sign-in breaks).
+DATABASE MODE CHECKED on the test revision (25.11, owner signed in): start-up 2 requests, last answer at 0.97 s (Sheets: 14);
+Bugün, Dosyalar, a Dosya page, Mali Gelir, Müvekkiller, Takvim all load from the trial database with the same figures as Sheets mode.
+Nothing was written in this check. FIRST BACKUP RUN: workbook "KCD Yedek 2026-11-25" created in Yedekler with all 88 tabs, then
+Google's per-minute write quota stopped it (429 `kota`), tabs empty; and the writer would never finish it (a same-named workbook
+counts as done). Fix in work on `faz5/yedek-kota` (few requests, retry on 429, a completion marker, complete a partial workbook in
+place — never delete). Then redeploy the test revision and run it again.
 Found while deploying it: the Dockerfile did not copy `yedek.mjs` → the server crashed on start; fixed with a test.
 
 ## Apple look (owner, 25.11.2026, from the phone: "every little component … filters, pop-ups, flows, icons, calendar, buttons, every little thing")
