@@ -117,10 +117,16 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
     if (y.status !== 200) throw new Error("kimlik_yok");
     return y.text();
   };
+  // the identity is asked from the metadata server once and kept until shortly before it expires: the tab store reads
+  // the database on every page request, and two local calls each time would be waste
+  let onbellek = null;
   const kimlik = async () => {
-    const t = JSON.parse(await meta("instance/service-accounts/default/token")).access_token;
+    if (onbellek && onbellek.bitis > saat().getTime()) return onbellek.k;
+    const g = JSON.parse(await meta("instance/service-accounts/default/token"));
     const proje = await meta("project/project-id");
-    return { t, kok: `projects/${proje}/databases/(default)/documents` };
+    const k = { t: g.access_token, kok: `projects/${proje}/databases/(default)/documents` };
+    onbellek = { k, bitis: saat().getTime() + Math.max(0, (Number(g.expires_in) || 300) - 60) * 1000 };
+    return k;
   };
 
   return {
@@ -143,6 +149,16 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
     async aktar(istek) {
       const hata = aktarimHatasi(istek, canliAcik());
       if (hata) return { ok: false, kod: hata };
+      const s = await this.yazdir((kok) => istek.kayitlar.map(({ id, ...alanlar }) => ({ update: { name: `${kok}/ortam/${istek.ortam}/${istek.koleksiyon}/${id}`, fields: alanlarYaz({ ...alanlar, _aktarim: saat().toISOString() }) } })));
+      return s.ok ? { ok: true, yazilan: istek.kayitlar.length, kalan: s.kalan } : s;
+    },
+
+    /**
+     * The one place a commit leaves for Firestore (shared with the tab store): `yap(kok)` returns the writes without the
+     * day's counter; the counter goes up in the same commit by the number of writes (itself one more). A commit refused
+     * by a precondition (`currentDocument`) answers `cakisma` and gives the count back: nothing was written.
+     */
+    async yazdir(yap) {
       sayacYenile();
       let k;
       try {
@@ -152,10 +168,8 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
       }
       // without today's count nothing is written: an unknown count is not treated as zero
       if (!(await sayaciOku(k))) return { ok: false, kod: "db_hata" };
-      if (yazilan + istek.kayitlar.length + 1 > sinir) return { ok: false, kod: "gunluk_sinir", kalan: Math.max(0, sinir - yazilan) };
-      const writes = istek.kayitlar.map(({ id, ...alanlar }) => ({
-        update: { name: `${k.kok}/ortam/${istek.ortam}/${istek.koleksiyon}/${id}`, fields: alanlarYaz({ ...alanlar, _aktarim: saat().toISOString() }) },
-      }));
+      const writes = yap(k.kok);
+      if (yazilan + writes.length + 1 > sinir) return { ok: false, kod: "gunluk_sinir", kalan: Math.max(0, sinir - yazilan) };
       // the counter goes up in the same commit as the records (itself one write)
       writes.push({ transform: { document: kotaYolu(k), fieldTransforms: [{ fieldPath: "yazilan", increment: { integerValue: String(writes.length + 1) } }] } });
       // counted before the call: a request whose answer is lost may still have been written
@@ -166,8 +180,36 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
       } catch {
         return { ok: false, kod: "baglanti_yok" };
       }
-      if (y.status !== 200) return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : y.status === 429 ? "db_kota" : "db_hata", durum: y.status };
-      return { ok: true, yazilan: istek.kayitlar.length, kalan: Math.max(0, sinir - yazilan) };
+      if (y.status !== 200) {
+        const g = await y.json().catch(() => null);
+        const durumAdi = g?.error?.status;
+        if (y.status === 409 || durumAdi === "FAILED_PRECONDITION" || durumAdi === "ABORTED" || durumAdi === "ALREADY_EXISTS") {
+          yazilan -= writes.length; // a refused precondition wrote nothing, and the counter in the database did not move either
+          return { ok: false, kod: "cakisma", durum: y.status };
+        }
+        return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : y.status === 429 ? "db_kota" : "db_hata", durum: y.status };
+      }
+      const g = await y.json().catch(() => null);
+      return { ok: true, yazilan: writes.length - 1, kalan: Math.max(0, sinir - yazilan), sonuclar: Array.isArray(g?.writeResults) ? g.writeResults : [] };
+    },
+
+    /** One GET of a document or a collection of the database (`yol` is relative to the documents root). */
+    async belge(yol) {
+      let k;
+      try {
+        k = await kimlik();
+      } catch {
+        return { ok: false, kod: "db_yok" };
+      }
+      let y;
+      try {
+        y = await getir(`${TABAN}/${k.kok}/${yol}`, { headers: { authorization: `Bearer ${k.t}` } });
+      } catch {
+        return { ok: false, kod: "baglanti_yok" };
+      }
+      if (y.status === 404) return { ok: true, yok: true };
+      if (y.status !== 200) return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : "db_hata", durum: y.status };
+      return { ok: true, belge: await y.json() };
     },
 
     /** How many records each collection of an environment holds (one cheap counting query per collection). */

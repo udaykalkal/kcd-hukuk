@@ -4,11 +4,12 @@
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
 import { createServer } from "node:http";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { inflateRawSync } from "node:zlib";
+import { gzipSync, inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
+import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -636,6 +637,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
   const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
+  // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
+  // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
+  const tabloDepo = tabloDeposu({ kapi: db, getir, jeton: () => erisimAl(), tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
@@ -1223,6 +1227,27 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
 
     // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----
+    // The tab store: the Sheets plug of the page, answered from the database. Any signed-in member reads and writes (as the
+    // Sheets path below allows today); only a yönetici copies a workbook in. A removal is refused inside the store.
+    if (yol.startsWith(`${KOK}/db/tablo/`)) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const yontem = req.method ?? "GET";
+      let govde = {};
+      if (yontem === "POST") {
+        try {
+          govde = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+        } catch {
+          return yanit(res, 400, { kod: "istek_bozuk" });
+        }
+      }
+      const alt = yol.slice(`${KOK}/db/tablo/`.length);
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde });
+      if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
+        return void res.end(gzipSync(JSON.stringify(s.govde)));
+      }
+      return yanit(res, s.durum, s.govde);
+    }
     // The database door. Import and counts are the owner's business: a member cannot write the office's data wholesale.
     if (yol === `${KOK}/db/aktar` || yol === `${KOK}/db/durum` || yol === `${KOK}/db/kayit`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });

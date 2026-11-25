@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
+import { firestoreSahte } from "./firestoreSahte.mjs";
 import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
 
 test("yalnız izinli Google adresleri aktarılır", () => {
@@ -913,5 +914,55 @@ test("veritabanı kapısı: yalnız yönetici, yalnız deneme ortamı; üye ve g
   assert.equal((await fetch(`${a.taban}/aktarici/db/aktar`, { method: "DELETE", headers: h("sahip@example.test") })).status, 405);
   assert.equal((await fetch(`${a.taban}/aktarici/db/sil`, { method: "POST", headers: h("sahip@example.test"), body: "{}" })).status === 200, false);
   assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
+  await a.kapat();
+});
+
+test("tablo deposu yolları: girişsiz 401, üye kopyalayamaz, yönetici kopyalar, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
+  const f = firestoreSahte();
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    giden.push({ adres: s, yontem: init.method ?? "GET" });
+    if (s.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "google-jetonu", expires_in: 3600 }));
+    if (s.startsWith("https://sheets.googleapis.com/")) {
+      const u = new URL(s);
+      if (u.pathname.endsWith("/values:batchGet")) return new Response(JSON.stringify({ valueRanges: [{ range: "x", values: [["no", "AD"], ["D-0001", "Ali"]] }] }));
+      if (u.searchParams.get("includeGridData")) return new Response(JSON.stringify({ sheets: [{ properties: { sheetId: 5, title: "liste" } }] }));
+      return new Response(JSON.stringify({ properties: { title: "Deneme", locale: "tr_TR", timeZone: "Europe/Istanbul" }, sheets: [{ properties: { sheetId: 5, title: "liste", gridProperties: { rowCount: 1000, columnCount: 26 } } }] }));
+    }
+    const y = await f.getir(adres, init);
+    return new Response(await y.text(), { status: y.status });
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const gonder = (yol, kim, govde, ek = {}) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...(kim ? h(kim) : { origin: "http://localhost:0", "content-type": "application/json" }), ...ek }, body: JSON.stringify(govde) });
+  const oku = { ortam: "deneme", dosya: "dosya-1", araliklar: ["'liste'!A1:B2"] };
+  assert.equal((await gonder("oku", null, oku)).status, 401);
+  assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?dosya=dosya-1`)).status, 401);
+  const uyeKopya = await gonder("kopyala", "uye@example.test", { ortam: "deneme", dosya: "dosya-1" });
+  assert.deepEqual([uyeKopya.status, (await uyeKopya.json()).kod], [403, "yonetici_degil"]);
+  assert.equal(giden.some((g) => g.adres.includes("firestore")), false);
+  const kopya = await gonder("kopyala", "sahip@example.test", { ortam: "deneme", dosya: "dosya-1" });
+  assert.equal(kopya.status, 200);
+  assert.deepEqual((await kopya.json()).tablolar.map((t) => [t.ad, t.doluSatir]), [["liste", 2]]);
+  const okunan = await gonder("oku", "uye@example.test", oku);
+  assert.deepEqual([okunan.status, (await okunan.json()).degerler], [200, [[["no", "AD"], ["D-0001", "Ali"]]]]);
+  const yazilan = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
+  assert.equal(yazilan.status, 200);
+  assert.deepEqual((await (await gonder("oku", "uye@example.test", { ...oku, araliklar: ["'liste'!B2"] })).json()).degerler, [[["Veli"]]]);
+  // a request from another site is refused like every other write
+  assert.equal((await gonder("yaz", "uye@example.test", {}, { origin: "https://kotu.example" })).status, 403);
+  // the gerçek ortam stays shut, and nothing that removes is passed
+  assert.equal((await (await gonder("oku", "uye@example.test", { ...oku, ortam: "canli" })).json()).kod, "canli_kapali");
+  const sil = await gonder("duzenle", "sahip@example.test", { ortam: "deneme", dosya: "dosya-1", istekler: [{ deleteDimension: { range: { sheetId: 5 } } }] });
+  assert.deepEqual([sil.status, (await sil.json()).kod], [403, "silme_yasak"]);
+  assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
+  // the start-up read: one answer, compressed when the client accepts it
+  const ofis = await fetch(`${a.taban}/aktarici/db/tablo/ofis`, { method: "POST", headers: { ...h("uye@example.test"), "accept-encoding": "gzip" }, body: JSON.stringify({ ortam: "deneme", dosyalar: ["dosya-1"] }) });
+  assert.equal(ofis.status, 200);
+  const o = await ofis.json();
+  assert.deepEqual(o.dosyalar["dosya-1"].sekmeler[0].degerler, [["no", "AD"], ["D-0001", "Veli"]]);
+  const ayni = await gonder("ofis", "uye@example.test", { ortam: "deneme", dosyalar: ["dosya-1"], surum: o.surum });
+  assert.deepEqual(await ayni.json(), { degismedi: true, surum: o.surum });
   await a.kapat();
 });
