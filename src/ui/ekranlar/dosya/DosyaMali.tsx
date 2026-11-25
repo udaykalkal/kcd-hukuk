@@ -4,8 +4,9 @@ import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
 import { useOturum } from "../../kancalar";
 import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
-const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
 /** One line of the money table: when, what kind, what for, how much (a masraf is a minus, an advance a plus). */
 interface Hareket {

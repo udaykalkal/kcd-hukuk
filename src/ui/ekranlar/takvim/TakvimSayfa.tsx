@@ -22,6 +22,7 @@ import { SonucsuzBildirimi, SonucsuzPenceresi } from "./SonucsuzDurusmalar";
 import { OgeDugmesi } from "./TakvimOge";
 import { OgePenceresi } from "./OgePenceresi";
 import { adresOku, adresYaz, type TakvimDurumu, type TakvimGorunumu } from "./takvimAdres";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
 const GORUNUMLER: readonly { id: TakvimGorunumu; ad: string }[] = [
   { id: "hafta", ad: "Hafta" },
@@ -195,7 +196,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
             {(kapat) => <a role="menuitem" className="mi" href="#ayarlar?g=yonetim" onClick={kapat}>Eski duruşma listesini içe al</a>}
           </AcilirMenu>
         ) : null}
-        <button type="button" className="btn primary" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" />Yeni kayıt</button>
+        <button type="button" className="btn primary" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" />Yeni kayıt</button>
       </div>
 
       <div className="tkv-suzgec">
@@ -264,7 +265,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
             {gunPen.ogeler.map((x) => <OgeDugmesi key={x.id} oge={x} uyarilar={uyarilar.get(x.id) ?? []} onAc={ogeAc} />)}
           </div>
           <div className="tkv-pencere-alt">
-            <button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => yeniOnGun(gunPen.gun)}>Bu güne ekle</button>
+            <button type="button" className="btn" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => yeniOnGun(gunPen.gun)}>Bu güne ekle</button>
           </div>
         </Pencere>
       ) : null}

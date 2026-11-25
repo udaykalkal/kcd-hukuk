@@ -10,8 +10,9 @@ import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
 import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
 import { useKlasoruAc } from "./KlasoruSimdiAc";
 import type { SiraSatiri } from "./siradaki";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
-const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
 /** What "+ Ekle" offers on a dosya: the kinds of the Yeni window that can be tied to a dosya, with this dosya already chosen. */
 const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsilat", "Masraf"] as const;

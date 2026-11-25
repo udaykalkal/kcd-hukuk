@@ -9,6 +9,7 @@ import { useOturum } from "../../kancalar";
 import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
+import { YINELENEN } from "../../app/bosMetin";
 
 /** Rows drawn at first and per "Daha fazla göster": 750 rows stay light without a virtual list. */
 const SAYFA = 100;
@@ -173,7 +174,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
                 <button type="button" className="btn" disabled={hicbiri} onClick={hepsiniTemizle}>Süzgeçleri temizle</button>
               </>
             ) : durum.durum === "salt_okunur" ? (
-              <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
+              <h3>{YINELENEN}</h3>
             ) : (
               <>
                 <h3>Önce tablolara bağlanın</h3>

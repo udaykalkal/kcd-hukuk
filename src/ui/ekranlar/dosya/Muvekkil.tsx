@@ -19,8 +19,9 @@ import { Iletisim } from "./MuvekkilParca";
 import { BelgelerSekmesi, DosyalarSekmesi, IsSekmesi, TakvimSekmesi } from "./MuvekkilSekmeleri";
 import { Serit } from "./MuvekkilSerit";
 import { muvekkilOzeti } from "./MuvekkilVeri";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
-const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
 type Sekme = "genel" | "dosyalar" | "is" | "takvim" | "belgeler" | "mali" | "bilgiler";
 const SEKME_ID: readonly Sekme[] = ["genel", "dosyalar", "is", "takvim", "belgeler", "mali", "bilgiler"];

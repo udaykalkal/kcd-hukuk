@@ -126,7 +126,7 @@ describe("Takvime ekle: the line in the forms", () => {
     fireEvent.change(screen.getByLabelText("Son gün"), { target: { value: "2026-11-25" } });
     expect(screen.getByText("Büronun takvimini yönetici bağlayınca açılır")).toBeTruthy();
     // never ticked but impossible: the box is unticked and cannot be ticked
-    const kutu = screen.getByLabelText("Takvime ekle") as HTMLInputElement;
+    const kutu = screen.getByLabelText("Takvime ekle (kapalı)") as HTMLInputElement;
     expect(kutu.checked).toBe(false);
     expect(kutu.disabled).toBe(true);
   });

@@ -5,8 +5,9 @@ import { useKomut, useOturum } from "../../kancalar";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { klasorAdresi } from "./DriveListesi";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
-const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
+const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
 /** The editable fields: the command's field name, the sheet row's name, the label, and the name the writing rules know it by. */
 const ALANLAR = [
