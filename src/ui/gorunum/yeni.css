@@ -1,0 +1,42 @@
+/* ---- Yeni window: three rows of kinds, the context card, the notice after saving, the sticky footer; the shared money and date fields ---- */
+.yn-sekmeler { display: flex; gap: 2px; padding: 3px; background: var(--raised); border-radius: var(--r-card); margin-bottom: var(--s-3); }
+.yn-sekmeler button { flex: 1; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: var(--fs-14); padding: 7px 0; border-radius: var(--r-sm); cursor: pointer; }
+.yn-sekmeler button.on { background: var(--surface); color: var(--ink); font-weight: var(--w-500); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.yn-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: var(--s-2); margin-bottom: var(--s-3); }
+.yn-kutu { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-14); cursor: pointer; }
+.yn-kutu .ic { color: var(--ink-2); width: 20px; height: 20px; }
+.yn-kutu:hover { background: var(--accent-wash); }
+.yn-kutu.on { background: var(--accent-wash); border-color: var(--accent); color: var(--accent); }
+.yn-kutu.on .ic { color: var(--accent); }
+.yn-ozet { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-card); background: var(--raised); padding: var(--s-3) var(--s-4); }
+.yn-ozet-g { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.yn-ozet-t, .yn-ozet-a { overflow: hidden; text-overflow: ellipsis; }
+.yn-sonuc { position: fixed; left: var(--s-4); bottom: var(--s-4); z-index: 90; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); max-width: min(520px, calc(100vw - 32px)); padding: var(--s-3) var(--s-4); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--shadow-3, 0 8px 24px rgb(0 0 0 / .18)); font-size: var(--fs-13); }
+
+/* the buttons of a form stay at the bottom of the window while its fields scroll */
+.scrim :is(form, .pencere-form) > .btn-row:last-child { position: sticky; bottom: 0; z-index: 2; background: var(--surface); margin-inline: calc(-1 * var(--s-5)); margin-bottom: calc(-1 * var(--s-5)); padding: var(--s-3) var(--s-5); }
+.pencere-a { position: sticky; bottom: 0; }
+
+/* ParaAlani */
+.para-alani { position: relative; display: block; }
+.para-alani .para-girdi { width: 100%; text-align: right; font-variant-numeric: tabular-nums; padding-right: 36px; }
+.para-tl { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: var(--fs-12); color: var(--ink-2); pointer-events: none; }
+
+/* TarihAlani */
+.tarih-alani { position: relative; display: grid; gap: 4px; }
+.tarih-sira { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tarih-girdi { flex: 1 1 120px; min-width: 110px; font-variant-numeric: tabular-nums; }
+.tarih-hata { margin: 0; }
+.tarih-pencere { border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); padding: var(--s-2); width: min(268px, 100%); }
+.tarih-baslik { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-13); font-weight: var(--w-600); margin-bottom: var(--s-1); }
+.tarih-izgara { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.tarih-gun-ad { font-size: var(--fs-12); color: var(--ink-2); }
+.tarih-gun { height: 30px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; }
+.tarih-gun:hover { background: var(--accent-wash); }
+.tarih-gun.bugun { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.tarih-gun.secili { background: var(--accent); color: var(--on-ink); }
+
+/* Ayarlar > Veri */
+.veri-cumle { margin: 0 0 var(--s-2); font-size: var(--fs-16); font-weight: var(--w-500); }
+.veri-teknik { display: grid; gap: var(--s-3); margin-top: var(--s-4); justify-items: start; }
+.veri-teknik > :not(button) { justify-self: stretch; }

@@ -85,7 +85,7 @@ describe("Bugün: görev", () => {
     const pencere = await screen.findByRole("dialog", { name: "Görevi düzenle" });
     const alan = within(pencere).getByLabelText("Ne yapılacak?") as HTMLInputElement;
     expect(alan.value).toBe("Dilekçeyi yaz");
-    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("2026-11-25");
+    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("25.11.2026");
     fireEvent.change(alan, { target: { value: "Cevap dilekçesini yaz" } });
     await act(async () => {
       fireEvent.click(within(pencere).getByRole("button", { name: "Kaydet" }));
@@ -161,7 +161,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("notEkle", { komutId: "n1", dosya: "D-0001", metin: "Müvekkil aradı" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await menudenSec("Müvekkil aradı", "Düzenle");
     const pencere = await screen.findByRole("dialog", { name: "Notu düzenle" });
     const alan = within(pencere).getByLabelText("Not") as HTMLTextAreaElement;
@@ -187,7 +187,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Harç yatır", dosya: "D-0001", son: "2026-11-30" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await menudenSec("Harç yatır", "Kaldır");
     const sor = await screen.findByRole("dialog", { name: "Görevi kaldır" });
     await act(async () => {
@@ -203,7 +203,7 @@ describe("Dosya sayfası: İş sekmesi", () => {
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Harç yatır", dosya: "D-0001", son: "2026-11-30" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     await act(async () => {
       fireEvent.click(await screen.findByRole("checkbox", { name: "Harç yatır tamamlandı" }));
     });
@@ -266,7 +266,7 @@ describe("Dosya sayfası: süre", () => {
     ac(t, "#dosyalar?k=D-0001");
     await menudenSec("Cevap süresi", "Düzenle");
     const pencere = await screen.findByRole("dialog", { name: "Süreyi düzenle" });
-    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("2026-12-17");
+    expect((within(pencere).getByLabelText("Son gün") as HTMLInputElement).value).toBe("17.12.2026");
     fireEvent.change(within(pencere).getByLabelText("Son gün"), { target: { value: "2026-12-18" } });
     const kaydet = within(pencere).getByRole("button", { name: "Kaydet" }) as HTMLButtonElement;
     expect(kaydet.disabled).toBe(true);
@@ -296,7 +296,7 @@ describe("Takvim: duruşma", () => {
       fireEvent.click(await screen.findByRole("menuitem", { name: "Tarihi değiştir" }));
     });
     const tasi = await screen.findByRole("dialog", { name: "Duruşmanın tarihini değiştir" });
-    expect((within(tasi).getByLabelText("Tarih") as HTMLInputElement).value).toBe("2026-12-10");
+    expect((within(tasi).getByLabelText("Tarih") as HTMLInputElement).value).toBe("10.12.2026");
     fireEvent.change(within(tasi).getByLabelText("Tarih"), { target: { value: "2026-12-15" } });
     await act(async () => {
       fireEvent.click(within(tasi).getByRole("button", { name: "Kaydet" }));
@@ -406,7 +406,7 @@ describe("Dosya sayfası: İş sekmesi satırları", () => {
     await t.oturum.komut("notEkle", { komutId: "n1", dosya: "D-0001", metin: "Müvekkil aradı" });
     t.ileri(120_000);
     ac(t, "#dosyalar?k=D-0001");
-    fireEvent.click(await screen.findByRole("tab", { name: "İş" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     const harc = (await screen.findByText("Harç yatır")).closest("li") as HTMLElement;
     expect(harc.textContent).toContain("son gün 20.11.2026 · 3 gün gecikti · AY");
     expect(harc.textContent).not.toMatch(/G-0\d+/);

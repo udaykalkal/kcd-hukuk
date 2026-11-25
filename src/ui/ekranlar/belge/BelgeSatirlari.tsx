@@ -7,6 +7,7 @@ import { dosyaAdresi } from "../dosya/DriveListesi";
 import { belgeIkonu, EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { BelgeDurum, type BelgeDurumu } from "./BelgeDurum";
+import { belgeBasligi, belgeMeta } from "./belgeBaslik";
 import { BelgeKayitPenceresi, type BelgeEylem } from "./BelgeKayitFormlari";
 
 const TON: Record<BelgeSatiri["durum"], Ton> = { Kaydedilmedi: "kum", Taslak: "deniz", Gönderildi: "yaprak" };
@@ -16,7 +17,7 @@ function satirinTaslagi(s: BelgeSatiri, taslaklar: readonly Taslak[]): Taslak | 
   return s.taslakId ? taslaklar.find((t) => t.id === s.taslakId) : taslaklar.find((t) => t.drive?.ad === s.ad);
 }
 
-function durumu(s: BelgeSatiri, t: Taslak | undefined): BelgeDurumu {
+export function satirDurumu(s: BelgeSatiri, t: Taslak | undefined): BelgeDurumu {
   if (s.durum === "Gönderildi") return { tur: "sunuldu", kanal: s.kanal ?? "", tarih: s.gonderim ?? "" };
   if (s.durum === "Taslak") return { tur: "drive", no: s.surum };
   return t?.degisti ? { tur: "kaydedilmedi", degisti: t.degisti } : { tur: "kaydedilmedi" };
@@ -30,7 +31,7 @@ const gun = (neZaman: string): string => neZaman.trim().split(/\s+/)[0] ?? "";
  * at the right the status chip the Belge window shows, who and when, and a menu of what can be done. A row opens the Belge
  * window when the session holds its draft, else the file in Drive. Removing a record never touches the Drive file.
  */
-export function BelgeSatirlari({ satirlar, bugun, taslaklar }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[] }) {
+export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, onSec }: { satirlar: readonly BelgeSatiri[]; bugun: string; taslaklar: readonly Taslak[]; secili?: string | null; onSec?: (s: BelgeSatiri) => void }) {
   const [acik, setAcik] = useState<{ eylem: BelgeEylem; no: string } | null>(null);
   const secili = satirlar.find((s) => acik && s.kayitNo === acik.no);
   return (
@@ -40,24 +41,29 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar }: { satirlar: reado
           const t = satirinTaslagi(s, taslaklar);
           const drive = s.driveId ? dosyaAdresi(s.driveId) : "";
           const pencere = t ? `#belgeler?b=${encodeURIComponent(t.id)}` : "";
+          const kayitli = s.kayitNo !== null;
           const ac = (
             <>
-              <span className="dl2-l1">{s.ad}</span>
-              <span className="dl2-l2"><Ayrik parcalar={[s.dosyaEtiketi, s.muvekkil, s.tur]} /></span>
+              <span className="dl2-l1">{kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}</span>
+              <span className="dl2-l2"><Ayrik parcalar={kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]} /></span>
             </>
           );
+          // a saved paper opens the preview pane inside the program; the Drive file is one button away
+          const onizleme = !pencere && drive && onSec;
           return (
-            <div key={s.kayitNo ?? s.taslakId} className="dl2-satir bl-satir">
+            <div key={s.kayitNo ?? s.taslakId} className={s.kayitNo && s.kayitNo === acikSatir ? "dl2-satir bl-satir bl-secili" : "dl2-satir bl-satir"}>
               <Kutu ton={TON[s.durum]} ikon={belgeIkonu(s.tur)} />
               {pencere ? (
                 <a className="dl2-orta bl-ac" href={pencere}>{ac}</a>
+              ) : onizleme ? (
+                <button type="button" className="dl2-orta bl-ac" aria-pressed={s.kayitNo === acikSatir} onClick={() => onSec(s)}>{ac}</button>
               ) : drive ? (
                 <a className="dl2-orta bl-ac" href={drive} target="_blank" rel="noopener">{ac}</a>
               ) : (
                 <span className="dl2-orta bl-ac">{ac}</span>
               )}
               <span className="dl2-sag">
-                <BelgeDurum d={durumu(s, t)} />
+                <BelgeDurum d={satirDurumu(s, t)} />
                 <Rozet ad={s.kim} />
                 {s.neZaman ? <span className="dl2-ts">{gun(s.neZaman)}</span> : null}
                 <AcilirMenu etiket="⋯" ad={`${s.ad} işlemleri`} sinif="btn ghost icon">

@@ -1,63 +1,95 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
-import { muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { liraMetni } from "../../../cekirdek/para";
+import { birlesmisBul, muvekkilBul, pasifMi, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
+import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { useYeni } from "../../app/yeniBaglam";
-import { Rakam, Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
+import { Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
 import { AcilirMenu } from "../ortak/AcilirMenu";
-import { DosyaBilgiler } from "./DosyaBilgiler";
 import { klasorAdresi } from "./DriveListesi";
 import { NedenFormu } from "./NedenFormu";
 import { BilgilerSekmesi } from "./MuvekkilBilgiler";
+import { GenelSekmesi } from "./MuvekkilGenel";
 import { MaliSekmesi } from "./MuvekkilMali";
+import { donemOku, maliOzetleri, type MuvDonem } from "./MuvekkilMaliVeri";
+import { Iletisim } from "./MuvekkilParca";
 import { BelgelerSekmesi, DosyalarSekmesi, IsSekmesi, TakvimSekmesi } from "./MuvekkilSekmeleri";
+import { Serit } from "./MuvekkilSerit";
 import { muvekkilOzeti } from "./MuvekkilVeri";
 
 const YAZMA_KAPALI = "Önce tablolara bağlanın ve kim olduğunuzu seçin.";
 
-type Sekme = "dosyalar" | "is" | "takvim" | "belgeler" | "mali" | "bilgiler";
-const SEKME_ID: readonly Sekme[] = ["dosyalar", "is", "takvim", "belgeler", "mali", "bilgiler"];
+type Sekme = "genel" | "dosyalar" | "is" | "takvim" | "belgeler" | "mali" | "bilgiler";
+const SEKME_ID: readonly Sekme[] = ["genel", "dosyalar", "is", "takvim", "belgeler", "mali", "bilgiler"];
 
-/** The open tab as the address holds it (`#dosyalar?m=M-0042&s=is`); the first tab is the plain address. */
+/** The open tab as the address holds it (`#dosyalar?m=M-0042&s=is`); the first tab, Genel, is the plain address. */
 const sekmeOku = (hash: string): Sekme => {
   const s = new URLSearchParams(hash.split("?")[1] ?? "").get("s");
-  return SEKME_ID.find((x) => x === s) ?? "dosyalar";
+  return SEKME_ID.find((x) => x === s) ?? "genel";
 };
-const adres = (no: string, s: Sekme): string => `#dosyalar?m=${encodeURIComponent(no)}${s === "dosyalar" ? "" : `&s=${s}`}`;
+/** The address of a tab; the Mali tab also keeps its period (`&d=buYil`). */
+export const muvekkilAdresi = (no: string, s: Sekme, d: MuvDonem): string => `#dosyalar?m=${encodeURIComponent(no)}${s === "genel" ? "" : `&s=${s}`}${s === "mali" ? `&d=${d}` : ""}`;
 
+const YENI_KALEMLER = [["Dosya", "Dosya"], ["Tahsilat", "Tahsilat"], ["Masraf", "Masraf"], ["Görev", "Görev"], ["Not", "Not"]] as const;
 const TUR_ETIKETI: Record<string, string> = { "Gerçek kişi": "Kişi", "Tüzel kişi": "Şirket" };
-const para = (k: number): string => `${liraMetni(k as never)} TL`;
 
 /**
- * A client's page: everything about one müvekkil at once. The header (name, chips, Drive folder, "Yeni", "⋯"), a row of
- * numbers, and tabs for its dosyalar, work, calendar, documents, money and details. The address keeps the open tab.
+ * A client's page: everything about one müvekkil at once. The header (name, chips, next date, contact, Drive folder, "Yeni",
+ * "⋯"), one strip of five cards, and tabs: Genel, Dosyalar, İş, Takvim, Belgeler, Mali, Bilgiler. The address keeps the open tab
+ * and the Mali period. A merged client shows where it went and offers no actions.
  */
 export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara | null; simdi: Date }) {
   const m = muvekkilBul(okuma, no);
+  const birlesmis = m ? null : birlesmisBul(okuma, no);
   const o = useOturum();
   const komut = useKomut();
   const yeni = useYeni();
   const [sekme, setSekme] = useState<Sekme>(() => sekmeOku(location.hash));
+  const [donem, setDonem] = useState<MuvDonem>(() => donemOku(location.hash));
   const [form, setForm] = useState(false);
   const yonetici = useYonetici();
   const [birlestir, setBirlestir] = useState(false);
+  const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
-  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun), [okuma, kayit, gun]);
+  const zaman = zamanIso(simdi);
+  const ozet = useMemo(() => muvekkilOzeti(okuma, kayit, gun, zaman), [okuma, kayit, gun, zaman]);
   const mali = useMemo(() => (o.magaza ? muvekkilMalisi(o.magaza, kayit, gun) : null), [o.magaza, kayit, gun]);
+  const ozetleri = useMemo(() => (mali ? maliOzetleri(mali.girdi, kayit, gun) : null), [mali, kayit, gun]);
   const takim = o.magaza?.baglanti?.ekip;
   const ekip = useMemo(() => (takim ?? []).map((e) => ({ kisa: e.kisa, ad: e.ad })), [takim]);
 
   useEffect(() => {
-    setSekme(sekmeOku(location.hash));
-    const dinle = () => setSekme(sekmeOku(location.hash));
-    window.addEventListener("hashchange", dinle);
-    return () => window.removeEventListener("hashchange", dinle);
+    const oku = () => {
+      setSekme(sekmeOku(location.hash));
+      setDonem(donemOku(location.hash));
+    };
+    oku();
+    window.addEventListener("hashchange", oku);
+    return () => window.removeEventListener("hashchange", oku);
   }, [no]);
+
+  if (birlesmis) {
+    return (
+      <div className="split dosya-split muv-page">
+        <div className="pane grow dosya-main">
+          <div className="dosya-in">
+            <div className="dh">
+              <div className="dh-crumb small muted"><a href="#dosyalar?sekme=M%C3%BCvekkiller">Müvekkiller</a></div>
+              <h2 className="dh-title serif muv-baslik" title={birlesmis.ad}>{birlesmis.ad || no}</h2>
+              <div className="dh-chips"><span className="chip num">{no}</span><span className="dl2-pill dl2-t-pasif">Birleştirildi</span></div>
+            </div>
+            <p className="muv-uyari muv-birlesti" role="status">
+              {birlesmis.hedef ? <>Bu kayıt <a href={`#dosyalar?m=${encodeURIComponent(birlesmis.hedef)}`}>{birlesmis.hedef}</a> ile birleştirildi.</> : "Bu kayıt başka bir kayıtla birleştirildi."} Dosyalar, işler ve mali kayıtlar orada görünür.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!m) {
     return (
@@ -74,6 +106,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const yazabilir = o.magaza !== null && o.profil !== null;
   const pasif = pasifMi(m.durum ?? "");
   const sekmeler: SekmeTanimi[] = [
+    { id: "genel", ad: "Genel" },
     { id: "dosyalar", ad: "Dosyalar", sayi: ozet.dosyalar.length },
     { id: "is", ad: "İş", sayi: ozet.gorevler.filter((g) => !/^(tamam|yapıld|iptal)/i.test(g.durum.trim().toLocaleLowerCase("tr"))).length },
     { id: "takvim", ad: "Takvim", sayi: ozet.takvim.length },
@@ -82,32 +115,30 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
     { id: "bilgiler", ad: "Bilgiler" },
   ];
   // a tab the address names but the page does not offer (Mali without the gelir file) falls back to the first
-  const acik: Sekme = sekmeler.some((s) => s.id === sekme) ? sekme : "dosyalar";
-  const sec = (id: string) => {
+  const acik: Sekme = sekmeler.some((s) => s.id === sekme) ? sekme : "genel";
+  const sec = (id: string, d: MuvDonem = donem) => {
     const s = id as Sekme;
     setSekme(s);
-    history.replaceState(null, "", adres(no, s));
+    history.replaceState(null, "", muvekkilAdresi(no, s, d));
   };
-  const siradaki = ozet.takvim[0];
-  const bilgiler = [
-    {
-      baslik: "İletişim",
-      alanlar: [
-        { etiket: "Telefon", deger: m.telefon ?? "", alan: "telefon", sinif: "num" },
-        { etiket: "E-posta", deger: m.eposta ?? "", alan: "eposta" },
-      ],
-    },
-    {
-      baslik: "Kayıt",
-      alanlar: [
-        { etiket: "Sorumlu", deger: m.sorumlu ?? "", alan: "sorumlu" },
-        { etiket: "Büro", deger: m.buro ?? "", alan: "buro" },
-        { etiket: "Drive", deger: m.drive ?? "", baglanti: true },
-      ],
-    },
-  ];
-  // the Bilgiler tab says all of it, so the panel is not drawn beside it
-  const panelVar = acik !== "bilgiler" && bilgiler.some((b) => b.alanlar.some((a) => a.deger.trim() !== ""));
+  const donemSec = (d: MuvDonem) => {
+    setDonem(d);
+    history.replaceState(null, "", muvekkilAdresi(no, "mali", d));
+  };
+  // arrow keys, Home and End walk the tabs
+  const oklar = (e: KeyboardEvent) => {
+    const i = sekmeler.findIndex((s) => s.id === acik);
+    const git = e.key === "ArrowRight" ? (i + 1) % sekmeler.length : e.key === "ArrowLeft" ? (i - 1 + sekmeler.length) % sekmeler.length : e.key === "Home" ? 0 : e.key === "End" ? sekmeler.length - 1 : -1;
+    if (git < 0 || !(e.target as HTMLElement).closest('[role="tab"]')) return;
+    e.preventDefault();
+    sec(sekmeler[git]?.id ?? "genel");
+    requestAnimationFrame(() => sekmeKutusu.current?.querySelectorAll<HTMLElement>('[role="tab"]')[git]?.focus());
+  };
+  const bekleyen = ozet.takvim.find((x) => x.bekliyor);
+  const siradaki = ozet.takvim.find((x) => !x.bekliyor);
+  const yeniKalem = ([kalem, ad]: readonly [string, string], kapat: () => void) => (
+    <button key={kalem} type="button" role="menuitem" className="mi" onClick={() => { kapat(); yeni.ac(kalem, { muvekkil: kayit }); }}>{ad}</button>
+  );
 
   return (
     <div className="split dosya-split muv-page">
@@ -129,7 +160,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           <div className="dh-row">
             <div className="dh">
               <div className="dh-crumb small muted"><a href="#dosyalar?sekme=M%C3%BCvekkiller">Müvekkiller</a></div>
-              <h2 className="dh-title serif">{m.ad}</h2>
+              <h2 className="dh-title serif muv-baslik" title={m.ad}>{m.ad}</h2>
               <div className="dh-chips">
                 <span className="chip num">{kayit}</span>
                 {m.tur ? <span className="chip">{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
@@ -137,11 +168,19 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {m.sorumlu ? <span className="chip">{m.sorumlu}</span> : null}
                 {m.buro ? <span className="chip">{m.buro}</span> : null}
               </div>
-              {siradaki ? <p className={`dy-siradaki dl2-s-${siradaki.ton}`}>Sıradaki: {siradaki.zaman} {siradaki.ne} · {siradaki.dosya}</p> : null}
+              {bekleyen ? <p className="dy-siradaki muv-siradaki dl2-s-bekliyor">{bekleyen.ne} · {bekleyen.zaman} · {bekleyen.dosya}</p> : null}
+              {siradaki ? (
+                <p className={`dy-siradaki muv-siradaki dl2-s-${siradaki.ton}`}>
+                  <a href={`#dosyalar?k=${encodeURIComponent(siradaki.dosya)}`}>Sıradaki: {siradaki.zaman} {siradaki.ne} · {siradaki.dosya}</a>
+                </p>
+              ) : null}
+              <Iletisim telefon={m.telefon ?? ""} eposta={m.eposta ?? ""} />
             </div>
             <div className="dh-tools">
-              {m.drive ? <a className="btn" href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Klasörü Drive’da aç</a> : null}
-              <button type="button" className="btn primary" aria-label="Bu müvekkile yeni kayıt" disabled={!yazabilir} title={yazabilir ? "Bu müvekkil için yeni kayıt" : YAZMA_KAPALI} onClick={() => yeni.ac("", { muvekkil: kayit })}>Yeni</button>
+              <AcilirMenu etiket="Yeni" ad="Bu müvekkile yeni kayıt" sinif="btn primary" devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })}>
+                {(kapat) => <>{YENI_KALEMLER.map((k) => yeniKalem(k, kapat))}</>}
+              </AcilirMenu>
+              {m.drive ? <a className="btn" href={klasorAdresi(m.drive)} target="_blank" rel="noopener">Drive klasörü</a> : null}
               <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
                 {(kapat) => (
                   <>
@@ -156,31 +195,21 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
               </AcilirMenu>
             </div>
           </div>
-          <div className="ayar-rakamlar muv-rakamlar" role="group" aria-label="Özet">
-            <Rakam sayi={ozet.acikDosya} ad="Açık dosya" />
-            <Rakam sayi={ozet.yaklasanDurusma} ad="Yaklaşan duruşma" />
-            <Rakam sayi={ozet.acikGorev} ad="Açık görev" />
-            <Rakam sayi={ozet.acikSure} ad="Açık süre" />
-            {mali ? <Rakam sayi={para(mali.tahsilEdilen)} ad="Tahsil edilen" /> : null}
-            {mali ? <Rakam sayi={para(mali.bekleyen)} ad="Bekleyen" /> : null}
+          <Serit ozet={ozet} mali={ozetleri} masraf={mali?.masraf != null} onSec={(id) => sec(id)} />
+          <div ref={sekmeKutusu} onKeyDown={oklar}>
+            <Sekmeler etiket="Müvekkil sekmeleri" sekmeler={sekmeler} secili={acik} onSec={(id) => sec(id)} />
           </div>
-          <Sekmeler etiket="Müvekkil sekmeleri" sekmeler={sekmeler} secili={acik} onSec={sec} />
           <div className="tab-body" role="tabpanel">
+            {acik === "genel" ? <GenelSekmesi ozet={ozet} ekip={ekip} mali={mali} ozetleri={ozetleri} simdi={simdi} onSekme={(id) => sec(id)} /> : null}
             {acik === "dosyalar" ? <DosyalarSekmesi ozet={ozet} ekip={ekip} simdi={simdi} /> : null}
             {acik === "is" ? <IsSekmesi ozet={ozet} muvekkil={kayit} simdi={simdi} /> : null}
             {acik === "takvim" ? <TakvimSekmesi ozet={ozet} simdi={simdi} /> : null}
             {acik === "belgeler" ? <BelgelerSekmesi ozet={ozet} muvekkil={kayit} drive={m.drive ?? ""} simdi={simdi} /> : null}
-            {acik === "mali" && mali ? <MaliSekmesi mali={mali} ad={m.ad ?? ""} /> : null}
+            {acik === "mali" && mali ? <MaliSekmesi mali={mali} no={kayit} ad={m.ad ?? ""} donem={donem} onDonem={donemSec} yazabilir={yazabilir} bugun={gun} /> : null}
             {acik === "bilgiler" ? <BilgilerSekmesi m={m} no={kayit} /> : null}
           </div>
         </div>
       </div>
-      {panelVar ? (
-        <aside className="dock insp panel dy-yan" aria-label="Müvekkil paneli">
-          <div className="panel-h"><h3 className="insp-t">Bilgiler</h3></div>
-          <DosyaBilgiler no={kayit} bolumler={bilgiler} />
-        </aside>
-      ) : null}
     </div>
   );
 }

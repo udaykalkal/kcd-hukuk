@@ -1,0 +1,36 @@
+/* ---------- BUGÜN: the card row, the compact overdue list, the sub-groups of today ---------- */
+/* one row of equal cards; a card with no value is not drawn, so the count of cards sets the columns */
+.bg-kartlar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); margin-bottom: var(--s-4); }
+.bg-kartlar-1 { grid-template-columns: minmax(0, 1fr); }
+.bg-kartlar-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bg-kartlar-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.bg-kart { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 12px 16px; background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card); color: var(--ink); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--t-fast); }
+.bg-kart:hover { border-color: var(--line-strong); text-decoration: none; }
+.bg-k-sayi { display: flex; align-items: baseline; gap: var(--s-2); max-width: 100%; white-space: nowrap; }
+.bg-kart .n { font-size: var(--fs-26); font-weight: var(--w-600); line-height: 1.15; }
+.bg-k-birim { font-size: var(--fs-14); color: var(--ink-2); }
+.bg-k-alt { max-width: 100%; font-size: var(--fs-13); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-kart.bad .n { color: var(--bad); }
+@media (max-width: 899px) {
+  .bg-kartlar, .bg-kartlar-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .bg-kartlar-1 { grid-template-columns: minmax(0, 1fr); }
+  .bg-kart { padding: 10px 12px; }
+  .bg-kart .n { font-size: var(--fs-20); }
+}
+
+/* Geciken: a compact list with a Kiremit edge on the left; the fill is pink only on a süre's own row */
+.bg-geciken { border-left: 4px solid var(--bad); }
+.bg-geciken .card-h { padding-bottom: 0; }
+.bg-geciken .card-t { color: var(--bad); }
+.bg-row.bg-ince { grid-template-columns: 92px minmax(0, 1fr) auto; padding-block: 6px; }
+.bg-row.bg-sure-acil { background: var(--bad-wash); }
+.bg-row.bg-sure-acil.bg-link:hover { background: var(--bad-wash); }
+@media (max-width: 599px) {
+  .bg-row.bg-ince { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .bg-ince .bg-main { grid-column: 1 / -1; grid-row: 1; padding-left: 0; }
+  .bg-ince .bg-tur { grid-column: 1; grid-row: 2; }
+  .bg-ince .bg-end { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
+}
+
+/* today: "Sonuç bekleniyor" in amber, "Sırada" after it; with nothing after, one muted line */
+.bg-alt-baslik.bg-sakin { color: var(--ink-3); font-weight: var(--w-400); }

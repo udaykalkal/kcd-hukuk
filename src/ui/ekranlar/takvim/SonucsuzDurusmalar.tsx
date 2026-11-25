@@ -1,0 +1,57 @@
+import { useState } from "react";
+import { durusmaBasligi, sonucsuzMetni, taraflarMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "../../../alan/takvim/sorgular";
+import { Pencere, SayfaliListe } from "../../ds";
+
+/** "24 Kas 10:00 · Ank. 5. İş · D-0001": the day, hour, short court and dosya number; the year only for another year than this one. */
+const baslikMetni = (x: SonucsuzDurusma, buYil: string): string => durusmaBasligi({ gun: x.gun, saat: x.saat, mahkeme: x.mahkeme, dosyaNo: x.dosyaNo }, buYil);
+
+/** One line under the header: how many hearings still wait for their result, and "Göster". */
+export function SonucsuzBildirimi({ sonuc, onGoster }: { sonuc: SonucsuzSonuc; onGoster: () => void }) {
+  const n = sonuc.yeni.length;
+  if (n === 0 && sonuc.eski.length === 0) return null;
+  return (
+    <div className="tkv-bildirim" role="status" aria-label="Sonuç bekleyen duruşmalar">
+      <span className="tkv-uyari" aria-hidden="true">!</span>
+      <span>{n > 0 ? `${n.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor` : `Bir yıldan eski ${sonuc.eski.length.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor`}</span>
+      <span aria-hidden="true">·</span>
+      <button type="button" className="btn link" onClick={onGoster}>Göster</button>
+    </div>
+  );
+}
+
+/** The list behind the notice: search, 20 a page, newest first, each line with the button that opens the result form. */
+export function SonucsuzPenceresi({ sonuc, yazabilir, buYil, onSonuc, onKapat }: { sonuc: SonucsuzSonuc; yazabilir: boolean; buYil: string; onSonuc: (kayitNo: string) => void; onKapat: () => void }) {
+  const [eskiDahil, setEskiDahil] = useState(sonuc.yeni.length === 0);
+  const liste = eskiDahil ? [...sonuc.yeni, ...sonuc.eski] : sonuc.yeni;
+  return (
+    <Pencere baslik="Sonuç bekleyen duruşmalar" boyut="genis" onKapat={onKapat}>
+      {sonuc.eski.length > 0 ? (
+        <p className="small">
+          Bir yıldan eski: {sonuc.eski.length.toLocaleString("tr-TR")}{" "}
+          <button type="button" className="btn link" aria-pressed={eskiDahil} onClick={() => setEskiDahil((a) => !a)}>{eskiDahil ? "Listeden çıkar" : "Listeye ekle"}</button>
+        </p>
+      ) : null}
+      <SayfaliListe<SonucsuzDurusma>
+        etiket="Sonuç bekleyen duruşmalar"
+        ogeler={liste}
+        metin={sonucsuzMetni}
+        sayfaBoyu={20}
+        bos="Sonuç bekleyen duruşma yok."
+        satirlar={(sayfa) => (
+          <ul className="rows tkv-sonucsuz">
+            {sayfa.map((x) => (
+              <li key={x.kayitNo} className="row">
+                <span className="main">
+                  <span className="t">{baslikMetni(x, buYil)}</span>
+                  <span className="s">{[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}</span>
+                </span>
+                <span className="small muted tkv-sorumlu">{x.sorumlu}</span>
+                <button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      />
+    </Pencere>
+  );
+}

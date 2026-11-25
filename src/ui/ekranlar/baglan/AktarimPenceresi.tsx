@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { AktarimKonumu } from "../../../servis/aktarim";
-import { Pencere, Sekmeler } from "../../ds";
+import { Pencere, Sekmeler, TarihAlani } from "../../ds";
 import { ad, CiftSekmesi, DenetimSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, EslesmemisSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
 import type { AktarimDurumu } from "./useAktarim";
 
@@ -114,7 +114,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
         <div className="ayar-gun">
           <div>
             <label className="small" htmlFor={`${kimlik}-gun`}>Devir günü</label>
-            <input id={`${kimlik}-gun`} className="input" type="date" value={d.devirGunu} onChange={(e) => d.setDevirGunu(e.target.value)} />
+            <TarihAlani id={`${kimlik}-gun`} deger={d.devirGunu} onDegis={d.setDevirGunu} />
           </div>
           <button type="button" className="btn primary" disabled={yaziyor || d.devirGunu === ""} onClick={d.onizle}>Önizle</button>
         </div>

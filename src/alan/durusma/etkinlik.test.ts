@@ -21,7 +21,7 @@ describe("istenenEtkinlik", () => {
       saatDilimi: "Europe/Istanbul",
       aciklama: "KCD\nD-0118 · D-0118\nKCD-ID: E-0501-k2/m-durusma",
       katilimcilar: ["ay@kcd.test"],
-      renk: "11",
+      renk: "10",
       isaret: "KCD-ID: E-0501-k2/m-durusma",
     });
   });

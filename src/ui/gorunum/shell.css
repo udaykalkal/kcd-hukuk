@@ -6,7 +6,7 @@
 .rail { width: var(--rail-w); flex: none; display: flex; flex-direction: column; gap: var(--s-1); padding: 14px 10px 10px; min-width: 0; overflow: hidden; }
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 32px; padding: 0 2px 0 8px; margin-bottom: 6px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: -.01em; flex: 1; white-space: nowrap; overflow: hidden; color: var(--ink); display: flex; align-items: center; gap: 8px; }
-.brand .mark { width: 22px; height: 22px; border-radius: var(--r-ctl); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: var(--fs-11); font-weight: var(--w-600); flex: none; letter-spacing: 0; }
+.brand .mark { width: 22px; height: 22px; border-radius: var(--r-ctl); background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: var(--fs-12); font-weight: var(--w-600); flex: none; letter-spacing: 0; }
 .rail-search { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 10px; border-radius: var(--r-ctl); border: var(--hair) solid var(--line); background: var(--surface); color: var(--ink-3); width: 100%; text-align: left; margin-bottom: 8px; }
 .rail-search:hover { border-color: var(--line-strong); color: var(--ink-2); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
@@ -23,14 +23,15 @@
 .profile:hover { background: var(--hover); }
 .profile .who { min-width: 0; flex: 1; display: grid; }
 .profile .who b { font-weight: var(--w-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.profile .who span { font-size: var(--fs-12); color: var(--ink-3); white-space: nowrap; }
-.proto-tag { font-size: var(--fs-11); color: var(--ink-3); padding: 0 10px 2px; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-.proto-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid var(--ink-3); flex: none; }
+.profile .who span { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; }
+.av-sync { position: relative; display: inline-flex; flex: none; }
+/* the quiet sync state (U16): a dot by the profile; the top-bar chip appears only when something waits or failed */
+.sync-dot { position: absolute; right: -2px; bottom: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 2px var(--canvas); }
 .rail-handle { align-self: stretch; }
 
 /* collapsed rail */
 .app.rail-min .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
-.app.rail-min .rail .lbl, .app.rail-min .brand-name, .app.rail-min .rail .kbd, .app.rail-min .profile .who, .app.rail-min .proto-tag, .app.rail-min .nav .badge { display: none; }
+.app.rail-min .rail .lbl, .app.rail-min .brand-name, .app.rail-min .rail .kbd, .app.rail-min .profile .who, .app.rail-min .nav .badge { display: none; }
 .app.rail-min .rail-top { flex-direction: column; height: auto; gap: 8px; padding: 0; }
 .app.rail-min .brand { flex: none; }
 .app.rail-min .rail-search, .app.rail-min .nav a { justify-content: center; padding: 0; width: 40px; }
@@ -46,7 +47,7 @@
 .topbar h1 a.crumb { color: var(--ink-2); }
 .topbar .tb-r { display: flex; align-items: center; gap: var(--s-2); flex: none; }
 .topbar .phone-only { display: none; }
-.banner { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-6); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-12); border-bottom: var(--hair) solid var(--line); flex: none; }
+.banner { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-6); background: var(--warn-wash); color: var(--ink); font-size: var(--fs-13); border-bottom: var(--hair) solid var(--line); flex: none; }
 .banner .ic { color: var(--warn); }
 .banner .grow { flex: 1; min-width: 0; }
 .view { flex: 1; min-height: 0; overflow: auto; position: relative; }
@@ -72,7 +73,7 @@
 
 @media (max-width: 899px) {
   .rail { width: var(--rail-w-min) !important; padding-left: 8px; padding-right: 8px; }
-  .rail .lbl, .rail .brand-name, .rail .kbd, .profile .who, .proto-tag, .nav .badge, .rail-collapse, .rail-handle { display: none !important; }
+  .rail .lbl, .rail .brand-name, .rail .kbd, .profile .who, .nav .badge, .rail-collapse, .rail-handle { display: none !important; }
   .rail-top { flex-direction: column; height: auto; gap: 8px; padding: 0; }
   .brand { flex: none; }
   .rail-search, .nav a { justify-content: center; padding: 0 !important; width: 40px; }
@@ -93,16 +94,16 @@
   .view { padding-bottom: 72px; }
   .view.fill { padding-bottom: 64px; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(6, 1fr); align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 64px;
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: stretch; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; height: 64px;
     background: var(--surface); border-top: var(--hair) solid var(--line); padding: 4px 4px max(4px, env(safe-area-inset-bottom));
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-2); font-size: var(--fs-11); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
-  .tabbar a[aria-current="page"] { color: var(--ink); background: var(--hover); }
-  .tabbar a .ic { width: 20px; height: 20px; }
+  .tabbar a, .tabbar .tab-daha { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--ink-2); font-size: var(--fs-12); font-weight: var(--w-500); text-decoration: none; border-radius: var(--r-ctl); min-height: var(--h-touch); position: relative; }
+  .tabbar .tab-daha { border: 0; background: none; }
+  .tabbar a[aria-current="page"], .tabbar .tab-daha[aria-current="page"] { color: var(--accent); background: var(--accent-wash); }
+  .tabbar a .ic, .tabbar .tab-daha .ic { width: 20px; height: 20px; }
   .tabbar .fab-slot { display: flex; align-items: center; justify-content: center; }
-  .tabbar .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; box-shadow: var(--shadow-overlay); margin-top: -18px; }
+  .tabbar .fab { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 0; padding: 0; display: grid; place-items: center; box-shadow: var(--shadow-overlay); margin-top: -18px; }
   .tabbar .fab .ic { width: 22px; height: 22px; }
-  .tabbar .fab[aria-current="page"] { outline: 3px solid var(--accent-wash); }
   .tabbar .dot-badge { display: block; top: 6px; right: calc(50% - 16px); }
   .sheet { top: 0; right: 0; bottom: 0; width: 100vw !important; border-radius: 0; border: 0; }
   .sheet > .splitter { display: none; }
@@ -115,9 +116,15 @@
 }
 .logo { flex: none; display: block; border-radius: 22%; }
 
-/* "Yeni" is on every screen at every width: on a phone it is a round plus in the top bar (it used to be hidden there,
-   so nothing could be added from a phone) */
+/* "Yeni" on the desktop is the one primary button in the top bar. On a phone the centre "+" of the bar replaces it (U17). */
 @media (max-width: 599px) {
-  .topbar .yeni-dugme { width: 36px; height: 36px; padding: 0; border-radius: 50%; justify-content: center; background: var(--accent); border-color: var(--accent); color: var(--on-ink); flex: none; }
-  .topbar .yeni-dugme .yeni-yazi { display: none; }
+  .topbar .yeni-dugme { display: none; }
 }
+
+/* the phone's "Daha" sheet: a small list above the bar */
+.daha-ortu { align-items: end; padding: 0 0 72px; background: var(--scrim); z-index: 60; }
+.daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; border-radius: var(--r-card); background: var(--surface); border: var(--hair) solid var(--line); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
+.daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 12px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
+.daha-sayfa .mi:hover { background: var(--hover); text-decoration: none; }
+.daha-sayfa .mi[aria-current="page"] { background: var(--accent-wash); color: var(--accent); }
+@media (min-width: 600px) { .daha-ortu { display: none; } }

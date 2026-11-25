@@ -121,7 +121,6 @@ export function IctihatArama({
   hata = "",
   karar = "pencere",
   eylemler,
-  kaynakBolumu = true,
 }: {
   plug: IctihatPlug;
   kaynaklar: KaynakDurumu[] | null;
@@ -129,8 +128,6 @@ export function IctihatArama({
   hata?: string;
   karar?: "pencere" | "yan";
   eylemler?: (k: KararBilgisi) => ReactNode;
-  /** True where the page has its own "Kaynaklar (yönetici)" section the empty state may point to. */
-  kaynakBolumu?: boolean;
 }) {
   const adlar = new Map((kaynaklar ?? []).map((x) => [x.kaynak, x.ad] as const));
   const [q, setQ] = useState("");
@@ -227,7 +224,7 @@ export function IctihatArama({
           </>
         )
       ) : kaynaklar && hazirlar.length === 0 ? (
-        <p className="ic-bos">{kaynakBolumu ? "Henüz aranabilir kaynak yok. Aramak için en az bir kaynağın indirilmesi gerekir; bu, aşağıdaki \"Kaynaklar (yönetici)\" bölümünden yapılır." : "Henüz aranabilir kaynak yok. Aramak için en az bir kaynağın indirilmesi gerekir; bunu yönetici Hukuk › İçtihat sayfasından yapar."}</p>
+        <p className="ic-bos">Henüz aranabilir kaynak yok. Yönetici bir kaynak hazırladığında arama burada açılır.</p>
       ) : hazirlar.length > 0 ? (
         <p className="ic-bos">Henüz arama yapmadınız. Konu kelimelerini yazıp Ara'ya basın.</p>
       ) : null}
@@ -249,13 +246,9 @@ export function IctihatArama({
             <input className="input ic-yil" aria-label="En geç yıl" placeholder="En geç yıl" inputMode="numeric" value={yilSon} onChange={(e) => setYilSon(e.target.value)} />
           </div>
           <div className="ic-cipler" role="group" aria-label="Aranacak kaynaklar">
-            {(kaynaklar ?? []).map((k) => {
-              if (k.hazir) {
-                const acikMi = secili.length === 0 || secili.includes(k.kaynak);
-                return <button key={k.kaynak} type="button" className={`chip toggle lg${acikMi ? " accent" : ""}`} aria-pressed={acikMi} onClick={() => cipDegistir(k.kaynak)}>{k.ad}</button>;
-              }
-              const hazirlaniyor = k.is.durum === "iniyor" || k.is.durum === "indeksleniyor";
-              return <button key={k.kaynak} type="button" className="chip lg" disabled>{k.ad}{hazirlaniyor ? ` · hazırlanıyor ${k.is.dosya ?? 0}/${k.is.toplam ?? "?"}` : " · hazır değil"}</button>;
+            {hazirlar.map((k) => {
+              const acikMi = secili.length === 0 || secili.includes(k.kaynak);
+              return <button key={k.kaynak} type="button" className={`chip toggle lg${acikMi ? " accent" : ""}`} aria-pressed={acikMi} onClick={() => cipDegistir(k.kaynak)}>{k.ad}</button>;
             })}
           </div>
           <p className="small muted ic-yardim">Aramaya müvekkil adı ya da kimlik bilgisi yazmayın; konu kelimeleri yeter. "Tırnak içi" ifade aynen aranır; kelime ekleri hoşgörülür.</p>
@@ -291,7 +284,7 @@ export function IctihatPenceresi({ plug, onKapat, eylemler }: { plug: IctihatPlu
   return (
     <Pencere baslik="İçtihat" ikon="ictihat" onKapat={onKapat} boyut="genis">
       <div className="ia-pencere">
-        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} karar="yan" kaynakBolumu={false} {...(eylemler ? { eylemler } : {})} />
+        <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} karar="yan" {...(eylemler ? { eylemler } : {})} />
       </div>
     </Pencere>
   );

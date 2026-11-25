@@ -1,5 +1,6 @@
 export { cokluAd, kisiAdi, sirketAdi, sirketMi, tarafAdi, taraflar, turkceBaglami } from "./ad";
 export { esasNo, mahkemeAdi } from "./mahkeme";
+export { gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";
 export { konu, isMetni } from "./metin";
 export { eposta, kayitNo, listeDegeri, sorumluKisa, telefon } from "./kisa";
 export type { EkipUyesi } from "./kisa";

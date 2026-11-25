@@ -1,0 +1,61 @@
+/* Hukuk: Hesapla index and calculator pages, Süre hesabı, Resmî tablolar rows. Built from the shared tokens only. */
+
+.hk-indeks { display: grid; gap: var(--s-6); }
+.hk-grup { display: grid; gap: var(--s-2); }
+.hk-grup-ad { margin: 0; font-size: var(--fs-14); font-weight: var(--w-600); color: var(--ink); }
+.hk-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-3); }
+.hk-kart {
+  display: grid; gap: var(--s-1); align-content: start; text-align: left;
+  padding: var(--s-3) var(--s-4); min-height: 72px;
+  background: var(--surface); border: var(--hair) solid var(--line); border-radius: var(--r-card);
+  font: inherit; color: var(--ink); cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+}
+.hk-kart:hover { border-color: var(--ink-3); background: var(--raised); }
+.hk-kart:focus-visible { outline: none; box-shadow: var(--focus); }
+.hk-kart-ad { font-weight: var(--w-600); }
+.hk-yakinda { margin: 0; }
+
+.hk-sayfa { display: grid; gap: var(--s-4); }
+.hk-ust { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-3); }
+.hk-baslik { margin: 0; font-size: var(--fs-20); font-weight: var(--w-600); }
+
+.hk-tablolar { display: grid; gap: var(--s-1); }
+.hk-tablo { margin: 0; }
+.hk-tablo-eksik {
+  padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl);
+  background: var(--warn-wash); color: var(--warn);
+}
+.hk-tablo-eksik .btn.link { color: var(--warn); text-decoration: underline; text-underline-offset: 2px; margin-left: var(--s-1); }
+
+/* inputs on the left, the worked result on the right; one column from 599 px down, inputs first */
+.hk-iki { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+@media (max-width: 599px) { .hk-iki { grid-template-columns: minmax(0, 1fr); } }
+
+.hk-buyuk { margin: 0; font-size: var(--fs-26); font-weight: var(--w-600); line-height: var(--lh-tight); white-space: nowrap; }
+.hk-ikinci-ad { margin: var(--s-3) 0 0; }
+.hk-adimlar { margin: var(--s-4) 0; padding-left: var(--s-5); display: grid; gap: var(--s-1); }
+.hk-adimlar li { overflow-wrap: anywhere; }
+.hk-bos { margin: 0; }
+.hk-eylem { margin-top: var(--s-4); flex-wrap: wrap; }
+.hk-gun { display: flex; gap: var(--s-2); align-items: center; }
+.hk-gun .input { flex: 1 1 auto; min-width: 0; }
+.hk-secenek { display: grid; gap: var(--s-2); }
+
+/* Resmî tablolar: one row per table */
+.hk-tablo-liste { display: grid; margin-top: var(--s-3); border-top: var(--hair) solid var(--line); }
+.hk-trow {
+  display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4);
+  align-items: center; padding: var(--s-3) 0; border-bottom: var(--hair) solid var(--line);
+}
+.hk-tdeger { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); min-width: 0; }
+.hk-tfig .num { white-space: nowrap; }
+.hk-uyari { color: var(--warn); }
+.hk-teylem { display: flex; flex-wrap: wrap; gap: var(--s-1); justify-content: flex-end; }
+.hk-tdetay { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 899px) {
+  .hk-trow { grid-template-columns: minmax(0, 1fr); }
+  .hk-teylem { justify-content: flex-start; }
+}
+
+.ic-ust-d { display: inline-flex; gap: var(--s-1); margin-left: auto; }

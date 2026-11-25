@@ -13,6 +13,7 @@ import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj } from "../belge/sohbetDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
+import { aktarilanBelge } from "./belgeAktar";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
 
 type Rapor = NonNullable<AsistanIstegi["rapor"]>;
@@ -26,6 +27,12 @@ const ISLER: readonly (readonly [AsistanIs, string])[] = [
   ["eposta", "Müvekkile e-posta taslağı"],
   ["takvim", "Tarih ve süreleri çıkar"],
 ];
+/** Jobs with no card of their own: reached from two small buttons under the cards. */
+const EK_ISLER: readonly (readonly [AsistanIs, string])[] = [
+  ["rapor", "Rapor hazırla"],
+  ["arastir", "Belgelerde ara"],
+];
+const isAdi = (k: AsistanIs): string => ISLER.find(([x]) => x === k)?.[1] ?? k;
 const RAPORLAR: readonly Rapor[] = ["Durum", "İnceleme", "Karşılaştır", "Kronoloji"];
 /** The jobs whose answer is a paper the lawyer may open as a draft. */
 const BELGE_ISLERI: readonly AsistanIs[] = ["yaz", "rapor", "eposta"];
@@ -109,7 +116,6 @@ export function AsistanKonusma({
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
   const [ekler, setEkler] = useState<Readonly<Record<number, Ek>>>({});
-  const [hizliAcik, setHizliAcik] = useState<boolean | null>(null);
   const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
@@ -123,6 +129,15 @@ export function AsistanKonusma({
       : giris === "claude"
         ? "Model, Claude sayfasının hesabı. Dosya sorusu gizlilik kapısından geçince gider."
         : "Anahtar bu bilgisayarda. Dosya ve belge, gizlilik kapısı kurulunca gider.";
+
+  // "Asistan'a ver" from another screen: the document joins the ticked ones, once
+  useEffect(() => {
+    if (dosya) return;
+    const b = aktarilanBelge();
+    if (b) setBelgeler((l) => (l.some((x) => x.id === b.id) ? l : [...l, b]));
+    // only when the page opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // after a quick action the cursor goes to the end of the sentence put in the box
   useEffect(() => {
@@ -247,14 +262,9 @@ export function AsistanKonusma({
     </>
   );
 
-  const secenekler = modelli ? (
+  // the job is chosen by a card (or one of the two small buttons) and shows as a chip in the composer; free typing is "Sor"
+  const secenekler = modelli && (is === "rapor" || (belgeli && is === "yaz")) ? (
     <div className="as2-secenek">
-      <span className="as2-etiket">İş</span>
-      <select className="input" aria-label="İş" value={is} disabled={gonderiliyor} onChange={(e) => setIs(e.target.value as AsistanIs)}>
-        {ISLER.map(([k, ad]) => (
-          <option key={k} value={k}>{ad}</option>
-        ))}
-      </select>
       {is === "rapor" ? (
         <>
         <span className="as2-etiket">Tür</span>
@@ -269,9 +279,23 @@ export function AsistanKonusma({
     </div>
   ) : null;
 
+  const ekIsler = modelli ? (
+    <p className="as3-diger">
+      <span className="muted">Ayrıca:</span>
+      {EK_ISLER.map(([k, ad]) => (
+        <button key={k} type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => { setIs(k); setOdak((n) => n + 1); }}>{ad}</button>
+      ))}
+    </p>
+  ) : null;
+
+  const isSecili: boolean = is !== "cevap";
+  const sablonSecili: boolean = (is as AsistanIs) === "yaz" && sablon !== null;
   const cipler =
-    modelli && ((belgeli && (belgeler.length > 0 || (is === "yaz" && sablon))) || kararlar.length > 0) ? (
+    modelli && (isSecili || (belgeli && (belgeler.length > 0 || sablonSecili)) || kararlar.length > 0) ? (
       <div className="as2-cipler">
+        {isSecili ? (
+          <span className="chip">{isAdi(is)}<button type="button" className="as2-x" aria-label={`İşi kaldır: ${isAdi(is)}`} disabled={gonderiliyor} onClick={() => setIs("cevap")}>×</button></span>
+        ) : null}
         {belgeli && is === "yaz" && sablon ? (
           <span className="chip">Şablon: {sablon.ad}<button type="button" className="as2-x" aria-label={`Şablonu kaldır: ${sablon.ad}`} onClick={() => setSablon(null)}>×</button></span>
         ) : null}
@@ -324,29 +348,18 @@ export function AsistanKonusma({
       );
     }
     const basladi = mesaj.length > 0 || gonderiliyor;
-    const hizli = hizliAcik ?? !basladi;
     const bel = belgeAcik ?? !basladi;
     return (
       <>
       <div className="ag-kok">
-        <div className="ag-ust">
-          <div className="ag-arac">{modelli ? <ModelSecici dar /> : null}<span className="as3-ust-bos" />{yeniDugme}</div>
-          <button type="button" className="ag-tog" aria-expanded={hizli} onClick={() => setHizliAcik(!hizli)}>
-            <Ikon ad={hizli ? "chevD" : "chevR"} sm />Hızlı işler
-          </button>
-          {hizli ? (
-            <div className="ag-hizli">
-              {HIZLI.map((h) => (
-                <button key={h.ad} type="button" className="btn sm" disabled={gonderiliyor} onClick={() => hizliIs(h)}>{h.ad}</button>
-              ))}
-            </div>
-          ) : null}
+        <div className={basladi ? "ag-ust" : "ag-ust ag-ust-genis"}>
+          <div className="ag-arac">{modelli ? <ModelSecici satir /> : null}<span className="as3-ust-bos" />{yeniDugme}</div>
           {belgeli ? (
             <>
               <button type="button" className="ag-tog" aria-expanded={bel} onClick={() => setBelgeAcik(!bel)}>
                 <Ikon ad={bel ? "chevD" : "chevR"} sm />{bel ? `Dosya belgeleri (${belgeler.length} seçili)` : `Belgeler (${belgeler.length})`}
               </button>
-              {bel ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo}secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
+              {bel ? <DosyaBelgeleri klasor={dosya.klasor} dosya={dosya.kayitNo} secili={belgeler} onDegis={setBelgeler} onBaska={() => setSecici("belge")} kapali={gonderiliyor} /> : null}
             </>
           ) : null}
         </div>
@@ -354,6 +367,14 @@ export function AsistanKonusma({
           {mesaj.length > 0 || gonderiliyor ? <div className="card-b">{mesajlar()}{akanKutu}</div> : null}
         </div>
         <div className="ag-alt">
+          <div className="ag-hizli" role="group" aria-label="Hızlı işler">
+            {HIZLI.map((h) => (
+              <button key={h.ad} type="button" className="btn sm" disabled={gonderiliyor} onClick={() => hizliIs(h)}>{h.ad}</button>
+            ))}
+            {EK_ISLER.map(([k, ad]) => (
+              <button key={k} type="button" className="btn sm ghost" disabled={gonderiliyor} onClick={() => { setIs(k); setOdak((n) => n + 1); }}>{ad}</button>
+            ))}
+          </div>
           {secenekler}
           {cipler}
           <div className="composer">
@@ -396,6 +417,7 @@ export function AsistanKonusma({
                 </button>
               ))}
             </div>
+            {ekIsler}
           </div>
         ) : (
           <div className="card-b">

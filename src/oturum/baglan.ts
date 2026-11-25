@@ -96,6 +96,19 @@ async function havuz<T>(isler: readonly (() => Promise<T>)[], en: number): Promi
 
 const yerelDogru = (b: DosyaBilgi): boolean => (b.locale === undefined || b.locale === "tr_TR") && (b.saatDilimi === undefined || b.saatDilimi === "Europe/Istanbul");
 
+/** One tab from its cells (heading row first, from sheet row 1): the records and findings of its kind, and the raw cells. */
+export function tabloKur(rol: string, s: SekmeBaglama, baslik: string, grid: Deger[][]): TabloIcerik {
+  const tanim = turTanimiAl(rol, s.tur);
+  if (!tanim) return { sekme: s, baslik, okuma: null, ham: grid, hata: null };
+  const okuma = kayitlariOku(grid, tanim.alanlar, {
+    baslikSatiri: s.baslikSatiri,
+    veriBaslangici: s.veriBaslangici,
+    tekil: tanim.tekil,
+    ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}),
+  });
+  return { sekme: s, baslik, okuma, ham: grid, hata: null };
+}
+
 export async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Promise<{ dosya: DosyaIcerik; sorunlar: Magaza["sorunlar"] }> {
   const t = b.tablolar[rol];
   const bos = (hata: HataKodu | null, localeSorunu = false): DosyaIcerik => ({ rol, id: t?.id ?? "", tablolar: [], hata, localeSorunu });
@@ -118,16 +131,9 @@ export async function dosyaOku(sheets: SheetsPlug, b: Baglanti, rol: string): Pr
   const tablolar: TabloIcerik[] = bulunan.map((x) => {
     if (x.baslik === null) return { sekme: x.s, baslik: null, okuma: null, ham: null, hata: "sekme_yok" as const };
     const grid = oku?.ok ? (oku.deger[okunacak.findIndex((o) => o.s === x.s)] ?? []) : [];
-    const tanim = turTanimiAl(rol, x.s.tur);
-    if (!tanim) return { sekme: x.s, baslik: x.baslik, okuma: null, ham: grid, hata: null };
-    const okuma = kayitlariOku(grid, tanim.alanlar, {
-      baslikSatiri: x.s.baslikSatiri,
-      veriBaslangici: x.s.veriBaslangici,
-      tekil: tanim.tekil,
-      ...(tanim.bilesik ? { bilesik: tanim.bilesik } : {}),
-    });
-    for (const sorun of okuma.sorunlar) sorunlar.push({ rol, tablo: x.s.ad, sorun });
-    return { sekme: x.s, baslik: x.baslik, okuma, ham: grid, hata: null };
+    const t = tabloKur(rol, x.s, x.baslik, grid);
+    for (const sorun of t.okuma?.sorunlar ?? []) sorunlar.push({ rol, tablo: x.s.ad, sorun });
+    return t;
   });
   return { dosya: { rol, id: t.id, tablolar, hata: null, localeSorunu: false }, sorunlar };
 }

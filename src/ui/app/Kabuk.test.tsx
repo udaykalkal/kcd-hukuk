@@ -44,7 +44,10 @@ describe("shell reads only through the session", () => {
     await act(async () => {
       await o.baglan();
     });
-    await waitFor(() => expect(screen.getAllByText("Tablolar okundu").length).toBeGreaterThan(0));
+    // all is fine: no chip in the top bar, only the quiet dot by the profile with the hour in its tooltip (U16)
+    expect(await screen.findByRole("img", { name: /^Tablolar okundu · \d\d:\d\d$/ })).toBeTruthy();
+    expect(screen.queryByText("Tablolar okundu")).toBeNull();
+    expect(screen.queryByText("Bağlı değil")).toBeNull();
     expect(document.body.textContent).toContain("D-0001");
     expect(document.body.textContent).not.toContain("D-0002");
     await act(async () => {
@@ -63,5 +66,50 @@ describe("shell reads only through the session", () => {
     const kutu = screen.getByLabelText("Bağlantı dosyası bağlantısı");
     expect(within(kutu.closest("section") as HTMLElement).getByRole("button", { name: "Seç" })).toBeTruthy();
     fireEvent.change(kutu, { target: { value: "" } });
+  });
+});
+
+describe("phone bar and profile (U16, U17)", () => {
+  it("has five items: Bugün, Dosyalar, a centre +, Takvim, Daha; no Asistan circle", () => {
+    ac(oturum());
+    const bar = within(screen.getByRole("navigation", { name: "Sekmeler" }));
+    const adlar = [...bar.getAllByRole("link"), ...bar.getAllByRole("button")].map((e) => e.textContent || e.getAttribute("aria-label"));
+    expect(adlar).toHaveLength(5);
+    expect([...adlar].sort()).toEqual(["Bugün", "Daha", "Dosyalar", "Takvim", "Yeni"]);
+    expect(bar.getByRole("button", { name: "Yeni" })).toBeTruthy();
+    expect(bar.queryByRole("link", { name: "Asistan" })).toBeNull();
+  });
+
+  it("the centre + opens the Yeni window", async () => {
+    ac(oturum());
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Sekmeler" })).getByRole("button", { name: "Yeni" }));
+    expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
+  });
+
+  it("Daha opens a sheet with Müvekkiller, Mali, Belgeler, Hukuk, Asistan and Ayarlar", () => {
+    ac(oturum());
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Sekmeler" })).getByRole("button", { name: "Daha" }));
+    const sayfa = within(screen.getByRole("dialog", { name: "Daha" }));
+    expect(sayfa.getAllByRole("link").map((a) => a.textContent)).toEqual(["Müvekkiller", "Mali", "Belgeler", "Hukuk", "Asistan", "Ayarlar"]);
+    fireEvent.click(sayfa.getByRole("link", { name: "Mali" }));
+    expect(screen.queryByRole("dialog", { name: "Daha" })).toBeNull();
+  });
+
+  it("the desktop Yeni is the one primary button", () => {
+    ac(oturum());
+    const dugme = document.querySelector(".topbar .yeni-dugme") as HTMLElement;
+    expect(dugme.className).toContain("primary");
+  });
+
+  it("shows the person's initials, name and office in the rail, and a waiting chip only when something waits", async () => {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t.oturum);
+    const profil = await waitFor(() => { const p = document.querySelector<HTMLElement>(".profile"); if (!p) throw new Error("profile button missing"); return p; });
+    expect(profil.querySelector(".av")?.textContent).toMatch(/^[A-ZÇĞİÖŞÜ]{1,2}$/);
+    expect(within(profil).queryByText("Ayarlar ve profil")).toBeNull();
+    expect(document.querySelector(".topbar .chip.sync")).toBeNull();
   });
 });

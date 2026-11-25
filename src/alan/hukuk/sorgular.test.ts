@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emsalListesi, emsalOku, gundemIlgili, type EmsalSatir } from "./sorgular";
+import { emsalListesi, emsalOku, gundemIlgili, gundemSirala, type EmsalSatir } from "./sorgular";
 
 const DOSYALAR = [
   { kayitNo: "D-0118", konu: "Kira alacağı", tur: "dava", durum: "Derdest" },
@@ -15,6 +15,23 @@ describe("gundemIlgili", () => {
     expect(gundemIlgili({ konular: [] }, DOSYALAR)).toEqual([]);
     expect(gundemIlgili({ konular: ["icra"] }, DOSYALAR)).toEqual(["D-0120"]);
     expect(gundemIlgili({ konular: ["kira"] }, [DOSYALAR[2]!])).toEqual([]);
+  });
+});
+
+describe("gundemSirala", () => {
+  const m = (id: string, baslik: string, bolum: "Yargı" | "Yürütme ve idare" = "Yürütme ve idare") => ({ id, baslik, bolum });
+  const gun = [
+    m("a", "Üniversitesi Önlisans ve Lisans Eğitim-Öğretim Yönetmeliği"),
+    m("b", "Hukuk Muhakemeleri Kanununda Değişiklik Yapılmasına Dair Kanun"),
+    m("c", "Anayasa Mahkemesinin 2025/12 Esas Sayılı Kararı", "Yargı"),
+    m("d", "İcra ve İflas Kanunu Uygulama Tebliği"),
+  ];
+  it("court decisions first, then the laws the office works with; everything else is not relevant", () => {
+    expect(gundemSirala(gun).map((x) => [x.madde.id, x.ilgili])).toEqual([["c", true], ["b", true], ["d", true], ["a", false]]);
+  });
+  it("nothing matching gives no relevant item", () => {
+    expect(gundemSirala([gun[0]!]).some((x) => x.ilgili)).toBe(false);
+    expect(gundemSirala([])).toEqual([]);
   });
 });
 
