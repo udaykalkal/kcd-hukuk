@@ -145,6 +145,13 @@ describe("baglantiCoz: findings that do not stop binding", () => {
     expect(r.ok && r.deger.ayarlar.otomatikKilit).toBe(15);
   });
 
+  it("every key the program writes into AYARLAR is a known setting", () => {
+    const a = kopya();
+    a["AYARLAR"]?.push(["birlesmeyenCiftler", '["M-0081|M-0249"]'], ["eslesmeReddedilen", '["aps|M-0081"]']);
+    const r = coz(a);
+    expect(r.ok && r.sorunlar).toEqual([]);
+  });
+
   it("skips a team row without a short name and a number floor that is not a number", () => {
     const a = kopya();
     a["EKİP"]?.push(["", "", "Adı var kısa adı yok", "", "", "", "", ""]);

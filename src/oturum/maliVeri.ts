@@ -8,6 +8,7 @@ import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
 import { otomatikMuvekkil } from "./eslesmemisVeri";
+import { muvekkilCozucu } from "./gecerliVeri";
 import { maliGirdisi } from "./maliPano";
 
 const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
@@ -27,7 +28,8 @@ const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar
 
 /** What the gelir queries read, from the Gelir file as this session holds it. A tab that is not read gives no rows. */
 export function gelirVeriKur(m: Magaza): GelirVeri {
-  const no = (tur: "tahsilat" | "anlasma", k: OkunanKayit): string => bag(k, "muvekkilNo") || (otomatikMuvekkil(m, tur, k.kayitNo)?.muvekkilNo ?? "");
+  const coz = muvekkilCozucu(m);
+  const no = (tur: "tahsilat" | "anlasma", k: OkunanKayit): string => coz(bag(k, "muvekkilNo") || (otomatikMuvekkil(m, tur, k.kayitNo)?.muvekkilNo ?? ""));
   return {
     anlasmalar: tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: no("anlasma", k), muvekkil: ham(k, "muvekkil"), dosya: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: para(k, "tutar"), durum: ham(k, "durum") })),
     taksitler: tablo(m, "gelir", TUR.taksit).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: para(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") })),
@@ -43,9 +45,12 @@ export function masrafVeriKur(m: Magaza): MasrafVeri | null {
   if (!d || !t?.okuma) return null;
   const adlar = new Map(tablo(m, "muvekkil", TUR.muvekkil).map((k) => [kayitAnahtari(k.kayitNo), ham(k, "ad")] as const));
   // a row without a number is read under the müvekkil the program decided for it (the same decision as the Eşleşmemiş list)
+  // and a number of a merged müvekkil under the record it went into (the live ledger is not rewritten by the merge)
+  const coz = muvekkilCozucu(m);
   const kayitlar = t.okuma.kayitlar.map((k) => {
     const o = bag(k, "muvekkilNo").trim() === "" ? otomatikMuvekkil(m, "masraf", k.kayitNo) : undefined;
-    return o ? { ...k, alanlar: { ...k.alanlar, muvekkilNo: { ham: o.muvekkilNo, deger: [o.muvekkilNo], ok: true } } } : k;
+    const no = coz(o ? o.muvekkilNo : bag(k, "muvekkilNo").trim());
+    return no !== "" && no !== bag(k, "muvekkilNo").trim() ? { ...k, alanlar: { ...k.alanlar, muvekkilNo: { ham: no, deger: [no], ok: true } } } : k;
   });
   return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
 }

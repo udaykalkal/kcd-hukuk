@@ -1,3 +1,4 @@
+import { gecerliCozucu } from "../muvekkil/gecerli";
 import { muvekkilleriOku } from "./endeks";
 import { satirTutari } from "./eslesmemis";
 import { kelimeIndeksiKur, kismiIndeksiKur } from "./eslesme";
@@ -19,6 +20,12 @@ const TURLER: readonly Tur[] = [
   { kol: "masraflar", alan: "muvekkil", tek: true },
 ];
 
+/** The pairs a person rejected ("Yanlış — ayır", the AYARLAR key `eslesmeReddedilen`): the program-side list and the import read the same key. */
+const reddedilenAyari = (g: AktarimGirdisi): string[] => {
+  const d = g.baglanti.ayarlar.eslesmeReddedilen;
+  return Array.isArray(d) ? d.filter((x): x is string => typeof x === "string") : [];
+};
+
 const baglariOku = (r: Kayit, t: Tur): string[] => (t.tek ? (typeof r[t.alan] === "string" ? [r[t.alan] as string] : []) : Array.isArray(r[t.alan]) ? (r[t.alan] as string[]) : []);
 const baglaYaz = (r: Kayit, t: Tur, id: string): void => {
   r[t.alan] = t.tek ? id : [id];
@@ -31,11 +38,13 @@ const baglaYaz = (r: Kayit, t: Tur, id: string): void => {
  * created and no suggestion is applied. Then every other kind gets `muvekkiller` from its dosya or its text.
  */
 export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topla: Toplayici): void {
-  void g;
   const muvekkiller = (k.muvekkiller ??= []);
   const dosyalar = k.dosyalar ?? [];
   const dosyaIdx = new Map(dosyalar.map((d) => [d.id, d]));
   const dosyaMuv = (id: unknown): string[] => (typeof id === "string" ? ((dosyaIdx.get(id)?.muvekkiller as string[] | undefined) ?? []) : []);
+  // a number of a merged müvekkil is tied to the record it went into
+  const yazi = (x: unknown): string => (typeof x === "string" ? x : "");
+  const coz = gecerliCozucu(muvekkiller.map((m) => ({ kayitNo: m.id, durum: yazi(m.durum), not: yazi(m.not) })));
   const kismiAra = kismiIndeksiKur(muvekkiller);
   const kelimeAra = kelimeIndeksiKur(muvekkiller);
 
@@ -65,7 +74,15 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
   const bekleyen: { r: Kayit; etiket: string; t: Tur }[] = [];
   for (const t of TURLER) {
     for (const r of k[t.kol] ?? []) {
-      const mevcut = baglariOku(r, t);
+      const mevcutHam = baglariOku(r, t);
+      const mevcut = [...new Set(mevcutHam.map(coz))];
+      const birlesen = mevcut.length > 0 && mevcut.some((n, i) => n !== mevcutHam[i]);
+      if (birlesen) {
+        r[t.alan] = t.tek ? (mevcut[0] ?? "") : mevcut;
+        r.muvekkilEslesme = "birlesen";
+        r.eslesme = { yol: "birlesen", neden: `${mevcutHam.filter((n) => !mevcut.includes(n)).join(", ")} birleştirilmiş; ${mevcut.join(", ")} altında`, otomatik: false };
+        continue;
+      }
       const etiket = typeof r.muvekkilEtiketi === "string" ? r.muvekkilEtiketi : "";
       const dosyadan = t.kol === "dosyalar" ? [] : dosyaMuv(r.dosya);
       if (mevcut.length > 0) {
@@ -91,7 +108,7 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
     if (t.kol === "dosyalar") tarafKur();
   }
   // the rows the program ties by itself: money rows whose typed name is unambiguous (docs/VERITABANI.md §8.2d); the rest get a suggestion
-  const kesin = kesinBaglamKur(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", digerAdlar: [...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string"), aktif: !/^(pasif|silindi|emekli|birle[sş]tirildi)/i.test(typeof m.durum === "string" ? m.durum.trim() : "") })), ciftBaglantisi(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" }))));
+  const kesin = kesinBaglamKur(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", digerAdlar: [...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string"), aktif: !/^(pasif|silindi|emekli|birle[sş]tirildi)/i.test(typeof m.durum === "string" ? m.durum.trim() : "") })), ciftBaglantisi(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" }))), reddedilenAyari(g));
   for (const { r, etiket, t } of bekleyen) {
     if (t.kol === "dosyalar" || etiket === "") continue;
     const kes = kesinEslesme(etiket, kesin);

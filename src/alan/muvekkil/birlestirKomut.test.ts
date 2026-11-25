@@ -60,9 +60,31 @@ describe("muvekkilleriBirlestir: references", () => {
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0300").farkliKisiler).toEqual(["M-0249", "M-0081"]);
   });
 
-  it("the live masraf ledger is not written: the merge is refused when the going client has rows there", () => {
-    const ctx = kur({ masrafKapali: true, digerReferanslar: [{ ...ref(TUR.masraf, "X-0001", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }] });
-    expect(kod(muvekkilleriBirlestir(ctx, gir))).toBe("canli_defter");
+  it("the live masraf ledger is not written: its rows stay, are counted in the summary and are read under the surviving record", () => {
+    const ctx = kur({ masrafKapali: true, digerReferanslar: [{ ...ref(TUR.masraf, "X-0001", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }, { ...ref(TUR.masraf, "X-0002", "M-0249", "APS Ltd. Şti.", "muvekkilNo", SEKME.masraf), dosya: "fMasraf" }] });
+    const r = plan(muvekkilleriBirlestir(ctx, gir));
+    expect(r.plan.adimlar.some((a) => a.tur === "yaz" && (a.ref.kayitNo === "X-0001" || a.ref.kayitNo === "X-0002"))).toBe(false);
+    expect(r.uyarilar).toEqual([{ kod: "masraf_yerinde_kalir", p: { n: "2", kayitNo: "M-0081" } }]);
+    expect(r.etkinlik).toContain("Masraf defterindeki 2 satır yerinde kalır; program onları M-0081 altında sayar.");
+    expect(hucreler(r.plan, SEKME.muvekkil, "M-0249").durum).toEqual(["Aktif", "Birleştirildi"]);
+  });
+});
+
+describe("muvekkilleriBirlestir: hearings", () => {
+  const E = (kayit: string, tarih: string, ek: Satir = {}): Satir => ({ kayit, dosya: "D-0201", tarih, saat: "10:00", davaci: "APS Ltd. Şti.", davali: "Deneme Ltd", ...ek });
+  it("the going name on open and future hearings of its dosyalar becomes the staying name; past hearings and the archive stay", () => {
+    const ctx = kur({
+      durusma: [E("E-0001-k1", "03.12.2026"), E("E-0002-k1", "01.06.2026"), E("E-0003-k1", "04.12.2026", { davaci: "Deneme Ltd", davali: "aps ltd. şti." }), E("E-0004-k1", "05.12.2026", { dosya: "D-0999", davaci: "APS Ltd. Şti." }), E("E-0005-k1", "06.12.2026", { davaci: "Başka Kişi" })],
+      biten: [E("E-0006-k1", "01.01.2026")],
+    });
+    const r = plan(muvekkilleriBirlestir(ctx, gir));
+    expect(hucreler(r.plan, SEKME.durusma, "E-0001-k1")).toEqual({ davaci: ["APS Ltd. Şti.", "APS"] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0003-k1")).toEqual({ davali: ["aps ltd. şti.", "APS"] });
+    expect(hucreler(r.plan, SEKME.durusma, "E-0002-k1")).toEqual({});
+    expect(hucreler(r.plan, SEKME.durusma, "E-0004-k1")).toEqual({});
+    expect(hucreler(r.plan, SEKME.durusma, "E-0005-k1")).toEqual({});
+    expect(r.plan.adimlar.some((a) => a.tur === "yaz" && a.ref.kayitNo === "E-0006-k1")).toBe(false);
+    expect(r.plan.kirli.map((k) => k.kayitNo).sort()).toEqual(["E-0001-k1", "E-0003-k1"]);
   });
 });
 

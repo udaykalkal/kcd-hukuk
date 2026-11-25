@@ -50,6 +50,25 @@ describe("ayarYaz", () => {
   });
 });
 
+describe("ayarYaz: the lists that only grow are merged with what the sheet holds", () => {
+  const liste = (anahtar: string, deger: string[]) => ({ ayar: [{ anahtar, deger: JSON.stringify(deger) }] });
+  it("a pair another person added meanwhile is kept: the written list is the union, the sheet's order first", () => {
+    const r = ayarYaz(g(liste("birlesmeyenCiftler", ["M-0001|M-0002"])), { komutId: "k", anahtar: "birlesmeyenCiftler", deger: JSON.stringify(["M-0003|M-0004"]) });
+    expect(deger(r)).toEqual(["M-0001|M-0002", "M-0003|M-0004"]);
+    expect(deger(ayarYaz(g(liste("eslesmeReddedilen", ["aps|M-0001"])), { komutId: "k", anahtar: "eslesmeReddedilen", deger: JSON.stringify(["borsan|M-0002", "aps|M-0001"]) }))).toEqual(["aps|M-0001", "borsan|M-0002"]);
+  });
+  it("a pair that is already in the sheet changes nothing", () => {
+    expect(kod(ayarYaz(g(liste("birlesmeyenCiftler", ["M-0001|M-0002", "M-0003|M-0004"])), { komutId: "k", anahtar: "birlesmeyenCiftler", deger: JSON.stringify(["M-0003|M-0004"]) })).kod).toBe("degisiklik_yok");
+  });
+  it("'cikar' is the one way to take an entry out (Geri al): it goes, while a pair someone else added meanwhile stays", () => {
+    const r = ayarYaz(g(liste("eslesmeReddedilen", ["aps|M-0001", "borsan|M-0003"])), { komutId: "k", anahtar: "eslesmeReddedilen", deger: "[]", cikar: ["borsan|M-0003"] });
+    expect(deger(r)).toEqual(["aps|M-0001"]);
+  });
+  it("a key that is not such a list is replaced as before", () => {
+    expect(deger(ayarYaz(g({ ayar: [{ anahtar: "uslupOrnekleri", deger: '["a"]' }] }), { komutId: "k", anahtar: "uslupOrnekleri", deger: '["b"]' }))).toEqual(["b"]);
+  });
+});
+
 describe("ekipEkle, ekipDuzenle", () => {
   it("E1: a new person, active, with no PIN", () => {
     expect(eklenen(plan(ekipEkle(g(), { komutId: "k", kisaAd: "MK", ad: "Meriç Korkmaz", rol: "Stajyer", buro: "KCD", eposta: "m@ornek.test" })).plan, SEKME.ekip)?.degerler).toEqual({ kisa: "MK", ad: "Meriç Korkmaz", aktif: "E", rol: "Stajyer", buro: "KCD", eposta: "m@ornek.test" });

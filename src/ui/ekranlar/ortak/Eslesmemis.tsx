@@ -152,7 +152,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
   const setCalisan = (calisan: EslesmemisCalisma["calisan"]) => calismaYaz({ calisan });
   const setSon = (son: EslesmemisCalisma["son"]) => calismaYaz({ son });
   const setBilgi = (bilgi: string) => calismaYaz({ bilgi });
-  const [ayrilan, setAyrilan] = useState<{ ad: string; onceki: string[] } | null>(null);
+  const [ayrilan, setAyrilan] = useState<{ ad: string; onceki: string[]; anahtar: string } | null>(null);
   const yaz = yazabilir ?? o.profil !== null;
 
   const turler = useMemo(() => TURLER.filter((t) => s?.turler[t] && (!yalniz || t === yalniz)), [s, yalniz]);
@@ -222,14 +222,14 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     const anahtar = redAnahtari(x.g.etiket, x.g.muvekkilNo);
     const son0 = o.islem.al().magaza;
     const yazildi = y !== null && y.yanit.durum !== "reddedildi" && son0 !== null && reddedilenler(son0).includes(anahtar);
-    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : x.g.etiket, onceki });
+    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : x.g.etiket, onceki, anahtar });
     else if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
   }
 
   /** "Geri al" after "Yanlış — ayır": the pair is taken out of the rejected list again, so the program may tie it by itself. */
   async function ayirmayiGeriAl(): Promise<void> {
     if (!ayrilan) return;
-    const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki) });
+    const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki), cikar: [ayrilan.anahtar] });
     if (y && y.yanit.durum !== "reddedildi") {
       setAyrilan(null);
       setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: satırlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");

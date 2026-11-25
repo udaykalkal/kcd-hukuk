@@ -17,7 +17,8 @@ import type { DrivePlug } from "../google/drive";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
 import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
-import { ayarYamasi, dokunulanlariYenile, komutKos, type KomutYaniti } from "./komutKos";
+import { kararKos } from "./karar";
+import { ayarYamasi, dokunulanlariYenile, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
 import { duzenGirdileri } from "./duzenGirdi";
 import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
@@ -588,7 +589,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
 
     komut: (ad, girdi) =>
-      komutKos(
+      kararKos(
         {
           magaza: () => d.magaza,
           magazaYaz: (m) => yap({ magaza: m }),

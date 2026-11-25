@@ -30,7 +30,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   const haric = secenek.filter((x) => x.startsWith("haric:")).map((x) => SAHTE_DOSYA[x.slice(6)] ?? "");
   const f = sheetsSahte();
   const takvim = takvimSahte();
-  sahteOfisKur(f, haric);
+  sahteOfisKur(f, haric, true);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
   const havayiUygula = (): { yazHatasi: boolean } => {
