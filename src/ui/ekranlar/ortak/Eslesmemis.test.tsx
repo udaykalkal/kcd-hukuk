@@ -37,6 +37,7 @@ async function hazir(): Promise<SahteOturum> {
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-${String(i + 1).padStart(4, "0")}`);
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 4, ad);
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 8, net);
+    if (ad === "Modavizyon") t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 6, "dosyası yok");
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 19, "Tahsil edildi");
   });
   // a third müvekkil whose name holds the typed "Aksoy": the program suggests it and ties nothing
@@ -198,6 +199,18 @@ describe("Mali › Eşleşmemiş", () => {
     expect(satirlar(t).slice(1, 46).filter((r) => r[4] === "M-0001")).toHaveLength(45);
     // the undo of all parts, in reverse, is tested in servis/eslesmemisKos.test.ts (it waits for the request budget on the clock)
   }, 40000);
+
+  it("shows what the sheet says under each opened row, under the group name, and the search finds it", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    expect(grup("Modavizyon").textContent).toContain("Tabloda yazan: Müvekkil: Modavizyon · Dosya: dosyası yok");
+    fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Satırları göster" }));
+    expect(within(grup("Modavizyon")).getAllByText(/Tabloda yazan: .*Kaynak: KCD Tahsilatlar satır \d+/)).toHaveLength(4);
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dosyası yok" } });
+    expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull();
+    expect(screen.getByText("Modavizyon", { selector: "strong" })).toBeTruthy();
+  });
 
   it("shows the rows of a group on request", async () => {
     const t = await hazir();

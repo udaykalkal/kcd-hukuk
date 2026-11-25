@@ -13,6 +13,7 @@ import { etiketliKimlik, guvenliKimlik, kimlikCoz, type KimlikBilgisi } from "./
 import { satirCevir, type BagKaydi } from "./satir";
 import { SPECLER, type KaynakSekme, type Spec } from "./spec";
 import type { AktarimGirdisi, AktarimSonucu, Kayit, KaynakTablo } from "./tip";
+import { eslesmeNotu, NOT_TURU } from "./not";
 import { Toplayici } from "./toplayici";
 
 interface Satir {
@@ -123,6 +124,25 @@ function numaralari(spec: Spec, g: AktarimGirdisi, topla: Toplayici, kisaDonus: 
   return hepsi;
 }
 
+/** "Tabloda yazan": every record the import leaves untied gets the remark built from its own row's cells. */
+function notlariYaz(k: Record<string, Kayit[]>, satirlar: ReadonlyMap<string, Satir[]>, topla: Toplayici): void {
+  const idx = new Map<string, Satir>();
+  for (const [kol, l] of satirlar) for (const s of l) if (!s.atla) idx.set(`${kol}|${s.id}`, s);
+  const BAGSIZ = ["durusmalar", "sureler", "tebligatlar", "gorevler", "notlar", "ozetler", "emsaller", "belgeKayitlari", "yazismalar"];
+  for (const kol of [...Object.keys(NOT_TURU), ...BAGSIZ.filter((x) => !(x in NOT_TURU))]) {
+    for (const r of k[kol] ?? []) {
+      const bagsiz = kol in NOT_TURU && kol !== "durusmalar" ? r.muvekkilEslesme === "yok" : !Array.isArray(r.muvekkiller) || r.muvekkiller.length === 0;
+      if (!bagsiz) continue;
+      const s = idx.get(`${kol}|${r.id}`);
+      if (s) r.eslesmeNotu = eslesmeNotu(NOT_TURU[kol] ?? "diger", s.kayit, s.tablo.sekme);
+    }
+  }
+  for (const b of topla.baglanamayanlar) {
+    const n = k[b.koleksiyon]?.find((r) => r.id === b.id)?.eslesmeNotu;
+    if (typeof n === "string") b.not = n;
+  }
+}
+
 /** Every field of every collection of the office's sheets, the bağlantı dosyası, and the report of what happened on the way. Pure: nothing is read or written outside the input, which is not changed. */
 export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
   const topla = new Toplayici();
@@ -184,6 +204,7 @@ export function aktarimKur(g: AktarimGirdisi): AktarimSonucu {
 
   bagliCoz(koleksiyonlar.dosyalar ?? [], topla, kimlikSon, baglar, g.ekip);
   muvekkilEsle(koleksiyonlar, g, topla);
+  notlariYaz(koleksiyonlar, satirlar, topla);
   Object.assign(koleksiyonlar, baglantiKoleksiyonlari(g, topla));
   for (const ad of Object.keys(koleksiyonlar)) if (!koleksiyonlar[ad]?.length) delete koleksiyonlar[ad];
 

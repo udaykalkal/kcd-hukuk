@@ -24,6 +24,8 @@ export interface EslesmemisGirdiSatiri {
   avans?: Record<string, number>;
   /** A removed row is not listed. */
   silindi: boolean;
+  /** "Tabloda yazan": the sheet's own words of the row, built by `eslesmeNotu`. */
+  not?: string;
 }
 
 export interface EslesmemisGirdi {
@@ -95,7 +97,7 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
       if (tur !== "dosya" && r.dosyaNo && (dosyaMuv.get(r.dosyaNo) ?? "") !== "") continue;
       if (etiket !== "" && kesinMuvekkil(etiket, g) !== null) continue;
       const oneri: Oneri | undefined = oneriBul(etiket, baglam);
-      satirlar.push({ id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(r.tarih ? { tarih: r.tarih } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}) });
+      satirlar.push({ id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(r.tarih ? { tarih: r.tarih } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) });
     }
     if (satirlar.length === 0) continue;
     const grupla = eslesmemisGrupla(satirlar);

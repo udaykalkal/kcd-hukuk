@@ -114,7 +114,7 @@ export function denetimleriKos(g: AktarimGirdisi, k: Readonly<Record<string, rea
       const bulunan = bagli;
       cikti.push({ ad: `Müvekkilden ulaşılan kayıt: ${kol}`, gecti: bulunan === beklenen, beklenen, bulunan });
       const nedenle = (sebep: Baglanamayan["sebep"]) => baglanamayanlar.filter((x) => x.koleksiyon === kol && x.sebep === sebep);
-      const idler = (l: readonly Baglanamayan[]) => l.slice(0, 20).map((x) => x.id).join(", ");
+      const idler = (l: readonly Baglanamayan[]) => l.slice(0, 20).map((x) => (x.not ? `${x.id} (${x.not})` : x.id)).join("; ");
       const dosyasiz = nedenle("dosyasiz");
       const kirik = nedenle("kirik");
       const dosyaMuvekkilsiz = nedenle("dosyaMuvekkilsiz");

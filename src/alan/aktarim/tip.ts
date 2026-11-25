@@ -184,6 +184,8 @@ export interface EslesmemisGrup {
   oneri?: Oneri;
   /** The first five numbers. */
   ornekler: string[];
+  /** The first three "Tabloda yazan" remarks of the group: what the sheet says about these rows. */
+  notlar: string[];
 }
 
 export interface EslesmemisTur {
@@ -199,6 +201,8 @@ export interface Baglanamayan {
   neden: string;
   /** `dosyasiz`: no dosya and nothing in the text names one (information); `dosyaMuvekkilsiz`: its dosya has no müvekkil (information); `kirik`: its dosya number points to no dosya (a broken link). */
   sebep: "dosyasiz" | "dosyaMuvekkilsiz" | "kirik";
+  /** "Tabloda yazan": the row's own words. */
+  not?: string;
 }
 
 /** A money row whose date cell could only be read by the naming rule ("22/072025"): it changed year in the report, so it is listed. */

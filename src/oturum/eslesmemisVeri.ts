@@ -1,6 +1,7 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
 import { eslesmemisKayitlar, type EslesmemisGirdi, type EslesmemisGirdiSatiri, type EslesmemisSonucu } from "../alan/eslesmemis";
 import { paraBirimiTipla } from "../alan/aktarim/hucre";
+import { eslesmeNotu, type NotTuru } from "../alan/aktarim/not";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
@@ -20,6 +21,10 @@ const bagNolari = (k: OkunanKayit, alan: string): string[] => {
 };
 const bol = (s: string): string[] => s.split(/[;\n]|\s\/\s/).map((x) => x.trim()).filter(Boolean);
 const kayitlar = (m: Magaza, rol: string, turler: readonly string[]): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => turler.includes(t.sekme.tur) && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
+/** The tab's name of every row, to say where the sheet's words are ("Kaynak: <tab> satır <n>"). */
+const sekmeAdlari = (m: Magaza, rol: string, turler: readonly string[]): Map<OkunanKayit, string> =>
+  new Map(m.dosyalar[rol]?.tablolar.filter((t) => turler.includes(t.sekme.tur) && t.okuma && t.hata === null).flatMap((t) => (t.okuma?.kayitlar ?? []).map((k) => [k, t.sekme.ad] as const)) ?? []);
+const notu = (tur: NotTuru, k: OkunanKayit, ad: Map<OkunanKayit, string>): { not?: string } => ({ not: eslesmeNotu(tur, k, ad.get(k) ?? "") });
 const masrafRolleri = (m: Magaza): string[] => Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort();
 const DOSYA_TURLERI = [TUR.dava, TUR.icra, TUR.sorusturma, TUR.arabuluculuk];
 
@@ -30,6 +35,7 @@ const DOSYA_TURLERI = [TUR.dava, TUR.icra, TUR.sorusturma, TUR.arabuluculuk];
 export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   const satirlar: EslesmemisGirdiSatiri[] = [];
   const ortak = (k: OkunanKayit) => ({ kayitNo: k.kayitNo, muvekkilNo: bagNolari(k, "muvekkilNo")[0] ?? "", etiket: ham(k, "muvekkil"), dosyaNo: bagNolari(k, "dosyaNo")[0] ?? "", silindi: /^silindi$/i.test(ham(k, "durum")) });
+  const adT = sekmeAdlari(m, "gelir", [TUR.tahsilat, TUR.anlasma]);
   for (const k of kayitlar(m, "gelir", [TUR.tahsilat])) {
     const tutar: Record<string, number> = {};
     const net = kurus(k, "net");
@@ -37,22 +43,24 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
     const doviz = kurus(k, "doviz");
     const birim = paraBirimiTipla(ham(k, "paraBirimi"));
     if (doviz !== null && birim.durum === "deger" && birim.deger !== "TRY") tutar[birim.deger] = doviz;
-    satirlar.push({ tur: "tahsilat", ...ortak(k), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar });
+    satirlar.push({ tur: "tahsilat", ...ortak(k), ...notu("tahsilat", k, adT), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar });
   }
   for (const k of kayitlar(m, "gelir", [TUR.anlasma])) {
     const t = kurus(k, "tutar");
     const birim = paraBirimiTipla(ham(k, "paraBirimi"));
-    satirlar.push({ tur: "anlasma", ...ortak(k), tarih: gun(k, "sozlesmeTarihi"), aciklama: ham(k, "aciklama"), tutar: t === null ? {} : { [birim.durum === "deger" ? birim.deger : "TRY"]: t } });
+    satirlar.push({ tur: "anlasma", ...ortak(k), ...notu("anlasma", k, adT), tarih: gun(k, "sozlesmeTarihi"), aciklama: ham(k, "aciklama"), tutar: t === null ? {} : { [birim.durum === "deger" ? birim.deger : "TRY"]: t } });
   }
   for (const rol of masrafRolleri(m)) {
+    const adM = sekmeAdlari(m, rol, [TUR.masraf]);
     for (const k of kayitlar(m, rol, [TUR.masraf])) {
       const gider = kurus(k, "gider");
       const gelir = kurus(k, "gelir");
-      satirlar.push({ tur: "masraf", ...ortak(k), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar: gider === null ? {} : { TRY: gider }, ...(gelir !== null ? { avans: { TRY: gelir } } : {}) });
+      satirlar.push({ tur: "masraf", ...ortak(k), ...notu("masraf", k, adM), tarih: gun(k, "tarih"), aciklama: ham(k, "aciklama"), tutar: gider === null ? {} : { TRY: gider }, ...(gelir !== null ? { avans: { TRY: gelir } } : {}) });
     }
   }
   const dosyaSatirlari = kayitlar(m, "dosya", DOSYA_TURLERI);
-  for (const k of dosyaSatirlari) satirlar.push({ tur: "dosya", kayitNo: k.kayitNo, muvekkilNo: bagNolari(k, "muvekkilNo")[0] ?? "", etiket: ham(k, "muvekkil"), dosyaNo: "", tarih: gun(k, "acilis"), aciklama: ham(k, "konu"), tutar: {}, silindi: false });
+  const adD = sekmeAdlari(m, "dosya", DOSYA_TURLERI);
+  for (const k of dosyaSatirlari) satirlar.push({ tur: "dosya", ...notu("dosya", k, adD), kayitNo: k.kayitNo, muvekkilNo: bagNolari(k, "muvekkilNo")[0] ?? "", etiket: ham(k, "muvekkil"), dosyaNo: "", tarih: gun(k, "acilis"), aciklama: ham(k, "konu"), tutar: {}, silindi: false });
   const taraflar = kayitlar(m, "durusma", [TUR.durusma, TUR.biten]).flatMap((k) => {
     const dosya = bagNolari(k, "dosya")[0] ?? "";
     return dosya === "" ? [] : [...bol(ham(k, "davaci")), ...bol(ham(k, "davali"))].map((ad) => ({ dosya, ad }));

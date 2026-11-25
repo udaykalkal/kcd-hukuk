@@ -263,7 +263,7 @@ export function EslesmemisSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
           <SayfaliListe etiket={`Eşleşmemiş ${ad(tur)}`} ogeler={t.gruplar} metin={(g) => g.etiket} bos="Yok." satirlar={(sayfa) => (
             <table className="ayar-tablo" aria-label={`Eşleşmemiş ${ad(tur)} grupları`}>
               <thead><tr><th scope="col">Yazılan ad</th><th scope="col" className="sag">Satır</th><th scope="col">Toplam</th><th scope="col">Yıllar</th><th scope="col">Öneri</th></tr></thead>
-              <tbody>{sayfa.map((g) => <tr key={g.etiket}><td>{g.etiket === "" ? "(adsız)" : g.etiket}</td><td className="sag">{say(g.satir)}</td><td>{lira(g.toplam)}</td><td>{g.yillar.join(", ")}</td><td>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}</td></tr>)}</tbody>
+              <tbody>{sayfa.map((g) => <tr key={g.etiket}><td>{g.etiket === "" ? "(adsız)" : g.etiket}</td><td className="sag">{say(g.satir)}</td><td>{lira(g.toplam)}</td><td>{g.yillar.join(", ")}</td><td>{g.oneri ? `${g.oneri.muvekkil} · ${g.oneri.aciklama}` : ""}{g.notlar.map((n) => <div key={n} className="small muted">Tabloda yazan: {n}</div>)}</td></tr>)}</tbody>
             </table>
           )} />
         </section>
