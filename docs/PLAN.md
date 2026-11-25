@@ -57,7 +57,7 @@ c. DONE 25.11 (needs a walk with a real office key): Asistan model names. The ow
 d0. DONE 25.11 (relay code, unit-tested on fakes; the live run waits for the laptop): the backup workbook writer
    `hizmet/aktarici/yedek.mjs` + route `POST /aktarici/db/tablo/yedek` (yönetici only; body `ortam`, `klasor` = the Drive folder id of
    "9- KCDAI / Yedekler"). One new workbook "KCD Yedek YYYY-AA-GG" per night, one tab per database tab, RAW text, never deletes
-   or overwrites (a same-named workbook means tonight is done). NOT built: the nightly trigger (needs Cloud Scheduler = deploy)
+   or overwrites (a same-named workbook means tonight is done). BACKUP FOLDER CREATED 25.11 (laptop): "9- KCDAI / Yedekler", Drive id `1klmerPdKFI4ql4t086jKsPyzt69rY3E6`. A trial run from the laptop relay answers `db_yok` (the database is reachable only from Cloud Run), so the first real run needs a deploy (or a no-traffic test revision — owner decides). NOT built: the nightly trigger (needs Cloud Scheduler = deploy)
    and the folder id setting in Ayarlar; pruning old backups (30 daily/12 monthly) is for a person, the program never deletes.
 d. Data side (section "Also pending from the earlier session of 25.11" below): everything there that does not need the
    office copies or Google can be built and unit-tested now (stage 3b typed copy kept current, nightly backup workbook
