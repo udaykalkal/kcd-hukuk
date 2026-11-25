@@ -127,3 +127,8 @@
 .daha-sayfa .mi:hover { background: var(--hover); text-decoration: none; }
 .daha-sayfa .mi[aria-current="page"] { background: var(--accent-wash); color: var(--accent); }
 @media (min-width: 600px) { .daha-ortu { display: none; } }
+
+/* Apple-style: the chosen place shows a tinted, filled glyph */
+.rail a[aria-current="page"] .ic,
+.tabbar [aria-current="page"] .ic,
+.daha-sayfa .mi[aria-current="page"] .ic { fill: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 1.8; }
