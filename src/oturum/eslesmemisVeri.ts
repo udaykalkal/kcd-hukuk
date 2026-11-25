@@ -70,7 +70,8 @@ export function eslesmemisGirdisi(m: Magaza): EslesmemisGirdi {
   });
   return {
     satirlar,
-    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")), durum: ham(k, "durum") })),
+    // a merged müvekkil is never suggested or tied to: it holds nothing and its name now belongs to the one it went into
+    muvekkiller: kayitlar(m, "muvekkil", [TUR.muvekkil]).filter((k) => !birlestirildiMi(ham(k, "durum"))).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), digerAdlar: bol(ham(k, "digerAdlar")), durum: ham(k, "durum") })),
     reddedilen: reddedilenler(m),
     dosyalar: dosyaSatirlari.map((k) => ({ kayitNo: k.kayitNo, muvekkiller: bagNolari(k, "muvekkilNo").map((n) => kayitAnahtari(n)), karsi: bol(ham(k, "karsi")) })),
     taraflar,
