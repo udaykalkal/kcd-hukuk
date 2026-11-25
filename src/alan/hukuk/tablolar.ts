@@ -17,6 +17,8 @@ export interface TabloTanimi {
   /** For a parameter table: the value names and what each holds. */
   degerler?: readonly { ad: string; tur: DegerTuru }[];
   salt?: boolean;
+  /** A date table whose value is a plain index number (TÜFE, Yİ-ÜFE), not a percent: shown with two decimals. */
+  birim?: "endeks";
 }
 
 /** The office's reference tables (docs/spec/hukuk.md §3). They ship empty: no figure is ever computed from a sample value (K-313). */
@@ -24,6 +26,8 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "yasal-faiz", baslik: "Yasal faiz", tur: "oran" },
   { ad: "ticari-avans", baslik: "Ticari avans faizi", tur: "oran" },
   { ad: "ttk-1530", baslik: "TTK 1530 faizi", tur: "oran" },
+  { ad: "tufe", baslik: "TÜFE (2003=100)", tur: "oran", birim: "endeks" },
+  { ad: "yi-ufe", baslik: "Yİ-ÜFE (2003=100)", tur: "oran", birim: "endeks" },
   { ad: "aaut", baslik: "AAÜT", tur: "parametre", degerler: [{ ad: "Maktu asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] }, // katman: baslik-degil
   { ad: "arabuluculuk", baslik: "Arabuluculuk ücret tarifesi", tur: "parametre", degerler: [{ ad: "Asgari ücret", tur: "tl" }, { ad: "Nispi oran", tur: "yuzde" }] },
   { ad: "bilirkisi", baslik: "Bilirkişi ücreti", tur: "parametre", degerler: [{ ad: "Taban ücret", tur: "tl" }, { ad: "Saat ücreti", tur: "tl" }] },
@@ -143,8 +147,8 @@ export function tabloListesi(depo: DosyaDeposu): { ad: string; baslik: string; t
 }
 
 /** A rate typed as `36,5` or `24`: yüzde binde, more than zero, at most three decimals. */
-function oranOku(g: string): number | null {
-  const m = /^(\d+)(?:[,.](\d{1,3}))?$/.exec(g.trim());
+function oranOku(g: string, ondalik = 3): number | null {
+  const m = new RegExp(`^(\\d+)(?:[,.](\\d{1,${ondalik}}))?$`).exec(g.trim());
   if (!m) return null;
   const yb = Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0"));
   return yb > 0 ? yb : null;
@@ -153,6 +157,12 @@ function oranMetni(yb: number): string {
   const t = (yb / 1000).toFixed(3).replace(".", ",");
   return `%${yb % 10 === 0 ? t.slice(0, -1) : t}`;
 }
+/** An index number with two decimals: 3 150 100 → `3150,10`. */
+export function endeksMetni(yb: number): string {
+  return (yb / 1000).toFixed(2).replace(".", ",");
+}
+/** The value of a row of a date table as the page shows it: `%48,25`, or the index `3150,10`. */
+const oranGoster = (t: TabloTanimi, yb: number): string => (t.birim === "endeks" ? endeksMetni(yb) : oranMetni(yb));
 function degerMetni(tur: DegerTuru, b: number | string): string {
   if (typeof b !== "number") return String(b);
   return tur === "yuzde" ? oranMetni(b) : liraMetni(b as Kurus);
@@ -169,9 +179,9 @@ function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; goster:
   if (t.tur === "oran") {
     const d = tarihOku(g.a.trim());
     if (!d.ok) return reddet("gecersiz_tarih", ["a"]);
-    const yb = oranOku(g.b);
+    const yb = oranOku(g.b, t.birim === "endeks" ? 2 : 3);
     if (yb === null) return reddet("oran_gecersiz", ["b"]);
-    return { a: d.deger, b: yb, goster: `${trTarih(d.deger)} · ${oranMetni(yb)}` };
+    return { a: d.deger, b: yb, goster: `${trTarih(d.deger)} · ${oranGoster(t, yb)}` };
   }
   const v = t.degerler?.find((x) => x.ad === g.a.trim());
   if (!v) return reddet("deger_adi_yok", ["a"]);
@@ -208,7 +218,10 @@ function tabloAl(ctx: Baglam, ad: string): { t: TabloTanimi; r: ResmiTablo } | K
 }
 const hataT = (x: ReturnType<typeof tabloAl>): x is KomutSonuc => "durum" in x;
 
-export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string }): KomutSonuc {
+/** The line of the history for a value that came from an official service and was approved by a person. */
+const kaynakli = (ctx: Baglam, ne: string, kaynak: string | undefined): string => (kaynak ? `${ne} · kaynak ${kaynak} · onaylayan ${ctx.kim}` : ne);
+
+export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: string; a: string; b: string; kaynak?: string }): KomutSonuc {
   const x = tabloAl(ctx, g.tablo);
   if (hataT(x)) return x;
   const s = satirKontrol(x.t, g);
@@ -216,10 +229,10 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
   const satirlar = [...x.r.satirlar, { a: s.a, b: s.b }];
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
-  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: `Eklendi: ${s.goster}` }, ...x.r.gecmis] }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
+  return yaz(ctx, g.komutId, "Resmî tabloya satır eklendi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Eklendi: ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tabloya satır eklendi · ${x.t.baslik}`);
 }
 
-export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: string; eskiA: string; a: string; b: string }): KomutSonuc {
+export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: string; eskiA: string; a: string; b: string; kaynak?: string }): KomutSonuc {
   const x = tabloAl(ctx, g.tablo);
   if (hataT(x)) return x;
   const s = satirKontrol(x.t, g);
@@ -228,10 +241,10 @@ export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: 
   if (!eski) return reddet("satir_yok");
   if (s.a !== g.eskiA && x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
   if (s.a === eski.a && s.b === eski.b) return reddet("degisiklik_yok");
-  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranMetni(Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === eski.a)?.tur ?? "tl", eski.b)}`;
+  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranGoster(x.t, Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === eski.a)?.tur ?? "tl", eski.b)}`;
   const satirlar = x.r.satirlar.map((r) => (r.a === g.eskiA ? { a: s.a, b: s.b } : r));
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
-  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: `Düzeltildi: ${eskiGoster} → ${s.goster}` }, ...x.r.gecmis] }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
+  return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Düzeltildi: ${eskiGoster} → ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);
 }
 
 export function resmiTabloGuncelIsaretle(ctx: Baglam, g: { komutId: string; tablo: string }): KomutSonuc {

@@ -26,7 +26,8 @@ export function tabloSatiri(t: TabloGorunumu, bugunIso: string): TabloSatiri {
   if (t.satirlar.length === 0) return { ...temel, var: false, deger: "", parcalar: [], tarih: "", isaretsiz: false };
   if (t.tanim.tur === "oran") {
     const s = gecerliSatir(t, bugunIso);
-    return { ...temel, var: true, deger: `%${s?.b ?? ""}`, parcalar: [{ ad: "", b: `%${s?.b ?? ""}` }], tarih: `yürürlük ${s?.goster ?? ""}`, isaretsiz: false };
+    const isaret = t.tanim.birim === "endeks" ? "" : "%";
+    return { ...temel, var: true, deger: `${isaret}${s?.b ?? ""}`, parcalar: [{ ad: "", b: `${isaret}${s?.b ?? ""}` }], tarih: `yürürlük ${s?.goster ?? ""}`, isaretsiz: false };
   }
   const parcalar = t.satirlar.map((s) => ({ ad: s.a, b: `${t.tanim.degerler?.find((v) => v.ad === s.a)?.tur === "yuzde" ? "%" : ""}${s.b}` }));
   const deger = parcalar.map((p) => `${p.ad} ${p.b}`).join(" · ");

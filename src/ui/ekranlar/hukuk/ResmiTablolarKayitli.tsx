@@ -2,7 +2,9 @@ import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { bugun } from "../../../cekirdek/tarih";
 import { Bolum, Kapsul, Pencere } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { GuncelOranlar } from "./GuncelOranlar";
+import { yenilemeNotu } from "./yenilemeNotu";
 import { tabloSatirlari } from "./tabloSatiri";
 
 type Acik = { tur: "ekle"; ad: string } | { tur: "duzelt"; ad: string; a: string; b: string } | null;
@@ -35,7 +37,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
             <input id="rt-a" className="input" placeholder="01.01.2026" value={a} onChange={(e) => setA(e.target.value)} />
           </>
         )}
-        <label className="small" htmlFor="rt-b">{parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.tur === "tl" ? "Tutar (TL)" : "Oran (%)"}</label>
+        <label className="small" htmlFor="rt-b">{parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.tur === "tl" ? "Tutar (TL)" : tablo.tanim.birim === "endeks" ? "Endeks" : "Oran (%)"}</label>
         <input id="rt-b" className="input" inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} />
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={komut.calisiyor}>Kaydet</button>
@@ -50,6 +52,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
 export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   const o = useOturum();
   const komut = useKomut();
+  const yonetici = useYonetici();
   const g = useMemo(() => (o.magaza ? resmiTabloGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<Acik>(null);
   const [gecmis, setGecmis] = useState<string | null>(null);
@@ -57,15 +60,18 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
   if (!g) return null;
   const secili = acik ? g.find((t) => t.tanim.ad === acik.ad) : undefined;
   const satirlar = tabloSatirlari(g, bugun(simdi));
-  const eksik = satirlar.filter((s) => !s.var).length;
+  // the price indices are a help for the calculators, not a table a calculation waits for
+  const eksik = satirlar.filter((s) => !s.var && g.find((t) => t.tanim.ad === s.ad)?.tanim.birim !== "endeks").length;
   return (
     <Bolum baslik="Resmî tablolar" eylemler={eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : undefined}>
+      {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} /> : null}
       <div className="hk-son">
         <p className="small muted">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
         <div className="hk-tablo-liste">
           {satirlar.map((s) => {
             const t = g.find((x) => x.tanim.ad === s.ad);
             if (!t) return null;
+            const not = yenilemeNotu(t, bugun(simdi));
             return (
               <div key={s.ad} className="hk-trow" role="group" aria-label={s.baslik}>
                 <strong className="hk-tad">{s.baslik}</strong>
@@ -75,6 +81,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
                       <>
                         <span className="hk-tfig">{s.parcalar.map((p, i) => <span key={`${p.ad}-${i}`}>{p.ad ? <span className="small muted">{p.ad} </span> : null}<span className="num">{p.b}</span>{i < s.parcalar.length - 1 ? <span className="muted"> · </span> : null}</span>)}</span>
                         <span className={`small ${s.isaretsiz ? "hk-uyari" : "muted"}`}>{s.tarih}</span>
+                        {not ? <span className="small muted">{not}</span> : null}
                       </>
                     )
                   ) : <span className="chip warn">Girilmedi</span>}

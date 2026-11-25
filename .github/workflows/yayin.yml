@@ -58,7 +58,7 @@ jobs:
       - name: Derleme, boyut ve tarayıcı yolculukları
         run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
       - name: Aktarıcı testleri
-        run: node --test hizmet/aktarici/aktarici.test.mjs hizmet/aktarici/veritabani.test.mjs hizmet/aktarici/tabloDeposu.test.mjs hizmet/aktarici/yedek.test.mjs hizmet/aktarici/dockerfile.test.mjs
+        run: node --test hizmet/aktarici/aktarici.test.mjs hizmet/aktarici/veritabani.test.mjs hizmet/aktarici/tabloDeposu.test.mjs hizmet/aktarici/yedek.test.mjs hizmet/aktarici/resmiOran.test.mjs hizmet/aktarici/dockerfile.test.mjs
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/17788212540/locations/global/workloadIdentityPools/github/providers/github

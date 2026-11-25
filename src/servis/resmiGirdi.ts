@@ -1,6 +1,6 @@
 import { liraMetni, type Kurus } from "../cekirdek/para";
 import type { ResmiGirdi } from "./hesapla";
-import { RESMI_TABLOLAR, resmiTablo, tabloListesi, type ResmiSatir, type TabloTanimi } from "../alan/hukuk/tablolar";
+import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloListesi, type ResmiSatir, type TabloTanimi } from "../alan/hukuk/tablolar";
 import type { Magaza } from "../oturum/baglan";
 import { depoKur } from "../oturum/komutlar";
 
@@ -33,7 +33,7 @@ export function resmiTabloGorunumu(m: Magaza): TabloGorunumu[] | null {
     if (!r || !l) return [];
     const satirlar = r.satirlar.map((s: ResmiSatir) => {
       const yuzde = t.tur === "oran" || t.degerler?.find((v) => v.ad === s.a)?.tur === "yuzde";
-      const b = typeof s.b === "number" ? (yuzde ? oranMetni(s.b) : liraMetni(s.b as Kurus)) : String(s.b);
+      const b = typeof s.b === "number" ? (t.birim === "endeks" ? endeksMetni(s.b) : yuzde ? oranMetni(s.b) : liraMetni(s.b as Kurus)) : String(s.b);
       return { a: s.a, goster: t.tur === "oran" ? trGun(s.a) : s.a, b };
     });
     return [{ tanim: t, durum: l.durum, ...(l.son ? { son: l.son } : {}), satirlar, elle: r.elle, gecmis: r.gecmis, bozuk: r.bozuk }];

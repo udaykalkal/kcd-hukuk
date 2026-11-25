@@ -1104,3 +1104,30 @@ test("ekipten çıkarılan kişi açık oturumuyla da giremez (en geç bir dakik
   }
   await a.kapat();
 });
+
+test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 haneyi görür, öneriler tabloya yazılmaz", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push({ adres: String(adres), anahtar: init.headers?.key });
+    if (String(adres).includes("evds2.tcmb.gov.tr")) return new Response(JSON.stringify({ items: [{ Tarih: "2026-10", TP_FG_J0: "3150.1" }] }));
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
+  const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/oran/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde ?? {}) });
+  assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 403);
+  assert.equal((await gonder("anahtar", "uye@example.test", { anahtar: "ABCDEFGH1234" })).status, 403);
+  assert.equal((await gonder("kontrol", "sahip@example.test")).status, 409);
+  assert.equal((await gonder("anahtar", "sahip@example.test", { anahtar: "kisa" })).status, 400);
+  const k = await (await gonder("anahtar", "sahip@example.test", { anahtar: "ABCDEFGH1234" })).json();
+  assert.deepEqual([k.acik, k.son4, k.oneriler], [true, "1234", []]);
+  assert.equal(JSON.stringify(k).includes("ABCDEFGH"), false);
+  const c = await (await gonder("kontrol", "sahip@example.test")).json();
+  assert.equal(giden.find((g) => g.adres.includes("evds2")).anahtar, "ABCDEFGH1234");
+  assert.ok(c.sonKontrol);
+  assert.deepEqual(c.oneriler.filter((o) => o.tablo === "tufe").map((o) => o.a), ["2026-10-01"]);
+  const c2 = await (await gonder("kontrol", "sahip@example.test", { mevcut: { tufe: [{ a: "2026-10-01", b: 3150.1 }] } })).json();
+  assert.deepEqual(c2.oneriler.filter((o) => o.tablo === "tufe"), []);
+  assert.equal(giden.some((g) => g.adres.includes("sheets.googleapis")), false);
+  await a.kapat();
+});

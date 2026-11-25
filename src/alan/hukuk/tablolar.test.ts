@@ -123,3 +123,21 @@ describe("queries", () => {
     expect(tabloListesi(sahteDepo(ayar("aaut", { v: 1, satirlar: [], elle: null, gecmis: [] }))).find((x) => x.ad === "aaut")?.durum).toBe("Değer yok");
   });
 });
+
+describe("index tables (TÜFE, Yİ-ÜFE) and rows approved from an official source", () => {
+  it("an index is a plain number with two decimals, never a percent", () => {
+    const r = resmiTabloSatirEkle(g(), { komutId: "k", tablo: "tufe", a: "01.10.2026", b: "3150,1" });
+    expect(yazilan(r)).toMatchObject({ satirlar: [{ a: "2026-10-01", b: 3150100 }] });
+    expect(yazilan(r).gecmis[0]?.ne).toBe("Eklendi: 01.10.2026 · 3150,10");
+    expect(kod(resmiTabloSatirEkle(g(), { komutId: "k", tablo: "tufe", a: "01.10.2026", b: "3150,123" }))).toEqual({ kod: "oran_gecersiz", alanlar: ["b"] });
+  });
+  it("the history says where the value came from and who approved it", () => {
+    const r = resmiTabloSatirEkle(g(), { komutId: "k", tablo: "ticari-avans", a: "01.01.2027", b: "48,25", kaynak: "TCMB EVDS · TP.APIFON4" });
+    expect(yazilan(r).gecmis[0]?.ne).toBe("Eklendi: 01.01.2027 · %48,25 · kaynak TCMB EVDS · TP.APIFON4 · onaylayan AY");
+  });
+  it("a different value for a day the table has is a correction with the same note", () => {
+    const j = { v: 1, satirlar: [{ a: "2026-10-01", b: 3100000 }], elle: null, gecmis: [] };
+    const r = resmiTabloSatirDuzelt(g(ayar("tufe", j)), { komutId: "k", tablo: "tufe", eskiA: "2026-10-01", a: "01.10.2026", b: "3150,10", kaynak: "TCMB EVDS" });
+    expect(yazilan(r).gecmis[0]?.ne).toBe("Düzeltildi: 01.10.2026 · 3100,00 → 01.10.2026 · 3150,10 · kaynak TCMB EVDS · onaylayan AY");
+  });
+});
