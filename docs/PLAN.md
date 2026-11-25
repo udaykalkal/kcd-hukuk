@@ -859,6 +859,12 @@ when all eight have an answer and what was found is fixed or listed:
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
+- [~] **5.9b (part) Müvekkil page and Belgeler list on the kit** — built and published 25.11.2026. Müvekkil: header
+      with chips, counts, tabs Dosyalar / İş / Takvim / Belgeler / Mali / Bilgiler, "Yeni" with the client chosen.
+      Belgeler: the Dosyalar list's bar, status chips, unsaved drafts first. The list bar, the filter panel and the
+      dosya row are now shared parts. Looked at on the copies: Müvekkil (Dosyalar tab at desktop, İş tab on a phone),
+      Belgeler list at desktop. Not walked: the other tabs, edit window, Pasif yap, the row menu, Belgeler on a phone.
+      Not built: Birleştir on the page.
 - [~] **5.12b Ayarlar, rebuilt** — built and published 25.11.2026. Walked on the copies: Veri, Ben, Asistan ve
       anahtarlar, Yönetim at desktop; the import window (Özet, Karar bekleyenler) at desktop and phone; the groups as
       chips on a phone. Not walked: Takvim ve Drive, Büro ve ekip, the Yazım window, Denetim, the other tabs. Small:
