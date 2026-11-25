@@ -284,7 +284,7 @@ const YOLCULUKLAR = [
       await sayfa.reload();
       await ayarlarBaglanti(sayfa);
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
       // the list survives the reload; once the page is connected again the network is back, so the page may already
       // have written the item by itself before the panel is looked at: both are right, the dosya page decides
       const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });
@@ -316,7 +316,7 @@ const YOLCULUKLAR = [
       await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
-      await form.getByRole("button", { name: "Müvekkili ekle" }).click();
+      await form.getByRole("button", { name: "Müvekkili kaydet" }).click();
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       await bildirim.waitFor();
       bekle(((await bildirim.textContent()) ?? "").includes("Müvekkil eklendi · M-0289"), "yeni numarayı söylemeli");
@@ -348,13 +348,13 @@ const YOLCULUKLAR = [
         return f;
       };
       const f = await form();
-      await f.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await f.getByRole("button", { name: "Duruşmayı kaydet" }).click();
       await sayfa.getByText("Google Takvim ile eşit").waitFor();
       const bildirim = sayfa.getByRole("status", { name: "Komut sonucu" });
       bekle(((await bildirim.textContent()) ?? "").includes("Duruşma eklendi"), "Duruşma eklendi demeli");
       // the same day and hour again for the same dosya is refused in plain words
       const g = await form();
-      await g.getByRole("button", { name: "Duruşmayı ekle" }).click();
+      await g.getByRole("button", { name: "Duruşmayı kaydet" }).click();
       await sayfa.getByRole("alert", { name: "Komut sonucu" }).getByText(/aynı gün ve saatte/).waitFor();
       await baglam.close();
       return sorunlar;
