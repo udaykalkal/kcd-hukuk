@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { BugunVeri } from "../bugun/sorgular";
 import { cakismaMetinleri, cakismalar, sehir } from "./cakisma";
 import { ayEkle, ayIzgarasi, ayKaydir, haftaIzgarasi, haftaMetni, ayMetni } from "./izgara";
+import { sonucsuzDurusmalar } from "./sonucsuz";
 import { takvimOgeleri, type TakvimOgesi } from "./ogeler";
 
 const BOS: BugunVeri = { kim: "AY", ad: "Ayşe", dosyalar: [], durusmalar: [], sureler: [], gorevler: [], muvekkiller: [], etkinlikler: [], sonGiden: {}, bildirimGerekmiyor: {}, bekleyenler: [], sorunlar: [], pasifler: [] };
@@ -149,5 +150,31 @@ describe("cakismalar", () => {
     const m = cakismaMetinleri(cakismalar(o), o);
     expect(m.get("a")).toEqual(["Aynı saatte: 10:30 Konya 1. İş (AY)"]);
     expect(m.get("b")).toEqual(["Aynı saatte: 10:00 Konya 2. ATM (AY)"]);
+  });
+});
+
+describe("sonucsuzDurusmalar", () => {
+  const v = veri({
+    durusmalar: [
+      durusma("E-1", "2026-11-20", "10:00"),
+      durusma("E-2", "2026-11-24", "09:00"),
+      durusma("E-3", "2026-11-24", "15:00", { sonuclu: true }),
+      durusma("E-4", "2026-12-20", "10:00"),
+      durusma("E-5", "2024-03-12", "10:00", { mahkeme: "" , dosya: "" }),
+      durusma("E-6", "2026-06-01", "10:00", { dosya: "D-0124" }),
+    ],
+  });
+  it("lists past hearings with no result, newest first, with a title made of their fields", () => {
+    const r = sonucsuzDurusmalar(v, { simdi: an("2026-11-25T12:00") });
+    expect(r.yeni.map((x) => x.kayitNo)).toEqual(["E-2", "E-1", "E-6"]);
+    expect(r.yeni[0]).toMatchObject({ baslik: "Konya 2. Asliye Ticaret Mahkemesi", dosyaNo: "D-0123", muvekkil: "Mavi Gıda", sorumlu: "AY", esas: "2026/10 E." });
+  });
+  it("hearings older than a year are counted apart; with neither court nor dosya the title is the date", () => {
+    const r = sonucsuzDurusmalar(v, { simdi: an("2026-11-25T12:00") });
+    expect(r.eski.map((x) => [x.kayitNo, x.baslik])).toEqual([["E-5", "Duruşma · 12.03.2024"]]);
+  });
+  it("Benim keeps the hearings of the person (and of nobody)", () => {
+    const r = sonucsuzDurusmalar(v, { simdi: an("2026-11-25T12:00"), kisiler: ["SK"] });
+    expect(r.yeni.map((x) => x.kayitNo)).toEqual(["E-6"]);
   });
 });

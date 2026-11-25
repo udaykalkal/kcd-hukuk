@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { durusmaSonra, type ListeDurumu } from "../../../alan/dosya/sorgular";
-import { sonucuBekleyenler } from "../../../alan/durusma/sorgular";
-import { cakismaMetinleri, cakismalar } from "../../../alan/takvim/sorgular";
+import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
 import { ayIzgarasi, ayKaydir, ayMetni, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaMetni } from "../../../alan/takvim/sorgular";
 import { TUR_ADI, TUR_SIRASI, ogeSirala, takvimOgeleri, type OgeTuru, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
-import { depoKur } from "../../../oturum/komutlar";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
@@ -18,6 +16,7 @@ import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { AyGorunumu } from "./AyGorunumu";
 import { DurusmaEkleFormu, SonucFormu } from "./DurusmaFormlari";
 import { HaftaGorunumu, HaftaGundemi } from "./HaftaGorunumu";
+import { SonucsuzBildirimi, SonucsuzPenceresi } from "./SonucsuzDurusmalar";
 import { OgeDugmesi } from "./TakvimOge";
 import { OgePenceresi } from "./OgePenceresi";
 import { adresOku, adresYaz, type TakvimDurumu, type TakvimGorunumu } from "./takvimAdres";
@@ -47,7 +46,6 @@ const yazIsleyen = (hedef: EventTarget | null): boolean => hedef instanceof HTML
 export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusmalar: Record<string, string>[]; durum: ListeDurumu }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
-  const depo = useSorgu((m) => (m ? depoKur(m) : null));
   const bugunIso = bugun(simdi);
   const dar = useDar();
   const [d, setD] = useState<TakvimDurumu>(() => adresOku(location.hash, bugunIso));
@@ -55,10 +53,10 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   const [acikOge, setAcikOge] = useState<TakvimOgesi | null>(null);
   const [gunPen, setGunPen] = useState<{ gun: string; ogeler: TakvimOgesi[] } | null>(null);
   const [cakismaAcik, setCakismaAcik] = useState(false);
+  const [sonucsuzAcik, setSonucsuzAcik] = useState(false);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kim = o.profil?.kisa ?? "";
   const yukleniyor = o.asama === "okunuyor";
-  const bekleyenler = depo?.ok ? sonucuBekleyenler(depo.deger, simdi) : [];
 
   // the address follows the state without a history entry of its own (as the Dosyalar list does); a new address read from outside is taken in
   const imza = adresYaz(d, bugunIso);
@@ -109,6 +107,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   // the filter panel counts what each value would show, so it looks at the range with every kind and nobody filtered out
   const tum = useMemo(() => (veri && d.g !== "liste" ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler }) : []), [veri, bas, son, simdi, d.g, d.turler]);
 
+  const sonucsuz = useMemo(() => (veri ? sonucsuzDurusmalar(veri, { simdi, kisiler: kisiListesi }) : { yeni: [], eski: [] }), [veri, simdi, kisiListesi.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const cak = useMemo(() => cakismalar(ogeler), [ogeler]);
   const uyarilar = useMemo(() => cakismaMetinleri(cak, ogeler), [cak, ogeler]);
 
@@ -163,7 +162,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
         )}
         <span className="grow" />
         {o.takvim.durum === "bos" ? (
-          <button type="button" className="chip lg" disabled>{durusmalar.length ? "Duruşma listesinden" : bosMetin(durum, "Takvim bağlı değil")}</button>
+          <button type="button" className="chip lg" disabled title="Kayıtlar tablodan gösterilir; Google Takvim'e bir şey yazılmaz.">{bosMetin(durum, "Google Takvim bağlı değil")}</button>
         ) : (
           <button type="button" className={o.takvim.durum === "esit" ? "chip lg" : "chip warn lg"} onClick={() => void o.islem.takvimiOnar()} title="Takvimi tabloya göre yeniden eşitle">
             {o.takvim.durum === "esit" ? "Google Takvim ile eşit" : "Takvim'e ulaşılamıyor"}
@@ -190,18 +189,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
       </div>
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
 
-      {bekleyenler.length > 0 ? (
-        <section className="card" aria-label="Sonucu girilmemiş duruşmalar">
-          <div className="card-b">
-            {bekleyenler.map((no) => (
-              <div key={no} className="row">
-                <span className="main"><span className="t num">{no}</span><span className="s">Duruşmanın sonucu girilmedi</span></span>
-                <button type="button" className="btn sm" disabled={!yazabilir} onClick={() => setForm({ tur: "sonuc", kayitNo: no })}>Sonucu gir</button>
-              </div>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
 
       {cak.length > 0 && !liste ? (
         <button type="button" className="tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}><span className="tkv-uyari" aria-hidden="true">!</span>{cak.length} çakışma</button>
@@ -232,6 +220,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
         </>
       )}
 
+      {sonucsuzAcik ? <SonucsuzPenceresi sonuc={sonucsuz} yazabilir={yazabilir} onSonuc={(no) => setForm({ tur: "sonuc", kayitNo: no })} onKapat={() => setSonucsuzAcik(false)} /> : null}
       {form ? (
         <Pencere baslik={form.tur === "ekle" ? "Takvim kaydı" : "Duruşma sonucu"} onKapat={() => setForm(null)} disKapatir={false}>
           {form.tur === "ekle" ? <DurusmaEkleFormu onKapat={() => setForm(null)} {...(form.tarih ? { tarih: form.tarih } : {})} /> : <SonucFormu kayitNo={form.kayitNo} onKapat={() => setForm(null)} />}

@@ -62,14 +62,14 @@ const kucuk = (m: string): string => m.toLocaleLowerCase("tr");
  * is called with the lines of the page and with every line the search leaves, so a tool can offer "Tümünü seç" for what the
  * lawyer sees.
  */
-export function SayfaliListe<T>({ etiket, ogeler, metin, bos = "Kayıt yok.", satirlar, baslangic = "" }: { baslangic?: string; etiket: string; ogeler: readonly T[]; metin: (o: T) => string; bos?: string; satirlar: (sayfa: readonly T[], suzulen: readonly T[]) => ReactNode }) {
+export function SayfaliListe<T>({ etiket, ogeler, metin, bos = "Kayıt yok.", satirlar, baslangic = "", sayfaBoyu = SAYFA_BOYU }: { baslangic?: string; sayfaBoyu?: number; etiket: string; ogeler: readonly T[]; metin: (o: T) => string; bos?: string; satirlar: (sayfa: readonly T[], suzulen: readonly T[]) => ReactNode }) {
   const [sorgu, setSorgu] = useState(baslangic);
   const [sayfa, setSayfa] = useState(0);
   const aranan = kucuk(sorgu.trim());
   const suzulen = aranan === "" ? ogeler : ogeler.filter((o) => kucuk(metin(o)).includes(aranan));
-  const sayfaSayisi = Math.max(1, Math.ceil(suzulen.length / SAYFA_BOYU));
+  const sayfaSayisi = Math.max(1, Math.ceil(suzulen.length / sayfaBoyu));
   const simdiki = Math.min(sayfa, sayfaSayisi - 1);
-  const bu = suzulen.slice(simdiki * SAYFA_BOYU, (simdiki + 1) * SAYFA_BOYU);
+  const bu = suzulen.slice(simdiki * sayfaBoyu, (simdiki + 1) * sayfaBoyu);
   if (ogeler.length === 0) return <p className="small muted">{bos}</p>;
   return (
     <div className="ayar-liste">

@@ -22,6 +22,9 @@ export interface TakvimOgesi {
   baslik: string;
   altBaslik: string;
   dosyaNo: string;
+  /** The case number (esas) and the müvekkil's name, for the lists. */
+  esas: string;
+  muvekkil: string;
   /** The büro of its dosya, for the büro filter. */
   buro: string;
   /** The court (hearings only), the base of the "different city" rule. */
@@ -55,6 +58,7 @@ const yerel = (simdi: Date): { gun: string; saat: string } => {
 
 const saatMi = (s: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(s.trim());
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+const trTam = (iso: string): string => `${trGun(iso)}.${iso.slice(0, 4)}`;
 
 function kisilerKur(...kaynaklar: string[]): string[] {
   const cikti: string[] = [];
@@ -96,7 +100,9 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
         gun: d.tarih,
         ...(saat ? { saat } : {}),
         sureDk: 60,
-        baslik: d.mahkeme || d.dosya || "Duruşma",
+        baslik: d.mahkeme || d.dosya || `Duruşma · ${trTam(d.tarih)}`,
+        esas: d.esas || dosya(d.dosya)?.esas || "",
+        muvekkil: muvekkilAdi(d.dosya),
         altBaslik: [d.esas || dosya(d.dosya)?.esas || "", muvekkilAdi(d.dosya), d.dosya].filter((x) => x !== "").join(" · "),
         dosyaNo: d.dosya,
         buro: dosya(d.dosya)?.buro ?? "",
@@ -121,6 +127,8 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
         baslik: s.baslik || "Süre",
         altBaslik: [s.sonGun !== "" && s.sonGun !== gun ? `Son gün ${trGun(s.sonGun)}` : "", muvekkilAdi(s.dosya), s.dosya].filter((x) => x !== "").join(" · "),
         dosyaNo: s.dosya,
+        esas: dosya(s.dosya)?.esas ?? "",
+        muvekkil: muvekkilAdi(s.dosya),
         buro: dosya(s.dosya)?.buro ?? "",
         yer: "",
         kisiler,
@@ -145,6 +153,8 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
       baslik: g.is || (toplanti ? "Toplantı" : "Görev"),
       altBaslik: [muvekkilAdi(g.dosya), g.dosya].filter((x) => x !== "").join(" · "),
       dosyaNo: g.dosya,
+      esas: dosya(g.dosya)?.esas ?? "",
+      muvekkil: muvekkilAdi(g.dosya),
       buro: dosya(g.dosya)?.buro ?? "",
       yer: "",
       kisiler,

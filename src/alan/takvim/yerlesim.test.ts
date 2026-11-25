@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TakvimOgesi } from "./ogeler";
 import { gunYerlesimi, saatAraligi } from "./yerlesim";
 
-const oge = (id: string, saat: string | undefined, sureDk = 60): TakvimOgesi => ({ id, tur: "durusma", kayitNo: id, gun: "2026-11-26", ...(saat ? { saat } : {}), sureDk, baslik: id, altBaslik: "", dosyaNo: "", buro: "", yer: "", kisiler: [], durum: "acik" });
+const oge = (id: string, saat: string | undefined, sureDk = 60): TakvimOgesi => ({ id, tur: "durusma", kayitNo: id, gun: "2026-11-26", ...(saat ? { saat } : {}), sureDk, baslik: id, altBaslik: "", dosyaNo: "", esas: "", muvekkil: "", buro: "", yer: "", kisiler: [], durum: "acik" });
 
 describe("saatAraligi", () => {
   it("is 08 to 20 when everything is inside, and timeless items change nothing", () => {
