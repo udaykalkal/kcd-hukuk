@@ -15,29 +15,16 @@ import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
 import { GirisEkrani } from "./Giris";
+import { EYLEM_IKONU, KAYIT_IKONU, YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { Sayfa } from "./Sayfalar";
 import { YeniMenu } from "./YeniMenu";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 
-const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
-  { id: "bugun", ikon: "sun" },
-  { id: "dosyalar", ikon: "folder" },
-  { id: "takvim", ikon: "calendar" },
-  { id: "belgeler", ikon: "file" },
-  { id: "mali", ikon: "coins" },
-  { id: "hukuk", ikon: "scale" },
-  { id: "asistan", ikon: "spark" },
-];
+const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = (["bugun", "dosyalar", "takvim", "belgeler", "mali", "hukuk", "asistan"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
-const TELEFON: { id: Exclude<Yer, "ayarlar" | "hukuk">; ikon: IkonAd }[] = [
-  { id: "bugun", ikon: "sun" },
-  { id: "dosyalar", ikon: "folder" },
-  { id: "takvim", ikon: "calendar" },
-  { id: "belgeler", ikon: "file" },
-  { id: "mali", ikon: "coins" },
-];
+const TELEFON: { id: Exclude<Yer, "ayarlar" | "hukuk">; ikon: IkonAd }[] = (["bugun", "dosyalar", "takvim", "belgeler", "mali"] as const).map((id) => ({ id, ikon: YER_IKONU[id] }));
 
 function rayOku(): boolean {
   try {
@@ -269,16 +256,16 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       </div>
       <nav className="tabbar" aria-label="Sekmeler">
         <a href="#bugun" aria-current={yer === "bugun" ? "page" : undefined} onClick={() => setYer("bugun")}>
-          <Ikon ad="sun" />
+          <Ikon ad={YER_IKONU.bugun} />
           <span>Bugün</span>
         </a>
         <a href="#dosyalar" aria-current={yer === "dosyalar" ? "page" : undefined} onClick={() => setYer("dosyalar")}>
-          <Ikon ad="folder" />
+          <Ikon ad={YER_IKONU.dosyalar} />
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
           <a href="#asistan" className="fab" aria-label="Asistan" aria-current={yer === "asistan" ? "page" : undefined} onClick={() => setYer("asistan")}>
-            <Ikon ad="spark" />
+            <Ikon ad={YER_IKONU.asistan} />
           </a>
         </span>
         {TELEFON.slice(2).map((m) => (
@@ -296,8 +283,14 @@ export function Kabuk({ simdi }: { simdi: Date }) {
               <input className="input" autoFocus placeholder="Sayfa ara" aria-label="Sayfa ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
             </div>
             <div className="menu">
-              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Dosya"); }}>Yeni dosya</button>
-              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Müvekkil"); }}>Yeni müvekkil</button>
+              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Dosya"); }}>
+                <Ikon ad={KAYIT_IKONU.klasor} />
+                <span>Yeni dosya</span>
+              </button>
+              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Müvekkil"); }}>
+                <Ikon ad={EYLEM_IKONU.kisiEkle} />
+                <span>Yeni müvekkil</span>
+              </button>
               {bulunan.map((m) => (
                 <button key={m.id} type="button" className="mi" onClick={() => git(m.id)}>
                   <Ikon ad={m.ikon} />

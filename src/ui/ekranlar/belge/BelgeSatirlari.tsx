@@ -4,7 +4,8 @@ import type { Ton } from "../../../alan/dosya/sorguListe";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { Ayrik, Kutu, Rozet } from "../dosya/DosyaSatiri";
 import { dosyaAdresi } from "../dosya/DriveListesi";
-import { AcilirMenu } from "../ortak/AcilirMenu";
+import { belgeIkonu, EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { BelgeDurum, type BelgeDurumu } from "./BelgeDurum";
 import { BelgeKayitPenceresi, type BelgeEylem } from "./BelgeKayitFormlari";
 
@@ -47,7 +48,7 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar }: { satirlar: reado
           );
           return (
             <div key={s.kayitNo ?? s.taslakId} className="dl2-satir bl-satir">
-              <Kutu ton={TON[s.durum]} ikon="file" />
+              <Kutu ton={TON[s.durum]} ikon={belgeIkonu(s.tur)} />
               {pencere ? (
                 <a className="dl2-orta bl-ac" href={pencere}>{ac}</a>
               ) : drive ? (
@@ -62,14 +63,17 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar }: { satirlar: reado
                 <AcilirMenu etiket="⋯" ad={`${s.ad} işlemleri`} sinif="btn ghost icon">
                   {(kapat) => (
                     <>
-                      {pencere ? <a role="menuitem" className="mi" href={pencere} onClick={kapat}>Aç</a> : null}
-                      {drive ? <a role="menuitem" className="mi" href={drive} target="_blank" rel="noopener" onClick={kapat}>Drive’da aç</a> : null}
+                      {pencere ? <MenuOgesi ikon={belgeIkonu(s.tur)} href={pencere} onClick={kapat}>Aç</MenuOgesi> : null}
+                      {drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={drive} yeniSekme onClick={kapat}>Drive’da aç</MenuOgesi> : null}
                       {s.kayitNo && s.durum === "Taslak" ? (
-                        <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setAcik({ eylem: "sunuldu", no: s.kayitNo ?? "" }); }}>Sunuldu olarak işaretle</button>
+                        <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setAcik({ eylem: "sunuldu", no: s.kayitNo ?? "" }); }}>Sunuldu olarak işaretle</MenuOgesi>
                       ) : null}
-                      {s.kayitNo ? <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setAcik({ eylem: "duzelt", no: s.kayitNo ?? "" }); }}>Bilgisini düzelt</button> : null}
-                      {s.kayitNo ? (
-                        <button type="button" role="menuitem" className="mi danger" disabled={!s.taslakVar} title={s.taslakVar ? undefined : "Sunulmuş belgenin kaydı kaldırılmaz"} onClick={() => { kapat(); setAcik({ eylem: "kaldir", no: s.kayitNo ?? "" }); }}>Kaydı kaldır</button>
+                      {s.kayitNo ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); setAcik({ eylem: "duzelt", no: s.kayitNo ?? "" }); }}>Bilgisini düzelt</MenuOgesi> : null}
+                      {s.kayitNo && s.taslakVar ? (
+                        <>
+                          <MenuAyirac />
+                          <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setAcik({ eylem: "kaldir", no: s.kayitNo ?? "" }); }}>Kaydı kaldır</MenuOgesi>
+                        </>
                       ) : null}
                       {!pencere && !drive && !s.kayitNo ? <span className="mi muted">Yapılacak bir şey yok</span> : null}
                     </>

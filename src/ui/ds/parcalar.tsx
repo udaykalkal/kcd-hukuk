@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
+import { Ikon, type IkonAd } from "../app/Ikon";
+import { EYLEM_IKONU } from "../ikonHaritasi";
 import { altCubuk } from "./olcu";
 
 /** A control that cannot submit a form. Uses the existing button class. */
-export function Dugme({ children, disabled, onClick }: { children: ReactNode; disabled?: boolean; onClick: () => void }) {
+export function Dugme({ children, disabled, onClick, ikon }: { children: ReactNode; disabled?: boolean; onClick: () => void; /** An icon before the words (from `ikonHaritasi`). */ ikon?: IkonAd }) {
   return (
     <button type="button" className="btn" disabled={disabled} onClick={onClick}>
+      {ikon ? <Ikon ad={ikon} /> : null}
       {children}
     </button>
   );
@@ -21,7 +24,7 @@ export function HataKutu({ neden, onRetry }: { neden: string; onRetry: () => voi
   return (
     <div className="banner" role="alert">
       <span>{neden}</span>
-      <Dugme onClick={onRetry}>Yeniden dene</Dugme>
+      <Dugme ikon={EYLEM_IKONU.yenile} onClick={onRetry}>Yeniden dene</Dugme>
     </div>
   );
 }
@@ -35,7 +38,7 @@ export function Sayac({ bagli, n }: { bagli: boolean; n: number }) {
 export function Galeri() {
   return (
     <div>
-      <p role="status">{altCubuk(719) ? "Alt çubuk" : "Ray"}</p>
+      <p role="status">{altCubuk(599) ? "Alt çubuk" : "Ray"}</p>
       <Dugme onClick={() => undefined}>Kaydet</Dugme>
       <BosDurum tur="suzulmus" />
       <HataKutu neden="Tablolara ulaşılamadı" onRetry={() => undefined} />

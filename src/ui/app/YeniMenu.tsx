@@ -3,6 +3,7 @@ import { dosyaBul } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { ofisIzgara } from "../../oturum/ortak";
 import { Pencere } from "../ds";
+import { KAYIT_IKONU } from "../ikonHaritasi";
 import { useOturum, useSorgu } from "../kancalar";
 import { YeniBelgeFormu } from "../ekranlar/belge/YeniBelge";
 import { kagitDosyasi } from "../ekranlar/belge/kagitDosya";
@@ -13,6 +14,7 @@ import { MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliForml
 import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
 import { DurusmaFormu } from "../ekranlar/takvim/DurusmaFormlari";
+import { Ikon, type IkonAd } from "./Ikon";
 import type { YeniBaglami } from "./yeniBaglam";
 
 /** What a kind needs to be tied to: a dosya, a müvekkil or either; `zorunlu` false means it may stand alone. */
@@ -23,19 +25,19 @@ interface Secici {
 }
 
 /** The kinds of the window, in the order they are offered. A kind is listed only when its form works. */
-const KALEMLER: readonly { ad: string; secici: Secici | null }[] = [
-  { ad: "Dosya", secici: null },
-  { ad: "Müvekkil", secici: null },
-  { ad: "Duruşma", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+const KALEMLER: readonly { ad: string; ikon: IkonAd; secici: Secici | null }[] = [
+  { ad: "Dosya", ikon: KAYIT_IKONU.klasor, secici: null },
+  { ad: "Müvekkil", ikon: KAYIT_IKONU.muvekkil, secici: null },
+  { ad: "Duruşma", ikon: KAYIT_IKONU.durusma, secici: { dosya: true, muvekkil: false, zorunlu: true } },
   // the görev and toplantı commands keep a dosya link only, so a müvekkil is not offered for them
-  { ad: "Görev", secici: { dosya: true, muvekkil: false, zorunlu: false } },
-  { ad: "Toplantı", secici: { dosya: true, muvekkil: false, zorunlu: false } },
-  { ad: "Süre", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Not", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Tahsilat", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Masraf", secici: { dosya: true, muvekkil: true, zorunlu: true } },
-  { ad: "Tebligat", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Belge", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Görev", ikon: KAYIT_IKONU.gorev, secici: { dosya: true, muvekkil: false, zorunlu: false } },
+  { ad: "Toplantı", ikon: KAYIT_IKONU.toplanti, secici: { dosya: true, muvekkil: false, zorunlu: false } },
+  { ad: "Süre", ikon: KAYIT_IKONU.sure, secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Not", ikon: KAYIT_IKONU.not, secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Tahsilat", ikon: KAYIT_IKONU.tahsilat, secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Masraf", ikon: KAYIT_IKONU.masraf, secici: { dosya: true, muvekkil: true, zorunlu: true } },
+  { ad: "Tebligat", ikon: KAYIT_IKONU.tebligat, secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Belge", ikon: KAYIT_IKONU.belge, secici: { dosya: true, muvekkil: false, zorunlu: true } },
 ];
 
 const secici = (ad: string): Secici | null => KALEMLER.find((k) => k.ad === ad)?.secici ?? null;
@@ -108,7 +110,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
     <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="orta">
       <div className="menu sekme" role="group" aria-label="Ne eklenecek">
         {KALEMLER.map((k) => (
-          <button key={k.ad} type="button" className="mi" aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}>{k.ad}</button>
+          <button key={k.ad} type="button" className="mi" aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}><Ikon ad={k.ikon} sm />{k.ad}</button>
         ))}
       </div>
       {!yazabilir ? <p role="status" className="small">Yazmak için tablolara bağlanın ve kim olduğunuzu seçin.</p> : null}

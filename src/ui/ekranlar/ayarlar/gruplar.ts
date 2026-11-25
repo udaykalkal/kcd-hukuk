@@ -1,4 +1,5 @@
 import type { IkonAd } from "../../app/Ikon";
+import { EYLEM_IKONU } from "../../ikonHaritasi";
 import { sayfaOku, type AyarSayfa } from "./tercih";
 
 export interface AyarGrubu {
@@ -18,7 +19,7 @@ export const AYAR_GRUPLARI: readonly AyarGrubu[] = [
   { id: "asistan", ad: "Asistan ve anahtarlar", alt: "Model, efor, anahtarlar", ikon: "spark" },
   { id: "takvim", ad: "Takvim ve Drive", alt: "Klasörler ve takvim", ikon: "calendar" },
   { id: "veri", ad: "Veri", alt: "Bağlantı ve durum", ikon: "table" },
-  { id: "yonetim", ad: "Yönetim", alt: "Düzeltme, aktarım, denetim", ikon: "file", yonetici: true },
+  { id: "yonetim", ad: "Yönetim", alt: "Düzeltme, aktarım, denetim", ikon: EYLEM_IKONU.ayarlar, yonetici: true },
 ];
 
 /** The group written in an address, `#ayarlar?g=veri`; an old id (`baglanti`) is read as its new group. */

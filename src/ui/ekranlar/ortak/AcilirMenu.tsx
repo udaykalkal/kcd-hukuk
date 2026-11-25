@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Ikon, type IkonAd } from "../../app/Ikon";
 
 /**
  * A button that opens a short menu of `.mi` items (role "menuitem"). It closes on an outside click, on Escape (the focus
@@ -67,4 +68,36 @@ export function AcilirMenu({ etiket, baslik, ad, sinif = "btn", devre = false, c
       ) : null}
     </>
   );
+}
+
+/**
+ * One item of an `AcilirMenu`: the icon in the left column, then the words. A `href` makes it a link (`yeniSekme` opens it in
+ * a new tab); otherwise it is a button. A `tehlikeli` item (it moves something out of sight) is coloured and goes last,
+ * after a `MenuAyirac`. A menu offers only what is valid for the record's state: an item that cannot work is not drawn.
+ */
+export function MenuOgesi({ ikon, children, onClick, href, yeniSekme = false, tehlikeli = false }: { ikon: IkonAd; children: ReactNode; onClick?: () => void; href?: string; yeniSekme?: boolean; tehlikeli?: boolean }) {
+  const sinif = tehlikeli ? "mi danger" : "mi";
+  const ic = (
+    <>
+      <Ikon ad={ikon} />
+      <span>{children}</span>
+    </>
+  );
+  if (href) {
+    return (
+      <a role="menuitem" className={sinif} href={href} {...(yeniSekme ? { target: "_blank", rel: "noopener" } : {})} {...(onClick ? { onClick } : {})}>
+        {ic}
+      </a>
+    );
+  }
+  return (
+    <button type="button" role="menuitem" className={sinif} {...(onClick ? { onClick } : {})}>
+      {ic}
+    </button>
+  );
+}
+
+/** The line between the everyday items of a menu and the one that moves a record away. */
+export function MenuAyirac() {
+  return <div className="menu-sep" role="separator" />;
 }

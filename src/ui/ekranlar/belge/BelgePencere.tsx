@@ -7,7 +7,8 @@ import { disaAktar, type Bicim } from "../../../servis/disaAktar";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
-import { AcilirMenu } from "../ortak/AcilirMenu";
+import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
@@ -265,7 +266,7 @@ export function BelgePencere({
   const bos = bosluklarYeri(taslak);
   const bicimMenu = (oncul: string, kapat: () => void) =>
     BICIMLER.map(([b, ad]) => (
-      <button key={b} type="button" role="menuitem" className="mi" onClick={() => { kapat(); indir(b); }}>{oncul}{ad}</button>
+      <MenuOgesi key={b} ikon={EYLEM_IKONU.indir} onClick={() => { kapat(); indir(b); }}>{oncul}{ad}</MenuOgesi>
     ));
   const dosyaAdresi = `#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}`;
 
@@ -330,19 +331,19 @@ export function BelgePencere({
                 {mode === "dock" ? (
                   <>
                     {bicimMenu("İndir · ", kapat)}
-                    <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</button>
-                    <div className="menu-sep" />
+                    <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</MenuOgesi>
+                    <MenuAyirac />
                   </>
                 ) : null}
-                {ictihatPlug ? <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</button> : null}
-                <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</button>
+                {ictihatPlug ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
+                <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? (
-                  <a role="menuitem" className="mi" href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</a>
+                  <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi>
                 ) : taslak.dosyaNo ? (
-                  <a role="menuitem" className="mi" href={dosyaAdresi}>Dosyaya dön</a>
+                  <MenuOgesi ikon={KAYIT_IKONU.klasor} href={dosyaAdresi}>Dosyaya dön</MenuOgesi>
                 ) : null}
-                <div className="menu-sep" />
-                <button type="button" role="menuitem" className="mi danger" onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</button>
+                <MenuAyirac />
+                <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { kapat(); setSilSor(true); }}>Taslağı sil</MenuOgesi>
               </>
             )}
           </AcilirMenu>

@@ -14,6 +14,7 @@ import { DosyaSayfa } from "../ekranlar/dosya/Dosya";
 import { MuvekkilSayfa } from "../ekranlar/dosya/Muvekkil";
 import { kayitSatiri } from "../kayitDurumu";
 import { useYeni } from "./yeniBaglam";
+import { KAYIT_IKONU } from "../ikonHaritasi";
 import { Ikon } from "./Ikon";
 import type { KayitAdres, Yer } from "./rota";
 
@@ -38,14 +39,14 @@ function Belgeler({ simdi }: { simdi: Date }) {
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {(["Belgeler", "Şablonlar"] as const).map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
+            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={ad === "Belgeler" ? KAYIT_IKONU.belge : KAYIT_IKONU.sablon} />{ad}</button>
           ))}
         </div>
         <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : (
         <div className="empty">
-          <div className="art neutral"><Ikon ad="file" /></div>
+          <div className="art neutral"><Ikon ad={KAYIT_IKONU.sablon} /></div>
           <h3>Şablon klasörü bağlı değil</h3>
           <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
         </div>

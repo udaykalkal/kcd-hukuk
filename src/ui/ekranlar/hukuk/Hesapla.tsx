@@ -1,14 +1,16 @@
 import { useState } from "react";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { KAYIT_IKONU } from "../../ikonHaritasi";
 import { AAUT, faizTablosu, hesaplaGoster, type FaizDonemGirdisi, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 
-const ARACLAR: { id: HesapAraci; ad: string }[] = [
-  { id: "aaut", ad: AAUT },
-  { id: "arabuluculuk", ad: "Arabuluculuk ücreti" },
-  { id: "bilirkisi", ad: "Bilirkişi ücreti" },
-  { id: "gecikme", ad: "Gecikme zammı" },
-  { id: "infaz", ad: "İnfaz" },
-  { id: "asgari", ad: "Asgari ücret" },
-  { id: "faiz", ad: "Faiz" },
+const ARACLAR: { id: HesapAraci; ad: string; ikon: IkonAd }[] = [
+  { id: "aaut", ad: AAUT, ikon: KAYIT_IKONU.dava },
+  { id: "arabuluculuk", ad: "Arabuluculuk ücreti", ikon: KAYIT_IKONU.arabuluculuk },
+  { id: "bilirkisi", ad: "Bilirkişi ücreti", ikon: KAYIT_IKONU.sorusturma },
+  { id: "gecikme", ad: "Gecikme zammı", ikon: KAYIT_IKONU.sure },
+  { id: "infaz", ad: "İnfaz", ikon: KAYIT_IKONU.ceza },
+  { id: "asgari", ad: "Asgari ücret", ikon: "coins" },
+  { id: "faiz", ad: "Faiz", ikon: "hesap" },
 ];
 
 const BOS: Record<HesapAraci, Record<string, string>> = {
@@ -43,7 +45,7 @@ export function HesaplaKart({ tablo }: { tablo: ResmiGirdi }) {
       <div className="card-b">
         <div className="tabs" role="group" aria-label="Hesap türü">
           {ARACLAR.map((a) => (
-            <button key={a.id} type="button" className="tab" aria-pressed={arac === a.id} onClick={() => setArac(a.id)}>{a.ad}</button>
+            <button key={a.id} type="button" className="tab" aria-pressed={arac === a.id} onClick={() => setArac(a.id)}><Ikon ad={a.ikon} />{a.ad}</button>
           ))}
         </div>
         <div className="sh-form">

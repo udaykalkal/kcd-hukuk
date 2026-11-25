@@ -289,7 +289,7 @@ export function IctihatArama({
 export function IctihatPenceresi({ plug, onKapat, eylemler }: { plug: IctihatPlug; onKapat: () => void; eylemler?: (k: KararBilgisi) => ReactNode }) {
   const { kaynaklar, hata } = useKaynaklar(plug);
   return (
-    <Pencere baslik="İçtihat" onKapat={onKapat} boyut="genis">
+    <Pencere baslik="İçtihat" ikon="ictihat" onKapat={onKapat} boyut="genis">
       <div className="ia-pencere">
         <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} karar="yan" kaynakBolumu={false} {...(eylemler ? { eylemler } : {})} />
       </div>

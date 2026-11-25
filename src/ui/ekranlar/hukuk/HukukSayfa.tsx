@@ -4,7 +4,8 @@ import { SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import type { ResmiGirdi } from "../../../servis/hesapla";
 import { sureOnizle } from "../../../servis/sureOnizleme";
-import { Ikon } from "../../app/Ikon";
+import { Ikon, type IkonAd } from "../../app/Ikon";
+import { KAYIT_IKONU } from "../../ikonHaritasi";
 import { kayitSatiri } from "../../kayitDurumu";
 import { Emsal } from "./Emsal";
 import { Ictihat } from "./Ictihat";
@@ -16,6 +17,8 @@ import { ResmiTablolar } from "./ResmiTablolar";
 import { ResmiTablolarKayitli } from "./ResmiTablolarKayitli";
 
 const HUKUK = ["Süre hesabı", "Hesapla", "İçtihat", "Emsal", "Resmî tablolar", "Gündem"] as const;
+
+const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
 
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const [sekme, setSekme] = useState<(typeof HUKUK)[number]>("Süre hesabı");
@@ -29,7 +32,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {HUKUK.map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
+            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}><Ikon ad={HUKUK_IKONU[ad]} />{ad}</button>
           ))}
         </div>
       </div>
