@@ -35,9 +35,10 @@ const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
 const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonetici?: boolean; masrafBagsiz?: boolean } = {}) => {
   const kapi = ek.kapi === undefined ? dbKapisiSahte() : ek.kapi;
   const k = await kur({}, undefined, { ...(ek.dava ? { dava: [...ek.dava, D_0118] } : {}), ...(kapi ? { veritabani: kapi } : {}), yonetici: ek.yonetici ?? true });
-  // the made-up office has one expense line with no client: tied here so the load's checks pass, unless the test wants them to fail
-  if (!ek.masrafBagsiz) {
-    await k.sheets.yaz(SAHTE_DOSYA.masraf as string, "'MASRAF DEFTERİ'!C2", [["M-0007"]]); // katman: baslik-degil
+  // the made-up office has one expense line with no client; it stays untied (listed under Eşleşmemiş) and blocks nothing. A test that
+  // wants a real inconsistency has the line point at a müvekkil that is not there.
+  if (ek.masrafBagsiz) {
+    await k.sheets.yaz(SAHTE_DOSYA.masraf as string, "'MASRAF DEFTERİ'!C2", [["M-9999"]]); // katman: baslik-degil
     await k.o.baglan();
   }
   ac(k.o);
@@ -120,7 +121,7 @@ describe("Veritabanına aktarım: preview", () => {
     }
     const sekmeler = within(screen.getByRole("tablist", { name: "Aktarım raporu" })).getAllByRole("tab").map((t) => t.textContent);
     expect(sekmeler).toHaveLength(10);
-    for (const ad of ["Özet", "Düzeltmeler", "Olduğu gibi bırakılanlar", "Olası çift müvekkil", "Denetimler", "Oluşturulan müvekkiller", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
+    for (const ad of ["Özet", "Düzeltmeler", "Olduğu gibi bırakılanlar", "Olası çift müvekkil", "Denetimler", "Eşleşmemiş", "Onay bekleyen eşleşmeler", "Kısa listeler", "Diğer bulgular", "Veritabanı"]) {
       expect(sekmeler.some((s) => (s ?? "").startsWith(ad))).toBe(true);
     }
   });
@@ -185,17 +186,17 @@ describe("Veritabanına aktarım: preview", () => {
     expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();
     yazSekmesi();
     expect((screen.getByRole("button", { name: "Deneme veritabanına yaz" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole("alert").textContent).toMatch(/Yazma kapalı: 2 denetim geçmedi/);
+    expect(screen.getByRole("alert").textContent).toMatch(/Yazma kapalı: 3 denetim geçmedi/);
     expect(kapi.istekler).toEqual([]);
   });
 
-  it("the tab Oluşturulan müvekkiller lists the records made for labels, the common nouns first", async () => {
+  it("the tab Eşleşmemiş lists what could not be tied with certainty by kind and typed name, and creates nothing", async () => {
     await hazir({ dava: [{ kayit: "D-0201", buro: "KCD", durum: "Derdest", sorumlu: "AY", merci: "İstanbul 9. Asliye Hukuk Mahkemesi", esas: "2026/88", muvekkil: "Bilinmeyen Kişi" }] });
     await onizle();
-    sekme("Oluşturulan müvekkiller");
-    const t = within(screen.getByRole("table", { name: "Oluşturulan müvekkiller" }));
+    sekme("Eşleşmemiş");
+    const t = within(screen.getByRole("table", { name: "Eşleşmemiş Dosyalar grupları" }));
     expect(t.getByText("Bilinmeyen Kişi")).toBeTruthy();
-    expect(t.getByText(/Bilinmeyen Kişi \(1\)/)).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /^Oluşturulan/ })).toBeNull();
   });
 
   it("the tab Olası çift müvekkil is the one list for a person, with the pairs, the reason and the labels", async () => {

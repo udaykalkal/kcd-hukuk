@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { AktarimKonumu } from "../../../servis/aktarim";
 import { Pencere, Sekmeler } from "../../ds";
-import { ad, CiftSekmesi, DenetimSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, OlusturulanSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
+import { ad, CiftSekmesi, DenetimSekmesi, DigerSekmesi, DuzeltmelerSekmesi, EslesmeSekmesi, KararSekmesi, KisaListelerSekmesi, EslesmemisSekmesi, OzetSekmesi, ozetSayilari } from "./AktarimRaporu";
 import type { AktarimDurumu } from "./useAktarim";
 
 function DevamEt({ konum, yaziyor, yaz }: { konum: AktarimKonumu; yaziyor: boolean; yaz: (g: { basla: AktarimKonumu }) => Promise<void> }) {
@@ -95,7 +95,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
     { id: "karar", ad: "Olduğu gibi bırakılanlar", ...(o ? { sayi: o.soru } : {}) },
     { id: "cift", ad: "Olası çift müvekkil", ...(o ? { sayi: o.cift } : {}) },
     { id: "denetim", ad: "Denetimler", ...(onizleme ? { sayi: onizleme.rapor.denetimler.filter((x) => !x.gecti).length } : {}) },
-    { id: "olusturulan", ad: "Oluşturulan müvekkiller", ...(onizleme ? { sayi: onizleme.rapor.olusturulanMuvekkiller.length } : {}) },
+    { id: "eslesmemis", ad: "Eşleşmemiş", ...(onizleme ? { sayi: Object.values(onizleme.rapor.eslesmemis).reduce((n, t) => n + t.satir, 0) } : {}) },
     { id: "eslesme", ad: "Onay bekleyen eşleşmeler", ...(onizleme ? { sayi: onizleme.rapor.kismiEslesmeler.length } : {}) },
     { id: "kisa", ad: "Kısa listeler", ...(onizleme ? { sayi: onizleme.kisaListeler.sureler.length + onizleme.kisaListeler.gorevler.length + onizleme.kisaListeler.durusmalar.length } : {}) },
     { id: "diger", ad: "Diğer bulgular" },
@@ -126,7 +126,7 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
         {onizleme && secili === "karar" ? <KararSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "cift" ? <CiftSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "denetim" ? <DenetimSekmesi sonuc={onizleme} /> : null}
-        {onizleme && secili === "olusturulan" ? <OlusturulanSekmesi sonuc={onizleme} /> : null}
+        {onizleme && secili === "eslesmemis" ? <EslesmemisSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "eslesme" ? <EslesmeSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "kisa" ? <KisaListelerSekmesi sonuc={onizleme} /> : null}
         {onizleme && secili === "diger" ? <DigerSekmesi sonuc={onizleme} /> : null}

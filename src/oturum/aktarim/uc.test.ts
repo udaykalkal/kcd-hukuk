@@ -69,31 +69,30 @@ describe("a typed name tied by a whole-word part of a müvekkil's name", () => {
     tablo("dosya", "DAVALAR", TUR.dava, [{ "KCD NO": "D-0001", "MÜVEKKİL": "Haksan" }]),
     tablo("masraf:2026", "MASRAF DEFTERİ", TUR.masraf, [{ "KCD NO": "X-0001", "MÜVEKKİL": "Haksan", GİDER: "5" }]),
   ]);
-  it("ties the link and marks the record, keeping the typed name", () => {
-    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "kismi", muvekkilEtiketi: "Haksan" });
-    expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkil: "M-0002", muvekkilEslesme: "kismi" });
+  it("a whole-word part is only a suggestion: the row stays eşleşmemiş with its typed name", () => {
+    expect(bul(s, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Haksan", oneri: { muvekkil: "M-0001", neden: "kismi" } });
+    expect(bul(s, "tahsilatlar", "T-0001")?.muvekkil).toBeUndefined();
+    expect(bul(s, "tahsilatlar", "T-0003")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0002", neden: "kismi" } });
   });
-  it("an exact match is marked ad", () => {
+  it("the full name is tied: ad", () => {
     expect(bul(s, "tahsilatlar", "T-0007")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "ad" });
   });
-  it("a word that is only part of a word does not match: it becomes a record of its own", () => {
-    expect(bul(s, "tahsilatlar", "T-0006")?.muvekkilEslesme).toBe("olusturuldu");
-    expect(bul(s, "tahsilatlar", "T-0006")?.muvekkil).not.toBe("M-0001");
+  it("a word that is only part of a word is not even suggested", () => {
+    expect(bul(s, "tahsilatlar", "T-0006")).toMatchObject({ muvekkilEslesme: "yok" });
+    expect(bul(s, "tahsilatlar", "T-0006")?.oneri).toBeUndefined();
   });
   it("applies to dosyalar and masraflar too", () => {
-    expect(bul(s, "dosyalar", "D-0001")).toMatchObject({ muvekkiller: ["M-0001"], muvekkilEslesme: "kismi" });
-    expect(bul(s, "masraflar", "X-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "kismi" });
+    expect(bul(s, "dosyalar", "D-0001")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Haksan", oneri: { muvekkil: "M-0001", neden: "kismi" } });
+    expect(bul(s, "dosyalar", "D-0001")?.muvekkiller).toBeUndefined();
+    expect(bul(s, "masraflar", "X-0001")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0001", neden: "kismi" } });
   });
-  it("the report lists each distinct name and the müvekkil it was tied to, with the rows", () => {
-    expect(s.rapor.kismiEslesmeler).toEqual([
-      { ad: "Haksan", muvekkil: "M-0001", muvekkilAdi: "Haksan Otomotiv San. ve Tic. A.Ş.", sayi: 4 },
-      { ad: "Çelik", muvekkil: "M-0002", muvekkilAdi: "Çelik Gıda Ltd. Şti.", sayi: 1 },
-    ]);
+  it("the report groups the rows by the typed name with the suggestion and the rows", () => {
+    const g = s.rapor.eslesmemis.tahsilatlar?.gruplar.find((x) => x.etiket === "Haksan");
+    expect(g).toMatchObject({ satir: 2, toplam: { TRY: 300 }, oneri: { muvekkil: "M-0001" } });
   });
-  it("a label that fits several müvekkiller that are not duplicates of one another is not guessed: it gets a record of its own, the pair is offered", () => {
-    expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEtiketi: "Gıda", muvekkilEslesme: "olusturuldu" });
-    expect(["M-0002", "M-0003"]).not.toContain(bul(s, "tahsilatlar", "T-0004")?.muvekkil);
-    expect(bul(s, "tahsilatlar", "T-0005")).toMatchObject({ muvekkilEtiketi: "Bilinmez Hukuk", muvekkilEslesme: "olusturuldu" });
+  it("a label that fits several müvekkiller that are not duplicates of one another is not guessed, nothing is suggested, the pair is offered", () => {
+    expect(bul(s, "tahsilatlar", "T-0004")).toMatchObject({ muvekkilEslesme: "yok", muvekkilEtiketi: "Gıda" });
+    expect(bul(s, "tahsilatlar", "T-0004")?.oneri).toBeUndefined();
     expect(s.rapor.olasiCiftMuvekkiller).toContainEqual({ muvekkiller: ["M-0002", "M-0003"], adlar: ["Çelik Gıda Ltd. Şti.", "Yıldız Gıda A.Ş."], etiketler: [{ ad: "Gıda", sayi: 1 }], sebep: "etiket" });
   });
 });

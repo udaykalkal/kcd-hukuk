@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { Kabuk } from "../../app/Kabuk";
+import { OturumSaglayici } from "../../kancalar";
+import { Eslesmemis } from "./Eslesmemis";
+
+beforeEach(() => {
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  location.hash = "#mali";
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const GELIR = SAHTE_DOSYA.gelir ?? "";
+/** Tahsilat rows typed with a name and no müvekkil number: [name, net]. */
+const SATIRLAR: readonly (readonly [string, string])[] = [
+  ["Kurgu Holding", "1.000,00"],
+  ["Kurgu Holding", "500,00"],
+  ["Kurgu Holding", "250,00"],
+  ["Modavizyon", "100,00"],
+  ["Modavizyon", "200,00"],
+  ["Modavizyon", "300,00"],
+  ["Modavizyon", "400,00"],
+  ["Aksoy", "700,00"],
+  ["Aksoy", "300,00"],
+];
+
+async function hazir(): Promise<SahteOturum> {
+  const t = sahteOturum();
+  SATIRLAR.forEach(([ad, net], i) => {
+    const s = i + 2;
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-${String(i + 1).padStart(4, "0")}`);
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 4, ad);
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 8, net);
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 19, "Tahsil edildi");
+  });
+  // a third müvekkil whose name holds the typed "Aksoy": the program suggests it and ties nothing
+  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 1, "M-0002");
+  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 2, "Aksoy Mimarlık Ltd");
+  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 3, "Aktif");
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t;
+}
+const ac = (t: SahteOturum) =>
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
+    </OturumSaglayici>,
+  );
+const satirlar = (t: SahteOturum) => t.sheets.hucreler(GELIR, "KCD Tahsilatlar");
+const grup = (ad: string) => screen.getByText(ad, { selector: "strong" }).closest("li") as HTMLElement;
+
+describe("Mali › Eşleşmemiş", () => {
+  it("lists the rows by typed name with the count badge and the totals", async () => {
+    const t = await hazir();
+    ac(t);
+    const sekme = await screen.findByRole("tab", { name: /Eşleşmemiş/ });
+    // the made-up office's masraf ledger holds one nameless row besides the nine typed ones
+    expect(sekme.textContent).toContain("10");
+    fireEvent.click(sekme);
+    expect((await screen.findByRole("status")).textContent).toContain("10 satır");
+    expect(grup("Modavizyon").textContent).toContain("4 satır");
+    expect(grup("Modavizyon").textContent).toContain("1.000,00 TL");
+    expect(grup("Kurgu Holding").textContent).toContain("1.750,00 TL");
+  });
+
+  it("ties a group of three to a müvekkil and a dosya, writes the three rows and the group leaves; Geri al brings it back", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    expect(p.textContent).toContain("3 satır");
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    const dosya = within(p).getByLabelText("Dosya") as HTMLSelectElement;
+    expect((dosya.options[0] as HTMLOptionElement).text).toBe("Dosya seçmeden");
+    fireEvent.change(dosya, { target: { value: "D-0001" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
+    expect([1, 2, 3].map((i) => satirlar(t)[i]?.[4])).toEqual(["M-0001", "M-0001", "M-0001"]);
+    expect(satirlar(t)[1]?.[5]).toBe("D-0001");
+    expect(satirlar(t)[1]?.[3]).toBe("Kurgu Holding");
+    expect(satirlar(t)[4]?.[4] ?? "").toBe("");
+    await waitFor(() => expect(screen.queryByText("Kurgu Holding", { selector: "strong" })).toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Geri al" }));
+    await waitFor(() => expect(satirlar(t)[1]?.[4] ?? "").toBe(""));
+    expect(await screen.findByText("Kurgu Holding", { selector: "strong" })).toBeTruthy();
+  });
+
+  it("ties without a dosya when none is chosen", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
+    expect(satirlar(t)[1]?.[5] ?? "").toBe("");
+  });
+
+  it("creates a new müvekkil from the group's name and ties its four rows in the same go", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Yeni müvekkil oluştur" }));
+    const p = await screen.findByRole("dialog", { name: /Yeni müvekkil oluştur/ });
+    expect((within(p).getByLabelText("Ad / unvan") as HTMLInputElement).value).toBe("Modavizyon");
+    fireEvent.click(within(p).getByRole("button", { name: "Müvekkili ekle" }));
+    await waitFor(() => expect(satirlar(t)[4]?.[4]).toMatch(/^M-/));
+    const no = satirlar(t)[4]?.[4];
+    expect([4, 5, 6, 7].map((i) => satirlar(t)[i]?.[4])).toEqual([no, no, no, no]);
+    await waitFor(() => expect(screen.queryByText("Modavizyon", { selector: "strong" })).toBeNull());
+  });
+
+  it("offers the one candidate as a suggestion, ties nothing until it is accepted, then ties both rows", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    expect(grup("Aksoy").textContent).toContain("Aksoy Mimarlık Ltd");
+    expect(satirlar(t)[8]?.[4] ?? "").toBe("");
+    fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Öneriyi kabul et" }));
+    await waitFor(() => expect(satirlar(t)[8]?.[4]).toBe("M-0002"));
+    expect(satirlar(t)[9]?.[4]).toBe("M-0002");
+    await waitFor(() => expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull());
+  });
+
+  it("shows the rows of a group on request", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Satırları göster" }));
+    expect(within(grup("Modavizyon")).getAllByRole("row")).toHaveLength(5);
+  });
+
+  it("a reader without rights sees the list but no action", async () => {
+    const t = await hazir();
+    render(<OturumSaglayici oturum={t.oturum}><Eslesmemis yazabilir={false} /></OturumSaglayici>);
+    expect(await screen.findByText("Modavizyon", { selector: "strong" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Müvekkile bağla" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yeni müvekkil oluştur" })).toBeNull();
+  });
+});

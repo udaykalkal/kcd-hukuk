@@ -5,9 +5,10 @@ import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
 import { NedenFormu } from "../dosya/NedenFormu";
+import { Eslesmemis, useEslesmemisSayisi } from "../ortak/Eslesmemis";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 
-type Sekme = "Gelir" | "Anlaşmalar" | "Masraf";
+type Sekme = "Gelir" | "Anlaşmalar" | "Masraf" | "Eşleşmemiş";
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
@@ -25,6 +26,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
   const [acik, setAcik] = useState<Acik>(null);
   const [ara, setAra] = useState("");
   const [masrafGorunum, setMasrafGorunum] = useState<"defter" | "bakiye">("defter");
+  const eslesmemisSayi = useEslesmemisSayisi();
   const bugun = bugunIso(simdi);
   const m = o.magaza;
   const bagli = m !== null && o.profil !== null;
@@ -46,23 +48,25 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
     <div className="page mali">
       <div className="tabs-row">
         <div className="tabs" role="tablist">
-          {(["Gelir", "Anlaşmalar", "Masraf"] as const).map((ad) => (
-            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}</button>
+          {((["Gelir", "Anlaşmalar", "Masraf", "Eşleşmemiş"]) as const).map((ad) => (
+            <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setSekme(ad)}>{ad}{ad === "Eşleşmemiş" && eslesmemisSayi > 0 ? <span className="badge"> {eslesmemisSayi}</span> : null}</button>
           ))}
         </div>
       </div>
       <div className="toolbar">
-        <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar"} />
+        <input className="input" aria-label="Ara" placeholder="Ara" value={ara} onChange={(e) => setAra(e.target.value)} disabled={sekme === "Anlaşmalar" || sekme === "Eşleşmemiş"} />
         {sekme === "Masraf" ? (
           <button type="button" className="btn ghost" onClick={() => setMasrafGorunum(masrafGorunum === "defter" ? "bakiye" : "defter")}>{masrafGorunum === "defter" ? "Bakiyeler" : "Defter"}</button>
         ) : null}
         <span className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</span>
         <span className="grow" />
-        <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
+        {sekme === "Eşleşmemiş" ? null : <button type="button" className="btn primary" disabled={!bagli} title={bagli ? "" : "Önce tablolara bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>}
       </div>
 
       {!bagli ? (
         <div className="empty"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} okunmadı</h3><p>Önce tablolara bağlanın.</p></div>
+      ) : sekme === "Eşleşmemiş" ? (
+        <Eslesmemis yazabilir={o.profil !== null} />
       ) : sekme === "Gelir" ? (
         <>
           {ozet ? <p className="small" aria-label="Son 12 ay">Son 12 ay: {para(ozet.toplam)} · aylık ortalama {para(ozet.aylikOrtalama)}</p> : null}
@@ -122,7 +126,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
             <thead><tr>{["Müvekkil", "Avans", "Masraf", "Bakiye", "Satır"].map((b) => <th key={b}><div className="th">{b}</div></th>)}</tr></thead>
             <tbody>
               {bakiye.satirlar.map((s) => <tr key={s.muvekkil}><td>{s.ad || s.muvekkil}</td><td className="num">{para(s.avans)}</td><td className="num">{para(s.gider)}</td><td className="num">{para(s.bakiye)}</td><td className="num">{s.satir}</td></tr>)}
-              {bakiye.numarasiz.satir > 0 ? <tr><td>Müvekkilsiz satırlar</td><td className="num">{para(bakiye.numarasiz.avans)}</td><td className="num">{para(bakiye.numarasiz.gider)}</td><td /><td className="num">{bakiye.numarasiz.satir}</td></tr> : null}
+              {bakiye.numarasiz.satir > 0 ? <tr><td>Eşleşmemiş satırlar</td><td className="num">{para(bakiye.numarasiz.avans)}</td><td className="num">{para(bakiye.numarasiz.gider)}</td><td /><td className="num">{bakiye.numarasiz.satir}</td></tr> : null}
               <tr><td><strong>Toplam</strong></td><td className="num">{para(bakiye.toplam.avans)}</td><td className="num">{para(bakiye.toplam.gider)}</td><td className="num">{para(bakiye.toplam.bakiye)}</td><td /></tr>
             </tbody>
           </table>

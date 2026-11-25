@@ -403,38 +403,30 @@ export function satirCevir(spec: Spec, sekme: KaynakSekme, kayit: OkunanKayit, i
     const r = alanYaz("dosya", "muvekkil", o.ham, yb);
     const ad = r && !r.birakildi ? r.deger : o.ham;
     if (r?.degisti) degisiklik(hedef, o.ham, ad, "taraf");
-    const bagla = (m: { id: string; ad: string }, eslesme?: string): void => {
-      koy(bagHedef, tekMi ? m.id : [m.id]);
-      baglar.push({ alan: bagHedef, hedefler: [m.id], koleksiyonlar: ["muvekkiller"], kontrol: true });
-      if (eslesme) {
-        koy(hedef, ad);
-        alanlar.muvekkilEslesme = eslesme;
-      }
-    };
     const tam = b.muvekkilAdlari.get(anahtar(ad)) ?? [];
-    if (tam.length === 1) {
-      const m = tam[0] ?? "";
+    const bagla = (m: string): void => {
       koy(bagHedef, tekMi ? m : [m]);
       baglar.push({ alan: bagHedef, hedefler: [m], koleksiyonlar: ["muvekkiller"], kontrol: true });
-      degisiklik(bagHedef, ad, m, "muvekkilAdindan");
       koy(hedef, ad);
       alanlar.muvekkilEslesme = "ad";
+    };
+    if (tam.length === 1) {
+      const m = tam[0] ?? "";
+      bagla(m);
+      degisiklik(bagHedef, ad, m, "muvekkilAdindan");
       continue;
     }
+    // the exact name once the company kind is left out, when exactly one müvekkil has it
     const adaylar = b.muvekkilKismi(ad);
-    // every pair of müvekkiller one label fitted is offered to a person as a possible duplicate, whatever the label is tied to
+    // a label that fits several müvekkiller offers each pair to a person as a possible duplicate
     for (let i = 0; i < adaylar.length; i++) for (let j = i + 1; j < adaylar.length; j++) b.topla.olasiCift(adaylar[i] as { id: string; ad: string }, adaylar[j] as { id: string; ad: string }, ad);
     const ayni = adaylar.filter((m) => temizAd(m.ad) === temizAd(ad));
-    const dosyaId = typeof alanlar.dosya === "string" ? alanlar.dosya : "";
-    const dosyaninki = adaylar.filter((m) => (b.dosyaMuvekkilleri.get(dosyaId) ?? []).includes(m.id));
-    const secilen = adaylar.length === 1 ? adaylar[0] : ayni.length === 1 ? ayni[0] : dosyaninki.length === 1 ? dosyaninki[0] : undefined;
-    if (secilen) {
-      bagla(secilen, adaylar.length === 1 ? "kismi" : ayni.length === 1 ? "ad" : "dosya");
-      if (adaylar.length === 1) b.topla.kismiEslesme(ad, secilen.id, secilen.ad);
-    } else {
-      // a label, not a link: no müvekkil record is made from it
-      koy(hedef, ad);
+    if (ayni.length === 1 && ayni[0]) {
+      bagla(ayni[0].id);
+      continue;
     }
+    // anything else is not tied: the typed name is kept (the program's suggestion is made afterwards, and never applied)
+    koy(hedef, ad);
   }
 
   const SAAT_ALANI: Readonly<Record<string, string>> = { durusmalar: "saat", gorevler: "saat" };
