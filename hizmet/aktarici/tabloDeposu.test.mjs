@@ -392,7 +392,7 @@ test("yedek: only a yönetici asks for it; it reads the database and writes one 
       if (adres.includes("/drive/v3/files")) return c({ id: "yedek-id" });
       return c({});
     }
-    if (adres.includes("fields=sheets.properties.sheetId")) return { status: 200, json: async () => ({ sheets: [{ properties: { sheetId: 0 } }] }) };
+    if (adres.includes("developerMetadata")) return { status: 200, json: async () => ({ sheets: [{ properties: { sheetId: 0 } }] }) };
     return g.getir(adres, init);
   };
   const kapi = veritabaniKapisi({ getir: f.getir, saat: () => GUN, canliAcik: () => false });
@@ -402,7 +402,7 @@ test("yedek: only a yönetici asks for it; it reads the database and writes one 
   assert.deepEqual([uye.durum, uye.govde.kod], [403, "yonetici_degil"]);
   const y = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "yonetici@ofis.test", yonetici: true, govde: { ortam: "deneme", klasor: "klasor-yedekler-123456" } });
   assert.equal(y.durum, 200, JSON.stringify(y.govde));
-  assert.deepEqual([y.govde.ad, y.govde.sekme, y.govde.zatenVar], ["KCD Yedek 2026-11-25", 2, false]);
+  assert.deepEqual([y.govde.ad, y.govde.sekme, y.govde.tamamlandi], ["KCD Yedek 2026-11-25", 2, true]);
   assert.ok(yazilan.every((c) => c.yontem === "GET" || c.yontem === "POST"));
   const yok = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "yonetici@ofis.test", yonetici: true, govde: { ortam: "deneme" } });
   assert.deepEqual([yok.durum, yok.govde.kod], [404, "yedek_klasoru_yok"]);
