@@ -1,7 +1,7 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import { liraMetni, type Kurus } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
-import { gorunenMahkeme, tarafKisa } from "../yazim";
+import { gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 import { rehberKur, type EkipKaydi } from "../kisi";
 import { durusmaZamani, zamanOku } from "../takvim/zaman";
 
@@ -274,6 +274,11 @@ export function dosyaAltSatiri(r: Satir): string[] {
 /** Is the dosya simply running? Only then its durum is not worth a chip. */
 export function derdestMi(durum: string | undefined): boolean {
   return kucuk(durum) === "derdest";
+}
+
+/** The name of a client row: whatever the sheet has in capitals is shown in title case ("ÜMİT GÜMÜŞ" gives "Ümit Gümüş"). */
+export function muvekkilAdi(r: Satir): string {
+  return gorunenTaraf((r.ad ?? r.muvekkil ?? "").trim());
 }
 
 /** A balance as the client list says it: "−1.240 TL (borçlu)", "1.240 TL"; whole lira without ",00". */

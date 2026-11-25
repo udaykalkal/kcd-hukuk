@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { asamaMetni, basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
+import { asamaMetni, basHarf, derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, tuzelMi, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import type { Sekme } from "./listeAdres";
 
@@ -110,7 +110,7 @@ export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   return (
     <Baglanti r={r} muvekkil className="dd-satir dd-k-gok">
       <span className="dd-orta">
-        <span className="dd-l1"><Ikon ad={tuzelMi(r.tur) ? "building" : "user"} /><span className="dd-ad">{r.ad}</span></span>
+        <span className="dd-l1"><Ikon ad={tuzelMi(r.tur) ? "building" : "user"} /><span className="dd-ad">{muvekkilAdi(r)}</span></span>
         <span className="dd-l2">{alt}</span>
       </span>
       <span className="dd-sag">

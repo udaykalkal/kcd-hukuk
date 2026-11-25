@@ -6,8 +6,6 @@ export interface Secenek {
   adet: number;
   /** What the panel shows when it is not the value itself ("Ad Soyad (KISA)"). */
   etiket?: string;
-  /** A value the naming rule could not place: listed under a small "Diğer" heading. */
-  diger?: boolean;
 }
 
 /** One group of the "Filtreler" panel: its name, the values chosen now and the values that can be chosen. */
@@ -133,9 +131,7 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle }: Ortak) {
                     <legend>{g.ad}</legend>
                     {g.aranabilir ? <input className="input dl2-grup-ara" type="search" placeholder={`${g.ad} ara`} aria-label={`${g.ad} ara`} value={arama[g.id] ?? ""} onChange={(e) => setArama({ ...arama, [g.id]: e.target.value })} /> : null}
                     <div className={g.aranabilir ? "dl2-grup-liste" : undefined}>
-                      {g.secenekler.map((s, i) => (s.diger || !gorunur(s) ? null : secenekSatiri(s, i, g)))}
-                      {g.secenekler.some((s) => s.diger) ? <div className="dl2-diger">Diğer</div> : null}
-                      {g.secenekler.map((s, i) => (s.diger && gorunur(s) ? secenekSatiri(s, i, g) : null))}
+                      {g.secenekler.map((s, i) => (gorunur(s) ? secenekSatiri(s, i, g) : null))}
                     </div>
                   </fieldset>
                 );

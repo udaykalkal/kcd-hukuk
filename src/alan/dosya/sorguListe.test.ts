@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOS_SUZGEC, asamaMetni, basHarf, durumTonu, eslesir, mahkemeKisa, satirlariHazirla, sayim, secenekSayimi, sirala, siradakiOge, sorumluKisaYap, sonrakiBilgi, suz, bakiyeMetni, muvekkilAltMetni, tuzelMi, type Satir } from "./sorguListe";
+import { BOS_SUZGEC, asamaMetni, basHarf, durumTonu, eslesir, mahkemeKisa, satirlariHazirla, sayim, secenekSayimi, sirala, siradakiOge, sorumluKisaYap, sonrakiBilgi, suz, bakiyeMetni, muvekkilAdi, muvekkilAltMetni, tuzelMi, type Satir } from "./sorguListe";
 
 const BUGUN = "2026-11-24";
 const S: Satir[] = [
@@ -178,6 +178,7 @@ describe("words of a row", () => {
 
 describe("the lines of a client row", () => {
   it("running dosyalar, the next day and the balance in words; what is not known is left out", () => {
+    expect(muvekkilAdi({ ad: "ÜMİT GÜMÜŞ" })).toBe("Ümit Gümüş");
     expect(muvekkilAltMetni({ suren: "5", sonraki: "03.12.2026", bakiye: "-124000" }, "2026-11-24T10:00")).toBe("5 süren dosya · sıradaki 3 Ara · bakiye −1.240 TL (borçlu)");
     expect(muvekkilAltMetni({ suren: "1", bakiye: "50050" }, "2026-11-24")).toBe("1 süren dosya · bakiye 500,50 TL");
     expect(muvekkilAltMetni({ suren: "0" }, "2026-11-24")).toBe("süren dosya yok");

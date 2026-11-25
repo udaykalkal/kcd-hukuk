@@ -131,7 +131,7 @@ describe("Müvekkil page: tabs", () => {
     const acikGrup = screen.getByRole("region", { name: "Açık dosyalar" });
     const satir = within(acikGrup).getByText("D-0001").closest("a") as HTMLElement;
     expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
-    expect(within(satir).getByText("Derdest").className).toContain("dl2-t-");
+    expect(satir.className).toContain("dd-k-deniz");
     const kapaliGrup = screen.getByRole("region", { name: "Kapalı dosyalar" });
     expect(within(kapaliGrup).getByText("D-0002")).toBeTruthy();
     expect(screen.queryByText("D-0003")).toBeNull();

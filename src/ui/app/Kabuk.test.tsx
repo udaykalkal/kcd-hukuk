@@ -86,11 +86,11 @@ describe("phone bar and profile (U16, U17)", () => {
     expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
   });
 
-  it("Daha opens a sheet with Mali, Belgeler, Hukuk, Asistan and Ayarlar", () => {
+  it("Daha opens a sheet with Müvekkiller, Mali, Belgeler, Hukuk, Asistan and Ayarlar", () => {
     ac(oturum());
     fireEvent.click(within(screen.getByRole("navigation", { name: "Sekmeler" })).getByRole("button", { name: "Daha" }));
     const sayfa = within(screen.getByRole("dialog", { name: "Daha" }));
-    expect(sayfa.getAllByRole("link").map((a) => a.textContent)).toEqual(["Mali", "Belgeler", "Hukuk", "Asistan", "Ayarlar"]);
+    expect(sayfa.getAllByRole("link").map((a) => a.textContent)).toEqual(["Müvekkiller", "Mali", "Belgeler", "Hukuk", "Asistan", "Ayarlar"]);
     fireEvent.click(sayfa.getByRole("link", { name: "Mali" }));
     expect(screen.queryByRole("dialog", { name: "Daha" })).toBeNull();
   });

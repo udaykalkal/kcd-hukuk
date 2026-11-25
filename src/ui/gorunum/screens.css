@@ -827,7 +827,6 @@ mark.hl { background: var(--gap-fill); color: inherit; border-radius: var(--r-sm
 .dl2-say { white-space: nowrap; }
 .dl2-sifir { opacity: .5; }
 .dl2-sifir .dl2-sifir { opacity: 1; }
-.dl2-diger { margin-top: var(--s-2); font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-3); }
 .dl2-q { flex: 1 1 240px; min-width: 0; }
 .dl2-bicim { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-ctl); overflow: hidden; }
 .dl2-bic { border: 0; background: var(--surface); color: var(--ink-2); padding: 6px var(--s-3); font-size: var(--fs-14); cursor: pointer; }

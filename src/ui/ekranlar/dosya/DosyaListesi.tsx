@@ -97,7 +97,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
           const ad = adlar.get(x.deger);
           return ad && ad !== x.deger ? { ...x, etiket: `${ad} (${x.deger})` } : x;
         })
-        .sort((a, b) => Number(a.deger === DIGER) - Number(b.deger === DIGER)),
+        // a name nobody on the team owns is data to clean, not a person to filter by
+        .filter((x) => x.deger !== DIGER),
       mahkeme: say("mahkeme"),
       tur: say("tur"),
       buro: say("buro"),
