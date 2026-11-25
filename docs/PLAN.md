@@ -668,6 +668,13 @@ when all eight have an answer and what was found is fixed or listed:
       question: `docs/VERITABANI.md` §8.2c. Being built: the rules return no question for those shapes; "Tümünü
       uygula"; the import's report shows düzeltilen · olduğu gibi bırakılan · olası çift müvekkil (the only list a
       person sees). At the first load: copy the tables in (3a), apply everything, keep the report.
+      **Trial load 25.11.2026 (copies → `ortam/deneme`, from the live site):** 2,775 records, 16 kinds, every count
+      read back equal (müvekkil 247, dosya 737, duruşma 275, tahsilat 391, masraf 745, müvekkil özetleri 248 …);
+      5,207 corrections applied in the typed copy, 9 kept as typed, 55 possible duplicate müvekkil pairs (offered,
+      not merged), eşleşmemiş 278, all checks pass. 2,921 of the day's 18,000 writes used. Tahsilat now carries
+      `donem` from TARİH, else from AY. Still open: Birleştir screen for the 55 pairs; the kinds empty on the
+      copies (anlaşma, taksit, not, tebligat, emsal, yazışma) checked on the real tables; the same load from the
+      real tables at cut-over.
 - [~] **4a.8 stage 3a — the tables in the database** — parts (1)–(3) built and published 25.11.2026; first trial on the
       live site: the seven workbooks of the copies were copied into `ortam/deneme` (2 s for the first; 88 tabs),
       "Karşılaştır" reported every workbook identical (about 34,000 filled cells); start-up measured in the same
