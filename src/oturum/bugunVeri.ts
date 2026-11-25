@@ -40,7 +40,7 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
   const bildirimGerekmiyor: Record<string, string> = {};
   for (const [tur, ad] of [[TUR.dava, "dava"], [TUR.icra, "icra"], [TUR.sorusturma, "sorusturma"], [TUR.arabuluculuk, "arabuluculuk"]] as const) {
     for (const k of satirlar(m, "dosya", tur)) {
-      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), buro: ham(k, "buro") });
+      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), buro: ham(k, "buro"), karsi: ham(k, "karsi") });
       const b = gun(k, "bildirim");
       if (b) bildirimGerekmiyor[k.kayitNo] = b;
     }

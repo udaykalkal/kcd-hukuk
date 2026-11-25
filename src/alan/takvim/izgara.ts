@@ -13,6 +13,13 @@ export function haftaIzgarasi(gun: string): string[] {
   return Array.from({ length: 7 }, (_, i) => gunEkle(p, i));
 }
 
+/** The ISO week number (the week of its Thursday; the week starts on Monday): 23 Kasım 2026 is in week 48. */
+export function haftaNo(gun: string): number {
+  const persembe = gunEkle(pazartesi(gun), 3);
+  const ocak1 = `${persembe.slice(0, 4)}-01-01`;
+  return Math.floor(((new Date(`${persembe}T12:00:00Z`).getTime() - new Date(`${ocak1}T12:00:00Z`).getTime()) / 86_400_000) / 7) + 1;
+}
+
 export interface AyHucresi {
   gun: string;
   /** False for the neighbouring months' days that only fill the first and last row (drawn dimmed). */
@@ -65,4 +72,8 @@ export const ayMetni = (gun: string): string => `${ayAdi(gun)} ${gun.slice(0, 4)
 export const gunMetni = (iso: string): string => `${sayi(iso)} ${ayAdi(iso)} ${iso.slice(0, 4)}`;
 
 const GUN_ADI = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"] as const;
+const GUN_KISA = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"] as const;
+/** "Pzt", "Sal", ... "Cmt", "Paz": three letters that tell the seven days apart. */
+export const gunKisaAdi = (iso: string): string => GUN_KISA[new Date(`${iso}T12:00:00Z`).getUTCDay()] ?? "";
+
 export const gunAdi = (iso: string): string => GUN_ADI[new Date(`${iso}T12:00:00Z`).getUTCDay()] ?? "";

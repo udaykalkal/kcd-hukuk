@@ -1,32 +1,41 @@
 import type { CSSProperties } from "react";
-import { gunMetni } from "../../../alan/takvim/sorgular";
-import { TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { gunMetni, ogeDurumMetni, ogeIpucu, ogeSatirlari, TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 
 /** "3 Aralık" for a day of a view: the year is in the heading, not in every entry. */
 const gunKisa = (iso: string): string => gunMetni(iso).replace(/\s\d{4}$/, "");
 
-/** What a screen reader says for one entry: "Duruşma, 3 Aralık 14:00, Konya 2. Asliye Ticaret Mahkemesi, D-0123", then what is wrong with it. */
+/**
+ * What a screen reader says for one entry: its kind (the colour edge says it to the eye), the day, then the two lines it shows,
+ * the dosya number and what is wrong or done, then the warnings: "Duruşma, 3 Aralık 14:00 Konya 2. Asliye Ticaret, Taş Kasap – Akkuş, D-0123".
+ */
 export function ogeEtiketi(o: TakvimOgesi, uyarilar: readonly string[] = []): string {
-  const son = o.durum === "gecmis_sonucsuz" ? "sonucu girilmedi" : o.durum === "gecikmis" ? "gecikmiş" : o.durum === "yapildi" ? "yapıldı" : "";
-  return [TUR_ADI[o.tur], `${gunKisa(o.gun)}${o.saat ? ` ${o.saat}` : ""}`, o.baslik, o.dosyaNo, son, ...uyarilar].filter((x) => x !== "").join(", ");
+  const { ust, alt } = ogeSatirlari(o);
+  const durum = o.durum === "acik" ? "" : ogeDurumMetni(o);
+  const bas = o.saat ? [`${gunKisa(o.gun)} ${ust}`] : [gunKisa(o.gun), ust];
+  return [TUR_ADI[o.tur], ...bas, alt, o.dosyaNo, durum, ...uyarilar].filter((x, i, hepsi) => x !== "" && hepsi.indexOf(x) === i).join(", ");
 }
 
-/** The short line of a month cell: "09:30 Konya 2. ATM" or "Süre: istinaf". */
+/** The short line of a month cell: "09:30 Konya 2. Asliye Ticaret" or "Süre: istinaf". */
 export function ogeKisaMetin(o: TakvimOgesi): string {
-  return o.saat ? `${o.saat} ${o.baslik}` : o.tur === "durusma" ? o.baslik : `${TUR_ADI[o.tur]}: ${o.baslik}`;
+  const { ust } = ogeSatirlari(o);
+  return o.saat || o.kayitTur === "durusma" ? ust : `${TUR_ADI[o.tur]}: ${ust}`;
 }
 
-/** An entry is a button: it opens the window of its record. A warning mark shows a clash or a hearing waiting for its result. */
+/**
+ * An entry is a button: it opens the window of its record. The kind colour is its left edge; two lines say what it is (hour and
+ * court, then the parties) and the pointer's rest shows esas, sorumlu and the state. A warning mark shows a clash or a hearing
+ * waiting for its result.
+ */
 export function OgeDugmesi({ oge, uyarilar = [], onAc, sinif = "", stil, ikinci = true, kisa = false }: { oge: TakvimOgesi; uyarilar?: readonly string[]; onAc: (o: TakvimOgesi) => void; sinif?: string; stil?: CSSProperties; ikinci?: boolean; kisa?: boolean }) {
   const sonucsuz = oge.durum === "gecmis_sonucsuz";
-  const ipucu = [...uyarilar, sonucsuz ? "Sonucu girilmedi" : "", oge.durum === "gecikmis" ? "Gecikmiş" : ""].filter((x) => x !== "").join("\n");
+  const { ust, alt } = ogeSatirlari(oge);
   return (
     <button
       type="button"
       className={`tkv-oge tkv-t-${oge.tur} tkv-d-${oge.durum}${uyarilar.length > 0 ? " tkv-cakisma" : ""}${sinif ? ` ${sinif}` : ""}`}
       style={stil}
       aria-label={ogeEtiketi(oge, uyarilar)}
-      title={ipucu || undefined}
+      title={ogeIpucu(oge, uyarilar)}
       onClick={() => onAc(oge)}
     >
       {kisa ? (
@@ -37,13 +46,13 @@ export function OgeDugmesi({ oge, uyarilar = [], onAc, sinif = "", stil, ikinci 
       ) : (
         <>
           <span className="tkv-oge-ust">
-            {oge.saat ? <span className="tkv-saat num">{oge.saat}</span> : <span className="tkv-tur">{TUR_ADI[oge.tur]}</span>}
             {oge.durum === "yapildi" ? <span className="tkv-tik" aria-hidden="true">✓</span> : null}
+            <span className="tkv-oge-b">{ust}</span>
             {uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}
             {sonucsuz ? <span className="tkv-nokta-uyari" aria-hidden="true" /> : null}
           </span>
-          <span className="tkv-oge-b">{oge.baslik}</span>
-          {ikinci && oge.altBaslik ? <span className="tkv-oge-a">{oge.altBaslik}</span> : null}
+          {" "}
+          {ikinci ? <span className="tkv-oge-a">{alt}</span> : null}
         </>
       )}
       {kisa && uyarilar.length > 0 ? <span className="tkv-uyari" aria-hidden="true">!</span> : null}

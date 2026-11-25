@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gorunenMahkeme, gorunenTaraf, tarafKisa } from "./gorunum";
+import { gorunenMahkeme, gorunenTaraf, mahkemeKisa, tarafKisa } from "./gorunum";
 
 describe("gorunenMahkeme", () => {
   it("writes a court in capitals by the naming rule, numbers kept", () => {
@@ -48,5 +48,21 @@ describe("tarafKisa", () => {
   });
   it("'ve diğerleri' on one name is 'X ve diğ.'", () => {
     expect(tarafKisa("AYDIN KOCABAŞ VE DİĞERLERİ")).toBe("Kocabaş ve diğ.");
+  });
+});
+
+describe("mahkemeKisa", () => {
+  it("the big cities by three letters and a dot, the word Mahkemesi dropped: what fits one line of a calendar item", () => {
+    expect(mahkemeKisa("İSTANBUL 39. İŞ MAHKEMESİ")).toBe("İst. 39. İş");
+    expect(mahkemeKisa("ANKARA 5. ASLİYE TİCARET MAHKEMESİ")).toBe("Ank. 5. Asliye Ticaret");
+    expect(mahkemeKisa("İzmir 3. Sulh Hukuk Mahkemesi")).toBe("İzm. 3. Sulh Hukuk");
+  });
+  it("a district or another city is kept whole", () => {
+    expect(mahkemeKisa("KÜÇÜKÇEKMECE 4. İCRA CEZA MAHKEMESİ")).toBe("Küçükçekmece 4. İcra Ceza");
+    expect(mahkemeKisa("Konya 2. Asliye Ticaret Mahkemesi")).toBe("Konya 2. Asliye Ticaret");
+  });
+  it("what has no 'Mahkemesi' is left as it is written, and nothing stays nothing", () => {
+    expect(mahkemeKisa("İstanbul 5. İcra Dairesi")).toBe("İst. 5. İcra Dairesi");
+    expect(mahkemeKisa("")).toBe("");
   });
 });
