@@ -3,7 +3,7 @@
 // One file, no packages. It stores no record: only the office sign-in (veri/jeton.json) and its settings (veri/ayar.json).
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
 import { createServer } from "node:http";
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { gzipSync, inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
+import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -824,16 +825,51 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     return (onbellekId = (await y.json()).id);
   }
 
+  async function gdocMetni(gid) {
+    const y = await driveIste(`${DRIVE}/${encodeURIComponent(gid)}/export?mimeType=${encodeURIComponent("text/plain")}`);
+    return y.status === 200 ? await y.text() : "";
+  }
+
+  /**
+   * The text of a file sent from the lawyer's computer (not yet in Drive): a UYAP .udf and plain text are read here; a PDF, a
+   * Word file or a scan is converted by Drive once and the converted copy is KEPT in the reading cache under the file's own
+   * fingerprint (nothing is ever deleted; the same file is read at once the next time).
+   */
+  async function yuklemedenMetin(bayt, ad, mime) {
+    if (bayt.length > DOSYA_SINIRI) throw { kod: "buyuk" };
+    let metin = "";
+    if (/\.udf$/i.test(ad)) metin = udfMetni(bayt);
+    else if (/^text\//.test(mime) || /\.txt$/i.test(ad)) metin = bayt.toString("utf8");
+    else {
+      const onbellek = await okumaOnbellegi();
+      const adi = `okuma yukleme ${createHash("sha256").update(bayt).digest("hex")}`;
+      const q = `'${onbellek}' in parents and name = '${tirnak(adi)}' and trashed = false`;
+      const v = await driveIste(`${DRIVE}?q=${encodeURIComponent(q)}&fields=${encodeURIComponent("files(id)")}&pageSize=1&supportsAllDrives=true&includeItemsFromAllDrives=true`);
+      let kopya = v.status === 200 ? (((await v.json()).files ?? [])[0]?.id ?? null) : null;
+      if (!kopya) {
+        const sinir = `kcd${randomBytes(12).toString("hex")}`;
+        const govde = Buffer.concat([
+          Buffer.from(`--${sinir}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: adi, mimeType: GDOC, parents: [onbellek] })}\r\n--${sinir}\r\nContent-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(mime) ? mime : "application/octet-stream"}\r\n\r\n`, "utf8"),
+          bayt,
+          Buffer.from(`\r\n--${sinir}--`, "utf8"),
+        ]);
+        const y = await driveIste("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&ocrLanguage=tr&fields=id&supportsAllDrives=true", { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinir}` }, body: govde });
+        kopya = y.status === 200 ? (await y.json()).id : null;
+      }
+      if (kopya) metin = await gdocMetni(kopya);
+    }
+    metin = metin.replace(/^﻿/, "").replace(/\u0000/g, "").trim();
+    if (!metin) throw { kod: "okunamadi" };
+    return metin;
+  }
+
   /** The text of one file. PDFs, Word files and scans are read from a converted copy kept in the reading cache. */
   async function metinOku(id) {
     const b = await bilgiAl(id);
     if (!b || !(await kokuBul(id))) throw { kod: "izin_yok" };
     if (b.mime === KLASOR) throw { kod: "okunamadi" };
     if (b.boyut > DOSYA_SINIRI) throw { kod: "buyuk" };
-    const disa = async (gid) => {
-      const y = await driveIste(`${DRIVE}/${encodeURIComponent(gid)}/export?mimeType=${encodeURIComponent("text/plain")}`);
-      return y.status === 200 ? await y.text() : "";
-    };
+    const disa = gdocMetni;
     let metin = "";
     if (b.mime === GDOC) metin = await disa(id);
     else if (/\.udf$/i.test(b.ad)) {
@@ -1007,7 +1043,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           : yanit(res, 200, SAYFA_KABUGU("Ofis bağlantısı henüz kurulmadı. Yöneticiniz onayladığında program açılacak.", DUGME("/", "Yeniden dene")));
       }
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
-      return yanit(res, 200, kurulumEkle(readFileSync(sayfa, "utf8")));
+      // compressed once, tagged, and answered 304 when the browser's copy is current (5.13)
+      const sy = sayfaYaniti(kurulumEkle(readFileSync(sayfa, "utf8")), req.headers);
+      res.writeHead(sy.kod, sy.basliklar);
+      return res.end(sy.govde ?? undefined);
     }
     if (yol === `${KOK}/durum`) {
       return yanit(res, 200, { aktarici: true, kurulu: Boolean(a.istemciId && a.istemciSirri), giris: Boolean(await ofis.oku()), baglanti: kisi ? (a.baglanti ?? null) : null, kisi, yonetici: kisi ? yoneticiMi(kisi) : false });
@@ -1229,17 +1268,50 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const uc = yol.slice(`${KOK}/ictihat`.length);
       const yontem = req.method ?? "GET";
       // members search and read; which sources are loaded is the owner's business
-      const okuma = yontem === "GET" && ["/ara", "/karar", "/durum"].includes(uc);
-      const yonetim = yontem === "POST" && ["/indir", "/kaldir"].includes(uc);
-      if (!okuma && !yonetim) return yanit(res, 404, { kod: "adres_yok" });
+      const okuma = yontem === "GET" && ["/ara", "/karar", "/durum", "/kaynaklar"].includes(uc);
+      // any member adds a decision (the relay reads a file's text and records who); only the yönetici withdraws one, loads or updates a source
+      const ekleme = yontem === "POST" && uc === "/karar";
+      const yonetim = yontem === "POST" && (["/indir", "/kaldir", "/guncelle"].includes(uc) || /^\/karar\/[A-Za-z0-9_:%-]{1,60}\/arsivle$/.test(uc));
+      if (!okuma && !yonetim && !ekleme) return yanit(res, 404, { kod: "adres_yok" });
       if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       try {
-        const govde = yonetim ? await govdeOku(req) : undefined;
-        const y = await getir(`${taban}${uc}${u.search}`, { method: yontem, headers: { authorization: `Bearer ${anahtar}`, ...(yonetim ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
-        const b = Buffer.from(await y.arrayBuffer());
+        let govde = yonetim ? await govdeOku(req) : undefined;
+        let cikarilan = "";
+        if (ekleme) {
+          let g = null;
+          try {
+            g = JSON.parse((await govdeOku(req)).toString("utf8"));
+          } catch {
+            /* refused below */
+          }
+          if (!g || typeof g !== "object" || Array.isArray(g)) return yanit(res, 400, { kod: "istek_bozuk" });
+          let metin = typeof g.metin === "string" ? g.metin : "";
+          if (!metin.trim()) {
+            if (typeof g.dosyaId === "string" && /^[A-Za-z0-9_-]{10,}$/.test(g.dosyaId)) {
+              const o = await metinOku(g.dosyaId);
+              if (o.kisaltildi) return yanit(res, 422, { kod: "buyuk" });
+              metin = cikarilan = o.metin;
+            } else if (g.dosya && typeof g.dosya.icerik === "string") {
+              metin = cikarilan = await yuklemedenMetin(Buffer.from(g.dosya.icerik, "base64"), String(g.dosya.ad ?? ""), String(g.dosya.mime ?? ""));
+            }
+          }
+          const kunye = g.kunye && typeof g.kunye === "object" && !Array.isArray(g.kunye) ? g.kunye : {};
+          govde = Buffer.from(JSON.stringify({ metin, kunye, dosyaNo: String(g.dosyaNo ?? "").slice(0, 60), kim: kisi }));
+        }
+        const y = await getir(`${taban}${uc}${u.search}`, { method: yontem, headers: { authorization: `Bearer ${anahtar}`, ...(yonetim || ekleme ? { "content-type": "application/json" } : {}) }, ...(govde && govde.length ? { body: govde } : {}) });
+        let b = Buffer.from(await y.arrayBuffer());
+        // the preview hands the text read from a file back, so the page adds exactly what it showed without reading the file again
+        if (cikarilan && y.status === 200 && u.searchParams.get("onizle") === "1") {
+          try {
+            b = Buffer.from(JSON.stringify({ ...JSON.parse(b.toString("utf8")), metin: cikarilan }));
+          } catch {
+            /* sent as it came */
+          }
+        }
         res.writeHead(y.status === 401 ? 502 : y.status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
         return res.end(b);
-      } catch {
+      } catch (e) {
+        if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
         // not reachable: asleep when the relay may wake it, so the page waits instead of failing
         if (uyku.ayarli() && (await uyku.uyan({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
         return yanit(res, 502, { kod: "ictihat_ulasilamadi" });

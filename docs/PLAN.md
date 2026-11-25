@@ -978,7 +978,23 @@ when all eight have an answer and what was found is fixed or listed:
       copies' present data is from the rules, per kind; (3) forms and commands store only the corrected form;
       (4) "Yazım düzeltme" preview and apply on the copies; (5) the import (4a.8 stage 2) calls the same rules and
       its cleaning report lists every change; (6) on the real tables only at cut-over. Part of package 2.
-- [ ] **5.3b Keeping the case-law set current, from the app** (owner, 24.11.2026: "2 new karars from Yargıtay got
+- [~] **5.3b Keeping the case-law set current, from the app** — BUILT 26.11.2026 on `faz5/karar-ekle`, tests green; NOT yet
+      installed on the VM, NOT walked in a browser on the copies. Done: VM (`hizmet/ictihat/ictihat.py`): source `ofis`
+      ("Ofis kararları", same index and search, results marked), `POST /karar[?onizle=1]` (künye read from the header by
+      regexes for Yargıtay / Danıştay / BAM / BİM / AYM, editable; duplicate = same mahkeme+daire+esas+karar refused as
+      `zaten_var`; records who / when / dosya no; searchable at once), `POST /karar/<id>/arsivle` (hidden, kept on disk),
+      `GET /kaynaklar` (count, newest decision, last check, `guncellenebilir`), `POST /guncelle?kaynak=` (only dataset files
+      the package has not taken yet; nothing is deleted) and an automatic pass at start / hourly that updates a source whose
+      last check is over 24 h old, in the background. Only the Hugging Face dataset sources have a fetcher (`guncellenebilir:
+      true`); `ofis` has none and no court site is scraped. Relay: the new routes (members add; yönetici archives / updates),
+      text from a pasted text, a Drive file (the documents' own reading) or a PDF / UDF from the computer (UDF read in the
+      relay; a PDF is converted by Drive once and the copy kept in the reading cache). Page: Hukuk › İçtihat has "Karar ekle"
+      (paste / file from the computer or Drive / künye only → editable künye + duplicate warning → Ekle), "Kaynaklar" (list
+      card, "Şimdi güncelle" for yönetici), the capsule "Ofis kararı", "Aramadan çıkar" for yönetici; in a dosya's Belgeler
+      list a file's ⋯ menu has "İçtihada ekle" (adds to the source and to the dosya's Emsal list; a decision already in the
+      source can be tied to the dosya alone). Install steps: `hizmet/ictihat/KURULUM.md` §3. LEFT: install on the VM; walk
+      the screens in a browser (desktop and narrow); correcting a decision's text after adding (only withdraw + add again
+      for now); the Hukuk › Emsal tab's own "Emsal ekle" button is still disabled. Original text: (owner, 24.11.2026: "2 new karars from Yargıtay got
       added, how to add those to our data set from the app"). Three ways in, all ending in the same index:
       (1) **Otomatik güncelleme**: the case-law machine asks each source nightly for what is newer than its last
       decision and adds only those (no full reload); Hukuk › İçtihat › Kaynaklar shows per source the last decision
@@ -1136,6 +1152,37 @@ when all eight have an answer and what was found is fixed or listed:
       - *How it is checked:* a table of timings per screen and action on the copies (open, first use, each save), a
         target beside each (open under 2 s, a save under 1 s felt, a list under 300 ms), and the same table again
         after each change.
+      - *Timings, 25.11.2026 (`faz5/hiz`; made-up build `?sahte=vitrin,buyuk` = 405 dosya, 250 müvekkil, 800 tahsilat; Chromium,
+        1366x768; tool: `npm run sahte && node araclar/hiz.mjs`):*
+
+        | Screen / action | Before | After | Target |
+        |---|---|---|---|
+        | Dosyalar, 405 rows, open to first row | 74 ms (all 405 rows drawn) | 37 ms (21 rows drawn) | < 300 ms |
+        | Dosyalar, scroll through the list | 56 fps, slowest frame 166 ms | 60 fps, slowest frame 19 ms | 60 fps |
+        | Müvekkiller (250), open | 46 ms | 38 ms | < 300 ms |
+        | Mali, open | 25 ms | 26 ms | < 300 ms |
+        | Page file, raw / gzip / brotli | 1.58 MB / 483 kB / 426 kB | same (nothing dead found; see below) | repeat visit: no download |
+        | Page, repeat visit | whole file again (`no-store`) | `no-cache` + ETag: 304, no body; first visit br/gzip | revalidate |
+        | Page script time on a cold start | 30 ms | 30 ms | < 100 ms |
+        | Tick a görev / add görev, not, tahsilat / tie a record | screen after the whole write and re-read | screen at once (0 ms), confirmed after; a refused write puts the screen back | felt < 1 s |
+
+      - *What was done:* every list and table over 100 rows draws only the rows on screen (`ds/sanal.ts`: measured heights, arrows, Home, End,
+        PageUp/PageDown move between rows that are not drawn yet, `aria-posinset` / `aria-setsize` on each drawn row; the card
+        view of Dosyalar still comes in pages of 100); optimistic commands (`oturum/iyimser.ts`: görev ekle/tamamla/yeniden aç,
+        not ekle, tahsilat kaydet, kayıt müvekkile bağla; the plan's cells are put into the store before the write, a refused
+        write restores the store, a waiting or conflicting write keeps the screen and the waiting list offers "Şimdi yaz" as
+        before); grey list shapes (`ds/YerTutucu`) while the tables are being read; `ds/BekleSatiri` (what is happening, and
+        "Vazgeç" after one second) used in the Drive list of a dosya; the relay gives the page compressed once (brotli, gzip), with
+        an ETag, `private, no-cache` and 304 (`hizmet/aktarici/sayfaOnbellek.mjs`, tested).
+      - *Measured and NOT done:* splitting rarely used screens (Belge editor, Asistan, Hukuk) into lazy parts: the single-file build
+        inlines them, `React.lazy` only defers running their code, and that saved nothing measurable (script time 30 ms either way),
+        so it was tried and left out. No dead assets: the page holds two fonts (53 kB) and no pictures; CSS 210 kB and JS 1.37 MB are
+        code in use. The last view is NOT kept in the browser's storage: the connection screen promises "Bu cihazda kopyası
+        tutulmaz" for the office's records, so the view comes from the session's memory only (screens already reuse the store).
+      - *Waits over a second, audit:* with a status line and a way out already: Eşleşmemiş (progress, Durdur), Birleştir (progress,
+        Durdur), Yazım düzelt (progress, Durdur), Görev temizle (progress), the status chip "Okunuyor · n / m". Now also the Drive
+        list of a dosya (Vazgeç). Still to do by the owners of those screens (not touched here): İçtihat search, Asistan answers,
+        Belge editor saves, Hukuk calculators; use `BekleSatiri`.
 - [~] **Calendar through the relay (package 1, slice C)** — built 24.11.2026: the relay's calendar door (only the
       calendars bound in TAKVİMLER; a write only where YAZMA says VAR; a removal is sent as "cancelled", no DELETE
       leaves the relay) and the page's calendar client through it, wired into the hosted page. Checked on the local
@@ -1300,6 +1347,13 @@ when all eight have an answer and what was found is fixed or listed:
       damga vergisi, dönemli gecikme zammı, icra harçları) ship empty; the yönetici enters them. Still to do: the older
       "AAÜT", "Gecikme zammı" and "Arabuluculuk ücreti" cards are now the simple forms of the new dilimli ones (remove them
       once the office agrees); Yazdır; Süre hesabı already shows its arithmetic (tested).
+      - *Built on `faz5/hesap-is-ceza` (26.11.2026, not yet walked in a browser; every one marked "Ofis onayı bekliyor" until the
+        office confirms a worked example):* İş hukuku — kıdem, ihbar, fazla mesai, hafta tatili, UBGT, yıllık izin, giydirilmiş
+        ücret, brütten nete ve netten brüte bordro, işe iade, kötü niyet, ayrımcılık, sendikal tazminat, destekten yoksun kalma,
+        sürekli iş göremezlik (progresif rant, yaşam tablosu girilir). Ceza — cezanın belirlenmesi (TCK 61 sırası), adli para
+        cezası (gün × miktar, çevirme), erteleme ve HAGB, dava ve ceza zamanaşımı, koşullu salıverilme tarihleri, mahsup,
+        tekerrür, ön ödeme. Code in `src/alan/hesap/{is,ceza}`; tables added to Resmî tablolar: "Gelir vergisi tarifesi", "SGK ve
+        damga oranları". Open: SGK rücu; the old "İnfaz" card is now covered by "Koşullu salıverilme tarihleri".
 - [ ] **5.9d Resmî tablolar fed by a connector, not by hand** (owner, same message). Today rates and tariffs are typed
       in. To assess and build: a daily fetch by the relay from official sources — TCMB (reeskont ve avans oranları),
       the statistics office's price indices (TÜFE, ÜFE), the yearly tariffs published in the Resmî Gazete (AAÜT, harçlar,

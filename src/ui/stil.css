@@ -11,6 +11,7 @@
 @import "./gorunum/belge-asistan.css";
 @import "./gorunum/hukuk.css";
 @import "./gorunum/hesapModul.css";
+@import "./gorunum/hesapGenel.css";
 @import "./gorunum/bugun.css";
 @import "./gorunum/ara.css";
 @import "./gorunum/muvekkil.css";
@@ -19,7 +20,9 @@
 @import "./gorunum/ikon.css";
 @import "./gorunum/palet.css";
 @import "./gorunum/liste.css";
+@import "./gorunum/yerTutucu.css";
 @import "./gorunum/form.css";
+@import "./gorunum/ictihatKarar.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }

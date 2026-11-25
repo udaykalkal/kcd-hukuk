@@ -6,9 +6,10 @@ describe("hesap katalog", () => {
   it("has the nine fields of law in the order of the plan", () => {
     expect(HESAP_GRUPLARI.map((g) => g.ad)).toEqual(["Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare"]);
   });
-  it("lists each of the seven built calculators exactly once", () => {
-    const idler = HESAP_GRUPLARI.flatMap((g) => g.var.map((k) => k.id)).sort();
-    expect(idler).toEqual(["aaut", "arabuluculuk", "asgari", "bilirkisi", "faiz", "gecikme", "infaz"]);
+  it("lists each built calculator exactly once, the seven first ones among them", () => {
+    const idler = HESAP_GRUPLARI.flatMap((g) => g.var.map((k) => k.id));
+    expect(new Set(idler).size).toBe(idler.length);
+    for (const id of ["aaut", "arabuluculuk", "asgari", "bilirkisi", "faiz", "gecikme", "infaz"]) expect(idler).toContain(id);
   });
   it("no group has an empty page: a built calculator or a Yakında line", () => {
     for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length + HESAP_MODULLERI.filter((m) => m.grup === g.ad).length).toBeGreaterThan(0);
