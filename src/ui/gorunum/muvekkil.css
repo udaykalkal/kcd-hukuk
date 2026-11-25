@@ -58,7 +58,7 @@
 /* ---------- Genel ---------- */
 .muv-genel { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
 .muv-kolon { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
-.muv-yak, .muv-hareket { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.muv-yak, .muv-hareket { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
 .muv-yak-satir { display: grid; grid-template-columns: 7.5rem auto minmax(0, 1fr) auto; gap: var(--s-2); align-items: center; min-height: 40px; border-top: var(--hair) solid var(--line); }
 .muv-yak-satir:first-child, .muv-hareket-satir:first-child { border-top: 0; }
 .muv-yak-tarih { white-space: nowrap; font-size: var(--fs-13); }

@@ -27,7 +27,9 @@ function SeritKarti({ ad, ipucu, sekme, onSec, ton, alt, children }: { ad: strin
 export function Serit({ ozet, mali, masraf, onSec }: { ozet: MuvekkilOzeti; mali: MaliOzetleri | null; masraf: boolean; onSec: (id: string) => void }) {
   const bakiye = mali?.tumu.grup?.bakiye ?? 0;
   const toplamMetni = paraMetni(mali?.tumu.grup?.tahsilat ?? {});
-  const buYil = paraMetni(mali?.buYil.grup?.tahsilat ?? {});
+  // one currency in the large figure (the lira first); the others go to the small line, so an amount never runs out of its card
+  const [buYil = "—", ...digerBirim] = paraMetni(mali?.buYil.grup?.tahsilat ?? {}).split(" · ");
+  const buYilTumu = [buYil, ...digerBirim].join(" · ");
   const kanun = [ozet.kanunYolunda > 0 ? `${ozet.kanunYolunda} kanun yolunda` : "", ozet.kapanan > 0 ? `${ozet.kapanan} kapanan` : ""].filter(Boolean).join(" · ");
   return (
     <div className="muv-serit" role="group" aria-label="Özet">
@@ -35,7 +37,7 @@ export function Serit({ ozet, mali, masraf, onSec }: { ozet: MuvekkilOzeti; mali
       <SeritKarti ad="Yaklaşan duruşma" sekme="takvim" onSec={onSec} alt={ozet.yaklasanDurusma === 0 ? "Yaklaşan yok" : ""}>{say(ozet.yaklasanDurusma)}</SeritKarti>
       <SeritKarti ad="Açık iş" sekme="is" onSec={onSec} alt={`${ozet.acikSure} süre · ${ozet.acikGorev} görev`}>{say(ozet.acikGorev + ozet.acikSure)}</SeritKarti>
       {mali ? (
-        <SeritKarti ad="Tahsilat bu yıl" sekme="mali" onSec={onSec} alt={toplamMetni === "—" ? "Henüz tahsilat yok" : toplamMetni === buYil ? "" : `toplam ${toplamMetni}`}>
+        <SeritKarti ad="Tahsilat bu yıl" sekme="mali" onSec={onSec} alt={digerBirim.length > 0 ? `ayrıca ${digerBirim.join(" · ")}` : toplamMetni === "—" ? "Henüz tahsilat yok" : toplamMetni === buYilTumu ? "" : `toplam ${toplamMetni}`}>
           <ParaYazi metin={buYil === "—" ? tl(0) : buYil} />
         </SeritKarti>
       ) : null}

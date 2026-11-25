@@ -42,6 +42,15 @@ describe("Müvekkil › the strip", () => {
     expect(yil.querySelector(".muv-kart-alt")?.textContent).toContain("toplam 700,00 TL");
   });
 
+  it("two currencies: the lira is the large figure, the other goes to the small line", () => {
+    const usd: TahsilatGirdi = { ...T("T-0002", "2026-03-03", 100000), paraBirimi: "USD", doviz: 100000 };
+    const o = maliOzetleri(girdi([X("X-0001", { gelir: 1000 })], [T("T-0001", "2026-01-05", 1700000), usd]), "M-0001", BUGUN);
+    render(<Serit ozet={OZET} mali={o} masraf onSec={() => undefined} />);
+    const yil = kartlar().find((k) => ad(k) === "Tahsilat bu yıl") as HTMLElement;
+    expect(yil.querySelector(".muv-kart-sayi")?.textContent).toBe("17.000,00TL");
+    expect(yil.querySelector(".muv-kart-alt")?.textContent).toBe("ayrıca 1.000,00 USD");
+  });
+
   it("a balance owed says \"müvekkil borçlu\" in words and takes the Kiremit; a positive balance stays in ink", () => {
     const borclu = maliOzetleri(girdi([X("X-0001", { gider: 124000 })]), "M-0001", BUGUN);
     render(<Serit ozet={OZET} mali={borclu} masraf onSec={() => undefined} />);
