@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "araclar/**/*.test.mjs"],
     environment: "node",
-    // threads start faster than forked processes; measured about a tenth off the whole run
-    pool: "threads",
+    // the default pool (separate processes): the threads pool was a tenth faster but crashed the runner now and then
+    // ("Abort trap", "Bus error", exit 134/139) with no test at fault
   },
 });
