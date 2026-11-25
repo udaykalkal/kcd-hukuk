@@ -9,8 +9,8 @@ const GUN_MS = 86_400_000;
 export const SERILER = [
   // doğrulanacak: ilk gerçek anahtarla
   { tablo: "ticari-avans", seri: "TP.APIFON4", siklik: "degisim", geri: 3 * 366 },
-  { tablo: "tufe", seri: "TP.FG.J0", siklik: "aylik", geri: 150 },
-  { tablo: "yi-ufe", seri: "TP.TUFE1YI", siklik: "aylik", geri: 150 },
+  { tablo: "tufe", seri: "TP.FG.J0", siklik: "aylik", geri: 800 },
+  { tablo: "yi-ufe", seri: "TP.TUFE1YI", siklik: "aylik", geri: 800 },
 ];
 
 const iki = (n) => String(n).padStart(2, "0");
@@ -39,6 +39,44 @@ export function satirlarCoz(govde, seri) {
   return satirlar.sort((x, y) => x.a.localeCompare(y.a));
 }
 
+const ay = (iso) => iso.slice(0, 7);
+/** The month `n` months before (n < 0: after) `YYYY-MM`. */
+const aySurgu = (a, n) => {
+  const t = Number(a.slice(0, 4)) * 12 + Number(a.slice(5, 7)) - 1 - n;
+  return `${Math.floor(t / 12)}-${iki((t % 12) + 1)}`;
+};
+const yuvarla = (x) => Math.round(x * 100) / 100;
+
+/** Which calculated change tables come from which index table. */
+const TURETILEN = [
+  { tablo: "tufe-yillik", kaynak: "tufe", hesap: "yillik" },
+  { tablo: "ufe-yillik", kaynak: "yi-ufe", hesap: "yillik" },
+  { tablo: "tufe-ortalama", kaynak: "tufe", hesap: "ortalama" },
+];
+
+/**
+ * Percent changes worked out from a monthly index (`satirlar`: { a: "YYYY-MM-01", b }), for the latest three months it covers.
+ * yıllık = index(month) / index(same month a year before) − 1; ortalama = mean of the last 12 / mean of the 12 before − 1.
+ * Each is dated the first day of the month after the index month; a month with a missing index is left out.
+ */
+export function degisimHesapla(satirlar, hesap) {
+  const kayit = new Map(satirlar.map((s) => [ay(s.a), s.b]));
+  const sonuc = [];
+  for (const a of [...kayit.keys()].sort().slice(-3)) {
+    let yuzde = null;
+    if (hesap === "yillik") {
+      const once = kayit.get(aySurgu(a, 12));
+      if (once) yuzde = (kayit.get(a) / once - 1) * 100;
+    } else {
+      const son = Array.from({ length: 12 }, (_, i) => kayit.get(aySurgu(a, i)));
+      const onceki = Array.from({ length: 12 }, (_, i) => kayit.get(aySurgu(a, 12 + i)));
+      if (![...son, ...onceki].some((x) => x === undefined)) yuzde = ((son.reduce((p, q) => p + q, 0) / onceki.reduce((p, q) => p + q, 0)) - 1) * 100;
+    }
+    if (yuzde !== null && Number.isFinite(yuzde)) sonuc.push({ a: `${aySurgu(a, -1)}-01`, b: yuzde });
+  }
+  return sonuc.map((x) => ({ ...x, b: yuvarla(x.b) }));
+}
+
 /** A rate that is set on a day and stays: only the days its value changed. */
 const degisimler = (s) => s.filter((x, i) => i === 0 || x.b !== s[i - 1].b);
 
@@ -48,6 +86,7 @@ const degisimler = (s) => s.filter((x, i) => i === 0 || x.b !== s[i - 1].b);
  */
 export async function oranlariGetir({ anahtar, getir = (...a) => fetch(...a), simdi = new Date() }) {
   const oranlar = [];
+  const tum = {};
   let hata = null;
   for (const s of SERILER) {
     try {
@@ -67,11 +106,15 @@ export async function oranlariGetir({ anahtar, getir = (...a) => fetch(...a), si
         hata ??= "ulasilamadi";
         continue;
       }
+      tum[s.tablo] = satirlar;
       const secilen = s.siklik === "degisim" ? degisimler(satirlar).slice(-1) : satirlar.slice(-3);
       for (const x of secilen) oranlar.push({ tablo: s.tablo, a: x.a, b: x.b, kaynak: `TCMB EVDS · ${s.seri}` });
     } catch {
       hata ??= "ulasilamadi";
     }
+  }
+  for (const t of TURETILEN) {
+    for (const x of degisimHesapla(tum[t.kaynak] ?? [], t.hesap)) oranlar.push({ tablo: t.tablo, a: x.a, b: x.b, kaynak: "TCMB EVDS · hesaplandı" });
   }
   if (hata === "anahtar_red") return { oranlar: [], hata };
   return oranlar.length === 0 && hata ? { oranlar, hata } : { oranlar };

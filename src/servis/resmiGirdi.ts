@@ -59,7 +59,6 @@ export function resmiGirdiKur(m: Magaza): ResmiGirdi {
   koy("gz6183", al("gecikme-zammi", "6183 aylık oran"));
   koy("gzVuk", al("gecikme-zammi", "VUK aylık oran"));
   koy("gz5510", al("gecikme-zammi", "5510 aylık oran"));
-  koy("infazOran", al("infaz", "Koşullu salıverilme oranı"));
   koy("asgariBrut", al("asgari-ucret", "Brüt asgari ücret"));
   koy("kidemTavan", al("kidem-tavani", "Kıdem tazminatı tavanı"));
   const y = faiz("yasal-faiz");

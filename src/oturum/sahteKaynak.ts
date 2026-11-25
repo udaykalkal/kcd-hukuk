@@ -6,6 +6,7 @@ import type { OturumKaynagi } from "./oturum";
 import { cihazIdAl } from "./uretim";
 import { SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 import { sahteModel } from "./sahteModel";
+import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 
 function tarayici(): TarayiciDepo | null {
   try {
@@ -22,7 +23,7 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms · `model` a made-up model answers · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
+ * `yavas` every read waits 300 ms · `model` a made-up model answers · `yonetici` the person is a yönetici (Ayarlar › Yönetim opens) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
@@ -74,5 +75,6 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
+    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }) } : {}),
   };
 }

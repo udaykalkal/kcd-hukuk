@@ -22,7 +22,7 @@ export interface OranDurumu {
 }
 
 /** The tables the service feeds. */
-const BESLENEN = ["ticari-avans", "tufe", "yi-ufe"];
+const BESLENEN = ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"];
 
 const KOK = "/aktarici/oran";
 
@@ -78,7 +78,7 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
     const endeks = t.tanim.birim === "endeks";
     if (!(o.a > son || (ayni && sayi(ayni.b) !== o.b))) continue;
     const deger = yazi(o.b, endeks);
-    const kaynak = o.kaynak.split(" · ")[0] ?? o.kaynak;
+    const kaynak = o.kaynak.endsWith(" · hesaplandı") ? o.kaynak : (o.kaynak.split(" · ")[0] ?? o.kaynak);
     satirlar.push({
       anahtar: oneriAnahtari(o),
       baslik: `${t.tanim.baslik} · ${endeks ? deger : `%${deger}`}`,

@@ -49,13 +49,13 @@ describe("İçe aktarılan görevleri düzenle", () => {
     expect(within(k).getByText("4 görev")).toBeTruthy();
     fireEvent.click(within(k).getByRole("button", { name: "Aç" }));
     const p = await screen.findByRole("dialog", { name: "İçe aktarılan görevleri düzenle" });
-    const ozet = within(p).getByRole("list", { name: "Özet" });
-    expect(within(ozet).getByText("düzenlenecek görev").previousSibling?.textContent).toBe("4");
-    expect(within(ozet).getByText("kontrol edilecek").previousSibling?.textContent).toBe("1");
-    expect(within(ozet).getByText("tamamlandı önerisi").previousSibling?.textContent).toBe("1");
+    const ozet = within(p).getByRole("region", { name: "Özet" });
+    expect(within(ozet).getByText("düzenlenecek görev").nextSibling?.textContent).toBe("4");
+    expect(within(ozet).getByText("kontrol edilecek").nextSibling?.textContent).toBe("1");
+    expect(within(ozet).getByText("tamamlandı önerisi").nextSibling?.textContent).toBe("1");
     expect(within(ozet).getByText("gün başlıktan alınacak")).toBeTruthy();
     expect(within(p).queryByText(/çıkarılacak/)).toBeNull();
-    expect(within(p).getByText("Eski başlık görevin notunda kalır; tik kaldırılan satır değişmez.")).toBeTruthy();
+    expect(within(p).getByText("Eski başlık görevin notunda kalır; tiki kaldırılan görev değişmez.")).toBeTruthy();
     const tablo = within(p).getByRole("table", { name: "Düzenlenecek görevler" });
     expect(within(tablo).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Seç", "Önce", "Sonra", "Gün"]);
     expect(within(tablo).getByText("17.11.2026 11:15 Cevap dilekçesi hazırlanacak (Drive incelemesi — kontrol edin)")).toBeTruthy();

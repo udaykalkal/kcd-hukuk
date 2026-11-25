@@ -191,4 +191,39 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
     expect(f.arsivlenenler()).toEqual(["ofis:1"]);
     expect((await f.karar("ofis:1")).ok).toBe(true);
   });
+
+  it("Düzelt: the yönetici corrects the künye and the text of an office decision; the old one is archived (not deleted), the corrected one is searchable", async () => {
+    const f = await hazir();
+    await f.kararEkle({ metin: BASLIK });
+    render(<Ictihat plug={f} />);
+    fireEvent.change(await screen.findByLabelText("Ne arıyorsunuz"), { target: { value: "tahliyesi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
+    fireEvent.click(within(liste).getByRole("button", { name: "Kararı aç" }));
+    const d = await screen.findByRole("dialog", { name: /3\. Hukuk Dairesi/ });
+    fireEvent.click(within(d).getByRole("button", { name: "Düzelt" }));
+    const p = await screen.findByRole("dialog", { name: "Kararı düzelt" });
+    // nothing changed yet: Düzelt is off
+    expect((within(p).getByRole("button", { name: "Düzelt" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(p).getByLabelText("Karar no"), { target: { value: "2023/911" } });
+    fireEvent.change(within(p).getByLabelText("Karar metni"), { target: { value: "Düzeltilmiş metin: tahliyesi istenmiştir." } });
+    fireEvent.click(within(p).getByRole("button", { name: "Düzelt" }));
+    expect((await screen.findByText(/Karar düzeltildi:/)).textContent).toContain("2023/911 K.");
+    expect(screen.queryByRole("dialog", { name: "Kararı düzelt" })).toBeNull();
+    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
+    expect((await f.karar("ofis:1")).ok).toBe(true);
+    const ara = await f.ara({ q: "tahliyesi" });
+    expect(ara.ok && ara.deger.filter((k) => k.kaynak === "ofis").map((k) => k.karar)).toEqual(["2023/911"]);
+  });
+
+  it("Düzelt with the same künye (only the text changed) still works: the old entry is archived in the same step", async () => {
+    const f = await hazir();
+    await f.kararEkle({ metin: BASLIK });
+    const r = await f.kararEkle({ metin: "Yeni metin tahliyesi", kunye: { mahkeme: "Yargıtay", daire: "3. Hukuk Dairesi", esas: "2022/5678", karar: "2023/910", tarih: "2023-05-03" }, yerine: "ofis:1" });
+    expect(r.ok).toBe(true);
+    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
+    // a decision that does not exist cannot be replaced, and nothing is archived
+    expect((await f.kararEkle({ metin: BASLIK, kunye: { esas: "2020/1", mahkeme: "X" }, yerine: "ofis:99" })).ok).toBe(false);
+    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
+  });
 });

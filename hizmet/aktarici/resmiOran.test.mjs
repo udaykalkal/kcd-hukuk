@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { oranlariGetir, yeniOneriler, SERILER, tarihCoz } from "./resmiOran.mjs";
+import { degisimHesapla, oranlariGetir, yeniOneriler, SERILER, tarihCoz } from "./resmiOran.mjs";
 
 const simdi = new Date("2026-11-26T09:00:00Z");
 const yanit = (durum, govde) => ({ status: durum, json: async () => govde });
@@ -79,4 +79,30 @@ test("yeniOneriler: newer day, or a different value for the same day; nothing el
   ];
   assert.deepEqual(yeniOneriler(mevcut, gelen).map((x) => `${x.tablo}|${x.a}`), ["tufe|2026-09-01", "tufe|2026-10-01", "ticari-avans|2026-06-03", "yi-ufe|2026-10-01"]);
   assert.deepEqual(yeniOneriler({}, []), []);
+});
+
+// 24 months, 2024-11 .. 2026-10; the index of the k-th month (k = 0 is 2024-11) is 100 + k
+const aylar = Array.from({ length: 24 }, (_, k) => {
+  const t = 2024 * 12 + 10 + k;
+  return { a: `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}-01`, b: 100 + k };
+});
+
+test("degisimHesapla: yıllık and on iki aylık ortalama, worked by hand, dated the month after", () => {
+  // yıllık for 2026-10: 123 / 111 - 1 = 10.81% (2025-10 is k = 11, index 111)
+  assert.deepEqual(degisimHesapla(aylar, "yillik").pop(), { a: "2026-11-01", b: 10.81 });
+  // ortalama for 2026-10: last 12 are 112..123 (mean 117.5), the 12 before 100..111 (mean 105.5): 117.5 / 105.5 - 1 = 11.37%
+  assert.deepEqual(degisimHesapla(aylar, "ortalama"), [{ a: "2026-11-01", b: 11.37 }]);
+  // a missing month leaves its result out; too little history gives nothing
+  assert.deepEqual(degisimHesapla(aylar.filter((x) => x.a !== "2025-10-01"), "yillik").map((x) => x.a), ["2026-09-01", "2026-10-01"]);
+  assert.deepEqual(degisimHesapla(aylar.slice(-12), "ortalama"), []);
+});
+
+test("the feed also proposes the calculated change tables, sourced 'hesaplandı'", async () => {
+  const govde = (seri) => govdeYap(seri, aylar.map((x) => [x.a.slice(0, 7), String(x.b)]));
+  const { getir } = sahte((u) => (u.includes("TP.FG.J0") ? yanit(200, govde("TP.FG.J0")) : u.includes("TP.TUFE1YI") ? yanit(200, govde("TP.TUFE1YI")) : normal(u)));
+  const s = await oranlariGetir({ anahtar: "x", getir, simdi });
+  const al = (t) => s.oranlar.filter((x) => x.tablo === t);
+  assert.deepEqual(al("tufe-ortalama"), [{ tablo: "tufe-ortalama", a: "2026-11-01", b: 11.37, kaynak: "TCMB EVDS · hesaplandı" }]);
+  assert.equal(al("tufe-yillik").at(-1).b, 10.81);
+  assert.equal(al("ufe-yillik").at(-1).kaynak, "TCMB EVDS · hesaplandı");
 });

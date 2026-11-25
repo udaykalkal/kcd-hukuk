@@ -65,7 +65,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
       <div className="page">
         <div className="empty">
           <h3>Kayıt bulunamadı</h3>
-          <p>Bu kayıt no okunan tablolarda yok.</p>
+          <p>Bu kayıt no okunan kayıtlarda yok.</p>
           <a className="btn" href="#dosyalar">Dosyalara dön</a>
         </div>
       </div>

@@ -75,7 +75,7 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil }: { girdi: Mal
       {aylarVar || odeyenVar ? (
         <div className="mpk-izgara">
           {aylarVar ? (
-            <Kart baslik="Aylara göre tahsilat" aciklama={`${aylik.yil} ve ${aylik.oncekiYil}: her ayın tahsilatı yan yana. Bir çubuğa basınca o ayın satırları açılır.`} etiket="Aylara göre tahsilat">
+            <Kart baslik="Aylara göre tahsilat" aciklama={`${aylik.yil} ve ${aylik.oncekiYil}: her ayın tahsilatı yan yana. Bir çubuğa basınca o ayın tahsilatları açılır.`} etiket="Aylara göre tahsilat">
               <Cubuklar
                 ad="Aylara göre tahsilat"
                 ozet={`${aylik.yil}: ${kurusMetni(buToplam)}, ${aylik.oncekiYil}: ${kurusMetni(oncekiToplam)}`}

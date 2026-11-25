@@ -67,7 +67,7 @@ describe("Müvekkil › Mali: the statement, with no cards of its own", () => {
   it("opens directly on the tahsilat table; the page's strip carries the figures, so no card row sits here", () => {
     ac(maliKur(girdiKur()));
     expect(screen.queryByRole("group", { name: "Ekstre özeti" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Satırları aç/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Kayıtları aç/ })).toBeNull();
     expect(document.querySelector(".ayar-rakamlar")).toBeNull();
     const bolumler = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
     expect(bolumler).toEqual(["Tahsilatlar", "Masraflar", "Anlaşmalar"]);
@@ -266,7 +266,7 @@ describe("Müvekkil › Mali: the unmatched notice", () => {
       </OturumSaglayici>,
     );
     const not = screen.getByRole("status");
-    expect(not.textContent).toContain("Bu ada benzeyen 1 eşleşmemiş satır var");
+    expect(not.textContent).toContain("Bu ada benzeyen 1 eşleşmemiş kayıt var");
     expect(decodeURIComponent((within(not).getByRole("link", { name: "Gözden geçir" }) as HTMLAnchorElement).getAttribute("href") ?? "")).toBe("#mali?s=gelir&p=eslesmemis&e=haksan");
     cleanup();
     render(

@@ -210,7 +210,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
     <div className="muv-mali">
       {benzer.sayi > 0 ? (
         <p className="muv-uyari" role="status">
-          Bu ada benzeyen {benzer.sayi} eşleşmemiş satır var · <a href={`#mali?s=gelir&p=eslesmemis&e=${encodeURIComponent(benzer.ara)}`}>Gözden geçir</a>
+          Bu ada benzeyen {benzer.sayi} eşleşmemiş kayıt var · <a href={`#mali?s=gelir&p=eslesmemis&e=${encodeURIComponent(benzer.ara)}`}>Gözden geçir</a>
         </p>
       ) : null}
 

@@ -8,8 +8,8 @@ interface Kaynak {
 }
 
 /**
- * Where an unmatched row came from, in words: "Mart 2025 · 4.965,70 TL" with a link that opens the table; the sheet's own
- * words and the place in the sheet ("Tahsilatlar tablosu, satır 93") stay in a fold. `tamSatir` is false inside a table that already has the
+ * Where an unmatched row came from, in words: "Mart 2025 · 4.965,70 TL" with a link that opens the office file; the original
+ * words and the place in it ("Tahsilatlar, 93. kayıt") stay in a fold. `tamSatir` is false inside a list that already has the
  * date and the amount in its columns.
  */
 export function SatirKaynagi({ s, tamSatir }: { s: Kaynak; tamSatir: boolean }) {
@@ -18,8 +18,8 @@ export function SatirKaynagi({ s, tamSatir }: { s: Kaynak; tamSatir: boolean }) 
   return (
     <div className="small muted es-not">
       {parcalar.length > 0 ? <span>{parcalar.join(" · ")}</span> : null}
-      {s.yer?.baglanti ? <>{parcalar.length > 0 ? " · " : ""}<a href={s.yer.baglanti} target="_blank" rel="noreferrer">Tabloda aç</a></> : null}
-      {s.not || s.yer ? <details className="es-ayrinti"><summary>Tabloda yazan</summary>{s.not ? <p>{s.not}</p> : null}{s.yer ? <p>{yerMetni(s.yer)}</p> : null}</details> : null}
+      {s.yer?.baglanti ? <>{parcalar.length > 0 ? " · " : ""}<a href={s.yer.baglanti} target="_blank" rel="noreferrer">Ofis dosyasında aç</a></> : null}
+      {s.not || s.yer ? <details className="es-ayrinti"><summary>Kayıtta yazan</summary>{s.not ? <p>{s.not}</p> : null}{s.yer ? <p>{yerMetni(s.yer)}</p> : null}</details> : null}
     </div>
   );
 }

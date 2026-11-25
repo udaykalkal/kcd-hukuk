@@ -98,19 +98,19 @@ describe("conflict", () => {
     t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 4, "İstinaf");
     await kapat("Sulh");
     const b = await screen.findByRole("alert", { name: "Komut sonucu" });
-    expect(b.textContent).toContain('tabloda "İstinaf"');
+    expect(b.textContent).toContain('kayıtta "İstinaf"');
     expect(b.textContent).toContain('sizin "Kapandı"');
     expect(durumHucresi(t)).toBe("İstinaf");
     expect(t.oturum.al().bekleyen).toHaveLength(1);
   });
 
-  it("Tablodakini koru drops the change; Benimkini yaz writes it over", async () => {
+  it("Kayıttakini koru drops the change; Benimkini yaz writes it over", async () => {
     const t = await hazir();
     ac(t);
     t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 4, "İstinaf");
     await kapat("Sulh");
     await act(async () => {
-      fireEvent.click(await screen.findByRole("button", { name: "Tablodakini koru" }));
+      fireEvent.click(await screen.findByRole("button", { name: "Kayıttakini koru" }));
     });
     await waitFor(() => expect(t.oturum.al().bekleyen).toEqual([]));
     expect(durumHucresi(t)).toBe("İstinaf");

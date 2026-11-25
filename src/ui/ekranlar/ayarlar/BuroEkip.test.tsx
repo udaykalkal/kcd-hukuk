@@ -33,7 +33,7 @@ const tab = (t: SahteOturum, ad: string) => t.sheets.hucreler(SAHTE_BAGLANTI_DOS
 describe("Büro ve ekip", () => {
   it("not connected: says so and offers nothing to write", () => {
     ac(sahteOturum());
-    expect(screen.getByText(/Önce tablolara bağlanın/)).toBeTruthy();
+    expect(screen.getByText(/Önce ofis dosyasına bağlanın/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Kişi ekle" })).toBeNull();
   });
 

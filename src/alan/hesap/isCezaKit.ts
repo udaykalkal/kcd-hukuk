@@ -70,7 +70,7 @@ export type Ham = Readonly<Record<string, string | undefined>>;
 
 export interface HesapTanim {
   id: string;
-  grup: "İş hukuku" | "Ceza";
+  grup: "İş hukuku" | "Ceza" | "Aile ve miras" | "Kira ve taşınmaz" | "Tazminat" | "Ticaret" | "Vergi ve idare";
   ad: string;
   ne: string;
   alanlar: readonly Alan[];

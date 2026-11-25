@@ -26,7 +26,7 @@ describe("kayitMuvekkileBagla", () => {
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0001").muvekkilNo).toEqual(["", "M-0007"]);
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0002").muvekkilNo).toEqual(["", "M-0007"]);
     expect(hucreler(r.plan, SEKME.tahsilat, "T-0001").muvekkil).toBeUndefined();
-    expect(r.etkinlik).toBe("Müvekkile bağlandı · 2 satır → M-0007");
+    expect(r.etkinlik).toBe("Müvekkile bağlandı · 2 tahsilat → M-0007");
   });
 
   it("writes the name only into an empty MÜVEKKİL cell, and the dosya when one is given", () => {
@@ -78,8 +78,8 @@ describe("kayitMuvekkileBagla", () => {
   it("rows tied to ANOTHER müvekkil are never overwritten silently: refused with who and where, unless a change was asked for", () => {
     const r = kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0001", "T-0004"] }));
     expect(r).toMatchObject({ durum: "reddedildi", kod: "baska_muvekkile_bagli", p: { kim: "SK", kayitNo: "M-0009" } });
-    expect(hataMetni("baska_muvekkile_bagli", { kim: "SK", kayitNo: "M-0009" })).toBe("Bu satırlar SK tarafından M-0009'e bağlanmış; listeyi yenileyin.");
-    expect(hataMetni("az_once_baglanmis", { kim: "SK" })).toBe("Bu satırlar az önce SK tarafından bağlanmış.");
+    expect(hataMetni("baska_muvekkile_bagli", { kim: "SK", kayitNo: "M-0009" })).toBe("Bu kayıtlar SK tarafından M-0009'e bağlanmış; listeyi yenileyin.");
+    expect(hataMetni("az_once_baglanmis", { kim: "SK" })).toBe("Bu kayıtlar az önce SK tarafından bağlanmış.");
     const d = plan(kayitMuvekkileBagla(ctx(), g({ kayitNolar: ["T-0004"], degistir: true })));
     expect(hucreler(d.plan, SEKME.tahsilat, "T-0004").muvekkilNo).toEqual(["M-0009", "M-0007"]);
   });

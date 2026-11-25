@@ -570,6 +570,29 @@ class OfisKararlari(Temel):
         self.assertEqual((kod, g["arsivde"]), (409, True))
         self.assertEqual(ic.karar_arsivle("ofis:9", "x")[0], 404)
 
+    def test_duzelt_eskiyi_arsive_alir_duzeltilmisi_ekler_hicbir_sey_silinmez(self):
+        self.ekle()
+        # aynı künye, düzeltilmiş metin: tek adımda
+        kod, g = ic.karar_ekle({"kunye": ORNEK, "metin": "Düzeltilmiş metin: tahliyesi", "kim": "mehmet@example.test", "yerine": "ofis:1"})
+        self.assertEqual((kod, g["id"]), (200, "ofis:2"))
+        d = sqlite3.connect(ic.paket_yolu("ofis"))
+        self.assertEqual(d.execute("SELECT id, arsiv FROM ofis_ek ORDER BY id").fetchall(), [(1, 1), (2, 0)])
+        self.assertEqual(d.execute("SELECT COUNT(*) FROM belge").fetchone()[0], 2)  # eski kayıt diskte
+        d.close()
+        self.assertTrue(ic.karar_getir("ofis:1")["arsivde"])
+        # olmayan kaydı düzeltmek bir şey yazmaz
+        self.assertEqual(ic.karar_ekle({"kunye": {**ORNEK, "karar": "2024/999"}, "kim": "x@example.test", "yerine": "ofis:99"})[0], 404)
+        d = sqlite3.connect(ic.paket_yolu("ofis"))
+        self.assertEqual(d.execute("SELECT COUNT(*) FROM ofis_ek").fetchone()[0], 2)
+        d.close()
+        # düzeltilen künye başka bir kararla çakışırsa eski kayıt arşive gitmez
+        self.ekle(kunye={**ORNEK, "karar": "2024/568"})
+        kod, g = ic.karar_ekle({"kunye": {**ORNEK, "karar": "2024/568"}, "kim": "x@example.test", "yerine": "ofis:2"})
+        self.assertEqual(kod, 409)
+        d = sqlite3.connect(ic.paket_yolu("ofis"))
+        self.assertEqual(d.execute("SELECT arsiv FROM ofis_ek WHERE id=2").fetchone()[0], 0)
+        d.close()
+
     def test_metinsiz_yalniz_kunye_kunyeyle_aranir(self):
         kod, g = ic.karar_ekle({"kunye": ORNEK, "kim": "ayse@example.test"})
         self.assertEqual(kod, 200)

@@ -23,7 +23,7 @@ const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; no
   gorev: { duzenle: "Görevi düzenle", kaldir: "Görevi kaldır", soru: "Bu görev kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   toplanti: { duzenle: "Toplantıyı düzenle", kaldir: "Toplantıyı kaldır", soru: "Bu toplantı kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
   not: { duzenle: "Notu düzenle", kaldir: "Notu kaldır", soru: "Bu not kaldırılsın mı?", not: "Arşive taşınır; kayıt silinmez." },
-  sure: { duzenle: "Süreyi düzenle", kaldir: "Süreyi kaldır", soru: "Bu süre kaldırılsın mı?", not: "İptal edildi diye işaretlenir; satır silinmez. Hemen \"Geri al\" ile döndürebilirsiniz." },
+  sure: { duzenle: "Süreyi düzenle", kaldir: "Süreyi kaldır", soru: "Bu süre kaldırılsın mı?", not: "İptal edildi diye işaretlenir; kayıt silinmez. Hemen \"Geri al\" ile döndürebilirsiniz." },
   durusma: { duzenle: "Duruşmayı düzenle", kaldir: "Duruşmayı iptal et", soru: "Bu duruşma iptal edilsin mi?", not: "Arşive taşınır; kayıt silinmez." },
 };
 

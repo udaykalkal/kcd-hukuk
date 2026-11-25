@@ -10,6 +10,20 @@ const IZIN: Record<string, string> = {
   "src/ui/app/Giris.tsx": "the e-posta/şifre gate is obsolete (fake build only) and is not styled or edited",
 };
 
+/**
+ * "satır" is a sheet word: a lawyer's records are tahsilat, masraf, dosya, kayıt. Where a screen is for the yönetici's own import /
+ * file tools, or "row" is a row of a list on the screen, the file is listed with the reason.
+ */
+const SATIR_IZIN: Record<string, string> = {
+  "src/ui/ekranlar/baglan/": "yönetici-only import and Yazım tools: they work on the office file's rows",
+  "src/ui/ekranlar/ayarlar/VeriKaynagi.tsx": "Ayarlar › Veri (yönetici): the connected files and their tabs",
+  "src/ui/ekranlar/hukuk/ResmiTablolar": "Resmî tablolar (yönetici): the rows of an official table are its own entries",
+  "src/ui/ekranlar/ayarlar/Ben.tsx": "list row height: a row of a list on the screen, not of a sheet",
+  "src/ui/ekranlar/dosya/DosyaListesi.tsx": "the Satır / Kart view switch: a row of a list on the screen",
+  "src/ui/ekranlar/ayarlar/BuroEkip.tsx": "the vekil line of the letterhead: a line of text",
+};
+const SATIR = /satır/i;
+
 function dosyalar(klasor: string): string[] {
   return readdirSync(klasor).flatMap((ad) => {
     const yol = join(klasor, ad);
@@ -27,6 +41,19 @@ describe("words on screen", () => {
       if (IZIN[goreli]) continue;
       readFileSync(yol, "utf8").split("\n").forEach((satir, i) => {
         if (YASAKLI.some((r) => r.test(satir))) bulunan.push(`${goreli}:${i + 1}`);
+      });
+    }
+    expect(bulunan).toEqual([]);
+  });
+
+  it("no lawyer-facing text says \"satır\" for a record of the office", () => {
+    const kok = process.cwd();
+    const bulunan: string[] = [];
+    for (const yol of [...dosyalar(join(kok, "src/ui")), join(kok, "src/cekirdek/hata.ts"), join(kok, "src/alan/bugun/sorgular.ts")]) {
+      const goreli = relative(kok, yol);
+      if (IZIN[goreli] || Object.keys(SATIR_IZIN).some((o) => goreli.startsWith(o))) continue;
+      readFileSync(yol, "utf8").split("\n").forEach((satir, i) => {
+        if (SATIR.test(satir) && !/^\s*(\/\/|\*|\/\*)/.test(satir)) bulunan.push(`${goreli}:${i + 1}`);
       });
     }
     expect(bulunan).toEqual([]);

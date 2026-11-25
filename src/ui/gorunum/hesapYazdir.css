@@ -1,0 +1,15 @@
+/* Yazdır of a calculator result card: only the card's sheet, on A4, no program around it */
+.hk-yazdir-kok { display: none; }
+@media print {
+  @page { size: A4; margin: 18mm; }
+  body > *:not(.hk-yazdir-kok) { display: none !important; }
+  .hk-yazdir-kok { display: block; }
+  .hk-yazdir { font-size: 12pt; line-height: 1.5; }
+  .hk-yazdir h1 { font-size: 18pt; margin: 0 0 4pt; }
+  .hk-yazdir-tarih { margin: 0 0 12pt; }
+  .hk-yazdir-girdi { list-style: none; margin: 0 0 12pt; padding: 0; }
+  .hk-yazdir-girdi li { display: flex; justify-content: space-between; gap: 12pt; border-bottom: 0.5pt solid; padding: 2pt 0; }
+  .hk-yazdir-buyuk { font-size: 20pt; font-weight: 600; margin: 8pt 0; }
+  .hk-yazdir-adim { padding-left: 18pt; }
+  .hk-yazdir-dayanak { margin-top: 12pt; font-size: 10pt; }
+}

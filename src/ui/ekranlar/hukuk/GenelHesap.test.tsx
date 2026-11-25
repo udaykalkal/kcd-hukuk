@@ -88,4 +88,24 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
     fireEvent.change(screen.getByLabelText("Artırım oranı"), { target: { value: "yarım" } });
     expect(await screen.findByText("Artırım oranı okunamadı.")).toBeTruthy();
   });
+
+  it("aile: a calculator of another field opens, is marked, and gives the working line by line", async () => {
+    await hesapla(/^Katılma alacağı/);
+    expect(screen.getByText("Ofis onayı bekliyor")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Davacı eş: edinilmiş mallar toplamı"), { target: { value: "800000" } });
+    fireEvent.change(screen.getByLabelText("Davalı eş: edinilmiş mallar toplamı"), { target: { value: "2000000" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
+    expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("600.000,00 TL davacı lehine");
+    expect(within(sonuc).getAllByText(/TMK m\.236/).length).toBeGreaterThan(0);
+  });
+
+  it("kira: the rate table that is not entered is named, and a typed value gives the result", async () => {
+    await hesapla(/^Kira artışı/);
+    fireEvent.change(screen.getByLabelText("Mevcut aylık kira"), { target: { value: "10000" } });
+    expect(await screen.findByText(/TÜFE on iki aylık ortalama değişimi 2026 girilmedi · Resmî tablolar'dan yönetici girer/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("TÜFE on iki aylık ortalama değişimi (%)"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("Yenileme tarihi (yeni kira yılının başı)"), { target: { value: "01.03.2026" } });
+    const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
+    expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("14.000,00 TL");
+  });
 });
