@@ -30,7 +30,7 @@ function BelgeAlanlari({ t }: { t: Taslagi }) {
         <div className="choices two">
           {SABLONLAR.map((ad) => (
             <button key={ad} type="button" className="choice tpl" aria-pressed={t.sablon === ad} onClick={() => t.setSablon(ad)}>
-              <span className="grow"><span className="t">{ad}</span><span className="s">{ad === "Şablonsuz" ? "Boş iskelet" : "Ofis iskeleti"}</span></span>
+              <span className="grow"><span className="t">{ad}</span><span className="s">{ad === "Şablonsuz" ? "Boş sayfa" : "Ofis şablonu"}</span></span>
             </button>
           ))}
         </div>
@@ -38,7 +38,7 @@ function BelgeAlanlari({ t }: { t: Taslagi }) {
       <div className="field">
         <label htmlFor="yeni-talimat">Kısa talimat</label>
         <textarea id="yeni-talimat" className="textarea" rows={3} value={t.talimat} onChange={(e) => t.setTalimat(e.target.value)} />
-        <p className="hint">Hiçbir belge işaretli değil. Taslak dosya bilgilerinden kurulur.</p>
+        <p className="hint">Belge seçmezseniz taslak dosyanın bilgileriyle başlar.</p>
         {t.hata ? <p className="err">{t.hata}</p> : null}
       </div>
     </>

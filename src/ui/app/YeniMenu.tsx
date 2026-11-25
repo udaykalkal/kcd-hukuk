@@ -13,6 +13,7 @@ import { MasrafFormuGovde, TahsilatFormuGovde } from "../ekranlar/mali/MaliForml
 import type { YeniBitti } from "../ekranlar/ortak/FormAlt";
 import { dosyaninMuvekkili, KayitSecici, type Secim } from "../ekranlar/ortak/KayitSecici";
 import { DurusmaFormu } from "../ekranlar/takvim/DurusmaFormlari";
+import { YAZMA_YOK_NEDENI } from "../kayitDurumu";
 import type { YeniBaglami } from "./yeniBaglam";
 
 /** What a kind needs to be tied to: a dosya, a müvekkil or either; `zorunlu` false means it may stand alone. */
@@ -111,7 +112,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
           <button key={k.ad} type="button" className="mi" aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}>{k.ad}</button>
         ))}
       </div>
-      {!yazabilir ? <p role="status" className="small">Yazmak için tablolara bağlanın ve kim olduğunuzu seçin.</p> : null}
+      {!yazabilir ? <p role="status" className="small">{YAZMA_YOK_NEDENI}</p> : null}
       {yazabilir && son ? <p role="status" className="small muted yn-son">{son}</p> : null}
       {yazabilir && s ? (
         <div className="yn-secici">

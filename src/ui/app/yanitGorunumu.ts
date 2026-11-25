@@ -48,6 +48,6 @@ export function yanitGorunumu(b: Bildirim): YanitGorunumu {
     return { tur: bekliyor ? "bekliyor" : "kismen", baslik: bekliyor ? "Yazılamadı, listeye alındı" : "Kısmen yazıldı", satirlar: [hataMetni(yanit.kod), "Yazılmayı bekleyenler listesinden yeniden denenir."], ...bos };
   }
   const satirlar = yanit.cakismalar.slice(0, AZAMI_SATIR).map((c) => `${c.ref.kayitNo} · ${c.alan}: tabloda ${deger(c.tablodaki)}, sizin ${deger(c.benimki)}`);
-  if (yanit.cakismalar.length > AZAMI_SATIR) satirlar.push(`… ve ${yanit.cakismalar.length - AZAMI_SATIR} hücre daha`);
+  if (yanit.cakismalar.length > AZAMI_SATIR) satirlar.push(`… ve ${yanit.cakismalar.length - AZAMI_SATIR} değer daha`);
   return { tur: "cakisma", baslik: "Tablodaki değer siz okuduktan sonra değişmiş", satirlar, geriAl: false, bekleyenId: yanit.komutId };
 }

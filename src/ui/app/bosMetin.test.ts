@@ -9,7 +9,7 @@ describe("yinelenen diğer listeler", () => {
     for (const tur of TURLER) {
       const d = listeDurumu(tur, [["KCD NO", "KCD NO"]]);
       expect(d).toMatchObject({ durum: "salt_okunur", neden: "yinelenen", baslik: "KCD NO" });
-      expect(bosMetin(d, "Takvim bağlı değil")).toBe("Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.");
+      expect(bosMetin(d, "Takvim bağlı değil")).toBe("Bu liste yalnız görüntülenebilir; yönetici tablonun düzenini düzeltince açılır.");
       expect(bosMetin(d, "Bugün duruşma yok")).not.toBe("Bugün duruşma yok");
       expect(bosMetin(d, "Önce tablolara bağlanın")).not.toBe("Önce tablolara bağlanın");
     }

@@ -49,8 +49,9 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
   const gunYok = tur === "gorev" && !gun;
   const ekip = (b?.ekip ?? []).filter((e) => e.aktif);
   const sorumluKisa = sorumlu || o.profil?.kisa || "";
-  const etkin = deger.ac && !gunYok;
-  const not = gunYok ? "Önce gün seçin" : !hedef.yazilir ? "Bu büro için yazılabilir takvim tanımlı değil" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
+  const kapali = gunYok || !hedef.yazilir;
+  const etkin = deger.ac && !kapali;
+  const not = gunYok ? "Önce gün seçin" : !hedef.yazilir ? "Büronun takvimini yönetici bağlayınca açılır" : `${hedef.ad.replace(/takvimi$/, "takvimine")} yazılır`;
 
   function degis(ac: boolean) {
     if (tur === "gorev") {
@@ -67,7 +68,7 @@ export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis }: { tur
   return (
     <div className="ts-satir">
       <label className="small ts-ac" htmlFor={`${kimlik}-ac`}>
-        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={gunYok} onChange={(e) => degis(e.target.checked)} /> Takvime ekle
+        <input id={`${kimlik}-ac`} type="checkbox" checked={etkin} disabled={kapali} onChange={(e) => degis(e.target.checked)} /> {!gunYok && kapali ? "Takvime ekle (kapalı)" : "Takvime ekle"}
       </label>
       {etkin ? (
         <>

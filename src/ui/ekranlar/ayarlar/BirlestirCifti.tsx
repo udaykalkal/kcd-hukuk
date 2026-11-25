@@ -7,6 +7,7 @@ import { BIRLESTIRME_ALANLARI, ciftAnahtari, type Taraf } from "../../../alan/mu
 import { birlestirGeriAl, birlestirOturumu, muvekkilBirlestirKos, type BirlestirKosuSonucu } from "../../../servis/birlestirKos";
 import { useKomut, useOturum } from "../../kancalar";
 import { alanFarklari, buroFarkli, doldurulacak, kayitSayisi, ozetCumlesi, varsayilanKalan } from "./birlestirMetin";
+import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 
 const gercekBekle = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms));
 
@@ -157,7 +158,7 @@ export function BirlestirCifti({ a, b, onGeri, onKapat, bekle = gercekBekle }: {
         </div>
       ) : (
         <div className="btn-row">
-          <button type="button" className="btn primary" disabled={!yazabilir || calisiyor || bitti || (buro && !buroOnay)} title={yazabilir ? undefined : "Önce tablolara bağlanın ve kim olduğunuzu seçin."} onClick={() => setSor(true)}>Birleştir</button>
+          <button type="button" className="btn primary" disabled={!yazabilir || calisiyor || bitti || (buro && !buroOnay)} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} onClick={() => setSor(true)}>Birleştir</button>
           <button type="button" className="btn" disabled={!yazabilir || calisiyor || bitti || komut.calisiyor} onClick={() => void ayriKisi()}>Aynı kişi değil</button>
           {calisiyor && !bitti ? <button type="button" className="btn" onClick={() => { durdur.current = true; }}>Durdur</button> : null}
         </div>

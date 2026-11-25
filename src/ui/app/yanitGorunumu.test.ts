@@ -47,7 +47,7 @@ describe("yanitGorunumu", () => {
     const c = Array.from({ length: 8 }, (_, i) => ({ ref: { dosya: "f", sekmeId: 1, kayitNo: "D-0118" as never }, alan: `a${i}`, tablodaki: "", benimki: "x" }));
     const g = yanitGorunumu(b(ky({ durum: "cakisma", komutId: "k1", cakismalar: c })));
     expect(g.satirlar).toHaveLength(6);
-    expect(g.satirlar[5]).toBe("… ve 3 hücre daha");
+    expect(g.satirlar[5]).toBe("… ve 3 değer daha");
     expect(g.satirlar[0]).toContain('tabloda boş');
   });
 });

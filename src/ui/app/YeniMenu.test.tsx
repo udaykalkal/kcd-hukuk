@@ -47,7 +47,7 @@ describe("Yeni", () => {
   it("writes nothing and shows no form until a person is chosen", async () => {
     const t = await hazir(false);
     menu(t, () => undefined, "Dosya");
-    expect(screen.getByRole("status").textContent).toContain("kim olduğunuzu seçin");
+    expect(screen.getByRole("status").textContent).toContain("adınızı seçin");
     expect(screen.queryByRole("form", { name: "Yeni dosya" })).toBeNull();
   });
 

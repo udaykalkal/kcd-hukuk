@@ -19,6 +19,7 @@ export type KlasorYeri = "kcd" | "kcd_disi" | "ayh";
  */
 export type KayitOlgu =
   | { tur: "kapali" }
+  | { tur: "dosyaYok" }
   | { tur: "onizleme" }
   | { tur: "cakisma" }
   | { tur: "secildi" }
@@ -33,6 +34,9 @@ export type KayitOlgu =
 export function ekranKaydi(klasorId: string): KayitOlgu {
   return klasorId.trim() ? { tur: "secildi" } : { tur: "kapali" };
 }
+
+/** Why a control that needs a connected, signed-in office is greyed out. One sentence, shown as its title. */
+export const YAZMA_YOK_NEDENI = "Değişiklik yapmak için önce büroyu açın ve adınızı seçin.";
 
 export function kayitSatiri(olgu: KayitOlgu): string {
   if (kaydedildi(olgu)) return "Kaydedildi.";
@@ -58,26 +62,28 @@ function adUygun(okuma: DriveOkuma): boolean {
 function neden(olgu: KayitOlgu): string {
   switch (olgu.tur) {
     case "kapali":
-      return "Yazma kapalı.";
+      return "Kaydetmek için önce büroyu açın ve adınızı seçin.";
+    case "dosyaYok":
+      return "Dosyaya kaydetmek için bir dosya seçin.";
     case "onizleme":
-      return "Yazılmadı.";
+      return "Bu yalnız bir önizleme.";
     case "cakisma":
       return hataMetni("cakisma");
     case "secildi":
-      return "Klasör seçildi; dosya okunmadı.";
+      return "Klasör seçildi ama dosya henüz oluşturulmadı.";
     case "klasorRed":
       return klasorNeden(olgu.yer);
     case "revizyon":
-      return "Revizyon uyuşmuyor.";
+      return "Dosya siz açtıktan sonra değişmiş; yeniden açıp deneyin.";
     case "okumaUyusmaz":
-      return "Okuma uyuşmuyor.";
+      return "Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.";
     case "hucreKlasor":
-      return "Klasör kimliği belgeyi kaydetmez.";
+      return "Klasör bağlantısı belgeyi kaydetmez; dosyayı klasöre kaydedin.";
     case "sayfa":
-      return "Okuma uyuşmuyor.";
+      return "Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.";
     case "drive":
       if (olgu.yer !== "kcd") return klasorNeden(olgu.yer);
-      if (!olgu.okuma) return "Klasör seçildi; dosya okunmadı.";
+      if (!olgu.okuma) return "Klasör seçildi ama dosya henüz oluşturulmadı.";
       return driveNeden(olgu.okuma);
   }
 }
@@ -88,8 +94,8 @@ function klasorNeden(yer: Exclude<KlasorYeri, "kcd">): string {
 
 function driveNeden(okuma: DriveOkuma): string {
   if (!okuma.klasorde) return "Dosya seçilen klasörde yok.";
-  if (!okuma.eslesir) return "Okuma uyuşmuyor.";
+  if (!okuma.eslesir) return "Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.";
   if (!adUygun(okuma)) return "Dosya adı kayıt no taşımıyor.";
-  if (!okuma.yeni && !okuma.revizyonAyni) return "Revizyon uyuşmuyor.";
-  return "Okuma uyuşmuyor.";
+  if (!okuma.yeni && !okuma.revizyonAyni) return "Dosya siz açtıktan sonra değişmiş; yeniden açıp deneyin.";
+  return "Kaydedilen dosya beklenenle uyuşmadı; yeniden deneyin.";
 }

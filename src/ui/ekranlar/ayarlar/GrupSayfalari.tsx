@@ -64,7 +64,7 @@ function Veri({ tablolarOkundu }: Ortak) {
     <>
       <BaglanPaneli />
       <BekleyenPaneli simdi={() => Date.now()} />
-      <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz. Program henüz bir hücre yazmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"}>
+      <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"}>
         <p className="small muted">{TABLOLAR.join(" · ")}</p>
       </Kart>
       <DuzenPaneli />

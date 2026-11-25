@@ -31,11 +31,11 @@ describe("görev ve not on the case page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "İş" }));
     expect(screen.getByText("Bu dosyada açık görev yok.")).toBeTruthy();
     expect(screen.getByText("Bu dosyada not yok.")).toBeTruthy();
-    expect(screen.getAllByText("Kaydedilmedi. Yazma kapalı.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole("textbox", { name: "Görev" }), { target: { value: "Dilekçeyi hazırla" } });
     fireEvent.click(screen.getByRole("button", { name: "Görevi tut" }));
     expect(screen.getByText("Dilekçeyi hazırla")).toBeTruthy();
-    expect(screen.getAllByText("Kaydedilmedi. Yazma kapalı.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.").length).toBeGreaterThan(0);
     fireEvent.change(screen.getByRole("textbox", { name: "Not" }), { target: { value: "Kısa not" } });
     fireEvent.click(screen.getByRole("button", { name: "Notu tut" }));
     expect(screen.getByText("Kısa not")).toBeTruthy();

@@ -151,7 +151,7 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     expect(screen.getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Yeni belge" })).toBeTruthy();
     expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
-    expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Yazma kapalı.");
+    expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
 
   it("shows files and folders, opens a folder in place, goes back, and opens a file in Drive", async () => {

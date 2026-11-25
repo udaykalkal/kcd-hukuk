@@ -100,7 +100,7 @@ export function BelgeListesi({ bugun }: { bugun: string }) {
             ) : g === null ? (
               <>
                 <h3>Belge kayıtları okunmadı</h3>
-                <p role="status">Belge kayıtları bu okumada yok. Taslak bu ekranda kalır.</p>
+                <p role="status">Belge kayıtları şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin. Taslak bu ekranda kalır.</p>
               </>
             ) : (
               <>

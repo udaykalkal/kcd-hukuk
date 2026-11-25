@@ -52,7 +52,7 @@ export function useAktarim() {
 
   /** A failed check closes the write; the report can still be downloaded. */
   const basarisiz = onizleme?.rapor.denetimler.filter((x) => !x.gecti && x.tur === "engel") ?? [];
-  const engel = basarisiz.length > 0 ? `Yazma kapalı: ${basarisiz.length} denetim geçmedi (ilki: ${basarisiz[0]?.ad}). Ayrıntı “Denetimler” sekmesinde; rapor yine indirilebilir.` : null;
+  const engel = basarisiz.length > 0 ? `Veritabanına yazılmaz: ${basarisiz.length} denetim geçmedi (ilki: ${basarisiz[0]?.ad}). Ayrıntı “Denetimler” sekmesinde; rapor yine indirilebilir.` : null;
   const sayilar = onizleme ? aktarimSayilari(onizleme.koleksiyonlar) : null;
 
   function onizle(): void {

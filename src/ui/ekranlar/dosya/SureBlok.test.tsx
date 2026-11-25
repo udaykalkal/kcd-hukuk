@@ -165,7 +165,7 @@ describe("süre block on the case page", () => {
       </OturumSaglayici>,
     );
     const durum = () => screen.getByRole("status").textContent;
-    expect(durum()).toBe("Kaydedilmedi. Yazma kapalı.");
+    expect(durum()).toBe("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
     for (const ad of ["Kaydet"]) {
       expect(screen.getByRole("button", { name: ad }).hasAttribute("disabled")).toBe(true);
     }
@@ -173,7 +173,7 @@ describe("süre block on the case page", () => {
     fireEvent.change(screen.getByLabelText("Tebliğ günü"), { target: { value: "2026-07-05" } });
     fireEvent.click(screen.getByRole("button", { name: "Yeniden hesapla" }));
     expect(screen.getByText(/Yazılmadı/)).toBeTruthy();
-    expect(durum()).toBe("Kaydedilmedi. Yazma kapalı.");
+    expect(durum()).toBe("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
     expect((document.body.textContent ?? "").includes("Kaydedildi.")).toBe(false);
   });
 

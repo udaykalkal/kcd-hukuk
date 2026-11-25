@@ -47,7 +47,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
         <div className="empty">
           <div className="art neutral"><Ikon ad="file" /></div>
           <h3>Şablon klasörü bağlı değil</h3>
-          <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
+          <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "dosyaYok" })}</p>
         </div>
       )}
     </div>

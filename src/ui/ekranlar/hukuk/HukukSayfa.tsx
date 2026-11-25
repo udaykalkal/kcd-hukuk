@@ -84,8 +84,8 @@ function Sure({ simdi }: { simdi: Date }) {
           </ol>
         ) : null}
         <div className="btn-row" style={{ marginTop: 16 }}>
-          <p role="status">{kayitSatiri({ tur: "kapali" })}</p>
-          <button type="button" className="btn primary" disabled title="Yazma kapalı. Bir dosyaya süre yazılmaz."><Ikon ad="hourglass" />Bir dosyaya süre olarak kaydet</button>
+          <p role="status">{kayitSatiri({ tur: "dosyaYok" })}</p>
+          <button type="button" className="btn primary" disabled title="Süreyi kaydetmek için önce bir dosya seçin."><Ikon ad="hourglass" />Bir dosyaya süre olarak kaydet</button>
         </div>
       </div>
     </section>
