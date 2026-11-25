@@ -4,7 +4,7 @@ import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
 import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
-import { bekleyenCip } from "../../oturum/bekleyen";
+import { buroEkipGorunumu } from "../../oturum/ayarVeri";
 import { ofisIzgara } from "../../oturum/ortak";
 import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
 import { KomutBildirimi } from "./KomutBildirimi";
@@ -21,6 +21,7 @@ import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { Sayfa } from "./Sayfalar";
 import { YeniMenu } from "./YeniMenu";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
+import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
 
 const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
   { id: "bugun", ikon: "sun" },
@@ -32,12 +33,13 @@ const MENU: { id: Exclude<Yer, "ayarlar">; ikon: IkonAd }[] = [
   { id: "asistan", ikon: "spark" },
 ];
 
-const TELEFON: { id: Exclude<Yer, "ayarlar" | "hukuk">; ikon: IkonAd }[] = [
-  { id: "bugun", ikon: "sun" },
-  { id: "dosyalar", ikon: "folder" },
-  { id: "takvim", ikon: "calendar" },
-  { id: "belgeler", ikon: "file" },
+/** The phone's "Daha" sheet (U17): everything the bar has no room for. */
+const DAHA: { id: Yer; ikon: IkonAd }[] = [
   { id: "mali", ikon: "coins" },
+  { id: "belgeler", ikon: "file" },
+  { id: "hukuk", ikon: "scale" },
+  { id: "asistan", ikon: "spark" },
+  { id: "ayarlar", ikon: "user" },
 ];
 
 function rayOku(): boolean {
@@ -57,6 +59,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const aracDepo = useRef<AracDepo>(new Map());
   const [dar, setDar] = useState(rayOku);
   const [ara, setAra] = useState(false);
+  const [daha, setDaha] = useState(false);
+  const [okunduAn, setOkunduAn] = useState<Date | null>(null);
   const [sorgu, setSorgu] = useState("");
   const oturum = useOturum();
   const okuma = useSorgu(ofisIzgara);
@@ -137,7 +141,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         e.preventDefault();
         setAra(true);
       }
-      if (e.key === "Escape") { setAra(false); setYeni(false); }
+      if (e.key === "Escape") { setAra(false); setYeni(false); setDaha(false); }
       // `n` opens Yeni, but never while the lawyer is typing or a layer is open (docs/spec/kabuk.md §4)
       const yazarken = e.target instanceof HTMLElement && (["input", "textarea", "select"].includes(e.target.tagName.toLowerCase()) || e.target.isContentEditable);
       if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !yazarken && !document.querySelector(".scrim")) {
@@ -178,6 +182,11 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     tercihKaydet(tercih);
   }, [tercih]);
 
+  // the quiet dot by the profile says when the tables were last read
+  useEffect(() => {
+    if (okuma) setOkunduAn(new Date());
+  }, [okuma]);
+
   function git(sonraki: Yer) {
     location.hash = sonraki;
     setYer(sonraki);
@@ -193,15 +202,11 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     }
   }
 
-  const cip = bekleyenCip(oturum.bekleyen, oturum.cihaz, Date.now());
-  const durumMetni =
-    oturum.asama === "okunuyor"
-      ? `Okunuyor · ${oturum.ilerleme?.okunan ?? 0} / ${oturum.ilerleme?.toplam || "—"}`
-      : okuma
-        ? "Tablolar okundu"
-        : oturum.asama === "ulasilamadi"
-          ? "Tablolara ulaşılamadı"
-          : "Bağlı değil";
+  const cipler = ustCipler({ asama: oturum.asama, okundu: okuma !== null, ilerleme: oturum.ilerleme, bekleyen: oturum.bekleyen, cihaz: oturum.cihaz, simdi: Date.now() });
+  const ekipBilgisi = oturum.magaza ? buroEkipGorunumu(oturum.magaza) : { ekip: [], burolar: [] };
+  const profil = profilGorunumu({ kisa: oturum.profil?.kisa ?? "", ekip: ekipBilgisi.ekip, burolar: ekipBilgisi.burolar, tercihKisi: tercih.kisi });
+  const sakin = cipler.length === 0 && okunduAn !== null;
+  const dahaYerde = DAHA.some((m) => m.id === yer);
   const bulunan = MENU.filter((m) => YER_ADI[m.id].toLocaleLowerCase("tr").includes(sorgu.trim().toLocaleLowerCase("tr")));
   const claude = sayfaOrtami() === "claude";
   // signed in at the host: the person is already known, so the old chooser ("Nasıl açalım?") is never shown
@@ -239,31 +244,29 @@ export function Kabuk({ simdi }: { simdi: Date }) {
             ))}
           </div>
           <div className="rail-bottom">
-            <button type="button" className="profile" aria-label="Ayarlar ve profil" onClick={() => git("ayarlar")}>
-              <span className="av lg">·</span>
+            <button type="button" className="profile" aria-label={`${profil.ad}, ayarlar ve profil`} title={sakin && okunduAn ? okunduMetni(okunduAn) : undefined} onClick={() => git("ayarlar")}>
+              <span className="av lg av-sync">
+                {profil.bas}
+                {sakin && okunduAn ? <i className="sync-dot" role="img" aria-label={okunduMetni(okunduAn)} title={okunduMetni(okunduAn)} /> : null}
+              </span>
               <span className="who">
-                <b>{oturum.profil?.kisa || tercih.kisi || "Bu bilgisayar"}</b>
-                <span>Ayarlar ve profil</span>
+                <b>{profil.ad}</b>
+                <span>{profil.ofis || "Ayarlar ve profil"}</span>
               </span>
             </button>
-            <div className="proto-tag">{durumMetni}</div>
           </div>
         </nav>
         <div className="shell-main">
           <header className="topbar">
             <h1>{YER_ADI[yer]}</h1>
             <div className="tb-r">
-              {cip ? (
-                <button type="button" className="chip warn lg" onClick={() => { location.hash = "ayarlar"; }}>
-                  <Ikon ad="cloudOff" />
-                  <span className="desk-txt">{cip.metin}</span>
+              {cipler.map((c) => (
+                <button key={c.metin} type="button" className={c.uyari ? "chip warn lg sync" : "chip lg sync"} onClick={() => git("ayarlar")}>
+                  <Ikon ad={c.ikon} />
+                  <span className="desk-txt">{c.metin}</span>
                 </button>
-              ) : null}
-              <button type="button" className={okuma ? "chip lg sync office" : "chip warn lg sync office"} onClick={() => git("ayarlar")}>
-                <Ikon ad={okuma ? "check" : "cloudOff"} />
-                <span className="desk-txt">{durumMetni}</span>
-              </button>
-              <button type="button" className="btn yeni-dugme" aria-label="Yeni" onClick={() => yeniAc()}>
+              ))}
+              <button type="button" className="btn primary yeni-dugme" aria-label="Yeni" onClick={() => yeniAc()}>
                 <Ikon ad="plus" />
                 <span className="yeni-yazi">Yeni</span>
               </button>
@@ -279,26 +282,40 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         </div>
       </div>
       <nav className="tabbar" aria-label="Sekmeler">
-        <a href="#bugun" aria-current={yer === "bugun" ? "page" : undefined} onClick={() => setYer("bugun")}>
+        <a href="#bugun" aria-current={yer === "bugun" ? "page" : undefined} onClick={() => { setYer("bugun"); setDaha(false); }}>
           <Ikon ad="sun" />
           <span>Bugün</span>
         </a>
-        <a href="#dosyalar" aria-current={yer === "dosyalar" ? "page" : undefined} onClick={() => setYer("dosyalar")}>
+        <a href="#dosyalar" aria-current={yer === "dosyalar" ? "page" : undefined} onClick={() => { setYer("dosyalar"); setDaha(false); }}>
           <Ikon ad="folder" />
           <span>Dosyalar</span>
         </a>
         <span className="fab-slot">
-          <a href="#asistan" className="fab" aria-label="Asistan" aria-current={yer === "asistan" ? "page" : undefined} onClick={() => setYer("asistan")}>
-            <Ikon ad="spark" />
-          </a>
+          <button type="button" className="fab" aria-label="Yeni" onClick={() => { setDaha(false); yeniAc(); }}>
+            <Ikon ad="plus" />
+          </button>
         </span>
-        {TELEFON.slice(2).map((m) => (
-          <a key={m.id} href={`#${m.id}`} aria-current={yer === m.id ? "page" : undefined} onClick={() => setYer(m.id)}>
-            <Ikon ad={m.ikon} />
-            <span>{YER_ADI[m.id]}</span>
-          </a>
-        ))}
+        <a href="#takvim" aria-current={yer === "takvim" ? "page" : undefined} onClick={() => { setYer("takvim"); setDaha(false); }}>
+          <Ikon ad="calendar" />
+          <span>Takvim</span>
+        </a>
+        <button type="button" className="tab-daha" aria-haspopup="dialog" aria-expanded={daha} aria-current={dahaYerde ? "page" : undefined} onClick={() => setDaha(!daha)}>
+          <Ikon ad="more" />
+          <span>Daha</span>
+        </button>
       </nav>
+      {daha ? (
+        <div className="scrim daha-ortu" onClick={() => setDaha(false)}>
+          <div className="daha-sayfa" role="dialog" aria-label="Daha" onClick={(e) => e.stopPropagation()}>
+            {DAHA.map((m) => (
+              <a key={m.id} href={`#${m.id}`} className="mi" aria-current={yer === m.id ? "page" : undefined} onClick={() => { setYer(m.id); setDaha(false); }}>
+                <Ikon ad={m.ikon} />
+                <span>{YER_ADI[m.id]}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ) : null}
       {ara ? (
         <div className="scrim" onClick={() => setAra(false)}>
           <div className="cmd" role="dialog" aria-label="Ara veya komut" onClick={(e) => e.stopPropagation()}>

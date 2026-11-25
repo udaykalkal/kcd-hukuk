@@ -80,6 +80,10 @@
   --ton-gul: #993556;     --ton-gul-wash: #FBEAF0;
   --ton-kiremit: #993C1D; --ton-kiremit-wash: #FAECE7;
   --ton-tas: #5F5E5A;     --ton-tas-wash: #F1EFE8;
+  /* the logo and the four person tints (the only places a colour is not a tone) */
+  --logo-bg: #141B2D;
+  --logo-fg: #F4F1EA;
+  --av-do: #E4E9F8; --av-sd: #F3E6EE; --av-kk: #E3F1EA; --av-es: #F6EEDC;
   --on-ink: #FFFFFF;          /* text on the ink-filled toast */
   --on-accent: #FFFFFF;       /* text on the one primary button (Deniz filled) */
   --hover: rgba(20, 23, 31, .045);
