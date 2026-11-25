@@ -79,7 +79,7 @@ Built and pushed (all tests, 24 journeys and axe green each time):
 - [x] Buttons (quiet filled; the one primary), fields, segmented control, tabs (rounded track, chosen tab lifts), menus and the pop-over (frosted), the switch, toast (one clean copy, frosted), windows (frosted backdrop, rounder, bottom sheet with grab bar on a phone), calendar kinds in the bright colours.
 - [x] Icons: coloured rounded tiles in lists (done); filled glyph for the chosen tab/rail item (done). Needs a walk.
 - [ ] Large titles on phone top-level pages (done, needs a walk); grouped lists (Dosyalar, Dosya içi, Müvekkiller), swipe row actions NOT built on purpose (every row already has its tick / ⋯ menu with "Geri al"; a hidden swipe can fire by accident and cannot be tested without a phone: owner to decide), phone bottom tab bar polish.
-- [ ] Month calendar: dots and day list already existed, chosen day now a filled circle (needs a walk); Mali chart cards with big number and ring chart.
+- [ ] Month calendar: dots and day list already existed, chosen day now a filled circle (needs a walk); Mali chart cards: big-number cards and the months bar chart already exist; a ring chart is NOT built on purpose (checked against the data: the only part-to-whole is the clients' share of takings, a long tail of 247 clients with ten shown, which a ring shows badly and the share table already shows; `Tür` is mostly empty yet; revisit when Tür/Nevi are filled).
 - [ ] Asistan as a chat (bubbles, source chips, suggestion chips; models shown only as Hızlı / Ayrıntılı).
 - [ ] Filter panel, empty states, confirmation and undo bars, the sign-in gate, Belgeler, Hukuk.
 
