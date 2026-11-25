@@ -1,4 +1,4 @@
-import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici, sheetsAktarici } from "../google/aktarici";
+import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici, numaraAktarici, sheetsAktarici } from "../google/aktarici";
 import { dbAktarici } from "../google/aktariciDb";
 import { eskiSirlariSil } from "./eskiKalinti";
 import { depoTarayici, type TarayiciDepo } from "../google/depo";
@@ -75,6 +75,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             dene: (secim: { anahtar?: string; model?: string; efor?: string }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
+          ...(aktarici.giris && kaynak !== "veritabani" ? { numaraAyir: numaraAktarici(getir) } : {}),
           belgeler: belgeAktarici(getir),
           veritabani: dbAktarici(getir),
           ...(veritabaniPlug ? { tabloKaynagi: { secili: kaynak, sec: (k: "tablo" | "veritabani") => kaynakYaz(tarayici(), k), tablolar: sheetsAktarici(getir), veritabani: veritabaniPlug } } : {}),

@@ -1,7 +1,8 @@
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { Getir, GetirYanit } from "./oauth";
-import { yapiCoz, type DosyaBilgi, type SheetsPlug } from "./sheets";
+import { beklenenBaslik } from "./beklenen";
+import { yapiCoz, type Beklenen, type DosyaBilgi, type SheetsPlug } from "./sheets";
 
 const TABAN = "https://sheets.googleapis.com/v4/spreadsheets";
 
@@ -12,14 +13,14 @@ type Jetonlu = () => Promise<Sonuc<string>>;
  * lawyer reads it ("250.000,00", "22.11.2026") goes in as typed text, parsed like the Sheets screen does (Y-28).
  */
 export function sheetsRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN): SheetsPlug {
-  async function cagir(yontem: string, adres: string, govde?: unknown): Promise<Sonuc<unknown>> {
+  async function cagir(yontem: string, adres: string, govde?: unknown, ek: Record<string, string> = {}): Promise<Sonuc<unknown>> {
     const t = await jeton();
     if (!t.ok) return t;
     let y: GetirYanit;
     try {
       y = await getir(adres, {
         method: yontem,
-        headers: { authorization: `Bearer ${t.deger}`, ...(govde === undefined ? {} : { "content-type": "application/json" }) },
+        headers: { authorization: `Bearer ${t.deger}`, ...ek, ...(govde === undefined ? {} : { "content-type": "application/json" }) },
         ...(govde === undefined ? {} : { body: JSON.stringify(govde) }),
       });
     } catch {
@@ -33,6 +34,7 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
     }
     if (y.status >= 200 && y.status < 300) return tamam(g);
     if (y.status === 401) return red("giris_yok");
+    if (y.status === 409 && (g as { kod?: string } | null)?.kod === "cakisma") return red("cakisma");
     const ileti = (g as { error?: { message?: string; status?: string } } | null)?.error;
     if (y.status === 429 || /rate.?limit|quota/i.test(`${ileti?.message ?? ""} ${ileti?.status ?? ""}`)) return red("kota");
     if (y.status === 400 && /unable to parse range|not found/i.test(ileti?.message ?? "")) return red("aralik_gecersiz", { aralik: ileti?.message ?? "" });
@@ -69,12 +71,18 @@ export function sheetsRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
       return s.ok ? tamam(undefined) : s;
     },
 
-    async yazCok(dosya, yazimlar) {
+    async yazCok(dosya, yazimlar, beklenen?: Beklenen) {
       if (yazimlar.length === 0) return tamam(undefined);
-      const s = await cagir("post", `${yol(dosya)}/values:batchUpdate`, {
-        valueInputOption: "USER_ENTERED",
-        data: yazimlar.map((y) => ({ range: y.aralik, values: y.degerler })),
-      });
+      const b = beklenen ? beklenenBaslik(beklenen.araliklar, beklenen.deger) : null;
+      const s = await cagir(
+        "post",
+        `${yol(dosya)}/values:batchUpdate`,
+        {
+          valueInputOption: "USER_ENTERED",
+          data: yazimlar.map((y) => ({ range: y.aralik, values: y.degerler })),
+        },
+        b ? { "x-kcd-beklenen": b } : {},
+      );
       return s.ok ? tamam(undefined) : s;
     },
 

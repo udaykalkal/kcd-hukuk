@@ -3,7 +3,7 @@ import type { Deger, RowRef } from "../cekirdek/kayit";
 import { kayitAnahtari, numaraParcala, sonrakiNumara } from "../cekirdek/kayit";
 import { tamam, type Cakisma, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { sutunAd } from "../google/a1";
-import type { SheetsPlug } from "../google/sheets";
+import type { Beklenen, SheetsPlug } from "../google/sheets";
 import { SILINEN_ALAN, SILINEN_SEKME_AD } from "../sema/silinen";
 import { kanonik, karsilastirilir } from "./hucre";
 import type { Adim, Plan } from "./plan";
@@ -313,12 +313,14 @@ async function bekcisi(sheets: SheetsPlug, dosya: string, d: readonly Duzenleme[
     const veriAyni = !(karsilastirilir(e.tur) || e.yeni) || kanonik(e.tur, veri) === e.eski;
     if (!kimlikAyni || !veriAyni) cakismalar.push({ ref: refDe(e, dosya), alan: e.alan, tablodaki: veri, benimki: e.sonra });
   });
-  return cakismalar.length ? { cakismalar } : {};
+  return cakismalar.length ? { cakismalar } : { okunan: { araliklar: aralik, deger: s.deger } };
 }
 
 interface Sonuc2 {
   cakismalar?: Cakisma[];
   bekle?: HataKodu;
+  /** What the guard read, handed to the write so the relay can check it again inside its lock. */
+  okunan?: Beklenen;
 }
 
 async function dogrula(sheets: SheetsPlug, d: readonly Duzenleme[], dosya: string, bildir?: YurutucuGirdi["geriOkuma"]): Promise<boolean | HataKodu> {
@@ -364,7 +366,9 @@ async function dosyaUygula(g: YurutucuGirdi, dosya: string, adimlar: readonly Ad
     // the emptying half of a move comes last: a stop in between leaves the row in both tabs, never in neither
     const sirali = [...araliklar(sin.duzenlemeler.filter((e) => !e.temizle)), ...araliklar(sin.duzenlemeler.filter((e) => e.temizle))];
     // one request for the whole file: every cell of this command lands or none does
-    const y = await g.sheets.yazCok(dosya, sirali.map((r) => ({ aralik: `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, degerler: [r.degerler] })));
+    const y = await g.sheets.yazCok(dosya, sirali.map((r) => ({ aralik: `${adres(r.tab, r.satir, r.baslangic)}:${sutunAd(r.baslangic + r.degerler.length)}${r.satir}`, degerler: [r.degerler] })), bek.okunan);
+    // another device wrote a guarded cell since the guard read: decide again from the cells as they are now
+    if (!y.ok && y.kod === "cakisma" && deneme < DENEME) continue;
     if (!y.ok) return { durum: "bekliyor", kod: y.kod, yazilan };
     for (const r of sirali) yazilan += r.degerler.length;
     const d = await dogrula(g.sheets, sin.duzenlemeler, dosya, g.geriOkuma);

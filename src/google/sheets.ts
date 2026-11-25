@@ -51,6 +51,15 @@ export interface DosyaBilgi {
  * `baglanti_yok`, never a throw. `oku` returns a rectangle of cell text with trailing empty cells and rows kept
  * as the service gives them (possibly ragged); a missing cell is read as "".
  */
+/**
+ * What the executor's guard read right before the write: the ranges and the values found. A plug behind the relay sends
+ * their hash with the write, and the relay refuses (`cakisma`) when the cells hold something else when the write's turn comes.
+ */
+export interface Beklenen {
+  araliklar: readonly string[];
+  deger: readonly (readonly (readonly Deger[])[])[];
+}
+
 export interface SheetsPlug {
   oku(dosya: string, aralik: string): Promise<Sonuc<Deger[][]>>;
   /** Several ranges of one file in one answer, in the order asked. One failed range fails the whole read. */
@@ -60,7 +69,7 @@ export interface SheetsPlug {
    * Several ranges of one file in ONE request: all of them are written or none is. The executor sends a command's cells
    * of a file this way, so a stop can never leave half a row.
    */
-  yazCok(dosya: string, yazimlar: readonly { aralik: string; degerler: Deger[][] }[]): Promise<Sonuc<void>>;
+  yazCok(dosya: string, yazimlar: readonly { aralik: string; degerler: Deger[][] }[], beklenen?: Beklenen): Promise<Sonuc<void>>;
   bilgi(dosya: string): Promise<Sonuc<DosyaBilgi>>;
   /** Structure requests (add a tab, formatting). The request objects are the service's own shape. */
   duzenle(dosya: string, istekler: readonly object[]): Promise<Sonuc<void>>;

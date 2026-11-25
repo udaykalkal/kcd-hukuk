@@ -37,6 +37,12 @@ export interface KosuBaglami {
   cihazEki(): string;
   /** Ids that waiting plans already hold (every `ekle` of every queued item): no new command may be given one of them. */
   rezerve?(): readonly string[];
+  /**
+   * Takes `adet` numbers of a series from the relay (one counter for every device, under the file's write lock) and says
+   * the last one, or null when that cannot be done now (offline, no relay): the command then uses the local numbering,
+   * whose device tag keeps numbers apart. `en` is the highest number of this series this device already sees.
+   */
+  numaraAyir?(dosya: string, onek: string, etiket: string, adet: number, en: number): Promise<number | null>;
   /** Runs a plan through the executor; `kaydet: false` leaves the waiting list alone (a plan that will be made again). */
   calistir(plan: Plan, kaydet: boolean, taze?: readonly string[]): Promise<Yanit>;
 }
@@ -61,6 +67,19 @@ const red = (kod: HataKodu, p?: Record<string, string>): KomutYaniti => ({ yanit
  * floor (NUMARALAR) is raised to the highest queued number of this device for each prefix, so no store hands a
  * queued id (a görev, a not, an activity line, a dosya) to a second command.
  */
+/** The new ids a plan makes on this device (`ekle` steps outside the connection file), per series: how many, and the lowest number. */
+function yeniNumaralar(plan: Plan, baglantiDosyasi: string, cihazEki: string): Map<string, { adet: number; enAz: number }> {
+  const c = new Map<string, { adet: number; enAz: number }>();
+  for (const a of plan.adimlar) {
+    if (a.tur !== "ekle" || a.sekme.dosya === baglantiDosyasi) continue;
+    const p = numaraParcala(String(a.kayitNo));
+    if (!p || p.etiket.toLowerCase() !== cihazEki.toLowerCase()) continue;
+    const o = c.get(p.onek);
+    c.set(p.onek, { adet: (o?.adet ?? 0) + 1, enAz: Math.min(o?.enAz ?? p.sayi, p.sayi) });
+  }
+  return c;
+}
+
 export function rezerveli(m: Magaza, idler: readonly string[], cihazEki: string): Magaza {
   if (!m.baglanti || idler.length === 0) return m;
   const yeni: Record<string, number> = { ...m.baglanti.numaralar };
@@ -219,11 +238,31 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
       if ("kod" in y) return red(y.kod);
       m = y.m;
     }
-    const mp = rezerveli(m, b.rezerve?.() ?? [], b.cihazEki());
-    const depo = depoKur(mp, b.pasif(), b.cihazEki());
+    let mp = rezerveli(m, b.rezerve?.() ?? [], b.cihazEki());
+    let depo = depoKur(mp, b.pasif(), b.cihazEki());
     if (!depo.ok) return red(depo.kod, depo.p);
     const simdi = b.simdi();
-    const s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, mp);
+    let s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, mp);
+    // online: the relay hands out the new numbers (one counter, one lock), then the command is planned again on them
+    if (s.durum !== "reddedildi" && b.numaraAyir && m.baglantiDosyasi && mp.baglanti) {
+      const ilk = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(mp, s.plan, s.etkinlik, b.cihazEki(), simdi);
+      const istenen = yeniNumaralar({ ...s.plan, adimlar: [...s.plan.adimlar, ...(ilk ? [ilk] : [])] }, m.baglantiDosyasi.id, b.cihazEki());
+      const tavan: Record<string, number> = { ...mp.baglanti.numaralar };
+      let yukseldi = false;
+      for (const [onek, { adet, enAz }] of istenen) {
+        const son = await b.numaraAyir(m.baglantiDosyasi.id, onek, b.cihazEki(), adet, enAz - 1);
+        if (son !== null && son - adet > (tavan[onek] ?? 0)) {
+          tavan[onek] = son - adet;
+          yukseldi = true;
+        }
+      }
+      if (yukseldi) {
+        mp = { ...mp, baglanti: { ...mp.baglanti, numaralar: tavan } };
+        depo = depoKur(mp, b.pasif(), b.cihazEki());
+        if (!depo.ok) return red(depo.kod, depo.p);
+        s = komutPlanla(ad, { simdi, kim: b.kim(), bugun: bugun(simdi), depo: depo.deger }, girdi, mp);
+      }
+    }
     if (s.durum === "reddedildi") return { yanit: { durum: "reddedildi", kod: s.kod, ...(s.alanlar ? { alanlar: s.alanlar } : {}), ...(s.p ? { p: s.p } : {}) }, uyarilar: [], etkinlik: null, geriAlinabilir: false };
     // a hataKaydet plan is itself a log row, and an id the reconciler wrote back is not the person's own action
     const ek = ad === "hataKaydet" || SESSIZ.has(ad) ? null : etkinlikAdimi(mp, s.plan, s.etkinlik, b.cihazEki(), simdi);

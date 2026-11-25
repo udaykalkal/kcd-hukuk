@@ -30,4 +30,34 @@ describe("one write request per file (found on the live copies, 24.11.2026)", ()
     expect(s.ok).toBe(false);
     expect(JSON.stringify(f.hucreler(A, "DAVALAR"))).toBe(once);
   });
+  it("the write carries what the guard read; the relay's conflict answer makes the executor decide again from the cells (4a.3)", async () => {
+    const f = kur();
+    const gorulen: (readonly string[] | undefined)[] = [];
+    let ilk = true;
+    const plug: SheetsPlug = {
+      ...f,
+      yazCok: async (d, l, b) => {
+        gorulen.push(b?.araliklar);
+        // another device got in between the guard's read and this write: the relay refuses once, nothing is written
+        if (ilk) {
+          ilk = false;
+          await f.yazCok(d, [{ aralik: "'DAVALAR'!B2", degerler: [["Ada"]] }]);
+          return { ok: false, kod: "cakisma" };
+        }
+        return f.yazCok(d, l, b);
+      },
+    };
+    const y = await yurut({ plan: plan([yaz(A, "D-0001", ["esas", "2026/1", "2026/9"])]), sheets: plug, baglam });
+    expect(y.durum).toBe("yazildi");
+    expect(gorulen).toHaveLength(2);
+    expect(gorulen[0]?.length).toBeGreaterThan(0);
+    expect(f.hucreler(A, "DAVALAR")[1]?.[5]).toBe("2026/9");
+  });
+
+  it("a refusal of the relay on every try ends as waiting, never as written", async () => {
+    const f = kur();
+    const plug: SheetsPlug = { ...f, yazCok: async () => ({ ok: false, kod: "cakisma" }) };
+    const y = await yurut({ plan: plan([yaz(A, "D-0001", ["esas", "2026/1", "2026/9"])]), sheets: plug, baglam });
+    expect(y.durum).toBe("bekliyor");
+  });
 });
