@@ -88,10 +88,10 @@ describe("Mali › Özet", () => {
 
   it("the Özet jumps to the Eşleşmemiş pop-up of Gelir and of Masraf instead of listing them", async () => {
     ac(await hazir());
-    const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş$/ });
+    const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş · tüm yıllar$/ });
     expect(g.getAttribute("href")).toContain("s=gelir");
     expect(g.getAttribute("href")).toContain("p=eslesmemis");
-    const m = await screen.findByRole("link", { name: /^Masrafta \d+ eşleşmemiş$/ });
+    const m = await screen.findByRole("link", { name: /^Masrafta \d+ eşleşmemiş · tüm yıllar$/ });
     expect(m.getAttribute("href")).toContain("s=masraf");
     expect(screen.queryByRole("region", { name: "Eşleşmemiş kayıtlar" })).toBeNull();
   });
@@ -280,5 +280,17 @@ describe("Müvekkil page › Mali tab", () => {
     expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).toContain("10.000,00 TL");
     expect(screen.getByRole("region", { name: "Tahsilatlar" }).textContent).not.toContain("17.600,00 TL");
     expect(screen.getByRole("button", { name: "Ekstre indir" })).toBeTruthy();
+  });
+});
+
+describe("Mali › Özet: no card that repeats another or has no value (U26)", () => {
+  it("shows one tahsilat figure while brüt, KDV, stopaj and e-SMM add nothing, and no empty Taksitler group", async () => {
+    ac(await hazir());
+    await kart(/Tahsilat \(net\)/);
+    expect(screen.queryByRole("button", { name: /Brüt/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /KDV/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Stopaj/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /e-SMM kesilmemiş/ })).toBeNull();
+    expect(screen.queryByText("Taksitler")).toBeNull();
   });
 });
