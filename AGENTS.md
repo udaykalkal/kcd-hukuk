@@ -34,6 +34,8 @@ Rules:
 - The walk is not only about looks (owner, 24.11.2026: "not just that: the logic, the flow, the integrations, redundancy,
   everything"). For each screen the eight questions of `docs/PLAN.md` "Audit of each screen" are answered in writing:
   logic, flow, integrations, redundancy, data, failure, permissions, speed.
+- GOLDEN RULE (owner, 25.11.2026): simpler tasks always go to a Sonnet helper; the main session briefs it, checks the
+  result itself (diff, `npm run tam` by exit code, the browser) and answers for it. A helper's report is never the proof.
 - Token use is kept low (owner, 24.11.2026). Well-specified implementation goes to a cheaper model; the main session designs,
   briefs and verifies. Read by search and line range, not whole large files. Checks write to a log; read the exit code and
   the tail. Reports are short.
