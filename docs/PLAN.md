@@ -641,6 +641,12 @@ when all eight have an answer and what was found is fixed or listed:
       again. Open: a tahsilat read back without a date (check the column); the 366
       questions need a way to be answered; anlaşma, taksit, not, tebligat, emsal, yazışma are empty on the copies —
       check the real tables; then stage 3: the program reading the database.
+- [ ] **4a.9c Everything mapped to its müvekkil** (owner, 25.11.2026: "map every detail for the müvekkil … mali,
+      duruşma, gelir, masraf, everything … one clean full DB to start with"). Rule, the five steps for a label with no
+      müvekkil, the müvekkil's index and the checks the load must pass: `docs/VERITABANI.md` §8.2d. Touches: the
+      import (4a.8 stage 2 — ties and created records, "müvekkile bağlanamayan kayıt: 0", sums equal per year), the
+      first clean load (4a.9b), the Müvekkil page (shows the whole index: 5.9b), Mali and its dashboards (5.8: by
+      müvekkil), the "Eksik bilgiler" worklist (4a.8+ b), Birleştir for possible duplicates.
 - [ ] **4a.9b The first load is clean, with no list for the lawyers** (owner, 25.11.2026: "you will have to solve
       all on your own at the first DB preparation … start from clean, organised data"). Decisions for every kind of
       question: `docs/VERITABANI.md` §8.2c. Being built: the rules return no question for those shapes; "Tümünü

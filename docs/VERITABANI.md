@@ -263,6 +263,42 @@ the values), and one short list for a person — possible duplicate müvekkil re
 tick-list only for the tables while they still live in Sheets; in the database "Tümünü uygula" applies everything in
 one run and writes one history entry.
 
+### 8.2d Everything is mapped to its müvekkil (owner, 25.11.2026)
+
+Owner: "map every detail for the müvekkil from the data — mali, duruşma, gelir, masraf, everything. That is what I
+meant by one clean full DB to start with."
+
+**The rule.** In the clean database no record floats: every dosya has its müvekkil (or müvekkiller); every duruşma,
+süre, tebligat, görev, toplantı, not, belge, özet and emsal reaches a müvekkil through its dosya or directly; every
+anlaşma, taksit, tahsilat and masraf has its müvekkil, and its dosya when the row names one. The first load is
+accepted only when the report line **"müvekkile bağlanamayan kayıt"** is 0 for every kind.
+
+**This replaces one decision of §8.2c:** a client label in Gelir or Masraf that fits no müvekkil is no longer left
+as a label. In order:
+1. exact name, then the name without its company kind, then a whole-word part that fits exactly one müvekkil
+   (as before);
+2. the row's own dosya, when it names one: that dosya's müvekkil;
+3. the label as a party of exactly one dosya (karşı taraf excluded): that dosya's müvekkil;
+4. the label fitting several müvekkil records that are themselves possible duplicates of one another: tied to the
+   oldest of them (lowest number) and the group listed under "olası çift müvekkil";
+5. otherwise the label **is** a client the office took money from or spent for and never entered: a müvekkil record
+   is created for it from the label (name by the naming rules, number from the müvekkil series, marked
+   `kaynak: "aktarım: gelir tablosu"` and `eksikBilgi: true`), and every row with that label is tied to it. Labels
+   that differ only in spelling, a title or a suffix ("Sadi", "Sadi Bey"; "Modavizyon", "Modavizyon Şube") become one
+   record with the others as its other names.
+Nothing is tied by guessing between two unrelated clients: step 4 applies only to records already flagged as likely
+the same.
+
+**The müvekkil's whole picture.** For every müvekkil the import builds and checks an index: its dosyalar (open and
+closed), hearings (past with result, upcoming), süreler, görevler, notes, belgeler, anlaşmalar with their taksitler,
+tahsilatlar (sum, by year), masraflar (sum; passed on; collected), balance, first and last activity, sorumlu. The
+Müvekkil page shows exactly this index; the dashboards sum it; the report lists müvekkil records with nothing at all
+attached (kept, marked "kayıt yok") and the records created in step 5 as the worklist "Eksik bilgiler".
+
+**Checks the load must pass:** for each kind, rows in the tables = records in the database = records reachable from
+a müvekkil; the sum of tahsilat and of masraf per year in the tables = the sums in the database = the sums over all
+müvekkiller; no müvekkil number used twice; no record tied to a müvekkil that does not exist.
+
 ### 8.3 Gelir and Masraf
 
 Imported in full with the typed shape of §2: each tahsilat with its date, amount in kuruş, KDV and stopaj apart, the
