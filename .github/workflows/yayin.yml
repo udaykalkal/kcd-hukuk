@@ -58,14 +58,19 @@ jobs:
       - name: Derleme, boyut ve tarayıcı yolculukları
         run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
       - name: Aktarıcı testleri
-        run: node --test hizmet/aktarici/aktarici.test.mjs hizmet/aktarici/veritabani.test.mjs hizmet/aktarici/tabloDeposu.test.mjs hizmet/aktarici/yedek.test.mjs hizmet/aktarici/resmiOran.test.mjs hizmet/aktarici/dockerfile.test.mjs
+        run: node --test hizmet/aktarici/*.test.mjs
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/17788212540/locations/global/workloadIdentityPools/github/providers/github
           service_account: kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@v2
       - name: Yayınla
-        run: gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet
+        # the live address is set on every publish (a hidden test version may have left its own address in the template),
+        # and traffic goes to the newest version (a hidden test deploy pins it otherwise)
+        run: |
+          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet \
+            --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app
+          gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet
       - name: Yayını yokla
         run: |
           test "$(curl -s -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
