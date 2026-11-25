@@ -47,17 +47,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
         </div>
         <button type="button" className="btn primary" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
-<<<<<<< HEAD
-      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : (
-        <div className="empty">
-          <div className="art neutral"><Ikon ad={KAYIT_IKONU.sablon} /></div>
-          <h3>Şablon klasörü bağlı değil</h3>
-          <p role="status">Taslak bu ekranda kalır. {kayitSatiri({ tur: "kapali" })}</p>
-        </div>
-      )}
-=======
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonBos />}
->>>>>>> main
     </div>
   );
 }

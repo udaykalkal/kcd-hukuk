@@ -75,7 +75,7 @@ export function AcilirMenu({ etiket, baslik, ad, sinif = "btn", devre = false, c
  * a new tab); otherwise it is a button. A `tehlikeli` item (it moves something out of sight) is coloured and goes last,
  * after a `MenuAyirac`. A menu offers only what is valid for the record's state: an item that cannot work is not drawn.
  */
-export function MenuOgesi({ ikon, children, onClick, href, yeniSekme = false, tehlikeli = false }: { ikon: IkonAd; children: ReactNode; onClick?: () => void; href?: string; yeniSekme?: boolean; tehlikeli?: boolean }) {
+export function MenuOgesi({ ikon, children, onClick, href, yeniSekme = false, tehlikeli = false, devre = false, baslik }: { ikon: IkonAd; children: ReactNode; onClick?: () => void; href?: string; yeniSekme?: boolean; tehlikeli?: boolean; /** Disabled, with `baslik` saying why. Use it only for a state that will change while the menu stays; otherwise leave the item out. */ devre?: boolean; baslik?: string }) {
   const sinif = tehlikeli ? "mi danger" : "mi";
   const ic = (
     <>
@@ -91,7 +91,7 @@ export function MenuOgesi({ ikon, children, onClick, href, yeniSekme = false, te
     );
   }
   return (
-    <button type="button" role="menuitem" className={sinif} {...(onClick ? { onClick } : {})}>
+    <button type="button" role="menuitem" className={sinif} disabled={devre} {...(baslik ? { title: baslik } : {})} {...(onClick ? { onClick } : {})}>
       {ic}
     </button>
   );

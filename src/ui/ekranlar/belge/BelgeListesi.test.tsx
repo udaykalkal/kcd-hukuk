@@ -137,18 +137,11 @@ describe("Belgeler", () => {
       fireEvent.click(within(f).getByRole("button", { name: "İşaretle" }));
     });
     await waitFor(() => expect(satirlar(t).some((r) => r.includes("Gönderildi"))).toBe(true));
-<<<<<<< HEAD
-    await waitFor(() => expect(within(satir("Cevap v1.docx")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
-    // a sunuldu record's own removal is not offered at all (the menu shows only what is valid for the state)
-    fireEvent.click(within(satir("Cevap v1.docx")).getByRole("button", { name: "Cevap v1.docx işlemleri" }));
-    expect(await screen.findByRole("menuitem", { name: "Bilgisini düzelt" })).toBeTruthy();
-    expect(screen.queryByRole("menuitem", { name: "Kaydı kaldır" })).toBeNull();
-=======
     await waitFor(() => expect(within(satir("Cevap")).getByText("Sunuldu · UYAP · 23.11.2026").className).toContain("good"));
     // a sunuldu record's own removal stays closed
     fireEvent.click(screen.getByRole("button", { name: "Cevap v1.docx işlemleri" }));
-    expect((await screen.findByRole("menuitem", { name: "Kaydı kaldır" }) as HTMLButtonElement).disabled).toBe(true);
->>>>>>> main
+    expect(await screen.findByRole("menuitem", { name: "Bilgisini düzelt" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Kaydı kaldır" })).toBeNull();
   });
 
   it("this session's unsaved drafts come first under their own heading with the reminder, and a row opens the document", async () => {

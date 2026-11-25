@@ -24,13 +24,13 @@ export const KAYIT_IKONU: Record<KayitTuru, IkonAd> = {
   sorusturma: "sorusturma",
   muvekkil: "user",
   muvekkilKisi: "user",
-  muvekkilSirket: "sirket",
+  muvekkilSirket: "building",
   durusma: "durusma",
   sure: "hourglass",
   gorev: "gorev",
   toplanti: "users",
   tebligat: "tebligat",
-  not: "not",
+  not: "note",
   takvim: "calendar",
   belge: "file",
   dilekce: "dilekce",
@@ -42,7 +42,7 @@ export const KAYIT_IKONU: Record<KayitTuru, IkonAd> = {
   masraf: "masraf",
   anlasma: "anlasma",
   taksit: "taksit",
-  makbuz: "makbuz",
+  makbuz: "receipt",
 };
 
 /** What a person can do to a record or a list: one icon per verb. */
@@ -73,7 +73,7 @@ export const EYLEM_IKONU: Record<Eylem, IkonAd> = {
   disaAktar: "disaAktar",
   yazdir: "yazdir",
   yenile: "yenile",
-  kilitle: "kilit",
+  kilitle: "lock",
   tamamla: "onay",
   tarihDegistir: "calendar",
   uyari: "uyari",
@@ -89,6 +89,7 @@ export const YER_IKONU: Record<Yer, IkonAd> = {
   belgeler: "file",
   mali: "coins",
   hukuk: "hukuk",
+  muvekkiller: "users",
   asistan: "spark",
   ayarlar: "ayarlar",
 };

@@ -1,9 +1,5 @@
-<<<<<<< HEAD
-import { createContext, useContext, useRef, useState, type ReactNode } from "react";
-import { Ikon, type IkonAd } from "../app/Ikon";
-=======
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
->>>>>>> main
+import { Ikon, type IkonAd } from "../app/Ikon";
 
 /**
  * The parts the rebuilt Ayarlar is made of: a card (title, one muted sentence, its state in one line, at most two buttons),
@@ -87,28 +83,18 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
     kap.current?.querySelectorAll<HTMLElement>('[role="tab"]')[sekmeler.indexOf(hedef)]?.focus();
   };
   return (
-<<<<<<< HEAD
-    <div className="tabs ayar-sekmeler" role="tablist" aria-label={etiket}>
-      {sekmeler.map((s) => (
-        <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
-          {s.ikon ? <Ikon ad={s.ikon} /> : null}
-          {s.ad}
-          {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}
-        </button>
-      ))}
-=======
     <div className="sekme-sar">
       {tasma.sol ? <button type="button" className="sekme-ok sol" tabIndex={-1} aria-label="Önceki sekmeler" onClick={() => kaydir(-1)}>‹</button> : null}
       <div ref={kap} className="tabs ayar-sekmeler" role="tablist" aria-label={etiket} onScroll={olc} onKeyDown={tus}>
         {sekmeler.map((s) => (
           <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
+            {s.ikon ? <Ikon ad={s.ikon} /> : null}
             {s.ad}
             {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}
           </button>
         ))}
       </div>
       {tasma.sag ? <button type="button" className="sekme-ok sag" tabIndex={-1} aria-label="Sonraki sekmeler" onClick={() => kaydir(1)}>›</button> : null}
->>>>>>> main
     </div>
   );
 }
