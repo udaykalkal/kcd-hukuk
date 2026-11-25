@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Red } from "../../../cekirdek/yanit";
 import { tabloKarsilastir, type TabloKaynagi, type VeriKaynagi } from "../../../oturum/kaynakSecimi";
-import { Kart, Pencere } from "../../ds";
+import { Kart, Pencere, Tablo } from "../../ds";
 import { useOturum } from "../../kancalar";
 
 const AD: Record<VeriKaynagi, string> = { tablo: "Tablolar (Google Sheets)", veritabani: "Veritabanı (deneme)" };
@@ -120,25 +120,28 @@ function KopyaPenceresi({ kaynak, onKapat }: { kaynak: TabloKaynagi; onKapat: ()
   }
 
   return (
-    <Pencere baslik="Tabloları veritabanına kopyala" altBaslik="Tablolarda hiçbir şey değişmez" onKapat={onKapat} boyut="genis">
+    <Pencere baslik="Tabloları veritabanına kopyala" altBaslik="Tablolarda hiçbir şey değişmez" onKapat={onKapat} boyut="L">
       <p className="small muted">
         Her tablo dosyası Google Sheets’ten okunur ve veritabanına olduğu gibi yazılır. Veritabanında aynı dosyanın bir kopyası varsa tablonun şimdiki haliyle değiştirilir. Hiçbir şey silinmez.
       </p>
       {dosyalar.length === 0 ? <p className="small muted">Önce tablolara bağlanın.</p> : null}
-      <table className="ayar-tablo" aria-label="Tablo dosyaları">
-        <thead>
-          <tr><th scope="col">Dosya</th><th scope="col" className="sag">Sekme</th><th scope="col" className="sag">Satır</th><th scope="col">İşlem</th></tr>
-        </thead>
-        <tbody>
-          {dosyalar.map((d) => {
-            const is = isler[d.id];
-            const kars = karsilastirma[d.id];
-            return (
-              <tr key={d.id}>
-                <th scope="row" title={d.sekmeler.map((s) => s.ad).join(" · ")}>{d.ad}</th>
-                <td className="sag">{d.sekmeler.length}</td>
-                <td className="sag">{d.sekmeler.reduce((n, s) => n + s.satir, 0).toLocaleString("tr-TR")}</td>
-                <td>
+      <Tablo
+        ad="tablo-dosyalari"
+        etiket="Tablo dosyaları"
+        satirlar={dosyalar}
+        anahtar={(d) => d.id}
+        sutunlar={[
+          { id: "dosya", baslik: "Dosya", satirBasi: true, hucre: (d) => <span title={d.sekmeler.map((s) => s.ad).join(" · ")}>{d.ad}</span> },
+          { id: "sekme", baslik: "Sekme", sag: true, hucre: (d) => d.sekmeler.length },
+          { id: "satir", baslik: "Satır", sag: true, hucre: (d) => d.sekmeler.reduce((n, s) => n + s.satir, 0).toLocaleString("tr-TR") },
+          {
+            id: "islem",
+            baslik: "İşlem",
+            hucre: (d) => {
+              const is = isler[d.id];
+              const kars = karsilastirma[d.id];
+              return (
+                <>
                   <div className="btn-row">
                     <button type="button" className="btn" disabled={is?.durum === "calisiyor"} aria-label={`${d.ad} dosyasını kopyala`} onClick={() => (kaynak.secili === "veritabani" ? setOnay(d.id) : void kopyala(d.id))}>Kopyala</button>
                     <button type="button" className="btn ghost" disabled={kars?.durum === "calisiyor"} aria-label={`${d.ad} dosyasını karşılaştır`} onClick={() => void karsilastir(d.id, d.sekmeler.map((s) => s.ad))}>Karşılaştır</button>
@@ -154,12 +157,12 @@ function KopyaPenceresi({ kaynak, onKapat }: { kaynak: TabloKaynagi; onKapat: ()
                   ) : null}
                   {is ? <p role="status" className={is.durum === "hata" ? "small bad" : "small"}>{is.metin}</p> : null}
                   {kars ? <p role="status" className={kars.durum === "hata" ? "small bad" : "small"}>{kars.metin}</p> : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                </>
+              );
+            },
+          },
+        ]}
+      />
     </Pencere>
   );
 }

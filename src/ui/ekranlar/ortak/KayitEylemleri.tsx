@@ -208,7 +208,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         </Pencere>
       ) : null}
       {pen === "yapildi" ? (
-        <Pencere baslik="Süre yapıldı" boyut="dar" onKapat={kapat}>
+        <Pencere baslik="Süre yapıldı" boyut="S" onKapat={kapat}>
           {kunye}
           <form onSubmit={(e) => void sureYapildi(e)} aria-label="Süre yapıldı">
             <label className="small"><input type="checkbox" checked={uyap} onChange={(e) => setUyap(e.target.checked)} /> UYAP'a verildi</label>
@@ -220,7 +220,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         </Pencere>
       ) : null}
       {pen === "kaldir" ? (
-        <Pencere baslik={soz.kaldir} boyut="dar" onKapat={kapat}>
+        <Pencere baslik={soz.kaldir} boyut="S" onKapat={kapat}>
           {kunye}
           <form onSubmit={(e) => void kaldir(e)} aria-label={soz.kaldir}>
             <p>{soz.soru} {soz.not}</p>

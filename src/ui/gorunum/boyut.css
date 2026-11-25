@@ -1,0 +1,52 @@
+/* Space and resizing (PLAN U18, U19): dividers, side panel, tables, density, list width, window size classes */
+
+/* ---------- divider: the one kit part (Ayirici); the base look is .splitter in components.css ---------- */
+.splitter { outline: none; }
+.splitter:focus-visible::after { background: var(--accent); width: 2px; left: 2px; }
+.app > .splitter { align-self: stretch; }
+.app > .splitter::after { background: transparent; }
+.app > .splitter:hover::after, .app > .splitter:focus-visible::after, .app > .splitter.drag::after { background: var(--accent); }
+@media (max-width: 959px) { .app > .splitter { display: none; } }
+
+/* ---------- record side panel (YanPanel) ---------- */
+.yan-panel { flex: none; position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--raised); border-left: var(--hair) solid var(--line); }
+.yan-icerik { flex: 1; min-height: 0; overflow: auto; }
+.yan-kapat { position: absolute; top: 6px; right: 6px; z-index: 2; }
+.yan-serit { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; }
+@media (max-width: 899px) {
+  .splitter:has(+ .yan-panel) { display: none; }
+  .yan-panel, .yan-panel.kapali { width: 100% !important; border-left: 0; }
+  .yan-panel.kapali .yan-serit { flex-direction: row; justify-content: flex-start; padding: var(--s-2) var(--s-3); }
+}
+
+/* ---------- tables: resizable columns, column chooser ---------- */
+.tablo-kap { display: grid; gap: var(--s-2); min-width: 0; }
+.tablo-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-2); }
+.tablo-secici { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px var(--s-4); padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line); border-radius: var(--r-ctl); background: var(--raised); }
+.tablo-secici label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-13); }
+.tablo-kaydir { overflow-x: auto; min-width: 0; }
+.ayar-tablo th { position: relative; }
+.ayar-tablo.tablo-duzenli { table-layout: fixed; width: 100%; }
+.ayar-tablo.tablo-duzenli :is(th, td) { overflow: hidden; text-overflow: ellipsis; }
+.ayar-tablo th > .col-resize { right: 0; }
+
+/* ---------- row density (Ayarlar › Ben): Sıkı 32 · Rahat 40 · Geniş 48 ---------- */
+html.yog-siki { --h-row: 32px; }
+html.yog-rahat { --h-row: 40px; }
+html.yog-genis { --h-row: 48px; }
+.ayar-tablo tbody :is(td, th) { height: var(--h-row); vertical-align: middle; }
+
+/* ---------- list screens use the width; reading and writing screens keep a measured column ---------- */
+.page:is(.dl2, .mali, .belge-page, .tk) { max-width: 1680px; }
+.page.hukuk { max-width: 1180px; }
+
+/* ---------- Pencere size classes: S 480 · M 640 · L 880 · XL 1120 ---------- */
+.scrim > .cmd.pw-s { width: min(480px, 100%); }
+.scrim > .cmd.pw-m { width: min(640px, 100%); }
+.scrim > .cmd.pw-l { width: min(880px, 100%); }
+.scrim > .cmd.pw-xl { width: min(1120px, 100%); }
+@media (max-width: 599px) {
+  .scrim:has(> .cmd.pencere:not(.pw-s)) { padding: 0; align-items: stretch; }
+  .scrim > .cmd.pencere:not(.pw-s) { width: 100%; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; resize: none; }
+}
+.as3-belge { max-width: calc(100% - 380px); }

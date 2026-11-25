@@ -105,7 +105,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   };
 
   return (
-    <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="orta">
+    <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="M">
       <div className="menu sekme" role="group" aria-label="Ne eklenecek">
         {KALEMLER.map((k) => (
           <button key={k.ad} type="button" className="mi" aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}>{k.ad}</button>

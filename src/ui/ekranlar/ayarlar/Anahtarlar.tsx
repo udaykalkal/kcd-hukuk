@@ -143,7 +143,7 @@ export function Anahtarlar() {
       </Kart>
       {ileti ? <p role="status" className="small ayar-ileti">{ileti}</p> : null}
       {ekle ? (
-        <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="dar">
+        <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
             <div className="field">
               <label htmlFor={`${kimlik}-a`}>Anahtar</label>
