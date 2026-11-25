@@ -86,13 +86,36 @@ describe("Mali › Özet", () => {
     expect(screen.queryByRole("dialog", { name: "Tahsilat (net)" })).toBeNull();
   });
 
-  it("the Eşleşmemiş card is in front: the rows with no müvekkil, with their money, and a way to match them", async () => {
+  it("the Özet jumps to the Eşleşmemiş pop-up of Gelir and of Masraf instead of listing them", async () => {
     ac(await hazir());
-    const k = await screen.findByRole("region", { name: "Eşleşmemiş kayıtlar" });
-    expect(k.textContent).toContain("1 tahsilat");
-    expect(k.textContent).toContain("17.600,00 TL");
-    expect(k.textContent).toContain("1 masraf");
-    expect(within(k).getByRole("link", { name: "Eşleştir" }).getAttribute("href")).toBe("#mali?s=eslesmemis");
+    const g = await screen.findByRole("link", { name: /^Gelirde \d+ eşleşmemiş$/ });
+    expect(g.getAttribute("href")).toContain("s=gelir");
+    expect(g.getAttribute("href")).toContain("p=eslesmemis");
+    const m = await screen.findByRole("link", { name: /^Masrafta \d+ eşleşmemiş$/ });
+    expect(m.getAttribute("href")).toContain("s=masraf");
+    expect(screen.queryByRole("region", { name: "Eşleşmemiş kayıtlar" })).toBeNull();
+  });
+
+  it("the tabs are Özet, Gelir, Masraf, Anlaşmalar, Müvekkile göre, and each strip's figures equal the Özet cards of the same period", async () => {
+    ac(await hazir());
+    expect(screen.getAllByRole("tab").map((x) => x.textContent)).toEqual(["Özet", "Gelir", "Masraf", "Anlaşmalar", "Müvekkile göre"]);
+    const ozetNet = (await kart(/^Tahsilat \(net\)/)).getAttribute("aria-label");
+    const ozetGider = (await kart(/^Masraf gideri/)).getAttribute("aria-label");
+    fireEvent.click(screen.getByRole("tab", { name: "Gelir" }));
+    expect((await kart(/^Tahsilat \(net\)/)).getAttribute("aria-label")).toBe(ozetNet);
+    fireEvent.click(screen.getByRole("tab", { name: "Masraf" }));
+    expect((await kart(/^Masraf gideri/)).getAttribute("aria-label")).toBe(ozetGider);
+  });
+
+  it("the strip can be hidden and the choice is kept", async () => {
+    ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    await kart(/^Tahsilat \(net\)/);
+    fireEvent.click(screen.getByRole("button", { name: "Özeti gizle" }));
+    expect(screen.queryByRole("button", { name: /^Tahsilat \(net\)/ })).toBeNull();
+    expect(localStorage.getItem("kcd2:mali:ozetGizli")).toBe("1");
+    fireEvent.click(screen.getByRole("button", { name: "Özeti göster" }));
+    expect(await kart(/^Tahsilat \(net\)/)).toBeTruthy();
   });
 
   it("the month chart exposes its numbers as a table, with last year beside", async () => {
@@ -116,12 +139,14 @@ describe("Mali › Özet", () => {
 
   it("the biggest müvekkiller are drawn as bars with their share", async () => {
     ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
     expect(within(k).getByRole("button", { name: /^Kurgu Ltd \(%/ })).toBeTruthy();
   });
 
   it("the bars of the biggest müvekkiller add up to the Tahsilat (net) card: the unmatched rows are the last, warning bar, and open Eşleşmemiş", async () => {
     ac(await hazir());
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
     const k = await screen.findByRole("region", { name: "En büyük on müvekkil" });
     const kurgu = within(k).getByRole("button", { name: /^Kurgu Ltd \(%.*: 10\.000,00 TL/ });
     const es = within(k).getByRole("button", { name: /^Eşleşmemiş \(%.*: 17\.600,00 TL/ });
@@ -130,7 +155,9 @@ describe("Mali › Özet", () => {
     // 10.000,00 + 17.600,00 = the card's 27.600,00
     expect(await kart(/^Tahsilat \(net\).*: 27\.600,00 TL/)).toBeTruthy();
     fireEvent.click(es);
-    expect(location.hash).toContain("s=eslesmemis");
+    // the bar opens the Gelir tab's Eşleşmemiş pop-up
+    expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
+    expect(location.hash).toContain("p=eslesmemis");
   });
 
   it("an empty period says what to do instead of showing zeros", async () => {

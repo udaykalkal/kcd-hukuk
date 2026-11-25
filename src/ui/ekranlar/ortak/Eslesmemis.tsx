@@ -7,7 +7,7 @@ import { Pencere, Rakam, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
 
-type Tur = "tahsilat" | "masraf" | "anlasma" | "dosya";
+export type Tur = "tahsilat" | "masraf" | "anlasma" | "dosya";
 type Sonuc = NonNullable<ReturnType<typeof eslesmemisListesi>>;
 type Grup = NonNullable<Sonuc["turler"][Tur]>["gruplar"][number];
 type Sira = "toplam" | "satir" | "ad";
@@ -156,13 +156,15 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
   const ozet = useMemo(() => {
     let toplam: Record<string, number> = {};
     let ad = 0;
+    let satir = 0;
     for (const t of turler) {
       const v = s?.turler[t];
       if (!v) continue;
       toplam = toplamla(toplam, v.toplam);
       ad += v.gruplar.length;
+      satir += v.satir;
     }
-    return { toplam, ad };
+    return { toplam, ad, satir };
   }, [s, turler]);
   const gruplar = useMemo(() => {
     const l = [...(aktif ? (s?.turler[aktif]?.gruplar ?? []) : [])];
@@ -206,22 +208,24 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
   }
 
   if (!s) return <p className="small muted">Önce tablolara bağlanın.</p>;
-  if (turler.length === 0) return <p role="status" className="small">Eşleşmemiş kayıt yok.</p>;
+  const durumSatiri = calisan ? (
+    <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
+  ) : son ? (
+    <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
+  ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null;
+  // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
+  if (turler.length === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
   const toplamMetni = tutarMetni(ozet.toplam);
   return (
     <div className="es" aria-label="Eşleşmemiş kayıtlar">
       <div className="es-rakamlar">
-        <Rakam sayi={s.toplamSatir} ad="eşleşmemiş satır" />
+        <Rakam sayi={ozet.satir} ad="eşleşmemiş satır" />
         <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
         <Rakam sayi={ozet.ad} ad="ad" />
       </div>
       <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
       <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
-      {calisan ? (
-        <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => { durdurIstendi.current = true; }}>Durdur</button></p>
-      ) : son ? (
-        <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
-      ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null}
+      {durumSatiri}
       <div className="es-arac">
         <span className="es-chipler" role="group" aria-label="Tür">
           {turler.map((t) => (

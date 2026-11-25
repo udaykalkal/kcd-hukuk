@@ -59,3 +59,12 @@ span.cb-anahtar.cb-onceki { background: var(--line-strong); }
   .mali-gun { flex: 1 1 130px; width: auto; }
   .mali-tablo .grid th, .mali-tablo .grid td { max-width: 200px; }
 }
+
+/* Eşleşmemiş button and its pop-up */
+.es-dugme { gap: var(--s-2); }
+.es-sayi { min-width: 20px; justify-content: center; }
+.mali-pano-ust { display: flex; align-items: center; gap: var(--s-2); }
+@media (max-width: 599px) {
+  .scrim:has(> .es-pencere) { padding: 0; }
+  .scrim > .cmd.es-pencere { width: 100%; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; resize: none; }
+}

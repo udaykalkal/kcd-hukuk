@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSatir, MaliSecenek, Para, Secim } from "../../../alan/mali/tip";
 import { csvMetni } from "../../../cekirdek/csv";
@@ -12,17 +12,23 @@ import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, ol
 /** The page's state, kept in the address (`#mali?s=…&d=…`): tab, period, filters, view, sort, search. */
 export function useMaliDurum(): [MaliDurum, (k: Partial<MaliDurum>) => void] {
   const [durum, setDurum] = useState<MaliDurum>(() => durumOku(location.hash));
+  const son = useRef(durum);
+  son.current = durum;
   useEffect(() => {
     const dinle = () => setDurum(durumOku(location.hash));
     window.addEventListener("hashchange", dinle);
     return () => window.removeEventListener("hashchange", dinle);
   }, []);
   const guncelle = useCallback((k: Partial<MaliDurum>) => {
-    setDurum((d) => {
-      const y = { ...d, ...k };
-      history.replaceState(null, "", durumAdresi(y));
-      return y;
-    });
+    const d = son.current;
+    const y = { ...d, ...k, ...(k.p === false ? { es: null } : {}) };
+    if (k.p === true && !d.p) history.pushState({ maliPencere: true }, "", durumAdresi(y));
+    else if (k.p === false && d.p && (history.state as { maliPencere?: boolean } | null)?.maliPencere) {
+      // the pop-up was opened by a step of its own: closing it is Back, so Back and Close are the same thing
+      history.back();
+    } else history.replaceState(history.state, "", durumAdresi(y));
+    son.current = y;
+    setDurum(y);
   }, []);
   return [durum, guncelle];
 }

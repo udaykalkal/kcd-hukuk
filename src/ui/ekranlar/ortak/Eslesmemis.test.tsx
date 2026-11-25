@@ -30,8 +30,9 @@ const SATIRLAR: readonly (readonly [string, string])[] = [
   ["Aksoy", "300,00"],
 ];
 
-async function hazir(): Promise<SahteOturum> {
+async function hazir(hazirlik?: (t: SahteOturum) => void): Promise<SahteOturum> {
   const t = sahteOturum();
+  hazirlik?.(t);
   SATIRLAR.forEach(([ad, net], i) => {
     const s = i + 2;
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-${String(i + 1).padStart(4, "0")}`);
@@ -55,6 +56,12 @@ const ac = (t: SahteOturum) =>
       <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
     </OturumSaglayici>,
   );
+/** Gelir tab, then the Eşleşmemiş button with its count: the pop-up holds the list of that tab. */
+const eslesmemisAc = async (sekme: "Gelir" | "Masraf" = "Gelir") => {
+  fireEvent.click(await screen.findByRole("tab", { name: sekme }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Eşleşmemiş \d+$/ }));
+  await screen.findByRole("dialog", { name: sekme === "Gelir" ? "Eşleşmemiş gelir" : "Eşleşmemiş masraf" });
+};
 const satirlar = (t: SahteOturum) => t.sheets.hucreler(GELIR, "KCD Tahsilatlar");
 const grup = (ad: string) => screen.getByText(ad, { selector: "strong" }).closest("li") as HTMLElement;
 
@@ -62,20 +69,69 @@ describe("Mali › Eşleşmemiş", () => {
   it("lists the rows by typed name with the count badge and the totals", async () => {
     const t = await hazir();
     ac(t);
-    const sekme = await screen.findByRole("tab", { name: /Eşleşmemiş/ });
-    // the made-up office's masraf ledger holds one nameless row besides the nine typed ones
-    expect(sekme.textContent).toContain("10");
-    fireEvent.click(sekme);
-    expect((await screen.findByText("eşleşmemiş satır")).parentElement?.textContent).toContain("10");
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+$/ });
+    // the nine typed tahsilat rows; the made-up office's nameless masraf row belongs to the Masraf tab
+    expect(dugme.textContent).toContain("9");
+    expect(dugme.getAttribute("title")).toMatch(/^9 satır · .*TL — müvekkile bağlanmayı bekliyor$/);
+    fireEvent.click(dugme);
+    expect((await screen.findByText("eşleşmemiş satır")).parentElement?.textContent).toContain("9");
     expect(grup("Modavizyon").textContent).toContain("4 satır");
     expect(grup("Modavizyon").textContent).toContain("1.000,00 TL");
     expect(grup("Kurgu Holding").textContent).toContain("1.750,00 TL");
   });
 
+  it("the button is on the tab of its kind: Masraf opens only masraf rows, and the Gelir list is not in it", async () => {
+    const t = await hazir();
+    ac(t);
+    await eslesmemisAc("Masraf");
+    expect(screen.queryByText("Modavizyon", { selector: "strong" })).toBeNull();
+    expect((screen.getByText("eşleşmemiş satır").parentElement?.textContent ?? "")).toContain("1");
+    expect(screen.getByRole("button", { name: /Masraf \(1\)/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Tahsilat \(/ })).toBeNull();
+  });
+
+  it("with nothing waiting the button gives way to a quiet line", async () => {
+    const t = sahteOturum();
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    expect(await screen.findByText("Bütün satırlar bir müvekkile bağlı.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+$/ })).toBeNull();
+  });
+
+  it("a tie inside the pop-up lowers the badge without closing it; the pop-up lives in the address and Close removes it", async () => {
+    const t = await hazir();
+    ac(t);
+    await eslesmemisAc();
+    expect(location.hash).toContain("p=eslesmemis");
+    fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
+    fireEvent.click(within(p).getByRole("button", { name: "Bağla" }));
+    await waitFor(() => expect(satirlar(t)[1]?.[4]).toBe("M-0001"));
+    expect(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Eşleşmemiş \d+$/ }).textContent).toContain("6"));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getByRole("button", { name: "Pencereyi kapat" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeNull());
+    await waitFor(() => expect(location.hash).not.toContain("p=eslesmemis"));
+  });
+
+  it("the Dosyalar list has its own button for dosyas with no müvekkil", async () => {
+    const t = await hazir((x) => { x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Yazılı Bilinmeyen Ltd"); x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 3, ""); });
+    location.hash = "#dosyalar";
+    ac(t);
+    const dugme = await screen.findByRole("button", { name: /^Müvekkilsiz dosya \d+$/ });
+    fireEvent.click(dugme);
+    expect(await screen.findByRole("dialog", { name: "Müvekkilsiz dosya" })).toBeTruthy();
+  });
+
   it("ties a group of three to a müvekkil and a dosya, writes the three rows and the group leaves; Geri al brings it back", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("3 satır");
@@ -102,7 +158,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("ties without a dosya when none is chosen", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Kurgu Holding")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     fireEvent.change(within(p).getByLabelText("Müvekkil"), { target: { value: "M-0001" } });
@@ -114,7 +170,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("creates a new müvekkil from the group's name and ties its four rows in the same go", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Yeni müvekkil" }));
     const p = await screen.findByRole("dialog", { name: /Yeni müvekkil oluştur/ });
     expect((within(p).getByLabelText("Ad / unvan") as HTMLInputElement).value).toBe("Modavizyon");
@@ -128,7 +184,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("accepting a suggestion opens the same window pre-filled and writes nothing until Bağla is pressed", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     expect(grup("Aksoy").textContent).toContain("Aksoy Mimarlık Ltd");
     fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Öneriyi kabul et" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
@@ -146,7 +202,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("one row of a group can be tied alone from the opened rows", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Satırları göster" }));
     fireEvent.click(within(grup("Aksoy")).getAllByRole("button", { name: "Bağla" })[0] as HTMLElement);
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
@@ -160,24 +216,34 @@ describe("Mali › Eşleşmemiş", () => {
   it("shows three cards, one search box, the kind chips with counts and a sort", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
-    expect(screen.getByText("eşleşmemiş satır").parentElement?.textContent).toContain("10");
+    await eslesmemisAc();
+    expect(screen.getByText("eşleşmemiş satır").parentElement?.textContent).toContain("9");
     expect(screen.getByText("ad").parentElement?.textContent).toMatch(/\d/);
-    expect(screen.getAllByText("Tutarlar bu ekranda kalır, modele gitmez.")).toHaveLength(1);
+    expect(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getAllByText("Tutarlar bu ekranda kalır, modele gitmez.")).toHaveLength(1);
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Tahsilat \(9\)/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Masraf \(1\)/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Masraf \(/ })).toBeNull();
     fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "ad" } });
     const adlar = screen.getAllByRole("listitem").map((l) => l.querySelector("strong")?.textContent).filter(Boolean);
     expect(adlar).toEqual([...adlar].sort((a, b) => (a ?? "").localeCompare(b ?? "", "tr")));
   });
 
-  it("the Müvekkil page's link opens Mali › Eşleşmemiş with the search filled", async () => {
+  it("the old links open the Gelir tab with the pop-up open, the name from the Müvekkil page filling the search", async () => {
     const t = await hazir();
     location.hash = "#mali?e=Modavizyon";
     ac(t);
+    expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
     expect(await screen.findByText("Modavizyon", { selector: "strong" })).toBeTruthy();
     expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Gelir" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("#mali?s=eslesmemis does the same without a name", async () => {
+    const t = await hazir();
+    location.hash = "#mali?s=eslesmemis";
+    ac(t);
+    expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
+    expect(await screen.findByText("Aksoy", { selector: "strong" })).toBeTruthy();
   });
 
   it("a group of 45 rows goes in parts with the status line, and the run's undo is offered", async () => {
@@ -192,7 +258,7 @@ describe("Mali › Eşleşmemiş", () => {
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Toplu Ad")).getByRole("button", { name: "Müvekkile bağla" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
     expect(p.textContent).toContain("45 satır");
@@ -207,7 +273,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("shows what the sheet says under each opened row, under the group name, and the search finds it", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     expect(grup("Modavizyon").textContent).toContain("Tabloda yazan: Müvekkil: Modavizyon · Dosya: dosyası yok");
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Satırları göster" }));
     expect(within(grup("Modavizyon")).getAllByText(/Tabloda yazan: .*Kaynak: KCD Tahsilatlar satır \d+/)).toHaveLength(4);
@@ -219,7 +285,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("shows the rows of a group on request", async () => {
     const t = await hazir();
     ac(t);
-    fireEvent.click(await screen.findByRole("tab", { name: /Eşleşmemiş/ }));
+    await eslesmemisAc();
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Satırları göster" }));
     expect(within(grup("Modavizyon")).getAllByRole("row")).toHaveLength(5);
   });
