@@ -58,7 +58,7 @@ export function GirisEkrani({
           </section>
           <section className="card gate-card">
             <h2>Modelsiz</h2>
-            <p>Büro ekranları açılır. Soru gönderilmez. Codex sayfasında Google köprüsü yoktur; orası da böyle açılır.</p>
+            <p>Büro ekranları açılır. Soru gönderilmez.</p>
             <button type="button" className="btn" onClick={() => sec("agentsiz")}>Büroyu aç</button>
           </section>
           <section className="card gate-card">
@@ -70,7 +70,7 @@ export function GirisEkrani({
           </section>
         </div>
         {uyari ? <p className="warn">{uyari}</p> : null}
-        <p className="small faint">Sağlayıcı herhangi bir ad olabilir. Bir kişinin birden fazla anahtarı olur. Bu açılış hücre yazmaz; hesap satırı büro dosyasına, yazma kopyada denenince gider.</p>
+        <p className="small faint">Sağlayıcı herhangi bir ad olabilir. Bir kişinin birden fazla anahtarı olur.</p>
       </div>
     </div>
   );

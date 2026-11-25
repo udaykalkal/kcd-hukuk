@@ -45,7 +45,7 @@ describe("Mali", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
     expect(gelirSatirlari(t, "KCD Tahsilatlar")[1]?.join("|")).toContain("12.500,50");
     expect((await screen.findAllByText("12.500,50 TL")).length).toBeGreaterThan(0);
@@ -57,7 +57,7 @@ describe("Mali", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "abc" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
     expect(await within(f).findByRole("alert")).toBeTruthy();
     expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(1);
   });
@@ -70,7 +70,7 @@ describe("Mali", () => {
     const f = await screen.findByRole("dialog", { name: "Anlaşma ekle" });
     fireEvent.change(within(f).getByLabelText("Toplam tutar (TL)"), { target: { value: "3.000,00" } });
     fireEvent.change(within(f).getByLabelText("Taksit sayısı"), { target: { value: "3" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Anlaşmayı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "TAKSİTLER")).toHaveLength(4));
     t.ileri(120_000); // the request budget of the fake clock is full again
     const odendi = await screen.findAllByRole("button", { name: "Ödendi" });
@@ -78,7 +78,7 @@ describe("Mali", () => {
     fireEvent.click(odendi[0] as HTMLElement);
     const th = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
     expect((within(th).getByLabelText("Tutar (TL)") as HTMLInputElement).value).toBe("1.000,00");
-    fireEvent.click(within(th).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(within(th).getByRole("button", { name: "Tahsilatı kaydet" }));
     await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
     await waitFor(() => expect(gelirSatirlari(t, "TAKSİTLER")[1]?.join("|")).toContain("Ödendi"));
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Ödendi" })).toHaveLength(2));
@@ -91,9 +91,27 @@ describe("Mali", () => {
     fireEvent.click(screen.getByRole("button", { name: /Masraf ekle/ }));
     const f = await screen.findByRole("dialog", { name: "Masraf ekle" });
     fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "450,00" } });
-    fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Masrafı kaydet" }));
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ")).toHaveLength(3));
     fireEvent.click(screen.getByRole("button", { name: "Bakiyeler" }));
     expect((await screen.findAllByText("450,00 TL")).length).toBeGreaterThan(0);
+  });
+
+  it("U26: a ledger row is removed only from its ⋯ menu, the Durum column and the privacy sentence's text are not in the way", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("button", { name: /Tahsilat ekle/ }));
+    const f = await screen.findByRole("dialog", { name: "Tahsilat ekle" });
+    fireEvent.change(within(f).getByLabelText("Tutar (TL)"), { target: { value: "12.500,50" } });
+    fireEvent.click(within(f).getByRole("button", { name: "Tahsilatı kaydet" }));
+    await waitFor(() => expect(gelirSatirlari(t, "KCD Tahsilatlar")).toHaveLength(2));
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    await screen.findAllByRole("button", { name: /tahsilatı işlemleri$/ });
+    expect(screen.queryByRole("button", { name: "Sil" })).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Durum" })).toBeNull();
+    expect(screen.queryByText("Tutarlar bu ekranda kalır, modele gitmez.")).toBeNull();
+    expect(screen.getByRole("img", { name: "Tutarlar bu ekranda kalır, modele gitmez." })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: /tahsilatı işlemleri$/ })[0] as HTMLElement);
+    expect(await screen.findByRole("menuitem", { name: "Sil…" })).toBeTruthy();
   });
 });

@@ -8,16 +8,15 @@ import { useOturum, useSorgu } from "../../kancalar";
 const ilkBuro = (v: string | undefined): string => (v ?? "").split(/[;,]/)[0]?.trim() ?? "";
 
 /**
- * "Klasörü şimdi aç": for a dosya (or a müvekkil) that has no Drive folder yet. It opens the folder the same way the
- * "new" forms do, writes the link into the record, and the page then shows the folder. Only offered when the session
- * reaches the office's documents and a person is chosen.
+ * Opens the Drive folder of a dosya (or a müvekkil) that has none yet, the same way the "new" forms do, and writes the link
+ * into the record. `uygun` is false when the session does not reach the office's documents or no person is chosen.
  */
-export function KlasoruSimdiAc({ dosya, muvekkil }: { dosya?: string; muvekkil?: string }) {
+export function useKlasoruAc({ dosya, muvekkil }: { dosya?: string; muvekkil?: string }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
   const [calisiyor, setCalisiyor] = useState(false);
   const [hata, setHata] = useState("");
-  if (!o.belgeli || o.magaza === null || o.profil === null) return null;
+  const uygun = o.belgeli && o.magaza !== null && o.profil !== null;
 
   async function ac() {
     setCalisiyor(true);
@@ -45,6 +44,13 @@ export function KlasoruSimdiAc({ dosya, muvekkil }: { dosya?: string; muvekkil?:
     }
   }
 
+  return { uygun, calisiyor, hata, ac };
+}
+
+/** "Klasörü şimdi aç": the button of `useKlasoruAc`, for a place that has room for it. */
+export function KlasoruSimdiAc({ dosya, muvekkil }: { dosya?: string; muvekkil?: string }) {
+  const { uygun, calisiyor, hata, ac } = useKlasoruAc({ ...(dosya ? { dosya } : {}), ...(muvekkil ? { muvekkil } : {}) });
+  if (!uygun) return null;
   return (
     <span className="klasor-simdi">
       <button type="button" className="btn sm" disabled={calisiyor} onClick={() => void ac()}>Klasörü şimdi aç</button>

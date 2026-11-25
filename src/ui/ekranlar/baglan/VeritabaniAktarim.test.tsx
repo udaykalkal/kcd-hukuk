@@ -38,7 +38,7 @@ const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonet
   // the made-up office has one expense line with no client; it stays untied (listed under Eşleşmemiş) and blocks nothing. A test that
   // wants a real inconsistency has the line point at a müvekkil that is not there.
   if (ek.masrafBagsiz) {
-    await k.sheets.yaz(SAHTE_DOSYA.masraf as string, "'MASRAF DEFTERİ'!C2", [["M-9999"]]); // katman: baslik-degil
+    await k.sheets.yaz(SAHTE_DOSYA.masraf as string, "'MASRAF DEFTERİ'!C2", [["M-8888"]]); // katman: baslik-degil
     await k.o.baglan();
   }
   ac(k.o);
@@ -93,8 +93,8 @@ describe("Veritabanına aktarım: who sees it", () => {
     expect(screen.queryByLabelText("Devir günü")).toBeNull();
     fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
     const gun = (await screen.findByLabelText("Devir günü")) as HTMLInputElement;
-    expect(gun.type).toBe("date");
-    expect(gun.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(gun.placeholder).toBe("GG.AA.YYYY");
+    expect(gun.value).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
   });
 });
 

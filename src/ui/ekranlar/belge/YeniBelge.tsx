@@ -95,7 +95,7 @@ export function YeniBelgeFormu({ dosya, zaman, kim, onAc, onBitti, onKapat }: { 
   return (
     <form onSubmit={gonder} aria-label="Yeni belge">
       <BelgeAlanlari t={t} />
-      <FormAlt dugme="Taslağı aç" mesgul={false} devre={!dosya} ipucu="Önce hangi dosya olduğunu seçin." onKapat={onKapat} />
+      <FormAlt dugme="Taslağı başlat" mesgul={false} devre={!dosya} ipucu="Önce hangi dosya olduğunu seçin." onKapat={onKapat} />
     </form>
   );
 }

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { emsalListesi, emsalOku } from "../../../alan/hukuk/sorgular";
-import { YINELENEN } from "../../app/bosMetin";
 
 export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
   const [arama, setArama] = useState("");
@@ -13,11 +12,11 @@ export function Emsal({ okuma }: { okuma: OfisIzgara | null }) {
     <section className="card sh">
       <div className="card-h">
         <h3 className="card-t">Emsal</h3>
-        <button type="button" className="btn ghost sm" disabled title="Emsal ekleme henüz açılmadı.">Emsal ekle</button>
+        <button type="button" className="btn ghost sm" disabled title="Emsal henüz bu ekrandan eklenemez.">Emsal ekle</button>
       </div>
       <div className="card-b">
-        {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller şu an gösterilemiyor; sayfayı yenileyip yeniden deneyin." : "Önce tablolara bağlanın."}</p> : null}
-        {okunan.durum === "salt_okunur" ? <p>{YINELENEN}</p> : null}
+        {okunan.durum === "okunmadi" ? <p>{okuma ? "Emsaller bu okumada yok." : "Önce tablolara bağlanın."}</p> : null}
+        {okunan.durum === "salt_okunur" ? <p>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</p> : null}
         {okunan.durum === "okundu" ? (
           <>
             <div className="sh-form">

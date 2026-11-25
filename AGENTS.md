@@ -34,6 +34,10 @@ Rules:
 - The walk is not only about looks (owner, 24.11.2026: "not just that: the logic, the flow, the integrations, redundancy,
   everything"). For each screen the eight questions of `docs/PLAN.md` "Audit of each screen" are answered in writing:
   logic, flow, integrations, redundancy, data, failure, permissions, speed.
+- DESIGN BAR (owner, 25.11.2026: "world class … every screen, every tab, every pop-up, every logic"): a screen that works
+  but looks careless is not done. Before a screen is published its look is judged as hard as its function: one row of
+  equal cards, amounts never wrap, no figure twice, no near-empty panels, tables instead of bare lists, no raw record
+  ids as titles, the same kit parts as the finished screens. The brief to a helper gives the exact layout.
 - WHO MANAGES (owner, 25.11.2026): the managing role does not depend on the model. If the session is not running on
   Fable (its allowance is used up), it runs on Opus at high effort, and that session holds the same role: it designs,
   briefs Sonnet helpers for the simpler tasks, checks every result itself and answers for the work. It starts from

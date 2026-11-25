@@ -47,7 +47,7 @@ async function gorevEkle(t: SahteOturum, dosya: string, ek?: () => void) {
   fireEvent.change(screen.getByLabelText("Son gün"), { target: { value: "2026-11-25" } });
   ek?.();
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Görevi ekle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Görevi kaydet" }));
   });
 }
 
@@ -96,7 +96,7 @@ describe("Takvime ekle: the line in the forms", () => {
     fireEvent.change(screen.getByLabelText("Saat"), { target: { value: "10:00" } });
     expect((screen.getByLabelText("Takvime ekle") as HTMLInputElement).checked).toBe(true);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Toplantıyı ekle" }));
+      fireEvent.click(screen.getByRole("button", { name: "Toplantıyı kaydet" }));
     });
     await waitFor(() => expect(t.takvim.olaylar(DURUSMA_TAKVIMI)).toHaveLength(1));
     expect(t.takvim.olaylar(DURUSMA_TAKVIMI)[0]).toMatchObject({ baslik: "Toplantı · Müvekkille görüşme · Kurgu Ltd", tumGun: false });
@@ -125,9 +125,10 @@ describe("Takvime ekle: the line in the forms", () => {
     goster(salt, <GorevFormu dosya="D-0001" onBitti={bitti} onKapat={bitti} />);
     fireEvent.change(screen.getByLabelText("Son gün"), { target: { value: "2026-11-25" } });
     expect(screen.getByText("Büronun takvimini yönetici bağlayınca açılır")).toBeTruthy();
-    const kutu = screen.getByLabelText("Takvime ekle (kapalı)") as HTMLInputElement;
-    expect(kutu.disabled).toBe(true);
+    // never ticked but impossible: the box is unticked and cannot be ticked
+    const kutu = screen.getByLabelText("Takvime ekle") as HTMLInputElement;
     expect(kutu.checked).toBe(false);
+    expect(kutu.disabled).toBe(true);
   });
 });
 

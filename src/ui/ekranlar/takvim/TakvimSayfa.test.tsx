@@ -35,7 +35,7 @@ async function yeniDurusma(tarih: string, saat: string) {
   fireEvent.change(within(f).getByLabelText("Tarih"), { target: { value: tarih } });
   fireEvent.change(within(f).getByLabelText("Saat"), { target: { value: saat } });
   await act(async () => {
-    fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+    fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı kaydet" }));
   });
 }
 
@@ -60,7 +60,7 @@ describe("Takvim: writing", () => {
     expect(t.takvim.olaylar("kcd.durusma@example.test")).toEqual([]);
     fireEvent.click(kutu);
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı ekle" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Duruşmayı kaydet" }));
     });
     await waitFor(() => expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1));
   });
@@ -77,9 +77,12 @@ describe("Takvim: writing", () => {
         <Kabuk simdi={new Date("2026-11-26T20:00:00Z")} />
       </OturumSaglayici>,
     );
-    const bolum = await screen.findByRole("region", { name: "Sonucu girilmemiş duruşmalar" });
+    const bildirim = await screen.findByRole("status", { name: "Sonuç bekleyen duruşmalar" });
+    expect(bildirim.textContent).toContain("1 duruşmanın sonucu bekleniyor");
+    fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
+    const liste = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
     await act(async () => {
-      fireEvent.click(within(bolum).getByRole("button", { name: "Sonucu gir" }));
+      fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
     });
     const d = await screen.findByRole("dialog", { name: "Duruşma sonucu" });
     fireEvent.click(within(d).getByRole("button", { name: "İleri" }));

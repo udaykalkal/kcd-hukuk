@@ -36,12 +36,19 @@ describe("Yeni", () => {
     expect(kapandi).toBe(1);
   });
 
-  it("lists the eleven kinds in order and none of them is greyed out (a kind is listed only when its form works)", async () => {
+  it("lists the eleven kinds under three group tabs, one row of equal tiles each, none greyed out (a kind is listed only when its form works)", async () => {
     const t = await hazir();
     menu(t);
-    const sira = within(screen.getByRole("group", { name: "Ne eklenecek" })).getAllByRole("button") as HTMLButtonElement[];
-    expect(sira.map((b) => b.textContent)).toEqual(["Dosya", "Müvekkil", "Duruşma", "Görev", "Toplantı", "Süre", "Not", "Tahsilat", "Masraf", "Tebligat", "Belge"]);
-    expect(sira.some((b) => b.disabled)).toBe(false);
+    const sekmeler = within(screen.getByRole("tablist", { name: "Ne eklenecek" })).getAllByRole("tab");
+    expect(sekmeler.map((b) => b.textContent)).toEqual(["Takvim", "Para", "Kayıt"]);
+    const tum: string[] = [];
+    for (const sekme of sekmeler) {
+      fireEvent.click(sekme);
+      const kutular = within(screen.getByRole("group", { name: sekme.textContent ?? "" })).getAllByRole("button") as HTMLButtonElement[];
+      expect(kutular.some((k) => k.disabled)).toBe(false);
+      tum.push(...kutular.map((k) => k.textContent ?? ""));
+    }
+    expect(tum).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Tahsilat", "Masraf", "Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 
   it("writes nothing and shows no form until a person is chosen", async () => {
@@ -58,7 +65,7 @@ describe("Yeni", () => {
     const f = screen.getByRole("form", { name: "Yeni müvekkil" });
     fireEvent.change(within(f).getByLabelText("Ad / unvan"), { target: { value: "Mavi Gıda A.Ş." } });
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili ekle" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili kaydet" }));
     });
     await waitFor(() => expect(kapandi).toBe(true));
     const m = t.sheets.hucreler(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER");
@@ -75,7 +82,7 @@ describe("Yeni", () => {
     };
     doldur();
     await act(async () => {
-      fireEvent.click(within(f).getByRole("button", { name: "Dosyayı aç" }));
+      fireEvent.click(within(f).getByRole("button", { name: "Dosyayı kaydet" }));
     });
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")[3]?.[0]).toBe("D-1140"));
     cleanup();
@@ -84,15 +91,15 @@ describe("Yeni", () => {
     fireEvent.change(within(g).getByLabelText("Mahkeme"), { target: { value: "İst. 5. Asliye Ticaret" } });
     fireEvent.change(within(g).getByLabelText("Esas no"), { target: { value: "2026/77" } });
     await act(async () => {
-      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı aç" }));
+      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı kaydet" }));
     });
     // the form also holds "Kaydedince bir tane daha ekle", so the confirmation is found by its words
     const kutu = await within(g).findByRole("checkbox", { name: /Yine de aç/ });
-    expect((within(g).getByRole("button", { name: "Dosyayı aç" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(g).getByRole("button", { name: "Dosyayı kaydet" }) as HTMLButtonElement).disabled).toBe(true);
     expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")).toHaveLength(4);
     fireEvent.click(kutu);
     await act(async () => {
-      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı aç" }));
+      fireEvent.click(within(g).getByRole("button", { name: "Dosyayı kaydet" }));
     });
     await waitFor(() => expect(t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR")[4]?.[0]).toBe("D-1141"));
   });

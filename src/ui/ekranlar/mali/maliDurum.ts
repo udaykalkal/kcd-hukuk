@@ -124,3 +124,10 @@ export const kurusMetni = (k: number): string => (k === 0 ? "—" : `${liraMetni
 export const olumsuzMu = (p: Para | number): boolean => (typeof p === "number" ? p < 0 : Object.values(p).some((v) => v < 0));
 /** The lira part of a per-currency amount, for sorting. */
 export const lira = (p: Para): number => p.TRY ?? 0;
+
+/** A figure with a value: an amount in at least one currency. */
+export const paraVar = (p: Para): boolean => Object.values(p).some((v) => v !== 0);
+export const paraEsit = (a: Para, b: Para): boolean => {
+  const k = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...k].every((c) => (a[c] ?? 0) === (b[c] ?? 0));
+};

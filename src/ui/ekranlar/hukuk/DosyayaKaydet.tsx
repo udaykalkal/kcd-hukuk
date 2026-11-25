@@ -1,0 +1,42 @@
+import { useState, type ReactNode } from "react";
+import { Pencere } from "../../ds";
+import { useKomut } from "../../kancalar";
+import { KayitSecici, type Secim } from "../ortak/KayitSecici";
+
+/**
+ * "Dosyaya kaydet": the window that asks which dosya, then hands its kayıt no to `kaydet`. The caller says what is
+ * written; the window closes only after the program accepted it.
+ */
+export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kaydet" }: {
+  baslik: string;
+  bugun: string;
+  onKapat: () => void;
+  kaydet: (dosya: string) => Promise<boolean>;
+  /** Extra lines under the chooser (the calendar line of a süre), given the chosen dosya. */
+  ek?: (dosya: string) => ReactNode;
+  dugme?: string;
+}) {
+  const komut = useKomut();
+  const [secim, setSecim] = useState<Secim | null>(null);
+  return (
+    <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false} boyut="orta">
+      <form
+        aria-label={baslik}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!secim) return;
+          void kaydet(secim.no).then((tamam) => {
+            if (tamam) onKapat();
+          });
+        }}
+      >
+        <KayitSecici dosya muvekkil={false} deger={secim} onSec={setSecim} bugun={bugun} etiket="Hangi dosya?" />
+        {secim && ek ? ek(secim.no) : null}
+        <div className="btn-row">
+          <button type="submit" className="btn primary" disabled={!secim || komut.calisiyor}>{dugme}</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
+        </div>
+      </form>
+    </Pencere>
+  );
+}

@@ -120,6 +120,18 @@ describe("Müvekkil birleştir: one pair", () => {
     expect(muv(t)[2]?.[bas.indexOf("DURUM")]).toBe("Aktif");
   });
 
+  it("'Aynı kişi değil' takes the pair out of the list at once even when the sheet cannot be read again afterwards", async () => {
+    const t = await hazir(true);
+    await paraAc(t);
+    t.istek.sifirla();
+    t.hava.yazdiktanSonraOku = 1;
+    fireEvent.click(screen.getByRole("button", { name: "Aynı kişi değil" }));
+    await waitFor(() => expect(screen.getByText("Birleştirilecek olası çift yok.")).toBeTruthy());
+    cleanup();
+    kart(t);
+    expect(await screen.findByText("0 olası çift")).toBeTruthy();
+  });
+
   it("'Aynı kişi değil' remembers the pair as dismissed: it is gone from the list and the card, and nothing is merged or deleted", async () => {
     const t = await hazir(true);
     await paraAc(t);

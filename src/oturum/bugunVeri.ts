@@ -40,7 +40,7 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
   const bildirimGerekmiyor: Record<string, string> = {};
   for (const [tur, ad] of [[TUR.dava, "dava"], [TUR.icra, "icra"], [TUR.sorusturma, "sorusturma"], [TUR.arabuluculuk, "arabuluculuk"]] as const) {
     for (const k of satirlar(m, "dosya", tur)) {
-      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu") });
+      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), karsi: ham(k, "karsi"), buro: ham(k, "buro") });
       const b = gun(k, "bildirim");
       if (b) bildirimGerekmiyor[k.kayitNo] = b;
     }
@@ -52,6 +52,8 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
     saat: ham(k, "saat"),
     mahkeme: ham(k, "mahkeme"),
     sonuclu: ham(k, "sonuc") !== "" || ham(k, "sonucTur") !== "",
+    esas: ham(k, "esas"),
+    katilan: ham(k, "katilan"),
   }));
   const sonGiden: Record<string, string> = {};
   for (const k of satirlar(m, "uygulama", TUR.yazisma)) {

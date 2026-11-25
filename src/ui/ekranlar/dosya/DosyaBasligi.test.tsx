@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { OfisIzgara } from "../../../alan/dosya/sorgular";
+import { isaretciSec } from "../../../oturum/isaretci";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
+import { taslaklariTemizle } from "../belge/taslakDurum";
+import { DosyaSayfa } from "./Dosya";
+
+const BAGLANTI = "baglantiDosyasiId000001";
+const AN = new Date("2026-11-23T12:00:00Z");
+const DAVA = ["KCD NO", "DAVA KONUSU", "DURUM", "HANGİ AŞAMADA", "DRIVE KLASÖRÜ", "KARŞI TARAF", "MÜVEKKİL", "MAHKEME", "ESAS NO", "SORUMLU AVUKAT"];
+
+function ofis(durum = "Derdest"): OfisIzgara {
+  return {
+    davalar: [DAVA, ["D-0001", "Alacak (işçi–işveren ilişkisi)", durum, "C3 YAPILACAK", "", "Özer Ltd.", "Kocabaş", "İstanbul 23. İş Mahkemesi", "2025/385", "AD"]],
+    icra: [],
+    sorusturma: [],
+    arabuluculuk: [],
+    muvekkiller: [],
+    durusmalar: [],
+  };
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  taslaklariTemizle();
+});
+afterEach(cleanup);
+
+async function kur(durum?: string) {
+  const t = sahteOturum({ kimlik: "ayse@example.test" });
+  await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <DosyaSayfa no="D-0001" okuma={ofis(durum)} simdi={AN} giris="sor" />
+    </OturumSaglayici>,
+  );
+  await act(async () => {
+    await t.oturum.ac();
+  });
+  await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+}
+
+describe("Dosya page: header and tabs", () => {
+  it("the parties are the title, the court · esas · subject line follows, and the tabs come right after the header", async () => {
+    await kur();
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");
+    expect(screen.getByText(/İstanbul 23\. İş Mahkemesi/).textContent).toContain("2025/385");
+    expect(screen.getByText(/Alacak \(işçi–işveren ilişkisi\)/)).toBeTruthy();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual(["Özet", "Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]);
+    expect(screen.getByRole("tab", { name: "Özet" }).getAttribute("aria-selected")).toBe("true");
+    // Özet holds the three blocks the old page stacked above the tabs
+    expect(screen.getByRole("region", { name: "Süre" })).toBeTruthy();
+    expect(screen.getByText("Dava özeti")).toBeTruthy();
+  });
+
+  it("the sheet's raw stage text is only in Bilgiler; the stepper shows a real step", async () => {
+    await kur();
+    expect(screen.queryByText("C3 YAPILACAK")).toBeNull();
+    expect(screen.getByRole("list", { name: "Aşama: Dilekçeler" })).toBeTruthy();
+    expect(screen.queryAllByRole("radio")).toHaveLength(0);
+    fireEvent.click(screen.getByRole("tab", { name: "Bilgiler" }));
+    expect(screen.getByText("C3 YAPILACAK")).toBeTruthy();
+  });
+
+  it("İşlemler offers Kapat on an open file, with the other real actions, and no Yeniden aç", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    const menu = screen.getByRole("menu");
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Kapat", "Müvekkili değiştir", "Geçmişi gör"]);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Geçmişi gör" }));
+    expect(screen.getByRole("tab", { name: "Geçmiş" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByText("Bu dosyada henüz kayıtlı bir hareket yok.")).toBeTruthy();
+  });
+
+  it("İşlemler offers Yeniden aç, not Kapat, on a closed file", async () => {
+    await kur("Kapandı");
+    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    const adlar = within(screen.getByRole("menu")).getAllByRole("menuitem").map((m) => m.textContent);
+    expect(adlar).toContain("Yeniden aç");
+    expect(adlar).not.toContain("Kapat");
+  });
+
+  it("Mali with no money says so and offers Tahsilat ekle and Masraf ekle", async () => {
+    await kur();
+    fireEvent.click(screen.getByRole("tab", { name: "Mali" }));
+    expect(screen.getByText("Bu dosyada henüz para hareketi yok")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tahsilat ekle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Masraf ekle" })).toBeTruthy();
+  });
+});

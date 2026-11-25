@@ -37,6 +37,12 @@ describe("yanitGorunumu", () => {
     expect(yanitGorunumu(b(ky({ durum: "kismen", komutId: "k1", kod: "cakisma" })))).toMatchObject({ tur: "kismen", baslik: "Kısmen yazıldı" });
   });
 
+  it("a wait with a known time says how long: it is written by itself, nobody presses anything", () => {
+    const g = yanitGorunumu(b(ky({ durum: "bekliyor", komutId: "k1", kod: "kota" })), 24);
+    expect(g.satirlar).toEqual(["Google istek sınırına ulaşıldı; biraz sonra yeniden denenecek.", "Yaklaşık 24 sn sonra kendiliğinden yazılacak."]);
+    expect(yanitGorunumu(b(ky({ durum: "bekliyor", komutId: "k1", kod: "kota" })), 0).satirlar[1]).toBe("Birazdan kendiliğinden yazılacak.");
+  });
+
   it("a conflict names the cells and points at the waiting item", () => {
     const g = yanitGorunumu(b(ky({ durum: "cakisma", komutId: "k1", cakismalar: [{ ref: { dosya: "f", sekmeId: 1, kayitNo: "D-0118" as never }, alan: "karsi", tablodaki: "Elle", benimki: "Yeni" }] })));
     expect(g).toMatchObject({ tur: "cakisma", bekleyenId: "k1" });

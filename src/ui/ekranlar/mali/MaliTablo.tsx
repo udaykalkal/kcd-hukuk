@@ -77,7 +77,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       },
       csv: (x) => x.ad,
     };
-    const kolonlar: Kolon<GrupSatiri>[] = [
+    const tumKolonlar: Kolon<GrupSatiri>[] = [
       adKolonu,
       ...(tur === "dosya" ? [{ id: "muvekkil", ad: "Müvekkil", deger: (x: GrupSatiri) => x.altAd.toLocaleLowerCase("tr"), hucre: (x: GrupSatiri) => (x.altAd ? <a href={muvAdresi(x.muvekkilNo)}>{x.altAd}</a> : ""), csv: (x: GrupSatiri) => x.altAd }] : []),
       sayi("tahsilat", "Tahsilat", "tahsilat", (x) => lira(x.tahsilat), (x) => x.tahsilat),
@@ -89,6 +89,9 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       { id: "son", ad: "Son işlem", deger: (x) => x.sonIslem, hucre: (x) => <span className="num">{sonMetni(x.sonIslem)}</span>, csv: (x) => sonMetni(x.sonIslem) },
       ...(tur === "muvekkil" ? [{ id: "dosya", ad: "Açık dosya", sag: true, deger: (x: GrupSatiri) => x.acikDosya, hucre: (x: GrupSatiri, ozel: Ozel) => <span className="num">{ozel !== "bos" ? x.acikDosya : ""}</span>, csv: (x: GrupSatiri) => String(x.acikDosya) }] : []),
     ];
+    // "Yansıtılan" equal to "Masraf" on every row says nothing twice: the column waits until the office records costs it does not pass on
+    const yansitilanAyni = [...r.satirlar, ...(r.bos ? [r.bos] : [])].every((x) => x.yansitilan === x.masraf);
+    const kolonlar = tumKolonlar.filter((k) => !(yansitilanAyni && k.id === "yansitilan"));
     return { kolonlar, satirlar: r.satirlar, bos: r.bos, toplam: r.toplam, anahtar: (x) => x.anahtar, ad: (x) => `${x.ad} ${x.altAd}`, bosAdi: tur === "muvekkil" ? "Eşleşmemiş" : "Dosyasız" };
   };
 

@@ -19,13 +19,13 @@ const BAGLANTI = "baglantiDosyasiId000001";
 const AN = new Date("2026-11-23T07:00:00Z");
 const KOK: BelgeKoku = { id: "klasor12345", ad: "D-0001", rol: "dosyalar", buro: "KCD", yazma: true };
 
-const DAVA = ["KCD NO", "DAVA KONUSU", "DURUM", "HANGİ AŞAMADA", "DRIVE KLASÖRÜ", "KARŞI TARAF", "DURUŞMA TARİHİ", "MÜVEKKİL"];
+const DAVA = ["KCD NO", "DAVA KONUSU", "DURUM", "HANGİ AŞAMADA", "DRIVE KLASÖRÜ", "KARŞI TARAF", "DURUŞMA TARİHİ", "MÜVEKKİL", "MAHKEME", "ESAS NO", "BÜRO", "SORUMLU AVUKAT", "KARŞI VEKİL", "DAVA DEĞERİ", "MÜVEKKİL NO"];
 const OZET = ["KCD NO", "DOSYA NO", "ÖZET", "DÜZENLEYEN", "TARİH"];
 
 function ofis(satir: Partial<Record<string, string>> = {}, ozetler?: string[][]): OfisIzgara {
-  const s = { kayit: "D-0001", konu: "Alacak davası", durum: "Derdest", asama: "", drive: "", karsi: "", sonraki: "", muvekkil: "", ...satir };
+  const s = { kayit: "D-0001", konu: "Alacak davası", durum: "Derdest", asama: "", drive: "", karsi: "", sonraki: "", muvekkil: "", merci: "", esas: "", buro: "", sorumlu: "", karsiVekil: "", davaDegeri: "", muvekkilNo: "", ...satir };
   const okuma: OfisIzgara = {
-    davalar: [DAVA, [s.kayit, s.konu, s.durum, s.asama, s.drive, s.karsi, s.sonraki, s.muvekkil]],
+    davalar: [DAVA, [s.kayit, s.konu, s.durum, s.asama, s.drive, s.karsi, s.sonraki, s.muvekkil, s.merci, s.esas, s.buro, s.sorumlu, s.karsiVekil, s.davaDegeri, s.muvekkilNo]],
     icra: [],
     sorusturma: [],
     arabuluculuk: [],
@@ -77,28 +77,37 @@ async function kur(sayfa: ReactElement, secenek: Secenek = {}) {
   return t;
 }
 
+const sekmeAc = (ad: string) => fireEvent.click(screen.getByRole("tab", { name: ad }));
+
 const sayfa = (okuma: OfisIzgara) => <DosyaSayfa no="D-0001" okuma={okuma} simdi={AN} giris="sor" />;
 
 describe("Dosya page: header and dead controls", () => {
   it("shows no control that can never work, and a real Drive link when the folder is bound", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);
     for (const ad of ["Müvekkile yaz", "Belge yükle", "Tabloda aç", "Belge yazılmaz"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
-    const baglanti = screen.getByRole("link", { name: "Klasörü Drive’da aç" });
+    const baglanti = screen.getByRole("link", { name: "Drive klasörü" });
     expect(baglanti.getAttribute("href")).toBe("https://drive.google.com/drive/folders/klasor12345");
     expect(baglanti.getAttribute("target")).toBe("_blank");
     expect(baglanti.getAttribute("rel")).toBe("noopener");
-    fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
-    const menu = screen.getByRole("menu");
-    expect(within(menu).getAllByRole("button").map((b) => b.textContent)).toEqual(["Kapat", "Yeniden aç"]);
   });
 
   it("has no Drive link without a folder, shows the status in its tone and the next date in the urgency tone", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ sonraki: "24.11.2026 10:30", durum: "İstinaf" }))}</OturumSaglayici>);
-    expect(screen.queryByRole("link", { name: "Klasörü Drive’da aç" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Drive klasörü" })).toBeNull();
     expect(document.querySelector(".dl2-pill.dl2-t-kum")?.textContent).toBe("İstinaf");
     const satir = screen.getByText(/^Sıradaki:/);
     expect(satir.textContent).toContain("24.11.2026 10:30");
     expect(satir.className).toContain("dl2-s-acil");
+  });
+
+  it("at 15:00 a 10:35 hearing reads 'Duruşmanın sonucu bekleniyor · bugün 10:35' with Sonucu gir, and is not the next date", () => {
+    const okuma = ofis();
+    okuma.durusmalar = [["KCD NO", "DOSYA KCD NO", "TARİH", "SAAT", "MAHKEME"], ["E-0700-ab", "D-0001", "23.11.2026", "10:35", "İstanbul 23. İş Mahkemesi"], ["E-0701-cd", "D-0001", "30.11.2026", "10:00", "İstanbul 23. İş Mahkemesi"]];
+    render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} giris="sor" /></OturumSaglayici>);
+    const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor · bugün 10:35");
+    expect(bekleyen.className).toContain("dl2-s-bekliyor");
+    expect(screen.getByText(/^Sıradaki:/).textContent).toContain("30.11.2026 10:00");
+    expect(screen.queryByText(/^Sıradaki: 23\.11\.2026/)).toBeNull();
   });
 
   it("says so in the Sıradaki card when nothing is coming, and the Görev button moves to the İş tab", () => {
@@ -106,29 +115,29 @@ describe("Dosya page: header and dead controls", () => {
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();
     expect(screen.getByText("Yaklaşan duruşma ya da süre yok.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Görev" }));
-    expect(screen.getByRole("tab", { name: "İş" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: /^İş/ }).getAttribute("aria-selected")).toBe("true");
   });
 
   it("shows the stage line muted when no stage is recorded, and fills the current stage otherwise", () => {
-    const { unmount } = render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
+    const { unmount } = render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ durum: "" }))}</OturumSaglayici>);
     expect(screen.getAllByText("Aşama girilmemiş").length).toBeGreaterThan(0);
     expect(document.querySelector(".dy-simdi")).toBeNull();
     unmount();
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ asama: "Yargılama" }))}</OturumSaglayici>);
     expect(screen.queryByText("Aşama girilmemiş")).toBeNull();
-    expect(document.querySelector(".dy-simdi")?.textContent).toBe("Yargılama");
+    expect(document.querySelector(".dy-simdi")?.textContent).toBe("Tahkikat");
     expect(document.querySelectorAll(".dy-bitti").length).toBe(2);
   });
 });
 
 describe("Dosya page: Bilgiler panel", () => {
   it("lists only filled fields, shows the empty ones on request, and never prints the raw Drive address", () => {
-    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" }))}</OturumSaglayici>);
-    const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
+    render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345", asama: "C3 YAPILACAK" }))}</OturumSaglayici>);
+    sekmeAc("Bilgiler");
+    const panel = screen.getByRole("tabpanel");
     expect(within(panel).queryByText("Bağlı dosya")).toBeNull();
-    expect(within(panel).getByText("Konu")).toBeTruthy();
-    const drive = within(panel).getByRole("link", { name: "Drive klasörü ↗" });
-    expect(drive.getAttribute("href")).toContain("klasor12345");
+    expect(within(panel).getByText("C3 YAPILACAK")).toBeTruthy();
+    expect(within(panel).queryByRole("link", { name: /Drive klasörü/ })).toBeNull();
     expect(panel.textContent).not.toContain("https://drive.google.com");
     fireEvent.click(within(panel).getByRole("button", { name: "Tüm alanları göster" }));
     expect(within(panel).getByText("Bağlı dosya")).toBeTruthy();
@@ -138,6 +147,7 @@ describe("Dosya page: Bilgiler panel", () => {
 
   it("clamps a long other-side text with devamı", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis({ karsi: "Karşı taraf şirketi. ".repeat(30) }))}</OturumSaglayici>);
+    sekmeAc("Bilgiler");
     const devam = screen.getByRole("button", { name: "devamı" });
     expect(document.querySelector(".dy-kisa")).not.toBeNull();
     fireEvent.click(devam);
@@ -148,6 +158,7 @@ describe("Dosya page: Bilgiler panel", () => {
 describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
   it("says so when no folder is bound, and keeps Yeni belge", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
+    sekmeAc("Belgeler");
     expect(screen.getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Yeni belge" })).toBeTruthy();
     expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
@@ -157,6 +168,7 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
   it("shows files and folders, opens a folder in place, goes back, and opens a file in Drive", async () => {
     const k = kaynak({ klasor12345: [klasor("alt1", "Ekler"), dosya("f1", "Dava dilekçesi.pdf")], alt1: [dosya("f2", "Cevap.pdf")] });
     await kur(sayfa(ofis({ drive: "https://drive.google.com/drive/folders/klasor12345" })), { belgeler: k });
+    sekmeAc("Belgeler");
     const dilekce = await screen.findByText("Dava dilekçesi.pdf");
     const baglanti = dilekce.closest("a");
     expect(baglanti?.getAttribute("href")).toContain("/file/d/f1");
@@ -173,16 +185,19 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
 
   it("says the documents are being read while the list is on its way", async () => {
     await kur(sayfa(ofis({ drive: "klasor12345" })), { belgeler: kaynak({}, false, true) });
+    sekmeAc("Belgeler");
     expect(await screen.findByText("Belgeler okunuyor…")).toBeTruthy();
   });
 
   it("says an empty folder is empty", async () => {
     await kur(sayfa(ofis({ drive: "klasor12345" })), { belgeler: kaynak({}) });
+    sekmeAc("Belgeler");
     expect(await screen.findByText("Bu klasörde belge yok.")).toBeTruthy();
   });
 
   it("shows the refusal with a retry button", async () => {
     await kur(sayfa(ofis({ drive: "klasor12345" })), { belgeler: kaynak({}, true) });
+    sekmeAc("Belgeler");
     expect((await screen.findByRole("alert")).textContent).toBe(hataMetni("baglanti_yok"));
     expect(screen.getByRole("button", { name: "Yeniden dene" })).toBeTruthy();
   });
