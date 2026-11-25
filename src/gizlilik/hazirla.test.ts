@@ -90,8 +90,12 @@ describe("hazirla", () => {
     expect(deger.govde.istem).not.toContain("1234567890");
   });
 
-  it("H7 refuses emsal until the case-law service exists", () => {
-    expect(hazirla(istek({ is: "emsal" }))).toMatchObject({ ok: false, kod: "ictihat_yok" });
+  it("H7 emsal is a job of its own: its rules ask for the one answer form and word-for-word passages", () => {
+    const h = hazirla(istek({ is: "emsal" }));
+    expect(h.ok).toBe(true);
+    const metin = h.ok ? String(h.deger.govde.istem) : "";
+    expect(metin).toContain("Emsal karar araştırması");
+    expect(metin).toContain("harfi harfine kopyala");
   });
 
   it("H8 masks only amounts it was given", () => {

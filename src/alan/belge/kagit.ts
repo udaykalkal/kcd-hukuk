@@ -1,6 +1,7 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import { red, tamam, type Sonuc } from "../../cekirdek/yanit";
 import { KANALLAR, TARAF } from "../../sema/yazi";
+import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 
 export const SABLONLAR = ["Dilekçe", "Sözleşme", "Talep", "İhtarname", "Şablonsuz"] as const;
@@ -69,6 +70,8 @@ export interface Taslak {
   drive?: { no: number; url: string; ad: string };
   /** When the draft was last changed on this device and not yet saved to Drive (a clock text, for the status chip). */
   degisti?: string;
+  /** The decisions cited in the draft, for the Atıf kontrolü (docs/KURULUM-VE-BAKIM.md §4i A 6). */
+  atiflar?: Atif[];
 }
 
 export function bosluk(etiket: string): string {

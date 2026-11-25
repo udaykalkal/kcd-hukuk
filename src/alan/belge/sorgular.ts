@@ -13,6 +13,26 @@ export {
 } from "./kagit";
 export { atifListeMetni, atifMetni, kaynakcayaEkle } from "./atif";
 export type { AtifGirdisi } from "./atif";
+export {
+  adayBirlestir,
+  alintiliAtif,
+  aramaSozuTemizle,
+  atifKontrolu,
+  atifiKaydet,
+  aynenAl,
+  birebirBul,
+  gorunurAdaylar,
+  ilgiliBolumler,
+  ozetIstemi,
+  ozetiOku,
+  ozetliAtif,
+  puanIstemi,
+  puanlariOku,
+  RUBRIK,
+  SORU_ISTEMI,
+  sorulariOku,
+} from "./emsal";
+export type { AdayDurumu, Atif, AtifSonucu, HukukiSoru, OkunanKarar, Puan, RubrikParca, Yon } from "./emsal";
 export type { DosyaTuru, Gonderim, KagitDosya, Kanal, Oneri, Paragraf, Sablon, Surum, Taslak } from "./kagit";
 export {
   bicimiTemizle,

@@ -24,6 +24,7 @@
 @import "./gorunum/form.css";
 @import "./gorunum/hesapYazdir.css";
 @import "./gorunum/ictihatKarar.css";
+@import "./gorunum/emsal.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }
