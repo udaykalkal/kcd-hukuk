@@ -1,12 +1,14 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, listeDurumu, muvekkilSatirlari, sorusturmaSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
-import { BOS_SUZGEC, basHarf, durumTonu, sayim, sirala, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Suzgec, type Ton } from "../../../alan/dosya/sorguListe";
+import { BOS_SUZGEC, basHarf, durumTonu, sayim, sirala, sonrakiBilgi, suz, type Gorunum, type Satir, type Sira, type Ton } from "../../../alan/dosya/sorguListe";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
+import { SuzgecCipleri, SuzgecPaneli } from "./DosyaSuzgec";
+import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 
-const DOSYA = ["Davalar", "İcra", "Soruşturma", "Arabuluculuk", "Müvekkiller"] as const;
-type Sekme = (typeof DOSYA)[number];
+/** Rows drawn at first and per "Daha fazla göster": 750 rows stay light without a virtual list. */
+const SAYFA = 100;
 type Bicim = "satir" | "kart" | "pano";
 
 const SEKME_TON: Record<Exclude<Sekme, "Müvekkiller">, { ton: Ton; ikon: IkonAd }> = {
@@ -18,7 +20,7 @@ const SEKME_TON: Record<Exclude<Sekme, "Müvekkiller">, { ton: Ton; ikon: IkonAd
 
 const GORUNUMLER: { deger: Gorunum; ad: string }[] = [
   { deger: "hepsi", ad: "Tümü" },
-  { deger: "benim", ad: "Benim dosyalarım" },
+  { deger: "benim", ad: "Benim" },
   { deger: "hafta", ad: "Bu hafta duruşmalı" },
   { deger: "sureli", ad: "Süresi yaklaşan" },
 ];
@@ -61,12 +63,11 @@ function sekmeDurumu(sekme: Sekme, okuma: OfisIzgara | null) {
   return listeDurumu("muvekkil", okuma.muvekkiller);
 }
 
-function ac(r: Satir, muvekkil: boolean): (() => void) | undefined {
+/** A record is a real link (keyboard, middle click, copy address); a row without a kayıt no is plain text. */
+function Baglanti({ r, muvekkil, className, children }: { r: Satir; muvekkil: boolean; className: string; children: ReactNode }) {
   const no = r.kayit;
-  if (!no) return undefined;
-  return () => {
-    location.hash = `dosyalar?${muvekkil ? "m" : "k"}=${encodeURIComponent(no)}`;
-  };
+  if (!no) return <div className={className} aria-disabled="true">{children}</div>;
+  return <a className={className} href={`#dosyalar?${muvekkil ? "m" : "k"}=${encodeURIComponent(no)}`}>{children}</a>;
 }
 
 function Ayrik({ parcalar }: { parcalar: (string | undefined)[] }) {
@@ -126,47 +127,57 @@ function Kutu({ ton, ikon }: { ton: Ton; ikon: IkonAd }) {
   return <span className={`dl2-kutu dl2-t-${ton}`}><Ikon ad={ikon} /></span>;
 }
 
+/** "03.12 14:00 duruşma": the next hearing in one short line; past dates take the danger tone. */
+function TarihSatiri({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bugunIso: string }) {
+  const s = sonrakiBilgi(r.sonraki, bugunIso);
+  if (s.ton === "yok") return null;
+  if (s.iso === null || s.gun === null) return <span className="dl2-ts dl2-s-normal">{s.ana}</span>;
+  const saat = /(\d{1,2}:\d{2})/.exec(r.sonraki ?? "")?.[1];
+  const gun = s.gun === 0 ? "Bugün" : s.gun === 1 ? "Yarın" : `${s.iso.slice(8, 10)}.${s.iso.slice(5, 7)}`;
+  const metin = `${gun}${saat ? ` ${saat}` : ""}${sekme === "Davalar" ? " duruşma" : ""}`;
+  return <span className={`dl2-ts dl2-s-${s.ton}`} title={s.alt}>{metin}</span>;
+}
+
 function SatirGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Exclude<Sekme, "Müvekkiller">; bugunIso: string }) {
   const t = SEKME_TON[sekme];
-  const tikla = ac(r, false);
   return (
-    <button type="button" className="dl2-satir" disabled={!tikla} onClick={tikla}>
+    <Baglanti r={r} muvekkil={false} className="dl2-satir">
       <Kutu ton={t.ton} ikon={t.ikon} />
-      <span className="dl2-orta"><Baslik r={r} /><Orta r={r} /><Ayrinti r={r} /></span>
-      <Hap durum={r.durum} />
-      <Tarih r={r} sekme={sekme} bugunIso={bugunIso} />
-      <Rozet ad={r.sorumlu} />
-    </button>
+      <span className="dl2-orta"><Baslik r={r} /><Orta r={r} /></span>
+      <span className="dl2-sag">
+        <Hap durum={r.durum} />
+        <Rozet ad={r.sorumlu} />
+        {r.sureli ? <span className="dl2-ts dl2-sure">Süre: {r.sureli}</span> : null}
+        <TarihSatiri r={r} sekme={sekme} bugunIso={bugunIso} />
+      </span>
+    </Baglanti>
   );
 }
 
 function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Exclude<Sekme, "Müvekkiller">; bugunIso: string }) {
   const t = SEKME_TON[sekme];
-  const tikla = ac(r, false);
   return (
-    <button type="button" className="dl2-kart" disabled={!tikla} onClick={tikla}>
+    <Baglanti r={r} muvekkil={false} className="dl2-kart">
       <span className="dl2-kart-ust"><Kutu ton={t.ton} ikon={t.ikon} /><Hap durum={r.durum} /><span className="dl2-bosluk" /><Rozet ad={r.sorumlu} /></span>
       <Baslik r={r} />
       <Orta r={r} />
       <Ayrinti r={r} />
       <Tarih r={r} sekme={sekme} bugunIso={bugunIso} />
-    </button>
+    </Baglanti>
   );
 }
 
 function MuvekkilSatiri({ r }: { r: Satir }) {
-  const tikla = ac(r, true);
   return (
-    <button type="button" className="dl2-satir dl2-mv" disabled={!tikla} onClick={tikla}>
+    <Baglanti r={r} muvekkil className="dl2-satir dl2-mv">
       <Kutu ton="gok" ikon="user" />
       <span className="dl2-orta">
         <span className="dl2-l1">{r.ad}</span>
         <span className="dl2-l2"><Ayrik parcalar={[r.tur, r.telefon, r.eposta]} /></span>
         <span className="dl2-l3"><span>Derdest {r.derdest ?? ""} · Toplam {r.toplam ?? ""}</span></span>
       </span>
-      <Hap durum={r.durum} />
-      <Rozet ad={r.sorumlu} />
-    </button>
+      <span className="dl2-sag"><Hap durum={r.durum} /><Rozet ad={r.sorumlu} /></span>
+    </Baglanti>
   );
 }
 
@@ -177,13 +188,12 @@ function Pano({ kayitlar, bugunIso }: { kayitlar: Satir[]; bugunIso: string }) {
     <section key={baslik} className="dl2-kolon" aria-label={baslik}>
       <h3 className={`dl2-kolon-b dl2-t-${ton}`}><span>{baslik}</span><span className="dl2-n">{liste.length}</span></h3>
       {liste.map((r, i) => {
-        const tikla = ac(r, false);
         return (
-          <button key={`${r.kayit ?? ""}-${i}`} type="button" className="dl2-mini" disabled={!tikla} onClick={tikla}>
+          <Baglanti key={`${r.kayit ?? ""}-${i}`} r={r} muvekkil={false} className="dl2-mini">
             <span className="dl2-l1">{r.muvekkil}</span>
             {r.konu ? <span className="dl2-l2">{r.konu}</span> : null}
             <span className="dl2-l2">{sonrakiBilgi(r.sonraki, bugunIso).ana}</span>
-          </button>
+          </Baglanti>
         );
       })}
     </section>
@@ -196,122 +206,142 @@ function Pano({ kayitlar, bugunIso }: { kayitlar: Satir[]; bugunIso: string }) {
   );
 }
 
-function Grup({ baslik, alan, secili, rows, tonlu, ac: degis }: { baslik: string; alan: string; secili: readonly string[]; rows: Satir[]; tonlu?: boolean; ac: (v: string) => void }) {
-  const liste = sayim(rows, alan);
-  if (liste.length === 0) return null;
-  return (
-    <fieldset className="dl2-grup">
-      <legend>{baslik}</legend>
-      {liste.map((s) => (
-        <label key={s.deger} className="dl2-sec">
-          <input type="checkbox" aria-label={s.deger} checked={secili.includes(s.deger)} onChange={() => degis(s.deger)} />
-          {tonlu ? <span className={`dl2-nokta dl2-d-${durumTonu(s.deger)}`} /> : null}
-          <span className="dl2-sec-ad">{s.deger}</span>
-          <span className="dl2-n">{s.adet}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
+/** The address holds a record (`k`, `m`) or a document (`b`): not the list's own state, so the list leaves it alone. */
+const kayitAdresi = (hash: string): boolean => {
+  const p = new URLSearchParams(hash.split("?")[1] ?? "");
+  return p.has("k") || p.has("m") || p.has("b");
+};
 
-const degistir = (liste: readonly string[], v: string): string[] => (liste.includes(v) ? liste.filter((x) => x !== v) : [...liste, v]);
+const yazIsleyen = (hedef: EventTarget | null): boolean =>
+  hedef instanceof HTMLElement && (hedef.isContentEditable || ["input", "textarea", "select"].includes(hedef.localName));
 
 export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const oturum = useOturum();
-  const [sekme, setSekme] = useState<Sekme>("Davalar");
-  const [f, setF] = useState<Suzgec>(BOS_SUZGEC);
+  const [d, setD] = useState<ListeDurumu>(() => adresOku(location.hash));
+  const { sekme, f, sira } = d;
   const [bicim, setBicim] = useState<Bicim>(bicimOku);
-  const [sira, setSira] = useState<Sira>("sonraki");
-  const [panel, setPanel] = useState(false);
+  const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
+  const ara = useRef<HTMLInputElement>(null);
   const bugunIso = bugun(simdi);
-  const sayilar = useMemo(() => DOSYA.map((ad) => satirlar(ad, okuma).length), [okuma]);
+  const sayilar = useMemo(() => SEKMELER.map((ad) => satirlar(ad, okuma).length), [okuma]);
   const ham = useMemo(() => satirlar(sekme, okuma), [sekme, okuma]);
+  const secenekler = useMemo(() => ({ durum: sayim(ham, "durum"), sorumlu: sayim(ham, "sorumlu"), buro: sayim(ham, "buro") }), [ham]);
   const kisa = oturum.profil?.kisa;
   const ben = (kisa ? oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.ad : "") ?? "";
   const kayitlar = useMemo(() => sirala(suz(ham, f, bugunIso, ben), sira, bugunIso), [ham, f, bugunIso, ben, sira]);
   const muv = sekme === "Müvekkiller";
-  const bos = f.sorgu === "" && f.gorunum === "hepsi" && f.durumlar.length + f.sorumlular.length + f.burolar.length === 0;
   const durum = sekmeDurumu(sekme, okuma);
+  const imza = adresYaz(d);
+  const adet = gosterilen.imza === imza ? gosterilen.adet : SAYFA;
+  const gorunen = useMemo(() => kayitlar.slice(0, adet), [kayitlar, adet]);
+  const kalan = kayitlar.length - gorunen.length;
+
+  // the address follows the state without a history entry of its own: Back from a record lands on this same list
+  useEffect(() => {
+    if (location.hash !== imza && !kayitAdresi(location.hash)) history.replaceState(null, "", imza);
+  }, [imza]);
+
+  useEffect(() => {
+    const dinle = () => {
+      if (!kayitAdresi(location.hash)) setD(adresOku(location.hash));
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
+
+  useEffect(() => {
+    const tus = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || yazIsleyen(e.target)) return;
+      e.preventDefault();
+      ara.current?.focus();
+    };
+    document.addEventListener("keydown", tus);
+    return () => document.removeEventListener("keydown", tus);
+  }, []);
 
   function sec(b: Bicim) {
     setBicim(b);
     bicimYaz(b);
   }
   const etkin: Bicim = muv ? "satir" : bicim;
+  const suzguc = (yeni: typeof f) => setD({ ...d, f: yeni });
+  const suzgecSayisi = f.durumlar.length + f.sorumlular.length + f.burolar.length;
+  const hicbiri = f.sorgu === "" && f.gorunum === "hepsi" && suzgecSayisi === 0;
+  const hepsiniTemizle = () => setD({ ...d, f: { ...BOS_SUZGEC, gorunum: "hepsi" } });
+  const dosyaSekme = sekme as Exclude<Sekme, "Müvekkiller">;
 
   return (
     <div className="page dl2">
       <div className="tabs" role="tablist">
-        {DOSYA.map((ad, i) => (
-          <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => { setSekme(ad); setF(BOS_SUZGEC); }}>
+        {SEKMELER.map((ad, i) => (
+          <button key={ad} type="button" className="tab" role="tab" aria-selected={sekme === ad} onClick={() => setD(bosDurum(ad, sira))}>
             {ad} <span className="dl2-n">{sayilar[i]}</span>
           </button>
         ))}
       </div>
-      <div className="dl2-govde">
-        <button type="button" className="btn dl2-ac" aria-expanded={panel} onClick={() => setPanel((p) => !p)}>Filtreler</button>
-        <aside className={`dl2-panel${panel ? " dl2-acik" : ""}`} aria-label="Filtreler">
-          <h2 className="dl2-panel-b">Filtreler</h2>
-          <fieldset className="dl2-grup">
-            <legend>Görünümler</legend>
-            {GORUNUMLER.filter((g) => !muv || g.deger === "hepsi").map((g) => (
-              <button key={g.deger} type="button" className="dl2-gor" aria-pressed={f.gorunum === g.deger} onClick={() => setF({ ...f, gorunum: g.deger })}>{g.ad}</button>
-            ))}
-          </fieldset>
-          <Grup baslik="Durum" alan="durum" secili={f.durumlar} rows={ham} tonlu ac={(v) => setF({ ...f, durumlar: degistir(f.durumlar, v) })} />
-          <Grup baslik="Avukat" alan="sorumlu" secili={f.sorumlular} rows={ham} ac={(v) => setF({ ...f, sorumlular: degistir(f.sorumlular, v) })} />
-          <Grup baslik="Büro" alan="buro" secili={f.burolar} rows={ham} ac={(v) => setF({ ...f, burolar: degistir(f.burolar, v) })} />
-          <button type="button" className="btn dl2-temiz" disabled={bos} onClick={() => setF(BOS_SUZGEC)}>Temizle</button>
-        </aside>
-        <div className="dl2-liste">
-          <div className="dl2-arac">
-            <div className="input-icon dl2-q">
-              <Ikon ad="search" />
-              <input className="input" type="search" placeholder="Müvekkil, karşı taraf, mahkeme, esas, kayıt no" aria-label="Hızlı filtre" value={f.sorgu} onChange={(e) => setF({ ...f, sorgu: e.target.value })} />
-            </div>
-            {muv ? null : (
-              <div className="dl2-bicim">
-                {([["satir", "Satır"], ["kart", "Kart"], ["pano", "Pano"]] as const).map(([k, ad]) => (
-                  <button key={k} type="button" className="dl2-bic" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
-                ))}
-              </div>
-            )}
-            <select className="dl2-sira" aria-label="Sıralama" value={sira} onChange={(e) => setSira(e.target.value as Sira)}>
-              <option value="sonraki">Sonraki duruşma</option>
-              <option value="muvekkil">Müvekkil</option>
-              <option value="kayit">Kayıt no</option>
-            </select>
-            <span className="grow" />
-            <span className="small faint num">{kayitlar.length} {muv ? "müvekkil" : "dosya"}</span>
-          </div>
-          {kayitlar.length === 0 ? (
-            <div className="empty">
-              <div className="art neutral"><Ikon ad="folder" /></div>
-              {ham.length > 0 ? (
-                <>
-                  <h3>Bu süzgeçle eşleşen kayıt yok</h3>
-                  <button type="button" className="btn" onClick={() => setF(BOS_SUZGEC)}>Süzgeci temizle</button>
-                </>
-              ) : durum.durum === "salt_okunur" ? (
-                <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
-              ) : (
-                <>
-                  <h3>Önce tablolara bağlanın</h3>
-                  <p>Kayıtlar her açılışta tablodan okunur. Bu cihazda kopyası tutulmaz.</p>
-                </>
-              )}
-            </div>
-          ) : muv ? (
-            <div className="dl2-satirlar">{kayitlar.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} />)}</div>
-          ) : etkin === "pano" ? (
-            <Pano kayitlar={kayitlar} bugunIso={bugunIso} />
-          ) : etkin === "kart" ? (
-            <div className="dl2-kartlar">{kayitlar.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme as Exclude<Sekme, "Müvekkiller">} bugunIso={bugunIso} />)}</div>
-          ) : (
-            <div className="dl2-satirlar">{kayitlar.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={sekme as Exclude<Sekme, "Müvekkiller">} bugunIso={bugunIso} />)}</div>
-          )}
+      <div className="dl2-arac">
+        <div className="input-icon dl2-q">
+          <Ikon ad="search" />
+          <input ref={ara} className="input" type="search" placeholder="Ara: müvekkil, esas, mahkeme, kayıt no  ( / )" aria-label="Hızlı filtre" value={f.sorgu} onChange={(e) => suzguc({ ...f, sorgu: e.target.value })} />
         </div>
+        <SuzgecPaneli f={f} onF={suzguc} secenekler={secenekler} />
+        <select className="dl2-sira" aria-label="Sırala" value={sira} onChange={(e) => setD({ ...d, sira: e.target.value as Sira })}>
+          <option value="sonraki">Sonraki duruşma</option>
+          <option value="muvekkil">Müvekkil adı</option>
+          <option value="kayit">Kayıt no</option>
+        </select>
+        {muv ? null : (
+          <div className="dl2-bicim">
+            {([["satir", "Satır"], ["kart", "Kart"], ["pano", "Pano"]] as const).map(([k, ad]) => (
+              <button key={k} type="button" className="dl2-bic" aria-pressed={bicim === k} onClick={() => sec(k)}>{ad}</button>
+            ))}
+          </div>
+        )}
+        <span className="grow" />
+        <span className="small faint num dl2-say" role="status">{kayitlar.length} {muv ? "müvekkil" : "dosya"}</span>
+      </div>
+      <div className="dl2-gorler" role="group" aria-label="Görünümler">
+        {GORUNUMLER.filter((g) => !muv || g.deger === "hepsi").map((g) => (
+          <button key={g.deger} type="button" className="chip lg dl2-gor" aria-pressed={f.gorunum === g.deger} onClick={() => { gorunumYaz(g.deger); suzguc({ ...f, gorunum: g.deger }); }}>{g.ad}</button>
+        ))}
+      </div>
+      <SuzgecCipleri f={f} onF={suzguc} />
+      <div className="dl2-liste">
+        {kayitlar.length === 0 ? (
+          <div className="empty">
+            <div className="art neutral"><Ikon ad="folder" /></div>
+            {ham.length > 0 ? (
+              <>
+                <h3>Bu süzgeçlerle {muv ? "müvekkil" : "dosya"} yok.</h3>
+                <button type="button" className="btn" disabled={hicbiri} onClick={hepsiniTemizle}>Süzgeçleri temizle</button>
+              </>
+            ) : durum.durum === "salt_okunur" ? (
+              <h3>Bu sekme okundu ve bir başlık tekrarladığı için yalnız okunur.</h3>
+            ) : (
+              <>
+                <h3>Önce tablolara bağlanın</h3>
+                <p>Kayıtlar her açılışta tablodan okunur. Bu cihazda kopyası tutulmaz.</p>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {muv ? (
+              <div className="dl2-satirlar">{gorunen.map((r, i) => <MuvekkilSatiri key={`${r.kayit ?? ""}-${i}`} r={r} />)}</div>
+            ) : etkin === "pano" ? (
+              <Pano kayitlar={gorunen} bugunIso={bugunIso} />
+            ) : etkin === "kart" ? (
+              <div className="dl2-kartlar">{gorunen.map((r, i) => <KartGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
+            ) : (
+              <div className="dl2-satirlar">{gorunen.map((r, i) => <SatirGorunum key={`${r.kayit ?? ""}-${i}`} r={r} sekme={dosyaSekme} bugunIso={bugunIso} />)}</div>
+            )}
+            {kalan > 0 ? (
+              <button type="button" className="btn dl2-daha" onClick={() => setGosterilen({ imza, adet: adet + SAYFA })}>Daha fazla göster ({Math.min(SAYFA, kalan)})</button>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   );
 }
+

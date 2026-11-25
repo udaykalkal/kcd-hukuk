@@ -25,7 +25,7 @@ const okuma: OfisIzgara = {
 
 beforeEach(() => {
   localStorage.clear();
-  location.hash = "";
+  history.replaceState(null, "", "#dosyalar");
 });
 afterEach(cleanup);
 
@@ -38,19 +38,28 @@ function ac(o: OfisIzgara | null = okuma) {
   );
 }
 
+const filtreAc = () => fireEvent.click(screen.getByRole("button", { name: /^Filtreler/ }));
 const sekme = (ad: RegExp) => screen.getByRole("tab", { name: ad });
 
 describe("DosyaListesi", () => {
   it("a case row shows client, court, esas and a status pill carrying its tone", () => {
     ac();
-    const satir = screen.getByText("D-0001").closest("button") as HTMLElement;
+    const satir = screen.getByText("D-0001").closest("a") as HTMLElement;
     expect(within(satir).getByText("Kurgu Ltd — Alacak")).toBeTruthy();
     expect(within(satir).getByText("Ankara 3. Asliye Hukuk")).toBeTruthy();
     expect(within(satir).getByText("2026/11")).toBeTruthy();
     expect(within(satir).getByText("Derdest").className).toContain("dl2-t-gok");
-    expect(within(screen.getByText("D-0002").closest("button") as HTMLElement).getByText("Karar").className).toContain("dl2-t-yaprak");
-    fireEvent.click(satir);
-    expect(location.hash).toBe("#dosyalar?k=D-0001");
+    expect(within(satir).getByText("25.11 10:30 duruşma")).toBeTruthy();
+    expect(within(satir).getByText("AY")).toBeTruthy();
+    expect(within(screen.getByText("D-0002").closest("a") as HTMLElement).getByText("Karar").className).toContain("dl2-t-yaprak");
+    // a real link: the browser follows it (jsdom does not navigate), so Back and "open in new tab" work
+    expect(satir.getAttribute("href")).toBe("#dosyalar?k=D-0001");
+  });
+
+  it("a past hearing shows in the danger tone", () => {
+    const eski: OfisIzgara = { ...okuma, davalar: [DAVA_BASLIK, ["D-0009", "Eski Ltd", "Derdest", "", "", "", "", "10.11.2026 09:00", "", "KCD"]] };
+    ac(eski);
+    expect(screen.getByText("10.11 09:00 duruşma").className).toContain("dl2-s-gecmis");
   });
 
   it("the search box finds a case by kayıt no and by court", () => {
@@ -64,26 +73,131 @@ describe("DosyaListesi", () => {
     expect(screen.queryByText("D-0002")).toBeNull();
   });
 
-  it("ticking a status narrows the list and Temizle restores it", () => {
+  it("the filters are not on screen until Filtreler is pressed", () => {
     ac();
-    const temizle = screen.getByRole("button", { name: "Temizle" }) as HTMLButtonElement;
-    expect(temizle.disabled).toBe(true);
+    expect(screen.queryByRole("dialog", { name: "Filtreler" })).toBeNull();
+    expect(screen.queryByLabelText("Karar")).toBeNull();
+    filtreAc();
+    expect(screen.getByRole("dialog", { name: "Filtreler" })).toBeTruthy();
+    expect(screen.getByLabelText("Karar")).toBeTruthy();
+    expect(screen.getByLabelText("Ayşe Yılmaz")).toBeTruthy();
+    expect(screen.getByLabelText("KCD")).toBeTruthy();
+  });
+
+  it("Escape and a click outside close the panel and focus returns to the button", () => {
+    ac();
+    const dugme = screen.getByRole("button", { name: "Filtreler" });
+    filtreAc();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Filtreler" })).toBeNull();
+    expect(document.activeElement).toBe(dugme);
+    filtreAc();
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("dialog", { name: "Filtreler" })).toBeNull();
+    expect(document.activeElement).toBe(dugme);
+    filtreAc();
+    fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
+    expect(screen.queryByRole("dialog", { name: "Filtreler" })).toBeNull();
+  });
+
+  it("choosing a filter shows its chip and the count, narrows the list; removing the chip widens it again", () => {
+    ac();
+    filtreAc();
     fireEvent.click(screen.getByLabelText("Karar"));
     expect(screen.queryByText("D-0001")).toBeNull();
     expect(screen.getByText("D-0002")).toBeTruthy();
     expect(screen.getByText("1 dosya")).toBeTruthy();
-    fireEvent.click(temizle);
+    expect(screen.getByRole("button", { name: "Filtreler · 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Durum: Karar süzgecini kaldır" }));
     expect(screen.getByText("D-0001")).toBeTruthy();
+    expect(screen.getByText("3 dosya")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /süzgecini kaldır/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Filtreler" })).toBeTruthy();
+  });
+
+  it("Tümünü temizle appears with two filters and clears both; Temizle in the panel does the same", () => {
+    ac();
+    filtreAc();
+    fireEvent.click(screen.getByLabelText("Derdest"));
+    expect(screen.queryByRole("button", { name: "Tümünü temizle" })).toBeNull();
+    fireEvent.click(screen.getByLabelText("Ayşe Yılmaz"));
+    expect(screen.getByRole("button", { name: "Filtreler · 2" })).toBeTruthy();
+    expect(screen.getByText("Sorumlu: Ayşe Yılmaz")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tümünü temizle" }));
+    expect(screen.getByText("3 dosya")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("KCD"));
+    expect(screen.getByText("2 dosya")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Temizle" }));
     expect(screen.getByText("3 dosya")).toBeTruthy();
   });
 
-  it("a filter that matches nothing says so, not the connect text", () => {
+  it("a saved view chip narrows the list and is remembered on this device", () => {
+    ac();
+    fireEvent.click(screen.getByRole("button", { name: "Bu hafta duruşmalı" }));
+    expect(screen.getByText("1 dosya")).toBeTruthy();
+    expect(screen.getByText("D-0001")).toBeTruthy();
+    expect(localStorage.getItem("kcd2:dosyalar:gorunum")).toBe("hafta");
+    cleanup();
+    history.replaceState(null, "", "#dosyalar");
+    ac();
+    expect(screen.getByRole("button", { name: "Bu hafta duruşmalı" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("1 dosya")).toBeTruthy();
+  });
+
+  it("the address carries the state and a fresh render from it shows the same list", () => {
+    ac();
+    filtreAc();
+    fireEvent.click(screen.getByLabelText("Derdest"));
+    fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "izmir" } });
+    expect(location.hash).toContain("durum=Derdest");
+    expect(location.hash).toContain("ara=izmir");
+    const hash = location.hash;
+    cleanup();
+    history.replaceState(null, "", hash);
+    ac();
+    expect(screen.getByText("1 dosya")).toBeTruthy();
+    expect(screen.getByText("D-0003")).toBeTruthy();
+    expect((screen.getByLabelText("Hızlı filtre") as HTMLInputElement).value).toBe("izmir");
+    expect(screen.getByRole("button", { name: "Filtreler · 1" })).toBeTruthy();
+  });
+
+  it("/ focuses the search box", () => {
+    ac();
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(document.activeElement).toBe(screen.getByLabelText("Hızlı filtre"));
+  });
+
+  it("the sort select reorders the list", () => {
+    ac();
+    const sirali = () => screen.getAllByText(/^D-000\d$/).map((e) => e.textContent);
+    expect(sirali()[0]).toBe("D-0001");
+    fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "muvekkil" } });
+    expect(sirali()).toEqual(["D-0002", "D-0001", "D-0003"]);
+    expect(location.hash).toContain("sira=muvekkil");
+  });
+
+  it("an empty result says what to do and the button brings the list back", () => {
     ac();
     fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "zzzzz" } });
-    expect(screen.getByText("Bu süzgeçle eşleşen kayıt yok")).toBeTruthy();
+    expect(screen.getByText("Bu süzgeçlerle dosya yok.")).toBeTruthy();
     expect(screen.queryByText("Önce tablolara bağlanın")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Süzgeci temizle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Süzgeçleri temizle" }));
     expect(screen.getByText("D-0001")).toBeTruthy();
+  });
+
+  it("only 100 rows are drawn at first and Daha fazla göster adds 100 more", () => {
+    const cok: OfisIzgara = {
+      ...okuma,
+      davalar: [DAVA_BASLIK, ...Array.from({ length: 250 }, (_, i) => [`D-${String(i + 1).padStart(4, "0")}`, `Müvekkil ${i}`, "Derdest", "", "", "", "", "", "", "KCD"])],
+    };
+    ac(cok);
+    expect(screen.getByText("250 dosya")).toBeTruthy();
+    expect(screen.getAllByText(/^D-\d{4}$/)).toHaveLength(100);
+    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (100)" }));
+    expect(screen.getAllByText(/^D-\d{4}$/)).toHaveLength(200);
+    fireEvent.click(screen.getByRole("button", { name: "Daha fazla göster (50)" }));
+    expect(screen.getAllByText(/^D-\d{4}$/)).toHaveLength(250);
+    expect(screen.queryByRole("button", { name: /Daha fazla göster/ })).toBeNull();
   });
 
   it("no read at all keeps the connect text", () => {
@@ -109,8 +223,7 @@ describe("DosyaListesi", () => {
     fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "M-0289" } });
     const ad = screen.getByText("Kurgu Ltd");
     expect(screen.getByText("1 müvekkil")).toBeTruthy();
-    fireEvent.click(ad.closest("button") as HTMLElement);
-    expect(location.hash).toBe("#dosyalar?m=M-0289");
+    expect(ad.closest("a")?.getAttribute("href")).toBe("#dosyalar?m=M-0289");
   });
 
   it("tab labels carry their counts, and changing tab clears the filters", () => {
