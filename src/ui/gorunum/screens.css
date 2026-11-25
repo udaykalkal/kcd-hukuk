@@ -157,7 +157,7 @@
 .set-ik .ic { width: 16px; height: 16px; }
 .set-item-ad { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .set-item-alt { font-size: var(--fs-12); font-weight: var(--w-400); color: var(--ink-3); }
-.set-item[aria-current="page"] .set-item-alt { color: color-mix(in srgb, var(--on-accent) 80%, transparent); }
+.set-item[aria-current="page"] .set-item-alt { color: var(--on-accent); }
 .set-ok, .set-geri { display: none; }
 .set-body { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; max-width: 760px; }
 .fold summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: var(--s-3) var(--s-4); cursor: pointer; min-height: 44px; border-radius: var(--r-card); }

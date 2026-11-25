@@ -115,13 +115,13 @@ const YOLCULUKLAR = [
       await kapiyiGec(sayfa);
       // empty start: no rows, chip says not connected, nothing requested from Google
       await sayfa.goto(`${adres}#dosyalar`);
-      bekle((await sayfa.getByText("D-0001").count()) === 0, "bağlanmadan satır görünmemeli");
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "bağlanmadan satır görünmemeli");
       bekle((await sayfa.getByText("Bağlı değil").count()) > 0, "çip 'Bağlı değil' demeli");
       // choose the connection file by pasting its link, then connect
       await ayarlarBaglanti(sayfa);
       await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("https://docs.google.com/spreadsheets/d/baglantiDosyasiId000001/edit");
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      bekle((await sayfa.getByText("D-0001").count()) === 0, "dosya seçmek bağlamaz");
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "dosya seçmek bağlamaz");
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
       await sayfa.getByText("Tablolara bağlı.").waitFor();
       bekle((await sayfa.getByText("Dosya listesi").count()) > 0, "dosya listesi satırı");
@@ -138,8 +138,8 @@ const YOLCULUKLAR = [
       await sayfa.getByText("Çalışan:").waitFor();
       // Dosyalar shows the office's file, and the retired one stays hidden
       await sayfa.goto(`${adres}#dosyalar`);
-      await sayfa.getByText("D-0001").first().waitFor();
-      bekle((await sayfa.getByText("D-0002").count()) === 0, "silinenler tablosundaki D-0002 görünmemeli");
+      await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).first().waitFor();
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0002"]`).count()) === 0, "silinenler tablosundaki D-0002 görünmemeli");
       await baglam.close();
       return sorunlar;
     },
@@ -163,7 +163,7 @@ const YOLCULUKLAR = [
       bekle((await sayfa.getByText("Bağlantı dosyasını seçin").count()) === 0, "işaretçi hatırlanmalı");
       bekle((await sayfa.getByLabel("Bağlantı dosyası bağlantısı").count()) === 0, "dosya yeniden sorulmamalı");
       await sayfa.goto(`${adres}#dosyalar`);
-      bekle((await sayfa.getByText("D-0001").count()) === 0, "yenileme tabloları boşaltmalı, kendiliğinden bağlanmamalı");
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "yenileme tabloları boşaltmalı, kendiliğinden bağlanmamalı");
       const depo = await sayfa.evaluate(() => JSON.stringify(Object.entries(localStorage)));
       bekle(!depo.includes("gizli1"), "şifre cihazda saklanmamalı");
       await baglam.close();
@@ -181,7 +181,7 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
       await sayfa.getByText(/Tablolara ulaşılamadı/).first().waitFor();
       await sayfa.goto(`${adres}?sahte=ulasilamaz#dosyalar`);
-      bekle((await sayfa.getByText("D-0001").count()) === 0, "satır görünmemeli");
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "satır görünmemeli");
       await baglam.close();
       return sorunlar;
     },
