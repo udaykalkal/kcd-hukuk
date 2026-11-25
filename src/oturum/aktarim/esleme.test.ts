@@ -88,13 +88,15 @@ describe("1 · money rows are tied only when it is certain", () => {
     expect(t("T-0005")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0030", neden: "taraf" } });
     expect(t("T-0005")?.muvekkil).toBeUndefined();
   });
-  it("a group of likely duplicates: the lowest number", () => {
-    expect(t("T-0008")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0010", neden: "ciftGrup" } });
-    expect(t("T-0008")?.muvekkil).toBeUndefined();
+  it("a group of likely duplicates: tied by the program to the lowest number, marked and with the reason", () => {
+    expect(t("T-0008")).toMatchObject({ muvekkil: "M-0010", muvekkilEslesme: "otomatik", eslesme: { yol: "kesin_oneri", otomatik: true } });
+    expect((t("T-0008")?.eslesme as { neden: string }).neden).toContain("M-0010, M-0011");
   });
-  it("a whole-word part fitting exactly one müvekkil", () => {
-    const r = kos([tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [{ "KCD NO": "M-0001", "AD / UNVAN": "Haksan Otomotiv San. ve Tic. A.Ş." }]), tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Haksan", "NET (TL)": "1" }])]);
-    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0001", neden: "kismi", aciklama: "adın bir bölümü" } });
+  it("the first word of exactly one client's name is tied by the program, a word inside the name stays a suggestion", () => {
+    const m = tablo("muvekkil", "MÜVEKKİLLER", TUR.muvekkil, [{ "KCD NO": "M-0001", "AD / UNVAN": "Haksan Otomotiv San. ve Tic. A.Ş." }]);
+    const r = kos([m, tablo("gelir", "KCD Tahsilatlar", TUR.tahsilat, [{ "KCD NO": "T-0001", "MÜVEKKİL": "Haksan", "NET (TL)": "1" }, { "KCD NO": "T-0002", "MÜVEKKİL": "Otomotiv", "NET (TL)": "1" }])]);
+    expect(bul(r, "tahsilatlar", "T-0001")).toMatchObject({ muvekkil: "M-0001", muvekkilEslesme: "otomatik" });
+    expect(bul(r, "tahsilatlar", "T-0002")).toMatchObject({ muvekkilEslesme: "yok", oneri: { muvekkil: "M-0001", neden: "kismi", aciklama: "adın bir bölümü" } });
   });
   it("a party of a dosya is not suggested when it is the karşı taraf", () => {
     expect(t("T-0012")?.oneri).toBeUndefined();
@@ -119,18 +121,19 @@ describe("1b · the report of what stayed eşleşmemiş", () => {
   it("per kind, grouped by the typed name, the biggest total first", () => {
     const g = e.tahsilatlar?.gruplar ?? [];
     expect(g[0]).toMatchObject({ etiket: "Modavizyon", satir: 3, toplam: { TRY: 600000 }, yillar: ["2026"], ornekler: ["T-0001", "T-0002", "T-0003"] });
-    expect(g.map((x) => x.etiket)).toEqual(expect.arrayContaining(["Modavizyon Şube", "Hamit Usta", "APS", "Arabuluculuk", "Deniz Hn.", "Deniz Hanım", "Karşı Firma"]));
+    expect(g.map((x) => x.etiket)).toEqual(expect.arrayContaining(["Modavizyon Şube", "Hamit Usta", "Arabuluculuk", "Deniz Hn.", "Deniz Hanım", "Karşı Firma"]));
     const toplamlar = g.map((x) => Object.values(x.toplam).reduce((a, b) => a + b, 0));
     expect(toplamlar).toEqual([...toplamlar].sort((a, b) => b - a));
   });
   it("the totals line per kind, and the suggestion is carried on the group", () => {
-    expect(e.tahsilatlar?.satir).toBe(10);
-    expect(e.tahsilatlar?.toplam.TRY).toBe(1000000 + 50000 + 80000 + 90000 + 1000 + 2000 + 3000);
+    expect(e.tahsilatlar?.satir).toBe(9);
+    expect(e.tahsilatlar?.toplam.TRY).toBe(1000000 + 50000 + 90000 + 1000 + 2000 + 3000);
+    expect(s.rapor.otomatikBaglanan.tahsilatlar).toEqual({ satir: 1, toplam: { TRY: 80000 } });
     expect(e.masraflar).toMatchObject({ satir: 1, toplam: { TRY: 10000 } });
     expect(e.tahsilatlar?.gruplar.find((x) => x.etiket === "Hamit Usta")?.oneri).toMatchObject({ muvekkil: "M-0030", neden: "taraf" });
   });
   it("the index holds one extra document with the same sums", () => {
-    expect(o("eslesmemis")?.tahsilat.yilaGore["2026"].TRY).toBe(1000000 + 50000 + 80000 + 90000 + 1000 + 3000);
+    expect(o("eslesmemis")?.tahsilat.yilaGore["2026"].TRY).toBe(1000000 + 50000 + 90000 + 1000 + 3000);
     expect(o("eslesmemis")?.tahsilat.yilaGore["2024"].TRY).toBe(2000);
     expect(o("eslesmemis")?.masraf.toplam.TRY).toBe(10000);
   });
@@ -211,6 +214,6 @@ describe("4 · the checks: eşleşmemiş rows do not block, a real inconsistency
     expect(k.rapor.denetimler.find((x) => x.ad === "Var olmayan müvekkile bağlantı yok")).toMatchObject({ gecti: false, bulunan: 1 });
   });
   it("Müvekkile bağlı N / N counts, with the eşleşmemiş apart", () => {
-    expect(s.rapor.baglanti.tahsilatlar).toEqual({ bagli: 5, toplam: 15, eslesmemis: 10 });
+    expect(s.rapor.baglanti.tahsilatlar).toEqual({ bagli: 6, toplam: 15, eslesmemis: 9 });
   });
 });

@@ -1,10 +1,10 @@
-import { adCiftleri, kelimeIndeksiKur, kismiIndeksiKur, temizAd } from "../aktarim/eslesme";
+import { adCiftleri, kelimeIndeksiKur, kismiIndeksiKur } from "../aktarim/eslesme";
 import { eslesmemisGrupla, type EslesmemisSatir } from "../aktarim/eslesmemis";
+import { ciftBaglantisi, kesinBaglamKur, kesinEslesme, type KesinSonuc } from "../aktarim/kesin";
 import { etiketAnahtari, oneriBul, yaziAnahtari } from "../aktarim/oneri";
 import type { EslesmemisGrup, Oneri } from "../aktarim/tip";
 import { donemBul } from "../../cekirdek/donem";
 import { tarafAdi } from "../yazim";
-import { anahtar } from "../yazim/harf";
 
 export type EslesmemisTur = "tahsilat" | "masraf" | "anlasma" | "dosya";
 export const ESLESMEMIS_TURLERI: readonly EslesmemisTur[] = ["tahsilat", "masraf", "anlasma", "dosya"];
@@ -33,7 +33,9 @@ export interface EslesmemisGirdiSatiri {
 
 export interface EslesmemisGirdi {
   satirlar: readonly EslesmemisGirdiSatiri[];
-  muvekkiller: readonly { kayitNo: string; ad: string; digerAdlar: readonly string[] }[];
+  muvekkiller: readonly { kayitNo: string; ad: string; digerAdlar: readonly string[]; /** The DURUM cell: a pasif, silindi or Birleştirildi record is no candidate of an automatic tie. */ durum?: string }[];
+  /** The pairs a person rejected (`redAnahtari`): never tied automatically again. */
+  reddedilen?: readonly string[];
   /** Every dosya with its müvekkil numbers and the names of its karşı taraf. */
   dosyalar: readonly { kayitNo: string; muvekkiller: readonly string[]; karsi: readonly string[] }[];
   /** The parties named on a dosya's hearings (davacı, davalı). */
@@ -51,22 +53,33 @@ export interface EslesmemisGrupSonucu extends EslesmemisGrup {
   satirlar: EslesmemisSatirSonucu[];
 }
 
+/** The rows the program tied by itself (`kesin_oneri`), grouped by the typed name, for a person to confirm or reject. */
+export interface OtomatikGrupSonucu extends EslesmemisGrup {
+  muvekkilNo: string;
+  muvekkilAdi: string;
+  neden: string;
+  satirlar: EslesmemisSatirSonucu[];
+}
+
+export interface OtomatikTur {
+  satir: number;
+  toplam: Record<string, number>;
+  gruplar: OtomatikGrupSonucu[];
+}
+
 export interface EslesmemisSonucu {
   /** Per kind, the groups by typed name, biggest total first. */
   turler: Partial<Record<EslesmemisTur, { satir: number; toplam: Record<string, number>; gruplar: EslesmemisGrupSonucu[] }>>;
   /** All rows of every kind. */
   toplamSatir: number;
+  /** The rows tied by the program from an unambiguous suggestion, per kind (still on the sheet without a number). */
+  otomatik: Partial<Record<EslesmemisTur, OtomatikTur>>;
+  otomatikSatir: number;
+  /** `<kind>|<kayıt no>` → the müvekkil every row that carries no number is read under: exact name and automatic tie. The one decision the Mali queries use. */
+  harita: ReadonlyMap<string, KesinSonuc>;
 }
 
-/** The müvekkil a row's name fits with certainty (exact name, also without the company kind and among the other names), or null. */
-function kesinMuvekkil(etiket: string, g: EslesmemisGirdi): string | null {
-  const a = anahtar(etiket);
-  const tam = g.muvekkiller.filter((m) => [m.ad, ...m.digerAdlar].some((x) => anahtar(x) === a));
-  if (tam.length === 1) return tam[0]?.kayitNo ?? null;
-  const t = temizAd(etiket);
-  const ayni = t === "" ? [] : g.muvekkiller.filter((m) => temizAd(m.ad) === t || m.digerAdlar.some((x) => temizAd(x) === t));
-  return ayni.length === 1 ? (ayni[0]?.kayitNo ?? null) : null;
-}
+const inaktif = (d: string | undefined): boolean => /^(pasif|silindi|emekli|birle[sş]tirildi)/i.test((d ?? "").trim());
 
 /**
  * The rows that are not tied to a müvekkil, as the program lists them (Mali › Eşleşmemiş): an empty MÜVEKKİL NO, no exact name of one
@@ -92,6 +105,10 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
   }
   const baglam = { kismiAra, kelimeAra, tarafDosyalari: (ad: string) => taraf.get(etiketAnahtari(ad)) ?? [], ciftVar: (a: string, b: string) => ciftler.has(a < b ? `${a}|${b}` : `${b}|${a}`) };
 
+  const kesin = kesinBaglamKur(g.muvekkiller.map((m) => ({ id: m.kayitNo, ad: m.ad, digerAdlar: m.digerAdlar, aktif: !inaktif(m.durum) })), ciftBaglantisi(indeksKayitlari), g.reddedilen ?? []);
+  const harita = new Map<string, KesinSonuc>();
+  const otomatikSatirlar: Record<string, EslesmemisSatirSonucu[]> = {};
+  const otoNedeni = new Map<string, KesinSonuc>();
   const turler: EslesmemisSonucu["turler"] = {};
   let toplamSatir = 0;
   for (const tur of ESLESMEMIS_TURLERI) {
@@ -100,11 +117,18 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
       if (r.tur !== tur || r.silindi || r.muvekkilNo.trim() !== "") continue;
       const etiket = r.etiket.trim() === "" ? "" : tarafAdi(r.etiket).deger;
       if (tur !== "dosya" && r.dosyaNo && (dosyaMuv.get(r.dosyaNo) ?? "") !== "") continue;
-      if (etiket !== "" && kesinMuvekkil(etiket, g) !== null) continue;
-      const oneri: Oneri | undefined = oneriBul(etiket, baglam);
+      const kes = etiket === "" ? null : kesinEslesme(etiket, kesin);
+      const oto = kes !== null && (kes.yol === "ad" || tur !== "dosya");
+      if (kes && oto) harita.set(`${tur}|${r.kayitNo}`, kes);
+      if (kes?.yol === "ad") continue;
+      const oneri: Oneri | undefined = oto ? undefined : oneriBul(etiket, baglam);
       const dn = donemBul(r.tarih, r.ay ?? "");
       const gorunen = r.tarih || (r.ay ?? "").trim();
-      satirlar.push({ id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(gorunen ? { tarih: gorunen } : {}), ...(dn.donem ? { donem: dn.donem } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) });
+      const satir: EslesmemisSatirSonucu = { id: r.kayitNo, tur, kayitNo: r.kayitNo, etiket, ...(gorunen ? { tarih: gorunen } : {}), ...(dn.donem ? { donem: dn.donem } : {}), ...(r.aciklama ? { aciklama: r.aciklama } : {}), tutar: r.tutar, ...(r.avans ? { avans: r.avans } : {}), ...(r.dosyaNo ? { dosya: r.dosyaNo } : {}), ...(oneri ? { oneri } : {}), ...(r.not ? { not: r.not } : {}) };
+      if (kes && oto) {
+        (otomatikSatirlar[tur] ??= []).push(satir);
+        otoNedeni.set(yaziAnahtari(etiket), kes);
+      } else satirlar.push(satir);
     }
     if (satirlar.length === 0) continue;
     const grupla = eslesmemisGrupla(satirlar);
@@ -119,5 +143,21 @@ export function eslesmemisKayitlar(g: EslesmemisGirdi): EslesmemisSonucu {
     };
     toplamSatir += satirlar.length;
   }
-  return { turler, toplamSatir };
+  const otomatik: EslesmemisSonucu["otomatik"] = {};
+  let otomatikSatir = 0;
+  for (const tur of ESLESMEMIS_TURLERI) {
+    const l = otomatikSatirlar[tur];
+    if (!l?.length) continue;
+    const grupla = eslesmemisGrupla(l);
+    otomatik[tur] = {
+      satir: grupla.satir,
+      toplam: grupla.toplam,
+      gruplar: grupla.gruplar.map((gr) => {
+        const k = otoNedeni.get(yaziAnahtari(gr.etiket));
+        return { ...gr, muvekkilNo: k?.muvekkilNo ?? "", muvekkilAdi: adlar.get(k?.muvekkilNo ?? "") ?? "", neden: k?.neden ?? "", satirlar: l.filter((s) => yaziAnahtari(s.etiket) === yaziAnahtari(gr.etiket)) };
+      }),
+    };
+    otomatikSatir += grupla.satir;
+  }
+  return { turler, toplamSatir, otomatik, otomatikSatir, harita };
 }

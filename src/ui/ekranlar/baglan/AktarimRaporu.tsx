@@ -261,7 +261,8 @@ export function EslesmemisSekmesi({ sonuc }: { sonuc: AktarimSonucu }) {
   const lira = (t: Record<string, number>): string => Object.entries(t).map(([b, k]) => `${(k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${b}`).join(" · ");
   return (
     <div role="tabpanel" aria-label="Eşleşmemiş" className="ayar-sekme-g">
-      <p className="small muted">Gelir, masraf ve anlaşma satırları yalnız kesin olduğunda müvekkile bağlanır: müvekkil numarası, tam ad ya da kendi dosyası. Kalanlar yazıldığı adla durur; Mali sayfasındaki “Eşleşmemiş” sekmesinden bir müvekkile (isterseniz dosyasıyla) bağlanır ya da yeni müvekkil açılır. <a className="link" href="#mali?e=">Mali’de aç</a></p>
+      <p className="small muted">Gelir, masraf ve anlaşma satırları müvekkil numarası, tam ad, kendi dosyası ya da adı tek bir müvekkile uyduğunda bağlanır. Kalanlar yazıldığı adla durur; Mali sayfasındaki “Eşleşmemiş” sekmesinden bir müvekkile (isterseniz dosyasıyla) bağlanır ya da yeni müvekkil açılır. <a className="link" href="#mali?e=">Mali’de aç</a></p>
+      {Object.entries(sonuc.rapor.otomatikBaglanan ?? {}).map(([tur, o]) => <p key={tur} className="small" aria-label={`Otomatik bağlanan ${ad(tur)}`}>Otomatik bağlanan: {ad(tur)} · {say(o.satir)} satır{lira(o.toplam) !== "" ? ` · ${lira(o.toplam)}` : ""} (numarayla bağlananlardan ayrı; adı tek bir müvekkile uydu)</p>)}
       {l.length === 0 ? <p className="small muted">Eşleşmemiş kayıt yok.</p> : l.map(([tur, t]) => (
         <section key={tur} aria-label={`Eşleşmemiş ${ad(tur)}`}>
           <h4>{ad(tur)} · {say(t.satir)} satır{lira(t.toplam) !== "" ? ` · ${lira(t.toplam)}` : ""}</h4>

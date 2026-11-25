@@ -43,7 +43,7 @@ async function hazir(hazirlik?: (t: SahteOturum) => void): Promise<SahteOturum> 
   });
   // a third müvekkil whose name holds the typed "Aksoy": the program suggests it and ties nothing
   t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 1, "M-0002");
-  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 2, "Aksoy Mimarlık Ltd");
+  t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 2, "Mimar Aksoy Mimarlık Ltd");
   t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 3, 3, "Aktif");
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
@@ -188,7 +188,7 @@ describe("Mali › Eşleşmemiş", () => {
     expect(grup("Aksoy").textContent).toContain("Aksoy Mimarlık Ltd");
     fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Öneriyi kabul et" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
-    expect(p.textContent).toContain("2 satır · 1.000,00 TL → Aksoy Mimarlık Ltd (M-0002)");
+    expect(p.textContent).toContain("2 satır · 1.000,00 TL → Mimar Aksoy Mimarlık Ltd (M-0002)");
     expect(p.textContent).toContain("adın bir bölümü");
     expect((within(p).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0002");
     expect((within(p).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("");

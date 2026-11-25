@@ -69,6 +69,7 @@ export class Toplayici {
   private readonly yazanlar = new Map<string, number>();
   readonly eslesmeYontemleri: Record<string, number> = {};
   eslesmemis: Record<string, EslesmemisTur> = {};
+  otomatikBaglanan: Record<string, { satir: number; toplam: Record<string, number> }> = {};
   eslesmemisDosyayaBagli: Record<string, number> = {};
   readonly baglanamayanlar: Baglanamayan[] = [];
   readonly dosyaKazandilar: DosyaKazandi[] = [];
@@ -169,6 +170,7 @@ export class Toplayici {
       bosKoleksiyonlar: this.bosKoleksiyonlar,
       eslesmeYontemleri: this.eslesmeYontemleri,
       eslesmemis: this.eslesmemis,
+      otomatikBaglanan: this.otomatikBaglanan,
       eslesmemisDosyayaBagli: this.eslesmemisDosyayaBagli,
       baglanamayanlar: this.baglanamayanlar,
       dosyaKazandilar: this.dosyaKazandilar,

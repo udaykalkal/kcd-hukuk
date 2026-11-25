@@ -7,6 +7,7 @@ import type { GrupSatiri, MaliSatir } from "../alan/mali/tip";
 import { TUR } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 import type { Magaza } from "./baglan";
+import { otomatikMuvekkil } from "./eslesmemisVeri";
 import { maliGirdisi } from "./maliPano";
 
 const ham = (k: OkunanKayit, alan: string): string => (k.alanlar[alan]?.ham ?? "").trim();
@@ -26,10 +27,11 @@ const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar
 
 /** What the gelir queries read, from the Gelir file as this session holds it. A tab that is not read gives no rows. */
 export function gelirVeriKur(m: Magaza): GelirVeri {
+  const no = (tur: "tahsilat" | "anlasma", k: OkunanKayit): string => bag(k, "muvekkilNo") || (otomatikMuvekkil(m, tur, k.kayitNo)?.muvekkilNo ?? "");
   return {
-    anlasmalar: tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: bag(k, "muvekkilNo"), muvekkil: ham(k, "muvekkil"), dosya: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: para(k, "tutar"), durum: ham(k, "durum") })),
+    anlasmalar: tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: no("anlasma", k), muvekkil: ham(k, "muvekkil"), dosya: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: para(k, "tutar"), durum: ham(k, "durum") })),
     taksitler: tablo(m, "gelir", TUR.taksit).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: para(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") })),
-    tahsilatlar: tablo(m, "gelir", TUR.tahsilat).map((k) => ({ kayitNo: k.kayitNo, tarih: gun(k, "tarih"), ay: ham(k, "ay"), muvekkilNo: bag(k, "muvekkilNo"), muvekkil: ham(k, "muvekkil"), net: para(k, "net"), durum: ham(k, "durum"), aciklama: ham(k, "aciklama") })),
+    tahsilatlar: tablo(m, "gelir", TUR.tahsilat).map((k) => ({ kayitNo: k.kayitNo, tarih: gun(k, "tarih"), ay: ham(k, "ay"), muvekkilNo: no("tahsilat", k), muvekkil: ham(k, "muvekkil"), net: para(k, "net"), durum: ham(k, "durum"), aciklama: ham(k, "aciklama") })),
   };
 }
 
@@ -40,7 +42,12 @@ export function masrafVeriKur(m: Magaza): MasrafVeri | null {
   const t = d?.tablolar.find((x) => x.sekme.tur === TUR.masraf && x.okuma && x.hata === null);
   if (!d || !t?.okuma) return null;
   const adlar = new Map(tablo(m, "muvekkil", TUR.muvekkil).map((k) => [kayitAnahtari(k.kayitNo), ham(k, "ad")] as const));
-  return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
+  // a row without a number is read under the müvekkil the program decided for it (the same decision as the Eşleşmemiş list)
+  const kayitlar = t.okuma.kayitlar.map((k) => {
+    const o = bag(k, "muvekkilNo").trim() === "" ? otomatikMuvekkil(m, "masraf", k.kayitNo) : undefined;
+    return o ? { ...k, alanlar: { ...k.alanlar, muvekkilNo: { ham: o.muvekkilNo, deger: [o.muvekkilNo], ok: true } } } : k;
+  });
+  return { defter: { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar, eksik: new Set(t.okuma.eksikAlanlar) }, adlar };
 }
 
 /** The active müvekkiller, for the pickers. */

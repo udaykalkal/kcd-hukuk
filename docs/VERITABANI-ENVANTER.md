@@ -755,7 +755,7 @@ Pointer to the connection file (not a tab): browser key `kcd2:baglanti` = `{id, 
 
 ## 4. Settings keys (AYARLAR)
 
-A row = `ANAHTAR` + `DEĞER` (JSON text; plain text is stored as a JSON string). `ayarYaz` rejects a value over 20000 characters (`deger_buyuk`) and a known key with the wrong shape (`deger_gecersiz`); an unknown key is accepted as it is. Known-key regexes in `src/oturum/baglanti.ts:95` `BILINEN_AYAR`: `^(otomatikKilit|driveYerleri|ofisTalimati|uslupOrnekleri|sabahOzeti|sureHatirlatma|masrafCanliYaz)$` and `^(sureKuralOnayi|buroProfili|takvimBuro)\.`. Shape validators: `sekilKontrol` in `src/alan/ayar/komut.ts` ~lines 40-50.
+A row = `ANAHTAR` + `DEĞER` (JSON text; plain text is stored as a JSON string). `ayarYaz` rejects a value over 20000 characters (`deger_buyuk`) and a known key with the wrong shape (`deger_gecersiz`); an unknown key is accepted as it is. Known-key regexes in `src/oturum/baglanti.ts:95` `BILINEN_AYAR`: `^(otomatikKilit|driveYerleri|ofisTalimati|uslupOrnekleri|sabahOzeti|sureHatirlatma|masrafCanliYaz|eslesmeReddedilen)$` and `^(sureKuralOnayi|buroProfili|takvimBuro)\.`. Shape validators: `sekilKontrol` in `src/alan/ayar/komut.ts` ~lines 40-50.
 
 | Key | Value shape (validator in `sekilKontrol` unless noted) | Meaning / who writes | Reader found |
 |---|---|---|---|

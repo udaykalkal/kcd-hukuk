@@ -7,12 +7,20 @@
 /** Kuruş per currency code. TRY and USD are never added together. */
 export type Para = Record<string, number>;
 
+/** A row the program tied to its müvekkil by itself from an unambiguous suggestion (docs/VERITABANI.md §8.2d); the sheet holds no number for it. */
+export interface OtomatikEslesme {
+  yol: "kesin_oneri";
+  neden: string;
+}
+
 export interface TahsilatGirdi {
   kayitNo: string;
   tarih: string;
   /** The AY cell as typed ("Şubat 2026"): the month of a row that has no TARİH. */
   ay: string;
   muvekkilNo: string;
+  /** Set when `muvekkilNo` is the program's own tie, not the sheet's. */
+  eslesme?: OtomatikEslesme | undefined;
   /** The MÜVEKKİL cell as typed. */
   muvekkil: string;
   dosyaNo: string;
@@ -38,6 +46,7 @@ export interface TahsilatGirdi {
 export interface AnlasmaGirdi {
   kayitNo: string;
   muvekkilNo: string;
+  eslesme?: OtomatikEslesme | undefined;
   muvekkil: string;
   dosyaNo: string;
   tur: string;
@@ -61,6 +70,7 @@ export interface MasrafGirdi {
   kayitNo: string;
   tarih: string;
   muvekkilNo: string;
+  eslesme?: OtomatikEslesme | undefined;
   muvekkil: string;
   dosyaNo: string;
   nevi: string;

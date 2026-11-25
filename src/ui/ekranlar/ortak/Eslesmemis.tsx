@@ -1,11 +1,14 @@
 import { useMemo, useRef, useState } from "react";
-import { liraMetni } from "../../../cekirdek/para";
-import { baglamaSecenekleri, eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
+import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
 import { eslesmemisBagla, eslesmemisGeriAl, eslesmemisOturumu, PARCA } from "../../../servis/eslesmemisKos";
 import { Ikon } from "../../app/Ikon";
 import { Pencere, Rakam, SayfaliListe } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { YeniMuvekkilFormu } from "../dosya/YeniFormlar";
+import { tutarMetni, yilAraligi } from "./eslesmemisMetin";
+import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
+
+export { tutarMetni };
 
 export type Tur = "tahsilat" | "masraf" | "anlasma" | "dosya";
 type Sonuc = NonNullable<ReturnType<typeof eslesmemisListesi>>;
@@ -15,23 +18,19 @@ type Sira = "toplam" | "satir" | "ad";
 const TUR_ADI: Readonly<Record<Tur, string>> = { tahsilat: "Tahsilat", masraf: "Masraf", anlasma: "Anlaşma", dosya: "Dosya" };
 const TURLER: readonly Tur[] = ["tahsilat", "masraf", "anlasma", "dosya"];
 
-/** "1.250,00 TL · 300,00 USD" from kuruş by currency. */
-export const tutarMetni = (t: Record<string, number>): string =>
-  Object.entries(t).filter(([, k]) => k !== 0).map(([b, k]) => `${liraMetni(k as never)} ${b === "TRY" ? "TL" : b}`).join(" · ");
-
 const toplamla = (a: Record<string, number>, b: Record<string, number>): Record<string, number> => {
   const c = { ...a };
   for (const [k, v] of Object.entries(b)) c[k] = (c[k] ?? 0) + v;
   return c;
 };
 
-/** "2019–2026", or the one year. */
-const yilAraligi = (y: readonly string[]): string => (y.length === 0 ? "" : y.length === 1 ? (y[0] ?? "") : `${y[0]}–${y[y.length - 1]}`);
-
 /** How many rows are not tied, for the badge of the Mali tab. */
 export function useEslesmemisSayisi(): number {
   return useSorgu((m) => eslesmemisListesi(m)?.toplamSatir ?? 0);
 }
+
+/** How many rows the program tied by itself and a person has not yet looked at (the line "M satır otomatik bağlandı"), of one kind or of all. */
+export const useOtomatikSayisi = (tur?: Tur): number => useSorgu((m) => { const l = eslesmemisListesi(m); return tur ? (l?.otomatik[tur]?.satir ?? 0) : (l?.otomatikSatir ?? 0); });
 
 /** What a window is about: the rows of one group (or one row), and what the program suggests for them. */
 interface Hedef {
@@ -138,11 +137,13 @@ const SIRALAR: Readonly<Record<Sira, string>> = { toplam: "Toplam", satir: "Sat�
  * person who may write sees the actions; a reader sees the list. Nothing is tied before "Bağla" is pressed; rows leave the list the moment
  * they are tied. A group of more than twenty rows goes in parts through the one-at-a-time runner, with progress and Durdur.
  */
-export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: boolean; tur?: Tur; ara?: string }) {
+export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = false }: { yazabilir?: boolean; tur?: Tur; ara?: string; otomatikAc?: boolean }) {
   const o = useOturum();
   const komut = useKomut();
   const s = useSorgu(eslesmemisListesi);
   const [secili, setSecili] = useState<Tur | null>(yalniz ?? null);
+  const [otoMod, setOtoMod] = useState(otomatikAc);
+  const [hepsiOnay, setHepsiOnay] = useState(false);
   const [sira, setSira] = useState<Sira>("toplam");
   const [hedef, setHedef] = useState<Hedef | null>(null);
   const [calisan, setCalisan] = useState<{ yapilan: number; toplam: number } | null>(null);
@@ -166,6 +167,9 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
     }
     return { toplam, ad, satir };
   }, [s, turler]);
+  const otoTurler = useMemo(() => TURLER.filter((t) => s?.otomatik[t] && (!yalniz || t === yalniz)), [s, yalniz]);
+  const otoSatir = useMemo(() => otoTurler.reduce((n, t) => n + (s?.otomatik[t]?.satir ?? 0), 0), [s, otoTurler]);
+  const otoGruplar = useMemo<OtoGrupSatiri[]>(() => otoTurler.flatMap((t) => (s?.otomatik[t]?.gruplar ?? []).map((g) => ({ tur: t, g }))), [s, otoTurler]);
   const gruplar = useMemo(() => {
     const l = [...(aktif ? (s?.turler[aktif]?.gruplar ?? []) : [])];
     if (sira === "satir") l.sort((a, b) => b.satir - a.satir || a.etiket.localeCompare(b.etiket, "tr"));
@@ -200,6 +204,59 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
     else setBilgi(mesaj);
   }
 
+  /** "Doğru": the müvekkil number is written into the group's rows (the ordinary tie); they leave this list. */
+  const dogru = (x: OtoGrupSatiri): void => void bagla({ kip: "bagla", tur: x.tur, etiket: x.g.etiket, kayitNolar: x.g.satirlar.map((r) => r.kayitNo), toplam: x.g.toplam }, x.g.muvekkilNo, "");
+
+  /** "Yanlış — ayır": the pair (typed name, müvekkil) is kept in the office's settings and the program never ties it again. Nothing is deleted. */
+  async function yanlis(x: OtoGrupSatiri): Promise<void> {
+    setBilgi("");
+    setSon(null);
+    const liste = [...new Set([...(o.magaza ? reddedilenler(o.magaza) : []), redAnahtari(x.g.etiket, x.g.muvekkilNo)])];
+    const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(liste) });
+    if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” Eşleşmemiş listesine döndü; bir daha otomatik bağlanmayacak.`);
+  }
+
+  /** "Hepsini doğrula": every automatic group, one müvekkil and kind at a time through the one-at-a-time runner; one undo takes all back. */
+  async function hepsiniDogrula(): Promise<void> {
+    setHepsiOnay(false);
+    setBilgi("");
+    setSon(null);
+    const isler = new Map<string, { tur: Tur; muvekkil: string; kayitNolar: string[] }>();
+    for (const x of otoGruplar) {
+      const k = `${x.tur}|${x.g.muvekkilNo}`;
+      const is = isler.get(k) ?? { tur: x.tur, muvekkil: x.g.muvekkilNo, kayitNolar: [] };
+      is.kayitNolar.push(...x.g.satirlar.map((r) => r.kayitNo));
+      isler.set(k, is);
+    }
+    const toplam = [...isler.values()].reduce((n, i) => n + i.kayitNolar.length, 0);
+    durdurIstendi.current = false;
+    setCalisan({ yapilan: 0, toplam });
+    const komutlar: string[] = [];
+    let yapilan = 0;
+    let neden: "durdu" | "bekliyor" | "hata" | null = null;
+    for (const is of isler.values()) {
+      const r = await eslesmemisBagla({
+        oturum: eslesmemisOturumu(o.islem),
+        tur: is.tur,
+        kayitNolar: is.kayitNolar,
+        muvekkil: is.muvekkil,
+        durdur: () => durdurIstendi.current,
+        ilerleme: (y) => setCalisan({ yapilan: yapilan + y, toplam }),
+        bekle: (ms) => new Promise((tamam) => setTimeout(tamam, ms)),
+      });
+      komutlar.push(...r.komutlar);
+      yapilan += r.yazilan;
+      if (r.durduruldu || r.beklemede || r.hatalar.length > 0) {
+        neden = r.durduruldu ? "durdu" : r.beklemede ? "bekliyor" : "hata";
+        break;
+      }
+    }
+    setCalisan(null);
+    const mesaj = neden === "durdu" ? `Durduruldu: ${yapilan} / ${toplam} satır doğrulandı.` : neden === "bekliyor" ? `${yapilan} / ${toplam} satır doğrulandı; kalanı bekleme listesinde (istek sınırı).` : neden === "hata" ? `${yapilan} / ${toplam} satır doğrulandı; kalanı yazılamadı.` : `Kaydedildi: ${yapilan} satır doğrulandı.`;
+    if (komutlar.length > 0) setSon({ komutlar, satir: yapilan, mesaj });
+    else setBilgi(mesaj);
+  }
+
   async function sonuGeriAl(): Promise<void> {
     if (!son) return;
     const r = await eslesmemisGeriAl(eslesmemisOturumu(o.islem), son.komutlar, (ms) => new Promise((tamam) => setTimeout(tamam, ms)));
@@ -214,34 +271,49 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "" }: { yazabilir?: b
     <p role="status" className="es-durum">{son.mesaj} <button type="button" className="btn sm" onClick={() => void sonuGeriAl()}>Son bağlamayı geri al</button></p>
   ) : bilgi !== "" ? <p role="status" className="es-durum">{bilgi}</p> : null;
   // after the last row is tied the list is empty, but the notice of what was just done (and its undo) stays
-  if (turler.length === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
-  const toplamMetni = tutarMetni(ozet.toplam);
+  if (turler.length === 0 && otoSatir === 0) return <div className="es">{durumSatiri}<p role="status" className="small">Eşleşmemiş kayıt yok.</p></div>;
+  const otoGoster = otoSatir > 0 && (otoMod || turler.length === 0);
+  const rakam = otoGoster ? { satir: otoSatir, toplam: otoTurler.reduce((t, k) => toplamla(t, s.otomatik[k]?.toplam ?? {}), {} as Record<string, number>), ad: otoGruplar.length, adi: "otomatik bağlanan satır", adSayi: "ad" } : { satir: ozet.satir, toplam: ozet.toplam, ad: ozet.ad, adi: "eşleşmemiş satır", adSayi: "ad" };
+  const toplamMetni = tutarMetni(rakam.toplam);
   return (
     <div className="es" aria-label="Eşleşmemiş kayıtlar">
       <div className="es-rakamlar">
-        <Rakam sayi={ozet.satir} ad="eşleşmemiş satır" />
+        <Rakam sayi={rakam.satir} ad={rakam.adi} />
         <Rakam sayi={toplamMetni === "" ? "—" : toplamMetni} ad="toplam tutar" />
-        <Rakam sayi={ozet.ad} ad="ad" />
+        <Rakam sayi={rakam.ad} ad={rakam.adSayi} />
       </div>
-      <p className="small muted">Para satırları yalnız kesin olduğunda bir müvekkile bağlanır; kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
+      <p className="small muted">Adı tek bir müvekkile uyan para satırlarını program kendisi bağlar (“Otomatik bağlananlar”, gözden geçirmeniz için); kalanlar yazıldığı adla burada durur ve bir kişi bağlar.</p>
       <p className="small muted">Tutarlar bu ekranda kalır, modele gitmez.</p>
       {durumSatiri}
       <div className="es-arac">
         <span className="es-chipler" role="group" aria-label="Tür">
           {turler.map((t) => (
-            <button key={t} type="button" className="chip toggle lg" aria-pressed={t === aktif} onClick={() => setSecili(t)}>{TUR_ADI[t]} ({s.turler[t]?.satir ?? 0})</button>
+            <button key={t} type="button" className="chip toggle lg" aria-pressed={!otoGoster && t === aktif} onClick={() => { setSecili(t); setOtoMod(false); }}>{TUR_ADI[t]} ({s.turler[t]?.satir ?? 0})</button>
           ))}
+          {otoSatir > 0 ? <button type="button" className="chip toggle lg" aria-pressed={otoGoster} onClick={() => setOtoMod(true)}>Otomatik bağlananlar ({otoSatir})</button> : null}
         </span>
         <span className="grow" />
-        <label className="small" htmlFor="es-sira">Sırala</label>
-        <select id="es-sira" className="select" value={sira} onChange={(e) => setSira(e.target.value as Sira)}>
-          {(Object.keys(SIRALAR) as Sira[]).map((k) => <option key={k} value={k}>{SIRALAR[k]}</option>)}
-        </select>
+        {otoGoster ? null : (
+          <>
+            <label className="small" htmlFor="es-sira">Sırala</label>
+            <select id="es-sira" className="select" value={sira} onChange={(e) => setSira(e.target.value as Sira)}>
+              {(Object.keys(SIRALAR) as Sira[]).map((k) => <option key={k} value={k}>{SIRALAR[k]}</option>)}
+            </select>
+          </>
+        )}
       </div>
-      {aktif ? (
+      {otoGoster ? <OtomatikListe gruplar={otoGruplar} tekTur={otoTurler.length === 1} yazabilir={yaz} mesgul={calisan !== null || komut.calisiyor} onDogru={dogru} onYanlis={(x) => void yanlis(x)} onHepsi={() => setHepsiOnay(true)} /> : aktif ? (
         <SayfaliListe key={`${aktif}|${sira}`} etiket={`Eşleşmemiş ${TUR_ADI[aktif]}`} baslangic={ara} ogeler={gruplar}
           metin={(g) => `${g.etiket} ${g.satirlar.map((r) => `${r.aciklama ?? ""} ${tutarMetni(r.tutar)} ${r.not ?? ""}`).join(" ")}`}
           satirlar={(sayfa) => <ul className="es-liste" aria-label={`Eşleşmemiş ${TUR_ADI[aktif]} grupları`}>{sayfa.map((g) => <GrupSatiri key={g.etiket} tur={aktif} g={g} yazabilir={yaz} ac={setHedef} />)}</ul>} />
+      ) : null}
+      {hepsiOnay ? (
+        <Pencere baslik="Hepsini doğrula" altBaslik={`${otoSatir} satır · ${otoGruplar.length} grup`} onKapat={() => setHepsiOnay(false)} boyut="dar" disKapatir={false} alt={<><button type="button" className="btn" onClick={() => setHepsiOnay(false)}>Vazgeç</button><button type="button" className="btn primary" onClick={() => void hepsiniDogrula()}>Hepsini doğrula</button></>}>
+          <div className="pencere-form">
+            <p>Program bu {otoSatir} satırı yazıldığı adla bağladı. Hepsi doğruysa, her satıra bağlandığı müvekkilin numarası tabloya yazılır; bu, tabloda bir değişikliktir.</p>
+            <p className="small muted">Parçalar halinde yazılır; “Son bağlamayı geri al” hepsini birden geri alır.</p>
+          </div>
+        </Pencere>
       ) : null}
       {hedef?.kip === "bagla" ? <BaglaPenceresi key={hedef.kayitNolar.join()} h={hedef} onKapat={() => setHedef(null)} onBagla={(m, d) => void bagla(hedef, m, d)} /> : null}
       {hedef?.kip === "yeni" ? (

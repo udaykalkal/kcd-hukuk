@@ -1,5 +1,7 @@
 import { muvekkilleriOku } from "./endeks";
+import { satirTutari } from "./eslesmemis";
 import { kelimeIndeksiKur, kismiIndeksiKur } from "./eslesme";
+import { ciftBaglantisi, kesinBaglamKur, kesinEslesme } from "./kesin";
 import { etiketAnahtari, oneriBul, type OneriBaglami } from "./oneri";
 import type { AktarimGirdisi, Kayit } from "./tip";
 import type { Toplayici } from "./toplayici";
@@ -60,7 +62,7 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
   const baglam: OneriBaglami = { kismiAra, kelimeAra, tarafDosyalari: (ad) => tarafIdx.get(etiketAnahtari(ad)) ?? [], ciftVar: (a, b) => topla.ciftVarMi(a, b) };
 
   const eslesmemisDosyalar = new Set<string>();
-  const bekleyen: { r: Kayit; etiket: string }[] = [];
+  const bekleyen: { r: Kayit; etiket: string; t: Tur }[] = [];
   for (const t of TURLER) {
     for (const r of k[t.kol] ?? []) {
       const mevcut = baglariOku(r, t);
@@ -84,12 +86,28 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
       }
       r.muvekkilEslesme = "yok";
       if (t.kol === "dosyalar") eslesmemisDosyalar.add(r.id);
-      bekleyen.push({ r, etiket });
+      bekleyen.push({ r, etiket, t });
     }
     if (t.kol === "dosyalar") tarafKur();
   }
-  // the suggestions, with the dosyas settled
+  // the rows the program ties by itself: money rows whose typed name is unambiguous (docs/VERITABANI.md §8.2d); the rest get a suggestion
+  const kesin = kesinBaglamKur(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "", digerAdlar: [...(Array.isArray(m.adListesi) ? m.adListesi : []), ...(Array.isArray(m.digerAdlar) ? m.digerAdlar : [])].filter((x): x is string => typeof x === "string"), aktif: !/^(pasif|silindi|emekli|birle[sş]tirildi)/i.test(typeof m.durum === "string" ? m.durum.trim() : "") })), ciftBaglantisi(muvekkiller.map((m) => ({ id: m.id, ad: typeof m.ad === "string" ? m.ad : "" }))));
+  for (const { r, etiket, t } of bekleyen) {
+    if (t.kol === "dosyalar" || etiket === "") continue;
+    const kes = kesinEslesme(etiket, kesin);
+    if (!kes) continue;
+    baglaYaz(r, t, kes.muvekkilNo);
+    if (kes.yol === "ad") r.muvekkilEslesme = "ad";
+    else {
+      r.muvekkilEslesme = "otomatik";
+      r.eslesme = { yol: kes.yol, neden: kes.neden, otomatik: true };
+      const o = (topla.otomatikBaglanan[t.kol] ??= { satir: 0, toplam: {} });
+      o.satir++;
+      for (const [b, n] of Object.entries(satirTutari(t.kol, r).tutar)) o.toplam[b] = (o.toplam[b] ?? 0) + n;
+    }
+  }
   for (const { r, etiket } of bekleyen) {
+    if (r.muvekkilEslesme !== "yok") continue;
     const o = oneriBul(etiket, baglam);
     if (o) r.oneri = o;
   }
@@ -106,6 +124,8 @@ export function muvekkilEsle(k: Record<string, Kayit[]>, g: AktarimGirdisi, topl
       if (a && typeof a.muvekkilEtiketi === "string") r.muvekkilEtiketi = a.muvekkilEtiketi;
       if (a?.oneri) r.oneri = a.oneri;
     }
+    const a0 = (k.anlasmalar ?? []).find((x) => x.id === r.anlasma);
+    if (m.length > 0 && a0?.eslesme) r.eslesme = a0.eslesme;
   }
 
   // how every tied row was tied

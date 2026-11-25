@@ -17,6 +17,9 @@ export interface OneriBaglami {
 /** Titles and suffixes that make no different client. */
 const UNVAN = new Set(["bey", "hn", "hanim", "sube", "subesi", "sayin", "mr", "mrs", "dr", "av", "avukat", "abla", "abi"]);
 
+/** Whether a typed name carries a title ("Ali Bey", "Deniz Hn."): such a name is a person's, not a client's whole name. */
+export const unvanVarMi = (ad: string): boolean => temizAd(ad).split(" ").some((w) => UNVAN.has(w));
+
 /** The folded name a party or label is compared by: no company kind, no title or suffix. */
 export const etiketAnahtari = (ad: string): string => {
   const t = temizAd(ad).split(" ").filter((w) => w !== "" && !UNVAN.has(w)).join(" ");

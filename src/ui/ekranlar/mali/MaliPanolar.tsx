@@ -3,6 +3,7 @@ import { enBuyukMuvekkiller, maliOzet, muvekkileGore, neviyeGore } from "../../.
 import type { MaliGirdi, MaliSecenek, Secim } from "../../../alan/mali/tip";
 import { Cubuklar, DIGER_ID, Kart } from "../../ds";
 import { AylikTahsilat, Grup, PanoKutusu, Sayi } from "./MaliKartlar";
+import { useOtomatikSayisi } from "../ortak/Eslesmemis";
 import { SatirlarPenceresi, Tutar, muvAdresi } from "./MaliOrtak";
 import { ayAdi, durumAdresi, kurusMetni, lira, type MaliDurum } from "./maliDurum";
 
@@ -17,8 +18,8 @@ const yuzde = (pay: number): string => (pay / 100).toLocaleString("tr-TR", { max
 interface Girdiler {
   girdi: MaliGirdi;
   secenek: MaliSecenek;
-  /** Opens the Eşleşmemiş pop-up of this tab. */
-  esAc: () => void;
+  /** Opens the Eşleşmemiş pop-up of this tab; `true` opens it on the chip of the rows the program tied by itself. */
+  esAc: (otomatik?: boolean) => void;
 }
 
 /**
@@ -32,6 +33,7 @@ export function GelirPanosu({ girdi, secenek, esAc }: Girdiler) {
   const ac = (baslik: string, secim: Secim) => () => setAcik({ baslik, secim });
   const toplamTL = lira(ozet.tahsilat.net);
   const e = ozet.eslesmemis;
+  const oto = useOtomatikSayisi("tahsilat");
   const esTL = e.tutar.TRY ?? 0;
   const esPay = toplamTL > 0 ? Math.round((esTL * 10000) / toplamTL) : 0;
   return (
@@ -42,7 +44,7 @@ export function GelirPanosu({ girdi, secenek, esAc }: Girdiler) {
         <Sayi ad="KDV" deger={ozet.tahsilat.kdv} acik={ac("KDV", { hedef: "kdv" })} />
         <Sayi ad="Stopaj" deger={ozet.tahsilat.stopaj} acik={ac("Stopaj", { hedef: "stopaj" })} />
         <Sayi ad={`e-SMM kesilmemiş · ${ozet.esmmKesilmemis.adet} kayıt`} deger={ozet.esmmKesilmemis.tutar} acik={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })} />
-        <Sayi ad={`Eşleşmemiş · ${e.adet} kayıt`} deger={e.tutar} acik={esAc} />
+        <Sayi ad={`Eşleşmemiş · ${e.adet} kayıt`} deger={e.tutar} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} />
       </Grup>
       <div className="mali-grafikler">
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
@@ -80,6 +82,7 @@ export function MasrafPanosu({ girdi, secenek, esAc, durum }: Girdiler & { durum
   );
   const ac = (baslik: string, secim: Secim) => () => setAcik({ baslik, secim });
   const e = ozet.eslesmemis;
+  const oto = useOtomatikSayisi("masraf");
   return (
     <PanoKutusu>
       <Grup baslik="Masraf">
@@ -87,7 +90,7 @@ export function MasrafPanosu({ girdi, secenek, esAc, durum }: Girdiler & { durum
         <Sayi ad="Müvekkile yansıtılan" deger={ozet.masraf.yansitilan} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
         <Sayi ad="Tahsil edilen (avans)" deger={ozet.masraf.tahsilEdilen} acik={ac("Tahsil edilen masraf avansı", { hedef: "tahsilEdilen" })} />
         <Sayi ad="Alınacak" deger={ozet.masraf.alinacak} acik={ac("Yansıtılan masraf", { hedef: "yansitilan" })} />
-        <Sayi ad={`Eşleşmemiş · ${e.masrafAdet} satır`} deger={e.masrafGider} acik={esAc} />
+        <Sayi ad={`Eşleşmemiş · ${e.masrafAdet} satır`} deger={e.masrafGider} acik={() => esAc()} {...(oto > 0 ? { alt: { metin: `${oto} satır otomatik bağlandı · gözden geçir`, ac: () => esAc(true) } } : {})} />
       </Grup>
       <div className="mali-grafikler">
         <Kart baslik="Masraf — en büyük kalemler" aciklama="Dönemin masraf giderleri, nevi sütununa göre; en büyük on ve kalanı." etiket="Masraf — en büyük kalemler">

@@ -11,7 +11,7 @@ const KUYRUK = new Set(["a", "s", "as", "ltd", "sti", "limited", "sirketi", "ano
 /** A name without its company kind, folded: two names that agree here may be one client. */
 export const temizAd = (ad: string): string => sozcukler(ad).join(" ");
 
-const sozcukler = (ad: string): string[] => baslikNorm(ad).toLowerCase().split(" ").filter((w) => w !== "" && !KUYRUK.has(w));
+export const sozcukler = (ad: string): string[] => baslikNorm(ad).toLowerCase().split(" ").filter((w) => w !== "" && !KUYRUK.has(w));
 
 const icerir = (uzun: readonly string[], kisa: readonly string[]): boolean => {
   for (let i = 0; i + kisa.length <= uzun.length; i++) if (kisa.every((w, j) => uzun[i + j] === w)) return true;

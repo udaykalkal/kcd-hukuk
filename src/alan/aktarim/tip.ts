@@ -244,6 +244,8 @@ export interface Rapor {
   eslesmeYontemleri: Record<string, number>;
   /** Money rows (and dosyalar) that stayed "Eşleşmemiş", per kind, grouped by the typed name. A person ties them in the program. */
   eslesmemis: Record<string, EslesmemisTur>;
+  /** Money rows the program tied by itself because the typed name fits exactly one client (`muvekkilEslesme: "otomatik"`, with `eslesme` on the record), per kind with the total: counted apart from the rows tied by number. */
+  otomatikBaglanan: Record<string, { satir: number; toplam: Record<string, number> }>;
   /** Rows that hang on a dosya whose müvekkil is not tied: reachable through the dosya, not lost. */
   eslesmemisDosyayaBagli: Record<string, number>;
   /** The only rows allowed to remain without a müvekkil, with the reason. The aim is none. */

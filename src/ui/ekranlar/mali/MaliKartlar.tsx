@@ -5,12 +5,19 @@ import { Cubuklar, Kart, Rakam } from "../../ds";
 import { ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
 
 /** One figure of a dashboard: a button that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
-export function Sayi({ ad, deger, acik }: { ad: string; deger: Para | number; acik: () => void }) {
+export function Sayi({ ad, deger, acik, alt }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void } }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  return (
+  const kart = (
     <button type="button" className={`mali-kart${olumsuzMu(deger) ? " mali-eksi" : ""}`} aria-label={`${ad}: ${metin}. Satırları aç`} onClick={acik}>
       <Rakam sayi={metin} ad={ad} />
     </button>
+  );
+  if (!alt) return kart;
+  return (
+    <div className="mali-kart-kut">
+      {kart}
+      <button type="button" className="mali-oto-satir" onClick={alt.ac}>{alt.metin}</button>
+    </div>
   );
 }
 
