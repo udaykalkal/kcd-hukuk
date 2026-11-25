@@ -4,6 +4,7 @@ import { tarihOku } from "../../cekirdek/tarih";
 import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
 import { damga, reddet, trTarih, type KomutSonuc } from "../ortak";
+import { HESAP_TABLOLARI } from "../hesap/usul/tablolar";
 import { damgala, metin, refOf, yazAdimi, type Baglam, type DosyaDeposu } from "../dosya/depo";
 
 export type TabloTuru = "oran" | "parametre";
@@ -59,6 +60,7 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   },
   { ad: "adli-tatil", baslik: "Adli tatil", tur: "oran", salt: true },
   { ad: "resmi-tatil", baslik: "Resmî tatil", tur: "oran", salt: true },
+  ...HESAP_TABLOLARI,
 ];
 
 export interface ResmiSatir {

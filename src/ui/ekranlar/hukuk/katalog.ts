@@ -31,12 +31,12 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
       { id: "bilirkisi", ad: "Bilirkişi ücreti", ne: "Çalışma saatine göre taban ve saat ücreti." },
       { id: "gecikme", ad: "Gecikme zammı", ne: "6183, VUK ya da 5510 için aylık gecikme zammı." },
     ],
-    yakinda: ["Harçlar", "Gider avansı", "Karşı vekâlet ücreti", "Tanık ücreti", "Damga vergisi"],
+    yakinda: [],
   },
   {
     ad: "İcra ve iflas",
     var: [],
-    yakinda: ["İcra dosya hesabı", "Tahsil ve cezaevi harcı", "İcra vekâlet ücreti", "Kısmi tahsilat sırası", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"],
+    yakinda: [],
   },
   {
     ad: "İş hukuku",

@@ -1338,6 +1338,15 @@ when all eight have an answer and what was found is fixed or listed:
         nisapları (A.Ş., Ltd.), çağrı ve itiraz süreleri, yedek akçe ve kâr payı, tasfiye ve birleşme takvimi, çek /
         senet zamanaşımı ve faizi, konkordato süreleri, marka ve patent süre ve harçları.
       - *Vergi ve idare:* gecikme faizi ve zammı, vergi cezasında indirim, dava açma süreleri.
+      *Built on `faz5/hesap-usul-icra` (26.11.2026), all "Ofis onayı bekliyor" until the office confirms a worked example:*
+      Usul ve genel — Faiz · kısmi ödemeli (TBK 100), Harçlar, Gider avansı, Vekâlet ücreti (dilimli, maktu, seri, kısmi
+      kabul), Karşı vekâlet ücreti, Arabuluculuk ücreti (dilimli), Tanık ücreti, Damga vergisi, Kamu alacağında gecikme
+      zammı (aylık, dönemli). İcra ve iflas — İcra dosya hesabı (kısmi tahsilat, harç evreleri), İcra vekâlet ücreti,
+      Tahsil ve cezaevi harcı, Nafaka ve kira takibi, İhale teminatı ve bedeli, Sıra cetveli. Nine new Resmî tablolar
+      (Harçlar tarifesi, Gider avansı tarifesi, vekâlet dilimleri ve maktu tutarları, arabuluculuk dilimleri, tanık ücreti,
+      damga vergisi, dönemli gecikme zammı, icra harçları) ship empty; the yönetici enters them. Still to do: the older
+      "AAÜT", "Gecikme zammı" and "Arabuluculuk ücreti" cards are now the simple forms of the new dilimli ones (remove them
+      once the office agrees); Yazdır; Süre hesabı already shows its arithmetic (tested).
       - *Built on `faz5/hesap-is-ceza` (26.11.2026, not yet walked in a browser; every one marked "Ofis onayı bekliyor" until the
         office confirms a worked example):* İş hukuku — kıdem, ihbar, fazla mesai, hafta tatili, UBGT, yıllık izin, giydirilmiş
         ücret, brütten nete ve netten brüte bordro, işe iade, kötü niyet, ayrımcılık, sendikal tazminat, destekten yoksun kalma,
