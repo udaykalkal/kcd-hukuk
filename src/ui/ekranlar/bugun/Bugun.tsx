@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
+import { bugunuBol, gelenKutusu, ikiHafta, selamlama, type Satir } from "../../../alan/bugun/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
@@ -188,6 +188,25 @@ export function Bugun({ simdi }: { simdi: Date }) {
     );
   }
 
+  /** One day's rows. Today splits in two when an hour has passed: "Sonuç bekleniyor" (result first), then "Sırada". */
+  function gunSatirlari(gun: string, satirlar: readonly Satir[]) {
+    const liste = yapilanlarla(gun, satirlar);
+    const goster = (l: typeof liste) => <ul className="bg-rows">{l.map((y, i) => satirGor(y.satir, gun, y.yapildi, i))}</ul>;
+    if (gun !== gunIso) return goster(liste);
+    const bekNo = new Set(bugunuBol(liste.map((y) => y.satir), gunIso, simdi).bekleyen.map((r) => r.kayitNo));
+    if (bekNo.size === 0) return goster(liste);
+    const bek = liste.filter((y) => bekNo.has(y.satir.kayitNo));
+    const sirada = liste.filter((y) => !bekNo.has(y.satir.kayitNo));
+    return (
+      <>
+        <h4 className="bg-alt-baslik bg-bekliyor">Sonuç bekleniyor</h4>
+        {goster(bek)}
+        {sirada.length > 0 ? <h4 className="bg-alt-baslik">Sırada</h4> : null}
+        {sirada.length > 0 ? goster(sirada) : null}
+      </>
+    );
+  }
+
   const kutular = [
     { ad: "Bugün", sayi: h.sayilar.bugun, alt: "kayıt", git: dolu[0]?.gun === gunIso ? `bg-gun-${gunIso}` : "bg-ajanda", ton: "" },
     { ad: "Bu hafta", sayi: h.sayilar.buHafta, alt: "kayıt", git: "bg-ajanda", ton: "" },
@@ -241,7 +260,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
                         {[0, 6].includes(haftaGunu(b.gun.gun)) ? <span className="bg-hs">hafta sonu</span> : null}
                         <span className="count">{b.gun.satirlar.length} kayıt</span>
                       </h3>
-                      <ul className="bg-rows">{yapilanlarla(b.gun.gun, b.gun.satirlar).map((y, i) => satirGor(y.satir, b.gun.gun, y.yapildi, i))}</ul>
+                      {gunSatirlari(b.gun.gun, b.gun.satirlar)}
                     </div>
                   ),
                 )

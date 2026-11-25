@@ -1,5 +1,6 @@
 import { baslikNorm } from "../../cekirdek/metin";
 import type { BugunVeri } from "../bugun/sorgular";
+import { durusmaZamani, yerelZaman } from "./zaman";
 
 export type OgeTuru = "durusma" | "sure" | "gorev" | "toplanti";
 export type OgeDurumu = "acik" | "yapildi" | "gecmis_sonucsuz" | "gecikmis";
@@ -51,10 +52,7 @@ const iptal = (durum: string): boolean => /^iptal/i.test(durum.trim().toLocaleLo
 const norm = (s: string): string => baslikNorm(s);
 
 /** Istanbul is UTC+3 all year: the local day and the local time of a clock reading. */
-const yerel = (simdi: Date): { gun: string; saat: string } => {
-  const s = new Date(simdi.getTime() + 3 * 3_600_000).toISOString();
-  return { gun: s.slice(0, 10), saat: s.slice(11, 16) };
-};
+const yerel = yerelZaman;
 
 const saatMi = (s: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(s.trim());
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
@@ -92,7 +90,7 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
       const kisiler = kisilerKur(d.katilan ?? "", dosya(d.dosya)?.sorumlu ?? "");
       if (!kisiUygun(kisiler)) continue;
       const saat = saatMi(d.saat) ? d.saat.trim() : undefined;
-      const gecti = d.tarih < bugun || (d.tarih === bugun && saat !== undefined && saat < simdiSaat);
+      const zaman = durusmaZamani({ tarih: d.tarih, ...(saat ? { saat } : {}), sonuclu: d.sonuclu }, p.simdi);
       cikti.push({
         id: `durusma:${d.kayitNo}`,
         tur: "durusma",
@@ -108,7 +106,7 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
         buro: dosya(d.dosya)?.buro ?? "",
         yer: d.mahkeme,
         kisiler,
-        durum: d.sonuclu ? "yapildi" : gecti ? "gecmis_sonucsuz" : "acik",
+        durum: zaman === "sonuclandi" ? "yapildi" : zaman === "sonuc_bekleniyor" ? "gecmis_sonucsuz" : "acik",
       });
     }
   }

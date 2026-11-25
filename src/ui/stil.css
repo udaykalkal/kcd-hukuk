@@ -5,6 +5,8 @@
 @import "./gorunum/screens.css";
 @import "./gorunum/mali.css";
 @import "./gorunum/takvim.css";
+@import "./gorunum/veri.css";
+@import "./gorunum/ara.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }

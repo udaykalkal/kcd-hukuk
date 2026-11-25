@@ -16,6 +16,7 @@ import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
 import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
 import { GirisEkrani } from "./Giris";
+import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { Sayfa } from "./Sayfalar";
@@ -61,7 +62,6 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [ara, setAra] = useState(false);
   const [daha, setDaha] = useState(false);
   const [okunduAn, setOkunduAn] = useState<Date | null>(null);
-  const [sorgu, setSorgu] = useState("");
   const oturum = useOturum();
   const okuma = useSorgu(ofisIzgara);
   const [yeni, setYeni] = useState(false);
@@ -207,7 +207,15 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const profil = profilGorunumu({ kisa: oturum.profil?.kisa ?? "", ekip: ekipBilgisi.ekip, burolar: ekipBilgisi.burolar, tercihKisi: tercih.kisi });
   const sakin = cipler.length === 0 && okunduAn !== null;
   const dahaYerde = DAHA.some((m) => m.id === yer);
-  const bulunan = MENU.filter((m) => YER_ADI[m.id].toLocaleLowerCase("tr").includes(sorgu.trim().toLocaleLowerCase("tr")));
+  // the commands of ⌘K: what can be added, then the pages
+  const araKapat = useCallback(() => setAra(false), []);
+  const araKomutlari = useMemo<AraKomut[]>(
+    () => [
+      ...(["Dosya", "Müvekkil", "Tahsilat", "Masraf", "Duruşma"] as const).map((k) => ({ id: `yeni-${k}`, ad: `Yeni ${k.toLocaleLowerCase("tr")}`, ikon: "plus" as IkonAd, calistir: () => yeniAc(k) })),
+      ...[...MENU, { id: "ayarlar" as const, ikon: "user" as IkonAd }].map((m) => ({ id: `git-${m.id}`, ad: YER_ADI[m.id], ikon: m.ikon, calistir: () => { location.hash = m.id; setYer(m.id); } })),
+    ],
+    [yeniAc],
+  );
   const claude = sayfaOrtami() === "claude";
   // signed in at the host: the person is already known, so the old chooser ("Nasıl açalım?") is never shown
   if (!oturum.kimlikli && (tercih.giris === "sor" || (tercih.giris === "claude" && !claude))) {
@@ -316,26 +324,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           </div>
         </div>
       ) : null}
-      {ara ? (
-        <div className="scrim" onClick={() => setAra(false)}>
-          <div className="cmd" role="dialog" aria-label="Ara veya komut" onClick={(e) => e.stopPropagation()}>
-            <div className="cmd-q">
-              <Ikon ad="search" />
-              <input className="input" autoFocus placeholder="Sayfa ara" aria-label="Sayfa ara" value={sorgu} onChange={(e) => setSorgu(e.target.value)} />
-            </div>
-            <div className="menu">
-              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Dosya"); }}>Yeni dosya</button>
-              <button type="button" className="mi" onClick={() => { setAra(false); yeniAc("Müvekkil"); }}>Yeni müvekkil</button>
-              {bulunan.map((m) => (
-                <button key={m.id} type="button" className="mi" onClick={() => git(m.id)}>
-                  <Ikon ad={m.ikon} />
-                  <span>{YER_ADI[m.id]}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {ara ? <AraPenceresi simdi={simdi} komutlar={araKomutlari} onKapat={araKapat} /> : null}
       <OturumSonuDialog />
       <KomutBildirimi />
       <YeniMenu acik={yeni} baslangic={yeniKalem} baglam={yeniBaglami} simdi={simdi} onKapat={() => setYeni(false)} />

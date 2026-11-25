@@ -32,6 +32,13 @@ describe("the next hearing against today", () => {
     expect(sonrakiBilgi("10.11.2026", BUGUN)).toMatchObject({ ton: "gecmis", alt: "14 gün önce" });
   });
 
+  it("with the time of day, an hour that has passed by an hour waits for its result instead of reading 'Bugün'", () => {
+    expect(sonrakiBilgi("24.11.2026 10:35", "2026-11-24T15:00")).toMatchObject({ ton: "bekliyor", ana: "Sonuç bekleniyor · bugün 10:35", gun: 0 });
+    expect(sonrakiBilgi("24.11.2026 16:00", "2026-11-24T15:00")).toMatchObject({ ton: "acil", ana: "Bugün 16:00" });
+    expect(sonrakiBilgi("24.11.2026 10:35", "2026-11-24")).toMatchObject({ ton: "acil", ana: "Bugün 10:35" });
+    expect(sonrakiBilgi("25.11.2026 10:35", "2026-11-24T15:00")).toMatchObject({ ton: "acil", ana: "Yarın 10:35" });
+  });
+
   it("an empty cell is 'none'; words that are not a date are shown as they are", () => {
     expect(sonrakiBilgi("", BUGUN)).toMatchObject({ ton: "yok", gun: null });
     expect(sonrakiBilgi("Karar bekleniyor", BUGUN)).toMatchObject({ ton: "normal", ana: "Karar bekleniyor", gun: null });
