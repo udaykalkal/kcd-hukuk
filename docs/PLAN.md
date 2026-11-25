@@ -834,7 +834,11 @@ when all eight have an answer and what was found is fixed or listed:
       already has a calendar entry; switching it off cancels that entry (cancelled, not destroyed).
 - [ ] **5.5 UYAP tab, level 1** (§4i B): bring in files, recognise, match to a dosya, proposals (file, süre, hearing,
       görev) confirmed in one command; outgoing dilekçe states up to "sunuldu".
-- [ ] **5.12b Ayarlar, rebuilt** (owner, 25.11.2026, on the import report: "ayarlar looks like a mess"). Ayarlar holds
+- [~] **5.12b Ayarlar, rebuilt** — built by a helper and merged into local `main` 25.11.2026 (checks pass), NOT pushed.
+      Walk stopped part-way (usage limit): Veri, Ben, Asistan ve anahtarlar and Yönetim were seen at desktop width and
+      look right. To do before pushing: on the local copy Yönetim shows "Yazım düzeltme" and "Denetim kaydı" but no
+      "Veritabanına aktarım" card — find why; look at Takvim ve Drive and Büro ve ekip; open both tool windows and
+      every tab; phone width. Original task: (owner, 25.11.2026, on the import report: "ayarlar looks like a mess"). Ayarlar holds
       settings only, grouped as a lawyer thinks of them (Ben · Büro ve ekip · Asistan ve anahtarlar · Takvim ve
       Drive · Veri), each group one short page. Long tools leave the page: "Yazım düzeltme" and "Veritabanına aktarım"
       become one line each with a state and a button that opens the tool in its own window (counts as cards, the
