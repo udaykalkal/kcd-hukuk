@@ -34,6 +34,7 @@ import { alanlaraCevir } from "./baslikCevir";
 import { yazimDuzelt } from "./yazimKomut";
 import { kayitDeposuKur } from "./kayitDepo";
 import { sureDeposuKur } from "./sureDepo";
+import { uyapEvrakIsle, type UyapIsleGirdi } from "./uyapKomut";
 import { emekliNumaralar } from "../veri/oku";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 
@@ -129,7 +130,7 @@ const OLAY_ADI: Record<string, string> = {
   toplantiEkle: "Toplantı eklendi", notEkle: "Not eklendi", notDuzenle: "Not düzeltildi", notKaldir: "Not kaldırıldı",
   gorevTakvimSecimiYaz: "Takvim tercihi değişti", sureTakvimSecimiYaz: "Takvim tercihi değişti", takvimSecimiYaz: "Takvim tercihi değişti",
   gorevTakvimKimligiYaz: "Takvim kimliği yazıldı", sureTakvimKimligiYaz: "Takvim kimliği yazıldı",
-  yazimDuzelt: "Yazım düzeltildi", muvekkilleriBirlestir: "Müvekkiller birleştirildi", dosyalariBirlestir: "Dosyalar birleştirildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", sureKuraliOnayla: "Süre kuralı onaylandı",
+  yazimDuzelt: "Yazım düzeltildi", muvekkilleriBirlestir: "Müvekkiller birleştirildi", dosyalariBirlestir: "Dosyalar birleştirildi", kayitMuvekkileBagla: "Müvekkile bağlandı", sureBelirle: "Süre belirlendi", sureTamamla: "Süre tamamlandı", sureIptal: "Süre iptal edildi", tebligatKaydet: "Tebligat kaydedildi", uyapEvrakIsle: "UYAP evrakı işlendi", sureKuraliOnayla: "Süre kuralı onaylandı",
 };
 export const olayAdi = (ad: string): string => OLAY_ADI[ad] ?? ad;
 
@@ -187,6 +188,7 @@ export const MAGAZALI = {
   sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
   sureIptal: magazali<SureIptalGirdi>(sureIptal),
   tebligatKaydet: magazali<TebligatGirdi>(tebligatKaydet),
+  uyapEvrakIsle: ((ctx, m, g) => uyapEvrakIsle(ctx, m, g, komutPlanla)) as MagazaliKomut<UyapIsleGirdi>,
 } as const;
 
 export type KomutAdi = keyof typeof KOMUTLAR | keyof typeof MAGAZALI;
