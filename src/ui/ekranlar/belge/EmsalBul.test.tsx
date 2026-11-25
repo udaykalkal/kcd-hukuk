@@ -101,6 +101,8 @@ async function puanla() {
   fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
   const soru = (await screen.findByLabelText("1. hukuki soru")) as HTMLTextAreaElement;
   expect(soru.value).toBe("Kira bedelinin tespitinde emsal araştırması zorunlu mu?");
+  // the search words passed the gate: no name, no identity number
+  expect((screen.getByLabelText("1. sorunun arama sözcükleri") as HTMLInputElement).value).toBe("kira tespit emsal");
   fireEvent.click(screen.getByRole("button", { name: "Kaldır: 2. soru" }));
   fireEvent.click(screen.getByRole("button", { name: "Ara ve puanla" }));
   const kart = (await screen.findByRole("heading", { name: "Kira bedelinin tespitinde emsal araştırması zorunlu mu?" })).closest("section") as HTMLElement;
@@ -121,7 +123,10 @@ describe("Emsal bul in the document window", () => {
   it("states the draft's legal questions; their search words carry no name and no identity number", async () => {
     const { m, s } = await ac();
     await puanla();
-    expect((screen.queryByLabelText("1. sorunun arama sözcükleri") as HTMLInputElement).value).toBe("kira tespit emsal");
+    // the questions fold away while the candidates show, and come back to be edited
+    expect(screen.queryByLabelText("1. hukuki soru")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Soruları düzenle" }));
+    expect(screen.getByLabelText("1. hukuki soru")).toBeTruthy();
     expect(s.aranan.slice(1)).toEqual(["kira tespit emsal", "kira tespit emsal"]);
     // the draft went through the gate: the request carries the draft, never the eleven-digit number
     expect(m.istemler[0]).toContain("Davacı Ayşe Yılmaz kiracıdır.");

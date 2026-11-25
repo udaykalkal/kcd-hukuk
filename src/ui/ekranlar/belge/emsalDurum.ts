@@ -21,7 +21,7 @@ export interface EmsalSonucu {
 
 /** The emsal work of one open draft: the questions the lawyer is working with and the candidates of each. */
 export interface EmsalCalisma {
-  asama: "bos" | "okunuyor" | "sorular";
+  asama: "bos" | "okunuyor" | "sorular" | "sonuc";
   sorular: HukukiSoru[];
   sonuclar: EmsalSonucu[];
   hata?: string;

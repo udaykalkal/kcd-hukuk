@@ -364,6 +364,43 @@ const YOLCULUKLAR = [
       return sorunlar;
     },
   },
+  {
+    ad: "Emsal bul: sorular → puanlı adaylar → karar → Dilekçeye ekle → Atıf kontrolü",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
+      await baglanVeKisi(sayfa);
+      const u = new URL(sayfa.url());
+      u.hash = "#belgeler";
+      await sayfa.goto(u.toString());
+      await sayfa.getByRole("button", { name: "Yeni belge" }).first().click();
+      const yeni = sayfa.getByRole("dialog", { name: "Yeni" });
+      await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
+      await sayfa.keyboard.press("ArrowDown");
+      await sayfa.keyboard.press("Enter");
+      await yeni.getByLabel("Kısa talimat").fill("Kira bedelinin tespiti davasında kiracının itirazına cevap");
+      await yeni.getByRole("button", { name: "Taslağı başlat" }).click();
+      await sayfa.getByRole("tab", { name: "İçtihat" }).click();
+      await sayfa.getByRole("button", { name: "Emsal bul" }).click();
+      await sayfa.getByLabel("1. hukuki soru").waitFor();
+      await sayfa.getByRole("button", { name: "Ara ve puanla" }).click();
+      const kart = sayfa.locator("section.em-liste").first();
+      // the score is the sum of the rubric's parts, the side is named, the estimate is labelled
+      await kart.getByText("85", { exact: true }).waitFor();
+      bekle((await kart.getByText("Lehe", { exact: true }).count()) === 1, "lehe kapsülü");
+      bekle((await sayfa.getByText(/Puan Agent’ın tahminidir/).count()) === 1, "tahmin notu");
+      await kart.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5").click();
+      const karar = sayfa.getByRole("dialog", { name: "Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5" });
+      await karar.getByText("İlgili bölüm 1 / 1").waitFor();
+      await karar.getByRole("button", { name: "Dilekçeye ekle" }).click();
+      await karar.waitFor({ state: "detached" });
+      await sayfa.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5: “Kira bedelinin tespiti davasında kiracının itirazı yerindedir.”").first().waitFor();
+      bekle((await kart.getByText("Eklendi", { exact: true }).count()) === 1, "aday eklendi durumunda");
+      await sayfa.getByRole("button", { name: "Atıf kontrolü" }).click();
+      await sayfa.getByText("1 atıfın hepsi tutuyor.").waitFor();
+      await baglam.close();
+      return sorunlar;
+    },
+  },
 ];
 
 /**

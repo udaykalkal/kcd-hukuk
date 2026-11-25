@@ -5,7 +5,9 @@
 .em-soru .btn { justify-self: start; }
 .em-liste .lk-b { white-space: nowrap; }
 .em-liste .ls-sag { display: inline-flex; gap: var(--s-1); flex-shrink: 0; }
-.em-liste .ls-a { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* the panel is narrow: the künye wraps and the why-sentence keeps two lines instead of being cut */
+.em-liste .ls-t { white-space: normal; overflow: visible; text-overflow: clip; }
+.em-liste .ls-a { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .em-ileti { list-style: none; padding: var(--pad-row-y) var(--pad-row-x); }
 .em-ileti p { margin: 0; }
 .em-eylem { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }

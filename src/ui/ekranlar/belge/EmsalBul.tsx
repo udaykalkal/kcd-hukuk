@@ -96,7 +96,8 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok }: { plug: IctihatPl
 
   function araVePuanla() {
     const sorular = c.sorular.map((s) => ({ soru: s.soru.trim(), sozler: s.sozler.trim() })).filter((s) => s.soru && s.sozler);
-    yaz((x) => ({ ...x, sorular, sonuclar: sorular.map((soru) => ({ soru, asama: "araniyor", adaylar: [] })) }));
+    // the questions fold away while their candidates are shown; "Soruları düzenle" brings them back
+    yaz((x) => ({ ...x, asama: "sonuc", sorular, sonuclar: sorular.map((soru) => ({ soru, asama: "araniyor", adaylar: [] })) }));
     sorular.forEach((s, i) => void birSoru(s, i));
   }
 
@@ -105,8 +106,9 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok }: { plug: IctihatPl
   return (
     <div className="em">
       <div className="em-bas">
-        <button type="button" className="btn primary" disabled={calisiyor} onClick={() => void sorulariBul()}>{c.asama === "okunuyor" ? "Taslak okunuyor…" : "Emsal bul"}</button>
-        <span className="small muted">Agent taslaktaki hukuki soruları çıkarır; siz düzeltirsiniz.</span>
+        <button type="button" className={c.asama === "bos" || c.asama === "okunuyor" ? "btn primary" : "btn"} disabled={calisiyor} onClick={() => void sorulariBul()}>{c.asama === "okunuyor" ? "Taslak okunuyor…" : "Emsal bul"}</button>
+        {c.asama === "sonuc" ? <button type="button" className="btn" disabled={calisiyor} onClick={() => yaz((x) => ({ ...x, asama: "sorular" }))}>Soruları düzenle</button> : null}
+        {c.asama === "bos" || c.asama === "okunuyor" ? <span className="small muted">Agent taslaktaki hukuki soruları çıkarır; siz düzeltirsiniz.</span> : null}
       </div>
       {c.hata ? <p className="err" role="alert">{c.hata}</p> : null}
       {c.asama === "sorular" ? (
@@ -139,7 +141,7 @@ function SoruSonucu({ s, taslakId, onAc }: { s: EmsalSonucu; taslakId: string; o
   const [hepsi, setHepsi] = useState(false);
   const [eleme, setEleme] = useState<string | null>(null);
   const gorunen = hepsi ? gorunurAdaylar(s.adaylar, s.adaylar.length) : gorunurAdaylar(s.adaylar, ILK_GORUNEN);
-  const durum = s.asama === "araniyor" ? "Aranıyor…" : s.asama === "puanlaniyor" ? "Puanlanıyor…" : `${s.adaylar.length} aday`;
+  const durum = s.asama === "araniyor" ? "Aranıyor…" : s.asama === "puanlaniyor" ? "Puanlanıyor…" : s.adaylar.length ? `${s.adaylar.length} aday` : undefined;
   return (
     <ListeKarti baslik={s.soru.soru} bilgi={durum} sinif="em-liste">
       {s.hata ? <li className="em-ileti"><p className="err small" role="alert">{s.hata}</p></li> : null}
