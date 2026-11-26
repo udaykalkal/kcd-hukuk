@@ -7,7 +7,7 @@ import { depoKur } from "../oturum/komutlar";
 import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI } from "./ofisOnay";
 
 /**
- * Ayarlar › Yönetim › Toplu içe aktar: a file of checked figures and approvals is read, checked line by line against the
+ * Ayarlar › Ofis › Toplu içe aktar: a file of checked figures and approvals is read, checked line by line against the
  * program's own Resmî tablolar definitions and the calculator list, shown as a dry run, and only then written, through the
  * very commands a person uses by hand (no second path). Nothing is applied while any line is wrong.
  */

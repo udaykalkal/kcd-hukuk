@@ -5,7 +5,7 @@ import { useOturumOpsiyonel } from "../../kancalar";
 
 /**
  * The office-approval mark of a calculator or deadline family: the grey capsule "Ofis onayı bekliyor" while its id is not
- * approved in Ayarlar › Yönetim › Ofis onayları, and a quiet "Ofis onayladı · gün" once it is.
+ * approved in Ayarlar › Ofis › Ofis onayları, and a quiet "Ofis onayladı · gün" once it is.
  */
 export function OnayIsareti({ id, baslik }: { id: string; baslik?: string }) {
   const o = useOturumOpsiyonel();

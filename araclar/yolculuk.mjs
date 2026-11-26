@@ -19,6 +19,9 @@ const AXE_SAYFALARI = [
   ["#takvim", /Takvim/],
   ["#mali", /Mali/],
   ["#ayarlar", /Ayarlar/],
+  ["#ayarlar?g=ofis", /Ofis araçları/],
+  ["#ayarlar?g=asistan", /İçtihat/],
+  ["#ayarlar?g=veri", /Hakkında|Yenilikler/],
 ];
 
 /** Serves the one built file. Nothing else exists, so any other request is a failure. */
@@ -71,7 +74,7 @@ async function ayarlarBaglanti(sayfa) {
   for (let deneme = 1; ; deneme++) {
     await sayfa.goto(u.toString());
     try {
-      await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click({ timeout: deneme < 3 ? 4000 : 15000 });
+      await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click({ timeout: deneme < 3 ? 4000 : 15000 });
       return;
     } catch (e) {
       if (deneme >= 3) throw e;
@@ -174,7 +177,7 @@ const YOLCULUKLAR = [
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
       await sayfa.getByText("Çalışan:").waitFor();
       await sayfa.reload();
-      await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
+      await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click();
       await sayfa.getByRole("button", { name: "Bağlan", exact: true }).waitFor();
       bekle((await sayfa.getByText("Bu adreste büronun kayıtlarına ulaşılamıyor").count()) === 0, "büro hatırlanmalı");
       bekle((await sayfa.getByRole("textbox", { name: /dosya/i }).count()) === 0, "dosya sorulmamalı");

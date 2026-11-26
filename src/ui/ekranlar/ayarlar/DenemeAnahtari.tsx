@@ -2,7 +2,7 @@ import { DENEME_AYARI, denemeGosteriliyor } from "../../../oturum/deneme";
 import { Anahtar, Kart } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 
-/** Ayarlar › Yönetim: the one switch that shows the test records (docs/PLAN.md U1). Off by default; nothing is deleted either way. */
+/** Ayarlar: the one switch that shows the test records (docs/PLAN.md U1). Off by default; nothing is deleted either way. */
 export function DenemeAnahtariKarti() {
   const o = useOturum();
   const yonetici = useYonetici();

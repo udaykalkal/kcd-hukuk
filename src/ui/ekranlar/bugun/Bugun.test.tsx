@@ -365,7 +365,7 @@ describe("Bugün", () => {
       await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
     };
     await ac2(true);
-    expect(await screen.findByText(/veri bulgusu · Ayarlar › Bağlantı ve durum/)).toBeTruthy();
+    expect(await screen.findByText(/veri bulgusu · Ayarlar › Veri ve bakım/)).toBeTruthy();
     cleanup();
     await ac2(false);
     await act(async () => {

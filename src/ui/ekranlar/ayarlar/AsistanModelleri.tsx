@@ -50,7 +50,7 @@ export function AsistanModelleri({ gruplar }: { gruplar: readonly ModelGrubu[] }
   const alan = ALANLAR.find((a) => a.id === acik);
   return (
     <>
-      <ListeKarti baslik="Ofisin modelleri">
+      <ListeKarti baslik="Ofisin modelleri" etiket="Ofisin modelleri" yalnizYonetici>
         {ALANLAR.map((a) => (
           <ListeSatiri key={a.id} sinif="ay-model" ton="accent" baslik={a.ad} alt={secili(a.id).model ? modelAdi(undefined, secili(a.id).model) : "Seçilmedi"} sag={<span className="ay-yon" aria-hidden="true">›</span>} onClick={() => setAcik(a.id)} />
         ))}

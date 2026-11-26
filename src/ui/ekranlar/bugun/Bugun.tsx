@@ -284,7 +284,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           ) : null}
           {yonetici && h.veriBulgu > 0 ? (
             <div className="bg-not">
-              <a href="#ayarlar">{h.veriBulgu} veri bulgusu · Ayarlar › Bağlantı ve durum</a>
+              <a href="#ayarlar?g=veri">{h.veriBulgu} veri bulgusu · Ayarlar › Veri ve bakım</a>
             </div>
           ) : null}
         </div>

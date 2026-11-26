@@ -974,3 +974,9 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .yonetici-isareti { margin-inline-start: 8px; }
 .ayar-uyari { background: var(--warn-wash); border-radius: 8px; padding: 6px 10px; }
 .yedek-satir-sag { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+/* "Yenilikler" inside the Hakkında card, and the lists of the release notes */
+/* Ayarlar: the same gap between every card, and the "Yönetici" mark beside its card's title */
+.ayar .set-body > .lk + .lk{margin-top:0}
+.ayar .lk-t:has(+ .yonetici-isareti){flex:0 0 auto}
+.yenilik{margin-top:8px}
+.yenilik-liste{margin:4px 0 8px;padding-left:18px;list-style:disc}

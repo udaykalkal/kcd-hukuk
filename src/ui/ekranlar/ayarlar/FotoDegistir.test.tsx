@@ -63,8 +63,8 @@ describe("Ayarlar › Ben › Fotoğraf", () => {
   });
 });
 
-describe("Ayarlar › Büro ve ekip", () => {
-  const BURO = JSON.stringify({ tema: "acik", kilit: 15, sayfa: "buro", saglayici: "claude", giris: "agentsiz", kisi: "" });
+describe("Ayarlar › Ofis: the team's pictures", () => {
+  const BURO = JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ofis", saglayici: "claude", giris: "agentsiz", kisi: "" });
   it("a yönetici sees the person's picture in the team list and may put a photo back to the default", async () => {
     const y = await hazir(true);
     await y.oturum.komut("ekipFoto", { komutId: "f1", kisaAd: "AY", foto: FOTO });

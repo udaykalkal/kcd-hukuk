@@ -11,7 +11,7 @@ export const PALETLER: readonly { id: Palet; ad: string }[] = [
   { id: "zumrut", ad: "Zümrüt" },
   { id: "alacakaranlik", ad: "Alacakaranlık" },
 ];
-export type AyarSayfa = "ben" | "buro" | "asistan" | "takvim" | "veri" | "yonetim";
+export type AyarSayfa = "ben" | "ofis" | "asistan" | "veri";
 /** How this computer opens. `sor` shows the choice again. */
 export type Giris = "sor" | "agentsiz" | "anahtar" | "claude" | "deneme";
 export type Hat = "ofis" | "deneme";
@@ -55,11 +55,11 @@ const ANAHTAR = "kcd2:yz";
 const PROFILLER = "kcd2:profiller";
 
 const TEMALAR: readonly Tema[] = ["acik", "koyu", "sistem"];
-const SAYFALAR: readonly AyarSayfa[] = ["ben", "buro", "asistan", "takvim", "veri", "yonetim"];
+const SAYFALAR: readonly AyarSayfa[] = ["ben", "ofis", "asistan", "veri"];
 /** The page ids of the earlier Ayarlar, so a stored choice or an old address still opens the right group. */
-const ESKI_SAYFA: Readonly<Record<string, AyarSayfa>> = { baglanti: "veri" };
+const ESKI_SAYFA: Readonly<Record<string, AyarSayfa>> = { baglanti: "veri", yonetim: "veri", buro: "ofis", takvim: "ofis" };
 
-/** A group id as stored or written in an address, old ones included; null when it is none. */
+/** A page id as stored or written in an address, old ones included; null when it is none. */
 export function sayfaOku(deger: unknown): AyarSayfa | null {
   if (typeof deger !== "string") return null;
   return (SAYFALAR as readonly string[]).includes(deger) ? (deger as AyarSayfa) : (ESKI_SAYFA[deger] ?? null);

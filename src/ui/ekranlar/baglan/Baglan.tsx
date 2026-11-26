@@ -49,7 +49,7 @@ const DURUM = (m: Parameters<typeof baglantiDurumu>[0]) => baglantiDurumu(m);
  * The dry-connect report: what bound, how many rows, and the kinds and counts of problems. No cell values: the tabs
  * hold names and amounts, so this can be read aloud or sent to support as it is.
  */
-function KuruRapor({ r }: { r: Rapor }) {
+export function KuruRapor({ r, baslik = "Veri bulguları" }: { r: Rapor; /** The card's own title, when the window around it already says "Veri bulguları". */ baslik?: string }) {
   const [kopyalandi, setKopyalandi] = useState<null | boolean>(null);
   const sorunlu = r.tablolar.filter((t) => t.saltOkunur || t.hata || t.eksikAlanlar.length > 0 || t.bilinmeyenSutun > 0);
   async function kopyala() {
@@ -63,7 +63,7 @@ function KuruRapor({ r }: { r: Rapor }) {
   const fazla = Math.max(0, r.sorunTurleri.length - KART_SATIRI) + Math.max(0, sorunlu.length - KART_SATIRI);
   return (
     <Kart
-      baslik="Veri bulguları"
+      baslik={baslik}
       etiket="Kuru bağlantı raporu"
       aciklama="Okunurken bulunan sorunların türü ve sayısı. Hücre değeri içermez; olduğu gibi destek ekibine gönderilebilir."
       durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} tablo · ${r.toplam.satir} satır · ${r.toplam.sorun} bulgu`}

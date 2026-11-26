@@ -8,7 +8,8 @@ import { hucreleriOku, sayfalariOku, zipOku } from "../../../servis/xlsxOku.test
 import { OturumSaglayici } from "../../kancalar";
 import { GrupGovdesi } from "./GrupSayfalari";
 import { VARSAYILAN } from "./tercih";
-import { VeriDisaAktarKarti } from "./VeriDisaAktar";
+import { ListeKarti } from "../../ds";
+import { VeriDisaAktarSatiri } from "./VeriDisaAktar";
 
 const DOSYA = SAHTE_DOSYA.dosya ?? "";
 
@@ -29,8 +30,8 @@ async function hazir(yonetici: boolean): Promise<SahteOturum> {
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
   return t;
 }
-const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><VeriDisaAktarKarti /></OturumSaglayici>);
-const dugme = async () => await screen.findByRole("button", { name: /Dışa aktar…/ });
+const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><ListeKarti etiket="Araçlar"><VeriDisaAktarSatiri /></ListeKarti></OturumSaglayici>);
+const dugme = async () => await screen.findByRole("button", { name: /Verileri dışa aktar/ });
 
 /** Catches the file the page hands to the browser: its name and bytes. */
 function indirmeYakala(): { adlar: string[]; bloblar: Blob[] } {
@@ -49,26 +50,22 @@ const bayt = (b: Blob): Promise<Uint8Array> =>
   });
 
 describe("Verileri dışa aktar", () => {
-  it("is on the Veri page; a person who is not a yönetici sees it dimmed with the reason beside the button, and cannot open it", async () => {
+  it("is on the Veri ve bakım page for the yönetici only: a person who is not does not see it", async () => {
     const t = await hazir(false);
     render(
       <OturumSaglayici oturum={t.oturum}>
         <GrupGovdesi grup="veri" tercih={VARSAYILAN} anahtarVar={false} claude={false} onTercih={() => undefined} onAnahtar={() => undefined} />
       </OturumSaglayici>,
     );
-    const k = await screen.findByRole("region", { name: "Verileri dışa aktar" });
-    const d = within(k).getByRole("button", { name: /Dışa aktar…/ });
-    expect((d as HTMLButtonElement).disabled).toBe(true);
-    expect(within(k).getByText("Dışa aktarmayı yönetici yapar")).toBeTruthy();
-    fireEvent.click(d);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await screen.findByRole("region", { name: "Kayıtların durumu" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Verileri dışa aktar")).toBeNull();
   });
 
-  it("a yönetici sees it enabled and no reason; the window opens with the warning and the tick list in the lawyer's groups, all ticked", async () => {
+  it("a yönetici opens it from its row; the window opens with the warning and the tick list in the lawyer's groups, all ticked", async () => {
     const t = await hazir(true);
     kart(t);
-    await waitFor(() => expect((screen.getByRole("button", { name: /Dışa aktar…/ }) as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.queryByText("Dışa aktarmayı yönetici yapar")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(await dugme());
     const p = await screen.findByRole("dialog", { name: "Verileri dışa aktar" });
     expect(within(p).getByRole("note").textContent).toBe("Bu dosya müvekkil bilgileri içerir; güvenli saklayın, paylaşmayın.");

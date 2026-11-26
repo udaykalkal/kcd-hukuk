@@ -124,7 +124,7 @@ function GorevTemizlePenceresi({ onKapat }: { onKapat: () => void }) {
 }
 
 /**
- * İçe aktarılan görevleri düzenle (Ayarlar › Yönetim), the card: how many görev still carry the day in the title or the Drive tail, and the
+ * İçe aktarılan görevleri düzenle (Ayarlar › Veri ve bakım), the row: how many görev still carry the day in the title or the Drive tail, and the
  * button that opens the window. Only a yönetici sees it. Looking changes nothing; a title changes only in the window, after the lawyer ticked it.
  */
 export function GorevTemizleKarti() {

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
+import { ListeKarti } from "../../ds";
 import { DuzenPaneli } from "./Duzen";
 
 afterEach(cleanup);
@@ -15,9 +16,10 @@ async function ac(secim = true) {
   if (secim) await t.oturum.kisiSec("ayse@example.test", "gizli1");
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <DuzenPaneli />
+      <ListeKarti etiket="Araçlar"><DuzenPaneli /></ListeKarti>
     </OturumSaglayici>,
   );
+  fireEvent.click(screen.getByRole("button", { name: /Tablo düzeni/ }));
   return t;
 }
 
@@ -26,10 +28,10 @@ describe("Tablo düzeni panel", () => {
     const t = sahteOturum();
     render(
       <OturumSaglayici oturum={t.oturum}>
-        <DuzenPaneli />
+        <ListeKarti etiket="Araçlar"><DuzenPaneli /></ListeKarti>
       </OturumSaglayici>,
     );
-    expect(screen.queryByRole("region", { name: "Tablo düzeni" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tablo düzeni/ })).toBeNull();
   });
 
   it("shows the plan with counts and writes nothing", async () => {
@@ -37,7 +39,7 @@ describe("Tablo düzeni panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Tablo düzenini denetle" }));
     });
-    const durum = await screen.findByText(/adım yapılacak/);
+    const durum = (await screen.findAllByText(/adım yapılacak/))[0] as HTMLElement;
     expect(durum.textContent).toMatch(/\d+ adım yapılacak · \d+ yalnız kaydedilecek/);
     expect(t.sheets.yapiOku("dosyaListesiId0000001").meta["kcd-duzen"]).toBeUndefined();
   });
@@ -47,8 +49,7 @@ describe("Tablo düzeni panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Tablo düzenini denetle" }));
     });
-    // the files, the confirmation and the result are in the window
-    fireEvent.click(await screen.findByRole("button", { name: "Ayrıntı ve güncelleme" }));
+    // the files, the confirmation and the result are in the same window
     const kutu = await screen.findByLabelText(/Onaylamak için kısa adınızı yazın \(AY\)/);
     fireEvent.change(kutu, { target: { value: "SK" } });
     await act(async () => {
@@ -70,7 +71,6 @@ describe("Tablo düzeni panel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Tablo düzenini denetle" }));
     });
-    fireEvent.click(await screen.findByRole("button", { name: "Ayrıntı ve güncelleme" }));
     expect(await screen.findByText(/önce kimin çalıştığını seçin/)).toBeTruthy();
     expect(screen.queryByRole("form", { name: "Düzen onayı" })).toBeNull();
   });

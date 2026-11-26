@@ -9,7 +9,7 @@ import { YonetimSatiri } from "./YonetimSatiri";
 const KALEMLER = onayKalemleri();
 
 /**
- * Ayarlar › Yönetim › Ofis onayları: the office's checklist. One row per calculator and per deadline-rule family, grouped as in
+ * Ayarlar › Ofis › Ofis onayları: the office's checklist. One row per calculator and per deadline-rule family, grouped as in
  * Hesapla. The yönetici approves ("Onayla", after a question) or takes an approval back ("Geri al"); everyone reads. The approvals
  * are one office-wide setting (`ofisOnay`) and every change leaves a line in `ofisOnayGecmis`. A row that needs an official figure
  * cannot be approved until that figure is in Resmî tablolar.

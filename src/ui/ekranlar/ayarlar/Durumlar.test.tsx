@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isaretciSec } from "../../../oturum/isaretci";
+import { uykuYaz } from "../../../servis/ictihatUyku";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { Ayarlar } from "./Ayarlar";
@@ -13,20 +14,29 @@ const AN = new Date("2026-11-23T07:00:00Z");
 beforeEach(() => {
   localStorage.clear();
   location.hash = "#ayarlar";
+  uykuYaz("bilinmiyor");
 });
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-type Cevap = { status: number; govde: unknown };
-function ictihatCevabi(c: Cevap) {
-  vi.stubGlobal("fetch", async () => ({ status: c.status, json: async () => c.govde }));
+/** The relay's two İçtihat answers: the machine's state and the sources of the search. */
+let sorulanlar: string[] = [];
+function ictihatCevabi(c: { makine: string; durum?: { status: number; govde: unknown } }) {
+  sorulanlar = [];
+  vi.stubGlobal("fetch", async (u: string) => {
+    sorulanlar.push(u);
+    if (u.startsWith("/aktarici/ictihat/makine")) return { status: 200, json: async () => ({ durum: c.makine }) };
+    const d = u.endsWith("/durum") && c.durum ? c.durum : { status: 200, govde: {} };
+    return { status: d.status, json: async () => d.govde };
+  });
 }
 const KAYNAKLAR = { kaynaklar: [{ kaynak: "yargitay", ad: "Yargıtay", hazir: true, karar: 5, indirme_mb: 1, yil: "", is: { durum: "yok" } }, { kaynak: "aym_norm", ad: "Anayasa Mahkemesi", hazir: true, karar: 5, indirme_mb: 1, yil: "", is: { durum: "yok" } }, { kaynak: "ofis", ad: "Ofis kararları", hazir: true, karar: 1, indirme_mb: 0, yil: "", is: { durum: "yok" } }, { kaynak: "danistay", ad: "Danıştay", hazir: false, karar: 0, indirme_mb: 1, yil: "", is: { durum: "yok" } }] };
+const ACIK = { makine: "hazir", durum: { status: 200, govde: KAYNAKLAR } };
 
-async function ac(kimlik: boolean) {
-  const t = sahteOturum(kimlik ? { kimlik: "ayse@example.test" } : {});
+async function ac(kimlik: boolean, yonetici = true) {
+  const t = sahteOturum(kimlik ? { kimlik: "ayse@example.test", anahtarlar: { yonetici } } : {});
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
@@ -41,37 +51,61 @@ async function ac(kimlik: boolean) {
 }
 const git = (ad: RegExp) => fireEvent.click(within(screen.getByRole("navigation", { name: "Ayarlar sayfaları" })).getByRole("button", { name: ad }));
 
+const ictihat = async () => within(await screen.findByRole("region", { name: "İçtihat" }));
+
 describe("Ayarlar in a relay session: the status cards say what is true", () => {
-  it("Asistan ve anahtarlar: no 'Yapay zeka' card; İçtihat is 'Hazır' with the ready sources", async () => {
-    ictihatCevabi({ status: 200, govde: KAYNAKLAR });
+  it("Asistan ve İçtihat: the keys, the machine with its real state, and the yönetici's İçtihat tools", async () => {
+    ictihatCevabi(ACIK);
     await ac(true);
-    git(/Asistan ve anahtarlar/);
-    const ic = await screen.findByRole("region", { name: "İçtihat" });
-    await waitFor(() => expect(within(ic).getByText("Hazır")).toBeTruthy());
-    expect(within(ic).getByText("Yargıtay, Anayasa Mahkemesi")).toBeTruthy();
+    git(/Asistan ve İçtihat/);
+    const ic = await ictihat();
+    await waitFor(() => expect(ic.getByText("Hazır")).toBeTruthy());
+    expect(await ic.findByText("Yargıtay, Anayasa Mahkemesi")).toBeTruthy();
+    expect(ic.getByRole("button", { name: "Kapat" })).toBeTruthy();
+    const yonetim = within(await screen.findByRole("region", { name: "İçtihat yönetimi" }));
+    expect(yonetim.getAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toEqual(["İçtihat kaynakları", "İçtihat güncelleme", "İçtihat kararları"]);
+    expect(yonetim.getByText("Yönetici")).toBeTruthy();
+    const kartlar = Array.from(document.querySelectorAll(".set-body section")).filter((e) => !e.parentElement?.closest("section"));
+    expect(kartlar.length).toBeLessThanOrEqual(6);
+    expect(screen.getByRole("region", { name: "Anahtarlar" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yapay zeka" })).toBeNull();
-    expect(screen.queryByText("Arama servisi henüz yok.")).toBeNull();
-    expect(screen.queryByText("Bağlı değil")).toBeNull();
   });
 
-  it("İçtihat says 'Uyanıyor' while the server starts, and 'Ulaşılamıyor' when it cannot be reached", async () => {
-    ictihatCevabi({ status: 503, govde: { kod: "ictihat_uyuyor" } });
-    await ac(true);
-    git(/Asistan ve anahtarlar/);
-    const ic = await screen.findByRole("region", { name: "İçtihat" });
-    await waitFor(() => expect(within(ic).getByText("Uyanıyor")).toBeTruthy());
-    cleanup();
-    ictihatCevabi({ status: 500, govde: null });
-    await ac(true);
-    git(/Asistan ve anahtarlar/);
-    const ic2 = await screen.findByRole("region", { name: "İçtihat" });
-    await waitFor(() => expect(within(ic2).getByText("Ulaşılamıyor")).toBeTruthy());
+  it("a person who is not a yönetici sees the machine's state but no switch and no İçtihat tools", async () => {
+    ictihatCevabi(ACIK);
+    await ac(true, false);
+    git(/Asistan ve İçtihat/);
+    const ic = await ictihat();
+    await waitFor(() => expect(ic.getByText("Hazır")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 20));
+    expect(ic.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("region", { name: "İçtihat yönetimi" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Ofisin modelleri" })).toBeNull();
+    expect(document.querySelector(".yonetici-isareti")).toBeNull();
   });
 
-  it("Takvim ve Drive: Drive is 'Bağlı', the Takvim card shows its real state, and there is no E-posta card", async () => {
-    ictihatCevabi({ status: 200, govde: KAYNAKLAR });
+  it("a switched-off machine says 'Kapalı' with Aç, never 'Uyanıyor', and the search is not asked", async () => {
+    ictihatCevabi({ makine: "kapali" });
     await ac(true);
-    git(/Takvim ve Drive/);
+    git(/Asistan ve İçtihat/);
+    const ic = await ictihat();
+    await waitFor(() => expect(ic.getByText("Kapalı")).toBeTruthy());
+    expect(ic.getByRole("button", { name: "Aç" })).toBeTruthy();
+    expect(screen.queryByText("Uyanıyor")).toBeNull();
+  });
+
+  it("a machine that is on while the search cannot be reached says 'Ulaşılamıyor'", async () => {
+    ictihatCevabi({ makine: "hazir", durum: { status: 500, govde: null } });
+    await ac(true);
+    git(/Asistan ve İçtihat/);
+    const ic = await ictihat();
+    expect(await ic.findByText("Aramaya ulaşılamıyor.")).toBeTruthy();
+  });
+
+  it("Ofis: Drive is 'Bağlı', the Takvim card shows its real state, and there is no E-posta card", async () => {
+    ictihatCevabi(ACIK);
+    await ac(true);
+    git(/Ofis/);
     const drive = screen.getByRole("region", { name: "Drive" });
     expect(within(drive).getByText("Bağlı")).toBeTruthy();
     expect(within(drive).getByText("Yazılır")).toBeTruthy();
@@ -85,10 +119,10 @@ describe("Ayarlar in a relay session: the status cards say what is true", () => 
 describe("Ayarlar outside a relay session keeps the old cards", () => {
   it("shows Yapay zeka and İçtihat as before, with no E-posta", async () => {
     await ac(false);
-    git(/Asistan ve anahtarlar/);
+    git(/Asistan ve İçtihat/);
     expect(screen.getByRole("region", { name: "Yapay zeka" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "İçtihat" })).toBeTruthy();
-    git(/Takvim ve Drive/);
+    git(/Ofis/);
     expect(screen.queryByRole("region", { name: "E-posta" })).toBeNull();
   });
 });

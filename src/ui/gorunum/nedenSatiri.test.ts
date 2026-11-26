@@ -23,7 +23,7 @@ const OKUMA_DURUMU = new Set([
 ]);
 /** The same page already says it in words, or the tip only explains what the button does. */
 const BASKA_YERDE_SOYLENIR = new Set([
-  "app/Giris.tsx", "ekranlar/ayarlar/Ben.tsx", "ekranlar/mali/MaliSayfa.tsx", "ekranlar/belge/BelgeOnizleme.tsx",
+  "app/Giris.tsx", "ekranlar/ayarlar/Zeka.tsx", "ekranlar/mali/MaliSayfa.tsx", "ekranlar/belge/BelgeOnizleme.tsx",
   "ekranlar/ortak/OtomatikListe.tsx", "ekranlar/asistan/AsistanKonusma.tsx", "ekranlar/belge/BelgeParagraf.tsx",
   "ekranlar/belge/KagitEditor.tsx",
 ]);

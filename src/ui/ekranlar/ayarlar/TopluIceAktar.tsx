@@ -20,7 +20,7 @@ const SUTUNLAR: readonly TabloSutun<Satir>[] = [
 ];
 
 /**
- * Ayarlar › Yönetim › Toplu içe aktar: paste or choose the file of checked figures and approvals, read the dry run (Yeni,
+ * Ayarlar › Ofis › Toplu içe aktar: paste or choose the file of checked figures and approvals, read the dry run (Yeni,
  * Değişecek, Aynı, Hata), then "Uygula". Only a yönetici opens it. Nothing is written while one line is wrong.
  */
 export function TopluIceAktar() {
@@ -33,7 +33,7 @@ export function TopluIceAktar() {
   const [sonuc, setSonuc] = useState<UygulaSonucu | null>(null);
   const dosya = useRef<HTMLInputElement>(null);
   const onizleme = useMemo(() => (gosterildi ? onizle(metin, o.magaza, new Date()) : null), [gosterildi, metin, o.magaza]);
-  if (!o.magaza) return null;
+  if (!o.magaza || !yonetici) return null;
 
   async function dosyaSecildi(f: File | undefined): Promise<void> {
     if (!f) return;
@@ -66,8 +66,8 @@ export function TopluIceAktar() {
     <YonetimSatiri
       baslik="Toplu içe aktar"
       ipucu="Kontrol edilmiş rakamları ve onayları bir dosyadan tek seferde yazın; önce ne olacağını görürsünüz."
-      durum={yonetici ? "Rakam ve onay dosyası" : "Yönetici yapar"}
-      acik={acik && yonetici}
+      durum="Rakam ve onay dosyası · yalnız yönetici"
+      acik={acik}
       onAc={() => setAcik(true)}
     >
       <Pencere baslik="Toplu içe aktar" altBaslik="Rakamlar ve onaylar" boyut="XL" disKapatir={false} onKapat={() => setAcik(false)} alt={alt} sinif="tia-pencere">

@@ -52,7 +52,7 @@ function VeritabaniSekmesi({ d }: { d: AktarimDurumu }) {
             {d.engel ? <p role="alert" className="small bad">{d.engel}</p> : null}
             {onayBekliyor ? (
               <div role="group" aria-label="Yazmayı onayla">
-                <p className="small">{sayilar.toplam} kayıt deneme veritabanına yazılacak. Tablolardaki hiçbir şey değişmez; aynı kayıt tekrar yazılırsa üstüne yazılır.</p>
+                <p className="small">{sayilar.toplam} kayıt deneme veritabanına yazılacak. Kayıtlarınız değişmez; aynı kayıt tekrar yazılırsa üstüne yazılır.</p>
                 <div className="btn-row">
                   <button type="button" className="btn primary" onClick={() => void d.yaz()}>Evet, yaz</button>
                   <button type="button" className="btn ghost" onClick={() => d.setOnayBekliyor(false)}>Vazgeç</button>
@@ -85,7 +85,7 @@ function VeritabaniSekmesi({ d }: { d: AktarimDurumu }) {
 }
 
 /**
- * "Veritabanına aktarım (deneme)": the day and the preview at the top, then one tab each for the totals, the corrections,
+ * "İçe aktarım raporu": the day and the preview at the top, then one tab each for the totals, the corrections,
  * the questions, the matches that wait for a yes, the short lists, the rest of the findings and the database itself.
  */
 export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: () => void }) {
@@ -107,13 +107,13 @@ export function AktarimPenceresi({ d, onKapat }: { d: AktarimDurumu; onKapat: ()
   const secili = onizleme || sekme === "veritabani" ? sekme : "veritabani";
   return (
     <Pencere
-      baslik="Veritabanına aktarım (deneme)"
+      baslik="İçe aktarım raporu"
       boyut="L"
       onKapat={onKapat}
       alt={onizleme ? <button type="button" className="btn" onClick={d.raporuIndir}>Raporu indir</button> : undefined}
     >
       <div className="ayar-pencere">
-        <p className="small muted">Tablolardaki kayıtlar yazım kurallarından geçirilip veritabanının biçimine çevrilir. Önizleme hiçbir şey yazmaz; yazma yalnız deneme veritabanına gider ve tablolarda hiçbir şey değişmez.</p>
+        <p className="small muted">Kayıtlar yazım kurallarına göre incelenir. Önizleme hiçbir şey yazmaz; yazma yalnız deneme veritabanına gider, kayıtların kendisi değişmez.</p>
         <div className="ayar-gun">
           <div>
             <label className="small" htmlFor={`${kimlik}-gun`}>Devir günü</label>

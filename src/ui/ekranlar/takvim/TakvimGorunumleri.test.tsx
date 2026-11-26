@@ -549,7 +549,7 @@ describe("Takvim: the ⋯ menu and the list", () => {
     expect(screen.queryByRole("menuitem")).toBeNull();
     fireEvent.click(arac().getByRole("button", { name: "Diğer işlemler" }));
     const madde = await screen.findByRole("menuitem", { name: "Eski duruşma listesini içe al" });
-    expect(madde.getAttribute("href")).toBe("#ayarlar?g=yonetim");
+    expect(madde.getAttribute("href")).toBe("#ayarlar?g=veri");
   });
 
   it("a list row reads 'day hour · court · dosya', never a record number", async () => {

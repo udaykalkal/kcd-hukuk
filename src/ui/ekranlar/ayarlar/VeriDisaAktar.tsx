@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Anahtar, Dugme, Kart, NedenSatiri, Pencere, TarihAlani } from "../../ds";
+import { Anahtar, Dugme, Pencere, TarihAlani } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
+import { YonetimSatiri } from "./YonetimSatiri";
 import { BOS_SECIM, BUYUK_DOSYA_SATIRI, GRUPLAR, UYARI_METNI, dosyaYap, grubuIsaretle, grupDurumu, secilenToplam, tabloListesi, temizBaslangicOku, type TabloBilgi } from "../../../servis/veriDisaAktar";
 
 const sayi = (n: number): string => n.toLocaleString("tr-TR");
@@ -189,27 +190,23 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
 }
 
 /**
- * Ayarlar › Veri › "Verileri dışa aktar": the card and its window. Only a yönetici opens it; everyone else sees the card dimmed
- * with the reason beside the button. The window reads the session's tables (never writes to them) and hands over one Excel file.
+ * "Verileri dışa aktar", a row of Ayarlar › Veri ve bakım (yönetici only). The window reads the session's tables (never
+ * writes to them) and hands over one Excel file.
  */
-export function VeriDisaAktarKarti() {
+export function VeriDisaAktarSatiri() {
   const o = useOturum();
   const yonetici = useYonetici();
   const [acik, setAcik] = useState(false);
-  if (!o.magaza) return null;
+  if (!o.magaza || !yonetici) return null;
   return (
-    <>
-      <Kart
-        baslik="Verileri dışa aktar"
-        aciklama="Ofisin bütün tablolarını ya da seçtiklerinizi tek bir Excel dosyası olarak indirin: her tablo ayrı bir sayfa, sütun başlıkları okunur, kimlikler adlarıyla birlikte."
-        dugmeler={
-          <>
-            <Dugme disabled={!yonetici} onClick={() => setAcik(true)} ikon="disaAktar">Dışa aktar…</Dugme>
-            <NedenSatiri neden={yonetici ? undefined : "Dışa aktarmayı yönetici yapar"} />
-          </>
-        }
-      />
-      {acik && yonetici ? <DisaAktarPenceresi onKapat={() => setAcik(false)} /> : null}
-    </>
+    <YonetimSatiri
+      baslik="Verileri dışa aktar"
+      ipucu="Ofisin bütün tablolarını ya da seçtiklerinizi tek bir Excel dosyası olarak indirin."
+      durum="Excel dosyası olarak indir"
+      acik={acik}
+      onAc={() => setAcik(true)}
+    >
+      <DisaAktarPenceresi onKapat={() => setAcik(false)} />
+    </YonetimSatiri>
   );
 }

@@ -7,8 +7,8 @@ import { useAktarim } from "./useAktarim";
 const SON_YAZMA: Record<string, string> = { bitti: "tamamlandı", durduruldu: "durduruldu", gunluk_sinir: "günlük sınıra takıldı", sigmiyor: "yazılmadı (günlük hak yetmiyor)", hata: "hata ile durdu" };
 
 /**
- * Veritabanına aktarım (deneme), the card: the last preview and the last write in one line and the button that opens the
- * window (docs/VERITABANI.md §8). Only the yönetici sees it. The preview reads only; the write changes nothing in the tables.
+ * İçe aktarım raporu, a row of Ayarlar › Veri ve bakım: the last preview and the last trial write in one line; the row opens
+ * the window (docs/VERITABANI.md §8). Only the yönetici sees it. The preview reads only; the write changes no record.
  */
 export function VeritabaniAktarimPaneli() {
   const d = useAktarim();
@@ -20,8 +20,8 @@ export function VeritabaniAktarimPaneli() {
 
   return (
     <YonetimSatiri
-      baslik="Veritabanına aktarım"
-      ipucu="Tablolardaki kayıtlar veritabanının biçimine çevrilir ve deneme veritabanına yazılır; tablolarda hiçbir şey değişmez."
+      baslik="İçe aktarım raporu"
+      ipucu="Kayıtların yazım kurallarına göre incelenmesi: sayılar, düzeltilenler ve eşleşmeyenler. Kayıtların kendisi değişmez."
       durum={`${onizleme} · ${yazma}`}
       acik={acik}
       onAc={() => setAcik(true)}

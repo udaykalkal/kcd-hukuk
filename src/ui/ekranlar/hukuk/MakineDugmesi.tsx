@@ -30,7 +30,7 @@ export function useMakineYoklama(getir: Parameters<typeof makineOku>[0] = SAYFA_
 }
 
 /** The one switch of the İçtihat screen: the state (dot and words) and one button, Aç or Kapat. Nothing else starts or stops the machine. */
-export function MakineDugmesi({ getir = SAYFA_GETIR }: { getir?: Parameters<typeof makineOku>[0] }) {
+export function MakineDugmesi({ getir = SAYFA_GETIR, yalnizDurum = false }: { getir?: Parameters<typeof makineOku>[0]; /** The state without the switch, for a person who may not press it. */ yalnizDurum?: boolean }) {
   const durum = useSyncExternalStore(uykuDinle, uykuOku, uykuOku);
   const [soruyor, setSoruyor] = useState(false);
   const [isliyor, setIsliyor] = useState(false);
@@ -47,7 +47,7 @@ export function MakineDugmesi({ getir = SAYFA_GETIR }: { getir?: Parameters<type
         <Kapsul ton={m.ton}><span className="dot mk-nokta" aria-hidden="true" />{m.yazi}</Kapsul>
         {durum === "hazir" || durum === "baslatiliyor" || durum === "isiniyor" ? <span className="small muted mk-not">Açık kaldığı sürece ücretlendirilir.</span> : null}
       </span>
-      {dugme ? (
+      {yalnizDurum ? null : dugme ? (
         <button type="button" className={durum === "kapali" ? "btn primary sm" : "btn ghost sm"} disabled={isliyor} onClick={() => (durum === "kapali" ? void basildi(makineAc) : setSoruyor(true))}>{dugme}</button>
       ) : (
         <button type="button" className="btn ghost sm" disabled>{durum === "bilinmiyor" ? "Aç" : "Bekleyin"}</button>

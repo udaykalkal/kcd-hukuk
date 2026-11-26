@@ -192,7 +192,7 @@ function Sonuc({ s }: { s: YazimKosuSonucu }) {
           {s.atlanan ? <RakamKutusu ad="zaten düzgündü" deger={s.atlanan} /> : null}
           {s.hatalar.length ? <RakamKutusu ad="kayıt yazılamadı" deger={s.hatalar.length} ton="bad" /> : null}
         </RakamKarti>
-        {s.beklemede ? <p className="small">İstek sınırı nedeniyle bir yazım bekleme listesinde; Ayarlar › Veri bölümünden izleyebilirsiniz. Düzeltme burada durdu.</p> : null}
+        {s.beklemede ? <p className="small">İstek sınırı nedeniyle bir yazım bekleme listesinde; Ayarlar › Veri ve bakım bölümünden izleyebilirsiniz. Düzeltme burada durdu.</p> : null}
         {s.hatalar.length > 0 ? <Tablo ad="yazim-hatalar" etiket="Yazılamayan kayıtlar" sutunlar={sutunlar} satirlar={s.hatalar} anahtar={(h) => `${h.tur}|${h.kayitNo}`} /> : null}
       </div>
     </section>

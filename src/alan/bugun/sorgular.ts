@@ -234,7 +234,7 @@ export type { Kart } from "./kartlar";
 
 /**
  * What the clean start date took out of the counters: the missing-information items of records dated before it (or with
- * no date). They are still there, only not nagged about; this is the list "Eski kayıtlar" in Ayarlar › Veri opens.
+ * no date). They are still there, only not nagged about; this is the list "Eski kayıtlar" in Ayarlar › Veri ve bakım opens.
  */
 export function eskiKayitlar(v: BugunVeri, p: Parametre): KutuOgesi[] {
   if (p.baslangic === undefined) return [];

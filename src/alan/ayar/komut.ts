@@ -288,7 +288,7 @@ export function uslupOrnegiEkle(ctx: Baglam, g: { komutId: string; tur: string; 
 }
 
 /**
- * "Dışa aktarıldı": the one activity line of the Excel export (Ayarlar › Veri). It changes no data: the plan has no step of
+ * "Dışa aktarıldı": the one activity line of the Excel export (Ayarlar › Veri ve bakım). It changes no data: the plan has no step of
  * its own, the runner adds the line. The text names how many tables and rows left, never a name or an amount.
  */
 export function disaAktarildi(ctx: Baglam, g: { komutId: string; tablo: number; satir: number }): KomutSonuc {
@@ -297,7 +297,7 @@ export function disaAktarildi(ctx: Baglam, g: { komutId: string; tablo: number; 
 }
 
 /**
- * "Toplu içe aktarıldı": the one activity line of the bulk import (Ayarlar › Yönetim › Toplu içe aktar). It changes no data: the
+ * "Toplu içe aktarıldı": the one activity line of the bulk import (Ayarlar › Ofis › Toplu içe aktar). It changes no data: the
  * figures and approvals were written by their own commands; the runner adds the line with the two counts.
  */
 export function topluIceAktarildi(ctx: Baglam, g: { komutId: string; rakam: number; onay: number }): KomutSonuc {

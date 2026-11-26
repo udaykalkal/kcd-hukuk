@@ -43,7 +43,7 @@ async function main() {
     cikti("Sayfa boyutu", sayfaMetni.length, "bayt");
     await sayfa.getByRole("button", { name: "Büroyu aç" }).click();
     await sayfa.goto(`${adres}?sahte=vitrin,buyuk#ayarlar`);
-    await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
+    await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click();
     await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
     await sayfa.getByText("Kayıtlara bağlı.").waitFor();
     await sayfa.getByLabel("E-posta").fill("ayse@example.test");

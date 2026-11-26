@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -20,8 +20,21 @@ const HUKUK = ["Süre hesabı", UYAP, "Hesapla", "İçtihat", "Emsal", "Resmî t
 
 const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": KAYIT_IKONU.sure, [UYAP]: KAYIT_IKONU.tebligat, Hesapla: "hesap", İçtihat: "ictihat", Emsal: KAYIT_IKONU.mahkeme, "Resmî tablolar": "table", Gündem: "gundem" };
 
+/** The tab an address names, `#hukuk?s=resmi` (the link to Resmî tablolar in Ayarlar › Ofis); null when it names none. */
+function adrestekiSekme(hash: string): (typeof HUKUK)[number] | null {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("s") === "resmi" ? "Resmî tablolar" : null;
+}
+
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
-  const [sekme, setSekme] = useState<(typeof HUKUK)[number]>("Süre hesabı");
+  const [sekme, setSekme] = useState<(typeof HUKUK)[number]>(() => adrestekiSekme(location.hash) ?? "Süre hesabı");
+  useEffect(() => {
+    const dinle = () => {
+      const s = adrestekiSekme(location.hash);
+      if (s) setSekme(s);
+    };
+    window.addEventListener("hashchange", dinle);
+    return () => window.removeEventListener("hashchange", dinle);
+  }, []);
   const o = useOturum();
   const [yerel, setTablo] = useState<ResmiGirdi>({});
   // connected: the tables are the office's, kept in the connection file; not connected: the typed values stay on this page

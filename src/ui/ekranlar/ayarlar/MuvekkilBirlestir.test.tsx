@@ -17,7 +17,7 @@ const SIMDI = new Date("2026-11-23T07:00:00Z");
 
 beforeEach(() => {
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
-  history.replaceState(null, "", "#ayarlar?g=yonetim");
+  history.replaceState(null, "", "#ayarlar?g=veri");
 });
 afterEach(() => {
   cleanup();

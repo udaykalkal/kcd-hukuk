@@ -4,7 +4,7 @@ import type { IctihatPlug, KaynakDurumu } from "../../../servis/ictihat";
 
 const gb = (mb: number): string => (mb >= 1000 ? `${(mb / 1000).toFixed(1).replace(".", ",")} GB` : `${mb} MB`);
 
-/** Which sources the office's case-law search holds: download and remove. Opened from Ayarlar › Yönetim, never from the İçtihat page. */
+/** Which sources the office's case-law search holds: download and remove. Opened from Ayarlar › Asistan ve İçtihat, never from the İçtihat page. */
 export function KaynakYonetimi({ plug, kaynaklar, yenile, ofis = false }: { plug: IctihatPlug; kaynaklar: KaynakDurumu[]; yenile: () => void; ofis?: boolean }) {
   const [not, setNot] = useState("");
   const islem = async (is: () => ReturnType<IctihatPlug["indir"]>) => {

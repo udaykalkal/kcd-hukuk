@@ -8,7 +8,7 @@ import { KararDuzelt } from "../hukuk/KararDuzelt";
 import { YonetimSatiri } from "./YonetimSatiri";
 
 /**
- * Ayarlar › Yönetim › "İçtihat kararları": the yönetici finds a decision (by esas / karar no or künye) and corrects it
+ * Ayarlar › Asistan ve İçtihat › "İçtihat kararları": the yönetici finds a decision (by esas / karar no or künye) and corrects it
  * ("Düzelt") or takes it out of the search ("Aramadan çıkar"). Nothing is deleted: the old record stays. The İçtihat page
  * itself keeps only the reading actions.
  */

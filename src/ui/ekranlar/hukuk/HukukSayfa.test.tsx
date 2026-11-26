@@ -37,6 +37,22 @@ describe("Hukuk › tabs", () => {
   });
 });
 
+describe("Hukuk › an address that names a tab", () => {
+  it("#hukuk?s=resmi (the link in Ayarlar › Ofis) opens Resmî tablolar", async () => {
+    location.hash = "#hukuk?s=resmi";
+    ac(sahteOturum());
+    expect((await screen.findByRole("tab", { name: "Resmî tablolar" })).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("an address that arrives while the page is open changes the tab too", async () => {
+    ac(sahteOturum());
+    await screen.findByRole("tab", { name: "Süre hesabı" });
+    location.hash = "#hukuk?s=resmi";
+    fireEvent(window, new HashChangeEvent("hashchange"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Resmî tablolar" }).getAttribute("aria-selected")).toBe("true"));
+  });
+});
+
 describe("Hukuk › Hesapla", () => {
   it("is an index by field of law: built calculators are rows of a list card, the rest one quiet Yakında card", async () => {
     ac(sahteOturum());

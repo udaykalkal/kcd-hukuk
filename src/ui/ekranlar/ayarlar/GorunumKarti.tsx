@@ -1,0 +1,29 @@
+import { Kapsul, Kart } from "../../ds";
+import { PALETLER, type Tercih } from "./tercih";
+
+/** "Görünüm" (Ayarlar › Ben): the colour family of the app. */
+export function GorunumKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
+  return (
+    <Kart baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Dördü yalnızca Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir.">
+      <div className="palet-sec" role="group" aria-label="Görünüm">
+        {PALETLER.map((p) => (
+          <button key={p.id} type="button" data-palet={p.id} aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
+            <span className="palet-onizle" aria-hidden="true">
+              <span className="rayi" />
+              <span className="cizgiler"><span /><span /><span /></span>
+            </span>
+            <span className="palet-ad">
+              <span className="ad">{p.ad}</span>
+              {tercih.palet === p.id ? <Kapsul ton="accent">Seçili</Kapsul> : null}
+            </span>
+            <span className="noktalar" aria-hidden="true">
+              {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
+                <span key={t} className="nokta" style={{ background: `var(--ton-${t}-fill)` }} />
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+    </Kart>
+  );
+}

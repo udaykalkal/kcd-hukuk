@@ -14,7 +14,7 @@ import { VeritabaniAktarimPaneli } from "./VeritabaniAktarim";
 afterEach(cleanup);
 
 const DAVALAR = "DAVALAR"; // katman: baslik-degil
-const PENCERE = "Veritabanına aktarım (deneme)";
+const PENCERE = "İçe aktarım raporu";
 
 /** Dosyalar with capital letters and a name that may be two people, so the report has lines to show. */
 const kirli: Satir[] = [
@@ -43,8 +43,8 @@ const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonet
     await k.o.baglan();
   }
   ac(k.o);
-  await screen.findByRole("button", { name: /Veritabanına aktarım/ });
-  fireEvent.click(screen.getByRole("button", { name: /Veritabanına aktarım/ }));
+  await screen.findByRole("button", { name: /İçe aktarım raporu/ });
+  fireEvent.click(screen.getByRole("button", { name: /İçe aktarım raporu/ }));
   await screen.findByRole("dialog", { name: PENCERE });
   return { ...k, kapi: kapi as SahteDbKapisi };
 };
@@ -66,13 +66,13 @@ const yaz = () => {
 describe("Veritabanına aktarım: who sees it", () => {
   it("is not there before the tables are read", () => {
     ac(sahteOturum({ anahtarlar: { yonetici: true } }).oturum);
-    expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /İçe aktarım raporu/ })).toBeNull();
   });
 
   it("a person who is not a yönetici does not see it", async () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: false });
     ac(k.o);
-    await waitFor(() => expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /İçe aktarım raporu/ })).toBeNull());
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
   });
 
@@ -80,13 +80,13 @@ describe("Veritabanına aktarım: who sees it", () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte() });
     ac(k.o);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /İçe aktarım raporu/ })).toBeNull();
   });
 
   it("a yönetici sees a row with one line and the whole row is the button; the window holds a labelled date, today by default", async () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true });
     ac(k.o);
-    const kart = await screen.findByRole("button", { name: /Veritabanına aktarım/ });
+    const kart = await screen.findByRole("button", { name: /İçe aktarım raporu/ });
     expect(kart.textContent).toContain("Henüz önizlenmedi");
     expect(kart.textContent).toContain("Henüz yazılmadı");
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
@@ -290,7 +290,7 @@ describe("Veritabanına aktarım: preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText(/Son önizleme: \d+ kayıt/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Veritabanına aktarım/ }));
+    fireEvent.click(screen.getByRole("button", { name: /İçe aktarım raporu/ }));
     expect(await screen.findByText(/Önizleme hazır: \d+ kayıt/)).toBeTruthy();
     expect(screen.getByRole("tab", { name: /^Düzeltmeler/ }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();
@@ -329,7 +329,7 @@ describe("Veritabanına aktarım: write", () => {
     yazSekmesi();
     fireEvent.click(screen.getByRole("button", { name: "Deneme veritabanına yaz" }));
     const onay = within(screen.getByRole("group", { name: "Yazmayı onayla" }));
-    expect(onay.getByText(/\d+ kayıt deneme veritabanına yazılacak\. Tablolardaki hiçbir şey değişmez/)).toBeTruthy();
+    expect(onay.getByText(/\d+ kayıt deneme veritabanına yazılacak\. Kayıtlarınız değişmez/)).toBeTruthy();
     expect(kapi?.istekler).toEqual([]);
     fireEvent.click(onay.getByRole("button", { name: "Vazgeç" }));
     expect(screen.queryByRole("group", { name: "Yazmayı onayla" })).toBeNull();

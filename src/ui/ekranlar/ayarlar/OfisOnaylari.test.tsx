@@ -9,7 +9,7 @@ import { OnayIsareti } from "../hukuk/OnayIsareti";
 import { OfisOnaylari } from "./OfisOnaylari";
 
 beforeEach(() => {
-  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "yonetim", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ofis", saglayici: "claude", giris: "agentsiz", kisi: "" }));
 });
 afterEach(() => {
   cleanup();
@@ -26,7 +26,7 @@ async function hazir(yonetici: boolean): Promise<SahteOturum> {
 const ekran = (t: SahteOturum) =>
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <ListeKarti etiket="Yönetim araçları"><OfisOnaylari /></ListeKarti>
+      <ListeKarti etiket="Ofis araçları"><OfisOnaylari /></ListeKarti>
       <OnayIsareti id="ihbar" />
     </OturumSaglayici>,
   );

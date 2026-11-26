@@ -6,7 +6,7 @@ import { SablonKlasoruPenceresi } from "../belge/SablonKlasoruPenceresi";
 import { useOfisSablonlari } from "../belge/ofisSablonlari";
 
 /**
- * "Şablon klasörü" in Ayarlar › Takvim ve Drive: everyone sees which Drive folder the office's templates live in; only the
+ * "Şablon klasörü" in Ayarlar › Ofis: everyone sees which Drive folder the office's templates live in; only the
  * yönetici chooses, changes or forgets it. One folder for the whole office. Forgetting only drops the mapping: nothing in Drive is touched.
  */
 export function SablonKlasoruKarti() {

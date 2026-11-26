@@ -241,7 +241,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
       {(kapat) => (
         <>
           {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar büro kayıtlarından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
-          {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=yonetim" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
+          {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=veri" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
         </>
       )}
     </AcilirMenu>

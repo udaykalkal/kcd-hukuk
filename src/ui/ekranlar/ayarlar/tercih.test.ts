@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { PALETLER, anahtarGecerli, apiEkle, profilGiris, saglayiciAdi, sayfaOku, tercihOkuMetin } from "./tercih";
 
 describe("sayfaOku", () => {
-  it("knows the six groups and the old Bağlantı ve durum id", () => {
-    for (const g of ["ben", "buro", "asistan", "takvim", "veri", "yonetim"]) expect(sayfaOku(g)).toBe(g);
+  it("knows the four pages and reads every earlier page id as the page that holds its cards now", () => {
+    for (const g of ["ben", "ofis", "asistan", "veri"]) expect(sayfaOku(g)).toBe(g);
     expect(sayfaOku("baglanti")).toBe("veri");
+    expect(sayfaOku("yonetim")).toBe("veri");
+    expect(sayfaOku("buro")).toBe("ofis");
+    expect(sayfaOku("takvim")).toBe("ofis");
+    expect(tercihOkuMetin('{"sayfa":"takvim"}').sayfa).toBe("ofis");
     expect(sayfaOku("yok")).toBeNull();
     expect(tercihOkuMetin('{"sayfa":"baglanti"}').sayfa).toBe("veri");
   });

@@ -131,6 +131,7 @@ export function Anahtarlar() {
       <ListeKarti
         sinif="an-karti"
         baslik="Anahtarlar"
+        etiket="Anahtarlar"
         bilgi={
           <>
             <button type="button" className="btn sm" onClick={() => ac("kendi")}>Anahtar ekle</button>

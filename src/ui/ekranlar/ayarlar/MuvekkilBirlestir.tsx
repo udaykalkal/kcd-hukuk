@@ -6,7 +6,7 @@ import { BirlestirPenceresi } from "./BirlestirPenceresi";
 import { YonetimSatiri } from "./YonetimSatiri";
 
 /**
- * Müvekkil birleştir (Ayarlar › Yönetim), the card: how many pairs look like one client written twice, and the button that opens
+ * Müvekkil birleştir (Ayarlar › Veri ve bakım), the row: how many pairs look like one client written twice, and the button that opens
  * the window. Only a yönetici sees it. Looking changes nothing; a pair is merged only in the window, after the lawyer chose.
  */
 export function MuvekkilBirlestirKarti() {

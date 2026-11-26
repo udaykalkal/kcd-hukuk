@@ -8,7 +8,7 @@ import { OturumSaglayici } from "../../kancalar";
 import { TopluIceAktar } from "./TopluIceAktar";
 
 beforeEach(() => {
-  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "yonetim", saglayici: "claude", giris: "agentsiz", kisi: "" }));
+  localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ofis", saglayici: "claude", giris: "agentsiz", kisi: "" }));
 });
 afterEach(() => {
   cleanup();
@@ -25,7 +25,7 @@ async function hazir(yonetici: boolean): Promise<SahteOturum> {
 const ekran = (t: SahteOturum) =>
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <ListeKarti etiket="Yönetim araçları"><TopluIceAktar /></ListeKarti>
+      <ListeKarti etiket="Ofis araçları"><TopluIceAktar /></ListeKarti>
     </OturumSaglayici>,
   );
 const ayar = (t: SahteOturum, anahtar: string): unknown => {
@@ -42,7 +42,7 @@ async function ac(t: SahteOturum): Promise<HTMLElement> {
 }
 const yaz = (p: HTMLElement, metin: string) => fireEvent.change(within(p).getByLabelText("Dosyanın içeriği"), { target: { value: metin } });
 
-describe("Toplu içe aktar (Ayarlar › Yönetim)", () => {
+describe("Toplu içe aktar (Ayarlar › Ofis)", () => {
   it("shows the dry run first: counts and rows, nothing written, Uygula open", async () => {
     const t = await hazir(true);
     const p = await ac(t);
@@ -85,11 +85,11 @@ describe("Toplu içe aktar (Ayarlar › Yönetim)", () => {
     expect((within(p).getByRole("button", { name: "Uygula" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("only a yönetici opens it", async () => {
+  it("is the yönetici's alone: a person who is not does not see the row", async () => {
     const t = await hazir(false);
     ekran(t);
-    fireEvent.click(await screen.findByRole("button", { name: /Toplu içe aktar/ }));
-    expect(screen.getByText("Yönetici yapar")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByText("Toplu içe aktar")).toBeNull();
     expect(screen.queryByRole("dialog", { name: "Toplu içe aktar" })).toBeNull();
   });
 

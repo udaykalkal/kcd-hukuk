@@ -5,7 +5,7 @@ import { TUR, turTanimiAl } from "../sema/tur";
 import type { OkunanKayit } from "../veri/oku";
 
 /**
- * "Verileri dışa aktar" (Ayarlar › Veri): every table the signed-in person's session holds, written into one Excel file
+ * "Verileri dışa aktar" (Ayarlar › Veri ve bakım): every table the signed-in person's session holds, written into one Excel file
  * in the browser. Nothing here writes to a sheet, to Drive or to the database: it only reads the session's store (which
  * is the same store whether the office works on the Sheets or on the database), so it works in both modes.
  */

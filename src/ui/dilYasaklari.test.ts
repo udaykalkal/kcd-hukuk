@@ -16,11 +16,11 @@ const IZIN: Record<string, string> = {
  */
 const SATIR_IZIN: Record<string, string> = {
   "src/ui/ekranlar/baglan/": "yönetici-only import and Yazım tools: they work on the office file's rows",
-  "src/ui/ekranlar/ayarlar/VeriKaynagi.tsx": "Ayarlar › Veri (yönetici): the connected files and their tabs",
+  "src/ui/ekranlar/ayarlar/VeriKaynagi.tsx": "Ayarlar › Veri ve bakım (yönetici): the rows per table of the database",
   "src/ui/ekranlar/hukuk/ResmiTablolar": "Resmî tablolar (yönetici): the rows of an official table are its own entries",
-  "src/ui/ekranlar/ayarlar/Ben.tsx": "list row height: a row of a list on the screen, not of a sheet",
+  "src/ui/ekranlar/ayarlar/SatirYuksekligiKarti.tsx": "list row height: a row of a list on the screen, not of a sheet",
   "src/ui/ekranlar/dosya/DosyaListesi.tsx": "the Satır / Kart view switch: a row of a list on the screen",
-  "src/ui/ekranlar/ayarlar/BuroEkip.tsx": "the vekil line of the letterhead: a line of text",
+  "src/ui/ekranlar/ayarlar/BuroProfiliKarti.tsx": "the vekil line of the letterhead: a line of text",
 };
 const SATIR = /satır/i;
 

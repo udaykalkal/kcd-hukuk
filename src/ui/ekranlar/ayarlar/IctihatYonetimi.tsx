@@ -8,7 +8,7 @@ import { KaynakYonetimi } from "../hukuk/KaynakYonetimi";
 import { YonetimSatiri } from "./YonetimSatiri";
 
 /**
- * The yönetici's part of the case-law search, two rows of Ayarlar › Yönetim: which sources the office holds (download,
+ * The yönetici's part of the case-law search, two rows of Ayarlar › Asistan ve İçtihat: which sources the office holds (download,
  * remove) and the daily check ("Şimdi güncelle"). The İçtihat page itself only reads the sources.
  */
 export function IctihatYonetimi({ plug: verilen }: { plug?: IctihatPlug }) {

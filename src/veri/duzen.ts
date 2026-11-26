@@ -111,7 +111,7 @@ function tani(adim: DuzenAdim, sekme: DuzenSekmeGirdi | null, tab: Tab | null, y
     const bagli = girdi.sekmeler.some((s) => s.tur === adim.sekmeler[0]);
     const isaretli = yapi.sekmeler.some((s) => sekmeIsareti(s) === rol);
     if (bagli || isaretli) return var_();
-    if (yapi.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(adim.sekmeAd))) return { durum: "elle", neden: "Aynı adlı sekme var ama bağlantı dosyasına ve kcd-sekme işaretine bağlı değil" };
+    if (yapi.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(adim.sekmeAd))) return { durum: "elle", neden: "Aynı adlı bölüm var ama büro ayarlarına bağlı değil" };
     return { durum: "uygulanacak", neden: null };
   }
   if (!sekme || !tab) return { durum: "elle", neden: "Sekme okunamadı" };

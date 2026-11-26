@@ -158,7 +158,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
   const seviye = eforSeviyesi(secim.efor, eforlar);
   return (
     <>
-      <ListeKarti baslik="Benim modelim" bilgi={<button type="button" className="btn sm" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}>
+      <ListeKarti baslik="Benim modelim" etiket="Benim modelim" bilgi={<button type="button" className="btn sm" disabled={mesgul} onClick={() => void dene()}>Seçimi dene</button>}>
         {gruplar.length ? (
           <ListeSatiri sinif="ay-model" ton="accent" baslik="Model" alt={adGoster} sag={<span className="ay-yon" aria-hidden="true">›</span>} onClick={() => setTumAcik(true)} />
         ) : (

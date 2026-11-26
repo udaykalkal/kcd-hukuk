@@ -62,7 +62,7 @@ export function DosyaBirlestir({ dosya, okuma, onKapat, bekle = gercekBekle }: {
     const { s } = sonuc;
     if (s.tamam) return `Birleştirildi: ${sonuc.giden} → ${sonuc.kalan}. ${sonuc.giden} silinmedi, 'Birleştirildi' olarak kaldı.`;
     if (s.hata) return `Birleştirilemedi: ${hataMetni(s.hata.kod, s.hata.p ?? {})}${s.komutlar.length ? ` (${s.komutlar.length} parça yazıldı; iki dosya da çalışır durumda, geri alabilirsiniz.)` : ""}`;
-    if (s.beklemede) return "İstek sınırı nedeniyle bir parça bekleme listesinde; Ayarlar › Veri bölümünden izleyebilirsiniz.";
+    if (s.beklemede) return "İstek sınırı nedeniyle bir parça bekleme listesinde; Ayarlar › Veri ve bakım bölümünden izleyebilirsiniz.";
     return `Durduruldu: ${s.komutlar.length} parça yazıldı; iki dosya da çalışır durumda. İsterseniz geri alın.`;
   }
 
