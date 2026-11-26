@@ -126,3 +126,9 @@
 /* Apple-style: the chosen place shows a filled glyph */
 .tabbar [aria-current="page"] .ic,
 .daha-sayfa .mi[aria-current="page"] .ic { fill: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 1.8; }
+
+/* the strips above every page: maintenance, and today's failed backup */
+.ust-serit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin: 4px var(--page-x) 0; padding: 8px 12px; border-radius: 10px; font-size: var(--fs-13); color: var(--ink); }
+.ust-serit.bakim { background: var(--warn-wash); }
+.ust-serit.hata { background: var(--bad-wash); }
+.ust-serit a { font-weight: 600; text-decoration: underline; }

@@ -8,6 +8,7 @@ import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 import { isaretciOku, isaretciSec } from "./isaretci";
 import { sahteModel } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
+import { yedekSahte } from "./sahteYedek";
 
 function tarayici(): TarayiciDepo | null {
   try {
@@ -76,7 +77,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
-    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }) } : {}),
+    ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }), yedek: yedekSahte() } : {}),
   };
 }
 

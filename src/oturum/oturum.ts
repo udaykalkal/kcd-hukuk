@@ -15,6 +15,7 @@ import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
 import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
 import type { DrivePlug } from "../google/drive";
+import type { YedekKapisi } from "../google/yedek";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
 import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
@@ -100,6 +101,8 @@ export interface OturumKaynagi {
   belgeler?: BelgeKaynagi;
   /** The relay's door to the office database, when the host has one (the transfer of docs/VERITABANI.md writes through it). */
   veritabani?: VeritabaniKapisi;
+  /** Backup, restore and maintenance, when the host can do them (the relay, for the yönetici). */
+  yedek?: YedekKapisi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -194,6 +197,8 @@ export interface Oturum {
   sablonKlasoruYaz(klasor: { id: string; ad: string } | null): Promise<Sonuc<void>>;
   /** The relay's door to the office database, or null where the host has none. */
   veritabaniKapisi(): VeritabaniKapisi | null;
+  /** Backup, restore and maintenance, or null where the host has none. */
+  yedekKapisi(): YedekKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -547,6 +552,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       return tamam(undefined);
     },
     veritabaniKapisi: () => k.veritabani ?? null,
+    yedekKapisi: () => k.yedek ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),
