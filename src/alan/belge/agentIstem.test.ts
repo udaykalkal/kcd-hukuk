@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cevapIstemi, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, YETERSIZ, yanitiCoz, surumleriSuz, uydurmaBul } from "./agentIstem";
+import { cevapIstemi, ekEtiketleriniAc, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, YETERSIZ, yanitiCoz, surumleriSuz, uydurmaBul } from "./agentIstem";
 
 const KARARLAR = [
   { kunye: "Yargıtay 9. HD, 12.03.2024, E. 2023/1234, K. 2024/567", ementa: "İşçinin fazla çalışma ücreti tanık beyanıyla ispatlanır." },
@@ -178,5 +178,14 @@ describe("observations: plain lines and a paragraph named in the text", () => {
   it("an observation with paragraph 0 whose text names one still jumps there", () => {
     const m = JSON.stringify({ gozlemler: [{ tur: "dayanaksiz", metin: "3. paragraftaki iddia dayanaksız.", paragraf: 0 }] });
     expect(gozlemleriOku(m, ["a", "b", "c"])[0]?.paragrafId).toBe("c");
+  });
+});
+
+describe("ekEtiketleriniAc", () => {
+  it("replaces the model's ek0/ek1 labels with the decisions' own names; an unknown label stays", () => {
+    const k = ["Yargıtay 3. HD, 22.01.2019, E. 2017/4631, K. 2019/391", "Yargıtay 6. HD, 18.12.2014, E. 2014/12645, K. 2014/14168"];
+    expect(ekEtiketleriniAc("gösterir (ek0, ek1) ve (ek2)", k)).toBe("gösterir (Yargıtay 3. HD, 22.01.2019, E. 2017/4631, K. 2019/391, Yargıtay 6. HD, 18.12.2014, E. 2014/12645, K. 2014/14168) ve (ek2)");
+    expect(ekEtiketleriniAc("ek 1 ve Ek0", k)).toBe("ek 1 ve Ek0".replace("Ek0", k[0] as string));
+    expect(ekEtiketleriniAc("bileşik tekrar ek10 ve desek0", k)).toBe("bileşik tekrar ek10 ve desek0");
   });
 });

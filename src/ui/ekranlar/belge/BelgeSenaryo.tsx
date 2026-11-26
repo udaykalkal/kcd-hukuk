@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, cevapIstemi, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -479,7 +479,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       {mesgul && durum === "soruyor" && gecen >= YAVAS_SN ? <p className="small faint" role="status">Yavaş model; Durdur ile vazgeçebilirsiniz.</p> : null}
       {yetersiz !== null && is === "guclendir" ? (
         <div className="bw-sen-not-kutu">
-          <p className="small faint" role="status">{`Bu kararlar iddiayı desteklemiyor: ${yetersiz}`}</p>
+          <p className="small faint" role="status">{`Bu kararlar iddiayı desteklemiyor: ${ekEtiketleriniAc(yetersiz, kararlar.filter((k) => k.secili && k.pasaj).map((k) => k.parca.kunye))}`}</p>
           <div className="btn-row">
             <button type="button" className="btn sm" onClick={() => { setYetersiz(null); setSurumler([]); setDurum("karar"); setTimeout(() => { ifadeKutusu.current?.focus(); ifadeKutusu.current?.select(); }, 0); }}>Başka karar ara</button>
             <button type="button" className="btn ghost sm" onClick={() => { setYetersiz(null); setSurumler([]); setDurum("karar"); setTimeout(() => kararGrubu.current?.querySelector("button")?.focus(), 0); }}>Kararları değiştir</button>

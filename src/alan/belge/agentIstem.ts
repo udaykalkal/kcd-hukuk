@@ -294,3 +294,8 @@ export function sablonaAykiri(kalip: readonly SablonPar[] | undefined, paragrafl
   const sonra = paragraflar.map((x) => (x.id === id ? metinDegistirDuz(x, metin) : x));
   return sablonaUygunMu(kalip, sonra).sapmalar.length > sablonaUygunMu(kalip, paragraflar).sapmalar.length;
 }
+
+/** The model names the attached decisions "ek0", "ek1"…: show their own names (court, date, esas/karar) instead. An unknown label stays as written. */
+export function ekEtiketleriniAc(metin: string, kunyeler: readonly string[]): string {
+  return metin.replace(/\bek(\d{1,2})\b/gi, (hepsi, n: string) => kunyeler[Number(n)] ?? hepsi);
+}
