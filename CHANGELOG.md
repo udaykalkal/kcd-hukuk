@@ -5,6 +5,9 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 
 ## Not published yet (branch `faz5/entegrasyon`; also on the hidden test version, revision 00097, 26.11.2026)
 
+- **Emsal bul no longer crashes on a decision with missing parts.** A decision whose esas, karar, court or date is empty in the
+  case-law data (null) made the page fail when it was added to a draft; such parts now read as empty and the citation is written
+  from what the decision has. (Cause inferred from the code; not seen with a real decision yet.)
 - **Mali, Masraf: no amount is cut off on a medium-width screen.** With four figures in a card the first amount lost its
   last digits at about 1000 px; such a card now shows two figures to a row below 1200 px.
 - **Names, courts and file numbers read the same everywhere.** Eşleşmemiş, the Mali forms and the print sheets now show

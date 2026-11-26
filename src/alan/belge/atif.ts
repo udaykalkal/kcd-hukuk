@@ -10,6 +10,7 @@ export interface AtifGirdisi {
   kaynak?: string | undefined;
 }
 
+const m = (x: unknown): string => (typeof x === "string" ? x : "");
 const gunMetni = (t: string): string => (/^\d{4}-\d{2}-\d{2}/.test(t) ? `${t.slice(8, 10)}.${t.slice(5, 7)}.${t.slice(0, 4)}` : t.trim());
 
 /** The court as Turkish pleadings write it: "Yargıtay 9. Hukuk Dairesi" is "Yargıtay 9. HD". */
@@ -31,7 +32,9 @@ const aymMi = (g: AtifGirdisi): boolean => /anayasa mahkemesi|^aym\b/i.test(g.ma
  * A decision as a citation in the text: "(Yargıtay 9. HD, 12.03.2024, E. 2023/1234, K. 2024/567)"; for the Anayasa
  * Mahkemesi's individual applications "(AYM, B. No: 2019/12345, 12.03.2024)". A missing part is left out, never invented.
  */
-export function atifMetni(g: AtifGirdisi): string {
+export function atifMetni(girdi: AtifGirdisi): string {
+  // a part the data file left empty (null) is an empty text, never an error
+  const g: AtifGirdisi = { mahkeme: m(girdi.mahkeme), esas: m(girdi.esas), karar: m(girdi.karar), tarih: m(girdi.tarih), kaynak: m(girdi.kaynak) };
   const tarih = gunMetni(g.tarih);
   if (aymMi(g)) {
     const parcalar = ["AYM", g.esas.trim() ? `B. No: ${g.esas.trim()}` : "", tarih].filter(Boolean);

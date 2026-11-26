@@ -53,3 +53,11 @@ describe("the list at the end of the draft", () => {
     expect(kaynakcayaEkle(iki, a, id)).toBe(iki);
   });
 });
+
+describe("a decision with missing parts", () => {
+  it("is cited from what it has and never throws (null from the data file)", () => {
+    const bos = { mahkeme: null, esas: null, karar: null, tarih: null, kaynak: "yargitay" } as unknown as Parameters<typeof atifMetni>[0];
+    expect(() => atifMetni(bos)).not.toThrow();
+    expect(atifMetni(bos)).toBe("(yargitay)");
+  });
+});

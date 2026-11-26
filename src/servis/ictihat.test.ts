@@ -16,6 +16,19 @@ describe("ictihatRest", () => {
     expect(url).toBe("http://127.0.0.1:8765/ara?q=kira%20bedeli&kaynak=emsal%2Cyargitay&mahkeme=ticaret&yil_bas=2020&limit=5");
     expect(yetki).toBe("Bearer k1");
   });
+  it("a decision with an empty esas, karar, court or date (null in the data file) arrives with empty text, never null", async () => {
+    const p = ictihatAktarici(async () => ({
+      status: 200,
+      json: async () => ({ sonuclar: [{ kimlik: "emsal:9", kaynak: "emsal", mahkeme: null, esas: null, karar: null, tarih: null, parca: null, uzunluk: 0, puan: 3 }] }),
+    }));
+    const r = await p.ara({ q: "kira" });
+    expect(r.ok && r.deger[0]).toMatchObject({ kimlik: "emsal:9", mahkeme: "", esas: "", karar: "", tarih: "", parca: "" });
+  });
+  it("a single decision read in full also arrives with empty text where the data file had null", async () => {
+    const p = ictihatAktarici(async () => ({ status: 200, json: async () => ({ kimlik: "emsal:9", mahkeme: null, esas: null, karar: null, tarih: null, metin: "Metin." }) }));
+    const r = await p.karar("emsal:9");
+    expect(r.ok && r.deger).toMatchObject({ kimlik: "emsal:9", mahkeme: "", esas: "", karar: "", tarih: "", metin: "Metin." });
+  });
   it("a 503 saying the machine sleeps is its own answer, any other 503 stays 'not set up'", async () => {
     const uyuyor = ictihatAktarici(async () => ({ status: 503, json: async () => ({ kod: "ictihat_uyuyor" }) }));
     expect(await uyuyor.ara({ q: "kira" })).toEqual({ ok: false, kod: "ictihat_uyuyor" });

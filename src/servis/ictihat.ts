@@ -136,6 +136,10 @@ export function adresTemizle(a: string): string {
 }
 
 /** Through the office relay: no address and no key on the page; the relay knows the search machine and holds its key. */
+/** The data file leaves some decisions without an esas, karar, court or date (null): the page only ever sees text. */
+const metin = (x: unknown): string => (typeof x === "string" ? x : "");
+const ozetiTemizle = (k: KararOzeti): KararOzeti => ({ ...k, kimlik: metin(k.kimlik), kaynak: metin(k.kaynak), mahkeme: metin(k.mahkeme), esas: metin(k.esas), karar: metin(k.karar), tarih: metin(k.tarih), parca: metin(k.parca) });
+
 export function ictihatAktarici(getir: Getir): IctihatPlug {
   return ictihatRest({ adres: "", anahtar: "" }, getir, "/aktarici/ictihat");
 }
@@ -175,11 +179,13 @@ export function ictihatRest(ayar: IctihatAyar, getir: Getir, hazirTaban?: string
     },
     async ara(i) {
       const r = await cagir("GET", `/ara${sorgu({ q: i.q, kaynak: i.kaynak?.join(","), mahkeme: i.mahkeme, yil_bas: i.yilBas, yil_son: i.yilSon, limit: i.limit, atla: i.atla })}`, undefined, i.sinyal);
-      return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] }).sonuclar ?? []) as KararOzeti[]) : r;
+      return r.ok ? tamam(((r.deger as { sonuclar?: KararOzeti[] }).sonuclar ?? []).map(ozetiTemizle)) : r;
     },
     async karar(kimlik) {
       const r = await cagir("GET", `/karar${sorgu({ kimlik })}`);
-      return r.ok ? tamam(r.deger as never) : r;
+      if (!r.ok) return r;
+      const d = r.deger as { kimlik: string; mahkeme: string; esas: string; karar: string; tarih: string; metin: string; ekleyen?: string; eklendi?: string };
+      return tamam({ ...d, kimlik: metin(d.kimlik), mahkeme: metin(d.mahkeme), esas: metin(d.esas), karar: metin(d.karar), tarih: metin(d.tarih), metin: metin(d.metin) });
     },
     async indir(kaynak) {
       const r = await cagir("POST", "/indir", { kaynak }); // katman: baslik-degil
