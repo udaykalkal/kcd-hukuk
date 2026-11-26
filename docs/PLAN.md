@@ -7,6 +7,11 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
+
+## Editor layout round 2 (faz5/editor-yerlesim-2)
+- Done (tests + `npm run kontrol` exit 0): phone open draft hides page title row AND bottom tab bar (body class `belge-acik`; header back arrow `Dosyaya dön` is the way out; chosen over auto-hide on scroll); closed dock row 44 px; dock closed on every draft and never opens on resize; paragraph pill no longer forced by the old `top: auto !important` corner rule; dock content bottom padding + safe area, primary action rows sticky; header title shrinks first, status chip is "Taslak" below 900 px (full text in tooltip), never cut; Yeni > Belge sheet no sideways scroll.
+- NOT seen in a real browser: paper scroller >= 65 % at 390x844, pill beside the caret paragraph, sticky action rows in the open dock, header at 800 px. Main session to walk these.
+
 ## PHONE / CLOUD HANDOVER 26.11.2026 ~08:20 (START HERE — follow THIS list, not the first unticked box further down)
 
 The owner closed the laptop and steers from the phone. Work in a cloud session, which has no `gcloud`, no office copies and

@@ -11,11 +11,18 @@ export type BelgeDurumu =
   | { tur: "drive"; no: number | null; url?: string };
 
 /** "Sunuldu · UYAP · 24.11.2026" (good), "Drive'da · v2" (good, a link when the file's address is known), "Taslak · kaydedilmedi" (warn). */
-export function BelgeDurum({ d }: { d: BelgeDurumu }) {
+export function BelgeDurum({ d, kisaltilir }: { d: BelgeDurumu; /** The editor header: below 900 px only "Taslak" shows (the rest is kept for the tooltip). */ kisaltilir?: boolean }) {
   if (d.tur === "sunuldu") return <Kapsul ton="yaprak">{["Sunuldu", d.kanal, d.tarih ? tr(d.tarih) : ""].filter(Boolean).join(" · ")}</Kapsul>;
   if (d.tur === "drive") {
     const metin = d.no === null ? "Drive'da" : `Drive'da · v${d.no}`;
     return d.url ? <a className="kapsul-bag" href={d.url} target="_blank" rel="noopener"><Kapsul ton="yaprak">{metin}</Kapsul></a> : <Kapsul ton="yaprak">{metin}</Kapsul>;
   }
-  return <Kapsul ton="kum" baslik={KAYIP_UYARI}>Taslak · kaydedilmedi{d.degisti ? ` ${d.degisti}` : ""}</Kapsul>;
+  const ek = ` · kaydedilmedi${d.degisti ? ` ${d.degisti}` : ""}`;
+  if (!kisaltilir) return <Kapsul ton="kum" baslik={KAYIP_UYARI}>{`Taslak${ek}`}</Kapsul>;
+  return (
+    <Kapsul ton="kum" baslik={`Taslak${ek}. ${KAYIP_UYARI}`}>
+      <span className="durum-kisa">Taslak</span>
+      <span className="durum-uzun">{ek}</span>
+    </Kapsul>
+  );
 }

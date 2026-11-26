@@ -175,6 +175,13 @@ export function BelgePencere({
   const [atifBakiliyor, setAtifBakiliyor] = useState(false);
   const atifHatalari = (atifSonuc ?? []).filter((s) => !s.tamam);
 
+  // on a phone an open draft takes the whole screen: the page title row and the tab bar step aside (CSS keys on this class)
+  useEffect(() => {
+    if (mode !== "page") return;
+    document.body.classList.add("belge-acik");
+    return () => document.body.classList.remove("belge-acik");
+  }, [mode]);
+
   /** The draft as it is in the store now: a click handler must not work on an older render's copy. */
   const guncel = (): Taslak => taslakBul(taslak.id) ?? taslak;
   /** A change made by the lawyer on this device: stored at once, no version. */
@@ -530,6 +537,7 @@ export function BelgePencere({
 
   const durumChip = (
     <BelgeDurum
+      kisaltilir
       d={
         taslak.gonderim
           ? { tur: "sunuldu", kanal: taslak.gonderim.kanal, tarih: taslak.gonderim.tarih }
@@ -644,6 +652,9 @@ export function BelgePencere({
   return (
     <div className={mode === "page" ? "docwin is-page bw" : "docwin is-dock bw"} data-view={mode === "page" ? "paper" : gorunum}>
       <div className="dw-h bw-h">
+        {mode === "page" ? (
+          <a className="btn ghost icon bw-geri" href={taslak.dosyaNo ? dosyaAdresi : "#dosyalar"} aria-label="Dosyaya dön" title="Dosyaya dön"><Ikon ad="chevL" /></a>
+        ) : null}
         <div className="dw-name">
           {adDuzeni ? (
             <input

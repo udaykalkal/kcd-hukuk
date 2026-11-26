@@ -110,3 +110,77 @@ describe("editor layout: the paper is the hero", () => {
     expect(document.querySelector(".bw-kaydir")?.querySelector('[aria-label="Agent"]')).toBeNull();
   });
 });
+
+describe("editor layout, round 2: phone room, closed dock, pill, dock footer, header", () => {
+  it("phone: while a draft is open the page title row and the bottom tab bar are hidden, a back link stays in the header", async () => {
+    await ac();
+    expect(document.body.classList.contains("belge-acik")).toBe(true);
+    const geri = document.querySelector(".bw-h .bw-geri") as HTMLAnchorElement;
+    expect(geri.getAttribute("href")).toBe("#dosyalar?k=D-0118");
+    expect(geri.getAttribute("aria-label")).toBe("Dosyaya dön");
+    expect(CSS).toMatch(/@media \(max-width: 599px\) \{[^}]*body\.belge-acik \.topbar \{ display: none; \}/);
+    expect(CSS).toMatch(/body\.belge-acik \.tabbar \{ display: none; \}/);
+    expect(CSS).toMatch(/body\.belge-acik \.view[^{]*\{ padding-bottom: 0; \}/);
+    cleanup();
+    expect(document.body.classList.contains("belge-acik")).toBe(false);
+  });
+
+  it("the closed dock row is at most 44 px", () => {
+    const k = kural(".bw .bw-dock-bas");
+    expect(k).toContain("max-height: 44px");
+    expect(CSS).toMatch(/\.bw \.bw-dock\[data-acik="kapali"\] \.bw-dock-bas \{[^}]*height: 44px/);
+  });
+
+  it("the dock starts closed, does not open itself on resize or caret moves, and is closed again for another draft", async () => {
+    await ac();
+    const dock = () => document.querySelector(".bw-dock") as HTMLElement;
+    fireEvent(window, new Event("resize"));
+    fireEvent(window, new Event("orientationchange"));
+    document.dispatchEvent(new Event("selectionchange"));
+    expect(dock().getAttribute("data-acik")).toBe("kapali");
+    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
+    fireEvent(window, new Event("resize"));
+    expect(dock().getAttribute("data-acik")).toBe("acik");
+  });
+
+  it("another draft in the same window starts with the dock closed", async () => {
+    const o = sahteOturum({ model: { sample: async () => ({ text: "x", model: "m" }) } });
+    await o.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await o.oturum.baglan();
+    await o.oturum.kisiSec("ayse@example.test", "gizli1");
+    const a = taslakMetinden("Dilekçe", "Bir\n\nİki", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    const b = taslakMetinden("Cevap", "Üç\n\nDört", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    const goster = (id: string) => <OturumSaglayici oturum={o.oturum}><Bagli id={id} /></OturumSaglayici>;
+    const r = render(goster(a.id));
+    fireEvent.click(screen.getByRole("button", { name: "Agent bölümünü aç" }));
+    expect(document.querySelector(".bw-dock")?.getAttribute("data-acik")).toBe("acik");
+    r.rerender(goster(b.id));
+    expect(document.querySelector(".bw-dock")?.getAttribute("data-acik")).toBe("kapali");
+  });
+
+  it("the paragraph pill is placed by its own top, not by the old fixed-corner rule", () => {
+    expect(CSS).not.toMatch(/\.bw-yan \{[^}]*top: auto !important/);
+    expect(kural(".bw .bw-yan")).toContain("position: absolute");
+  });
+
+  it("the dock content keeps room for the sticky action row and the safe area; the action rows stick to the dock bottom", () => {
+    expect(kural(".bw .bw-dock-ic")).toMatch(/padding:[^;]*env\(safe-area-inset-bottom\)/);
+    expect(CSS).toMatch(/\.bw \.bw-dock \.bw-sen-g > \.btn-row[^{]*\{[^}]*position: sticky; bottom: 0/);
+  });
+
+  it("header: the title shrinks last, the status chip shortens below 900 px and is never cut mid-word", async () => {
+    await ac();
+    const chip = document.querySelector(".bw-h .kapsul") as HTMLElement;
+    expect(chip.querySelector(".durum-kisa")?.textContent).toBe("Taslak");
+    expect(chip.textContent).toMatch(/^Taslak · kaydedilmedi/);
+    expect(chip.title).toMatch(/kaybolur/);
+    expect(CSS).toMatch(/@media \(max-width: 899px\) \{[^}]*\.bw \.durum-uzun \{ display: none; \}/);
+    expect(kural(".bw .bw-h .dw-name h2")).toContain("flex: 1 1 auto");
+    expect(kural(".bw .bw-h .dw-meta > *")).toContain("flex: none");
+  });
+
+  it("Yeni › Belge dialog: no sideways scroll, one column on a phone", () => {
+    expect(CSS).toMatch(/\.sheet-b \{[^}]*overflow-x: hidden/);
+    expect(readFileSync(resolve(process.cwd(), "src/ui/gorunum/shell.css"), "utf8")).toContain(".choices.two { grid-template-columns: 1fr; }");
+  });
+});

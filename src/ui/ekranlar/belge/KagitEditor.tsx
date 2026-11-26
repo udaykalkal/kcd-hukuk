@@ -466,6 +466,10 @@ export function KagitEditor({
   const kartGorunur = kartId !== null && !!kartParagraf && (soru !== null || !!akis || !!hata || !!hedef);
   const dockVar = kartGorunur || !!ek;
   const [dockAcik, setDockAcik] = useState(false);
+  // every draft starts with the dock closed; only the button or a proposal opens it, never a resize
+  useEffect(() => {
+    setDockAcik(false);
+  }, [taslakId]);
   useEffect(() => {
     if (kartGorunur) setDockAcik(true);
   }, [kartGorunur, kartId]);

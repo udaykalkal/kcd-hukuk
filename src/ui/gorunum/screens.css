@@ -641,7 +641,7 @@
 .bw-yan .btn { justify-content: center; }
 .bw-yan-ad { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 1199px) {
-  .bw-yan { position: fixed; top: auto !important; right: 12px; bottom: 84px; transform: none; flex-direction: row; }
+  .bw-yan { right: 12px; transform: none; flex-direction: row; }
   .bw-yan-ad { position: static; width: auto; height: auto; clip-path: none; }
 }
 .bw-agent { width: 100%; max-width: 72ch; margin: var(--s-3) auto 0; font-family: var(--font-ui); box-sizing: border-box; }
@@ -861,9 +861,11 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 /* Header: one row. Name (ellipsis) + one status chip + Drive'a kaydet + ⋯. Never wraps. */
 .bw .bw-h { flex-wrap: nowrap; gap: var(--s-2); min-height: 3.25rem; padding-top: .5rem; padding-bottom: .5rem; }
 .bw .bw-h .dw-name { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--s-3); }
-.bw .bw-h .dw-name h2 { flex: 0 1 auto; min-width: 0; margin: 0; }
-.bw .bw-h .dw-meta { flex: 0 100 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
-.bw .bw-h .dw-meta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bw .bw-h .dw-name h2 { flex: 1 1 auto; min-width: 0; margin: 0; }
+.bw .bw-h .dw-meta { flex: none; min-width: 0; flex-wrap: nowrap; }
+.bw .bw-h .dw-meta > * { flex: none; white-space: nowrap; }
+.bw .bw-geri { display: none; flex: none; }
+@media (max-width: 899px) { .bw .durum-uzun { display: none; } }
 .bw .bw-acts { flex: none; flex-wrap: nowrap; gap: var(--s-2); }
 .bw .bw-acts .btn { white-space: nowrap; }
 .bw .bw-acts .neden-satiri { display: none; }
@@ -871,6 +873,8 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); }
   .bw .bw-h .dw-name { flex-direction: column; align-items: stretch; gap: 2px; }
   .bw .bw-h .dw-meta { flex: none; }
+  .bw .bw-geri { display: inline-flex; }
+  .bw .bw-h { align-items: center; }
   .bw .bw-dosyachip { display: none; }
 }
 
@@ -889,13 +893,16 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* Agent dock: its own scroll, at most 45 % of the editor; closed = one slim pill row. */
 .bw .bw-dock { flex: none; display: flex; flex-direction: column; max-height: 45%; min-height: 0; background: var(--surface); border-top: var(--hair) solid var(--line-strong); font-family: var(--font-ui); box-shadow: var(--shadow-overlay); }
-.bw .bw-dock-bas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px var(--s-3); position: relative; }
+.bw .bw-dock-bas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px var(--s-3); position: relative; box-sizing: border-box; max-height: 44px; }
+.bw .bw-dock[data-acik="kapali"] .bw-dock-bas { height: 44px; }
 .bw .bw-dock-tut { display: none; position: absolute; left: 50%; top: 4px; width: 2.25rem; height: 4px; margin-left: -1.125rem; border-radius: 2px; background: var(--line-strong); }
 .bw .bw-dock-dugme { gap: 6px; }
-.bw .bw-dock-ic { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) var(--s-4); }
+.bw .bw-dock-ic { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) calc(var(--s-6) + env(safe-area-inset-bottom)); }
 .bw .bw-dock[data-acik="kapali"] .bw-dock-ic { display: none; }
 .bw .bw-dock .bw-agent { max-width: none; margin: 0 0 var(--s-3); }
 .bw .bw-dock .bw-sen { max-width: none; }
+/* the primary action of a panel (Ara, Güçlendirilmiş sürümleri iste, Gözden geçir) stays visible at the dock's bottom */
+.bw .bw-dock .bw-sen-g > .btn-row, .bw .bw-dock .bw-sen > .btn-row { position: sticky; bottom: 0; z-index: 1; background: var(--surface); padding: var(--s-2) 0; margin-bottom: calc(-1 * var(--s-2)); box-shadow: 0 -1px 0 var(--line); }
 
 /* Paragraph pill: in the paper's right margin on wide editors, in a reserved right strip on mid widths, hidden on a phone. */
 .bw .bw-yan { position: absolute; top: 0; right: 6px; left: auto; bottom: auto; transform: none; flex-direction: column; align-items: stretch; z-index: 2; }
@@ -909,7 +916,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
   .bw .bw-dock { order: 2; border-radius: var(--r-menu) var(--r-menu) 0 0; }
   .bw .bw-dock-tut { display: block; }
-  .bw .bw-dock-bas { padding-top: 14px; }
+  .bw .bw-dock-bas { padding-top: 10px; }
 }
 @media (max-width: 599px) { .bw .bw-yandugme { display: none; } }
 
@@ -918,3 +925,13 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .choice { min-width: 0; }
 .choice.tpl .s { white-space: normal; overflow: visible; text-overflow: clip; }
 .belge-grup { margin: var(--s-4) 0 var(--s-2); font-weight: var(--w-600); letter-spacing: 0.02em; }
+
+/* An open draft on a phone: the page title row and the tab bar step aside; the header's back arrow is the way out. */
+@media (max-width: 599px) {
+  body.belge-acik .topbar { display: none; }
+  body.belge-acik .tabbar { display: none; }
+  body.belge-acik .view { padding-bottom: 0; }
+  body.belge-acik .belge-page { padding-bottom: 0; }
+}
+/* the Yeni › Belge dialog never scrolls sideways */
+.sheet-b { overflow-x: hidden; min-width: 0; }
