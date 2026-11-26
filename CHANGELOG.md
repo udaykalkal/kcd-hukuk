@@ -5,6 +5,8 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 
 ## Not published yet (branch `faz5/u-tarama`, 26.11.2026 midday)
 
+- **Mali, Masraf: no amount is cut off on a medium-width screen.** With four figures in a card the first amount lost its
+  last digits at about 1000 px; such a card now shows two figures to a row below 1200 px.
 - **Names, courts and file numbers read the same everywhere.** Eşleşmemiş, the Mali forms and the print sheets now show
   names in the usual spelling ("Marbel Mermer Ltd. Şti.", not all capitals). Print sheets write the file number as
   "2026/41 E.".

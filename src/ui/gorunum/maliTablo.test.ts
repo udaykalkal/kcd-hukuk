@@ -25,4 +25,11 @@ describe("Mali figure groups: equal tiles in one row", () => {
     expect(dar.slice(0, dar.indexOf("\n}"))).toContain(".mali-grup .rk-kutular { grid-template-columns: repeat(var(--iki, 1), minmax(0, 1fr)); }");
     expect(kural(".mali-grup .rk-ad")).toContain("white-space: normal");
   });
+
+  it("a group of four or more figures goes two to a row below 1200 px, so no amount is cut with an ellipsis (seen at 1000 px: 159.573,88 TL)", () => {
+    const orta = css.slice(css.indexOf("@media (max-width: 1199px)"));
+    expect(orta.startsWith("@media (max-width: 1199px)")).toBe(true);
+    expect(orta.slice(0, orta.indexOf("\n}"))).toContain(".mali-grup .rk-kutular { grid-template-columns: repeat(var(--dar, 1), minmax(0, 1fr)); }");
+    expect(css.indexOf("@media (max-width: 1199px)")).toBeLessThan(css.indexOf("@media (max-width: 899px)"));
+  });
 });

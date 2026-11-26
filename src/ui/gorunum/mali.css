@@ -57,6 +57,10 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
   .mali-ekstra > * { order: 4; }
   .mali-ekstra > .mali-csv { order: 5; }
 }
+/* four or more figures in a group need more room than 1000 px gives: two to a row, so an amount is never cut */
+@media (max-width: 1199px) {
+  .mali-grup .rk-kutular { grid-template-columns: repeat(var(--dar, 1), minmax(0, 1fr)); }
+}
 @media (max-width: 899px) {
   .mali-grup .rk-kutular { grid-template-columns: repeat(var(--iki, 1), minmax(0, 1fr)); }
   .mali-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -106,6 +106,15 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
      - **Needs a walk (yönetici view and real data, desktop and phone, light and dark):** the Yönetim list and the windows it
        opens, the Dosya side panel with a draft behind the Agent, Mali at 900–1000 px.
    - **26.11.2026 laptop:** `npm run tam` on `faz5/u-tarama` = `exit=0` (unit step 38 s here, so no speed defect; 3,972 tests, 30 journeys). Merged into `faz5/entegrasyon` (fast-forward) and pushed. Made-up office connected in the browser pane (Dosyalar opens, one dosya only). Still NOT walked on the office copies: needs the new build on the `deneme` tag or a local sign-in with real data; U3/U4/U9/U10 stay unticked.
+   - **26.11.2026 walk on the test version (tag `deneme`, revision 00095 = the checked build; signed in as the office; real data;
+     read-only):** SEEN OK at phone width: Dosyalar rows with the stage chip (Ön inceleme, Karar); Dosya page without a "Derdest"
+     chip; Mali › Müvekkile göre owed balances red with "borçlu", other amounts in ink; Takvim Sorumlu filter lists each person once
+     (counts add up), kind colours one per kind; Ayarlar › Yönetim is one list incl. İçtihat kaynakları / güncelleme. At 1000 px:
+     Mali, Müvekkil page, Dosyalar fine. FOUND AND FIXED (test first, 1199 px rule): Masraf tile amount "159.573,88 TL" was cut with
+     an ellipsis at 1000 px. NOT looked at: dark mode (the app theme is per device, did not follow the browser), the print sheet,
+     an arabuluculuk toplantı in Google Takvim, the Dosya side panel with a draft behind the Agent, anything that writes. On a
+     phone, rows with a stage chip cut the court/esas line sooner than before (small; left). Rows U3, U4, U9, U10 stay unticked
+     until the owner has also looked.
    - **When the four rows are done:** run tam (exit=0), merge into `faz5/entegrasyon` and write a short note on each
      row. Tick a row only after walking it in the made-up build.
 2. **Small faults found while walking today (each a test first, then the fix):**
