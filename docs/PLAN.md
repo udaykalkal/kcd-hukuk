@@ -158,6 +158,12 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 3. **U-rows still partly open:** U12, U18, U19, U34. These are built; they need a walk in the made-up build, then a
    tick or a fix.
 4. **UYAP level-1 follow-ups (5.5):**
+   - **26.11 check of the owner's question "is there a Google connector / people log in with their IDs":** no Google connector for UYAP exists
+     and no public UYAP Avukat Portal API for third parties was found (lawyers sign in to UYAP with e-imza / mobil imza; third-party tools
+     work through the lawyer's own portal session; 59 institutions have closed integrations). So level 1 stays as built: the lawyer
+     drops the UDF/PDF into the program; the program never logs in to UYAP, never files, never says it did (MIMARI §6). Asking the
+     Adalet Bakanlığı / Türkiye Barosu Bilişim Komisyonu about an official interface is the owner's call.
+
    - Keep the brought-in list in a new "UYAP GELEN" tab of the office's records file instead of only for the session.
      Fields: kind, court, esas, dates, dosya, state, Drive file. Follow the sheet/schema pattern in `src/sema/`, through
      the executor. Never delete rows; mark them "Kapandı".
