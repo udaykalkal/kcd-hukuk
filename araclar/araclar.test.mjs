@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { denetle } from "./katman.mjs";
 import { sayfaDenetle } from "./boyut.mjs";
@@ -134,5 +135,58 @@ describe("renk", () => {
     expect(renkDenetle([{ yol: "src/ui/gorunum/a.css", metin: "/* was #E4E9F8 */" }])).toEqual([]);
     expect(renkDenetle([{ yol: "src/ui/app/Kabuk.tsx", metin: 'href="#dosyalar" x="&#39;"' }])).toEqual([]);
     expect(renkDenetle([{ yol: "src/ui/app/Kabuk.test.tsx", metin: "const c = '#fff';" }])).toEqual([]);
+  });
+});
+
+describe("CI and image (audit M-02)", () => {
+  const yml = readFileSync(new URL("../.github/workflows/yayin.yml", import.meta.url), "utf8");
+  const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+  /** The text of one top-level block (`permissions:`, `jobs:`) or one job under `jobs:`. */
+  const blok = (metin, ad, girinti) => {
+    const satirlar = metin.split("\n");
+    const bas = satirlar.findIndex((l) => l === `${" ".repeat(girinti)}${ad}:`);
+    if (bas < 0) return "";
+    let son = satirlar.length;
+    for (let i = bas + 1; i < satirlar.length; i++) if (satirlar[i].trim() !== "" && !satirlar[i].trim().startsWith("#") && satirlar[i].search(/\S/) <= girinti) { son = i; break; }
+    return satirlar.slice(bas, son).join("\n");
+  };
+
+  it("has no pull_request_target and no permission above read at the top", () => {
+    expect(yml).not.toMatch(/pull_request_target/);
+    const ust = blok(yml, "permissions", 0);
+    expect(ust).toMatch(/contents: read/);
+    expect(ust).not.toMatch(/id-token|write/);
+  });
+
+  it("mints the identity token in the deploy job only, and that job runs no package installer", () => {
+    expect(yml.match(/id-token: write/g)).toHaveLength(1);
+    const isler = blok(yml, "jobs", 0);
+    const yayin = blok(isler, "yayin", 2);
+    expect(yayin).toMatch(/id-token: write/);
+    expect(yayin).not.toMatch(/\bnpm\b|\bnpx\b|\bnode\b/);
+    expect(yayin).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+    for (const ad of ["birim", "derleme"]) expect(blok(isler, ad, 2), ad).not.toMatch(/id-token/);
+  });
+
+  it("installs from the lock file with scripts off, never `npm install`", () => {
+    expect(yml).not.toMatch(/npm install/);
+    expect(yml.match(/npm ci --ignore-scripts/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("pins every action by its full commit, with the tag in a comment", () => {
+    const kullanim = yml.match(/^\s*- uses: .*$/gm) ?? [];
+    expect(kullanim.length).toBeGreaterThanOrEqual(6);
+    for (const k of kullanim) expect(k).toMatch(/@[0-9a-f]{40} # v\d+(\.\d+)*$/);
+  });
+
+  it("the image: base pinned by digest, locked installs, no scripts, no dev packages at run time, not root", () => {
+    const froms = dockerfile.match(/^FROM .*$/gm) ?? [];
+    expect(froms).toHaveLength(2);
+    for (const f of froms) expect(f).toMatch(/^FROM node:24\.?[\w.-]*@sha256:[0-9a-f]{64}( AS \w+)?$/);
+    expect(dockerfile).not.toMatch(/npm install/);
+    expect(dockerfile).toMatch(/npm ci --ignore-scripts/);
+    expect(dockerfile).toMatch(/npm ci --omit=dev --ignore-scripts/);
+    expect(dockerfile).toMatch(/^USER node$/m);
+    expect(dockerfile).not.toMatch(/COPY \. /);
   });
 });
