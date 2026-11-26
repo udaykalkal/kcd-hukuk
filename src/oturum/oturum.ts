@@ -1,3 +1,4 @@
+import { varsayilanModel } from "./asistanModeller";
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
@@ -528,9 +529,10 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       const s = d.modelSecimi;
+      const vm = varsayilanModel(s, d.magaza ?? null);
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(s.anahtar ? { anahtar: s.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(vm.model ? { model: vm.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal);
       parcaGeri?.bitir();
       return y.ok ? tamam({ ...y.deger, metin: h.deger.geri(y.deger.metin), iz: h.deger.iz }) : y;
     },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asistanModelAdi, asistanSecenekleri } from "./asistanModeller";
+import { asistanModelAdi, asistanSecenekleri, varsayilanModel } from "./asistanModeller";
 import type { Magaza } from "./baglan";
 
 const magaza = (ayarlar: Record<string, unknown>): Magaza => ({ baglanti: { ayarlar } }) as unknown as Magaza;
@@ -28,5 +28,16 @@ describe("asistanModelAdi", () => {
     const m = magaza({ asistanModelleri: { hizli: H, ayrintili: A } });
     expect(asistanModelAdi(m, "model-guclu")).toBe("Ayrıntılı");
     expect(asistanModelAdi(m, "baska")).toBeNull();
+  });
+});
+
+describe("varsayilanModel", () => {
+  it("keeps the person's own choice, and falls back to the office's Hızlı (then Ayrıntılı) when the person chose none", () => {
+    const m = magaza({ asistanModelleri: { hizli: H, ayrintili: A } });
+    expect(varsayilanModel({ model: "kendi", anahtar: "k" }, m)).toEqual({ model: "kendi", anahtar: "k" });
+    expect(varsayilanModel({ model: "", anahtar: "" }, m)).toEqual({ model: "model-hizli", anahtar: "ofis:1" });
+    expect(varsayilanModel({ model: "", anahtar: "" }, magaza({ asistanModelleri: { ayrintili: A } }))).toEqual({ model: "model-guclu", anahtar: "ofis:1" });
+    expect(varsayilanModel({ model: "", anahtar: "" }, magaza({}))).toEqual({ model: "", anahtar: "" });
+    expect(varsayilanModel({ model: "", anahtar: "" }, null)).toEqual({ model: "", anahtar: "" });
   });
 });

@@ -29,3 +29,10 @@ export function asistanSecenekleri(m: Magaza | null): AsistanSecenegi[] {
 
 /** The office's word for a model when it is one of the two ("Ayrıntılı"), so a raw model id is never shown to a lawyer. */
 export const asistanModelAdi = (m: Magaza | null, model: string): string | null => asistanSecenekleri(m).find((x) => x.model === model)?.ad ?? null;
+
+/** The model a request uses: the person's own choice, else the office's "Hızlı" (then "Ayrıntılı"), so a lawyer who never opened the picker still gets the Agent. */
+export function varsayilanModel(secim: { model: string; anahtar?: string | undefined }, m: Magaza | null): { model: string; anahtar: string } {
+  if (secim.model) return { model: secim.model, anahtar: secim.anahtar ?? "" };
+  const ilk = asistanSecenekleri(m)[0];
+  return ilk ? { model: ilk.model, anahtar: ilk.anahtar } : { model: "", anahtar: "" };
+}
