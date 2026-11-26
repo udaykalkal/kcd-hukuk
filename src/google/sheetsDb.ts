@@ -1,6 +1,7 @@
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { araligiOku, type Aralik } from "./a1";
+import { bakimYaz } from "../cekirdek/bakim";
 import { beklenenOzeti } from "./beklenen";
 import type { Getir, GetirYanit } from "./oauth";
 import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
@@ -42,7 +43,7 @@ export interface SheetsDb extends SheetsPlug {
 }
 
 /** The relay's words for what went wrong, as the program's own error codes. */
-function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: unknown; kalan?: unknown } | null): Sonuc<never> {
+export function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: unknown; kalan?: unknown } | null): Sonuc<never> {
   const kod = String(g?.kod ?? "");
   if (durum === 401) return red("giris_yok");
   switch (kod) {
@@ -82,6 +83,8 @@ function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: 
       return red("kopya_okunamadi");
     case "kota":
       return red("kota");
+    case "bakimda":
+      return red("bakimda");
     default:
       return red("baglanti_yok");
   }
@@ -175,7 +178,12 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
     } catch {
       /* an answer without a body is a failure below */
     }
-    if (y.status >= 200 && y.status < 300 && g) return tamam(g);
+    if (y.status >= 200 && y.status < 300 && g) {
+      // the reads carry the maintenance mark; a write that went through says there is none
+      if (yol === "oku" || yol === "ofis" || yol === "yaz" || yol === "duzenle") bakimYaz(g.bakim === true);
+      return tamam(g);
+    }
+    if (g?.kod === "bakimda") bakimYaz(true);
     return hataCevir(y.status, g);
   }
 
