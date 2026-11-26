@@ -78,9 +78,13 @@ describe("boyut", () => {
     expect(sayfaDenetle("const a = sahteKaynak(x)").hatalar.join(" ")).toMatch(/sahte/);
   });
 
-  it("refuses the dev sheet cache and a gazette host", () => {
+  it("refuses the dev sheet cache and a direct gazette fetch (links to official sites are allowed)", () => {
     expect(sayfaDenetle('fetch("/okuma.json")').hatalar.join(" ")).toMatch(/okuma/);
-    expect(sayfaDenetle("https://www.resmigazete.gov.tr/eskiler/a.htm").hatalar.join(" ")).toMatch(/gazete|dış/);
+    // official-site addresses are allowed as link text (Hukuki gündem links) but never fetched by the page itself
+    expect(sayfaDenetle('const u = "https://www.resmigazete.gov.tr/eskiler/2026/11/20261126.htm"').hatalar).toEqual([]);
+    expect(sayfaDenetle('fetch("https://www.resmigazete.gov.tr/eskiler/2026/11/20261126.htm")').hatalar.join(" ")).toMatch(/resmî site/);
+    // a real external RESOURCE (script/img/css from any host) is still refused
+    expect(sayfaDenetle('<img src="https://www.resmigazete.gov.tr/a.png">').hatalar.join(" ")).toMatch(/dış/);
   });
 });
 

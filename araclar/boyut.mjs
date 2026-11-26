@@ -19,7 +19,9 @@ export function sayfaDenetle(sayfa) {
   const kurgu = sayfa.match(/example\.test|Kurgu Ltd|baglantiDosyasiId000001|\bsahteOfis|\bsahteKaynak|\bsahteOturum/g);
   if (kurgu) hatalar.push(`sahte ofis yayın sayfasında: ${[...new Set(kurgu)].slice(0, 5).join(", ")}`);
   if (sayfa.includes("/okuma.json")) hatalar.push("geliştirme okuması yayın sayfasında: /okuma.json");
-  if (/resmigazete\.gov\.tr/i.test(sayfa)) hatalar.push("gazete adresi yayın sayfasında");
+  // The page never loads anything from the official sites itself (the relay fetches the daily list). Since 26.11 the Hukuki gündem
+  // rows are links the lawyer opens in a new tab, so the addresses may appear as link text; a direct fetch from the page may not.
+  if (/(?:fetch|sendBeacon)\(\s*["'`]https?:\/\/[^"'`]*(?:resmigazete|anayasa|mevzuat|yargitay|danistay)\.gov\.tr/i.test(sayfa)) hatalar.push("sayfa resmî siteyi kendisi çağırıyor");
   return { bayt, hatalar };
 }
 
