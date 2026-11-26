@@ -81,7 +81,7 @@ describe("Verileri dışa aktar", () => {
     expect(within(p).getAllByRole("checkbox").filter((c) => c.getAttribute("role") !== "switch").every((c) => (c as HTMLInputElement).checked)).toBe(true);
     // the options: kimlik switch on by default; no clean-start switch while the office has none
     expect((within(p).getByRole("switch", { name: /Kimlik sütunlarını da yaz/ }) as HTMLInputElement).checked).toBe(true);
-    expect(within(p).queryByRole("switch", { name: /Temiz başlangıçtan önceki/ })).toBeNull();
+    expect(within(p).getByRole("switch", { name: /Temiz başlangıçtan önceki/ })).toBeTruthy(); // the setting exists now
     expect(within(p).getByLabelText("Başlangıç")).toBeTruthy();
     expect(within(p).getByLabelText("Bitiş")).toBeTruthy();
   });

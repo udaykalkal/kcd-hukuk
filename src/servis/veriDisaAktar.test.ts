@@ -104,7 +104,7 @@ describe("the table list", () => {
 
   it("reads a clean-start day when the office has one and ignores a missing or odd setting", async () => {
     const { m } = await ofis();
-    expect(temizBaslangicOku(m)).toBeNull();
+    expect(temizBaslangicOku(m)).toBe("2000-01-01"); // the made-up office carries the clean-start setting
     const ayarli = (v: unknown): Magaza => ({ ...m, baglanti: m.baglanti ? { ...m.baglanti, ayarlar: { ...m.baglanti.ayarlar, temizBaslangic: v } } : null });
     expect(temizBaslangicOku(ayarli("2026-01-01"))).toBe("2026-01-01");
     expect(temizBaslangicOku(ayarli({ tarih: "2026-02-03" }))).toBe("2026-02-03");
