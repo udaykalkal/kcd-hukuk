@@ -17,3 +17,4 @@ export { useYogunluk } from "./yogunluk";
 export { useSaatYuksekligi } from "./useSaatYuksekligi";
 export { kurusMetni, paraBicimle, paraKurus, ParaAlani } from "./ParaAlani";
 export { TarihAlani, tarihCoz, tarihMetni } from "./TarihAlani";
+export { Avatar, avatarHarfleri, avatarTonu, type AvatarBoyut } from "./Avatar";

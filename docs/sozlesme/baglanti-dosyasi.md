@@ -202,6 +202,7 @@ the Asistan instructions, the büro style, …). An unknown ANAHTAR is kept and 
 | E-POSTA | `E POSTA` | `metin` | - | ikisi | iletisim | the member's Google calendar address (görev, duruşma attendees) |
 | AKTİF | `AKTIF` | `evetHayir` | - | ikisi | - | `H` (Hayır) = passive; blank reads as `E`. A member is never removed (K-075) |
 | PIN ÖZETİ | `PIN` | `metin` | - | program | - | `<tuz>$<özet>`: a salted SHA-256, never the PIN (Q-03; step 77, önerilen); warning-protected |
+| FOTOĞRAF | `FOTOGRAF`, `FOTO` | `metin` | - | ikisi | - | OPTIONAL (older files lack it; read defensively, step 79): the person's own small portrait, a `data:image/(jpeg\|png\|webp);base64,…` text of at most 45,000 characters (the cell holds 50,000); never SVG; blank = no own photo (the built-in portrait or initials show). Written only by `ekipFoto`: a person sets their own, the yönetici may clear anyone's |
 
 Value rules (K-075, Q-03): written only by the EKİP commands; the last active member cannot be made passive
 (`son_aktif_uye`); a PIN, password or key typed into any other field is refused. A YETKİLER column, if the sheet still has
@@ -266,7 +267,7 @@ carries every error, not the first.
 Integrity (each an inbox item, never a silent fix): unknown AYARLAR / E-POSTA keys; an EKİP row without KISA AD
 (skipped); a folder or calendar of a büro not in BÜROLAR; ETKİN pointing at another copy.
 
-Format steps: `baglanti.ekipGelirKisaltmasi` (76), `baglanti.ekipPinOzeti` (77), `baglanti.ayarlar` (78) — the
+Format steps: `baglanti.ekipGelirKisaltmasi` (76), `baglanti.ekipPinOzeti` (77), `baglanti.ayarlar` (78), `baglanti.ekipFotograf` (79) — the
 bağlantı dosyası keeps its own `kcd-duzen` (`genel.md` §9, §10).
 
 Sources: K-055, K-071, K-073, K-074, K-075, Q-01, Q-03, Q-40, Y-26; old: src/app/137-baglanti-kur.js:1-170 (`baglantiCoz`),

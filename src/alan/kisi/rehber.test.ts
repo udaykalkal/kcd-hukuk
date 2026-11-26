@@ -65,3 +65,25 @@ describe("Kişi rehberi (U4): her yazılış tek kişiye çözülür", () => {
     expect(r.anahtar("Zeynep")).toBe(r.anahtar("zeynep "));
   });
 });
+
+describe("Kişi resmi: kendi fotoğrafı, yoksa yerleşik, yoksa baş harfler", () => {
+  const foto = "data:image/jpeg;base64,QUJD";
+  const rr = rehberKur([
+    { kisa: "AD", ad: "Asena Doğan", foto },
+    { kisa: "AB", ad: "Ahmet Bayram" },
+    { kisa: "AY", ad: "Ayşe Yılmaz" },
+    { kisa: "XX", ad: "Zeynep Kaya", foto: "data:image/svg+xml;base64,QUJD" },
+  ]);
+  it("kişinin kendi fotoğrafı yerleşik olana üstündür", () => {
+    expect(rr.resim("AD")).toEqual({ ad: "Asena Doğan", foto });
+  });
+  it("kendi fotoğrafı yoksa yerleşik gelir, onun da yoksa null", () => {
+    expect(rr.resim("ahmet bayram")?.foto).toMatch(/ahmet-bayram\.jpg$/);
+    expect(rr.resim("AY")).toEqual({ ad: "Ayşe Yılmaz", foto: null });
+  });
+  it("geçersiz (SVG) alan okunmaz; listede olmayan değer null verir", () => {
+    expect(rr.resim("XX")?.foto).toBeNull();
+    expect(rr.resim("Bilinmeyen Kişi")).toBeNull();
+    expect(rr.resim("")).toBeNull();
+  });
+});

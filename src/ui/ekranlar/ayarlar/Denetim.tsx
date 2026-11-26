@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useMemo, useState } from "react";
 import { denetimKaydi, type DenetimTuru } from "../../../oturum/denetim";
 import { Pencere, SayfaliListe } from "../../ds";
@@ -31,7 +32,7 @@ export function Denetim() {
             <SayfaliListe key={tur} etiket="Denetim kaydı" ogeler={satirlar} metin={(s) => `${s.zaman} ${s.kim} ${s.tur} ${s.ne}`} bos="Bu süzgeçle kayıt yok." satirlar={(sayfa) => (
               <ul className="set-list" aria-label="Denetim kayıtları">
                 {sayfa.map((s, i) => (
-                  <li className="set-row" key={i}><div className="set-l"><div className="set-lt"><div className="set-label">{s.zaman} · {s.kim || "Sistem"} · {s.tur}</div><div className="set-desc">{s.ne}</div></div></div></li>
+                  <li className="set-row" key={i}><div className="set-l"><div className="set-lt"><div className="set-label">{s.zaman} · {s.kim ? <KisiEtiketi kisi={s.kim} boyut="xs" /> : "Sistem"} · {s.tur}</div><div className="set-desc">{s.ne}</div></div></div></li>
                 ))}
               </ul>
             )} />

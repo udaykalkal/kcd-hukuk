@@ -10,6 +10,7 @@ import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { bosMetin } from "../../app/bosMetin";
 import { Ikon } from "../../app/Ikon";
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { AcilirMenu } from "../ortak/AcilirMenu";
@@ -285,6 +286,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
                     ton="durusma"
                     baslik={baslik}
                     alt={[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}
+                    sag={x.kisiler.length > 0 ? <>{x.kisiler.map((k) => <KisiAvatar key={k} kisi={k} boyut="sm" />)}</> : null}
                     href={x.dosyaNo ? `#dosyalar?k=${encodeURIComponent(x.dosyaNo)}` : undefined}
                     eylemler={<KayitEylemleri tur="durusma" kayitNo={x.kayitNo} baslik={baslik} dosya={x.dosyaNo} simdi={simdi} />}
                   />

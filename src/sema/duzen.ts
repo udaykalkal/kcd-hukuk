@@ -125,6 +125,7 @@ export const DUZEN_ADIMLARI: readonly DuzenAdim[] = [
   s(76, "baglanti.ekipGelirKisaltmasi", "baglanti", ["EKIP"], "GELİR KISALTMASI", "metin", { sagindaki: "KISA AD" }),
   s(77, "baglanti.ekipPinOzeti", "baglanti", ["EKIP"], "PIN ÖZETİ", "metin"),
   t(78, "baglanti.ayarlar", "baglanti", ["AYARLAR"], "AYARLAR", ["ANAHTAR", "DEĞER"]),
+  s(79, "baglanti.ekipFotograf", "baglanti", ["EKIP"], "FOTOĞRAF", "metin"),
 ];
 
 /** Steps 42 and the Soorgla column were dropped (Y-09). The ids this program version knows. */

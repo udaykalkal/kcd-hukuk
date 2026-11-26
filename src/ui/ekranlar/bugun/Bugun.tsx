@@ -12,6 +12,7 @@ import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeKarti, ListeSatiri, RakamKarti, RakamKutusu } from "../../ds";
 
 const SAYFA_ESIK = 50;
@@ -164,7 +165,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   function satirGor(x: Satir, bolum: string, yapildi = false, sira = 0, bekliyor = false) {
     const ince = bolum === "geciken" || bolum === "gozden";
     const kim = filtre === "herkes" && x.sorumlu ? x.sorumlu : "";
-    const alt = yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : [x.alt, kim].filter(Boolean).join(" · ");
+    const alt = yapildi ? `Tamamlandı ${trGun(yapilan[x.kayitNo]?.gun ?? gunIso).slice(0, 5)}` : x.alt;
     return (
       <ListeSatiri
         key={`${x.tur}-${x.kayitNo}`}
@@ -172,7 +173,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         sinif={yapildi ? "bitti" : undefined}
         baslik={!ince && x.saat ? `${x.saat} · ${x.baslik}` : x.baslik}
         alt={alt}
-        sag={bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}
+        sag={<>{kim ? <KisiAvatar kisi={kim} boyut="sm" /> : null}{bekliyor ? <Kapsul ton="kum">Sonuç bekleniyor</Kapsul> : <Kapsul ton={x.tur}>{TUR_ETIKET[x.tur]}</Kapsul>}</>}
         href={x.dosya ? `#dosyalar?k=${encodeURIComponent(x.dosya)}` : undefined}
         eylemler={<KayitEylemleri tur={eylemTuru(x)} kayitNo={x.kayitNo} baslik={x.baslik} {...(x.dosya ? { dosya: x.dosya } : {})} yapildi={yapildi} simdi={simdi} onDegisti={hatirla(x, bolum, sira)} />}
       />
@@ -200,6 +201,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   return (
     <div className="page bugun">
       <div className="page-h">
+        <KisiAvatar kisi={o.profil?.kisa ?? ""} boyut="lg" sinif="bg-selam-av" />
         <div className="grow">
           <h2>{selam(simdi)}, {veri.ad}</h2>
           <p>{gunOzeti(h)}</p>

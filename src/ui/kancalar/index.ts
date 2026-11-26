@@ -8,3 +8,4 @@ export { useDegisim } from "./useDegisim";
 export { useYonetici } from "./useYonetici";
 export { useIctihatNabzi } from "./useIctihatNabzi";
 export { useDar } from "./useDar";
+export { RehberVer, useRehber } from "./RehberBaglami";

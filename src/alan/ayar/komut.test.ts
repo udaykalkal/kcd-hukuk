@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEKME, baglam, eklenen, hucreler, type SahteSecenek } from "../dosya/sahteDepo";
 import type { KomutSonuc } from "../ortak";
-import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "./komut";
+import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "./komut";
 
 /** The fixed store of docs/spec/ayar.md §3. */
 const S: SahteSecenek = {
@@ -222,5 +222,29 @@ describe("ayarYaz: ofisOnay and ofisOnayGecmis", () => {
   });
   it("a history line with a wrong kind is refused", () => {
     expect(kod(ayarYaz(g(), { komutId: "k", anahtar: "ofisOnayGecmis", deger: JSON.stringify([{ id: "a", ne: "sil", kim: "AY", zaman: "z" }]) })).kod).toBe("deger_gecersiz");
+  });
+});
+
+describe("ekipFoto: a person's own photo", () => {
+  const FOTO = "data:image/jpeg;base64,QUJDREVGRw==";
+  it("the person writes their own photo (the signed-in person is AY)", () => {
+    expect(hucreler(plan(ekipFoto(g(), { komutId: "k", kisaAd: "AY", foto: FOTO })).plan, SEKME.ekip, "AY")).toEqual({ foto: ["", FOTO] });
+  });
+  it("nobody writes another person's photo, not even a yönetici (only clearing it is allowed for a yönetici)", () => {
+    expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "SK", foto: FOTO })).kod).toBe("foto_baskasi");
+    expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "SK", foto: FOTO, yonetici: true })).kod).toBe("foto_baskasi");
+    expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "SK", foto: "", yonetici: false })).kod).toBe("foto_baskasi");
+  });
+  it("a yönetici clears anyone's photo back to the default", () => {
+    const c = g({ ekip: [{ kisa: "AY", ad: "Ayşe Örnek", aktif: "E" }, { kisa: "SK", ad: "Selim Kaya", aktif: "E", foto: FOTO }] });
+    expect(hucreler(plan(ekipFoto(c, { komutId: "k", kisaAd: "SK", foto: "", yonetici: true })).plan, SEKME.ekip, "SK")).toEqual({ foto: [FOTO, ""] });
+  });
+  it("refuses SVG, a script, an address, a too long value; an unknown person; no change; a file with no such column", () => {
+    for (const foto of ["data:image/svg+xml;base64,QUJD", "data:text/html;base64,QUJD", "https://x.test/a.png", `data:image/png;base64,${"A".repeat(45000)}`]) expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "AY", foto })).kod).toBe("foto_gecersiz");
+    expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "YOK", foto: FOTO })).kod).toBe("ekip_yok");
+    expect(kod(ekipFoto(g(), { komutId: "k", kisaAd: "AY", foto: "" })).kod).toBe("degisiklik_yok");
+    const eksik = g();
+    (eksik.depo.baglantiTablolari?.ekip?.eksik as Set<string> | undefined)?.add("foto");
+    expect(kod(ekipFoto(eksik, { komutId: "k", kisaAd: "AY", foto: FOTO })).kod).toBe("foto_sutunu_yok");
   });
 });

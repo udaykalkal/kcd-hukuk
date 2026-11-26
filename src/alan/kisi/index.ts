@@ -1,1 +1,1 @@
-export { rehberKur, type EkipKaydi, type Kisi, type Rehber } from "./rehber";
+export { rehberKur, type EkipKaydi, type Kisi, type KisiResmi, type Rehber } from "./rehber";

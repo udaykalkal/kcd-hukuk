@@ -1,3 +1,4 @@
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   alanUygula,
@@ -641,7 +642,7 @@ export function BelgePencere({
             ) : null}
             {panel === "surum" ? (
               <div>
-                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} />)}</ListeKarti>
+                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} sag={s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null} />)}</ListeKarti>
                 <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
               </div>
             ) : null}

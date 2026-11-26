@@ -36,3 +36,17 @@ describe("settings and team through the session", () => {
     expect(tab(sheets, "EKİP").find((r) => r["KISA AD"] === "AY")?.["AKTİF"]).toBe("H");
   });
 });
+
+describe("a person's own photo through the session", () => {
+  const FOTO = "data:image/jpeg;base64,QUJDREVGRw==";
+  it("the signed-in person sets their own photo; every reader of the team sees it; going back to the default clears the cell", async () => {
+    const { o, sheets } = await kur();
+    await o.kisiSec("ayse@example.test", "gizli1");
+    expect((await o.komut("ekipFoto", { komutId: "f1", kisaAd: "AY", foto: FOTO })).yanit).toMatchObject({ durum: "yazildi" });
+    expect(tab(sheets, "EKİP").find((r) => r["KISA AD"] === "AY")?.["FOTOĞRAF"]).toBe(FOTO);
+    expect(o.al().magaza?.baglanti?.ekip.find((e) => e.kisa === "AY")?.foto).toBe(FOTO);
+    expect((await o.komut("ekipFoto", { komutId: "f2", kisaAd: "SK", foto: FOTO })).yanit).toMatchObject({ durum: "reddedildi", kod: "foto_baskasi" });
+    expect((await o.komut("ekipFoto", { komutId: "f3", kisaAd: "AY", foto: "" })).yanit).toMatchObject({ durum: "yazildi" });
+    expect(o.al().magaza?.baglanti?.ekip.find((e) => e.kisa === "AY")?.foto).toBe("");
+  });
+});

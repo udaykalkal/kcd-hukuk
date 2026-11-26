@@ -3,6 +3,18 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — people's pictures (26.11.2026)
+
+- **A small round picture of the person shows wherever someone is responsible:** the Bugün greeting and the menu's signed-in person, dosya and
+  müvekkil lists and pages (sorumlu), görev and not rows (who has it, who wrote it), the Takvim list and a calendar entry's window, hearings
+  waiting for a result, belge rows and the preview (who wrote it), Sürümler, the müvekkil's recent events, Denetim and the team list. Where
+  the person's initials used to be, the picture is there instead; with no picture the initials show in a coloured circle.
+- **Built-in portraits:** the four team members (Asena Doğan, Ahmet Bayram, Gökçe Coşkuner, Şelen Kolan) have a picture from the firm's own
+  public team page, matched by name. A person's own photo always wins over it.
+- **Change your own photo:** Ayarlar › Ben › Profil › "Fotoğrafı değiştir" (JPEG, PNG or WebP up to 5 MB; drag into place, zoom, save) and
+  "Varsayılana dön". Everyone in the office sees it. Only you can change yours; the yönetici can put anyone's back to the default
+  (Ayarlar › Büro ve ekip). The picture is kept as a small square copy in the EKİP sheet; the yönetici's "düzen" run adds the new FOTOĞRAF column.
+
 ## Not published yet — three small decisions (26.11.2026)
 
 - **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as

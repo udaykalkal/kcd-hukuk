@@ -420,15 +420,17 @@ describe("Dosya sayfası: İş sekmesi satırları", () => {
     ac(t, "#dosyalar?k=D-0001");
     fireEvent.click(await screen.findByRole("tab", { name: /^İş/ }));
     const harc = (await screen.findByText("Harç yatır")).closest("li") as HTMLElement;
-    expect(harc.textContent).toContain("son gün 20.11.2026 · 3 gün gecikti · AY");
+    expect(harc.textContent).toContain("son gün 20.11.2026 · 3 gün gecikti");
+    // who has it is the small round picture (initials of the team member), not words in the muted line
+    expect(harc.querySelector(".avt")?.textContent).toBe("AÖ");
     expect(harc.textContent).not.toMatch(/G-0\d+/);
     expect(harc.title).toMatch(/^G-0\d+/);
     expect(harc.querySelector(".dy-is-gec")).not.toBeNull();
     const cevap = screen.getByText("Cevap yaz").closest("li") as HTMLElement;
-    expect(cevap.textContent).toContain("son gün 30.11.2026 · AY");
+    expect(cevap.textContent).toContain("son gün 30.11.2026");
     expect(cevap.querySelector(".dy-is-gec")).toBeNull();
-    expect((screen.getByText("Müvekkille görüşme").closest("li") as HTMLElement).textContent).toContain("27.11.2026 14:30 · AY");
-    expect((screen.getByText("Müvekkil aradı").closest("li") as HTMLElement).textContent).toMatch(/AY · 23\.11\.2026/);
+    expect((screen.getByText("Müvekkille görüşme").closest("li") as HTMLElement).textContent).toContain("27.11.2026 14:30");
+    expect((screen.getByText("Müvekkil aradı").closest("li") as HTMLElement).textContent).toMatch(/23\.11\.2026/);
     await act(async () => {
       fireEvent.click(screen.getByRole("checkbox", { name: "Cevap yaz tamamlandı" }));
     });

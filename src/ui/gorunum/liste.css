@@ -58,7 +58,9 @@ a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
   .ls-sag { max-width: 42%; }
   .ls-ana { min-height: var(--h-touch); }
   /* a row with its own actions keeps the title readable: the bar's colour already names the kind */
-  .ls:has(.ls-e) .ls-sag { display: none; }
+  .ls:has(.ls-e) .ls-sag:not(:has(.avt)) { display: none; }
+  /* the small picture of the person stays; only the capsule goes */
+  .ls:has(.ls-e) .ls-sag:has(.avt) .kapsul { display: none; }
 }
 
 /* Cards with figures (ds/RakamKarti.tsx, §4): a white card, its title, grey tiles, the one button */

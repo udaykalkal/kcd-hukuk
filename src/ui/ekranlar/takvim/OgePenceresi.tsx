@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import { gunAdi, gunMetni, ogeDurumMetni, TUR_ADI, type TakvimOgesi } from "../../../alan/takvim/sorgular";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { Pencere } from "../../ds";
@@ -34,7 +35,7 @@ export function OgePenceresi({ oge, simdi, onKapat }: { oge: TakvimOgesi; simdi:
         {oge.kisiler.length > 0 ? (
           <>
             <dt>Sorumlu</dt>
-            <dd>{oge.kisiler.join(", ")}</dd>
+            <dd className="tkv-kisiler">{oge.kisiler.map((k) => <KisiEtiketi key={k} kisi={k} boyut="sm" />)}</dd>
           </>
         ) : null}
         <dt>Durum</dt>

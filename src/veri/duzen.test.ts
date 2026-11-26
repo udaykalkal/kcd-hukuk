@@ -25,10 +25,10 @@ function kur(dava: Deger[][] = eskiDava()): SahteSheets {
 const ids = (p: Awaited<ReturnType<typeof duzenPlanla>>) => (p.ok ? p.deger.birimler.map((b) => `${b.birim}:${b.durum}`) : []);
 
 describe("the table of steps", () => {
-  it("has the 77 steps of the contract: numbers 1 to 78 without 42, each id once", () => {
-    expect(DUZEN_ADIMLARI).toHaveLength(77);
-    expect(new Set(DUZEN_ADIMLARI.map((a) => a.id)).size).toBe(77);
-    expect(DUZEN_ADIMLARI.map((a) => a.no)).toEqual([...Array.from({ length: 41 }, (_, i) => i + 1), ...Array.from({ length: 36 }, (_, i) => i + 43)]);
+  it("has the 78 steps of the contract: numbers 1 to 79 without 42, each id once", () => {
+    expect(DUZEN_ADIMLARI).toHaveLength(78);
+    expect(new Set(DUZEN_ADIMLARI.map((a) => a.id)).size).toBe(78);
+    expect(DUZEN_ADIMLARI.map((a) => a.no)).toEqual([...Array.from({ length: 41 }, (_, i) => i + 1), ...Array.from({ length: 37 }, (_, i) => i + 43)]);
     expect(BILINEN_ADIM_IDLERI.has("dosya.etiketler")).toBe(true);
   });
   it("never adds the Soorgla column", () => {

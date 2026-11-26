@@ -1,3 +1,4 @@
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { useState, type ReactNode } from "react";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import type { Ton } from "../../../alan/dosya/sorguListe";
@@ -50,8 +51,8 @@ export function BelgeSatirlari({ satirlar, bugun, taslaklar, secili: acikSatir, 
               key={s.kayitNo ?? s.taslakId}
               ton={TON[s.durum]}
               baslik={kayitli ? belgeBasligi(s.ad, s.muvekkil) : s.ad}
-              alt={ayrik([...(kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]), s.kim, s.neZaman ? gun(s.neZaman) : ""])}
-              sag={<BelgeDurum d={satirDurumu(s, t)} />}
+              alt={ayrik([...(kayitli ? belgeMeta(s) : [s.dosyaEtiketi, s.muvekkil, s.tur]), s.neZaman ? gun(s.neZaman) : ""])}
+              sag={<>{s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null}<BelgeDurum d={satirDurumu(s, t)} /></>}
               href={pencere || (onizleme ? undefined : drive) || undefined}
               yeniSekme={!pencere && !onizleme && Boolean(drive)}
               onClick={pencere ? undefined : onizleme}

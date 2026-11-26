@@ -109,7 +109,7 @@ describe("phone bar and profile (U16, U17)", () => {
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     ac(t.oturum);
     const profil = await waitFor(() => { const p = document.querySelector<HTMLElement>(".profile"); if (!p) throw new Error("profile button missing"); return p; });
-    expect(profil.querySelector(".av")?.textContent).toMatch(/^[A-ZÇĞİÖŞÜ]{1,2}$/);
+    expect((profil.querySelector(".avt") ?? profil.querySelector(".av"))?.textContent).toMatch(/^[A-ZÇĞİÖŞÜ]{1,2}$/);
     expect(within(profil).queryByText("Ayarlar ve profil")).toBeNull();
     expect(document.querySelector(".topbar .chip.sync")).toBeNull();
   });

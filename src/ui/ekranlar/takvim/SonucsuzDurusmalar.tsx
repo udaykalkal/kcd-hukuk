@@ -1,3 +1,4 @@
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { useState } from "react";
 import { durusmaBasligi, sonucsuzMetni, taraflarMetni, type SonucsuzDurusma, type SonucsuzSonuc } from "../../../alan/takvim/sorgular";
 import { Pencere, SayfaliListe } from "../../ds";
@@ -45,7 +46,8 @@ export function SonucsuzPenceresi({ sonuc, yazabilir, buYil, onSonuc, onKapat }:
                 key={x.kayitNo}
                 ton="durusma"
                 baslik={baslikMetni(x, buYil)}
-                alt={[taraflarMetni(x), x.esas, x.sorumlu].filter((y) => y !== "").join(" · ")}
+                alt={[taraflarMetni(x), x.esas].filter((y) => y !== "").join(" · ")}
+                sag={x.sorumlu ? <KisiAvatar kisi={x.sorumlu} boyut="sm" /> : null}
                 eylemler={<button type="button" className="btn sm" disabled={!yazabilir} title={yazabilir ? undefined : YAZMA_YOK_NEDENI} aria-label={`Sonucu gir: ${baslikMetni(x, buYil)}`} onClick={() => onSonuc(x.kayitNo)}>Sonucu gir</button>}
               />
             ))}
