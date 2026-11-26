@@ -47,6 +47,13 @@
 
 .ic-ust-d { display: inline-flex; gap: var(--s-1); margin-left: auto; }
 
+.mk-kok { display: inline-flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.mk-durum { display: inline-flex; align-items: center; gap: var(--s-2); }
+.mk-nokta { background: currentColor; margin-right: 6px; vertical-align: middle; }
+.mk-not { white-space: nowrap; }
+.ia-kapali { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3); }
+@media (max-width: 600px) { .mk-not { display: none; } }
+
 .ia-hazirlik { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
 /* Gündem: a gazette title is long, it may take two lines */
 .hk-gundem .ls-t { white-space: normal; }

@@ -1,9 +1,17 @@
-# İçtihat makinesi: uyku düzeni (kurulum notu, bakımcı için)
+# İçtihat makinesi: elle aç / kapat (kurulum notu, bakımcı için)
 
-Amaç: `kcd-ictihat` yalnız biri uygulamada çalışırken açık olsun. Uygulama sayfası açık ve görünürken 5 dakikada bir aktarıcıya
-`POST /aktarici/ictihat/uyan` der; aktarıcı kapalı makineyi **başlatır** (hiçbir şeyi durdurmaz/silmez), açıksa `POST /canli` ile
-makinenin boşta saatini sıfırlar. Makine kendini kapatır: en az 15 dakikadır açıksa ve son etkinlik `KCD_ICTIHAT_UYKU_DK`
-(varsayılan 20) dakikadan eskiyse `systemctl poweroff`. Kapalı makine işlemci ücreti almaz; disk durur ve veri kalır.
+**Güncel düzen (26.11.2026, sahibin kararı):** makine kendiliğinden ne açılır ne kapanır. Otomatik uyku zamanlayıcısı
+(`ictihat-uyku.timer`) **bilerek KAPALI**tır; bölüm 1 yalnız eski düzenin kaydıdır, yeniden açmayın. Makineyi avukatlar
+uygulamada İçtihat ekranının üstündeki **Aç / Kapat** düğmesiyle elle açıp kapatır; düğmenin yanında makinenin gerçek durumu
+yazar (Kapalı, Açılıyor…, Hazır, Kapanıyor…). Açık kaldığı sürece ücretlendirilir; işi bitince Kapat'a basılır. Sayfa
+makineyi kendiliğinden uyandırmaz: `POST /aktarici/ictihat/uyan` (5 dakikada bir) yalnız durumu bildirir.
+
+Aktarıcı yolları (yalnız giriş yapmış üyeler): `GET /aktarici/ictihat/makine` (durum), `POST .../makine/ac` (başlat),
+`POST .../makine/kapat` (yalnız `stop`; silme, sıfırlama, askıya alma yok; dakikada en çok bir kez). Kapalıyken arama
+`503 ictihat_uyuyor` der ve makineyi başlatmaz. Kapatma izni için aktarıcı hesabına `compute.instances.stop` verilmiştir
+(bölüm 2'deki rol ona göre genişletilir).
+
+# Eski düzen: uyku düzeni (artık kullanılmıyor)
 
 ## 1. Makinede (SSH ile; ictihat.py yeni sürümle `/opt/ictihat` altına konur, hizmet yeniden başlatılır)
 
@@ -20,11 +28,11 @@ sudo KCD_ICTIHAT_KLASOR=/var/lib/ictihat /opt/ictihat/venv/bin/python /opt/ictih
 Eşiği değiştirmek için `/etc/default/ictihat-uyku` dosyasına `KCD_ICTIHAT_UYKU_DK=30` yazın. Hizmet makine açılışında
 kendiliğinden başlamalıdır: `sudo systemctl is-enabled ictihat` çıktısı `enabled` olmalı.
 
-## 2. Aktarıcının makineyi başlatabilmesi (IAM; yalnız oku + başlat)
+## 2. Aktarıcının makineyi başlatıp durdurabilmesi (IAM; oku + başlat + durdur)
 
 ```bash
 gcloud iam roles create ictihatUyandirici --project=PROJE --title="KCD ictihat uyandirici" \
-  --permissions=compute.instances.get,compute.instances.start
+  --permissions=compute.instances.get,compute.instances.start,compute.instances.stop
 gcloud compute instances add-iam-policy-binding kcd-ictihat --zone=europe-west1-b --project=PROJE \
   --member="serviceAccount:AKTARICI_HESABI" --role="projects/PROJE/roles/ictihatUyandirici"
 gcloud run services update kcd-hukuk --region=europe-west1 \

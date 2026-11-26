@@ -1035,7 +1035,7 @@ test("ekipListesi: who may sign in is read from the database when the office is 
   assert.equal(await ekipListesi({ baglanti: "b", kaynak: "tablo", sheets: async () => null }), null);
 });
 
-test("içtihat uykusu: üye uyandırır, makine kapalıyken arama 'uyuyor' der ve başlatılır; durdurma yolu yok", async () => {
+test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapalıyken 'uyuyor' der ama makineyi başlatmaz; silme yolu yok", async () => {
   const eski = process.env.KCD_ICTIHAT_VM;
   process.env.KCD_ICTIHAT_VM = "projects/p/zones/z/instances/kcd-ictihat";
   const giden = [];
@@ -1048,26 +1048,43 @@ test("içtihat uykusu: üye uyandırır, makine kapalıyken arama 'uyuyor' der v
       makine = "RUNNING";
       return new Response("{}");
     }
+    if (a.endsWith("/stop")) {
+      makine = "STOPPING";
+      return new Response("{}");
+    }
     if (a.startsWith("https://compute.googleapis.com")) return new Response(JSON.stringify({ status: makine }));
     if (a.endsWith("/canli")) return new Response(JSON.stringify({ hazir: true }));
     if (a.includes("/ara") && makine !== "RUNNING") throw new Error("kapali");
     return new Response(JSON.stringify({ sonuclar: [] }));
   };
+  const say = (son) => giden.filter((x) => x.adres.endsWith(son)).length;
   try {
     const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k" }, { yenileme: "r" }, getir);
     const h = { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
-    assert.equal((await fetch(`${a.taban}/aktarici/ictihat/uyan`, { method: "POST", headers: { origin: "http://localhost:0" } })).status, 401);
-    assert.equal((await fetch(`${a.taban}/aktarici/ictihat/uyan`, { headers: h })).status, 405);
-    // asleep: the search answers "uyuyor" and wakes the machine
-    const ara = await fetch(`${a.taban}/aktarici/ictihat/ara?q=kira`, { headers: h });
+    const yol = (u) => `${a.taban}/aktarici/ictihat/${u}`;
+    for (const u of ["uyan", "makine/ac", "makine/kapat"]) assert.equal((await fetch(yol(u), { method: "POST", headers: { origin: "http://localhost:0" } })).status, 401);
+    assert.equal((await fetch(yol("makine"), { headers: { origin: "http://localhost:0" } })).status, 401);
+    assert.equal((await fetch(yol("uyan"), { headers: h })).status, 405);
+    assert.equal((await fetch(yol("makine"), { method: "POST", headers: h })).status, 405);
+    assert.equal((await fetch(yol("makine/ac"), { headers: h })).status, 405);
+    assert.equal((await fetch(yol("makine/kapat"), { headers: h })).status, 405);
+    // off: the status says so, the heartbeat and the search never start it
+    assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "kapali" });
+    assert.deepEqual(await (await fetch(yol("uyan"), { method: "POST", headers: h })).json(), { durum: "kapali" });
+    const ara = await fetch(yol("ara?q=kira"), { headers: h });
     assert.equal(ara.status, 503);
     assert.deepEqual(await ara.json(), { kod: "ictihat_uyuyor" });
-    assert.equal(giden.filter((x) => x.adres.endsWith("/start")).length, 1);
-    // awake: the heartbeat bumps the machine's clock and answers ready
-    const uy = await fetch(`${a.taban}/aktarici/ictihat/uyan`, { method: "POST", headers: h });
-    assert.deepEqual(await uy.json(), { durum: "hazir" });
-    assert.ok(giden.some((x) => x.adres === "http://ictihat.ic:8765/canli" && x.yontem === "POST"));
-    assert.ok(giden.every((x) => !/\/(stop|delete)$/.test(x.adres) && x.yontem !== "DELETE"));
+    assert.equal(say("/start"), 0);
+    // a press on Aç starts it
+    assert.deepEqual(await (await fetch(yol("makine/ac"), { method: "POST", headers: h })).json(), { durum: "baslatiliyor" });
+    assert.equal(say("/start"), 1);
+    assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "hazir" });
+    assert.ok(giden.some((x) => x.adres === "http://ictihat.ic:8765/canli"));
+    // a press on Kapat stops it, once
+    assert.deepEqual(await (await fetch(yol("makine/kapat"), { method: "POST", headers: h })).json(), { durum: "kapaniyor" });
+    assert.equal(say("/stop"), 1);
+    assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "kapaniyor" });
+    assert.ok(giden.every((x) => !/\/(delete|reset|suspend)$/.test(x.adres) && x.yontem !== "DELETE"));
     await a.kapat();
   } finally {
     if (eski === undefined) delete process.env.KCD_ICTIHAT_VM;

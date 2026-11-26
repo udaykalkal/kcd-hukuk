@@ -1,12 +1,13 @@
-// The case-law machine sleeps when nobody works (owner, 25.11.2026). The relay only WAKES it: it asks Compute Engine for
-// the machine's status and starts it when it is off. It never stops or deletes anything; the machine switches itself off
-// after a quiet spell (hizmet/ictihat/ictihat.py `uyku`). Config: KCD_ICTIHAT_VM = "projects/<p>/zones/<z>/instances/<name>".
+// The case-law machine is switched ON and OFF by hand from the app (owner, 26.11.2026). The relay reads its status from
+// Compute Engine and starts or stops it only when a person presses the button. It never deletes or resets anything and
+// the machine no longer switches itself off. Config: KCD_ICTIHAT_VM = "projects/<p>/zones/<z>/instances/<name>".
 const META = "http://metadata.google.internal/computeMetadata/v1";
 const COMPUTE = "https://compute.googleapis.com/compute/v1";
-const BASLATMA_ARASI_MS = 60_000;
+const GUARD_MS = 60_000;
 
 export function ictihatUyku({ getir = (...a) => fetch(...a), saat = () => Date.now(), ortam = process.env } = {}) {
   let sonBaslatma = -Infinity;
+  let sonDurdurma = -Infinity;
   let jeton = null;
   const vm = () => (ortam.KCD_ICTIHAT_VM ?? "").trim();
 
@@ -25,33 +26,65 @@ export function ictihatUyku({ getir = (...a) => fetch(...a), saat = () => Date.n
     return String((await y.json()).status ?? "");
   }
 
-  async function baslat() {
-    if (saat() - sonBaslatma < BASLATMA_ARASI_MS) return;
-    sonBaslatma = saat();
-    await getir(`${COMPUTE}/${vm()}/start`, { method: "POST", headers: { authorization: `Bearer ${await erisim()}` } });
+  async function komut(ad, aralik, son) {
+    if (saat() - son < aralik) return false;
+    await getir(`${COMPUTE}/${vm()}/${ad}`, { method: "POST", headers: { authorization: `Bearer ${await erisim()}` } });
+    return true;
   }
 
-  /** Wakes the machine if it is off; answers where it stands: bilinmiyor | baslatiliyor | isiniyor | hazir. */
-  async function uyan({ taban = "", anahtar = "" } = {}) {
+  /** The real state: bilinmiyor | kapali | kapaniyor | baslatiliyor | isiniyor | hazir. Changes nothing. */
+  async function durum({ taban = "", anahtar = "" } = {}) {
     if (!vm()) return { durum: "bilinmiyor" };
     try {
       const d = await makineDurumu();
-      if (d === "RUNNING") {
-        if (!taban || !anahtar) return { durum: "isiniyor" };
-        try {
-          const y = await getir(`${taban}/canli`, { method: "POST", headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(8_000) });
-          if (y.status !== 200) return { durum: "isiniyor" };
-          return { durum: (await y.json()).hazir === true ? "hazir" : "isiniyor" };
-        } catch {
-          return { durum: "isiniyor" }; // the machine is up, the service is not listening yet
-        }
+      if (d === "TERMINATED" || d === "STOPPED" || d === "SUSPENDED") return { durum: "kapali" };
+      if (d === "STOPPING" || d === "SUSPENDING") return { durum: "kapaniyor" };
+      if (d === "PROVISIONING" || d === "STAGING") return { durum: "baslatiliyor" };
+      if (d !== "RUNNING") return { durum: "bilinmiyor" };
+      if (!taban || !anahtar) return { durum: "isiniyor" };
+      try {
+        const y = await getir(`${taban}/canli`, { method: "POST", headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" }, body: "{}", signal: AbortSignal.timeout(8_000) });
+        if (y.status !== 200) return { durum: "isiniyor" };
+        return { durum: (await y.json()).hazir === true ? "hazir" : "isiniyor" };
+      } catch {
+        return { durum: "isiniyor" }; // the machine is up, the service is not listening yet
       }
-      if (d === "TERMINATED" || d === "STOPPED") await baslat().catch(() => undefined);
-      return { durum: "baslatiliyor" };
     } catch {
       return { durum: "bilinmiyor" };
     }
   }
 
-  return { uyan, ayarli: () => vm() !== "" };
+  /** Switches the machine ON, by a person's press only (at most once a minute). Answers the state after. */
+  async function ac(arg = {}) {
+    if (!vm()) return { durum: "bilinmiyor" };
+    try {
+      if ((await makineDurumu()).match(/^(TERMINATED|STOPPED|SUSPENDED)$/)) {
+        if (await komut("start", GUARD_MS, sonBaslatma)) sonBaslatma = saat();
+        return { durum: "baslatiliyor" };
+      }
+    } catch {
+      return { durum: "bilinmiyor" };
+    }
+    return durum(arg);
+  }
+
+  /** Switches the machine OFF (stop only: nothing is deleted or reset), by a person's press only. Answers the state after. */
+  async function durdur(arg = {}) {
+    if (!vm()) return { durum: "bilinmiyor" };
+    try {
+      const d = await makineDurumu();
+      if (d === "RUNNING" || d === "PROVISIONING" || d === "STAGING") {
+        if (await komut("stop", GUARD_MS, sonDurdurma)) sonDurdurma = saat();
+        return { durum: "kapaniyor" };
+      }
+    } catch {
+      return { durum: "bilinmiyor" };
+    }
+    return durum(arg);
+  }
+
+  /** The heartbeat: reports only. It never starts the machine. */
+  const uyan = durum;
+
+  return { uyan, durum, ac, durdur, ayarli: () => vm() !== "" };
 }
