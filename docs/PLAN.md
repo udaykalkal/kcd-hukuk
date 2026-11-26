@@ -13,6 +13,10 @@
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
 
+## Drafts kept per person (faz5/taslak-kalici, owner 26.11.2026: "keep drafts after Çıkış: YES, per person")
+- Done in code and tests (tsc, katman, renk, full vitest green when the machine is not loaded; under load 38 two timing tests time out on their own and pass alone): on Çıkış or a change of person the unsaved drafts (changed or never saved; not those already in Drive) are written to this device under `kcd2:taslaklar:<e-posta>` (`taslakKalici.ts`), memory is emptied, the same person signing in gets them back. 30 days dropped on load, 25 per person (oldest dropped, a quiet note), 5 versions kept, corrupted JSON and a refused store never break Çıkış ("Taslaklar bu cihazda saklanamadı"). Ayarlar › Ben › Bu cihaz: "Taslaklarımı bu cihazdan sil" (confirm pop-up, never Drive).
+- NOT seen in a real browser (Çıkış, second person, return, phone width). Main session to walk it. Not merged, not deployed.
+
 ## Editor layout round 2 (faz5/editor-yerlesim-2)
 - Done (tests + `npm run kontrol` exit 0): phone open draft hides page title row AND bottom tab bar (body class `belge-acik`; header back arrow `Dosyaya dön` is the way out; chosen over auto-hide on scroll); closed dock row 44 px; dock closed on every draft and never opens on resize; paragraph pill no longer forced by the old `top: auto !important` corner rule; dock content bottom padding + safe area, primary action rows sticky; header title shrinks first, status chip is "Taslak" below 900 px (full text in tooltip), never cut; Yeni > Belge sheet no sideways scroll.
 - NOT seen in a real browser: paper scroller >= 65 % at 390x844, pill beside the caret paragraph, sticky action rows in the open dock, header at 800 px. Main session to walk these.
@@ -243,7 +247,7 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 ### C. Waiting for the owner's decision (ask; do not build)
 1. A nightly backup trigger needs Cloud Scheduler, a new Google service. It is free for 3 jobs, but it needs the owner's
    yes. The writer is already built and works.
-2. Drafts kept in the database (VERITABANI.md §8 vs B-31): keep the text of a legal draft on the server after Çıkış?
+2. ANSWERED 26.11: drafts are kept after Çıkış, per person, on this device only (not in the database); see "Drafts kept per person".
 3. TCMB EVDS key: the owner creates a free EVDS account and adds the key in Hukuk › Resmî tablolar › "Anahtar ekle".
    Until then the rate feed is off.
 4. The case-law disk: it is now 21 GB used of 100 GB. A smaller disk would cost less; the old disk is never deleted

@@ -10,6 +10,11 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 - **İçtihat:** "Düzelt" and "Aramadan çıkar" moved to Ayarlar › Yönetim › İçtihat kararları (find the decision there, then
   correct it or take it out of the search; nothing is deleted). The İçtihat page keeps only reading.
 - **Müvekkil page:** the "Aktif" chip is no longer shown; a client who is not Aktif still shows its chip.
+## Not published yet — drafts kept per person (26.11.2026)
+
+- **Unsaved drafts now survive Çıkış.** They are kept on this computer for the person who wrote them (never sent anywhere), come
+  back when the same person signs in again, and another person on the same computer never sees them. At most 25 per person, 30 days.
+- Ayarlar › Ben › Bu cihaz › "Taslaklarımı bu cihazdan sil" removes your copies on this computer (Drive files are never touched).
 
 ## Not published yet — office templates (26.11.2026)
 

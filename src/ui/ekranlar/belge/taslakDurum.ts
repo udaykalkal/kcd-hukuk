@@ -2,6 +2,7 @@ import type { CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { yasliMi } from "../../../oturum/cihazMetni";
 import { kagitKur, metinDegistirDuz, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import type { SablonIcerigi } from "../../../alan/belge/sablonBelge";
+import { taslakDepodanSil, taslakOku, taslakSakla } from "./taslakKalici";
 
 let liste: Taslak[] = [];
 let sira = 0;
@@ -97,10 +98,76 @@ export function taslaklariTemizle(): void {
   yayin([]);
 }
 
-/** The drafts as a device-text store: the session clears them on Çıkış, a change of person and after 30 days (B-31). */
+/** The person at the keyboard and the device store of their drafts (set by the shell; see `taslakKisiKoy`). */
+let kisi = "";
+let saklama: Storage | null = null;
+let not = "";
+
+/** The one-line note of the last Çıkış: empty when all went well. */
+export function taslakNotu(): string {
+  return not;
+}
+
+function cihazDeposu(): Storage | null {
+  if (saklama) return saklama;
+  try {
+    return typeof localStorage === "undefined" ? null : localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** The drafts worth keeping on the device: unsaved or changed ones. A draft saved to Drive and unchanged lives in Drive. */
+function saklanacaklar() {
+  return liste.filter(kayitsizMi).map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
+}
+
+/** Writes the person's drafts to this device. Never throws: a refusal becomes the note "Taslaklar bu cihazda saklanamadı". */
+function taslaklariSakla(simdi: Date): void {
+  not = "";
+  if (!kisi) return;
+  const depo = cihazDeposu();
+  const s = depo ? taslakSakla(depo, kisi, saklanacaklar(), simdi) : { ok: false, atilan: 0 };
+  if (!s.ok) not = "Taslaklar bu cihazda saklanamadı";
+  else if (s.atilan > 0) not = `En fazla 25 taslak saklanır; en eski ${s.atilan} taslak bırakıldı.`;
+}
+
+/**
+ * Tells the store who is at the keyboard. A new person gets their own drafts back from this device (the memory was
+ * emptied for them already by the session); nobody (signed out) leaves the memory empty. The same person again: nothing.
+ */
+export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: Storage): void {
+  if (depo) saklama = depo;
+  const yeni = eposta.trim().toLowerCase();
+  if (yeni === kisi) return;
+  kisi = yeni;
+  if (!yeni) return;
+  const depoSecili = cihazDeposu();
+  if (!depoSecili) return;
+  const { kayitlar } = taslakOku(depoSecili, yeni, simdi);
+  if (kayitlar.length === 0) return;
+  const geri = kayitlar.map((k) => {
+    sira += 1;
+    const t = { ...k.taslak, id: `b${sira}` };
+    acildi.set(t.id, k.acildi);
+    return t;
+  });
+  yayin([...geri, ...liste]);
+}
+
+/** "Taslaklarımı bu cihazdan sil": this person's copies on the device and in memory. Drive is never touched. */
+export function taslakSaklamayiSil(depo?: Storage): boolean {
+  const d = depo ?? cihazDeposu();
+  taslaklariTemizle();
+  not = "";
+  return d && kisi ? taslakDepodanSil(d, kisi) : true;
+}
+
+/** The drafts as a device-text store: Çıkış and a change of person write them under the person's key and empty the memory; 30 days drops the old. */
 export const taslakDeposu: CihazMetniDeposu = {
   temizle() {
     const n = liste.length;
+    taslaklariSakla(new Date());
     taslaklariTemizle();
     return n;
   },
