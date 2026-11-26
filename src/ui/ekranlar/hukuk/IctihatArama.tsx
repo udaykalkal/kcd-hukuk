@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { hataMetni } from "../../../cekirdek/hata";
 import { Kapsul, ListeSatiri, Pencere } from "../../ds";
 import { OFIS_KAYNAGI, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
-import { uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
+import { kapaliMi, makineAc, uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
+import { useMakineYoklama } from "./MakineDugmesi";
 
 const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
 /** A decision's heading. A decision without a court line is named by its source's own name, never by its code. */
@@ -21,6 +22,15 @@ const HAZIRLANIYOR = "Arama hazırlanıyor — yaklaşık 1 dakika";
 function HazirlikSatiri() {
   return <p className="ic-bos ia-hazirlik" role="status"><span className="spin-dot" aria-hidden="true" /> {HAZIRLANIYOR}</p>;
 }
+/** One calm line while the machine is off: what it means and the one button that fixes it. */
+function KapaliSatiri({ bekliyor }: { bekliyor: boolean }) {
+  return (
+    <p className="ic-bos ia-kapali" role="status">
+      <span>{bekliyor ? "İçtihat makinesi kapanıyor." : "İçtihat makinesi kapalı. Arama için önce açın."}</span>
+      {bekliyor ? null : <button type="button" className="btn primary sm" onClick={() => void makineAc((u, i) => fetch(u, i))}>Aç</button>}
+    </p>
+  );
+}
 const bekle = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms));
 
 export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurumu[] | null; hata: string; yenile: () => Promise<void>; sifirla: () => void } {
@@ -36,8 +46,8 @@ export function useKaynaklar(plug: IctihatPlug | null): { kaynaklar: KaynakDurum
       setUyuyor(false);
       if (uyaniyorMu(uykuOku())) uykuYaz("hazir");
     } else if (r.kod === "ictihat_uyuyor") {
-      // the machine is waking: no error, the screen says so and this asks again
-      uykuYaz("baslatiliyor");
+      // the machine is off or waking: no error. Off stays off (a person presses Aç); waking is waited for and asked again
+      if (!kapaliMi(uykuOku())) uykuYaz("baslatiliyor");
       setHata("");
       setUyuyor(true);
     } else {
@@ -175,6 +185,8 @@ export function IctihatArama({
   const [durduruldu, setDurduruldu] = useState(false);
   const [hazirlaniyor, setHazirlaniyor] = useState(false);
   const uyku = useSyncExternalStore(uykuDinle, uykuOku, uykuOku);
+  // the machine's real state is read while this screen is open; nothing here starts it except the lawyer's press on Aç
+  useMakineYoklama();
   const [acmaHata, setAcmaHata] = useState("");
   // the sources picked as chips; empty means every ready source
   const [secili, setSecili] = useState<string[]>([]);
@@ -203,10 +215,10 @@ export function IctihatArama({
     const istek: AramaIstegi = { q, limit: EN_IYI, sinyal: benim.signal, ...(sec.length ? { kaynak: sec } : {}), ...(mahkeme.trim() ? { mahkeme: mahkeme.trim() } : {}), ...(Number(yilBas) ? { yilBas: Number(yilBas) } : {}), ...(Number(yilSon) ? { yilSon: Number(yilSon) } : {}) };
     let r = await plug.ara(istek);
     // the search machine sleeps when nobody works: wait for it to wake and search again, quietly
-    for (let n = 0; !r.ok && r.kod === "ictihat_uyuyor" && n < UYKU_EN_COK_DENEME; n++) {
+    for (let n = 0; !r.ok && r.kod === "ictihat_uyuyor" && n < UYKU_EN_COK_DENEME && !kapaliMi(uykuOku()); n++) {
       if (kes.current !== benim || benim.signal.aborted) return;
       setHazirlaniyor(true);
-      uykuYaz("baslatiliyor");
+      if (!uyaniyorMu(uykuOku())) uykuYaz("baslatiliyor");
       await bekle(UYKU_YENIDEN_MS);
       if (kes.current !== benim || benim.signal.aborted) return;
       r = await plug.ara(istek);
@@ -221,7 +233,7 @@ export function IctihatArama({
       if (uyaniyorMu(uykuOku())) uykuYaz("hazir");
     } else {
       setSonuc(null);
-      setAramaHata(r.kod === "ictihat_uyuyor" ? "Arama henüz hazır değil. Birkaç dakika sonra Ara'ya yeniden basın." : hataMetni(r.kod, r.p ?? {}));
+      setAramaHata(r.kod === "ictihat_uyuyor" ? (kapaliMi(uykuOku()) ? "İçtihat makinesi kapalı. Açıldıktan sonra yeniden arayın." : "Arama henüz hazır değil. Birkaç dakika sonra Ara'ya yeniden basın.") : hataMetni(r.kod, r.p ?? {}));
     }
   }
 
@@ -299,6 +311,7 @@ export function IctihatArama({
   return (
     <div className={yanda ? "ia-kok ia-yanda" : "ia-kok"}>
       {hata || acmaHata ? <p className="small" role="alert">{hata || acmaHata}</p> : null}
+      {kapaliMi(uyku) && !aranior ? <KapaliSatiri bekliyor={uyku === "kapaniyor"} /> : null}
       {uyaniyorMu(uyku) && !aranior ? <HazirlikSatiri /> : null}
       {hazirlar.length > 0 ? (
         <form className="ic-ara ia-ust" aria-label="İçtihat ara" onSubmit={(e) => void ara(e)}>

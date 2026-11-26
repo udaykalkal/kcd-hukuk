@@ -1333,10 +1333,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
       const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
       if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });
-      // the machine sleeps when nobody works: any signed-in page asks it to wake (ictihatUyku.mjs); only a start, never a stop
+      // the machine is switched ON and OFF by hand (ictihatUyku.mjs): the heartbeat and `makine` only report; only a person's
+      // press on `makine/ac` or `makine/kapat` starts or stops it. Nothing else here ever touches the machine.
       if (yol === `${KOK}/ictihat/uyan`) {
         if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-        return yanit(res, 200, await uyku.uyan({ taban, anahtar }));
+        return yanit(res, 200, await uyku.durum({ taban, anahtar }));
+      }
+      if (yol === `${KOK}/ictihat/makine`) {
+        if ((req.method ?? "GET") !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
+        return yanit(res, 200, await uyku.durum({ taban, anahtar }));
+      }
+      if (yol === `${KOK}/ictihat/makine/ac` || yol === `${KOK}/ictihat/makine/kapat`) {
+        if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+        return yanit(res, 200, yol.endsWith("/ac") ? await uyku.ac({ taban, anahtar }) : await uyku.durdur({ taban, anahtar }));
       }
       const uc = yol.slice(`${KOK}/ictihat`.length);
       const yontem = req.method ?? "GET";
@@ -1385,8 +1394,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return res.end(b);
       } catch (e) {
         if (e && typeof e.kod === "string") return yanit(res, e.kod === "izin_yok" ? 403 : e.kod === "okunamadi" || e.kod === "buyuk" ? 422 : 502, { kod: e.kod });
-        // not reachable: asleep when the relay may wake it, so the page waits instead of failing
-        if (uyku.ayarli() && (await uyku.uyan({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
+        // not reachable: the machine is off or still coming up; this only reports, it never starts the machine
+        if (uyku.ayarli() && (await uyku.durum({})).durum !== "bilinmiyor") return yanit(res, 503, { kod: "ictihat_uyuyor" });
         return yanit(res, 502, { kod: "ictihat_ulasilamadi" });
       }
     }

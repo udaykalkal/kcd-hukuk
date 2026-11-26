@@ -111,4 +111,13 @@ describe("İçtihat search: the machine is asleep", () => {
     expect(screen.queryByText(SATIR)).toBeNull();
     expect(uykuOku()).toBe("hazir");
   });
+
+  it("machine off: one clear line with an Aç button instead of an error, and no waiting loop", async () => {
+    const { f, kaynaklar } = await hazir();
+    uykuYaz("kapali");
+    render(<IctihatArama plug={f} kaynaklar={kaynaklar} />);
+    expect(screen.getByText(/İçtihat makinesi kapalı/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Aç" })).toBeTruthy();
+    expect(screen.queryByText(SATIR)).toBeNull();
+  });
 });

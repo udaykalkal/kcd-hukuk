@@ -6,6 +6,7 @@ import { IctihatArama, useKaynaklar, type KararBilgisi } from "./IctihatArama";
 import { KararDuzelt } from "./KararDuzelt";
 import { KararEkle } from "./KararEkle";
 import { KaynakOzetleri } from "./KaynakOzetleri";
+import { MakineDugmesi } from "./MakineDugmesi";
 
 const ANAHTAR = "kcd2:ictihat";
 
@@ -85,6 +86,7 @@ export function Ictihat({ plug: verilen }: { plug?: IctihatPlug }) {
       <div className="card-h">
         <h3 className="card-t">İçtihat</h3>
         <span className="ic-ust-d">
+          {ofis ? <MakineDugmesi /> : null}
           {kaynaklar ? <button type="button" className="btn ghost sm" onClick={() => setKaynakAcik(true)}>Kaynaklar</button> : null}
           {!verilen && !ofis ? <button type="button" className="btn ghost sm" onClick={() => { ayarYaz(null); setAyar(null); sifirla(); }}>Bağlantıyı değiştir</button> : null}
           {kaynaklar ? <button type="button" className="btn primary sm" onClick={() => setEkleAcik(true)}>Karar ekle</button> : null}
