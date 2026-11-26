@@ -1,7 +1,7 @@
 # KCD Hukuk 2.0 — read this first (every Claude session: laptop, phone, cloud, any model)
 
 **Scope, without exception: work ONLY from this repository (`KCD Hukuk 2.0` / GitHub `kcd-hukuk`). Never open or use
-`KCD Hukuk 1.0`, `kcd-hukuk-desktop` or any other old KCD material.** The current handover is `docs/devir/DEVIR-2026-11-26.md`.
+`KCD Hukuk 1.0`, `kcd-hukuk-desktop` or any other old KCD material.** The current handover is `docs/devir/DEVIR-TELEFON.md` (26.11.2026 late: the task queue T1–T5 for a phone/cloud session; read it FIRST), then `docs/RELEASE-PLAN.md`.
 
 @AGENTS.md
 
