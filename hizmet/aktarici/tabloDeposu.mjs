@@ -22,13 +22,8 @@ import { yedekYaz } from "./yedek.mjs";
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
 export const PARCA_BAYT = 900_000;
-/** Documents per commit while copying a workbook in (Firestore takes 500; the door adds its counter). */
+/** Documents per commit while writing a whole workbook (Firestore takes 500; the door adds its counter). */
 const KOPYA_PARTI = 300;
-const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
-/** The fields the page's own `bilgi` asks for (src/google/sheets.rest.ts): the copy-in asks the same. */
-export const BILGI_ALANLARI = "properties.title,properties.locale,properties.timeZone,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))";
-/** The fields the page's own `yapi` asks for. */
-export const YAPI_ALANLARI = "developerMetadata,sheets(properties,protectedRanges,developerMetadata,data(rowData(values(dataValidation,userEnteredFormat.numberFormat))))";
 const DOSYA_KIMLIK = /^[A-Za-z0-9_-]{1,100}$/;
 const ARALIK_AZAMI = 200;
 
@@ -105,44 +100,6 @@ export function kes(satirlar) {
 
 const bosYapi = () => ({ donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} });
 
-function dikdortgen(v) {
-  if (!Array.isArray(v)) return [];
-  return v.map((satir) => (Array.isArray(satir) ? satir.map((h) => (h === undefined || h === null ? "" : h)) : []));
-}
-
-/** Turns the service's description of a spreadsheet (the `yapi` fields) into the stored dressing of each tab. Pure. */
-export function yapiCoz(g) {
-  const dizi = (x) => (Array.isArray(x) ? x : []);
-  const sayi = (x, yedek = 0) => (typeof x === "number" ? x : yedek);
-  const metaToplu = (x) => {
-    const o = {};
-    for (const m of dizi(x)) if (typeof m?.metadataKey === "string") o[m.metadataKey] = typeof m.metadataValue === "string" ? m.metadataValue : "";
-    return o;
-  };
-  const sekmeler = {};
-  for (const sh of dizi(g?.sheets)) {
-    const ozellik = sh.properties ?? {};
-    const hucreler = dizi(dizi(dizi(sh.data)[0]?.rowData)[0]?.values);
-    const y = bosYapi();
-    y.donuk = sayi(ozellik.gridProperties?.frozenRowCount);
-    hucreler.forEach((h, i) => {
-      const v = h?.dataValidation;
-      if (v) y.dogrulama[i] = { liste: [], sert: v.strict === true, tur: v.condition?.type === "ONE_OF_LIST" ? "liste" : "diger" };
-      const f = h?.userEnteredFormat?.numberFormat;
-      if (f && typeof f.pattern === "string") y.bicim[i] = f.pattern;
-    });
-    y.korumalar = dizi(sh.protectedRanges).map((r) => ({
-      aciklama: typeof r.description === "string" ? r.description : "",
-      yalnizUyari: r.warningOnly === true,
-      baslangicSutun: sayi(r.range?.startColumnIndex),
-      bitisSutun: sayi(r.range?.endColumnIndex, sayi(r.range?.startColumnIndex) + 1),
-    }));
-    y.meta = metaToplu(sh.developerMetadata);
-    sekmeler[sayi(ozellik.sheetId)] = y;
-  }
-  return { meta: metaToplu(g?.developerMetadata), sekmeler };
-}
-
 // ---------- the store ----------
 
 /** An error that carries the answer code out of nested code. */
@@ -172,7 +129,7 @@ const ozetle = (satirlar) => createHash("sha256").update(JSON.stringify(kes(sati
 
 /**
  * `kapi` is the database door (`veritabaniKapisi`): the identity, the daily ceiling and the commit are its. `getir`
- * stands for Google (the copy-in), `jeton()` gives the office's Google access token or null.
+ * stands for Google (the nightly backup workbook), `jeton()` gives the office's Google access token or null.
  */
 export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tablolar = () => undefined, canliAcik = () => false, saat = () => new Date() }) {
   /** ortam → { surum, zaman, dosyalar: Map(dosya → workbook) }. The whole environment is kept in memory. */
@@ -626,44 +583,20 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     });
   }
 
-  // ---------- the copy-in ----------
+  // ---------- a whole workbook (the one-time import, araclar/ice-aktar.mjs; no route of the service reaches it) ----------
 
-  async function google(adres, t) {
-    let y;
-    try {
-      y = await getir(adres, { headers: { authorization: `Bearer ${t}` } });
-    } catch {
-      throw at("baglanti_yok");
-    }
-    if (y.status === 200) return y.json();
-    throw at(y.status === 401 ? "giris_yok" : y.status === 429 ? "kota" : y.status === 403 || y.status === 404 ? "kopya_okunamadi" : "baglanti_yok");
-  }
+  /** A workbook as the store keeps it, or not: checked before anything is written. */
+  const kitapUygun = (k) =>
+    !!k && typeof k.ad === "string" && Array.isArray(k.sekmeler) && k.sekmeler.length > 0
+    && k.sekmeler.every((s) => s && Number.isInteger(s.sekmeId) && typeof s.ad === "string" && s.ad !== "" && Array.isArray(s.hucre) && s.hucre.every(Array.isArray) && s.yapi && typeof s.yapi === "object")
+    && new Set(k.sekmeler.map((s) => s.sekmeId)).size === k.sekmeler.length && new Set(k.sekmeler.map((s) => s.ad)).size === k.sekmeler.length;
 
-  /**
-   * Copies one workbook from Google Sheets into the database: the tab list, then every tab's cells in one batched read
-   * with the very options the page's own reads use (none: the formatted text as the lawyer sees it), then the dressing.
-   * An existing tab of that workbook is replaced whole.
-   */
-  function kopyala(ortam, dosya, kim) {
+  /** Writes one workbook whole. An existing tab of that workbook is replaced; nothing is removed. */
+  function dosyaYaz(ortam, dosya, kim, yeni) {
     return sar(async () => {
       denetle(ortam, dosya);
-      const t = await jeton();
-      if (!t) throw at("giris_yok");
+      if (!kitapUygun(yeni)) throw at("kitap_bozuk");
       return kilitli(ortam, async () => {
-        const kok = `${SHEETS}/${encodeURIComponent(dosya)}`;
-        const b = await google(`${kok}?fields=${encodeURIComponent(BILGI_ALANLARI)}`, t);
-        if (!Array.isArray(b?.sheets)) throw at("baglanti_yok");
-        const sekmeler = b.sheets.map((x, sira) => ({ sekmeId: x.properties?.sheetId ?? 0, ad: x.properties?.title ?? "", sira, satir: x.properties?.gridProperties?.rowCount ?? 0, sutun: x.properties?.gridProperties?.columnCount ?? 0 }));
-        if (sekmeler.length === 0) throw at("kopya_okunamadi");
-        const araliklar = sekmeler.map((s) => `'${s.ad.replace(/'/g, "''")}'`);
-        const v = await google(`${kok}/values:batchGet?${araliklar.map((a) => `ranges=${encodeURIComponent(a)}`).join("&")}`, t);
-        if (!Array.isArray(v?.valueRanges) || v.valueRanges.length !== sekmeler.length) throw at("baglanti_yok");
-        const yapiAraliklari = sekmeler.map((s) => `'${s.ad.replace(/'/g, "''")}'!A2:BZ2`);
-        const g = await google(`${kok}?includeGridData=true&fields=${encodeURIComponent(YAPI_ALANLARI)}&${yapiAraliklari.map((a) => `ranges=${encodeURIComponent(a)}`).join("&")}`, t);
-        const giyim = yapiCoz(g);
-        const yeni = { ad: b.properties?.title ?? "", locale: b.properties?.locale ?? "tr_TR", saatDilimi: b.properties?.timeZone ?? "Europe/Istanbul", meta: giyim.meta, sekmeler: [] };
-        sekmeler.forEach((s, i) => yeni.sekmeler.push({ ...s, hucre: dikdortgen(v.valueRanges[i].values), yapi: giyim.sekmeler[s.sekmeId] ?? bosYapi() }));
-
         const c = await yukle(ortam);
         const eski = c.dosyalar.get(dosya);
         const belgeler = [];
@@ -684,7 +617,7 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
         // last: the workbook document, the history line and the counter, so a reader never sees the new list with old parts
         const son = await kapi.yazdir((kk) => [
           { update: { name: `${kk}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(yeni)) } },
-          { update: { name: `${kk}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: yeni.sekmeler.map((s) => s.sekmeId).join(","), islem: "kopyala", hucreSayisi: yeni.sekmeler.reduce((n, s) => n + s.hucre.reduce((m, r) => m + r.length, 0), 0) }) } },
+          { update: { name: `${kk}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: yeni.sekmeler.map((s) => s.sekmeId).join(","), islem: "ice_aktar", hucreSayisi: yeni.sekmeler.reduce((n, s) => n + s.hucre.reduce((m, r) => m + r.length, 0), 0) }) } },
           { transform: { document: `${kk}/ortam/${ortam}/tabloDurum/surum`, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } },
         ]);
         if (!son.ok) throw at(son.kod, son.kalan !== undefined ? { kalan: son.kalan } : {});
@@ -720,7 +653,7 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     yapi,
     duzenle,
     ofis,
-    kopyala,
+    dosyaYaz,
   };
 }
 
@@ -731,7 +664,6 @@ const DURUM = {
   yonetici_degil: 403,
   silme_yasak: 403,
   tablo_izinli_degil: 403,
-  kopya_okunamadi: 403,
   yedek_yazilamadi: 403,
   yedek_klasoru_yok: 404,
   yedek_bos: 409,
@@ -754,7 +686,7 @@ const DURUM = {
 
 /**
  * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Who may do what: any signed-in
- * team member reads and writes (the same as the Sheets path today); only a yönetici copies a workbook in.
+ * team member reads and writes; only a yönetici asks for a backup.
  */
 export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null }) {
   if (!kisi) return { durum: 401, govde: { kod: "giris_yok" } };
@@ -791,9 +723,6 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
       return bicim(await deposu.duzenle(ortam, dosya, kisi, g.istekler));
     }
-    case "kopyala":
-      if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
-      return bicim(await deposu.kopyala(ortam, dosya, kisi));
     case "yedek":
       if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
       return bicim(await deposu.yedekle(ortam, g.klasor));

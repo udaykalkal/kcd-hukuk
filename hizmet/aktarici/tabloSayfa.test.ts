@@ -11,6 +11,8 @@ import { sheetsDb, type SheetsDb } from "../../src/google/sheetsDb";
 import { kur, fark, type Izgara } from "../../src/oturum/sahteKur";
 import ofisVeri from "../../src/oturum/sahteOfis.json";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../src/oturum/sahteOfis";
+// @ts-expect-error plain JavaScript module of the one-time import
+import { sheetsKitabiOku } from "../../araclar/sheetsKopyasi.mjs";
 // @ts-expect-error plain JavaScript modules of the relay
 import { firestoreSahte } from "./firestoreSahte.mjs";
 // @ts-expect-error plain JavaScript modules of the relay
@@ -30,7 +32,7 @@ const kes = (satirlar: Deger[][]): Deger[][] => {
   return s;
 };
 
-/** Google as the copy-in sees it, made from the fake Sheets the session tests already use. */
+/** Google as the one-time import sees it, made from the fake Sheets the session tests already use. */
 function googleKaynak(f: SahteSheets) {
   return async (adres: string): Promise<{ status: number; json: () => Promise<unknown> }> => {
     const u = new URL(adres);
@@ -47,11 +49,18 @@ function googleKaynak(f: SahteSheets) {
   };
 }
 
+/** One workbook of the fake sheets written whole into the store, as the one-time import does. */
+async function tohumla(depo: { dosyaYaz: (...a: unknown[]) => Promise<{ ok: boolean; kod?: string }> }, f: SahteSheets, dosya: string): Promise<void> {
+  const o = (await sheetsKitabiOku({ getir: googleKaynak(f), jeton: "j", dosya })) as { ok: boolean; kod?: string; kitap?: unknown };
+  const y = o.ok ? await depo.dosyaYaz("deneme", dosya, "yonetici", o.kitap) : o;
+  if (!y.ok) throw new Error(`tohum ${dosya}: ${y.kod}`);
+}
+
 /** The relay between the page and the database: the page's `Getir` is answered by the store's own request handler. */
-function aktarici(f: SahteSheets) {
+function aktarici() {
   const fs = firestoreSahte();
   const an = () => new Date("2026-11-25T10:00:00Z");
-  const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), getir: googleKaynak(f), jeton: async () => "j", saat: an });
+  const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), saat: an });
   const depo = depoKur();
   let hata: "kota" | "ag" | null = null;
   let istek = 0;
@@ -83,7 +92,7 @@ sozlesme(
   "sheetsDb over the relay's own store",
   () => {
     const f = sheetsSahte();
-    const r = aktarici(f);
+    const r = aktarici();
     const db = sheetsDb(r.getir);
     let hazirlik: Promise<unknown> = Promise.resolve();
     const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
@@ -100,9 +109,7 @@ sozlesme(
       plug,
       hazir: () => {
         f.dosyaKur(DOSYA, "Deneme", TABLO);
-        hazirlik = r.depo.kopyala("deneme", DOSYA, "yonetici").then((y: { ok: boolean; kod?: string }) => {
-          if (!y.ok) throw new Error(`kopya: ${y.kod}`);
-        });
+        hazirlik = tohumla(r.depo, f, DOSYA);
       },
       hataVer: (k) => r.hataVer(k === "kota" ? "kota" : "ag"),
     };
@@ -116,15 +123,12 @@ async function dbOturumu(ortak?: ReturnType<typeof aktarici>) {
   let db!: SheetsDb;
   let hazirlik: Promise<unknown> = Promise.resolve();
   const k = await kur({}, (s) => {
-    // a second session shares the first one's store (through its own copy of the relay) and copies nothing in
-    r = ortak ?? aktarici(s);
+    // a second session shares the first one's store (through its own copy of the relay) and writes nothing in
+    r = ortak ?? aktarici();
     db = sheetsDb(ortak ? r.baskaGetir() : r.getir);
     if (!ortak)
       hazirlik = (async () => {
-        for (const id of [...Object.keys(ofisVeri), SAHTE_BAGLANTI_DOSYASI]) {
-          const y = await r.depo.kopyala("deneme", id, "yonetici");
-          if (!y.ok) throw new Error(`kopya ${id}: ${y.kod}`);
-        }
+        for (const id of [...Object.keys(ofisVeri), SAHTE_BAGLANTI_DOSYASI]) await tohumla(r.depo, s, id);
       })();
     const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
     return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y, b) => bekle(() => db.yazCok(d, y, b)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)), ...(db.onYukle ? { onYukle: (d: readonly string[]) => bekle(() => db.onYukle!(d)) } : {}) };
@@ -148,7 +152,7 @@ describe("the session on the database plug (the same behaviours as the session t
   it("connects: the whole office is read through the relay's store", async () => {
     const { o, r } = await dbOturumu();
     expect(o.al().magaza).not.toBeNull();
-    expect(r.firestore.commitler().length).toBeGreaterThan(0); // the copy-in only: reading writes nothing
+    expect(r.firestore.commitler().length).toBeGreaterThan(0); // the seeding only: reading writes nothing
   });
 
   it("connecting in database mode is at most 3 relay calls (it was 14)", async () => {

@@ -7,6 +7,15 @@ import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 import { aktariciKur, takvimSatirlari, silmeIstegiMi, uyumluAkis, modelListesi, ekipEpostalari, ekipListesi, klasorKokleri, kurulumEkle, ofisDeposu, udfMetni, uyumluCagir, zipOku, hedefAdres, kaynakUygun, oturumImzala, oturumOku, tabloKimligi } from "./aktarici.mjs";
+import { tabloDeposu } from "./tabloDeposu.mjs";
+import { veritabaniKapisi } from "./veritabani.mjs";
+
+/** A workbook written whole into the fake database, as the one-time import does (araclar/ice-aktar.mjs). */
+async function tohumla(f, dosya, sekmeler) {
+  const depo = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir }) });
+  const y = await depo.dosyaYaz("deneme", dosya, "tohum", { ad: dosya, locale: "tr_TR", saatDilimi: "Europe/Istanbul", meta: {}, sekmeler: sekmeler.map(([sekmeId, ad, hucre], sira) => ({ sekmeId, ad, sira, satir: 100, sutun: 26, hucre, yapi: { donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} } })) });
+  assert.equal(y.ok, true, JSON.stringify(y));
+}
 
 test("yalnız izinli Google adresleri aktarılır", () => {
   assert.equal(hedefAdres("/aktarici/sheets/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1"), "https://sheets.googleapis.com/v4/spreadsheets/abc_1-2/values/A1%3AB2?x=1");
@@ -977,19 +986,13 @@ test("veritabanı kapısı: yalnız yönetici, yalnız deneme ortamı; üye ve g
   await a.kapat();
 });
 
-test("tablo deposu yolları: girişsiz 401, üye kopyalayamaz, yönetici kopyalar, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
+test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
   const f = firestoreSahte();
   const giden = [];
   const getir = async (adres, init = {}) => {
     const s = String(adres);
     giden.push({ adres: s, yontem: init.method ?? "GET" });
     if (s.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "google-jetonu", expires_in: 3600 }));
-    if (s.startsWith("https://sheets.googleapis.com/")) {
-      const u = new URL(s);
-      if (u.pathname.endsWith("/values:batchGet")) return new Response(JSON.stringify({ valueRanges: [{ range: "x", values: [["no", "AD"], ["D-0001", "Ali"]] }] }));
-      if (u.searchParams.get("includeGridData")) return new Response(JSON.stringify({ sheets: [{ properties: { sheetId: 5, title: "liste" } }] }));
-      return new Response(JSON.stringify({ properties: { title: "Deneme", locale: "tr_TR", timeZone: "Europe/Istanbul" }, sheets: [{ properties: { sheetId: 5, title: "liste", gridProperties: { rowCount: 1000, columnCount: 26 } } }] }));
-    }
     const y = await f.getir(adres, init);
     return new Response(await y.text(), { status: y.status });
   };
@@ -999,12 +1002,11 @@ test("tablo deposu yolları: girişsiz 401, üye kopyalayamaz, yönetici kopyala
   const oku = { ortam: "deneme", dosya: "dosya-1", araliklar: ["'liste'!A1:B2"] };
   assert.equal((await gonder("oku", null, oku)).status, 401);
   assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?dosya=dosya-1`)).status, 401);
-  const uyeKopya = await gonder("kopyala", "uye@example.test", { ortam: "deneme", dosya: "dosya-1" });
-  assert.deepEqual([uyeKopya.status, (await uyeKopya.json()).kod], [403, "yonetici_degil"]);
-  assert.equal(giden.some((g) => g.adres.includes("firestore")), false);
+  // a whole workbook cannot be written over the web, not even by a yönetici: the old copy route is gone
   const kopya = await gonder("kopyala", "sahip@example.test", { ortam: "deneme", dosya: "dosya-1" });
-  assert.equal(kopya.status, 200);
-  assert.deepEqual((await kopya.json()).tablolar.map((t) => [t.ad, t.doluSatir]), [["liste", 2]]);
+  assert.equal(kopya.status, 404);
+  assert.equal(giden.some((g) => g.adres.includes("firestore") || g.adres.includes("sheets.googleapis.com")), false);
+  await tohumla(f, "dosya-1", [[5, "liste", [["no", "AD"], ["D-0001", "Ali"]]]]);
   const okunan = await gonder("oku", "uye@example.test", oku);
   assert.deepEqual([okunan.status, (await okunan.json()).degerler], [200, [[["no", "AD"], ["D-0001", "Ali"]]]]);
   const yazilan = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });

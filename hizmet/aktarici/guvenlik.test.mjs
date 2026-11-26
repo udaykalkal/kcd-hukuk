@@ -8,6 +8,15 @@ import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { aktariciKur, oturumImzala, klasorKokleri, zipOku, udfMetni } from "./aktarici.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
+import { tabloDeposu } from "./tabloDeposu.mjs";
+import { veritabaniKapisi } from "./veritabani.mjs";
+
+/** A workbook written whole into the fake database, as the one-time import does (araclar/ice-aktar.mjs). */
+async function tohumla(f, dosya, sekmeler) {
+  const depo = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir }) });
+  const y = await depo.dosyaYaz("deneme", dosya, "tohum", { ad: dosya, locale: "tr_TR", saatDilimi: "Europe/Istanbul", meta: {}, sekmeler: sekmeler.map(([sekmeId, ad, hucre], sira) => ({ sekmeId, ad, sira, satir: 100, sutun: 26, hucre, yapi: { donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} } })) });
+  assert.equal(y.ok, true, JSON.stringify(y));
+}
 
 const SIR = "deneme-sirri";
 const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}` });
@@ -89,19 +98,13 @@ test("R-01: tablo deposunda (db/tablo/yaz, duzenle) bağlantı dosyasının dene
   const getir = async (adres, init = {}) => {
     const s = String(adres);
     if (s.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "google-jetonu", expires_in: 3600 }));
-    if (s.startsWith("https://sheets.googleapis.com/")) {
-      const u = new URL(s);
-      if (u.pathname.endsWith("/values:batchGet")) return new Response(JSON.stringify({ valueRanges: [{ range: "x", values: KLASORLER }, { range: "y", values: [["AD"], ["a"]] }] }));
-      if (u.searchParams.get("includeGridData")) return new Response(JSON.stringify({ sheets: [{ properties: { sheetId: 5, title: "KLASÖRLER" } }, { properties: { sheetId: 6, title: "AYARLAR" } }] }));
-      return new Response(JSON.stringify({ properties: { title: "Bağlantı", locale: "tr_TR", timeZone: "Europe/Istanbul" }, sheets: [{ properties: { sheetId: 5, title: "KLASÖRLER", gridProperties: { rowCount: 100, columnCount: 26 } } }, { properties: { sheetId: 6, title: "AYARLAR", gridProperties: { rowCount: 100, columnCount: 26 } } }] }));
-    }
     const y = await f.getir(adres, init);
     return new Response(await y.text(), { status: y.status });
   };
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = (kim) => ({ ...cerez(kim), origin: ORIGIN, "content-type": "application/json" });
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde) });
-  assert.equal((await gonder("kopyala", "sahip@example.test", { ortam: "deneme", dosya: "bag" })).status, 200);
+  await tohumla(f, "bag", [[5, "KLASÖRLER", KLASORLER], [6, "AYARLAR", [["AD"], ["a"]]]]);
   const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "deneme", dosya: "bag", araliklar: ["'KLASÖRLER'!A1:E3"] })).json()).degerler[0];
   const once = JSON.stringify(await oku());
   const sald = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] });
