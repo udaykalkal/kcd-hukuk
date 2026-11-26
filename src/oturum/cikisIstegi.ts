@@ -5,7 +5,7 @@
  */
 export async function cikisIstegiGonder(adres: string, getir: typeof fetch = (...a) => fetch(...a), sureMs = 4000): Promise<void> {
   try {
-    await getir(adres, { method: "POST", credentials: "same-origin", redirect: "manual", signal: AbortSignal.timeout(sureMs) });
+    await getir(adres, { method: "post", credentials: "same-origin", redirect: "manual", signal: AbortSignal.timeout(sureMs) });
   } catch {
     /* the page leaves either way: the cookie ends by itself within hours */
   }
