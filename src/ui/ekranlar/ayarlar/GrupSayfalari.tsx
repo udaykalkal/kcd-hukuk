@@ -18,6 +18,7 @@ import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { OfisOnaylari } from "./OfisOnaylari";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
+import { VeriDisaAktarKarti } from "./VeriDisaAktar";
 import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
@@ -95,6 +96,7 @@ function Veri({ tablolarOkundu }: Ortak) {
       />
       <TemizBaslangicKarti />
       <BekleyenPaneli simdi={() => Date.now()} />
+      <VeriDisaAktarKarti />
     </>
   );
 }

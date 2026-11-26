@@ -267,3 +267,12 @@ export function uslupOrnegiEkle(ctx: Baglam, g: { komutId: string; tur: string; 
   const yeni = { tur: g.tur.trim(), metin: g.metin.trim(), ...(g.kaynak ? { kaynak: g.kaynak } : {}), kim: ctx.kim, at: z };
   return ayarPlani(ctx, g.komutId, "Üslup örneği eklendi", "uslupOrnekleri", JSON.stringify([...liste, yeni]), "Üslup örneği eklendi");
 }
+
+/**
+ * "Dışa aktarıldı": the one activity line of the Excel export (Ayarlar › Veri). It changes no data: the plan has no step of
+ * its own, the runner adds the line. The text names how many tables and rows left, never a name or an amount.
+ */
+export function disaAktarildi(ctx: Baglam, g: { komutId: string; tablo: number; satir: number }): KomutSonuc {
+  if (!Number.isInteger(g.tablo) || !Number.isInteger(g.satir) || g.tablo < 0 || g.satir < 0) return reddet("deger_gecersiz", ["tablo"]);
+  return plan(ctx, g.komutId, "disaAktarildi", [], [], `Dışa aktarıldı · ${g.tablo} tablo · ${g.satir} satır`);
+}
