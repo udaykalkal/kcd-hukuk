@@ -356,9 +356,9 @@ describe("ticaret ve şirketler", () => {
   });
   it("sermaye artırımı giderleri: oranlar ve maktu kalemler toplanır", () => {
     // Oranlar ve maktu tutarlar deneme değeridir.
-    const h = sermayeArtirimiGiderleri({ artirim: k(1_000_000), damga: 948, rekabet: 400, sicil: k(1_000), ilan: k(2_000), diger: k(500) });
+    const h = sermayeArtirimiGiderleri({ artirim: k(1_000_000), damga: 948, rekabet: 40, sicil: k(1_000), ilan: k(2_000), diger: k(500) });
     expect(d(h, "damga")).toBe(k(9_480));
-    expect(d(h, "toplam")).toBe(k(9_480 + 4_000 + 1_000 + 2_000 + 500));
+    expect(d(h, "toplam")).toBe(k(9_480 + 400 + 1_000 + 2_000 + 500));
   });
   it("çek ve senet zamanaşımı: bono üç yıl, ciranta altı ay, çek ibrazdan üç yıl", () => {
     expect(ok(cekSenet({ tur: "bono-borclu", tarih: "2023-02-28" })).sonuc.buyuk).toBe("28.02.2026");

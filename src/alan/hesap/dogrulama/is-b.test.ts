@@ -128,7 +128,7 @@ describe("bordro 2026 — brütten nete", () => {
     expect(form("bruttennete", { ...f, brut: "-5" }).ok).toBe(false);
     expect(form("bruttennete", { ...f, tavan: "" })).toEqual({ ok: false, metin: "SGK ve damga oranları girilmedi · yönetici girer", eksikTablo: "SGK ve damga oranları" });
     expect(form("bruttennete", { ...f, asgari: "" })).toMatchObject({ ok: false, eksikTablo: "Asgari ücret" });
-    expect(form("bruttennete", { ...f, s2: "" })).toMatchObject({ ok: false, eksikTablo: "Gelir vergisi tarifesi" });
+    expect(form("bruttennete", { ...f, s2: "" })).toMatchObject({ ok: false, eksikTablo: "Gelir vergisi tarifesi (ücret)" });
   });
 });
 

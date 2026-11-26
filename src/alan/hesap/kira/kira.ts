@@ -283,6 +283,7 @@ export function tahliyeSureleri(g: TahliyeGirdi): Hesap {
       const gecikme = g.bildirim > bildirimSon;
       satirlar.push({ ne: `Edinme ${trTarih(g.tarih)}; kiracıya yazılı bildirim edinmeden başlayarak bir ay içinde yapılmalı → son gün ${trTarih(bildirimSon)}`, kural: "TBK m.351/1" });
       satirlar.push({ ne: `Bildirim ${trTarih(g.bildirim)}${gecikme ? " süresinden sonradır" : " süresindedir"}; dava edinme tarihinden altı ay sonra açılabilir → ${trTarih(davaIlk)}`, kural: "TBK m.351/1" });
+      uyarilar.push("AVUKAT KARARI GEREKİR: TBK m.351 metni altı ayın nereden başladığını açıkça söylemez. Bu hesap Yargıtay 3. HD uygulamasına göre edinme tarihinden sayar; büronuz altı ayı kiracıya bildirimden sayıyorsa dava günü farklı çıkar (altı aya kadar). Dava tarihini vermeden önce hangisini esas aldığınızı kendiniz belirleyin.");
       if (gecikme) uyarilar.push("Bildirim bir aylık süreyi aşmışsa bu yoldan dava açılamaz; sözleşme süresinin bitiminden başlayan bir aylık dava yolu kalır (TBK m.351/2).");
       buyuk = trTarih(davaIlk);
       alt = "Yeni malikin davayı açabileceği ilk gün";

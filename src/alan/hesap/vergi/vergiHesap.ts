@@ -200,8 +200,12 @@ export const serbestMeslekTanim: HesapTanim = {
 
 // ---------------------------------------------------------------- gelir vergisi (yıllık tarife)
 
+export type GelirTuru = "ucret" | "ucret-disi";
+
 export interface GelirVergisiGirdi {
   yil: number;
+  /** GVK m.103 has two tariffs: ücret (3rd limit higher) and ücret dışı (serbest meslek, kira, değer artışı). Default ücret dışı. */
+  tur?: GelirTuru;
   matrah: Kurus;
   siniri: readonly [Kurus, Kurus, Kurus, Kurus];
   oran: readonly [number, number, number, number, number];
@@ -226,14 +230,25 @@ export function gelirVergisiHesapla(g: GelirVergisiGirdi): Hesap {
     uyarilar: [
       `Tarife, Resmî tablolar'da yazılı olandır; ${g.yil} yılının tarifesi olup olmadığını kontrol edin.`,
       "Matrah, indirim ve istisnalar düşüldükten sonraki tutardır; kümülatif (aylık) hesap için bordro hesabını kullanın.",
-      "Ücret dışı gelirlerde 2026 için geçerli ücret tarifesi farkı (GVK m.103/2) bu hesaba katılmadı.",
+      g.tur === "ucret"
+        ? "Bu hesap ÜCRET tarifesiyle yapıldı (GVK m.103; üçüncü dilim üst sınırı ücret dışı tarifeden yüksektir). Serbest meslek, kira ve değer artışı kazancı için 'Ücret dışı' seçin."
+        : "Bu hesap ÜCRET DIŞI tarifeyle yapıldı (serbest meslek, kira, değer artışı; GVK m.103). Ücret geliri için üçüncü dilim üst sınırı daha yüksek olan ücret tarifesini seçin.",
     ],
     deger: { vergi: r.vergi, matrah: g.matrah, kalan: g.matrah - r.vergi },
   });
 }
 
-const GV_T = "gelir-vergisi";
-const GV_B = "Gelir vergisi tarifesi";
+export const GV_UCRET = { tablo: "gelir-vergisi", baslik: "Gelir vergisi tarifesi (ücret)" } as const;
+export const GV_DISI = { tablo: "gelir-vergisi-ucret-disi", baslik: "Gelir vergisi tarifesi (ücret dışı)" } as const;
+
+/** The nine tariff fields (four limits, five rates) of one of the two tables, under the given name prefix, all optional on the form (the chosen table is checked when calculating). */
+function gvAlanlari(on: string, t: { tablo: string; baslik: string }): Alan[] {
+  const e = { istege: true } as const;
+  return [
+    ...[1, 2, 3, 4].map((i) => TABLO_PARA(`${on}s${i}`, `${i}. dilim üst sınırı`, t.tablo, t.baslik, `${i}. dilim üst sınırı`, e)),
+    ...[1, 2, 3, 4, 5].map((i) => TABLO_ORAN(`${on}o${i}`, `${i}. dilim oranı (%)`, t.tablo, t.baslik, `${i}. dilim oranı`, e)),
+  ];
+}
 
 export const gelirVergisiTanim: HesapTanim = {
   id: "gelirvergisi",
@@ -243,15 +258,12 @@ export const gelirVergisiTanim: HesapTanim = {
   alanlar: [
     { ad: "yil", etiket: "Vergi yılı", tur: "tam", not: "Örnek 2026" },
     PARA("matrah", "Yıllık gelir vergisi matrahı"),
-    TABLO_PARA("s1", "1. dilim üst sınırı", GV_T, GV_B, "1. dilim üst sınırı"),
-    TABLO_PARA("s2", "2. dilim üst sınırı", GV_T, GV_B, "2. dilim üst sınırı"),
-    TABLO_PARA("s3", "3. dilim üst sınırı", GV_T, GV_B, "3. dilim üst sınırı"),
-    TABLO_PARA("s4", "4. dilim üst sınırı", GV_T, GV_B, "4. dilim üst sınırı"),
-    TABLO_ORAN("o1", "1. dilim oranı (%)", GV_T, GV_B, "1. dilim oranı"),
-    TABLO_ORAN("o2", "2. dilim oranı (%)", GV_T, GV_B, "2. dilim oranı"),
-    TABLO_ORAN("o3", "3. dilim oranı (%)", GV_T, GV_B, "3. dilim oranı"),
-    TABLO_ORAN("o4", "4. dilim oranı (%)", GV_T, GV_B, "4. dilim oranı"),
-    TABLO_ORAN("o5", "5. dilim oranı (%)", GV_T, GV_B, "5. dilim oranı"),
+    SECIM("gelirTuru", "Gelir türü", [
+      ["ucret-disi", "Ücret dışı (serbest meslek, kira, değer artışı)"],
+      ["ucret", "Ücret"],
+    ], { not: "GVK m.103'ün iki tarifesi var; üçüncü dilim üst sınırı farklıdır" }),
+    ...gvAlanlari("", GV_DISI),
+    ...gvAlanlari("u", GV_UCRET),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -259,11 +271,16 @@ export const gelirVergisiTanim: HesapTanim = {
     const d = o.d;
     const yil = d.tam("yil");
     if (yil < 1990 || yil > 2100) return red("Vergi yılı okunamadı.");
+    const tur = d.sec("gelirTuru") as GelirTuru;
+    const on = tur === "ucret" ? "u" : "";
+    const adlar = [`${on}s1`, `${on}s2`, `${on}s3`, `${on}s4`, `${on}o1`, `${on}o2`, `${on}o3`, `${on}o4`, `${on}o5`];
+    if (adlar.some((a) => !d.var(a))) return tabloYok((tur === "ucret" ? GV_UCRET : GV_DISI).baslik);
     return gelirVergisiHesapla({
       yil,
+      tur,
       matrah: d.para("matrah"),
-      siniri: [d.para("s1"), d.para("s2"), d.para("s3"), d.para("s4")],
-      oran: [d.sayi("o1"), d.sayi("o2"), d.sayi("o3"), d.sayi("o4"), d.sayi("o5")],
+      siniri: [d.para(`${on}s1`), d.para(`${on}s2`), d.para(`${on}s3`), d.para(`${on}s4`)],
+      oran: [d.sayi(`${on}o1`), d.sayi(`${on}o2`), d.sayi(`${on}o3`), d.sayi(`${on}o4`), d.sayi(`${on}o5`)],
     });
   },
 };

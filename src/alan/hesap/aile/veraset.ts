@@ -22,6 +22,8 @@ export interface VerasetGirdi {
   tarife: VerasetTarifesi;
   /** Exemption, kuruş, for the class that applies (0 when none). */
   istisna: Kurus;
+  /** VİVK m.16 last paragraph: a gift between parent, child and spouse is taxed at half the ivazsız rates. Ignored for miras. */
+  yakin?: boolean;
 }
 
 /** Veraset ve intikal vergisi on one person's share: matrah after exemption, then the progressive tariff. */
@@ -29,11 +31,14 @@ export function verasetVergisi(g: VerasetGirdi): Hesap {
   if (g.deger <= 0) return red("İntikal eden malın değeri sıfırdan büyük olmalıdır.");
   const net = Math.max(0, g.deger - g.indirim);
   const matrah = Math.max(0, net - g.istisna) as Kurus;
-  const { vergi, dilimler } = dilimliVergi(matrah, g.tarife.siniri, g.tarife.oran);
+  const yari = g.tur === "bagis" && g.yakin === true;
+  const oranlar = yari ? g.tarife.oran.map((o) => o / 2) : g.tarife.oran;
+  const { vergi, dilimler } = dilimliVergi(matrah, g.tarife.siniri, oranlar);
   const tarifeAdi = g.tur === "miras" ? "I sayılı tarife (veraset yoluyla intikal)" : "II sayılı tarife (ivazsız intikal)";
   const satirlar: Satir[] = [
     { ne: `İntikal eden değer ${tlMetni(g.deger)}${g.indirim ? ` − borç ve giderler ${tlMetni(g.indirim)}` : ""} = ${tlMetni(net as Kurus)}`, kural: "VİVK m.9, m.10" },
     { ne: g.istisna ? `İstisna ${tlMetni(g.istisna)} düşülür → vergiye tabi matrah ${tlMetni(matrah)}` : `İstisna uygulanmaz → vergiye tabi matrah ${tlMetni(matrah)}`, kural: g.tur === "miras" ? "VİVK m.4/b" : "VİVK m.4/d" },
+    ...(yari ? [{ ne: "Ana, baba, eş ya da çocuğa ivazsız intikalde ivazsız tarifedeki oranların yarısı uygulanır", kural: "VİVK m.16 son fıkra" }] : []),
     ...dilimler.map((d, i) => ({ ne: `${i + 1}. dilim: ${tlMetni(d.tutar)} × ${yuzdeMetni(d.oran)} = ${tlMetni(d.vergi)}`, kural: tarifeAdi })),
     { ne: `Hesaplanan vergi ${tlMetni(vergi)}` },
   ];
@@ -51,6 +56,8 @@ export function verasetVergisi(g: VerasetGirdi): Hesap {
     satirlar,
     dayanak: ["7338 sayılı Veraset ve İntikal Vergisi Kanunu m.4 (istisnalar), m.16 (tarifeler), m.10 (değerleme)", "Veraset ve intikal vergisi tarifesi (yıllık)"],
     uyarilar: [
+      "21.05.2026 tarihli 7582 sayılı Kanunla VİVK m.16'ya eklenen hüküm (GVK mük. m.20/D istisnasından yararlananlarda miras vergisi oranı %1) bu hesapta uygulanmaz. Bu istisnadan yararlanan bir mirasçı varsa vergiyi ayrıca kontrol edin.",
+      ...(yari ? [] : g.tur === "bagis" ? ["Bu bağışta verenle ilişki ana, baba, eş ya da çocuk olarak işaretlenmedi; öyleyse ivazsız tarifenin oranları tam uygulandı."] : []),
       "İstisna tutarları ve tarife dilimleri her yıl yeniden değerleme oranıyla artar; intikalin gerçekleştiği yılın tutarları tabloda olmalıdır.",
       "Vergi her mirasçı ya da bağışlanan için ayrı hesaplanır; birden fazla kişi varsa her biri için ayrı çalıştırın.",
       "Beyanname ve ödeme süreleri ile kuru mülkiyet, kültür varlığı ve benzeri istisnalar bu hesaba katılmamıştır.",
@@ -72,6 +79,11 @@ export const verasetTanim: HesapTanim = {
       ["miras", "Veraset yoluyla (miras)"],
       ["bagis", "Ivazsız (bağış, hibe)"],
     ]),
+    SECIM("yakinlik", "Verenle ilişki (yalnız bağışta)", [
+      ["bos", "Seçilmedi (miras için gerekmez)"],
+      ["diger", "Başka biri (tam oran)"],
+      ["yakin", "Ana, baba, eş ya da çocuk (oranın yarısı)"],
+    ], { istege: true, not: "VİVK m.16: bu kişiler arasındaki bağışta ivazsız tarifenin oranlarının yarısı uygulanır" }),
     SECIM("sinif", "Mirasçı", [
       ["es-furu", "Eş ya da altsoy (altsoy var)"],
       ["es-furusuz", "Eş (altsoy yok)"],
@@ -112,6 +124,8 @@ export const verasetTanim: HesapTanim = {
     if (m && sinif === "es-furu") gerekli.push("istEs");
     if (m && sinif === "es-furusuz") gerekli.push("istEsYalniz");
     if (gerekli.some((a) => !d.var(a))) return tabloYok(B);
+    const yakinlik = d.sec("yakinlik");
+    if (!m && yakinlik !== "yakin" && yakinlik !== "diger") return red("Bağışta verenle ilişkiyi seçin: ana, baba, eş, çocuk arasında vergi oranlarının yarısı alınır (VİVK m.16).");
     const istisna = m ? (sinif === "es-furu" ? d.para("istEs") : sinif === "es-furusuz" ? d.para("istEsYalniz") : (0 as Kurus)) : d.para("istBagis");
     return verasetVergisi({
       tur,
@@ -119,6 +133,7 @@ export const verasetTanim: HesapTanim = {
       deger: d.para("deger"),
       indirim: d.paraO("indirim") ?? (0 as Kurus),
       istisna,
+      yakin: yakinlik === "yakin",
       tarife: m
         ? { siniri: [d.para("miras1"), d.para("miras2"), d.para("miras3"), d.para("miras4")], oran: [d.sayi("mo1"), d.sayi("mo2"), d.sayi("mo3"), d.sayi("mo4"), d.sayi("mo5")] }
         : { siniri: [d.para("bagis1"), d.para("bagis2"), d.para("bagis3"), d.para("bagis4")], oran: [d.sayi("bo1"), d.sayi("bo2"), d.sayi("bo3"), d.sayi("bo4"), d.sayi("bo5")] },

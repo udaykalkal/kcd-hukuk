@@ -95,7 +95,7 @@ describe("serbest meslek makbuzu", () => {
 describe("gelir vergisi yıllık tarife (2026)", () => {
   const siniri: [Kurus, Kurus, Kurus, Kurus] = [k(190_000), k(400_000), k(1_500_000), k(5_300_000)];
   const oran: [number, number, number, number, number] = [15_000, 20_000, 27_000, 35_000, 40_000];
-  const gv = (m: number): Hesap => gelirVergisiHesapla({ yil: 2026, matrah: k(m), siniri, oran });
+  const gv = (m: number): Hesap => gelirVergisiHesapla({ yil: 2026, matrah: k(m), siniri, oran, tur: "ucret" });
   it("1) 100.000 → %15 = 15.000", () => expect(d(gv(100_000), "vergi")).toBe(k(15_000)));
   it("2) 400.000 → 28.500 + 210.000 × %20 = 42.000 → 70.500", () => expect(d(gv(400_000), "vergi")).toBe(k(70_500)));
   it("3) 6.000.000 → 70.500 + 1.100.000×%27 (297.000) + 3.800.000×%35 (1.330.000) + 700.000×%40 (280.000) = 1.977.500", () => expect(d(gv(6_000_000), "vergi")).toBe(k(1_977_500)));
@@ -104,9 +104,27 @@ describe("gelir vergisi yıllık tarife (2026)", () => {
     expect(gv(0).ok).toBe(false);
     expect(gelirVergisiHesapla({ yil: 2026, matrah: k(1), siniri: [k(2), k(1), k(3), k(4)], oran }).ok).toBe(false);
   });
-  it("form: tarife girilmediyse durur; girilince hesaplar", () => {
-    expect(gelirVergisiTanim.hesapla({ yil: "2026", matrah: "100.000,00" })).toMatchObject({ ok: false, eksikTablo: "Gelir vergisi tarifesi" });
-    const t = { yil: "2026", matrah: "400.000,00", s1: "190.000,00", s2: "400.000,00", s3: "1.500.000,00", s4: "5.300.000,00", o1: "15", o2: "20", o3: "27", o4: "35", o5: "40" };
-    expect(d(gelirVergisiTanim.hesapla(t), "vergi")).toBe(k(70_500));
+  it("ücret dışı tarife (3. sınır 1.000.000): 400.000 → 70.500; 6.000.000 → 2.017.500 (GVK m.103)", () => {
+    const dis: [Kurus, Kurus, Kurus, Kurus] = [k(190_000), k(400_000), k(1_000_000), k(5_300_000)];
+    expect(d(gelirVergisiHesapla({ yil: 2026, matrah: k(400_000), siniri: dis, oran, tur: "ucret-disi" }), "vergi")).toBe(k(70_500));
+    expect(d(gelirVergisiHesapla({ yil: 2026, matrah: k(6_000_000), siniri: dis, oran, tur: "ucret-disi" }), "vergi")).toBe(k(2_017_500));
+    expect(d(gelirVergisiHesapla({ yil: 2026, matrah: k(1_200_000), siniri: dis, oran, tur: "ucret-disi" }), "vergi")).toBe(k(302_500));
+  });
+  it("form: seçilen tarife tablosu girilmediyse o tablonun adıyla durur", () => {
+    expect(gelirVergisiTanim.hesapla({ yil: "2026", matrah: "100.000,00" })).toMatchObject({ ok: false, eksikTablo: "Gelir vergisi tarifesi (ücret dışı)" });
+    expect(gelirVergisiTanim.hesapla({ yil: "2026", matrah: "100.000,00", gelirTuru: "ucret" })).toMatchObject({ ok: false, eksikTablo: "Gelir vergisi tarifesi (ücret)" });
+  });
+  it("form: iki tarife yan yana; Gelir türü hangisinin kullanılacağını belirler", () => {
+    const o = { o1: "15", o2: "20", o3: "27", o4: "35", o5: "40" };
+    const t = { yil: "2026", matrah: "6.000.000,00", s1: "190.000,00", s2: "400.000,00", s3: "1.000.000,00", s4: "5.300.000,00", ...o,
+      us1: "190.000,00", us2: "400.000,00", us3: "1.500.000,00", us4: "5.300.000,00", uo1: "15", uo2: "20", uo3: "27", uo4: "35", uo5: "40" };
+    expect(d(gelirVergisiTanim.hesapla({ ...t, gelirTuru: "ucret-disi" }), "vergi")).toBe(k(2_017_500));
+    expect(d(gelirVergisiTanim.hesapla({ ...t, gelirTuru: "ucret" }), "vergi")).toBe(k(1_977_500));
+    expect(d(gelirVergisiTanim.hesapla({ ...t, matrah: "400.000,00" }), "vergi")).toBe(k(70_500));
+    expect(d(gelirVergisiTanim.hesapla({ ...t, matrah: "400.000,00", gelirTuru: "ucret" }), "vergi")).toBe(k(70_500));
+  });
+  it("sonuç hangi tarifeyle yapıldığını söyler", () => {
+    expect(ok(gelirVergisiHesapla({ yil: 2026, matrah: k(400_000), siniri, oran })).uyarilar.some((u) => u.includes("ÜCRET DIŞI"))).toBe(true);
+    expect(ok(gelirVergisiHesapla({ yil: 2026, matrah: k(400_000), siniri, oran, tur: "ucret" })).uyarilar.some((u) => u.includes("ÜCRET tarifesiyle"))).toBe(true);
   });
 });

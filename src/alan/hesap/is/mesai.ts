@@ -49,6 +49,7 @@ export function fazlaMesai(g: FazlaMesaiGirdi): Hesap {
     dayanak: ["4857 sayılı İş Kanunu m.41, m.63"],
     uyarilar: [
       "Fazla çalışmanın varlığı ve süresi tanık, puantaj ve bordro kayıtlarıyla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.",
+      "Aynı 7,5 saat hem fazla mesai hem hafta tatili ücreti olarak iki kez hesaplanamaz (Yargıtay 9. HD 2025/10180 E., 2026/1424 K.). Aynı saatleri iki kalemde birden istemediğinizi kontrol edin.",
       "Yıllık 270 saati aşan fazla çalışma yasaktır; ücret yine de ödenir (4857 m.41; Fazla Çalışma Yönetmeliği).",
     ],
     deger: { saatlik, brut, indirim },
@@ -98,7 +99,7 @@ export function tatilCalismasi(g: { aylik: Kurus; gun1000: number; carpan: numbe
       { ne: g.aciklama },
     ],
     dayanak: g.tur === "hafta" ? ["4857 sayılı İş Kanunu m.46, m.63"] : ["2429 sayılı Ulusal Bayram ve Genel Tatiller Hakkında Kanun m.3", "4857 sayılı İş Kanunu m.47"],
-    uyarilar: ["Çalışılan günlerin sayısı puantaj, bordro ve tanıkla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür."],
+    uyarilar: ["Çalışılan günlerin sayısı puantaj, bordro ve tanıkla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.", "Aynı 7,5 saat hem fazla mesai hem hafta tatili ücreti olarak iki kez hesaplanamaz (Yargıtay 9. HD 2025/10180 E., 2026/1424 K.). Aynı saatleri iki kalemde birden istemediğinizi kontrol edin.",],
     deger: { gunluk, brut },
   });
 }

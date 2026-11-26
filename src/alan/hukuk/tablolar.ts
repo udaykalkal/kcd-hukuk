@@ -36,7 +36,23 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "asgari-ucret", baslik: "Asgari ücret", tur: "parametre", degerler: [{ ad: "Brüt asgari ücret", tur: "tl" }] },
   {
     ad: "gelir-vergisi",
-    baslik: "Gelir vergisi tarifesi",
+    baslik: "Gelir vergisi tarifesi (ücret)",
+    tur: "parametre",
+    degerler: [
+      { ad: "1. dilim üst sınırı", tur: "tl" },
+      { ad: "2. dilim üst sınırı", tur: "tl" },
+      { ad: "3. dilim üst sınırı", tur: "tl" },
+      { ad: "4. dilim üst sınırı", tur: "tl" },
+      { ad: "1. dilim oranı", tur: "yuzde" },
+      { ad: "2. dilim oranı", tur: "yuzde" },
+      { ad: "3. dilim oranı", tur: "yuzde" },
+      { ad: "4. dilim oranı", tur: "yuzde" },
+      { ad: "5. dilim oranı", tur: "yuzde" },
+    ],
+  },
+  {
+    ad: "gelir-vergisi-ucret-disi",
+    baslik: "Gelir vergisi tarifesi (ücret dışı)",
     tur: "parametre",
     degerler: [
       { ad: "1. dilim üst sınırı", tur: "tl" },

@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
-import { cikti, oku, red, tabloYok, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
-import { ORAN, PARA, SECIM, TABLO_PARA } from "../ortakDiger";
+import { cikti, oku, red, tabloYok, tlMetni, trTarih, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
+import { ORAN, PARA, SECIM, TABLO_PARA, TARIH } from "../ortakDiger";
 
 const KUSUR_UYARISI = "Kusur oranları trafik kazası tespit tutanağı, kusur bilirkişi raporu ya da mahkeme kararına göre girilir.";
 
@@ -194,6 +194,10 @@ export interface SigortaLimitiGirdi {
   limitAdi: string;
   /** Aynı limitten önceden ödenen. */
   onceki: Kurus;
+  /** Poliçenin başlangıç tarihi (ISO); the limit in force depends on it. */
+  policeTarihi?: string | undefined;
+  /** The limit figure comes from a single secondary source (kaza başına sakatlanma ve ölüm). */
+  dusukGuven?: boolean;
 }
 
 /** The insurer pays the injured person's loss (after fault) up to the policy limit left; the rest falls on the driver and operator. */
@@ -208,13 +212,17 @@ export function sigortaLimiti(g: SigortaLimitiGirdi): Hesap {
   const satirlar: Satir[] = [
     { ne: `Zarar ${tlMetni(g.zarar)} × karşı kusur ${yuzdeMetni(g.karsiKusur)} = ${tlMetni(talep)}`, kural: "TBK m.52" },
     { ne: `${g.limitAdi} ${tlMetni(g.limit)}${g.onceki ? ` − daha önce ödenen ${tlMetni(g.onceki)} = kalan limit ${tlMetni(kalanLimit)}` : ""}`, kural: "KTK m.91, Zorunlu Mali Sorumluluk Sigortası Genel Şartları" },
+    ...(g.policeTarihi ? [{ ne: `Poliçe başlangıç tarihi ${trTarih(g.policeTarihi)}${g.policeTarihi < "2026-01-01" ? "; 01.01.2026'dan önce başlamış poliçe: aşağıdaki 2026 limiti uyarısına bakın" : ""}` }] : []),
     { ne: `Sigortacının sorumluluğu ${tlMetni(sigorta)}${asan > 0 ? `; limiti aşan ${tlMetni(asan)} sürücü, işleten ya da kasko sigortacısından istenir` : "; zarar limit içinde kalıyor"}`, kural: "KTK m.85, m.91" },
   ];
   return cikti({
     sonuc: { baslik: "Sigorta sorumluluğu", buyuk: tlMetni(sigorta), alt: asan > 0 ? `Limiti aşan ${tlMetni(asan)}` : "Zarar limit içinde", kalemler: [{ ad: "Kusura göre talep", deger: tlMetni(talep) }, { ad: "Kalan limit", deger: tlMetni(kalanLimit) }, { ad: "Limiti aşan", deger: tlMetni(asan) }] },
     satirlar,
     dayanak: ["2918 sayılı KTK m.85, m.91", "Trafik sigortası limitleri tablosu (poliçe başlangıç tarihindeki limit)"],
-    uyarilar: ["Limit poliçenin başlangıç tarihindeki tutardır; tablodaki değerin o döneme ait olduğunu denetleyin.", "Sigortacı temerrüdü ve faiz başlangıcı (başvurudan sonraki sekizinci iş günü) ayrıca değerlendirilir.", KUSUR_UYARISI],
+    uyarilar: [
+      "AVUKAT KARARI GEREKİR: SEDDK duyurusu 2026 limitlerinin yürürlükteki tüm sözleşmelere ek prim alınmadan uygulanacağını söylüyor; bu aracın dayandığı kaynak ise yalnız 01.01.2026 sonrası düzenlenen poliçeleri sayıyor. Hangi poliçeye hangi limitin uygulanacağı konusunda ikisi çelişiyor; poliçe tarihini yazın ve tabloya o poliçeye uygulanacak limiti girin.",
+      ...(g.dusukGuven ? ["Kaza başına sakatlanma ve ölüm limiti yalnız tek bir ikincil kaynaktan alınmıştır (düşük güven); poliçe ve Genel Şartlarla doğrulamadan dava dilekçesine yazmayın."] : []),
+      "Limit poliçenin başlangıç tarihindeki tutardır; tablodaki değerin o döneme ait olduğunu denetleyin.", "Sigortacı temerrüdü ve faiz başlangıcı (başvurudan sonraki sekizinci iş günü) ayrıca değerlendirilir.", KUSUR_UYARISI],
     deger: { talep, sigorta, asan, kalanLimit },
   });
 }
@@ -238,7 +246,8 @@ export const sigortaLimitiTanim: HesapTanim = {
     PARA("zarar", "Zarar tutarı"),
     ORAN("kusur", "Karşı tarafın kusur oranı (%)"),
     PARA("onceki", "Aynı limitten önceden ödenen", { istege: true }),
-    ...LIMITLER.map(([ad, etiket]) => TABLO_PARA(`l-${ad}`, etiket, TS, TSB, etiket, { istege: true })),
+    TARIH("police", "Poliçe başlangıç tarihi", { istege: true, not: "SEDDK ile kaynağımız hangi poliçelere 2026 limitinin uygulanacağında çelişiyor; tarihi yazın" }),
+    ...LIMITLER.map(([ad, etiket]) => TABLO_PARA(`l-${ad}`, etiket, TS, TSB, etiket, ad === "kazaKisi" ? { istege: true, not: "DÜŞÜK güven: tek ikincil kaynak; poliçeyle doğrulayın" } : { istege: true })),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -247,7 +256,7 @@ export const sigortaLimitiTanim: HesapTanim = {
     const sec = d.sec("limit");
     const ad = LIMITLER.find(([k]) => k === sec)?.[1] ?? "";
     if (!d.var(`l-${sec}`)) return tabloYok(TSB);
-    return sigortaLimiti({ zarar: d.para("zarar"), karsiKusur: d.sayi("kusur"), limit: d.para(`l-${sec}`), limitAdi: ad, onceki: d.paraO("onceki") ?? (0 as Kurus) });
+    return sigortaLimiti({ zarar: d.para("zarar"), karsiKusur: d.sayi("kusur"), limit: d.para(`l-${sec}`), limitAdi: ad, onceki: d.paraO("onceki") ?? (0 as Kurus), policeTarihi: d.tarihO("police"), dusukGuven: sec === "kazaKisi" });
   },
 };
 

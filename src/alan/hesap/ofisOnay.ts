@@ -60,10 +60,11 @@ const KONTROL: Record<string, string> = {
   destek: "Mahkemenizin kabul ettiği yaşam tablosunu, teknik faiz oranını, ödemenin yıl başı mı sonu mu olduğunu ve SGK'nın kusurdan önce mi sonra mı düşüldüğünü yazın.",
   surekliisgoremezlik: "Yaşam tablosu ve teknik faiz oranını, bilirkişi raporlarında kullanılanla karşılaştırın.",
   infaztarihleri: "Yıl ve ay sayımı (takvim mi, 30 günlük ay mı), tahliye günü ve 4.6.2025 sınırının hangi suç ve tarihlere uygulandığını gerçek bir infaz cetveliyle doğrulayın.",
-  veraset: "Dört üst sınırı TOPLAMLI olarak (3.000.000, 10.000.000, 25.000.000, 55.000.000) ve beş oranı Resmî tablolar'a girin; önce borç, sonra istisna sırasını doğrulayın.",
+  sigortalimiti: "SEDDK ile kaynağımız hangi poliçelere 2026 limitinin uygulanacağında çelişiyor: büronun esas alacağı kuralı seçin. Kaza başına sakatlanma ve ölüm limiti tek ikincil kaynaktan geliyor (düşük güven); poliçeyle doğrulayın.",
+  veraset: "Ana, baba, eş, çocuk arasındaki bağışta oranların yarısı alınır (VİVK m.16): ekrandaki ilişki seçimini kontrol edin. Dört üst sınırı TOPLAMLI olarak (3.000.000, 10.000.000, 25.000.000, 55.000.000) ve beş oranı Resmî tablolar'a girin; önce borç, sonra istisna sırasını doğrulayın.",
   kdv: "Genel ve indirimli KDV oranlarını Resmî tablolar'a girin; tevkifat oranını ve fatura alt sınırını büronun alışkanlığına göre doğrulayın.",
   serbestmeslek: "Serbest meslek stopaj oranını Resmî tablolar'a girin; KDV tevkifat oranını (örnek 5/10) ve fatura alt sınırını doğrulayın.",
-  gelirvergisi: "Yılın gelir vergisi dilimlerini ve oranlarını Resmî tablolar'a girin; yıl değişince tabloyu güncelleyin.",
+  gelirvergisi: "Gelir vergisi dilimlerini ve oranlarını Resmî tablolar'a İKİ tarife olarak girin: ücret dışı (serbest meslek, kira, değer artışı; 2026 üçüncü sınır 1.000.000) ve ücret (1.500.000). Yıl değişince ikisini de güncelleyin.",
 };
 
 /** The Resmî tablolar tables a calculator cannot be approved without. */
@@ -81,7 +82,7 @@ const RAKAM: Record<string, readonly string[]> = {
   veraset: ["veraset-tarifesi"],
   kdv: ["kdv-oranlari"],
   serbestmeslek: ["stopaj-oranlari", "kdv-oranlari"],
-  gelirvergisi: ["gelir-vergisi"],
+  gelirvergisi: ["gelir-vergisi", "gelir-vergisi-ucret-disi"],
 };
 
 const SURE_KONTROL: Record<string, string> = {
