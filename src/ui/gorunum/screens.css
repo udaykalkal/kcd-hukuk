@@ -938,8 +938,26 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 
 /* İddiayı güçlendir: modelin gördüğü kararın kısımları (açılır, sakin) */
 .bw-sen-pasajlar { display: grid; gap: var(--s-2); margin-top: var(--s-2); }
-.bw-sen-pasaj { border: var(--hair) solid var(--line); border-radius: var(--r-12, 12px); padding: var(--s-2) var(--s-3); background: var(--raised); }
+.bw-sen-pasaj { border: var(--hair) solid var(--line); border-radius: var(--r-card); padding: var(--s-2) var(--s-3); background: var(--raised); }
 .bw-sen-pasaj > summary { cursor: pointer; font-size: var(--fs-13); color: var(--ink-2); list-style: none; }
 .bw-sen-pasaj > summary::-webkit-details-marker { display: none; }
 .bw-sen-pasaj[open] > summary { color: var(--ink); font-weight: var(--w-600); margin-bottom: var(--s-2); }
 .bw-sen-pasaj p { margin: 0 0 var(--s-2); font-size: var(--fs-13); line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Şablon klasörü seçici */
+.sk-yol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); background: var(--raised); min-width: 0; }
+.sk-yol-oge { display: inline-flex; align-items: center; gap: var(--s-1); min-width: 0; }
+.sk-yol-ad { border: 0; padding: 2px var(--s-2); border-radius: var(--r-sm); color: var(--ink-2); font: inherit; cursor: pointer; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-yol-ad:hover { background: var(--surface); }
+.sk-yol-ad.on { color: var(--ink); font-weight: var(--w-600); cursor: default; }
+.sk-satir { display: flex; align-items: center; min-width: 0; padding-left: var(--s-3); }
+.sk-satir > input { flex: none; }
+.sk-yapistir { padding: var(--s-2) var(--s-3); border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-13); }
+.sk-yapistir summary { cursor: pointer; }
+.sk-yapistir .bs-ara { padding-top: var(--s-2); }
+.sk-onay { display: flex; flex-direction: column; gap: var(--s-3); }
+.sk-kart { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--raised); }
+.sk-kart p { margin: var(--s-1) 0 0; }
+.sk-kart-ad { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.sk-kart-ad b { min-width: 0; overflow-wrap: anywhere; }
+.sk-sablon-yan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }

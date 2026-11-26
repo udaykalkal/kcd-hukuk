@@ -1,40 +1,28 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Ikon } from "../../app/Ikon";
-import { useOturum } from "../../kancalar";
+import { useYonetici } from "../../kancalar";
+import { SablonKlasoruPenceresi } from "./SablonKlasoruPenceresi";
 
 /**
- * The Şablonlar tab while no template folder is chosen. The yönetici is told what to do and where; everyone else is told who
- * does it. (Ayarlar › Takvim ve Drive has no folder chooser yet, so the button leads there.)
+ * The Şablonlar tab while no template folder is mapped. The yönetici opens the folder chooser from here; everyone else is
+ * told who does it. The mapping is office-wide: one folder for everybody.
  */
 export function SablonBos() {
-  const oturum = useOturum();
-  const [yonetici, setYonetici] = useState(false);
-  useEffect(() => {
-    let canli = true;
-    void oturum.islem.anahtarDurumu().then((s) => {
-      if (canli) setYonetici(s.ok && s.deger.yonetici);
-    });
-    return () => {
-      canli = false;
-    };
-    // read once when the tab opens
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const yonetici = useYonetici();
+  const [acik, setAcik] = useState(false);
   return (
     <div className="empty kartta">
       <div className="art neutral"><Ikon ad="file" /></div>
+      <h3>Şablon klasörü seçilmedi</h3>
       {yonetici ? (
         <>
-          <h3>Şablon klasörü seçilmedi</h3>
-          <p>Şablonlar, ofisin seçeceği bir Drive klasöründeki dosyalardır.</p>
-          <a className="btn primary" href="#ayarlar?g=takvim">Klasörü seç</a>
+          <p>Şablonlar, ofisin Drive’ındaki bir klasörün dosyalarıdır. Klasörü bir kez seçin; bundan sonra buradan çalışır.</p>
+          <button type="button" className="btn primary" onClick={() => setAcik(true)}>Klasörü seç</button>
         </>
       ) : (
-        <>
-          <h3>Şablon klasörü seçilmedi</h3>
-          <p>Şablon klasörünü yönetici seçer.</p>
-        </>
+        <p>Şablon klasörünü yönetici seçer.</p>
       )}
+      {acik ? <SablonKlasoruPenceresi onKapat={() => setAcik(false)} /> : null}
     </div>
   );
 }

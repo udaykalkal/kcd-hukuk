@@ -87,6 +87,8 @@ Value rules: `yazma` is true when YAZMA is not `YOK` and BÜRO is the main büro
 read-only set; the `drive` plug refuses a write to any id in it (`salt_okunur`, K-030). Folder ids are the office's Drive
 places only until Q-40's AYARLAR `driveYerleri` takes over (below).
 
+The program writes this tab in one case only: the yönetici's choice of the office's template folder (role `uygulama şablonları`, main büro) replaces the id and name cells of that role's row, or adds that one row when none exists (`src/oturum/sablonEsleme.ts`). "Eşlemeyi kaldır" empties those two cells. No other KLASÖRLER row is written by the program.
+
 ## TABLOLAR
 
 | Item | Value |
@@ -178,7 +180,7 @@ non-numeric TAVAN is skipped with an inbox item.
 | ANAHTAR | `KEY` | `metin` | evet | program | - | the key; unique after folding. Known keys: `ayar.md` §"Anahtarlar" |
 | DEĞER | `DEGER` | `json` | - | program | serbest | the value as JSON text (K-074). Plain text is read as a string |
 
-Value rules: office-wide settings only (auto-lock `otomatikKilit`, `driveYerleri` (Q-40), `sureKuralOnayi.<id>` (Y-13),
+Value rules: office-wide settings only (auto-lock `otomatikKilit`, `sablonGizli` (the Drive ids of templates hidden from the Şablonlar list, a list that only grows), `driveYerleri` (Q-40), `sureKuralOnayi.<id>` (Y-13),
 the Asistan instructions, the büro style, …). An unknown ANAHTAR is kept and listed in "Bağlantı ve durum" as
 `tanınmayan ayar`, never silently dropped (K-074). A DEĞER that is not valid JSON is read as text and raises an inbox item.
 

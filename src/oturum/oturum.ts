@@ -5,7 +5,8 @@ import type { SheetsPlug } from "../google/sheets";
 import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGozlemi } from "../veri/butce";
 import type { Plan } from "../veri/plan";
 import { yurut } from "../veri/yurutucu";
-import { baglan as baglanOku, type Magaza } from "./baglan";
+import { baglan as baglanOku, baglantiyiYenile, type Magaza } from "./baglan";
+import { sablonEslemeYaz } from "./sablonEsleme";
 import { bekleyenKur, oturumSonuOzeti, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { bekleyenIslemleri } from "./bekleyenIslem";
 import { baglamKur } from "./komut";
@@ -189,6 +190,11 @@ export interface Oturum {
   belgeMetni(id: string): Promise<Sonuc<BelgeMetni>>;
   /** Opens a folder with its subfolders under a folder the office may write (or finds the one of that name). */
   belgeKlasorAc(g: BelgeKlasorIstegi): Promise<Sonuc<BelgeKlasorSonucu>>;
+  /**
+   * Maps the office's template folder in the connection file's KLASÖRLER tab (one row, replaced on a change), or forgets it
+   * with `null`. Drive files are never touched. The mapping is then read back so the screens show it at once.
+   */
+  sablonKlasoruYaz(klasor: { id: string; ad: string } | null): Promise<Sonuc<void>>;
   /** The relay's door to the office database, or null where the host has none. */
   veritabaniKapisi(): VeritabaniKapisi | null;
   /** The source of the tables and its switch (Ayarlar › Yönetim), or null where the host has no relay. */
@@ -533,6 +539,18 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     belgeAra: async (sorgu) => (k.belgeler ? k.belgeler.ara(sorgu) : red("giris_yok")),
     belgeMetni: async (id) => (k.belgeler ? k.belgeler.metin(id) : red("giris_yok")),
     belgeKlasorAc: async (g) => (k.belgeler?.klasorAc ? k.belgeler.klasorAc(g) : red("giris_yok")),
+    sablonKlasoruYaz: async (klasor) => {
+      const m = d.magaza;
+      const bag = m?.baglanti;
+      const id = m?.baglantiDosyasi?.id;
+      const sheets = await sheetsAl();
+      if (!m || !bag || !id || !sheets) return red("bagli_degil");
+      const y = await sablonEslemeYaz(sheets, id, bag.anaBuro, klasor);
+      if (!y.ok) return y;
+      const yeni = await baglantiyiYenile(d.magaza ?? m, sheets, id);
+      if (yeni && d.magaza) yap({ magaza: { ...d.magaza, baglanti: yeni.baglanti, baglantiSorunlari: yeni.baglantiSorunlari, ...(yeni.baglantiDosyasi ? { baglantiDosyasi: yeni.baglantiDosyasi } : {}) } });
+      return tamam(undefined);
+    },
     veritabaniKapisi: () => k.veritabani ?? null,
     tabloKaynagi: () => k.tabloKaynagi ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
