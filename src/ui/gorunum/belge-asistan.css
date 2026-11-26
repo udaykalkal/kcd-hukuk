@@ -11,21 +11,10 @@
 /* ---------- ASİSTAN: model seçimi (mm-) ve iş çipi ---------- */
 .mm-sec { max-width: 260px; min-width: 0; }
 .mm-gruplar { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-3); }
-.mm-grup { font-size: var(--fs-12); font-weight: var(--w-600); color: var(--ink-2); margin-bottom: var(--s-1); }
-.mm-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.mm-model { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 6px var(--s-2); border: 0; border-radius: var(--r-ctl); background: none; text-align: left; cursor: pointer; font: inherit; }
-.mm-model:hover { background: var(--raised); }
-.mm-model[aria-pressed="true"] { background: var(--accent-wash); }
-.mm-ad { font-size: var(--fs-13); overflow-wrap: anywhere; }
-.mm-id { font-size: var(--fs-11); color: var(--ink-3); overflow-wrap: anywhere; }
-.mm-anahtar { margin-top: var(--s-3); }
-.mm-anahtar summary { cursor: pointer; font-weight: var(--w-500); padding: var(--s-1) 0; }
-.mm-satir { display: flex; align-items: center; gap: var(--s-2); padding: 4px 0; flex-wrap: wrap; }
-.mm-metin { display: flex; flex-direction: column; min-width: 0; flex: 1 1 200px; }
 .mm-yildiz { flex: none; width: 28px; height: 28px; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--ink-3); cursor: pointer; border-radius: var(--r-ctl); }
 .mm-yildiz.on { color: var(--accent); }
 .mm-yildiz:hover { background: var(--raised); }
-.mm-kisa { flex: 0 1 180px; width: auto; min-width: 0; }
+.mm-kisa { width: 100%; min-width: 0; }
 .as3-diger { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); justify-content: center; margin-top: var(--s-3); font-size: var(--fs-12); }
 
 /* İçtihat tab of the document window: search line, switch, result rows with their buttons under them */

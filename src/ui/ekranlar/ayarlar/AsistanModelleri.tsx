@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { ASISTAN_MODELLERI_AYARI, asistanSecenekleri, type AsistanModelKimligi } from "../../../oturum/asistanModeller";
 import type { ModelGrubu } from "../../../oturum/oturum";
-import { Kart } from "../../ds";
+import { ListeKarti, ListeSatiri } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
-import { modelEtiketi } from "./modelEtiket";
+import { modelAdi, ModelPenceresi } from "./ModelPenceresi";
 
 const AYIRAC = "|";
-const ALANLAR: readonly { id: AsistanModelKimligi; ad: string; yardim: string }[] = [
-  { id: "hizli", ad: "Hızlı", yardim: "Kısa sorular ve günlük işler için." },
-  { id: "ayrintili", ad: "Ayrıntılı", yardim: "Uzun belge, rapor ve zor sorular için." },
+const ALANLAR: readonly { id: AsistanModelKimligi; ad: string }[] = [
+  { id: "hizli", ad: "Hızlı" },
+  { id: "ayrintili", ad: "Ayrıntılı" },
 ];
 
 /**
@@ -26,9 +26,11 @@ export function AsistanModelleri({ gruplar }: { gruplar: readonly ModelGrubu[] }
   };
   const [taslak, setTaslak] = useState<Record<AsistanModelKimligi, string>>({ hizli: deger("hizli"), ayrintili: deger("ayrintili") });
   useEffect(() => setTaslak({ hizli: deger("hizli"), ayrintili: deger("ayrintili") }), [o.magaza]);
+  const [acik, setAcik] = useState<AsistanModelKimligi | null>(null);
   if (ofis.length === 0) return null;
 
   async function sec(id: AsistanModelKimligi, v: string): Promise<void> {
+    if (komut.calisiyor) return;
     const yeni = { ...taslak, [id]: v };
     setTaslak(yeni);
     const nesne: Record<string, { anahtar: string; model: string }> = {};
@@ -40,23 +42,30 @@ export function AsistanModelleri({ gruplar }: { gruplar: readonly ModelGrubu[] }
     await komut.calistir("ayarYaz", { anahtar: ASISTAN_MODELLERI_AYARI, deger: JSON.stringify(nesne) });
   }
 
+  const secili = (id: AsistanModelKimligi) => {
+    const v = taslak[id];
+    const i = v.indexOf(AYIRAC);
+    return i > 0 ? { anahtar: v.slice(0, i), model: v.slice(i + 1) } : { anahtar: "", model: "" };
+  };
+  const alan = ALANLAR.find((a) => a.id === acik);
   return (
-    <Kart baslik="Asistan modelleri" aciklama="Avukatlar Asistan sayfasında yalnız bu iki adı görür; model kimliği gösterilmez. İkisini de boş bırakırsanız tam model listesi görünür." durum={var_.length ? `${var_.length} model adı tanımlı` : "Tanımlı değil. Avukatlar tam model listesini görür."}>
-      <div className="ayar-secimler">
+    <>
+      <ListeKarti baslik="Ofisin modelleri">
         {ALANLAR.map((a) => (
-          <label key={a.id} className="alan">
-            <span>{a.ad} <span className="small muted">{a.yardim}</span></span>
-            <select className="select" aria-label={`${a.ad} model`} value={taslak[a.id]} disabled={komut.calisiyor} onChange={(e) => void sec(a.id, e.target.value)}>
-              <option value="">Seçilmedi</option>
-              {ofis.map((g) => (
-                <optgroup key={g.anahtar} label={g.ad || g.saglayici}>
-                  {g.modeller.map((m) => <option key={m} value={`${g.anahtar}${AYIRAC}${m}`}>{modelEtiketi(m).etiket || m}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <ListeSatiri key={a.id} sinif="ay-model" ton="accent" baslik={a.ad} alt={secili(a.id).model ? modelAdi(undefined, secili(a.id).model) : "Seçilmedi"} sag={<span className="ay-yon" aria-hidden="true">›</span>} onClick={() => setAcik(a.id)} />
         ))}
-      </div>
-    </Kart>
+      </ListeKarti>
+      <p className="small muted ay-not">Avukatlar Asistan’da yalnız “Hızlı” ve “Ayrıntılı” adlarını görür.</p>
+      {alan ? (
+        <ModelPenceresi
+          baslik={`${alan.ad} için model`}
+          gruplar={ofis}
+          secili={secili(alan.id)}
+          onSec={(anahtar, model) => void sec(alan.id, `${anahtar}${AYIRAC}${model}`)}
+          bos={secili(alan.id).model ? () => void sec(alan.id, "") : undefined}
+          onKapat={() => setAcik(null)}
+        />
+      ) : null}
+    </>
   );
 }

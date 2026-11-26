@@ -86,10 +86,10 @@ async function ekle(anahtar: string, ad: string, saglayici: string, dugme = "Ana
 describe("Ayarlar › Anahtarlar, several keys", () => {
   it("empty states, the fixed note, then add a key in the window: it shows as a row and is never shown again", async () => {
     const { t } = ayarKur({ anahtarlar: {} });
-    expect(await screen.findByText("Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır.")).toBeTruthy();
-    expect(screen.getByText("Model anahtarı yok. Asistan soru göndermez.")).toBeTruthy();
-    expect(screen.getByText(/Anahtarlar ofisin Google Cloud kasasında şifreli durur/)).toBeTruthy();
-    expect(screen.getByText("Ofis anahtarlarını yönetici yönetir.")).toBeTruthy();
+    expect(await screen.findByText("Henüz anahtar yok")).toBeTruthy();
+    expect(screen.getByText("Asistan soru göndermez.")).toBeTruthy();
+    expect(screen.getByText(/Anahtar bir kez yazılır, sonra kimse göremez/)).toBeTruthy();
+    expect(screen.getByText(/ofis anahtarlarını yönetici ekler/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
     const alan = (await screen.findByLabelText("Anahtar")) as HTMLInputElement;
     expect(alan.type).toBe("password");
@@ -128,16 +128,19 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     const kasa = anahtarKasasiSahte({ kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }, { ad: "İkinci", saglayici: "openai", anahtar: ANAHTAR_B }] });
     ayarKur({ anahtarKasasi: kasa });
     await screen.findAllByText("İkinci");
+    fireEvent.click(screen.getByRole("button", { name: "İkinci işlemleri" }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "İkinci anahtarını dene" }));
+      fireEvent.click(screen.getByRole("menuitem", { name: "Dene" }));
     });
-    expect(await screen.findByText("Çalışıyor · model-a")).toBeTruthy();
+    expect(await screen.findByText("Çalışıyor")).toBeTruthy();
     expect(kasa.cagri.at(-1)).toBe("dene:kendi:k2:-:-");
-    fireEvent.click(screen.getByRole("button", { name: "Birinci anahtarını kaldır" }));
+    fireEvent.click(screen.getByRole("button", { name: "Birinci işlemleri" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kaldır" }));
     expect(screen.getByText("Kaldırılsın mı?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
     expect(screen.getAllByText("Birinci").length).toBeGreaterThan(0);
-    fireEvent.click(screen.getByRole("button", { name: "Birinci anahtarını kaldır" }));
+    fireEvent.click(screen.getByRole("button", { name: "Birinci işlemleri" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kaldır" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Evet" }));
     });
@@ -149,35 +152,38 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
   it("office keys: a member sees them read-only, an owner manages them and may name another address", async () => {
     const { ekran } = ayarKur({ anahtarlar: { ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
     expect((await screen.findAllByText("Ofis NVIDIA")).length).toBeGreaterThan(0);
-    expect(screen.getByText("Ofis anahtarlarını yönetici yönetir.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Ofis NVIDIA anahtarını/ })).toBeNull();
+    expect(screen.getByText(/ofis anahtarlarını yönetici ekler/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ofis NVIDIA işlemleri/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Ofis anahtarı ekle" })).toBeNull();
     ekran.unmount();
     cleanup();
     ayarKur({ anahtarlar: { yonetici: true, ofis: [{ ad: "Ofis NVIDIA", anahtar: ANAHTAR_A }] } });
-    expect(await screen.findByRole("button", { name: "Ofis NVIDIA anahtarını dene" })).toBeTruthy();
-    expect(screen.queryByText("Ofis anahtarlarını yönetici yönetir.")).toBeNull();
+    expect(await screen.findByRole("button", { name: "Ofis NVIDIA işlemleri" })).toBeTruthy();
+    expect(screen.queryByText(/ofis anahtarlarını yönetici ekler/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ofis anahtarı ekle" }));
     const s = (await screen.findByLabelText("Sağlayıcı")) as HTMLSelectElement;
     fireEvent.change(s, { target: { value: "diger" } });
     expect(await screen.findByLabelText("Sağlayıcı adresi")).toBeTruthy();
   });
 
-  it("the model drop-down groups the models by key; the choice stores key and model; a removed key falls back once", async () => {
+  it("the model row opens a window grouped by key; the choice stores key and model; a removed key falls back once", async () => {
     const { t } = ayarKur({ anahtarlar: { yonetici: true, kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }, { ad: "İkinci", saglayici: "openai", anahtar: ANAHTAR_B }], ofis: [{ ad: "Ofis", anahtar: "nvapi-ofis-anahtari-000000005-ABCD" }] } });
-    const model = (await screen.findByLabelText("Model")) as HTMLSelectElement;
-    // no favourite yet: the key's default stands, then "Tüm modeller…"
-    expect([...model.querySelectorAll("optgroup")].map((g) => g.label)).toEqual(["Varsayılan"]);
-    fireEvent.change(model, { target: { value: "__tum__" } });
-    const pencere = await screen.findByRole("dialog", { name: "Tüm modeller" });
+    const satir = await screen.findByRole("button", { name: /^Model/ });
+    // no select, no program talk: the row names the model and opens the window
+    expect(screen.queryByText(/Efor her modelde/)).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Model" })).toBeNull();
+    fireEvent.click(satir);
+    const pencere = await screen.findByRole("dialog", { name: "Model seç" });
     expect(within(pencere).getByRole("region", { name: "Birinci modelleri" })).toBeTruthy();
     expect(within(pencere).getByRole("region", { name: "Ofis modelleri" })).toBeTruthy();
     const ikinci = within(pencere).getByRole("region", { name: "İkinci modelleri" });
     await act(async () => {
-      fireEvent.click(within(ikinci).getByRole("button", { name: /model-b/ }));
+      fireEvent.click(within(ikinci).getByRole("button", { name: /^Model B(?!:)/ }));
     });
     expect(t.oturum.al().modelSecimi).toEqual({ model: "model-b", efor: "", anahtar: "kendi:k2" });
-    fireEvent.click(screen.getByRole("button", { name: "İkinci anahtarını kaldır" }));
+    expect(screen.queryByRole("dialog", { name: "Model seç" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "İkinci işlemleri" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Kaldır" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Evet" }));
     });
@@ -185,8 +191,23 @@ describe("Ayarlar › Anahtarlar, several keys", () => {
     expect(t.oturum.al().modelSecimi).toMatchObject({ anahtar: "kendi:k1", model: "model-a" });
   });
 
+  it("a star in the window keeps a favourite for this device", async () => {
+    const { t } = ayarKur({ anahtarlar: { kendi: [{ ad: "Birinci", anahtar: ANAHTAR_A }] } });
+    await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
+    await act(async () => {
+      await t.oturum.ac();
+    });
+    await waitFor(() => expect(t.oturum.al().profil?.kisa).toBe("AY"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Model/ }));
+    const pencere = await screen.findByRole("dialog", { name: "Model seç" });
+    const yildiz = within(pencere).getByRole("button", { name: /Model B: sık kullanılanlara ekle/ });
+    fireEvent.click(yildiz);
+    expect(within(pencere).getByRole("button", { name: /Model B: sık kullanılanlara çıkar/ }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("a key whose model list could not be read shows one disabled line", async () => {
     ayarKur({ anahtarlar: { modeller: [], kendi: [{ ad: "Boş", anahtar: ANAHTAR_A }] } });
+    fireEvent.click(await screen.findByRole("button", { name: /^Model/ }));
     expect((await screen.findAllByText("Model listesi alınamadı")).length).toBeGreaterThan(0);
   });
 });

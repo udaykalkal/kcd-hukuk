@@ -1,0 +1,15 @@
+/* Ayarlar › Asistan ve anahtarlar: Apple-style setting cards (ListeKarti rows), one grey footnote under each */
+.ay-not { margin: var(--s-2) var(--pad-row-x) var(--s-4); }
+.an-karti .lk-h { flex-wrap: wrap; align-items: center; row-gap: var(--s-2); }
+.an-karti .lk-b { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); white-space: normal; }
+/* the status capsule stays beside the ⋯ menu on a phone */
+.an-karti .ls:has(.ls-e) .ls-sag { display: inline-flex; }
+/* the chosen model's name is shown in full: it wraps inside its row */
+.ay-model .ls-a { white-space: normal; overflow-wrap: anywhere; }
+.ay-model .ls-sag, .ay-efor .ls-sag { max-width: none; }
+.ay-model .ls-sag .input { width: 220px; max-width: 100%; }
+.ay-yon { color: var(--ink-3); font-size: var(--fs-20); line-height: 1; }
+.ay-efor .seg button { padding: 0 12px; }
+@media (max-width: 599px) {
+  .ay-efor .seg button { padding: 0 8px; }
+}
