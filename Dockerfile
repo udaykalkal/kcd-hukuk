@@ -6,8 +6,8 @@
 FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS derleme
 WORKDIR /is
 COPY package.json package-lock.json ./
-# from the lock file, install scripts off (the lock now holds the Linux packages too)
-RUN npm ci --ignore-scripts --no-audit --no-fund
+# build stage only (thrown away before the runtime image): `npm install` because the lock file lacks some Linux-only optional packages that `npm ci` insists on (Cloud Build failed 26.11.2026); install scripts stay off
+RUN npm install --ignore-scripts --no-audit --no-fund
 COPY index.html tsconfig.json vite.config.ts ./
 COPY src ./src
 RUN npx vite build
