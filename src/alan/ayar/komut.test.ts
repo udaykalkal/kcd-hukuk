@@ -186,3 +186,35 @@ describe("ofisTalimatiKaydet, uslupOrnegiEkle", () => {
     expect(kod(uslupOrnegiEkle(g(), { komutId: "k", tur: "Cevap", metin: "x", kaynak: "D-9999" })).kod).toBe("kayit_yok");
   });
 });
+
+describe("ayarYaz: ofisOnay and ofisOnayGecmis", () => {
+  const onay = (d: unknown) => ({ ayar: [{ anahtar: "ofisOnay", deger: JSON.stringify(d) }] });
+  const K = { kim: "AY", zaman: "2026-11-26T10:00:00Z" };
+  it("the first approval is added as a new key", () => {
+    expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "ofisOnay", deger: JSON.stringify({ kidem: K }) }))).toEqual({ kidem: K });
+  });
+  it("an approval another person gave meanwhile stays: the written map is the union", () => {
+    const r = ayarYaz(g(onay({ ihbar: { kim: "SK", zaman: "2026-11-25T10:00:00Z" } })), { komutId: "k", anahtar: "ofisOnay", deger: JSON.stringify({ kidem: K }) });
+    expect(deger(r)).toEqual({ ihbar: { kim: "SK", zaman: "2026-11-25T10:00:00Z" }, kidem: K });
+  });
+  it("'cikar' takes one id out (Geri al) and keeps the others", () => {
+    const r = ayarYaz(g(onay({ ihbar: K, kidem: K })), { komutId: "k", anahtar: "ofisOnay", deger: "{}", cikar: ["kidem"] });
+    expect(deger(r)).toEqual({ ihbar: K });
+  });
+  it("an entry without a person or a time is refused", () => {
+    expect(kod(ayarYaz(g(), { komutId: "k", anahtar: "ofisOnay", deger: JSON.stringify({ kidem: { kim: "" } }) })).kod).toBe("deger_gecersiz");
+    expect(kod(ayarYaz(g(), { komutId: "k", anahtar: "ofisOnay", deger: "[1]" })).kod).toBe("deger_gecersiz");
+  });
+  it("the history keeps the sheet's lines, adds the new one and holds the last 200", () => {
+    const eski = Array.from({ length: 200 }, (_, i) => ({ id: `x${i}`, ne: "onay", kim: "AY", zaman: "2026-11-25T10:00:00Z" }));
+    const yeni = { id: "kidem", ne: "geri", kim: "SK", zaman: "2026-11-26T10:00:00Z" };
+    const r = ayarYaz(g({ ayar: [{ anahtar: "ofisOnayGecmis", deger: JSON.stringify(eski) }] }), { komutId: "k", anahtar: "ofisOnayGecmis", deger: JSON.stringify([yeni]) });
+    const d = deger(r) as unknown[];
+    expect(d).toHaveLength(200);
+    expect(d[199]).toEqual(yeni);
+    expect(d[0]).toEqual(eski[1]);
+  });
+  it("a history line with a wrong kind is refused", () => {
+    expect(kod(ayarYaz(g(), { komutId: "k", anahtar: "ofisOnayGecmis", deger: JSON.stringify([{ id: "a", ne: "sil", kim: "AY", zaman: "z" }]) })).kod).toBe("deger_gecersiz");
+  });
+});

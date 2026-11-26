@@ -13,6 +13,7 @@ import { IctihatDurumu } from "./IctihatDurumu";
 import { IctihatYonetimi } from "./IctihatYonetimi";
 import { Denetim } from "./Denetim";
 import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
+import { OfisOnaylari } from "./OfisOnaylari";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
@@ -106,6 +107,7 @@ function Yonetim() {
         <VeritabaniAktarimPaneli />
         <TabloKopyasiPaneli />
         <IctihatYonetimi />
+        <OfisOnaylari />
         <Denetim />
       </ListeKarti>
       <VeriKaynagiPaneli />

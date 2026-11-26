@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
-import { ONAY_BEKLIYOR, type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
+import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { YazdirDugmesi } from "./YazdirDugmesi";
+import { OnayIsareti } from "./OnayIsareti";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -123,7 +124,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <div className="hg-baslik">
           <h3 className="hk-baslik">{tanim.ad}</h3>
-          <Kapsul ton="kum" baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır">{ONAY_BEKLIYOR}</Kapsul>
+          <OnayIsareti id={tanim.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
         </div>
         <span className="small muted">{tanim.grup}</span>
       </div>

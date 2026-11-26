@@ -40,6 +40,8 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
+  if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "");
+  if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string");
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (anahtar === "asistanModelleri") return nesne(d) && Object.entries(d).every(([k, v]) => (k === "hizli" || k === "ayrintili") && nesne(v) && typeof v.anahtar === "string" && v.anahtar !== "" && typeof v.model === "string" && v.model !== "");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
@@ -49,6 +51,8 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
 }
 
 const ESIK = 20000;
+/** The lines the office-approval history keeps. */
+const GECMIS_SINIRI = 200;
 
 /** One AYARLAR row written as a whole: a new key is added, a present one has its DEĞER replaced. */
 function ayarPlani(ctx: Baglam, komutId: string, ad: string, anahtar: string, json: string, etkinlik: string): KomutSonuc {
@@ -94,6 +98,19 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
     const mevcut = ayarDegeri(ctx, hedef);
     if (Array.isArray(mevcut)) d = [...new Set([...mevcut.filter((x): x is string => typeof x === "string"), ...(d as string[])])];
     if (g.cikar?.length) d = (d as string[]).filter((x) => !g.cikar?.includes(x));
+  }
+  // the office approvals: the map is merged with the sheet's (an approval given meanwhile stays), `cikar` takes ids out; the history keeps its last 200 lines
+  if (hedef === "ofisOnay" && nesne(d)) {
+    const mevcut = ayarDegeri(ctx, hedef);
+    const birlesik: Record<string, unknown> = { ...(nesne(mevcut) ? mevcut : {}), ...d };
+    for (const id of g.cikar ?? []) delete birlesik[id];
+    d = birlesik;
+  }
+  if (hedef === "ofisOnayGecmis" && Array.isArray(d)) {
+    const mevcut = ayarDegeri(ctx, hedef);
+    const eski = Array.isArray(mevcut) ? (mevcut as unknown[]) : [];
+    const var_ = new Set(eski.map((x) => JSON.stringify(x)));
+    d = [...eski, ...(d as unknown[]).filter((x) => !var_.has(JSON.stringify(x)))].slice(-GECMIS_SINIRI);
   }
   const json = JSON.stringify(d);
   if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");

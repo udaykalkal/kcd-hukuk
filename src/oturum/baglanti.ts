@@ -92,7 +92,7 @@ const red = (kod: HataKodu, p?: Record<string, string>): Red => (p ? { kod, p } 
 
 const DOSYA_ID = /^[A-Za-z0-9_-]{10,}$/;
 const ZORUNLU = ["dosya", "durusma", "muvekkil", "gelir", "uygulama"] as const;
-const BILINEN_AYAR = [/^(otomatikKilit|driveYerleri|ofisTalimati|uslupOrnekleri|sabahOzeti|sureHatirlatma|masrafCanliYaz|denemeKayitlariGoster|eslesmeReddedilen|birlesmeyenCiftler|sablonGizli)$/, /^(sureKuralOnayi|buroProfili|takvimBuro)\./];
+const BILINEN_AYAR = [/^(otomatikKilit|driveYerleri|ofisTalimati|uslupOrnekleri|sabahOzeti|sureHatirlatma|masrafCanliYaz|denemeKayitlariGoster|eslesmeReddedilen|birlesmeyenCiftler|sablonGizli|ofisOnay|ofisOnayGecmis)$/, /^(sureKuralOnayi|buroProfili|takvimBuro)\./];
 
 function alanlar(s: readonly Sutun[]): AlanBaslik[] {
   return s.map((x) => ({ alan: x.alan, basliklar: [x.baslik], takma: x.takma }));
