@@ -8,6 +8,7 @@ import { degerArtisKazanciTanim, kamulastirmaTanim, tapuHarciTanim } from "./kir
 import { degerKaybiTanim, kusurTanim, mahrumiyetTanim, sigortaLimitiTanim } from "./tazminat/trafik";
 import { cagriTanim, cekSenetTanim, konkordatoTanim, markaPatentTanim, nisapTanim, sermayeGiderTanim, yedekAkceTanim } from "./ticaret/ticaret";
 import { gecikmeTanim, idariDavaTanim, vergiCezasiTanim } from "./vergi/vergi";
+import { gelirVergisiTanim, kdvTanim, serbestMeslekTanim } from "./vergi/vergiHesap";
 
 /** The aile, kira, tazminat, ticaret and vergi calculators, in the order of the index page. */
 export const DIGER_HESAPLAR: readonly HesapTanim[] = [
@@ -38,6 +39,9 @@ export const DIGER_HESAPLAR: readonly HesapTanim[] = [
   gecikmeTanim,
   vergiCezasiTanim,
   idariDavaTanim,
+  kdvTanim,
+  serbestMeslekTanim,
+  gelirVergisiTanim,
 ];
 
 export function digerHesap(id: string): HesapTanim | undefined {

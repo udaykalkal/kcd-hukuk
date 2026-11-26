@@ -51,6 +51,17 @@ export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
     ],
   },
   {
+    ad: "kdv-oranlari",
+    baslik: "KDV oranları",
+    tur: "parametre",
+    degerler: [
+      { ad: "Genel KDV oranı", tur: "yuzde" },
+      { ad: "1. indirimli KDV oranı", tur: "yuzde" },
+      { ad: "2. indirimli KDV oranı", tur: "yuzde" },
+    ],
+  },
+  { ad: "stopaj-oranlari", baslik: "Stopaj oranları", tur: "parametre", degerler: [{ ad: "Serbest meslek stopaj oranı", tur: "yuzde" }] },
+  {
     ad: "sgk-parametreleri",
     baslik: "SGK ve damga oranları",
     tur: "parametre",
