@@ -1,7 +1,9 @@
 # Office approval list for the calculators (26.11.2026)
 
 For the lawyers. Please tick "Done" when you have checked the item or entered the figure. Nothing here needs any technical work.
-Background: `docs/devir/HESAP-DOGRULAMA.md`. "Resmî tablolar" is the screen where official figures are typed in.
+Background: `docs/devir/HESAP-DOGRULAMA.md`.
+
+UPDATE 26.11.2026: the same list now lives inside the program, Ayarlar › Yönetim › "Ofis onayları" (one row per calculator and per deadline-rule family, with what to check, Onayla / Geri al, who and when). It replaces ticking this paper: approve there and the grey "Ofis onayı bekliyor" mark disappears from that calculator. A row that needs an official figure (items 1, 2, 3, 5, 10, 17, 18, 20, 21 below) cannot be approved until the figure is typed in Resmî tablolar. "Resmî tablolar" is the screen where official figures are typed in.
 
 | # | Item | Where in the program | What figure or answer is needed | Source to look at | Done |
 |---|---|---|---|---|---|

@@ -2,11 +2,12 @@ import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { tabloOkuma, type AlanTanimi, type Girdi, type HesapModulu, type ListeTanimi } from "../../../servis/hesapModul";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { Anahtar, Bolum, FormKarti, FormSatiri, Kapsul, ParaAlani, TarihAlani } from "../../ds";
+import { Anahtar, Bolum, FormKarti, FormSatiri, ParaAlani, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { paragraf } from "./paragraf";
+import { OnayIsareti } from "./OnayIsareti";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
 
@@ -95,7 +96,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <h3 className="hk-baslik">{modul.ad}</h3>
         <span className="small muted">{modul.grup}</span>
-        <Kapsul ton="kum">Ofis onayı bekliyor</Kapsul>
+        <OnayIsareti id={modul.id} />
       </div>
       {!sonuc.ok && sonuc.eksikTablo ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">

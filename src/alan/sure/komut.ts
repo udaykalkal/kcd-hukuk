@@ -25,6 +25,7 @@ import { noYap, type Adim, type Hucre, type SurePlan } from "./plan";
 import { istanbulDamga } from "./saat";
 import { ayrintiAnahtariYaz } from "../takvimOrtak";
 import { girdiYaz } from "../yazim";
+import { OFIS_ONAY_ANAHTARI, ofisOnayliMi, sureAilesi } from "../../cekirdek/sure/onayAilesi";
 
 const KAYNAKLAR = new Set(["uygulama", "elle"]);
 
@@ -90,7 +91,7 @@ function red(kod: HataKodu, p?: Record<string, string>, alanlar?: string[]): Red
 
 function kurallar(depo: SureDeposu): Kural[] {
   return SURE_KURALLARI.map((k) =>
-    depo.ayarlar.some((a) => a.anahtar === `sureKuralOnayi.${k.id}`) ? { ...k, avukatOnayi: "evet" as const } : { ...k },
+    depo.ayarlar.some((a) => a.anahtar === `sureKuralOnayi.${k.id}` || (a.anahtar === OFIS_ONAY_ANAHTARI && ofisOnayliMi(a.deger, sureAilesi(k.id).id))) ? { ...k, avukatOnayi: "evet" as const } : { ...k },
   );
 }
 

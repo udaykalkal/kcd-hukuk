@@ -5,13 +5,14 @@ import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
-import { Bolum, FormKarti, FormSatiri, Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
+import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { GenelHesapSayfasi } from "./GenelHesap";
 import { HESAP_GRUPLARI, hesapGrubu, hesapKarti } from "./katalog";
 import { ModulSayfasi } from "./ModulSayfasi";
+import { OnayIsareti } from "./OnayIsareti";
 import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 
@@ -40,7 +41,7 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
             <ListeSatiri key={k.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
           ))}
           {HESAP_MODULLERI.filter((m) => m.grup === g.ad).map((m) => (
-            <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><Kapsul ton="kum">Ofis onayı bekliyor</Kapsul><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
+            <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
           ))}
         </ListeKarti>
       ))}

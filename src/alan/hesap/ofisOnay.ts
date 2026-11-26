@@ -1,0 +1,152 @@
+import { SURE_AILELERI, ailenin } from "../../cekirdek/sure/onayAilesi";
+import { DIGER_HESAPLAR } from "./digerIndeks";
+import { HESAP_MODULLERI } from "./dizin";
+import { IS_CEZA_HESAPLARI } from "./isCezaIndeks";
+import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, DAMGA, HARC, ICRA_HARC, KAMU_GECIKME } from "./usul/tablolar";
+
+/** The office-wide settings keys: the approvals (id → who and when) and the append-only history of changes. */
+export { OFIS_ONAY_ANAHTARI } from "../../cekirdek/sure/onayAilesi";
+export const OFIS_ONAY_GECMIS_ANAHTARI = "ofisOnayGecmis";
+export const GECMIS_SINIRI = 200;
+
+export interface OnayKaydi {
+  kim: string;
+  zaman: string;
+}
+export type OnayHaritasi = Record<string, OnayKaydi>;
+
+export interface GecmisSatiri {
+  id: string;
+  ne: "onay" | "geri";
+  kim: string;
+  zaman: string;
+}
+
+export interface OnayKalemi {
+  /** The calculator's registry id, or "sure:<family>" for a deadline-rule family. Never changes. */
+  id: string;
+  grup: string;
+  ad: string;
+  /** One line of what it works out (the registry's own words). */
+  ne: string;
+  /** One line: the figure or the answer the office has to give, and where it is entered. */
+  kontrol: string;
+  /** The Resmî tablolar tables whose figure must exist before the office can approve; empty when none. */
+  rakam: readonly string[];
+}
+
+/** The fields of law in the order of the Hesapla index; the deadline rules come last. */
+export const ONAY_GRUPLARI = ["Usul ve genel", "İcra ve iflas", "İş hukuku", "Ceza", "Aile ve miras", "Kira ve taşınmaz", "Tazminat", "Ticaret", "Vergi ve idare", "Süre hesabı"] as const;
+
+const GENEL = "Programın gösterdiği çalışılmış örneği, elinizdeki gerçek bir hesapla ya da kanun metniyle karşılaştırın.";
+const AAUT_KONTROL = "Yeni AAÜT'nin maktu tutarlarını ve nispi dilimlerini Resmî tablolar'a girin; çıkan ücreti Resmî Gazete'deki tarifeyle karşılaştırın.";
+
+/** What the office checks, by calculator (docs/devir/OFIS-ONAY-LISTESI.md); a calculator not listed here uses the general line. */
+const KONTROL: Record<string, string> = {
+  vekalet: AAUT_KONTROL,
+  "karsi-vekalet": AAUT_KONTROL,
+  "icra-vekalet": AAUT_KONTROL,
+  harc: "Resmî tablolar'daki harç satırlarını yetkili tarife ekiyle karşılaştırın.",
+  "arabuluculuk-dilimli": "Arabuluculuk dilim yüzdelerini Adalet Bakanlığı tarifesiyle karşılaştırın (yüzdeler okunamamıştı).",
+  "tahsil-harci": "İcra harç satırlarını yetkili tarife ekiyle karşılaştırın.",
+  damga: "Sözleşme oranı ve yıllık azami tutarı Resmî tablolar'a yazın; DVK (1) sayılı tabloyla karşılaştırın. Kira, taahhütname, beyanname bu hesapta yok.",
+  "kamu-gecikme": "2026 gecikme zammı aylık oranını ve hangi tarihten geçerli olduğunu Resmî tablolar'a girin; bir tahsilat makbuzuyla kuruşu karşılaştırın.",
+  vergigecikme: "2026 aylık oranı ve geçerlilik tarihini Resmî tablolar'a girin; günlük oranın 6 ondalığa yuvarlanıp yuvarlanmadığını gerçek bir makbuzla doğrulayın.",
+  kidem: "01.07.2026 - 31.12.2026 kıdem tazminatı tavanını Resmî tablolar'a girin (genelge ya da Resmî Gazete'den).",
+  ihbar: "Tam 1,5 yıllık hizmette ihbar süresi 4 hafta mı 6 hafta mı? Büro uygulamasını söyleyin.",
+  fazlamesai: "Saatlik ücret böleni 225 ve aylık gün sayısı 30'u Yargıtay uygulamasıyla doğrulayın.",
+  haftatatili: "Hafta tatili ve UBGT ücretinde '+1 gün / 2 gün' ayrımını (İş Kanunu m.47) doğrulayın.",
+  ubgt: "Genel tatil ücretinde maaşa dahil ise +1 gün, değilse 2 gün kuralını doğrulayın.",
+  destek: "Mahkemenizin kabul ettiği yaşam tablosunu, teknik faiz oranını, ödemenin yıl başı mı sonu mu olduğunu ve SGK'nın kusurdan önce mi sonra mı düşüldüğünü yazın.",
+  surekliisgoremezlik: "Yaşam tablosu ve teknik faiz oranını, bilirkişi raporlarında kullanılanla karşılaştırın.",
+  infaztarihleri: "Yıl ve ay sayımı (takvim mi, 30 günlük ay mı), tahliye günü ve 4.6.2025 sınırının hangi suç ve tarihlere uygulandığını gerçek bir infaz cetveliyle doğrulayın.",
+  veraset: "Dört üst sınırı TOPLAMLI olarak (3.000.000, 10.000.000, 25.000.000, 55.000.000) ve beş oranı Resmî tablolar'a girin; önce borç, sonra istisna sırasını doğrulayın.",
+  kdv: "Genel ve indirimli KDV oranlarını Resmî tablolar'a girin; tevkifat oranını ve fatura alt sınırını büronun alışkanlığına göre doğrulayın.",
+  serbestmeslek: "Serbest meslek stopaj oranını Resmî tablolar'a girin; KDV tevkifat oranını (örnek 5/10) ve fatura alt sınırını doğrulayın.",
+  gelirvergisi: "Yılın gelir vergisi dilimlerini ve oranlarını Resmî tablolar'a girin; yıl değişince tabloyu güncelleyin.",
+};
+
+/** The Resmî tablolar tables a calculator cannot be approved without. */
+const RAKAM: Record<string, readonly string[]> = {
+  vekalet: [AAUT_MAKTU, AAUT_DILIM],
+  "karsi-vekalet": [AAUT_MAKTU, AAUT_DILIM],
+  "icra-vekalet": [AAUT_MAKTU, AAUT_DILIM],
+  harc: [HARC],
+  "arabuluculuk-dilimli": [ARB_DILIM],
+  "tahsil-harci": [ICRA_HARC],
+  damga: [DAMGA],
+  "kamu-gecikme": [KAMU_GECIKME],
+  vergigecikme: ["gecikme-zammi"],
+  kidem: ["kidem-tavani"],
+  veraset: ["veraset-tarifesi"],
+  kdv: ["kdv-oranlari"],
+  serbestmeslek: ["stopaj-oranlari", "kdv-oranlari"],
+  gelirvergisi: ["gelir-vergisi"],
+};
+
+const SURE_KONTROL: Record<string, string> = {
+  "sure:hmk": "Aşağıdaki süre kurallarının gün/hafta sayısını ve adli tatil uygulamasını HMK'dan doğrulayın.",
+  "sure:iik": "İİK m.363 (10 gün mü 2 hafta mı) ve m.364 için büronun uyguladığı kuralı seçin; program ihtiyatlı tarihi gösterir.",
+  "sure:iyuk": "İdari yargı sürelerini (dava, istinaf, temyiz, ivedi) güncel İYUK metninden doğrulayın.",
+  "sure:cmk": "CMK istinaf, temyiz ve itiraz sürelerini güncel metinden doğrulayın.",
+  "sure:diger": "İşe iade, işe başlatma, AYM bireysel başvuru ve TBK m.315 sürelerini doğrulayın.",
+};
+
+/** One row per calculator and per deadline-rule family, grouped as in Hesapla. */
+export function onayKalemleri(): OnayKalemi[] {
+  const hesaplar: OnayKalemi[] = [...HESAP_MODULLERI, ...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR].map((h) => ({
+    id: h.id,
+    grup: h.grup,
+    ad: h.ad,
+    ne: "ne" in h ? h.ne : "",
+    kontrol: KONTROL[h.id] ?? GENEL,
+    rakam: RAKAM[h.id] ?? [],
+  }));
+  const sure: OnayKalemi[] = SURE_AILELERI.map((a) => ({
+    id: a.id,
+    grup: "Süre hesabı",
+    ad: a.ad,
+    ne: ailenin(a).map((k) => k.ad).join(" · "),
+    kontrol: SURE_KONTROL[a.id] ?? GENEL,
+    rakam: [],
+  }));
+  sure.push({ id: "sure:tatil", grup: "Süre hesabı", ad: "Resmî tatil günleri (2029 sonrası)", ne: "Süre sayımında atlanan resmî ve dini tatiller", kontrol: "Kurban Bayramı 2030'u (13 - 16 Nisan, arife 12 Nisan) Diyanet takvimi yayımlanınca doğrulayın.", rakam: [] });
+  const sira = (g: string): number => ONAY_GRUPLARI.indexOf(g as (typeof ONAY_GRUPLARI)[number]);
+  return [...hesaplar, ...sure].map((k, i) => ({ k, i })).sort((a, b) => sira(a.k.grup) - sira(b.k.grup) || a.i - b.i).map((x) => x.k);
+}
+
+const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
+
+/** The stored map, keeping only well-formed entries. */
+export function onayHaritasi(ham: unknown): OnayHaritasi {
+  const c: OnayHaritasi = {};
+  if (!nesne(ham)) return c;
+  for (const [id, v] of Object.entries(ham)) if (nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "") c[id] = { kim: v.kim, zaman: v.zaman };
+  return c;
+}
+
+/** The stored history, newest first, at most 200. */
+export function gecmisOku(ham: unknown): GecmisSatiri[] {
+  if (!Array.isArray(ham)) return [];
+  const l = ham.flatMap((x): GecmisSatiri[] => (nesne(x) && typeof x.id === "string" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" ? [{ id: x.id, ne: x.ne, kim: x.kim, zaman: x.zaman }] : []));
+  return l.slice(-GECMIS_SINIRI).reverse();
+}
+
+export const onaylandiMi = (h: OnayHaritasi, id: string): boolean => Object.prototype.hasOwnProperty.call(h, id);
+
+/** The tables of the row that hold no figure yet; empty means the office can approve. `var_` says whether a table has its figures. */
+export function eksikRakamlar(k: OnayKalemi, var_: (tablo: string) => boolean): string[] {
+  return k.rakam.filter((t) => !var_(t));
+}
+
+const kucuk = (s: string): string => s.toLocaleLowerCase("tr");
+
+export function suz(l: readonly OnayKalemi[], h: OnayHaritasi, o: { sorgu: string; yalnizBekleyen: boolean }): OnayKalemi[] {
+  const q = kucuk(o.sorgu.trim());
+  return l.filter((k) => (!o.yalnizBekleyen || !onaylandiMi(h, k.id)) && (!q || kucuk(`${k.ad} ${k.grup} ${k.kontrol} ${k.ne}`).includes(q)));
+}
+
+export function sayilar(l: readonly OnayKalemi[], h: OnayHaritasi): { onayli: number; bekleyen: number } {
+  const onayli = l.filter((k) => onaylandiMi(h, k.id)).length;
+  return { onayli, bekleyen: l.length - onayli };
+}

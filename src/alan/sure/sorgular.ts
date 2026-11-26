@@ -15,6 +15,7 @@ import {
 } from "../../cekirdek/sure";
 import type { SureDeposu } from "./depo";
 import { acikDurum } from "./is";
+import { OFIS_ONAY_ANAHTARI, ofisOnayliMi, sureAilesi } from "../../cekirdek/sure/onayAilesi";
 
 export interface AcikSure {
   kayitNo: string;
@@ -52,7 +53,7 @@ function iso(s: string): string | null {
 
 export function sureKurallari(depo: SureDeposu): Kural[] {
   return SURE_KURALLARI.map((k) =>
-    depo.ayarlar.some((a) => a.anahtar === `sureKuralOnayi.${k.id}`) ? { ...k, avukatOnayi: "evet" as const } : { ...k },
+    depo.ayarlar.some((a) => a.anahtar === `sureKuralOnayi.${k.id}` || (a.anahtar === OFIS_ONAY_ANAHTARI && ofisOnayliMi(a.deger, sureAilesi(k.id).id))) ? { ...k, avukatOnayi: "evet" as const } : { ...k },
   );
 }
 

@@ -117,6 +117,13 @@ describe("sorgular", () => {
     expect(liste.map((k) => k.id)[0]).toBe("hmk_istinaf");
   });
 
+  it("an office approval of a family (ofisOnay) approves all the rules of that family and no other", () => {
+    const d = depo({ ayarlar: [{ anahtar: "ofisOnay", deger: '{"sure:iik":{"kim":"AY","zaman":"2026-11-26T10:00:00Z"}}' }] });
+    const liste = sureKurallari(d);
+    expect(liste.filter((k) => k.id.startsWith("iik_")).every((k) => k.avukatOnayi === "evet")).toBe(true);
+    expect(liste.filter((k) => !k.id.startsWith("iik_")).every((k) => k.avukatOnayi === "hayir")).toBe(true);
+  });
+
   it("reports a holiday change and does not write", () => {
     expect(sureYenidenKontrol(depo(), TATIL_VERISI, "2026-11-20")).toEqual([]);
     const veri = { ...TATIL_VERISI, tatiller: [...TATIL_VERISI.tatiller, "2026-11-16"] };
