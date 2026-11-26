@@ -121,3 +121,15 @@ describe("İçtihat search: the machine is asleep", () => {
     expect(screen.queryByText(SATIR)).toBeNull();
   });
 });
+
+describe("İçtihat search: the source of each result", () => {
+  it("every result card names where the decision comes from", async () => {
+    const { f, kaynaklar } = await hazir();
+    render(<IctihatArama plug={f} kaynaklar={kaynaklar} />);
+    fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira" } });
+    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
+    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
+    expect(liste.querySelector(".ic-koken")?.textContent).toMatch(/Yargıtay|Anayasa Mahkemesi/);
+    expect(liste.querySelectorAll(".ic-koken").length).toBe(liste.querySelectorAll("li").length);
+  });
+});

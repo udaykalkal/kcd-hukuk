@@ -3,6 +3,7 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { Kapsul, ListeSatiri, Pencere } from "../../ds";
 import { OFIS_KAYNAGI, type AramaIstegi, type IctihatPlug, type KararKunyesi, type KararOzeti, type KaynakDurumu } from "../../../servis/ictihat";
 import { kapaliMi, makineAc, uyaniyorMu, uykuDinle, uykuOku, uykuYaz } from "../../../servis/ictihatUyku";
+import { kaynakAdi } from "../../../servis/kaynakAdi";
 import { useMakineYoklama } from "./MakineDugmesi";
 
 const trGun = (iso: string): string => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : iso);
@@ -285,7 +286,7 @@ export function IctihatArama({
                   sinif="ic-satir"
                   ton="gul"
                   etiket="Kararı aç"
-                  baslik={<strong className="ic-kunye">{kunye(k, adlar)}</strong>}
+                  baslik={<><span className="ic-koken">{adlar.get(k.kaynak) ?? kaynakAdi(k.kaynak)}</span><strong className="ic-kunye">{kunye(k, adlar)}</strong></>}
                   alt={k.parca}
                   sag={
                     <>

@@ -4,6 +4,7 @@ import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
 import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
+import { kaynakAdi } from "../../../servis/kaynakAdi";
 import { kunye } from "./IctihatArama";
 
 /**
@@ -64,7 +65,7 @@ export function EmsalEkle({ plug, bugun, onKapat }: { plug: IctihatPlug; bugun: 
             <ListeSatiri
               key={k.kimlik}
               ton="gok"
-              baslik={k.mahkeme || k.kaynak}
+              baslik={<><span className="ic-koken">{kaynakAdi(k.kaynak)}</span>{k.mahkeme || kaynakAdi(k.kaynak)}</>}
               alt={`E. ${k.esas}, K. ${k.karar}`}
               onClick={() => setSecili(k)}
               secili={secili?.kimlik === k.kimlik}

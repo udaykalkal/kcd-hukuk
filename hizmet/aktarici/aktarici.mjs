@@ -314,13 +314,30 @@ function cerezOku(baslik, ad) {
   return null;
 }
 
+/** The sign-in sheet's look: the app's own tokens (Gökyüzü), light and dark, fluid text, one card on the canvas like the app's pop-ups. */
+const GIRIS_BICIMI = `<style>
+:root{color-scheme:light dark;--canvas:light-dark(#F2F2F7,#000);--surface:light-dark(#FFF,#1C1C1E);--ink:light-dark(#000,#FFF);--ink-3:light-dark(#636366,#AEAEB2);--line:light-dark(rgba(60,60,67,.2),rgba(84,84,88,.6));--accent:light-dark(#0040DD,#409CFF);--accent-solid:light-dark(#006CF7,#0A84FF);--on-accent:light-dark(#FFF,#000)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:1rem;background:var(--canvas);color:var(--ink);font:400 clamp(.9375rem,.86rem + .3vw,1.0625rem)/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",sans-serif;-webkit-text-size-adjust:100%}
+main{width:100%;max-width:24rem;padding:2rem 1.5rem 1.5rem;text-align:center;background:var(--surface);border-radius:16px;box-shadow:0 1px 2px light-dark(rgba(0,0,0,.07),transparent),0 12px 40px light-dark(rgba(0,0,0,.08),rgba(0,0,0,.5));border:.5px solid var(--line)}
+img{border-radius:16px;display:block;margin:0 auto .9rem}
+h1{font-size:clamp(1.375rem,1.2rem + .6vw,1.75rem);font-weight:700;letter-spacing:.011em;margin:0 0 .4rem}
+p{margin:0}
+.not{color:var(--ink-3);margin-bottom:1.5rem}
+.dugme{display:flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.6rem 1.25rem;border-radius:10px;background:var(--accent-solid);color:var(--on-accent);font-weight:600;text-decoration:none}
+.dugme:hover{filter:brightness(.94)}
+.dugme:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-solid) 45%,transparent);outline-offset:2px}
+.alt{margin-top:1.5rem;font-size:.8125rem;color:var(--ink-3)}
+.alt a{color:var(--ink-3);text-decoration:none}
+.alt a:hover{text-decoration:underline}
+</style>`;
+
 const SAYFA_KABUGU = (ileti, dugme) =>
-  `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
-<body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
-<main style="max-width:24em;padding:2em;text-align:center"><img src="/simge-192.png" alt="" width="72" height="72" style="border-radius:16px;margin-bottom:.8em"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
-<p style="color:#555;margin:0 0 1.6em">${ileti}</p>${dugme}
-<p style="margin-top:2em"><a href="/aktarici/oturum/cikis" style="color:#777;font-size:.9em">Başka hesapla giriş yap</a></p></main></body></html>`;
-const DUGME = (adres, metin) => `<a href="${adres}" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">${metin}</a>`;
+  `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>${GIRIS_BICIMI}
+<body><main><img src="/simge-192.png" alt="" width="72" height="72"><h1>KCD Hukuk</h1>
+<p class="not">${ileti}</p>${dugme}
+<p class="alt"><a href="/aktarici/oturum/cikis">Başka hesapla giriş yap</a> · <a href="/gizlilik">Gizlilik</a></p></main></body></html>`;
+const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
 const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk · Gizlilik</title>
@@ -340,12 +357,11 @@ const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><
 <p style="margin-top:2em"><a href="/" style="color:#1c1c1a">Giriş sayfasına dön</a></p></main></body></html>`;
 
 const GIRIS_SAYFASI = (ileti) =>
-  `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>
-<body style="font:16px system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f6f5f2;color:#1c1c1a">
-<main style="max-width:22em;padding:2em;text-align:center"><img src="/simge-192.png" alt="" width="72" height="72" style="border-radius:16px;margin-bottom:.8em"><h1 style="font-size:1.5em;margin:0 0 .4em">KCD Hukuk</h1>
-<p style="color:#555;margin:0 0 1.6em">${ileti}</p>
-<a href="/aktarici/oturum/giris" style="display:inline-block;padding:.8em 1.4em;border-radius:.6em;background:#1c1c1a;color:#fff;text-decoration:none">Google ile giriş yap</a>
-<p style="margin-top:2.5em;font-size:.9em;color:#777">KCD Hukuk Bürosu · büro programı · <a href="/gizlilik" style="color:#777">Gizlilik</a></p></main></body></html>`;
+  `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>${GIRIS_BICIMI}
+<body><main><img src="/simge-192.png" alt="" width="72" height="72"><h1>KCD Hukuk</h1>
+<p class="not">${ileti}</p>
+<a class="dugme" href="/aktarici/oturum/giris">Google ile giriş yap</a>
+<p class="alt">KCD Hukuk Bürosu · büro programı · <a href="/gizlilik">Gizlilik</a></p></main></body></html>`;
 
 function jsonOku(yol) {
   try {

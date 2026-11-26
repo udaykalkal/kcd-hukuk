@@ -7,7 +7,7 @@ import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { adayDurumu, type EmsalAday } from "./emsalDurum";
 import { EmsalBul, kunyeGirdisi as girdi, type EmsalBaglami } from "./EmsalBul";
 import { EmsalKarar } from "./EmsalKarar";
-
+import { kaynakAdi } from "../../../servis/kaynakAdi";
 /** The decision a button of the tab acts on. */
 export type SecilenKarar = AtifGirdisi & { kimlik: string };
 
@@ -122,7 +122,7 @@ export function BelgeIctihat({
               <ListeSatiri
                 key={k.kimlik}
                 ton="gok"
-                baslik={k.mahkeme || k.kaynak}
+                baslik={<><span className="ic-koken">{kaynakAdi(k.kaynak)}</span>{k.mahkeme || kaynakAdi(k.kaynak)}</>}
                 alt={`${k.tarih ? `${gunMetni(k.tarih)} · ` : ""}E. ${k.esas}, K. ${k.karar}`}
                 sag={k.puan !== undefined ? <Kapsul ton="gok" baslik="Aramanıza uyum">{k.puan}</Kapsul> : undefined}
                 surukle={(e) => {

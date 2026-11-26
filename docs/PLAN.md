@@ -1,5 +1,7 @@
 # Plan — step by step
 
+- Görünüm 3 (26.11): (1) every case-law result (İçtihat, Emsal picker, belge İçtihat list) starts with a quiet source label from one map `src/servis/kaynakAdi.ts` (tested for every source id); citation text unchanged. (2) Fluid type: every `--fs-*` token is a rem `clamp()` (desktop up to +20 % at 1600 px, phone from -6 %); `yaziOlcegi.test.ts` guards it; fixed heights next to text became `min-height`. (3) Sign-in page restyled with the app's tokens, light/dark, card, fluid text, Gizlilik link. Tests and `npm run kontrol` pass; NOT seen on screen (worktree cannot run the browser).
+
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
 ## PHONE / CLOUD HANDOVER 26.11.2026 ~08:20 (START HERE — follow THIS list, not the first unticked box further down)
