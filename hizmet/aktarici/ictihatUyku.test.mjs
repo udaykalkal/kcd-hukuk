@@ -101,3 +101,23 @@ test("safety: the file has no delete, trash, reset or DELETE call (stop is the o
   const komutlar = [...kod.matchAll(/komut\("(\w+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual(komutlar, ["start", "stop"]);
 });
+
+test("right after Aç the state stays 'baslatiliyor' even while Compute Engine still says TERMINATED (45 s), then tells the truth", async () => {
+  const { u, simdi } = kur({ durum: "TERMINATED" });
+  await u.ac(arg);
+  assert.equal((await u.durum(arg)).durum, "baslatiliyor");
+  simdi.t += 44_000;
+  assert.equal((await u.durum(arg)).durum, "baslatiliyor");
+  simdi.t += 2_000;
+  assert.equal((await u.durum(arg)).durum, "kapali");
+});
+
+test("right after Kapat the state stays 'kapaniyor' even while Compute Engine still says RUNNING (45 s), then tells the truth", async () => {
+  const { u, simdi } = kur({ durum: "RUNNING" });
+  await u.durdur(arg);
+  assert.equal((await u.durum(arg)).durum, "kapaniyor");
+  simdi.t += 44_000;
+  assert.equal((await u.durum(arg)).durum, "kapaniyor");
+  simdi.t += 2_000;
+  assert.equal((await u.durum(arg)).durum, "hazir");
+});

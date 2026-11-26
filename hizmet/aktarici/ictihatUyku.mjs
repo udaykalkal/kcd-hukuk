@@ -3,6 +3,7 @@
 // the machine no longer switches itself off. Config: KCD_ICTIHAT_VM = "projects/<p>/zones/<z>/instances/<name>".
 const META = "http://metadata.google.internal/computeMetadata/v1";
 const COMPUTE = "https://compute.googleapis.com/compute/v1";
+const DEGISIM_TOLERANSI_MS = 45_000;
 const GUARD_MS = 60_000;
 
 export function ictihatUyku({ getir = (...a) => fetch(...a), saat = () => Date.now(), ortam = process.env } = {}) {
@@ -37,7 +38,12 @@ export function ictihatUyku({ getir = (...a) => fetch(...a), saat = () => Date.n
     if (!vm()) return { durum: "bilinmiyor" };
     try {
       const d = await makineDurumu();
-      if (d === "TERMINATED" || d === "STOPPED" || d === "SUSPENDED") return { durum: "kapali" };
+      // Compute Engine needs a moment to show a start or stop a person just asked for: for 45 s the asked-for change is trusted,
+      // so a page that reads in that gap never sees the old state flash back.
+      const kapaliD = d === "TERMINATED" || d === "STOPPED" || d === "SUSPENDED";
+      if (kapaliD && saat() - sonBaslatma < DEGISIM_TOLERANSI_MS && sonBaslatma > sonDurdurma) return { durum: "baslatiliyor" };
+      if (d === "RUNNING" && saat() - sonDurdurma < DEGISIM_TOLERANSI_MS && sonDurdurma > sonBaslatma) return { durum: "kapaniyor" };
+      if (kapaliD) return { durum: "kapali" };
       if (d === "STOPPING" || d === "SUSPENDING") return { durum: "kapaniyor" };
       if (d === "PROVISIONING" || d === "STAGING") return { durum: "baslatiliyor" };
       if (d !== "RUNNING") return { durum: "bilinmiyor" };
