@@ -89,6 +89,9 @@ const kisalt = (t: string, n: number): string => (t.length > n ? `${t.slice(0, n
  * answer a paragraph of the other side, review the whole draft. It works on the draft in this page's memory (saved to
  * Drive or not) and writes nothing to a sheet or to Drive. Each answer is a proposal: Uygula puts it in, Geri al takes it out.
  */
+/** The "Karşı tarafa cevap" action is built but hidden (owner 26.11: the free Agent box already writes a reply on request). Set to true to show it again; its UI tests are skipped meanwhile. */
+export const CEVAP_ACIK = false;
+
 export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const [is, setIs] = useState<Is | null>(null);
   const [durum, setDurum] = useState<Durum>("bos");
@@ -387,7 +390,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   return (
     <div className="bw-agent bw-sen" aria-label="Agent işleri">
       <div className="seg bw-sen-sec" role="group" aria-label="Agent işi">
-        {ISLER.map((x) => (
+        {ISLER.filter((x) => x.id !== "cevap" || CEVAP_ACIK).map((x) => (
           <button key={x.id} type="button" aria-pressed={is === x.id} disabled={mesgul} onMouseDown={(e) => e.preventDefault()} onClick={() => sifirla(is === x.id ? null : x.id)}>{x.ad}</button>
         ))}
       </div>

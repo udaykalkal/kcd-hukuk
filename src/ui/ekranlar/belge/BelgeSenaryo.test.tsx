@@ -68,7 +68,7 @@ describe("Agent bar: more actions", () => {
     const id = ac(o);
     expect(taslakBul(id)?.drive).toBeUndefined();
     const grup = screen.getByRole("group", { name: "Agent işi" });
-    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["İddiayı güçlendir", "Karşı tarafa cevap", "Taslağı gözden geçir"]);
+    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["İddiayı güçlendir", "Taslağı gözden geçir"]);
     fireEvent.click(dugme("Taslağı gözden geçir"));
     await act(async () => {
       fireEvent.click(dugme("Gözden geçir"));
@@ -243,7 +243,8 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
   });
 });
 
-describe("Karşı tarafa cevap", () => {
+// Hidden for now (CEVAP_ACIK = false in BelgeSenaryo.tsx): the action stays built; its UI tests run again when it is shown.
+describe.skip("Karşı tarafa cevap", () => {
   it("sends the other side's paragraph and the draft, and adds the reply as a new paragraph after the caret", async () => {
     const istemler: string[] = [];
     const o = await modelli(async (istem) => {
@@ -445,7 +446,7 @@ describe("Taslağı gözden geçir: rows", () => {
   });
 });
 
-describe("Karşı tarafa cevap: refusal", () => {
+describe.skip("Karşı tarafa cevap: refusal", () => {
   it("an apology is never offered with Uygula", async () => {
     const o = await modelli(async () => ({ text: "Maalesef bu paragrafa cevap yazamıyorum, yeterli bilgi yok.", model: "m" }));
     ac(o);
@@ -541,3 +542,4 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     expect(await screen.findByText(/1 kararın metni okunamadı/)).toBeTruthy();
   });
 });
+
