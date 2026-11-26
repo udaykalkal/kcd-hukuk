@@ -89,3 +89,20 @@ the owner's word. Do NOT delete GitHub branches or anything outside the reposito
 Merging this branch, the full check on the live setup, test deploys and walks, publishing and rollback, pasting the JSON into the live app, all Google Cloud
 work (token rotation, firewall, roles, audit logs), GitHub settings, the clean first load, the rehearsal and the switch night. Owner inputs still
 pending: the lawyers' answers to the "HOLD" questions in the reports, the real Word templates in the Drive folder, a few figures marked "ofis girecek".
+
+## 5. DECISIONS AFTER T4 (owner, 26.11 late): do these as part of T3/T5, in the order given, before anything else in T5
+1. SCREEN LOCK = option A: REMOVE the setting (`otomatikKilit`) everywhere: its card/toggle in Ayarlar, its reading in the settings code, its test, and every
+   mention in the documents. Say plainly in `docs/URUN.md` and `docs/KULLANIM.md` that the only protection of an unattended computer is the 2-hour idle sign-out
+   (sessions last 12 hours, 2 hours idle) and "Ortak bilgisayar" on shared machines. Do not build a lock.
+2. OWN PHOTO FOR EVERY MEMBER (a bug found by T4): the relay's security rule lets only a yönetici write the team table, so a member cannot save their own photo.
+   Fix in the relay/database write path (tests first, `hizmet/aktarici/*.test.mjs`): a signed-in member may write ONLY the photo field of THEIR OWN team row
+   (matched by the session's e-mail, never by a value sent by the browser): value must be a small data URL image/jpeg|png|webp (≤ 45,000 characters, no SVG), nothing
+   else in that row may change; a yönetici may still reset anyone's photo to the default. In the database-only code (T2) this is a field write on the person's own record.
+3. FOLDER SETTINGS (found by T4): no screen changes the Drive folder settings (including the backup folder "Yedekler"). In T3 the Ofis › "Drive klasörleri" card must
+   SHOW every configured folder (müvekkil kökü, uygulama şablonları, UYAP gelen, arabuluculuk, dosyasız çalışmalar, the backup folder) and let the yönetici CHANGE each with
+   the same folder picker the template folder already uses (`SablonKlasoruPenceresi`/`SablonKlasoruKarti`), with the same confirmation text; add a note to the report to
+   check these values at the first load of the database.
+4. COST FACT TO KEEP: before T5 shortens `docs/PLAN.md`, copy its cost facts into `docs/BAKIM.md` under "Costs": Google Cloud billing was recorded on 25.11.2026 as a FREE
+   TRIAL with 89 days left, ending about 22.02.2027, after which services stop unless the owner upgrades billing (OWNER ACTION, costs money, the owner decides). Also record
+   the 1,000 TL monthly budget alert and that the case-law machine bills while it is on. Put the same sentence at the top of `docs/devir/RAPOR-TELEFON.md` as an open owner item.
+5. Do NOT publish and do not set a switch night before: (a) one backup restore rehearsed on real Google by the owner's desktop session, (b) the owner's yes.
