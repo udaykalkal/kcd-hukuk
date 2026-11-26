@@ -126,6 +126,7 @@ export function cezaBelirle(g: BelirlemeGirdi): Hesap {
     const once = c.gun;
     c = { tur: "sureli", gun: artir(c.gun, k) };
     satirlar.push({ ne: `Zincirleme suç: ${cezaMetni({ tur: "sureli", gun: once })} × ${kesirMetni(k)} artırılır → ${cezaMetni(c)}`, kural: "TCK m.43/1" });
+    uyarilar.push("Zincirleme suç hükümleri kasten öldürme, kasten yaralama, işkence ve yağma suçlarında uygulanmaz (TCK m.43/3).");
   }
 
   if (g.yas && g.yas !== "yok") {
@@ -168,6 +169,7 @@ export function cezaBelirle(g: BelirlemeGirdi): Hesap {
     if (c.gun <= YIL) uyarilar.push("Bir yıl veya daha az hapis cezası kısa süreli hapis sayılır; seçenek yaptırımlar için TCK m.50 incelenmelidir.");
     if (c.gun <= 2 * YIL) uyarilar.push("İki yıl veya daha az hapis cezasında erteleme ve hükmün açıklanmasının geri bırakılması koşulları ayrıca değerlendirilir.");
   }
+  if (satirlar.length >= 3) uyarilar.push("Adımların sırası (özellikle m.31, 43 ve 62) mahkemenin ve Yargıtay içtihadının sıralamasına göre değişebilir; hükümdeki sıra esas alınmalıdır.");
   uyarilar.push("Süre hesabında yıl 12 ay, ay 30 gün alınır; gün kesirleri her adımda atılır.");
 
   const son = cezaMetni(c);

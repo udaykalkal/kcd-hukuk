@@ -98,6 +98,8 @@ export function infazTarihleri(g: InfazGirdi): Hesap {
   if (ds < hesapBas) ds = hesapBas;
   if (hak) satirlar.push({ ne: `Hak ederek tahliye tarihi: ${trTarih(hak)}`, kural: "müddetname" });
 
+  if (g.sucTarihi && g.sucTarihi < "2023-07-31") uyarilar.push("Geçici madde 10/6: suç 31.07.2023'ten önceyse, listelenen ağır suçlar dışında, denetimli serbestlik koşullu salıverilmeden 3 yıl önce başlayabilir ve açık kuruma ayrılma süreleri de farklıdır; bu hesapta 1 yıl esas alındı, ayrıca denetimli serbestlik eşiğini 3 yıl seçerek kontrol edin.");
+  if (g.sucTarihi && g.sucTarihi < "2020-03-30") uyarilar.push("Geçici madde 6 (7242 s. Kanun): suç 30.03.2020'den önceyse denetimli serbestlik ve çocukluk dönemi gün sayımı için ayrı hükümler vardır; uzman denetimi gerekir.");
   uyarilar.push(
     "Koşullu salıverilme iyi hâl şartına ve infaz hâkimi kararına, denetimli serbestlik ayrıca açık kurum, talep ve değerlendirme raporuna bağlıdır.",
     "Hesap tahminidir; kesin tarihler Cumhuriyet başsavcılığının düzenleyeceği müddetnameye göre belirlenir.",

@@ -50,7 +50,7 @@ export const DAMGA_ADLARI = {
   sozlesmeAzami: "Sözleşme azami tutarı",
   kararAzami: "Karar ve ihale azami tutarı",
 } as const;
-export const ARB_ADLARI = { anlasmama: "Anlaşma olmayınca asgari ücret" } as const;
+export const ARB_ADLARI = { anlasmama: "Anlaşma olmayınca asgari ücret", asgariAnlasma: "Anlaşma halinde asgari ücret" } as const;
 export const ICRA_ADLARI = {
   tahsilOnce: "Tahsil harcı · haciz öncesi",
   tahsilSonra: "Tahsil harcı · haciz sonrası",
@@ -76,7 +76,7 @@ export const HESAP_TABLOLARI: readonly TabloTanimi[] = [
   { ad: GIDER, baslik: "Gider avansı tarifesi", tur: "parametre", degerler: [{ ad: GIDER_ADLARI.tebligat, tur: "tl" }, { ad: GIDER_ADLARI.dosya, tur: "tl" }] },
   { ad: AAUT_DILIM, baslik: "Vekâlet ücreti nispi dilimleri", tur: "parametre", degerler: [...dilimDegerleri, { ad: SON_DILIM, tur: "yuzde" }] },
   { ad: AAUT_MAKTU, baslik: "Vekâlet ücreti maktu tutarları", tur: "parametre", degerler: MAKTU_YERLER.map((ad) => ({ ad, tur: "tl" as const })) },
-  { ad: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", tur: "parametre", degerler: [...dilimDegerleri, { ad: SON_DILIM, tur: "yuzde" }, { ad: ARB_ADLARI.anlasmama, tur: "tl" }] },
+  { ad: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", tur: "parametre", degerler: [...dilimDegerleri, { ad: SON_DILIM, tur: "yuzde" }, { ad: ARB_ADLARI.anlasmama, tur: "tl" }, { ad: ARB_ADLARI.asgariAnlasma, tur: "tl" }] },
   { ad: TANIK, baslik: "Tanık ücreti", tur: "parametre", degerler: [{ ad: TANIK_ADLARI.gunluk, tur: "tl" }, { ad: TANIK_ADLARI.yol, tur: "tl" }] },
   {
     ad: DAMGA,

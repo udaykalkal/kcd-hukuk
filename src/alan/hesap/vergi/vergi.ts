@@ -24,20 +24,32 @@ export function ayVeGun(bas: string, bit: string): { ay: number; gun: number } {
   return { ay, gun: gunFarki(ayEkle(bas, ay), bit) };
 }
 
+/**
+ * 6183 m.51: whole months at the monthly rate; the part of a month is charged by the day. The daily rate is monthly ÷ 30 cut to six
+ * decimals with the sixth digit rounded up when anything follows (Tahsilat Genel Tebliği Seri No: 430, RG 15.01.2004: 3,5 % → 0,001167).
+ * A part of exactly thirty days counts as a whole month (same Tebliğ). VUK m.112/3 gecikme faizi: part months are not counted.
+ * `zam-yari`: the rate is halved for penalty-type claims imposed by courts (6183 m.51/1); VUK 213 tax penalties take the full rate.
+ */
 export function vergiGecikme(g: VergiGecikmeGirdi): Hesap {
   if (g.ana <= 0) return red("Vergi ya da amme alacağı sıfırdan büyük olmalıdır.");
   if (g.odeme <= g.vade) return red("Ödeme tarihi vadeden sonra olmalıdır.");
-  const { ay, gun } = ayVeGun(g.vade, g.odeme);
+  const { ay: tamAy, gun: kesir } = ayVeGun(g.vade, g.odeme);
+  const ay = g.tur !== "faiz" && kesir >= 30 ? tamAy + 1 : tamAy;
+  const gun = kesir >= 30 && g.tur !== "faiz" ? 0 : kesir;
   const oran = g.tur === "zam-yari" ? g.oran / 2 : g.oran;
-  const faizGunu = g.tur === "faiz" ? 0 : gun;
-  const tutar = (yarimUzak(BigInt(g.ana) * BigInt(Math.round(oran)) * BigInt(30 * ay + faizGunu), 3_000_000n) ?? 0) as Kurus;
+  const bolen = g.tur === "zam-yari" ? 2n : 1n;
+  const gunluk = (BigInt(g.oran) + 3n * bolen - 1n) / (3n * bolen);
+  const aylikK = (yarimUzak(BigInt(g.ana) * BigInt(g.oran) * BigInt(ay), 100_000n * bolen) ?? 0) as Kurus;
+  const gunlukK = g.tur === "faiz" ? (0 as Kurus) : ((yarimUzak(BigInt(g.ana) * gunluk * BigInt(gun), 1_000_000n) ?? 0) as Kurus);
+  const tutar = (aylikK + gunlukK) as Kurus;
   const toplam = (g.ana + tutar) as Kurus;
   const ad = g.tur === "faiz" ? "Gecikme faizi" : "Gecikme zammı";
   const kural = g.tur === "faiz" ? "VUK m.112/3" : "6183 sayılı Kanun m.51";
+  const gunlukMetin = `0,${String(gunluk).padStart(6, "0")}`;
   const satirlar: Satir[] = [
-    { ne: `Vade ${trTarih(g.vade)}, ödeme ${trTarih(g.odeme)}: ${ay} tam ay${gun ? ` ve ${gun} gün` : ""}`, kural },
-    g.tur === "faiz" ? { ne: `Ay kesirleri nazara alınmaz: yalnız ${ay} ay hesaplanır; aylık oran ${yuzdeMetni(g.oran)}`, kural: "VUK m.112/3" } : { ne: `Ay kesirleri günlük hesaplanır: ${ay} ay + ${gun} gün ÷ 30; aylık oran ${yuzdeMetni(oran)}${g.tur === "zam-yari" ? " (ceza mahiyetinde amme alacağında oranın yarısı)" : ""}`, kural },
-    { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × (${ay}${faizGunu ? ` + ${gun}/30` : ""}) = ${tlMetni(tutar)}` },
+    { ne: `Vade ${trTarih(g.vade)}, ödeme ${trTarih(g.odeme)}: ${tamAy} tam ay${kesir ? ` ve ${kesir} gün` : ""} (ödeme günü dahil, vade günü hariç)`, kural },
+    g.tur === "faiz" ? { ne: `Ay kesirleri nazara alınmaz: yalnız ${ay} ay hesaplanır; aylık oran ${yuzdeMetni(g.oran)}`, kural: "VUK m.112/3" } : { ne: `Tam aylar aylık oranla, ay kesri günlük oranla (aylık oran ÷ 30, altı basamak, yukarı yuvarlanmış = ${gunlukMetin}); otuz günlük kesir tam aydır; aylık oran ${yuzdeMetni(oran)}${g.tur === "zam-yari" ? " (mahkemece verilen ceza mahiyetindeki alacakta oranın yarısı)" : ""}`, kural: "6183 m.51; Tahsilat Genel Tebliği Seri No: 430" },
+    g.tur === "faiz" ? { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} = ${tlMetni(tutar)}` } : { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} ay = ${tlMetni(aylikK)}${gun ? `; ${tlMetni(g.ana)} × ${gunlukMetin} × ${gun} gün = ${tlMetni(gunlukK)}` : ""}; toplam ${tlMetni(tutar)}` },
     { ne: `Alacak ve ${ad.toLowerCase()} toplamı ${tlMetni(toplam)}` },
   ];
   return cikti({
@@ -45,10 +57,11 @@ export function vergiGecikme(g: VergiGecikmeGirdi): Hesap {
     satirlar,
     dayanak: [g.tur === "faiz" ? "213 sayılı VUK m.112/3 (6183 sayılı Kanuna göre gecikme zammı oranında gecikme faizi)" : "6183 sayılı Kanun m.51 (gecikme zammı)", "Gecikme zammı oranları tablosu"],
     uyarilar: [
+      "Vergi ziyaı cezası gibi VUK cezalarına tam oran uygulanır; yarı oran yalnız mahkemelerin verdiği ceza mahiyetindeki amme alacakları içindir (6183 m.51/1).",
       "Aylık oran dönem içinde değiştiyse her dönemi ayrı hesaplayıp toplayın; araç tek bir aylık oran uygular.",
       "Bileşik faiz usulü uygulanan dönemler ve asgari tutar bu hesaba katılmamıştır.",
     ],
-    deger: { ay, gun, tutar, toplam },
+    deger: { ay: tamAy, gun: kesir, tutar, toplam },
   });
 }
 
@@ -60,7 +73,7 @@ export const gecikmeTanim: HesapTanim = {
   alanlar: [
     SECIM("tur", "Hesap", [
       ["zam", "Gecikme zammı (6183 m.51)"],
-      ["zam-yari", "Ceza mahiyetinde alacakta gecikme zammı (oranın yarısı)"],
+      ["zam-yari", "Mahkemece verilen ceza mahiyetindeki alacakta gecikme zammı (oranın yarısı)"],
       ["faiz", "Gecikme faizi (VUK m.112, ay kesri sayılmaz)"],
     ]),
     PARA("ana", "Vergi ya da amme alacağı"),

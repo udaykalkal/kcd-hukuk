@@ -227,9 +227,9 @@ describe("tahliye süreleri (TBK 315, 347–352)", () => {
     expect(son(tahliyeSureleri({ tur: "iki-ihtar", tarih: "2023-12-31" }))).toBe("31.01.2024");
     expect(son(tahliyeSureleri({ tur: "taahhut", tarih: "2024-01-15" }))).toBe("15.02.2024");
   });
-  it("yeni malik: bir ay içinde bildirim, bildirimden altı ay sonra dava", () => {
+  it("yeni malik: bir ay içinde bildirim, edinmeden altı ay sonra dava (TBK m.351/1; düzeltildi 26.11.2026)", () => {
     const h = tahliyeSureleri({ tur: "yeni-malik", tarih: "2024-03-10", bildirim: "2024-04-05" });
-    expect(son(h)).toBe("05.10.2024");
+    expect(son(h)).toBe("10.09.2024");
     expect(ok(h).sonuc.kalemler?.[0]?.deger).toBe("10.04.2024");
     expect(ok(tahliyeSureleri({ tur: "yeni-malik", tarih: "2024-03-10", bildirim: "2024-05-01" })).uyarilar.join(" ")).toContain("aşmışsa");
     expect(tahliyeSureleri({ tur: "yeni-malik", tarih: "2024-03-10" }).ok).toBe(false);
@@ -389,9 +389,10 @@ describe("ticaret ve şirketler", () => {
 describe("vergi ve idare", () => {
   it("gecikme zammı ay ve gün, gecikme faizi yalnız tam ay", () => {
     const g = { ana: k(100_000), vade: "2024-01-15", odeme: "2024-04-20", oran: 3_700 };
-    expect(d(vergiGecikme({ ...g, tur: "zam" }), "tutar")).toBe(Math.round(1e7 * 0.037 * (95 / 30)));
+    // Tahsilat Genel Tebliği Seri No: 430: günlük oran altı basamağa yukarı yuvarlanır (%3,7 ÷ 30 → 0,001234; yarısı %1,85 ÷ 30 → 0,000617).
+    expect(d(vergiGecikme({ ...g, tur: "zam" }), "tutar")).toBe(k(100_000 * 0.037 * 3) + Math.round(1e7 * 0.001234 * 5));
     expect(d(vergiGecikme({ ...g, tur: "faiz" }), "tutar")).toBe(k(100_000 * 0.037 * 3));
-    expect(d(vergiGecikme({ ...g, tur: "zam-yari" }), "tutar")).toBe(Math.round(1e7 * 0.0185 * (95 / 30)));
+    expect(d(vergiGecikme({ ...g, tur: "zam-yari" }), "tutar")).toBe(k(100_000 * 0.0185 * 3) + Math.round(1e7 * 0.000617 * 5));
   });
   it("gecikme zammı: ay sonu kısalan aylar ve oran tablosu", () => {
     expect(d(vergiGecikme({ ana: k(10_000), vade: "2024-01-31", odeme: "2024-03-30", oran: 3_700, tur: "zam" }), "ay")).toBe(1);

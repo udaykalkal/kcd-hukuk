@@ -21,8 +21,11 @@ export function kiraArtisi(g: KiraArtisiGirdi): Hesap {
   const uyarilar = [
     "Üst sınır yalnız TÜFE oranıdır; hâkim hakkaniyete göre daha düşük bir artış belirleyebilir (TBK m.344/2).",
     "Yabancı para ile kararlaştırılan kira beş yıl geçmedikçe değiştirilemez (TBK m.344/4).",
-    "Konut kiralarında geçmiş dönemlerde ayrıca geçici bir artış sınırı uygulanmıştır; yenileme tarihi bu dönemlere denk geliyorsa güncel mevzuata göre ayrıca denetleyin.",
   ];
+  // TBK geçici m.1 (7409 sayılı Kanun, RG 08.06.2022; 7456 sayılı Kanunla uzatıldı): konut kiralarında yenileme tarihi 11.06.2022 ile 01.07.2024 arasındaysa artış %25'i de aşamaz.
+  if (g.yenileme >= "2022-06-11" && g.yenileme <= "2024-07-01") {
+    uyarilar.push("Bu yenileme tarihi için konut kiralarında geçici %25 sınırı vardı (TBK geçici madde 1, 7409 ve 7456 sayılı Kanunlar; 11.06.2022 – 01.07.2024): konut ise artış TÜFE oranını ve %25'i aşamaz. Bu hesap yalnız TÜFE sınırını uygular; konutsa sonucu %25 ile karşılaştırın. Sınırın son gününe rastlayan yenilemeyi ayrıca denetleyin.");
+  }
   if (g.sozlesme !== undefined) {
     if (g.sozlesme > g.tufe) {
       satirlar.push({ ne: `Sözleşmedeki artış oranı ${yuzdeMetni(g.sozlesme)} TÜFE oranından yüksek: geçerli olan üst sınır ${yuzdeMetni(g.tufe)}`, kural: "TBK m.344/1" });
@@ -275,10 +278,11 @@ export function tahliyeSureleri(g: TahliyeGirdi): Hesap {
     case "yeni-malik": {
       if (!g.bildirim) return red("Kiracıya yapılan yazılı bildirimin tarihi girilmedi.");
       const bildirimSon = ayEkle(g.tarih, 1);
-      const davaIlk = ayEkle(g.bildirim, 6);
+      // TBK m.351/1: the six months run from the acquisition (Yargıtay 3. HD, E.2017/3079 K.2017/7359; E.2019/1642), not from the notice.
+      const davaIlk = ayEkle(g.tarih, 6);
       const gecikme = g.bildirim > bildirimSon;
       satirlar.push({ ne: `Edinme ${trTarih(g.tarih)}; kiracıya yazılı bildirim edinmeden başlayarak bir ay içinde yapılmalı → son gün ${trTarih(bildirimSon)}`, kural: "TBK m.351/1" });
-      satirlar.push({ ne: `Bildirim ${trTarih(g.bildirim)}${gecikme ? " süresinden sonradır" : " süresindedir"}; dava bildirimden altı ay sonra açılabilir → ${trTarih(davaIlk)}`, kural: "TBK m.351/1" });
+      satirlar.push({ ne: `Bildirim ${trTarih(g.bildirim)}${gecikme ? " süresinden sonradır" : " süresindedir"}; dava edinme tarihinden altı ay sonra açılabilir → ${trTarih(davaIlk)}`, kural: "TBK m.351/1" });
       if (gecikme) uyarilar.push("Bildirim bir aylık süreyi aşmışsa bu yoldan dava açılamaz; sözleşme süresinin bitiminden başlayan bir aylık dava yolu kalır (TBK m.351/2).");
       buyuk = trTarih(davaIlk);
       alt = "Yeni malikin davayı açabileceği ilk gün";

@@ -1,4 +1,4 @@
-import type { Alan } from "../isCezaKit";
+import { red, type Alan, type Red } from "../isCezaKit";
 
 export { cikti } from "../isCezaKit";
 
@@ -26,3 +26,6 @@ export const GIYDIRILMIS_ALANI: Alan = {
   tur: "para",
   not: "Çıplak ücret ile yol, yemek, prim gibi düzenli ödemelerin toplamı",
 };
+
+/** A wage of zero or less has no meaning for any of these calculations. */
+export const ucretSart = (aylik: number): Red | null => (aylik > 0 ? null : red("Ücret sıfırdan büyük olmalı."));

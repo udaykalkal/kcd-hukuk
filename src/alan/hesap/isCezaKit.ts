@@ -196,7 +196,11 @@ export function oku(girilen: Ham, alanlar: readonly Alan[]): { ok: true; d: Dege
       return red(`${a.etiket} girilmedi.`);
     }
     const kotu = (): Red => red(`${a.etiket} okunamadı.`);
-    if (a.tur === "para" && !kurusOku(v).ok) return kotu();
+    if (a.tur === "para") {
+      const k = kurusOku(v);
+      if (!k.ok) return kotu();
+      if (k.deger < 0) return red(`${a.etiket} sıfırdan küçük olamaz.`);
+    }
     if (a.tur === "tarih" && !tarihGecerli(v)) return kotu();
     if (a.tur === "tam" && !/^\d{1,9}$/.test(v)) return kotu();
     if ((a.tur === "sayi" || a.tur === "yuzde") && sayiOku(v) === null) return kotu();

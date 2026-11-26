@@ -103,6 +103,10 @@ export function damgaVergisi(tur: DamgaTuru, tutar: Kurus | null, okuma: TabloOk
 
 // ---------------- kamu alacağı: gecikme zammı (6183 m. 51) ----------------
 
+/** `iso` plus `n` days (n may be negative). */
+function gunEkle(iso: string, n: number): string {
+  return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n)).toISOString().slice(0, 10);
+}
 /** Whole months from `bas` and the days left over (a month is counted from the same day of the month). */
 function ayGun(bas: string, bit: string): { ay: number; gun: number } {
   let ay = (Number(bit.slice(0, 4)) - Number(bas.slice(0, 4))) * 12 + Number(bit.slice(5, 7)) - Number(bas.slice(5, 7));
@@ -115,7 +119,8 @@ const GZ_TABLO = "Gecikme zammı (aylık, dönemli)";
 /**
  * Gecikme zammı on an amme alacağı: from the day after the vade to the payment day, the monthly rate in force for each
  * full month, and a fraction of a month by days (1/30 of the monthly rate per day) — 6183 m. 51. The timeline is cut where
- * the table's rate changes; each stretch is rounded once.
+ * the table's rate changes; each stretch is rounded once. Months are counted from the vade and keep the rate of their first
+ * day; only the leftover days follow the rate by day (new rate from its effective day, that day included).
  */
 export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: string | null, okuma: TabloOkuma, yil: string): HesapDonus {
   const oranlar = okuma.oranlar(KAMU_GECIKME);
@@ -123,26 +128,52 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
   if (ana === null || vade === null || odeme === null) return bekle();
   if (odeme <= vade) return hata("Ödeme günü, vade gününden sonra olmalı.");
   const ilk = oranlar[0];
-  if (!ilk || vade < ilk.a) return hata(`Oran, vadenin bulunduğu günde yürürlükte değil; tablonun ilk günü ${trGun(ilk?.a ?? vade)}.`);
+  if (!ilk || gunEkle(vade, 1) < ilk.a) return hata(`Oran, vadenin bulunduğu günde yürürlükte değil; tablonun ilk günü ${trGun(ilk?.a ?? vade)}.`);
   const satirlar: CiktiSatiri[] = [];
   let toplam = 0;
-  let bas = vade;
-  const kesim = oranlar.filter((o) => o.a > vade && o.a < odeme);
-  const sinirlar = [...kesim.map((o) => o.a), odeme];
-  for (const bit of sinirlar) {
-    const gecerli = oranlar.filter((o) => o.a <= bas);
-    const o = gecerli[gecerli.length - 1];
+  const oranGunu = (gun: string): { a: string; b: number } | undefined => {
+    const gecerli = oranlar.filter((o) => o.a <= gun);
+    return gecerli[gecerli.length - 1];
+  };
+  // Whole months are counted from the vade; a month takes the rate in force on its first day, whatever happens inside it
+  // (a rate change inside a month leaves that month at the old rate). Only the days left over at the end follow the
+  // rate day by day, the new rate from its effective day on (that day included).
+  interface Kosu { a: string; b: number; ay: number; gun: number; bas: string; bit: string }
+  const kosular: Kosu[] = [];
+  const { ay: tamAy, gun: artanGun } = ayGun(vade, odeme);
+  for (let m = 0; m < tamAy; m++) {
+    const bas = ayEkle(vade, m);
+    const bit = ayEkle(vade, m + 1);
+    const o = oranGunu(gunEkle(bas, 1));
     if (!o) return hata("Oran bulunamadı.");
-    const { ay, gun } = ayGun(bas, bit);
+    const son = kosular[kosular.length - 1];
+    if (son && son.gun === 0 && son.a === o.a) {
+      son.ay += 1;
+      son.bit = bit;
+    } else kosular.push({ a: o.a, b: o.b, ay: 1, gun: 0, bas, bit });
+  }
+  if (artanGun > 0) {
+    const bas = ayEkle(vade, tamAy);
+    const ilkGun = gunEkle(bas, 1);
+    const kesim = oranlar.filter((o) => o.a > ilkGun && o.a <= odeme).map((o) => o.a);
+    let bit0 = ilkGun;
+    for (const sinir of [...kesim, gunEkle(odeme, 1)]) {
+      const o = oranGunu(bit0);
+      if (!o) return hata("Oran bulunamadı.");
+      const gun = gunFarki(bit0, sinir);
+      kosular.push({ a: o.a, b: o.b, ay: 0, gun, bas: gunEkle(bit0, -1), bit: gunEkle(sinir, -1) });
+      bit0 = sinir;
+    }
+  }
+  for (const k of kosular) {
     // zam = ana × oran × (ay + gun/30)
-    const z = oranlaKurus(ana, o.b * (ay * 30 + gun), 100_000 * 30);
+    const z = oranlaKurus(ana, k.b * (k.ay * 30 + k.gun), 100_000 * 30);
     if (z === null) return hata("Tutar okunamadı.");
     toplam += z;
     satirlar.push({
-      metin: `${trGun(bas)} - ${trGun(bit)}: ${ay} ay${gun > 0 ? ` ${gun} gün` : ""} × aylık ${yuzdeMetni(o.b)} = ${tlMetni(z)}`,
-      kural: `6183 s. Kanun m. 51 · ${GZ_TABLO} (${trGun(o.a)} günü yürürlük)`,
+      metin: `${trGun(k.bas)} - ${trGun(k.bit)}: ${k.ay > 0 ? `${k.ay} ay` : `${k.gun} gün`} × aylık ${yuzdeMetni(k.b)} = ${tlMetni(z)}`,
+      kural: `6183 s. Kanun m. 51 · ${GZ_TABLO} (${trGun(k.a)} günü yürürlük)`,
     });
-    bas = bit;
   }
   satirlar.push({ metin: `Gecikme zammı ${tlMetni(toplam as Kurus)}; ödenecek toplam ${tlMetni((ana + toplam) as Kurus)}`, kural: "Toplam" });
   return {
@@ -154,7 +185,10 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
       ikinciAlt: "Asıl alacak ile toplam",
       satirlar,
       dayanak: [dayanakSatiri(okuma, KAMU_GECIKME, GZ_TABLO)],
-      uyarilar: ["Her ay için ayrı oran uygulanır; ay kesri günlük hesaplanır (6183 m. 51). Ay, vade gününden itibaren sayıldı."],
+      uyarilar: [
+        "Her ay için ayrı oran uygulanır; ay kesri günlük hesaplanır (6183 m. 51). Ay, vade gününden itibaren sayıldı. Oran ay içinde değişirse o ay eski oranla hesaplanır; yeni oran, ay kesrindeki günlere yürürlük gününden başlayarak uygulanır.",
+        "Günlük oran (aylık oran / 30) tam olarak kullanıldı; vergi dairesi uygulamasında altı ondalığa yuvarlanıyorsa küçük kuruş farkları olabilir; tahsilat makbuzuyla karşılaştırın.",
+      ],
     },
   };
 }

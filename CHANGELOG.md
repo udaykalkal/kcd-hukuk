@@ -3,7 +3,18 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
-## Not published yet (branch `faz5/uyap-pdf`, 26.11.2026 evening)
+## Not published yet — calculator check (26.11.2026)
+
+- **Every calculator was checked against the legal rules with hand-worked examples** (`docs/devir/HESAP-DOGRULAMA.md`). Fixed:
+  ihbar at exactly 3 years is now 6 weeks; annual leave at age 18 is 20 days; gecikme zammı (6183) no longer counts a rate-change day
+  at the old rate (8.520,00 became 9.000,00 in the checked case); the vergi gecikme zammı matches the official examples; veraset ve
+  intikal vergisi now has all 5 brackets (the card had 4, so large estates were under-taxed; 4 new fields on the card); TBK 351 six
+  months run from the purchase; arabuluculuk has its minimum after a settlement; zamanaşımı shows "5 yıl 4 ay" instead of a long
+  decimal; a negative or zero amount is now refused in the calculators that accepted it.
+- New warnings where a rule is uncertain or changed (infaz before 31.07.2023, adli para of children, kira artışı 25 % period, ihale).
+- The office must still confirm the points listed in that file, and type the new AAÜT (in force 03.11.2026) into Resmî tablolar.
+
+## Published 26.11.2026 evening (revision 00097-f8b): UYAP papers
 
 - **UYAP papers saved as PDF are now read.** Tested with four real public PDFs of the Adalet Bakanlığı (bilirkişi kurulu decisions): three gave no text at all and one came out with wrong Turkish letters. Now the text is read, the letters are right (İ Ş Ğ ı ş ğ), and the program finds the esas and karar numbers.
 - **A petition addressed "…MAHKEMESİNE" with "DOSYA NO : 2026/233 E." is recognised** (court and esas), and a court written with a two-word place ("İSTANBUL ANADOLU 21. SULH HUKUK") is no longer marked doubtful. On a tensip the next hearing is no longer shown as the paper's own date.

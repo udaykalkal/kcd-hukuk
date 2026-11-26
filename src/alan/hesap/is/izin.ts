@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, sureHesapla, sureMetni, tarihGecerli, tlMetni, trTarih, yasHesapla, yilEkle, type Hesap, type HesapTanim } from "../isCezaKit";
-import { CIKIS_ALANI, cikti, GIRIS_ALANI } from "./ortak";
+import { CIKIS_ALANI, cikti, GIRIS_ALANI, ucretSart } from "./ortak";
 
 /** 4857 m.53: days of leave for the nth completed year of service. */
 export function izinGunu(hizmetYili: number): number {
@@ -21,6 +21,9 @@ export interface IzinGirdi {
 /** Leave earned in every completed year, less what was used, paid at the daily wage. */
 export function yillikIzin(g: IzinGirdi): Hesap {
   if (g.giris > g.cikis) return red("Çıkış tarihi giriş tarihinden önce olamaz.");
+  const u0 = ucretSart(g.aylik);
+  if (u0) return u0;
+  if (g.dogum && g.dogum > g.giris) return red("Doğum tarihi işe giriş tarihinden sonra olamaz.");
   const s = sureHesapla(g.giris, g.cikis);
   if (s.yil < 1) return red("Bir yılı doldurmayan işçi yıllık izne hak kazanmaz (4857 m.53).");
   const yillar: { yil: number; gun: number; yasKurali: boolean }[] = [];
@@ -29,7 +32,7 @@ export function yillikIzin(g: IzinGirdi): Hesap {
     let yasKurali = false;
     if (g.dogum) {
       const yas = yasHesapla(g.dogum, yilEkle(g.giris, y));
-      if ((yas < 18 || yas >= 50) && gun < 20) {
+      if ((yas <= 18 || yas >= 50) && gun < 20) {
         gun = 20;
         yasKurali = true;
       }
@@ -44,7 +47,7 @@ export function yillikIzin(g: IzinGirdi): Hesap {
     sonuc: { baslik: "Kullanılmayan yıllık izin ücreti", buyuk: tlMetni(brut), alt: `${kalan} gün · brüt`, kalemler: [{ ad: "Hak edilen izin", deger: `${hak} gün` }, { ad: "Kullanılan izin", deger: `${g.kullanilan} gün` }, { ad: "Kullanılmayan izin", deger: `${kalan} gün` }, { ad: "Brüt ücret", deger: tlMetni(brut) }] },
     satirlar: [
       { ne: `Çalışma süresi ${trTarih(g.giris)} – ${trTarih(g.cikis)}: ${sureMetni(s.yil, s.ay, s.gun)}`, kural: "4857 m.53" },
-      ...yillar.map((x) => ({ ne: `${x.yil}. hizmet yılı: ${x.gun} gün${x.yasKurali ? " (18 yaşından küçük veya 50 yaşından büyük: en az 20 gün)" : ""}`, kural: x.yasKurali ? "4857 m.53/2" : "4857 m.53/1" })),
+      ...yillar.map((x) => ({ ne: `${x.yil}. hizmet yılı: ${x.gun} gün${x.yasKurali ? " (18 yaş ve altı veya 50 yaş ve üstü: en az 20 gün)" : ""}`, kural: x.yasKurali ? "4857 m.53/2" : "4857 m.53/1" })),
       { ne: `Toplam hak ${hak} gün − kullanılan ${g.kullanilan} gün = ${kalan} gün`, kural: "4857 m.59" },
       { ne: `Günlük ücret ${tlMetni(g.aylik)} ÷ 30 = ${tlMetni(gunluk)}`, kural: "4857 m.32" },
       { ne: `${kalan} gün × ${tlMetni(gunluk)} ≈ ${tlMetni(brut)}`, kural: "4857 m.59" },
@@ -68,7 +71,7 @@ export const izinTanim: HesapTanim = {
     CIKIS_ALANI,
     { ad: "aylik", etiket: "Aylık çıplak brüt ücret", tur: "para" },
     { ad: "kullanilan", etiket: "Kullanılan izin (gün)", tur: "tam", varsayilan: "0" },
-    { ad: "dogum", etiket: "Doğum tarihi", tur: "tarih", istege: true, not: "18 yaş altı ve 50 yaş üstü için en az 20 gün" },
+    { ad: "dogum", etiket: "Doğum tarihi", tur: "tarih", istege: true, not: "18 yaş ve altı, 50 yaş ve üstü için en az 20 gün" },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);

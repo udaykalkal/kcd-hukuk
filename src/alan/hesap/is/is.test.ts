@@ -82,7 +82,8 @@ describe("ihbar tazminatı", () => {
     expect(ihbarHafta("2020-01-01", "2020-06-30")).toBe(4);
     expect(ihbarHafta("2020-01-01", "2021-06-30")).toBe(6);
     expect(ihbarHafta("2020-01-01", "2022-06-30")).toBe(6);
-    expect(ihbarHafta("2020-01-01", "2022-12-31")).toBe(8);
+    expect(ihbarHafta("2020-01-01", "2022-12-31")).toBe(6); // tam 3 yıl: "üç yıldan fazla" değil
+    expect(ihbarHafta("2020-01-01", "2023-01-01")).toBe(8);
     expect(ihbarHafta("2015-01-01", "2026-06-30")).toBe(8);
   });
   it("yedi yıl: sekiz hafta = 56 gün; günlük × gün ile bağımsız aynıdır", () => {
@@ -153,7 +154,7 @@ describe("yıllık izin", () => {
   });
   it("on sekiz yaşından küçük ve elli yaşından büyükte en az yirmi gün", () => {
     const h = yillikIzin({ giris: "2017-01-01", cikis: "2019-12-31", aylik: k(30000), kullanilan: 0, dogum: "2000-06-01" });
-    expect(d(h, "hak")).toBe(20 + 14 + 14);
+    expect(d(h, "hak")).toBe(20 + 20 + 14); // 2. izin hakkı günü 18 yaşında: "onsekiz ve daha küçük" dahil
     const yasli = yillikIzin({ giris: "2020-01-01", cikis: "2021-12-31", aylik: k(30000), kullanilan: 0, dogum: "1970-01-01" });
     expect(d(yasli, "hak")).toBe(40);
   });

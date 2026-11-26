@@ -25,6 +25,8 @@ export interface OnOdemeGirdi {
 export function onOdeme(g: OnOdemeGirdi): Hesap {
   const satirlar: Satir[] = [];
   if (g.hapisUstGun !== undefined && g.hapisUstGun > 180 && g.tur !== "adlipara-maktu" && g.tur !== "adlipara-alt") return red("Hapis cezasının üst sınırı altı ayı aşıyorsa ön ödeme yapılamaz (TCK m.75/1).");
+  const tumHapis = g.tur === "hapis" || g.tur === "ikisi";
+  if (tumHapis && g.hapisUstGun === undefined && (g.hapisAltGun ?? 0) > 180) return red("Hapis cezasının alt sınırı altı ayı aşıyorsa ön ödeme yapılamaz (TCK m.75/1).");
   let temel = 0 as Kurus;
   const adli = g.adliPara ?? (0 as Kurus);
   const hapisTutar = ((g.hapisAltGun ?? 0) * GUNLUK) as Kurus;

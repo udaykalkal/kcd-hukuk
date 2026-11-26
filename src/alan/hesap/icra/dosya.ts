@@ -1,7 +1,7 @@
 import { type Kurus } from "../../../cekirdek/para";
 import { faizHesapla } from "../../hukuk/faiz";
 import { kismiOdemeliFaiz } from "../usul/faizKismi";
-import { oranSecimiMi, oranSec, type FaizTuru } from "../usul/oranSec";
+import { artikYilUyarisi, oranSecimiMi, oranSec, type FaizTuru } from "../usul/oranSec";
 import { ICRA_ADLARI, ICRA_HARC } from "../usul/tablolar";
 import {
   dayanakSatiri,
@@ -168,6 +168,8 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
   satirlar.push({ metin: `${trGun(g.hesapGunu)} günü borcu kapatmak için ${tlMetni(kalan)} + ${tlMetni(kalanHarc)} = ${tlMetni(toplam)}`, kural: "Toplam borç" });
   if (g.hesapGunu > g.takipGunu) uyarilar.push("Takipten sonra işleyen faiz yalnız kalan anapara üzerinden hesaplandı; işlemiş faize faiz işletilmez (TBK 121).");
   uyarilar.push("Harç, ödenen tutarın içinden ayrılacak biçimde hesaplandı; icra dairesinin dökümüyle karşılaştırın.");
+  const artik = artikYilUyarisi(g.faizBaslangic ?? g.takipGunu, g.hesapGunu);
+  if (artik) uyarilar.push(artik);
   if (g.faizTuru === "sozlesme") uyarilar.push("Sözleşme faizinin azami sınırı ayrıca kontrol edilmelidir.");
   return {
     ok: true,
