@@ -59,8 +59,10 @@ function useOkunduZamani(m: Magaza | null): number | null {
 export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; gecen: number | null }): string {
   if (a.asama === "okunuyor") return "Tablolar okunuyor…";
   if (!a.bagli) return a.asama === "ulasilamadi" ? "Tablolara ulaşılamıyor · yeniden dene" : "Tablolara bağlı değil";
-  if (a.sorun > 0) return `${a.sorun} sorun var · gözden geçir`;
-  return `Tablolar ${a.gecen === null ? "okundu" : `${gecenSure(a.gecen)} okundu`} · her şey yerinde`;
+  const okundu = `Tablolar ${a.gecen === null ? "okundu" : `${gecenSure(a.gecen)} okundu`}`;
+  // findings are corrections waiting for the yönetici, not faults: said as such, after the state of the tables
+  if (a.sorun > 0) return `${okundu} · ${a.sorun} kayıtta düzeltme önerisi`;
+  return `${okundu} · her şey yerinde`;
 }
 
 /**
@@ -84,11 +86,10 @@ export function VeriDurumu({ teknik, tablolar }: { teknik: ReactNode; /** The na
         <h3 className="card-t">Tablolar</h3>
         <div className="ayar-durum-satir">
           <p role="status" className="veri-cumle">
-            {sorun > 0 && yonetici && !acik ? <>{sorun} sorun var · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
+            {sorun > 0 && yonetici && !acik ? <>{cumle} · <button type="button" className="btn link" onClick={() => setAcik(true)}>gözden geçir</button></> : cumle}
           </p>
           <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
         </div>
-        {o.profil ? <p className="small muted ayar-durum-alt">Çalışan: <b>{o.profil.kisa}</b></p> : null}
         <div className="ayar-durum-alt ayar-tablolar" role="group" aria-label="Okunan tablolar">
           <span className="small muted">Okunan tablolar</span>
           <span className="ayar-kapsullar">{tablolar.map((t) => <Kapsul key={t} ton={m ? "yaprak" : "tas"}>{t}</Kapsul>)}</span>

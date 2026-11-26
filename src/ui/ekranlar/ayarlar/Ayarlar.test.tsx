@@ -84,7 +84,7 @@ describe("Ayarlar: the groups", () => {
     await ac();
     git(/Bağlantı ve durum/);
     const durum = screen.getByRole("region", { name: "Tabloların durumu" });
-    expect(within(durum).getByRole("status").textContent).toMatch(/^(Tablolar okundu · her şey yerinde|\d+ sorun var · gözden geçir)$/);
+    expect(within(durum).getByRole("status").textContent).toMatch(/^Tablolar (az önce |\d+ \S+ önce )?okundu · (her şey yerinde|\d+ kayıtta düzeltme önerisi( · gözden geçir)?)$/);
     expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
     expect(screen.queryByText(/Program henüz bir hücre yazmaz/)).toBeNull();
     expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
