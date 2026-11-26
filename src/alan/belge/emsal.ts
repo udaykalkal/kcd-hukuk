@@ -332,6 +332,19 @@ export const SORU_ISTEMI = [
   'Yanıtı yalnız şu biçimde ver, başka hiçbir yazı ekleme: {"sorular":[{"soru":"…","sozler":"…"}]}',
 ].join("\n");
 
+/** The same request for a dosya with no draft open: the questions come from the dosya's own words. */
+export const DOSYA_SORU_ISTEMI = SORU_ISTEMI.replace(
+  "Açık belgedeki dilekçe taslağını ve dosya bilgilerini oku. Taslağın dayandığı hukuki soruları belirle",
+  "Açık belgedeki dosya bilgilerini, dava özetini ve son notları oku. Dosyanın dayandığı hukuki soruları belirle",
+);
+
+/** What the Agent reads of a dosya when no draft is open: its fields, its saved Dava özeti and its latest notes (at most five, newest last). */
+export function dosyaEmsalMetni(d: { alanlar: readonly (readonly [string, string])[]; ozet: string; notlar: readonly string[] }): string {
+  const satirlar = d.alanlar.filter(([, v]) => v.trim()).map(([a, v]) => `${a}: ${v.trim()}`);
+  const notlar = d.notlar.map((n) => n.trim()).filter(Boolean).slice(-5);
+  return [...satirlar, ...(d.ozet.trim() ? ["", "Dava özeti:", d.ozet.trim()] : []), ...(notlar.length ? ["", "Son notlar:", ...notlar.map((n) => `- ${n}`)] : [])].join("\n");
+}
+
 /** One batched scoring request for one question: the rubric, then each candidate with its label, künye and excerpt. */
 export function puanIstemi(soru: HukukiSoru, adaylar: readonly { etiket: string; kunye: string; parca: string }[]): { soru: string; metin: string } {
   return {

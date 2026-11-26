@@ -18,6 +18,8 @@ export {
   alintiliAtif,
   aramaSozuTemizle,
   atifKontrolu,
+  dosyaEmsalMetni,
+  DOSYA_SORU_ISTEMI,
   atifiKaydet,
   aynenAl,
   birebirBul,

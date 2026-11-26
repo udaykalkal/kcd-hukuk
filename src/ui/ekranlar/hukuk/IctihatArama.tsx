@@ -151,8 +151,11 @@ export function IctihatArama({
   hata = "",
   karar = "pencere",
   eylemler,
+  ilkSoz = "",
 }: {
   plug: IctihatPlug;
+  /** The words the search opens with; when given, it is searched at once. */
+  ilkSoz?: string;
   kaynaklar: KaynakDurumu[] | null;
   /** The sentence to show when the list of sources could not be read. */
   hata?: string;
@@ -160,7 +163,7 @@ export function IctihatArama({
   eylemler?: (k: KararBilgisi) => ReactNode;
 }) {
   const adlar = new Map((kaynaklar ?? []).map((x) => [x.kaynak, x.ad] as const));
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(ilkSoz);
   const [mahkeme, setMahkeme] = useState("");
   const [yilBas, setYilBas] = useState("");
   const [yilSon, setYilSon] = useState("");
@@ -188,8 +191,8 @@ export function IctihatArama({
 
   const hazirlar = (kaynaklar ?? []).filter((k) => k.hazir);
 
-  async function ara(e: FormEvent) {
-    e.preventDefault();
+  async function ara(e?: FormEvent) {
+    e?.preventDefault();
     if (!q.trim() || aranior) return;
     const benim = new AbortController();
     kes.current = benim;
@@ -221,6 +224,12 @@ export function IctihatArama({
       setAramaHata(r.kod === "ictihat_uyuyor" ? "Arama henüz hazır değil. Birkaç dakika sonra Ara'ya yeniden basın." : hataMetni(r.kod, r.p ?? {}));
     }
   }
+
+  useEffect(() => {
+    if (ilkSoz.trim()) void ara();
+    // the opening search only
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function vazgec() {
     kes.current?.abort();

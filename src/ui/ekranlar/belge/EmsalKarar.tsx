@@ -33,9 +33,9 @@ export function EmsalKarar({
   /** The session for "Kendi cümlemle özetle"; absent without a model key. */
   ozet?: { oturum: EmsalOturumu; bugun: string } | undefined;
   onKapat: () => void;
-  /** The passage, copied from the stored text. */
-  onAlinti: (parca: string) => void;
-  onOzet: (cumle: string) => void;
+  /** The passage, copied from the stored text; absent where no draft is open (the decision is then only read). */
+  onAlinti?: ((parca: string) => void) | undefined;
+  onOzet?: ((cumle: string) => void) | undefined;
 }) {
   const [metin, setMetin] = useState<string | null>(null);
   const [hata, setHata] = useState("");
@@ -95,7 +95,7 @@ export function EmsalKarar({
   };
   const ekle = () => {
     const p = eklenecek();
-    if (p) onAlinti(p);
+    if (p) onAlinti?.(p);
     else setHata("Seçilen bölüm kararda aynen bulunamadı. Kararın metninden yeniden seçin.");
   };
 
@@ -129,13 +129,13 @@ export function EmsalKarar({
       ikon="ictihat"
       boyut="XL"
       onKapat={onKapat}
-      alt={
+      {...(onAlinti ? { alt: (
         <>
           <span className="small muted">{secilen.trim() ? "Seçtiğiniz bölüm eklenir." : bolumler.length ? "İşaretli bölüm eklenir; başka bir yer için metinden seçin." : "Eklemek istediğiniz bölümü metinden seçin."}</span>
-          {ozet ? <button type="button" className="btn" disabled={!hazir || ozetDurum.yukleniyor} onClick={() => void ozetle()}>{ozetDurum.yukleniyor ? "Özetleniyor…" : "Kendi cümlemle özetle"}</button> : null}
+          {ozet && onOzet ? <button type="button" className="btn" disabled={!hazir || ozetDurum.yukleniyor} onClick={() => void ozetle()}>{ozetDurum.yukleniyor ? "Özetleniyor…" : "Kendi cümlemle özetle"}</button> : null}
           <button type="button" className="btn primary" disabled={!eklenebilir} onMouseDown={(e) => e.preventDefault()} onClick={ekle}>Dilekçeye ekle</button>
         </>
-      }
+      ) } : {})}
     >
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       {!hazir && !hata ? <p className="small muted" role="status">Karar açılıyor…</p> : null}
@@ -161,7 +161,7 @@ export function EmsalKarar({
                 <>
                   <p>{ozetDurum.cumle}</p>
                   <div className="em-bas">
-                    <button type="button" className="btn sm primary" onMouseDown={(e) => e.preventDefault()} onClick={() => onOzet(ozetDurum.cumle)}>Özeti ekle</button>
+                    <button type="button" className="btn sm primary" onMouseDown={(e) => e.preventDefault()} onClick={() => onOzet?.(ozetDurum.cumle)}>Özeti ekle</button>
                     <span className="small muted">Özet tırnak içinde değil, künyesiyle eklenir.</span>
                   </div>
                 </>

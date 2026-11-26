@@ -1,7 +1,9 @@
-import { useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
-import { dosyaGorevleri, sureNolulari } from "../../../alan/kayit/sorgular";
+import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
+import { dosyaGorevleri, dosyaNotlari, sureNolulari } from "../../../alan/kayit/sorgular";
+import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
@@ -9,6 +11,7 @@ import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanKontrol, YanPanel } from 
 import { AsistanKonusma } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
+import { sahteIctihatKur } from "../belge/sahteIctihat";
 import { taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
 import type { Giris } from "../ayarlar/tercih";
@@ -47,6 +50,8 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const yan = useYanKontrol("dosya-yan");
   const yonetici = useYonetici();
   const [taslakId, setTaslakId] = useState<string | null>(null);
+  // the fake build has no case-law server: its own made-up one stands in (the published page never builds it)
+  const sahteIctihat = useMemo(() => (import.meta.env.MODE === "sahte" ? sahteIctihatKur() : undefined), []);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const birlesmis = bulunan ? null : birlesmisDosyaBul(okuma, no);
   if (birlesmis) {
@@ -95,6 +100,15 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
   const acikIs = dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((g) => !KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"))).length;
+  // what "Emsal bul" of the Agent reads when no draft is open: the dosya's fields, its saved Dava özeti and its latest notes
+  const emsalOkuma = {
+    metin: dosyaEmsalMetni({
+      alanlar: [["Dosya türü", tur], ["Konu", hucre(satir, "konu")], ["Mahkeme", hucre(satir, "merci")], ["Aşama", asama], ["Durum", durum]],
+      ozet: dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)?.metin ?? "",
+      notlar: dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli).map((n) => n.metin),
+    }),
+    adlar: [hucre(satir, "muvekkil"), hucre(satir, "karsi")].filter(Boolean),
+  };
   const sekmeler = [
     { id: "ozet", ad: "Özet" },
     { id: "belgeler", ad: "Belgeler" },
@@ -209,9 +223,10 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         <div className="ag-sar" hidden={panel !== "agent"}>
           <AsistanKonusma
             key={kayit}
+            {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             giris={giris}
             simdi={simdi}
-            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive }}
+            dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma }}
             onBelgeAc={(baslik, metin) => {
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
               setTaslakId(t.id);
