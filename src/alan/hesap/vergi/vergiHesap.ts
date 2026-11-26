@@ -65,7 +65,7 @@ export function kdvHesapla(g: KdvGirdi): Hesap {
     kalemlerSon.push({ ad: "Alıcının tevkif ettiği KDV", deger: tlMetni(tevkif) }, { ad: "Satıcıya ödenecek", deger: tlMetni((dahil - tevkif) as Kurus) });
   }
   return cikti({
-    sonuc: { baslik: "KDV", buyuk: tlMetni(kdv as Kurus), alt: `KDV hariç ${tlMetni(matrah as Kurus)} · KDV dahil ${tlMetni(dahil as Kurus)}`, kalemler: kalemlerSon },
+    sonuc: { baslik: "KDV", buyuk: tlMetni(kdv as Kurus), alt: "Hesaplanan KDV", kalemler: kalemlerSon },
     satirlar: sat,
     dayanak: ["3065 sayılı KDV Kanunu m.28 (oranlar)", `${KDV_BASLIK} tablosu`],
     uyarilar: [
@@ -218,7 +218,7 @@ export function gelirVergisiHesapla(g: GelirVergisiGirdi): Hesap {
     sonuc: {
       baslik: `${g.yil} yılı gelir vergisi`,
       buyuk: tlMetni(r.vergi),
-      alt: `Matrah ${tlMetni(g.matrah)}${son ? ` · son dilim ${yuzdeMetni(son.oran)}` : ""}`,
+      alt: son ? `Son dilim ${yuzdeMetni(son.oran)}` : "Yıllık tarife",
       kalemler: [{ ad: "Gelir vergisi matrahı", deger: tlMetni(g.matrah) }, { ad: "Hesaplanan vergi", deger: tlMetni(r.vergi) }, { ad: "Matrahtan kalan", deger: tlMetni((g.matrah - r.vergi) as Kurus) }],
     },
     satirlar: sat,
