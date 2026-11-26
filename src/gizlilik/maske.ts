@@ -4,7 +4,7 @@
  * as `[IBAN-1]`; the same value gets the same placeholder in the whole request. The model's answer gets the real values back
  * before it reaches the screen (`geri`). Names stay: they are needed to draft. Pure.
  */
-export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA"] as const;
+export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA"] as const; // katman: baslik-degil
 export type MaskeTuru = (typeof MASKE_TURLERI)[number];
 export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
 
@@ -66,14 +66,14 @@ export class MaskeTablosu {
 
   /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
   maskele(metin: string, secenek: { plaka?: boolean } = {}): string {
-    let m = metin.replace(IBAN, (d) => this.yer("IBAN", d));
-    m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d));
-    m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d));
-    m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)).replace(TELEFON_BOSLUKLU, (d) => this.yer("TELEFON", d));
-    m = m.replace(TCKN_ETIKETLI, (_t, onek: string, sayi: string) => (/^\d{11}$/.test(sayi.replace(/\D/g, "")) ? `${onek}${this.yer("TCKN", sayi)}` : _t));
-    m = m.replace(TCKN_AYRIK, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d));
-    m = m.replace(VKN, (_t, onek: string, sayi: string) => `${onek}${this.yer("VKN", sayi)}`);
-    if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d));
+    let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
+    m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
+    m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
+    m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)).replace(TELEFON_BOSLUKLU, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    m = m.replace(TCKN_ETIKETLI, (_t, onek: string, sayi: string) => (/^\d{11}$/.test(sayi.replace(/\D/g, "")) ? `${onek}${this.yer("TCKN", sayi)}` : _t)); // katman: baslik-degil
+    m = m.replace(TCKN_AYRIK, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
+    m = m.replace(VKN, (_t, onek: string, sayi: string) => `${onek}${this.yer("VKN", sayi)}`); // katman: baslik-degil
+    if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
     return m;
   }
 

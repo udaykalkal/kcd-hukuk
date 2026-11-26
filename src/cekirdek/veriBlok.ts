@@ -7,7 +7,7 @@
  */
 
 /** The headings of a request (`gizlilik/hazirla`) and of the scenario prompts: a data line equal to one of them is broken. */
-const BASLIKLAR = ["GÖREV", "KURALLAR", "DOSYA BİLGİLERİ", "OKUNACAK BELGELER", "AÇIK BELGE", "ŞABLON", "OFİS TALİMATI", "SORU", "HATIRLATMA", "VERİ"];
+const BASLIKLAR = ["GÖREV", "KURALLAR", "DOSYA BİLGİLERİ", "OKUNACAK BELGELER", "AÇIK BELGE", "ŞABLON", "OFİS TALİMATI", "SORU", "HATIRLATMA", "VERİ"]; // katman: baslik-degil
 
 const buyuk = (s: string): string => s.toLocaleUpperCase("tr");
 

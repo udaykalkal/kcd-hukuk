@@ -16,7 +16,7 @@ export interface AnahtarDeposu {
 
 const subtle = (): SubtleCrypto | null => (typeof crypto !== "undefined" && crypto.subtle ? crypto.subtle : null);
 
-const yeniAnahtar = (): Promise<CryptoKey> | null => subtle()?.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]) ?? null;
+const yeniAnahtar = (): Promise<CryptoKey> | null => subtle()?.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]) ?? null; // katman: baslik-degil
 
 /** In memory only (tests, and a page without IndexedDB that still has Web Crypto is NOT given this: see `varsayilan`). */
 export function bellekAnahtarDeposu(): AnahtarDeposu {
@@ -120,7 +120,7 @@ export async function sifrele(ad: string, metin: string): Promise<string | null>
     const s = subtle();
     if (!anahtar || !s) return null;
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const kapali = new Uint8Array(await s.encrypt({ name: "AES-GCM", iv, additionalData: kodla(ad) }, anahtar, kodla(metin)));
+    const kapali = new Uint8Array(await s.encrypt({ name: "AES-GCM", iv, additionalData: kodla(ad) }, anahtar, kodla(metin))); // katman: baslik-degil
     const hepsi = new Uint8Array(iv.length + kapali.length);
     hepsi.set(iv);
     hepsi.set(kapali, iv.length);
@@ -138,7 +138,7 @@ export async function coz(ad: string, ham: string): Promise<string | null> {
     const s = subtle();
     if (!anahtar || !s) return null;
     const hepsi = ters(ham.slice(ONEK.length));
-    const acik = await s.decrypt({ name: "AES-GCM", iv: hepsi.slice(0, 12), additionalData: kodla(ad) }, anahtar, hepsi.slice(12));
+    const acik = await s.decrypt({ name: "AES-GCM", iv: hepsi.slice(0, 12), additionalData: kodla(ad) }, anahtar, hepsi.slice(12)); // katman: baslik-degil
     return new TextDecoder().decode(acik);
   } catch {
     return null;
