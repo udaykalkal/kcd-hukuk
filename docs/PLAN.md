@@ -43,6 +43,9 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
   longer used. The Cloud Run service has `deneme` at 00097 and live pinned at 00091.
 - **Publishing:** only on the owner's word. Fast-forward `main` to `faz5/entegrasyon` on the laptop; the workflow sets the live
   address and moves traffic. Check live afterwards.
+- **Side question answered (research only):** hosting everything in Turkey — see `docs/devir/BARINDIRMA-TURKIYE.md` (app + db + İçtihat fit on
+  one Istanbul VPS ≈ 700–1,500 TL/month; Google Workspace and the model cannot move; recommendation: not now). Owner decides.
+- **U34 scan 26.11:** program-talk scan of 13 screens on the test version found nothing (one "Google Sheets" in the yönetici-only Veri kaynağı card). U12/U18/U19 (resizing, tables, parts) NOT yet walked.
 - **Gotchas learned today:** `faz5/u-tarama` is checked out in `.claude/worktrees/agent-a283b3a612e443c32` with stray staged edits
   (not from this session; do not commit from there). The tam unit step takes ~40 s on the laptop (the 2-core cloud machine was the
   slow one). Media queries must sit on 599/899/1199/1599 (`kirilimlar.test.ts`). macOS `sed -i` needs `''`; use python for edits.
