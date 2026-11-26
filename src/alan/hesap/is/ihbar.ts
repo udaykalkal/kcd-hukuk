@@ -2,6 +2,10 @@ import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, gunEkle, oku, oranlaK, red, sureHesapla, sureMetni, tlMetni, trTarih, yuzdeAl, yuzdeMetni, type Alan, type Hesap, type HesapTanim } from "../isCezaKit";
 import { CIKIS_ALANI, cikti, ucretSart, DAMGA_ALANI, GIRIS_ALANI, GIYDIRILMIS_ALANI, GV_ORANI_ALANI } from "./ortak";
 
+/** True on the one day where the text of m.17 allows both 4 and 6 weeks: service of exactly one and a half years. */
+export const tamBirBucukYil = (giris: string, cikis: string): boolean => gunEkle(cikis, 1) === ayEkle(giris, 18);
+export const BIR_BUCUK_YIL_UYARISI = "Hizmet süresi tam bir buçuk yıl: kanun metni bu sınırda 4 ve 6 hafta için ortaktır; 6 hafta alındı, ofis teyit etmelidir.";
+
 /** 4857 m.17: the notice period in weeks by the length of service. */
 export function ihbarHafta(giris: string, cikis: string): number {
   const son = gunEkle(cikis, 1);
@@ -36,7 +40,6 @@ export function ihbar(g: IhbarGirdi): Hesap {
   const damga = yuzdeAl(brut, g.damga) ?? (0 as Kurus);
   const gv = g.gv === undefined ? (0 as Kurus) : (yuzdeAl(brut, g.gv) ?? (0 as Kurus));
   const net = (brut - damga - gv) as Kurus;
-  const yarimYil = gunEkle(g.cikis, 1) === ayEkle(g.giris, 18);
   return cikti({
     sonuc: {
       baslik: "İhbar tazminatı",
@@ -60,7 +63,7 @@ export function ihbar(g: IhbarGirdi): Hesap {
     ],
     dayanak: ["4857 sayılı İş Kanunu m.17", "Damga vergisi oranı tablosu"],
     uyarilar: [
-      ...(yarimYil ? ["Hizmet süresi tam bir buçuk yıl: kanun metni bu sınırda 4 ve 6 hafta için ortaktır; 6 hafta alındı, ofis teyit etmelidir."] : []),
+      ...(tamBirBucukYil(g.giris, g.cikis) ? [BIR_BUCUK_YIL_UYARISI] : []),
       "İhbar süresi verilmediyse veya peşin ödenmediyse doğar; feshin türü ayrıca değerlendirilir.",
       ...(g.gv === undefined ? ["Gelir vergisi, kümülatif matraha göre bordro hesabıyla bulunur; burada gösterilmedi."] : ["Gelir vergisi dilimi yazılan oranla alındı; gerçek kesinti kümülatif matraha göre değişir."]),
     ],

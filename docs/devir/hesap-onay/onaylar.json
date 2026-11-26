@@ -5,10 +5,6 @@
    "not": "3095 m.1-2, TBK 100 ve 121 (basit faiz, kısmi ödeme sırası) kontrol edildi; kaynak: soorgla, UAB faiz tablosu 09.09.2026; el hesabı eşleşti (12.098,63 ve 70.921,88). Açık: oran değişim günü ve 365/366 sorusu ekranda."
   },
   {
-   "id": "harc",
-   "not": "492 s. HK (1) tarife ve m.28/1-a (nispi 6,831, alt sınır 732, mahkemeye göre başvurma, peşin 1/4 ve ölüm-cismani zararda 1/20) kontrol edildi; kaynak: 98 Seri No Tebliğ, KPMG, soorgla; el hesabı eşleşti (13.662; 3.415,50; 683,10)."
-  },
-  {
    "id": "gider",
    "not": "HMK Gider Avansı Tarifesi m.4 (5 × taraf × PTT ücreti + diğer işlemler) kontrol edildi; kaynak: RG 28.10.2025/33061; el hesabı eşleşti (2 taraf, PTT 100: 1.530,00). PTT ücretini ofis girer; Ekim 2026 yenilemesi bulunamadı."
   },
@@ -73,10 +69,6 @@
    "not": "4857 m.46 (1,5 günlük ek ödeme) kontrol edildi; kaynak: soorgla, Yargıtay 9. HD 2026/1424; el hesabı eşleşti (30.000 TL, 2 gün: 3.000,00). Aynı saat fazla mesaiyle sayılmaz uyarısı ekranda."
   },
   {
-   "id": "ubgt",
-   "not": "4857 m.47 ve 2429 s.K. m.3 (maaşa dahilse +1 gün, değilse 2 gün) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (33.030 TL, 1 gün: 1.101,00 ve 2.202,00). Bordro tipi formda seçilir."
-  },
-  {
    "id": "yillikizin",
    "not": "4857 m.53 ve m.59 (14 / 20 / 26 gün, 18 ve 50 yaş, yer altında +4 gün) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (8 yıl, 40 gün kullanılmış, 30.000 TL: 90.000,00)."
   },
@@ -97,10 +89,6 @@
    "not": "4857 m.21 (boşta geçen süre en çok 4 ay, işe başlatmamada 4 - 8 ay) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (40.000 TL: 160.000 + 240.000 = 400.000,00). Dava tarihindeki ücret notu ekranda."
   },
   {
-   "id": "kotuniyet",
-   "not": "4857 m.17/6 (bildirim süresinin 3 katı) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (30.000 TL, 4 hafta: 84.000,00)."
-  },
-  {
    "id": "ayrimcilik",
    "not": "4857 m.5/6 (4 aya kadar ücret) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (30.000 TL × 3,5 = 105.000,00)."
   },
@@ -119,10 +107,6 @@
   {
    "id": "mahsup",
    "not": "TCK m.63 (gün düşümü, adli para günü 500 TL) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (420 − 61 = 359 gün; 30.000 − 15.500 = 14.500 TL)."
-  },
-  {
-   "id": "tekerrur",
-   "not": "TCK m.58 (3 ve 5 yıl, kast) kontrol edildi; kaynak: soorgla; el hesabı eşleşti (önceki 6 yıl, infaz 10.05.2019: 10.05.2024 dahil). Sınır günü sorusu zamanaşımıyla aynı, ekranda uyarılı."
   },
   {
    "id": "onodeme",

@@ -192,6 +192,6 @@ describe("Toplu içe aktar: docs/devir/hesap-onay veri dosyaları", () => {
 
   it("the pending calculators (a lawyer's decision) are not in the approvals file", () => {
     const idler: string[] = JSON.parse(oku("onaylar.json")).onaylar.map((x: { id: string }) => x.id);
-    for (const bekleyen of ["ihbar", "destek", "surekliisgoremezlik", "sigortalimiti", "tahliye", "davazamanasimi", "cezazamanasimi", "infaztarihleri", "erteleme"]) expect(idler).not.toContain(bekleyen);
+    for (const bekleyen of ["ihbar", "destek", "surekliisgoremezlik", "sigortalimiti", "tahliye", "davazamanasimi", "cezazamanasimi", "infaztarihleri", "erteleme", "ubgt", "kotuniyet", "tekerrur", "harc"]) expect(idler, bekleyen).not.toContain(bekleyen);
   });
 });

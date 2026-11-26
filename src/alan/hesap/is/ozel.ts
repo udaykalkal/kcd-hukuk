@@ -1,7 +1,7 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
 import { cikti, DAMGA_ALANI, GIYDIRILMIS_ALANI, ucretSart } from "./ortak";
-import { ihbar, ihbarAlanlari, ihbarHafta } from "./ihbar";
+import { BIR_BUCUK_YIL_UYARISI, ihbar, ihbarAlanlari, ihbarHafta, tamBirBucukYil } from "./ihbar";
 
 function damgali(brut: Kurus, damga: number): { damga: Kurus; net: Kurus } {
   const d = yuzdeAl(brut, damga) ?? (0 as Kurus);
@@ -24,7 +24,7 @@ export function kotuNiyet(g: { giris: string; cikis: string; aylik: Kurus; damga
       { ne: `Damga vergisi ${yuzdeMetni(g.damga)}: ${tlMetni(damga)}; net ${tlMetni(net)}`, kural: "488 sayılı Kanun" },
     ],
     dayanak: ["4857 sayılı İş Kanunu m.17/6", "Damga vergisi oranı tablosu"],
-    uyarilar: ["Kötü niyet tazminatı, iş güvencesi hükümlerinin uygulanmadığı işçiler için söz konusudur; ihbar tazminatından ayrıca istenir."],
+    uyarilar: [...(tamBirBucukYil(g.giris, g.cikis) ? [BIR_BUCUK_YIL_UYARISI] : []), "Kötü niyet tazminatı, iş güvencesi hükümlerinin uygulanmadığı işçiler için söz konusudur; ihbar tazminatından ayrıca istenir."],
     deger: { brut, damga, net, hafta },
   });
 }

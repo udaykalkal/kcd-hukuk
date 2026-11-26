@@ -1,6 +1,6 @@
 # Hesap onay kaydı (26.11.2026)
 
-Altı doğrulama raporundan (bu klasördeki `*.md`) üretildi. İki veri dosyası var: `rakamlar.json` (166 rakam) ve `onaylar.json` (66 onay).
+Altı doğrulama raporundan (bu klasördeki `*.md`) üretildi. İki veri dosyası var: `rakamlar.json` (166 rakam) ve `onaylar.json` (62 onay).
 Kullanım: Ayarlar › Yönetim › Toplu içe aktar (yönetici). Önce `rakamlar.json`, sonra `onaylar.json` yapıştırılır; her seferinde önce Önizle, hata yoksa Uygula.
 `onaylar.json`, rakamı henüz girilmemiş bir hesabı reddeder (rakamlar önce gelmeli). Aynı dosyayı ikinci kez uygulamak hiçbir şeyi değiştirmez.
 Onay notları yazılırken başına "Doğrulayan: Claude Code (yönetici adına, <tarih>) · " eklenir.
@@ -9,12 +9,11 @@ Rakam kuralı: yalnız YÜKSEK ve ORTA güvenli rakamlar alındı; DÜŞÜK ve "
 Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a.md`, D = `is-b.md`, E = `ceza.md`, F = `sure-dizin.md`.
 "Düzeltme" = raporun BEKLET gerekçesi koddaki bir hatayken, düzeltme birleşti ve raporun el hesabı testlerde (`src/alan/hesap/dogrulama/duzelt*.test.ts`, `aile-kira-ticaret-vergi.test.ts`) aynen geçiyor.
 
-## Onaylananlar (66)
+## Onaylananlar (62)
 
 | Hesap (id) | Rapor kararı | Not |
 |---|---|---|
 | faiz-kismi | B: onay | Faiz motoru, kısmi ödeme, oran seçimi. Açık: oran değişim günü ve 365/366 (ofis sorusu, ekranda uyarılı) |
-| harc | B: karar/istinaf/temyiz onay; başvurma ve peşin BEKLET | Düzeltme: mahkemeye göre başvurma, peşin 1/4 ve ölüm-cismani zararda 1/20. Açık: nispi 732'nin altında peşin (B C4b) |
 | gider | B: BEKLET | Düzeltme: 5 × taraf × PTT + 530. PTT ücreti ve Ekim 2026 yenilemesi ofis girecek |
 | vekalet, karsi-vekalet, icra-vekalet | B: onay (koşullu) | Rakamlar RG 03.11.2026 ekinden. İcra mahkemesi, bölge adliye, Yargıtay maktu satırı ofis girecek (B C6) |
 | arabuluculuk-dilimli | B: anlaşma onay; anlaşma olmadı BEKLET | Düzeltme: tür × taraf tablosu. Tablonun tutarları rapor B5'te kesin yazılı değil: ofis girecek, girilene kadar hesap bekler |
@@ -25,12 +24,11 @@ Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a
 | nafaka-kira, sira-cetveli | B: onay | Sıra cetvelinde rehinli alacaklar önce düşülür (ekranda) |
 | ihale | B: BEKLET | Düzeltme: İİK 114 (16.07.2026) birinci ve ikinci artırma, idari para cezası %5 |
 | kidem | C: onay | Tavan 73.729,87 (4 uyumlu kaynak) |
-| fazlamesai, haftatatili, ubgt | D: onay | UBGT: +1 gün / 2 gün seçimi formda. Hafta tatili ve mesai mükerrerliği uyarısı eklendi |
+| fazlamesai, haftatatili | D: onay | Hafta tatili ve mesai mükerrerliği uyarısı eklendi |
 | yillikizin | C: onay (yer altı hariç) | Düzeltme: yer altında +4 gün |
-| giydirilmis, iseiade, kotuniyet, ayrimcilik, sendikal | C: onay | İşe iade: dava tarihi ücret notu ve sendikal m.25/4 atfı düzeltildi |
+| giydirilmis, iseiade, ayrimcilik, sendikal | C: onay | İşe iade: dava tarihi ücret notu ve sendikal m.25/4 atfı düzeltildi |
 | bruttennete, nettenbrute | D: onay | Rakamlar: asgari ücret, SGK, damga, ücret tarifesi (HIGH) |
 | cezabelirleme, adliparacezasi, mahsup, onodeme | E: onay | Sabit kanun rakamları |
-| tekerrur | E: onay (not) | Sınır günü sorusu zamanaşımı ile aynı (aşağıda), ekranda uyarılı |
 | nafaka, miras, saklipay, katilma, degerartispayi | A: onay | Nafaka: Yİ-ÜFE seçeneği için rakam yok (ofis girecek) |
 | veraset | A: BEKLET | Düzeltme: ana-baba-eş-çocuk bağışında yarı oran (6.000.000: 369.979,88) ve 7582 uyarısı |
 | kiraartisi, kiratespiti, ecrimisil, kamulastirma | A: onay | TÜFE satırları rakamlarda |
@@ -45,7 +43,7 @@ Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a
 | sure:hmk, sure:iik, sure:iyuk, sure:cmk, sure:diger | F: onay | Açık danışma soruları (İYUK 07/08.09, HMK kesin süre vb.) ekranda güvenli gün gösteriliyor |
 | sure:tatil | F: onay | 2030 Kurban Bayramı Diyanet ile eşleşti, 2030 tamYillar'a eklendi |
 
-## Bekleyenler (9): avukat kararı olmadan onaylanmadı
+## Bekleyenler (13): avukat kararı olmadan onaylanmadı
 
 | Hesap (id) | Neden bekliyor, ofise soru |
 |---|---|
@@ -56,6 +54,10 @@ Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a
 | davazamanasimi, cezazamanasimi | Başlangıç günü: CGK 2021/38 E., 2023/256 K. uyarınca suç günü ilk gün mü (8 yıl: 14.03.2026 mı 15.03.2026 mı)? (E Q3) |
 | infaztarihleri | Suç tarihine göre oran ve geçici m.10/6 iki tarih düzeltildi, ama onda bir kuralında yuvarlama (36 mı 37 gün) ve gerçek bir müddetnameyle karşılaştırma ofis kararı bekliyor (E Q4, Q5). Ekranda uyarı var |
 | erteleme | "65 yaşını bitirmiş": 65 ve üzeri mi, 66 ve üzeri mi? Rapor onay vermişti, ama yaş okuması avukat kararı olduğu için bekletildi (E Q6) |
+| ubgt | Çalışılan genel tatil günü için +1 gün mü, 2 gün mü: büronun bordro uygulaması hangisi? (D C8). Formda seçim var, varsayılan "maaşta ödendi" |
+| harc | Nispi harç maktu tutarın (732 TL) altında kalınca peşin harç 732'nin dörtte biri (183 TL) mi, başka bir tutar mı? (B C4b). Programın diğer iki düzeltmesi (mahkemeye göre başvurma, 1/20) yapıldı; ekranda "ofis teyidi gerekir" uyarısı var |
+| tekerrur | 3 ve 5 yıllık sürenin sınır günü zamanaşımı sorusuyla aynı (E Q3): yıl dönümü günü tekerrür uygulanır mı? |
+| kotuniyet | Tazminat ihbar süresinin 3 katı: tam 1,5 yıllık hizmette ihbar ile aynı soru (C C-1). Ekrana bu güne özel uyarı eklendi |
 
 ## Ofis girecek rakamlar (DÜŞÜK güven ya da kaynak bulunamadı; dosyalara alınmadı)
 
@@ -67,3 +69,12 @@ Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a
 - Arabuluculuk "anlaşma olmadı" tablosu: tür × taraf tutarları (raporda örnek değerler var, güven işaretli değil) ve 4 - 5 taraflı toplamlar.
 - Gider avansı: PTT tebligat ücreti. Trafik: kaza başına sakatlanma ve ölüm limiti (DÜŞÜK, tek kaynak).
 - İcra harcı cezaevi satırı: girilmez (alacaklıdan kesilir, hesaba katılmaz). Yaşam tablosu (TRH-2010), gelir artış ve iskonto oranları: formda elle, ofis seçer.
+
+## Onaylı ama avukatın bilmesi gereken açık noktalar
+
+- Yasal faiz 31.07.2026 → %31: faiz raporu (B) YÜKSEK, aile-kira-vergi raporu (A) DÜŞÜK-ORTA diyor. Dosyada B'deki Bakanlık tablosu esas alındı; bir kez TCMB / Resmî Gazete'den bakın.
+- Ticari avans %39,75 başlangıcı: B 20.12.2025, A 01.01.2026 (B C2 sorusu). Dosyada 20.12.2025.
+- TÜFE satırlarının çoğunda kaynak olarak yazılan sayfa (alomaliye, 03.11.2026) yalnız son ayı ve bir yıl öncesini gösterir; diğer aylar A raporunda aynı serinin hukuk aracından okunmuştur (ORTA).
+- gider, tanik: tarife 28.10.2025 tarihli. 26.11.2026'da Resmî Gazete başlık aramasında daha yenisi bulunmadı (aramada çıkmaması kesin kanıt değildir).
+- arabuluculuk-dilimli: onay verilir, ancak "anlaşma olmadı" tutarları girilene kadar o seçenek "girilmedi" gösterir.
+- vekalet, karsi-vekalet: icra mahkemesi, bölge adliye ve Yargıtay maktu satırları girilene kadar o mahkemeler "girilmedi" gösterir.

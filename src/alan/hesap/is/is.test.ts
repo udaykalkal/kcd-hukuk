@@ -104,6 +104,11 @@ describe("kötü niyet, ayrımcılık ve sendikal tazminat", () => {
     const i = ihbar({ giris: "2019-01-01", cikis: "2026-06-30", aylik: k(30000), damga: DAMGA });
     expect(d(kotuNiyet({ giris: "2019-01-01", cikis: "2026-06-30", aylik: k(30000), damga: DAMGA }), "brut")).toBe(3 * d(i, "brut"));
   });
+  it("tam bir buçuk yılda kötü niyet tazminatı da ihbar süresi sınırını uyarır", () => {
+    const uyari = (cikis: string): string => ok(kotuNiyet({ giris: "2024-01-01", cikis, aylik: k(30000), damga: DAMGA })).uyarilar.join(" ");
+    expect(uyari("2025-06-30")).toMatch(/tam bir buçuk yıl/);
+    expect(uyari("2025-07-01")).not.toMatch(/tam bir buçuk yıl/);
+  });
   it("ayrımcılık en çok dört ay", () => {
     expect(d(ayrimcilik({ aylik: k(20000), ay: 3500, damga: DAMGA }), "tazminat")).toBe(k(70000));
     expect(ayrimcilik({ aylik: k(20000), ay: 5000, damga: DAMGA }).ok).toBe(false);
