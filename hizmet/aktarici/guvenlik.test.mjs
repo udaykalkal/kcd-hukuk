@@ -768,3 +768,34 @@ test("R-16: yedek klasörü KLASÖRLER'de bağlı, yazılabilir 'yedekler' klas�
   assert.equal((await yedek("1YedekKlasoru00001", "uye@example.test")).status, 403);
   await a.kapat();
 });
+
+// ---------- R-17 / R-18 ----------
+
+test("R-17: oturum ve yönetim olayları günlüğe tek satır JSON olarak yazılır; kod, anahtar ve gövde yazılmaz", async () => {
+  const satirlar = [];
+  const eskiLog = console.log;
+  console.log = (...x) => satirlar.push(x.join(" "));
+  try {
+    const g = await girisKur();
+    const c = await g.girisYap();
+    await g.iste(c, "/aktarici/oturum/cikis", { method: "POST", redirect: "manual" });
+    g.kim.deger = "yabanci@example.test";
+    await g.don(await g.basla());
+    const olaylar = satirlar.map((s) => { try { return JSON.parse(s); } catch { return null; } }).filter((x) => x?.olay);
+    assert.deepEqual(olaylar.map((o) => o.olay), ["giris", "cikis", "giris_red"]);
+    assert.deepEqual(olaylar.map((o) => o.kisi), ["ayse@example.test", "ayse@example.test", "yabanci@example.test"]);
+    assert.equal(satirlar.join("\n").includes("code=k"), false);
+    assert.equal(satirlar.join("\n").includes("yenileme-r"), false);
+  } finally {
+    console.log = eskiLog;
+  }
+});
+
+test("R-18: KCD_ADRES verilmişse https olmalı (yerel geliştirme adresi hariç); aksi halde hizmet açılmaz", async () => {
+  const { adresDenetle } = await import("./aktarici.mjs");
+  assert.equal(adresDenetle(undefined).ok, true);
+  assert.equal(adresDenetle("https://kcd-hukuk.example.run.app").ok, true);
+  assert.equal(adresDenetle("http://localhost:8787").ok, true);
+  assert.equal(adresDenetle("http://127.0.0.1:8787/").ok, true);
+  for (const kotu of ["http://kcd.example.com", "kcd.example.com", "ftp://x", "http://localhost.evil.com"]) assert.equal(adresDenetle(kotu).ok, false, kotu);
+});

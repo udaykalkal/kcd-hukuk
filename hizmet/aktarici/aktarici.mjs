@@ -783,6 +783,19 @@ export function olay(tur, kisi, ayrinti = {}) {
   console.log(JSON.stringify({ olay: tur, kisi: kisi ?? null, ...ayrinti }));
 }
 
+/** The public address of a hosted relay must be https (the session cookie is `Secure` only then); a local development address may be http. */
+export function adresDenetle(adres) {
+  if (!adres) return { ok: true };
+  try {
+    const u = new URL(adres);
+    if (u.protocol === "https:") return { ok: true };
+    if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return { ok: true };
+  } catch {
+    /* refused below */
+  }
+  return { ok: false };
+}
+
 export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }) } = {}) {
   const kota = kotaKur({ simdi });
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
@@ -1366,6 +1379,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
+        if (yontem === "DELETE" || yontem === "PUT") olay("anahtar_degisti", kisi, { kapsam, islem: yontem === "DELETE" ? "sil" : "koy" });
         if (yontem === "DELETE") {
           // ?id= removes that one key; without it, every key of this owner
           const id = u.searchParams.get("id");
@@ -1566,6 +1580,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const yonetim = yontem === "POST" && (["/indir", "/kaldir", "/guncelle"].includes(uc) || /^\/karar\/[A-Za-z0-9_:%-]{1,60}\/arsivle$/.test(uc));
       if (!okuma && !yonetim && !ekleme) return yanit(res, 404, { kod: "adres_yok" });
       if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if (yonetim) olay("ictihat_yonetim", kisi, { yol: uc.replace(/\/karar\/[^/]+\/arsivle$/, "/karar/…/arsivle") });
       try {
         let govde = yonetim ? await govdeOku(req) : undefined;
         // who withdraws a decision is the signed-in person, never what the browser says (audit R-14)
@@ -1941,6 +1956,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!adresDenetle(process.env.KCD_ADRES).ok) {
+    console.error("KCD_ADRES https:// ile başlamalı (oturum çerezi yalnız https'te güvenlidir). Hizmet açılmadı.");
+    process.exit(1);
+  }
   const { sunucu, kendi, yonlendirme } = aktariciKur();
   // on a host (an address is given) every interface is listened on; on a developer's computer only this machine
   sunucu.listen(PORT, process.env.KCD_ADRES ? "0.0.0.0" : "localhost", () => {
