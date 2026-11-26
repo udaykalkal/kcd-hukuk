@@ -105,6 +105,7 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
         wrap. Side effect seen at 1000 px: the mixed-currency Tahsilat amount is cut with an ellipsis.
      - **Needs a walk (yönetici view and real data, desktop and phone, light and dark):** the Yönetim list and the windows it
        opens, the Dosya side panel with a draft behind the Agent, Mali at 900–1000 px.
+   - **26.11.2026 laptop:** `npm run tam` on `faz5/u-tarama` = `exit=0` (unit step 38 s here, so no speed defect; 3,972 tests, 30 journeys). Merged into `faz5/entegrasyon` (fast-forward) and pushed. Made-up office connected in the browser pane (Dosyalar opens, one dosya only). Still NOT walked on the office copies: needs the new build on the `deneme` tag or a local sign-in with real data; U3/U4/U9/U10 stay unticked.
    - **When the four rows are done:** run tam (exit=0), merge into `faz5/entegrasyon` and write a short note on each
      row. Tick a row only after walking it in the made-up build.
 2. **Small faults found while walking today (each a test first, then the fix):**
