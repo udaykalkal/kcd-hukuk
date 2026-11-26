@@ -191,7 +191,7 @@ describe("Yeni: the record, the card and 'bir tane daha'", () => {
     const t = await hazir();
     const kapanis = ac(t, "Görev", { dosya: "D-0001" });
     expect(screen.queryByRole("combobox", { name: "Neyle ilgili?" })).toBeNull();
-    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Kurgu Ltd")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Neyle ilgili?" })).getByText("Kurgu Ltd.")).toBeTruthy();
     const f = screen.getByRole("form", { name: "Yeni görev" });
     fireEvent.change(within(f).getByLabelText("Ne yapılacak?"), { target: { value: "Vekâletname getirt" } });
     await gonder(f, "Görevi kaydet");

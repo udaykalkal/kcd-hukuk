@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { maliGorunumu } from "../../../oturum/maliVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Ikon } from "../../app/Ikon";
