@@ -3,7 +3,7 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
-## Not published yet (branch `faz5/uyap-pdf`, 26.11.2026 evening)
+## Published 26.11.2026 evening (revision 00097-f8b): UYAP papers
 
 - **UYAP papers saved as PDF are now read.** Tested with four real public PDFs of the Adalet Bakanlığı (bilirkişi kurulu decisions): three gave no text at all and one came out with wrong Turkish letters. Now the text is read, the letters are right (İ Ş Ğ ı ş ğ), and the program finds the esas and karar numbers.
 - **A petition addressed "…MAHKEMESİNE" with "DOSYA NO : 2026/233 E." is recognised** (court and esas), and a court written with a two-word place ("İSTANBUL ANADOLU 21. SULH HUKUK") is no longer marked doubtful. On a tensip the next hearing is no longer shown as the paper's own date.
