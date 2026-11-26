@@ -22,20 +22,21 @@ export const ayrik = (parcalar: readonly (string | undefined)[]): string => parc
  */
 function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
   const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
+  const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
   // a short capsule, as in the samples ("Yarın 10:55"): the dosya's own kind word goes, the day of a waiting hearing moves to the second line
   const etiket = OGE_ETIKET[sekme];
-  if (o.ana) return <Kapsul ton={o.ton}>{etiket && o.ana.startsWith(`${etiket} `) ? o.ana.slice(etiket.length + 1) : o.ana}</Kapsul>;
-  if (r.durum && !derdestMi(r.durum)) return <Kapsul ton={durumTonu(r.durum)}>{r.durum}</Kapsul>;
-  return null;
+  const asamaKapsul = asama ? <Kapsul ton="tas">{asama}</Kapsul> : null;
+  if (o.ana) return <>{asamaKapsul}<Kapsul ton={o.ton}>{etiket && o.ana.startsWith(`${etiket} `) ? o.ana.slice(etiket.length + 1) : o.ana}</Kapsul></>;
+  if (r.durum && !derdestMi(r.durum)) return <>{asamaKapsul}<Kapsul ton={durumTonu(r.durum)}>{r.durum}</Kapsul></>;
+  return asamaKapsul;
 }
 
-/** The second line: the day of a hearing that waits for its result, court · esas · subject, then the durum and the stage when they say more than "running". */
+/** The second line: the day of a hearing that waits for its result, court · esas · subject, then the durum when it says more than "running" (the stage is a chip at the right). */
 function alt(r: Satir, sekme: Sekme, zaman: string): string {
-  const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
   const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
   const durumAyri = r.durum && !derdestMi(r.durum) && o.ana ? r.durum : "";
   const bekleyenGun = o.alt ? [OGE_ETIKET[sekme], o.alt].filter(Boolean).join(" ") : "";
-  return ayrik([bekleyenGun, ...dosyaAltSatiri(r), durumAyri, asama]);
+  return ayrik([bekleyenGun, ...dosyaAltSatiri(r), durumAyri]);
 }
 
 const adres = (r: Satir, muvekkil: boolean): string | undefined => (r.kayit ? `#dosyalar?${muvekkil ? "m" : "k"}=${encodeURIComponent(r.kayit)}` : undefined);

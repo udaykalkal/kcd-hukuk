@@ -3,7 +3,7 @@ import type { ListeDurumu } from "../../../alan/dosya/sorgular";
 import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
 import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
 import { TUR_ADI, TUR_SIRASI, ogeSirala, takvimOgeleri, type OgeTuru, type TakvimOgesi } from "../../../alan/takvim/sorgular";
-import { rehberKur } from "../../../alan/kisi/rehber";
+import { rehberKur } from "../../../alan/kisi/sorgu";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";

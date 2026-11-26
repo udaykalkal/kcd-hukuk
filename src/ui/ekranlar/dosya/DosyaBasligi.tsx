@@ -1,5 +1,5 @@
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { durumTonu } from "../../../alan/dosya/sorguListe";
+import { derdestMi, durumTonu } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
 import { Ikon } from "../../app/Ikon";
 import { useYeni } from "../../app/yeniBaglam";
@@ -138,7 +138,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
       </div>
       <p className="dyh-olgu">
-        {durum ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
+        {durum && !derdestMi(durum) ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
         <span className="num">{g.kayit}</span>
         <span>{TUR_AD[g.tur]}</span>
         {h("buro") ? <span>{h("buro")}</span> : null}

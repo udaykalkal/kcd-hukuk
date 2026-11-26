@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { rehberKur } from "../../../alan/kisi/rehber";
+import { rehberKur } from "../../../alan/kisi/sorgu";
 import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
@@ -243,11 +243,26 @@ describe("Mali › Müvekkile göre", () => {
     expect(screen.getByText(/Toplam dönemin tümünü sayar/)).toBeTruthy();
   });
 
-  it("a negative balance is in the danger tone and the zero cells read —", async () => {
+  it("only the owed balance is in the danger tone, with 'borçlu' beside it; other amounts are ink; the zero cells read —", async () => {
     const t = await tablo();
     const satir = within(t).getByRole("link", { name: "Kurgu Ltd." }).closest("tr") as HTMLElement;
-    expect(satir.querySelector(".mali-eksi")?.textContent).toBe("-1.200,00 TL");
+    expect(satir.querySelectorAll(".mali-eksi")).toHaveLength(1);
+    expect(satir.querySelector(".mali-eksi")?.textContent).toBe("-1.200,00 TL borçlu");
     expect(satir.textContent).toContain("—");
+  });
+
+  it("on a phone the owed balance is the only coloured figure and says 'borçlu'", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      const t = await hazir();
+      ac(t);
+      fireEvent.click(await screen.findByRole("tab", { name: "Müvekkile göre" }));
+      const borclu = await screen.findByText("-1.200,00 TL borçlu");
+      expect(borclu.className).toContain("t-kiremit");
+      expect(Array.from(document.querySelectorAll(".kapsul.t-yaprak"))).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("the Dosyaya göre and Aya göre views are the same table with other rows; a month cell opens its rows", async () => {

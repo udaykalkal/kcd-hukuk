@@ -121,7 +121,6 @@ export function paraMetni(p: Para): string {
   return l.length === 0 ? "—" : l.map(([k, v]) => `${liraMetni(v as Kurus)} ${birim(k)}`).join(" · ");
 }
 export const kurusMetni = (k: number): string => (k === 0 ? "—" : `${liraMetni(k as Kurus)} TL`);
-export const olumsuzMu = (p: Para | number): boolean => (typeof p === "number" ? p < 0 : Object.values(p).some((v) => v < 0));
 /** The lira part of a per-currency amount, for sorting. */
 export const lira = (p: Para): number => p.TRY ?? 0;
 

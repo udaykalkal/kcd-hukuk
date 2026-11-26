@@ -2,12 +2,12 @@ import { Children, useMemo, type ReactNode } from "react";
 import { ayaGore, maliOzet } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Para } from "../../../alan/mali/tip";
 import { Cubuklar, Kart, RakamKarti, RakamKutusu } from "../../ds";
-import { ayKisa, kurusMetni, lira, olumsuzMu, paraMetni } from "./maliDurum";
+import { ayKisa, kurusMetni, lira, paraMetni } from "./maliDurum";
 
-/** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", a negative amount takes the danger tone. */
+/** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", only an owed balance (`borc`) takes the danger tone. */
 export function Sayi({ ad, deger, acik, alt, borc }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void }; borc?: boolean }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  const kutu = <RakamKutusu ad={ad} deger={metin} ton={borc ?? olumsuzMu(deger) ? "bad" : undefined} baslik="Kayıtları aç" onClick={acik} />;
+  const kutu = <RakamKutusu ad={ad} deger={metin} ton={borc ? "bad" : undefined} baslik="Kayıtları aç" onClick={acik} />;
   if (!alt) return kutu;
   return (
     <div className="mali-kart-kut">

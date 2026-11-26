@@ -97,7 +97,7 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
       sayi("masraf", "Masraf", "gider", (x) => x.masraf, (x) => x.masraf),
       sayi("yansitilan", "Yansıtılan", "yansitilan", (x) => x.yansitilan, (x) => x.yansitilan),
       sayi("avans", "Tahsil edilen masraf", "tahsilEdilen", (x) => x.tahsilEdilenMasraf, (x) => x.tahsilEdilenMasraf),
-      { id: "bakiye", ad: "Bakiye", sag: true, deger: (x) => x.bakiye, hucre: (x) => <Tutar p={x.bakiye} />, csv: (x) => kurusMetni(x.bakiye) },
+      { id: "bakiye", ad: "Bakiye", sag: true, deger: (x) => x.bakiye, hucre: (x) => (x.bakiye < 0 ? <span className="num mali-eksi">{kurusMetni(x.bakiye)} borçlu</span> : <Tutar p={x.bakiye} />), csv: (x) => kurusMetni(x.bakiye) },
       sayi("taksit", "Açık taksit", "taksitAcik", (x) => lira(x.acikTaksit.tutar), (x) => x.acikTaksit.tutar),
       { id: "son", ad: "Son işlem", deger: (x) => x.sonIslem, hucre: (x) => <span className="num">{sonMetni(x.sonIslem)}</span>, csv: (x) => sonMetni(x.sonIslem) },
       ...(tur === "muvekkil" ? [{ id: "dosya", ad: "Açık dosya", sag: true, deger: (x: GrupSatiri) => x.acikDosya, hucre: (x: GrupSatiri, ozel: Ozel) => <span className="num">{ozel !== "bos" ? x.acikDosya : ""}</span>, csv: (x: GrupSatiri) => String(x.acikDosya) }] : []),
@@ -108,8 +108,8 @@ export function MaliTablo({ girdi, secenek, durum, guncelle, bugun }: { girdi: M
     const kart = (x: GrupSatiri, ozel: Ozel): KartSatiri => ({
       baslik: ozel === "toplam" ? "Toplam" : ozel === "bos" ? (tur === "muvekkil" ? "Eşleşmemiş — eşleştir" : "Dosyasız") : x.ad,
       alt: [tur === "dosya" && ozel === undefined ? x.altAd : "", `Tahsilat ${paraMetni(x.tahsilat)}`, `Masraf ${kurusMetni(x.masraf)}`].filter((m) => m !== "" && !m.endsWith("—")).join(" · "),
-      sag: kurusMetni(x.bakiye),
-      ton: x.bakiye < 0 ? "sure" : x.bakiye > 0 ? "yaprak" : "tas",
+      sag: x.bakiye < 0 ? `${kurusMetni(x.bakiye)} borçlu` : kurusMetni(x.bakiye),
+      ton: x.bakiye < 0 ? "kiremit" : "tas",
       ...(ozel === "bos" ? (tur === "muvekkil" ? { href: "#mali?s=eslesmemis" } : {}) : ozel === undefined ? { href: tur === "muvekkil" ? muvAdresi(x.muvekkilNo || x.anahtar) : `#dosyalar?k=${encodeURIComponent(x.ad)}` } : {}),
     });
     return { kolonlar, kart, satirlar: r.satirlar, bos: r.bos, toplam: r.toplam, anahtar: (x) => x.anahtar, ad: (x) => `${x.ad} ${x.altAd}`, bosAdi: tur === "muvekkil" ? "Eşleşmemiş" : "Dosyasız" };

@@ -127,7 +127,7 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
             </div>
             <dl className="muv-satirlar">
               <div><dt>Masraf alınacak</dt><dd><ParaYazi metin={kurusMetni(alinacak)} /></dd></div>
-              <div><dt>Vadesi geçen taksit</dt><dd className={gecikenTaksit.length ? "mali-eksi" : ""}><ParaYazi metin={kurusMetni(gecikenToplam)} />{gecikenTaksit.length ? <span className="small muted"> · {gecikenTaksit.length} taksit</span> : null}</dd></div>
+              <div><dt>Vadesi geçen taksit</dt><dd><ParaYazi metin={kurusMetni(gecikenToplam)} />{gecikenTaksit.length ? <span className="small muted"> · {gecikenTaksit.length} taksit</span> : null}</dd></div>
             </dl>
           </Bolum>
         ) : null}

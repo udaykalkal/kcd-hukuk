@@ -98,4 +98,12 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.getByRole("button", { name: "Tahsilat ekle" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Masraf ekle" })).toBeTruthy();
   });
+
+  it("the durum chip is drawn only when the durum is not Derdest", async () => {
+    await kur();
+    expect(document.querySelector(".dyh-olgu .kapsul")).toBeNull();
+    cleanup();
+    await kur("Kapandı");
+    expect(document.querySelector(".dyh-olgu .kapsul")?.textContent).toBe("Kapandı");
+  });
 });

@@ -10,7 +10,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
-import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, olumsuzMu, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
+import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
 
 /** The page's state, kept in the address (`#mali?s=…&d=…`): tab, period, filters, view, sort, search. */
 export function useMaliDurum(): [MaliDurum, (k: Partial<MaliDurum>) => void] {
@@ -85,9 +85,9 @@ export function DonemSecici({ durum, guncelle }: { durum: MaliDurum; guncelle: (
   );
 }
 
-/** An amount, written as the page writes it: zero as "—", a negative one in the danger tone. */
+/** An amount, written as the page writes it: zero as "—", in plain ink (only an owed balance is coloured, and says so in words). */
 export function Tutar({ p }: { p: Para | number }) {
-  return <span className={`num${olumsuzMu(p) ? " mali-eksi" : ""}`}>{typeof p === "number" ? kurusMetni(p) : paraMetni(p)}</span>;
+  return <span className="num">{typeof p === "number" ? kurusMetni(p) : paraMetni(p)}</span>;
 }
 
 /** The ⋯ of a ledger row: the one place a row can be removed (docs/PLAN.md U26); the answer carries "Geri al". */
