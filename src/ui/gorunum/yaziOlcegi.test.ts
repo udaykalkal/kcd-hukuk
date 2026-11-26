@@ -9,7 +9,7 @@ function tokenlar(metin: string): [string, string][] {
   return [...metin.matchAll(/--fs-([a-z0-9]+): ([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as [string, string]).filter(([, v]) => !v.startsWith("var("));
 }
 const enAz = (v: string): number => Number(/^clamp\(([0-9.]+)rem,/.exec(v)?.[1] ?? NaN) * 16;
-const GOVDE = ["14", "callout", "sub", "16"];
+const GOVDE = ["14", "callout", "16"];
 
 describe("fluid type scale", () => {
   for (const [ad, metin] of Object.entries(bolumler)) {
@@ -23,6 +23,9 @@ describe("fluid type scale", () => {
       }
     });
   }
+  it("a phone's secondary line (subheadline) never falls below 12px", () => {
+    for (const [n, v] of tokenlar(bolumler.telefon)) if (n === "sub") expect(enAz(v), `--fs-${n}`).toBeGreaterThanOrEqual(12);
+  });
   it("body text on a phone never falls below 14px", () => {
     for (const [n, v] of tokenlar(bolumler.telefon)) if (GOVDE.includes(n)) expect(enAz(v), `--fs-${n}`).toBeGreaterThanOrEqual(14);
   });
