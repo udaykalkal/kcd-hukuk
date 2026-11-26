@@ -31,6 +31,7 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
   `faz5/entegrasyon` is AHEAD of `main` by the Emsal null-field fix (7182113) and notes: not published. `deneme` still runs 00097
   (older than live by the same commits).
 - **THIRD PUBLISH 26.11 (owner's word): UYAP reading fixes, main 7e42241, run 45784133986 = success, live = `kcd-hukuk-00097-f8b`**, KCD_ADRES live. Live screens after this publish NOT re-looked at (code change was in the UYAP reader only; Hukuk › UYAP tab not tried on live with a real file). `deneme` (00097-til) is now older than live.
+- **CALCULATOR CHECK merged into `faz5/entegrasyon` (ccb6c87), NOT published:** all ~68 calculators checked by hand-worked examples, 12 defects fixed (details and the list the office must confirm: `docs/devir/HESAP-DOGRULAMA.md`). tam exit=0 on the merged tree (checked by the laptop session itself). No screen was walked after the calculator changes: before publishing, open Hukuk › Hesapla and try a few calculators (ihbar, gecikme zammı, veraset, zamanaşımı) in the browser. The new AAÜT (in force 03.11.2026) is still to be typed into Resmî tablolar by the office/yönetici. 2025 bayram days are missing in `src/cekirdek/sure/tatiller.ts`.
 - (The notes below say "live = 00091, unchanged": that was true until this publish.)
 - **Branch to publish: `faz5/entegrasyon`** (contains everything incl. the phone session's U3/U4/U9/U10 and A2 work). `npm run tam`
   = `exit=0` at the last code commit (a0f2852 + the 2+2 Mali fix). Live `main` = d78dc2c (revision 00091) is UNCHANGED.
