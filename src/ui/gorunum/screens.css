@@ -684,6 +684,11 @@
 .bg-bos-tum { padding: var(--s-6) 0; color: var(--ink-2); text-align: center; }
 .bg-not { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
 .bg-not a { color: var(--ink-2); }
+/* İçtihat makinesi durum kartı: sessiz tek satır, Bugün'ün en üstünde */
+.mkk { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: 8px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
+.mkk-nokta { background: var(--ton, var(--ink-3)); }
+.mkk-sure { color: var(--ink-3); }
+.mkk .btn { margin-left: auto; }
 .bg-gl { list-style: none; display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-2); }
 .bg-gl li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .bg-gtur { font-size: var(--fs-12); color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }

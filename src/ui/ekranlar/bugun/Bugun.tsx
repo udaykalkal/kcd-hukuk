@@ -13,6 +13,7 @@ import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 import { KisiAvatar } from "../../app/KisiAvatar";
+import { MakineKarti } from "./MakineKarti";
 import { Kapsul, ListeKarti, ListeSatiri, RakamKarti, RakamKutusu } from "../../ds";
 
 const SAYFA_ESIK = 50;
@@ -211,6 +212,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <button type="button" aria-pressed={filtre === "herkes"} onClick={() => secimDegis("herkes")}>Herkes</button>
         </div>
       </div>
+      <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">
           {kartlar.map((k) => (

@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gazeteGetir } from "../../../servis/gazete";
+import { uykuYaz } from "../../../servis/ictihatUyku";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
@@ -35,6 +36,15 @@ const ac = (t: SahteOturum) =>
 
 
 describe("Bugün", () => {
+  it("the İçtihat makinesi line sits at the top, once; hidden while the state is unknown", async () => {
+    uykuYaz("kapali");
+    const t = await hazir();
+    ac(t);
+    expect(await screen.findAllByText("İçtihat makinesi: Kapalı")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Aç" })).toBeTruthy();
+    uykuYaz("bilinmiyor");
+  });
+
   it("before connecting: tiles show a dash and nothing is invented", async () => {
     const t = sahteOturum();
     ac(t);
