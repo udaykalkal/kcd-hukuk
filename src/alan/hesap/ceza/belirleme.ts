@@ -170,7 +170,7 @@ export function cezaBelirle(g: BelirlemeGirdi): Hesap {
     if (c.gun <= 2 * YIL) uyarilar.push("İki yıl veya daha az hapis cezasında erteleme ve hükmün açıklanmasının geri bırakılması koşulları ayrıca değerlendirilir.");
   }
   if (satirlar.length >= 3) uyarilar.push("Adımların sırası (özellikle m.31, 43 ve 62) mahkemenin ve Yargıtay içtihadının sıralamasına göre değişebilir; hükümdeki sıra esas alınmalıdır.");
-  uyarilar.push("Süre hesabında yıl 12 ay, ay 30 gün alınır; gün kesirleri her adımda atılır.");
+  uyarilar.push("Süre hesabında yıl 12 ay (360 gün), ay 30 gün alınır; gün kesirleri her adımda atılır. Bu mahkeme uygulamasıdır, kanun metninde yazmaz; infaz hesabında ise yıl 365 gün alınır.");
 
   const son = cezaMetni(c);
   return cikti({

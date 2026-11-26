@@ -154,7 +154,7 @@ export const SURE_KURALLARI: readonly Kural[] = [
     birim: "hafta",
     tatil: false,
     guvenliN: 10,
-    dayanak: "İİK m. 363 (tebliğden 2 hafta; güvenli gün tebliğden 10 gün)",
+    dayanak: "İİK m. 363 (tebliğden 2 hafta; güvenli gün tebliğden 10 gün: 2024 öncesi 10 günlük sürenin ihtiyat payı, kanuni süre 2 haftadır)",
   }),
   kural({
     id: "iik_temyiz",
@@ -287,7 +287,7 @@ export const SURE_KURALLARI: readonly Kural[] = [
     birim: "isgunu",
     tatil: false,
     cumartesiIsGunu: true,
-    dayanak: "4857 m. 21/5 (kesinleşen kararın tebliğinden 10 iş günü, cumartesi dahil)",
+    dayanak: "4857 m. 21/6 (kesinleşen kararın tebliğinden 10 iş günü, cumartesi dahil)",
   }),
   kural({
     id: "tbk315",

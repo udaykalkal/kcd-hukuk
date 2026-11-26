@@ -82,13 +82,13 @@ describe("takvim", () => {
     }
   });
 
-  it("T3 the 2025, 2028 and 2029 years are complete; 2030 (Kurban date unconfirmed) still warns", () => {
-    for (const bas of ["2025-03-24", "2028-04-28", "2029-04-17"]) {
+  it("T3 the 2025, 2028, 2029 and 2030 years are complete; 2031 still warns", () => {
+    for (const bas of ["2025-03-24", "2028-04-28", "2029-04-17", "2030-01-28", "2030-04-01"]) {
       const s = calistir({ kural: "iik_itiraz", bas });
       if (!hesapMi(s)) throw new Error("red");
       expect(kodlar(s), bas).not.toContain("tatil_yili_eksik");
     }
-    const s = calistir({ kural: "iik_itiraz", bas: "2030-01-28" });
+    const s = calistir({ kural: "iik_itiraz", bas: "2031-01-28" });
     expect(kodlar(s)).toContain("tatil_yili_eksik");
   });
 });

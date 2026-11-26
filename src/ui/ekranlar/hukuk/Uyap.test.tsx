@@ -109,6 +109,19 @@ describe("Hukuk › UYAP", () => {
     fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-11-20" } });
     expect(within(oneri).getByText(/Ulaşma 20\.11\.2026 · tebliğ sayılır 25\.11\.2026/)).toBeTruthy();
     expect(dugme.disabled).toBe(true);
+    // the adli tatil switch is visible and off; a deadline inside the recess is extended only while it is off (HMK m.103-104)
+    const tatil = within(oneri).getByRole("switch", { name: /Adli tatilde görülen iş/ }) as HTMLInputElement;
+    expect(tatil.checked).toBe(false);
+    expect(within(oneri).getByText(/HMK m\.103/)).toBeTruthy();
+    fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-07-10" } });
+    fireEvent.change(within(oneri).getByLabelText("Nasıl geldi?"), { target: { value: "Fiziki" } });
+    const sonTatilsiz = (oneri.querySelector(".hk-adimlar") as HTMLElement).textContent;
+    fireEvent.click(tatil);
+    const sonTatilli = (oneri.querySelector(".hk-adimlar") as HTMLElement).textContent;
+    expect(sonTatilli).not.toBe(sonTatilsiz);
+    fireEvent.click(tatil);
+    fireEvent.change(within(oneri).getByLabelText("Nasıl geldi?"), { target: { value: "UETS" } });
+    fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-11-20" } });
     fireEvent.click(within(oneri).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
     expect(dugme.disabled).toBe(false);
     await act(async () => {

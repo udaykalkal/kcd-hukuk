@@ -2,14 +2,12 @@ import { haftaGunu } from "./takvim";
 
 /**
  * Holiday list kept in code (K-180).
- * Complete years (fixed national days + Ramazan and Kurban Bayramı days + arife half-days): 2025, 2026, 2027, 2028, 2029.
+ * Complete years (fixed national days + Ramazan and Kurban Bayramı days + arife half-days): 2025, 2026, 2027, 2028, 2029, 2030.
  * Every day of a bayram is listed, weekend days included (as for 2026 and 2027); the weekend move itself is done by the
  * süre calculator (it steps to the next open day), so no extra rule is needed here.
- * Sources: Diyanet religious-days calendar and Resmî Gazete for 2025-2027; 2028-2029 and Ramazan 2030 were checked against
- * the legal_check_holiday tool (which agreed on every weekday) and the Diyanet Ramadan start date (5 Jan 2030).
- * UNCERTAIN: 2030 is NOT in tamYillar. Ramazan Bayramı 2030 (4-6 Feb) is confirmed, but Kurban Bayramı 2030 is only
- * calculated (10 Zilhicce = 13 Apr 2030, arife 12 Apr); the legal_check_holiday tool disagrees (it shows only 15 Apr arife and
- * 16 Apr). Replace with the official Diyanet / Resmî Gazete date when published, then add 2030 to tamYillar.
+ * Sources: Diyanet religious-days calendar and Resmî Gazete for 2025-2027; 2028-2030 were checked against the official Diyanet
+ * religious-days tables (26.11.2026), which agree with the legal_check_holiday tool. 2030: Ramazan Bayramı 4-6 Feb (arefe 3 Feb),
+ * Kurban Bayramı 13-16 Apr (arefe 12 Apr), confirmed by Diyanet.
  * 2029: the Kurban arife (23 Apr) falls on 23 Nisan, which is already a full holiday.
  */
 
@@ -81,16 +79,16 @@ const Y2029 = [
 ];
 const ARIFE_2029 = ["2029-02-13", "2029-10-28"]; // Kurban arife 23 Apr = 23 Nisan, already a full holiday
 
-// 2030: UNCERTAIN Kurban dates (see header). Ramazan Bayramı confirmed.
+// 2030: Ramazan and Kurban Bayramı confirmed by Diyanet (see header).
 const Y2030 = [
   ...gunler(2030, SABIT),
   "2030-02-04", "2030-02-05", "2030-02-06", // Ramazan Bayramı
-  "2030-04-13", "2030-04-14", "2030-04-15", "2030-04-16", // Kurban Bayramı (UNCERTAIN)
+  "2030-04-13", "2030-04-14", "2030-04-15", "2030-04-16", // Kurban Bayramı
 ];
 const ARIFE_2030 = ["2030-02-03", "2030-04-12", "2030-10-28"];
 
 export const TATIL_VERISI: TatilVerisi = {
-  tamYillar: [2025, 2026, 2027, 2028, 2029],
+  tamYillar: [2025, 2026, 2027, 2028, 2029, 2030],
   tatiller: [...Y2025, ...gunler(2026, Y2026), ...gunler(2027, Y2027), ...Y2028, ...Y2029, ...Y2030],
   arifeler: [...ARIFE_2025, ...gunler(2026, ARIFE_2026), ...gunler(2027, ARIFE_2027), ...ARIFE_2028, ...ARIFE_2029, ...ARIFE_2030],
 };
@@ -109,7 +107,7 @@ export function kapali(iso: string, veri: TatilVerisi): boolean {
   return h === 0 || h === 6 || tatilMi(iso, veri);
 }
 
-/** Sunday or a holiday. Saturday counts (4857 m. 21/5). */
+/** Sunday or a holiday. Saturday counts (4857 m. 21/6). */
 export function kapaliIsGunu(iso: string, veri: TatilVerisi): boolean {
   return haftaGunu(iso) === 0 || tatilMi(iso, veri);
 }
