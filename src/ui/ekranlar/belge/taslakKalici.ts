@@ -1,4 +1,5 @@
 import type { Taslak } from "../../../alan/belge/sorgular";
+import { anahtarDeposu, coz, sifrele, sifreliMi } from "../../../cekirdek/sifreli";
 import { yasliMi } from "../../../oturum/cihazMetni";
 
 /**
@@ -6,6 +7,10 @@ import { yasliMi } from "../../../oturum/cihazMetni";
  * keyboard they are written to this device under the person's own key (like the Agent instructions); the same person
  * signing in again on this device gets them back. Client text stays on the device: nothing here is sent anywhere and no
  * sheet or Drive file is touched, ever. Pure functions over any Storage.
+ *
+ * At rest the drafts are ENCRYPTED (audit M-03): AES-GCM, a non-extractable key per person per device kept in IndexedDB
+ * (`cekirdek/sifreli`). A browser that cannot encrypt keeps nothing; an older plain entry is read once and written back
+ * encrypted, or dropped when it cannot be.
  *
  * Rules: older than 30 days (the rule of `cihazMetni`) is dropped on load; at most 25 per person, the oldest dropped;
  * only the last 5 versions of a draft are kept; a draft saved to Drive and unchanged is not copied (Drive holds it).
@@ -23,45 +28,93 @@ export const taslakAnahtar = (kisi: string) => `kcd2:taslaklar:${kisi.trim().toL
 
 const nesneMi = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 
+const HIZALAR = ["sol", "orta", "sag", "iki"];
+const LISTELER = ["madde", "numara"];
+/** A paragraph's format fields are a closed set of words: anything else is a tampered draft (audit L-03). */
+const paragrafGecerli = (p: unknown): boolean =>
+  nesneMi(p) &&
+  typeof p.metin === "string" &&
+  typeof p.id === "string" &&
+  (p.hiza === undefined || (typeof p.hiza === "string" && HIZALAR.includes(p.hiza))) &&
+  (p.girinti === undefined || p.girinti === 0 || p.girinti === 1 || p.girinti === 2 || p.girinti === 3) &&
+  (p.liste === undefined || (typeof p.liste === "string" && LISTELER.includes(p.liste))) &&
+  (p.rol === undefined || typeof p.rol === "string");
+
 function gecerliMi(x: unknown): x is TaslakKaydi {
   if (!nesneMi(x) || !nesneMi(x.taslak) || typeof x.acildi !== "number" || !Number.isFinite(x.acildi)) return false;
   const t = x.taslak;
-  return typeof t.id === "string" && typeof t.ad === "string" && typeof t.dosyaNo === "string" && Array.isArray(t.paragraflar) && t.paragraflar.every((p) => nesneMi(p) && typeof p.metin === "string" && typeof p.id === "string") && Array.isArray(t.surumler);
+  return typeof t.id === "string" && typeof t.ad === "string" && typeof t.dosyaNo === "string" && Array.isArray(t.paragraflar) && t.paragraflar.every(paragrafGecerli) && Array.isArray(t.surumler);
 }
 
-/** The person's drafts of this device: old ones dropped, bad entries skipped, never throws. */
-export function taslakOku(depo: Pick<Storage, "getItem">, kisi: string, simdi: Date): { kayitlar: TaslakKaydi[]; atilan: number } {
+/** The name of the person's key in the key store. */
+const anahtarAdi = (kisi: string) => `taslak:${kisi.trim().toLowerCase()}`;
+
+function paketle(kayitlar: readonly TaslakKaydi[]): string {
+  return JSON.stringify({ v: 1, kayitlar: kayitlar.map((k) => ({ acildi: k.acildi, taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) });
+}
+
+function ayikla(ham: unknown, simdi: Date): { kayitlar: TaslakKaydi[]; atilan: number } {
+  if (!nesneMi(ham) || !Array.isArray(ham.kayitlar)) return { kayitlar: [], atilan: 0 };
+  const iyi = ham.kayitlar.filter(gecerliMi);
+  const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA);
+  return { kayitlar: taze, atilan: ham.kayitlar.length - taze.length };
+}
+
+/**
+ * The person's drafts of this device: old ones dropped, bad entries skipped, never throws. An encrypted entry is opened with the
+ * person's key; a plain one (written before the encryption) is read once and written back encrypted, or removed when this
+ * browser cannot encrypt: plain client text is not left on the device.
+ */
+export async function taslakOku(depo: Pick<Storage, "getItem" | "setItem" | "removeItem">, kisi: string, simdi: Date): Promise<{ kayitlar: TaslakKaydi[]; atilan: number }> {
   if (!kisi.trim()) return { kayitlar: [], atilan: 0 };
   try {
-    const ham: unknown = JSON.parse(depo.getItem(taslakAnahtar(kisi)) ?? "null");
-    if (!nesneMi(ham) || !Array.isArray(ham.kayitlar)) return { kayitlar: [], atilan: 0 };
-    const iyi = ham.kayitlar.filter(gecerliMi);
-    const taze = iyi.filter((k) => !yasliMi(k.acildi, simdi)).slice(0, SAKLAMA_ENFAZLA);
-    return { kayitlar: taze, atilan: ham.kayitlar.length - taze.length };
+    const ham = depo.getItem(taslakAnahtar(kisi));
+    if (ham === null) return { kayitlar: [], atilan: 0 };
+    if (sifreliMi(ham)) {
+      const acik = await coz(anahtarAdi(kisi), ham);
+      return acik === null ? { kayitlar: [], atilan: 0 } : ayikla(JSON.parse(acik) as unknown, simdi);
+    }
+    // older plain entry
+    let eski: { kayitlar: TaslakKaydi[]; atilan: number } = { kayitlar: [], atilan: 0 };
+    try {
+      eski = ayikla(JSON.parse(ham) as unknown, simdi);
+    } catch {
+      /* damaged: dropped below */
+    }
+    const yazildi = eski.kayitlar.length > 0 && (await taslakSakla(depo, kisi, eski.kayitlar, simdi)).ok;
+    if (!yazildi) depo.removeItem(taslakAnahtar(kisi));
+    return yazildi ? eski : { kayitlar: [], atilan: 0 };
   } catch {
     return { kayitlar: [], atilan: 0 };
   }
 }
 
-/** False in `ok` when the device refused (full, private window). `atilan` counts the drafts dropped by the cap of 25. */
-export function taslakSakla(depo: Pick<Storage, "setItem" | "removeItem">, kisi: string, kayitlar: readonly TaslakKaydi[], _simdi: Date): { ok: boolean; atilan: number } {
+/** False in `ok` when the device refused (full, private window) or this browser cannot encrypt. `atilan` counts the drafts dropped by the cap of 25. */
+export async function taslakSakla(depo: Pick<Storage, "setItem" | "removeItem">, kisi: string, kayitlar: readonly TaslakKaydi[], _simdi: Date): Promise<{ ok: boolean; atilan: number; neden?: "sifreleme" }> {
   if (!kisi.trim()) return { ok: false, atilan: 0 };
   const yeniler = [...kayitlar].sort((a, b) => b.acildi - a.acildi).slice(0, SAKLAMA_ENFAZLA);
   const atilan = kayitlar.length - yeniler.length;
   try {
-    if (yeniler.length === 0) depo.removeItem(taslakAnahtar(kisi));
-    else depo.setItem(taslakAnahtar(kisi), JSON.stringify({ v: 1, kayitlar: yeniler.map((k) => ({ acildi: k.acildi, taslak: { ...k.taslak, surumler: k.taslak.surumler.slice(0, SAKLAMA_SURUM) } })) }));
+    if (yeniler.length === 0) {
+      depo.removeItem(taslakAnahtar(kisi));
+      return { ok: true, atilan };
+    }
+    const kapali = await sifrele(anahtarAdi(kisi), paketle(yeniler));
+    // no encryption, no copy: plain text is never the fall-back
+    if (kapali === null) return { ok: false, atilan, neden: "sifreleme" };
+    depo.setItem(taslakAnahtar(kisi), kapali);
     return { ok: true, atilan };
   } catch {
     return { ok: false, atilan };
   }
 }
 
-/** Removes ONLY this person's copies on this device. False when the device refused. */
-export function taslakDepodanSil(depo: Pick<Storage, "removeItem">, kisi: string): boolean {
+/** Removes ONLY this person's copies (and their key) on this device. False when the device refused. */
+export async function taslakDepodanSil(depo: Pick<Storage, "removeItem">, kisi: string): Promise<boolean> {
   if (!kisi.trim()) return false;
   try {
     depo.removeItem(taslakAnahtar(kisi));
+    await anahtarDeposu()?.sil(anahtarAdi(kisi));
     return true;
   } catch {
     return false;

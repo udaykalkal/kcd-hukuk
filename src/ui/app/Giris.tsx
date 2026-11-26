@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { hataMetni } from "../../cekirdek/hata";
+import { ortakMi, ortakYaz } from "../../oturum/ortakBilgisayar";
+import { Anahtar } from "../ds";
 import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { profilGiris, profilleriKaydet, profilleriYukle, type Giris, type Tercih } from "../ekranlar/ayarlar/tercih";
 
@@ -18,6 +20,7 @@ export function GirisEkrani({
   const [eposta, setEposta] = useState("");
   const [sifre, setSifre] = useState("");
   const [uyari, setUyari] = useState("");
+  const [ortak, ortakKoy] = useState(() => (typeof localStorage === "undefined" ? false : ortakMi(localStorage)));
 
   function sec(giris: Giris) {
     onTercih({ ...tercih, giris, kisi: "" });
@@ -72,6 +75,12 @@ export function GirisEkrani({
             </button>
           </section>
         </div>
+        <Anahtar
+          etiket="Ortak bilgisayar"
+          aciklama="Açıkken bu bilgisayarda hiçbir taslak ya da bekleyen değişiklik saklanmaz, çıkışta her şey silinir."
+          acik={ortak}
+          onDegis={(a) => { if (ortakYaz(typeof localStorage === "undefined" ? null : localStorage, a)) ortakKoy(a); }}
+        />
         {uyari ? <p className="warn">{uyari}</p> : null}
         <p className="small faint">Sağlayıcı herhangi bir ad olabilir. Bir kişinin birden fazla anahtarı olur.</p>
       </div>

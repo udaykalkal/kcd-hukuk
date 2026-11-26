@@ -1,7 +1,8 @@
 import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici, numaraAktarici, sheetsAktarici } from "../google/aktarici";
 import { dbAktarici } from "../google/aktariciDb";
 import { eskiSirlariSil } from "./eskiKalinti";
-import { depoTarayici, type TarayiciDepo } from "../google/depo";
+import type { TarayiciDepo } from "../google/depo";
+import { uretimDeposu } from "./uretimDepo";
 import type { Getir } from "../google/oauth";
 import { ortam } from "../google/ortam";
 import { driveClaude } from "../google/drive";
@@ -41,7 +42,7 @@ const getir: Getir = (url, init) => fetch(url, init);
  * nobody types an id, a key or a token. Anywhere else the page answers "Google girişi yapılmadı".
  */
 export async function uretimKaynagi(): Promise<OturumKaynagi> {
-  const depo = depoTarayici(tarayici);
+  const depo = uretimDeposu(tarayici, cihazIdAl());
   const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
   const aktarici = ortam() === "claude" ? null : await aktariciDurumu(getir);
   // where the tables live: Google Sheets (default) or the office database; read once, changed in Ayarlar › Yönetim

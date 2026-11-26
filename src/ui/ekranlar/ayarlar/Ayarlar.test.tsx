@@ -5,15 +5,20 @@ import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
 import { dbKapisiSahte } from "../../../oturum/sahteVeritabani";
 import { OturumSaglayici } from "../../kancalar";
-import { taslakAc, taslakKisiKoy, taslaklarOku } from "../belge/taslakDurum";
+import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
+import { taslakAc, taslakDeposu, taslakKisiKoy, taslakYuklemeBekle, taslakYazmaBekle, taslaklarOku } from "../belge/taslakDurum";
 import { Ayarlar } from "./Ayarlar";
 import { VARSAYILAN, type Tercih } from "./tercih";
 
 beforeEach(() => {
+  anahtarDeposuKoy(bellekAnahtarDeposu());
   localStorage.clear();
   location.hash = "#ayarlar";
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  anahtarDeposuKoy(undefined);
+});
 
 const kirli: Satir[] = [{ kayit: "D-0201", buro: "KCD", durum: "DERDEST", sorumlu: "ay", merci: "ISTANBUL 23 IS MAH.", esas: "2025 / 385 E.", muvekkil: "Kurgu Ltd.", muvekkilNo: "M-0007" }];
 
@@ -68,6 +73,7 @@ describe("Ayarlar: the groups", () => {
 
   it("Ben: 'Taslaklarımı bu cihazdan sil' asks first, then clears only the device copies", async () => {
     taslakKisiKoy("a@k.com");
+    await taslakYuklemeBekle();
     taslakAc({ tur: "dava", kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" }, "Şablonsuz", "", "", "A");
     await ac();
     expect(screen.getByText(/bu cihazda sizin için saklanır/)).toBeTruthy();
@@ -251,5 +257,65 @@ describe("Ayarlar: Görünüm", () => {
     expect(within(grup).getByRole("button", { name: /Lagün/ }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(within(grup).getByRole("button", { name: /Zümrüt/ }));
     expect(secilen.at(-1)?.palet).toBe("zumrut");
+  });
+});
+
+describe("Ben: 'Ortak bilgisayar' and what Çıkış leaves on the device (audit M-03)", () => {
+  const KAGIT = { tur: "dava", kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" } as const;
+  const cikisYap = async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Çıkış" }));
+    await taslakYazmaBekle();
+    await new Promise((r) => setTimeout(r, 0));
+  };
+
+  it("has a switch, off by default, in the 'Bu cihaz' card; turning it on is remembered on this device only", async () => {
+    await ac();
+    const kart = within(screen.getByRole("region", { name: "Bu cihaz" }));
+    const anahtar = kart.getByRole("switch", { name: /Ortak bilgisayar/ }) as HTMLInputElement;
+    expect(anahtar.checked).toBe(false);
+    fireEvent.click(anahtar);
+    expect(localStorage.getItem("kcd2:ortak")).toBe("1");
+    expect((kart.getByRole("switch", { name: /Ortak bilgisayar/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(kart.getByRole("switch", { name: /Ortak bilgisayar/ }));
+    expect(localStorage.getItem("kcd2:ortak")).toBeNull();
+  });
+
+  it("Çıkış on a shared computer wipes everything the page stored; only the switch and the device name stay", async () => {
+    localStorage.setItem("kcd2:ortak", "1");
+    localStorage.setItem("kcd2:cihazId", "c-abc");
+    localStorage.setItem("kcd2:ara:son", '["D-0001"]');
+    localStorage.setItem("kcd2:agentTalimat:a@k.com", '["Müvekkil Ahmet için kısa yaz"]');
+    localStorage.setItem("kcd2:c-abc~bekleyenler/k1", '{"sifreli":"kcd2e1:AAAA"}');
+    localStorage.setItem("kcd2:tercihler", "{}");
+    await ac();
+    await cikisYap();
+    const kalan = Object.keys(localStorage).sort();
+    expect(kalan).toEqual(["kcd2:cihazId", "kcd2:ortak"]);
+  });
+
+  it("Çıkış on a shared computer keeps no draft, even one the person was typing", async () => {
+    localStorage.setItem("kcd2:ortak", "1");
+    taslakKisiKoy("a@k.com");
+    await taslakYuklemeBekle();
+    taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    const k = await ac();
+    k.o.cihazMetni.kaydet(taslakDeposu);
+    await cikisYap();
+    expect(Object.keys(localStorage).filter((k) => k.startsWith("kcd2:taslaklar:"))).toEqual([]);
+    taslakKisiKoy("");
+  });
+
+  it("Çıkış on a private computer keeps the person's drafts, encrypted, and clears the recent searches", async () => {
+    localStorage.setItem("kcd2:ara:son", '["D-0001"]');
+    taslakKisiKoy("a@k.com");
+    await taslakYuklemeBekle();
+    taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    const k = await ac();
+    k.o.cihazMetni.kaydet(taslakDeposu);
+    await cikisYap();
+    const ham = localStorage.getItem("kcd2:taslaklar:a@k.com") ?? "";
+    expect(ham.startsWith("kcd2e1:")).toBe(true);
+    expect(localStorage.getItem("kcd2:ara:son")).toBeNull();
+    taslakKisiKoy("");
   });
 });
