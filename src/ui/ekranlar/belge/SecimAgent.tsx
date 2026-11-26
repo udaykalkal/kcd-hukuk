@@ -16,6 +16,12 @@ export interface SecimOneri {
   /** What each application changed, newest last: Geri al takes the last one back. */
   adimlar: readonly { aralik: Secim; mevcut: string; uygulanan: number | null }[];
   model: string;
+  /** Per alternative: the facts of the old words it no longer carries. */
+  kayip: readonly (readonly string[])[];
+  /** The fixed parts of the şablon the words touch. */
+  sabit: readonly string[];
+  /** The draft was made from a şablon. */
+  sablonlu: boolean;
 }
 
 export interface SecimDurum {
@@ -103,9 +109,18 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
             <button type="button" className="btn ghost sm" onClick={islem.vazgec}>Vazgeç</button>
           </div>
           <div className="diff-old">{oneri.eski}</div>
+          {oneri.sablonlu ? (
+            <p className="small faint">
+              {oneri.sabit.length ? `Şablonun sabit bölümüne değiyor (${oneri.sabit.join(", ")}): biçimi ve sabit metni kontrol edin. ` : ""}
+              Şablonun sabit metni ve dili bu sürümde kendiliğinden denetlenmez; yalnız seçili sözcükler değişir, paragraf biçimi korunur.
+            </p>
+          ) : null}
           {oneri.secenekler.map((s, i) => (
             <div key={i} className="bw-sk-sec">
-              <div className="diff-new">{s}</div>
+              <div className="bw-sk-yan">
+                <div className="diff-new">{s}</div>
+                {oneri.kayip[i]?.length ? <p className="small err" role="alert">Eski metindeki bilgi yeni metinde yok: {oneri.kayip[i]?.join(", ")}. Uygulamadan önce kontrol edin.</p> : null}
+              </div>
               {oneri.uygulanan === i ? (
                 <span className="small faint" role="status">Uygulandı</span>
               ) : (

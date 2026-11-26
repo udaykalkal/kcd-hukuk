@@ -79,4 +79,4 @@ export type { Anlik, Gecmis } from "./gecmis";
 
 export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from "./sablonBelge";
 export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";
-export { SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";
+export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";

@@ -994,7 +994,8 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .bw-sk { position: sticky; bottom: var(--s-3); z-index: 3; }
 .bw-sk .diff { user-select: text; margin-bottom: 8px; max-height: 60vh; overflow-y: auto; }
 .bw-sk-sec { display: flex; gap: 8px; align-items: flex-start; }
-.bw-sk-sec .diff-new { flex: 1; min-width: 0; white-space: pre-wrap; }
+.bw-sk-yan { flex: 1; min-width: 0; }
+.bw-sk-sec .diff-new { white-space: pre-wrap; }
 .bw-sk-sec .btn, .bw-sk-sec .small { flex: none; margin-top: 6px; }
 .bw-sk .diff-old { white-space: pre-wrap; }
 .bw-sk .diff-h .grow { flex: 1; }

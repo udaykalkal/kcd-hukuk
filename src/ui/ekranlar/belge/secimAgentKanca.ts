@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemi, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
+import { kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemi, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -78,7 +78,7 @@ export function useSecimAgent({
       if (s.durum === "yanit") {
         const secenekler = secenekleriOku(s.metin, adet, eski);
         if (!secenekler.length) setHata("Agent bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
-        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model });
+        else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: t.sablon !== "Şablonsuz" });
       } else if (s.durum === "okunamadi") setHata("Belge okunamadı; istek gönderilmedi.");
       else if (s.kod === "claude_durduruldu") setHata("Durduruldu.");
       else setHata(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));

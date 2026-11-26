@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Paragraf } from "./kagit";
-import { SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";
+import { kaybolanBilgi, korunanlar, sabitBolumler, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";
 
 const par = (...m: string[]): Paragraf[] => m.map((metin, i) => ({ id: `p${i}`, rol: "govde", metin }) as Paragraf);
 const imlec = (p: number, o: number) => ({ p, o });
@@ -82,5 +82,31 @@ describe("what the lawyer told the Agent", () => {
     expect(l).toEqual(["g", "f", "e", "d", "c", "b"]);
     expect(talimatGecmisi(l, " D ")).toEqual(["D", "g", "f", "e", "c", "b"]);
     expect(talimatGecmisi(l, "  ")).toEqual(l);
+  });
+});
+
+describe("the facts and the şablon are kept", () => {
+  it("numbers, dates, amounts and esas / madde numbers are the facts a rewrite must keep", () => {
+    expect(korunanlar("2025/10 E. sayılı dosya, 12.01.2026 tarihli, 1.250,50 TL, TBK m. 344")).toEqual(["2025/10", "12.01.2026", "1.250,50", "344"]);
+  });
+  it("names the ones the new text lost", () => {
+    expect(kaybolanBilgi("TBK 344. madde ve 12.01.2026", "TBK 344. madde ve 13.01.2026")).toEqual(["12.01.2026"]);
+    expect(kaybolanBilgi("Kira 5000 TL", "Kira bedeli 5000 TL")).toEqual([]);
+  });
+  it("names the fixed parts of a şablon the selection touches", () => {
+    const p = par("a", "b", "c").map((x, i) => ({ ...x, rol: ["baslik", "govde", "imza"][i] }) as Paragraf);
+    expect(sabitBolumler(p, { bas: imlec(0, 0), son: imlec(2, 1) })).toEqual(["başlık", "imza bloğu"]);
+    expect(sabitBolumler(p, { bas: imlec(1, 0), son: imlec(1, 1) })).toEqual([]);
+  });
+  it("a rewrite inside one paragraph keeps that paragraph's role, alignment and the other paragraphs exactly (şablon format survives)", () => {
+    const p = [
+      { id: "a", rol: "baslik", metin: "SAYIN MAHKEMESİNE", hiza: "orta" },
+      { id: "b", rol: "madde", metin: "Davalı borcunu ödemedi.", girinti: 1 },
+      { id: "c", rol: "imza", metin: "Davacı vekili", hiza: "sag" },
+    ] as Paragraf[];
+    const r = secimDegistirilmis(p, { bas: imlec(1, 7), son: imlec(1, 22) }, "ödemekten kaçındı", () => "x");
+    expect(r.par[0]).toEqual(p[0]);
+    expect(r.par[2]).toEqual(p[2]);
+    expect(r.par[1]).toMatchObject({ rol: "madde", girinti: 1, metin: "Davalı ödemekten kaçındı." });
   });
 });

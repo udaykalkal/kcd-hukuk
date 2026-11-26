@@ -135,6 +135,14 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 - `npm run tam` exit=0. Walked on the made-up build (`?sahte=model`, desktop 1280 and phone 390): select → bar → 3 seçenek → Uygula → Geri al, no console errors.
 - NOT looked at: a real model giving three versions (the made-up model gives one), dark mode and the other looks, the small dock window,
   a real device's touch selection handles. Instruction history is kept only while the page is open (not saved to the sheet).
+- Added after the owner's desk-work note: facts guard (numbers, dates, amounts, esas/madde numbers missing from a version are named before Uygula),
+  şablon guard (fixed parts touched are named; edit keeps each paragraph's role/alignment/indent, tested; the screen says plainly that the
+  şablon's fixed wording and language are NOT checked automatically in this slice), Esc closes the bar.
+- NEXT SLICES (not built): 2 "Bu iddiayı güçlendir" (Emsal bul on the selection + Taslağa ekle at that place; needs the owner's yes: sends more to the model);
+  3 reply to the opponent's paragraph point by point; 4 "Eksik var mı?" whole-draft review; 5 Atıf kontrolü from the bar; 6 tone/format by court
+  and kind + lawyer's style examples; full şablon fidelity check ("Şablona uygun" / list + Düzelt, per-template tests); 8 compare/accept sentence by
+  sentence; 9 keep typing while it thinks (partly: only the Durdur exists) and offline line; 10 one plain line of what was sent; a keyboard shortcut to
+  open the bar; persistent instruction history.
 - Not built (owner's list): review of the whole draft (gaps, contradictions, missing evidence, citations); persistent instruction history.
 
 ### State

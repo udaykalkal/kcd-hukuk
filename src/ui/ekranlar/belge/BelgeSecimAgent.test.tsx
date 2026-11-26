@@ -160,4 +160,13 @@ describe("the Agent over selected words", () => {
     expect(await screen.findByText(/yeni bir şey öneremedi/)).toBeTruthy();
     expect(metinler(id)[0]).toBe("Birinci paragraf burada.");
   });
+
+  it("Esc hides the bar and drops the proposals", async () => {
+    const o = await modelli(async () => ({ text: "bölüm", model: "m" }));
+    ac(o);
+    sec(0, 8, 0, 16);
+    expect(cubuk()).toBeTruthy();
+    fireEvent.keyDown(cubuk() as HTMLElement, { key: "Escape" });
+    expect(cubuk()).toBeNull();
+  });
 });

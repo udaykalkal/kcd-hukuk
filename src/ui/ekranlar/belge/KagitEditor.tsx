@@ -508,7 +508,7 @@ export function KagitEditor({
   }, [kartGorunur, kartId]);
 
   return (
-    <div className="bw-kab" data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
+    <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata) secimAgent.islem.vazgec(); } }} data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
         <div className="bw-arac" role="toolbar" aria-label="Biçim araçları">
           <select

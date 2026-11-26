@@ -62,3 +62,27 @@ export function talimatGecmisi(liste: readonly string[], yeni: string): string[]
   if (!t) return [...liste];
   return [t, ...liste.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, GECMIS_AZAMI);
 }
+
+/** The facts a rewrite must keep: numbers of any kind (dates, amounts, esas / karar / madde numbers). */
+export function korunanlar(metin: string): string[] {
+  return [...new Set(metin.match(/\d+(?:[./,]\d+)*/g) ?? [])];
+}
+
+/** The facts of `eski` that `yeni` no longer carries: the Agent must not drop or change them without saying so. */
+export function kaybolanBilgi(eski: string, yeni: string): string[] {
+  return korunanlar(eski).filter((k) => !yeni.includes(k));
+}
+
+const SERBEST_ROLLER = new Set(["govde", "madde"]);
+const ROL_AD: Record<string, string> = { baslik: "başlık", bolum: "bölüm başlığı", imza: "imza bloğu", ek: "ek", taraf: "taraf bloğu" };
+
+/** The fixed parts of a şablon (heading, party block, signature …) that the selection touches, by name. */
+export function sabitBolumler(par: readonly Paragraf[], s: Secim): string[] {
+  const d = secimDuzelt(par, s);
+  const adlar: string[] = [];
+  for (let i = d.bas.p; i <= d.son.p; i++) {
+    const rol = par[i]?.rol as string | undefined;
+    if (rol && !SERBEST_ROLLER.has(rol)) adlar.push(ROL_AD[rol] ?? rol);
+  }
+  return [...new Set(adlar)];
+}
