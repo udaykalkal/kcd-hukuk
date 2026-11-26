@@ -912,3 +912,9 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .bw .bw-dock-bas { padding-top: 14px; }
 }
 @media (max-width: 599px) { .bw .bw-yandugme { display: none; } }
+
+/* Belge türü listesi: iki eşit sütun, kart sütundan taşmaz, açıklama satır kırar (uzun nowrap sütunu genişletip kartı pencereden çıkarıyordu) */
+@media (min-width: 600px) { .choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.choice { min-width: 0; }
+.choice.tpl .s { white-space: normal; overflow: visible; text-overflow: clip; }
+.belge-grup { margin: var(--s-4) 0 var(--s-2); font-weight: var(--w-600); letter-spacing: 0.02em; }
