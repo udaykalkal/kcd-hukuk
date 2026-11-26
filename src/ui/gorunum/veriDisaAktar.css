@@ -1,0 +1,24 @@
+/* Verileri dışa aktar (Ayarlar › Veri): the tick list in groups, the options, the footer of the window */
+.vda-g { display: flex; flex-direction: column; gap: var(--s-3); }
+.vda-uyari { margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-ctl); background: var(--tint); color: var(--warn); font-size: var(--fs-13); }
+.vda-gruplar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.vda-grup { border: var(--hair, 1px) solid var(--line); border-radius: var(--r-card); padding: var(--s-2) var(--s-3); min-width: 0; }
+.vda-grup-ust { display: flex; align-items: center; gap: var(--s-2); font-weight: 600; cursor: pointer; }
+.vda-grup-ad { overflow-wrap: anywhere; }
+.vda-liste { list-style: none; margin: var(--s-1) 0 0; padding: 0 0 0 var(--s-5); display: flex; flex-direction: column; gap: 2px; }
+.vda-satir { display: flex; align-items: center; gap: var(--s-2); min-width: 0; cursor: pointer; }
+.vda-ad { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.vda-say { flex: 0 0 auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vda-secenek { display: flex; flex-direction: column; gap: var(--s-2); }
+.vda-aralik { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.vda-alan { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vda-sonuc { display: flex; flex-direction: column; gap: var(--s-2); }
+.vda-sonuc p { margin: 0; }
+.vda-hatali { margin: 0; padding-left: var(--s-4); font-size: var(--fs-13); }
+.vda-alt { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-3); width: 100%; }
+.vda-durum { margin: 0; margin-right: auto; }
+@media (max-width: 640px) {
+  .vda-gruplar { grid-template-columns: minmax(0, 1fr); }
+  .vda-aralik { flex-direction: column; }
+  .vda-alt .btn { flex: 1 1 auto; }
+}

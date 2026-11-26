@@ -775,6 +775,24 @@ Day to day none of this needs opening: the program's own **Yönetim** panel (pla
 in plain Turkish (is everything up, last publish, last night's sync and backup, use against the free limits, model use
 per person) with the two safe actions (stop / start the case-law machine, go back one version).
 
+## 4l. Export to Excel: what it holds, who may, privacy (26.11.2026)
+
+- **Where:** Ayarlar › Veri › "Verileri dışa aktar". Only a yönetici can open it; everyone else sees the card dimmed with "Dışa aktarmayı yönetici yapar".
+- **What it holds:** the tables the signed-in person's session has read, one sheet per table, plus the first sheet "Okunuşu" (the
+  guide: sheets, row counts, column meanings, the selection, time, who, version). It reads from the program's own store, which is
+  the same whether the office works on the Google Sheets or on the database, so nothing changes when the source is switched.
+  A sheet with no schema (a Gelir year grid, an old masraf client tab) is written as the cells it holds.
+- **Columns:** the contract's Turkish headings (`docs/sozlesme/`); only the columns the real sheet has. Beside each müvekkil / dosya id a
+  readable name column ("Müvekkil adı", "Dosya adı") is added. "Kimlik sütunlarını da yaz" off drops the id columns and keeps the names.
+- **Cells:** money is a number in TL with two decimals (number format `#,##0.00`, shown 1.234,56 on a Turkish Excel); dates are real
+  dates (gg.aa.yyyy); yes/no is Evet/Hayır. Every text is stored as an inline string, so a cell starting with `=`, `+`, `-` or `@` is text and never a formula.
+- **Date range:** applies to a table's own record date (the first date field of its contract: dava tarihi, duruşma tarihi, tahsilat
+  tarihi …). Tables with no date, and rows with an empty date, are always written.
+- **Safety:** it only reads. It writes nothing to a sheet, to Drive or to the database, and deletes nothing; the one thing written is the
+  audit line "Dışa aktarıldı · N tablo · M satır" in ETKİNLİK (shown in Ayarlar › Yönetim › Denetim kaydı, type "Dışa aktarma").
+- **Privacy:** the file holds client information (names, phones, amounts). It is built in the browser and downloaded to that device;
+  the program does not keep a copy. The window says so. Whoever exports must store it safely and not share it. Over 500,000 rows the window warns before it starts.
+
 ## 5. How it is maintained
 
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed

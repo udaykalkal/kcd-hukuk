@@ -3,6 +3,20 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — export to Excel (26.11.2026)
+
+- **Ayarlar › Veri › "Verileri dışa aktar" (yönetici only).** One button, "Dışa aktar…", opens a list of everything the program
+  holds, grouped as a lawyer names it (Müvekkiller, Dosyalar, Duruşmalar ve takvim, Görevler, Mali, Belge kayıtları ve
+  tebligatlar, Kişiler/ekip, İçtihat, Ayarlar, Silinenler, Diğer) with the number of rows of each. Tick what you want ("Hepsini
+  seç" / "Hiçbirini seçme" / a tick per group), optionally give a date range, and get one Excel file, `KCD Veri 2026-11-26 14-30.xlsx`.
+- **The file is easy to read.** The first sheet, "Okunuşu", says what each sheet is, how many rows it has, what every column
+  means, what was selected, when, and by whom. Then one sheet per table, with the Turkish column names, the first row fixed and
+  filterable, ids with the müvekkil's or dosya's name beside them, money as real numbers (TL), dates as real dates, Evet/Hayır.
+  Nothing in the file can run as a formula.
+- The file is made on your own computer and only downloaded; nothing is stored on a server and nothing in the tables, Drive or the
+  database is changed. "Vazgeç" stops it. A table that cannot be read leaves a note in its sheet and is listed on the first sheet.
+  The window warns that the file holds client information. Every export leaves one line in the Denetim kaydı ("Dışa aktarıldı · N tablo · M satır").
+
 ## Not published yet — office templates (26.11.2026)
 
 - **The office's Şablon folder is mapped once and works from then on.** The yönetici opens Ayarlar › Takvim ve Drive › Şablon
