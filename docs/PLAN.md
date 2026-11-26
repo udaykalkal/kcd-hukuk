@@ -13,6 +13,16 @@
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
 
+## Security: page and CI (faz5/guvenlik-sayfa, independent audit 26.11.2026) — DONE on the branch, NOT merged, NOT deployed
+
+Fixed with tests first: M-02 (CI split, `npm ci --ignore-scripts`, pinned actions, digest-pinned Dockerfile), M-03 (encrypted drafts and
+waiting list, "Ortak bilgisayar"), M-04 (privacy gate masks IBAN/phone/T.C./VKN/card/e-mail with restorable labels), M-05 (fenced data,
+facts guard no longer trusts hostile text), M-07 + L-08 + L-09 (test-only picker/account reader/`?kaynak=` folded out of the published
+page; `araclar/boyut.mjs` reads hosts and calls in the whole script), L-01..L-05. M-01 and M-06 belong to the relay branch.
+Details, the Google-side condition the owner must check and the list to WALK ON A TEST COPY FIRST: `docs/devir/GUVENLIK-DENETIMI.md` › "Page and CI".
+Open: merge with `faz5/guvenlik-relay` (the file `docs/devir/GUVENLIK-DENETIMI.md` and `Dockerfile` may conflict: keep both); walk the
+list; then the owner's word to publish.
+
 ## Drafts kept per person (faz5/taslak-kalici, owner 26.11.2026: "keep drafts after Çıkış: YES, per person")
 - Done in code and tests (tsc, katman, renk, full vitest green when the machine is not loaded; under load 38 two timing tests time out on their own and pass alone): on Çıkış or a change of person the unsaved drafts (changed or never saved; not those already in Drive) are written to this device under `kcd2:taslaklar:<e-posta>` (`taslakKalici.ts`), memory is emptied, the same person signing in gets them back. 30 days dropped on load, 25 per person (oldest dropped, a quiet note), 5 versions kept, corrupted JSON and a refused store never break Çıkış ("Taslaklar bu cihazda saklanamadı"). Ayarlar › Ben › Bu cihaz: "Taslaklarımı bu cihazdan sil" (confirm pop-up, never Drive).
 - NOT seen in a real browser (Çıkış, second person, return, phone width). Main session to walk it. Not merged, not deployed.

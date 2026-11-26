@@ -3,6 +3,27 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — Güvenlik güçlendirmeleri (page and publishing, 26.11.2026)
+
+- **Drafts and unsent changes are locked on this computer.** What the program keeps on a computer between visits (your unsaved
+  drafts and the changes waiting to reach the sheet) is now stored in a form nobody can read from a copied browser folder. If a
+  browser cannot do this (an old one, or a private window), nothing is kept and Çıkış says so in one line.
+- **New switch: Ayarlar › Ben › Bu cihaz › "Ortak bilgisayar".** Off by default. Turn it on on a shared computer: nothing is kept on it
+  and Çıkış wipes everything the program stored there.
+- **Private details no longer go to the writing assistant.** IBAN numbers, phone numbers, T.C. kimlik and vergi numbers, card numbers
+  and e-mail addresses are replaced by a label before the question leaves; the answer you read has the real details back. The line
+  under the answer says what was replaced. Names and facts of the case are still sent (the assistant needs them to write).
+- **A document cannot give the assistant orders.** Whatever a document, decision or the other side's text says, it is treated as
+  text to read only. The "nothing invented" check no longer takes the decision's own text as proof of a figure: a version that
+  uses a figure found only in the decision's passage is held back, and the lawyer sees the usual note.
+- **The sign-in chooser with e-mail and password, the old account sheet reader and the address trick `?kaynak=` are gone from the
+  published page** (they stay only in the test copy). The page check now also fails on any address or network call to an unknown site.
+- **Links from the sheet** open only Google Drive or Google Docs addresses; a link to the official gazette must be https.
+- **Very large or hostile files** (a bomb-like UYAP paper, a huge paste) can no longer freeze the page: big files are refused and the
+  paste is cut.
+- **Publishing:** the part of the publishing script that installs software cannot reach Google any more; only the last step can. The
+  base image of the server is pinned.
+
 ## Not published yet — three small decisions (26.11.2026)
 
 - **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as
