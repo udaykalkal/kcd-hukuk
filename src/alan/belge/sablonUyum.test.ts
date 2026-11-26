@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kagitKur } from "./kagit";
-import { sablonKalibi, sablonaGeriDon, sablonaUygunMu, type SablonPar } from "./sablonUyum";
+import { sablonKalibi, sablonaDuzelt, sablonaGeriDon, sablonaUygunMu, type SablonPar } from "./sablonUyum";
 
 const P = (id: string, rol: string, metin: string): SablonPar => ({ id, rol, metin });
 
@@ -156,5 +156,82 @@ describe("sablonaGeriDon", () => {
     t[4] = P("a2", "madde", "3. Yazı");
     const r = sablonaGeriDon(SABLON, t);
     expect(r[4]?.metin).toBe("2. Yazı");
+  });
+});
+
+describe("sablonaGeriDon: the typed value of an open part stays when the fixed text around it was rewritten", () => {
+  const T = [P("p", "govde", "Davalı borcunu [DOLDURULACAK: tarih] tarihinde vadesinde ödemedi, bu nedenle temerrüde düşmüştür.")];
+  const gerikur = (sablon: SablonPar[], metin: string) => sablonaDuzelt(sablon, [P("p", "govde", metin)]);
+
+  it("keeps the value when the fixed ending was rewritten", () => {
+    const r = gerikur(T, "Davalı borcunu 01.03.2026 tarihinde vadesinde ödemedi, bu sebeple temerrüt oluşmuştur.");
+    expect(r.paragraflar[0]?.metin).toBe("Davalı borcunu 01.03.2026 tarihinde vadesinde ödemedi, bu nedenle temerrüde düşmüştür.");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("keeps the value when the fixed start was rewritten", () => {
+    const S = [P("p", "govde", "Davacı müvekkilimiz alacağını [DOLDURULACAK: tutar] olarak talep etmektedir.")];
+    const r = gerikur(S, "Müvekkilimiz alacağını 5.000 TL olarak talep etmektedir.");
+    expect(r.paragraflar[0]?.metin).toBe("Davacı müvekkilimiz alacağını 5.000 TL olarak talep etmektedir.");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("keeps two values in one paragraph when the ending was rewritten", () => {
+    const S = [P("p", "govde", "[DOLDURULACAK: ad] ile [DOLDURULACAK: ad2] arasındaki sözleşme feshedilmiştir, taraflar bilgilendirilmiştir.")];
+    const r = gerikur(S, "Ali ile Veli arasındaki sözleşme feshedilmiştir; taraflara bildirim yapıldı.");
+    expect(r.paragraflar[0]?.metin).toBe("Ali ile Veli arasındaki sözleşme feshedilmiştir, taraflar bilgilendirilmiştir.");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("keeps two values when the middle text is intact and the ending was rewritten", () => {
+    const S = [P("p", "govde", "Tutar: [DOLDURULACAK: a] ve faiz: [DOLDURULACAK: b] ödenecektir.")];
+    const r = gerikur(S, "Tutar: 100 TL ve faiz: %9 ödenecek durumdadır.");
+    expect(r.paragraflar[0]?.metin).toBe("Tutar: 100 TL ve faiz: %9 ödenecektir.");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("open part at the start: its value stays when the ending was rewritten", () => {
+    const S = [P("p", "govde", "[DOLDURULACAK: kim] hakkında dava açılmasını talep ediyoruz sayın mahkemeden.")];
+    const r = gerikur(S, "Ayşe Yılmaz hakkında dava açılmasını rica ediyoruz.");
+    expect(r.paragraflar[0]?.metin).toBe("Ayşe Yılmaz hakkında dava açılmasını talep ediyoruz sayın mahkemeden.");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("open part at the end: its value stays when the start was rewritten", () => {
+    const S = [P("p", "govde", "Dava konusu taşınmazın adresi şudur: [DOLDURULACAK: adres]")];
+    const r = gerikur(S, "Taşınmazın adresi şudur: Atatürk Cd. No:5, Çankaya");
+    expect(r.paragraflar[0]?.metin).toBe("Dava konusu taşınmazın adresi şudur: Atatürk Cd. No:5, Çankaya");
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("open part in the middle with an intact start and a rewritten ending, punctuation and Turkish İ/ı in the value", () => {
+    const r = gerikur(T, "Davalı borcunu İstanbul’da, “ılık” (1/2); 3,5 tarihinde vadesinde ödemedi, nedeni belirsiz kalmıştır.");
+    expect(r.paragraflar[0]?.metin).toBe("Davalı borcunu İstanbul’da, “ılık” (1/2); 3,5 tarihinde vadesinde ödemedi, bu nedenle temerrüde düşmüştür.");
+  });
+
+  it("a value that looks like the template ending is kept, the real ending is found from the end", () => {
+    const S = [P("p", "govde", "Kayıt: [DOLDURULACAK: not] işlem tamamlanmıştır.")];
+    const r = gerikur(S, "Kayıt: işlem tamamlanmıştır. işlem tamamlanmıştır.");
+    expect(r.paragraflar[0]?.metin).toBe("Kayıt: işlem tamamlanmıştır. işlem tamamlanmıştır.");
+  });
+
+  it("a rewritten ending whose start shows up twice is told as unsure, never guessed", () => {
+    const r = gerikur(T, "Davalı borcunu şu şekilde tarihinde vadesinde ödemedi, tarihinde vadesinde ödemedi, sayılır.");
+    expect(r.belirsiz).toHaveLength(1);
+    expect(r.belirsiz[0]).toMatchObject({ belirsiz: true, yer: "Paragraf 1" });
+    expect(r.paragraflar[0]?.metin).toBe(T[0]?.metin);
+  });
+
+  it("an open part left empty gets its mark back", () => {
+    const r = gerikur(T, "Davalı borcunu  tarihinde vadesinde ödemedi, bu sebeple temerrüt oluşmuştur.");
+    expect(r.paragraflar[0]?.metin).toBe(T[0]?.metin);
+    expect(r.belirsiz).toEqual([]);
+  });
+
+  it("when the open part cannot be told after a rewrite, the paragraph is restored and the old text is returned as a note", () => {
+    const r = gerikur(T, "Bu alacak hiç ödenmemiş olup 01.03.2026 vadeli olduğundan temerrüt vardır.");
+    expect(r.paragraflar[0]?.metin).toBe(T[0]?.metin);
+    expect(r.belirsiz).toEqual([{ id: "p", yer: "Paragraf 1", mevcut: "Bu alacak hiç ödenmemiş olup 01.03.2026 vadeli olduğundan temerrüt vardır.", belirsiz: true }]);
+    expect(sablonaUygunMu(T, r.paragraflar).uygun).toBe(true);
   });
 });

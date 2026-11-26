@@ -133,6 +133,7 @@ export function AgentKarti({
 export function SablonSatiri({
   sapma,
   donuldu,
+  notlar,
   onDuzelt,
   onGeriAl,
 }: {
@@ -140,6 +141,8 @@ export function SablonSatiri({
   sapma: number;
   /** The fixed text was just put back by "Düzelt". */
   donuldu: boolean;
+  /** Paragraphs put back where the typed part could not be found for certain: shown with the text they had. */
+  notlar: { yer: string; mevcut: string }[];
   onDuzelt(): void;
   onGeriAl(): void;
 }) {
@@ -149,7 +152,15 @@ export function SablonSatiri({
         <>
           <span className="bw-sablon-ok"><Ikon ad="check" sm /></span>
           <span>{donuldu ? "Şablona döndürüldü" : "Şablona uygun"}</span>
+          {donuldu && notlar.length > 0 ? <span>{`· ${notlar.length} yer elle kontrol edilmeli`}</span> : null}
           {donuldu ? <button type="button" className="btn ghost sm" onClick={onGeriAl}>Geri al</button> : null}
+          {donuldu && notlar.length > 0 ? (
+            <ul className="bw-sablon-not" aria-label="Elle kontrol edilecek yerler">
+              {notlar.map((n) => (
+                <li key={n.yer}>{`${n.yer}, önceki metin: ${n.mevcut}`}</li>
+              ))}
+            </ul>
+          ) : null}
         </>
       ) : (
         <>

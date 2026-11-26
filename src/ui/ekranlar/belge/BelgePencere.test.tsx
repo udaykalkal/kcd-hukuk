@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SablonSatiri } from "./BelgeParagraf";
 import { useSyncExternalStore } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -459,6 +460,21 @@ describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", (
     fireEvent.click(within(screen.getByLabelText("Şablon denetimi")).getByRole("button", { name: "Geri al" }));
     expect(metinler(id)).toContain("Açıklamalar yapılmıştır");
     expect(within(screen.getByLabelText("Şablon denetimi")).getByText("Şablondan ayrıldı · 1 yer")).toBeTruthy();
+  });
+
+  it("the line says how many places need a hand check and shows the text they had", () => {
+    render(<SablonSatiri sapma={0} donuldu notlar={[{ yer: "Paragraf 4", mevcut: "Eski yazılan metin." }]} onDuzelt={() => {}} onGeriAl={() => {}} />);
+    const satir = screen.getByLabelText("Şablon denetimi");
+    expect(within(satir).getByText("· 1 yer elle kontrol edilmeli")).toBeTruthy();
+    expect(within(satir).getByText("Paragraf 4, önceki metin: Eski yazılan metin.")).toBeTruthy();
+  });
+
+  it("Düzelt keeps the typed value of an open part (nothing to check by hand when the part is where it was)", async () => {
+    const o = await oturumlu("1. Davalı borcunu ödemedi.");
+    const id = sablonlu(o);
+    await agentDuzelt("1. [DOLDURULACAK: açıklama]", "doldur");
+    expect(metinler(id)).toContain("1. Davalı borcunu ödemedi.");
+    expect(screen.queryByText(/elle kontrol edilmeli/)).toBeNull();
   });
 
   it("shows no şablon line for a draft without a şablon", async () => {

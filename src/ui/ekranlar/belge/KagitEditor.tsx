@@ -129,7 +129,7 @@ export function KagitEditor({
   /** The person's last Agent instructions, newest first. */
   talimatGecmisi?: readonly string[];
   /** For a draft that came from a şablon: how far it has left it; null when the check is not shown. */
-  sablon?: { sapma: number; donuldu: boolean; onDuzelt(): void; onGeriAl(): void } | null;
+  sablon?: { sapma: number; donuldu: boolean; notlar: { yer: string; mevcut: string }[]; onDuzelt(): void; onGeriAl(): void } | null;
 }) {
   const kokRef = useRef<HTMLElement>(null);
   const yanRef = useRef<HTMLDivElement>(null);
@@ -548,7 +548,7 @@ export function KagitEditor({
           </div>
         ) : null}
       </div>
-      {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
+      {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} notlar={sablon.notlar} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
       {kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
         <AgentKarti
           key={`${taslakId}-${kartId}`}

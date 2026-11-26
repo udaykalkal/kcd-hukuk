@@ -17,6 +17,15 @@ export interface Sapma {
   tur: "degisti" | "rol" | "eksik" | "fazla";
 }
 
+/** A paragraph put back to the template where the open parts could not be told for certain: the lawyer looks at it by hand. */
+export interface BelirsizNot {
+  id: string;
+  yer: string;
+  /** What the paragraph said before Düzelt (the suggestion to look at). */
+  mevcut: string;
+  belirsiz: true;
+}
+
 export interface SablonSonucu {
   uygun: boolean;
   sapmalar: Sapma[];
@@ -35,13 +44,17 @@ interface Kalip {
   par: SablonPar;
   /** The fixed text between the open parts. */
   parcalar: string[];
+  /** The open parts themselves, as written in the template. */
+  isaretler: string[];
   /** Nothing fixed in it: the lawyer (or the Agent) may write any number of paragraphs here. */
   acik: boolean;
   re: RegExp;
 }
 
 function kalipla(par: SablonPar): Kalip {
-  const parcalar = bosluklariDuzelt(par.metin).split(ACIK);
+  const duz = bosluklariDuzelt(par.metin);
+  const parcalar = duz.split(ACIK);
+  const isaretler = duz.match(ACIK) ?? [];
   const acik = parcalar.every((p) => p.trim() === "");
   const n = parcalar.length;
   const govde = parcalar
@@ -52,28 +65,102 @@ function kalipla(par: SablonPar): Kalip {
       return kacis(s);
     })
     .join("\\s*[\\s\\S]*?\\s*");
-  return { par, parcalar, acik, re: new RegExp(`^${govde}$`) };
+  return { par, parcalar, isaretler, acik, re: new RegExp(`^${govde}$`) };
 }
 
 const metinUyar = (k: Kalip, d: SablonPar) => k.re.test(bosluklariDuzelt(d.metin));
 const tamUyar = (k: Kalip, d: SablonPar) => metinUyar(k, d) && d.rol === k.par.rol;
 
-/** The fixed text put back in a paragraph; the open value is kept when the draft still shows where it sits. */
-function metniGeriKur(k: Kalip, d: SablonPar): string {
-  if (k.parcalar.length === 2) {
-    const [bas = "", son = ""] = k.parcalar;
-    const m = bosluklariDuzelt(d.metin);
-    const b = bas.trim();
-    const s = son.trim();
+const EN_AZ_IZ = 8;
+
+/** Where every start of `s` lies in `m` between `bas` and `son` (the whole of `s` inside). */
+function yerler(m: string, s: string, bas: number, son: number): number[] {
+  const r: number[] = [];
+  for (let i = m.indexOf(s, bas); i >= 0 && i + s.length <= son; i = m.indexOf(s, i + 1)) r.push(i);
+  return r;
+}
+
+/** The fixed start was rewritten: where it ends is found by its longest surviving tail. null = not to be found for certain. */
+function baslangicBul(m: string, f0: string): number | null {
+  for (let u = f0.length; u >= EN_AZ_IZ; u -= 1) {
+    const s = f0.slice(f0.length - u);
+    if (s.trim().length < EN_AZ_IZ) break;
+    const y = yerler(m, s, 0, m.length);
+    if (y.length === 1) return (y[0] as number) + s.length;
+    if (y.length > 1) return null;
+  }
+  return null;
+}
+
+/** The fixed ending was rewritten: where it begins is found by its longest surviving start, at a word start. null = not for certain. */
+function sonBul(m: string, fn: string, bas: number): number | null {
+  for (let u = fn.length; u >= EN_AZ_IZ; u -= 1) {
+    const s = fn.slice(0, u);
+    if (s.trim().length < EN_AZ_IZ) break;
+    const y = yerler(m, s, bas, m.length).filter((i) => i === bas || m[i - 1] === " ");
+    if (y.length === 1) return y[0] as number;
+    if (y.length > 1) return null;
+  }
+  return null;
+}
+
+/** What the open parts of the draft paragraph hold, by the fixed pieces around them; null when that cannot be told for certain. */
+function acikDegerler(k: Kalip, d: SablonPar): string[] | null {
+  const m = bosluklariDuzelt(d.metin);
+  const f = k.parcalar.map((p) => p.trim());
+  const n = f.length;
+  const f0 = f[0] as string;
+  const fn = f[n - 1] as string;
+  let bas = 0;
+  if (f0 !== "") {
     // a number in the fixed start may have been changed ("3." for "2."): any number is taken for it
-    const basRe = new RegExp(`^${kacis(b).replace(/\d+/g, "\\d+")}`);
-    const basEsle = basRe.exec(m);
-    if (basEsle && m.endsWith(s) && m.length >= basEsle[0].length + s.length) {
-      const deger = m.slice(basEsle[0].length, m.length - s.length).trim();
-      if (deger !== "") return `${bas}${deger}${son}`;
+    const e = new RegExp(`^${kacis(f0).replace(/\d+/g, "\\d+")}`).exec(m);
+    const son = e ? e[0].length : baslangicBul(m, f0);
+    if (son === null) return null;
+    bas = son;
+  }
+  let bit = m.length;
+  if (fn !== "") {
+    if (m.endsWith(fn) && m.length - fn.length >= bas) bit = m.length - fn.length;
+    else {
+      const x = sonBul(m, fn, bas);
+      if (x === null) return null;
+      bit = x;
     }
   }
-  return k.par.metin;
+  if (bit < bas) return null;
+  const degerler: string[] = [];
+  let konum = bas;
+  for (let i = 1; i < n - 1; i += 1) {
+    const s = f[i] as string;
+    if (s === "") return null;
+    const y = yerler(m, s, konum, bit);
+    if (y.length !== 1) return null;
+    degerler.push(m.slice(konum, y[0]).trim());
+    konum = (y[0] as number) + s.length;
+  }
+  degerler.push(m.slice(konum, bit).trim());
+  return degerler;
+}
+
+interface Geri {
+  metin: string;
+  belirsiz: boolean;
+}
+
+/**
+ * The fixed text put back in a paragraph; the value in each open part stays. Where the open parts cannot be told for
+ * certain after a rewrite, nothing is guessed: the template's paragraph comes back and the caller is told.
+ */
+function metniGeriKur(k: Kalip, d: SablonPar): Geri {
+  if (k.parcalar.length < 2) return { metin: k.par.metin, belirsiz: false };
+  const degerler = acikDegerler(k, d);
+  if (degerler === null) return { metin: k.par.metin, belirsiz: true };
+  let o = k.parcalar[0] as string;
+  degerler.forEach((v, i) => {
+    o += (v !== "" ? v : (k.isaretler[i] ?? "")) + (k.parcalar[i + 1] as string);
+  });
+  return { metin: o, belirsiz: false };
 }
 
 const BEDEL = { rol: 0.5, eksik: 1.3, fazla: 1.5, acikAl: 0.01 } as const;
@@ -104,7 +191,7 @@ function degisimBedeli(k: Kalip, d: SablonPar): number {
  * Lines the draft up with the template, paragraph by paragraph, at the least cost: a fixed paragraph is found as it was,
  * found changed, or missing; a draft paragraph is open text (under an open template paragraph) or an added one.
  */
-function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonly P[], duzelt: boolean): { sapmalar: Sapma[]; cikti: P[] } {
+function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonly P[], duzelt: boolean): { sapmalar: Sapma[]; cikti: P[]; belirsiz: BelirsizNot[] } {
   const kaliplar = sablon.map(kalipla);
   const n = kaliplar.length;
   const m = taslak.length;
@@ -136,6 +223,7 @@ function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonl
   }
 
   const sapmalar: Sapma[] = [];
+  const belirsiz: BelirsizNot[] = [];
   const cikti: P[] = [];
   const kullanilanId = new Set(taslak.map((p) => p.id));
   let i = 0;
@@ -164,8 +252,10 @@ function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonl
         if (t === "tam") cikti.push(d);
         else {
           sapmalar.push({ yer: yer(), beklenen: k.par.metin, bulunan: d.metin, tur: t });
-          const metinli = t === "rol" ? d : metinDegistirDuz(d, metniGeriKur(k, d));
+          const geri = t === "rol" ? null : metniGeriKur(k, d);
+          const metinli = geri ? metinDegistirDuz(d, geri.metin) : d;
           cikti.push({ ...metinli, rol: k.par.rol } as P);
+          if (geri?.belirsiz) belirsiz.push({ id: d.id, yer: `Paragraf ${cikti.length}`, mevcut: d.metin, belirsiz: true });
         }
         i += 1;
         j += 1;
@@ -184,7 +274,7 @@ function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonl
     cikti.push({ id, rol: k.par.rol, metin: k.par.metin } as P);
     i += 1;
   }
-  return { sapmalar, cikti: duzelt ? cikti : [...taslak] };
+  return { sapmalar, cikti: duzelt ? cikti : [...taslak], belirsiz };
 }
 
 /**
@@ -199,6 +289,12 @@ export function sablonaUygunMu(sablonParagraflari: readonly SablonPar[], taslakP
 /** The draft with the template's fixed text put back at the places that left it; what was written in the open parts stays. */
 export function sablonaGeriDon<P extends SablonPar>(sablonParagraflari: readonly SablonPar[], taslakParagraflari: readonly P[]): P[] {
   return yuru(sablonParagraflari, taslakParagraflari, true).cikti;
+}
+
+/** Same as `sablonaGeriDon`, and also says which paragraphs need a look by hand (`belirsiz`), with the text they had. */
+export function sablonaDuzelt<P extends SablonPar>(sablonParagraflari: readonly SablonPar[], taslakParagraflari: readonly P[]): { paragraflar: P[]; belirsiz: BelirsizNot[] } {
+  const { cikti, belirsiz } = yuru(sablonParagraflari, taslakParagraflari, true);
+  return { paragraflar: cikti, belirsiz };
 }
 
 /**

@@ -7,7 +7,7 @@ import {
   atifiKaydet,
   atifListeMetni,
   atifMetni,
-  sablonaGeriDon,
+  sablonaDuzelt,
   sablonaUygunMu,
   duzMetindenParagraflar,
   kaynakcayaEkle,
@@ -137,6 +137,7 @@ export function BelgePencere({
   const [gecen, setGecen] = useState(0);
   // the Şablon check starts with the first Agent edit that was applied; "Düzelt" puts the fixed text back
   const [sablonDenetimi, setSablonDenetimi] = useState<"var" | "dondu" | null>(null);
+  const [sablonNotlari, setSablonNotlari] = useState<{ yer: string; mevcut: string }[]>([]);
   // the person's last Agent instructions, kept on this device
   const kisi = oturum?.profil?.eposta ?? "";
   const [talimatlar, setTalimatlar] = useState<string[]>(() => (typeof localStorage === "undefined" ? [] : talimatlariOku(localStorage, kisi)));
@@ -443,13 +444,21 @@ export function BelgePencere({
     ? {
         sapma: sablonSonucu.sapmalar.length,
         donuldu: sablonDenetimi === "dondu",
+        notlar: sablonNotlari,
         onDuzelt() {
           const kalip = guncel().kalip;
-          if (kalip) degistir((t) => ({ ...t, paragraflar: sablonaGeriDon(kalip, t.paragraflar) }));
+          let notlar: { yer: string; mevcut: string }[] = [];
+          if (kalip) {
+            const r = sablonaDuzelt(kalip, guncel().paragraflar);
+            notlar = r.belirsiz.map((b) => ({ yer: b.yer, mevcut: b.mevcut }));
+            degistir((t) => ({ ...t, paragraflar: r.paragraflar }));
+          }
+          setSablonNotlari(notlar);
           setSablonDenetimi("dondu");
         },
         onGeriAl() {
           kagit.current?.geriAl();
+          setSablonNotlari([]);
           setSablonDenetimi("var");
         },
       }
@@ -463,7 +472,10 @@ export function BelgePencere({
     uygula() {
       const o = guncel().oneri;
       if (o) degistir((t) => metniDegistir(t, o.paragrafId, o.yeni));
-      if (o && guncel().kalip) setSablonDenetimi("var");
+      if (o && guncel().kalip) {
+        setSablonNotlari([]);
+        setSablonDenetimi("var");
+      }
     },
     vazgec: () => taslakYaz(oneriSil(guncel())),
   };
