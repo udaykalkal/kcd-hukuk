@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, oturumImzala, klasorKokleri } from "./aktarici.mjs";
+import { deflateRawSync } from "node:zlib";
+import { aktariciKur, oturumImzala, klasorKokleri, zipOku, udfMetni } from "./aktarici.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 
 const SIR = "deneme-sirri";
@@ -121,4 +122,62 @@ test("R-01: KLASÖRLER'de YAZMA boşsa ya da anlaşılmıyorsa klasör salt okun
   assert.deepEqual(klasorKokleri(satirlar).map((k) => [k.id.slice(-1), k.yazma]), [["M", false], ["N", true], ["O", true], ["P", false], ["Q", false]]);
   // no YAZMA column at all: everything is read only
   assert.deepEqual(klasorKokleri([["ROL", "KLASÖR ID"], ["müvekkil kökü", "1AbCdEfGhIjKlM"]]).map((k) => k.yazma), [false]);
+});
+
+/** A zip with the given entries ({ ad, veri (Buffer), sikistir, bildirilen? }): a real archive, built here, no library. */
+function zipKur(girdiler) {
+  const parcalar = [];
+  const merkez = [];
+  let konum = 0;
+  for (const g of girdiler) {
+    const ad = Buffer.from(g.ad);
+    const sik = g.sikistir === false ? g.veri : deflateRawSync(g.veri);
+    const yerel = Buffer.alloc(30);
+    yerel.writeUInt32LE(0x04034b50, 0);
+    yerel.writeUInt16LE(g.sikistir === false ? 0 : 8, 8);
+    yerel.writeUInt32LE(sik.length, 18);
+    yerel.writeUInt32LE(g.bildirilen ?? g.veri.length, 22);
+    yerel.writeUInt16LE(ad.length, 26);
+    const m = Buffer.alloc(46);
+    m.writeUInt32LE(0x02014b50, 0);
+    m.writeUInt16LE(g.sikistir === false ? 0 : 8, 10);
+    m.writeUInt32LE(sik.length, 20);
+    m.writeUInt32LE(g.bildirilen ?? g.veri.length, 24);
+    m.writeUInt16LE(ad.length, 28);
+    m.writeUInt32LE(konum, 42);
+    parcalar.push(yerel, ad, sik);
+    merkez.push(m, ad);
+    konum += 30 + ad.length + sik.length;
+  }
+  const mb = Buffer.concat(merkez);
+  const son = Buffer.alloc(22);
+  son.writeUInt32LE(0x06054b50, 0);
+  son.writeUInt16LE(girdiler.length, 10);
+  son.writeUInt32LE(mb.length, 12);
+  son.writeUInt32LE(konum, 16);
+  return Buffer.concat([...parcalar, mb, son]);
+}
+const XML = Buffer.from("<content><![CDATA[Karar metni]]></content>");
+
+test("R-02: sıkıştırma bombası (UDF/zip) okunmaz: çıktı sınırı, giriş sayısı sınırı, toplam boyut sınırı, ad denetimi", () => {
+  // 80 MB of zeros in 80 KB: the real shape of a zip bomb
+  const bomba = zipKur([{ ad: "content.xml", veri: Buffer.alloc(80_000_000) }]);
+  assert.ok(bomba.length < 200_000);
+  const t0 = Date.now();
+  assert.equal(zipOku(bomba, "content.xml"), null);
+  assert.equal(udfMetni(bomba), "");
+  assert.ok(Date.now() - t0 < 2000, "refused without inflating it all");
+  // a header that lies about its size (says 10 bytes, holds 80 MB) is stopped by the output cap itself
+  assert.equal(zipOku(zipKur([{ ad: "content.xml", veri: Buffer.alloc(80_000_000), bildirilen: 10 }]), "content.xml"), null);
+  // many small entries: the target is never reached
+  const cok = zipKur([...Array.from({ length: 3000 }, (_, i) => ({ ad: `x${i}.txt`, veri: Buffer.from("a"), sikistir: false })), { ad: "content.xml", veri: XML }]);
+  assert.equal(zipOku(cok, "content.xml"), null);
+  // the sum of what the entries declare is capped too
+  const toplam = zipKur([{ ad: "a.bin", veri: Buffer.alloc(30_000_000), bildirilen: 30_000_000 }, { ad: "b.bin", veri: Buffer.alloc(30_000_000), bildirilen: 30_000_000 }, { ad: "content.xml", veri: XML }]);
+  assert.equal(zipOku(toplam, "content.xml"), null);
+  // names that climb out of the folder or hide a path are refused with the whole archive
+  for (const kotu of ["../evil.txt", "/etc/passwd", "a\\..\\b", "dizin/../../x", "a\u0000b"]) assert.equal(zipOku(zipKur([{ ad: kotu, veri: Buffer.from("x"), sikistir: false }, { ad: "content.xml", veri: XML }]), "content.xml"), null, kotu);
+  // a normal UDF still reads, packed or stored
+  for (const sikistir of [true, false]) assert.equal(udfMetni(zipKur([{ ad: "content.xml", veri: XML, sikistir }])), "Karar metni");
+  assert.equal(zipOku(zipKur([{ ad: "content.xml", veri: Buffer.alloc(5_000_000, "a") }]), "content.xml").length, 5_000_000);
 });

@@ -188,30 +188,47 @@ export function klasorKokleri(satirlar) {
   }));
 }
 
-/** One named entry of a zip archive (a UYAP .udf is one), or null. Stored and deflated entries only. */
+/** Limits on an archive that is read (audit R-02: a few KB can inflate to gigabytes and freeze the one instance). */
+export const ZIP_AZAMI_CIKTI = 20_000_000;
+export const ZIP_AZAMI_TOPLAM = 50_000_000;
+export const ZIP_AZAMI_GIRIS = 1000;
+
+/**
+ * One named entry of a zip archive (a UYAP .udf is one), or null. Stored and deflated entries only. An archive is refused
+ * whole (null) when it has too many entries, declares more than the caps allow, has a name that climbs out of its folder
+ * or hides a path (`..`, a leading `/`, a backslash, a NUL), or when the entry inflates past the cap whatever it declared.
+ */
 export function zipOku(tampon, ad) {
   const b = Buffer.from(tampon);
   let son = -1;
   for (let i = b.length - 22; i >= 0 && i >= b.length - 66000; i--) if (b.readUInt32LE(i) === 0x06054b50) { son = i; break; }
   if (son < 0) return null;
   const adet = b.readUInt16LE(son + 10);
+  if (adet > ZIP_AZAMI_GIRIS) return null;
   let k = b.readUInt32LE(son + 16);
+  let toplam = 0;
+  let hedef = null;
   for (let n = 0; n < adet && k + 46 <= b.length; n++) {
     if (b.readUInt32LE(k) !== 0x02014b50) return null;
-    const yontem = b.readUInt16LE(k + 10), boyut = b.readUInt32LE(k + 20), adUz = b.readUInt16LE(k + 28), ekUz = b.readUInt16LE(k + 30), yorumUz = b.readUInt16LE(k + 32), yerel = b.readUInt32LE(k + 42);
+    const yontem = b.readUInt16LE(k + 10), boyut = b.readUInt32LE(k + 20), acik = b.readUInt32LE(k + 24), adUz = b.readUInt16LE(k + 28), ekUz = b.readUInt16LE(k + 30), yorumUz = b.readUInt16LE(k + 32), yerel = b.readUInt32LE(k + 42);
+    if (k + 46 + adUz > b.length) return null;
     const adi = b.toString("utf8", k + 46, k + 46 + adUz);
-    if (adi === ad) {
-      const bas = yerel + 30 + b.readUInt16LE(yerel + 26) + b.readUInt16LE(yerel + 28);
-      const veri = b.subarray(bas, bas + boyut);
-      try {
-        return yontem === 0 ? Buffer.from(veri) : yontem === 8 ? inflateRawSync(veri) : null;
-      } catch {
-        return null;
-      }
-    }
+    if (/(^|[\\/])\.\.([\\/]|$)|^[\\/]|\\|\u0000/.test(adi)) return null;
+    toplam += acik;
+    if (toplam > ZIP_AZAMI_TOPLAM) return null;
+    if (adi === ad && hedef === null) hedef = { yontem, boyut, acik, yerel };
     k += 46 + adUz + ekUz + yorumUz;
   }
-  return null;
+  if (hedef === null || hedef.acik > ZIP_AZAMI_CIKTI || hedef.yerel + 30 > b.length) return null;
+  const bas = hedef.yerel + 30 + b.readUInt16LE(hedef.yerel + 26) + b.readUInt16LE(hedef.yerel + 28);
+  if (bas > b.length || bas + hedef.boyut > b.length) return null;
+  const veri = b.subarray(bas, bas + hedef.boyut);
+  try {
+    // the output cap holds even when the header lies about the size: inflating stops at the cap and throws
+    return hedef.yontem === 0 ? (veri.length > ZIP_AZAMI_CIKTI ? null : Buffer.from(veri)) : hedef.yontem === 8 ? inflateRawSync(veri, { maxOutputLength: ZIP_AZAMI_CIKTI }) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The readable text of a UYAP document (.udf): the text block of its content.xml. */
@@ -1385,6 +1402,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
               if (o.kisaltildi) return yanit(res, 422, { kod: "buyuk" });
               metin = cikarilan = o.metin;
             } else if (g.dosya && typeof g.dosya.icerik === "string") {
+              // the size is judged before the text is decoded into memory
+              if (g.dosya.icerik.length > Math.ceil((DOSYA_SINIRI * 4) / 3) + 8) throw { kod: "buyuk" };
               metin = cikarilan = await yuklemedenMetin(Buffer.from(g.dosya.icerik, "base64"), String(g.dosya.ad ?? ""), String(g.dosya.mime ?? ""));
             }
           }
