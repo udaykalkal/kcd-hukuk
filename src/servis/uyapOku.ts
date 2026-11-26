@@ -21,10 +21,34 @@ export interface OkunanEvrak {
 const u16 = (b: Uint8Array, i: number): number => (b[i] ?? 0) | ((b[i + 1] ?? 0) << 8);
 const u32 = (b: Uint8Array, i: number): number => (u16(b, i) | (u16(b, i + 2) << 16)) >>> 0;
 
+/** Caps against a hostile paper (audit L-01): the file, one inflated entry, and the number of entries read. */
+export const EVRAK_AZAMI = 25 * 1024 * 1024;
+export const ACILMIS_AZAMI = 30 * 1024 * 1024;
+const GIRDI_AZAMI = 5000;
+
+/** Inflates with a counting reader: the stream is cancelled the moment the output passes the cap (a zip bomb stops here, not in memory). */
 async function ac(veri: Uint8Array, bicim: "deflate" | "deflate-raw"): Promise<Uint8Array | null> {
   try {
-    const akis = new Blob([new Uint8Array(veri)]).stream().pipeThrough(new DecompressionStream(bicim));
-    return new Uint8Array(await new Response(akis).arrayBuffer());
+    const okuyucu = new Blob([new Uint8Array(veri)]).stream().pipeThrough(new DecompressionStream(bicim)).getReader();
+    const parcalar: Uint8Array[] = [];
+    let toplam = 0;
+    for (;;) {
+      const { done, value } = await okuyucu.read();
+      if (done) break;
+      toplam += value.length;
+      if (toplam > ACILMIS_AZAMI) {
+        await okuyucu.cancel().catch(() => undefined);
+        return null;
+      }
+      parcalar.push(value);
+    }
+    const cikti = new Uint8Array(toplam);
+    let konum = 0;
+    for (const p of parcalar) {
+      cikti.set(p, konum);
+      konum += p.length;
+    }
+    return cikti;
   } catch {
     return null;
   }
@@ -40,18 +64,21 @@ export async function zipGirdisi(b: Uint8Array, ad: string): Promise<Uint8Array 
     }
   }
   if (son < 0) return null;
-  const adet = u16(b, son + 10);
+  const adet = Math.min(u16(b, son + 10), GIRDI_AZAMI);
   let k = u32(b, son + 16);
   const coz = new TextDecoder();
   for (let n = 0; n < adet && k + 46 <= b.length; n++) {
     if (u32(b, k) !== 0x02014b50) return null;
     const yontem = u16(b, k + 10);
     const boyut = u32(b, k + 20);
+    const acilmis = u32(b, k + 24);
     const adUz = u16(b, k + 28);
     const ekUz = u16(b, k + 30);
     const yorumUz = u16(b, k + 32);
     const yerel = u32(b, k + 42);
     if (coz.decode(b.subarray(k + 46, k + 46 + adUz)) === ad) {
+      // the table's own claim is checked first; the inflate then enforces the same cap whatever the table says
+      if (acilmis > ACILMIS_AZAMI || boyut > b.length) return null;
       const bas = yerel + 30 + u16(b, yerel + 26) + u16(b, yerel + 28);
       const veri = b.subarray(bas, bas + boyut);
       if (yontem === 0) return new Uint8Array(veri);
@@ -205,6 +232,7 @@ export function bicimBul(ad: string, b: Uint8Array): EvrakBicimi {
 /** The text of one dropped file. A file that is neither UDF nor PDF, or cannot be opened, gives empty text. */
 export async function evrakOku(ad: string, bayt: Uint8Array): Promise<OkunanEvrak> {
   const bicim = bicimBul(ad, bayt);
+  if (bayt.length > EVRAK_AZAMI) return { ad, bicim, metin: "" };
   const metin = bicim === "udf" ? await udfMetni(bayt) : bicim === "pdf" ? await pdfMetni(bayt) : "";
   return { ad, bicim, metin };
 }

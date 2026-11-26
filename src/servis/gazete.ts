@@ -13,7 +13,7 @@ export interface GazeteMadde {
 
 const RESMI_SUNUCULAR = ["resmigazete.gov.tr", "anayasa.gov.tr", "mevzuat.gov.tr", "yargitay.gov.tr", "danistay.gov.tr", "kararlarbilgibankasi.anayasa.gov.tr"];
 
-/** The link itself when it is http(s), has no login part and sits on an official host (or a sub-domain of one); else null. */
+/** The link itself when it is https, has no login part and sits on an official host (or a sub-domain of one); else null. */
 export function resmiBaglanti(ham: string): string | null {
   let u: URL;
   try {
@@ -21,7 +21,7 @@ export function resmiBaglanti(ham: string): string | null {
   } catch {
     return null;
   }
-  if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username !== "" || u.password !== "") return null;
+  if (u.protocol !== "https:" || u.username !== "" || u.password !== "") return null;
   const sunucu = u.hostname.toLowerCase();
   if (!RESMI_SUNUCULAR.some((h) => sunucu === h || sunucu.endsWith(`.${h}`))) return null;
   return u.href;
