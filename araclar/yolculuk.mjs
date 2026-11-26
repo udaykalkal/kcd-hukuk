@@ -268,7 +268,9 @@ const YOLCULUKLAR = [
       await sayfa.locator(".dyh-olgu").getByText("Kapandı").waitFor();
       await sayfa.getByRole("button", { name: "Geri al" }).click();
       await sayfa.getByText("Geri alındı").waitFor();
-      await sayfa.locator(".dyh-olgu").getByText("Derdest").waitFor();
+      // U10: a running dosya (Derdest) draws no durum chip, so "back to Derdest" is the Kapandı chip going away
+      await sayfa.locator(".dyh-olgu").getByText("Kapandı").waitFor({ state: "detached" });
+      bekle((await sayfa.locator(".dyh-olgu").getByText("Derdest").count()) === 0, "Derdest için çip çizilmemeli");
       bekle((await sayfa.getByRole("button", { name: "Geri al" }).count()) === 0, "geri alınanın geri alması sunulmamalı");
       await baglam.close();
       return sorunlar;

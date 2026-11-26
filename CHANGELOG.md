@@ -3,6 +3,17 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet (branch `faz5/u-tarama`, 26.11.2026 midday)
+
+- **Names, courts and file numbers read the same everywhere.** Eşleşmemiş, the Mali forms and the print sheets now show
+  names in the usual spelling ("Marbel Mermer Ltd. Şti.", not all capitals). Print sheets write the file number as
+  "2026/41 E.".
+- **One person, however the name is written.** "AD", "Asena" and "Asena Doğan Kalkal" count as the same lawyer in the
+  Takvim "Sorumlu" filter and in Bugün "Benim".
+- **Arabuluculuk meetings and hearings reach Google Takvim in the arabuluculuk colour**, the same as on the Takvim page.
+- **Colours say less, and only what matters.** Amounts are plain text. Only money a client owes is red, and it says
+  "borçlu". The Dosya page no longer shows a "Derdest" chip. Dosyalar rows show the stage as a chip.
+
 ## 26.11.2026 (morning)
 
 - **Bugün and the dosya pages ask for a hearing's result only after its hour has passed.** Before, they asked from

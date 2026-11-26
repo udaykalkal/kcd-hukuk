@@ -68,6 +68,30 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
      - The stage chip is shown.
 
      Sweep: Dosyalar rows, Dosya header, Müvekkil page, Mali.
+   - **STATE 26.11.2026 midday (cloud session, branch `faz5/u-tarama`, pushed, NOT merged into `faz5/entegrasyon`):**
+     - U3 done in code: Eşleşmemiş, print sheets (`kagit.ts`; the DOSYA NO now prints "2026/41 E." — owner to confirm),
+       Mali form drop-downs. Müvekkil page and Bugün were already fine. Left raw on purpose as listed above.
+     - U4 done in code: Takvim items and its Sorumlu filter, and Bugün "Benim", go through `rehberKur` (screens import it
+       from `src/alan/kisi/sorgu.ts`). Müvekkiller list, Dosyalar and Mali already did. `acikSureler({kim})` compares raw but no
+       caller passes `kim`. The directory places "AD" only when "AD" is a short or Gelir name, not as initials of a full name.
+     - U9 done in code: the Google colour of an arabuluculuk dosya's duruşma and toplantı is arabuluculuk (4); test ties every
+       kind of the Takvim page to a `RENK` entry.
+     - U10 done in code: Mali amounts in ink; owed balance red with "borçlu" (Müvekkile göre column and phone cards); no
+       "Derdest" chip on the Dosya header; stage chip on Dosyalar rows; "Vadesi geçen taksit" in ink. Left on purpose: the
+       Müvekkil page header still shows the müvekkil's own "Aktif" chip (a test asserts it) and "Gecikti" stays red.
+     - **Checks that ran:** `tsc` (also `--noUnusedLocals`), layer rule, colour lint, the full unit suite (333 files, 3,946
+       tests, all pass), `vite build --mode sahte`, and the 30 browser journeys in WebKit and Chromium incl. axe. The journey
+       "bir form hücresine ulaşır" was changed to expect NO Derdest chip after Geri al (U10 rule c).
+     - **Checks that did NOT give `exit=0`:** `npm run tam` itself. In this cloud machine (2 cores) the unit tests take
+       ~4 min 50 s against the 120 s limit, so `kontrol` stops there. The limit was NOT raised. Run the real `tam` on the laptop
+       before any merge into `main`.
+     - **Looked at in the made-up build (Chromium, 1366 and 390, light):** Bugün, Dosyalar, Dosya page, Müvekkiller, Takvim,
+       Mali. No console errors. Dark mode was NOT looked at (the app did not follow the browser's dark setting).
+     - **Needs a walk on the office copies (made-up data is too thin):** the stage chip and a Dosyalar row with court/esas;
+       an owed balance in Mali "Müvekkile göre" and its phone cards; two chips (stage + durum) at phone width; the Takvim
+       Sorumlu filter and Bugün "Benim" with real mixed spellings; an arabuluculuk toplantı's colour in real Google Takvim;
+       the print sheet "E." change. Phone Mali: the Masraf tile labels are cut off ("Masraf gideri · 8 …") — see A2 item 5.
+     - Rows U3, U4, U9, U10 are NOT ticked: they are built and tested, not yet walked on real data.
    - **When the four rows are done:** run tam (exit=0), merge into `faz5/entegrasyon` and write a short note on each
      row. Tick a row only after walking it in the made-up build.
 2. **Small faults found while walking today (each a test first, then the fix):**
