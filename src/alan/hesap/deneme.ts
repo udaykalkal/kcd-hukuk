@@ -1,6 +1,6 @@
 import { type Kurus } from "../../cekirdek/para";
 import { dilimOranAdi, dilimTutarAdi, SON_DILIM, type TabloOkuma } from "./ortak";
-import { AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, HARC, HARC_ADLARI, ICRA_ADLARI, ICRA_HARC, KAMU_GECIKME, TANIK, TANIK_ADLARI } from "./usul/tablolar";
+import { AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, ARB_TURLERI, DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, HARC, HARC_ADLARI, ICRA_ADLARI, ICRA_HARC, KAMU_GECIKME, TANIK, TANIK_ADLARI, arbIkiTaraf, arbTopla } from "./usul/tablolar";
 
 /** Test helper: the office tables as a plain object. The figures used in the tests are test values, not the office's tariff. */
 export function okumaYap(deger: Record<string, Record<string, number>> = {}, oran: Record<string, { a: string; b: number }[]> = {}, tarih: Record<string, string> = {}): TabloOkuma {
@@ -19,8 +19,8 @@ export const TL = (n: number): Kurus => Math.round(n * 100) as Kurus;
  * rows are made up for the tests.
  */
 export const DENEME_DEGER: Record<string, Record<string, number>> = {
-  [HARC]: { [HARC_ADLARI.basvurma]: TL(732), [HARC_ADLARI.oran]: 6831, [HARC_ADLARI.maktu]: TL(732), [HARC_ADLARI.istinaf]: TL(1_000), [HARC_ADLARI.temyiz]: TL(1_200) },
-  [GIDER]: { [GIDER_ADLARI.tebligat]: TL(100), [GIDER_ADLARI.dosya]: TL(50) },
+  [HARC]: { [HARC_ADLARI.basvurmaSulh]: TL(335.2), [HARC_ADLARI.basvurmaAsliye]: TL(732), [HARC_ADLARI.basvurmaBam]: TL(1_124.5), [HARC_ADLARI.oran]: 6831, [HARC_ADLARI.maktu]: TL(732), [HARC_ADLARI.istinaf]: TL(1_000), [HARC_ADLARI.temyiz]: TL(1_200) },
+  [GIDER]: { [GIDER_ADLARI.ptt]: TL(100), [GIDER_ADLARI.diger]: TL(530) },
   [AAUT_MAKTU]: { "Asliye hukuk mahkemesi": TL(45_000), "İcra dairesi": TL(9_000), "Sulh hukuk mahkemesi": TL(30_000) },
   [AAUT_DILIM]: {
     [dilimTutarAdi(1)]: TL(600_000),
@@ -31,16 +31,26 @@ export const DENEME_DEGER: Record<string, Record<string, number>> = {
     [dilimOranAdi(3)]: 14_000,
     [SON_DILIM]: 13_000,
   },
-  [ARB_DILIM]: { [dilimTutarAdi(1)]: TL(600_000), [dilimOranAdi(1)]: 6_000, [SON_DILIM]: 5_000, [ARB_ADLARI.anlasmama]: TL(4_000) },
-  [TANIK]: { [TANIK_ADLARI.gunluk]: TL(300), [TANIK_ADLARI.yol]: TL(2) },
-  [DAMGA]: { [DAMGA_ADLARI.sozlesme]: 948, [DAMGA_ADLARI.karar]: 569, [DAMGA_ADLARI.sozlesmeAzami]: TL(100_000), [DAMGA_ADLARI.kararAzami]: TL(100_000) },
+  [ARB_DILIM]: {
+    [dilimTutarAdi(1)]: TL(600_000),
+    [dilimOranAdi(1)]: 6_000,
+    [SON_DILIM]: 5_000,
+    [ARB_ADLARI.asgariAnlasma]: TL(9_000),
+    [ARB_ADLARI.asgariTicari]: TL(13_000),
+    ...Object.fromEntries(ARB_TURLERI.map((t) => [arbIkiTaraf(t.id), TL(1_000)])),
+    [arbTopla(3)]: TL(2_200),
+    [arbTopla(4)]: TL(2_700),
+    [arbTopla(5)]: TL(3_200),
+  },
+  [TANIK]: { [TANIK_ADLARI.alt]: TL(130), [TANIK_ADLARI.ust]: TL(200) },
+  [DAMGA]: { [DAMGA_ADLARI.sozlesme]: 948, [DAMGA_ADLARI.karar]: 948, [DAMGA_ADLARI.ihale]: 569, [DAMGA_ADLARI.sozlesmeAzami]: TL(100_000), [DAMGA_ADLARI.kararAzami]: TL(100_000) },
   [ICRA_HARC]: {
     [ICRA_ADLARI.tahsilOnce]: 4_550,
     [ICRA_ADLARI.tahsilSonra]: 9_100,
     [ICRA_ADLARI.tahsilSatis]: 11_380,
     [ICRA_ADLARI.cezaevi]: 2_000,
     [ICRA_ADLARI.basvurma]: TL(500),
-    [ICRA_ADLARI.pesin]: TL(100),
+    [ICRA_ADLARI.pesin]: 500,
   },
 };
 

@@ -2,7 +2,7 @@ import { SURE_AILELERI, ailenin } from "../../cekirdek/sure/onayAilesi";
 import { DIGER_HESAPLAR } from "./digerIndeks";
 import { HESAP_MODULLERI } from "./dizin";
 import { IS_CEZA_HESAPLARI } from "./isCezaIndeks";
-import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, DAMGA, HARC, ICRA_HARC, KAMU_GECIKME } from "./usul/tablolar";
+import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, DAMGA, GIDER, HARC, ICRA_HARC, KAMU_GECIKME, TANIK } from "./usul/tablolar";
 
 /** The office-wide settings keys: the approvals (id → who and when) and the append-only history of changes. */
 export { OFIS_ONAY_ANAHTARI } from "../../cekirdek/sure/onayAilesi";
@@ -46,10 +46,14 @@ const KONTROL: Record<string, string> = {
   vekalet: AAUT_KONTROL,
   "karsi-vekalet": AAUT_KONTROL,
   "icra-vekalet": AAUT_KONTROL,
-  harc: "Resmî tablolar'daki harç satırlarını yetkili tarife ekiyle karşılaştırın.",
-  "arabuluculuk-dilimli": "Arabuluculuk dilim yüzdelerini Adalet Bakanlığı tarifesiyle karşılaştırın (yüzdeler okunamamıştı).",
-  "tahsil-harci": "İcra harç satırlarını yetkili tarife ekiyle karşılaştırın.",
-  damga: "Sözleşme oranı ve yıllık azami tutarı Resmî tablolar'a yazın; DVK (1) sayılı tabloyla karşılaştırın. Kira, taahhütname, beyanname bu hesapta yok.",
+  harc: "Başvurma harcının üç satırını (sulh hukuk, asliye, bölge adliye ve Yargıtay), nispi oranı (binde 68,31 = 6,831), maktu, istinaf ve temyiz harcını Resmî tablolar'a yazın; yetkili tarife ekiyle karşılaştırın. Peşin harç dörtte bir, ölüm ve cismani zararda yirmide bir hesaplanır; onay kutusunu bilerek işaretleyin.",
+  gider: "PTT tebligat ücretini ve 'diğer iş ve işlemler' tutarını (28.10.2025: 530 TL) Resmî tablolar'a yazın; formül 5 × taraf sayısı × PTT ücreti + diğer işlemler. Tarife her Ekim'de yenilenir; Resmî Gazete'den yeni tarifeyi kontrol edin.",
+  tanik: "Günlük ücretin alt ve üst sınırını (130 - 200 TL) Resmî tablolar'a yazın; hâkim bu aralıkta belirler. Yol, konaklama ve beslenme gerçek gider olarak yazılır, kilometre tutarı yoktur. Yeni yıl tarifesini Resmî Gazete'den kontrol edin.",
+  "arabuluculuk-dilimli": "Dilim yüzdelerini, 9.000 TL ve 13.000 TL (ticari, ortaklığın giderilmesi) asgari tutarlarını ve anlaşma olmayan durumda uyuşmazlık türüne göre Birinci Kısım tutarlarını Resmî tablolar'a tarifenin ekinden yazın. Ek saat bu hesapta yok.",
+  "tahsil-harci": "Üç evrenin tahsil harcı oranını (4,55 / 9,10 / 11,38) Resmî tablolar'a yazın; cezaevi harcı borçluya yüklenmez, bu hesapta yoktur.",
+  "icra-dosya": "Tahsil harcı oranlarını, başvurma harcını ve peşin harç oranını (binde 5 = 0,5) Resmî tablolar'a yazın; borçlunun toplam borcunu icra dairesinin dökümüyle karşılaştırın. Cezaevi harcı borca eklenmez.",
+  damga: "Sözleşme, karar (binde 9,48 = 0,948) ve ihale kararı (binde 5,69 = 0,569) oranlarını ve yıllık azami tutarı Resmî tablolar'a yazın; DVK (1) sayılı tabloyla karşılaştırın. Kira, taahhütname, beyanname bu hesapta yok.",
+  ihale: "Birinci ve ikinci artırmanın asgari bedelini İİK 114 (16.07.2026 değişikliği) metniyle karşılaştırın; ihale kararı damga oranını Resmî tablolar'a yazın.",
   "kamu-gecikme": "2026 gecikme zammı aylık oranını ve hangi tarihten geçerli olduğunu Resmî tablolar'a girin; bir tahsilat makbuzuyla kuruşu karşılaştırın.",
   vergigecikme: "2026 aylık oranı ve geçerlilik tarihini Resmî tablolar'a girin; günlük oranın 6 ondalığa yuvarlanıp yuvarlanmadığını gerçek bir makbuzla doğrulayın.",
   kidem: "01.07.2026 - 31.12.2026 kıdem tazminatı tavanını Resmî tablolar'a girin (genelge ya da Resmî Gazete'den).",
@@ -72,6 +76,9 @@ const RAKAM: Record<string, readonly string[]> = {
   "karsi-vekalet": [AAUT_MAKTU, AAUT_DILIM],
   "icra-vekalet": [AAUT_MAKTU, AAUT_DILIM],
   harc: [HARC],
+  gider: [GIDER],
+  tanik: [TANIK],
+  "icra-dosya": [ICRA_HARC],
   "arabuluculuk-dilimli": [ARB_DILIM],
   "tahsil-harci": [ICRA_HARC],
   damga: [DAMGA],

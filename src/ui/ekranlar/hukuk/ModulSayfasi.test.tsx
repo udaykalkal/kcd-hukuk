@@ -43,7 +43,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
       expect(within(usul).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
     const icra = screen.getByRole("region", { name: "İcra ve iflas" });
-    for (const ad of ["İcra dosya hesabı", "İcra vekâlet ücreti", "Tahsil ve cezaevi harcı", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"]) {
+    for (const ad of ["İcra dosya hesabı", "İcra vekâlet ücreti", "Tahsil harcı", "Nafaka ve kira takibi", "İhale teminatı ve bedeli", "Sıra cetveli"]) {
       expect(within(icra).getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
     expect(within(icra).getAllByText("Ofis onayı bekliyor").length).toBe(6);

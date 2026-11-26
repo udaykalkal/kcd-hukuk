@@ -8,7 +8,7 @@ import { damgaVergisi, giderAvansi, kamuGecikmeZammi, tanikUcreti, type DamgaTur
 import { kismiOdemeliFaiz } from "./usul/faizKismi";
 import { harc, HARC_TURLERI, type HarcTuru } from "./usul/harc";
 import { FAIZ_TURLERI, oranSec, oranSecimiMi, type FaizTuru } from "./usul/oranSec";
-import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, DAMGA, GIDER, HARC, ICRA_HARC, KAMU_GECIKME, MAKTU_YERLER, TANIK } from "./usul/tablolar";
+import { AAUT_DILIM, AAUT_MAKTU, ARB_DILIM, ARB_TURLERI, DAMGA, GIDER, HARC, HARC_MAHKEMELERI, ICRA_HARC, KAMU_GECIKME, MAKTU_YERLER, TANIK, type ArbTuru, type HarcMahkeme } from "./usul/tablolar";
 import { arabuluculukDilimli, icraVekaletUcreti, vekaletUcreti, type Yer } from "./usul/vekalet";
 import type { Kurus } from "../../cekirdek/para";
 
@@ -19,6 +19,7 @@ const evreSecenek = sec(EVRELER);
 const yerSecenek: Secenek[] = MAKTU_YERLER.map((y) => ({ id: y, ad: y }));
 const yilDe = (bugun: string): string => bugun.slice(0, 4);
 const faizTuru = (v: string): FaizTuru => (v === "ticari" || v === "ttk" || v === "sozlesme" ? v : "yasal");
+const SECIN: Secenek = { id: "", ad: "Seçin" };
 const evreOku = (v: string | undefined): Evre => (v === "sonra" || v === "satis" ? v : "once");
 
 const faizKismi: HesapModulu = {
@@ -81,8 +82,10 @@ const harcModulu: HesapModulu = {
   ne: "Başvurma, peşin, karar ve ilam, istinaf ve temyiz harcı.",
   alanlar: [
     { ad: "tur", etiket: "Harç", tur: "secim", secenekler: sec(HARC_TURLERI), varsayilan: "karar" },
+    { ad: "mahkeme", etiket: "Mahkeme", tur: "secim", secenekler: [SECIN, ...sec(HARC_MAHKEMELERI)], varsayilan: "", not: "Başvurma harcı mahkemenin türüne göre değişir", gorunur: (a) => a.tur === "basvurma" },
     { ad: "deger", etiket: "Dava ya da hüküm değeri", tur: "para", not: "Başvurma harcında gerekmez", gorunur: (a) => a.tur !== "basvurma" },
-    { ad: "yatan", etiket: "Yatan peşin harç", tur: "para", not: "Boşsa nispi harcın dörtte biri", gorunur: (a) => ["karar", "istinaf", "temyiz"].includes(a.tur ?? "") },
+    { ad: "bedensel", etiket: "Ölüm ya da cismani zarar tazminatı davası", tur: "onay", gorunur: (a) => a.tur !== "basvurma" },
+    { ad: "yatan", etiket: "Yatan peşin harç", tur: "para", not: "Boşsa peşin harç (dörtte bir, cismani zararda yirmide bir) yatmış sayılır", gorunur: (a) => ["karar", "istinaf", "temyiz"].includes(a.tur ?? "") },
   ],
   tablolar: [HARC],
   hesapla(g, okuma, bugun) {
@@ -92,7 +95,8 @@ const harcModulu: HesapModulu = {
     const h = o.hata();
     if (h) return h;
     const tur = (HARC_TURLERI.find((t) => t.id === o.metin("tur"))?.id ?? "karar") as HarcTuru;
-    return harc(tur, deger, yatan, okuma, yilDe(bugun));
+    const mahkeme = HARC_MAHKEMELERI.find((m) => m.id === o.metin("mahkeme"))?.id as HarcMahkeme | undefined;
+    return harc(tur, deger, yatan, okuma, yilDe(bugun), { mahkeme, bedensel: o.onay("bedensel") });
   },
 };
 
@@ -100,10 +104,9 @@ const giderModulu: HesapModulu = {
   id: "gider",
   grup: "Usul ve genel",
   ad: "Gider avansı",
-  ne: "Tebligat ve posta ile mahkemenin istediği bilirkişi, keşif, tanık giderleri.",
+  ne: "Tebligat ve posta, diğer işlemler ile mahkemenin istediği bilirkişi, keşif, tanık giderleri.",
   alanlar: [
-    { ad: "tebligat", etiket: "Tebligat sayısı", tur: "tam", not: "Her taraf ve her ek tebligat" },
-    { ad: "dosya", etiket: "Dosya gideri eklensin", tur: "onay" },
+    { ad: "taraf", etiket: "Taraf sayısı", tur: "tam", not: "Her taraf için beş tebligat hesaplanır" },
     { ad: "bilirkisi", etiket: "Bilirkişi ücreti", tur: "para" },
     { ad: "kesif", etiket: "Keşif gideri", tur: "para" },
     { ad: "tanik", etiket: "Tanık gideri", tur: "para" },
@@ -112,7 +115,7 @@ const giderModulu: HesapModulu = {
   tablolar: [GIDER],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
-    const gir = { tebligat: o.tam("tebligat", "Tebligat sayısını"), bilirkisi: o.para("bilirkisi", "Bilirkişi ücretini"), kesif: o.para("kesif", "Keşif giderini"), tanik: o.para("tanik", "Tanık giderini"), diger: o.para("diger", "Diğer giderleri"), dosyaGideri: o.onay("dosya") };
+    const gir = { taraf: o.tam("taraf", "Taraf sayısını"), bilirkisi: o.para("bilirkisi", "Bilirkişi ücretini"), kesif: o.para("kesif", "Keşif giderini"), tanik: o.para("tanik", "Tanık giderini"), diger: o.para("diger", "Diğer giderleri") };
     return o.hata() ?? giderAvansi(gir, okuma, yilDe(bugun));
   },
 };
@@ -173,18 +176,19 @@ const arabuluculuk: HesapModulu = {
   id: "arabuluculuk-dilimli",
   grup: "Usul ve genel",
   ad: "Arabuluculuk ücreti",
-  ne: "Anlaşma tutarının dilimlerine göre ücret ve taraf payı; anlaşma olmazsa asgari ücret.",
+  ne: "Anlaşma tutarının dilimlerine göre ücret ve taraf payı; anlaşma olmazsa uyuşmazlık türü ve taraf sayısına göre tarife ücreti.",
   alanlar: [
     { ad: "anlasma", etiket: "Sonuç", tur: "secim", secenekler: [{ id: "evet", ad: "Anlaşma sağlandı" }, { id: "hayir", ad: "Anlaşma sağlanamadı" }], varsayilan: "evet" },
+    { ad: "uyusmazlik", etiket: "Uyuşmazlık türü", tur: "secim", secenekler: [SECIN, ...sec(ARB_TURLERI)], varsayilan: "" },
     { ad: "tutar", etiket: "Anlaşma tutarı", tur: "para", gorunur: (a) => a.anlasma !== "hayir" },
-    { ad: "taraf", etiket: "Taraf sayısı", tur: "tam", varsayilan: "2" },
+    { ad: "taraf", etiket: "Taraf sayısı", tur: "tam", varsayilan: "2", not: "Anlaşma olmadığında 2 ile 5 arası" },
   ],
   tablolar: [ARB_DILIM],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const tutar = o.para("tutar", "Anlaşma tutarını");
     const taraf = o.tam("taraf", "Taraf sayısını", 1);
-    return o.hata() ?? (taraf === null ? bekle() : arabuluculukDilimli(g.alanlar.anlasma !== "hayir", tutar, taraf, okuma, yilDe(bugun)));
+    return o.hata() ?? (taraf === null ? bekle() : arabuluculukDilimli(g.alanlar.anlasma !== "hayir", (ARB_TURLERI.find((t) => t.id === o.metin("uyusmazlik"))?.id ?? "") as ArbTuru | "", tutar, taraf, okuma, yilDe(bugun)));
   },
 };
 
@@ -192,19 +196,19 @@ const tanik: HesapModulu = {
   id: "tanik",
   grup: "Usul ve genel",
   ad: "Tanık ücreti",
-  ne: "Tanık sayısı, gün ve yol mesafesine göre ücret ve yol gideri.",
+  ne: "Tanık sayısı ve gün sayısına göre tarifenin günlük aralığı; yol, konaklama ve beslenme gerçek gider olarak eklenir.",
   alanlar: [
     { ad: "tanik", etiket: "Tanık sayısı", tur: "tam" },
     { ad: "gun", etiket: "Gün sayısı", tur: "tam", varsayilan: "1" },
-    { ad: "km", etiket: "Gidiş-dönüş yol (km)", tur: "tam", not: "Aynı yerdeyse boş" },
+    { ad: "gider", etiket: "Yol, konaklama ve beslenme gideri", tur: "para", not: "Belgeli gerçek gider; yoksa boş" },
   ],
   tablolar: [TANIK],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const t = o.tam("tanik", "Tanık sayısını");
     const gun = o.tam("gun", "Gün sayısını");
-    const km = o.tam("km", "Yol mesafesini");
-    return o.hata() ?? tanikUcreti(t, gun, km, okuma, yilDe(bugun));
+    const gider = o.para("gider", "Giderleri", true);
+    return o.hata() ?? tanikUcreti(t, gun, gider, okuma, yilDe(bugun));
   },
 };
 
@@ -212,16 +216,16 @@ const damga: HesapModulu = {
   id: "damga",
   grup: "Usul ve genel",
   ad: "Damga vergisi",
-  ne: "Sözleşme ve karar için oran ve azami tutar.",
+  ne: "Sözleşme, mahkeme kararı ve ihale kararı için ayrı oranla damga vergisi ve azami tutar.",
   alanlar: [
-    { ad: "tur", etiket: "Kâğıdın türü", tur: "secim", secenekler: [{ id: "sozlesme", ad: "Sözleşme" }, { id: "karar", ad: "Karar ya da ihale" }], varsayilan: "sozlesme" },
+    { ad: "tur", etiket: "Kâğıdın türü", tur: "secim", secenekler: [{ id: "sozlesme", ad: "Sözleşme" }, { id: "karar", ad: "Mahkeme kararı" }, { id: "ihale", ad: "İhale kararı" }], varsayilan: "sozlesme" },
     { ad: "tutar", etiket: "Tutar", tur: "para" },
   ],
   tablolar: [DAMGA],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
     const tutar = o.para("tutar", "Tutarı");
-    return o.hata() ?? damgaVergisi((g.alanlar.tur === "karar" ? "karar" : "sozlesme") as DamgaTuru, tutar, okuma, yilDe(bugun));
+    return o.hata() ?? damgaVergisi((g.alanlar.tur === "karar" ? "karar" : g.alanlar.tur === "ihale" ? "ihale" : "sozlesme") as DamgaTuru, tutar, okuma, yilDe(bugun));
   },
 };
 
@@ -259,7 +263,7 @@ const icraDosya: HesapModulu = {
     { ad: "hesap", etiket: "Hesap günü", tur: "tarih", not: "Boşsa bugün" },
     { ad: "masraf", etiket: "İcra masrafları", tur: "para" },
     { ad: "vekalet", etiket: "İcra vekâlet ücreti", tur: "para", not: "İcra vekâlet ücreti hesabından alınabilir" },
-    { ad: "acilis", etiket: "Başvurma ve peşin harcı masrafa eklensin", tur: "onay" },
+    { ad: "acilis", etiket: "Başvurma harcı masrafa eklensin, peşin harç gösterilsin", tur: "onay" },
     { ad: "evre", etiket: "Kalan borç şu evrede ödenirse", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
   ],
   listeler: [
@@ -325,8 +329,8 @@ const icraVekalet: HesapModulu = {
 const tahsilModulu: HesapModulu = {
   id: "tahsil-harci",
   grup: "İcra ve iflas",
-  ad: "Tahsil ve cezaevi harcı",
-  ne: "Ödenen tutarın içindeki tahsil ve cezaevi harcı, evreye göre.",
+  ad: "Tahsil harcı",
+  ne: "Ödenen tutarın içindeki tahsil harcı, evreye göre.",
   alanlar: [
     { ad: "tutar", etiket: "Ödenen tutar", tur: "para" },
     { ad: "evre", etiket: "Evre", tur: "secim", secenekler: evreSecenek, varsayilan: "once" },
@@ -376,16 +380,18 @@ const ihale: HesapModulu = {
   ad: "İhale teminatı ve bedeli",
   ne: "Teminat, asgari ihale bedeli ve teklifin geçip geçmediği; yatırılacak bedel.",
   alanlar: [
+    { ad: "artirma", etiket: "Artırma", tur: "secim", secenekler: [{ id: "ilk", ad: "Birinci artırma" }, { id: "ikinci", ad: "İkinci artırma" }], varsayilan: "ilk" },
     { ad: "muhammen", etiket: "Muhammen kıymet", tur: "para" },
-    { ad: "rucanli", etiket: "Rüçhanlı alacaklar", tur: "para", not: "Malla güvence altına alınan ve rüçhanı olanlar" },
-    { ad: "masraf", etiket: "Paraya çevirme ve paylaştırma masrafı", tur: "para" },
+    { ad: "ortaklik", etiket: "Ortaklığın giderilmesinde bütün mirasçıların paydaş olduğu satış", tur: "onay", gorunur: (a) => a.artirma !== "ikinci" },
+    { ad: "rucanli", etiket: "Rüçhanlı alacaklar", tur: "para", not: "İkinci artırmada geçerli; malla güvence altına alınan ve rüçhanı olanlar", gorunur: (a) => a.artirma === "ikinci" },
+    { ad: "masraf", etiket: "Paraya çevirme ve paylaştırma masrafı", tur: "para", not: "İkinci artırmada geçerli", gorunur: (a) => a.artirma === "ikinci" },
     { ad: "teklif", etiket: "En yüksek teklif", tur: "para", not: "Boşsa yalnız teminat ve asgari bedel" },
     { ad: "kdv", etiket: "KDV oranı (%)", tur: "yuzde", not: "Boşsa KDV eklenmez" },
   ],
   tablolar: [DAMGA],
   hesapla(g, okuma, bugun) {
     const o = okuyucu(g);
-    const gir = { muhammen: o.para("muhammen", "Muhammen kıymeti"), rucanli: o.para("rucanli", "Rüçhanlı alacakları", true), masraf: o.para("masraf", "Masrafı", true), teklif: o.para("teklif", "Teklifi"), kdv: o.yuzde("kdv", "KDV oranını") };
+    const gir = { artirma: (g.alanlar.artirma === "ikinci" ? "ikinci" : "ilk") as "ilk" | "ikinci", ortaklik: o.onay("ortaklik") && g.alanlar.artirma !== "ikinci", muhammen: o.para("muhammen", "Muhammen kıymeti"), rucanli: o.para("rucanli", "Rüçhanlı alacakları", true), masraf: o.para("masraf", "Masrafı", true), teklif: o.para("teklif", "Teklifi"), kdv: o.yuzde("kdv", "KDV oranını") };
     return o.hata() ?? ihaleHesabi(gir, okuma, yilDe(bugun));
   },
 };

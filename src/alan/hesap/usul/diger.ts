@@ -15,39 +15,37 @@ import {
   type HesapDonus,
   type TabloOkuma,
 } from "../ortak";
-import { DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, KAMU_GECIKME, TANIK, TANIK_ADLARI } from "./tablolar";
+import { DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, GIDER_TEBLIGAT_KATSAYISI, KAMU_GECIKME, TANIK, TANIK_ADLARI } from "./tablolar";
 
 export interface GiderGirdisi {
-  /** Number of tebligat (every taraf, and every further notice). */
-  tebligat: number | null;
+  /** Number of taraf (each is served five tebligat by the tariff). */
+  taraf: number | null;
   /** Typed by the lawyer: bilirkişi, keşif, tanık and other costs the court asks. */
   bilirkisi: Kurus | null;
   kesif: Kurus | null;
   tanik: Kurus | null;
   diger: Kurus | null;
-  /** Add the table's fixed dosya gideri. */
-  dosyaGideri: boolean;
 }
 
-/** Gider avansı: tebligat and posta from the table, plus the costs the court's order names. */
+const GIDER_TARIFE = "HMK 120 · HMK Gider Avansı Tarifesi (RG 28.10.2025, 33061) m. 4";
+
+/**
+ * Gider avansı by the official formula: 5 tebligat for each taraf at the PTT fee, plus the fixed amount for the other work
+ * and acts (both from the table), plus the costs the court's order names.
+ */
 export function giderAvansi(g: GiderGirdisi, okuma: TabloOkuma, yil: string): HesapDonus {
-  const eksik = eksikSonuc(okuma, [{ tablo: GIDER, baslik: "Gider avansı tarifesi", adlar: g.dosyaGideri ? [GIDER_ADLARI.tebligat, GIDER_ADLARI.dosya] : [GIDER_ADLARI.tebligat] }], yil);
+  const eksik = eksikSonuc(okuma, [{ tablo: GIDER, baslik: "Gider avansı tarifesi", adlar: [GIDER_ADLARI.ptt, GIDER_ADLARI.diger] }], yil);
   if (eksik) return eksik;
-  if (g.tebligat === null && g.bilirkisi === null && g.kesif === null && g.tanik === null && g.diger === null) return bekle();
-  const tek = okuma.deger(GIDER, GIDER_ADLARI.tebligat) as Kurus;
+  if (g.taraf === null) return bekle();
+  if (g.taraf < 1) return hata("Taraf sayısı en az 1 olmalı.");
+  const ptt = okuma.deger(GIDER, GIDER_ADLARI.ptt) as Kurus;
+  const diger = okuma.deger(GIDER, GIDER_ADLARI.diger) as Kurus;
   const satirlar: CiktiSatiri[] = [];
-  let toplam = 0;
-  if (g.tebligat !== null) {
-    const t = g.tebligat * tek;
-    if (!Number.isSafeInteger(t)) return hata("Tutar okunamadı.");
-    toplam += t;
-    satirlar.push({ metin: `${g.tebligat} tebligat × ${tlMetni(tek)} = ${tlMetni(t as Kurus)}`, kural: `HMK 120 · "${GIDER_ADLARI.tebligat}"` });
-  }
-  if (g.dosyaGideri) {
-    const d = okuma.deger(GIDER, GIDER_ADLARI.dosya) as Kurus;
-    toplam += d;
-    satirlar.push({ metin: `Dosya gideri ${tlMetni(d)}`, kural: `HMK 120 · "${GIDER_ADLARI.dosya}"` });
-  }
+  const tebligat = GIDER_TEBLIGAT_KATSAYISI * g.taraf * ptt;
+  if (!Number.isSafeInteger(tebligat)) return hata("Tutar okunamadı.");
+  let toplam = tebligat + diger;
+  satirlar.push({ metin: `Tebligat ve posta: ${GIDER_TEBLIGAT_KATSAYISI} × ${g.taraf} taraf × ${tlMetni(ptt)} = ${tlMetni(tebligat as Kurus)}`, kural: `${GIDER_TARIFE} · "${GIDER_ADLARI.ptt}"` });
+  satirlar.push({ metin: `Diğer iş ve işlemler ${tlMetni(diger)}`, kural: `${GIDER_TARIFE} · "${GIDER_ADLARI.diger}"` });
   for (const [ad, v] of [["Bilirkişi ücreti", g.bilirkisi], ["Keşif gideri", g.kesif], ["Tanık gideri", g.tanik], ["Diğer giderler", g.diger]] as const) {
     if (v === null) continue;
     toplam += v;
@@ -55,38 +53,51 @@ export function giderAvansi(g: GiderGirdisi, okuma: TabloOkuma, yil: string): He
   }
   if (!Number.isSafeInteger(toplam)) return hata("Tutar okunamadı.");
   satirlar.push({ metin: `Toplam gider avansı ${tlMetni(toplam as Kurus)}`, kural: "Toplam" });
-  return { ok: true, cikti: { buyuk: tlMetni(toplam as Kurus), alt: "Yatırılacak gider avansı", satirlar, dayanak: [dayanakSatiri(okuma, GIDER, "Gider avansı tarifesi")], uyarilar: ["Avans mahkemenin istediği tutardır; kalanı yargılama sonunda iade edilir."] } };
+  return { ok: true, cikti: { buyuk: tlMetni(toplam as Kurus), alt: "Yatırılacak gider avansı", satirlar, dayanak: [dayanakSatiri(okuma, GIDER, "Gider avansı tarifesi")], uyarilar: ["Avans mahkemenin istediği tutardır; kalanı yargılama sonunda iade edilir. Tarife her yıl Ekim'de yenilenir; Resmî tablolar'daki tutarların güncel olduğunu kontrol edin."] } };
 }
 
-/** Tanık ücreti: days × günlük ücret, plus yol gideri per kilometre for the round trip. */
-export function tanikUcreti(tanik: number | null, gun: number | null, km: number | null, okuma: TabloOkuma, yil: string): HesapDonus {
-  const eksik = eksikSonuc(okuma, [{ tablo: TANIK, baslik: "Tanık ücreti", adlar: km !== null && km > 0 ? [TANIK_ADLARI.gunluk, TANIK_ADLARI.yol] : [TANIK_ADLARI.gunluk] }], yil);
+/**
+ * Tanık ücreti: the tariff gives a range for each day (130 - 200 TL) and the judge fixes the amount by the time lost
+ * (HMK 265). The answer is the range for tanık × days; the real travel, lodging and food costs are added as typed.
+ */
+export function tanikUcreti(tanik: number | null, gun: number | null, gider: Kurus | null, okuma: TabloOkuma, yil: string): HesapDonus {
+  const eksik = eksikSonuc(okuma, [{ tablo: TANIK, baslik: "Tanık ücreti", adlar: [TANIK_ADLARI.alt, TANIK_ADLARI.ust] }], yil);
   if (eksik) return eksik;
   if (tanik === null || gun === null) return bekle();
   if (tanik < 1 || gun < 1) return hata("Tanık sayısı ve gün sayısı en az 1 olmalı.");
-  const gunluk = okuma.deger(TANIK, TANIK_ADLARI.gunluk) as Kurus;
+  const alt = okuma.deger(TANIK, TANIK_ADLARI.alt) as Kurus;
+  const ust = okuma.deger(TANIK, TANIK_ADLARI.ust) as Kurus;
   const satirlar: CiktiSatiri[] = [];
-  const kisi = gun * gunluk;
-  satirlar.push({ metin: `${gun} gün × ${tlMetni(gunluk)} = ${tlMetni(kisi as Kurus)} (bir tanık)`, kural: `HMK 259 · "${TANIK_ADLARI.gunluk}"` });
-  let yol = 0;
-  if (km !== null && km > 0) {
-    const kmUcret = okuma.deger(TANIK, TANIK_ADLARI.yol) as Kurus;
-    yol = km * kmUcret;
-    satirlar.push({ metin: `${km} km × ${tlMetni(kmUcret)} = ${tlMetni(yol as Kurus)} (bir tanık, gidiş-dönüş yol)`, kural: `HMK 259 · "${TANIK_ADLARI.yol}"` });
-  }
-  const bir = kisi + yol;
-  const toplam = bir * tanik;
-  if (!Number.isSafeInteger(toplam)) return hata("Tutar okunamadı.");
-  satirlar.push({ metin: `${tanik} tanık × ${tlMetni(bir as Kurus)} = ${tlMetni(toplam as Kurus)}`, kural: "Toplam" });
-  return { ok: true, cikti: { buyuk: tlMetni(toplam as Kurus), alt: `${tanik} tanık`, satirlar, dayanak: [dayanakSatiri(okuma, TANIK, "Tanık ücreti")], uyarilar: [] } };
+  const dusuk = tanik * gun * alt + (gider ?? 0);
+  const yuksek = tanik * gun * ust + (gider ?? 0);
+  if (!Number.isSafeInteger(yuksek)) return hata("Tutar okunamadı.");
+  satirlar.push({ metin: `${tanik} tanık × ${gun} gün × ${tlMetni(alt)} = ${tlMetni((tanik * gun * alt) as Kurus)} (alt sınır)`, kural: `HMK 265 · "${TANIK_ADLARI.alt}"` });
+  satirlar.push({ metin: `${tanik} tanık × ${gun} gün × ${tlMetni(ust)} = ${tlMetni((tanik * gun * ust) as Kurus)} (üst sınır)`, kural: `HMK 265 · "${TANIK_ADLARI.ust}"` });
+  if (gider !== null) satirlar.push({ metin: `Yol, konaklama ve beslenme (belgeli gerçek gider) ${tlMetni(gider)}`, kural: "HMK 265 · tanığın gerçek giderleri ayrıca ödenir" });
+  satirlar.push({ metin: `Toplam ${tlMetni(dusuk as Kurus)} ile ${tlMetni(yuksek as Kurus)} arasında`, kural: "Toplam" });
+  return {
+    ok: true,
+    cikti: {
+      buyuk: `${tlMetni(dusuk as Kurus)} - ${tlMetni(yuksek as Kurus)}`,
+      alt: `${tanik} tanık · ${gun} gün · hâkim bu aralıkta belirler`,
+      satirlar,
+      dayanak: [dayanakSatiri(okuma, TANIK, "Tanık ücreti")],
+      uyarilar: ["Günlük ücreti, tanığın kaybettiği zamana göre hâkim aralık içinde takdir eder (HMK 265; HMK Tanık Ücret Tarifesi). Yol, konaklama ve beslenme gideri tarifede kilometre tutarı olmadan, gerçek gider olarak ödenir."],
+    },
+  };
 }
 
-export type DamgaTuru = "sozlesme" | "karar";
+export type DamgaTuru = "sozlesme" | "karar" | "ihale";
 
-/** Damga vergisi: amount × rate, never above the table's ceiling (damga vergisi kanunu 1 sayılı tablo). */
+const DAMGA_RAPOR: Record<DamgaTuru, { oran: string; azami: string; alt: string }> = {
+  sozlesme: { oran: DAMGA_ADLARI.sozlesme, azami: DAMGA_ADLARI.sozlesmeAzami, alt: "Sözleşme damga vergisi" },
+  karar: { oran: DAMGA_ADLARI.karar, azami: DAMGA_ADLARI.kararAzami, alt: "Karar damga vergisi" },
+  ihale: { oran: DAMGA_ADLARI.ihale, azami: DAMGA_ADLARI.kararAzami, alt: "İhale kararı damga vergisi" },
+};
+
+/** Damga vergisi: amount × the paper's own rate, never above the table's ceiling (damga vergisi kanunu 1 sayılı tablo). */
 export function damgaVergisi(tur: DamgaTuru, tutar: Kurus | null, okuma: TabloOkuma, yil: string): HesapDonus {
-  const oranAd = tur === "sozlesme" ? DAMGA_ADLARI.sozlesme : DAMGA_ADLARI.karar;
-  const azamiAd = tur === "sozlesme" ? DAMGA_ADLARI.sozlesmeAzami : DAMGA_ADLARI.kararAzami;
+  const { oran: oranAd, azami: azamiAd, alt } = DAMGA_RAPOR[tur];
   const eksik = eksikSonuc(okuma, [{ tablo: DAMGA, baslik: "Damga vergisi", adlar: [oranAd, azamiAd] }], yil);
   if (eksik) return eksik;
   if (tutar === null) return bekle();
@@ -98,7 +109,7 @@ export function damgaVergisi(tur: DamgaTuru, tutar: Kurus | null, okuma: TabloOk
   const sonuc = ham > azami ? azami : ham;
   if (ham > azami) satirlar.push({ metin: `Hesaplanan ${tlMetni(ham)} azami tutarı (${tlMetni(azami)}) aştığı için ${tlMetni(azami)} alınır`, kural: `"${azamiAd}"` });
   else satirlar.push({ metin: `Azami tutar ${tlMetni(azami)}; aşılmıyor`, kural: `"${azamiAd}"` });
-  return { ok: true, cikti: { buyuk: tlMetni(sonuc), alt: tur === "sozlesme" ? "Sözleşme damga vergisi" : "Karar damga vergisi", satirlar, dayanak: [dayanakSatiri(okuma, DAMGA, "Damga vergisi")], uyarilar: [] } };
+  return { ok: true, cikti: { buyuk: tlMetni(sonuc), alt, satirlar, dayanak: [dayanakSatiri(okuma, DAMGA, "Damga vergisi")], uyarilar: [] } };
 }
 
 // ---------------- kamu alacağı: gecikme zammı (6183 m. 51) ----------------
