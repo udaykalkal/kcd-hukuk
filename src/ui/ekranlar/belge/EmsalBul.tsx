@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { adayBirlestir, aramaSozuTemizle, atifListeMetni, gorunurAdaylar, puanIstemi, puanlariOku, SORU_ISTEMI, sorulariOku, type HukukiSoru } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
@@ -18,6 +18,8 @@ export interface EmsalBaglami {
   adlar: readonly string[];
   bugun: string;
   oturum: EmsalOturumu;
+  /** The request that has the questions stated; the draft's by default. */
+  soruIstemi?: string;
 }
 
 const ADAY_SAYISI = 30;
@@ -36,7 +38,7 @@ export const kunyeGirdisi = (k: KararOzeti) => ({ kimlik: k.kimlik, mahkeme: k.m
  * edits them; each question is searched (about thirty candidates, Yargıtay first) and the candidates are scored by the
  * fixed rubric in one request per question. Contrary decisions are shown with the others.
  */
-export function EmsalBul({ plug, baglam, onAc, onAnahtarYok }: { plug: IctihatPlug; baglam: EmsalBaglami; onAc: (a: EmsalAday, soru: HukukiSoru) => void; onAnahtarYok: () => void }) {
+export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: IctihatPlug; baglam: EmsalBaglami; onAc: (a: EmsalAday, soru: HukukiSoru) => void; onAnahtarYok: () => void; eylem?: (a: EmsalAday, soru: HukukiSoru) => ReactNode }) {
   const c = useEmsal(baglam.taslakId);
   const yaz = (f: Parameters<typeof emsalYaz>[1]) => emsalYaz(baglam.taslakId, f);
   const calisiyor = c.asama === "okunuyor" || c.sonuclar.some((s) => s.asama !== "hazir");
@@ -46,7 +48,7 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok }: { plug: IctihatPl
     const t = baglam.taslak();
     const y = await emsalSor(
       baglam.oturum,
-      { soru: SORU_ISTEMI, acikBelge: t, ...(baglam.dosyaNo ? { dosya: baglam.dosyaNo } : {}), ...(baglam.ozet ? { ekKaynaklar: [{ ad: "Dava özeti", metin: baglam.ozet }] } : {}) },
+      { soru: baglam.soruIstemi ?? SORU_ISTEMI, acikBelge: t, ...(baglam.dosyaNo ? { dosya: baglam.dosyaNo } : {}), ...(baglam.ozet ? { ekKaynaklar: [{ ad: "Dava özeti", metin: baglam.ozet }] } : {}) },
       baglam.bugun,
     );
     if (!y.ok) {
@@ -130,14 +132,14 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok }: { plug: IctihatPl
           </FormSatiri>
         </FormKarti>
       ) : null}
-      {c.sonuclar.map((s, i) => <SoruSonucu key={`${i}-${s.soru.soru}`} s={s} taslakId={baglam.taslakId} onAc={(a) => onAc(a, s.soru)} />)}
+      {c.sonuclar.map((s, i) => <SoruSonucu key={`${i}-${s.soru.soru}`} s={s} taslakId={baglam.taslakId} onAc={(a) => onAc(a, s.soru)} {...(eylem ? { eylem: (a: EmsalAday) => eylem(a, s.soru) } : {})} />)}
       {c.sonuclar.length ? <p className="small muted em-not">Puan Agent’ın tahminidir. Arama ofisin karar setinde yapılır, her kararı kapsamaz; sonraki bir içtihadı birleştirme kararı ya da yasa değişikliği sonucu değiştirebilir. Kararı okumadan dayanmayın.</p> : null}
     </div>
   );
 }
 
 /** The candidates of one question: one card, the best ten first (and the best contrary one), the rest on request. */
-function SoruSonucu({ s, taslakId, onAc }: { s: EmsalSonucu; taslakId: string; onAc: (a: EmsalAday) => void }) {
+function SoruSonucu({ s, taslakId, onAc, eylem }: { s: EmsalSonucu; taslakId: string; onAc: (a: EmsalAday) => void; eylem?: (a: EmsalAday) => ReactNode }) {
   const [hepsi, setHepsi] = useState(false);
   const [eleme, setEleme] = useState<string | null>(null);
   const gorunen = hepsi ? gorunurAdaylar(s.adaylar, s.adaylar.length) : gorunurAdaylar(s.adaylar, ILK_GORUNEN);
@@ -167,6 +169,7 @@ function SoruSonucu({ s, taslakId, onAc }: { s: EmsalSonucu; taslakId: string; o
             }
             ek={
               <div className="em-eylem">
+                {eylem ? eylem(a) : null}
                 {a.durum !== "aday" ? <span className="small muted">{DURUM_AD[a.durum]}{a.neden ? ` · ${a.neden}` : ""}</span> : null}
                 {a.durum === "elendi" ? (
                   <button type="button" className="btn ghost sm" onClick={() => adayDurumu(taslakId, a.k.kimlik, "aday")}>Geri al</button>

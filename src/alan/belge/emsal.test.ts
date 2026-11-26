@@ -3,6 +3,8 @@ import {
   adayBirlestir,
   alintiliAtif,
   aramaSozuTemizle,
+  dosyaEmsalMetni,
+  DOSYA_SORU_ISTEMI,
   atifKontrolu,
   atifiKaydet,
   aynenAl,
@@ -152,5 +154,19 @@ describe("the candidates", () => {
     const l = [{ id: 1, puan: p(50, "lehe") }, { id: 2 }, { id: 3, puan: p(90, "lehe") }, { id: 4, puan: p(10, "aleyhe") }];
     expect(gorunurAdaylar(l, 2).map((x) => x.id)).toEqual([3, 1, 4]);
     expect(gorunurAdaylar(l, 10).map((x) => x.id)).toEqual([3, 1, 4, 2]);
+  });
+});
+
+describe("dosyaEmsalMetni", () => {
+  it("lists the filled fields, then the Dava özeti, then at most the latest five notes", () => {
+    const metin = dosyaEmsalMetni({ alanlar: [["Konu", "Kira tespiti"], ["Mahkeme", " "]], ozet: "Kiracı itiraz ediyor.", notlar: ["1", "2", "3", "4", "5", "6"] });
+    expect(metin).toBe("Konu: Kira tespiti\n\nDava özeti:\nKiracı itiraz ediyor.\n\nSon notlar:\n- 2\n- 3\n- 4\n- 5\n- 6");
+    expect(dosyaEmsalMetni({ alanlar: [["Konu", "X"]], ozet: "", notlar: [] })).toBe("Konu: X");
+  });
+
+  it("asks about the dosya, not about a draft", () => {
+    expect(DOSYA_SORU_ISTEMI).toContain("Dosyanın dayandığı hukuki soruları belirle");
+    expect(DOSYA_SORU_ISTEMI).not.toContain("taslağını");
+    expect(DOSYA_SORU_ISTEMI).toContain('{"sorular"');
   });
 });

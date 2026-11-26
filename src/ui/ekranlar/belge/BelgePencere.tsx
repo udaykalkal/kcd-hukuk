@@ -38,6 +38,7 @@ import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
+import { emsalDosyayaKaydet } from "./emsalKaydet";
 import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { AsistanKonusma, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import type { Giris } from "../ayarlar/tercih";
@@ -325,6 +326,8 @@ export function BelgePencere({
       kagit.current?.geriAl();
       taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı geri alındı", simdi));
     },
+    atifEkle: (k: SecilenKarar): boolean => atifEkle(k),
+    emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined): boolean => emsalEkle(k, ek, soru, yon),
   };
 
   /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
@@ -334,15 +337,8 @@ export function BelgePencere({
   async function emsalaKaydet(k: SecilenKarar, soru?: HukukiSoru, yon?: Yon) {
     const islem = oturum?.islem;
     if (!islem || !baglandi || !taslak.dosyaNo) return;
-    const y = await islem.komut("emsalEkle", {
-      komutId: islem.komutNo(),
-      dosya: taslak.dosyaNo,
-      kunye: atifListeMetni(k),
-      ...(soru?.soru ? { not: `Hukuki soru: ${soru.soru}` } : {}),
-      ...(yon === "lehe" ? { lehe: "Lehe" } : yon === "aleyhe" ? { lehe: "Aleyhe" } : {}),
-    });
-    if (y.yanit.durum !== "reddedildi") setIleti({ hata: false, metin: "Karar dosyanın Emsal listesine de eklendi." });
-    else if (y.yanit.kod !== "zaten_var") setIleti({ hata: true, metin: `Emsal listesine eklenemedi. ${hataMetni(y.yanit.kod, y.yanit.p ?? {})}` });
+    const s = await emsalDosyayaKaydet(islem, taslak.dosyaNo, k, soru, yon);
+    if (s) setIleti(s);
   }
 
   /** One insert into the paper: one undo step, one line in Sürümler, and the decision in the list at the end of the draft. */

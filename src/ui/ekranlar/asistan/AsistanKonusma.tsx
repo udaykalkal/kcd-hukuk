@@ -16,6 +16,9 @@ import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, soh
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
 import { aktarilanBelge } from "./belgeAktar";
 import { DosyaBelgeleri } from "./DosyaBelgeleri";
+import { AgentEmsal } from "./AgentEmsal";
+import type { HukukiSoru, Yon } from "../../../alan/belge/sorgular";
+import type { EmsalEki, SecilenKarar } from "../belge/BelgeIctihat";
 
 type Rapor = NonNullable<AsistanIstegi["rapor"]>;
 
@@ -52,6 +55,10 @@ const HIZLI: readonly { ad: string; ne: string; ikon: IkonAd; is: AsistanIs; sab
 export interface AcikTaslak {
   uygula(metin: string): boolean;
   geriAl(): void;
+  /** "Taslağa ekle" on an emsal candidate: the künye goes in at the caret. */
+  atifEkle?(k: SecilenKarar): boolean;
+  /** A passage or the lawyer's summary of an emsal decision goes into the paper. */
+  emsalEkle?(k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined): boolean;
 }
 
 /** The dosya a conversation belongs to: its kayıt no, a short title and its Drive folder (empty when none is bound). */
@@ -59,6 +66,8 @@ export interface KonusmaDosyasi {
   kayitNo: string;
   baslik: string;
   klasor: string;
+  /** What "Emsal bul" reads when no draft is open: the dosya's fields, saved Dava özeti and latest notes as one text, and the names that never go into a search. */
+  emsal?: { metin: string; adlar: readonly string[] };
 }
 
 /**
@@ -121,6 +130,8 @@ export function AsistanKonusma({
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
   const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
+  // "Emsal bul" of a dosya's Agent takes the panel, with a way back to the conversation
+  const [emsalAcik, setEmsalAcik] = useState(false);
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
   const [odak, setOdak] = useState(0);
@@ -370,6 +381,13 @@ export function AsistanKonusma({
     }
     const basladi = mesaj.length > 0 || gonderiliyor;
     const bel = belgeAcik ?? !basladi;
+    if (emsalAcik && ictihatPlug) {
+      return (
+        <div className="ag-kok">
+          <AgentEmsal plug={ictihatPlug} dosya={dosya} bugun={bugun(simdi)} taslak={taslak} onGeri={() => setEmsalAcik(false)} />
+        </div>
+      );
+    }
     return (
       <>
       <div className="ag-kok">
@@ -392,6 +410,7 @@ export function AsistanKonusma({
             {HIZLI.map((h) => (
               <button key={h.ad} type="button" className="btn sm" disabled={gonderiliyor} onClick={() => hizliIs(h)}>{h.ad}</button>
             ))}
+            {ictihatPlug ? <button type="button" className="btn sm" disabled={gonderiliyor} onClick={() => setEmsalAcik(true)}>Emsal bul</button> : null}
             {EK_ISLER.map(([k, ad]) => (
               <button key={k} type="button" className="btn sm ghost" disabled={gonderiliyor} onClick={() => { setIs(k); setOdak((n) => n + 1); }}>{ad}</button>
             ))}

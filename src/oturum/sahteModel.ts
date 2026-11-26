@@ -5,7 +5,7 @@ const GENEL =
 
 /** The made-up answer of the emsal work: two questions, a score for every candidate of a batch, or one summary sentence. */
 function emsalYaniti(istem: string): string {
-  if (istem.includes("Taslağın dayandığı hukuki soruları")) {
+  if (istem.includes("dayandığı hukuki soruları belirle")) {
     return JSON.stringify({ sorular: [{ soru: "Kira bedelinin tespitinde kiracının itirazı dinlenir mi?", sozler: "kira tespit itiraz" }, { soru: "Kira artışında hakkaniyet indirimi", sozler: "kira artış hakkaniyet" }] });
   }
   const etiketler = [...istem.matchAll(/^(A\d+) \| /gm)].map((m) => m[1]);
