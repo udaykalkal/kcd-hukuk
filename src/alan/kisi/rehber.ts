@@ -1,4 +1,6 @@
 import { baslikNorm } from "../../cekirdek/metin";
+import { fotoDegeriGecerli } from "./foto";
+import { varsayilanFoto } from "./varsayilanFoto";
 
 /**
  * The person directory (Phase 5U, U4): the office writes one lawyer as "AD", "Ayşe Demir", "ayse demir", "A.D." or by e-mail,
@@ -16,6 +18,8 @@ export interface EkipKaydi {
   /** The short name the Gelir sheet's SORUMLU column uses. */
   gelir?: string;
   aktif?: boolean;
+  /** The person's own photo (a small data URL), when they set one. */
+  foto?: string;
 }
 
 export interface Kisi {
@@ -24,6 +28,14 @@ export interface Kisi {
   eposta: string;
   gelir: string;
   aktif: boolean;
+  /** Their own photo, or an empty text. */
+  foto: string;
+}
+
+/** What a screen draws for one person: the name and the picture to show (their own, else the built-in one, else none = initials). */
+export interface KisiResmi {
+  ad: string;
+  foto: string | null;
 }
 
 export interface Rehber {
@@ -32,6 +44,8 @@ export interface Rehber {
   coz(deger: string): Kisi | null;
   /** The text to show: the full name of a known person, else the value as typed with its spaces put right. A cell of several people is placed piece by piece. */
   ad(deger: string): string;
+  /** The name and picture of the one person a value names; null when the value names nobody (the screen then shows initials of the text). */
+  resim(deger: string): KisiResmi | null;
   /** A key equal for every spelling of one person (the full name's folded letters); an unknown value keys by its own folded letters. */
   anahtar(deger: string): string;
 }
@@ -44,7 +58,7 @@ const sikisik = (s: string): string => kelimeler(s).join("");
 const bosluksuz = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim();
 
 export function rehberKur(ekip: readonly EkipKaydi[]): Rehber {
-  const kisiler: Kisi[] = ekip.filter((e) => e.kisa.trim() !== "" || e.ad.trim() !== "").map((e) => ({ kisa: e.kisa.trim(), ad: bosluksuz(e.ad) || e.kisa.trim(), eposta: (e.eposta ?? "").trim(), gelir: (e.gelir ?? "").trim(), aktif: e.aktif !== false }));
+  const kisiler: Kisi[] = ekip.filter((e) => e.kisa.trim() !== "" || e.ad.trim() !== "").map((e) => ({ kisa: e.kisa.trim(), ad: bosluksuz(e.ad) || e.kisa.trim(), eposta: (e.eposta ?? "").trim(), gelir: (e.gelir ?? "").trim(), aktif: e.aktif !== false, foto: fotoDegeriGecerli((e.foto ?? "").trim()) ? (e.foto ?? "").trim() : "" }));
   const dizin = (anahtarlar: (k: Kisi) => string[]): Map<string, Kisi | null> => {
     const m = new Map<string, Kisi | null>();
     for (const k of kisiler) {
@@ -73,5 +87,9 @@ export function rehberKur(ekip: readonly EkipKaydi[]): Rehber {
     const k = coz(deger);
     return k ? sikisik(k.ad) : sikisik(deger);
   };
-  return { kisiler, coz, ad, anahtar };
+  const resim = (deger: string): KisiResmi | null => {
+    const k = coz(deger);
+    return k ? { ad: k.ad, foto: k.foto !== "" ? k.foto : varsayilanFoto(k.ad) } : null;
+  };
+  return { kisiler, coz, ad, resim, anahtar };
 }

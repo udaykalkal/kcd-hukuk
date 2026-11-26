@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useSyncExternalStore, type ReactN
 import type { Oturum, OturumDurumu } from "../../oturum/oturum";
 import { denemeGizle } from "../../oturum/deneme";
 import { BildirimSaglayici } from "./Bildirim";
+import { RehberSaglayici } from "./RehberBaglami";
 
 const Baglam = createContext<Oturum | null>(null);
 
@@ -12,7 +13,7 @@ export function OturumSaglayici({ oturum, children }: { oturum: Oturum; children
   }, [oturum]);
   return (
     <Baglam.Provider value={oturum}>
-      <BildirimSaglayici>{children}</BildirimSaglayici>
+      <BildirimSaglayici><RehberSaglayici>{children}</RehberSaglayici></BildirimSaglayici>
     </Baglam.Provider>
   );
 }

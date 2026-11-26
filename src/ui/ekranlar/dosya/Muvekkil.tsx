@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
@@ -198,10 +199,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {m.tur ? <span>{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
                 {m.buro ? <span>{m.buro}</span> : null}
                 {m.sorumlu ? (
-                  <span className="dyh-kisi">
-                    <span className="av" aria-hidden="true">{m.sorumlu.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k.charAt(0).toLocaleUpperCase("tr")).join("")}</span>
-                    {m.sorumlu}
-                  </span>
+                  <KisiEtiketi kisi={m.sorumlu} boyut="xs" />
                 ) : null}
               </p>
               <Iletisim telefon={m.telefon ?? ""} eposta={m.eposta ?? ""} />

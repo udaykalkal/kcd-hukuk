@@ -1,3 +1,4 @@
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { useMemo } from "react";
 import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgular";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
@@ -94,7 +95,8 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
                   key={h.anahtar}
                   ton="kum"
                   baslik={h.metin}
-                  alt={[gunMetni(h.iso), h.ne, h.kim].filter(Boolean).join(" · ")}
+                  alt={[gunMetni(h.iso), h.ne].filter(Boolean).join(" · ")}
+                  sag={h.kim ? <KisiAvatar kisi={h.kim} boyut="sm" /> : null}
                 />
               ))}
             </ul>

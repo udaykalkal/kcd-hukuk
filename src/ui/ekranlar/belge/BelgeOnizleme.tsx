@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
@@ -83,7 +84,7 @@ export function BelgeOnizleme({ satir, onKapat, onSunuldu }: { satir: BelgeSatir
         {satir.surum ? (<><dt>Sürüm</dt><dd>v{satir.surum}</dd></>) : null}
         {gun ? (<><dt>Tarih</dt><dd>{gun}</dd></>) : null}
         {satir.tur ? (<><dt>Tür</dt><dd>{satir.tur}</dd></>) : null}
-        {satir.kim ? (<><dt>Yazan</dt><dd>{satir.kim}</dd></>) : null}
+        {satir.kim ? (<><dt>Yazan</dt><dd><KisiEtiketi kisi={satir.kim} boyut="sm" /></dd></>) : null}
         <dt>Dosya adı</dt>
         <dd className="small muted">{satir.ad}</dd>
       </dl>

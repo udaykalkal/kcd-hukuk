@@ -5,7 +5,7 @@ import type { EkipUyesi } from "./baglanti";
 import { anahtarlarOku, hesapDosyasiOku, hesaplarOku, kisiKimlikten, kisiSec, modelAnahtari } from "./kisi";
 
 const HESAPLAR = [{ eposta: "ayse@example.test", ad: "Ayşe Örnek", sifre: "gizli1" }, { eposta: "selim@example.test", ad: "Selim Kaya", sifre: "gizli2" }, { eposta: "pasif@example.test", ad: "Pasif", sifre: "gizli3" }, { eposta: "ekipsiz@example.test", ad: "Ekipsiz", sifre: "gizli4" }];
-const UYE = (kisa: string, eposta: string, aktif = true): EkipUyesi => ({ kisa, gelir: "", ad: kisa, rol: "Avukat", buro: "KCD", eposta, aktif, pin: null });
+const UYE = (kisa: string, eposta: string, aktif = true): EkipUyesi => ({ kisa, gelir: "", ad: kisa, rol: "Avukat", buro: "KCD", eposta, aktif, pin: null, foto: "" });
 const EKIP = [UYE("AY", "Ayse@Example.test"), UYE("SK", "selim@example.test"), UYE("PA", "pasif@example.test", false)];
 
 describe("kisiSec", () => {

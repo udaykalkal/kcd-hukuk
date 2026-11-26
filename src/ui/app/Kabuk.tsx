@@ -20,6 +20,7 @@ import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { EYLEM_IKONU, KAYIT_IKONU, YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
 import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
+import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
 import { YeniMenu } from "./YeniMenu";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
@@ -241,7 +242,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <div className="rail-bottom">
             <button type="button" className="profile" title={sakin && okunduAn ? okunduMetni(okunduAn) : "Profil ve ayarlar"} onClick={() => git("ayarlar")}>
               <span className="av-sync">
-                <span className="av lg" aria-hidden="true">{profil.bas}</span>
+                {oturum.profil?.kisa || tercih.kisi ? <KisiAvatar kisi={oturum.profil?.kisa || tercih.kisi} boyut="md" /> : <span className="av lg" aria-hidden="true">{profil.bas}</span>}
                 {sakin && okunduAn ? <i className="sync-dot" role="img" aria-label={okunduMetni(okunduAn)} title={okunduMetni(okunduAn)} /> : null}
               </span>
               <span className="who">

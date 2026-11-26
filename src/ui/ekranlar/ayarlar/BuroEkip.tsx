@@ -1,7 +1,8 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../oturum/ayarVeri";
 import { Pencere } from "../../ds";
-import { useKomut, useOturum } from "../../kancalar";
+import { useKomut, useOturum, useYonetici } from "../../kancalar";
+import { KisiAvatar } from "../../app/KisiAvatar";
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
 const ALANLAR = [["ad", "Ad"], ["rol", "Rol"], ["buro", "Büro"], ["eposta", "E-posta"], ["gelirKisaltmasi", "Gelir kısaltması"]] as const;
@@ -114,6 +115,8 @@ export function BuroEkip() {
   const o = useOturum();
   const g = useMemo(() => (o.magaza ? buroEkipGorunumu(o.magaza) : null), [o.magaza]);
   const [acik, setAcik] = useState<Acik>(null);
+  const komut = useKomut();
+  const yonetici = useYonetici();
   const kapat = () => setAcik(null);
   const bagli = g !== null && o.magaza?.baglantiDosyasi !== undefined;
   if (!g || !bagli) return <div className="set-note">Önce ofis dosyasına bağlanın. Ekip ve büro profili bağlantı dosyasından okunur.</div>;
@@ -142,8 +145,9 @@ export function BuroEkip() {
         <div className="card set-card">
           {g.ekip.map((e) => (
             <div className="set-row" key={e.kisa} style={e.aktif ? undefined : { opacity: 0.6 }}>
-              <div className="set-l"><div className="set-lt"><div className="set-label">{e.ad || e.kisa} · {e.kisa}</div><div className="set-desc">{[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}</div></div></div>
+              <div className="set-l"><KisiAvatar kisi={e.kisa} boyut="md" /><div className="set-lt"><div className="set-label">{e.ad || e.kisa} · {e.kisa}</div><div className="set-desc">{[e.rol, e.buro, e.aktif ? "" : "Pasif"].filter(Boolean).join(" · ")}</div></div></div>
               <div className="set-c">
+                {yonetici && e.foto ? <button type="button" className="btn ghost sm" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: e.kisa, foto: "", yonetici: true })}>Fotoğrafı varsayılana döndür</button> : null}
                 {e.aktif ? (
                   <>
                     <button type="button" className="btn ghost sm" onClick={() => setAcik({ tur: "duzenle", kisa: e.kisa })}>Düzenle</button>

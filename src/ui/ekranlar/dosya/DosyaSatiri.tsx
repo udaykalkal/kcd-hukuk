@@ -1,6 +1,7 @@
 import { derdestMi, dosyaAltSatiri, dosyaBasligi, durumTonu, muvekkilAdi, muvekkilAltMetni, siradakiOge, type Satir, type Ton } from "../../../alan/dosya/sorguListe";
 import { adlandirilanAsama } from "../../../alan/dosya/sorguAsama";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeSatiri } from "../../ds";
 import type { Sekme } from "./listeAdres";
 
@@ -21,6 +22,11 @@ export const ayrik = (parcalar: readonly (string | undefined)[]): string => parc
  * ahead, the durum when the dosya is not simply running.
  */
 function Sag({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
+  const kapsullar = SagKapsul({ r, sekme, zaman });
+  return <>{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{kapsullar}</>;
+}
+
+function SagKapsul({ r, sekme, zaman }: { r: Satir; sekme: Sekme; zaman: string }) {
   const o = siradakiOge(r, OGE_ETIKET[sekme], zaman);
   const asama = adlandirilanAsama(SEKME_TUR[sekme], { durum: r.durum ?? "", asama: r.asama ?? "" });
   // a short capsule, as in the samples ("Yarın 10:55"): the dosya's own kind word goes, the day of a waiting hearing moves to the second line
@@ -62,12 +68,13 @@ export function KartGorunum({ r, sekme, bugunIso }: { r: Satir; sekme: Sekme; bu
 /** A client: the name over "5 süren dosya · sıradaki 3 Ara · borcu 1.240 TL"; a status other than Aktif as the capsule. */
 export function MuvekkilSatiri({ r, zaman }: { r: Satir; zaman: string }) {
   const durum = (r.durum ?? "").trim();
+  const durumGoster = durum !== "" && durum.toLocaleLowerCase("tr") !== "aktif";
   return (
     <ListeSatiri
       ton="gok"
       baslik={muvekkilAdi(r)}
       alt={muvekkilAltMetni(r, zaman)}
-      sag={durum && durum.toLocaleLowerCase("tr") !== "aktif" ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}
+      sag={r.sorumlu || durumGoster ? <>{r.sorumlu ? <KisiAvatar kisi={r.sorumlu} boyut="sm" /> : null}{durumGoster ? <Kapsul ton={durumTonu(durum)}>{durum}</Kapsul> : null}</> : null}
       href={adres(r, true)}
     />
   );

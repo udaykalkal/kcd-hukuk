@@ -1,4 +1,5 @@
 import type { DosyaGorev, DosyaNot } from "../../../alan/kayit/sorgular";
+import { KisiAvatar } from "../../app/KisiAvatar";
 import { Kapsul, ListeSatiri } from "../../ds";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { gorevAltSatiri, gunMetni, KAPALI_DURUM } from "./IsBlok";
@@ -14,7 +15,8 @@ export function DosyaBaglantisi({ no }: { no: string }) {
  * the record's own actions. The dosya's İş block and the client's İş tab both draw it, so a task looks and acts the same everywhere.
  */
 export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: DosyaGorev; gun: string; simdi?: Date | undefined; dosya: string; dosyaBagi?: boolean }) {
-  const alt = gorevAltSatiri(g, gun);
+  // who has it is the small picture at the right, not words in the muted line
+  const alt = gorevAltSatiri({ ...g, sorumlu: "" }, gun);
   const bitti = KAPALI_DURUM.test(g.durum.trim().toLocaleLowerCase("tr"));
   return (
     <ListeSatiri
@@ -31,6 +33,7 @@ export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: Do
           </span>
         ) : undefined
       }
+      sag={g.sorumlu.trim() ? <KisiAvatar kisi={g.sorumlu} boyut="sm" /> : null}
       eylemler={<KayitEylemleri tur={g.tur === "Toplantı" ? "toplanti" : "gorev"} kayitNo={g.kayit} baslik={g.gorev} dosya={dosya} durum={g.durum} simdi={simdi} />}
     />
   );
@@ -38,7 +41,7 @@ export function GorevSatiri({ g, gun, simdi, dosya, dosyaBagi = false }: { g: Do
 
 /** The one row of a not: the text, who and when, and the record's own actions. `bagli` shows the dosya it hangs on when that is not the page's own record. */
 export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya: string; simdi?: Date | undefined; bagli?: string }) {
-  const alt = [n.kim.trim(), n.tarih.trim() ? gunMetni(n.tarih) : ""].filter(Boolean).join(" · ");
+  const alt = n.tarih.trim() ? gunMetni(n.tarih) : "";
   return (
     <ListeSatiri
       sinif="ke-satir"
@@ -54,6 +57,7 @@ export function NotSatiri({ n, dosya, simdi, bagli = "" }: { n: DosyaNot; dosya:
           </span>
         ) : undefined
       }
+      sag={n.kim.trim() ? <KisiAvatar kisi={n.kim} boyut="sm" /> : null}
       eylemler={<KayitEylemleri tur="not" kayitNo={n.kayit} baslik={n.metin.slice(0, 40)} dosya={dosya} simdi={simdi} />}
     />
   );

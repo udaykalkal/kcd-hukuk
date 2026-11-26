@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ara } from "../../../alan/ara/sorgular";
 import { baglantiNolari, dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
@@ -61,7 +62,7 @@ function DosyaKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string
       <dt>Durum</dt>
       <dd>{s.durum ? <Kapsul ton={durumTonu(s.durum)}>{s.durum}</Kapsul> : "—"}</dd>
       <dt>Sorumlu</dt>
-      <dd>{s.sorumlu || "—"}</dd>
+      <dd>{s.sorumlu ? <KisiEtiketi kisi={s.sorumlu} boyut="xs" /> : "—"}</dd>
       <dt>Sonraki duruşma</dt>
       <dd>{sonraki.ton === "yok" ? "Yok" : nokta(sonraki.ana, sonraki.alt)}</dd>
     </dl>

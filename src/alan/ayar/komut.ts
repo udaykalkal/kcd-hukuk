@@ -1,4 +1,5 @@
 import { gunuCoz } from "../temiz/baslangic";
+import { fotoDegeriGecerli } from "../kisi/foto";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { KayitNo } from "../../cekirdek/kayit";
 import { TUR } from "../../sema/tur";
@@ -173,6 +174,24 @@ export function ekipDuzenle(ctx: Baglam, g: { komutId: string; kisaAd: string; a
   const adim = yazAdimi(t, k, { [hedef]: g.deger.trim() });
   if (!adim) return reddet("degisiklik_yok");
   return plan(ctx, g.komutId, "Kişi bilgisi düzeltildi", [adim], [t], `Kişi bilgisi düzeltildi · ${k.kayitNo} · ${g.alan}`);
+}
+
+/**
+ * A person's own photo (EKİP · FOTOĞRAF, an optional column): a small picture data URL, or an empty text to go back to the
+ * built-in one. A person changes only their own; `yonetici` (the page proved the key store's yönetici) may also clear
+ * anyone's. An older file with no such column is refused plainly, it is not written into the wrong place.
+ */
+export function ekipFoto(ctx: Baglam, g: { komutId: string; kisaAd: string; foto: string; yonetici?: boolean }): KomutSonuc {
+  const t = ekipTablosu(ctx);
+  const k = t?.kayitlar.find((x) => baslikNorm(x.kayitNo) === baslikNorm(g.kisaAd));
+  if (!t || !k) return reddet("ekip_yok");
+  if (!fotoDegeriGecerli(g.foto)) return reddet("foto_gecersiz", ["foto"]);
+  const kendisi = baslikNorm(ctx.kim) === baslikNorm(k.kayitNo);
+  if (!kendisi && !(g.yonetici === true && g.foto === "")) return reddet("foto_baskasi");
+  if (t.eksik.has("foto")) return reddet("foto_sutunu_yok");
+  const adim = yazAdimi(t, k, { foto: g.foto });
+  if (!adim) return reddet("degisiklik_yok");
+  return plan(ctx, g.komutId, g.foto === "" ? "Fotoğraf varsayılana döndü" : "Fotoğraf değiştirildi", [adim], [t], `${g.foto === "" ? "Fotoğraf varsayılana döndü" : "Fotoğraf değiştirildi"} · ${k.kayitNo}`);
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { Deger } from "../cekirdek/kayit";
 import { baslikNorm, hucreBos } from "../cekirdek/metin";
+import { fotoDegeriGecerli } from "../alan/kisi/foto";
 import type { HataKodu } from "../cekirdek/hata";
 import type { Red } from "../cekirdek/yanit";
 import { BAGLANTI_SEKME, BAGLANTI_SEKME_AD as AD, TABLO_ROLLERI } from "../sema/baglanti";
@@ -46,6 +47,8 @@ export interface EkipUyesi {
   aktif: boolean;
   /** `<tuz>$<ozet>`, or null when none or malformed ("PIN yok"). */
   pin: string | null;
+  /** The person's own photo (a small picture data URL), or an empty text. An older file has no such column. */
+  foto: string;
 }
 export interface Etkin {
   kurulum: string;
@@ -275,7 +278,7 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
       return;
     }
     const pin = /^[^$]+\$[^$]+$/.test(r.pin ?? "") ? (r.pin ?? "") : null;
-    ekip.push({ kisa, gelir: r.gelir ?? "", ad: r.ad || kisa, rol: r.rol ?? "", buro: r.buro ?? "", eposta: r.eposta ?? "", aktif: !baslikNorm(r.aktif ?? "").startsWith("H"), pin });
+    ekip.push({ kisa, gelir: r.gelir ?? "", ad: r.ad || kisa, rol: r.rol ?? "", buro: r.buro ?? "", eposta: r.eposta ?? "", aktif: !baslikNorm(r.aktif ?? "").startsWith("H"), pin, foto: fotoDegeriGecerli(r.foto ?? "") ? (r.foto ?? "") : "" });
   });
 
   const eposta: Record<string, string> = {};

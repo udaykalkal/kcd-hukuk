@@ -55,9 +55,10 @@ describe("DosyaListesi", () => {
     expect(alt).toContain("Ankara 3. Asliye Hukuk");
     expect(alt).toContain("2026/11 E.");
     expect(alt).toContain("Alacak");
-    // no kayıt no on the row (it lives in the record and in search), no sorumlu pill
+    // no kayıt no on the row (it lives in the record and in search); the sorumlu is the small round picture (initials here), not a pill
     expect(satir.textContent).not.toContain("D-0001");
-    expect(within(satir).queryByText("AY")).toBeNull();
+    expect(satir.querySelector(".kapsul.t-tas")).toBeNull();
+    expect(satir.querySelector(".avt")?.getAttribute("title")).toBe("Ayşe Yılmaz");
     // Derdest is the ordinary state: no pill for it
     expect(within(satir).queryByText("Derdest")).toBeNull();
     const oge = within(satir).getByText("25 Kas 10:30");

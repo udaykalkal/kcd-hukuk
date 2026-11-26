@@ -1,0 +1,27 @@
+/* Avatar (kit part src/ui/ds/Avatar.tsx): a fixed round box, the picture fills it, initials in a tone of the look when there is none. */
+.avt { --avt-ton: var(--ton-deniz); position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; vertical-align: middle; box-sizing: border-box; font-weight: var(--w-600); letter-spacing: .02em; line-height: 1; color: var(--avt-ton); background: color-mix(in srgb, var(--avt-ton) 16%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); user-select: none; }
+.avt[data-ton="deniz"] { --avt-ton: var(--ton-deniz); }
+.avt[data-ton="kiremit"] { --avt-ton: var(--ton-kiremit); }
+.avt[data-ton="kum"] { --avt-ton: var(--ton-kum); }
+.avt[data-ton="gok"] { --avt-ton: var(--ton-gok); }
+.avt[data-ton="gul"] { --avt-ton: var(--ton-gul); }
+.avt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avt-xs { width: 20px; height: 20px; font-size: 9px; }
+.avt-sm { width: 24px; height: 24px; font-size: 10px; }
+.avt-md { width: 32px; height: 32px; font-size: 13px; }
+.avt-lg { width: 48px; height: 48px; font-size: 18px; }
+/* a name with its picture, side by side, on one line */
+.avt-kisi { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.avt-kisi > .avt-ad { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-h > .bg-selam-av { align-self: center; }
+.tkv-kisiler { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+/* "Fotoğrafı değiştir": the round frame the picture is dragged under, and the zoom */
+.foto-pencere { display: grid; gap: var(--s-3); justify-items: center; text-align: center; padding: var(--s-4) var(--s-5) var(--s-5); min-width: 0; }
+@media (max-width: 599px) { .foto-pencere { padding: var(--s-3) var(--s-4) var(--s-4); } }
+.foto-pencere > p { justify-self: stretch; text-align: left; }
+.foto-cerceve { position: relative; width: 224px; height: 224px; border-radius: 50%; overflow: hidden; touch-action: none; cursor: grab; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent); background: var(--surface); }
+.foto-cerceve:active { cursor: grabbing; }
+.foto-cerceve canvas { display: block; width: 100%; height: 100%; }
+.foto-yakin { display: grid; gap: 4px; width: 224px; justify-items: stretch; text-align: left; }
+.foto-hata { color: var(--ton-kiremit); justify-self: stretch; text-align: left; }
+.ben-foto { display: flex; align-items: center; gap: var(--s-3); }

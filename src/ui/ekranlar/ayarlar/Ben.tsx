@@ -3,7 +3,9 @@ import { hataMetni } from "../../../cekirdek/hata";
 import { Ikon } from "../../app/Ikon";
 import { YOGUNLUKLAR } from "../../../cekirdek/boyut";
 import { Anahtar, Kapsul, Kart, Pencere, useYogunluk } from "../../ds";
-import { useOturum } from "../../kancalar";
+import { useKomut, useOturum } from "../../kancalar";
+import { KisiAvatar } from "../../app/KisiAvatar";
+import { FotoPenceresi } from "./FotoPenceresi";
 import { taslakNotu, taslakSaklamayiSil, taslaklariTemizle } from "../belge/taslakDurum";
 import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
 
@@ -22,6 +24,10 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
   const [silSor, silSorKoy] = useState(false);
   const [silindi, silindiKoy] = useState(false);
   const tema = TEMALAR.find(([id]) => id === tercih.tema)?.[1] ?? "";
+  const komut = useKomut();
+  const [fotoAcik, fotoAcikKoy] = useState(false);
+  const kisa = oturum.profil?.kisa ?? "";
+  const ownFoto = oturum.magaza?.baglanti?.ekip.find((e) => e.kisa === kisa)?.foto ?? "";
   return (
     <>
       <Kart
@@ -30,11 +36,21 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
         durum={cikisNotu ? cikisNotu : oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri › Tablolara bağlan). ${hesap}`}
         dugmeler={
           <>
+            {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}
+            {kisa && ownFoto ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: kisa, foto: "" })}>Varsayılana dön</button> : null}
             {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
             <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); const adres = oturum.cikisAdresi; const not = taslakNotu(); if (not) cikisNotuKoy(not); if (adres) { if (not) setTimeout(() => location.assign(adres), 2500); else location.assign(adres); } }); }}>Çıkış</button>
           </>
         }
-      />
+      >
+        {kisa ? (
+          <div className="ben-foto">
+            <KisiAvatar kisi={kisa} boyut="lg" />
+            <span className="small muted">{ownFoto ? "Kendi fotoğrafınız kullanılıyor." : "Varsayılan görünüm kullanılıyor."} Dosya, müvekkil, duruşma ve süre gibi yerlerde adınızın yanında görünür; ofisteki herkes görür.</span>
+          </div>
+        ) : null}
+      </Kart>
+      {fotoAcik ? <FotoPenceresi kisa={kisa} onKapat={() => fotoAcikKoy(false)} /> : null}
       <Kart baslik="Tema" aciklama="Sistem, cihazın açık veya koyu ayarını izler." durum={`Seçili: ${tema}`}>
         <div className="seg" role="group" aria-label="Tema">
           {TEMALAR.map(([id, ad, ikon]) => (

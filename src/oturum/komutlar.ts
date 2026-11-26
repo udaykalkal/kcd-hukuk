@@ -13,7 +13,7 @@ import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncele
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
-import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
+import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { dosyalariBirlestir } from "../alan/dosya/birlestirKomut";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
 import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
@@ -76,6 +76,7 @@ export const KOMUTLAR = {
   ayarYaz,
   ekipEkle,
   ekipDuzenle,
+  ekipFoto,
   ekipPasifYap,
   buroProfiliKaydet,
   disaAktarildi,

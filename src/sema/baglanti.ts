@@ -66,6 +66,7 @@ export const EKIP_SUTUN: readonly Sutun[] = [
   s("eposta", "E-POSTA", "metin", "ikisi", "iletisim", ["E POSTA"]),
   s("aktif", "AKTİF", "evetHayir", "ikisi", "-", ["AKTIF"]),
   s("pin", "PIN ÖZETİ", "metin", "program", "-", ["PIN"]),
+  s("foto", "FOTOĞRAF", "metin", "ikisi", "-", ["FOTOGRAF", "FOTO"]),
 ];
 
 export const ETKIN_SUTUN: readonly Sutun[] = [

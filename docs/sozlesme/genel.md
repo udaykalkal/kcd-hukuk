@@ -364,6 +364,7 @@ DURUŞMALAR and every BİTEN <yıl>; gelir = Tahsilatlar and Anlaşmalar; uygula
 | 76 | `baglanti.ekipGelirKisaltmasi` | bağlantı dosyası · EKİP | sutunEkle | GELİR KISALTMASI right of KISA AD, `metin` | **önerilen** (K-076) |
 | 77 | `baglanti.ekipPinOzeti` | bağlantı dosyası · EKİP | sutunEkle | PIN ÖZETİ far right, `metin`, warning protection | **önerilen** (Q-03; today the first PIN write makes it) |
 | 78 | `baglanti.ayarlar` | bağlantı dosyası · AYARLAR | sekmeEkle | tab AYARLAR with ANAHTAR · DEĞER (both `@`) when missing | **önerilen** (K-074; today the first setting write makes it) |
+| 79 | `baglanti.ekipFotograf` | bağlantı dosyası · EKİP | sutunEkle | FOTOĞRAF far right, `metin` (optional column: the person's own photo) | **önerilen** (owner 26.11.2026) |
 
 Totals: 64 R1 steps, 9 eski kod steps (8, 16, 37, 55–58; 17 is also KARARLAR), 1 new KARARLAR step (18), 5 önerilen
 (59, 60, 76–78) — 78 in all. The old engine's list is these minus 18 and 76–78 (74 steps).

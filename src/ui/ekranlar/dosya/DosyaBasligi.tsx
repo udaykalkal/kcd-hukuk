@@ -1,3 +1,4 @@
+import { KisiEtiketi } from "../../app/KisiAvatar";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { derdestMi, durumTonu } from "../../../alan/dosya/sorguListe";
 import { gorunenEsas, gorunenMahkeme, tarafKisa } from "../../../alan/yazim/sorgular";
@@ -26,7 +27,6 @@ const EKLENEBILIR = ["Duruşma", "Süre", "Görev", "Toplantı", "Not", "Tahsila
 const EKLE_IKONU = { Duruşma: KAYIT_IKONU.durusma, Süre: KAYIT_IKONU.sure, Görev: KAYIT_IKONU.gorev, Toplantı: KAYIT_IKONU.toplanti, Not: KAYIT_IKONU.not, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf } as const;
 
 const buyuk = (m: string): string => m.charAt(0).toLocaleUpperCase("tr") + m.slice(1);
-const bas = (ad: string): string => ad.split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k.charAt(0).toLocaleUpperCase("tr")).join("");
 
 export interface DosyaBasligiGirdi {
   tur: DosyaTur;
@@ -143,10 +143,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         <span>{TUR_AD[g.tur]}</span>
         {h("buro") ? <span>{h("buro")}</span> : null}
         {h("sorumlu") ? (
-          <span className="dyh-kisi">
-            <span className="av" aria-hidden="true">{bas(h("sorumlu"))}</span>
-            {h("sorumlu")}
-          </span>
+          <KisiEtiketi kisi={h("sorumlu")} boyut="xs" />
         ) : null}
       </p>
       </div>

@@ -7,6 +7,8 @@ export interface EkipSatiri {
   buro: string;
   eposta: string;
   aktif: boolean;
+  /** The person has set their own photo (the picture itself is not carried here). */
+  foto: boolean;
 }
 
 export interface BuroProfili {
@@ -26,7 +28,7 @@ export function buroEkipGorunumu(m: Magaza): { ekip: EkipSatiri[]; burolar: Buro
   const b = m.baglanti;
   if (!b) return { ekip: [], burolar: [] };
   return {
-    ekip: b.ekip.map((e) => ({ kisa: e.kisa, ad: e.ad, rol: e.rol, buro: e.buro, eposta: e.eposta, aktif: e.aktif })),
+    ekip: b.ekip.map((e) => ({ kisa: e.kisa, ad: e.ad, rol: e.rol, buro: e.buro, eposta: e.eposta, aktif: e.aktif, foto: e.foto !== "" })),
     burolar: b.burolar.map((x) => {
       const p = b.ayarlar[`buroProfili.${x.kod}`];
       const o = p && typeof p === "object" && !Array.isArray(p) ? (p as Record<string, unknown>) : {};
