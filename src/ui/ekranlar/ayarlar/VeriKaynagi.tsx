@@ -90,6 +90,7 @@ export function VeriDurumu({ teknik, tablolar }: { teknik: ReactNode; /** The na
           </p>
           <button type="button" className={m ? "btn" : "btn primary"} disabled={okunuyor} onClick={() => void o.islem.baglan()}>{m ? "Yeniden oku" : "Tablolara bağlan"}</button>
         </div>
+        {o.profil ? <p className="small muted ayar-durum-alt">Çalışan: <b>{o.profil.kisa}</b></p> : null}
         <div className="ayar-durum-alt ayar-tablolar" role="group" aria-label="Okunan tablolar">
           <span className="small muted">Okunan tablolar</span>
           <span className="ayar-kapsullar">{tablolar.map((t) => <Kapsul key={t} ton={m ? "yaprak" : "tas"}>{t}</Kapsul>)}</span>
