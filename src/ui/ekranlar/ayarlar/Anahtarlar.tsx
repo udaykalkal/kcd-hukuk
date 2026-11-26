@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { AnahtarDurumu, AnahtarOzeti } from "../../../oturum/oturum";
-import { Kart, Pencere } from "../../ds";
+import { Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
+import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { ModelSecici } from "./ModelSecici";
 
 type Kapsam = "kendi" | "ofis";
@@ -61,7 +62,7 @@ export function Anahtarlar() {
     // saved: the key leaves this page's memory with the window
     setForm(BOS_FORM);
     setEkle(null);
-    setIleti("Anahtar eklendi. Bir daha gösterilmez. Şimdi “Dene”ye basın.");
+    setIleti("Anahtar eklendi. Bir daha gösterilmez. ⋯ menüsünden “Dene” ile deneyin.");
     await yukle();
     setTazele((n) => n + 1);
   }
@@ -83,40 +84,42 @@ export function Anahtarlar() {
     setSonuc((x) => ({ ...x, [r]: { durum: "deneniyor", metin: "Deneniyor…" } }));
     // this key and its own default model, not the choice stored for questions
     const s = await oturum.islem.anahtarDene({ anahtar: r, model: o.model, efor: "" });
-    setSonuc((x) => ({ ...x, [r]: s.ok ? { durum: "iyi", metin: `Çalışıyor${s.deger.model ? ` · ${s.deger.model}` : ""}` } : { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } }));
+    setSonuc((x) => ({ ...x, [r]: s.ok ? { durum: "iyi", metin: "Çalışıyor" } : { durum: "kotu", metin: hataMetni(s.kod, parametre(s.p)) } }));
   }
 
   const adi = (id: string) => durum?.saglayicilar.find((x) => x.id === id)?.ad ?? id;
   const satir = (kapsam: Kapsam, o: AnahtarOzeti, yonet: boolean) => {
     const r = ref(kapsam, o);
     const s = sonuc[r];
+    const ad = o.ad || adi(o.saglayici);
     return (
-      <li key={r} className="ls an-satir">
-        <span className="ls-ana">
-          <span className={`ls-cubuk ${s?.durum === "iyi" ? "t-yaprak" : s?.durum === "kotu" ? "t-kiremit" : "t-tas"}`} aria-hidden="true" />
-          <span className="ls-orta">
-            <span className="ls-t">{o.ad || adi(o.saglayici)}</span>
-            <span className="ls-a">{`${adi(o.saglayici)} · …${o.son4} · ${o.tarih}`}</span>
-          </span>
-          {s ? <span role="status" className="small an-sonuc">{s.metin}</span> : null}
-        </span>
-        {yonet ? (
-          <div className="ls-e">
-            {onay === r ? (
-              <>
-                <span className="small">Kaldırılsın mı?</span>
-                <button type="button" className="btn sm" disabled={mesgul} onClick={() => void kaldir(kapsam, o)}>Evet</button>
-                <button type="button" className="btn sm ghost" onClick={() => setOnay("")}>Vazgeç</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className="btn sm" disabled={s?.durum === "deneniyor"} aria-label={`${o.ad || adi(o.saglayici)} anahtarını dene`} onClick={() => void dene(kapsam, o)}>Dene</button>
-                <button type="button" className="btn sm ghost" aria-label={`${o.ad || adi(o.saglayici)} anahtarını kaldır`} onClick={() => setOnay(r)}>Kaldır</button>
-              </>
-            )}
-          </div>
-        ) : null}
-      </li>
+      <ListeSatiri
+        key={r}
+        ton={s?.durum === "iyi" ? "yaprak" : s?.durum === "kotu" ? "kiremit" : "tas"}
+        baslik={ad}
+        alt={`${adi(o.saglayici)} · …${o.son4} · ${o.tarih}${kapsam === "ofis" ? " · Ofis" : ""}`}
+        sag={s ? <Kapsul ton={s.durum === "iyi" ? "yaprak" : s.durum === "kotu" ? "kiremit" : "tas"}>{s.durum === "iyi" ? "Çalışıyor" : s.durum === "kotu" ? "Hata" : "Deneniyor…"}</Kapsul> : undefined}
+        ek={s?.durum === "kotu" ? <p role="status" className="small an-sonuc">{s.metin}</p> : undefined}
+        eylemler={
+          !yonet ? undefined : onay === r ? (
+            <>
+              <span className="small">Kaldırılsın mı?</span>
+              <button type="button" className="btn sm" disabled={mesgul} onClick={() => void kaldir(kapsam, o)}>Evet</button>
+              <button type="button" className="btn sm ghost" onClick={() => setOnay("")}>Vazgeç</button>
+            </>
+          ) : (
+            <AcilirMenu etiket="İşlemler" ikon="more" ad={`${ad} işlemleri`} sinif="btn ghost sm">
+              {(kapat) => (
+                <>
+                  <MenuOgesi ikon="onay" devre={s?.durum === "deneniyor"} onClick={() => { kapat(); void dene(kapsam, o); }}>Dene</MenuOgesi>
+                  <MenuAyirac />
+                  <MenuOgesi ikon="kapat" tehlikeli onClick={() => { kapat(); setOnay(r); }}>Kaldır</MenuOgesi>
+                </>
+              )}
+            </AcilirMenu>
+          )
+        }
+      />
     );
   };
 
@@ -125,25 +128,23 @@ export function Anahtarlar() {
   const yonetici = durum?.yonetici === true;
   return (
     <>
-      <ModelSecici tazele={tazele} ofisAdlandirma={durum?.yonetici === true} />
-      <Kart
-        baslik="Anahtarlarım"
-        aciklama="Anahtarlar ofisin Google Cloud kasasında şifreli durur; tarayıcıya ve tablolara yazılmaz, eklendikten sonra kimse göremez."
-        durum={kendi.length ? `${kendi.length} anahtar` : "Henüz anahtarınız yok. Ofis anahtarı varsa o kullanılır."}
-        dugmeler={<button type="button" className="btn" onClick={() => ac("kendi")}>Anahtar ekle</button>}
+      <ListeKarti
+        sinif="an-karti"
+        baslik="Anahtarlar"
+        bilgi={
+          <>
+            <button type="button" className="btn sm" onClick={() => ac("kendi")}>Anahtar ekle</button>
+            {yonetici ? <button type="button" className="btn sm" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> : null}
+          </>
+        }
       >
-        {kendi.length ? <ul className="lk lk-l an-liste">{kendi.map((o) => satir("kendi", o, true))}</ul> : null}
-      </Kart>
-      <Kart
-        baslik="Ofis anahtarları"
-        aciklama="Ofisin ortak anahtarları; herkes bunlarla soru sorabilir."
-        durum={ofis.length ? `${ofis.length} anahtar` : kendi.length ? "Ofis anahtarı yok." : "Model anahtarı yok. Asistan soru göndermez."}
-        {...(yonetici ? { dugmeler: <button type="button" className="btn" onClick={() => ac("ofis")}>Ofis anahtarı ekle</button> } : {})}
-      >
-        {ofis.length ? <ul className="lk lk-l an-liste">{ofis.map((o) => satir("ofis", o, yonetici))}</ul> : null}
-        {yonetici ? null : <p className="small muted">Ofis anahtarlarını yönetici yönetir.</p>}
-      </Kart>
-      {ileti ? <p role="status" className="small ayar-ileti">{ileti}</p> : null}
+        {kendi.length + ofis.length === 0 ? <ListeSatiri ton="tas" baslik="Henüz anahtar yok" alt="Asistan soru göndermez." /> : null}
+        {kendi.map((o) => satir("kendi", o, true))}
+        {ofis.map((o) => satir("ofis", o, yonetici))}
+      </ListeKarti>
+      {ileti ? <p role="status" className="small muted ay-not">{ileti}</p> : null}
+      <p className="small muted ay-not">{yonetici ? "Anahtar bir kez yazılır, sonra kimse göremez." : "Anahtar bir kez yazılır, sonra kimse göremez; ofis anahtarlarını yönetici ekler."}</p>
+      <ModelSecici tazele={tazele} ofisAdlandirma={yonetici} />
       {ekle ? (
         <Pencere baslik={ekle === "ofis" ? "Ofis anahtarı ekle" : "Anahtar ekle"} onKapat={() => { setEkle(null); setForm(BOS_FORM); }} disKapatir={false} boyut="S">
           <form className="an-form" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>

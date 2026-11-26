@@ -571,10 +571,7 @@
 .ag-yok a { text-decoration: underline; }
 
 /* Ayarlar › Anahtarlar */
-.an-nokta { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; display: inline-block; }
-.an-nokta.iyi { background: var(--good); }
-.an-nokta.kotu { background: var(--bad); }
-.an-sonuc { color: var(--ink-2); max-width: 260px; }
+.an-sonuc { color: var(--ink-2); margin: 0; }
 .an-form { display: grid; gap: var(--s-3); }
 .an-hata { color: var(--bad); }
 .an-dugmeler { display: flex; justify-content: flex-end; gap: var(--s-2); }
@@ -751,9 +748,6 @@
 .ayar-kart .ayar-durum { color: var(--ink); font-weight: var(--w-500); }
 .ayar-kart .input, .ayar-kart select, .ayar-kart .anahtar { width: 100%; }
 .ayar-kart .btn-row { margin-top: var(--s-1); }
-.ayar-secimler { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; }
-.ayar-secimler > * { flex: 1 1 200px; min-width: 0; }
-.ayar-ileti { margin: 0; }
 .set-list { list-style: none; margin: 0; padding: 0; width: 100%; }
 .set-n { font-weight: var(--w-500); min-width: 0; overflow-wrap: anywhere; }
 /* the kit table, Apple's: header 11 semibold grey on no fill, hairline row separators, no vertical lines, numbers right and tabular */
