@@ -56,8 +56,7 @@ opens the program after a release.
   list; `AGENTS.md`/`CLAUDE.md` rewritten short for whoever maintains it next (the safety rules stay: never delete a file,
   nothing billable without the owner's yes, nothing deployed without the owner's word).
 - Laptop folder: the 99 git worktrees under `.claude/worktrees` (3.3 GB) removed with `git worktree remove` once their branches are
-  merged; `KCD Hukuk 1.0` and `kcd-hukuk-desktop` checked for references, zipped to where the owner chooses, then removed (owner's
-  word first).
+  merged (the old 1.0 folders are already deleted by the owner; only check that nothing in 2.0 still points at them).
 - Google Cloud: the extra OAuth redirect URI for the old test address removed in the console; old Cloud Run revisions pruned to the
   last five; the unused Artifact Registry images pruned; a billing check (all resources in europe-west1).
 
@@ -67,8 +66,8 @@ opens the program after a release.
    Eşleşmemiş, counts per table equal to the Sheets, money to the kuruş, all people, folder roots, settings and Resmî tablolar
    loaded as rows).
 3. Restore test: backup workbook → empty database → same counts.
-4. Two or three lawyers use it for two working days on the staging copy (their own dosyas, read-only for the real ones), with a
-   one-page "what to try" list; every finding is fixed or written down.
+4. The owner uses it for two working days on the staging copy (a copy of the real data; the real ones are untouched), with a
+   one-page "what to try" list that covers every role's daily jobs; every finding is fixed or written down.
 5. Final walk of every screen (G2) on the release candidate.
 
 ### G7 — Cut-over night (LAST; the owner names the day, after hours)
@@ -86,9 +85,14 @@ revision finally removed after a month.
 Before G7: nothing live changes. At G7: one command returns traffic to the previous revision, and the frozen sheets are made
 editable again. The previous revision still reads the Sheets, so the office can keep working while the problem is fixed.
 
-## Decisions the owner still has to take
-1. Confirm the order: G5 (repo clean-up) BEFORE G7 (database switch), G7 last.
-2. Confirm that the Sheets reading code is removed from the release (rollback = the previous revision, not code inside the release).
-3. A support channel for the lawyers (a WhatsApp group, an e-mail address, or a "Sorun bildir" button in the program).
-4. Which lawyers take part in the two-day rehearsal (G6).
-5. Where the zip of the old 1.0 folders is kept (G5).
+## Decisions taken by the owner (26.11.2026, answered one by one)
+1. ORDER: the repository, folder and cloud clean-up (G5) comes BEFORE the database switch; the switch (G7) is the very last step.
+2. SHEETS CODE: removed from the release. The shipped program is database-only; rollback = the previous revision of the program
+   (kept for a month, it still reads the Sheets) plus the frozen sheets made editable again. The old Sheets reading code lives only
+   in git history.
+3. SUPPORT: a WhatsApp group for the lawyers. Nothing to build; `docs/KULLANIM.md` and the in-program "Hakkında" say where it is, and
+   BAKIM.md says what to include in a message (screen, time, a screenshot without client names).
+4. REHEARSAL (G6): the owner alone uses the release candidate for about two working days on the staging copy (a copy of the real
+   data); the prepared 'what to try' list covers the daily jobs of every role so that one person still walks all of them.
+5. OLD FOLDERS: "KCD Hukuk 1.0" and "kcd-hukuk-desktop" were already deleted by the owner; no zip is needed and the G5 step for them
+   is dropped.
