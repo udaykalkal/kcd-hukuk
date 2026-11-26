@@ -72,12 +72,12 @@ export function TopluIceAktar() {
     >
       <Pencere baslik="Toplu içe aktar" altBaslik="Rakamlar ve onaylar" boyut="XL" disKapatir={false} onKapat={() => setAcik(false)} alt={alt} sinif="tia-pencere">
         <div className="ayar-pencere tia-g">
-          <p className="small muted">Dosya şu biçimde olmalı: rakamlar (tablo, alan, değer, geçerlilik tarihi, kaynak, okunma tarihi, güven) ve onaylar (hesap, tek satırlık not). Önce Önizle: hiçbir şey yazılmaz. Tek satır hatalıysa Uygula açılmaz. Aynı dosyayı ikinci kez yazmak hiçbir şeyi değiştirmez.</p>
+          <p className="small muted">Dosya şu biçimde olmalı: rakamlar (tablo, alan, değer, geçerlilik tarihi, kaynak, okunma tarihi, güven) ve onaylar (hesap, tek cümlelik not). Önce Önizle: hiçbir şey yazılmaz. Tek bir kalem hatalıysa Uygula açılmaz. Aynı dosyayı ikinci kez yazmak hiçbir şeyi değiştirmez.</p>
           <div className="btn-row">
             <input ref={dosya} className="tia-dosya" type="file" accept=".json,application/json" aria-label="JSON dosyası seç" onChange={(e) => void dosyaSecildi(e.target.files?.[0])} />
             <Dugme onClick={() => dosya.current?.click()}>Dosya seç…</Dugme>
           </div>
-          <textarea className="input tia-metin" aria-label="Dosyanın içeriği" placeholder='{ "rakamlar": [ … ], "onaylar": [ … ] }' value={metin} onChange={(e) => { setMetin(e.target.value); setGosterildi(false); setSonuc(null); }} rows={6} spellCheck={false} />
+          <textarea className="textarea tia-metin" aria-label="Dosyanın içeriği" placeholder='{ "rakamlar": [ … ], "onaylar": [ … ] }' value={metin} onChange={(e) => { setMetin(e.target.value); setGosterildi(false); setSonuc(null); }} rows={6} spellCheck={false} />
           {onizleme?.genelHata ? <p className="vda-uyari" role="alert">{onizleme.genelHata}</p> : null}
           {onizleme && !onizleme.genelHata ? (
             <div className="tia-tablo">

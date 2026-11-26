@@ -178,6 +178,8 @@ describe("Verileri dışa aktar", () => {
     fireEvent.click(within(p).getByRole("button", { name: "Excel dosyasını indir" }));
     const gorulen = await within(p).findByText(/ \d+\/\d+ · \d+ kayıt$/);
     expect(gorulen.textContent).toMatch(/^.+ \d+\/\d+ · \d+ kayıt$/);
+    // let the export finish: work still running after the test would write into a torn-down page
+    await within(p).findByText(/İndirildi:/, undefined, { timeout: 4000 });
   });
 
   it("the window lays out for a phone by its classes: one column of groups, a footer that wraps, a sheet that rises from the bottom", async () => {

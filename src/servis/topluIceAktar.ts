@@ -89,7 +89,7 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
   const hatalar: string[] = [];
   const bos = (ad: string): RakamSatiri => ({ tur: "rakam", sira, durum: "Hata", ad, neden: hatalar });
   if (!nesne(h)) {
-    hatalar.push("satır bir nesne olmalı");
+    hatalar.push("kalem bir nesne olmalı");
     return bos(`Rakam ${sira}`);
   }
   for (const k of Object.keys(h)) if (!RAKAM_ANAHTARLARI.has(k)) hatalar.push(`bilinmeyen anahtar “${k}”`);
@@ -106,7 +106,7 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
     alan = typeof ham === "string" ? ham.trim() : "";
     if (!alan) hatalar.push("alan yazılmamış");
     else if (!t.degerler?.some((v) => v.ad === alan)) hatalar.push(`“${alan}” bu tabloda yok`);
-  } else if (ham !== undefined) hatalar.push("tarihli tabloda alan olmaz: satırı geçerlilik tarihi belirler");
+  } else if (ham !== undefined) hatalar.push("tarihli tabloda alan olmaz: kalemi geçerlilik tarihi belirler");
   // dates: the start is the row of a date table; for the others it is kept in the history line
   const bas = typeof h.gecerliBas === "string" ? tarihOku(h.gecerliBas) : null;
   if (!bas || !bas.ok) hatalar.push("geçerlilik başlangıcı (gecerliBas) yok ya da okunamadı");
@@ -147,7 +147,7 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
         if (eski?.bozuk) hatalar.push("kayıtlı tablo okunamıyor");
         else {
           const anahtar = `${t.ad}\u0000${x.a}`;
-          if (goruldu.has(anahtar)) hatalar.push("aynı satır dosyada iki kez var");
+          if (goruldu.has(anahtar)) hatalar.push("aynı rakam dosyada iki kez var");
           goruldu.add(anahtar);
           const var_ = eski?.satirlar.find((s) => s.a === x.a);
           yeniGoster = satirGoster(t, { a: x.a, b: x.b });
@@ -199,7 +199,7 @@ export function onizle(metin: string, m: Magaza | null): Onizleme {
     const sira = i + 1;
     const hatalar: string[] = [];
     if (!nesne(h)) {
-      satirlar.push({ tur: "onay", sira, durum: "Hata", ad: `Onay ${sira}`, neden: ["satır bir nesne olmalı"] });
+      satirlar.push({ tur: "onay", sira, durum: "Hata", ad: `Onay ${sira}`, neden: ["kalem bir nesne olmalı"] });
       return;
     }
     for (const k of Object.keys(h)) if (!ONAY_ANAHTARLARI.has(k)) hatalar.push(`bilinmeyen anahtar “${k}”`);

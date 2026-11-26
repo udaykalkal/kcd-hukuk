@@ -155,10 +155,10 @@ describe("Ayarlar: the groups", () => {
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
     const liste = await screen.findByRole("region", { name: "Yönetim araçları" });
     await waitFor(() => expect(within(liste).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toContain("Müvekkil birleştir"));
-    expect(within(liste).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Ofis onayları", "Denetim kaydı"]);
-    expect(within(liste).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(liste).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Ofis onayları", "Toplu içe aktar", "Denetim kaydı"]);
+    expect(within(liste).getAllByRole("listitem")).toHaveLength(7);
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
-    for (const t of ["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Ofis onayları", "Denetim kaydı"]) expect(screen.queryByRole("region", { name: t })).toBeNull();
+    for (const t of ["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Ofis onayları", "Toplu içe aktar", "Denetim kaydı"]) expect(screen.queryByRole("region", { name: t })).toBeNull();
   });
 });
 
