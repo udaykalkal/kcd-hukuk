@@ -908,7 +908,7 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
 - **Google's command-line tool installed on the Mac** (Homebrew `gcloud-cli`), signed in as the office account, project
   `kcd-hukuk-515707`.
 - **Google Cloud, done by commands (all repeatable):** services enabled (Cloud Run, Cloud Build, Artifact Registry, Secret
-  Manager); secrets `kcd-istemci-sirri`, `kcd-oturum-sirri`, `kcd-ofis-jetonu` (the last is written by the relay when the
+  Manager); secrets `kcd-istemci-sirri-be`, `kcd-oturum-sirri-be`, `kcd-ofis-jetonu-be` (the last is written by the relay when the
   owner approves); service identity `kcd-aktarici@kcd-hukuk-515707.iam.gserviceaccount.com` with read access to the three and
   write access to the last; the project's build account given `roles/run.builder` (a new project refuses to build without it).
 - **Live on Cloud Run:** service `kcd-hukuk`, region `europe-west1`, at most one instance, sleeping when unused. Address
@@ -928,7 +928,7 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   at the relay: signed in but no office approval → an owner sees one button "Ofis bağlantısını onayla", a member sees that
   the office connection is not set up yet.
 - **Hosted copy proved (revision 2 on Cloud Run):** the owner signed in with Google and approved the office connection
-  once; the approval is version 1 of the secret `kcd-ofis-jetonu`. The program opened connected to the copies and greeted
+  once; the approval is version 1 of the secret `kcd-ofis-jetonu-be`. The program opened connected to the copies and greeted
   the person. "Pasif yap" and "Geri al" on client M-0120 through the hosted relay: 15 requests, 4.3 seconds, about 0.28 s
   each. After a forced restart on a fresh instance the service still reports the office connection: the approval survives.
 - Open on the hosted copy: the Google app is still in testing mode (the approval lasts 7 days and only listed testers can
@@ -964,7 +964,7 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   key, else the office's; models `claude-opus-5-5` by default, also `claude-sonnet-5-5`, `claude-haiku-5-5`,
   `claude-fable-5-2`; through the official SDK, streamed, effort high, with the API's own fallback when a safety classifier
   declines), `/aktarici/kullanim` (owners: calls and tokens per person per day, kept in memory until a restart, never any
-  text). Keys live in the secret `kcd-anahtarlar`; replacing or removing a key destroys the older versions of the secret.
+  text). Keys live in the secret `kcd-anahtarlar-be`; replacing or removing a key destroys the older versions of the secret.
   Checked with a made-up key: the answer is "anahtar kabul edilmedi", as intended.
 - **Asistan connected for the first time.** Until today the screen sent a question only on the old trial line. Now, on
   this host: Asistan → the session → the privacy gate (`hazirla`) → the relay → the model, and the answer is shown. This
@@ -1046,7 +1046,7 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   Machine `kcd-ictihat`, zone `europe-west1-b` (the region of Google's always-free small machine), Debian 12, 60 GB plain
   disk, no service identity, internal address `10.128.0.2`. It runs `hizmet/ictihat/ictihat.py` as a system service that
   restarts by itself; its install script and the program travel in the machine's metadata, so recreating it is one command.
-  Its key is the secret `kcd-ictihat-anahtari`. Network: the project's wide-open SSH and remote-desktop rules were
+  Its key is the secret `kcd-ictihat-anahtari-be`. Network: the project's wide-open SSH and remote-desktop rules were
   **deleted**; SSH is possible only through Google's own tunnel (`gcloud compute ssh … --tunnel-through-iap`), and the
   search port is reachable only from inside the project's private network. The hosted relay reaches it over that network
   (Cloud Run direct VPC egress, private ranges only; `KCD_ICTIHAT_ADRES`, `KCD_ICTIHAT_ANAHTARI`).
