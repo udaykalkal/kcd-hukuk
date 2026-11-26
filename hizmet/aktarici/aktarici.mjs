@@ -13,7 +13,7 @@ import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { baglantiYazimlariDenetle, driveIstegiDenetle, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+import { baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -746,7 +746,13 @@ export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR
   return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
 }
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir } = {}) {
+/** One JSON line to the service log for what a person does that costs or changes something. Never a key, a code, a body or a text. */
+export function olay(tur, kisi, ayrinti = {}) {
+  console.log(JSON.stringify({ olay: tur, kisi: kisi ?? null, ...ayrinti }));
+}
+
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now() } = {}) {
+  const kota = kotaKur({ simdi });
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
@@ -1276,8 +1282,15 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
             return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir), gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-          const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, d.efor);
-          return yanit(res, 200, { calisiyor: true, model: y.model });
+          // a key test is a model call too: it counts against the same limits
+          const izin = kota.modelIzni({ kisi, istemBayt: 40 });
+          if (!izin.ok) return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
+          try {
+            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, kota.eforSinirla(d.efor, yoneticiMi(kisi)));
+            return yanit(res, 200, { calisiyor: true, model: y.model });
+          } finally {
+            izin.birak();
+          }
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           return yanit(res, hataDurumu(kod), { kod });
@@ -1288,6 +1301,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
       const kayit = await anahtarBul(g.anahtar);
       if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
+      // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use
+      const izin = kota.modelIzni({ kisi, istemBayt: Buffer.byteLength(g.istem) });
+      if (!izin.ok) {
+        olay("kota_red", kisi, { kod: izin.kod });
+        return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
+      }
+      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi));
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
@@ -1312,6 +1332,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           satir({ kod: e && typeof e.kod === "string" ? e.kod : "ulasilamadi" });
         } finally {
           clearInterval(nabiz);
+          izin.birak();
           res.end();
         }
         return;
@@ -1323,6 +1344,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         return yanit(res, hataDurumu(kod), { kod });
+      } finally {
+        izin.birak();
       }
     }
 
@@ -1373,7 +1396,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       if (yol === `${KOK}/ictihat/makine/ac` || yol === `${KOK}/ictihat/makine/kapat`) {
         if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-        return yanit(res, 200, yol.endsWith("/ac") ? await uyku.ac({ taban, anahtar }) : await uyku.durdur({ taban, anahtar }));
+        // audit R-05: stopping the machine under people who search is the yönetici's; starting it is any member's, a few times each
+        if (yol.endsWith("/kapat")) {
+          if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+          olay("makine_kapat", kisi, {});
+          return yanit(res, 200, await uyku.durdur({ taban, anahtar }));
+        }
+        const acIzni = kota.makineAcIzni(kisi);
+        if (!acIzni.ok) {
+          olay("kota_red", kisi, { kod: acIzni.kod });
+          return yanit(res, acIzni.durum, { kod: acIzni.kod, bekle: acIzni.bekle });
+        }
+        olay("makine_ac", kisi, {});
+        return yanit(res, 200, await uyku.ac({ taban, anahtar }));
       }
       const uc = yol.slice(`${KOK}/ictihat`.length);
       const yontem = req.method ?? "GET";

@@ -148,3 +148,69 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
   ];
   for (const [neden, adres, init] of yasak) assert.equal(K.driveIstegiDenetle(adres, init).ok, false, neden);
 });
+
+// ---------- R-05: what one person may spend ----------
+
+test("R-05: kota: dakikada ve günde en fazla, istem boyu, eş zamanlı çağrı; saat enjekte edilir", () => {
+  let t = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const k = K.kotaKur({ simdi: () => t, sinirlar: { ...K.KOTA, dakikaAzami: 3, gunAzami: 5, kisiEszamanli: 2, genelEszamanli: 3 } });
+  const dene = (kisi, bayt = 100) => k.modelIzni({ kisi, istemBayt: bayt });
+  // per minute
+  const a1 = dene("a@x"), a2 = dene("a@x");
+  a1.birak();
+  a2.birak();
+  const a3 = dene("a@x");
+  a3.birak();
+  const ret = dene("a@x");
+  assert.deepEqual([ret.ok, ret.kod, ret.durum], [false, "kota_dakika", 429]);
+  assert.ok(ret.bekle >= 1 && ret.bekle <= 60);
+  // another person is not affected, and the minute slides
+  const b = dene("b@x");
+  assert.equal(b.ok, true);
+  b.birak();
+  t += 61_000;
+  const a4 = dene("a@x");
+  assert.equal(a4.ok, true);
+  a4.birak();
+  const a5 = dene("a@x");
+  a5.birak();
+  // per day: 5 attempts today for "a" (3 + 2) were used above
+  t += 61_000;
+  assert.deepEqual([dene("a@x").ok, dene("a@x").kod], [false, "kota_gun"]);
+  // the next day starts again
+  t += 24 * 3600_000;
+  const yeni = dene("a@x");
+  assert.equal(yeni.ok, true);
+  yeni.birak();
+  // size of the question
+  const buyuk = dene("c@x", K.KOTA.istemAzami + 1);
+  assert.deepEqual([buyuk.ok, buyuk.kod, buyuk.durum], [false, "istem_buyuk", 413]);
+  // at the same time: two per person, three in all
+  const c1 = dene("c@x"), c2 = dene("c@x");
+  assert.equal(dene("c@x").kod, "mesgul");
+  const d1 = dene("d@x");
+  assert.equal(d1.ok, true);
+  assert.equal(dene("e@x").kod, "mesgul_genel");
+  c1.birak();
+  c1.birak(); // releasing twice counts once
+  assert.equal(dene("e@x").ok, true);
+  c2.birak();
+  d1.birak();
+});
+
+test("R-05: efor sınırı: üye en çok xhigh, yönetici max; bilinmeyen değer varsayılana düşer", () => {
+  const k = K.kotaKur({});
+  assert.deepEqual(["max", "xhigh", "high", "low", undefined, "xx"].map((e) => k.eforSinirla(e, false)), ["xhigh", "xhigh", "high", "low", "xhigh", "xhigh"]);
+  assert.deepEqual(["max", "xhigh", "low", undefined].map((e) => k.eforSinirla(e, true)), ["max", "xhigh", "low", "max"]);
+});
+
+test("R-05: makine/ac kişi başına on dakikada en çok üç kez", () => {
+  let t = 1_000_000;
+  const k = K.kotaKur({ simdi: () => t });
+  assert.deepEqual([1, 2, 3].map(() => k.makineAcIzni("a@x").ok), [true, true, true]);
+  const ret = k.makineAcIzni("a@x");
+  assert.deepEqual([ret.ok, ret.kod, ret.durum], [false, "kota_makine", 429]);
+  assert.equal(k.makineAcIzni("b@x").ok, true);
+  t += 601_000;
+  assert.equal(k.makineAcIzni("a@x").ok, true);
+});

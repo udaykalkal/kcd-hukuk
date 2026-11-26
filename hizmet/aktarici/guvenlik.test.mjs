@@ -181,3 +181,83 @@ test("R-02: sıkıştırma bombası (UDF/zip) okunmaz: çıktı sınırı, giri�
   for (const sikistir of [true, false]) assert.equal(udfMetni(zipKur([{ ad: "content.xml", veri: XML, sikistir }])), "Karar metni");
   assert.equal(zipOku(zipKur([{ ad: "content.xml", veri: Buffer.alloc(5_000_000, "a") }]), "content.xml").length, 5_000_000);
 });
+
+// ---------- R-05 end to end ----------
+
+async function modelKur(simdi) {
+  const cagrilar = [];
+  const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-ABCD", model: "claude-sonnet-5-5", tarih: "2026-11-24" }] } }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), simdi, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } }) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const sor = (kim, govde) => fetch(`${taban}/aktarici/model`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  return { cagrilar, sor, taban, veri };
+}
+
+test("R-05: /model: dakika sınırı, istem boyu, üye eforu sınırlanır; ofis anahtarı boşa yakılamaz", async () => {
+  let t = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const m = await modelKur(() => t);
+  // the size limit refuses before any model call
+  const buyuk = await m.sor("uye@example.test", { istem: "a".repeat(450_000) });
+  assert.deepEqual([buyuk.status, (await buyuk.json()).kod], [413, "istem_buyuk"]);
+  assert.equal(m.cagrilar.length, 0);
+  // a member asks for max: the model gets xhigh; the yönetici gets max
+  assert.equal((await m.sor("uye@example.test", { istem: "merhaba", efor: "max" })).status, 200);
+  assert.equal((await m.sor("uye@example.test", { istem: "merhaba" })).status, 200);
+  assert.equal((await m.sor("sahip@example.test", { istem: "merhaba", efor: "max" })).status, 200);
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "xhigh", "max"]);
+  // a burst: the minute limit stops it with a plain code and a wait time
+  let son;
+  for (let i = 0; i < 12; i++) son = await m.sor("hizli@example.test", { istem: "x" });
+  assert.equal(son.status, 429);
+  const g = await son.json();
+  assert.equal(g.kod, "kota_dakika");
+  assert.ok(g.bekle > 0);
+  const cagriSayisi = m.cagrilar.length;
+  assert.equal((await m.sor("hizli@example.test", { istem: "x" })).status, 429);
+  assert.equal(m.cagrilar.length, cagriSayisi);
+  // a minute later it works again
+  t += 61_000;
+  assert.equal((await m.sor("hizli@example.test", { istem: "x" })).status, 200);
+});
+
+test("R-05: içtihat makinesi: kapatmak yalnız yönetici; açmak üyede de var ama kişi başına sınırlı", async () => {
+  const eski = process.env.KCD_ICTIHAT_VM;
+  process.env.KCD_ICTIHAT_VM = "projects/p/zones/z/instances/kcd-ictihat";
+  let t = Date.UTC(2026, 10, 26, 10, 0, 0);
+  const giden = [];
+  let makine = "TERMINATED";
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    giden.push(`${init.method ?? "GET"} ${s}`);
+    if (s.includes("metadata.google.internal")) return new Response(JSON.stringify({ access_token: "T", expires_in: 3600 }));
+    if (s.endsWith("/start")) return new Response("{}");
+    if (s.endsWith("/stop")) return new Response("{}");
+    if (s.startsWith("https://compute.googleapis.com")) return new Response(JSON.stringify({ status: makine }));
+    return new Response("{}");
+  };
+  try {
+    const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir, { simdi: () => t });
+    const ist = (kim, yol) => fetch(`${a.taban}/aktarici/ictihat/makine/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN } });
+    const kapat = await ist("uye@example.test", "kapat");
+    assert.deepEqual([kapat.status, (await kapat.json()).kod], [403, "yonetici_degil"]);
+    assert.equal(giden.some((x) => x.endsWith("/stop")), false);
+    makine = "RUNNING";
+    assert.equal((await ist("sahip@example.test", "kapat")).status, 200);
+    makine = "TERMINATED";
+    assert.equal(giden.filter((x) => x.endsWith("/stop")).length, 1);
+    // opening: three presses in ten minutes, the fourth is refused for that person only
+    const acDurumlari = [];
+    for (let i = 0; i < 4; i++) acDurumlari.push((await ist("uye@example.test", "ac")).status);
+    assert.deepEqual(acDurumlari, [200, 200, 200, 429]);
+    assert.equal((await ist("baska@example.test", "ac")).status, 200);
+    t += 601_000;
+    assert.equal((await ist("uye@example.test", "ac")).status, 200);
+  } finally {
+    if (eski === undefined) delete process.env.KCD_ICTIHAT_VM;
+    else process.env.KCD_ICTIHAT_VM = eski;
+  }
+});

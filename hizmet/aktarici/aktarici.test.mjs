@@ -284,7 +284,8 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" });
   assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba", efor: "low" });
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "claude-haiku-5-5", efor: "max" });
-  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "max" });
+  // audit R-05: a member's effort is capped at xhigh (a yönetici may use max)
+  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "xhigh" });
   assert.deepEqual((await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json()).modeller, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"]);
 
   // the office key is NVIDIA's: recognised, its models come from NVIDIA, and questions go to NVIDIA's address
@@ -301,7 +302,9 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
   assert.equal(disari.at(-1).govde.reasoning_effort, "high");
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
-  assert.equal(cagrilar.at(-1).efor, "max");
+  // audit R-05: the highest a member may use is xhigh; a yönetici's stays max (guvenlik.test.mjs)
+  assert.equal(cagrilar.at(-1).efor, "xhigh");
+
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
   assert.equal(disari.at(-1).govde.reasoning_effort, undefined);
@@ -1059,8 +1062,9 @@ test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapal�
   };
   const say = (son) => giden.filter((x) => x.adres.endsWith(son)).length;
   try {
-    const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k" }, { yenileme: "r" }, getir);
+    const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
     const h = { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
+    const hSahip = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
     const yol = (u) => `${a.taban}/aktarici/ictihat/${u}`;
     for (const u of ["uyan", "makine/ac", "makine/kapat"]) assert.equal((await fetch(yol(u), { method: "POST", headers: { origin: "http://localhost:0" } })).status, 401);
     assert.equal((await fetch(yol("makine"), { headers: { origin: "http://localhost:0" } })).status, 401);
@@ -1080,8 +1084,10 @@ test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapal�
     assert.equal(say("/start"), 1);
     assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "hazir" });
     assert.ok(giden.some((x) => x.adres === "http://ictihat.ic:8765/canli"));
-    // a press on Kapat stops it, once
-    assert.deepEqual(await (await fetch(yol("makine/kapat"), { method: "POST", headers: h })).json(), { durum: "kapaniyor" });
+    // a press on Kapat stops it, once (audit R-05: only the yönetici may)
+    assert.equal((await fetch(yol("makine/kapat"), { method: "POST", headers: h })).status, 403);
+    assert.equal(say("/stop"), 0);
+    assert.deepEqual(await (await fetch(yol("makine/kapat"), { method: "POST", headers: hSahip })).json(), { durum: "kapaniyor" });
     assert.equal(say("/stop"), 1);
     assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "kapaniyor" });
     assert.ok(giden.every((x) => !/\/(delete|reset|suspend)$/.test(x.adres) && x.yontem !== "DELETE"));

@@ -289,3 +289,84 @@ export function driveIstegiDenetle(adres, init = {}) {
   }
   return DRIVE_RET;
 }
+
+// ---------- R-05: what one person may spend (model keys of the office, the case-law machine) ----------
+
+/**
+ * The limits. A model call spends the office's key (when the person has none of their own) and a lawyer's time, so a
+ * stuck page, a stolen cookie or a bad loop must not be able to burn it without end. Limits are per person.
+ */
+export const KOTA = {
+  /** model calls per person per minute and per day (UTC) */
+  dakikaAzami: 8,
+  gunAzami: 300,
+  /** the largest question, in bytes (about 400 KB: several long decisions together; the body cap alone is 30 MB) */
+  istemAzami: 400_000,
+  /** calls running at the same time: one person, and all together */
+  kisiEszamanli: 2,
+  genelEszamanli: 6,
+  /** the highest effort a member may ask for; a yönetici may ask for `max` */
+  uyeEforTavani: "xhigh",
+  /** presses of "Aç" on the case-law machine per person */
+  makineAcAzami: 3,
+  makineAcPenceresiMs: 600_000,
+};
+
+const EFOR_SIRASI = ["low", "medium", "high", "xhigh", "max"];
+
+export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
+  const dakika = new Map(); // person → times (ms) of the calls of the last minute
+  const gun = new Map(); // person → { gun, n }
+  const kisiAktif = new Map();
+  let genel = 0;
+  const makine = new Map(); // person → times of "Aç"
+  const gunuYaz = (t) => new Date(t).toISOString().slice(0, 10);
+  return {
+    /** Asks to start one model call. { ok: true, birak } (call `birak` when it ends) or { ok: false, durum, kod, bekle? }. */
+    modelIzni({ kisi, istemBayt = 0 }) {
+      const t = simdi();
+      const ret = (durum, kod, bekle) => ({ ok: false, durum, kod, ...(bekle ? { bekle } : {}) });
+      if (istemBayt > sinirlar.istemAzami) return ret(413, "istem_buyuk");
+      const bugun = gunuYaz(t);
+      for (const [k, v] of gun) if (v.gun !== bugun) gun.delete(k);
+      const g = gun.get(kisi) ?? { gun: bugun, n: 0 };
+      if (g.n >= sinirlar.gunAzami) return ret(429, "kota_gun", Math.max(1, Math.ceil((Date.parse(`${bugun}T00:00:00Z`) + 86_400_000 - t) / 1000)));
+      const son = (dakika.get(kisi) ?? []).filter((x) => t - x < 60_000);
+      if (son.length >= sinirlar.dakikaAzami) return ret(429, "kota_dakika", Math.max(1, Math.ceil((son[0] + 60_000 - t) / 1000)));
+      if ((kisiAktif.get(kisi) ?? 0) >= sinirlar.kisiEszamanli) return ret(429, "mesgul", 5);
+      if (genel >= sinirlar.genelEszamanli) return ret(503, "mesgul_genel", 5);
+      son.push(t);
+      dakika.set(kisi, son);
+      gun.set(kisi, { gun: bugun, n: g.n + 1 });
+      kisiAktif.set(kisi, (kisiAktif.get(kisi) ?? 0) + 1);
+      genel += 1;
+      let birakildi = false;
+      return {
+        ok: true,
+        birak() {
+          if (birakildi) return;
+          birakildi = true;
+          genel -= 1;
+          const n = (kisiAktif.get(kisi) ?? 1) - 1;
+          if (n <= 0) kisiAktif.delete(kisi);
+          else kisiAktif.set(kisi, n);
+        },
+      };
+    },
+    /** The effort a person's call may run at: a member never above the cap; nothing or an unknown name means the highest allowed. */
+    eforSinirla(efor, yonetici) {
+      const tavan = yonetici ? "max" : sinirlar.uyeEforTavani;
+      const istenen = EFOR_SIRASI.includes(efor) ? efor : "max";
+      return EFOR_SIRASI.indexOf(istenen) > EFOR_SIRASI.indexOf(tavan) ? tavan : istenen;
+    },
+    /** A press on "Aç" of the case-law machine. */
+    makineAcIzni(kisi) {
+      const t = simdi();
+      const son = (makine.get(kisi) ?? []).filter((x) => t - x < sinirlar.makineAcPenceresiMs);
+      if (son.length >= sinirlar.makineAcAzami) return { ok: false, durum: 429, kod: "kota_makine", bekle: Math.max(1, Math.ceil((son[0] + sinirlar.makineAcPenceresiMs - t) / 1000)) };
+      son.push(t);
+      makine.set(kisi, son);
+      return { ok: true };
+    },
+  };
+}
