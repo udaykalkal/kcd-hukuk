@@ -28,7 +28,7 @@ async function ac(baglan: boolean) {
     await act(async () => {
       await o.baglan();
     });
-    await waitFor(() => expect(screen.getAllByRole("img", { name: /^Tablolar okundu/ }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByRole("img", { name: /^Kayıtlar okundu/ }).length).toBeGreaterThan(0));
   }
 }
 const kutu = () => screen.getByRole("combobox");

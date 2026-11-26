@@ -85,15 +85,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     taslakKisiKoy(eposta);
   }, [eposta]);
 
-  // this device's heartbeat sets how many requests it may make (MIMARI §10); a list that is only in memory warns on close (D-65)
-  const { nabiz, kapat: oturumuKapat } = oturum.islem;
+  // a list that is only in memory warns on close (D-65)
+  const { kapat: oturumuKapat } = oturum.islem;
   useEffect(() => () => oturumuKapat(), [oturumuKapat]);
-  useEffect(() => {
-    if (oturum.asama !== "bagli") return;
-    void nabiz();
-    const saat = setInterval(() => void nabiz(), 60_000);
-    return () => clearInterval(saat);
-  }, [oturum.asama, nabiz]);
 
   // someone is working: the case-law machine is kept awake (it sleeps otherwise)
   useIctihatNabzi(oturum.asama === "bagli" && oturum.kimlikli);
@@ -271,7 +265,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           </header>
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
-              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={okuma !== null} onTercih={setTercih} onAnahtar={setAnahtarVar} aracDepo={aracDepo.current} />
+              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} onTercih={setTercih} onAnahtar={setAnahtarVar} aracDepo={aracDepo.current} />
             ) : (
               <Sayfa key={tercih.kisi} yer={yer} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
             )}

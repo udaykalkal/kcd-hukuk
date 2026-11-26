@@ -18,7 +18,7 @@ describe("baglantiDurumu", () => {
     const r = baglantiDurumu(null);
     expect(r).toMatchObject({ bagli: false, dosyalar: [], tablolar: [], toplam: { dosya: 0, tablo: 0, satir: 0, sorun: 0 } });
     expect(r.isiklar.tablolar).toBe("degil");
-    expect(raporMetni(r)).toBe("Tablolara bağlı değil.");
+    expect(raporMetni(r)).toBe("Kayıtlara bağlı değil.");
   });
 
   it("says Google could not be reached after a failed connect", () => {

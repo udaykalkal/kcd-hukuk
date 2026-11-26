@@ -21,8 +21,8 @@ describe("design system gallery", () => {
 
   it("shows the reason and one retry, as a button", () => {
     const yeniden = vi.fn();
-    render(<HataKutu neden="Ofis dosyasına ulaşılamadı" onRetry={yeniden} />);
-    expect(screen.getByRole("alert").textContent).toContain("Ofis dosyasına ulaşılamadı");
+    render(<HataKutu neden="Büro kayıtlarına ulaşılamadı" onRetry={yeniden} />);
+    expect(screen.getByRole("alert").textContent).toContain("Büro kayıtlarına ulaşılamadı");
     const dugme = screen.getByRole("button", { name: "Yeniden dene" });
     expect(dugme.getAttribute("type")).toBe("button");
     fireEvent.click(dugme);

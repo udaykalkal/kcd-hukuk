@@ -18,7 +18,7 @@ export function BelgeSayfa({ id, okuma, simdi, giris }: { id: string; okuma: Ofi
       <div className="page belge-page">
         <div className="empty kartta">
           <h3>Taslak yok</h3>
-          <p>Bu taslak bu oturumda yok. Tabloya yazılmadı.</p>
+          <p>Bu taslak bu oturumda yok. Kayıtlara yazılmadı.</p>
           <a className="btn" href="#dosyalar">Dosyalara dön</a>
         </div>
       </div>

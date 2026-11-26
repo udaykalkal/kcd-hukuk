@@ -8,7 +8,7 @@ const ETIKET: Record<BekleyenEylem, string> = {
   yenidenDene: "Yeniden dene",
   vazgec: "Vazgeç",
   benimkiniYaz: "Benimkini yaz",
-  tablodakiniKoru: "Tablodakini koru",
+  tablodakiniKoru: "Kayıttakini koru",
 };
 
 /**
@@ -88,7 +88,7 @@ export function OturumSonuDialog() {
   return (
     <Pencere baslik="Oturum sonu" onKapat={() => { setIkinci(false); o.islem.oturumSonuIptal(); }} disKapatir={false}>
       <div className="pencere-form">
-        <p><strong>Tabloya yazılmamış {s.n} değişiklik var</strong></p>
+        <p><strong>Kayıtlara yazılmamış {s.n} değişiklik var</strong></p>
         <ul>
           {s.satirlar.map((x, i) => (
             <li key={`${x.id}-${i}`}>{x.kayitNo} · {x.alan} — {x.nedenMetni}</li>

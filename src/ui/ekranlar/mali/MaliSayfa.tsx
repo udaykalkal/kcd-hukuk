@@ -68,11 +68,11 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
         {sekme !== "Müvekkile göre" ? <MaliKilit /> : null}
         <span className="grow" />
         {bagli && (sekme === "Gelir" || sekme === "Masraf") ? <EslesmemisDugmesi tur={sekme === "Gelir" ? "tahsilat" : "masraf"} acik={durum.p} onAcik={esAc} ara={esAra} otomatik={otoIlk} donem={esDonem} /> : null}
-        <button type="button" className="btn" disabled={!bagli} title={bagli ? "" : "Önce ofis dosyasına bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
+        <button type="button" className="btn" disabled={!bagli} title={bagli ? "" : "Önce büro kayıtlarına bağlanın"} onClick={ac}><Ikon ad="plus" />{dugme}</button>
       </div>
 
       {!bagli ? (
-        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} şu an gösterilemiyor</h3><p>Önce ofis dosyasına bağlanın.</p></div>
+        <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>{sekme} şu an gösterilemiyor</h3><p>Önce büro kayıtlarına bağlanın.</p></div>
       ) : panoSekmesi && !veri.okundu ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Gelir tabloları okunamadı</h3><p>Bu tablolar size açık değil ya da okunamadı; tutarlar gösterilmez. Masraf sekmesi ayrıca okunur.</p></div>
       ) : sekme === "Özet" && veri.girdi ? (

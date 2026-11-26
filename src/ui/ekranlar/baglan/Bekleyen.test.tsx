@@ -141,7 +141,7 @@ describe("end-of-session dialog", () => {
       await t.oturum.cikisYap();
     });
     const d = await screen.findByRole("dialog", { name: "Oturum sonu" });
-    expect(d.textContent).toContain("Tabloya yazılmamış 1 değişiklik var");
+    expect(d.textContent).toContain("Kayıtlara yazılmamış 1 değişiklik var");
     fireEvent.click(screen.getByRole("button", { name: "Forma dön" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Oturum sonu" })).toBeNull());
     expect(t.oturum.al().profil).not.toBeNull();

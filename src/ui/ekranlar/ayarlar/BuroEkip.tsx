@@ -119,7 +119,7 @@ export function BuroEkip() {
   const yonetici = useYonetici();
   const kapat = () => setAcik(null);
   const bagli = g !== null && o.magaza?.baglantiDosyasi !== undefined;
-  if (!g || !bagli) return <div className="set-note">Önce ofis dosyasına bağlanın. Ekip ve büro profili bağlantı dosyasından okunur.</div>;
+  if (!g || !bagli) return <div className="set-note">Önce büro kayıtlarına bağlanın. Ekip ve büro profili büro ayarlarından okunur.</div>;
   return (
     <>
       <section className="set-group">

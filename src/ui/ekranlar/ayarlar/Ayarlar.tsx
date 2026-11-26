@@ -18,7 +18,6 @@ export function Ayarlar({
   claude = false,
   onTercih,
   onAnahtar,
-  tablolarOkundu = false,
   aracDepo,
 }: {
   tercih: Tercih;
@@ -26,7 +25,6 @@ export function Ayarlar({
   claude?: boolean;
   onTercih: (sonraki: Tercih) => void;
   onAnahtar: (varMi: boolean) => void;
-  tablolarOkundu?: boolean;
   aracDepo?: AracDepo;
 }) {
   const o = useOturum();
@@ -96,7 +94,7 @@ export function Ayarlar({
         <div className="set-body">
           <button type="button" className="set-geri" onClick={() => { setListede(true); location.hash = "#ayarlar"; }}><Ikon ad="chevL" />Ayarlar</button>
           <h2 className="page-title">{grup?.ad}</h2>
-          <GrupGovdesi grup={secili} tercih={tercih} anahtarVar={anahtarVar} claude={claude} tablolarOkundu={tablolarOkundu} onTercih={onTercih} onAnahtar={onAnahtar} />
+          <GrupGovdesi grup={secili} tercih={tercih} anahtarVar={anahtarVar} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
         </div>
       </div>
     </AracDepoBaglami.Provider>

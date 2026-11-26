@@ -86,7 +86,7 @@ describe("the list", () => {
 
   it("the text to copy has places and reasons and never a value", () => {
     const m = bekleyenMetni([oge(bekliyor())], SIMDI);
-    expect(m).toContain("1 değişiklik tabloya yazılamadı.");
+    expect(m).toContain("1 değişiklik kayıtlara yazılamadı.");
     expect(m).toContain("D-0001 · durum");
     expect(m).not.toContain("İstinaf");
   });
@@ -97,7 +97,7 @@ describe("the chip and the end-of-session summary", () => {
     const benim = oge(bekliyor(), { at: new Date(SIMDI - 30_000).toISOString() });
     const baska = oge(bekliyor(), { id: "k2", cihaz: "win2", kim: "SK" });
     const c = bekleyenCip([benim, baska], "mac1", SIMDI);
-    expect(c).toMatchObject({ metin: "1 değişiklik tabloya yazılamadı", ton: "uyari", bekleyen: 1, bant: false, digerCihazlar: [{ kim: "SK", n: 1 }] });
+    expect(c).toMatchObject({ metin: "1 değişiklik kayıtlara yazılamadı", ton: "uyari", bekleyen: 1, bant: false, digerCihazlar: [{ kim: "SK", n: 1 }] });
     expect(bekleyenCip([benim], "mac1", SIMDI + 3 * 60_000)?.bant).toBe(true);
     expect(bekleyenCip([baska], "mac1", SIMDI)).toBeNull();
     expect(bekleyenCip([], "mac1", SIMDI)).toBeNull();

@@ -6,7 +6,7 @@ import { BIRLESTIRME_PARCASI } from "../alan/muvekkil";
 import { birlestirmeBitti } from "../oturum/birlestirVeri";
 import type { KomutYaniti } from "../oturum/komutKos";
 import type { Oturum } from "../oturum/oturum";
-import { beklemeSuresi } from "../veri/butce";
+import { beklemeSuresi } from "../veri/bekleme";
 
 export { eslesmemisGeriAl as birlestirGeriAl } from "./eslesmemisKos";
 

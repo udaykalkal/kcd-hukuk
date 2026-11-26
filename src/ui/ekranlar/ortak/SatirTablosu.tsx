@@ -8,7 +8,7 @@ interface Satir {
   tutar: Record<string, number>;
   aciklama?: string;
   dosya?: string;
-  yer?: { sekme: string; satir: number; baglanti?: string };
+  yer?: { sekme: string; satir: number };
   not?: string;
 }
 

@@ -8,7 +8,7 @@ const TOAST_IKONU: Record<string, IkonAd> = { tamam: "onay", bekliyor: "hourglas
 
 /**
  * The one renderer of a command's answer (docs/MIMARI.md §3): written (with "Geri al"), refused, waiting, partly
- * written, or in conflict with a hand edit (with "Benimkini yaz" / "Tablodakini koru"). Nothing else on a screen
+ * written, or in conflict with a hand edit (with "Benimkini yaz" / "Kayıttakini koru"). Nothing else on a screen
  * shows an answer; a screen only calls `useKomut`.
  */
 /** How long a success notice stays before it closes itself; refusals, conflicts and waiting notices stay until closed. */

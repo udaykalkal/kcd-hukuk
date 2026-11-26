@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, sheetsAktarici, takvimAktarici } from "./aktarici";
+import { aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, klasorKimligi, modelAktarici, modelSecenekleri, takvimAktarici } from "./aktarici";
 import { sor } from "./claude";
 import { temizYap } from "../cekirdek/temiz";
 import type { Getir } from "./oauth";
@@ -27,21 +27,7 @@ describe("aktarıcı", () => {
     ).toBeNull();
   });
 
-  it("Sheets istekleri aktarıcıya gider, Google'a doğrudan gitmez", async () => {
-    const adresler: string[] = [];
-    const getir: Getir = async (url) => {
-      adresler.push(url);
-      return yanit(200, { values: [["x"]] });
-    };
-    const s = await sheetsAktarici(getir).oku("dosya1", "A1");
-    expect(s).toEqual({ ok: true, deger: [["x"]] });
-    expect(adresler).toEqual(["/aktarici/sheets/v4/spreadsheets/dosya1/values/A1"]);
-  });
 
-  it("aktarıcıda giriş yoksa giris_yok", async () => {
-    const s = await sheetsAktarici(async () => yanit(401, { kod: "giris_yok" })).oku("dosya1", "A1");
-    expect(s).toMatchObject({ ok: false, kod: "giris_yok" });
-  });
 });
 
 describe("model and keys through the relay", () => {

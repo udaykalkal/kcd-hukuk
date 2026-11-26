@@ -20,7 +20,7 @@ import { TopluIceAktar } from "./TopluIceAktar";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { VeriDisaAktarKarti } from "./VeriDisaAktar";
-import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
+import { VeriDurumu } from "./VeriKaynagi";
 import type { AyarSayfa, Tercih } from "./tercih";
 
 const TABLOLAR = ["Dosya listesi", "Müvekkil listesi", "Duruşma listesi", "Gelir tablosu", "Masraf listesi", "Uygulama kayıtları"];
@@ -29,7 +29,6 @@ interface Ortak {
   tercih: Tercih;
   anahtarVar: boolean;
   claude: boolean;
-  tablolarOkundu: boolean;
   onTercih: (t: Tercih) => void;
   onAnahtar: (varMi: boolean) => void;
 }
@@ -79,7 +78,7 @@ function TakvimDrive() {
  * everyone; the connection details, the read findings, the tables and the table layout are behind "Teknik ayrıntılar",
  * which only a yönetici sees. Until a connection file and a person are chosen, the chooser is the page.
  */
-function Veri({ tablolarOkundu }: Ortak) {
+function Veri() {
   const o = useOturum();
   // until a connection file and a person are chosen the full chooser is the page; afterwards one sentence and "Yeniden oku"
   if (!o.isaretci || !o.profil) return <BaglanPaneli />;
@@ -90,7 +89,6 @@ function Veri({ tablolarOkundu }: Ortak) {
         teknik={
           <>
             <BaglanPaneli />
-            <Kart baslik="Ofis tabloları" aciklama="Altı tablo KCD içindeki ofis tablolarında. AYH klasörüne yazılmaz." isik={tablolarOkundu ? "iyi" : "kotu"} durum={tablolarOkundu ? "Okundu" : "Bağlı değil"} />
             <DuzenPaneli />
           </>
         }
@@ -111,14 +109,12 @@ function Yonetim() {
         <MuvekkilBirlestirKarti />
         <GorevTemizleKarti />
         <VeritabaniAktarimPaneli />
-        <TabloKopyasiPaneli />
         <IctihatYonetimi />
         <OfisOnaylari />
         <TopluIceAktar />
         <KararYonetimi />
         <Denetim />
       </ListeKarti>
-      <VeriKaynagiPaneli />
     </>
   );
 }
@@ -135,7 +131,7 @@ export function GrupGovdesi({ grup, ...o }: Ortak & { grup: AyarSayfa }) {
     case "takvim":
       return <TakvimDrive />;
     case "veri":
-      return <Veri {...o} />;
+      return <Veri />;
     case "yonetim":
       return <Yonetim />;
   }

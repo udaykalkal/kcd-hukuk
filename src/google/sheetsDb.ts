@@ -6,12 +6,9 @@ import type { Getir, GetirYanit } from "./oauth";
 import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
 
 /**
- * The second Sheets plug (docs/VERITABANI.md §8.6, stage 3a): the same seven calls, answered by the relay from the office
- * database where the tables are kept as they are. The program above it does not change.
- *
- * There is no per-minute request budget here (the database has none): the plug says so with `butcesiz`, and the
- * budget wrapper (`butceliPlug`) hands such a plug back untouched. A write that meets another writer is refused whole
- * by the relay and tried once more there; if it still meets one the answer is `yeniden_dene`.
+ * The program's data source (docs/VERITABANI.md §8.6, stage 3a): the table calls, answered by the relay from the office
+ * database where the tables are kept as they are. A write that meets another writer is refused whole by the relay and
+ * tried once more there; if it still meets one the answer is `yeniden_dene`.
  */
 const DB_TABLO = "/aktarici/db/tablo";
 
@@ -37,20 +34,11 @@ export interface OfisAnlik {
   /** Asked workbooks that are not in the database (not copied in yet). */
   yok: string[];
 }
-export interface KopyaSonucu {
-  ad: string;
-  tablolar: { ad: string; sekmeId: number; satirSayisi: number; sutunSayisi: number; doluSatir: number; ozet: string }[];
-}
-
 export interface SheetsDb extends SheetsPlug {
-  /** The request budget is not applied to this plug. */
-  readonly butcesiz: true;
   /** The start-up read: every tab of the workbooks in one answer; the last answer is kept while nothing changed. */
   ofis(dosyalar: readonly string[]): Promise<Sonuc<OfisAnlik>>;
   /** Takes `adet` new record numbers of a series; the answer is the highest one taken, or null when none could be taken. */
   numaraAyir(dosya: string, onek: string, etiket: string, adet: number, en: number): Promise<number | null>;
-  /** Copies one workbook from Google Sheets into the database (yönetici only). */
-  kopyala(dosya: string): Promise<Sonuc<KopyaSonucu>>;
 }
 
 /** The relay's words for what went wrong, as the program's own error codes. */
@@ -217,8 +205,6 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
   }
 
   const plug: SheetsDb = {
-    butcesiz: true,
-
     async oku(dosya, aralik) {
       const s = await okuIc(dosya, [aralik]);
       return s.ok ? tamam(s.deger[0] ?? []) : s;
@@ -261,12 +247,6 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
       return tamam(yeni);
     },
 
-    async kopyala(dosya) {
-      const s = await cagir("kopyala", "post", { ortam, dosya });
-      bosalt(dosya);
-      if (!s.ok) return s;
-      return Array.isArray(s.deger.tablolar) ? tamam({ ad: String(s.deger.ad ?? ""), tablolar: s.deger.tablolar as KopyaSonucu["tablolar"] }) : red("baglanti_yok");
-    },
 
     async onYukle(dosyalar) {
       const s = await plug.ofis(dosyalar);
@@ -276,6 +256,3 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
   };
   return plug;
 }
-
-/** Is this plug one that has no request budget? */
-export const butcesizMi = (plug: SheetsPlug): boolean => (plug as { butcesiz?: unknown }).butcesiz === true;

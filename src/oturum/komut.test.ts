@@ -146,7 +146,7 @@ describe("a conflict is the person's decision", () => {
     expect(hucre(t.f, 2, DURUM_SUTUN)).toBe("Yargıtay");
   });
 
-  it("Tablodakini koru drops the item and leaves the sheet alone", async () => {
+  it("Kayıttakini koru drops the item and leaves the sheet alone", async () => {
     const { t } = await celisen();
     expect(await t.o.tablodakiniKoru("k1")).toBeNull();
     expect(t.o.al().bekleyen).toEqual([]);
@@ -161,24 +161,6 @@ describe("a conflict is the person's decision", () => {
     expect(await t.o.tablodakiniKoru("k1")).toEqual({ kod: "cakisma_degil" });
     expect(await t.o.benimkiniYaz("yok")).toEqual({ kod: "kayit_yok" });
     expect(await t.o.tablodakiniKoru("yok")).toEqual({ kod: "kayit_yok" });
-  });
-});
-
-describe("the request share", () => {
-  it("with many active devices a write is held back by the budget, with the wait counted down", async () => {
-    const t = await kur();
-    for (let i = 0; i < 47; i++) await t.depo.yaz(`cihazlar/d${i}`, { kim: "X", sayac: 1, saat: "x" });
-    await t.o.nabiz(); // 48 devices: a share of one request a minute
-    const y = await t.o.komutCalistir(plan());
-    expect(y).toMatchObject({ durum: "bekliyor", kod: "kota" });
-    expect(hucre(t.f, 2, DURUM_SUTUN)).toBe("Derdest");
-    expect(t.o.al().bekleyen[0]?.sonraki).not.toBeNull();
-  });
-
-  it("one device alone has the whole share", async () => {
-    const t = await kur();
-    await t.o.nabiz();
-    expect((await t.o.komutCalistir(plan())).durum).toBe("yazildi");
   });
 });
 
@@ -281,14 +263,5 @@ describe("the database fails", () => {
     await t.o.komutCalistir(plan());
     expect(t.o.al().bekleyen).toHaveLength(1);
     expect(t.o.al().bekleyenKalici).toBe(false);
-  });
-});
-
-describe("device presence", () => {
-  it("writes this device's heartbeat with a rising number", async () => {
-    const t = await kur();
-    await t.o.nabiz();
-    await t.o.nabiz();
-    expect(await t.depo.oku("cihazlar/mac1")).toMatchObject({ ok: true, deger: { sayac: 2 } });
   });
 });

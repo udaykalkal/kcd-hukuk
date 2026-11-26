@@ -27,7 +27,7 @@ async function tazele(b: KosuBaglami, roller: readonly string[]): Promise<HataKo
   const sheets = await b.sheets();
   const bag = m?.baglanti;
   if (!m || !bag || !sheets) return null; // the command itself answers a missing connection
-  const okuma = b.butceli(sheets as SheetsPlug);
+  const okuma = b.onbellekli(sheets as SheetsPlug);
   const dosyalar = { ...m.dosyalar };
   let yeni: Magaza = m;
   for (const rol of roller) {

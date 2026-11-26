@@ -27,7 +27,7 @@ async function ac(ek: { yonetici?: boolean; tercih?: Partial<Tercih> } = {}) {
   const tercih: Tercih = { ...VARSAYILAN, ...(ek.tercih ?? {}) };
   render(
     <OturumSaglayici oturum={k.o}>
-      <Ayarlar tercih={tercih} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} tablolarOkundu />
+      <Ayarlar tercih={tercih} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
     </OturumSaglayici>,
   );
   return k;
@@ -108,14 +108,14 @@ describe("Ayarlar: the groups", () => {
   it("Büro ve ekip: the page of the team", async () => {
     await ac();
     git(/Büro ve ekip/);
-    expect(await screen.findByText(/Büro profili|Önce ofis dosyasına bağlanın/)).toBeTruthy();
+    expect(await screen.findByText(/Büro profili|Önce büro kayıtlarına bağlanın/)).toBeTruthy();
   });
 
   it("Veri: one plain sentence and Yeniden oku first; the technical cards sit behind a closed Teknik ayrıntılar for the yönetici", async () => {
     await ac();
     git(/Bağlantı ve durum/);
-    const durum = screen.getByRole("region", { name: "Tabloların durumu" });
-    expect(within(durum).getByRole("status").textContent).toMatch(/^Tablolar (az önce |\d+ \S+ önce )?okundu · (her şey yerinde|\d+ kayıtta düzeltme önerisi( · gözden geçir)?)$/);
+    const durum = screen.getByRole("region", { name: "Kayıtların durumu" });
+    expect(within(durum).getByRole("status").textContent).toMatch(/^Kayıtlar (az önce |\d+ \S+ önce )?okundu · (her şey yerinde|\d+ kayıtta düzeltme önerisi( · gözden geçir)?)$/);
     expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
     expect(screen.queryByText(/Program henüz bir hücre yazmaz/)).toBeNull();
     expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
@@ -124,7 +124,7 @@ describe("Ayarlar: the groups", () => {
     expect(ayr.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(ayr);
     expect(screen.getByRole("region", { name: "Kuru bağlantı raporu" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Ofis tabloları" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Ofis tabloları" })).toBeNull();
     expect(screen.getByRole("region", { name: "Tablo düzeni" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Yazım düzeltme" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Denetim kaydı" })).toBeNull();
@@ -133,7 +133,7 @@ describe("Ayarlar: the groups", () => {
   it("Veri: a person who is not a yönetici sees the sentence and Yeniden oku but no Teknik ayrıntılar", async () => {
     await ac({ yonetici: false });
     git(/Bağlantı ve durum/);
-    expect(screen.getByRole("region", { name: "Tabloların durumu" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Kayıtların durumu" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Teknik ayrıntılar" })).toBeNull());
     expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
@@ -248,7 +248,7 @@ describe("Ayarlar: Görünüm", () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true, dava: kirli });
     render(
       <OturumSaglayici oturum={k.o}>
-        <Ayarlar tercih={{ ...VARSAYILAN, palet: "lagun" }} anahtarVar={false} onTercih={(t) => secilen.push(t)} onAnahtar={() => undefined} tablolarOkundu />
+        <Ayarlar tercih={{ ...VARSAYILAN, palet: "lagun" }} anahtarVar={false} onTercih={(t) => secilen.push(t)} onAnahtar={() => undefined} />
       </OturumSaglayici>,
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });

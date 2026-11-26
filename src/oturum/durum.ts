@@ -133,8 +133,8 @@ export const SORUN_METNI: Record<string, string> = {
   deger_okunamadi: "Okunamayan değer (tarih, tutar, seçim)",
   ayrinti_bozuk: "AYRINTI hücresi JSON nesnesi değil",
   ayrinti_no_uyusmuyor: "AYRINTI'daki numara satırın numarasından farklı",
-  yinelenen_kayit: "Bağlantı dosyasında yinelenen kayıt",
-  sekme_no: "Bağlantı dosyasında sekme numarası okunamadı",
+  yinelenen_kayit: "Büro ayarlarında yinelenen kayıt",
+  sekme_no: "Büro ayarlarında sekme numarası okunamadı",
   rol_taninmiyor_sekme: "SEKMELER'de tanınmayan dosya rolü",
   numara_gecersiz: "NUMARALAR'da geçersiz tavan",
   kisa_ad_yok: "EKİP'te kısa adı olmayan satır",
@@ -146,8 +146,8 @@ export const SORUN_METNI: Record<string, string> = {
 
 /** The report as plain text, to read out or send: kinds, counts and tab names only. */
 export function raporMetni(r: Rapor): string {
-  if (!r.bagli) return "Tablolara bağlı değil.";
-  const s: string[] = [`Tablolara bağlı: ${r.toplam.dosya} dosya, ${r.toplam.tablo} tablo, ${r.toplam.satir} satır, ${r.toplam.sorun} bulgu.`];
+  if (!r.bagli) return "Kayıtlara bağlı değil.";
+  const s: string[] = [`Kayıtlara bağlı: ${r.toplam.dosya} dosya, ${r.toplam.tablo} tablo, ${r.toplam.satir} satır, ${r.toplam.sorun} bulgu.`];
   for (const d of r.dosyalar) s.push(`- ${d.rol}: ${d.durum === "okundu" ? `${d.satir} satır, ${d.sorun} bulgu` : d.durum === "dil_yanlis" ? "dil/saat dilimi yanlış, okunmadı" : `okunamadı (${d.hata ?? "?"})`}`);
   if (r.sorunTurleri.length) {
     s.push("Bulgular:");

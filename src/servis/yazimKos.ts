@@ -2,7 +2,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import type { Duzeltme, YazimTuru } from "../alan/yazim";
 import type { KomutYaniti } from "../oturum/komutKos";
 import type { YazimDuzeltGirdi } from "../oturum/yazimKomut";
-import { beklemeSuresi } from "../veri/butce";
+import { beklemeSuresi } from "../veri/bekleme";
 
 /** What the run needs from the session. */
 export interface YazimKosuOturumu {

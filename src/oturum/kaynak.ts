@@ -6,8 +6,8 @@ import type { OturumKaynagi } from "./oturum";
  */
 export async function sayfaKaynagi(): Promise<OturumKaynagi> {
   if (import.meta.env.MODE === "sahte") {
-    const { sahteKaynak } = await import("./sahteKaynak");
-    return sahteKaynak(location.search);
+    const { sahteKaynakHazir } = await import("./sahteKaynak");
+    return sahteKaynakHazir(location.search);
   }
   const { uretimKaynagi } = await import("./uretim");
   return uretimKaynagi();

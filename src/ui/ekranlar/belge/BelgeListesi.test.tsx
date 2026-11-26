@@ -47,7 +47,7 @@ const menu = async (dosyaAdi: string, madde: string) => {
 describe("Belgeler", () => {
   it("not connected: says so, nothing is invented", () => {
     ac(sahteOturum());
-    expect(screen.getByText(/Önce ofis dosyasına bağlanın/)).toBeTruthy();
+    expect(screen.getByText(/Önce büro kayıtlarına bağlanın/)).toBeTruthy();
   });
 
   it("an empty connected list says what to do", async () => {

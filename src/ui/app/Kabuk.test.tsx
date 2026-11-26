@@ -45,8 +45,8 @@ describe("shell reads only through the session", () => {
       await o.baglan();
     });
     // all is fine: no chip in the top bar, only the quiet dot by the profile with the hour in its tooltip (U16)
-    expect(await screen.findByRole("img", { name: /^Tablolar okundu · \d\d:\d\d$/ })).toBeTruthy();
-    expect(screen.queryByText("Tablolar okundu")).toBeNull();
+    expect(await screen.findByRole("img", { name: /^Kayıtlar okundu · \d\d:\d\d$/ })).toBeTruthy();
+    expect(screen.queryByText("Kayıtlar okundu")).toBeNull();
     expect(screen.queryByText("Bağlı değil")).toBeNull();
     // the row no longer shows the kayıt no; its link carries it
     expect(document.querySelector('a[href="#dosyalar?k=D-0001"]')).toBeTruthy();
@@ -63,10 +63,8 @@ describe("shell reads only through the session", () => {
     location.hash = "#ayarlar";
     localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "baglanti", saglayici: "claude", giris: "agentsiz", kisi: "" }));
     ac(o);
-    expect(await screen.findByText("Bağlantı dosyasını seçin")).toBeTruthy();
-    const kutu = screen.getByLabelText("Bağlantı dosyası bağlantısı");
-    expect(within(kutu.closest("section") as HTMLElement).getByRole("button", { name: "Seç" })).toBeTruthy();
-    fireEvent.change(kutu, { target: { value: "" } });
+    const kart = await screen.findByRole("region", { name: "Büro kayıtları" });
+    expect(within(kart).queryByRole("textbox")).toBeNull();
   });
 });
 

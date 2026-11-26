@@ -44,10 +44,8 @@ async function main() {
     await sayfa.getByRole("button", { name: "Büroyu aç" }).click();
     await sayfa.goto(`${adres}?sahte=vitrin,buyuk#ayarlar`);
     await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
-    await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-    await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-    await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-    await sayfa.getByText("Tablolara bağlı.").waitFor();
+    await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+    await sayfa.getByText("Kayıtlara bağlı.").waitFor();
     await sayfa.getByLabel("E-posta").fill("ayse@example.test");
     await sayfa.getByLabel("Şifre").fill("gizli1");
     await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
@@ -55,7 +53,7 @@ async function main() {
 
     // Dosyalar with 400+ rows: from the hash change to the first row of the list on screen
     await sayfa.evaluate(() => { location.hash = "#bugun"; });
-    await sayfa.getByText("İyi günler").waitFor();
+    await sayfa.getByText(/Günaydın|İyi (günler|akşamlar|geceler)/).first().waitFor();
     const t0 = Date.now();
     await sayfa.evaluate(() => { location.hash = "#dosyalar"; });
     await sayfa.locator("li.ls").first().waitFor();
@@ -101,7 +99,7 @@ async function main() {
 
     for (const [ad, hash, yazi] of [["Müvekkiller", "#muvekkiller", "Müvekkiller"], ["Mali", "#mali", "Mali"]]) {
       await sayfa.evaluate(() => { location.hash = "#bugun"; });
-      await sayfa.getByText("İyi günler").waitFor();
+      await sayfa.getByText(/Günaydın|İyi (günler|akşamlar|geceler)/).first().waitFor();
       const t = Date.now();
       await sayfa.evaluate((h) => { location.hash = h; }, hash);
       await sayfa.getByRole("heading", { name: yazi }).first().waitFor();

@@ -1,4 +1,4 @@
-import { beklemeSuresi } from "../veri/butce";
+import { beklemeSuresi } from "../veri/bekleme";
 import type { HataKodu } from "../cekirdek/hata";
 import { hataMetni } from "../cekirdek/hata";
 import { kayitAnahtari } from "../cekirdek/kayit";
@@ -131,7 +131,7 @@ export function bekleyenListesi(liste: readonly BekleyenOge[], kim: string, ciha
 
 /** The copy for support or a message: where and why, never a value (a value may be a name or an amount). */
 export function bekleyenMetni(liste: readonly BekleyenOge[], simdi: number): string {
-  const s: string[] = [`${liste.length} değişiklik tabloya yazılamadı.`];
+  const s: string[] = [`${liste.length} değişiklik kayıtlara yazılamadı.`];
   for (const o of liste) {
     const yerler = o.plan.adimlar.flatMap((a) => (a.tur === "yaz" ? a.hucreler.map((h) => `${a.ref.kayitNo} · ${h.alan}`) : a.tur === "ekle" ? [`${a.kayitNo} · yeni kayıt`] : a.tur === "sil" ? [`${a.ref.kayitNo} · silme`] : []));
     s.push(`- ${o.plan.ad}: ${yerler.join(", ")} — ${nedenMetni(o, simdi)}`);
@@ -146,7 +146,7 @@ export interface OturumSonuOzeti {
   formlar: { ad: string }[];
 }
 
-/** For "Tabloya yazılmamış N değişiklik var": this person's items on this device, and the forms still open. */
+/** For "Kayıtlara yazılmamış N değişiklik var": this person's items on this device, and the forms still open. */
 export function oturumSonuOzeti(liste: readonly BekleyenOge[], kirliFormlar: readonly string[], kim: string, cihaz: string, simdi: number): OturumSonuOzeti {
   const benim = liste.filter((o) => o.kim === kim && o.cihaz === cihaz);
   return { n: benim.length + kirliFormlar.length, satirlar: bekleyenListesi(benim, kim, cihaz, simdi), formlar: kirliFormlar.map((ad) => ({ ad })) };
@@ -169,7 +169,7 @@ export function bekleyenCip(liste: readonly BekleyenOge[], cihaz: string, simdi:
   for (const o of liste) if (o.cihaz !== cihaz) digerleri.set(o.kim, (digerleri.get(o.kim) ?? 0) + 1);
   const enEski = Math.min(...benim.map((o) => Date.parse(o.at) || simdi));
   return {
-    metin: `${benim.length} değişiklik tabloya yazılamadı`,
+    metin: `${benim.length} değişiklik kayıtlara yazılamadı`,
     ton: "uyari",
     bekleyen: benim.length,
     bant: simdi - enEski > 120_000,

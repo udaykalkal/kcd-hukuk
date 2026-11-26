@@ -2,7 +2,7 @@ import type { HataKodu } from "../cekirdek/hata";
 import type { Yanit } from "../cekirdek/yanit";
 import type { Oturum } from "../oturum/oturum";
 import type { KomutYaniti } from "../oturum/komutKos";
-import { beklemeSuresi } from "../veri/butce";
+import { beklemeSuresi } from "../veri/bekleme";
 import { PARCA, eslesmemisGeriAl } from "./eslesmemisKos";
 
 export interface GorevTemizleOturumu {

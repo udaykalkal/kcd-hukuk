@@ -684,10 +684,10 @@ export function BelgePencere({
           </div>
         </div>
         <div className="dw-acts bw-acts">
-          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce ofis dosyasına bağlanın"} onClick={() => setPencere("drive")}>
+          <button type="button" className="btn primary" disabled={!baglandi || kaydediyor} title={baglandi ? "" : "Önce büro kayıtlarına bağlanın"} onClick={() => setPencere("drive")}>
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
-          {baglandi ? null : <NedenSatiri neden="Önce ofis dosyasına bağlanın." />}
+          {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
           {mode === "page" && agentAyar ? <span className="bw-yandugme"><YanDugme kontrol={yan} /></span> : null}
           <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler">
             {(kapat) => (

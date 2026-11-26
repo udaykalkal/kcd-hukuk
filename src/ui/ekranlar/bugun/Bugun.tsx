@@ -110,7 +110,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   if (!veri) {
     return (
       <div className="page bugun">
-        <div className="page-h"><div className="grow"><h2>{selam(simdi)}</h2><p>Ofis dosyasına bağlanın ve kim olduğunuzu seçin.</p></div></div>
+        <div className="page-h"><div className="grow"><h2>{selam(simdi)}</h2><p>Büro kayıtlarına bağlanın ve kim olduğunuzu seçin.</p></div></div>
         <RakamKarti etiket="Özet">
           {["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"].map((ad) => (
             <RakamKutusu key={ad} ad={ad} deger="—" />

@@ -4,7 +4,8 @@ import { takvimSahte } from "../google/takvim.sahte";
 import type { SheetsPlug } from "../google/sheets";
 import type { OturumKaynagi } from "./oturum";
 import { cihazIdAl } from "./uretim";
-import { SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
+import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
+import { isaretciOku, isaretciSec } from "./isaretci";
 import { sahteModel } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 
@@ -77,4 +78,12 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }) } : {}),
   };
+}
+
+/** As behind the relay: the office is already named when the page opens, so nobody types where the records are. */
+export async function sahteKaynakHazir(arama: string): Promise<OturumKaynagi> {
+  const k = sahteKaynak(arama);
+  const eski = await isaretciOku(k.depo);
+  if (eski.ok && !eski.deger) await isaretciSec(k.depo, SAHTE_BAGLANTI_DOSYASI, k.uuid, k.simdi());
+  return k;
 }

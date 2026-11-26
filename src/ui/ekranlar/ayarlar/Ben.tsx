@@ -60,7 +60,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
       <Kart
         baslik="Profil"
         aciklama="Bu bilgisayarda kimin çalıştığı ve hangi hesapla girildiği. Taslaklarınız bu cihazda sizin için saklanır."
-        durum={cikisNotu ? cikisNotu : oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri › Tablolara bağlan). ${hesap}`}
+        durum={cikisNotu ? cikisNotu : oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri bölümünden bağlanın). ${hesap}`}
         dugmeler={
           <>
             {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}

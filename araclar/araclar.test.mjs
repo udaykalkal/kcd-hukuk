@@ -79,6 +79,11 @@ describe("boyut", () => {
     expect(sayfaDenetle("const a = sahteKaynak(x)").hatalar.join(" ")).toMatch(/sahte/);
   });
 
+  it("refuses anything of the old sheets service in the page: the program reads only its database", () => {
+    for (const kotu of ["https://sheets.googleapis.com/v4/spreadsheets", "/values:batchGet?x", "auth/spreadsheets", "Google Sheets bağlı", "Sheets"]) expect(sayfaDenetle(`const a = "${kotu}"`).hatalar.join(" "), kotu).toMatch(/eski tablo servisi/);
+    expect(sayfaDenetle('const m = "application/vnd.google-apps.spreadsheet"; document.styleSheets').hatalar).toEqual([]);
+  });
+
   it("refuses the dev sheet cache and a direct gazette fetch (links to official sites are allowed)", () => {
     expect(sayfaDenetle('fetch("/okuma.json")').hatalar.join(" ")).toMatch(/okuma/);
     // official-site addresses are allowed as link text (Hukuki gündem links) but never fetched by the page itself
@@ -96,7 +101,7 @@ describe("boyut", () => {
       expect(hata('const u="//cdn.example.com/lib.js"')).toMatch(/cdn\.example\.com/);
     });
     it("allows the hosts the page really uses", () => {
-      const iyi = ['"https://drive.google.com/drive/folders/"', '"https://docs.google.com/spreadsheets/d/"', '"https://sheets.googleapis.com/v4/"', '"https://www.googleapis.com/drive/v3/"', '"https://www.resmigazete.gov.tr/"', '"http://www.w3.org/2000/svg"', '"http://schemas.openxmlformats.org/x"', '"https://accounts.google.com/"', '"https://react.dev/errors/1"'];
+      const iyi = ['"https://drive.google.com/drive/folders/"', '"https://www.googleapis.com/drive/v3/"', '"https://www.resmigazete.gov.tr/"', '"http://www.w3.org/2000/svg"', '"http://schemas.openxmlformats.org/x"', '"https://accounts.google.com/"', '"https://react.dev/errors/1"'];
       for (const k of iyi) expect(hata(`const a=${k};`)).toBe("");
     });
     it("does not mistake regular expressions and own-origin paths for addresses", () => {

@@ -23,6 +23,9 @@ const AG_CAGRISI = /\b(?:sendBeacon|WebSocket|EventSource|XMLHttpRequest|importS
 const GMAIL = /gmail\.(?:compose|send|googleapis)|\/messages\/send|drafts\/send|messages\.send/g;
 const SILME = [/emptyTrash/, /trashed\s*[:=]\s*(?:!0|true)\b/, /files\/[^"'`\s]*\?[^"'`\s]*delete/i, /\/trash\b/];
 
+// The shipped program reads only its database: nothing that talks to Google Sheets, and not the word on screen.
+const TABLO_SERVISI = /spreadsheets|values:batchGet|\bSheets\b/g;
+
 /** Every host named by an absolute address in the script. Protocol-relative addresses count only right after a quote. */
 function sunucular(sayfa) {
   const bulunan = new Set();
@@ -62,6 +65,8 @@ export function sayfaDenetle(sayfa) {
   if (silme.length) hatalar.push(`Drive silme ya da çöp çağrısı: ${[...new Set(silme)].join(", ")}`);
   const yasak = sayfa.match(YASAK_KELIME);
   if (yasak) hatalar.push(`yayın sayfasında yasak ifade (test sürümüne ait): ${[...new Set(yasak)].join(", ")}`);
+  const tablo = sayfa.match(TABLO_SERVISI);
+  if (tablo) hatalar.push(`eski tablo servisi yayın sayfasında: ${[...new Set(tablo)].join(", ")}`);
   return { bayt, hatalar };
 }
 

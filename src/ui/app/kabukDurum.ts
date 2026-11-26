@@ -30,7 +30,7 @@ export function ustCipler(g: UstCipGirdisi): UstCip[] {
     cikti.push({ metin: sorunlu ? cip.metin : `${cip.bekleyen} değişiklik yazılmayı bekliyor`, uyari: true, ikon: "cloudOff" });
   }
   if (g.asama === "okunuyor") cikti.push({ metin: `Okunuyor · ${g.ilerleme?.okunan ?? 0} / ${g.ilerleme?.toplam || "—"}`, uyari: false, ikon: "cloudOff" });
-  else if (!g.okundu) cikti.push({ metin: g.asama === "ulasilamadi" ? "Ofis dosyasına ulaşılamadı" : "Bağlı değil", uyari: true, ikon: "cloudOff" });
+  else if (!g.okundu) cikti.push({ metin: g.asama === "ulasilamadi" ? "Büro kayıtlarına ulaşılamadı" : "Bağlı değil", uyari: true, ikon: "cloudOff" });
   return cikti;
 }
 
@@ -68,5 +68,5 @@ export function profilGorunumu(g: {
 
 /** The tooltip of the quiet dot. */
 export function okunduMetni(an: Date): string {
-  return `Tablolar okundu · ${an.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
+  return `Kayıtlar okundu · ${an.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
 }

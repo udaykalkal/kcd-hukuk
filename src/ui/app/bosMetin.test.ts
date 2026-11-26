@@ -11,7 +11,7 @@ describe("yinelenen diğer listeler", () => {
       expect(d).toMatchObject({ durum: "salt_okunur", neden: "yinelenen", baslik: "KCD NO" });
       expect(bosMetin(d, "Takvim bağlı değil")).toBe("Bu liste yalnız görüntülenebilir; yönetici dosyanın düzenini düzeltince açılır.");
       expect(bosMetin(d, "Bugün duruşma yok")).not.toBe("Bugün duruşma yok");
-      expect(bosMetin(d, "Önce ofis dosyasına bağlanın")).not.toBe("Önce ofis dosyasına bağlanın");
+      expect(bosMetin(d, "Önce büro kayıtlarına bağlanın")).not.toBe("Önce büro kayıtlarına bağlanın");
     }
     expect(bosMetin({ durum: "okunmadi" }, "Takvim bağlı değil")).toBe("Takvim bağlı değil");
   });

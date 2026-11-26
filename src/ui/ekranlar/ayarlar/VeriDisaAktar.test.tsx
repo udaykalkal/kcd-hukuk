@@ -53,7 +53,7 @@ describe("Verileri dışa aktar", () => {
     const t = await hazir(false);
     render(
       <OturumSaglayici oturum={t.oturum}>
-        <GrupGovdesi grup="veri" tercih={VARSAYILAN} anahtarVar={false} claude={false} tablolarOkundu onTercih={() => undefined} onAnahtar={() => undefined} />
+        <GrupGovdesi grup="veri" tercih={VARSAYILAN} anahtarVar={false} claude={false} onTercih={() => undefined} onAnahtar={() => undefined} />
       </OturumSaglayici>,
     );
     const k = await screen.findByRole("region", { name: "Verileri dışa aktar" });

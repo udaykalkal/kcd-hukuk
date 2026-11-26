@@ -24,32 +24,26 @@ async function ac(o: Oturum) {
 }
 
 describe("connect panel", () => {
-  it("asks for the connection file on a new device", async () => {
+  it("with no office named: says the records cannot be reached; nothing to type, nothing to press", async () => {
     const { o } = kur();
     await ac(o);
-    expect(screen.getByText("Bağlantı dosyasını seçin")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Tablolara bağlan" })).toBeNull();
-  });
-
-  it("refuses text that is not a file link and says so", async () => {
-    const { o } = kur();
-    await ac(o);
-    fireEvent.change(screen.getByLabelText("Bağlantı dosyası bağlantısı"), { target: { value: "merhaba" } });
-    fireEvent.click(screen.getByRole("button", { name: "Seç" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("geçersiz dosya kimliği");
+    const kart = screen.getByRole("region", { name: "Büro kayıtları" });
+    expect(kart.textContent).toContain("Bu adreste büronun kayıtlarına ulaşılamıyor");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("connects on the button only, ticks, lists each file, then asks who is at the keyboard", async () => {
     const { o, f } = kur();
+    await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await ac(o);
-    fireEvent.change(screen.getByLabelText("Bağlantı dosyası bağlantısı"), { target: { value: `https://docs.google.com/spreadsheets/d/${SAHTE_BAGLANTI_DOSYASI}/edit` } });
-    fireEvent.click(screen.getByRole("button", { name: "Seç" }));
-    const dugme = await screen.findByRole("button", { name: "Tablolara bağlan" });
+    const dugme = await screen.findByRole("button", { name: "Bağlan" });
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(f.cagriSayisi()).toBe(0);
     await act(async () => {
       fireEvent.click(dugme);
     });
-    await screen.findByText("Tablolara bağlı.");
+    await screen.findByText("Kayıtlara bağlı.");
     expect(screen.getByText("Müvekkiller")).toBeTruthy();
     expect(screen.getByText(/1 satır · 2 tablo/)).toBeTruthy();
     expect(screen.getByRole("form", { name: "Kim çalışıyor" })).toBeTruthy();
@@ -79,7 +73,7 @@ describe("connect panel", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t: string) => void (yazilan = t) }, configurable: true });
     fireEvent.click(screen.getByRole("button", { name: "Raporu kopyala" }));
     await screen.findByText(/Kopyalandı/);
-    expect(yazilan).toContain("Tablolara bağlı: 6 dosya");
+    expect(yazilan).toContain("Kayıtlara bağlı: 6 dosya");
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => Promise.reject(new Error("izin yok")) }, configurable: true });
     fireEvent.click(screen.getByRole("button", { name: "Raporu kopyala" }));
     expect((await screen.findByRole("alert")).textContent).toContain("Kopyalanamadı");
@@ -106,10 +100,10 @@ describe("connect panel", () => {
     await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await ac(o);
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Tablolara bağlan" }));
+      fireEvent.click(screen.getByRole("button", { name: "Bağlan" }));
     });
     expect((await screen.findByRole("alert")).textContent).toContain("Google girişi yapılmadı");
-    expect(screen.queryByText("Tablolara bağlı.")).toBeNull();
+    expect(screen.queryByText("Kayıtlara bağlı.")).toBeNull();
   });
 
   it("shows a failed file with its own retry while the others read", async () => {

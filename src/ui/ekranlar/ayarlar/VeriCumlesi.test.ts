@@ -10,11 +10,11 @@ describe("Ayarlar › Veri: the status sentence", () => {
   });
 
   it("is one sentence built from the data", () => {
-    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 0, gecen: 120_000 })).toBe("Tablolar 2 dakika önce okundu · her şey yerinde");
-    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 0, gecen: null })).toBe("Tablolar okundu · her şey yerinde");
-    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 3, gecen: 5_000 })).toBe("Tablolar az önce okundu · 3 kayıtta düzeltme önerisi");
-    expect(veriCumlesi({ asama: "okunuyor", bagli: true, sorun: 0, gecen: null })).toBe("Tablolar okunuyor…");
-    expect(veriCumlesi({ asama: "ulasilamadi", bagli: false, sorun: 0, gecen: null })).toBe("Tablolara ulaşılamıyor · yeniden dene");
-    expect(veriCumlesi({ asama: "yok", bagli: false, sorun: 0, gecen: null })).toBe("Tablolara bağlı değil");
+    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 0, gecen: 120_000 })).toBe("Kayıtlar 2 dakika önce okundu · her şey yerinde");
+    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 0, gecen: null })).toBe("Kayıtlar okundu · her şey yerinde");
+    expect(veriCumlesi({ asama: "hazir", bagli: true, sorun: 3, gecen: 5_000 })).toBe("Kayıtlar az önce okundu · 3 kayıtta düzeltme önerisi");
+    expect(veriCumlesi({ asama: "okunuyor", bagli: true, sorun: 0, gecen: null })).toBe("Kayıtlar okunuyor…");
+    expect(veriCumlesi({ asama: "ulasilamadi", bagli: false, sorun: 0, gecen: null })).toBe("Kayıtlara ulaşılamıyor · yeniden dene");
+    expect(veriCumlesi({ asama: "yok", bagli: false, sorun: 0, gecen: null })).toBe("Kayıtlara bağlı değil");
   });
 });

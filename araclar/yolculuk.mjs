@@ -84,10 +84,8 @@ async function ayarlarBaglanti(sayfa) {
 async function baglanVeKisi(sayfa) {
   await kapiyiGec(sayfa);
   await ayarlarBaglanti(sayfa);
-  await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-  await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-  await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-  await sayfa.getByText("Tablolara bağlı.").waitFor();
+  await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+  await sayfa.getByText("Kayıtlara bağlı.").waitFor();
   await sayfa.getByLabel("E-posta").fill("ayse@example.test");
   await sayfa.getByLabel("Şifre").fill("gizli1");
   await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
@@ -140,13 +138,10 @@ const YOLCULUKLAR = [
       await sayfa.goto(`${adres}#dosyalar`);
       bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "bağlanmadan satır görünmemeli");
       bekle((await sayfa.getByText("Bağlı değil").count()) > 0, "çip 'Bağlı değil' demeli");
-      // choose the connection file by pasting its link, then connect
+      // the office is already named: only connect
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("https://docs.google.com/spreadsheets/d/baglantiDosyasiId000001/edit");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "dosya seçmek bağlamaz");
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+      await sayfa.getByText("Kayıtlara bağlı.").waitFor();
       bekle((await sayfa.getByText("Dosya listesi").count()) > 0, "dosya listesi satırı");
       const rapor = sayfa.getByRole("region", { name: "Kuru bağlantı raporu" });
       await rapor.waitFor();
@@ -168,25 +163,23 @@ const YOLCULUKLAR = [
     },
   },
   {
-    ad: "yenileme: işaretçi ve kişi hatırlanır, tablolar boşalır",
+    ad: "yenileme: büro ve kişi hatırlanır, kayıtlar boşalır",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
       await kapiyiGec(sayfa);
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
       await sayfa.getByLabel("E-posta").fill("ayse@example.test");
       await sayfa.getByLabel("Şifre").fill("gizli1");
       await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
       await sayfa.getByText("Çalışan:").waitFor();
       await sayfa.reload();
       await sayfa.getByRole("button", { name: /Bağlantı ve durum/ }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).waitFor();
-      bekle((await sayfa.getByText("Bağlantı dosyasını seçin").count()) === 0, "işaretçi hatırlanmalı");
-      bekle((await sayfa.getByLabel("Bağlantı dosyası bağlantısı").count()) === 0, "dosya yeniden sorulmamalı");
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).waitFor();
+      bekle((await sayfa.getByText("Bu adreste büronun kayıtlarına ulaşılamıyor").count()) === 0, "büro hatırlanmalı");
+      bekle((await sayfa.getByRole("textbox", { name: /dosya/i }).count()) === 0, "dosya sorulmamalı");
       await sayfa.goto(`${adres}#dosyalar`);
-      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "yenileme tabloları boşaltmalı, kendiliğinden bağlanmamalı");
+      bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "yenileme kayıtları boşaltmalı, kendiliğinden bağlanmamalı");
       const depo = await sayfa.evaluate(() => JSON.stringify(Object.entries(localStorage)));
       bekle(!depo.includes("gizli1"), "şifre cihazda saklanmamalı");
       await baglam.close();
@@ -199,10 +192,8 @@ const YOLCULUKLAR = [
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=ulasilamaz");
       await kapiyiGec(sayfa);
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Ofis dosyasına ulaşılamadı/).first().waitFor();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+      await sayfa.getByText(/Büro kayıtlarına ulaşılamadı/).first().waitFor();
       await sayfa.goto(`${adres}?sahte=ulasilamaz#dosyalar`);
       bekle((await sayfa.locator(`a[href="#dosyalar?k=D-0001"]`).count()) === 0, "satır görünmemeli");
       await baglam.close();
@@ -210,14 +201,12 @@ const YOLCULUKLAR = [
     },
   },
   {
-    ad: "Sheets'e kimse hizmet edemiyor: Google girişi yapılmadı",
+    ad: "kayıtlara kimse hizmet edemiyor: Google girişi yapılmadı",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=kaynakYok");
       await kapiyiGec(sayfa);
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
       await sayfa.getByText("Google girişi yapılmadı.").first().waitFor();
       await baglam.close();
       return sorunlar;
@@ -229,10 +218,8 @@ const YOLCULUKLAR = [
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=haric:gelir");
       await kapiyiGec(sayfa);
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+      await sayfa.getByText("Kayıtlara bağlı.").waitFor();
       const gelir = sayfa.locator("li", { hasText: "Gelir" });
       await gelir.getByRole("button", { name: "Yeniden dene" }).waitFor();
       bekle(((await sayfa.locator("li", { hasText: "Dosya listesi" }).textContent()) ?? "").includes("satır"), "öteki dosyalar okunmalı");
@@ -246,12 +233,10 @@ const YOLCULUKLAR = [
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=yavas");
       await kapiyiGec(sayfa);
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByLabel("Bağlantı dosyası bağlantısı").fill("baglantiDosyasiId000001");
-      await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
       await sayfa.getByRole("status").filter({ hasText: /Okunuyor · \d+ \/ / }).waitFor();
-      bekle(await sayfa.getByRole("button", { name: "Tablolara bağlan" }).isDisabled(), "okurken düğme kapalı olmalı");
-      await sayfa.getByText("Tablolara bağlı.").waitFor();
+      bekle(await sayfa.getByRole("button", { name: "Bağlan", exact: true }).isDisabled(), "okurken düğme kapalı olmalı");
+      await sayfa.getByText("Kayıtlara bağlı.").waitFor();
       await baglam.close();
       return sorunlar;
     },
@@ -309,8 +294,8 @@ const YOLCULUKLAR = [
       await sayfa.evaluate(() => localStorage.removeItem("kcd2:sahte:yazHatasi"));
       await sayfa.reload();
       await ayarlarBaglanti(sayfa);
-      await sayfa.getByRole("button", { name: "Tablolara bağlan" }).click();
-      await sayfa.getByText(/Tablolar (.* )?okundu/).first().waitFor();
+      await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
+      await sayfa.getByText(/Kayıtlar (.* )?okundu/).first().waitFor();
       // the list survives the reload; once the page is connected again the network is back, so the page may already
       // have written the item by itself before the panel is looked at: both are right, the dosya page decides
       const panel = sayfa.getByRole("region", { name: "Yazılmayı bekleyenler" });

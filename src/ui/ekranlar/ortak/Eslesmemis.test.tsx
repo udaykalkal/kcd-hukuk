@@ -382,9 +382,9 @@ describe("Mali › Eşleşmemiş", () => {
     const t = await hazir();
     ac(t);
     await eslesmemisAc();
-    // in words first ("Tahsilatlar tablosu, satır 93" and a link); the cell words are in a fold
+    // in words first ("Tahsilatlar, 93. kayıt"), no link out of the program; the cell words are in a fold
     expect(grup("Modavizyon").textContent).toMatch(/Tahsilatlar, \d+\. kayıt/);
-    expect(within(grup("Modavizyon")).getByRole("link", { name: "Ofis dosyasında aç" }).getAttribute("href")).toContain("/spreadsheets/d/");
+    expect(within(grup("Modavizyon")).queryByRole("link")).toBeNull();
     expect(grup("Modavizyon").textContent).toContain("Kayıtta yazanMüvekkil: Modavizyon · Dosya: dosyası yok");
     expect(grup("Modavizyon").querySelector("details")).not.toBeNull();
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Kayıtları göster" }));

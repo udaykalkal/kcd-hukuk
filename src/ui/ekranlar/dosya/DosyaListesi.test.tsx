@@ -237,7 +237,7 @@ describe("DosyaListesi", () => {
     ac();
     fireEvent.change(screen.getByLabelText("Hızlı filtre"), { target: { value: "zzzzz" } });
     expect(screen.getByText("Bu süzgeçlerle dosya yok.")).toBeTruthy();
-    expect(screen.queryByText("Önce ofis dosyasına bağlanın")).toBeNull();
+    expect(screen.queryByText("Önce büro kayıtlarına bağlanın")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Süzgeçleri temizle" }));
     expect(satirDe("D-0001")).toBeTruthy();
   });
@@ -271,7 +271,7 @@ describe("DosyaListesi", () => {
 
   it("no read at all keeps the connect text", () => {
     ac(null);
-    expect(screen.getByText("Önce ofis dosyasına bağlanın")).toBeTruthy();
+    expect(screen.getByText("Önce büro kayıtlarına bağlanın")).toBeTruthy();
   });
 
   it("Kart shows the same cases as Satır, the choice is stored and there is no Pano", () => {

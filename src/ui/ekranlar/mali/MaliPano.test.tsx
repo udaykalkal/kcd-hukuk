@@ -182,7 +182,7 @@ describe("Mali › Özet", () => {
 
   it("not connected: nothing is invented", () => {
     ac(sahteOturum());
-    expect(screen.getByText("Önce ofis dosyasına bağlanın.")).toBeTruthy();
+    expect(screen.getByText("Önce büro kayıtlarına bağlanın.")).toBeTruthy();
   });
 });
 

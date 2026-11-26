@@ -28,7 +28,7 @@ export interface KosuBaglami {
   magazaYaz(m: Magaza): void;
   sheets(): Promise<SheetsPlug | null>;
   /** The plug with the request budget on it. */
-  butceli(s: SheetsPlug): SheetsPlug;
+  onbellekli(s: SheetsPlug): SheetsPlug;
   kim(): string;
   simdi(): Date;
   /** Records whose row vanished since they were read. */
@@ -228,7 +228,7 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
   if (!b.kim()) return red("kisi_secilmedi");
   const sheets = await b.sheets();
   if (!sheets) return red("giris_yok");
-  const okuma = b.butceli(sheets);
+  const okuma = b.onbellekli(sheets);
   // a removal or a merge is planned on every file: a link made by another device a minute ago must not be missed
   const roller = TAM_YENILEME.includes(ad) ? Object.keys(m.dosyalar) : ad === "masrafEkle" || ad === "makbuzdanMasraf" ? [...Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")), "muvekkil", "dosya"] : (YENILENEN[ad] ?? []);
 

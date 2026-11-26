@@ -3,7 +3,7 @@ import type { Yanit } from "../cekirdek/yanit";
 import type { Oturum } from "../oturum/oturum";
 import type { KomutYaniti } from "../oturum/komutKos";
 import type { BaglaGirdi } from "../alan/eslesmemis";
-import { beklemeSuresi } from "../veri/butce";
+import { beklemeSuresi } from "../veri/bekleme";
 
 /** Rows per command. One command costs a handful of Sheets requests whatever its size, but a big one is one long request and one big undo. */
 export const PARCA = 20;

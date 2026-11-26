@@ -14,8 +14,8 @@ export interface EslesmemisSatir {
   aciklama?: string;
   /** Money by currency in kuruş: tahsilat net, masraf gider, anlaşma tutar, taksit tutar. */
   tutar: Record<string, number>;
-  /** Where the row is in the office's tables: the tab, the sheet row, and a link that opens it. */
-  yer?: { sekme: string; satir: number; baglanti?: string };
+  /** Where the row is in the office's tables: the tab and the row. */
+  yer?: { sekme: string; satir: number };
   /** Money received in a masraf ledger (an avans), by currency. */
   avans?: Record<string, number>;
   dosya?: string;

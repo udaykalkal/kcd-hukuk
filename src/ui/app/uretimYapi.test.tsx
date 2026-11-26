@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { OturumSaglayici } from "../kancalar";
 import { BaglanPaneli } from "../ekranlar/baglan/Baglan";
 import { GirisEkrani } from "./Giris";
-import { kaynakOku } from "../../oturum/kaynakSecimi";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../oturum/sahteOfis";
 import { sahteOturum } from "../../oturum/sahteOturum";
 import { tercihYukle } from "../ekranlar/ayarlar/tercih";
@@ -18,7 +17,7 @@ vi.mock("../../cekirdek/yapi", () => ({
 }));
 const uretim = () => void (yapi.sahte = false);
 
-/** M-07: the published page has no e-mail/password picker, no plaintext account sheet reader, no `?kaynak=` switch and no made-up office. */
+/** M-07: the published page has no e-mail/password picker, no plaintext account sheet reader, no made-up office. */
 afterEach(() => {
   cleanup();
   yapi.sahte = true;
@@ -27,14 +26,6 @@ afterEach(() => {
 describe("production page cannot reach the test-only parts (M-07)", () => {
   it("in the tests the switch is on, so the older tests still use the picker", () => {
     expect(yapi.sahte).toBe(true);
-  });
-
-  it("`?kaynak=veritabani` in the address changes nothing in production", () => {
-    uretim();
-    const yazilan: string[] = [];
-    const depo = { getItem: () => null, setItem: (_k: string, v: string) => void yazilan.push(v) };
-    expect(kaynakOku(depo, "?kaynak=veritabani")).toBe("tablo");
-    expect(yazilan).toEqual([]);
   });
 
   it("kisiSec never reads the account sheet in production", async () => {

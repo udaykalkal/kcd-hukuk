@@ -97,13 +97,6 @@ describe("sheetsDb: the seven calls against the relay", () => {
     expect(r.giden[2]?.govde?.surum).toBeUndefined();
   });
 
-  it("the copy-in returns the counts the relay saw", async () => {
-    const tablolar = [{ ad: "liste", sekmeId: 3, satirSayisi: 1000, sutunSayisi: 26, doluSatir: 12, ozet: "ab" }];
-    const r = sahteAktarici(() => ({ status: 200, govde: { ad: "Deneme", tablolar } }));
-    expect(await sheetsDb(r.getir).kopyala("d1")).toEqual({ ok: true, deger: { ad: "Deneme", tablolar } });
-    expect(r.giden[0]?.adres).toBe("/aktarici/db/tablo/kopyala");
-  });
-
   it.each([
     [401, { kod: "giris_yok" }, { kod: "giris_yok" }],
     [403, { kod: "yonetici_degil" }, { kod: "db_yonetici_degil" }],

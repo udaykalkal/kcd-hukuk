@@ -27,15 +27,13 @@ const bagNolari = (k: OkunanKayit, alan: string): string[] => {
 };
 const bol = (s: string): string[] => s.split(/[;\n]|\s\/\s/).map((x) => x.trim()).filter(Boolean);
 const kayitlar = (m: Magaza, rol: string, turler: readonly string[]): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => turler.includes(t.sekme.tur) && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
-/** The tab of every row (its name and the link that opens it), to say where the sheet's words are. */
-const sekmeAdlari = (m: Magaza, rol: string, turler: readonly string[]): Map<OkunanKayit, { ad: string; baglanti: string }> => {
-  const d = m.dosyalar[rol];
-  return new Map(d?.tablolar.filter((t) => turler.includes(t.sekme.tur) && t.okuma && t.hata === null).flatMap((t) => (t.okuma?.kayitlar ?? []).map((k) => [k, { ad: t.sekme.ad, baglanti: `https://docs.google.com/spreadsheets/d/${d.id}/edit#gid=${t.sekme.sheetId}` }] as const)) ?? []);
-};
-/** The remark of a row (cell words, for the fold) and where the row is (tab, sheet row, link). */
-const notu = (tur: NotTuru, k: OkunanKayit, ad: Map<OkunanKayit, { ad: string; baglanti: string }>): { not?: string; yer?: { sekme: string; satir: number; baglanti: string } } => {
+/** The tab of every row, to say where the row's words are. */
+const sekmeAdlari = (m: Magaza, rol: string, turler: readonly string[]): Map<OkunanKayit, string> =>
+  new Map(m.dosyalar[rol]?.tablolar.filter((t) => turler.includes(t.sekme.tur) && t.okuma && t.hata === null).flatMap((t) => (t.okuma?.kayitlar ?? []).map((k) => [k, t.sekme.ad] as const)) ?? []);
+/** The remark of a row (cell words, for the fold) and where the row is (tab and row). */
+const notu = (tur: NotTuru, k: OkunanKayit, ad: Map<OkunanKayit, string>): { not?: string; yer?: { sekme: string; satir: number } } => {
   const s = ad.get(k);
-  return { not: eslesmeNotu(tur, k, s?.ad ?? ""), ...(s ? { yer: { sekme: s.ad, satir: k.satir, baglanti: `${s.baglanti}&range=A${k.satir}` } } : {}) };
+  return { not: eslesmeNotu(tur, k, s ?? ""), ...(s !== undefined ? { yer: { sekme: s, satir: k.satir } } : {}) };
 };
 const masrafRolleri = (m: Magaza): string[] => Object.keys(m.dosyalar).filter((r) => r.startsWith("masraf:")).sort();
 const DOSYA_TURLERI = [TUR.dava, TUR.icra, TUR.sorusturma, TUR.arabuluculuk];

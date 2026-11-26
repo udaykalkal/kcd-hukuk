@@ -27,8 +27,8 @@ export interface EslesmemisGirdiSatiri {
   avans?: Record<string, number>;
   /** A removed row is not listed. */
   silindi: boolean;
-  /** Where the row is in the tables (tab, sheet row, link): said in words, the cell references stay in `not`. */
-  yer?: { sekme: string; satir: number; baglanti?: string };
+  /** Where the row is in the tables (tab and row): said in words, the cell references stay in `not`. */
+  yer?: { sekme: string; satir: number };
   /** "Tabloda yazan": the sheet's own words of the row, built by `eslesmeNotu`. */
   not?: string;
 }

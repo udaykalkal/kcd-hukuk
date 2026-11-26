@@ -30,7 +30,7 @@ async function ac(kimlik: boolean) {
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <Ayarlar tercih={VARSAYILAN} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} tablolarOkundu />
+      <Ayarlar tercih={VARSAYILAN} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
     </OturumSaglayici>,
   );
   await act(async () => {

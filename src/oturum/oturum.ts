@@ -2,7 +2,6 @@ import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
 import type { SheetsPlug } from "../google/sheets";
-import { aktifCihazSayisi, butceKur, butceliPlug, kalpleriGuncelle, type KalpGozlemi } from "../veri/butce";
 import type { Plan } from "../veri/plan";
 import { yurut } from "../veri/yurutucu";
 import { baglan as baglanOku, baglantiyiYenile, type Magaza } from "./baglan";
@@ -33,7 +32,6 @@ import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, Belg
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
 import { hazirla, type Istek } from "../gizlilik";
 import { gizlenecekTutarlar } from "./gizlenecek";
-import type { TabloKaynagi } from "./kaynakSecimi";
 import type { Kurus } from "../cekirdek/para";
 
 export type { AnahtarDurumu, AnahtarOzeti, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri };
@@ -102,8 +100,6 @@ export interface OturumKaynagi {
   belgeler?: BelgeKaynagi;
   /** The relay's door to the office database, when the host has one (the transfer of docs/VERITABANI.md writes through it). */
   veritabani?: VeritabaniKapisi;
-  /** The choice of where the tables live (Google Sheets or the office database) with both plugs, when the host has a relay. */
-  tabloKaynagi?: TabloKaynagi;
 }
 
 export type OturumAsamasi = "bos" | "okunuyor" | "bagli" | "ulasilamadi" | "baglanti_hatali" | "kaynak_yok";
@@ -198,8 +194,6 @@ export interface Oturum {
   sablonKlasoruYaz(klasor: { id: string; ad: string } | null): Promise<Sonuc<void>>;
   /** The relay's door to the office database, or null where the host has none. */
   veritabaniKapisi(): VeritabaniKapisi | null;
-  /** The source of the tables and its switch (Ayarlar › Yönetim), or null where the host has no relay. */
-  tabloKaynagi(): TabloKaynagi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
   anahtarKoy(anahtar: string, kapsam: "kendi" | "ofis", secenek?: { saglayici?: string; taban?: string; ad?: string }): Promise<Sonuc<AnahtarOzeti | null>>;
   anahtarSil(kapsam: "kendi" | "ofis", id?: string): Promise<Sonuc<void>>;
@@ -233,8 +227,6 @@ export interface Oturum {
   duzenPlani(): Promise<void>;
   /** Applies the plan. Needs a chosen person who types their own short name as the one confirm (K-097). */
   duzenUygula(onaylayan: string): Promise<void>;
-  /** Heartbeat of this device in the app database, and the count of active devices that sets the request share. */
-  nabiz(): Promise<void>;
   /** Where screens register their in-memory chats and drafts. The session clears them on the rules of B-31. */
   cihazMetni: CihazMetni;
   /** The clock: drops chats and drafts older than 30 days. The page calls it now and then. */
@@ -265,11 +257,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   let aktifSheets: SheetsPlug | null = null;
   /** The tab lists of the files, kept for a minute: a save does not ask for them again (docs/MIMARI.md §10). */
   const bilgiDeposu: BilgiDeposu = new Map();
-  const komutPlug = (s: SheetsPlug) => bilgiOnbellekli(butceliPlug(s, butce, simdiMs, () => "kayit"), bilgiDeposu, simdiMs);
-  let aktif = 1;
-  let kalpler = new Map<string, KalpGozlemi>();
-  let sayac = 0;
-  const butce = butceKur(() => aktif);
+  const komutPlug = (s: SheetsPlug) => bilgiOnbellekli(s, bilgiDeposu, simdiMs);
   const simdiMs = () => k.simdi().getTime();
   const kim = () => d.profil?.kisa ?? "";
   const benimOgeler = () => bekleyen.liste().filter((o) => o.cihaz === cihaz);
@@ -306,7 +294,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   });
   /**
    * After a write: the records the plan marked dirty are reconciled with Calendar. When the store could not be read
-   * again (the request budget refused it) it still shows the old record, so the records only wait; `yenileTekrar`
+   * again it still shows the old record, so the records only wait; `yenileTekrar`
    * reconciles them when the store is fresh.
    */
   const takipTetikle = async (plan: Plan, taze = true) => {
@@ -316,14 +304,12 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     else takip.isaretle(kn);
   };
   /**
-   * A refused read after a write is tried again, at most five times, waiting what the budget asked for (at least two
-   * seconds). It gives up when another read has already replaced the store: that one is newer.
+   * A refused read after a write is tried again, at most five times, two seconds apart. It gives up when another read has already replaced the store: that one is newer.
    */
-  const yenileTekrar = async (m: Magaza, plan: Plan, ilkBekleme: number | null): Promise<void> => {
+  const yenileTekrar = async (m: Magaza, plan: Plan): Promise<void> => {
     const bekle = k.bekle ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-    let bekleme = ilkBekleme;
     for (let deneme = 0; deneme < 5; deneme++) {
-      await bekle(Math.max(2, bekleme ?? 2) * 1000);
+      await bekle(2000);
       if (d.magaza !== m) return;
       const sheets = await sheetsAl();
       if (!sheets) return;
@@ -335,7 +321,6 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         if (takip.kirliSayisi() > 0) yap({ takvim: await takip.isle([]) });
         return;
       }
-      bekleme = bp.sonBekleme();
     }
   };
 
@@ -396,7 +381,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         if (d.magaza === iyimser) yap({ magaza: onceki });
       } else m = iyimser;
     }
-    if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), bp.sonBekleme());
+    if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), null);
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
     if (y.durum === "bekliyor" || y.durum === "kismen") sonraDene();
@@ -414,8 +399,8 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const yeni = await dokunulanlariYenile(m, plan, bp, geriOkuma);
       taze = yeni !== null || d.magaza !== m;
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
-      // the read was refused (request budget, network): the store would stay behind the sheet, so it is read again later
-      else if (!yeni) void yenileTekrar(m, plan, bp.sonBekleme());
+      // the read was refused (network, daily limit): the store would stay behind the database, so it is read again later
+      else if (!yeni) void yenileTekrar(m, plan);
     }
     if (y.durum === "yazildi") await takipTetikle(plan, taze);
     return y;
@@ -562,7 +547,6 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       return tamam(undefined);
     },
     veritabaniKapisi: () => k.veritabani ?? null,
-    tabloKaynagi: () => k.tabloKaynagi ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
     anahtarSil: async (kapsam, id) => (k.anahtarKasasi ? k.anahtarKasasi.sil(kapsam, id) : red("anahtar_yok")),
@@ -634,7 +618,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
           magaza: () => d.magaza,
           magazaYaz: (m) => yap({ magaza: m }),
           sheets: sheetsAl,
-          butceli: komutPlug,
+          onbellekli: komutPlug,
           kim,
           simdi: k.simdi,
           pasif: () => d.pasifler,
@@ -681,15 +665,6 @@ export function oturumKur(k: OturumKaynagi): Oturum {
 
     oturumSonuIptal: () => yap({ oturumSonu: null, oturumSonuIslem: null }),
 
-    async nabiz() {
-      sayac++;
-      await k.depo.yaz(`cihazlar/${cihaz}`, { kim: kim(), sayac, saat: k.simdi().toISOString() });
-      const l = await k.depo.liste("cihazlar");
-      if (!l.ok) return;
-      const simdi = l.deger.map((x) => ({ cihaz: x.yol.split("/")[1] ?? "", sayac: Number((x.deger as { sayac?: number } | null)?.sayac ?? 0) }));
-      kalpler = kalpleriGuncelle(kalpler, simdi, simdiMs());
-      aktif = aktifCihazSayisi(kalpler, cihaz, simdiMs());
-    },
   };
   Object.assign(oturumRef, oturum);
   return oturum;

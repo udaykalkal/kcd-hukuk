@@ -15,15 +15,15 @@ describe("top-bar chips show only what waits or failed (U16)", () => {
   });
   it("keeps the failure text once a change has waited too long or conflicts", () => {
     const eski = ustCipler({ asama: "bagli", okundu: true, ilerleme: null, bekleyen: [oge()], cihaz: "mac1", simdi: SIMDI + 5 * 60_000 });
-    expect(eski[0]?.metin).toBe("1 değişiklik tabloya yazılamadı");
+    expect(eski[0]?.metin).toBe("1 değişiklik kayıtlara yazılamadı");
     const cakisma = ustCipler({ asama: "bagli", okundu: true, ilerleme: null, bekleyen: [oge({ durum: "cakisma" })], cihaz: "mac1", simdi: SIMDI });
-    expect(cakisma[0]?.metin).toBe("1 değişiklik tabloya yazılamadı");
+    expect(cakisma[0]?.metin).toBe("1 değişiklik kayıtlara yazılamadı");
   });
   it("ignores another device's waiting changes", () => {
     expect(ustCipler({ asama: "bagli", okundu: true, ilerleme: null, bekleyen: [oge({ cihaz: "mac2" })], cihaz: "mac1", simdi: SIMDI })).toEqual([]);
   });
   it("shows the connection failure, the reading progress and the not-connected state", () => {
-    expect(ustCipler({ asama: "ulasilamadi", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Ofis dosyasına ulaşılamadı", uyari: true });
+    expect(ustCipler({ asama: "ulasilamadi", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Büro kayıtlarına ulaşılamadı", uyari: true });
     expect(ustCipler({ asama: "okunuyor", okundu: false, ilerleme: { okunan: 2, toplam: 9 }, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Okunuyor · 2 / 9", uyari: false });
     expect(ustCipler({ asama: "bos", okundu: false, ilerleme: null, bekleyen: [], cihaz: "mac1", simdi: SIMDI })[0]).toMatchObject({ metin: "Bağlı değil", uyari: true });
   });
@@ -42,6 +42,6 @@ describe("profile in the rail (U16)", () => {
     expect(profilGorunumu({ kisa: "", ekip: [], burolar: [], tercihKisi: "" })).toEqual({ bas: "·", ad: "Bu bilgisayar", ofis: "" });
   });
   it("words the quiet dot's tooltip with the hour", () => {
-    expect(okunduMetni(new Date(2026, 10, 25, 9, 5))).toBe("Tablolar okundu · 09:05");
+    expect(okunduMetni(new Date(2026, 10, 25, 9, 5))).toBe("Kayıtlar okundu · 09:05");
   });
 });

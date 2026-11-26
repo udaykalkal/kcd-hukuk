@@ -273,7 +273,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     setBilgi(r.hata ? `${r.geriAlinan} / ${son.komutlar.length} parça geri alındı; kalanı alınamadı (${r.hata}).` : "Geri alındı.");
   }
 
-  if (!s) return <p className="small muted">Önce ofis dosyasına bağlanın.</p>;
+  if (!s) return <p className="small muted">Önce büro kayıtlarına bağlanın.</p>;
   const durumSatiri = calisan ? (
     <p role="status" className="es-durum">Bağlanıyor · {calisan.yapilan} / {calisan.toplam} <button type="button" className="btn sm" onClick={() => calismaYaz({ durdurIstendi: true })}>Durdur</button></p>
   ) : son ? (

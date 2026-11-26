@@ -3,8 +3,6 @@ import { takvimRest, type TakvimPlug } from "./takvim";
 import type { ClaudeHost } from "./claude";
 import { bayttanBase64, ogeOku, type DrivePlug } from "./drive";
 import type { Getir } from "./oauth";
-import type { SheetsPlug } from "./sheets";
-import { sheetsRest } from "./sheets.rest";
 
 /**
  * The relay (docs/KARARLAR.md Y-48): the page is served by a small program that holds the office Google access and
@@ -34,11 +32,6 @@ export async function aktariciDurumu(getir: Getir, kok = ""): Promise<AktariciDu
   } catch {
     return null;
   }
-}
-
-/** The Sheets plug through the relay: the same REST calls, sent to the relay, which adds the office access itself. */
-export function sheetsAktarici(getir: Getir, kok = ""): SheetsPlug {
-  return sheetsRest(async () => tamam("aktarici"), getir, `${kok}${AKTARICI_YOLU}/sheets/v4/spreadsheets`);
 }
 
 /**
@@ -437,22 +430,4 @@ export function driveAktarici(getir: Getir, kok = ""): DrivePlug {
  */
 export function takvimAktarici(getir: Getir, kok = ""): TakvimPlug {
   return takvimRest(async () => tamam("aktarici"), getir, `${kok}${AKTARICI_YOLU}/takvim/v3/calendars`);
-}
-
-/**
- * New record numbers from the relay: it takes them under the connection file's write lock, from the one NUMARALAR
- * counter every device shares. Answers the last number taken, or null when it cannot (no relay, offline, refused):
- * the caller then numbers locally and the device tag keeps the numbers apart.
- */
-export function numaraAktarici(getir: Getir, kok = ""): (dosya: string, onek: string, etiket: string, adet: number, en: number) => Promise<number | null> {
-  return async (dosya, onek, etiket, adet, en) => {
-    try {
-      const y = await getir(`${kok}${AKTARICI_YOLU}/numara`, { method: "post", headers: { "content-type": "application/json" }, body: JSON.stringify({ dosya, onek, etiket, adet, en }) });
-      if (y.status !== 200) return null;
-      const g = (await y.json()) as { son?: unknown } | null;
-      return typeof g?.son === "number" && Number.isInteger(g.son) && g.son >= adet ? g.son : null;
-    } catch {
-      return null;
-    }
-  };
 }
