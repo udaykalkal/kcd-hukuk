@@ -1,7 +1,5 @@
 # KCD Hukuk 2.0
 
-Read ONLY `docs/devir/DEVIR-TELEFON.md` — it is the single, complete instruction file for this session. Work only on the branch it names.
-Do not read other documents in `docs/` unless a task in that file names one file for that task.
+Finished product (database-only). Start with `README.md`, then `docs/BAKIM.md` (deploy, backups, rollback) and `docs/PLAN.md` (open items). Release branch: `faz5/surum`.
 
-Absolute rules: never push `main`; never deploy; never use or ask for cloud credentials; the program never deletes a Drive file; nothing billable is switched on;
-tests first; a task is done only when `npm run tam` exits 0; push the branch after every commit; keep messages short to save usage.
+Absolute rules: never push `main`; never deploy without the owner's word; never use or ask for cloud credentials; the program never deletes a Drive file; nothing billable is switched on without the owner's yes; tests first; a task is done only when `npm run tam` exits 0; keep messages short.
