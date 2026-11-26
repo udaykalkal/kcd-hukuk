@@ -858,7 +858,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
   let kokler = null; // { liste, bitis }
-  const ust = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
+  const ustMap = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
+  // never more than 20 000 entries and never older than ten minutes: a file moved out of a bound folder stops counting as inside (audit R-15)
+  const ust = {
+    has: (id) => ustMap.has(id) && ustMap.get(id).bitis > Date.now(),
+    get: (id) => (ust.has(id) ? ustMap.get(id).b : undefined),
+    set: (id, b) => {
+      if (ustMap.size >= 20_000) for (const k of [...ustMap.keys()].slice(0, 2000)) ustMap.delete(k);
+      ustMap.set(id, { b, bitis: Date.now() + 600_000 });
+    },
+  };
   const driveIste = async (adres, init = {}) => {
     // SAFETY RULE (owner, 24.11.2026): the program can never delete a file. No request that deletes or trashes anything
     // in Drive leaves this relay, whoever asks and for whatever reason.
@@ -868,7 +877,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!izin.ok) throw { kod: izin.kod };
     const t = await erisimAl();
     if (!t) throw { kod: "giris_yok" };
-    return getir(adres, { ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
+    // a hung Google connection must not hold a request for ever (audit R-15)
+    return getir(adres, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
   };
   async function koklerAl() {
     if (kokler && kokler.bitis > Date.now()) return kokler.liste;
@@ -878,7 +888,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (y.status !== 200) return kokler?.liste ?? [];
     const rol = (x) => x.toLocaleLowerCase("tr-TR");
     const hepsiK = klasorKokleri((await y.json()).values ?? []);
-    kokler = { liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
+    kokler = { hepsi: hepsiK, liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
   let takvimKaydi = null; // { liste, bitis }
@@ -1090,7 +1100,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const sheets = async () => {
         const t = await erisimAl();
         if (!t) return null;
-        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` } });
+        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
         const g = await y.json().catch(() => ({}));
         return y.status === 200 ? (g.values ?? []) : null;
       };
@@ -1558,6 +1568,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       try {
         let govde = yonetim ? await govdeOku(req) : undefined;
+        // who withdraws a decision is the signed-in person, never what the browser says (audit R-14)
+        if (yonetim && /\/arsivle$/.test(uc)) govde = Buffer.from(JSON.stringify({ kim: kisi }));
         let cikarilan = "";
         if (ekleme) {
           let g = null;
@@ -1749,6 +1761,12 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           },
         });
       };
+      // audit R-16: a backup is written only into the office's own "yedekler" folder that KLASÖRLER binds and allows to be written
+      if (alt === "yedek" && yontem === "POST" && yoneticiMi(kisi)) {
+        await koklerAl();
+        const hedefKlasor = typeof govde?.klasor === "string" ? govde.klasor.trim() : "";
+        if (!(kokler?.hepsi ?? []).some((k) => k.id === hedefKlasor && k.rol.toLocaleLowerCase("tr-TR") === "yedekler" && k.yazma)) return yanit(res, 403, { kod: "izin_yok" });
+      }
       const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
       if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
@@ -1874,6 +1892,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         method: yontem,
         headers: { authorization: `Bearer ${t}`, ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}) },
         ...(govde && govde.length ? { body: govde } : {}),
+        signal: AbortSignal.timeout(30_000),
       });
     let y;
     if (yontem === "GET" || yontem === "HEAD" || !tablo) y = await gonder();
@@ -1891,7 +1910,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const sonuc = await kilitli(tablo, async () => {
         if (beklenen) {
           const q = beklenen.r.map((r) => `ranges=${encodeURIComponent(r)}`).join("&");
-          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` } });
+          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
           if (!o.ok) return { okuma: o };
           const j = await o.json().catch(() => null);
           const v = j?.valueRanges;

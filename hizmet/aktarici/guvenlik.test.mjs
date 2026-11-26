@@ -712,3 +712,59 @@ test("R-12: 'başka sağlayıcı' adresi: ad çözümü özel adres verirse kay�
   assert.notEqual(dene.status, 200);
   assert.equal(giden.length, once);
 });
+
+// ---------- LOW findings that are one-liners: R-14, R-15, R-16 ----------
+
+test("R-14: karar arşivleme: kim her zaman oturumdaki kişidir, tarayıcının gönderdiği değil", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
+    giden.push({ adres: s, govde: init.body ? Buffer.from(init.body).toString("utf8") : "" });
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const y = await fetch(`${a.taban}/aktarici/ictihat/karar/ofis:abc123/arsivle`, { method: "POST", headers: { ...cerez("sahip@example.test"), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ kim: "baskasi@example.test", fazla: 1 }) });
+  assert.equal(y.status, 200);
+  assert.deepEqual(JSON.parse(giden.at(-1).govde), { kim: "sahip@example.test" });
+  await a.kapat();
+});
+
+test("R-15: Google'a giden Drive ve Sheets çağrılarının süre sınırı vardır", async () => {
+  const sinyaller = [];
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
+    sinyaller.push({ adres: s, sinyal: init.signal instanceof AbortSignal });
+    if (s.includes("/values/KLAS")) return new Response(JSON.stringify({ values: KLASORLER }));
+    if (s.includes("/drive/v3/files/")) return new Response(JSON.stringify({ id: "x", name: "k", mimeType: "application/vnd.google-apps.folder", parents: ["1MuvekkilKoku0001"] }));
+    return new Response(JSON.stringify({ files: [] }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag", "d1"] }, { yenileme: "r" }, getir);
+  const h = { ...cerez("uye@example.test"), origin: ORIGIN };
+  assert.equal((await fetch(`${a.taban}/aktarici/belge/liste?klasor=1MuvekkilKoku0001`, { headers: h })).status, 200);
+  assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/d1/values/A1`, { headers: h })).status, 200);
+  const google = sinyaller.filter((x) => /googleapis\.com/.test(x.adres));
+  assert.ok(google.length >= 3);
+  assert.deepEqual(google.filter((x) => !x.sinyal).map((x) => x.adres), [], "every call to Google carries a time limit");
+  await a.kapat();
+});
+
+test("R-16: yedek klasörü KLASÖRLER'de bağlı, yazılabilir 'yedekler' klasörü olmalı", async () => {
+  const getir = async (adres) => {
+    const s = String(adres);
+    if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
+    if (s.includes("/values/KLAS")) return new Response(JSON.stringify({ values: [...KLASORLER, ["yedekler", "KCD", "1YedekKlasoru00001", "Yedekler", "VAR"], ["yedekler", "KCD", "1YedekSaltOkunur01", "Yedekler 2", "YOK"]] }));
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const yedek = async (klasor, kim = "sahip@example.test") => fetch(`${a.taban}/aktarici/db/tablo/yedek`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ortam: "deneme", klasor }) });
+  for (const klasor of ["1BaskaKlasorId00001", "1SablonKlasoru001", "1YedekSaltOkunur01", "root", ""]) {
+    const y = await yedek(klasor);
+    assert.deepEqual([y.status, (await y.json()).kod], [403, "izin_yok"], klasor);
+  }
+  const ok = await yedek("1YedekKlasoru00001");
+  assert.notEqual((await ok.json()).kod, "izin_yok");
+  assert.equal((await yedek("1YedekKlasoru00001", "uye@example.test")).status, 403);
+  await a.kapat();
+});
