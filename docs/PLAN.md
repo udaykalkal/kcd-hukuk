@@ -22,7 +22,14 @@ In progress on helper branches (merge each into `faz5/entegrasyon`, run tam by e
   esas no and paper kind and matches it to a dosya. It then proposes the Drive copy, the süre, the hearing, the görev
   and a note, all written in one command after the lawyer confirms. Level 1 keeps the list only for the open session.
 
-Case-law server: the old full-text tables are being dropped, a script that compacts the databases one by one
+Case-law server, DONE 26.11 ~07:30: the old full-text tables are gone from all three databases (Yargıtay 20.5 → 13.0 GB,
+disk 28 → 21 GB used); search answers from the live app. FOUND AND FIXED: the server's boot script writes `ictihat.py` from the
+instance setting `ictihat-py` on every start, which still held the old file, so each wake undid the install and the auto-off
+command (`uyku`) failed (the server would have stayed on). The setting now holds the repository file
+(`gcloud compute instances add-metadata kcd-ictihat --metadata-from-file ictihat-py=hizmet/ictihat/ictihat.py`); RULE: every
+change to `hizmet/ictihat/ictihat.py` is deployed that way, then copied in place and `systemctl restart ictihat`. `uyku --dene`
+answers again. The 100 GB disk can now be made smaller (owner's call; never delete the old disk without the owner).
+Older note: the old full-text tables are being dropped, a script that compacts the databases one by one
 (`/tmp/fts-temizle.log`). While it runs, the 20-minute auto-off timer is stopped; the script turns it on again at the
 end. Check `systemctl is-active ictihat-uyku.timer` afterwards. SSH works only with `--tunnel-through-iap`.
 
