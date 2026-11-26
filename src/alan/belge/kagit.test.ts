@@ -14,7 +14,7 @@ const DAVA: KagitDosya = {
   sorumlu: "Avukat",
 };
 
-function metin(dosya: KagitDosya, sablon: "Dilekçe" | "Şablonsuz" = "Dilekçe", talimat = "") {
+function metin(dosya: KagitDosya, sablon: "Dava dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Boş sayfa" = "Dava dilekçesi", talimat = "") {
   return kagitKur("b1", dosya, sablon, talimat, "2026-11-23", "oturum").paragraflar.map((p) => p.metin).join("\n");
 }
 
@@ -43,7 +43,7 @@ describe("kagitKur", () => {
   });
 
   it("names icra parties and swaps when the client is the defendant", () => {
-    const icra = metin({ ...DAVA, tur: "icra", sifat: "Alacaklı" });
+    const icra = metin({ ...DAVA, tur: "icra", sifat: "Alacaklı" }, "İtiraz dilekçesi");
     expect(icra).toContain("ALACAKLI: Taraf Bir");
     expect(icra).toContain("BORÇLU: Taraf İki");
     const davalı = metin({ ...DAVA, sifat: "Davalı" });
@@ -73,15 +73,15 @@ describe("kagitKur", () => {
   });
 
   it("points a later suggestion at the named paragraph", () => {
-    const taslak = oneriKoy(kagitKur("b1", DAVA, "Şablonsuz", "", "2026-11-23", "oturum"), "Sonuç cümlesi değişsin");
+    const taslak = oneriKoy(kagitKur("b1", DAVA, "Dava dilekçesi", "", "2026-11-23", "oturum"), "Sonuç cümlesi değişsin");
     expect(taslak.oneri?.paragrafId).toBe("sonuc");
-    expect(alanlar(kagitKur("b1", DAVA, "Dilekçe", "", "2026-11-23", "oturum"))).toEqual(["açıklama", "ilgili tarih", "sonuç ve istem"]);
+    expect(alanlar(kagitKur("b1", DAVA, "Dava dilekçesi", "", "2026-11-23", "oturum"))).toEqual(["açıklama", "ilgili tarih", "hukuki sebepler", "deliller", "sonuç ve istem"]);
   });
 
   it("filling a gap keeps the marks around it; applying an Agent proposal drops the marks of that paragraph only", () => {
     const bas = { id: "x", rol: "govde" as const, metin: "Tarih [DOLDURULACAK: t] sonra", parcalar: [{ metin: "Tarih ", k: true as const }, { metin: "[DOLDURULACAK: t] sonra" }] };
     const diger = { id: "y", rol: "govde" as const, metin: "kalın", parcalar: [{ metin: "kalın", k: true as const }] };
-    const t = { ...kagitKur("b1", DAVA, "Şablonsuz", "", "2026-11-23", "oturum"), paragraflar: [bas, diger] };
+    const t = { ...kagitKur("b1", DAVA, "Boş sayfa", "", "2026-11-23", "oturum"), paragraflar: [bas, diger] };
     const dolu = alanUygula(t, { t: "01.01.2026" }, "oturum", "2026-11-23");
     expect(dolu.paragraflar[0]).toMatchObject({ metin: "Tarih 01.01.2026 sonra", parcalar: [{ metin: "Tarih ", k: true }, { metin: "01.01.2026 sonra" }] });
     expect(dolu.paragraflar[1]).toBe(diger);
@@ -92,7 +92,7 @@ describe("kagitKur", () => {
   });
 
   it("fills a gap in memory and records a send mark without filing", () => {
-    const taslak = kagitKur("b1", DAVA, "Talep", "", "2026-11-23", "oturum");
+    const taslak = kagitKur("b1", DAVA, "Dava dilekçesi", "", "2026-11-23", "oturum");
     const dolu = alanUygula(taslak, { "ilgili tarih": "01.01.2026" }, "oturum", "2026-11-23");
     expect(dolu.paragraflar.find((p) => p.id === "a3")?.metin).toBe("3. 01.01.2026");
     expect(dolu.surumler[0]?.ne).toBe("1 alan dolduruldu");

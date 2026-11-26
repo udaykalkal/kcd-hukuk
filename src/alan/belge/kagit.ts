@@ -5,9 +5,12 @@ import { gorunenEsas, gorunenTaraf } from "../yazim";
 import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 import { sablonKalibi } from "./sablonUyum";
+import { BELGE_TURLERI, belgeTuruBul } from "./belgeTurleri";
 
-export const SABLONLAR = ["Dilekçe", "Sözleşme", "Talep", "İhtarname", "Şablonsuz"] as const;
-export type Sablon = (typeof SABLONLAR)[number];
+/** The names of the kinds of paper (see belgeTurleri.ts). */
+export const SABLONLAR = BELGE_TURLERI.map((t) => t.ad);
+/** A kind's name; a draft saved before the kinds were separated may still carry one of the five old names. */
+export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz";
 
 export { KANALLAR };
 export type Kanal = (typeof KANALLAR)[number];
@@ -127,42 +130,31 @@ function mahkeme(d: KagitDosya): string {
   return buyuk + (d.tur === "sorusturma" ? "’NA" : "’NE");
 }
 
-function baslik(talimat: string): string {
+function baslik(talimat: string, turAdi: string): string {
   const t = talimat.trim();
-  const kok = t || "Yeni belge";
+  const kok = t || turAdi;
   return kok.replace(/^./u, (c) => c.toLocaleUpperCase("tr")).slice(0, 60);
 }
 
-/** The paper for one unsaved draft. Missing facts stay as gap markers. */
+/** The paper for one unsaved draft: the skeleton of the chosen kind. Missing facts stay as gap markers. */
 export function kagitKur(id: string, dosya: KagitDosya, sablon: Sablon, talimat: string, zaman: string, kim: string): Taslak {
-  const taraf = taraflar(dosya);
-  const a1 = `1. ${bosluk("açıklama")}`;
-  const paragraflar: Paragraf[] = [
-    { id: "mahkeme", rol: "baslik", metin: mahkeme(dosya) },
-    { id: "dosya", rol: "taraf", metin: `DOSYA NO: ${dolu(gorunenEsas(dosya.esas), "dosya no")}` },
-    { id: "taraf1", rol: "taraf", metin: `${taraf.bir}: ${taraf.adBir}` },
-    { id: "vekil", rol: "taraf", metin: `VEKİLİ: ${dolu(dosya.sorumlu, "vekil")}` },
-    { id: "taraf2", rol: "taraf", metin: `${taraf.iki}: ${taraf.adIki}` },
-    { id: "konu", rol: "taraf", metin: `KONU: ${dolu(dosya.konu, "konu")}` },
-    { id: "acik", rol: "bolum", metin: TARAF.aciklamalar },
-    { id: "a1", rol: "madde", metin: a1 },
-    { id: "a2", rol: "madde", metin: `2. ${bosluk("açıklama")}` },
-    { id: "a3", rol: "madde", metin: `3. ${bosluk("ilgili tarih")}` },
-    { id: "sonuc-b", rol: "bolum", metin: TARAF.sonuc },
-    { id: "sonuc", rol: "govde", metin: bosluk("sonuç ve istem") },
-    { id: "imza", rol: "imza", metin: `${taraf.unvan}\n${dolu(dosya.sorumlu, "vekil")}` },
-  ];
+  const tur = belgeTuruBul(sablon) ?? BELGE_TURLERI[BELGE_TURLERI.length - 1]!;
+  const d: KagitDosya = tur.zorlaTur ? { ...dosya, tur: tur.zorlaTur } : dosya;
+  const paragraflar = tur.iskelet({ dosya: d, taraf: taraflar(d), mahkeme: mahkeme(d), bos: bosluk, dolu, esas: dolu(gorunenEsas(d.esas), "dosya no") });
   const taslak: Taslak = {
     id,
     dosyaNo: dosya.kayitNo,
-    ad: baslik(talimat),
-    sablon,
+    ad: baslik(talimat, tur.ad),
+    sablon: tur.ad as Sablon,
     talimat: talimat.trim(),
     paragraflar,
-    surumler: [{ no: 1, kim, ne: sablon === "Şablonsuz" ? "İlk taslak · şablonsuz" : `İlk taslak · ${sablon}`, zaman }],
+    surumler: [{ no: 1, kim, ne: `İlk taslak · ${tur.ad}`, zaman }],
   };
-  if (sablon !== "Şablonsuz") taslak.kalip = sablonKalibi(paragraflar).map((k) => ({ id: k.id, rol: k.rol as Paragraf["rol"], metin: k.metin }));
-  if (talimat.trim()) taslak.oneri = { paragrafId: "a1", eski: a1, yeni: talimat.trim(), talimat: talimat.trim() };
+  if (tur.kalipVar) taslak.kalip = sablonKalibi(paragraflar).map((k) => ({ id: k.id, rol: k.rol as Paragraf["rol"], metin: k.metin }));
+  if (talimat.trim()) {
+    const hedef = paragraflar.find((x) => x.rol === "madde") ?? paragraflar.find((x) => x.rol === "govde") ?? paragraflar[0];
+    if (hedef) taslak.oneri = { paragrafId: hedef.id, eski: hedef.metin, yeni: talimat.trim(), talimat: talimat.trim() };
+  }
   return taslak;
 }
 

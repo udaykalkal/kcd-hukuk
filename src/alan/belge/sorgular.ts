@@ -11,6 +11,8 @@ export {
   KANALLAR,
   SABLONLAR,
 } from "./kagit";
+export { BELGE_GRUPLARI, BELGE_TURLERI, baslatmaEksigi, belgeTuruBul, turlerDosyaIcin } from "./belgeTurleri";
+export type { BelgeGrubu, BelgeTuru } from "./belgeTurleri";
 export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
 export { cevapIstemi, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, YETERSIZ, yanitiCoz } from "./agentIstem";

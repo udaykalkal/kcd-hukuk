@@ -179,10 +179,21 @@ describe("Yeni: every kind saves through its own command", () => {
     const kapanis = ac(t, "Belge");
     sec("D-0001");
     const f = screen.getByRole("form", { name: "Yeni belge" });
+    fireEvent.click(within(f).getByRole("button", { name: /^Cevap dilekçesi/ }));
     fireEvent.change(within(f).getByLabelText("Kısa talimat"), { target: { value: "Cevap dilekçesi taslağı" } });
     await gonder(f, "Taslağı başlat");
     expect(kapanis.sayi).toBe(1);
     expect(location.hash).toMatch(/^#dosyalar\?k=D-0001&b=/);
+  });
+
+  it("Belge: an İhtarname can start with no dosya chosen, and opens from the Belgeler list", async () => {
+    const t = await hazir();
+    const kapanis = ac(t, "Belge");
+    const f = screen.getByRole("form", { name: "Yeni belge" });
+    fireEvent.click(within(f).getByRole("button", { name: /^İhtarname/ }));
+    await gonder(f, "Taslağı başlat");
+    expect(kapanis.sayi).toBe(1);
+    expect(location.hash).toMatch(/^#belgeler\?b=/);
   });
 });
 
@@ -295,14 +306,14 @@ describe("Yeni: the three rows, the last kind, the notice after saving", () => {
     expect(screen.queryByRole("form", { name: "Yeni görev" })).toBeNull();
   });
 
-  it("Belge: the cards read Ofis şablonu and Boş sayfa, and the hint says what happens without a choice", async () => {
+  it("Belge: each kind shows its own one line, none is chosen, and the hint says the instruction is optional", async () => {
     const t = await hazir();
     ac(t, "Belge", { dosya: "D-0001" });
-    expect(screen.getAllByText("Ofis şablonu").length).toBeGreaterThan(0);
-    expect(screen.getByText("Boş sayfa")).toBeTruthy();
-    expect(screen.getByText("Belge seçmezseniz taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
-    expect(screen.queryByText(/Ofis iskeleti|Boş iskelet|işaretli değil/)).toBeNull();
-    expect(screen.getByRole("button", { name: "Taslağı başlat" })).toBeTruthy();
+    expect(screen.queryByText("Ofis şablonu")).toBeNull();
+    expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();
+    expect(screen.getByText("İsteğe bağlı. Boş bırakırsanız taslak dosyanın bilgileriyle başlar.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText("Önce belge türünü seçin.")).toBeTruthy();
   });
 
   it("every form of the window uses the text date field: no browser date input", async () => {

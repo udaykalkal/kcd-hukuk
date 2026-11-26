@@ -77,6 +77,26 @@ export const KANAL_UETS = "UETS";
 export const KANUNI_GECTI = "KANUNİ SON GÜN GEÇMİŞ";
 export const GUVENLI_SON = "GÜVENLİ SON GÜN";
 export const KELIME = { isci: "ISCI", davaci: "DAVACI", nafaka: "NAFAKA", velayet: "VELAYET", cekismesiz: "CEKISMESIZ" } as const;
+/** The fixed headings of the paper kinds (src/alan/belge/belgeTurleri.ts). */
+export const BELGE_BASLIK = {
+  aciklamalar: "AÇIKLAMALAR",
+  hukuki: "HUKUKİ SEBEPLER",
+  deliller: "DELİLLER",
+  sonucIstem: "SONUÇ VE İSTEM",
+  cevaplar: "CEVAPLARIMIZ",
+  sonuc: "SONUÇ",
+  itiraz: "İTİRAZ NEDENLERİ",
+  olay: "OLAY",
+  netice: "NETİCE VE TALEP",
+  ihtarname: "İHTARNAME",
+  ihtar: "İHTAR",
+  sozlesme: "SÖZLEŞME",
+  taraflar: "TARAFLAR",
+  konu: "KONU",
+  bedel: "BEDEL VE ÖDEME",
+  sure: "SÜRE",
+  genel: "GENEL HÜKÜMLER",
+} as const;
 export const TARAF = {
   alacakli: "ALACAKLI",
   borclu: "BORÇLU",

@@ -439,6 +439,7 @@ const YOLCULUKLAR = [
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
       await sayfa.keyboard.press("Enter");
+      await yeni.getByRole("button", { name: /^Cevap dilekçesi/ }).click();
       await yeni.getByLabel("Kısa talimat").fill("Kira bedelinin tespiti davasında kiracının itirazına cevap");
       await yeni.getByRole("button", { name: "Taslağı başlat" }).click();
       await sayfa.getByRole("tab", { name: "İçtihat" }).click();
