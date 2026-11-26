@@ -32,6 +32,10 @@ export interface EmsalSorgusu {
   terimler: string[];
   /** The court or chamber the paper implies; absent when it implies none. */
   mahkeme?: string;
+  /** The source the search should start with: "yargitay" or "danistay"; "" (every source, AYM included) when the paragraph is about the constitution. */
+  kaynak: string;
+  /** A wider second try for when the first finds too little: the two strongest terms. */
+  genis: string;
 }
 
 const TR = new Map<string, string>(Object.entries({ ı: "i", İ: "i", ş: "s", Ş: "s", ğ: "g", Ğ: "g", ü: "u", Ü: "u", ö: "o", Ö: "o", ç: "c", Ç: "c", â: "a", Â: "a", î: "i", Î: "i", û: "u", Û: "u" }));
@@ -55,6 +59,8 @@ interface Kavram {
   daire?: string;
   /** The law number the concept's bare article references ("m.17") belong to. */
   kanun?: string;
+  /** The article a lawyer would cite for this concept when the text names none ("fahiş kira" → TBK 344). */
+  madde?: string;
 }
 
 const KAVRAMLAR: readonly Kavram[] = [
@@ -104,8 +110,23 @@ const KAVRAMLAR: readonly Kavram[] = [
   { desen: /\bberaat/, terim: "beraat", kanun: "5271" },
   { desen: /yeterli\s+(kesin\s+)?delil|supheden\s+sanik/, terim: "şüpheden sanık yararlanır", kanun: "5271" },
   // contract, tort, property, rent
-  { desen: /kira\s+bedel|kira\s+tespit/, terim: "kira bedelinin tespiti", daire: HD3, kanun: "6098" },
+  { desen: /emsal\s+kira|emsal\s+(isyeri|konut|tasinmaz)/, terim: "emsal kira", daire: HD3, kanun: "6098", madde: "344" },
+  { desen: /fahis\w*\s+kira|kira\w*\s+fahis|fahis\w*\s+(art|bedel)/, terim: "fahiş kira", daire: HD3, kanun: "6098", madde: "344" },
+  { desen: /kira\s+(art[ıi]s|zam|uyarlama)|kira\s+bedelinin\s+(art|uyarla)|uyarlama|yeni\s+kira\s+donem/, terim: "kira artışı", daire: HD3, kanun: "6098", madde: "344" },
+  { desen: /kira\s+bedel|kira\s+tespit|kira\s+bedelinin\s+tespit/, terim: "kira bedeli", daire: HD3, kanun: "6098", madde: "344" },
+  { desen: /tespit\s+davasi|kira\s+bedelinin\s+tespit|bedel\s+tespit/, terim: "tespit davası", kanun: "6098" },
+  { desen: /(is\s*yeri|ticari|cat[ıi]li)\s+kira|kira\w*\s+(is\s*yeri|cati)/, terim: "çatılı işyeri kirası", daire: HD3, kanun: "6098" },
+  { desen: /konut\s+kira|kira\s+sozlesmesi/, terim: "kira sözleşmesi", daire: HD3, kanun: "6098" },
+  { desen: /kira\s+bedelini\s+odemed|kira\s+borcu|kira\s+temerrut/, terim: "kira borcu temerrüdü", daire: HD3, kanun: "6098", madde: "315" },
+  { desen: /ihtiyac\s+(nedeniyle|sebebiyle)\s+tahliye|tahliye\w*\s+ihtiyac|yeni\s+malik|konut\s+ihtiyac/, terim: "ihtiyaç nedeniyle tahliye", daire: HD3, kanun: "6098", madde: "350" },
+  { desen: /on\s+yillik\s+(uzama|kira)|uzama\s+sure|kira\s+sozlesmesinin\s+(uzama|yenilen)/, terim: "kira sözleşmesinin uzaması", daire: HD3, kanun: "6098", madde: "347" },
   { desen: /tahliye/, terim: "tahliye", daire: HD3, kanun: "6098" },
+  { desen: /tuketici\s+(hakem|mahkeme|islem)|ayipli\s+hizmet|6502/, terim: "tüketici hakem heyeti", daire: HD3, kanun: "6502" },
+  { desen: /isci\s+alacag|iscilik\s+alacag/, terim: "işçilik alacakları", daire: HD9, kanun: "4857" },
+  { desen: /kotu\s*niyet\s+tazminat/, terim: "kötüniyet tazminatı", daire: HD9, kanun: "4857" },
+  { desen: /fesih\s+bildirim|bildirim\s+sure/, terim: "fesih bildirimi", daire: HD9, kanun: "4857" },
+  { desen: /ticari\s+defter|bilirkisi\s+rapor/, terim: "bilirkişi raporu", kanun: "6100" },
+  { desen: /ortakligin\s+giderilmesi|izale[i]?\s+suyu|ortaklik\s+gider/, terim: "ortaklığın giderilmesi", kanun: "4721" },
   { desen: /haksiz\s+fiil/, terim: "haksız fiil", kanun: "6098" },
   { desen: /sebepsiz\s+zenginles/, terim: "sebepsiz zenginleşme", kanun: "6098" },
   { desen: /cezai\s+sart/, terim: "cezai şart", kanun: "6098" },
@@ -138,6 +159,7 @@ const KANUN_ADI: Record<string, string> = {
   "7036": "İş Mahkemeleri Kanunu",
   "6325": "Arabuluculuk Kanunu",
   "2577": "İdari Yargılama Usulü Kanunu",
+  "6502": "Tüketicinin Korunması Hakkında Kanun",
 };
 
 const KISALTMA: Record<string, string> = { tbk: "6098", tmk: "4721", hmk: "6100", iik: "2004", tck: "5237", cmk: "5271", ttk: "6102", ik: "4857" };
@@ -219,6 +241,17 @@ function daireBul(folded: string): string | undefined {
 const KELIME_ESIGI = 4;
 
 /**
+ * The source to start with. Civil, commercial, labour, family and enforcement papers go to Yargıtay only (a norm-review
+ * decision of the Constitutional Court is noise for a rent dispute); an administrative paper goes to Danıştay; the paragraph
+ * itself must speak of the constitution, a basic right, an individual application or a norm for every source to be allowed.
+ */
+function kaynakBul(secimK: string, kagitK: string): string {
+  if (/anayasa|temel\s+hak|bireysel\s+basvuru|\bnorm\b|norm\s+denetim|anayasaya\s+aykiri/.test(secimK)) return "";
+  if (/idare\s+mahkemesi|vergi\s+mahkemesi|danistay|idari\s+(dava|islem|yargi)|tam\s+yargi/.test(kagitK)) return "danistay";
+  return "yargitay";
+}
+
+/**
  * Derives the search words: the legal concepts the selection (and, where it says too little, the draft around it) names,
  * with one article reference, no party names, dates, amounts or dosya numbers, never more than a handful of words.
  */
@@ -231,10 +264,10 @@ export function emsalSorgusu(secim: string, b: EmsalBaglami = {}): EmsalSorgusu 
   const cevreK = katla((b.cevre ?? []).join(" . "));
   const basliklarK = katla((b.basliklar ?? []).join(" . "));
 
-  const puan = new Map<string, { terim: string; puan: number; sira: number; daire?: string | undefined; kanun?: string | undefined }>();
+  const puan = new Map<string, { terim: string; puan: number; sira: number; daire?: string | undefined; kanun?: string | undefined; madde?: string | undefined }>();
   const kaynaklar: [string, number][] = [
     [secimK, 4],
-    [kunyeK, 2],
+    [kunyeK, 0.5],
     [basliklarK, 1],
     [cevreK, 1],
   ];
@@ -245,7 +278,7 @@ export function emsalSorgusu(secim: string, b: EmsalBaglami = {}): EmsalSorgusu 
       if (!k.desen.test(metin)) continue;
       const var_ = puan.get(k.terim);
       if (var_) var_.puan += agirlik;
-      else puan.set(k.terim, { terim: k.terim, puan: agirlik, sira: (sira += 1), daire: k.daire, kanun: k.kanun });
+      else puan.set(k.terim, { terim: k.terim, puan: agirlik, sira: (sira += 1), daire: k.daire, kanun: k.kanun, madde: k.madde });
     }
   }
   // a shorter concept inside a longer one ("nafaka" in "yoksulluk nafakası") is not named twice
@@ -264,6 +297,11 @@ export function emsalSorgusu(secim: string, b: EmsalBaglami = {}): EmsalSorgusu 
     if (bare && kanun) atif = { no: kanun, madde: bare, yer: 0 };
   }
   if (!atif) atif = kanunAtiflari(cevreK)[0] ?? kanunAtiflari(kunyeK)[0] ?? null;
+  // the article a lawyer would cite for the claim's own concept, when the text names none
+  if (!atif) {
+    const m = secilen.find((x) => x.madde && x.puan >= 4);
+    if (m?.madde && m.kanun) atif = { no: m.kanun, madde: m.madde, yer: 0 };
+  }
   if (atif) terimler.push(kanunTerimi(atif.no, atif.madde));
 
   // no concept known: the plain content words of the selection (or, when it is short, of the draft's own subject)
@@ -273,5 +311,6 @@ export function emsalSorgusu(secim: string, b: EmsalBaglami = {}): EmsalSorgusu 
   }
 
   const mahkeme = daireBul(katla([b.mahkeme, b.davaTuru, b.baslik, b.tur, ...(b.basliklar ?? [])].filter(Boolean).join(" . "))) ?? secilen.find((x) => x.daire)?.daire;
-  return { sorgu: terimler.join(" "), terimler, ...(mahkeme ? { mahkeme } : {}) };
+  const kaynak = kaynakBul(secimK, katla([b.mahkeme, b.davaTuru, b.baslik, b.tur, ...(b.basliklar ?? [])].filter(Boolean).join(" . ")));
+  return { sorgu: terimler.join(" "), terimler, kaynak, genis: terimler.slice(0, 2).join(" "), ...(mahkeme ? { mahkeme } : {}) };
 }

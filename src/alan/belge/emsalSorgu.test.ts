@@ -106,4 +106,33 @@ describe("emsalSorgusu", () => {
     const r = emsalSorgusu("Haksız fesih nedeniyle tazminat doğmuştur.", { mahkeme: "İstanbul 12. İş Mahkemesi" });
     expect(r.mahkeme).toBe("Yargıtay 9. Hukuk Dairesi");
   });
+
+  it("rent: the claim's own concepts lead, the dosya subject is only a tiebreaker, the source defaults to Yargıtay", () => {
+    const r = emsalSorgusu("Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir.", { konu: "Kira Tespit", davaTuru: "Kira Tespit", tur: "Dilekçe" });
+    expect(r.sorgu).toMatch(/emsal kira|kira bedeli/);
+    expect(r.terimler[0]).toBe("emsal kira");
+    expect(r.terimler.join(" ")).toContain("6098 sayılı Borçlar Kanunu 344");
+    expect(r.kaynak).toBe("yargitay");
+    expect(r.sorgu).not.toMatch(/anayasa/i);
+  });
+
+  it("source: a constitutional-rights paragraph allows every source (AYM); an administrative paper goes to Danıştay", () => {
+    const a = emsalSorgusu("Anayasa'nın 35. maddesindeki mülkiyet hakkı ihlal edilmiştir; bireysel başvuru yolu tüketilmiştir.", { tur: "Dilekçe" });
+    expect(a.kaynak).toBe("");
+    const d = emsalSorgusu("İdari işlemin iptali gerekir.", { mahkeme: "Ankara 3. İdare Mahkemesi", tur: "Dava dilekçesi" });
+    expect(d.kaynak).toBe("danistay");
+    expect(emsalSorgusu("Kıdem tazminatı ödenmemiştir.", {}).kaynak).toBe("yargitay");
+  });
+
+  it("broader concepts: lease eviction, consumer and labour terms are named", () => {
+    expect(emsalSorgusu("Kiracı kira bedelini ödemediği için temerrüt nedeniyle tahliye edilmelidir.", {}).terimler).toContain("tahliye");
+    expect(emsalSorgusu("Konut kirası beş yıllık uzama süresi sonunda ihtiyaç nedeniyle tahliye istenmiştir.", {}).terimler.join(" ")).toMatch(/tahliye|ihtiyaç/);
+    expect(emsalSorgusu("Ayıplı hizmet nedeniyle tüketici hakem heyeti kararı iptal edilmelidir.", {}).terimler.join(" ")).toMatch(/tüketici/);
+  });
+
+  it("'genis' holds the two strongest terms for a second try", () => {
+    const r = emsalSorgusu("Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir.", { konu: "Kira Tespit" });
+    expect(r.genis.split(" ").length).toBeLessThanOrEqual(4);
+    expect(r.genis).toBe(r.terimler.slice(0, 2).join(" "));
+  });
 });
