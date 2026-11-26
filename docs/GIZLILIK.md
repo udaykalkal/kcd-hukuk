@@ -1,0 +1,84 @@
+# KCD Hukuk — hangi veri nereye gider
+
+Bu belge programın bugün ne yaptığını anlatır. KVKK aydınlatma ya da rıza metni değildir; o metinleri büronun
+avukatları onaylar.
+
+## Veriler nerede durur
+
+| Veri | Yer |
+|---|---|
+| Büro kayıtları (müvekkil, dosya, süre, iş, para, ayarlar) ve kimin ne zaman yazdığı | programın veritabanı, Belçika (europe-west1) |
+| Program ve sunucusu | Belçika (europe-west1) |
+| Yapay zekâ anahtarları ve ofis Google onayı | sunucunun gizli anahtar kasası, Belçika |
+| İçtihat araması ve büronun eklediği kararlar | büronun arama makinesi, Belçika |
+| Belgeler, şablonlar, **yedekler** | büronun Google Drive'ı |
+| Takvim kayıtları (başlıklarında müvekkil adı olabilir) | Google Takvim |
+
+Drive ve Takvim Google hizmetleridir; verinin hangi ülkede durduğunu program belirlemez.
+
+## Kim ulaşabilir
+
+- Yalnız Google ile giriş yapan ve Ekip listesinde etkin olan kişiler. Her üye büronun bütün kayıtlarını görür.
+- Yönetici ayrıca bütün kayıtları Excel olarak dışa aktarabilir ve yedekleri indirebilir.
+- Bakım sorumlusu, Google Cloud projesi üzerinden veriye ulaşabilecek kişidir.
+
+Girişte üyeden yalnız e-posta adresi istenir. Üyenin kendi Drive'ına, postasına ya da takvimine erişilmez.
+Program büronun Drive'ına ve takvimine yöneticinin bir kez verdiği onayla erişir.
+
+## Yedekler
+
+Yedek dosyası **büro kayıtlarının tamamını, müvekkil bilgileri dahil,** içerir. Büronun Drive'ındaki yedek klasörüne
+yazılır. Yapay zekâ anahtarları yedeğe girmez. Dosya parola ile korunmaz: klasöre erişen ya da dosyayı indiren herkes
+okuyabilir. Klasörün paylaşımını dar tutun; indirilen kopyayı güvenli yerde saklayın.
+
+## Yapay zekâya ne gider
+
+Asistan ya da Agent kullanıldığında, sorunuz, seçtiğiniz belgeler, açık taslak ve gerekli dosya bilgileri seçtiğiniz
+**yapay zekâ sağlayıcısına** gönderilir. Sağlayıcılar yurt dışında olabilir; sakladıkları süre kendi koşullarına
+bağlıdır.
+
+Gönderilmeden önce şunların yerine etiket konur; yanıtta gerçek değerler size geri gösterilir:
+
+- IBAN
+- telefon numarası
+- T.C. kimlik numarası
+- vergi numarası ("vergi no", "VKN" gibi bir ifadeyle yazılmışsa)
+- e-posta adresi
+- banka/kredi kartı numarası
+
+Ayrıca 11 haneli numaralar ve belgelerde geçen büro gelir tutarları gizlenir. Sorunuzda kendi yazdığınız tutar
+gider.
+
+**Gizlenmeyenler:** adlar, adresler, plaka, olayın anlatımı, mahkeme ve esas numarası ve metindeki diğer her şey.
+Tanıma kurala dayanır; alışılmadık yazılmış bir numara kaçabilir. Göndermeden önce neyi seçtiğinize bakın.
+
+- Seçmediğiniz belge gönderilmez.
+- **Emsal bul** dosyadan çıkardığı hukuki soruları ve bulunan kararları modele gönderir.
+- Taranmış (görüntü) belge okunamaz ve gönderilmez.
+
+## Anahtarlar
+
+Yapay zekâ anahtarı bir kez girilir, sunucuda saklanır ve tarayıcıya geri verilmez. Ekranda yalnız son dört hanesi
+görünür.
+
+## Diğer dış bağlantılar
+
+- İçtihat araması büronun kendi makinesine gider.
+- Resmî Gazete başlıkları ve (anahtar girilmişse) Merkez Bankası oranları sunucu tarafından okunur; büro verisi
+  gönderilmez.
+
+## Bu bilgisayarda ne kalır
+
+- Görünüm gibi tercihler.
+- Kaydedilmemiş taslaklarınız ve yazılmayı bekleyen değişiklikler, **şifrelenmiş** olarak. Tarayıcı şifreleyemiyorsa
+  hiçbir şey saklanmaz. Taslaklar en çok 30 gün durur.
+- **Ortak bilgisayar** açıksa hiçbir şey saklanmaz ve çıkışta silinir.
+- Asistan sohbetleri saklanmaz.
+
+Ekran kendiliğinden kilitlenmez; bilgisayarınızı kendiniz kilitleyin.
+
+## Silme
+
+Program hiçbir Drive dosyasını silmez, kayıt satırı da silmez: kaldırılan kayıt arşivlenir. Bir kişinin verisinin
+gerçekten silinmesi gerekiyorsa bunu bakım sorumlusu, büro karar verdikten sonra, elle yapar. Eski yedeklerde veri
+kalır.

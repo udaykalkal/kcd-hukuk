@@ -1,0 +1,101 @@
+# KCD Hukuk — program ne yapar
+
+KCD Hukuk büronun kendi programıdır. Dosyalar, müvekkiller, duruşmalar, süreler, işler, belgeler, para ve içtihat
+araması tek yerdedir. Herkese açık değildir.
+
+## Kimler girer, kim ne yapar
+
+Herkes kendi Google hesabıyla girer. Giriş için e-postanın Ekip listesinde etkin olması gerekir.
+
+| | Ekip üyesi | Yönetici |
+|---|---|---|
+| Büronun bütün kayıtlarını görür ve düzenler (para dahil) | evet | evet |
+| Kendi görünümü ve yapay zekâ anahtarı | evet | evet |
+| Kendi fotoğrafı | **kaydedilemiyor** (bilinen eksik) | evet |
+| Büro profili | evet | evet |
+| Ekip listesi: ekler, düzenler, pasif yapar | yalnız görür | evet |
+| Ofisin ortak modelleri ve anahtarları | kullanır | yönetir |
+| İçtihat makinesi | **Aç** (İçtihat ekranından) | **Aç** ve **Kapat** |
+| İçtihat kaynakları ve güncelleme, kararı aramadan çıkarma | hayır | evet |
+| Yedek alma, indirme, geri yükleme, bakım anahtarı | hayır | evet |
+| Düzeltme araçları, dışa aktarma, temiz başlangıç, denetim kaydı | hayır | evet |
+
+Üyeler arasında ayrı yetki yoktur: her üye bütün dosyaları ve mali kayıtları görür.
+
+Yönetici kimdir, programın sunucu ayarında yazar. Ekranlardan değiştirilmez.
+
+## Ekranlar
+
+Ana menü: Bugün, Dosyalar, Müvekkiller, Takvim, Belgeler, Mali, Hukuk, Asistan, Ayarlar.
+Üstteki **Yeni** düğmesi her türden kayıt ekler: dosya, müvekkil, duruşma, süre, tebligat, görev, toplantı, not,
+belge, tahsilat, masraf. **Ara veya komut** (⌘K) kayıt bulur.
+
+### Bugün
+Günün işi. Özet sayıları, geciken işler, bugünkü ve sıradaki duruşmalar, süreler ve görevler, hukuki gündem.
+**Benim** kendi işlerinizi, **Herkes** büronun işlerini gösterir. Saati geçen duruşma sonuç bekler.
+
+### Dosyalar
+Büronun dosyaları; arama ve süzgeçler. Bir dosyanın sekmeleri:
+- **Özet:** sıradaki iş ve dosyanın durumu.
+- **Belgeler:** Drive klasörü ve dosyada yazılanlar.
+- **İş:** görevler, notlar, süreler.
+- **Mali:** anlaşma, tahsilat, masraf.
+- **Geçmiş:** dosyada yapılanlar.
+- **Bilgiler:** dosyanın alanları.
+
+Yanda Agent açılır: dosya üzerinde soru sorulur, taslak üzerinde çalışılır.
+
+### Müvekkiller
+Müvekkil listesi ve müvekkil sayfası: Genel, Dosyalar, İş, Takvim, Belgeler, Mali, Bilgiler. Aynı kişi iki kez
+açılmışsa birleştirilebilir.
+
+### Takvim
+Duruşma, toplantı, süre ve görevler; hafta, ay ve liste görünümü. Aynı saate düşen kayıtlar uyarılır. Kayıt eklerken
+takvime yazılıp yazılmayacağı seçilir.
+
+### Belgeler
+Taslaklar, Drive'daki belgeler, sunulanlar ve büronun şablonları. Belge penceresinde yazı, Agent, İçtihat ve kontrol
+yan yanadır. Belge Word, UYAP (.udf) ya da PDF olarak indirilir, Drive'a kaydedilir ve "Sunuldu" olarak işaretlenir.
+
+### Mali
+Özet, Gelir, Masraf, Anlaşmalar ve Müvekkile göre. Bir müvekkile bağlanamamış satırlar ayrıca gösterilir.
+Canlı masraf defterine yazma ayrıca açılır; kapalıyken masraf kaydedilmez (bakım sorumlusuna sorun).
+
+### Hukuk
+- **Süre hesabı:** kural ve tebliğ gününden son gün; dosyaya kaydedilir.
+- **UYAP:** UYAP'tan indirilen evrak bırakılır; program okur, dosyayı bulur, öneri yapar. Onaylamadan hiçbir şey
+  yazılmaz.
+- **Hesapla:** iş, ceza, icra, usul, aile, kira, tazminat, ticaret ve vergi hesapları; adımları ve dayanağı görünür.
+- **İçtihat:** büronun karar arşivinde arama.
+- **Emsal:** dosyalara kaydedilen kararlar.
+- **Resmî tablolar:** hesapların kullandığı tutar ve oranlar.
+- **Gündem:** Resmî Gazete başlıkları.
+
+### Asistan
+Soru sorulan, metin hazırlatılan bölüm. Model herkesin kendi seçimidir.
+
+### Ayarlar
+Dört sayfa:
+- **Ben:** profil, fotoğraf, görünüm, satır yüksekliği, bu cihaz, çıkış.
+- **Ofis:** ekip, büro profili, Drive, şablon klasörü, takvim, ofis onayları, resmî tablolar bağlantısı. Drive ve takvim
+  kartları yalnız durumu gösterir; ekrandan değiştirilebilen tek klasör şablon klasörüdür.
+- **Asistan ve İçtihat:** anahtarlar, modeller, içtihat makinesi ve kaynakları.
+- **Veri ve bakım:** kayıtların durumu, yedekleme, düzeltme araçları, bakım, sürüm notları.
+
+## Programın yapmadıkları
+
+- **Hiçbir Drive dosyasını silmez.** Çöpe de atmaz. Eski yedekleri de yalnız listeler.
+- **Kayıt satırı silmez.** Kaldırılan kayıt "silinenler" listesine alınır; numarası bir daha verilmez.
+- **UYAP'a dosya göndermez.** "Sunuldu" işaretini siz koyarsınız.
+- **E-posta göndermez.**
+- **AYH klasörlerine yazmaz.** Oradan yalnız okur.
+- **Kendi kendine ücretli bir hizmet açmaz.** İçtihat makinesini bir kişi açar.
+- **Avukatın yerine karar vermez.** Hesaplar ve yapay zekâ metinleri kontrol edilmelidir. "Ofis onayı bekliyor"
+  yazan hesabı büro henüz doğrulamamıştır.
+
+## Bilinen eksikler
+
+Ayarlar › Ben › Bu cihaz'daki kilit süresi (5, 15, 60 dakika) şu sürümde **ekranı kilitlemez**. Masadan kalkarken
+bilgisayarınızı kendiniz kilitleyin.
+
+Yönetici olmayan bir üye kendi fotoğrafını değiştiremez: ekran izin verir, sunucu kaydı geri çevirir.

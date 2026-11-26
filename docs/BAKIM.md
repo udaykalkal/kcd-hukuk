@@ -1,0 +1,210 @@
+# Maintenance
+
+For the person who keeps the program running. Google Cloud project `kcd-hukuk-515707`, Cloud Run service `kcd-hukuk`,
+region Belgium (`europe-west1`). Drive and Calendar are Google services of the office account; their location is not
+set by us.
+
+**Nothing is published, deleted or switched on without the owner's word.**
+
+## 1. The parts
+
+| Part | Where |
+|---|---|
+| Page and service | Cloud Run `kcd-hukuk` (built from the repository's `Dockerfile`) |
+| Office records | Firestore `(default)` database |
+| Secrets | Secret Manager |
+| Documents and backups | the office Google account's Drive |
+| Calendar entries | Google Calendar |
+| Case-law search | Compute Engine machine `kcd-ictihat`, zone `europe-west1-b` |
+
+**Exactly one instance.** The service must run with at most one instance (`--max-instances 1`): the locks that keep
+writes, numbers and backups in order live in its memory. The publish commands do not set this; check it after any
+change to the service:
+
+```bash
+gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707
+```
+
+## 2. Publishing
+
+**A push to `main` publishes.** `.github/workflows/yayin.yml` runs all checks and then deploys. A failed check
+publishes nothing. A change only under `docs/` (or to `AGENTS.md`) publishes nothing. A change to `README.md` or
+`CHANGELOG.md` does start it.
+
+By hand, from a checkout of `main`, with `gcloud` signed in:
+
+```bash
+npm run yayinla        # npm run tam, the service tests, gcloud run deploy, traffic to the newest version
+```
+
+After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim, Mali, Belgeler and Ayarlar.
+`/aktarici/durum` must answer with `"aktarici": true`.
+
+`npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`).
+
+## 3. Rolling back
+
+```bash
+gcloud run revisions list --service kcd-hukuk --region europe-west1 --project kcd-hukuk-515707
+gcloud run services update-traffic kcd-hukuk --to-revisions=REVISION=100 \
+  --region europe-west1 --project kcd-hukuk-515707
+```
+
+Write down the revision that is live before every publish. The next publish moves traffic to the newest version again.
+
+**Careful at the move to the database.** Revision `kcd-hukuk-00107` and older still work with the old spreadsheets.
+Going back to one of them after the office has started working on the database means that what was entered since is
+not in the spreadsheets. Decide this with the owner, not alone.
+
+A rollback changes the program only. Data is brought back with a restore (§4).
+
+## 4. Backups and restore
+
+**What a backup is.** One ZIP in the office's backup folder in Drive, named `KCD Yedek 2026-11-26.zip`. Inside: one
+JSON file per table and a note file (date, program version, rows per table, a checksum per table). It holds client
+data. It holds **no** model keys and no old password tab.
+
+**Where it goes.** The folder is the writable `yedekler` row of the office's folder settings (KLASÖRLER). With no
+folder bound there is no backup.
+
+**When.** The first yönetici who opens the program on an Istanbul day starts the daily one. There is no scheduler: a
+day without a yönetici has no automatic backup. Anyone listed as yönetici can also press **Şimdi yedekle**.
+
+**Proof.** A backup counts only after it was read back from Drive, opened and compared with the database. Settings
+show *doğrulandı*, *başarısız* or *doğrulanamadı*. Act on the last two the same day.
+
+**Size limit.** A backup over 5 MB is refused with a message; it is never cut. If this appears, the upload has to be
+changed in `hizmet/aktarici/yedek.mjs` before backups work again.
+
+**Keeping.** All backups of the last 30 days, then one a month for a year. The program only **lists** the others as
+surplus; a person removes them in Drive.
+
+**Monthly download.** Drive and the program sit on the same Google account. Once a month a yönetici downloads a backup
+(Yedekler › İndir) and keeps it somewhere safe. Settings remind after 31 days.
+
+### Restore
+
+1. Tell everyone to stop working.
+2. Ayarlar › Veri ve bakım › Yedekleme › Yedekler › **Geri yükle**, and type the day the window shows.
+3. The program switches maintenance on, saves the present state as its own backup, writes the chosen one, compares,
+   and switches maintenance off.
+4. Today's sign-in list, folders and calendars are kept. Record-number counters never go down.
+
+If it stops **before** writing, nothing changed. If it stops **half way**, maintenance stays on: run the restore again.
+Use **Yine de bitir** only if you have checked the data yourself. The state from just before is the file whose name ends
+in `geri yükleme öncesi`.
+
+A restore writes many records and counts against the day's write ceiling (§7). It is refused before it starts if
+there is not enough room.
+
+### Restore into an empty database
+
+1. Set `KCD_YEDEK_KLASORU` to the Drive id of the backup folder (used only while the database holds no settings).
+2. `KCD_BAGLANTI` must name the same settings file as before.
+3. Sign in as a yönetici (nobody else can while the team list is empty), then restore.
+
+### Rehearsal
+
+**A restore has so far only been tested with made-up data and stand-ins for Google.** Before the office relies on it,
+take a backup on the real setup, restore that same backup, and check the row counts and a few records. Repeat once a
+year and after any change to the backup code.
+
+## 5. Maintenance switch
+
+Ayarlar › Veri ve bakım › Bakım. While on, the page's table writes, document saves and calendar writes are refused,
+and a strip at the top says **Bakım**. Reading works. The trial import (`db/aktar`) is not stopped by it.
+
+## 6. The case-law machine
+
+- Switched by hand from the app. **Aç** can be pressed by any member (a few times in ten minutes); **Kapat** only by a
+  yönetici.
+- **It bills while it is on.** It does not switch itself off; the old sleep timer is deliberately disabled. Make closing
+  it somebody's daily habit. Its disk bills even while it is off.
+- The service never deletes or resets the machine.
+- Sources and updates: Ayarlar › Asistan ve İçtihat (yönetici). Installation notes: `hizmet/ictihat/README.md` and
+  `hizmet/ictihat/KURULUM.md`.
+
+## 7. Limits
+
+| Limit | Value |
+|---|---|
+| Database writes per day (the program's own ceiling) | 18,000; the count starts again at 00:00 UTC (03:00 Istanbul) |
+| Sign-in session | at most 12 hours; ends after 2 idle hours |
+| Backup size | 5 MB |
+| Model questions | limited per person per minute and per day (`hizmet/aktarici/koruma.mjs`) |
+
+## 8. Settings and secrets
+
+Environment of the Cloud Run service:
+
+| Name | What |
+|---|---|
+| `KCD_ADRES` | the public https address; set on every publish |
+| `KCD_YONETICILER` | e-mails of the yöneticiler, comma separated |
+| `KCD_OFIS_HESABI` | the office Google account whose approval is accepted |
+| `KCD_BAGLANTI` | id of the office settings file inside the database |
+| `KCD_DB_ORTAM` | database environment. **Leave it `deneme`**: the page always works in `deneme`, despite the name |
+| `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated) |
+| `KCD_YEDEK_KLASORU` | backup folder, only for an empty database |
+| `KCD_OFIS_ALANLARI` | e-mail domains treated as the office's own in calendar entries |
+| `KCD_ISTEMCI_ID`, `KCD_ISTEMCI_SIRRI` | the Google sign-in client |
+| `KCD_OTURUM_SIRRI` | signs the session cookie |
+| `KCD_OTURUM_ONCESI` | sessions begun before this time (milliseconds) are ended |
+| `KCD_OFIS_GIZLISI` | name of the secret that holds the office approval |
+| `KCD_ANAHTAR_GIZLISI` | name of the secret that holds the model keys |
+| `KCD_ICTIHAT_ADRES`, `KCD_ICTIHAT_ANAHTARI` | address and access key of the search service |
+| `KCD_ICTIHAT_VM` | `projects/<p>/zones/<z>/instances/<name>`: the machine the switch works on |
+
+- Secret values are never written into the repository, a message or a screenshot.
+- Model keys go in through Ayarlar and never come back to a browser (only the last four characters are shown).
+- If the key store cannot be read, the program refuses to save a key rather than write over the others.
+- The office approval asks Google for Drive and calendar-event access only. An approval given earlier still carries
+  the old spreadsheet permission until a yönetici approves again.
+
+**Folders and calendars have no screen.** Apart from the template folder, the folder and calendar bindings
+(KLASÖRLER, TAKVİMLER, including the backup folder) cannot be changed from the program, and the service refuses such a
+write. They arrive with the first load. Check them before that day; changing them later needs a maintainer step that
+has no tool yet.
+
+**A setting without a screen.** Writing into the live masraf ledger stays off until the office settings key
+`masrafCanliYaz` is `true`. The owner decides when.
+
+## 9. First load (once)
+
+`araclar/ice-aktar.mjs` copies the old spreadsheets into the database. Run it once, on the owner's computer, with
+nobody working; run it without `--yaz` first (it only reads and counts). `--uzerine-yaz` overwrites what is in the
+database: everything entered there since is lost. The options are listed at the top of the file. Afterwards:
+check counts and money totals, check the folder and calendar bindings, take a backup and rehearse a restore.
+
+## 10. People
+
+- Add or remove a person in Ayarlar › Ofis › Ekip. A removed or passive person is signed out within about a minute.
+- A yönetici is added or removed only in `KCD_YONETICILER`.
+
+## 11. Monthly cost
+
+No measured figure is recorded here yet. Once a month read the Google Cloud billing report and write it down.
+
+| Item | How it is charged |
+|---|---|
+| Case-law machine | while on, plus its disk always; expected to be the largest item |
+| Cloud Run | per use; sleeps when nobody works |
+| Firestore | free daily allowance; the write ceiling above stays inside the free writes |
+| Secret Manager, Cloud Build, stored images | small, per use and storage |
+| Model use | billed by each model provider to the owner of the key |
+
+Also check that the billing account is active and has a budget alert.
+
+## 12. Support
+
+A support message in the WhatsApp group must contain: **the screen**, **the time**, and **a screenshot without client
+names**. Add what was pressed if known.
+
+For the maintainer: the service writes one JSON line per sign-in, refusal and administrator action to Cloud Logging
+(field `olay`).
+
+## 13. Yearly
+
+- Enter the new year's tariffs in Hukuk › Resmî tablolar; the program reminds from 15 January.
+- Rehearse a restore (§4).
+- Refresh the pinned server image and the packages (see the note in `Dockerfile`), then run all checks.
