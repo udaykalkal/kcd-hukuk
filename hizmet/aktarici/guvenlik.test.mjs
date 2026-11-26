@@ -569,3 +569,48 @@ test("R-09: takvim yazması dış katılımcıya davet göndermez, konferans/org
   assert.equal((await fetch(a.taban + K, { method: "POST", headers: { ...cerez("uye@example.test"), origin: ORIGIN }, body: "{bozuk" })).status, 400);
   await a.kapat();
 });
+
+// ---------- R-10 secrets at rest ----------
+
+test("R-10: anahtar kasası: aynı anda iki kişi anahtar koyarsa ikisi de kalır; dosyalar yalnız sahibine açık", async () => {
+  const { statSync } = await import("node:fs");
+  const { anahtarDeposu, ofisDeposu } = await import("./aktarici.mjs");
+  // hosted: one secret read and written over the network, slowly; two saves at the same moment must both survive
+  let deger = null;
+  const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("service-accounts/default/token")) return new Response(JSON.stringify({ access_token: "T" }));
+    if (s.endsWith("/project/project-id")) return new Response("proje");
+    await bekle(15);
+    if (s.includes("/versions/latest:access")) return deger === null ? new Response("{}", { status: 404 }) : new Response(JSON.stringify({ payload: { data: Buffer.from(deger).toString("base64") } }));
+    if (s.includes(":addVersion")) {
+      deger = Buffer.from(JSON.parse(init.body).payload.data, "base64").toString("utf8");
+      return new Response(JSON.stringify({ name: "projects/p/secrets/s/versions/1" }));
+    }
+    return new Response(JSON.stringify({ versions: [] }));
+  };
+  const d = anahtarDeposu({ gizliAd: "kasa", getir });
+  await Promise.all([
+    d.ekle("ayse@example.test", { saglayici: "anthropic", anahtar: "sk-ant-ayse-0000000000000000", model: "", tarih: "2026-11-26" }),
+    d.ekle("burak@example.test", { saglayici: "anthropic", anahtar: "sk-ant-burak-000000000000000", model: "", tarih: "2026-11-26" }),
+    d.ekle("can@example.test", { saglayici: "anthropic", anahtar: "sk-ant-can-00000000000000000", model: "", tarih: "2026-11-26" }),
+  ]);
+  assert.deepEqual(Object.keys(JSON.parse(deger)).sort(), ["ayse@example.test", "burak@example.test", "can@example.test"]);
+  // a developer's computer: the files are private
+  const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
+  const yerel = anahtarDeposu({ yol: join(veri, "anahtarlar.json") });
+  await yerel.ekle("a@example.test", { saglayici: "anthropic", anahtar: "sk-ant-a-000000000000000000", model: "", tarih: "2026-11-26" });
+  assert.equal(statSync(join(veri, "anahtarlar.json")).mode & 0o777, 0o600);
+  const ofis = ofisDeposu({ jetonYolu: join(veri, "jeton.json") });
+  await ofis.yaz("yenileme-jetonu");
+  assert.equal(statSync(join(veri, "jeton.json")).mode & 0o777, 0o600);
+});
+
+test("R-10: anahtar sayfaya en çok son dört karakter olarak gider (kayıtlı anahtarın kendisi dönmez)", async () => {
+  const m = await modelKur(() => Date.now());
+  const ay = await fetch(`${m.taban}/aktarici/anahtar`, { headers: cerez("uye@example.test") });
+  const metin = await ay.text();
+  assert.equal(metin.includes("sk-ant-ofis-anahtari-0001-ABCD"), false);
+  assert.match(metin, /"son4":"ABCD"/);
+});

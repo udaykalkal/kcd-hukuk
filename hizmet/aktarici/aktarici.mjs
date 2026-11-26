@@ -403,7 +403,8 @@ function jsonOku(yol) {
 
 function jsonYaz(yol, deger) {
   mkdirSync(dirname(yol), { recursive: true });
-  writeFileSync(yol, JSON.stringify(deger, null, 1));
+  // private from the first byte (audit R-10): created with mode 0600, never readable by others for a moment
+  writeFileSync(yol, JSON.stringify(deger, null, 1), { mode: 0o600 });
   chmodSync(yol, 0o600);
 }
 
@@ -461,7 +462,10 @@ export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
  * screens get only its last four characters and the day it was saved. On a developer's computer: a file; hosted: a secret.
  */
 export function anahtarDeposu({ yol, gizliAd, getir }) {
-  const kasa = gizliAd ? gizliKasa(gizliAd, getir) : { oku: async () => (existsSync(yol) ? readFileSync(yol, "utf8") : null), yaz: async (d) => (mkdirSync(dirname(yol), { recursive: true }), writeFileSync(yol, d), chmodSync(yol, 0o600)) };
+  const kasa = gizliAd ? gizliKasa(gizliAd, getir) : { oku: async () => (existsSync(yol) ? readFileSync(yol, "utf8") : null), yaz: async (d) => (mkdirSync(dirname(yol), { recursive: true }), writeFileSync(yol, d, { mode: 0o600 }), chmodSync(yol, 0o600)) };
+  // every change reads the whole store, changes it and writes it back: one at a time, or two people saving at once lose a key (audit R-10)
+  const sirali = kilitKur();
+  const tek = (is) => sirali("anahtarlar", is);
   const hepsi = async () => {
     try {
       return JSON.parse((await kasa.oku()) ?? "{}");
@@ -500,7 +504,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       return listesi(await hepsi(), kim).map(ozeti);
     },
     /** Adds a key beside the others. Refuses the same key twice and more than `ANAHTAR_AZAMI` for one owner. */
-    async ekle(kim, kayit) {
+    ekle: (kim, kayit) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       if (l.some((x) => x.anahtar === kayit.anahtar)) return { kod: "anahtar_var" };
@@ -508,22 +512,22 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       const id = randomBytes(4).toString("hex");
       await yaz(h, kim, [...l, { ...kayit, id }]);
       return { id };
-    },
+    }),
     /** Replaces everything the owner has with this one key (the single-key behaviour older callers rely on). */
-    async koy(kim, kayit) {
+    koy: (kim, kayit) => tek(async () => {
       const h = await hepsi();
       await yaz(h, kim, [{ ...kayit, id: typeof kayit.id === "string" && kayit.id ? kayit.id : randomBytes(4).toString("hex") }]);
-    },
-    async modelSec(kim, model, id) {
+    }),
+    modelSec: (kim, model, id) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       const hedef = id ? l.find((x) => x.id === id) : l[0];
       if (!hedef) return false;
       await yaz(h, kim, l.map((x) => (x === hedef ? { ...x, model } : x)));
       return true;
-    },
+    }),
     /** Removes one key by id; without an id, every key of the owner. */
-    async sil(kim, id) {
+    sil: (kim, id) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       if (!l.length) return false;
@@ -531,7 +535,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       if (kalan.length === l.length) return false;
       await yaz(h, kim, kalan);
       return true;
-    },
+    }),
   };
 }
 
