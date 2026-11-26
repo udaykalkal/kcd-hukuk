@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
+import { sahteOturum } from "../../../oturum/sahteOturum";
 import { dbKapisiSahte } from "../../../oturum/sahteVeritabani";
 import { yedekSahte, type SahteYedek } from "../../../oturum/sahteYedek";
 import { OturumSaglayici } from "../../kancalar";
@@ -254,6 +255,25 @@ describe("Ayarlar: the tools open in their own window", () => {
     const pencere = within(await screen.findByRole("dialog", { name: "Denetim kaydı" }));
     expect(pencere.getByLabelText("Tür")).toBeTruthy();
     expect(pencere.getByText(/kayıt yok/i)).toBeTruthy();
+  });
+});
+
+describe("Veri ve bakım before the records are connected", () => {
+  it("the backup stays in the yönetici's reach there (an empty database is brought back from it), nobody else's", async () => {
+    for (const yonetici of [true, false]) {
+      const t = sahteOturum({ anahtarlar: { yonetici }, ...(yonetici ? { yedek: yedekSahte() } : {}) });
+      location.hash = "#ayarlar?g=veri";
+      render(
+        <OturumSaglayici oturum={t.oturum}>
+          <Ayarlar tercih={VARSAYILAN} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
+        </OturumSaglayici>,
+      );
+      await new Promise((r) => setTimeout(r, 30));
+      expect(screen.queryByRole("region", { name: "Yedekleme" }) !== null).toBe(yonetici);
+      expect(screen.getByRole("region", { name: "Hakkında" })).toBeTruthy();
+      expect(kartlar().length).toBeLessThanOrEqual(6);
+      cleanup();
+    }
   });
 });
 

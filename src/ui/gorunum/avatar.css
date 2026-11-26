@@ -1,5 +1,5 @@
 /* Avatar (kit part src/ui/ds/Avatar.tsx): a fixed round box, the picture fills it, initials in a tone of the look when there is none. */
-.avt { --avt-ton: var(--ton-deniz); position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; vertical-align: middle; box-sizing: border-box; font-weight: var(--w-600); letter-spacing: .02em; line-height: 1; color: var(--avt-ton); background: color-mix(in srgb, var(--avt-ton) 16%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); user-select: none; }
+.avt { --avt-ton: var(--ton-deniz); position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; overflow: hidden; border-radius: 50%; vertical-align: middle; box-sizing: border-box; font-weight: var(--w-600); letter-spacing: .02em; line-height: 1; color: color-mix(in srgb, var(--avt-ton) 80%, var(--ink)); background: color-mix(in srgb, var(--avt-ton) 16%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent); user-select: none; }
 .avt[data-ton="deniz"] { --avt-ton: var(--ton-deniz); }
 .avt[data-ton="kiremit"] { --avt-ton: var(--ton-kiremit); }
 .avt[data-ton="kum"] { --avt-ton: var(--ton-kum); }

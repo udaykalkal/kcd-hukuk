@@ -20,7 +20,7 @@ const AXE_SAYFALARI = [
   ["#mali", /Mali/],
   ["#ayarlar", /Ayarlar/],
   ["#ayarlar?g=ofis", /Ofis araçları/],
-  ["#ayarlar?g=asistan", /İçtihat/],
+  ["#ayarlar?g=asistan", /Çalışan model/],
   ["#ayarlar?g=veri", /Hakkında|Yenilikler/],
 ];
 
