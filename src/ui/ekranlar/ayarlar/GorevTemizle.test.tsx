@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { ListeKarti } from "../../ds";
 import { OturumSaglayici } from "../../kancalar";
 import { GorevTemizleKarti } from "./GorevTemizle";
 
@@ -31,7 +32,7 @@ async function hazir(yonetici: boolean, satirlar: string[][] = SATIRLAR): Promis
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
   return t;
 }
-const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><GorevTemizleKarti /></OturumSaglayici>);
+const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><ListeKarti etiket="Yönetim araçları"><GorevTemizleKarti /></ListeKarti></OturumSaglayici>);
 const baslik = (t: SahteOturum, i: number) => (t.sheets.hucreler(UYG, "GÖREVLER")[i + 1] ?? [])[4] ?? "";
 
 describe("İçe aktarılan görevleri düzenle", () => {
@@ -39,15 +40,15 @@ describe("İçe aktarılan görevleri düzenle", () => {
     const t = await hazir(false);
     kart(t);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("region", { name: "İçe aktarılan görevleri düzenle" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /İçe aktarılan görevleri düzenle/ })).toBeNull();
   });
 
   it("the card counts the görev; the window shows the counts, Önce | Sonra | Gün, and ticks every row except the one to look at", async () => {
     const t = await hazir(true);
     kart(t);
-    const k = await screen.findByRole("region", { name: "İçe aktarılan görevleri düzenle" });
+    const k = await screen.findByRole("button", { name: /İçe aktarılan görevleri düzenle/ });
     expect(within(k).getByText("4 görev")).toBeTruthy();
-    fireEvent.click(within(k).getByRole("button", { name: "Aç" }));
+    fireEvent.click(k);
     const p = await screen.findByRole("dialog", { name: "İçe aktarılan görevleri düzenle" });
     const ozet = within(p).getByRole("region", { name: "Özet" });
     expect(within(ozet).getByText("düzenlenecek görev").nextSibling?.textContent).toBe("4");
@@ -74,7 +75,7 @@ describe("İçe aktarılan görevleri düzenle", () => {
   it("asks once, writes the ticked rows into the sheet, keeps the old title in the note, and Geri al restores them; no row is removed", async () => {
     const t = await hazir(true);
     kart(t);
-    fireEvent.click(await screen.findByRole("button", { name: "Aç" }));
+    fireEvent.click(await screen.findByRole("button", { name: /İçe aktarılan görevleri düzenle/ }));
     const p = await screen.findByRole("dialog", { name: "İçe aktarılan görevleri düzenle" });
     fireEvent.click(within(p).getByRole("checkbox", { name: "Tamamlandı olarak işaretle" }));
     fireEvent.click(within(p).getByRole("button", { name: "Seçilenleri uygula (3)" }));
@@ -100,9 +101,9 @@ describe("İçe aktarılan görevleri düzenle", () => {
   it("with nothing to clean the card says so and the window shows the empty state", async () => {
     const t = await hazir(true, [["G-0101-k1", "Açık", "", "", "Dilekçe hazırla"]]);
     kart(t);
-    const k = await screen.findByRole("region", { name: "İçe aktarılan görevleri düzenle" });
+    const k = await screen.findByRole("button", { name: /İçe aktarılan görevleri düzenle/ });
     expect(within(k).getByText("Düzenlenecek görev yok")).toBeTruthy();
-    fireEvent.click(within(k).getByRole("button", { name: "Aç" }));
+    fireEvent.click(k);
     const p = await screen.findByRole("dialog", { name: "İçe aktarılan görevleri düzenle" });
     expect(within(p).getByText("Düzenlenecek görev yok.")).toBeTruthy();
     expect((within(p).getByRole("button", { name: "Seçilenleri uygula (0)" }) as HTMLButtonElement).disabled).toBe(true);

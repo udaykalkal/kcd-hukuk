@@ -1,6 +1,9 @@
 /* Mali: the Özet, the tables by müvekkil / dosya / ay, the bar charts. Built from the kit's cards, numbers and grid. */
 .mali-ozet-sira { display: flex; flex-wrap: wrap; gap: var(--s-4); min-width: 0; }
-.mali-ozet-sira > .mali-grup { flex-basis: 240px; min-width: 0; }
+.mali-ozet-sira > .mali-grup { flex-basis: calc(var(--adet, 1) * 170px); min-width: 0; }
+/* the tiles of a group are equal and stay in one row from 900 px; below that they are two to a row (see the 899 rule) */
+.mali-grup .rk-kutular { grid-template-columns: repeat(var(--adet, 1), minmax(0, 1fr)); }
+.mali-grup .rk-ad { white-space: normal; overflow: visible; text-overflow: clip; }
 .mali-grup > .lk, .mali-grup > section { margin: 0; height: 100%; }
 .mali-ozet, .mali-tabloyer { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .mali-grup { display: flex; flex-direction: column; gap: var(--s-2); }
@@ -55,6 +58,7 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
   .mali-ekstra > .mali-csv { order: 5; }
 }
 @media (max-width: 899px) {
+  .mali-grup .rk-kutular { grid-template-columns: repeat(var(--iki, 1), minmax(0, 1fr)); }
   .mali-rakamlar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mali-grafikler { grid-template-columns: minmax(0, 1fr); }
   .mali-gun { flex: 1 1 130px; width: auto; }

@@ -1,5 +1,5 @@
 import { takvimBaglantisi } from "../../../alan/kayit/sorguTakvim";
-import { Kart } from "../../ds";
+import { Kart, ListeKarti } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { BekleyenPaneli } from "../baglan/Bekleyen";
@@ -10,6 +10,7 @@ import { Anahtarlar } from "./Anahtarlar";
 import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
 import { IctihatDurumu } from "./IctihatDurumu";
+import { IctihatYonetimi } from "./IctihatYonetimi";
 import { Denetim } from "./Denetim";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
@@ -92,17 +93,20 @@ function Veri({ tablolarOkundu }: Ortak) {
   );
 }
 
-/** "Yönetim": the tools only a yönetici opens; each is a card that opens its own window. */
+/** "Yönetim": the tools only a yönetici opens, one list with a row for each (name, its state, a chevron); a row opens its own window. */
 function Yonetim() {
   return (
     <>
-      <YazimDuzeltmePaneli />
-      <MuvekkilBirlestirKarti />
-      <GorevTemizleKarti />
-      <VeritabaniAktarimPaneli />
+      <ListeKarti etiket="Yönetim araçları">
+        <YazimDuzeltmePaneli />
+        <MuvekkilBirlestirKarti />
+        <GorevTemizleKarti />
+        <VeritabaniAktarimPaneli />
+        <TabloKopyasiPaneli />
+        <IctihatYonetimi />
+        <Denetim />
+      </ListeKarti>
       <VeriKaynagiPaneli />
-      <TabloKopyasiPaneli />
-      <Denetim />
     </>
   );
 }

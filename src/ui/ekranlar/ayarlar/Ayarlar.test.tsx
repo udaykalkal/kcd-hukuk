@@ -27,6 +27,15 @@ async function ac(ek: { yonetici?: boolean; tercih?: Partial<Tercih> } = {}) {
   return k;
 }
 
+/** The row of one tool in the Yönetim list (the whole row is the button). */
+const yonetimSatiri = async (ad: string): Promise<HTMLElement> => {
+  const liste = await screen.findByRole("region", { name: "Yönetim araçları" });
+  return await waitFor(() => {
+    const b = within(liste).queryAllByRole("button").find((x) => x.querySelector(".ls-t")?.textContent === ad);
+    if (!b) throw new Error(`no row ${ad}`);
+    return b;
+  });
+};
 const nav = () => within(screen.getByRole("navigation", { name: "Ayarlar sayfaları" }));
 const git = (ad: RegExp | string) => fireEvent.click(nav().getByRole("button", { name: ad }));
 const kartlar = (): string[] => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label") ?? "");
@@ -112,19 +121,22 @@ describe("Ayarlar: the groups", () => {
     await ac();
     for (const g of [/Ben/, /Takvim ve Drive/, /Asistan ve anahtarlar/, /Bağlantı ve durum/, /Düzeltme, aktarım, denetim/]) {
       await waitFor(() => git(g));
-      for (const kart of screen.getAllByRole("region")) {
+      // the Yönetim tools are one list of rows by design
+      for (const kart of screen.getAllByRole("region").filter((r) => r.getAttribute("aria-label") !== "Yönetim araçları")) {
         for (const liste of within(kart).queryAllByRole("list")) expect(within(liste).queryAllByRole("listitem").length).toBeLessThanOrEqual(5);
       }
     }
   });
 
-  it("Yönetim: Yazım düzeltme, Müvekkil birleştir, İçe aktarılan görevleri düzenle, Veritabanına aktarım and Denetim kaydı, each a card with one line and Aç", async () => {
+  it("Yönetim: the tools are ONE list with one row each (name, state, chevron), no lone Aç button, no card per tool", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    await screen.findByRole("region", { name: "Veritabanına aktarım" });
-    await screen.findByRole("region", { name: "Müvekkil birleştir" });
-    expect(kartlar()).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Denetim kaydı"]);
-    for (const k of screen.getAllByRole("region")) expect(within(k).getAllByRole("button", { name: "Aç" })).toHaveLength(1);
+    const liste = await screen.findByRole("region", { name: "Yönetim araçları" });
+    await waitFor(() => expect(within(liste).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toContain("Müvekkil birleştir"));
+    expect(within(liste).queryAllByRole("button").map((b) => b.querySelector(".ls-t")?.textContent)).toEqual(["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Denetim kaydı"]);
+    expect(within(liste).getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
+    for (const t of ["Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "Veritabanına aktarım", "Denetim kaydı"]) expect(screen.queryByRole("region", { name: t })).toBeNull();
   });
 });
 
@@ -168,9 +180,9 @@ describe("Ayarlar: the tools open in their own window", () => {
   it("Yazım düzeltme: the window has its two tabs and keeps its list while the page is open", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    const kart = await screen.findByRole("region", { name: "Yazım düzeltme" });
-    expect(kart.textContent).toContain("Henüz denetlenmedi");
-    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    const satir = await yonetimSatiri("Yazım düzeltme");
+    expect(satir.textContent).toContain("Henüz denetlenmedi");
+    fireEvent.click(satir);
     const pencere = within(await screen.findByRole("dialog", { name: "Yazımı denetle" }));
     fireEvent.click(pencere.getByRole("button", { name: "Yazımı denetle" }));
     const sekmeler = within(await pencere.findByRole("tablist")).getAllByRole("tab").map((t) => t.textContent);
@@ -181,13 +193,13 @@ describe("Ayarlar: the tools open in their own window", () => {
     // another group and back: the page still holds the last run
     git(/Ben/);
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    expect((await screen.findByRole("region", { name: "Yazım düzeltme" })).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/);
+    expect((await yonetimSatiri("Yazım düzeltme")).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/);
   });
 
   it("Veritabanına aktarım: the window has the day, Önizle and the tabs; the preview stays after another group", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    fireEvent.click(within(await screen.findByRole("region", { name: "Veritabanına aktarım" })).getByRole("button", { name: "Aç" }));
+    fireEvent.click(await yonetimSatiri("Veritabanına aktarım"));
     const pencere = within(await screen.findByRole("dialog", { name: "Veritabanına aktarım (deneme)" }));
     fireEvent.click(pencere.getByRole("button", { name: "Önizle" }));
     await pencere.findByRole("table", { name: "Türe göre kayıt sayısı" });
@@ -195,14 +207,13 @@ describe("Ayarlar: the tools open in their own window", () => {
     fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
     git(/Ben/);
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    expect((await screen.findByRole("region", { name: "Veritabanına aktarım" })).textContent).toMatch(/Son önizleme: \d+ kayıt/);
+    expect((await yonetimSatiri("Veritabanına aktarım")).textContent).toMatch(/Son önizleme: \d+ kayıt/);
   });
 
   it("Denetim kaydı: the card says the last line; the window lists, filters and searches", async () => {
     await ac();
     await waitFor(() => git(/Düzeltme, aktarım, denetim/));
-    const kart = await screen.findByRole("region", { name: "Denetim kaydı" });
-    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    fireEvent.click(await yonetimSatiri("Denetim kaydı"));
     const pencere = within(await screen.findByRole("dialog", { name: "Denetim kaydı" }));
     expect(pencere.getByLabelText("Tür")).toBeTruthy();
     expect(pencere.getByText(/kayıt yok/i)).toBeTruthy();

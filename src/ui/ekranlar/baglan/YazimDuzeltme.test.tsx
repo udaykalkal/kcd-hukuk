@@ -5,6 +5,7 @@ import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
+import { ListeKarti } from "../../ds";
 import { OturumSaglayici } from "../../kancalar";
 import { YazimDuzeltmePaneli } from "./YazimDuzeltme";
 
@@ -19,13 +20,13 @@ const cok: Satir[] = Array.from({ length: 60 }, (_, i) => ({ kayit: `D-${String(
 const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
   render(
     <OturumSaglayici oturum={o}>
-      <YazimDuzeltmePaneli />
+      <ListeKarti etiket="Yönetim araçları"><YazimDuzeltmePaneli /></ListeKarti>
     </OturumSaglayici>,
   );
 
-/** The card's "Aç" opens the window of the tool. */
+/** The tool's row opens the window of the tool. */
 const pencereAc = async () => {
-  fireEvent.click(await screen.findByRole("button", { name: "Aç" }));
+  fireEvent.click(await screen.findByRole("button", { name: /Yazım düzeltme/ }));
   return screen.findByRole("dialog", { name: "Yazımı denetle" });
 };
 const denetle = async () => {
@@ -36,15 +37,15 @@ const denetle = async () => {
 describe("Yazım düzeltme", () => {
   it("is not there before the tables are read", () => {
     ac(sahteOturum().oturum);
-    expect(screen.queryByRole("region", { name: "Yazım düzeltme" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Yazım düzeltme/ })).toBeNull();
   });
 
-  it("the card is one line and a button; the window opens on it", async () => {
+  it("the row is one line (name, state) and the whole row opens the window", async () => {
     const { o } = await kur();
     ac(o);
-    const kart = await screen.findByRole("region", { name: "Yazım düzeltme" });
-    expect(within(kart).getByText("Henüz denetlenmedi")).toBeTruthy();
-    expect(within(kart).getAllByRole("button")).toHaveLength(1);
+    const satir = await screen.findByRole("button", { name: /Yazım düzeltme/ });
+    expect(within(satir).getByText("Henüz denetlenmedi")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     await pencereAc();
     expect(screen.getByRole("button", { name: "Yazımı denetle" })).toBeTruthy();

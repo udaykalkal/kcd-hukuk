@@ -92,6 +92,19 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
        Sorumlu filter and Bugün "Benim" with real mixed spellings; an arabuluculuk toplantı's colour in real Google Takvim;
        the print sheet "E." change. Phone Mali: the Masraf tile labels are cut off ("Masraf gideri · 8 …") — see A2 item 5.
      - Rows U3, U4, U9, U10 are NOT ticked: they are built and tested, not yet walked on real data.
+   - **A2, the five small faults — built and tested on `faz5/u-tarama` (26.11.2026 midday), NOT merged, not walked on copies:**
+     1. Escape closes only the top `Pencere` (a small stack in `src/ui/ds/Pencere.tsx`; test `Pencere.test.tsx`). Other Escape
+        listeners (`YanPanel`, `Kabuk`, `AraPenceresi`) were not touched.
+     2. "Taslağa ekle" in the Dosya page's Agent › Emsal bul: the open draft's handle (`onKol` in `BelgePencere`) now reaches the
+        Agent; the draft stays mounted (hidden) behind the Agent view. The click through the whole flow was not tested.
+     3. İçtihat has no "Yönetici" button; Kaynaklar is read only. "İçtihat kaynakları" and "İçtihat güncelleme" are rows in
+        Ayarlar › Yönetim (only in an office-relay session). "Düzelt" and "Aramadan çıkar" on decisions stay on the İçtihat
+        page: owner to say if they move too. The old own-REST İçtihat mode has no entry point for source management now.
+     4. Ayarlar › Yönetim is ONE list, one row per tool (`YonetimSatiri.tsx`); "Veri kaynağı" stays a card below it.
+     5. Mali Masraf tiles stay equal in one row down to 900 px, then 2 + 1 (three tiles cannot make 2 + 2); phone labels
+        wrap. Side effect seen at 1000 px: the mixed-currency Tahsilat amount is cut with an ellipsis.
+     - **Needs a walk (yönetici view and real data, desktop and phone, light and dark):** the Yönetim list and the windows it
+       opens, the Dosya side panel with a draft behind the Agent, Mali at 900–1000 px.
    - **When the four rows are done:** run tam (exit=0), merge into `faz5/entegrasyon` and write a short note on each
      row. Tick a row only after walking it in the made-up build.
 2. **Small faults found while walking today (each a test first, then the fix):**

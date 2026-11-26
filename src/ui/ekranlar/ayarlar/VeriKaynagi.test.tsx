@@ -6,6 +6,7 @@ import type { TabloKaynagi } from "../../../oturum/kaynakSecimi";
 import { kur } from "../../../oturum/sahteKur";
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { tabloKaynagiSahte } from "../../../oturum/sahteTabloKaynagi";
+import { ListeKarti } from "../../ds";
 import { OturumSaglayici } from "../../kancalar";
 import { TabloKopyasiPaneli, VeriKaynagiPaneli } from "./VeriKaynagi";
 
@@ -19,7 +20,7 @@ function kaynakKur(secili: "tablo" | "veritabani" = "tablo") {
   return { k: f.kaynak, db: f.veritabani, sec, kopyala, f };
 }
 
-const ac = async (k: TabloKaynagi | null, yonetici = true, kartlar = <><VeriKaynagiPaneli yenile={() => undefined} /><TabloKopyasiPaneli /></>) => {
+const ac = async (k: TabloKaynagi | null, yonetici = true, kartlar = <><ListeKarti etiket="Yönetim araçları"><TabloKopyasiPaneli /></ListeKarti><VeriKaynagiPaneli yenile={() => undefined} /></>) => {
   const kurulum = await kur({}, undefined, { yonetici, ...(k ? { tabloKaynagi: k } : {}) });
   render(<OturumSaglayici oturum={kurulum.o}>{kartlar}</OturumSaglayici>);
   return kurulum;
@@ -29,14 +30,14 @@ describe("Veri kaynağı and Tabloları veritabanına kopyala: who sees them", (
   it("a yönetici on a relay page sees both cards", async () => {
     await ac(kaynakKur().k);
     await screen.findByRole("region", { name: "Veri kaynağı" });
-    expect(screen.getByRole("region", { name: "Tabloları veritabanına kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Tabloları veritabanına kopyala/ })).toBeTruthy();
   });
 
   it("a person who is not a yönetici sees neither, and a page without a relay sees neither", async () => {
     await ac(kaynakKur().k, false);
     await new Promise((r) => setTimeout(r, 20));
     expect(screen.queryByRole("region", { name: "Veri kaynağı" })).toBeNull();
-    expect(screen.queryByRole("region", { name: "Tabloları veritabanına kopyala" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Tabloları veritabanına kopyala/ })).toBeNull();
     cleanup();
     await ac(null);
     await new Promise((r) => setTimeout(r, 20));
@@ -85,9 +86,8 @@ describe("Veri kaynağı", () => {
 
 describe("Tabloları veritabanına kopyala", () => {
   const ackopya = async (k: TabloKaynagi) => {
-    await ac(k, true, <TabloKopyasiPaneli />);
-    const kart = await screen.findByRole("region", { name: "Tabloları veritabanına kopyala" });
-    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    await ac(k, true, <ListeKarti etiket="Yönetim araçları"><TabloKopyasiPaneli /></ListeKarti>);
+    fireEvent.click(await screen.findByRole("button", { name: /Tabloları veritabanına kopyala/ }));
     return screen.findByRole("dialog", { name: "Tabloları veritabanına kopyala" });
   };
 
@@ -137,6 +137,6 @@ describe("Tabloları veritabanına kopyala", () => {
     const pencere = await ackopya(k);
     fireEvent.click(within(pencere).getByRole("button", { name: "Pencereyi kapat" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Tabloları veritabanına kopyala" })).toBeNull());
-    expect(screen.getByRole("region", { name: "Tabloları veritabanına kopyala" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Tabloları veritabanına kopyala/ })).toBeTruthy();
   });
 });

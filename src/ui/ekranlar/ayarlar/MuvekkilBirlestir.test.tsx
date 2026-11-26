@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
+import { ListeKarti } from "../../ds";
 import { OturumSaglayici } from "../../kancalar";
 import { MuvekkilSayfa } from "../dosya/Muvekkil";
 import { BirlestirPenceresi } from "./BirlestirPenceresi";
@@ -51,7 +52,7 @@ async function hazir(yonetici: boolean): Promise<SahteOturum> {
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
   return t;
 }
-const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><MuvekkilBirlestirKarti /></OturumSaglayici>);
+const kart = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><ListeKarti etiket="Yönetim araçları"><MuvekkilBirlestirKarti /></ListeKarti></OturumSaglayici>);
 const pencere = (t: SahteOturum) => render(<OturumSaglayici oturum={t.oturum}><BirlestirPenceresi bekle={async (ms) => t.ileri(ms)} onKapat={() => undefined} /></OturumSaglayici>);
 const davaNolari = (t: SahteOturum) => t.sheets.hucreler(DOSYA, "DAVALAR").slice(1).map((r) => r[2] ?? "");
 const muv = (t: SahteOturum) => t.sheets.hucreler(MUV, "MÜVEKKİLLER");
@@ -66,15 +67,15 @@ describe("Müvekkil birleştir: the card", () => {
     const t = await hazir(false);
     kart(t);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("region", { name: "Müvekkil birleştir" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Müvekkil birleştir/ })).toBeNull();
   });
 
   it("a yönetici sees the card with the number of possible pairs; Aç lists them with the reason", async () => {
     const t = await hazir(true);
     kart(t);
-    const k = await screen.findByRole("region", { name: "Müvekkil birleştir" });
+    const k = await screen.findByRole("button", { name: /Müvekkil birleştir/ });
     expect(within(k).getByText("1 olası çift")).toBeTruthy();
-    fireEvent.click(within(k).getByRole("button", { name: "Aç" }));
+    fireEvent.click(k);
     const pencere = await screen.findByRole("dialog", { name: "Müvekkil birleştir" });
     const tablo = within(pencere).getByRole("table", { name: "Olası çiftler" });
     expect(within(tablo).getByText("Kurgu Ltd")).toBeTruthy();

@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { denetimKaydi, type DenetimTuru } from "../../../oturum/denetim";
-import { Kart, Pencere, SayfaliListe } from "../../ds";
+import { Pencere, SayfaliListe } from "../../ds";
 import { useOturum } from "../../kancalar";
+import { YonetimSatiri } from "./YonetimSatiri";
 
 const TURLER: DenetimTuru[] = ["Tümü", "Değişiklik", "Silme", "Dışa aktarma", "Uyarıya rağmen", "Sistem"];
 
@@ -14,14 +15,14 @@ export function Denetim() {
   const son = useMemo(() => (o.magaza ? denetimKaydi(o.magaza, { tur: "Tümü" })[0] : undefined), [o.magaza]);
   if (!o.magaza) return null;
   return (
-    <Kart
+    <YonetimSatiri
       baslik="Denetim kaydı"
-      aciklama="Kim neyi ne zaman değiştirdi; tutar hiçbir kayıtta yazmaz."
+      ipucu="Kim neyi ne zaman değiştirdi; tutar hiçbir kayıtta yazmaz."
       durum={son ? `Son kayıt: ${son.zaman} · ${son.kim || "Sistem"} · ${son.tur}` : "Henüz kayıt yok."}
-      dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
+      acik={acik}
+      onAc={() => setAcik(true)}
     >
-      {acik ? (
-        <Pencere baslik="Denetim kaydı" boyut="L" onKapat={() => setAcik(false)}>
+      <Pencere baslik="Denetim kaydı" boyut="L" onKapat={() => setAcik(false)}>
           <div className="ayar-pencere">
             <div className="btn-row">
               <label className="small" htmlFor="dk-tur">Tür</label>
@@ -35,8 +36,7 @@ export function Denetim() {
               </ul>
             )} />
           </div>
-        </Pencere>
-      ) : null}
-    </Kart>
+      </Pencere>
+    </YonetimSatiri>
   );
 }

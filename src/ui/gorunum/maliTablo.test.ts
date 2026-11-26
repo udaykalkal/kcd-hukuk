@@ -16,3 +16,13 @@ describe("Mali tables: the sticky first column", () => {
     expect(kural(".mali-tablo .grid tbody tr.mali-toplam td.mali-ilk")).toContain("var(--fill)");
   });
 });
+
+describe("Mali figure groups: equal tiles in one row", () => {
+  it("keeps a group's tiles in one equal row from 900 px, two to a row below, and lets a label wrap", () => {
+    expect(kural(".mali-grup .rk-kutular {")).toContain("repeat(var(--adet, 1), minmax(0, 1fr))");
+    expect(kural(".mali-ozet-sira > .mali-grup")).toContain("var(--adet, 1)");
+    const dar = css.slice(css.indexOf("@media (max-width: 899px)"));
+    expect(dar.slice(0, dar.indexOf("\n}"))).toContain(".mali-grup .rk-kutular { grid-template-columns: repeat(var(--iki, 1), minmax(0, 1fr)); }");
+    expect(kural(".mali-grup .rk-ad")).toContain("white-space: normal");
+  });
+});

@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { birlestirmeCiftleri } from "../../../oturum/birlestirVeri";
-import { Kart } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "./BirlestirPenceresi";
+import { YonetimSatiri } from "./YonetimSatiri";
 
 /**
  * Müvekkil birleştir (Ayarlar › Yönetim), the card: how many pairs look like one client written twice, and the button that opens
@@ -17,13 +17,14 @@ export function MuvekkilBirlestirKarti() {
   const sayi = useMemo(() => birlestirmeCiftleri(o.magaza, gun).length, [o.magaza, gun]);
   if (!o.magaza || !yonetici) return null;
   return (
-    <Kart
+    <YonetimSatiri
       baslik="Müvekkil birleştir"
-      aciklama="Aynı müvekkil iki kez yazılmışsa kayıtlarını tek müvekkilde toplar. Hiçbir kayıt silinmez; birleşen kayıt 'Birleştirildi' olarak kalır."
+      ipucu="Aynı müvekkil iki kez yazılmışsa kayıtlarını tek müvekkilde toplar. Hiçbir kayıt silinmez; birleşen kayıt 'Birleştirildi' olarak kalır."
       durum={`${sayi.toLocaleString("tr-TR")} olası çift`}
-      dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
+      acik={acik}
+      onAc={() => setAcik(true)}
     >
-      {acik ? <BirlestirPenceresi onKapat={() => setAcik(false)} /> : null}
-    </Kart>
+      <BirlestirPenceresi onKapat={() => setAcik(false)} />
+    </YonetimSatiri>
   );
 }

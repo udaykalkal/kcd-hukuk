@@ -5,6 +5,7 @@ import { baglantiDurumu } from "../../../oturum/durum";
 import type { Magaza } from "../../../oturum/baglan";
 import { tabloKarsilastir, type TabloKaynagi, type VeriKaynagi } from "../../../oturum/kaynakSecimi";
 import { Kapsul, Kart, Pencere, Tablo } from "../../ds";
+import { YonetimSatiri } from "./YonetimSatiri";
 import { useOturum, useSorgu } from "../../kancalar";
 
 const AD: Record<VeriKaynagi, string> = { tablo: "Tablolar (Google Sheets)", veritabani: "Veritabanı (deneme)" };
@@ -254,12 +255,14 @@ export function TabloKopyasiPaneli() {
   const [acik, setAcik] = useState(false);
   if (!kaynak || !yonetici) return null;
   return (
-    <Kart
+    <YonetimSatiri
       baslik="Tabloları veritabanına kopyala"
-      aciklama="Her tablo dosyası Google Sheets’ten okunup veritabanına olduğu gibi yazılır; sonra iki taraf hücre hücre karşılaştırılır. Tablolarda hiçbir şey değişmez."
-      dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
+      ipucu="Her tablo dosyası Google Sheets’ten okunup veritabanına olduğu gibi yazılır; sonra iki taraf hücre hücre karşılaştırılır. Tablolarda hiçbir şey değişmez."
+      durum="Tablolarda hiçbir şey değişmez"
+      acik={acik}
+      onAc={() => setAcik(true)}
     >
-      {acik ? <KopyaPenceresi kaynak={kaynak} onKapat={() => setAcik(false)} /> : null}
-    </Kart>
+      <KopyaPenceresi kaynak={kaynak} onKapat={() => setAcik(false)} />
+    </YonetimSatiri>
   );
 }

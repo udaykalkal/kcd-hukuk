@@ -8,7 +8,7 @@ import { zamanIso } from "../../../alan/takvim/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
 import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
-import { AsistanKonusma } from "../asistan/AsistanKonusma";
+import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
 import { BelgePencere } from "../belge/BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
@@ -50,6 +50,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
   const yan = useYanKontrol("dosya-yan");
   const yonetici = useYonetici();
   const [taslakId, setTaslakId] = useState<string | null>(null);
+  const [taslakKol, setTaslakKol] = useState<AcikTaslak | null>(null);
   // the fake build has no case-law server: its own made-up one stands in (the published page never builds it)
   const sahteIctihat = useMemo(() => (import.meta.env.MODE === "sahte" ? sahteIctihatKur() : undefined), []);
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
@@ -223,6 +224,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         <div className="ag-sar" hidden={panel !== "agent"}>
           <AsistanKonusma
             key={kayit}
+            {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             giris={giris}
             simdi={simdi}
@@ -235,8 +237,11 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             }}
           />
         </div>
-        {panel === "belge" && taslak ? (
-          <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} />
+        {taslak ? (
+          // kept open behind the Agent view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
+          <div className="ag-sar" hidden={panel !== "belge"}>
+            <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
+          </div>
         ) : null}
       </YanPanel>
       ) : null}

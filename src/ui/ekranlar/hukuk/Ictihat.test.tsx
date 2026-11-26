@@ -24,17 +24,17 @@ describe("İçtihat", () => {
     expect(await screen.findByText(/Henüz aranabilir kaynak yok/)).toBeTruthy();
     expect(screen.queryByRole("form", { name: "İçtihat ara" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Yargıtay" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Yönetici" }));
-    const grup = await screen.findByRole("group", { name: "Yargıtay" });
-    expect(within(grup).getByText(/3,3 GB/)).toBeTruthy();
-    fireEvent.click(within(grup).getByRole("button", { name: "İndir" }));
-    expect((await screen.findByRole("status")).textContent).toContain("dosya 1/2");
+    // the lawyer's page has no download controls: the yönetici downloads in Ayarlar › Yönetim
+    expect(screen.queryByRole("button", { name: "Yönetici" })).toBeNull();
+    // Ayarlar › Yönetim downloads the source (the made-up service finishes after two steps); the page then finds it ready
+    cleanup();
+    await f.indir("yargitay");
     await act(async () => {
       f.ilerlet();
       f.ilerlet();
     });
-    // the page reads the list again every few seconds while a download runs
-    await waitFor(() => expect(screen.getByRole("form", { name: "İçtihat ara" })).toBeTruthy(), { timeout: 5000 });
+    render(<Ictihat plug={f} />);
+    await waitFor(() => expect(screen.getByRole("form", { name: "İçtihat ara" })).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Ne arıyorsunuz"), { target: { value: "kira bedelinin" } });
     fireEvent.click(screen.getByRole("button", { name: "Ara" }));
     const liste = await screen.findByRole("list", { name: "Sonuçlar" });
@@ -115,14 +115,19 @@ describe("İçtihat", () => {
     expect(within(d).getByRole("button", { name: "Künyeyi kopyala" })).toBeTruthy();
   });
 
-  it("sources management is behind a Yönetici button, not on the lawyer's page", async () => {
-    render(<Ictihat plug={await hazirKur()} />);
+  it("the İçtihat page has no Yönetici button and no admin action in Kaynaklar (those are in Ayarlar › Yönetim)", async () => {
+    const f = await hazirKur();
+    render(<Ictihat plug={f} />);
     await screen.findByLabelText("Ne arıyorsunuz");
-    expect(screen.queryByText(/Kaynaklar \(yönetici\)/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Yönetici" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Yargıtay" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Yönetici" }));
-    const pencere = await screen.findByRole("dialog", { name: /İçtihat kaynakları/ });
-    expect(within(pencere).getByRole("group", { name: "Yargıtay" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kaynaklar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Karar ekle" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynaklar" }));
+    const pencere = await screen.findByRole("dialog", { name: "Kaynaklar" });
+    await within(pencere).findByText("Yargıtay");
+    expect(within(pencere).queryByRole("button", { name: /Şimdi güncelle/ })).toBeNull();
+    expect(within(pencere).queryByRole("button", { name: /İndir|Kaldır/ })).toBeNull();
   });
 
   it("only ready sources are offered as filter chips", async () => {
@@ -161,7 +166,7 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
     expect(within(liste).getByText("Ofis kararı")).toBeTruthy();
   });
 
-  it("Kaynaklar: each source with its count, newest decision and last check; the yönetici can update one that has a fetcher", async () => {
+  it("Kaynaklar: each source with its count, newest decision and last check; read only here; the update button is in Ayarlar", async () => {
     const f = await hazir();
     await f.kararEkle({ metin: BASLIK });
     render(<Ictihat plug={f} />);
@@ -173,8 +178,7 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
     expect(ofis.textContent).toContain("Son karar 03.05.2023");
     expect(ofis.textContent).toContain("Ofis kararı");
     expect(within(ofis as HTMLElement).queryByRole("button", { name: /Şimdi güncelle/ })).toBeNull();
-    fireEvent.click(within(yargitay as HTMLElement).getByRole("button", { name: /Şimdi güncelle/ }));
-    await waitFor(() => expect(f.guncellenenler()).toEqual(["yargitay"]));
+    expect(within(yargitay as HTMLElement).queryByRole("button", { name: /Şimdi güncelle/ })).toBeNull();
   });
 
   it("the yönetici can take an office decision out of the search; it is not deleted", async () => {

@@ -1,4 +1,4 @@
-import { Children, useMemo, type ReactNode } from "react";
+import { Children, useMemo, type CSSProperties, type ReactNode } from "react";
 import { ayaGore, maliOzet } from "../../../alan/mali/sorgular";
 import type { MaliGirdi, MaliSecenek, Para } from "../../../alan/mali/tip";
 import { Cubuklar, Kart, RakamKarti, RakamKutusu } from "../../ds";
@@ -21,7 +21,7 @@ export function Grup({ baslik, children }: { baslik: string; children: ReactNode
   // in a row of groups each takes room by how many figures it holds, so a one-figure card is not a wide empty panel
   const adet = Children.toArray(children).length;
   return (
-    <div className="mali-grup" style={{ flexGrow: Math.max(1, adet) }}>
+    <div className="mali-grup" style={{ flexGrow: Math.max(1, adet), "--adet": Math.max(1, adet), "--iki": Math.min(2, Math.max(1, adet)) } as CSSProperties}>
       <RakamKarti baslik={baslik} etiket={baslik}>
         {children}
       </RakamKarti>

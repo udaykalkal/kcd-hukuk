@@ -40,7 +40,7 @@ import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
 import { emsalDosyayaKaydet } from "./emsalKaydet";
 import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
-import { AsistanKonusma, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
+import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import type { Giris } from "../ayarlar/tercih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
@@ -88,6 +88,7 @@ export function BelgePencere({
   onKapat,
   ictihat,
   agent: agentAyar,
+  onKol,
 }: {
   taslak: Taslak;
   mode: "dock" | "page";
@@ -102,6 +103,8 @@ export function BelgePencere({
   ictihat?: IctihatPlug;
   /** The window of a page: the Agent tab of the right panel (the conversation of this draft's dosya). */
   agent?: BelgeAgent;
+  /** Where the page keeps the open draft's handle, so an Agent panel elsewhere ("Emsal bul" of a dosya) can write into it; null when the window closes. */
+  onKol?: (kol: AcikTaslak | null) => void;
 }) {
   const oturum = useOturumOpsiyonel();
   const ictihatPlug = useMemo(() => ictihat ?? (oturum?.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum?.kimlikli]);
@@ -329,6 +332,23 @@ export function BelgePencere({
     atifEkle: (k: SecilenKarar): boolean => atifEkle(k),
     emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined): boolean => emsalEkle(k, ek, soru, yon),
   };
+
+  // one handle for the whole life of the window: it always calls the newest closures
+  const kolRef = useRef(acikTaslak);
+  kolRef.current = acikTaslak;
+  const kol = useMemo<AcikTaslak>(
+    () => ({
+      uygula: (m) => kolRef.current.uygula(m),
+      geriAl: () => kolRef.current.geriAl(),
+      atifEkle: (k) => kolRef.current.atifEkle(k),
+      emsalEkle: (k, ek, soru, yon) => kolRef.current.emsalEkle(k, ek, soru, yon),
+    }),
+    [],
+  );
+  useEffect(() => {
+    onKol?.(kol);
+    return () => onKol?.(null);
+  }, [onKol, kol]);
 
   /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
   const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);

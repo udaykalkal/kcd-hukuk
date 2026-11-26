@@ -3,8 +3,9 @@ import type { GorevOnerisi } from "../../../alan/kayit/sorguTemizle";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { gorevTemizlikListesi } from "../../../oturum/gorevTemizlikVeri";
 import { gorevleriTemizle, gorevTemizleGeriAl, gorevTemizleOturumu } from "../../../servis/gorevTemizleKos";
-import { Kart, Pencere, RakamKarti, RakamKutusu, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
+import { Pencere, RakamKarti, RakamKutusu, SayfaliListe, Tablo, type TabloSutun } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
+import { YonetimSatiri } from "./YonetimSatiri";
 
 const sayi = (n: number): string => n.toLocaleString("tr-TR");
 
@@ -134,13 +135,14 @@ export function GorevTemizleKarti() {
   const adet = useMemo(() => gorevTemizlikListesi(o.magaza, gun).length, [o.magaza, gun]);
   if (!o.magaza || !yonetici) return null;
   return (
-    <Kart
+    <YonetimSatiri
       baslik="İçe aktarılan görevleri düzenle"
-      aciklama="Başlığına gün ve saat yazılmış ya da “Drive incelemesi” eki kalmış görevleri temizler. Eski başlık görevin notunda saklanır; hiçbir görev silinmez."
+      ipucu="Başlığına gün ve saat yazılmış ya da “Drive incelemesi” eki kalmış görevleri temizler. Eski başlık görevin notunda saklanır; hiçbir görev silinmez."
       durum={adet === 0 ? "Düzenlenecek görev yok" : `${sayi(adet)} görev`}
-      dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
+      acik={acik}
+      onAc={() => setAcik(true)}
     >
-      {acik ? <GorevTemizlePenceresi onKapat={() => setAcik(false)} /> : null}
-    </Kart>
+      <GorevTemizlePenceresi onKapat={() => setAcik(false)} />
+    </YonetimSatiri>
   );
 }

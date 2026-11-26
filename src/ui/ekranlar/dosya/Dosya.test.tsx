@@ -9,7 +9,7 @@ import type { BelgeKlasoru, BelgeKoku, BelgeOgesi } from "../../../oturum/oturum
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
-import { taslaklariTemizle } from "../belge/taslakDurum";
+import { taslakMetinden, taslaklariTemizle } from "../belge/taslakDurum";
 import { DosyaSayfa } from "./Dosya";
 
 type Secenek = NonNullable<Parameters<typeof sahteOturum>[0]>;
@@ -303,5 +303,18 @@ describe("Dosya page: Dava özeti", () => {
     expect(within(kart).getByText(/Bilirkişi raporu bekleniyor\./)).toBeTruthy();
     fireEvent.click(within(kart).getByRole("button", { name: "Vazgeç" }));
     expect(within(kart).queryByText("Önceki özet")).toBeNull();
+  });
+});
+
+describe("Dosya page: the draft open in the side panel and the Agent", () => {
+  it("the Agent view can write into the dosya's draft (its handle is passed), with the paper kept open behind it", async () => {
+    taslakMetinden("Cevap dilekçesi", "Sayın Mahkeme,\n\nCevaplarımız aşağıdadır.", AN.toISOString(), "AY", "D-0001");
+    await kur(sayfa(ofis()), { model: { sample: async () => ({ text: "Önerilen paragraf.", model: "sahte" }) } });
+    // the paper is open behind the Agent view, not thrown away
+    expect(document.querySelector(".ag-sar[hidden] .docwin")).not.toBeNull();
+    fireEvent.change(screen.getByLabelText("Agent’a yazın"), { target: { value: "Bir paragraf öner." } });
+    fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
+    // "Taslağa uygula" exists only when the Agent holds the open draft's handle
+    expect(await screen.findByRole("button", { name: "Taslağa uygula" })).toBeTruthy();
   });
 });

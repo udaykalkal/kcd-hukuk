@@ -7,6 +7,7 @@ import { kur } from "../../../oturum/sahteKur";
 import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { dbKapisiSahte, type SahteDbKapisi, type VeritabaniKapisi } from "../../../oturum/sahteVeritabani";
+import { ListeKarti } from "../../ds";
 import { OturumSaglayici } from "../../kancalar";
 import { VeritabaniAktarimPaneli } from "./VeritabaniAktarim";
 
@@ -27,7 +28,7 @@ const cok: Satir[] = Array.from({ length: 60 }, (_, i) => ({ kayit: `D-${String(
 const ac = (o: Parameters<typeof OturumSaglayici>[0]["oturum"]) =>
   render(
     <OturumSaglayici oturum={o}>
-      <VeritabaniAktarimPaneli />
+      <ListeKarti etiket="Yönetim araçları"><VeritabaniAktarimPaneli /></ListeKarti>
     </OturumSaglayici>,
   );
 
@@ -42,8 +43,8 @@ const hazir = async (ek: { dava?: Satir[]; kapi?: VeritabaniKapisi | null; yonet
     await k.o.baglan();
   }
   ac(k.o);
-  await screen.findByRole("region", { name: "Veritabanına aktarım" });
-  fireEvent.click(screen.getByRole("button", { name: "Aç" }));
+  await screen.findByRole("button", { name: /Veritabanına aktarım/ });
+  fireEvent.click(screen.getByRole("button", { name: /Veritabanına aktarım/ }));
   await screen.findByRole("dialog", { name: PENCERE });
   return { ...k, kapi: kapi as SahteDbKapisi };
 };
@@ -65,13 +66,13 @@ const yaz = () => {
 describe("Veritabanına aktarım: who sees it", () => {
   it("is not there before the tables are read", () => {
     ac(sahteOturum({ anahtarlar: { yonetici: true } }).oturum);
-    expect(screen.queryByRole("region", { name: "Veritabanına aktarım" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull();
   });
 
   it("a person who is not a yönetici does not see it", async () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: false });
     ac(k.o);
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Veritabanına aktarım" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull());
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
   });
 
@@ -79,19 +80,18 @@ describe("Veritabanına aktarım: who sees it", () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte() });
     ac(k.o);
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole("region", { name: "Veritabanına aktarım" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Veritabanına aktarım/ })).toBeNull();
   });
 
-  it("a yönetici sees a card with one line and one button; the window holds a labelled date, today by default", async () => {
+  it("a yönetici sees a row with one line and the whole row is the button; the window holds a labelled date, today by default", async () => {
     const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true });
     ac(k.o);
-    const kart = await screen.findByRole("region", { name: "Veritabanına aktarım" });
-    expect(within(kart).getByRole("heading", { name: "Veritabanına aktarım" })).toBeTruthy();
+    const kart = await screen.findByRole("button", { name: /Veritabanına aktarım/ });
     expect(kart.textContent).toContain("Henüz önizlenmedi");
     expect(kart.textContent).toContain("Henüz yazılmadı");
-    expect(within(kart).getAllByRole("button")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
     expect(screen.queryByLabelText("Devir günü")).toBeNull();
-    fireEvent.click(within(kart).getByRole("button", { name: "Aç" }));
+    fireEvent.click(kart);
     const gun = (await screen.findByLabelText("Devir günü")) as HTMLInputElement;
     expect(gun.placeholder).toBe("GG.AA.YYYY");
     expect(gun.value).toMatch(/^\d{2}\.\d{2}\.\d{4}$/);
@@ -290,7 +290,7 @@ describe("Veritabanına aktarım: preview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pencereyi kapat" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText(/Son önizleme: \d+ kayıt/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Aç" }));
+    fireEvent.click(screen.getByRole("button", { name: /Veritabanına aktarım/ }));
     expect(await screen.findByText(/Önizleme hazır: \d+ kayıt/)).toBeTruthy();
     expect(screen.getByRole("tab", { name: /^Düzeltmeler/ }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("button", { name: "Raporu indir" })).toBeTruthy();

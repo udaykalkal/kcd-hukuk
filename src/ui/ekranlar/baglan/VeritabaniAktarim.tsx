@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { gunMetni } from "../../../cekirdek/tarih";
-import { Kart } from "../../ds";
+import { YonetimSatiri } from "../ayarlar/YonetimSatiri";
 import { AktarimPenceresi } from "./AktarimPenceresi";
 import { useAktarim } from "./useAktarim";
 
@@ -19,13 +19,14 @@ export function VeritabaniAktarimPaneli() {
   const yazma = d.sonuc ? `Son yazma: ${SON_YAZMA[d.sonuc.durum] ?? d.sonuc.durum}` : "Henüz yazılmadı";
 
   return (
-    <Kart
+    <YonetimSatiri
       baslik="Veritabanına aktarım"
-      aciklama="Tablolardaki kayıtlar veritabanının biçimine çevrilir ve deneme veritabanına yazılır; tablolarda hiçbir şey değişmez."
+      ipucu="Tablolardaki kayıtlar veritabanının biçimine çevrilir ve deneme veritabanına yazılır; tablolarda hiçbir şey değişmez."
       durum={`${onizleme} · ${yazma}`}
-      dugmeler={<button type="button" className="btn" onClick={() => setAcik(true)}>Aç</button>}
+      acik={acik}
+      onAc={() => setAcik(true)}
     >
-      {acik ? <AktarimPenceresi d={d} onKapat={() => setAcik(false)} /> : null}
-    </Kart>
+      <AktarimPenceresi d={d} onKapat={() => setAcik(false)} />
+    </YonetimSatiri>
   );
 }
