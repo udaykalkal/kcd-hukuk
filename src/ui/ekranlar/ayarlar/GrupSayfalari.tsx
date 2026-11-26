@@ -1,3 +1,4 @@
+import { takvimBaglantisi } from "../../../alan/kayit/sorguTakvim";
 import { Kart } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
@@ -8,6 +9,7 @@ import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
 import { Anahtarlar } from "./Anahtarlar";
 import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
+import { IctihatDurumu } from "./IctihatDurumu";
 import { Denetim } from "./Denetim";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
@@ -31,17 +33,23 @@ function Asistan({ tercih, anahtarVar, claude, onTercih, onAnahtar }: Ortak) {
   return (
     <>
       {kimlikli ? <Anahtarlar /> : <Zeka tercih={tercih} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />}
-      <Kart baslik="Yapay zeka" aciklama="Bu bilgisayarın anahtarı." isik={anahtarVar ? "iyi" : "kotu"} durum={anahtarVar ? "Anahtar bu bilgisayarda" : "Bağlı değil"} />
-      <Kart baslik="İçtihat" aciklama="Arama servisi henüz yok." isik="kotu" durum="Bağlı değil" />
+      {kimlikli ? <IctihatDurumu /> : (
+        <>
+          <Kart baslik="Yapay zeka" aciklama="Bu bilgisayarın anahtarı." isik={anahtarVar ? "iyi" : "kotu"} durum={anahtarVar ? "Anahtar bu bilgisayarda" : "Bağlı değil"} />
+          <Kart baslik="İçtihat" aciklama="Arama servisi henüz yok." isik="kotu" durum="Bağlı değil" />
+        </>
+      )}
     </>
   );
 }
 
-/** "Takvim ve Drive": the folders the program works in and whether it may write to them, the calendar and the e-mail draft. */
+/** "Takvim ve Drive": the folders the program works in and whether it may write to them and the calendar. */
 function TakvimDrive() {
+  const o = useOturum();
+  const takvim = takvimBaglantisi(o.magaza?.baglanti);
   return (
     <>
-      <Kart baslik="Drive" aciklama="Müvekkil ve dosya klasörleri." isik="kotu" durum="Bağlı değil">
+      <Kart baslik="Drive" aciklama="Müvekkil ve dosya klasörleri." isik={o.kimlikli ? "iyi" : "kotu"} durum={o.kimlikli ? "Bağlı" : "Bağlı değil"}>
         <ul className="set-list">
           <li className="set-row">
             <div className="set-l"><div className="set-lt"><div className="set-label">KCD</div><div className="set-desc">Bu büro. Bütün tablolar ve yeni dosyalar burada.</div></div></div>
@@ -53,8 +61,7 @@ function TakvimDrive() {
           </li>
         </ul>
       </Kart>
-      <Kart baslik="Takvim" aciklama="Duruşma takvimi." isik="kotu" durum="Bağlı değil" />
-      <Kart baslik="E-posta" aciklama="Taslak; gönderim sizde." isik="kotu" durum="Bağlı değil" />
+      <Kart baslik="Takvim" aciklama="Duruşma takvimi." isik={takvim.durum === "yok" ? "kotu" : "iyi"} durum={takvim.durum === "yok" ? "Bağlı değil" : `${takvim.durum === "yazilir" ? "Okunur ve yazılır" : "Yalnız okunur"} · ${takvim.ad}`} />
     </>
   );
 }

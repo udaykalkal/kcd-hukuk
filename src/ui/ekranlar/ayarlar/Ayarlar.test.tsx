@@ -56,10 +56,10 @@ describe("Ayarlar: the groups", () => {
     expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
   });
 
-  it("Takvim ve Drive: the folders with their state, the calendar and the e-mail", async () => {
+  it("Takvim ve Drive: the folders with their state and the calendar", async () => {
     await ac();
     git(/Takvim ve Drive/);
-    expect(kartlar()).toEqual(["Drive", "Takvim", "E-posta"]);
+    expect(kartlar()).toEqual(["Drive", "Takvim"]);
     const drive = within(screen.getByRole("region", { name: "Drive" }));
     expect(drive.getByText("Yazılır")).toBeTruthy();
     expect(drive.getByText("Salt okunur")).toBeTruthy();
