@@ -36,10 +36,13 @@ export interface Istem {
 export interface KararParca {
   kunye: string;
   ementa: string;
+  /** The passages cut from the decision's full text (what the model is meant to cite from); when absent the short ementa is sent. */
+  pasaj?: string;
 }
 
 export const KARAR_AZAMI = 5;
 const EMENTA_AZAMI = 400;
+const PASAJ_ESIK = 1700;
 
 const tek = (t: string): string => t.replace(/\s+/g, " ").trim();
 
@@ -51,6 +54,7 @@ export function guclendirIstemi(g: { secili: string; kararlar: readonly KararPar
     "Aşağıdaki seçili metin bir dilekçedeki iddiadır. Onu, yalnız aşağıdaki kaynak kararlara dayanarak güçlendiren 1 ile 3 farklı sürüm yaz.",
     GUVENCE,
     "Atıf yaparken esas ve karar numarasını ve tarihi kaynak kararın künyesinde yazıldığı gibi, aynen kullan; listede olmayan hiçbir karara atıf yapma.",
+    "Yalnız bu kararlardan verilen KULLANILAN KISIMLARDAN alıntı ve atıf yap; numarayı ve tarihi aynen yaz, hiçbir şeyi uydurma. Verilen kısımlar iddiayı desteklemiyorsa sürüm yazma ve YETERSIZ_KAYNAK yanıtını ver.",
     `Kaynak kararlar:\n${liste}`,
     g.sablonlu ? SABLON_KURALI : "",
     ASAMA_CIKTI,
@@ -58,7 +62,7 @@ export function guclendirIstemi(g: { secili: string; kararlar: readonly KararPar
   ]
     .filter(Boolean)
     .join("\n\n");
-  return { soru, ekKaynaklar: kararlar.map((k, i) => ({ ad: `Karar ${i + 1}: ${k.kunye}`, metin: tek(k.ementa).slice(0, EMENTA_AZAMI) })) };
+  return { soru, ekKaynaklar: kararlar.map((k, i) => ({ ad: `Karar ${i + 1}: ${k.kunye}`, metin: k.pasaj ? tek(k.pasaj).slice(0, PASAJ_ESIK) : tek(k.ementa).slice(0, EMENTA_AZAMI) })) };
 }
 
 /** "Karşı tarafa cevap": the other side's paragraph, answered in the draft's own style. */

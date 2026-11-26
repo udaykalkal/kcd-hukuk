@@ -13,7 +13,13 @@ import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } f
 type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
 
 const KARAR = (n: number): KararOzeti => ({ kimlik: `k${n}`, kaynak: "yargitay", mahkeme: "Yargıtay 9. Hukuk Dairesi", esas: `2023/${n}`, karar: `2024/${n * 2}`, tarih: "2024-03-12", parca: "İşçinin fazla çalışma ücreti tanık beyanıyla ispatlanır.", uzunluk: 100 });
-const plugVeren = (liste: KararOzeti[] | "kapali"): IctihatPlug => ({ ara: async () => (liste === "kapali" ? { ok: false, kod: "ictihat_ulasilamiyor" } : { ok: true, deger: liste }) }) as unknown as IctihatPlug;
+const GEREKCE = " Gerekçe: Dosyadaki bilirkişi raporuna göre rayiç bedel belirlenmiş, hakkaniyet ilkesi gözetilerek istem kabul edilmiştir.";
+/** The "Kararı aç" call of a fake service: the full text is the search excerpt plus a reasoning. */
+const kararVeren = (liste: readonly KararOzeti[]) => async (kimlik: string) => {
+  const k = liste.find((x) => x.kimlik === kimlik);
+  return k ? { ok: true, deger: { kimlik, mahkeme: k.mahkeme, esas: k.esas, karar: k.karar, tarih: k.tarih, metin: k.parca + GEREKCE } } : { ok: false, kod: "kayit_yok" };
+};
+const plugVeren = (liste: KararOzeti[] | "kapali"): IctihatPlug => ({ karar: kararVeren(liste === "kapali" ? [] : liste), ara: async () => (liste === "kapali" ? { ok: false, kod: "ictihat_ulasilamiyor" } : { ok: true, deger: liste }) }) as unknown as IctihatPlug;
 
 function Bagli({ id, plug }: { id: string; plug?: IctihatPlug }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
@@ -100,9 +106,9 @@ describe("İddiayı güçlendir", () => {
     const chips = await screen.findByRole("group", { name: "Kullanılacak kararlar" });
     expect(within(chips).getAllByRole("button")).toHaveLength(2);
     expect(within(chips).getAllByRole("button")[0]?.textContent).toContain("E. 2023/1, K. 2024/2");
-    expect(screen.getByText("Seçili metin ve 2 karar özeti gönderilir.")).toBeTruthy();
+    expect(screen.getByText(/Seçili metin ve 2 kararın ilgili kısımları gönderilir \(yaklaşık \d+ karakter\)\./)).toBeTruthy();
     fireEvent.click(within(chips).getAllByRole("button")[1] as HTMLElement);
-    expect(screen.getByText("Seçili metin ve 1 karar özeti gönderilir.")).toBeTruthy();
+    expect(screen.getByText(/Seçili metin ve 1 kararın ilgili kısımları gönderilir/)).toBeTruthy();
     expect(istemler).toHaveLength(0);
     await act(async () => {
       fireEvent.click(dugme("Güçlendirilmiş sürümleri iste"));
@@ -145,7 +151,7 @@ describe("İddiayı güçlendir", () => {
 describe("İddiayı güçlendir: aranacak ifade", () => {
   const izleyen = (liste: KararOzeti[] = [KARAR(1)]) => {
     const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];
-    const plug = { ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: i.mahkeme ? [] : liste }; } } as unknown as IctihatPlug;
+    const plug = { karar: kararVeren(liste), ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: i.mahkeme ? [] : liste }; } } as unknown as IctihatPlug;
     return { istekler, plug };
   };
   const acKidem = async (sample: Model["sample"] = async () => ({ text: json([]), model: "m" })) => {
@@ -361,7 +367,7 @@ describe("İddiayı güçlendir: a refusal is not a version", () => {
 describe("İddiayı güçlendir: search", () => {
   const izle = (donus: (i: { q: string; kaynak?: readonly string[] }) => KararOzeti[]) => {
     const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];
-    const plug = { ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: donus(i) }; } } as unknown as IctihatPlug;
+    const plug = { karar: kararVeren([KARAR(1), KARAR(2), KARAR(3), KARAR(4)]), ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: donus(i) }; } } as unknown as IctihatPlug;
     return { istekler, plug };
   };
 
@@ -450,5 +456,88 @@ describe("Karşı tarafa cevap: refusal", () => {
     });
     expect(await screen.findByText(/Model bu paragrafa cevap üretemedi:/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
+  });
+});
+
+describe("İddiayı güçlendir: the full text of each decision", () => {
+  const UZUN = (n: number) =>
+    `İçtihat Metni MAHKEMESİ: SULH HUKUK MAHKEMESİ ${"Taraflar arasındaki davada duruşma yapıldı. ".repeat(40)}Gerekçe: Emsal kiralara göre kira fahişliği bilirkişi raporuyla saptanmış, TBK 344 uyarınca hakkaniyet gereği ${n}. karar kabul edilmiştir. ${"Dosya incelendi. ".repeat(60)}`;
+  const kur = (kararFn: (kimlik: string) => unknown, sirala?: string[]) => {
+    const liste = [KARAR(1), KARAR(2), KARAR(3), KARAR(4)].map((k, n) => ({ ...k, puan: 95 - n }));
+    const okunan: string[] = [];
+    const plug = { karar: async (kimlik: string) => { okunan.push(kimlik); sirala?.push(kimlik); return kararFn(kimlik); }, ara: async () => ({ ok: true, deger: liste }) } as unknown as IctihatPlug;
+    return { plug, okunan };
+  };
+  const tam = (kimlik: string) => ({ ok: true, deger: { kimlik, mahkeme: "", esas: "", karar: "", tarih: "", metin: UZUN(Number(kimlik.slice(1))) } });
+
+  it("reads the three best decisions in full, sends passages from the reasoning (not the header), and shows them under 'Kullanılan kısım'", async () => {
+    const istemler: string[] = [];
+    const { plug, okunan } = kur(tam);
+    await acKira(async (i) => { istemler.push(i); return { text: json([]), model: "m" }; }, plug);
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await aramaIste();
+    expect(okunan).toEqual(["k1", "k2", "k3"]);
+    expect(istemler[0]).toContain("kira fahişliği bilirkişi raporuyla");
+    expect(istemler[0]).not.toContain("İçtihat Metni MAHKEMESİ");
+    expect(istemler[0]).toContain("E. 2023/1, K. 2024/2");
+    expect(screen.getByText(/Seçili metin ve 3 kararın ilgili kısımları gönderilir \(yaklaşık \d+ karakter\)/)).toBeTruthy();
+    const ozetler = screen.getAllByText(/^Kullanılan kısım ·/);
+    expect(ozetler).toHaveLength(3);
+    expect(ozetler[0]?.closest("details")?.textContent).toContain("TBK 344");
+  });
+
+  it("an unticked decision is not read", async () => {
+    const { plug, okunan } = kur(tam);
+    await acKira(async () => ({ text: json([]), model: "m" }), plug);
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await act(async () => { fireEvent.click(dugme("Ara")); });
+    const chips = await screen.findByRole("group", { name: "Kullanılacak kararlar" });
+    fireEvent.click(within(chips).getAllByRole("button")[0] as HTMLElement);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Güçlendirilmiş sürümleri iste" })); });
+    expect(okunan).toEqual(["k2", "k3"]);
+  });
+
+  it("a decision whose text cannot be read is dropped with a note; the others are still sent", async () => {
+    const istemler: string[] = [];
+    const { plug } = kur((k) => (k === "k2" ? { ok: false, kod: "ictihat_ulasilamiyor" } : tam(k)));
+    await acKira(async (i) => { istemler.push(i); return { text: json([]), model: "m" }; }, plug);
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await aramaIste();
+    expect(await screen.findByText(/1 kararın metni okunamadı, çıkarıldı: .*K\. 2024\/4/)).toBeTruthy();
+    expect(istemler[0]).toContain("K. 2024/2");
+    expect(istemler[0]).not.toContain("K. 2024/4");
+    expect(screen.getAllByText(/^Kullanılan kısım ·/)).toHaveLength(2);
+  });
+
+  it("when no text can be read the model is not asked", async () => {
+    const sample = vi.fn(async () => ({ text: json([]), model: "m" }));
+    const { plug } = kur(() => ({ ok: false, kod: "ictihat_ulasilamiyor" }));
+    await acKira(sample, plug);
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await aramaIste();
+    expect(await screen.findByText(/metni okunamadı/)).toBeTruthy();
+    expect(sample).not.toHaveBeenCalled();
+  });
+
+  it("a decision that takes longer than 15 seconds is dropped", async () => {
+    const { plug } = kur((k) => (k === "k1" ? new Promise(() => {}) : tam(k)));
+    await acKira(async () => ({ text: json([]), model: "m" }), plug);
+    sec(1, 0, 1, KIRA.length);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    await act(async () => { fireEvent.click(dugme("Ara")); });
+    await screen.findByRole("button", { name: "Güçlendirilmiş sürümleri iste" });
+    vi.useFakeTimers();
+    try {
+      await act(async () => { fireEvent.click(dugme("Güçlendirilmiş sürümleri iste")); });
+      expect(screen.getByText(/Kararların tam metni okunuyor/)).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_100); });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText(/1 kararın metni okunamadı/)).toBeTruthy();
   });
 });
