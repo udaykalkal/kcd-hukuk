@@ -30,10 +30,25 @@ case, every button, menu and pop-up once, the eight audit questions answered in 
 unseen today: dark and 360 px of the newest screens, gelir vergisi with a full tariff, a real template read ("Bununla yaz"),
 Şablona uygun after an edit on the new kinds, the İçtihat switch and the Agent on the live address.
 
-### G3 — The office confirms the content
-The office ticks "Ofis onayları" in Ayarlar › Yönetim (replaces the paper list `docs/devir/OFIS-ONAY-LISTESI.md`) and enters the
-Resmî tablolar figures (2026 gecikme zammı, new AAÜT, KDV and stopaj rates, kıdem tavanı, veraset brackets, gelir vergisi year).
-The yönetici maps the template folder (done: "KCD Hukuk şablonları") and puts the office's real templates in it.
+### G2b — Security hardening (owner, 26.11: "check if our app can be cyber attacked; I want it secure, super tough")
+No system can be promised unhackable; the goal is defence in depth, each layer tested, damage limited, and watching. Audits (read-only,
+by independent reviewers) of: the relay server (every route's authentication, roles, CSRF, SSRF/injection, no-delete guard, secrets,
+rate limits, headers), the web page (XSS, stored data, third-party calls, prompt injection into the Agent, uploads, supply chain,
+Dockerfile, CI, secret scan of the whole history) and the cloud (Cloud Run access, service-account roles, secrets, firewall, the VM,
+buckets, logging) plus a light non-destructive probe of the live site. Reports land in `docs/devir/GUVENLIK-DENETIMI.md`. Then:
+every CRITICAL and HIGH is fixed with a failing test first; MEDIUM and LOW are fixed or written down with a reason; the live site is
+probed again; a monitoring and incident page goes into `docs/BAKIM.md` (budget and error alerts, who to call, how to rotate every
+secret, how to lock the site in one command). Repeat before G7 and after any big change.
+
+### G3 — The office content (owner, 26.11: "you do it, test it and verify for each of them; you approve them too")
+Done by Claude Code, with the owner's word, instead of the office: (1) every calculator and deadline-rule family is re-verified by
+independent re-computation and by the Turkish-law tools plus at least one public source; (2) the 2026 figures are entered in Resmî
+tablolar with source and date; (3) each calculator is approved in Ayarlar › Yönetim › Ofis onayları ONLY when the rule matches the
+law, every figure is sourced (HIGH or MEDIUM) and the hand-worked cases agree; the approval note says who verified and how. What
+cannot be verified stays 'Bekliyor' with the plain question a lawyer must decide (e.g. the infaz year count, the destek life
+table). Records: `docs/devir/HESAP-ONAY-KAYDI.md`. Templates: the program puts the standard KCD templates (the eight built-in
+kinds) into the mapped Drive folder with 'Şablon ekle' (create-only); the office's own Word templates are added by the office
+whenever it wants and then take priority.
 
 ### G4 — Documentation set (for the people who use and keep the product)
 | File | For whom | Content |
