@@ -82,11 +82,11 @@ describe("gazette item links", () => {
     const m = gazeteAyikla(`<h2>YARGI BÖLÜMÜ</h2><a href="https://kotu.example.com/x.htm">Anayasa Mahkemesinin üçüncü kararı</a>`, "2026-11-21");
     expect(m[0]?.url).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm");
   });
-  it("resmiBaglanti accepts http(s) on the official hosts only", () => {
-    for (const ok of ["https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm", "https://resmigazete.gov.tr/x", "https://mevzuat.gov.tr/a", "https://kararlarbilgibankasi.anayasa.gov.tr/BB/2020/1", "https://www.yargitay.gov.tr/k", "https://karararama.danistay.gov.tr/x", "http://www.resmigazete.gov.tr/x"]) {
+  it("resmiBaglanti accepts https on the official hosts only", () => {
+    for (const ok of ["https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm", "https://resmigazete.gov.tr/x", "https://mevzuat.gov.tr/a", "https://kararlarbilgibankasi.anayasa.gov.tr/BB/2020/1", "https://www.yargitay.gov.tr/k", "https://karararama.danistay.gov.tr/x"]) {
       expect(resmiBaglanti(ok), ok).toBe(ok);
     }
-    for (const kotu of ["javascript:alert(1)", "data:text/html,x", "ftp://www.resmigazete.gov.tr/x", "https://resmigazete.gov.tr.evil.com/x", "https://evilresmigazete.gov.tr/x", "https://user:pw@www.resmigazete.gov.tr/x", "https://www.google.com", "//www.resmigazete.gov.tr/x", "", "bozuk url"]) {
+    for (const kotu of ["http://www.resmigazete.gov.tr/x", "javascript:alert(1)", "data:text/html,x", "ftp://www.resmigazete.gov.tr/x", "https://resmigazete.gov.tr.evil.com/x", "https://evilresmigazete.gov.tr/x", "https://user:pw@www.resmigazete.gov.tr/x", "https://www.google.com", "//www.resmigazete.gov.tr/x", "", "bozuk url"]) {
       expect(resmiBaglanti(kotu), kotu).toBeNull();
     }
   });

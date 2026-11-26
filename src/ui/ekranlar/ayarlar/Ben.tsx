@@ -7,7 +7,9 @@ import { useKomut, useOturum } from "../../kancalar";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { FotoPenceresi } from "./FotoPenceresi";
 import { cikisYapVeGit } from "../../../oturum/cikisIstegi";
-import { taslakNotu, taslakSaklamayiSil, taslaklariTemizle } from "../belge/taslakDurum";
+import { anahtarDeposu } from "../../../cekirdek/sifreli";
+import { cihazTemizle, cikisTemizligi, ortakMi, ortakYaz } from "../../../oturum/ortakBilgisayar";
+import { taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslaklariTemizle } from "../belge/taslakDurum";
 import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
 
 const TEMALAR = [
@@ -24,6 +26,30 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
   const [cikisNotu, cikisNotuKoy] = useState("");
   const [silSor, silSorKoy] = useState(false);
   const [silindi, silindiKoy] = useState(false);
+  const [ortak, ortakKoy] = useState(() => (typeof localStorage === "undefined" ? false : ortakMi(localStorage)));
+
+  /** Çıkış: the session lets go, the drafts are written (encrypted) or, on a shared computer, everything the page stored is wiped. */
+  async function cikis() {
+    const tamam = await oturum.islem.cikisYap();
+    if (!tamam) return;
+    taslaklariTemizle();
+    await taslakYazmaBekle();
+    if (typeof localStorage !== "undefined") {
+      if (ortakMi(localStorage)) {
+        cihazTemizle(localStorage);
+        await anahtarDeposu()?.hepsiniSil();
+      } else cikisTemizligi(localStorage);
+    }
+    onTercih({ ...tercih, giris: "sor", kisi: "" });
+    const adres = oturum.cikisAdresi;
+    const not = taslakNotu();
+    if (not) cikisNotuKoy(not);
+    if (adres) {
+      if (not) setTimeout(() => void cikisYapVeGit(adres, (x) => location.assign(x)), 2500);
+      else void cikisYapVeGit(adres, (x) => location.assign(x));
+    }
+  }
+
   const tema = TEMALAR.find(([id]) => id === tercih.tema)?.[1] ?? "";
   const komut = useKomut();
   const [fotoAcik, fotoAcikKoy] = useState(false);
@@ -40,7 +66,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
             {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}
             {kisa && ownFoto ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: kisa, foto: "" })}>Varsayılana dön</button> : null}
             {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
-            <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); const adres = oturum.cikisAdresi; const not = taslakNotu(); if (not) cikisNotuKoy(not); if (adres) { if (not) setTimeout(() => void cikisYapVeGit(adres, (x) => location.assign(x)), 2500); else void cikisYapVeGit(adres, (x) => location.assign(x)); } }); }}>Çıkış</button>
+            <button type="button" className="btn ghost" onClick={() => void cikis()}>Çıkış</button>
           </>
         }
       >
@@ -105,6 +131,12 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
             </button>
           ))}
         </div>
+        <Anahtar
+          etiket="Ortak bilgisayar"
+          aciklama="Açıkken bu bilgisayarda hiçbir taslak ya da bekleyen değişiklik saklanmaz ve çıkışta bu sayfanın sakladığı her şey silinir. Ortak kullanılan bir bilgisayardaysanız açın."
+          acik={ortak}
+          onDegis={(a) => { if (ortakYaz(typeof localStorage === "undefined" ? null : localStorage, a)) ortakKoy(a); }}
+        />
       </Kart>
       {silSor ? (
         <Pencere
@@ -115,7 +147,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           alt={
             <>
               <button type="button" className="btn ghost" onClick={() => silSorKoy(false)}>Vazgeç</button>
-              <button type="button" className="btn" onClick={() => { taslakSaklamayiSil(); silindiKoy(true); silSorKoy(false); }}>Sil</button>
+              <button type="button" className="btn" onClick={() => { void taslakSaklamayiSil(); silindiKoy(true); silSorKoy(false); }}>Sil</button>
             </>
           }
         >

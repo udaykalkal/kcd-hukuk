@@ -111,3 +111,35 @@ describe("saving the paper in the dosya's Drive folder", () => {
     expect(gitti).toBe(false);
   });
 });
+
+describe("hostile papers (audit L-01)", () => {
+  const MB = 1024 * 1024;
+  const sikistir = (x: Uint8Array) => new Uint8Array(deflateRawSync(x));
+
+  it("a .udf that inflates past the cap is refused, even when its table lies about the size", async () => {
+    const zip = zipYap({ "content.xml": "a".repeat(40 * MB) }, sikistir);
+    // the central directory says the entry is 100 bytes
+    const v = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    for (let i = 0; i + 28 < zip.length; i++) if (v.getUint32(i, true) === 0x02014b50) v.setUint32(i + 24, 100, true);
+    expect(await udfMetni(zip)).toBe("");
+  });
+
+  it("a .udf whose table declares an enormous entry is refused before anything is inflated", async () => {
+    expect(await zipGirdisi(zipYap({ "content.xml": "b".repeat(40 * MB) }, sikistir), "content.xml")).toBeNull();
+  });
+
+  it("a stored paper above 25 MB is not read at all", async () => {
+    const buyuk = zipYap({ "content.xml": `<content><![CDATA[${"x".repeat(26 * MB)}]]></content>` });
+    expect((await evrakOku("buyuk.udf", buyuk)).metin).toBe("");
+  });
+
+  it("a PDF stream that inflates past the cap is skipped", async () => {
+    const z = deflateSync(Buffer.alloc(40 * MB, 32));
+    const pdf = new Uint8Array(Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj\n<< /Length ${z.length} /Filter /FlateDecode >>\nstream\n`, "latin1"), z, Buffer.from("\nendstream\nendobj\n%%EOF", "latin1")]));
+    expect(await pdfMetni(pdf)).toBe("");
+  });
+
+  it("a normal paper still reads", async () => {
+    expect(await udfMetni(zipYap({ "content.xml": ICERIK }, sikistir))).toContain("BİLİRKİŞİ RAPORU");
+  });
+});

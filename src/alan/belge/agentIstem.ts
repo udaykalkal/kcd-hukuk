@@ -1,3 +1,4 @@
+import { VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../../cekirdek/veriBlok";
 import { metinDegistirDuz } from "./bicim";
 import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
 
@@ -47,9 +48,10 @@ const PASAJ_ESIK = 1700;
 const tek = (t: string): string => t.replace(/\s+/g, " ").trim();
 
 /** "Bu iddiayı güçlendir": the selection and the few decisions found; the versions may cite only these. */
-export function guclendirIstemi(g: { secili: string; kararlar: readonly KararParca[]; sablonlu?: boolean | undefined }): Istem {
+export function guclendirIstemi(g: { secili: string; kararlar: readonly KararParca[]; sablonlu?: boolean | undefined; kapi?: string }): Istem {
   const kararlar = g.kararlar.slice(0, KARAR_AZAMI);
-  const liste = kararlar.map((k, i) => `${i + 1}. ${k.kunye}`).join("\n");
+  const kapi = g.kapi ?? yeniKapi();
+  const liste = kararlar.map((k, i) => `${i + 1}. ${veriTemizle(k.kunye)}`).join("\n");
   const soru = [
     "Aşağıdaki seçili metin bir dilekçedeki iddiadır. Onu, yalnız aşağıdaki kaynak kararlara dayanarak güçlendiren 1 ile 3 farklı sürüm yaz.",
     GUVENCE,
@@ -57,8 +59,9 @@ export function guclendirIstemi(g: { secili: string; kararlar: readonly KararPar
     "Yalnız bu kararlardan verilen KULLANILAN KISIMLARDAN alıntı ve atıf yap; numarayı ve tarihi aynen yaz, hiçbir şeyi uydurma. Verilen kısımlar iddiayı desteklemiyorsa sürüm yazma ve YETERSIZ_KAYNAK yanıtını ver.",
     `Kaynak kararlar:\n${liste}`,
     g.sablonlu ? SABLON_KURALI : "",
+    VERI_KURALI,
     ASAMA_CIKTI,
-    `Seçili metin:\n${g.secili}`,
+    `Seçili metin:\n${veriBlok("Seçili metin", g.secili, kapi)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -66,14 +69,16 @@ export function guclendirIstemi(g: { secili: string; kararlar: readonly KararPar
 }
 
 /** "Karşı tarafa cevap": the other side's paragraph, answered in the draft's own style. */
-export function cevapIstemi(g: { karsi: string; taslak: string; sablonlu?: boolean | undefined }): Istem {
+export function cevapIstemi(g: { karsi: string; taslak: string; sablonlu?: boolean | undefined; kapi?: string }): Istem {
+  const kapi = g.kapi ?? yeniKapi();
   const soru = [
     "Aşağıdaki, karşı tarafın metnindeki paragrafa cevap veren yeni bir paragraf yaz (1 ile 3 farklı sürüm). Taslağın kendi üslubunu, hitabını ve dilini kullan; taslakta geçmeyen bir olguyu ya da rakamı ekleme.",
     GUVENCE,
     g.sablonlu ? SABLON_KURALI : "",
+    VERI_KURALI,
     ASAMA_CIKTI,
-    `Karşı tarafın paragrafı:\n${g.karsi}`,
-    `Taslak (üslup ve olgular için):\n${g.taslak}`,
+    `Karşı tarafın paragrafı:\n${veriBlok("Karşı tarafın paragrafı", g.karsi, kapi)}`,
+    `Taslak (üslup ve olgular için):\n${veriBlok("Taslak", g.taslak, kapi)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -85,11 +90,13 @@ const GOZLEM_CIKTI =
   '"paragraf" 1\'den başlayan paragraf sırasıdır; bir paragrafa bağlanmıyorsa 0 yaz. En çok 10 gözlem. Metni değiştirme, yeniden yazma.';
 
 /** "Taslağı gözden geçir": observations only, the text is never changed. */
-export function gozdenGecirIstemi(g: { taslak: readonly string[]; tur: string }): Istem {
-  const numarali = g.taslak.map((m, i) => `[${i + 1}] ${m}`).join("\n\n");
+export function gozdenGecirIstemi(g: { taslak: readonly string[]; tur: string; kapi?: string }): Istem {
+  const kapi = g.kapi ?? yeniKapi();
+  const numarali = veriBlok("Taslak", g.taslak.map((m, i) => `[${i + 1}] ${m}`).join("\n\n"), kapi);
   const soru = [
     `Aşağıdaki taslağı (${g.tur}) gözden geçir ve kısa gözlemler listesi ver: (1) bu belge türü için eksik görünen bölümler, (2) taslağın içinde birbirini tutmayan ad, tarih ya da tutarlar, (3) dayanağı gösterilmemiş iddialar.`,
     GUVENCE,
+    VERI_KURALI,
     GOZLEM_CIKTI,
     `Taslak:\n${numarali}`,
   ].join("\n\n");
@@ -243,6 +250,16 @@ function kaynaktaVar(kelime: string, kaynakKelimeleri: ReadonlySet<string>): boo
   if (kok.length < 3) return true;
   for (const s of kaynakKelimeleri) if (s.length >= 4 && (s.startsWith(kok) || k.startsWith(s.slice(0, 5)))) return true;
   return false;
+}
+
+/**
+ * What a version of the Agent's answer is checked against, and ONLY this (audit M-05): the draft's own text, the dosya's facts, the
+ * lawyer's own words (the search phrase, the selection) and the künye of the decisions the lawyer chose. The text of a decision
+ * passage, the other side's paragraph and any document are NOT in the list: a hostile text must not be able to vouch for the
+ * invented facts it asks the model to write.
+ */
+export function guvenilirKaynaklar(g: { dosya: string; taslak: string; ifade?: string; secili?: string; kunyeler?: readonly string[] }): string[] {
+  return [g.dosya, g.taslak, g.ifade ?? "", g.secili ?? "", ...(g.kunyeler ?? [])].filter((x) => x.trim() !== "");
 }
 
 /**

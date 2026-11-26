@@ -3,7 +3,7 @@ import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { eslestir, okunamadiMi, tani } from "../../../alan/uyap/sorgular";
 import { dosyaDurusmalari, evrakDurumu, oneriler, uyapDosyalari, type EvrakDurumu } from "../../../alan/uyap/sorguOneri";
-import { evrakOku } from "../../../servis/uyapOku";
+import { EVRAK_AZAMI, evrakOku } from "../../../servis/uyapOku";
 import { Ikon } from "../../app/Ikon";
 import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useOturum } from "../../kancalar";
@@ -43,8 +43,9 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
     setOkunuyor(true);
     try {
       for (const f of hepsi) {
-        const bayt = new Uint8Array(await f.arrayBuffer());
-        const okunan = await evrakOku(f.name, bayt);
+        // a file over 25 MB is not read into memory at all: it is listed as unreadable (audit L-01)
+        const bayt = f.size > EVRAK_AZAMI ? new Uint8Array(0) : new Uint8Array(await f.arrayBuffer());
+        const okunan = f.size > EVRAK_AZAMI ? { ad: f.name, bicim: "diger" as const, metin: "" } : await evrakOku(f.name, bayt);
         const t = tani(okunan.metin);
         const e = eslestir(t, dosyalar);
         evrakEkle(o.islem, ben, { ad: f.name, bicim: okunan.bicim, bayt, okunamadi: okunamadiMi(okunan.metin), tani: t, dosya: e.tam?.kayit ?? "", onaylandi: false });

@@ -122,3 +122,25 @@ describe("gecmis", () => {
     expect(g.geri).toHaveLength(GECMIS_SINIRI);
   });
 });
+
+describe("hostile input (audit L-02, L-03)", () => {
+  it("escapes every attribute of a paragraph, even a tampered value", () => {
+    const kotu = 'x" onfocus="alert(1)';
+    const h = htmlOlustur([{ metin: "a", hiza: kotu as never, girinti: kotu as never, liste: kotu as never }]);
+    expect(h).not.toMatch(/"\s*onfocus=/);
+    expect(h.match(/onfocus=/g)?.length ?? 0).toBe(3);
+    expect(h).not.toMatch(/data-(?:hiza|girinti|liste)="[^"]*"[^>]*\sonfocus="/);
+  });
+
+  it("cuts a pasted page at 2 MB or 100,000 tags, so a huge clipboard cannot freeze the editor", () => {
+    const cok = htmlOku("<p>x</p>".repeat(300_000));
+    expect(cok.length).toBeLessThan(300_000);
+    expect(cok.length).toBeGreaterThan(10_000);
+  });
+
+  it("reads a tag-bomb in seconds, not minutes: unfinished tags up to the 2 MB cap", () => {
+    const t0 = Date.now();
+    htmlOku('<a "'.repeat(500_000));
+    expect(Date.now() - t0).toBeLessThan(4000);
+  });
+});

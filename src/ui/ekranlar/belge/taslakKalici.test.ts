@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Taslak } from "../../../alan/belge/sorgular";
+import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
 import { SAKLAMA_ENFAZLA, taslakAnahtar, taslakDepodanSil, taslakOku, taslakSakla, type TaslakKaydi } from "./taslakKalici";
-import { taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslaklarOku, taslaklariTemizle, taslakYaz } from "./taslakDurum";
+import { taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakYaz } from "./taslakDurum";
 
 const GUN = 86_400_000;
 const SIMDI = new Date("2026-11-26T10:00:00Z");
@@ -16,154 +17,260 @@ const kayit = (id: string, yas = 1, t: Partial<Taslak> = {}): TaslakKaydi => ({
   acildi: SIMDI.getTime() - yas * GUN,
 });
 
+beforeEach(() => anahtarDeposuKoy(bellekAnahtarDeposu()));
+afterEach(() => anahtarDeposuKoy(undefined));
+
 describe("taslakKalici (pure)", () => {
   it("the key is per person, lowercased", () => {
     expect(taslakAnahtar(" Ayse@KCD.com ")).toBe("kcd2:taslaklar:ayse@kcd.com");
   });
-  it("writes and reads back one person's drafts", () => {
+  it("writes and reads back one person's drafts", async () => {
     const d = depo();
-    expect(taslakSakla(d, "a@k.com", [kayit("b1"), kayit("b2")], SIMDI)).toEqual({ ok: true, atilan: 0 });
-    expect(taslakOku(d, "a@k.com", SIMDI).kayitlar.map((k) => k.taslak.id)).toEqual(["b1", "b2"]);
+    expect(await taslakSakla(d, "a@k.com", [kayit("b1"), kayit("b2")], SIMDI)).toEqual({ ok: true, atilan: 0 });
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar.map((k) => k.taslak.id)).toEqual(["b1", "b2"]);
   });
-  it("never shows another person's drafts", () => {
+  it("never shows another person's drafts", async () => {
     const d = depo();
-    taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
-    expect(taslakOku(d, "b@k.com", SIMDI).kayitlar).toEqual([]);
-    expect(taslakOku(d, "", SIMDI).kayitlar).toEqual([]);
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    expect((await taslakOku(d, "b@k.com", SIMDI)).kayitlar).toEqual([]);
+    expect((await taslakOku(d, "", SIMDI)).kayitlar).toEqual([]);
   });
-  it("drops drafts older than 30 days on load", () => {
+  it("drops drafts older than 30 days on load", async () => {
     const d = depo();
-    taslakSakla(d, "a@k.com", [kayit("yeni", 3), kayit("eski", 31)], new Date(SIMDI.getTime() - 40 * GUN));
-    const o = taslakOku(d, "a@k.com", SIMDI);
-    expect(o.kayitlar.map((k) => k.taslak.id)).toEqual(["yeni"]);
+    await taslakSakla(d, "a@k.com", [kayit("yeni", 3), kayit("eski", 31)], new Date(SIMDI.getTime() - 40 * GUN));
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar.map((k) => k.taslak.id)).toEqual(["yeni"]);
   });
-  it("keeps at most 25, the oldest dropped, and says how many", () => {
+  it("keeps at most 25, the oldest dropped, and says how many", async () => {
     const d = depo();
     const hepsi = Array.from({ length: 28 }, (_, i) => kayit(`b${i}`, i / 10));
-    const s = taslakSakla(d, "a@k.com", hepsi, SIMDI);
-    expect(s).toEqual({ ok: true, atilan: 3 });
-    const ids = taslakOku(d, "a@k.com", SIMDI).kayitlar.map((k) => k.taslak.id);
+    expect(await taslakSakla(d, "a@k.com", hepsi, SIMDI)).toEqual({ ok: true, atilan: 3 });
+    const ids = (await taslakOku(d, "a@k.com", SIMDI)).kayitlar.map((k) => k.taslak.id);
     expect(ids).toHaveLength(SAKLAMA_ENFAZLA);
     expect(ids).not.toContain("b27");
     expect(ids).toContain("b0");
   });
-  it("keeps only the last 5 versions", () => {
+  it("keeps only the last 5 versions", async () => {
     const d = depo();
     const surumler = Array.from({ length: 9 }, (_, i) => ({ no: 9 - i, kim: "A", ne: "x", zaman: "" }));
-    taslakSakla(d, "a@k.com", [kayit("b1", 1, { surumler })], SIMDI);
-    expect(taslakOku(d, "a@k.com", SIMDI).kayitlar[0]?.taslak.surumler.map((s) => s.no)).toEqual([9, 8, 7, 6, 5]);
+    await taslakSakla(d, "a@k.com", [kayit("b1", 1, { surumler })], SIMDI);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar[0]?.taslak.surumler.map((s) => s.no)).toEqual([9, 8, 7, 6, 5]);
   });
-  it("corrupted JSON gives an empty list, never throws", () => {
+  it("damaged text gives an empty list, never throws", async () => {
     const d = depo();
     d.setItem(taslakAnahtar("a@k.com"), "{bozuk");
-    expect(taslakOku(d, "a@k.com", SIMDI).kayitlar).toEqual([]);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
     d.setItem(taslakAnahtar("a@k.com"), JSON.stringify({ v: 1, kayitlar: [{ taslak: 5 }, { taslak: { id: "x" }, acildi: 1 }, null] }));
-    expect(taslakOku(d, "a@k.com", SIMDI).kayitlar).toEqual([]);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
+    d.setItem(taslakAnahtar("a@k.com"), "kcd2e1:AAAA");
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
   });
-  it("a refusing store (quota, private mode) returns ok:false and does not throw", () => {
+  it("a refusing store (quota, private mode) returns ok:false and does not throw", async () => {
     const d = { ...depo(), setItem: () => { throw new Error("QuotaExceededError"); } } as Storage;
-    expect(taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI).ok).toBe(false);
+    expect((await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI)).ok).toBe(false);
     const g = { ...depo(), getItem: () => { throw new Error("denied"); } } as Storage;
-    expect(taslakOku(g, "a@k.com", SIMDI).kayitlar).toEqual([]);
+    expect((await taslakOku(g, "a@k.com", SIMDI)).kayitlar).toEqual([]);
   });
-  it("an empty list removes the key", () => {
+  it("an empty list removes the key", async () => {
     const d = depo();
-    taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
-    taslakSakla(d, "a@k.com", [], SIMDI);
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    await taslakSakla(d, "a@k.com", [], SIMDI);
     expect(d.getItem(taslakAnahtar("a@k.com"))).toBeNull();
   });
-  it("deleting is only this person's key", () => {
+  it("deleting is only this person's key", async () => {
     const d = depo();
-    taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
-    taslakSakla(d, "b@k.com", [kayit("b9")], SIMDI);
-    expect(taslakDepodanSil(d, "a@k.com")).toBe(true);
-    expect(taslakOku(d, "a@k.com", SIMDI).kayitlar).toEqual([]);
-    expect(taslakOku(d, "b@k.com", SIMDI).kayitlar).toHaveLength(1);
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    await taslakSakla(d, "b@k.com", [kayit("b9")], SIMDI);
+    expect(await taslakDepodanSil(d, "a@k.com")).toBe(true);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
+    expect((await taslakOku(d, "b@k.com", SIMDI)).kayitlar).toHaveLength(1);
+  });
+});
+
+describe("drafts at rest are encrypted (audit M-03)", () => {
+  it("the stored text is unreadable: no paragraph, no title, no JSON", async () => {
+    const d = depo();
+    await taslakSakla(d, "a@k.com", [kayit("b1", 1, { ad: "Ahmet Yılmaz boşanma dilekçesi", paragraflar: [{ id: "a", rol: "govde", metin: "TR33 0006 1005 1978 6457 8413 26 hesabına" }] })], SIMDI);
+    const ham = d.getItem(taslakAnahtar("a@k.com")) ?? "";
+    expect(ham.startsWith("kcd2e1:")).toBe(true);
+    for (const parca of ["Ahmet", "boşanma", "TR33", "metin", "paragraflar", "{"]) expect(ham, parca).not.toContain(parca);
+  });
+  it("another person's key cannot open it, and a copied value moved under another person's name is useless", async () => {
+    const d = depo();
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    d.setItem(taslakAnahtar("b@k.com"), d.getItem(taslakAnahtar("a@k.com")) ?? "");
+    expect((await taslakOku(d, "b@k.com", SIMDI)).kayitlar).toEqual([]);
+  });
+  it("a copy of the storage folder without the browser's key store is useless: a fresh key store reads nothing", async () => {
+    const d = depo();
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    anahtarDeposuKoy(bellekAnahtarDeposu());
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
+  });
+  it("a changed byte is refused (tamper check)", async () => {
+    const d = depo();
+    await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI);
+    const ham = d.getItem(taslakAnahtar("a@k.com")) ?? "";
+    d.setItem(taslakAnahtar("a@k.com"), ham.slice(0, -4) + (ham.endsWith("AAAA") ? "BBBB" : "AAAA"));
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
+  });
+  it("an older plain entry is read once, then written back encrypted (migration)", async () => {
+    const d = depo();
+    d.setItem(taslakAnahtar("a@k.com"), JSON.stringify({ v: 1, kayitlar: [{ acildi: SIMDI.getTime() - GUN, taslak: kayit("eski").taslak }] }));
+    const o = await taslakOku(d, "a@k.com", SIMDI);
+    expect(o.kayitlar.map((k) => k.taslak.id)).toEqual(["eski"]);
+    expect(d.getItem(taslakAnahtar("a@k.com"))?.startsWith("kcd2e1:")).toBe(true);
+    expect(d.getItem(taslakAnahtar("a@k.com"))).not.toContain("Müvekkil");
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar.map((k) => k.taslak.id)).toEqual(["eski"]);
+  });
+  it("when the browser cannot encrypt, nothing is kept: ok:false, and no plain text is ever written", async () => {
+    anahtarDeposuKoy(null);
+    const d = depo();
+    expect((await taslakSakla(d, "a@k.com", [kayit("b1")], SIMDI)).ok).toBe(false);
+    expect(d.length).toBe(0);
+  });
+  it("when the browser cannot encrypt, an older plain entry is not left lying around: it is dropped", async () => {
+    anahtarDeposuKoy(null);
+    const d = depo();
+    d.setItem(taslakAnahtar("a@k.com"), JSON.stringify({ v: 1, kayitlar: [{ acildi: SIMDI.getTime(), taslak: kayit("eski").taslak }] }));
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
+    expect(d.getItem(taslakAnahtar("a@k.com"))).toBeNull();
+  });
+  it("a tampered draft with an attribute-breaking value is refused on load (audit L-03)", async () => {
+    const d = depo();
+    const kotu = kayit("b1", 1, { paragraflar: [{ id: "a", rol: "govde", metin: "x", hiza: 'x" onfocus="alert(1)' as never }] });
+    await taslakSakla(d, "a@k.com", [kotu], SIMDI);
+    expect((await taslakOku(d, "a@k.com", SIMDI)).kayitlar).toEqual([]);
   });
 });
 
 describe("drafts follow the person (store + Çıkış)", () => {
   let d: Storage;
-  beforeEach(() => {
+  /** The person at the keyboard changes and the drafts of the new person are back in memory. */
+  const kisi = async (e: string, simdi: Date = SIMDI) => {
+    taslakKisiKoy(e, simdi, d);
+    await taslakYuklemeBekle();
+  };
+  /** Çıkış or a change of person: the drafts are written (encrypted) and the memory is emptied. */
+  const cikis = async () => {
+    const n = taslakDeposu.temizle();
+    await taslakYazmaBekle();
+    return n;
+  };
+  beforeEach(async () => {
     d = depo();
     taslaklariTemizle();
-    taslakKisiKoy("", SIMDI, d);
+    await kisi("");
   });
-  afterEach(() => {
+  afterEach(async () => {
     taslaklariTemizle();
-    taslakKisiKoy("", SIMDI, d);
+    await kisi("");
   });
 
-  it("A signs out, B signs in and sees none of A's, A signs back and sees them", () => {
-    taslakKisiKoy("a@k.com", SIMDI, d);
+  it("A signs out, B signs in and sees none of A's, A signs back and sees them", async () => {
+    await kisi("a@k.com");
     taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     expect(taslaklarOku()).toHaveLength(1);
-    expect(taslakDeposu.temizle()).toBe(1); // Çıkış
+    expect(await cikis()).toBe(1); // Çıkış
     expect(taslaklarOku()).toEqual([]);
-    taslakKisiKoy("b@k.com", SIMDI, d);
+    await kisi("b@k.com");
     expect(taslaklarOku()).toEqual([]);
     taslakAc(KAGIT, "Şablonsuz", "", "", "B");
-    taslakDeposu.temizle(); // a change of person
-    taslakKisiKoy("a@k.com", SIMDI, d);
+    await cikis(); // a change of person
+    await kisi("a@k.com");
     expect(taslaklarOku().map((t) => t.surumler[0]?.kim)).toEqual(["A"]);
-    taslakDeposu.temizle();
-    taslakKisiKoy("b@k.com", SIMDI, d);
+    await cikis();
+    await kisi("b@k.com");
     expect(taslaklarOku().map((t) => t.surumler[0]?.kim)).toEqual(["B"]);
   });
 
-  it("a draft already saved to Drive and unchanged is not copied (Drive holds it); a changed one is", () => {
-    taslakKisiKoy("a@k.com", SIMDI, d);
+  it("a draft already saved to Drive and unchanged is not copied (Drive holds it); a changed one is", async () => {
+    await kisi("a@k.com");
     const t1 = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     const t2 = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     taslakYaz({ ...t1, drive: { no: 1, url: "u", ad: "x" } });
     taslakYaz({ ...t2, drive: { no: 1, url: "u", ad: "y" }, degisti: "10:00" });
-    taslakDeposu.temizle();
-    taslakKisiKoy("", SIMDI, d);
-    taslakKisiKoy("a@k.com", SIMDI, d);
+    await cikis();
+    await kisi("");
+    await kisi("a@k.com");
     const geri = taslaklarOku();
     expect(geri).toHaveLength(1);
     expect(geri[0]?.drive?.ad).toBe("y");
   });
 
-  it("drafts older than 30 days are dropped when they come back", () => {
-    taslakKisiKoy("a@k.com", SIMDI, d);
+  it("drafts older than 30 days are dropped when they come back", async () => {
+    await kisi("a@k.com");
     taslakAc(KAGIT, "Şablonsuz", "", "", "A");
-    taslakDeposu.temizle();
-    taslakKisiKoy("", SIMDI, d);
-    taslakKisiKoy("a@k.com", new Date(Date.now() + 31 * GUN), d);
+    await cikis();
+    await kisi("");
+    await kisi("a@k.com", new Date(Date.now() + 31 * GUN));
     expect(taslaklarOku()).toEqual([]);
   });
 
-  it("a refused store does not break Çıkış: it says so in one line and goes on", () => {
+  it("a refused store does not break Çıkış: it says so in one line and goes on", async () => {
     const bozuk = { ...d, setItem: () => { throw new Error("Quota"); } } as Storage;
     taslakKisiKoy("a@k.com", SIMDI, bozuk);
+    await taslakYuklemeBekle();
     taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     expect(() => taslakDeposu.temizle()).not.toThrow();
+    await taslakYazmaBekle();
     expect(taslaklarOku()).toEqual([]);
     expect(taslakNotu()).toBe("Taslaklar bu cihazda saklanamadı");
   });
 
-  it("with nobody known, nothing is written", () => {
+  it("a browser that cannot encrypt keeps nothing and says so in one line", async () => {
+    anahtarDeposuKoy(null);
+    await kisi("a@k.com");
+    taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    taslakDeposu.temizle();
+    await taslakYazmaBekle();
+    expect(d.length).toBe(0);
+    expect(taslakNotu()).toBe("Taslaklar bu cihazda saklanamadı (bu tarayıcı şifreleyemiyor)");
+  });
+
+  it("with nobody known, nothing is written", async () => {
     taslakAc(KAGIT, "Şablonsuz", "", "", "?");
     taslakDeposu.temizle();
+    await taslakYazmaBekle();
     expect(d.length).toBe(0);
   });
 
-  it("'Taslaklarımı bu cihazdan sil' removes only this person's copies and the memory ones", () => {
+  it("'Taslaklarımı bu cihazdan sil' removes only this person's copies and the memory ones", async () => {
+    await kisi("a@k.com");
+    taslakAc(KAGIT, "Şablonsuz", "", "", "A");
+    await cikis();
+    await kisi("b@k.com");
+    taslakAc(KAGIT, "Şablonsuz", "", "", "B");
+    await cikis();
+    await kisi("a@k.com");
+    expect(taslaklarOku()).toHaveLength(1);
+    await taslakSaklamayiSil(d);
+    expect(taslaklarOku()).toEqual([]);
+    await kisi("");
+    await kisi("a@k.com");
+    expect(taslaklarOku()).toEqual([]);
+    await kisi("b@k.com");
+    expect(taslaklarOku()).toHaveLength(1);
+  });
+});
+
+describe("a shared computer keeps nothing (audit M-03)", () => {
+  it("with 'Ortak bilgisayar' on, Çıkış writes no draft and a later sign-in finds none", async () => {
+    const d = depo();
+    d.setItem("kcd2:ortak", "1");
     taslakKisiKoy("a@k.com", SIMDI, d);
+    await taslakYuklemeBekle();
     taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     taslakDeposu.temizle();
-    taslakKisiKoy("b@k.com", SIMDI, d);
-    taslakAc(KAGIT, "Şablonsuz", "", "", "B");
-    taslakDeposu.temizle();
-    taslakKisiKoy("a@k.com", SIMDI, d);
-    expect(taslaklarOku()).toHaveLength(1);
-    taslakSaklamayiSil(d);
+    await taslakYazmaBekle();
+    expect(d.getItem(taslakAnahtar("a@k.com"))).toBeNull();
     expect(taslaklarOku()).toEqual([]);
+    expect(taslakNotu()).toBe("");
     taslakKisiKoy("", SIMDI, d);
     taslakKisiKoy("a@k.com", SIMDI, d);
+    await taslakYuklemeBekle();
     expect(taslaklarOku()).toEqual([]);
-    taslakKisiKoy("b@k.com", SIMDI, d);
-    expect(taslaklarOku()).toHaveLength(1);
+    taslaklariTemizle();
+    taslakKisiKoy("", SIMDI, d);
+    await taslakYuklemeBekle();
   });
 });

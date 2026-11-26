@@ -52,10 +52,10 @@ export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: bo
         ...(secenek.onek !== undefined && p.id !== undefined ? [`id="${kac(secenek.onek + p.id)}"`] : []),
         ...(secenek.kimlik !== false && p.id !== undefined ? [`data-id="${kac(p.id)}"`] : []),
         ...(p.rol !== undefined ? [`data-rol="${kac(p.rol)}"`] : []),
-        ...(p.hiza ? [`data-hiza="${p.hiza}"`] : []),
-        ...(roller ? [`data-rolhiza="${roller[i]}"`] : []),
-        ...(p.girinti ? [`data-girinti="${p.girinti}"`] : []),
-        ...(p.liste ? [`data-liste="${p.liste}"`, `data-no="${kac(isaret[i] ?? "")}"`] : []),
+        ...(p.hiza ? [`data-hiza="${kac(p.hiza)}"`] : []),
+        ...(roller ? [`data-rolhiza="${kac(roller[i] ?? "")}"`] : []),
+        ...(p.girinti ? [`data-girinti="${kac(String(p.girinti))}"`] : []),
+        ...(p.liste ? [`data-liste="${kac(p.liste)}"`, `data-no="${kac(isaret[i] ?? "")}"`] : []),
       ];
       const ic = p.metin === "" ? "<br>" : parcalarDizisi(p).map((x) => parcaHtml(x, secenek.bosluk === true)).join("");
       return `<p ${nitelik.join(" ")}>${ic}</p>`;
@@ -64,6 +64,9 @@ export function htmlOlustur(par: readonly HtmlParagraf[], secenek: { bosluk?: bo
 }
 
 // ---------------------------------------------------------------- reading
+
+const YAPISTIRMA_TAVANI = 2_000_000;
+const ETIKET_TAVANI = 100_000;
 
 const VARLIK: Record<string, string> = {
   amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ccedil: "ç", Ccedil: "Ç", ouml: "ö", Ouml: "Ö", uuml: "ü", Uuml: "Ü",
@@ -126,7 +129,16 @@ export interface OkunanParagraf extends BicimliParagraf {
  * kept, `<br>` is only a placeholder, ids and roles are read); otherwise it is a paste (white space collapses, empty paragraphs and
  * the roles are dropped, `<br>` starts a new paragraph).
  */
-export function htmlOku(html: string, secenek: { editor?: boolean } = {}): OkunanParagraf[] {
+export function htmlOku(htmlHam: string, secenek: { editor?: boolean } = {}): OkunanParagraf[] {
+  // a pasted page is cut at 2 MB: the tokenizer below must never be fed an unbounded hostile clipboard (audit L-02)
+  let html = htmlHam.length > YAPISTIRMA_TAVANI ? htmlHam.slice(0, YAPISTIRMA_TAVANI) : htmlHam;
+  // ... and at 100,000 tags: a real page has a few thousand, a flood of `<` is the worst case of the pattern below
+  let acik = -1;
+  for (let n = 0; n < ETIKET_TAVANI; n++) {
+    acik = html.indexOf("<", acik + 1);
+    if (acik < 0) break;
+  }
+  if (acik >= 0) html = html.slice(0, acik);
   const editor = secenek.editor === true;
   const sonuc: OkunanParagraf[] = [];
   const yigin: Cerceve[] = [];
@@ -198,7 +210,7 @@ export function htmlOku(html: string, secenek: { editor?: boolean } = {}): Okuna
     parcalar.push({ metin: m, ...(c.k ? { k: true as const } : {}), ...(c.i ? { i: true as const } : {}), ...(c.a ? { a: true as const } : {}) });
   }
 
-  const desen = /<!--[\s\S]*?-->|<\/?([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>|<!\[[\s\S]*?\]>|<[!?][^>]*>|([^<]+|<)/g;
+  const desen = /<!--[\s\S]{0,20000}?-->|<\/?([a-zA-Z][\w:-]*)((?:"[^"]{0,1000}"|'[^']{0,1000}'|[^>"']){0,1500})>|<!\[[\s\S]{0,20000}?\]>|<[!?][^>]{0,2000}>|([^<]+|<)/g;
   for (const m of html.matchAll(desen)) {
     const tum = m[0];
     const ad = (m[1] ?? "").toLowerCase();

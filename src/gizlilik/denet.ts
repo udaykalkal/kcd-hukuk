@@ -1,4 +1,5 @@
 import { GUVENLI_SON } from "../sema/yazi";
+import { MASKE_TURLERI, maskeMetni, type MaskeSayilari } from "./maske";
 
 /** Quote check, client-letter language, coverage line, and model choice. */
 
@@ -8,7 +9,18 @@ export interface Okunan {
   okunamadi?: boolean;
 }
 
-export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number }): string {
+/** The masked counts of a trace line (`… · Maskelenen: IBAN 2, TELEFON 1`), as written by `hazirla`. */
+export function maskeSayilari(iz: string): MaskeSayilari {
+  const m = /Maskelenen: ([^·]+)/.exec(iz);
+  const cikti: MaskeSayilari = {};
+  for (const parca of (m?.[1] ?? "").split(",")) {
+    const [tur, n] = parca.trim().split(/\s+/);
+    if ((MASKE_TURLERI as readonly string[]).includes(tur ?? "") && Number(n) > 0) cikti[tur as keyof MaskeSayilari] = Number(n);
+  }
+  return cikti;
+}
+
+export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number; maskeli?: MaskeSayilari }): string {
   const okunan = girdi.okunan.filter((b) => !b.okunamadi);
   const kararlar = girdi.karar ?? [];
   const kisaltildi = [...girdi.okunan, ...kararlar].filter((b) => b.kisaltildi).map((b) => b.ad);
@@ -17,6 +29,8 @@ export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonl
   if (kisaltildi.length) parca.push(`Kısaltıldı: ${kisaltildi.join(", ")}`);
   if (okunamadi.length) parca.push(`Okunamadı: ${okunamadi.join(", ")}`);
   if (girdi.gizlenenTutar > 0) parca.push("Belgede Gelir tutarı vardı; gizlendi");
+  const maskeli = maskeMetni(girdi.maskeli ?? {});
+  if (maskeli) parca.push(`Gönderilmedi (yerine etiket kondu): ${maskeli}`);
   return parca.join(" · ");
 }
 

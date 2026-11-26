@@ -1,4 +1,5 @@
 import type { Deger } from "../cekirdek/kayit";
+import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { sekmeAdi, sutunAd } from "../google/a1";
 import type { SheetsPlug } from "../google/sheets";
 import type { SheetsDb } from "../google/sheetsDb";
@@ -18,11 +19,11 @@ interface Depo {
 }
 
 /**
- * The choice of this device. An address that carries `?kaynak=tablo` (or `veritabani`) sets it and is remembered: the way
- * back to the tables if the database cannot be reached and the settings page cannot be opened.
+ * The choice of this device. In the fake build an address that carries `kaynak` (tablo or veritabani) sets it; the published page ignores it.
  */
 export function kaynakOku(depo: Depo | null, adres = ""): VeriKaynagi {
-  const istenen = new URLSearchParams(adres).get("kaynak"); // `adres` is the address's query part
+  // The address switch exists only in the fake build and the tests: a link must never change a lawyer's data source (audit M-07/L-09).
+  const istenen = SAHTE_YAPI ? new URLSearchParams(adres).get("kaynak") : null; // `adres` is the address's query part
   if (istenen === "tablo" || istenen === "veritabani") {
     kaynakYaz(depo, istenen);
     return istenen;

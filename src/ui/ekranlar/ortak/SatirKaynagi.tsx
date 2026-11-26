@@ -1,3 +1,4 @@
+import { googleAdresi } from "../../../cekirdek/adres";
 import { tutarMetni, yerMetni } from "./eslesmemisMetin";
 
 interface Kaynak {
@@ -18,7 +19,7 @@ export function SatirKaynagi({ s, tamSatir }: { s: Kaynak; tamSatir: boolean }) 
   return (
     <div className="small muted es-not">
       {parcalar.length > 0 ? <span>{parcalar.join(" · ")}</span> : null}
-      {s.yer?.baglanti ? <>{parcalar.length > 0 ? " · " : ""}<a href={s.yer.baglanti} target="_blank" rel="noreferrer">Ofis dosyasında aç</a></> : null}
+      {googleAdresi(s.yer?.baglanti ?? "") ? <>{parcalar.length > 0 ? " · " : ""}<a href={googleAdresi(s.yer?.baglanti ?? "") ?? undefined} target="_blank" rel="noreferrer">Ofis dosyasında aç</a></> : null}
       {s.not || s.yer ? <details className="es-ayrinti"><summary>Kayıtta yazan</summary>{s.not ? <p>{s.not}</p> : null}{s.yer ? <p>{yerMetni(s.yer)}</p> : null}</details> : null}
     </div>
   );

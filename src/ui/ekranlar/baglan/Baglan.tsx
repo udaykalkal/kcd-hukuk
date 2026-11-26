@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
+import { SAHTE_YAPI } from "../../../cekirdek/yapi";
 import type { DosyaIcerik } from "../../../oturum/baglan";
 import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
 import { Kart, Pencere } from "../../ds";
@@ -158,7 +159,7 @@ export function BaglanPaneli() {
         ) : null}
       </Kart>
       {m ? <KuruRapor r={rapor} /> : null}
-      {m && !o.profil ? (
+      {SAHTE_YAPI && m && !o.profil ? (
         <Kart baslik="Kim çalışıyor?" etiket="Kim çalışıyor" aciklama="E-posta ve şifre yalnız kişiyi seçer; giriş sayılmaz.">
           <form
             aria-label="Kim çalışıyor"

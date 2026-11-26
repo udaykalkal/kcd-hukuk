@@ -1,6 +1,10 @@
 # Every change on main: all checks, then publish to Google Cloud Run. A failed check publishes nothing.
 # No key is stored here: GitHub proves which repository and branch it is, and Google Cloud trusts only this one
-# (docs/KURULUM-VE-BAKIM.md §4).
+# (docs/KURULUM-VE-BAKIM.md §4; what the Google side must check: docs/devir/GUVENLIK-DENETIMI.md, "Page and CI").
+#
+# Security shape (audit M-02): the checks run in jobs that can NOT ask GitHub for an identity token; only the last job,
+# which installs nothing, can. Packages are installed from the lock file with their install scripts off. Every action is
+# pinned by its full commit (the tag is in the comment); refresh them by hand, one at a time, and read the diff.
 name: Denetle ve yayınla
 
 on:
@@ -18,10 +22,9 @@ concurrency:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  # The unit tests in two halves on two machines at once: these machines are several times slower than the office's
+  # The unit tests in six parts on six machines at once: these machines are several times slower than the office's
   # computer, and one machine no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
   birim:
     runs-on: ubuntu-latest
@@ -33,37 +36,51 @@ jobs:
     env:
       TZ: Europe/Istanbul
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Tip, katman ve birim testleri (${{ matrix.parca }}/6)
         run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/6"
 
-  yayin:
+  # Build, size and address check, browser journeys, relay tests. No identity token here: whatever a package does while it
+  # installs or runs, it cannot become the Google account that publishes.
+  derleme:
     needs: birim
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       TZ: Europe/Istanbul
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
-      # not `npm ci`: the lock file is written on a Mac and lacks the Linux-only optional packages
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium webkit
       - name: Derleme, boyut ve tarayıcı yolculukları
         run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 480 "vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs"
       - name: Aktarıcı testleri
         run: node --test hizmet/aktarici/*.test.mjs
-      - uses: google-github-actions/auth@v2
+
+  # The only job with an identity token. It runs no package installer and no project code: it hands the source to Cloud Build,
+  # which builds the image from the Dockerfile. It runs only for main, even when started by hand from another branch.
+  yayin:
+    needs: derleme
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
         with:
           workload_identity_provider: projects/17788212540/locations/global/workloadIdentityPools/github/providers/github
           service_account: kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
       - name: Yayınla
         # the live address is set on every publish (a hidden test version may have left its own address in the template),
         # and traffic goes to the newest version (a hidden test deploy pins it otherwise)

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { denetle } from "./katman.mjs";
 import { sayfaDenetle } from "./boyut.mjs";
@@ -63,7 +64,7 @@ describe("boyut", () => {
   });
 
   it("refuses external requests, mock names and the Gmail send tool", () => {
-    expect(sayfaDenetle('<script src="https://cdn.example.com/x.js"></script>').hatalar).toHaveLength(1);
+    expect(sayfaDenetle('<script src="https://cdn.example.com/x.js"></script>').hatalar.join(" ")).toMatch(/dış adres/);
     expect(sayfaDenetle("window.__mockKontrol").hatalar).toHaveLength(1);
     expect(sayfaDenetle('"send_email"').hatalar).toHaveLength(1);
   });
@@ -86,6 +87,41 @@ describe("boyut", () => {
     // a real external RESOURCE (script/img/css from any host) is still refused
     expect(sayfaDenetle('<img src="https://www.resmigazete.gov.tr/a.png">').hatalar.join(" ")).toMatch(/dış/);
   });
+  describe("hosts and forbidden calls in the built script (audit M-07, L-08)", () => {
+    const hata = (s) => sayfaDenetle(s).hatalar.join(" | ");
+    it("refuses an absolute address of any other host, wherever it appears in the script", () => {
+      expect(hata('const u=`https://evil.example/collect`;')).toMatch(/evil\.example/);
+      expect(hata('(new Image).src="http://tracker.example.net/p.gif"')).toMatch(/tracker\.example\.net/);
+      expect(hata('new WebSocket(`wss://x.example.org/s`)')).toMatch(/example\.org/);
+      expect(hata('const u="//cdn.example.com/lib.js"')).toMatch(/cdn\.example\.com/);
+    });
+    it("allows the hosts the page really uses", () => {
+      const iyi = ['"https://drive.google.com/drive/folders/"', '"https://docs.google.com/spreadsheets/d/"', '"https://sheets.googleapis.com/v4/"', '"https://www.googleapis.com/drive/v3/"', '"https://www.resmigazete.gov.tr/"', '"http://www.w3.org/2000/svg"', '"http://schemas.openxmlformats.org/x"', '"https://accounts.google.com/"', '"https://react.dev/errors/1"'];
+      for (const k of iyi) expect(hata(`const a=${k};`)).toBe("");
+    });
+    it("does not mistake regular expressions and own-origin paths for addresses", () => {
+      expect(hata('/\\/\\/i.test(a); fetch(`/aktarici/durum`); const t=a//b')).toBe("");
+    });
+    it("refuses other network calls: beacon, socket, event source, XHR, importScripts", () => {
+      for (const k of ["navigator.sendBeacon(u,d)", "new WebSocket(u)", "new EventSource(u)", "new XMLHttpRequest()", "importScripts(u)"]) expect(hata(k)).toMatch(/ağ çağrısı/);
+    });
+    it("refuses Gmail send power", () => {
+      for (const k of ["gmail.compose", "gmail.send", "/messages/send", "drafts/send", "gmail.googleapis.com"]) expect(hata(`x="${k}"`)).toMatch(/Gmail/);
+    });
+    it("refuses Drive delete and trash calls", () => {
+      expect(hata('fetch(`https://www.googleapis.com/drive/v3/files/${i}`,{method:`DELETE`})')).toMatch(/silme/);
+      expect(hata('{method:"delete"}, "files/abc"')).toMatch(/silme/);
+      expect(hata("x.emptyTrash()")).toMatch(/silme/);
+      expect(hata("{trashed:!0}")).toMatch(/silme/);
+      expect(hata("`files/${i}?supportsAllDrives=true&delete=1`")).toMatch(/silme/);
+      // a query filter that excludes the trash and the key vault's own delete are fine
+      expect(hata("`parentId = 'x' and trashed = false`")).toBe("");
+      expect(hata("e(`${r}/aktarici/anahtar?kapsam=${t}`,{method:`delete`,headers:{}})")).toBe("");
+    });
+    it("refuses the account-sheet words, the picker and the address switch", () => {
+      for (const k of ["ŞİFRE", "profilGiris", "ANAHTARLAR", "KCD HESAPLAR", "?kaynak=veritabani", "get(`kaynak`)"]) expect(hata(`"${k}"`)).toMatch(/yayın sayfasında yasak/);
+    });
+  });
 });
 
 describe("renk", () => {
@@ -99,5 +135,58 @@ describe("renk", () => {
     expect(renkDenetle([{ yol: "src/ui/gorunum/a.css", metin: "/* was #E4E9F8 */" }])).toEqual([]);
     expect(renkDenetle([{ yol: "src/ui/app/Kabuk.tsx", metin: 'href="#dosyalar" x="&#39;"' }])).toEqual([]);
     expect(renkDenetle([{ yol: "src/ui/app/Kabuk.test.tsx", metin: "const c = '#fff';" }])).toEqual([]);
+  });
+});
+
+describe("CI and image (audit M-02)", () => {
+  const yml = readFileSync(new URL("../.github/workflows/yayin.yml", import.meta.url), "utf8");
+  const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");
+  /** The text of one top-level block (`permissions:`, `jobs:`) or one job under `jobs:`. */
+  const blok = (metin, ad, girinti) => {
+    const satirlar = metin.split("\n");
+    const bas = satirlar.findIndex((l) => l === `${" ".repeat(girinti)}${ad}:`);
+    if (bas < 0) return "";
+    let son = satirlar.length;
+    for (let i = bas + 1; i < satirlar.length; i++) if (satirlar[i].trim() !== "" && !satirlar[i].trim().startsWith("#") && satirlar[i].search(/\S/) <= girinti) { son = i; break; }
+    return satirlar.slice(bas, son).join("\n");
+  };
+
+  it("has no pull_request_target and no permission above read at the top", () => {
+    expect(yml).not.toMatch(/pull_request_target/);
+    const ust = blok(yml, "permissions", 0);
+    expect(ust).toMatch(/contents: read/);
+    expect(ust).not.toMatch(/id-token|write/);
+  });
+
+  it("mints the identity token in the deploy job only, and that job runs no package installer", () => {
+    expect(yml.match(/id-token: write/g)).toHaveLength(1);
+    const isler = blok(yml, "jobs", 0);
+    const yayin = blok(isler, "yayin", 2);
+    expect(yayin).toMatch(/id-token: write/);
+    expect(yayin).not.toMatch(/\bnpm\b|\bnpx\b|\bnode\b/);
+    expect(yayin).toMatch(/if: github\.ref == 'refs\/heads\/main'/);
+    for (const ad of ["birim", "derleme"]) expect(blok(isler, ad, 2), ad).not.toMatch(/id-token/);
+  });
+
+  it("installs from the lock file with scripts off, never `npm install`", () => {
+    expect(yml).not.toMatch(/npm install/);
+    expect(yml.match(/npm ci --ignore-scripts/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("pins every action by its full commit, with the tag in a comment", () => {
+    const kullanim = yml.match(/^\s*- uses: .*$/gm) ?? [];
+    expect(kullanim.length).toBeGreaterThanOrEqual(6);
+    for (const k of kullanim) expect(k).toMatch(/@[0-9a-f]{40} # v\d+(\.\d+)*$/);
+  });
+
+  it("the image: base pinned by digest, locked installs, no scripts, no dev packages at run time, not root", () => {
+    const froms = dockerfile.match(/^FROM .*$/gm) ?? [];
+    expect(froms).toHaveLength(2);
+    for (const f of froms) expect(f).toMatch(/^FROM node:24\.?[\w.-]*@sha256:[0-9a-f]{64}( AS \w+)?$/);
+    expect(dockerfile).not.toMatch(/npm install/);
+    expect(dockerfile).toMatch(/npm ci --ignore-scripts/);
+    expect(dockerfile).toMatch(/npm ci --omit=dev --ignore-scripts/);
+    expect(dockerfile).toMatch(/^USER node$/m);
+    expect(dockerfile).not.toMatch(/COPY \. /);
   });
 });

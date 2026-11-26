@@ -1,0 +1,116 @@
+/**
+ * The pattern masks of the privacy gate (security audit M-04). Before anything leaves for a model, IBANs, phone numbers, tax and
+ * T.C. identity numbers, e-mail addresses, card numbers (and, when asked, plate numbers) are replaced by stable placeholders such
+ * as `[IBAN-1]`; the same value gets the same placeholder in the whole request. The model's answer gets the real values back
+ * before it reaches the screen (`geri`). Names stay: they are needed to draft. Pure.
+ */
+export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA"] as const; // katman: baslik-degil
+export type MaskeTuru = (typeof MASKE_TURLERI)[number];
+export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
+
+const SAYAC_ADI = new RegExp(`\\[(${MASKE_TURLERI.join("|")})-(\\d{1,4})\\]`, "g");
+
+/** The checksum of a T.C. identity number (11 digits, first not 0). */
+export function tcknGecerli(s: string): boolean {
+  if (!/^[1-9]\d{10}$/.test(s)) return false;
+  const d = [...s].map(Number);
+  const tek = (d[0]! + d[2]! + d[4]! + d[6]! + d[8]!) * 7;
+  const cift = d[1]! + d[3]! + d[5]! + d[7]!;
+  if ((((tek - cift) % 10) + 10) % 10 !== d[9]) return false;
+  return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
+}
+
+/** The Luhn checksum of a card number. */
+export function luhnGecerli(s: string): boolean {
+  let toplam = 0;
+  let cift = false;
+  for (let i = s.length - 1; i >= 0; i--) {
+    let n = Number(s[i]);
+    if (cift) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    toplam += n;
+    cift = !cift;
+  }
+  return s.length >= 13 && s.length <= 19 && toplam % 10 === 0;
+}
+
+const IBAN = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/giu;
+const EPOSTA = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
+const TELEFON_ONEKLI = /(?<![\d])(?:\+90|0090|0)[\s.-]*\(?[2-5]\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)/g;
+const TELEFON_BOSLUKLU = /(?<![\d.,-])5\d{2}[\s.-]\d{3}[\s.-]\d{2}[\s.-]\d{2}(?!\d)/g;
+const TCKN_ETIKETLI = /((?:T\.?\s?C\.?(?:\s+Kimlik)?(?:\s+(?:No|Numaras[ıi]))?|TCKN)\s*[:.]?\s*)(\d(?:[\s.-]?\d){10})(?!\d)/giu;
+const TCKN_AYRIK = /(?<![\d])(?:\d{3}[ .-]\d{3}[ .-]\d{3}[ .-]\d{2}|\d{5}[ -]\d{6})(?!\d)/g;
+const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
+const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
+
+/** One request's table: value ↔ placeholder, and how many different values of each kind were masked. */
+export class MaskeTablosu {
+  private readonly degerler = new Map<string, string>();
+  private readonly ters = new Map<string, string>();
+  private readonly adet: Record<string, number> = {};
+
+  private yer(tur: MaskeTuru, deger: string): string {
+    const anahtar = `${tur}|${deger.replace(/[\s.-]+/g, "").toLocaleLowerCase("tr")}`;
+    const var_ = this.ters.get(anahtar);
+    if (var_) return var_;
+    const n = (this.adet[tur] ?? 0) + 1;
+    this.adet[tur] = n;
+    const yer = `[${tur}-${n}]`;
+    this.ters.set(anahtar, yer);
+    this.degerler.set(yer, deger);
+    return yer;
+  }
+
+  /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
+  maskele(metin: string, secenek: { plaka?: boolean } = {}): string {
+    let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
+    m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
+    m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
+    m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)).replace(TELEFON_BOSLUKLU, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    m = m.replace(TCKN_ETIKETLI, (_t, onek: string, sayi: string) => (/^\d{11}$/.test(sayi.replace(/\D/g, "")) ? `${onek}${this.yer("TCKN", sayi)}` : _t)); // katman: baslik-degil
+    m = m.replace(TCKN_AYRIK, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
+    m = m.replace(VKN, (_t, onek: string, sayi: string) => `${onek}${this.yer("VKN", sayi)}`); // katman: baslik-degil
+    if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
+    return m;
+  }
+
+  sayilar(): MaskeSayilari {
+    return { ...this.adet } as MaskeSayilari;
+  }
+
+  /** The real values back into text that has the placeholders; a placeholder this request never made stays as written. */
+  geri = (metin: string): string => metin.replace(SAYAC_ADI, (hepsi) => this.degerler.get(hepsi) ?? hepsi);
+
+  /**
+   * The same for an answer that arrives in pieces: a piece that ends inside an open `[` is held back until the rest comes
+   * (or `bitir` is called, which hands over whatever is left as written).
+   */
+  geriAkis(ver: (parca: string) => void): { ver: (parca: string) => void; bitir: () => void } {
+    let tampon = "";
+    return {
+      ver: (parca) => {
+        // an empty piece means "thinking": it goes on as it is
+        if (parca === "") return ver("");
+        tampon += parca;
+        const acik = tampon.lastIndexOf("[");
+        const kapali = tampon.indexOf("]", acik < 0 ? 0 : acik);
+        const kes = acik >= 0 && kapali < 0 && tampon.length - acik <= 16 ? acik : tampon.length;
+        const hazir = tampon.slice(0, kes);
+        tampon = tampon.slice(kes);
+        if (hazir) ver(this.geri(hazir));
+      },
+      bitir: () => {
+        if (tampon) ver(this.geri(tampon));
+        tampon = "";
+      },
+    };
+  }
+}
+
+/** "IBAN 2, TELEFON 1" for the trace line; empty when nothing was masked. */
+export function maskeMetni(s: MaskeSayilari): string {
+  return MASKE_TURLERI.filter((t) => (s[t] ?? 0) > 0).map((t) => `${t} ${s[t]}`).join(", ");
+}

@@ -9,13 +9,16 @@ import { boyutMetni, klasorKimligi, tarihMetni } from "../belge/BelgeSecici";
 import { KararEkle } from "../hukuk/KararEkle";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
+import { googleAdresi } from "../../../cekirdek/adres";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 
 /** The address that opens a Drive folder in the browser: the cell's own link, or one built from a bare id. */
 export function klasorAdresi(deger: string): string {
   const t = deger.trim();
-  if (/^https?:\/\//i.test(t)) return t;
-  return `https://drive.google.com/drive/folders/${klasorKimligi(t)}`;
+  const bu = googleAdresi(t);
+  if (bu) return bu;
+  // anything else (another site, a script address) is treated as a bare id, never as a link
+  return `https://drive.google.com/drive/folders/${encodeURIComponent(klasorKimligi(t))}`;
 }
 
 /** The address that opens one Drive file in the browser. */

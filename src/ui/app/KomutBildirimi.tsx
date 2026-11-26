@@ -1,3 +1,4 @@
+import { googleAdresi } from "../../cekirdek/adres";
 import { useEffect, useState } from "react";
 import { useBekleyen, useBildirim, useKomut, useOturum } from "../kancalar";
 import { Ikon, type IkonAd } from "./Ikon";
@@ -54,7 +55,7 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
         ))}
         {son.ek ? (
           <p className="small" role={son.ek.hata ? "alert" : undefined}>
-            {son.ek.adres ? <a href={son.ek.adres} target="_blank" rel="noopener">{son.ek.metin}</a> : son.ek.metin}
+            {googleAdresi(son.ek.adres ?? "") ? <a href={googleAdresi(son.ek.adres ?? "") ?? undefined} target="_blank" rel="noopener">{son.ek.metin}</a> : son.ek.metin}
           </p>
         ) : null}
       </div>

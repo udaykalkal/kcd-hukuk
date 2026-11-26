@@ -27,6 +27,7 @@ import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../v
 import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
+import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
 import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
@@ -488,6 +489,12 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
 
     async kisiSec(eposta, sifre) {
+      // the e-mail/password picker and the account sheet reader exist only in the fake build and the tests (audit M-07):
+      // the published page knows the person from the Google sign-in at the relay
+      if (!SAHTE_YAPI) {
+        yap({ red: { kod: "giris_yok" } });
+        return;
+      }
       const b = d.magaza?.baglanti;
       if (!b) {
         yap({ red: { kod: "kayit_yok" } });
@@ -531,8 +538,11 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
       if (!h.ok) return h;
       const s = d.modelSecimi;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(s.anahtar ? { anahtar: s.anahtar } : {}), ...(akis?.parca ? { akis: akis.parca } : {}) }, host, akis?.sinyal);
-      return y.ok ? tamam({ ...y.deger, iz: h.deger.iz }) : y;
+      // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
+      const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(s.model ? { model: s.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(s.anahtar ? { anahtar: s.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal);
+      parcaGeri?.bitir();
+      return y.ok ? tamam({ ...y.deger, metin: h.deger.geri(y.deger.metin), iz: h.deger.iz }) : y;
     },
     belgeKokleri: async () => (k.belgeler ? k.belgeler.kokler() : red("giris_yok")),
     belgeListesi: async (klasor) => (k.belgeler ? k.belgeler.liste(klasor) : red("giris_yok")),

@@ -5,6 +5,31 @@ import { dirname, join } from "node:path";
 
 const SINIR = 3_670_016;
 
+// Hosts the published page may name anywhere in its script (audit L-08): the office's own Google surfaces, the official
+// sites as link text, XML namespaces and the error-message link of React. Anything else fails the build.
+const IZINLI_SUNUCU = [
+  /^(?:[a-z0-9-]+\.)?google\.com$/,
+  /^(?:[a-z0-9-]+\.)?googleapis\.com$/,
+  /^(?:www\.)?w3\.org$/,
+  /^schemas\.openxmlformats\.org$/,
+  /^react\.dev$/,
+  /^(?:[a-z0-9-]+\.)?(?:resmigazete|anayasa|mevzuat|yargitay|danistay)\.gov\.tr$/,
+  /^(?:127\.0\.0\.1|localhost)$/,
+];
+// Words and calls that must not exist in the published page: the account sheet and its picker (M-07), the address switch
+// of the data source (L-09), Gmail send power, any way to talk to a host that is not the page's own, Drive delete or trash.
+const YASAK_KELIME = /ŞİFRE|profilGiris|ANAHTARLAR|KCD HESAPLAR|HESAPLAR`|[?&]kaynak=|get\(\s*["'`]kaynak["'`]\s*\)/g;
+const AG_CAGRISI = /\b(?:sendBeacon|WebSocket|EventSource|XMLHttpRequest|importScripts)\b/g;
+const GMAIL = /gmail\.(?:compose|send|googleapis)|\/messages\/send|drafts\/send|messages\.send/g;
+const SILME = [/emptyTrash/, /trashed\s*[:=]\s*(?:!0|true)\b/, /files\/[^"'`\s]*\?[^"'`\s]*delete/i, /\/trash\b/];
+
+/** Every host named by an absolute address in the script. Protocol-relative addresses count only right after a quote. */
+function sunucular(sayfa) {
+  const bulunan = new Set();
+  for (const m of sayfa.matchAll(/(?:\b(?:https?|wss?):\/\/|["'`(=]\/\/(?=[a-z0-9-]+\.[a-z]))([a-z0-9][a-z0-9.-]*)/gi)) bulunan.add(m[1].toLowerCase().replace(/\.$/, ""));
+  return [...bulunan];
+}
+
 /** @param {string} sayfa the built index.html */
 export function sayfaDenetle(sayfa) {
   const hatalar = [];
@@ -22,6 +47,21 @@ export function sayfaDenetle(sayfa) {
   // The page never loads anything from the official sites itself (the relay fetches the daily list). Since 26.11 the Hukuki gündem
   // rows are links the lawyer opens in a new tab, so the addresses may appear as link text; a direct fetch from the page may not.
   if (/(?:fetch|sendBeacon)\(\s*["'`]https?:\/\/[^"'`]*(?:resmigazete|anayasa|mevzuat|yargitay|danistay)\.gov\.tr/i.test(sayfa)) hatalar.push("sayfa resmî siteyi kendisi çağırıyor");
+  const yabanci = sunucular(sayfa).filter((h) => !IZINLI_SUNUCU.some((r) => r.test(h)));
+  if (yabanci.length) hatalar.push(`izin listesinde olmayan adres: ${yabanci.slice(0, 8).join(", ")}`);
+  const ag = sayfa.match(AG_CAGRISI);
+  if (ag) hatalar.push(`izinsiz ağ çağrısı: ${[...new Set(ag)].join(", ")}`);
+  const posta = sayfa.match(GMAIL);
+  if (posta) hatalar.push(`Gmail gönderme yetkisi: ${[...new Set(posta)].join(", ")}`);
+  const silme = SILME.filter((r) => r.test(sayfa)).map(String);
+  // a DELETE request is allowed only against the page's own key vault, never next to a Drive address
+  for (const m of sayfa.matchAll(/method\s*:\s*["'`]delete["'`]/gi)) {
+    const cevre = sayfa.slice(Math.max(0, m.index - 220), m.index + 120);
+    if (/files\/|googleapis|drive\.google/i.test(cevre)) silme.push("method:DELETE");
+  }
+  if (silme.length) hatalar.push(`Drive silme ya da çöp çağrısı: ${[...new Set(silme)].join(", ")}`);
+  const yasak = sayfa.match(YASAK_KELIME);
+  if (yasak) hatalar.push(`yayın sayfasında yasak ifade (test sürümüne ait): ${[...new Set(yasak)].join(", ")}`);
   return { bayt, hatalar };
 }
 

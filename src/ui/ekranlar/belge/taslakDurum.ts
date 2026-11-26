@@ -2,6 +2,7 @@ import type { CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { yasliMi } from "../../../oturum/cihazMetni";
 import { kagitKur, metinDegistirDuz, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import type { SablonIcerigi } from "../../../alan/belge/sablonBelge";
+import { ortakMi } from "../../../oturum/ortakBilgisayar";
 import { taslakDepodanSil, taslakOku, taslakSakla } from "./taslakKalici";
 
 let liste: Taslak[] = [];
@@ -122,19 +123,41 @@ function saklanacaklar() {
   return liste.filter(kayitsizMi).map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
 }
 
-/** Writes the person's drafts to this device. Never throws: a refusal becomes the note "Taslaklar bu cihazda saklanamadı". */
+/** The write that is running (or the last one): Çıkış waits for it before it reads the note or leaves the page. */
+let yazma: Promise<void> = Promise.resolve();
+/** The load that is running: the drafts of a person who just took the keyboard. */
+let yukleme: Promise<void> = Promise.resolve();
+
+export const taslakYazmaBekle = (): Promise<void> => yazma;
+export const taslakYuklemeBekle = (): Promise<void> => yukleme;
+
+/**
+ * Writes the person's drafts to this device, encrypted. The drafts are taken NOW (the memory is emptied right after) and the
+ * encrypted write follows; `taslakYazmaBekle()` says when it is done. Never throws: a refusal becomes the note "Taslaklar bu
+ * cihazda saklanamadı". On a shared computer nothing is written at all.
+ */
 function taslaklariSakla(simdi: Date): void {
   not = "";
   if (!kisi) return;
   const depo = cihazDeposu();
-  const s = depo ? taslakSakla(depo, kisi, saklanacaklar(), simdi) : { ok: false, atilan: 0 };
-  if (!s.ok) not = "Taslaklar bu cihazda saklanamadı";
-  else if (s.atilan > 0) not = `En fazla 25 taslak saklanır; en eski ${s.atilan} taslak bırakıldı.`;
+  if (ortakMi(depo)) return;
+  const sahip = kisi;
+  const paket = saklanacaklar();
+  yazma = yazma
+    .then(async () => {
+      const s = depo ? await taslakSakla(depo, sahip, paket, simdi) : { ok: false, atilan: 0 };
+      if (!s.ok) not = "neden" in s && s.neden === "sifreleme" ? "Taslaklar bu cihazda saklanamadı (bu tarayıcı şifreleyemiyor)" : "Taslaklar bu cihazda saklanamadı";
+      else if (s.atilan > 0) not = `En fazla 25 taslak saklanır; en eski ${s.atilan} taslak bırakıldı.`;
+    })
+    .catch(() => {
+      not = "Taslaklar bu cihazda saklanamadı";
+    });
 }
 
 /**
  * Tells the store who is at the keyboard. A new person gets their own drafts back from this device (the memory was
- * emptied for them already by the session); nobody (signed out) leaves the memory empty. The same person again: nothing.
+ * emptied for them already by the session): they are decrypted and arrive a moment later (`taslakYuklemeBekle()`); nobody
+ * (signed out) leaves the memory empty. The same person again: nothing.
  */
 export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: Storage): void {
   if (depo) saklama = depo;
@@ -143,24 +166,30 @@ export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
   kisi = yeni;
   if (!yeni) return;
   const depoSecili = cihazDeposu();
-  if (!depoSecili) return;
-  const { kayitlar } = taslakOku(depoSecili, yeni, simdi);
-  if (kayitlar.length === 0) return;
-  const geri = kayitlar.map((k) => {
-    sira += 1;
-    const t = { ...k.taslak, id: `b${sira}` };
-    acildi.set(t.id, k.acildi);
-    return t;
-  });
-  yayin([...geri, ...liste]);
+  // a shared computer never brings drafts back (and never kept any)
+  if (!depoSecili || ortakMi(depoSecili)) return;
+  yukleme = yukleme
+    .then(async () => {
+      const { kayitlar } = await taslakOku(depoSecili, yeni, simdi);
+      // the person may have changed again while the keys were opened
+      if (kayitlar.length === 0 || kisi !== yeni) return;
+      const geri = kayitlar.map((k) => {
+        sira += 1;
+        const t = { ...k.taslak, id: `b${sira}` };
+        acildi.set(t.id, k.acildi);
+        return t;
+      });
+      yayin([...geri, ...liste]);
+    })
+    .catch(() => undefined);
 }
 
-/** "Taslaklarımı bu cihazdan sil": this person's copies on the device and in memory. Drive is never touched. */
-export function taslakSaklamayiSil(depo?: Storage): boolean {
+/** "Taslaklarımı bu cihazdan sil": this person's copies (and their key) on the device and in memory. Drive is never touched. */
+export async function taslakSaklamayiSil(depo?: Storage): Promise<boolean> {
   const d = depo ?? cihazDeposu();
   taslaklariTemizle();
   not = "";
-  return d && kisi ? taslakDepodanSil(d, kisi) : true;
+  return d && kisi ? await taslakDepodanSil(d, kisi) : true;
 }
 
 /** The drafts as a device-text store: Çıkış and a change of person write them under the person's key and empty the memory; 30 days drops the old. */

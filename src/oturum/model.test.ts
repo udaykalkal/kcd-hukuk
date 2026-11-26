@@ -145,3 +145,29 @@ describe("Asistan through the session (Y-50)", () => {
     expect(await oturum.anahtarDene()).toEqual({ ok: true, deger: { model: "kendi:k1|m1" } });
   });
 });
+
+
+describe("privacy gate through the session (audit M-04)", () => {
+  async function kurModel(sample: (istem: string) => Promise<{ text: string }>) {
+    const sheets = sheetsSahte();
+    sahteOfisKur(sheets, []);
+    const depo = depoSahte();
+    await isaretciSec(depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    let n = 0;
+    const o = oturumKur({ depo, sheets: async () => sheets, simdi: () => new Date("2026-11-23T07:00:00Z"), uuid: () => `u${++n}`, cihaz: "test", kimlik: async () => "ayse@example.test", otomatikBaglan: true, model: () => ({ sample }) });
+    await o.ac();
+    return o;
+  }
+
+  it("an IBAN and a phone in the question never leave, and come back in the answer", async () => {
+    const gidenler: string[] = [];
+    const o = await kurModel(async (istem) => {
+      gidenler.push(istem);
+      return { text: "Ödeme [IBAN-1] hesabına, arama [TELEFON-1] numarasına." };
+    });
+    const s = await o.asistanSor("Hesap TR33 0006 1005 1978 6457 8413 26, tel 0532 123 45 67: yazı yaz");
+    expect(gidenler[0]).not.toContain("0006 1005");
+    expect(gidenler[0]).not.toContain("123 45 67");
+    expect(s).toEqual({ ok: true, deger: { metin: "Ödeme TR33 0006 1005 1978 6457 8413 26 hesabına, arama 0532 123 45 67 numarasına.", model: expect.any(String) } });
+  });
+});
