@@ -27,6 +27,20 @@ const MUEBBET_YIL: Record<InfazGrubu, { agir: number; muebbet: number }> = {
 };
 /** Offences committed from this day on need a tenth of the time in the institution before denetimli serbestlik (5275 geçici 11). */
 const ONDA_BIR_BASLANGIC = "2025-06-04";
+/** TCK m.7/3: koşullu salıverilme and tekerrür rules follow the law of the offence date. "İkinci defa tekerrür" 3/4 (7550) applies to offences from this day. */
+const TEKERRUR2_BASLANGIC = "2025-06-04";
+/** 5275 m.108/9 "dörtte üç" (7242) applies to offences from this day. */
+const DORTTEUC_BASLANGIC = "2020-04-15";
+/** Offences up to this day (inclusive) may use geçici m.10/6 (denetimli serbestlik up to 3 years early). */
+const GECICI10_SON = "2023-07-31";
+
+/** The rate group that really applies to an offence of the given date (older offences keep the earlier, milder rate). Without a date the chosen group stays. */
+export function gecerliGrup(grup: InfazGrubu, sucTarihi?: string): { grup: InfazGrubu; not?: string } {
+  if (!sucTarihi) return { grup };
+  if (grup === "tekerrur2" && sucTarihi < TEKERRUR2_BASLANGIC) return { grup: "tekerrur", not: "İkinci defa tekerrürde dörtte üç oranı 04.06.2025 ve sonrası suçlara uygulanır (TCK m.7/3); daha eski suçta tekerrür oranı olan üçte iki esas alındı." };
+  if (grup === "dortteuc" && sucTarihi < DORTTEUC_BASLANGIC) return { grup: "genel", not: "Dörtte üç oranı (m.108/9) 15.04.2020 ve sonrası suçlara uygulanır (TCK m.7/3); daha eski suçta genel oran (yarı) esas alındı. Tekerrür de varsa “Tekerrür” rejimini seçin." };
+  return { grup };
+}
 
 /** Müddetname method: year 365 days, month 30; the remainder of a day is dropped; whole years added by the calendar. */
 export function infazGunu(s: { yil: number; ay: number; gun: number }): number {
@@ -50,10 +64,14 @@ export interface InfazGirdi {
   dsYil: 1 | 2 | 3;
 }
 
-export function infazTarihleri(g: InfazGirdi): Hesap {
+export function infazTarihleri(girdi: InfazGirdi): Hesap {
+  const gg = gecerliGrup(girdi.grup, girdi.sucTarihi);
+  const g: InfazGirdi = { ...girdi, grup: gg.grup };
   const hesapBas = gunEkle(g.baslangic, -g.mahsup);
   const satirlar: Satir[] = [];
   const uyarilar: string[] = [];
+  if (gg.not) uyarilar.push(gg.not);
+  else if (!g.sucTarihi && (g.grup === "tekerrur2" || g.grup === "dortteuc")) uyarilar.push("Suç tarihi girilmedi: ikinci defa tekerrürde dörtte üç oranı yalnız 04.06.2025 ve sonrası, m.108/9 dörtte üç oranı yalnız 15.04.2020 ve sonrası suçlara uygulanır (TCK m.7/3); daha eski suçta oran daha düşüktür.");
   let kosullu: string;
   let kosulluGun = 0;
   let hak: string | null = null;
@@ -92,13 +110,21 @@ export function infazTarihleri(g: InfazGirdi): Hesap {
       ds = enErken;
       satirlar.push({ ne: `Koşullu salıverilme için gereken sürenin onda biri (${gerekli} gün) kurumda geçmeli → en erken ${trTarih(ds)}`, kural: "5275 m.105/A-1" });
     }
+    if (kosulluGun % 10 !== 0) uyarilar.push(`Yukarı yuvarlama farkı: onda bir ${kosulluGun / 10} gün çıkar, hesapta aşağı yuvarlanıp ${gerekli >= 5 && Math.floor(kosulluGun / 10) < 5 ? 5 : Math.floor(kosulluGun / 10)} gün alındı; yukarı yuvarlanırsa tarih 1 gün sonraya kayar. Müddetnameyle karşılaştırın.`);
   } else if (!g.sucTarihi) {
     uyarilar.push("Suç tarihi girilmedi; 4 Haziran 2025 ve sonrası suçlarda koşullu salıverilme süresinin onda birinin kurumda geçmesi şartı aranır.");
   }
   if (ds < hesapBas) ds = hesapBas;
+  let ds3: string | null = null;
+  if (g.sucTarihi && g.sucTarihi <= GECICI10_SON && g.dsYil === 1) {
+    ds3 = ayEkle(kosullu, -36);
+    if (ds3 < hesapBas) ds3 = hesapBas;
+    satirlar.push({ ne: `Suç 31.07.2023 veya öncesi: geçici m.10/6'ya göre denetimli serbestlik koşullu salıverilmeden 3 yıl önce: ${trTarih(ds3)}`, kural: "5275 geçici m.10/6" });
+  }
   if (hak) satirlar.push({ ne: `Hak ederek tahliye tarihi: ${trTarih(hak)}`, kural: "müddetname" });
 
-  if (g.sucTarihi && g.sucTarihi < "2023-07-31") uyarilar.push("Geçici madde 10/6: suç 31.07.2023'ten önceyse, listelenen ağır suçlar dışında, denetimli serbestlik koşullu salıverilmeden 3 yıl önce başlayabilir ve açık kuruma ayrılma süreleri de farklıdır; bu hesapta 1 yıl esas alındı, ayrıca denetimli serbestlik eşiğini 3 yıl seçerek kontrol edin.");
+  if (ds3) uyarilar.push(`Geçici madde 10/6: suç 31.07.2023 veya öncesiyse, listelenen ağır suçlar dışında, açık cezaevinde en az 3 ay geçirilmişse ve talep edilirse denetimli serbestlik 3 yıl önce başlayabilir. İki tarih de gösterildi: 1 yıl kala ${trTarih(ds)}, geçici m.10/6'ya göre ${trTarih(ds3)}. Hangisinin uygulanacağını hükümlünün durumuna göre siz belirleyin.`);
+  else if (g.sucTarihi && g.sucTarihi <= GECICI10_SON) uyarilar.push("Geçici madde 10/6: suç 31.07.2023 veya öncesiyse denetimli serbestlik 3 yıl önce başlayabilir; bu hesapta seçtiğiniz eşik esas alındı.");
   if (g.sucTarihi && g.sucTarihi < "2020-03-30") uyarilar.push("Geçici madde 6 (7242 s. Kanun): suç 30.03.2020'den önceyse denetimli serbestlik ve çocukluk dönemi gün sayımı için ayrı hükümler vardır; uzman denetimi gerekir.");
   uyarilar.push(
     "Koşullu salıverilme iyi hâl şartına ve infaz hâkimi kararına, denetimli serbestlik ayrıca açık kurum, talep ve değerlendirme raporuna bağlıdır.",
@@ -113,6 +139,7 @@ export function infazTarihleri(g: InfazGirdi): Hesap {
       kalemler: [
         { ad: "Hesap başlangıcı", deger: trTarih(hesapBas) },
         { ad: "Denetimli serbestlik (en erken)", deger: trTarih(ds) },
+        ...(ds3 ? [{ ad: "Denetimli serbestlik (geçici m.10/6, 3 yıl kala)", deger: trTarih(ds3) }] : []),
         { ad: "Koşullu salıverilme", deger: trTarih(kosullu) },
         ...(hak ? [{ ad: "Hak ederek tahliye", deger: trTarih(hak) }] : []),
       ],
@@ -120,7 +147,7 @@ export function infazTarihleri(g: InfazGirdi): Hesap {
     satirlar,
     dayanak: ["5275 sayılı Kanun m.105/A, 107, 108", "TCK m.63 (mahsup)"],
     uyarilar,
-    deger: { kosulluGun, hesapBas: gunFarki("1970-01-01", hesapBas), kosullu: gunFarki("1970-01-01", kosullu), ds: gunFarki("1970-01-01", ds), hak: hak ? gunFarki("1970-01-01", hak) : 0 },
+    deger: { kosulluGun, ...(ds3 ? { ds3: gunFarki("1970-01-01", ds3) } : {}), hesapBas: gunFarki("1970-01-01", hesapBas), kosullu: gunFarki("1970-01-01", kosullu), ds: gunFarki("1970-01-01", ds), hak: hak ? gunFarki("1970-01-01", hak) : 0 },
   });
 }
 
@@ -291,7 +318,8 @@ export function tekerrur(g: TekerrurGirdi): Hesap {
     sonuc: { baslik: "Tekerrür", buyuk: var_ ? "Tekerrür uygulanır" : "Tekerrür uygulanmaz", ...(var_ ? { alt: "Koşullu salıverilme oranı üçte iki" } : {}) },
     satirlar,
     dayanak: ["TCK m.58", "5275 sayılı Kanun m.108"],
-    uyarilar: ["İkinci defa tekerrürde koşullu salıverilme oranı dörtte üçtür (5275 m.108/3); hükümde belirtilmelidir.", "Tekerrürün uygulanması hükümde açıkça yazılır (TCK m.58/7)."],
+    uyarilar: ["İkinci defa tekerrürde koşullu salıverilme oranı dörtte üçtür (5275 m.108/3), ancak yalnız 04.06.2025 ve sonrası suçlarda; daha eski suçta üçte iki uygulanır (TCK m.7/3). Hükümde belirtilmelidir.",
+      "Üç veya beş yıllık sürenin son günü tartışmalıdır: Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. kararındaki gün sayımına göre süre 1 gün erken bitebilir; sınır günde tarihi 1 gün erken kabul edin.", "Tekerrürün uygulanması hükümde açıkça yazılır (TCK m.58/7)."],
     deger: { tekerrur: var_ ? 1 : 0 },
   });
 }

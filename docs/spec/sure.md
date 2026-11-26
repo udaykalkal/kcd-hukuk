@@ -238,7 +238,7 @@ stored in SÜRELER · KURAL and are kept unchanged for existing rows. `yururluk`
 | aym_bireysel | 30 gun | false | | 6216 m.47/5 |
 | ise_iade | 1 ay | false | | 4857 m.20/1 |
 | ise_iade_dava | 2 hafta | false | start = son tutanak günü | 4857 m.20/1 |
-| ise_baslatma | 10 isgunu | false | cumartesiIsGunu (Q-61) | 4857 m.21/5 |
+| ise_baslatma | 10 isgunu | false | cumartesiIsGunu (Q-61) | 4857 m.21/6 |
 | tbk315 | 30 gun | false | karsi (Q-54, K-187) | TBK 315 |
 
 ### 5.2 Holiday data

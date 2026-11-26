@@ -36,12 +36,51 @@ describe("infaz: koşullu salıverilme (5275 m.107-108)", () => {
   });
   it("oranlar: üçte iki (9 yıl → 6 yıl), dörtte üç (8 yıl → 6 yıl), tekerrür 2/3, ikinci tekerrür 3/4, örgüt 2/3 (m.107/4, m.108/1-3, 9)", () => {
     const bas = "2020-01-31";
-    const k = (grup: "ucteiki" | "dortteuc" | "tekerrur" | "tekerrur2" | "orgut", yil: number) => dv(infazTarihleri({ tur: "sureli", ceza: s(yil, 0, 0), baslangic: bas, mahsup: 0, grup, sucTarihi: "2019-01-01", dsYil: 1 }), "kosullu");
+    const k = (grup: "ucteiki" | "dortteuc" | "tekerrur" | "tekerrur2" | "orgut", yil: number) => dv(infazTarihleri({ tur: "sureli", ceza: s(yil, 0, 0), baslangic: bas, mahsup: 0, grup, sucTarihi: "2026-01-01", dsYil: 1 }), "kosullu");
     expect(k("ucteiki", 9)).toBe(gunNo("2026-01-31"));
     expect(k("dortteuc", 8)).toBe(gunNo("2026-01-31"));
     expect(k("tekerrur", 9)).toBe(gunNo("2026-01-31"));
     expect(k("tekerrur2", 12)).toBe(gunNo("2029-01-31"));
     expect(k("orgut", 12)).toBe(gunNo("2028-01-31"));
+  });
+  it("suç tarihine göre oran (TCK m.7/3): 2024 suçu ikinci tekerrür → 2/3, koşullu 15.01.2032; 2026 suçu → 3/4, 01.02.2035", () => {
+    const eski = infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2024-01-15", mahsup: 0, grup: "tekerrur2", sucTarihi: "2024-01-01", dsYil: 1 });
+    expect(dv(eski, "kosullu")).toBe(gunNo("2032-01-15"));
+    expect(metin(eski)).toContain("04.06.2025");
+    const yeni = infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2026-02-01", mahsup: 0, grup: "tekerrur2", sucTarihi: "2026-01-10", dsYil: 1 });
+    expect(dv(yeni, "kosullu")).toBe(gunNo("2035-02-01"));
+    const sinir = (tarih: string) => dv(infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2026-02-01", mahsup: 0, grup: "tekerrur2", sucTarihi: tarih, dsYil: 1 }), "kosullu");
+    expect(sinir("2025-06-03")).toBe(gunNo("2034-02-01"));
+    expect(sinir("2025-06-04")).toBe(gunNo("2035-02-01"));
+  });
+  it("m.108/9 dörtte üç yalnız 15.04.2020 ve sonrası suçlarda: 2019 suçu (188) yarı oranla, 2020-04-15 suçu 3/4", () => {
+    const k = (tarih: string, grup: "dortteuc" | "tekerrur") => dv(infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2022-01-01", mahsup: 0, grup, sucTarihi: tarih, dsYil: 1 }), "kosullu");
+    expect(k("2019-01-01", "dortteuc")).toBe(gunNo("2028-01-01"));
+    expect(k("2019-01-01", "tekerrur")).toBe(gunNo("2030-01-01"));
+    expect(k("2020-04-14", "dortteuc")).toBe(gunNo("2028-01-01"));
+    expect(k("2020-04-15", "dortteuc")).toBe(gunNo("2031-01-01"));
+    expect(metin(infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2022-01-01", mahsup: 0, grup: "dortteuc", sucTarihi: "2019-01-01", dsYil: 1 }))).toContain("15.04.2020");
+  });
+  it("suç tarihi yoksa ikinci tekerrür / dörtte üç için tarih uyarısı çıkar", () => {
+    expect(metin(infazTarihleri({ tur: "sureli", ceza: s(12, 0, 0), baslangic: "2022-01-01", mahsup: 0, grup: "tekerrur2", dsYil: 1 }))).toContain("Suç tarihi girilmedi");
+  });
+  it("31.07.2023 veya öncesi suç: denetimli serbestlik için iki tarih (1 yıl ve geçici m.10/6, 3 yıl) gösterilir; sonrası suçta tek tarih", () => {
+    const h = infazTarihleri({ tur: "sureli", ceza: s(10, 0, 0), baslangic: "2024-01-01", mahsup: 0, grup: "genel", sucTarihi: "2023-07-31", dsYil: 1 });
+    expect(dv(h, "ds") - dv(h, "ds3")).toBeGreaterThan(700);
+    expect(metin(h)).toContain("geçici m.10/6");
+    const yeni = infazTarihleri({ tur: "sureli", ceza: s(10, 0, 0), baslangic: "2024-01-01", mahsup: 0, grup: "genel", sucTarihi: "2023-08-01", dsYil: 1 });
+    expect(ok(yeni).deger["ds3"]).toBeUndefined();
+  });
+  it("onda bir: küsurat varsa 'yukarı yuvarlama farkı' notu çıkar (2 yıl: 36,5 gün)", () => {
+    const h = infazTarihleri({ tur: "sureli", ceza: s(2, 0, 0), baslangic: "2026-01-01", mahsup: 0, grup: "genel", sucTarihi: "2025-07-01", dsYil: 1 });
+    expect(metin(h)).toContain("Yukarı yuvarlama farkı");
+    expect(dv(h, "ds")).toBe(gunNo("2026-01-01") + 36);
+  });
+  it("zamanaşımı, erteleme ve belirleme ekranlarında tartışmalı nokta uyarıları var", () => {
+    expect(metin(davaZamanasimi({ baslangic: "2018-03-15", cins: "sureli", ustGun: 5 * 360, yas: "yok", kesilmeler: [], durma: 0 }))).toContain("2021/38");
+    expect(metin(cezaZamanasimi({ baslangic: "2020-01-31", cins: "sureli", gun: 3 * 360, yas: "yok" }))).toContain("2021/38");
+    expect(metin(ertelemeKosullari({ ceza: 2 * 360, adliPara: false, yas: 65, oncekiMahkumiyet: false, oncekiKasitli: false, kanaat: true, zararGiderildi: true, haricSuc: false }))).toContain("65 yaşını bitirmiş");
+    expect(metin(cezaBelirle({ tur: "sureli", temel: s(4, 2, 15), takdiri: { pay: 1, payda: 6 } }))).toContain("infaz hesabında ise yıl 365");
   });
   it("müebbet yılları: genel 24/30, örgüt 30/36, tekerrür 33/39 (m.107/2, 107/4, 108/1)", () => {
     const k = (tur: "muebbet" | "agir", grup: "genel" | "orgut" | "tekerrur") => dv(infazTarihleri({ tur, baslangic: "2000-01-01", mahsup: 0, grup, sucTarihi: "1999-01-01", dsYil: 1 }), "kosullu");

@@ -66,6 +66,7 @@ export function ertelemeKosullari(g: ErtelemeGirdi): Hesap {
     dayanak: ["TCK m.51 (hapis cezasının ertelenmesi)", "CMK m.231/5-14 (hükmün açıklanmasının geri bırakılması)"],
     uyarilar: [
       "Koşulların varlığı yetmez; erteleme ve geri bırakma mahkemenin takdirindedir.",
+      "“65 yaşını bitirmiş” ifadesi burada 65 yaş ve üstü olarak okundu; tam 65 yaşında olan kişide (65. ile 66. doğum günü arası) üç yıl sınırı tartışmalıdır, mahkemenin yorumunu kontrol edin.",
       "CMK m.231 metni 7589 sayılı Kanunla (16.07.2026) değiştirilmiş görünüyor; iki yıl sınırı ve zararın giderilmesi şartı yürürlük tarihine göre doğrulanmalıdır.",
     ],
     deger: { erteleme: ertelenir ? 1 : 0, hagb: hagb ? 1 : 0 },

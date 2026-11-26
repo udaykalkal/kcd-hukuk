@@ -153,8 +153,8 @@ describe("sorgular", () => {
     expect(kod).toContain("sure_gecti");
     expect(kod).toContain("tebligat_suresiz");
     expect(kod).toContain("kural_onay_bekliyor");
-    expect(tatilYiliInbox("2029-09-30")).toBeNull();
-    expect(tatilYiliInbox("2029-10-01")).toBe("2030");
+    expect(tatilYiliInbox("2030-09-30")).toBeNull();
+    expect(tatilYiliInbox("2030-10-01")).toBe("2031");
     const kayit = d.sureler[0]!;
     const ayar = { takvim: d.takvimId, buroAdi: "KCD", ekipEposta: {} };
     const acik = { ...kayit, takvim: "ekle" };

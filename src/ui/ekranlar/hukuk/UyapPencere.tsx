@@ -116,6 +116,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
   const [secim, setSecim] = useState(() => varsayilanSecim(oneri));
   const [kanal, setKanal] = useState(UETS);
   const [gun, setGun] = useState("");
+  const [ivedi, setIvedi] = useState(false);
   const [evrakKontrol, setEvrakKontrol] = useState(false);
   const [hangi, setHangi] = useState<"uyap" | "liste">("uyap");
   const [hata, setHata] = useState("");
@@ -123,7 +124,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
   const koy = (k: keyof typeof secim) => (v: boolean) => setSecim((s) => ({ ...s, [k]: v }));
   const yazabilir = o.magaza !== null && o.profil !== null;
   const uets = kanal === UETS;
-  const h = oneri.sure && secim.sure ? sureHesabi({ kuralId: oneri.sure.kuralId, tebligat: uets ? "uets" : kanal === "Tefhim" ? "tefhim" : "fiziki", gun, n: "", birim: "gun", ivedi: false, tutuklu: false }, bugunIso) : null;
+  const h = oneri.sure && secim.sure ? sureHesabi({ kuralId: oneri.sure.kuralId, tebligat: uets ? "uets" : kanal === "Tefhim" ? "tefhim" : "fiziki", gun, n: "", birim: "gun", ivedi, tutuklu: false }, bugunIso) : null;
   const d = oneri.durusma;
   const durusmaVar = d.durum === "yeni" || d.durum === "farkli";
 
@@ -198,6 +199,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
               {t.ulasmaGunu && gun !== t.ulasmaGunu ? (
                 <FormSatiri><button type="button" className="btn sm" onClick={() => { setKanal(UETS); setGun(t.ulasmaGunu); }}>Evraktaki ulaşma günü {gunMetni(t.ulasmaGunu)}</button></FormSatiri>
               ) : null}
+              <FormSatiri><Anahtar etiket="Adli tatilde görülen iş" aciklama="İş davaları, nafaka, tedbir, iflas ve çekişmesiz yargı gibi işlerde adli tatil süreyi uzatmaz (HMK m.103). Böyle bir işse açın; kapalıyken tatile denk gelen süre tatilden sonraya uzatılır." acik={ivedi} onDegis={setIvedi} /></FormSatiri>
               {h?.durum === "tamam" ? (
                 <FormSatiri etiket="Son gün">
                   <div className="uy-son" aria-live="polite">

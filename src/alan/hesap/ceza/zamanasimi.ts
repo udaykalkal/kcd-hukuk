@@ -89,6 +89,7 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
     dayanak: ["TCK m.66 (dava zamanaşımı), m.67 (durma ve kesilme)"],
     uyarilar: [
       "Süre, dolum gününün bitmesiyle tamamlanmış sayılır; bu gün dahil süre işler.",
+      "Son gün uyarısı: Yargıtay Ceza Genel Kurulu 04.05.2023, 2021/38 E., 2023/256 K. kararına göre suçun işlendiği gün süreye dahil sayılırsa dolum günü burada gösterilenden 1 gün önce olur; sınır günde tarihi 1 gün erken kabul edin.",
       "Dava zamanaşımı süresi, dosyadaki delillere göre suçun nitelikli halleri de gözetilerek belirlenir (TCK m.66/3).",
       "Zamanaşımının başladığı gün suçun türüne göre değişir (tamamlanmış suçta işlendiği gün, zincirleme suçta son suçun günü, çocuğa karşı üstsoy suçunda çocuğun on sekiz yaşını bitirdiği gün).",
       "Kesilmeye yol açan sebepler: şüpheli veya sanığın ifadesi ya da sorgusu, tutuklama, iddianame, mahkûmiyet kararı.",
@@ -128,6 +129,7 @@ export function cezaZamanasimi(g: CezaZamanGirdi): Hesap {
       "Süre, hükmün kesinleştiği veya infazın herhangi bir surette kesintiye uğradığı günden işler ve kalan ceza esas alınarak hesaplanır (TCK m.68/5).",
       "Türleri başka başka cezaları içeren hükümlerde en ağır ceza için konulan süre uygulanır (TCK m.68/4).",
       "Yurt dışında işlenen bazı suçlarda zamanaşımı uygulanmaz (TCK m.68/3).",
+      "Son gün uyarısı: başlangıç gününün süreye dahil sayılıp sayılmadığı tartışmalıdır (Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. dava zamanaşımı için dahil sayar); sınır günde tarihi 1 gün erken kabul edin.",
     ],
     deger: { dolum: gunFarki("1970-01-01", dolum) },
   });

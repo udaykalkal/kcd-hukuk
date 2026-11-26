@@ -3,6 +3,17 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — corrections after the office check of the calculators (26.11.2026)
+
+- **Koşullu salıverilme follows the offence date.** "İkinci defa tekerrür" (three quarters) is used only for offences on or after
+  04.06.2025, and "dörtte üç" (m.108/9) only for offences on or after 15.04.2020; for older offences the earlier rate is used and the
+  screen says so. Example: a 2024 offence with second tekerrür now gives 15.01.2032, not 2033.
+- **Denetimli serbestlik for offences up to 31.07.2023** shows both dates side by side (one year before, and three years before under
+  geçici madde 10/6) with a plain note; the lawyer decides which applies. The one-tenth rule keeps its rounding and now says so.
+- **Warnings added** where the law or the courts leave a point open: the last day of zamanaşımı and tekerrür periods (may be one day
+  earlier), "65 yaşını bitirmiş" in erteleme, and the 360-day / 365-day habit in sentence fixing.
+- **Süre:** 2030 holidays are now confirmed (Diyanet) and no longer warn; the 4857 citation reads m.21/6; the UYAP window now has the
+  "Adli tatilde görülen iş" switch (iş davaları, nafaka, tedbir: no extension in the recess); the İİK 10-day safe day is labelled.
 ## Not published yet — three small decisions (26.11.2026)
 
 - **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as
