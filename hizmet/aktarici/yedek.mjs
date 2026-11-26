@@ -1,189 +1,470 @@
-// The backup workbook (docs/VERITABANI.md §8.5): a new, dated, readable Google Sheets workbook in the office's backup folder
-// ("9- KCDAI / Yedekler"), one tab per tab of the database, plain text cells. It is for people and for recovery; the program never
-// reads it.
+// The office's backups (docs/VERITABANI.md §8.5): one ZIP of plain JSON files in the office's "yedekler" folder in Drive.
+// Inside: `not.json` (date, program version, rows per tab, a checksum per tab) and one file per tab.
 //
-// Google allows 60 write requests a minute per user, so the whole backup is a handful of requests: one batchUpdate makes every tab
-// (sized to its data), then `values:batchUpdate` carries many ranges per request, split only by size. A finished backup carries
-// the marker `kcdYedekTamam` (developer metadata on the spreadsheet), written LAST. A same-named workbook without the marker is a
-// partial run and is completed in place: missing tabs are added, empty tabs are filled, a tab that holds anything is never written.
-//
-// SAFETY: nothing here deletes or overwrites anything; the only rename is the empty first tab of the workbook this very run made.
-// Old backups are never touched (keeping 30 daily and 12 monthly is for a person to do). Cells go in as RAW text, so a cell that
-// starts with "=" stays text.
+//  • A backup counts only after it was read back from Drive, opened and compared with the database.
+//  • The first yönetici who signs in on an Istanbul day starts it; at most one runs, at most one automatic one per day.
+//  • Restore: freeze writes, back up what is there now, write the chosen backup, compare, unfreeze. Who may sign in, the
+//    bound folders and calendars stay as they are today, and record-number counters never go down.
+//  • SAFETY: nothing here deletes, renames or overwrites a Drive file, and every Drive request leaves through the relay's
+//    guarded door (`driveIste`). Old backups are only LISTED as surplus; removing them is a person's work in Drive.
+//  • The model keys live in Secret Manager and are never read here; an old accounts tab, should one exist, is left out.
 
-const DRIVE = "https://www.googleapis.com/drive/v3";
-const SHEETS = "https://sheets.googleapis.com/v4/spreadsheets";
-const SHEET_MIME = "application/vnd.google-apps.spreadsheet";
-const KLASOR_KIMLIK = /^[A-Za-z0-9_-]{10,}$/;
-/** Google's limit is 10 million cells in a workbook; stay under it. */
-export const HUCRE_SINIRI = 9_000_000;
-export const BASLIK_SINIRI = 100;
-export const ISARET = "kcdYedekTamam";
-const ARALIK_SINIRI = 200;
-const ISTEK_BAYT = 6_000_000;
-const PARCA_BAYT = 2_000_000;
-const BEKLEME_TOPLAM = 240_000;
-const BEKLEME_ADIM = [15_000, 30_000, 60_000];
-const KONTROL_PARTI = 30;
+import { createHash, randomBytes } from "node:crypto";
+import { zipAc, zipYaz } from "./zip.mjs";
 
-const at = (kod, ek = {}) => Object.assign(new Error(kod), { yedek: { kod, ...ek } });
+const DRIVE = "https://www.googleapis.com/drive/v3/files";
+const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
+/** Drive takes a file together with its details only up to 5 MB. A larger backup is refused aloud, never cut. */
+export const ZIP_SINIRI = 5_000_000;
+export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?( geri yükleme öncesi)?\.zip$/;
+const GIZLI_SEKMELER = ["ANAHTARLAR", "HESAPLAR"];
+/** These tabs of the settings workbook decide who may sign in and what the relay opens: a restore never turns them back. */
+const KORUNAN = ["EKIP", "KLASORLER", "TAKVIMLER"];
+const CALISMA_OMRU_MS = 15 * 60 * 1000;
+const INDIRME_ARASI_GUN = 31;
+const GECMIS_AZAMI = 400;
 
-/** `KCD Yedek 2026-11-25`: the day in Istanbul, so one workbook per night. */
-export function yedekAdi(zaman) {
-  const g = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(zaman);
-  return `KCD Yedek ${g}`;
+const at = (kod, ek = {}) => Object.assign(new Error(kod), { kod, ek });
+const katla = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toUpperCase().trim();
+const ozetle = (veri) => createHash("sha256").update(veri).digest("hex");
+/** A tab of the old accounts workbook (passwords, keys): never part of a backup, never counted on a screen. */
+export const gizliSekmeMi = (ad) => GIZLI_SEKMELER.includes(katla(ad));
+
+/** The rows without trailing empty cells and rows: what a backup holds and what is compared. */
+function kes(satirlar) {
+  const s = satirlar.map((r) => {
+    const k = [...(r ?? [])];
+    while (k.length && (k[k.length - 1] === "" || k[k.length - 1] === null || k[k.length - 1] === undefined)) k.pop();
+    return k;
+  });
+  while (s.length && s[s.length - 1].length === 0) s.pop();
+  return s;
 }
 
-/** One tab per tab of the database: "<workbook> · <tab>", at most 100 characters, never two the same. Empty rows at the end are dropped. */
-export function yedekSekmeleri(dosyalar) {
-  const kullanilan = new Set();
-  const cikti = [];
-  for (const [, d] of dosyalar) {
-    for (const s of d.sekmeler) {
-      let ad = `${d.ad || "Tablo"} · ${s.ad}`.slice(0, BASLIK_SINIRI);
-      for (let n = 2; kullanilan.has(ad.toLowerCase()); n++) ad = `${ad.slice(0, BASLIK_SINIRI - String(n).length - 1)}~${n}`;
-      kullanilan.add(ad.toLowerCase());
-      const satirlar = s.hucre.map((r) => r.map((x) => (x === null || x === undefined ? "" : String(x))));
-      while (satirlar.length > 0 && satirlar[satirlar.length - 1].every((x) => x === "")) satirlar.pop();
-      cikti.push({ ad, satirlar });
+/** The day and the time of day in Istanbul. */
+export function istanbulAn(zaman) {
+  const [gun, saat] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(zaman).split(" ");
+  return { gun, saat: saat.replace(/:/g, ".") };
+}
+
+/** `KCD Yedek 2026-11-26.zip`; a second one of the day carries the time, and so does the one taken before a restore. */
+export function yedekAdi(zaman, { once = false, mevcut = [] } = {}) {
+  const { gun, saat } = istanbulAn(zaman);
+  const gunluk = `KCD Yedek ${gun}.zip`;
+  if (once) return `KCD Yedek ${gun} ${saat} geri yükleme öncesi.zip`;
+  return mevcut.includes(gunluk) ? `KCD Yedek ${gun} ${saat}.zip` : gunluk;
+}
+
+const dosyaAdi = (s) => String(s ?? "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 60) || "adsiz";
+const sekmeIcerigi = (s) => JSON.stringify({ sekmeId: s.sekmeId, ad: s.ad, sira: s.sira, satirSayisi: s.satir, sutunSayisi: s.sutun, yapi: s.yapi, satirlar: kes(s.hucre) });
+const yedeklenen = (d) => d.sekmeler.filter((s) => !gizliSekmeMi(s.ad));
+
+/** The whole database of one environment (Map dosya → workbook) → { zip, not }. */
+export function paketKur(anlik, { zaman, surum, ortam }) {
+  const dosyalar = [];
+  const icerik = [];
+  [...anlik].filter(([, d]) => yedeklenen(d).length > 0).sort(([a], [b]) => (a < b ? -1 : 1)).forEach(([id, d], i) => {
+    const sekmeler = yedeklenen(d).map((s) => {
+      const yol = `tablolar/${i + 1} ${dosyaAdi(d.ad)}/${s.sekmeId} ${dosyaAdi(s.ad)}.json`;
+      const veri = Buffer.from(sekmeIcerigi(s), "utf8");
+      icerik.push([yol, veri]);
+      return { ad: s.ad, sekmeId: s.sekmeId, satir: kes(s.hucre).length, yol, ozet: ozetle(veri) };
+    });
+    dosyalar.push({ id, ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, meta: d.meta, sekmeler });
+  });
+  const not = { tur: "kcd-yedek", bicim: 1, tarih: zaman.toISOString(), gun: istanbulAn(zaman).gun, ortam, surum, dosyalar };
+  return { not, zip: zipYaz([["not.json", Buffer.from(JSON.stringify(not, null, 1), "utf8")], ...icerik], zaman) };
+}
+
+/** A backup file → { not, dosyalar }. Any missing, damaged or inconsistent part refuses the whole file. */
+export function paketAc(zip) {
+  try {
+    const icerik = zipAc(zip);
+    const not = JSON.parse(icerik.get("not.json").toString("utf8"));
+    if (not.tur !== "kcd-yedek" || not.bicim !== 1 || !Array.isArray(not.dosyalar) || not.dosyalar.length === 0) throw at("yedek_bozuk");
+    const dosyalar = new Map();
+    for (const d of not.dosyalar) {
+      const sekmeler = d.sekmeler.map((n) => {
+        const veri = icerik.get(n.yol);
+        if (!veri || ozetle(veri) !== n.ozet) throw at("yedek_bozuk");
+        const s = JSON.parse(veri.toString("utf8"));
+        if (s.sekmeId !== n.sekmeId || s.ad !== n.ad || !Array.isArray(s.satirlar) || s.satirlar.length !== n.satir) throw at("yedek_bozuk");
+        return { sekmeId: s.sekmeId, ad: s.ad, sira: s.sira, satir: s.satirSayisi, sutun: s.sutunSayisi, hucre: s.satirlar, yapi: s.yapi };
+      });
+      dosyalar.set(d.id, { ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, meta: d.meta ?? {}, sekmeler });
     }
+    return { not, dosyalar };
+  } catch {
+    throw at("yedek_bozuk");
+  }
+}
+
+/** The first difference between what the database held and what a backup holds, or null: tab by tab, row counts and cells. */
+export function paketKarsilastir(anlik, acilan) {
+  for (const [id, d] of anlik) {
+    const y = acilan.get(id);
+    for (const s of yedeklenen(d)) {
+      const t = y?.sekmeler.find((x) => x.sekmeId === s.sekmeId);
+      const beklenen = kes(s.hucre);
+      const bulunan = t ? kes(t.hucre) : null;
+      if (!bulunan || bulunan.length !== beklenen.length || JSON.stringify(bulunan) !== JSON.stringify(beklenen)) return { dosya: d.ad, sekme: s.ad, beklenen: beklenen.length, bulunan: bulunan?.length ?? 0 };
+    }
+  }
+  return null;
+}
+
+// ---------- restore: what is written ----------
+
+const sekmeBul = (sekmeler, katli) => sekmeler.find((s) => katla(s.ad) === katli);
+const kopya = (s) => ({ ...s, hucre: s.hucre.map((r) => [...r]), yapi: structuredClone(s.yapi) });
+
+/** Has this tab of today something that must stay? The team counts only with at least one active address. */
+function korunacak(s, katli) {
+  const satirlar = kes(s.hucre);
+  if (satirlar.length < 2) return false;
+  if (katli !== "EKIP") return true;
+  const bas = satirlar[0].map(katla);
+  const e = bas.findIndex((x) => x === "E-POSTA" || x === "E POSTA");
+  const a = bas.indexOf("AKTIF");
+  return e >= 0 && satirlar.slice(1).some((r) => String(r[e] ?? "").includes("@") && !(a >= 0 && katla(r[a]).startsWith("H")));
+}
+
+/** The counters of the backup, each lifted to today's where today's is higher; series born after the backup are kept. */
+function sayaclar(eski, simdi) {
+  const kolonlar = (s) => ({ tur: (s.hucre[0] ?? []).findIndex((h) => katla(h) === "TUR"), tavan: (s.hucre[0] ?? []).findIndex((h) => katla(h) === "TAVAN") });
+  const e = kolonlar(eski);
+  const b = kolonlar(simdi);
+  if (e.tur < 0 || e.tavan < 0 || b.tur < 0 || b.tavan < 0) return kopya(simdi);
+  const sonuc = kopya(eski);
+  sonuc.hucre = kes(sonuc.hucre);
+  const sayi = (x) => Number(String(x ?? "").replace(/\D/g, "")) || 0;
+  for (const r of simdi.hucre.slice(1)) {
+    const tur = katla(r?.[b.tur]);
+    if (!tur) continue;
+    let hedef = sonuc.hucre.find((x, i) => i > 0 && katla(x?.[e.tur]) === tur);
+    if (!hedef) {
+      hedef = [];
+      hedef[e.tur] = r[b.tur];
+      sonuc.hucre.push(hedef);
+    }
+    for (let i = 0; i < Math.max(e.tur, e.tavan) + 1; i++) hedef[i] ??= "";
+    hedef[e.tavan] = Math.max(sayi(hedef[e.tavan]), sayi(r[b.tavan]));
+  }
+  sonuc.satir = Math.max(sonuc.satir, simdi.satir, sonuc.hucre.length);
+  return sonuc;
+}
+
+/**
+ * The workbooks a restore writes, from today's (`simdi`) and the backup's (`yedek`). A workbook or tab born after the
+ * backup stays. In the settings workbook (`baglanti`) the access tabs stay as today and the counters never go down.
+ */
+export function geriYukBirlestir(simdi, yedek, baglanti) {
+  const cikti = new Map();
+  for (const [id, y] of yedek) {
+    const s = simdi.get(id);
+    const sekmeler = y.sekmeler.map(kopya);
+    const koy = (yeni) => {
+      const i = sekmeler.findIndex((x) => katla(x.ad) === katla(yeni.ad));
+      if (i < 0) sekmeler.push(yeni);
+      else sekmeler[i] = yeni;
+    };
+    if (s) {
+      if (id === baglanti) {
+        for (const k of KORUNAN) {
+          const bugunku = sekmeBul(s.sekmeler, k);
+          if (bugunku && korunacak(bugunku, k)) koy(kopya(bugunku));
+        }
+        const bugunku = sekmeBul(s.sekmeler, "NUMARALAR");
+        const eski = sekmeBul(sekmeler, "NUMARALAR");
+        if (bugunku) koy(eski ? sayaclar(eski, bugunku) : kopya(bugunku));
+      }
+      for (const t of s.sekmeler) if (!sekmeBul(sekmeler, katla(t.ad))) sekmeler.push(kopya(t));
+    }
+    // two tabs never share a number
+    const kullanilan = new Set();
+    for (const t of sekmeler) {
+      if (kullanilan.has(t.sekmeId)) t.sekmeId = Math.max(...sekmeler.map((x) => x.sekmeId)) + 1;
+      kullanilan.add(t.sekmeId);
+    }
+    cikti.set(id, { ad: y.ad, locale: y.locale, saatDilimi: y.saatDilimi, meta: { ...y.meta }, sekmeler });
   }
   return cikti;
 }
 
-const hucreSayisi = (sekmeler) => sekmeler.reduce((t, s) => t + s.satirlar.reduce((u, r) => u + r.length, 0), 0);
-const ac = (ad) => `'${ad.replace(/'/g, "''")}'`;
-const boyut = (s) => ({ rowCount: Math.max(1, s.satirlar.length), columnCount: Math.max(1, ...s.satirlar.map((r) => r.length)) });
-const uyku = (ms) => new Promise((coz) => setTimeout(coz, ms));
+// ---------- keeping: what is surplus (listed only) ----------
 
-/** The rows of the tabs to write, cut into pieces of about 2 MB, packed into requests of under ~6 MB and 200 ranges. */
-function istekler(yazilacak) {
-  const parcalar = [];
-  yazilacak.forEach((s, n) => {
-    let bas = 0;
-    let bayt = 0;
-    for (let i = 0; i <= s.satirlar.length; i++) {
-      if (i === s.satirlar.length || (bayt > PARCA_BAYT && i > bas)) {
-        if (i > bas) parcalar.push({ n, veri: { range: `${ac(s.ad)}!A${bas + 1}`, majorDimension: "ROWS", values: s.satirlar.slice(bas, i) }, bayt });
-        bas = i;
-        bayt = 0;
-      }
-      if (i < s.satirlar.length) bayt += JSON.stringify(s.satirlar[i]).length + 1;
-    }
-  });
-  const gruplar = [];
-  let grup = [];
-  let toplam = 0;
-  for (const p of parcalar) {
-    if (grup.length > 0 && (grup.length >= ARALIK_SINIRI || toplam + p.bayt > ISTEK_BAYT)) {
-      gruplar.push(grup);
-      grup = [];
-      toplam = 0;
-    }
-    grup.push(p);
-    toplam += p.bayt;
-  }
-  if (grup.length > 0) gruplar.push(grup);
-  return gruplar;
-}
+const gunFarki = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /**
- * Writes tonight's backup. `c.dosyalar` is the environment as the tab store holds it in memory. Returns `{ ok, ad, dosyaId,
- * tamamlandi, sekme, satir, istek }`; a failure throws `{ yedek: { kod, sekme, istek } }` and leaves a workbook that the next run
- * completes. `bekle(ms)` is the wait between retries (tests pass a no-op).
+ * The ids of the surplus backups: everything of the last 30 days stays; before that one a month for a year (the latest
+ * good one, an ordinary one before a pre-restore one). Files that are not ours are never listed. `durum` is what is
+ * known about a file; the newest good backup is never surplus.
  */
-export async function yedekYaz({ getir, jeton, klasorId, dosyalar, zaman, bekle = uyku }) {
-  if (!KLASOR_KIMLIK.test(String(klasorId ?? ""))) throw at("yedek_klasoru_yok");
-  const t = await jeton();
-  if (!t) throw at("giris_yok");
-  const sekmeler = yedekSekmeleri(dosyalar);
-  if (sekmeler.length === 0) throw at("yedek_bos");
-  if (hucreSayisi(sekmeler) > HUCRE_SINIRI) throw at("yedek_cok_buyuk");
-  const ad = yedekAdi(zaman);
-  const satir = sekmeler.reduce((n, s) => n + s.satirlar.length, 0);
+export function fazlaYedekler(dosyalar, bugun) {
+  const bizim = dosyalar.flatMap((d) => {
+    const m = YEDEK_DESENI.exec(d.ad);
+    // the day's first file carries no time; every later one does
+    return m ? [{ ...d, gun: m[1], an: `${m[1]} ${m[2] ?? "00.00.00"}`, once: Boolean(m[3]) }] : [];
+  });
+  const sirali = [...bizim].sort((a, b) => a.an.localeCompare(b.an));
+  const iyi = (d) => d.durum !== "dogrulanamadi" && d.durum !== "basarisiz";
+  const kalan = new Set();
+  const aylik = new Map();
+  for (const d of sirali) {
+    const yas = gunFarki(d.gun, bugun);
+    if (yas < 30) kalan.add(d.id);
+    else if (yas <= 365 && iyi(d)) {
+      const ay = d.gun.slice(0, 7);
+      const eldeki = aylik.get(ay);
+      if (!eldeki || !d.once || eldeki.once) aylik.set(ay, d);
+    }
+  }
+  for (const d of aylik.values()) kalan.add(d.id);
+  const sonIyi = sirali.filter(iyi).at(-1);
+  if (sonIyi) kalan.add(sonIyi.id);
+  return new Set(bizim.filter((d) => !kalan.has(d.id)).map((d) => d.id));
+}
 
-  const say = { istek: 0, sekme: 0 };
-  const hata = (kod) => at(kod, { istek: say.istek, sekme: say.sekme });
-  const iste = async (adres, yontem, govde) => {
-    let beklenen = 0;
+// ---------- Drive, through the relay's guarded door ----------
+
+const uyku = (ms) => new Promise((coz) => setTimeout(coz, ms));
+
+/** `iste(adres, init)` is the relay's guarded Drive call. Only reads are asked again; a file is never sent twice. */
+export function yedekDrive({ iste, bekle = uyku }) {
+  const cagir = async (adres, init = {}) => {
     for (let deneme = 0; ; deneme++) {
       let y;
-      say.istek++;
       try {
-        y = await getir(adres, { method: yontem, headers: { authorization: `Bearer ${t}`, ...(govde ? { "content-type": "application/json" } : {}) }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
-      } catch {
-        throw hata("baglanti_yok");
+        y = await iste(adres, { ...init, signal: AbortSignal.timeout(120_000) });
+      } catch (e) {
+        throw at(typeof e?.kod === "string" ? e.kod : "baglanti_yok");
       }
-      if (y.status === 200) return y.json();
-      if (y.status === 429 || y.status >= 500) {
-        const istenen = Number(y.headers?.get?.("retry-after"));
-        const ms = Number.isFinite(istenen) && istenen > 0 ? istenen * 1000 : BEKLEME_ADIM[Math.min(deneme, BEKLEME_ADIM.length - 1)];
-        if (beklenen + ms > BEKLEME_TOPLAM) throw hata("kota");
-        beklenen += ms;
-        await bekle(ms);
+      if (y.status === 200) return y;
+      if ((init.method ?? "GET") === "GET" && (y.status === 429 || y.status >= 500) && deneme < 2) {
+        await bekle(2000 * (deneme + 1));
         continue;
       }
-      throw hata(y.status === 401 ? "giris_yok" : y.status === 404 ? "yedek_klasoru_yok" : y.status === 403 ? "yedek_yazilamadi" : "baglanti_yok");
+      throw at(y.status === 401 ? "giris_yok" : y.status === 404 ? "yedek_klasoru_yok" : y.status === 403 ? "yedek_yazilamadi" : y.status === 429 ? "kota" : "baglanti_yok");
     }
   };
-  const sonuc = (dosyaId) => ({ ok: true, ad, dosyaId, tamamlandi: true, sekme: sekmeler.length, satir, istek: say.istek });
+  return {
+    /** Our backup files in the folder: { id, ad, bayt }. Anything else in the folder is not even returned. */
+    async listele(klasor) {
+      const cikti = [];
+      let sayfa = "";
+      do {
+        const q = new URLSearchParams({ q: `'${klasor}' in parents and trashed = false`, fields: "nextPageToken,files(id,name,size)", pageSize: "200", supportsAllDrives: "true", includeItemsFromAllDrives: "true", ...(sayfa ? { pageToken: sayfa } : {}) });
+        const g = await (await cagir(`${DRIVE}?${q}`)).json();
+        for (const f of g.files ?? []) if (YEDEK_DESENI.test(f.name ?? "")) cikti.push({ id: f.id, ad: f.name, bayt: Number(f.size ?? 0) });
+        sayfa = g.nextPageToken ?? "";
+      } while (sayfa);
+      return cikti;
+    },
+    /** A NEW file in the folder; answers its id. */
+    async yukle(klasor, ad, zip) {
+      if (zip.length > ZIP_SINIRI) throw at("yedek_cok_buyuk");
+      const sinir = `kcd-${randomBytes(12).toString("hex")}`;
+      const govde = Buffer.concat([
+        Buffer.from(`--${sinir}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: ad, mimeType: "application/zip", parents: [klasor] })}\r\n--${sinir}\r\nContent-Type: application/zip\r\n\r\n`, "utf8"),
+        zip,
+        Buffer.from(`\r\n--${sinir}--`, "utf8"),
+      ]);
+      const g = await (await cagir(`${YUKLE}?uploadType=multipart&fields=id&supportsAllDrives=true`, { method: "POST", headers: { "content-type": `multipart/related; boundary=${sinir}` }, body: govde })).json();
+      if (typeof g?.id !== "string") throw at("baglanti_yok");
+      return g.id;
+    },
+    async indir(id) {
+      return Buffer.from(await (await cagir(`${DRIVE}/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`)).arrayBuffer());
+    },
+  };
+}
 
-  const q = `name = '${ad.replace(/'/g, "\\'")}' and '${klasorId}' in parents and trashed = false`;
-  const var_ = await iste(`${DRIVE}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`, "GET");
-  const eski = Array.isArray(var_?.files) ? var_.files[0] : undefined;
-  let dosyaId = eski?.id;
-  if (!dosyaId) {
-    const yeni = await iste(`${DRIVE}/files?supportsAllDrives=true&fields=id`, "POST", { name: ad, mimeType: SHEET_MIME, parents: [klasorId] });
-    if (typeof yeni?.id !== "string") throw hata("baglanti_yok");
-    dosyaId = yeni.id;
-  }
-  const kok = `${SHEETS}/${encodeURIComponent(dosyaId)}`;
-  const b = await iste(`${kok}?fields=sheets.properties(sheetId,title,gridProperties),developerMetadata`, "GET");
-  if (eski && Array.isArray(b?.developerMetadata) && b.developerMetadata.some((m) => m?.metadataKey === ISARET)) return sonuc(dosyaId);
-  const mevcutlar = Array.isArray(b?.sheets) ? b.sheets.map((s) => s?.properties).filter(Boolean) : [];
-  if (!eski && typeof mevcutlar[0]?.sheetId !== "number") throw hata("baglanti_yok");
+// ---------- the service ----------
 
-  // Which tabs to write: all in a workbook this run made; in a partial one only the missing and the empty ones.
-  const mevcut = new Map(mevcutlar.map((p) => [String(p.title).toLowerCase(), p]));
-  const yapi = [];
-  const yazilacak = [];
-  const kontrol = [];
-  sekmeler.forEach((s, n) => {
-    const p = mevcut.get(s.ad.toLowerCase());
-    if (!eski && n === 0) {
-      yapi.push({ updateSheetProperties: { properties: { sheetId: mevcutlar[0].sheetId, title: s.ad, gridProperties: boyut(s) }, fields: "title,gridProperties.rowCount,gridProperties.columnCount" } });
-      yazilacak.push(s);
-    } else if (!p) {
-      yapi.push({ addSheet: { properties: { title: s.ad, gridProperties: boyut(s) } } });
-      yazilacak.push(s);
-    } else if (s.satirlar.length > 0) kontrol.push({ s, p });
-  });
-  for (let i = 0; i < kontrol.length; i += KONTROL_PARTI) {
-    const dilim = kontrol.slice(i, i + KONTROL_PARTI);
-    const r = await iste(`${kok}/values:batchGet?${dilim.map((k) => `ranges=${encodeURIComponent(`${ac(k.s.ad)}!A1:Z5`)}`).join("&")}`, "GET");
-    dilim.forEach((k, j) => {
-      const dolu = (r?.valueRanges?.[j]?.values ?? []).some((sat) => sat.some((x) => x !== "" && x !== null && x !== undefined));
-      if (dolu) return;
-      // an empty tab that is too small only grows; nothing is ever cut
-      const g = boyut(k.s);
-      const eskiG = k.p.gridProperties ?? {};
-      if ((eskiG.rowCount ?? 0) < g.rowCount || (eskiG.columnCount ?? 0) < g.columnCount) {
-        yapi.push({ updateSheetProperties: { properties: { sheetId: k.p.sheetId, gridProperties: { rowCount: Math.max(g.rowCount, eskiG.rowCount ?? 0), columnCount: Math.max(g.columnCount, eskiG.columnCount ?? 0) } }, fields: "gridProperties.rowCount,gridProperties.columnCount" } });
-      }
-      yazilacak.push(k.s);
-    });
+/**
+ * `depo` is the tab store, `drive` from `yedekDrive`, `klasor()` the bound, writable "yedekler" folder or null,
+ * `baglanti()` the settings workbook, `surum` the running program's version, `saat` the clock.
+ */
+export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", saat = () => new Date() }) {
+  let sira = Promise.resolve();
+  const kilitli = (is) => {
+    const s = sira.then(is, is);
+    sira = s.catch(() => undefined);
+    return s;
+  };
+  const sonuc = async (is) => {
+    try {
+      return await kilitli(is);
+    } catch (e) {
+      const kod = e?.tablo?.kod ?? e?.kod;
+      if (typeof kod !== "string") throw e;
+      return { ok: false, kod, ...(e?.ek ?? {}) };
+    }
+  };
+
+  async function durumOku(ortam) {
+    const s = await depo.durumOku(ortam, "yedek");
+    if (!s.ok) throw at(s.kod);
+    return { veri: s.veri ?? {}, zaman: s.zaman };
   }
-  if (yapi.length > 0) await iste(`${kok}:batchUpdate`, "POST", { requests: yapi });
-  const gruplar = istekler(yazilacak);
-  const bekleyen = new Map();
-  for (const grup of gruplar) for (const p of grup) bekleyen.set(p.n, (bekleyen.get(p.n) ?? 0) + 1);
-  for (const grup of gruplar) {
-    await iste(`${kok}/values:batchUpdate`, "POST", { valueInputOption: "RAW", data: grup.map((p) => p.veri) });
-    for (const p of grup) {
-      bekleyen.set(p.n, bekleyen.get(p.n) - 1);
-      if (bekleyen.get(p.n) === 0) say.sekme++;
+  /** Changes the status record; tried again when somebody else changed it meanwhile. False when it could not be written. */
+  async function durumDegistir(ortam, degistir) {
+    for (let i = 0; i < 3; i++) {
+      const { veri, zaman } = await durumOku(ortam);
+      const y = await depo.durumYaz(ortam, "yedek", degistir(veri), zaman);
+      if (y.ok) return true;
+      if (y.kod !== "cakisma") return false;
+    }
+    return false;
+  }
+  const gecmiseEkle = (veri, kayit) => [...(veri.gecmis ?? []), { ad: kayit.ad, dosyaId: kayit.dosyaId, durum: kayit.durum, zaman: kayit.zaman }].slice(-GECMIS_AZAMI);
+
+  /** Writes one backup of what the database holds now and proves it by reading it back. Never throws for a failed backup. */
+  async function uret(ortam, kim, { once = false } = {}) {
+    const zaman = saat();
+    const kayit = { gun: istanbulAn(zaman).gun, zaman: zaman.toISOString(), kim, durum: "basarisiz" };
+    try {
+      const k = await klasor();
+      if (!k) throw at("yedek_klasoru_yok");
+      const anlik = await depo.anlik(ortam);
+      if (anlik.size === 0) throw at("yedek_bos");
+      const paket = paketKur(anlik, { zaman, surum, ortam });
+      const ad = yedekAdi(zaman, { once, mevcut: (await drive.listele(k)).map((f) => f.ad) });
+      Object.assign(kayit, { ad, bayt: paket.zip.length, tablo: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.length, 0), satir: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.reduce((m, s) => m + s.satir, 0), 0) });
+      kayit.dosyaId = await drive.yukle(k, ad, paket.zip);
+      // written is not yet backed up: read it back, open it, compare it
+      kayit.durum = "dogrulanamadi";
+      const fark = paketKarsilastir(anlik, paketAc(await drive.indir(kayit.dosyaId)).dosyalar);
+      if (fark) return { ...kayit, hata: "yedek_dogrulanamadi", fark };
+      return { ...kayit, durum: "tamam" };
+    } catch (e) {
+      const kod = e?.tablo?.kod ?? e?.kod;
+      if (typeof kod !== "string") throw e;
+      return { ...kayit, hata: kod };
     }
   }
-  await iste(`${kok}:batchUpdate`, "POST", { requests: [{ createDeveloperMetadata: { developerMetadata: { metadataKey: ISARET, metadataValue: zaman.toISOString(), location: { spreadsheet: true }, visibility: "DOCUMENT" } } }] });
-  return sonuc(dosyaId);
+
+  /** Does the database still hold exactly this? False too when it cannot be read. */
+  async function ayniMi(ortam, once) {
+    try {
+      const simdi = await depo.anlik(ortam);
+      return !paketKarsilastir(once, simdi) && !paketKarsilastir(simdi, once);
+    } catch {
+      return false;
+    }
+  }
+
+  return {
+    al(ortam, { kim, otomatik = false }) {
+      return sonuc(async () => {
+        const { veri, zaman } = await durumOku(ortam);
+        const simdi = saat();
+        if (otomatik && veri.sonBasarili?.gun === istanbulAn(simdi).gun) return { ok: true, zaten: true, son: veri.sonBasarili };
+        if (veri.calisiyor && simdi.getTime() - Date.parse(veri.calisiyor.basladi) < CALISMA_OMRU_MS) return { ok: true, calisiyor: true };
+        // the claim: refused when another running copy of the service claimed meanwhile. A claim that cannot be written
+        // for another reason (the day's write ceiling) does not stop the backup: the copy matters more than its note.
+        const hak = await depo.durumYaz(ortam, "yedek", { ...veri, calisiyor: { basladi: simdi.toISOString(), kim } }, zaman);
+        if (!hak.ok && hak.kod === "cakisma") return { ok: true, calisiyor: true };
+        const kayit = await uret(ortam, kim);
+        const yazildi = await durumDegistir(ortam, (v) => ({ ...v, calisiyor: null, son: kayit, ...(kayit.durum === "tamam" ? { sonBasarili: kayit } : {}), gecmis: kayit.dosyaId ? gecmiseEkle(v, kayit) : (v.gecmis ?? []) }));
+        const ek = { son: kayit, ...(yazildi ? {} : { durumYazilamadi: true }) };
+        return kayit.durum === "tamam" ? { ok: true, ...ek } : { ok: false, kod: kayit.hata, ...ek };
+      });
+    },
+
+    async durum(ortam) {
+      try {
+        const { veri } = await durumOku(ortam);
+        const ozet = await depo.ozet(ortam);
+        const bugun = istanbulAn(saat()).gun;
+        const indirmeGerekli = Boolean(veri.sonBasarili) && (!veri.sonIndirme || gunFarki(istanbulAn(new Date(veri.sonIndirme.zaman)).gun, bugun) >= INDIRME_ARASI_GUN);
+        const { gecmis: _g, ...gorunen } = veri;
+        return { ok: true, ...gorunen, bugunAlindi: veri.sonBasarili?.gun === bugun, indirmeGerekli, ...ozet };
+      } catch (e) {
+        const kod = e?.tablo?.kod ?? e?.kod;
+        if (typeof kod !== "string") throw e;
+        return { ok: false, kod };
+      }
+    },
+
+    liste(ortam) {
+      return sonuc(async () => {
+        const k = await klasor();
+        if (!k) throw at("yedek_klasoru_yok");
+        const bilinen = new Map(((await durumOku(ortam)).veri.gecmis ?? []).map((g) => [g.dosyaId, g]));
+        const dosyalar = (await drive.listele(k)).map((f) => ({ ...f, durum: bilinen.get(f.id)?.durum ?? null, zaman: bilinen.get(f.id)?.zaman ?? null }));
+        const fazla = fazlaYedekler(dosyalar, istanbulAn(saat()).gun);
+        return { ok: true, yedekler: dosyalar.map((d) => ({ ...d, fazla: fazla.has(d.id) })).sort((a, b) => b.ad.localeCompare(a.ad)) };
+      });
+    },
+
+    indir(ortam, kim, dosyaId) {
+      return sonuc(async () => {
+        const k = await klasor();
+        if (!k) throw at("yedek_klasoru_yok");
+        const f = (await drive.listele(k)).find((x) => x.id === dosyaId);
+        if (!f) throw at("yedek_yok");
+        const icerik = await drive.indir(f.id);
+        paketAc(icerik); // a damaged file is not handed out as a copy to keep
+        await durumDegistir(ortam, (v) => ({ ...v, sonIndirme: { zaman: saat().toISOString(), kim, ad: f.ad } }));
+        return { ok: true, ad: f.ad, icerik };
+      });
+    },
+
+    /** `onay` must be the exact name of the file: the person has seen which backup comes back. */
+    geriYukle(ortam, kim, dosyaId, onay) {
+      return sonuc(async () => {
+        const k = await klasor();
+        if (!k) throw at("yedek_klasoru_yok");
+        const f = (await drive.listele(k)).find((x) => x.id === dosyaId);
+        if (!f) throw at("yedek_yok");
+        if (onay !== f.ad) throw at("onay_gerekli");
+        const paket = paketAc(await drive.indir(f.id));
+        if (paket.not.ortam !== ortam) throw at("yedek_ortam");
+        // all or nothing as far as the day's ceiling goes: asked before anything is written, the maintenance switch too
+        await depo.yerVarMi(ortam, geriYukBirlestir(await depo.anlik(ortam), paket.dosyalar, baglanti()));
+        const onceki = await depo.bakimOku(ortam);
+        const ac = await depo.bakimAyarla(ortam, kim, true, "geri_yukleme");
+        if (!ac.ok) throw at(ac.kod);
+        let once = null;
+        let simdi = null;
+        let yazmaBasladi = false;
+        try {
+          simdi = await depo.anlik(ortam);
+          const yazilacak = geriYukBirlestir(simdi, paket.dosyalar, baglanti());
+          // what is there now is saved first; an empty database has nothing to lose
+          if (simdi.size > 0) {
+            once = await uret(ortam, kim, { once: true });
+            if (once.dosyaId) await durumDegistir(ortam, (v) => ({ ...v, gecmis: gecmiseEkle(v, once) }));
+            if (once.durum !== "tamam") throw at("yedek_once_alinamadi", { neden: once.hata });
+          }
+          yazmaBasladi = true;
+          const y = await depo.geriYaz(ortam, kim, yazilacak);
+          if (!y.ok) throw at(y.kod);
+          const fark = paketKarsilastir(yazilacak, await depo.anlik(ortam));
+          if (fark) throw at("geri_yukleme_dogrulanamadi", { fark });
+        } catch (e) {
+          const kod = e?.tablo?.kod ?? e?.kod ?? "geri_yukleme_yarim";
+          // nothing changed: back to how it was. Half written (or unknown): writes stay frozen until a restore succeeds.
+          const yarim = yazmaBasladi && !(await ayniMi(ortam, simdi));
+          if (!yarim) await depo.bakimAyarla(ortam, kim, onceki.acik, onceki.neden);
+          else await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "yarim", hata: kod } }));
+          throw at(kod, { ...(e?.ek ?? {}), ...(yarim ? { yarim: true, once: once?.ad } : {}) });
+        }
+        const kayit = { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "tamam" };
+        await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: kayit }));
+        // maintenance a person had switched on stays on; the restore's own is switched off
+        const kalsin = onceki.acik && onceki.neden === "elle";
+        const kapat = await depo.bakimAyarla(ortam, kim, kalsin, kalsin ? "elle" : "");
+        return { ok: true, ...kayit, ...(kapat.ok ? {} : { bakimAcikKaldi: true }) };
+      });
+    },
+
+    bakim(ortam, kim, acik) {
+      return sonuc(async () => {
+        const y = await depo.bakimAyarla(ortam, kim, acik === true, acik === true ? "elle" : "");
+        return y.ok ? { ok: true, bakim: acik === true } : { ok: false, kod: y.kod };
+      });
+    },
+  };
 }

@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import { sheetsKitabiOku } from "./sheetsKopyasi.mjs";
 import { kes, tabloDeposu } from "../hizmet/aktarici/tabloDeposu.mjs";
 import { ORTAMLAR, veritabaniKapisi } from "../hizmet/aktarici/veritabani.mjs";
+import { gizliSekmeMi } from "../hizmet/aktarici/yedek.mjs";
 
 const KULLANIM = `Kullanım: node araclar/ice-aktar.mjs [--dosyalar id1,id2,...] [--yaz] [--uzerine-yaz] [--ortam deneme|canli] [--canli-yaz]
 
@@ -68,9 +69,11 @@ export async function iceAktar({ argv, env, getir = fetch, yaz = console.log, sa
       yaz(`Okunamadı: ${dosya} (${y.kod}). Hiçbir şey yazılmadı.`);
       return 1;
     }
-    kitaplar.push({ dosya, kitap: y.kitap });
     yaz(`${dosya} · ${y.kitap.ad}`);
-    for (const t of y.kitap.sekmeler) yaz(`  ${t.ad} · ${doluSatir(t)} dolu satır`);
+    // the old accounts workbook held passwords and keys: such tabs never go into the database
+    const sekmeler = y.kitap.sekmeler.filter((t) => !gizliSekmeMi(t.ad));
+    for (const t of y.kitap.sekmeler) yaz(gizliSekmeMi(t.ad) ? `  ${t.ad} · aktarılmaz (şifre ve anahtar sekmesi)` : `  ${t.ad} · ${doluSatir(t)} dolu satır`);
+    if (sekmeler.length) kitaplar.push({ dosya, kitap: { ...y.kitap, sekmeler } });
   }
   if (!s.yaz) {
     yaz(`\nDENEME ÇALIŞMASI: ${kitaplar.length} dosya okundu, veritabanına hiçbir şey yazılmadı. Yazmak için --yaz.`);

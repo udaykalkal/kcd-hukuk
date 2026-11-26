@@ -127,7 +127,10 @@ test("girişsiz: program sayfası verilmez, tablo isteği 401, ofis onayı başl
   assert.equal((await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("uye@example.test") })).status, 403);
   const sahip = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
   assert.equal(sahip.status, 302);
-  assert.match(sahip.headers.get("location"), /accounts\.google\.com.*spreadsheets/);
+  const istenen = new URL(sahip.headers.get("location"));
+  assert.equal(istenen.hostname, "accounts.google.com");
+  // only what the program uses: Drive and the calendar entries; no spreadsheet permission
+  assert.deepEqual(istenen.searchParams.get("scope").split(" ").map((x) => x.split("/").at(-1)).filter((x) => !["openid", "email", "profile"].includes(x)).sort(), ["calendar.events", "drive"]);
   assert.equal(cagri, 0);
   await a.kapat();
 });

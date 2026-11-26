@@ -10,7 +10,8 @@ import { dirname, join } from "node:path";
 import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
-import { beklenenOzeti, tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
+import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
@@ -45,13 +46,13 @@ const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link 
 export const kurulumEkle = (html) => (html.includes("</head>") ? html.replace("</head>", `${KURULUM_BASLIGI}</head>`) : html.replace("<body", `${KURULUM_BASLIGI}<body`));
 const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
 const KOK = "/aktarici";
+/** The backup routes under `db/tablo/`: a yönetici's, by POST (yedek.mjs). */
+const YEDEK_ISLERI = new Set(["yedek", "yedek-durum", "yedek-liste", "yedek-indir", "geri-yukle", "bakim"]);
 
 /** The office approval also asks for the account's identity, so the relay can check WHICH Google account was approved (audit R-11). */
 export const OFIS_KAPSAMLARI_EK = ["openid", "email"];
 
 export const KAPSAMLAR = [
-  // only for the backup workbook written into the office's own "yedekler" folder (yedek.mjs)
-  "https://www.googleapis.com/auth/spreadsheets",
   "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/calendar.events",
 ];
@@ -290,7 +291,7 @@ const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><
 <h2 style="font-size:1.1em">Girişte Google'dan ne istenir</h2>
 <p>Ekip üyesi girerken yalnız kimliği (Google hesabının e-posta adresi) istenir. Bu adres, kişinin ekip listesinde olup olmadığını denetlemek için kullanılır. Üyenin kendi Drive'ına, e-postasına ya da takvimine erişim istenmez.</p>
 <h2 style="font-size:1.1em">Büro verileri nerede durur</h2>
-<p>Büro kayıtları programın Google Cloud veritabanında saklanır. Her yazmada kimin, ne zaman, hangi bölümü değiştirdiği de kaydedilir. Belgeler büronun Google Drive'ında, takvim kayıtları Google Takvim'inde durur; yedekler büronun Drive'ına yazılır. Program Drive'a ve Takvim'e büro yöneticisinin bir kez verdiği onayla erişir.</p>
+<p>Büro kayıtları programın Google Cloud veritabanında saklanır. Her yazmada kimin, ne zaman, hangi bölümü değiştirdiği de kaydedilir. Belgeler büronun Google Drive'ında, takvim kayıtları Google Takvim'inde durur; büro kayıtlarının tamamını (müvekkil bilgileri dahil) içeren yedek dosyaları büronun Drive'ındaki yedek klasörüne yazılır ve büro yöneticisi bunları kendi bilgisayarına indirebilir; yapay zekâ anahtarları yedeğe girmez. Program Drive'a ve Takvim'e büro yöneticisinin bir kez verdiği onayla erişir.</p>
 <h2 style="font-size:1.1em">Kimlerle paylaşılır</h2>
 <p>Veriler satılmaz ve reklam için kullanılmaz. Program Google Cloud üzerinde çalışır. Asistan kullanıldığında ilgili metin seçilen yapay zekâ sağlayıcısına gönderilir; metindeki adlar gizlenmez.</p>
 <h2 style="font-size:1.1em">Erişimi kaldırma</h2>
@@ -788,7 +789,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
-  const tabloDepo = tabloDeposu({ kapi: db, getir, jeton: () => erisimAl(), tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
+  const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
@@ -839,6 +840,45 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!satirlar) return takvimKaydi?.liste ?? [];
     takvimKaydi = { liste: takvimSatirlari(satirlar), bitis: Date.now() + 300_000 };
     return takvimKaydi.liste;
+  }
+  /**
+   * The office's backup folders: the writable "yedekler" rows of KLASÖRLER. Only while the database holds no settings at
+   * all (lost, being brought back) the folder the host names (KCD_YEDEK_KLASORU) stands in.
+   */
+  async function yedekKlasorleri() {
+    await koklerAl();
+    const bagli = (kokler?.hepsi ?? []).filter((k) => k.rol.toLocaleLowerCase("tr-TR") === "yedekler" && k.yazma).map((k) => k.id);
+    if (bagli.length) return bagli;
+    const a = ayar();
+    if (!a.yedekKlasoru || !a.baglanti) return [];
+    const r = await tabloDepo.okuCok(a.dbOrtam ?? "deneme", a.baglanti, ["'KLASÖRLER'!A1"]).catch(() => null);
+    return r?.kod === "dosya_yok" ? [a.yedekKlasoru] : [];
+  }
+  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
+  /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
+  const bakimda = async () => (await tabloDepo.bakimOku(ayar().dbOrtam ?? "deneme").catch(() => null))?.acik === true;
+  async function yedekIstegi(res, { alt, yontem, kisi, govde }) {
+    if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+    if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+    const g = govde && typeof govde === "object" && !Array.isArray(govde) ? govde : {};
+    const ortam = g.ortam ?? ayar().dbOrtam ?? "deneme";
+    const dosyaId = typeof g.dosyaId === "string" ? g.dosyaId : "";
+    // audit R-16: a folder the page names must be one the office bound for backups and allowed to be written
+    if (g.klasor !== undefined && !(await yedekKlasorleri()).includes(g.klasor)) return yanit(res, 403, { kod: "izin_yok" });
+    if (alt === "yedek-indir") {
+      const s = await yedekler.indir(ortam, kisi, dosyaId);
+      if (!s.ok) return yanit(res, yanitDurumu(s.kod), { kod: s.kod });
+      res.writeHead(200, { "content-type": "application/zip", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent(s.ad)}`, "content-length": String(s.icerik.length), "cache-control": "no-store" });
+      return void res.end(s.icerik);
+    }
+    const s = await (alt === "yedek" ? yedekler.al(ortam, { kim: kisi, otomatik: g.otomatik === true })
+      : alt === "yedek-durum" ? yedekler.durum(ortam)
+      : alt === "yedek-liste" ? yedekler.liste(ortam)
+      : alt === "geri-yukle" ? yedekler.geriYukle(ortam, kisi, dosyaId, g.onay)
+      : yedekler.bakim(ortam, kisi, g.acik));
+    if (alt === "geri-yukle" || alt === "bakim") olay(alt === "bakim" ? "bakim" : "geri_yukleme", kisi, { sonuc: s.ok ? "tamam" : s.kod });
+    const { ok, ...gerisi } = s;
+    return yanit(res, ok ? 200 : yanitDurumu(s.kod), gerisi);
   }
   const yolda = new Map();
   function bilgiAl(id) {
@@ -1002,6 +1042,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
     if (e.KCD_OFIS_HESABI) a.ofisHesabi = e.KCD_OFIS_HESABI;
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
+    if (e.KCD_YEDEK_KLASORU) a.yedekKlasoru = e.KCD_YEDEK_KLASORU;
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
       try {
@@ -1135,7 +1176,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       // signed in, but the office account has not approved yet: say so plainly instead of opening an empty program
       if (!(await ofis.oku())) {
         return yoneticiMi(kisi)
-          ? yanit(res, 200, SAYFA_KABUGU("Son bir adım: ofis Google hesabının Drive'a, takvime ve yedek dosyalarına erişimini bir kez onaylayın. Bunu yalnız yönetici yapar.", DUGME("/aktarici/giris", "Ofis bağlantısını onayla")))
+          ? yanit(res, 200, SAYFA_KABUGU("Son bir adım: ofis Google hesabının Drive'a ve takvime erişimini bir kez onaylayın. Bunu yalnız yönetici yapar.", DUGME("/aktarici/giris", "Ofis bağlantısını onayla")))
           : yanit(res, 200, SAYFA_KABUGU("Ofis bağlantısı henüz kurulmadı. Yöneticiniz onayladığında program açılacak.", DUGME("/", "Yeniden dene")));
       }
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
@@ -1553,6 +1594,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (yol.startsWith(`${KOK}/belge/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       try {
+        if ((req.method ?? "GET") !== "GET" && (await bakimda())) return yanit(res, 423, { kod: "bakimda" });
         // the one write: a NEW file into a folder the office may write (never a replace, never a delete, never AYH)
         if (yol === `${KOK}/belge/kaydet`) {
           if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -1696,12 +1738,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           },
         });
       };
-      // audit R-16: a backup is written only into the office's own "yedekler" folder that KLASÖRLER binds and allows to be written
-      if (alt === "yedek" && yontem === "POST" && yoneticiMi(kisi)) {
-        await koklerAl();
-        const hedefKlasor = typeof govde?.klasor === "string" ? govde.klasor.trim() : "";
-        if (!(kokler?.hepsi ?? []).some((k) => k.id === hedefKlasor && k.rol.toLocaleLowerCase("tr-TR") === "yedekler" && k.yazma)) return yanit(res, 403, { kod: "izin_yok" });
-      }
+      if (YEDEK_ISLERI.has(alt)) return yedekIstegi(res, { alt, yontem, kisi, govde });
       // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
       if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
       const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
@@ -1762,6 +1799,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const yazar = yontem !== "GET";
       if (!["GET", "POST", "PATCH", "DELETE"].includes(yontem) || (yontem === "POST") !== (yazar && !olay)) return yanit(res, 405, { kod: "yontem_yok" });
       if (yazar && !tk.yazma) return yanit(res, 403, { kod: "salt_okunur" });
+      if (yazar && (await bakimda())) return yanit(res, 423, { kod: "bakimda" });
       const t = await erisimAl();
       if (!t) return yanit(res, 401, { kod: "giris_yok" });
       const ham = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;

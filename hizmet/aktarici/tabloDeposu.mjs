@@ -5,6 +5,8 @@
 //   tablo/<dosya>~<sekmeId>~<parca>   one part of a tab: up to 250 rows as a JSON text (Firestore has no arrays of arrays)
 //   tabloDosya/<dosya>                the workbook: name, locale, metadata and its tabs (sizes, part count, dressing)
 //   tabloDurum/surum                  { n }: goes up with every write; a reader checks it before answering
+//   tabloDurum/bakim                  maintenance: while `acik`, every write of the page is refused (`bakimda`)
+//   tabloDurum/yedek                  what is known about the backups (written by yedek.mjs)
 //   gecmis/<auto id>                  one line per write
 //
 // SAFETY: nothing here deletes. A copy-in over an existing tab overwrites its documents; parts beyond the new size are
@@ -16,13 +18,15 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import { ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
-import { yedekYaz } from "./yedek.mjs";
+import { gizliSekmeMi } from "./yedek.mjs";
 
 export const PARCA_SATIR = 250;
 /** A part's JSON text may not pass this many bytes: Firestore's document limit is 1 MiB. */
 export const PARCA_BAYT = 900_000;
-/** Documents per commit while writing a whole workbook (Firestore takes 500; the door adds its counter). */
-const KOPYA_PARTI = 300;
+/** What one commit carries while whole workbooks are written (Firestore: 500 writes, 10 MiB; the door adds its counter). */
+export const PARTI_SINIRI = { yazma: 400, bayt: 9_000_000 };
+/** Writes a restore needs beside the workbooks themselves: the switch twice, the status record, a reserve. */
+const GERI_YUKLEME_PAYI = 20;
 const DOSYA_KIMLIK = /^[A-Za-z0-9_-]{1,100}$/;
 const ARALIK_AZAMI = 200;
 
@@ -126,11 +130,9 @@ function parcaYaz(d, s, p) {
 
 const ozetle = (satirlar) => createHash("sha256").update(JSON.stringify(kes(satirlar))).digest("hex");
 
-/**
- * `kapi` is the database door (`veritabaniKapisi`): the identity, the daily ceiling and the commit are its. `getir`
- * stands for Google (the nightly backup workbook), `jeton()` gives the office's Google access token or null.
- */
-export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tablolar = () => undefined, canliAcik = () => false, saat = () => new Date() }) {
+/** `kapi` is the database door (`veritabaniKapisi`): the identity, the daily ceiling and the commit are its. */
+export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () => false, saat = () => new Date(), parti = {} }) {
+  const sinirlar = { ...PARTI_SINIRI, ...parti };
   /** ortam → { surum, zaman, dosyalar: Map(dosya → workbook) }. The whole environment is kept in memory. */
   const onbellek = new Map();
   const kuyruk = new Map();
@@ -149,9 +151,12 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
       throw e;
     }
   };
-  const denetle = (ortam, dosya) => {
+  const ortamDenetle = (ortam) => {
     if (!ORTAMLAR.includes(ortam)) throw at("ortam_yok");
     if (ortam === "canli" && !canliAcik()) throw at("canli_kapali");
+  };
+  const denetle = (ortam, dosya) => {
+    ortamDenetle(ortam);
     if (typeof dosya !== "string" || !DOSYA_KIMLIK.test(dosya)) throw at("dosya_bozuk");
     const izinli = tablolar();
     if (Array.isArray(izinli) && !izinli.includes(dosya)) throw at("tablo_izinli_degil");
@@ -208,8 +213,17 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
       d.damga = JSON.stringify(dosyaAlanlari(d));
       dosyalar.set(b.id, d);
     }
-    return { surum: surum.n, zaman: surum.zaman, dosyalar };
+    return { surum: surum.n, zaman: surum.zaman, dosyalar, bakim: (await bakimBelgesi(ortam)).acik };
   }
+
+  async function bakimBelgesi(ortam) {
+    const s = await kapi.belge(`ortam/${ortam}/tabloDurum/bakim`);
+    if (!s.ok) throw dbHata(s);
+    const a = s.yok ? {} : degerOku({ mapValue: { fields: s.belge.fields ?? {} } });
+    return { acik: a.acik === true, neden: a.neden ?? "", kim: a.kim ?? "", zaman: a.zaman ?? null };
+  }
+
+  const bakimIsareti = (c) => (c.bakim ? { bakim: true } : {});
 
   /** One read of the counter; the memory is kept when it still holds, reloaded whole when it moved. */
   async function yukle(ortam) {
@@ -256,9 +270,9 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
       denetle(ortam, dosya);
       if (!Array.isArray(araliklar) || araliklar.length > ARALIK_AZAMI || araliklar.some((a) => typeof a !== "string")) throw at("istek_bozuk");
       const c = await yukle(ortam);
-      if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum };
+      if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum, ...bakimIsareti(c) };
       const d = dosyaAl(c, dosya);
-      return { ok: true, surum: c.surum, degerler: araliklar.map((a) => aralikOkut(d, a)) };
+      return { ok: true, surum: c.surum, degerler: araliklar.map((a) => aralikOkut(d, a)), ...bakimIsareti(c) };
     });
   }
 
@@ -299,7 +313,7 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
       if (!Array.isArray(dosyalar) || dosyalar.length === 0 || dosyalar.length > 20) throw at("istek_bozuk");
       for (const f of dosyalar) denetle(ortam, f);
       const c = await yukle(ortam);
-      if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum };
+      if (bilinenSurum !== undefined && bilinenSurum === c.surum) return { ok: true, degismedi: true, surum: c.surum, ...bakimIsareti(c) };
       const cikti = {};
       const yok = [];
       for (const f of dosyalar) {
@@ -307,7 +321,7 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
         if (!d) yok.push(f);
         else cikti[f] = { ad: d.ad, locale: d.locale, saatDilimi: d.saatDilimi, sekmeler: d.sekmeler.map((s) => ({ sekmeId: s.sekmeId, ad: s.ad, satir: s.satir, sutun: s.sutun, degerler: kes(s.hucre) })) };
       }
-      return { ok: true, surum: c.surum, dosyalar: cikti, yok };
+      return { ok: true, surum: c.surum, dosyalar: cikti, yok, ...bakimIsareti(c) };
     });
   }
 
@@ -478,6 +492,8 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
       kilitli(ortam, async () => {
         for (let deneme = 0; deneme < 2; deneme++) {
           const c = await yukle(ortam);
+          // maintenance: asked from the same loaded state whose counter the commit is bound to, so no write slips past it
+          if (c.bakim) throw at("bakimda");
           const d = dosyaAl(c, dosya);
           const t = taslakAl(d);
           uygula(t);
@@ -590,59 +606,181 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     && k.sekmeler.every((s) => s && Number.isInteger(s.sekmeId) && typeof s.ad === "string" && s.ad !== "" && Array.isArray(s.hucre) && s.hucre.every(Array.isArray) && s.yapi && typeof s.yapi === "object")
     && new Set(k.sekmeler.map((s) => s.sekmeId)).size === k.sekmeler.length && new Set(k.sekmeler.map((s) => s.ad)).size === k.sekmeler.length;
 
-  /** Writes one workbook whole. An existing tab of that workbook is replaced; nothing is removed. */
+  /**
+   * Writes whole workbooks (Map dosya → workbook), inside the caller's turn. An existing tab is replaced; nothing is
+   * removed. New parts go first; the workbook documents, the empty marks of parts no longer used, the history lines and
+   * the counter go LAST and together, so a reader never meets a list that asks for parts that are not there. When all
+   * of it fits in one commit it is one commit: all or nothing.
+   */
+  async function kitaplariYaz(ortam, kim, kitaplar, islem) {
+    const c = await yukle(ortam);
+    const parcalar = [];
+    const son = [];
+    for (const [dosya, yeni] of kitaplar) {
+      const yeniParca = new Map();
+      for (const s of yeni.sekmeler) {
+        const n = Math.ceil(s.hucre.length / PARCA_SATIR);
+        yeniParca.set(s.sekmeId, n);
+        for (let p = 0; p < n; p++) parcalar.push([`tablo/${dosya}~${s.sekmeId}~${p}`, parcaYaz(yeni, s, p)]);
+      }
+      // parts that are no longer needed (a smaller tab, a tab gone from the workbook) are marked empty, never removed
+      for (const s of c.dosyalar.get(dosya)?.sekmeler ?? []) for (let p = yeniParca.get(s.sekmeId) ?? 0; p < Math.ceil(s.hucre.length / PARCA_SATIR); p++) son.push([`tablo/${dosya}~${s.sekmeId}~${p}`, { bos: true }]);
+      son.push([`tabloDosya/${dosya}`, dosyaAlanlari(yeni)]);
+      son.push([`gecmis/${randomUUID()}`, { zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: yeni.sekmeler.map((s) => s.sekmeId).join(","), islem, hucreSayisi: yeni.sekmeler.reduce((n, s) => n + s.hucre.reduce((m, r) => m + r.length, 0), 0) }]);
+    }
+    const boy = (liste) => liste.reduce((n, [, alan]) => n + Buffer.byteLength(JSON.stringify(alan)) + 400, 0);
+    const dilimler = [];
+    for (const w of parcalar) {
+      const d = dilimler.at(-1);
+      if (d && d.length < sinirlar.yazma && boy(d) + boy([w]) <= sinirlar.bayt) d.push(w);
+      else dilimler.push([w]);
+    }
+    const artan = dilimler.at(-1);
+    const birlikte = artan && artan.length + son.length < sinirlar.yazma && boy(artan) + boy(son) <= sinirlar.bayt ? dilimler.pop() : [];
+    const gonder = async (liste, surumArtir) => {
+      const y = await kapi.yazdir((kk) => [
+        ...liste.map(([ad, alan]) => ({ update: { name: `${kk}/ortam/${ortam}/${ad}`, fields: alanlarYaz(alan) } })),
+        ...(surumArtir ? [{ transform: { document: `${kk}/ortam/${ortam}/tabloDurum/surum`, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } }] : []),
+      ]);
+      if (!y.ok) throw at(y.kod, y.kalan !== undefined ? { kalan: y.kalan } : {});
+    };
+    try {
+      for (const d of dilimler) await gonder(d, false);
+      await gonder([...birlikte, ...son], true);
+    } finally {
+      onbellek.set(ortam, null); // whatever happened, the next read comes from the database
+    }
+  }
+
+  const yazilanOzet = (k) => ({ ad: k.ad, tablolar: k.sekmeler.map((s) => ({ ad: s.ad, sekmeId: s.sekmeId, satirSayisi: s.satir, sutunSayisi: s.sutun, doluSatir: kes(s.hucre).length, ozet: ozetle(s.hucre) })) });
+
+  /** The one-time import: writes one workbook whole. */
   function dosyaYaz(ortam, dosya, kim, yeni) {
     return sar(async () => {
       denetle(ortam, dosya);
       if (!kitapUygun(yeni)) throw at("kitap_bozuk");
       return kilitli(ortam, async () => {
-        const c = await yukle(ortam);
-        const eski = c.dosyalar.get(dosya);
-        const belgeler = [];
-        const yeniParca = new Map();
-        for (const s of yeni.sekmeler) {
-          const n = Math.ceil(s.hucre.length / PARCA_SATIR);
-          yeniParca.set(s.sekmeId, n);
-          for (let p = 0; p < n; p++) belgeler.push([`${dosya}~${s.sekmeId}~${p}`, parcaYaz(yeni, s, p)]);
-        }
-        // parts that are no longer needed (a smaller tab, a tab gone from the workbook) are marked empty, never removed
-        for (const s of eski?.sekmeler ?? []) for (let p = yeniParca.get(s.sekmeId) ?? 0; p < Math.ceil(s.hucre.length / PARCA_SATIR); p++) belgeler.push([`${dosya}~${s.sekmeId}~${p}`, { bos: true }]);
-
-        for (let bas = 0; bas < belgeler.length; bas += KOPYA_PARTI) {
-          const dilim = belgeler.slice(bas, bas + KOPYA_PARTI);
-          const y = await kapi.yazdir((kk) => dilim.map(([ad, alan]) => ({ update: { name: `${kk}/ortam/${ortam}/tablo/${ad}`, fields: alanlarYaz(alan) } })));
-          if (!y.ok) throw at(y.kod, y.kalan !== undefined ? { kalan: y.kalan } : {});
-        }
-        // last: the workbook document, the history line and the counter, so a reader never sees the new list with old parts
-        const son = await kapi.yazdir((kk) => [
-          { update: { name: `${kk}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(yeni)) } },
-          { update: { name: `${kk}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: yeni.sekmeler.map((s) => s.sekmeId).join(","), islem: "ice_aktar", hucreSayisi: yeni.sekmeler.reduce((n, s) => n + s.hucre.reduce((m, r) => m + r.length, 0), 0) }) } },
-          { transform: { document: `${kk}/ortam/${ortam}/tabloDurum/surum`, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] } },
-        ]);
-        if (!son.ok) throw at(son.kod, son.kalan !== undefined ? { kalan: son.kalan } : {});
-        onbellek.set(ortam, null);
-        return { ok: true, ad: yeni.ad, tablolar: yeni.sekmeler.map((s) => ({ ad: s.ad, sekmeId: s.sekmeId, satirSayisi: s.satir, sutunSayisi: s.sutun, doluSatir: kes(s.hucre).length, ozet: ozetle(s.hucre) })) };
+        await kitaplariYaz(ortam, kim, new Map([[dosya, yeni]]), "ice_aktar");
+        return { ok: true, ...yazilanOzet(yeni) };
       });
     });
   }
 
-  /** Tonight's backup workbook from what the database holds, into the given Drive folder (`yedek.mjs`). Reads the database, writes only Google. */
-  function yedekle(ortam, klasorId) {
+  // ---------- for the backup service (yedek.mjs) ----------
+
+  /** A restore: the workbooks of a backup, written whole. Allowed during maintenance; no route of the page reaches it directly. */
+  function geriYaz(ortam, kim, kitaplar) {
     return sar(async () => {
-      if (!ORTAMLAR.includes(ortam)) throw at("ortam_yok");
-      if (ortam === "canli" && !canliAcik()) throw at("canli_kapali");
-      try {
-        const c = await yukle(ortam);
-        return await yedekYaz({ getir, jeton, klasorId, dosyalar: c.dosyalar, zaman: saat() });
-      } catch (e) {
-        if (e && e.yedek) throw Object.assign(e, { tablo: e.yedek });
-        throw e;
+      for (const [dosya, k] of kitaplar) {
+        denetle(ortam, dosya);
+        if (!kitapUygun(k)) throw at("kitap_bozuk");
       }
+      return kilitli(ortam, async () => {
+        await kitaplariYaz(ortam, kim, kitaplar, "geri_yukle");
+        return { ok: true };
+      });
+    });
+  }
+
+  /** Every workbook of the environment as it stands at one moment. Throws `.tablo` like the inner functions. */
+  function anlik(ortam) {
+    return kilitli(ortam, async () => {
+      ortamDenetle(ortam);
+      for (let deneme = 0; deneme < 3; deneme++) {
+        const c = await yukle(ortam);
+        const s = await surumOku(ortam);
+        // unchanged while it was being read: the parts belong together
+        if (s.n === c.surum && s.zaman === c.zaman) return new Map(c.dosyalar);
+      }
+      throw at("yeniden_dene");
+    });
+  }
+
+  /** Would writing these workbooks still fit under today's write ceiling? Throws `gunluk_sinir` when not. */
+  async function yerVarMi(ortam, kitaplar) {
+    const c = await yukle(ortam);
+    let gereken = GERI_YUKLEME_PAYI;
+    for (const [dosya, k] of kitaplar) {
+      const eski = (c.dosyalar.get(dosya)?.sekmeler ?? []).reduce((n, s) => n + Math.ceil(s.hucre.length / PARCA_SATIR), 0);
+      const yeni = k.sekmeler.reduce((n, s) => n + Math.ceil(s.hucre.length / PARCA_SATIR), 0);
+      gereken += Math.max(eski, yeni) + 3;
+    }
+    const { kalan } = await kapi.kotaTazele();
+    if (kalan < gereken) throw at("gunluk_sinir", { kalan });
+  }
+
+  /** For the data-health card: when something was last written and how many rows each tab holds (headings not counted). */
+  async function ozet(ortam) {
+    ortamDenetle(ortam);
+    const c = await yukle(ortam);
+    const s = await surumOku(ortam);
+    const tablolarListesi = [...c.dosyalar.values()].flatMap((d) => d.sekmeler.filter((x) => !gizliSekmeMi(x.ad)).map((x) => ({ kitap: d.ad, ad: x.ad, satir: Math.max(0, kes(x.hucre).length - 1) })));
+    return { sonYazma: s.zaman, tablolar: tablolarListesi, bakim: await bakimBelgesi(ortam) };
+  }
+
+  async function bakimOku(ortam) {
+    ortamDenetle(ortam);
+    return bakimBelgesi(ortam);
+  }
+
+  /** Switches maintenance on or off. The counter goes up in the same commit, so every copy of the service sees it. */
+  function bakimAyarla(ortam, kim, acik, neden = "") {
+    return sar(async () => {
+      ortamDenetle(ortam);
+      return kilitli(ortam, async () => {
+        for (let deneme = 0; deneme < 3; deneme++) {
+          const s = await surumOku(ortam);
+          const zaman = saat().toISOString();
+          const y = await kapi.yazdir((kk) => {
+            const belge = `${kk}/ortam/${ortam}/tabloDurum/surum`;
+            return [
+              { update: { name: `${kk}/ortam/${ortam}/tabloDurum/bakim`, fields: alanlarYaz({ acik: acik === true, neden: acik ? neden : "", kim: String(kim ?? ""), zaman }) } },
+              { update: { name: `${kk}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman, kim: String(kim ?? ""), islem: acik ? "bakim_ac" : "bakim_kapat" }) } },
+              s.zaman ? { transform: { document: belge, fieldTransforms: [{ fieldPath: "n", increment: { integerValue: "1" } }] }, currentDocument: { updateTime: s.zaman } } : { update: { name: belge, fields: { n: { integerValue: "1" } } }, currentDocument: { exists: false } },
+            ];
+          });
+          onbellek.set(ortam, null);
+          if (y.ok) return { ok: true };
+          if (y.kod !== "cakisma") return y;
+        }
+        throw at("yeniden_dene");
+      });
+    });
+  }
+
+  const DURUM_ADI = /^[a-z]{1,20}$/;
+  const durumYolu = (ortam, ad) => {
+    ortamDenetle(ortam);
+    if (!DURUM_ADI.test(ad) || ad === "surum" || ad === "bakim") throw at("istek_bozuk");
+    return `ortam/${ortam}/tabloDurum/${ad}`;
+  };
+
+  /** One small record kept beside the tables, with the stamp a later write is bound to. */
+  function durumOku(ortam, ad) {
+    return sar(async () => {
+      const s = await kapi.belge(durumYolu(ortam, ad));
+      if (!s.ok) throw dbHata(s);
+      if (s.yok) return { ok: true, veri: null, zaman: null };
+      let veri = null;
+      try {
+        veri = JSON.parse(degerOku(s.belge.fields?.json) ?? "null");
+      } catch {
+        /* an unreadable record is treated as empty */
+      }
+      return { ok: true, veri, zaman: s.belge.updateTime ?? null };
+    });
+  }
+
+  /** Writes it only if it is still as it was read (`zaman` null: only if it does not exist yet), else `cakisma`. */
+  function durumYaz(ortam, ad, veri, zaman) {
+    return sar(async () => {
+      const yol = durumYolu(ortam, ad);
+      const y = await kapi.yazdir((kk) => [{ update: { name: `${kk}/${yol}`, fields: alanlarYaz({ json: JSON.stringify(veri) }) }, currentDocument: zaman ? { updateTime: zaman } : { exists: false } }]);
+      return y.ok ? { ok: true } : y;
     });
   }
 
   return {
-    yedekle,
     oku: (ortam, dosya, aralik) => okuCok(ortam, dosya, [aralik]),
     okuCok,
     yaz: (ortam, dosya, kim, aralik, degerler) => yazDeger(ortam, dosya, kim, [{ aralik, degerler }], "yaz"),
@@ -653,6 +791,14 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     duzenle,
     ofis,
     dosyaYaz,
+    geriYaz,
+    anlik,
+    yerVarMi,
+    ozet,
+    bakimOku,
+    bakimAyarla,
+    durumOku,
+    durumYaz,
   };
 }
 
@@ -665,8 +811,17 @@ const DURUM = {
   tablo_izinli_degil: 403,
   yedek_yazilamadi: 403,
   yedek_klasoru_yok: 404,
+  yedek_yok: 404,
   yedek_bos: 409,
+  yedek_ortam: 409,
   yedek_cok_buyuk: 413,
+  yedek_bozuk: 422,
+  yedek_dogrulanamadi: 502,
+  yedek_once_alinamadi: 502,
+  geri_yukleme_dogrulanamadi: 502,
+  geri_yukleme_yarim: 502,
+  onay_gerekli: 400,
+  bakimda: 423,
   dosya_yok: 404,
   sekme_yok: 404,
   yeniden_dene: 409,
@@ -683,15 +838,18 @@ const DURUM = {
   tablo_bozuk: 502,
 };
 
+/** The answer status of a refusal code. */
+export const yanitDurumu = (kod) => DURUM[kod] ?? 400;
+
 /**
- * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Who may do what: any signed-in
- * team member reads and writes; only a yönetici asks for a backup.
+ * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Any signed-in team member
+ * reads and writes; the backup routes are the relay's (yönetici only, aktarici.mjs).
  */
 export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null }) {
   if (!kisi) return { durum: 401, govde: { kod: "giris_yok" } };
   const bicim = (s) => {
     const { ok, ...gerisi } = s;
-    return { durum: ok ? 200 : (DURUM[s.kod] ?? 400), govde: gerisi };
+    return { durum: ok ? 200 : yanitDurumu(s.kod), govde: gerisi };
   };
   const g = govde && typeof govde === "object" && !Array.isArray(govde) ? govde : {};
   const ortam = yontem === "GET" ? (sorgu.get("ortam") ?? "deneme") : (g.ortam ?? "deneme");
@@ -722,9 +880,6 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
       return bicim(await deposu.duzenle(ortam, dosya, kisi, g.istekler));
     }
-    case "yedek":
-      if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
-      return bicim(await deposu.yedekle(ortam, g.klasor));
     default:
       return { durum: 404, govde: { kod: "adres_yok" } };
   }

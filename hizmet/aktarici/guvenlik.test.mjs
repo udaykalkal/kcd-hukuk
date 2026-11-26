@@ -600,7 +600,7 @@ test("R-11: ofis onayı yalnız büronun Google hesabıyla kaydedilir; başka he
   const dene = async () => {
     const ilk = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
     const konum = new URL(ilk.headers.get("location"));
-    assert.deepEqual(konum.searchParams.get("scope").split(" ").sort(), ["email", "https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/spreadsheets", "openid"]);
+    assert.deepEqual(konum.searchParams.get("scope").split(" ").sort(), ["email", "https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/drive", "openid"]);
     const flow = ilk.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
     return fetch(`${a.taban}/aktarici/geri?code=k&state=${encodeURIComponent(konum.searchParams.get("state"))}`, { redirect: "manual", headers: { cookie: `${cerez("sahip@example.test").cookie}; ${flow}` } });
   };
@@ -717,24 +717,7 @@ test("R-15: Google'a giden Drive çağrılarının süre sınırı vardır", asy
   await a.kapat();
 });
 
-test("R-16: yedek klasörü KLASÖRLER'de bağlı, yazılabilir 'yedekler' klasörü olmalı", async () => {
-  const getir = async (adres) => {
-    const s = String(adres);
-    if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
-    return new Response("{}");
-  };
-  const o = await ofisli(getir, [[1, "KLASÖRLER", [...KLASORLER, ["yedekler", "KCD", "1YedekKlasoru00001", "Yedekler", "VAR"], ["yedekler", "KCD", "1YedekSaltOkunur01", "Yedekler 2", "YOK"]]]]);
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, o.getir);
-  const yedek = async (klasor, kim = "sahip@example.test") => fetch(`${a.taban}/aktarici/db/tablo/yedek`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ortam: "deneme", klasor }) });
-  for (const klasor of ["1BaskaKlasorId00001", "1SablonKlasoru001", "1YedekSaltOkunur01", "root", ""]) {
-    const y = await yedek(klasor);
-    assert.deepEqual([y.status, (await y.json()).kod], [403, "izin_yok"], klasor);
-  }
-  const ok = await yedek("1YedekKlasoru00001");
-  assert.notEqual((await ok.json()).kod, "izin_yok");
-  assert.equal((await yedek("1YedekKlasoru00001", "uye@example.test")).status, 403);
-  await a.kapat();
-});
+// R-16 (the backup folder) is tested with the backup routes: yedekYollari.test.mjs
 
 // ---------- R-17 / R-18 ----------
 

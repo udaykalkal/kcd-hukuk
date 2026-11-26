@@ -40,6 +40,16 @@ function dunya({ kitaplar = KITAPLAR, f = firestoreSahte(), bozuk = {} } = {}) {
 }
 
 describe("ice-aktar (one-time import)", () => {
+  it("old accounts and key tabs never reach the database, and a file of only such tabs is left out", async () => {
+    const d = dunya({ kitaplar: { "dosya-a": { liste: [["no"]], Anahtarlar: [["sk-ant-GIZLI"]] }, "dosya-b": { HESAPLAR: [["sifre-GIZLI"]], ANAHTARLAR: [["x"]] } } });
+    expect(await d.calis(["--yaz"])).toBe(0);
+    expect((await d.depo().bilgi("deneme", "dosya-a")).bilgi.sekmeler.map((s) => s.ad)).toEqual(["liste"]);
+    expect((await d.depo().bilgi("deneme", "dosya-b")).kod).toBe("dosya_yok");
+    expect(JSON.stringify([...d.f.belgeler])).not.toMatch(/sk-ant-GIZLI|sifre-GIZLI/);
+    expect(d.cikti()).toMatch(/Anahtarlar · aktarılmaz/);
+    expect(d.cikti()).not.toMatch(/GIZLI/);
+  });
+
   it("without --yaz it only reads: nothing reaches the database's writes, and it prints counts but no cell", async () => {
     const d = dunya();
     expect(await d.calis()).toBe(0);
