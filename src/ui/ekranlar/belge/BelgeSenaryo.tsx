@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
+import { useEffect, useRef, useState } from "react";
+import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -15,6 +15,13 @@ const ISLER: readonly { id: Is; ad: string }[] = [
 ];
 
 const GOZLEM_AD: Record<Gozlem["tur"], string> = { eksik: "Eksik", tutarsiz: "Tutarsız", dayanaksiz: "Dayanaksız" };
+const GOZLEM_SIRA: readonly Gozlem["tur"][] = ["eksik", "tutarsiz", "dayanaksiz"];
+
+/** After this many seconds of waiting the panel says the model is slow. */
+const YAVAS_SN = 60;
+/** Below this many results, or a best score under this, the search is tried once more with fewer words. */
+const AZ_KARAR = 3;
+const DUSUK_PUAN = 35;
 
 /** What the bar needs from the window: the draft as it is now, the paper's selection, and the ways to change the paper. */
 export interface SenaryoBaglam {
@@ -42,6 +49,8 @@ interface Karar {
   parca: KararParca;
   kimlik: string;
   secili: boolean;
+  /** Why it was found: the score and the search words its text holds. */
+  neden: string;
 }
 
 interface Surum {
@@ -88,6 +97,9 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const [surumler, setSurumler] = useState<Surum[]>([]);
   const [gozlemler, setGozlemler] = useState<Gozlem[]>([]);
   const [ileti, setIleti] = useState("");
+  const [yetersiz, setYetersiz] = useState<string | null>(null);
+  const [gecen, setGecen] = useState(0);
+  const kararGrubu = useRef<HTMLDivElement | null>(null);
   const [hata, setHata] = useState("");
   const [model, setModel] = useState("");
   const [sonUygulanan, setSonUygulanan] = useState<number | null>(null);
@@ -103,6 +115,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setSurumler([]);
     setGozlemler([]);
     setIleti("");
+    setYetersiz(null);
     setHata("");
     setModel("");
     setSonUygulanan(null);
@@ -133,6 +146,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setIfade(r.sorgu);
     setOnerilenTerimler(r.terimler);
     setDaire(r.mahkeme ?? null);
+    setKaynakSecimi(r.kaynak);
     if (!r.sorgu) setTimeout(() => ifadeKutusu.current?.focus(), 0);
   }
 
@@ -190,10 +204,29 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       setIleti("İçtihat kapalı; önce açın.");
       return;
     }
-    const liste = r.deger.slice(0, KARAR_AZAMI).map((k) => ({ kimlik: k.kimlik, secili: true, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } }));
+    let genisletildi = false;
+    const enIyi = (l: readonly { puan?: number }[]): number => Math.max(0, ...l.map((k) => k.puan ?? 100));
+    // too few results, or only weak ones: once more with the two strongest terms
+    const genis = cipler.slice(0, 2).join(" ") || q.split(" ").slice(0, 2).join(" ");
+    if ((r.deger.length < AZ_KARAR || enIyi(r.deger) < DUSUK_PUAN) && genis && norm(genis) !== norm(q)) {
+      const r2 = await b.plug.ara({ ...taban, q: genis });
+      if (bu !== sira.current) return;
+      if (r2.ok && (r2.deger.length > r.deger.length || (r2.deger.length > 0 && enIyi(r2.deger) > enIyi(r.deger)))) {
+        r = r2;
+        genisletildi = true;
+      }
+    }
+    const kelimeler = (cipler.length ? cipler : q.split(" ")).filter((t) => t.length > 2);
+    const liste = r.deger.slice(0, KARAR_AZAMI).map((k) => {
+      const metin = norm(k.parca);
+      const eslesen = kelimeler.filter((t) => norm(t).split(" ").every((w) => metin.includes(w.slice(0, 5))));
+      const neden = [k.puan !== undefined ? `Uygunluk ${k.puan}/100` : "", eslesen.length ? `Eşleşen: ${eslesen.join(", ")}` : ""].filter(Boolean).join(" · ");
+      return { kimlik: k.kimlik, secili: true, neden, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } };
+    });
     setKararlar(liste);
     setDurum("karar");
     if (liste.length === 0) setIleti("Bu ifadeye uyan karar bulunamadı. İfadeyi değiştirip yeniden deneyin.");
+    else if (genisletildi) setIleti(`Sorgu genişletildi: ${genis}`);
   }
 
   async function sonuclandir(istem: Istem, ek: readonly string[], bu: number) {
@@ -203,7 +236,14 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       return;
     }
     setModel(y.model);
-    const okunan = surumleriOku(y.metin);
+    const c = yanitiCoz(y.metin, is === "guclendir" ? hedefMetin() : undefined);
+    const okunan = c.surumler;
+    if (okunan.length === 0 && c.yetersiz) {
+      setSurumler([]);
+      setYetersiz(c.yetersiz);
+      setDurum("hazir");
+      return;
+    }
     const t = b.taslak();
     const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
     const suzulen = surumleriSuz(okunan, kaynaklar(ek));
@@ -227,6 +267,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const bu = (sira.current += 1);
     setHata("");
     setIleti("");
+    setYetersiz(null);
     const secilenler = kararlar.filter((k) => k.secili);
     if (secilenler.length === 0) return;
     const t = b.taslak();
@@ -238,6 +279,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const bu = (sira.current += 1);
     setHata("");
     setIleti("");
+    setYetersiz(null);
     const t = b.taslak();
     if (!karsi.trim()) return;
     const istem = cevapIstemi({ karsi: karsi.trim(), taslak: t.paragraflar.map((p) => p.metin).join("\n\n"), sablonlu: Boolean(t.kalip) });
@@ -285,6 +327,13 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
           ? "Taslağın tamamı gönderilir."
           : "";
   const mesgul = durum === "araniyor" || durum === "soruyor";
+  const bekliyor = durum === "soruyor";
+  useEffect(() => {
+    if (!bekliyor) return;
+    setGecen(0);
+    const t = setInterval(() => setGecen((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [bekliyor]);
 
   return (
     <div className="bw-agent bw-sen" aria-label="Agent işleri">
@@ -324,10 +373,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
             <button type="button" className="btn sm" disabled={mesgul || !ifade.trim()} onClick={() => void kararlariBul()}>{durum === "araniyor" ? "Aranıyor…" : "Ara"}</button>
           </div>
           {kararlar.length ? (
-            <div className="bw-gecmis" role="group" aria-label="Kullanılacak kararlar">
+            <div className="bw-gecmis" role="group" aria-label="Kullanılacak kararlar" ref={kararGrubu}>
               {kararlar.map((k) => (
                 <button key={k.kimlik} type="button" className="chip bw-gecmis-d" aria-pressed={k.secili} disabled={mesgul} onClick={() => setKararlar((l) => l.map((x) => (x.kimlik === k.kimlik ? { ...x, secili: !x.secili } : x)))}>
                   {k.secili ? "" : "✕ "}{k.parca.kunye}
+                  {k.neden ? <span className="bw-sen-neden small faint">{k.neden}</span> : null}
                 </button>
               ))}
             </div>
@@ -356,10 +406,21 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       {is ? <p className="small faint bw-sen-not">{veriNotu}</p> : null}
       {mesgul && durum === "soruyor" ? (
         <div className="btn-row">
-          <span role="status" className="small faint">Yanıt bekleniyor…</span>
+          <span role="status" className="small faint">{`Model düşünüyor… ${gecen} sn`}</span>
           <button type="button" className="btn ghost sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
         </div>
       ) : null}
+      {mesgul && durum === "soruyor" && gecen >= YAVAS_SN ? <p className="small faint" role="status">Yavaş model; Durdur ile vazgeçebilirsiniz.</p> : null}
+      {yetersiz !== null && is === "guclendir" ? (
+        <div className="bw-sen-not-kutu">
+          <p className="small faint" role="status">{`Bu kararlar iddiayı desteklemiyor: ${yetersiz}`}</p>
+          <div className="btn-row">
+            <button type="button" className="btn sm" onClick={() => { setYetersiz(null); setSurumler([]); setDurum("karar"); setTimeout(() => { ifadeKutusu.current?.focus(); ifadeKutusu.current?.select(); }, 0); }}>Başka karar ara</button>
+            <button type="button" className="btn ghost sm" onClick={() => { setYetersiz(null); setSurumler([]); setDurum("karar"); setTimeout(() => kararGrubu.current?.querySelector("button")?.focus(), 0); }}>Kararları değiştir</button>
+          </div>
+        </div>
+      ) : null}
+      {yetersiz !== null && is === "cevap" ? <p className="small faint" role="status">{`Model bu paragrafa cevap üretemedi: ${yetersiz}`}</p> : null}
       {ileti ? <p className="small faint" role="status">{ileti}</p> : null}
       {hata ? <p className="err small" role="alert">{hata}</p> : null}
       {is !== "gozden" && surumler.length ? (
@@ -384,13 +445,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       ) : null}
       {is === "gozden" && gozlemler.length ? (
         <ul className="lk lk-l bw-kontrol" aria-label="Gözlemler">
-          {gozlemler.map((g, i) => (
-            <li key={i}>
-              {g.paragrafId ? (
-                <button type="button" className="bw-kt" onClick={() => b.git(g.paragrafId as string)}><span className="kt-ic bad" aria-hidden="true" /><span>{`${GOZLEM_AD[g.tur]}: ${g.metin}`}</span></button>
-              ) : (
-                <span className="bw-kt"><span className="kt-ic bad" aria-hidden="true" /><span>{`${GOZLEM_AD[g.tur]}: ${g.metin}`}</span></span>
-              )}
+          {GOZLEM_SIRA.flatMap((tur) => gozlemler.filter((g) => g.tur === tur)).map((g, i) => (
+            <li key={i} className="bw-sen-satir">
+              <span className={`bw-sen-etiket bw-sen-${g.tur}`}>{GOZLEM_AD[g.tur]}</span>
+              <span className="bw-sen-metin">{g.metin}</span>
+              {g.paragrafId ? <button type="button" className="btn ghost sm" aria-label={`Git: ${g.metin}`} onClick={() => b.git(g.paragrafId as string)}>Git</button> : null}
             </li>
           ))}
         </ul>

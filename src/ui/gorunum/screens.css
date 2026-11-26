@@ -856,4 +856,11 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .bw-sen-g .bw-gecmis-d[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
 .bw-sen-not { margin: 0; }
 .bw-sen-l { display: flex; flex-direction: column; gap: var(--s-2); }
+.bw-sen-neden { display: block; font-size: .8em; }
+.bw-sen-satir { display: flex; align-items: flex-start; gap: var(--s-2); }
+.bw-sen-metin { flex: 1; min-width: 0; }
+.bw-sen-etiket { flex: none; font-size: .78em; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--fill); }
+.bw-sen-eksik { color: var(--accent); }
+.bw-sen-tutarsiz { color: var(--warn); }
+.bw-sen-dayanaksiz { color: var(--bad); }
 @media (max-width: 600px) { .bw-sen-sec button { padding: 0 10px; } }
