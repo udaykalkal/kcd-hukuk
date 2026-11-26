@@ -178,3 +178,28 @@ describe("eslestir: the dosya a paper belongs to", () => {
     expect(e.yakin.map((d) => d.kayit).slice(0, 2).sort()).toEqual(["D-0118", "D-0130"]);
   });
 });
+
+describe("papers as the lawyers' own and the Ministry's printouts write them (found with sample papers)", () => {
+  it("a petition addressed to the court in the dative (…MAHKEMESİNE) with 'DOSYA NO : 2026/233 E.'", () => {
+    const t = tani(`İSTANBUL 12. İCRA HUKUK MAHKEMESİNE
+DOSYA NO : 2026/233 E.
+CEVAP DİLEKÇESİ
+SUNAN : Av. Örnek Vekil
+Talebin reddine karar verilmesini saygıyla arz ve talep ederim. 02/11/2026`);
+    expect(t.mahkeme).toEqual({ deger: "İSTANBUL 12. İCRA HUKUK MAHKEMESİ", emin: true });
+    expect(t.esasNo).toEqual({ deger: "2026/233", emin: true });
+    expect(t.tur.deger).toBe("cevap");
+  });
+
+  it("a court with a two-word place before its number is certain (İSTANBUL ANADOLU 21. SULH HUKUK MAHKEMESİ)", () => {
+    const t = tani("T.C.\nİSTANBUL ANADOLU 21. SULH HUKUK MAHKEMESİ\nTENSİP ZAPTI\nESAS NO : 2026/312");
+    expect(t.mahkeme).toEqual({ deger: "İSTANBUL ANADOLU 21. SULH HUKUK MAHKEMESİ", emin: true });
+  });
+
+  it("the next hearing is not taken for the paper's own date (a tensip with no date of its own leaves it empty or doubtful)", () => {
+    const t = tani(`T.C.\nİSTANBUL ANADOLU 21. SULH HUKUK MAHKEMESİ\nTENSİP ZAPTI\nESAS NO : 2026/312\n3- Ön inceleme için duruşmanın 18/09/2026 günü saat 10:30'a bırakılmasına,`);
+    expect(t.durusmaTarihi.deger).toBe("2026-09-18");
+    expect(t.tarih.deger).not.toBe("2026-09-18");
+  });
+});
+

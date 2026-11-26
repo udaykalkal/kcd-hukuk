@@ -61,7 +61,7 @@ const satirlar = (metin: string): string[] => metin.split(/\r?\n/).map((s) => s.
 const BUYUK = (s: string): boolean => /\p{Lu}/u.test(s) && s === s.toLocaleUpperCase("tr-TR");
 
 /** A court heading in capitals: "İSTANBUL 3. ASLİYE TİCARET MAHKEMESİ", "İSTANBUL 12. İCRA DAİRESİ", a regional court's chamber. */
-const MAHKEME_SOZU = /(MAHKEMES[İI]|[İI]CRA (DA[İI]RES[İI]|M[ÜU]D[ÜU]RL[ÜU][ĞG][ÜU])|HUKUK DA[İI]RES[İI]|CEZA DA[İI]RES[İI])\s*$/u;
+const MAHKEME_SOZU = /(MAHKEMES[İI](?:'?N[EA])?|[İI]CRA (DA[İI]RES[İI]|M[ÜU]D[ÜU]RL[ÜU][ĞG][ÜU])|HUKUK DA[İI]RES[İI]|CEZA DA[İI]RES[İI])\s*$/u;
 
 function mahkemeBul(liste: readonly string[]): TaniAlani {
   // "Mahkemesi : İstanbul 3. Asliye Ticaret Mahkemesi" in a form, "Gönderen: …" on an e-tebligat notice
@@ -72,18 +72,20 @@ function mahkemeBul(liste: readonly string[]): TaniAlani {
   }
   for (const s of liste.slice(0, 25)) {
     if (!BUYUK(s) || !MAHKEME_SOZU.test(s)) continue;
-    const temiz = s.replace(/^T\.?\s*C\.?\s+/u, "").trim();
+    // a petition is addressed "…MAHKEMESİNE": the court is the name without the ending
+    const temiz = s.replace(/^T\.?\s*C\.?\s+/u, "").replace(/(MAHKEMES[İI])'?N[EA]$/u, "$1").trim();
     // a heading with the city and a number is certain; "ASLİYE HUKUK MAHKEMESİ" alone is a guess
-    return { deger: temiz, emin: /^\p{Lu}{3,}\s+\d+\.\s/u.test(temiz) || /BÖLGE ADLİYE/u.test(temiz) };
+    return { deger: temiz, emin: /^(?:\p{Lu}{3,}\s+){1,3}\d+\.\s/u.test(temiz) || /BÖLGE ADLİYE/u.test(temiz) };
   }
   return BOS;
 }
 
 /** `metin` is in Turkish lower case. */
 function numaraBul(metin: string, kok: "esas" | "karar"): TaniAlani {
-  const etiketli = new RegExp(String.raw`${kok}\s*(?:no|numarası|numarasi)?\s*[:.]?\s*(\d{4})\s*/\s*(\d{1,7})(?!\d)`, "iu").exec(metin);
+  const etiket = kok === "esas" ? "(?:esas|dosya)" : kok;
+  const etiketli = new RegExp(String.raw`${etiket}\s*(?:no|numarası|numarasi)?\s*[:.]?\s*(\d{4})\s*/\s*(\d{1,7})(?!\d)`, "iu").exec(metin);
   if (etiketli) return { deger: `${etiketli[1]}/${Number(etiketli[2])}`, emin: true };
-  const arkada = new RegExp(String.raw`(?<!\d)(\d{4})\s*/\s*(\d{1,7})\s+${kok}\b`, "iu").exec(metin);
+  const arkada = new RegExp(String.raw`(?<!\d)(\d{4})\s*/\s*(\d{1,7})\s+(?:${kok}\b|${kok[0]}\.)`, "iu").exec(metin);
   if (arkada) return { deger: `${arkada[1]}/${Number(arkada[2])}`, emin: true };
   const kisa = new RegExp(String.raw`(?<![\p{L}\d])${kok[0]}\.\s*(\d{4})\s*/\s*(\d{1,7})(?!\d)`, "iu").exec(metin);
   if (kisa) return { deger: `${kisa[1]}/${Number(kisa[2])}`, emin: false };
@@ -133,14 +135,14 @@ function durusmaBul(metin: string, tur: EvrakTuru): { tarih: TaniAlani; saat: st
 }
 
 /** The paper's date: a labelled one ("KARAR TARİHİ", "RAPOR TARİHİ", "TARİH :"), a zabıt's session day, else the last date (the signature). */
-function tarihBul(metin: string, tur: EvrakTuru): TaniAlani {
+function tarihBul(metin: string, tur: EvrakTuru, sonrakiDurusma = ""): TaniAlani {
   const etiketler = tur === "zabit" ? ["duruşma tarihi", "celse tarihi", "tarih"] : ["karar tarihi", "rapor tarihi", "düzenleme tarihi", "tebliğ tarihi", "tarih"];
   for (const e of etiketler) {
     const m = new RegExp(String.raw`(?<![\p{L}])${e}\s*:\s*${TARIH}`, "iu").exec(metin);
     const t = m ? iso(m[1] ?? "", m[2] ?? "", m[3] ?? "") : "";
     if (t) return { deger: t, emin: true };
   }
-  const hepsi = [...metin.matchAll(new RegExp(TARIH, "gu"))].map((m) => iso(m[1] ?? "", m[2] ?? "", m[3] ?? "")).filter(Boolean);
+  const hepsi = [...metin.matchAll(new RegExp(TARIH, "gu"))].map((m) => iso(m[1] ?? "", m[2] ?? "", m[3] ?? "")).filter((t) => t !== "" && t !== sonrakiDurusma);
   const son = hepsi.at(-1);
   return son ? { deger: son, emin: false } : BOS;
 }
@@ -172,7 +174,7 @@ export function tani(metin: string): Tani {
     esasNo: numaraBul(k, "esas"),
     kararNo: numaraBul(k, "karar"),
     tur,
-    tarih: tarihBul(k, tur.deger),
+    tarih: tarihBul(k, tur.deger, d.tarih.deger),
     durusmaTarihi: d.tarih,
     durusmaSaati: d.saat,
     ulasmaGunu: uetsUlasmaGunu(metin) ?? "",

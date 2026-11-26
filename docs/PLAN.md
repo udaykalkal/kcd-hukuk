@@ -166,6 +166,8 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 3. **U-rows still partly open:** U12, U18, U19, U34. These are built; they need a walk in the made-up build, then a
    tick or a fix.
 4. **UYAP level-1 follow-ups (5.5):**
+   - **26.11 sample-paper test (owner's request), branch `faz5/uyap-pdf`:** four real public PDFs (bilirkisilik.adalet.gov.tr, kept only in a scratch folder, not in the repository) + five made-up UDF papers (tensip, ara karar, gerekçeli karar, e-tebligat, cevap). FOUND AND FIXED (tests first, synthetic PDFs of the same structure): (1) text inside page forms (`/Type /XObject /Subtype /Form`) was skipped → 3 of 4 PDFs gave nothing; (2) Turkish single-byte code page decoded as Latin-1 (İ→Ý, Ş→Þ…); (3) text placed letter by letter (Tm/Td per letter) came out one letter per line: now laid out by position; (4) "…MAHKEMESİNE" heading and "DOSYA NO : x/y E." not recognised; (5) two-word place names marked doubtful; (6) the next hearing was taken as the paper's own date. After the fix all four PDFs give clean text with esas/karar found. NOT done: scanned PDFs / text drawn as outlines (needs OCR; the screen says "Okunamadı" and the fields are filled by hand), a real UYAP-made UDF (none is published; UDF structure tested with made-up files), PDF reading through the relay, the "UYAP GELEN" tab.
+
    - **26.11 check of the owner's question "is there a Google connector / people log in with their IDs":** no Google connector for UYAP exists
      and no public UYAP Avukat Portal API for third parties was found (lawyers sign in to UYAP with e-imza / mobil imza; third-party tools
      work through the lawyer's own portal session; 59 institutions have closed integrations). So level 1 stays as built: the lawyer

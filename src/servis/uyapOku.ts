@@ -79,24 +79,96 @@ function pdfDizgi(s: string): string {
   });
 }
 
-/** The shown text of one page stream: the strings of Tj, TJ, ' and ", a new line at every line move. */
-function akisMetni(icerik: string): string {
-  let cikti = "";
-  const dizgi = /\((?:\\.|[^\\)])*\)/gs;
-  for (const parca of icerik.matchAll(/BT([\s\S]*?)ET/g)) {
-    const blok = parca[1] ?? "";
-    for (const k of blok.matchAll(/(\[(?:[^\]\\]|\\.)*\]\s*TJ|\((?:\\.|[^\\)])*\)\s*(?:Tj|'|")|T\*|-?[\d.]+\s+-?[\d.]+\s+T[dD])/gs)) {
-      const komut = k[1] ?? "";
-      if (/^(T\*|-?[\d.]+\s+-?[\d.]+\s+T[dD])$/.test(komut)) {
-        cikti += "\n";
-        continue;
-      }
-      for (const d of komut.matchAll(dizgi)) cikti += pdfDizgi(d[0].slice(1, -1));
-    }
-    cikti += "\n";
+/** The bytes of a PDF string are the Turkish single-byte code page (İ = DD, Ş = DE, Ğ = D0, ı = FD, ş = FE, ğ = F0) or UTF-8. */
+function kodCoz(s: string): string {
+  if (!/[\u0080-\u00ff]/.test(s)) return s;
+  const bayt = Uint8Array.from(s, (c) => c.charCodeAt(0) & 0xff);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bayt);
+  } catch {
+    return new TextDecoder("windows-1254").decode(bayt);
   }
-  return cikti;
 }
+
+interface Parca {
+  x: number;
+  y: number;
+  boyut: number;
+  metin: string;
+}
+
+/** A rough width of a string in the page's units: narrow letters, wide letters, capitals, the rest. */
+function genislik(metin: string, boyut: number): number {
+  let w = 0;
+  for (const h of metin) w += /[iıljtf.,:;'()!|I ]/.test(h) ? 0.28 : /[MWmw]/.test(h) ? 0.85 : /\p{Lu}/u.test(h) ? 0.68 : 0.5;
+  return w * boyut;
+}
+
+/**
+ * A page stream that places its text with `Tm` (the Ministry's printouts put every word, often every letter, on its own):
+ * the pieces are put back into lines by their height and into words by the gaps between them. A line that already holds
+ * real space characters is not given extra ones.
+ */
+function konumluMetin(icerik: string): string {
+  const parcalar: Parca[] = [];
+  let x = 0;
+  let y = 0;
+  let satirX = 0;
+  let satirY = 0;
+  let boyut = 10;
+  const dizgi = /\((?:\\.|[^\\)])*\)/gs;
+  const op = /(\bBT\b|\[(?:[^\]\\]|\\.)*\]\s*TJ|\((?:\\.|[^\\)])*\)\s*(?:Tj|'|")|(?:-?[\d.]+\s+){5}-?[\d.]+\s+Tm|-?[\d.]+\s+-?[\d.]+\s+T[dD]|\/\S+\s+-?[\d.]+\s+Tf|T\*)/gs;
+  for (const k of icerik.matchAll(op)) {
+    const komut = k[1] ?? "";
+    if (komut === "BT") {
+      x = y = satirX = satirY = 0;
+    } else if (/Tm$/.test(komut)) {
+      const n = komut.split(/\s+/).map(Number);
+      x = satirX = n[4] ?? 0;
+      y = satirY = n[5] ?? 0;
+    } else if (/T[dD]$/.test(komut)) {
+      const n = komut.split(/\s+/).map(Number);
+      x = satirX += n[0] ?? 0;
+      y = satirY += n[1] ?? 0;
+    } else if (/Tf$/.test(komut)) {
+      boyut = Math.abs(Number(komut.split(/\s+/)[1])) || boyut;
+    } else if (komut === "T*") {
+      y = satirY -= boyut * 1.2;
+      x = satirX;
+    } else {
+      let metin = "";
+      for (const d of komut.matchAll(dizgi)) metin += pdfDizgi(d[0].slice(1, -1));
+      metin = kodCoz(metin);
+      if (metin === "") continue;
+      parcalar.push({ x, y, boyut, metin });
+      x += genislik(metin, boyut);
+    }
+  }
+  const sirali = [...parcalar].sort((a, b) => b.y - a.y || a.x - b.x);
+  const satirlar: Parca[][] = [];
+  for (const p of sirali) {
+    const son = satirlar[satirlar.length - 1];
+    if (son && Math.abs((son[0]?.y ?? 0) - p.y) <= p.boyut * 0.6) son.push(p);
+    else satirlar.push([p]);
+  }
+  return satirlar
+    .map((s) => {
+      const dizili = [...s].sort((a, b) => a.x - b.x);
+      const bosluklu = dizili.some((p) => /^\s+$/.test(p.metin));
+      let cikti = "";
+      let oncekiSon = 0;
+      dizili.forEach((p, i) => {
+        if (i > 0 && !bosluklu && p.x - oncekiSon > p.boyut * 0.2 && !/\s$/.test(cikti)) cikti += " ";
+        cikti += p.metin;
+        oncekiSon = p.x + genislik(p.metin, p.boyut);
+      });
+      return cikti;
+    })
+    .join("\n");
+}
+
+/** The shown text of one page stream, put back into lines and words by where each piece sits. */
+const akisMetni = (icerik: string): string => konumluMetin(icerik) + "\n";
 
 /** The text a PDF carries, read from its page streams. A scan or a PDF whose fonts hide the letters gives little or nothing. */
 export async function pdfMetni(b: Uint8Array): Promise<string> {
@@ -107,7 +179,7 @@ export async function pdfMetni(b: Uint8Array): Promise<string> {
     const bitis = ham.indexOf("endstream", bas);
     if (bitis < 0) continue;
     const sozluk = m[1] ?? "";
-    if (/\/Subtype\s*\/Image|\/Type\s*\/XObject|\/Length1/.test(sozluk)) continue;
+    if (/\/Subtype\s*\/Image|\/Length1/.test(sozluk)) continue;
     // the stated length when it is a plain number; else up to "endstream" without the line end before it
     const uz = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(sozluk);
     let son = uz && bas + Number(uz[1]) <= bitis ? bas + Number(uz[1]) : bitis;

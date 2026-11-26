@@ -30,6 +30,47 @@ describe("reading a UYAP paper on this device", () => {
     expect(metin).toContain("18.11.2026");
   });
 
+  const pdfYap = (akis: string, sozluk = "/Type /XObject /Subtype /Form /BBox [0 0 595 842]"): Uint8Array => {
+    const z = deflateSync(Buffer.from(akis, "latin1"));
+    return new Uint8Array(Buffer.concat([Buffer.from(`%PDF-1.4\n1 0 obj\n<< ${sozluk} /Length ${z.length} /Filter /FlateDecode >>\nstream\n`, "latin1"), z, Buffer.from("\nendstream\nendobj\n%%EOF", "latin1")]));
+  };
+
+  it("a PDF whose text sits in a page form (what the Ministry's own printouts do) is read, not skipped", async () => {
+    const metin = await pdfMetni(pdfYap("BT /F1 12 Tf 1 0 0 1 71 700 Tm (ESAS NO : 2025/123) Tj ET"));
+    expect(metin).toContain("ESAS NO : 2025/123");
+  });
+
+  it("Turkish letters in the Turkish single-byte code page come out right (İ Ş Ğ ı ş ğ, not Ý Þ Ð ý þ ð)", async () => {
+    // B İ L İ R K İ Ş İ L İ K = B\335L\335RK\335\336\335L\335K ; Ğ = \320 ; ı = \375 ; ş = \376 ; ğ = \360
+    const metin = await pdfMetni(pdfYap("BT 1 0 0 1 71 700 Tm (B\\335L\\335RK\\335\\336\\335L\\335K \\320 \\375 \\376 \\360) Tj ET"));
+    expect(metin).toBe("BİLİRKİŞİLİK Ğ ı ş ğ");
+  });
+
+  it("text placed letter by letter (one Tm per letter, real Times widths) is joined into words and lines by position", async () => {
+    const W: Record<string, number> = { T: 0.611, ".": 0.25, C: 0.667, A: 0.722, N: 0.722, K: 0.722, R: 0.667, E: 0.611, S: 0.556, O: 0.722, ":": 0.278, " ": 0.25 };
+    const gen = (h: string): number => (W[h] ?? 0.5) * 12;
+    // one piece per letter at its true advance; returns the pieces and where the line ends
+    const harfler = (metin: string, x0: number, y: number): { akis: string; son: number } => {
+      let x = x0;
+      const par: string[] = [];
+      for (const h of metin) {
+        par.push(`BT /F1 12 Tf 1 0 0 1 ${x.toFixed(2)} ${y} Tm (${h}) Tj ET`);
+        x += gen(h);
+      }
+      return { akis: par.join("\n"), son: x };
+    };
+    const ankara = harfler("ANKARA", 71, 786);
+    const akis = [
+      harfler("T.C.", 71, 800).akis,
+      ankara.akis,
+      // the next word starts one space width after the last letter, with no space character between them
+      `BT /F1 12 Tf 1 0 0 1 ${(ankara.son + 3).toFixed(2)} 786 Tm (B\\335L\\335RK\\335\\336\\335L\\335K) Tj ET`,
+      harfler("ESAS NO: 2025/18", 71, 772).akis,
+    ].join("\n");
+    const satirlar = (await pdfMetni(pdfYap(akis))).split("\n").filter(Boolean);
+    expect(satirlar).toEqual(["T.C.", "ANKARA BİLİRKİŞİLİK", "ESAS NO: 2025/18"]);
+  });
+
   it("a scan (an image only) gives no text", async () => {
     const pdf = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /XObject /Subtype /Image /Length 4 >>\nstream\nÿØÿà\nendstream\nendobj\n", "latin1");
     expect((await evrakOku("tarama.pdf", new Uint8Array(pdf))).metin).toBe("");
