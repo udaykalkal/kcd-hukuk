@@ -463,8 +463,15 @@ export function KagitEditor({
   const kartSira = kartId === null ? -1 : paragraflar.findIndex((p) => p.id === kartId);
   const kartParagraf = kartSira >= 0 ? paragraflar[kartSira] : undefined;
 
+  const kartGorunur = kartId !== null && !!kartParagraf && (soru !== null || !!akis || !!hata || !!hedef);
+  const dockVar = kartGorunur || !!ek;
+  const [dockAcik, setDockAcik] = useState(false);
+  useEffect(() => {
+    if (kartGorunur) setDockAcik(true);
+  }, [kartGorunur, kartId]);
+
   return (
-    <div className="bw-kab" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); son.current.onOdak(null); } }}>
+    <div className="bw-kab" data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
         <div className="bw-arac" role="toolbar" aria-label="Biçim araçları">
           <select
@@ -503,6 +510,7 @@ export function KagitEditor({
           </span>
         </div>
       ) : null}
+      <div className="bw-kaydir">
       <div className="bw-sarma">
         <article
           ref={kokRef}
@@ -552,6 +560,23 @@ export function KagitEditor({
         ) : null}
       </div>
       {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} notlar={sablon.notlar} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
+      </div>
+      {dockVar ? (
+        <div
+          className="bw-dock"
+          data-acik={dockAcik ? "acik" : "kapali"}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && dockAcik) { e.stopPropagation(); setDockAcik(false); }
+          }}
+        >
+          <div className="bw-dock-bas">
+            <span className="bw-dock-tut" aria-hidden="true" />
+            <button type="button" className="btn ghost sm bw-dock-dugme" aria-expanded={dockAcik} aria-label={dockAcik ? "Agent bölümünü kapat" : "Agent bölümünü aç"} onMouseDown={(e) => e.preventDefault()} onClick={() => setDockAcik((a) => !a)}>
+              <Ikon ad="spark" sm /><span>Agent</span>
+            </button>
+            {dockAcik ? <button type="button" className="btn ghost icon sm bw-dock-x" aria-label="Kapat" onClick={() => setDockAcik(false)}>×</button> : null}
+          </div>
+          <div className="bw-dock-ic">
       {kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
         <AgentKarti
           key={`${taslakId}-${kartId}`}
@@ -567,6 +592,9 @@ export function KagitEditor({
         />
       ) : null}
       {ek}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

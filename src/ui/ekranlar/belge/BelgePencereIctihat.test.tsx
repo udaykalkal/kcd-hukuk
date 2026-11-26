@@ -29,7 +29,8 @@ async function karariAc() {
 }
 
 async function pencereAcVeKarar() {
-  fireEvent.click(screen.getByRole("button", { name: "İçtihat" }));
+  fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "İçtihat" }));
   const pencere = await screen.findByRole("dialog", { name: "İçtihat" });
   fireEvent.change(within(pencere).getByLabelText("Ne arıyorsunuz"), { target: { value: "kira bedelinin" } });
   fireEvent.click(within(pencere).getByRole("button", { name: "Ara" }));

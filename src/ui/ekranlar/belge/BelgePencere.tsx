@@ -667,7 +667,7 @@ export function BelgePencere({
             </h2>
           )}
           <div className="dw-meta">
-            {taslak.dosyaNo ? (dosyadayiz ? <span className="chip">{taslak.dosyaNo}</span> : <a className="chip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
+            {taslak.dosyaNo ? (dosyadayiz ? <span className="chip bw-dosyachip">{taslak.dosyaNo}</span> : <a className="chip bw-dosyachip" href={dosyaAdresi}>{taslak.dosyaNo}</a>) : null}
             {durumChip}
           </div>
         </div>
@@ -676,25 +676,15 @@ export function BelgePencere({
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {baglandi ? null : <NedenSatiri neden="Önce ofis dosyasına bağlanın." />}
-          {mode === "page" ? (
-            <>
-              {agentAyar ? <YanDugme kontrol={yan} /> : null}
-              {ictihatPlug ? <button type="button" className="btn" onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
-              <AcilirMenu etiket="İndir" sinif="btn bw-caret" baslik="Bilgisayara indir">{(kapat) => bicimMenu("", kapat)}</AcilirMenu>
-              <button type="button" className="btn" onClick={() => yazdir(guncel())}>Yazdır</button>
-            </>
-          ) : null}
-          <AcilirMenu etiket="⋯" sinif="btn icon" baslik="Diğer işlemler">
+          {mode === "page" && agentAyar ? <span className="bw-yandugme"><YanDugme kontrol={yan} /></span> : null}
+          <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler">
             {(kapat) => (
               <>
-                {mode === "dock" ? (
-                  <>
-                    {bicimMenu("İndir · ", kapat)}
-                    <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</MenuOgesi>
-                    <MenuAyirac />
-                  </>
-                ) : null}
+                {bicimMenu("İndir · ", kapat)}
+                <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</MenuOgesi>
+                <MenuAyirac />
                 {ictihatPlug ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
+                {mode === "page" && agentAyar ? <MenuOgesi ikon="sidebarR" onClick={() => { kapat(); yan.degistir(); }}>{yan.acik ? "Belge panelini gizle" : "Belge panelini göster"}</MenuOgesi> : null}
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? (
                   <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi>
@@ -734,7 +724,7 @@ export function BelgePencere({
         </div>
       ) : null}
       <div className="dw-body">
-        <div className="dw-paper-wrap">
+        <div className="dw-paper-wrap bw-kagit-yer">
           <KagitEditor
             taslakId={taslak.id}
             paragraflar={taslak.paragraflar}

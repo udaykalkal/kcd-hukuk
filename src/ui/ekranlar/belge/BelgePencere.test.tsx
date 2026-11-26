@@ -70,7 +70,8 @@ describe("belge penceresi başlık ve durum", () => {
     expect(screen.queryByRole("tab", { name: "Kaynaklar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Şablon ekle" })).toBeNull();
     expect(screen.getByRole("button", { name: "Drive’a kaydet" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("button", { name: "Yazdır" }).hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    expect(screen.getByRole("menuitem", { name: "Yazdır" }).hasAttribute("disabled")).toBe(false);
     expect(govde().includes("Kaydedildi.")).toBe(false);
   });
 
@@ -537,9 +538,9 @@ describe("yan panel", () => {
 describe("işlemler", () => {
   it("İndir lists the three formats; a format that fails shows its refusal", () => {
     ac();
-    fireEvent.click(screen.getByRole("button", { name: "İndir" }));
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Word (.docx)", "UYAP (.udf)", "PDF"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent).slice(0, 3)).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "İndir · PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.getByRole("status").textContent).toMatch(/dışa aktarılamıyor/);
   });
@@ -576,7 +577,8 @@ describe("işlemler", () => {
       basilan = document.querySelector(".bw-yazdir-kok")?.textContent ?? "";
     });
     Object.defineProperty(window, "print", { value: yaz, configurable: true });
-    fireEvent.click(screen.getByRole("button", { name: "Yazdır" }));
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Yazdır" }));
     expect(yaz).toHaveBeenCalledTimes(1);
     expect(basilan).toBe("Birinci paragrafİkinci paragrafÜçüncü paragraf");
     expect(document.querySelector(".bw-yazdir-kok")).toBeNull();

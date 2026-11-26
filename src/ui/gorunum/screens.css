@@ -189,8 +189,6 @@
   .strip { gap: 2px; }
   .sh-form, .sh-form.four { grid-template-columns: minmax(0, 1fr); }
   .dw-h { padding: 8px var(--s-3); }
-  .bw-h { flex-wrap: wrap; }
-  .bw-acts { width: 100%; }
   .kv { grid-template-columns: minmax(96px, 36%) minmax(0, 1fr); }
 }
 
@@ -582,12 +580,6 @@
 .bw-h { flex-wrap: nowrap; }
 .bw-h .dw-name { min-width: 0; }
 .bw-acts { flex-wrap: nowrap; align-items: center; flex: none; }
-/* phone: the name keeps its own line and the actions wrap under it (the rule above would otherwise push them off the screen) */
-@media (max-width: 599px) {
-  .bw-h { flex-wrap: wrap; }
-  .bw-h .dw-name { flex: 1 1 100%; min-width: 0; }
-  .bw-acts { flex: 1 1 100%; width: 100%; flex-wrap: wrap; }
-}
 .bw-ad { margin: 0; min-width: 0; }
 .bw-ad-d { display: block; max-width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; border-radius: var(--r-sm); }
 .bw-ad-d:hover { background: var(--hover); }
@@ -857,3 +849,59 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .bw-sen-not { margin: 0; }
 .bw-sen-l { display: flex; flex-direction: column; gap: var(--s-2); }
 @media (max-width: 600px) { .bw-sen-sec button { padding: 0 10px; } }
+
+/* ===================== editor layout: the paper is the hero (bw-) ===================== */
+/* Header: one row. Name (ellipsis) + one status chip + Drive'a kaydet + ⋯. Never wraps. */
+.bw .bw-h { flex-wrap: nowrap; gap: var(--s-2); min-height: 3.25rem; padding-top: .5rem; padding-bottom: .5rem; }
+.bw .bw-h .dw-name { flex: 1 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: var(--s-3); }
+.bw .bw-h .dw-name h2 { flex: 0 1 auto; min-width: 0; margin: 0; }
+.bw .bw-h .dw-meta { flex: 0 100 auto; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.bw .bw-h .dw-meta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bw .bw-acts { flex: none; flex-wrap: nowrap; gap: var(--s-2); }
+.bw .bw-acts .btn { white-space: nowrap; }
+.bw .bw-acts .neden-satiri { display: none; }
+@media (max-width: 599px) {
+  .bw .bw-h { min-height: 0; padding-left: var(--s-3); padding-right: var(--s-3); }
+  .bw .bw-h .dw-name { flex-direction: column; align-items: stretch; gap: 2px; }
+  .bw .bw-h .dw-meta { flex: none; }
+  .bw .bw-dosyachip { display: none; }
+}
+
+/* The editor region: toolbar, scrolling paper, dock. Only the paper area scrolls; the toolbar and dock never cover text. */
+.bw .dw-paper-wrap.bw-kagit-yer { overflow: hidden; padding: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1 1 0; }
+.bw .bw-kab { --bw-dock-h: 0px; flex: 1 1 auto; min-height: 0; position: relative; }
+.bw .bw-kaydir { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) calc(var(--s-6) + var(--bw-dock-h, 0px)) max(var(--s-4), env(safe-area-inset-left)); }
+.bw .bw-sarma { flex: none; width: 100%; max-width: 54rem; margin: 0 auto; box-sizing: border-box; }
+.bw .paper.bw-kagit { max-width: none; width: 100%; box-sizing: border-box; font-size: max(1rem, var(--fs-paper)); line-height: 1.55; padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.25rem, 5vw, 4.5rem); min-height: 60vh; }
+.bw .bw-sablon { max-width: 54rem; }
+
+/* Format toolbar: one row, scrolls sideways, never wraps. */
+.bw .bw-arac { position: static; flex: none; flex-wrap: nowrap; width: auto; max-width: none; margin: 0; padding: 4px var(--s-3); gap: 6px; overflow-x: auto; overflow-y: hidden; min-height: 2.5rem; max-height: 2.75rem; box-sizing: border-box; border-radius: 0; border-width: 0 0 var(--hair) 0; box-shadow: none; scrollbar-width: none; justify-content: flex-start; }
+.bw .bw-arac::-webkit-scrollbar { display: none; }
+.bw .bw-arac > * { flex: none; }
+
+/* Agent dock: its own scroll, at most 45 % of the editor; closed = one slim pill row. */
+.bw .bw-dock { flex: none; display: flex; flex-direction: column; max-height: 45%; min-height: 0; background: var(--surface); border-top: var(--hair) solid var(--line-strong); font-family: var(--font-ui); box-shadow: var(--shadow-overlay); }
+.bw .bw-dock-bas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px var(--s-3); position: relative; }
+.bw .bw-dock-tut { display: none; position: absolute; left: 50%; top: 4px; width: 2.25rem; height: 4px; margin-left: -1.125rem; border-radius: 2px; background: var(--line-strong); }
+.bw .bw-dock-dugme { gap: 6px; }
+.bw .bw-dock-ic { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--s-4) var(--s-4); }
+.bw .bw-dock[data-acik="kapali"] .bw-dock-ic { display: none; }
+.bw .bw-dock .bw-agent { max-width: none; margin: 0 0 var(--s-3); }
+.bw .bw-dock .bw-sen { max-width: none; }
+
+/* Paragraph pill: in the paper's right margin on wide editors, in a reserved right strip on mid widths, hidden on a phone. */
+.bw .bw-yan { position: absolute; top: 0; right: 6px; left: auto; bottom: auto; transform: none; flex-direction: column; align-items: stretch; z-index: 2; }
+.bw .bw-yan-ad { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@container (min-width: 600px) and (max-width: 1099px) { .bw .paper.bw-kagit { padding-right: 3.5rem; } }
+@container (min-width: 1100px) { .bw .bw-yan { right: auto; left: calc(100% + 8px); } }
+@media (max-width: 599px) {
+  .bw .bw-yan { display: none; }
+  .bw .bw-kaydir { padding: var(--s-2) max(8px, env(safe-area-inset-right)) var(--s-4) max(8px, env(safe-area-inset-left)); }
+  .bw .paper.bw-kagit { padding: 1rem .9rem; box-shadow: none; min-height: 0; border-radius: var(--r-sm); line-height: 1.55; }
+  .bw .bw-arac { order: 3; border-width: var(--hair) 0 0 0; }
+  .bw .bw-dock { order: 2; border-radius: var(--r-menu) var(--r-menu) 0 0; }
+  .bw .bw-dock-tut { display: block; }
+  .bw .bw-dock-bas { padding-top: 14px; }
+}
+@media (max-width: 599px) { .bw .bw-yandugme { display: none; } }
