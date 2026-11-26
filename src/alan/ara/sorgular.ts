@@ -1,6 +1,7 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import type { BelgeSatiri } from "../belge/liste";
-import { basHarf } from "../dosya/sorguListe";
+import { basHarf, mahkemeKisa } from "../dosya/sorguListe";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../yazim";
 import { arabuluculukSatirlari, davaSatirlari, durusmaSatirlari, icraSatirlari, muvekkilSatirlari, sorusturmaSatirlari, type DosyaTur, type OfisIzgara } from "../dosya/sorgular";
 import { katla } from "../ortak";
 
@@ -76,13 +77,14 @@ const ayrik = (p: (string | undefined)[], ayirac = " · "): string => p.map((x) 
 
 function dosyaSonucu(tur: DosyaTur, s: Record<string, string>): AraSonuc {
   const no = (s.kayit ?? "").trim();
-  const taraflar = ayrik([s.muvekkil, s.karsi], " – ");
+  // shown as the lists show them (U3): the sheet keeps what was typed
+  const taraflar = ayrik([gorunenTaraf(s.muvekkil ?? ""), gorunenTaraf(s.karsi ?? "")], " – ");
   return {
     id: `dosya:${no}`,
     tur: "dosya",
     chip: TUR_ADI[tur],
     baslik: ayrik([taraflar, s.konu]) || no,
-    alt: ayrik([s.merci, s.esas]),
+    alt: ayrik([mahkemeKisa(s.merci ?? ""), gorunenEsas(s.esas ?? "")]),
     sag: no,
     adres: `#dosyalar?k=${encodeURIComponent(no)}`,
   };
@@ -90,7 +92,7 @@ function dosyaSonucu(tur: DosyaTur, s: Record<string, string>): AraSonuc {
 
 function muvekkilSonucu(s: Record<string, string>): AraSonuc {
   const no = (s.kayit ?? "").trim();
-  return { id: `muvekkil:${no}`, tur: "muvekkil", chip: "Müvekkil", bas: basHarf(s.ad), baslik: (s.ad ?? "").trim() || no, alt: ayrik([s.tur, s.telefon]), sag: no, adres: `#dosyalar?m=${encodeURIComponent(no)}` };
+  return { id: `muvekkil:${no}`, tur: "muvekkil", chip: "Müvekkil", bas: basHarf(s.ad), baslik: gorunenTaraf((s.ad ?? "").trim()) || no, alt: ayrik([s.tur, s.telefon]), sag: no, adres: `#dosyalar?m=${encodeURIComponent(no)}` };
 }
 
 const gunMetni = (iso: string): string => iso.split("-").reverse().join(".");
@@ -101,8 +103,8 @@ function durusmaSonucu(s: Record<string, string>, iso: string, dosyaNo: string):
     id: `durusma:${no}`,
     tur: "durusma",
     chip: "Duruşma",
-    baslik: ayrik([s.mahkeme, ayrik([s.davaci, s.davali], " / ")]) || no,
-    alt: ayrik([s.esas, s.saat]),
+    baslik: ayrik([gorunenMahkeme((s.mahkeme ?? "").trim()), ayrik([gorunenTaraf(s.davaci ?? ""), gorunenTaraf(s.davali ?? "")], " / ")]) || no,
+    alt: ayrik([gorunenEsas(s.esas ?? ""), s.saat]),
     sag: gunMetni(iso),
     adres: dosyaNo ? `#dosyalar?k=${encodeURIComponent(dosyaNo)}` : "#takvim",
   };

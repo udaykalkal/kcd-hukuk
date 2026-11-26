@@ -80,6 +80,14 @@ describe("search", () => {
     expect(s?.adres).toBe("#dosyalar?k=D-0276");
     expect(grup("i-0050", "Dosyalar")[0]?.chip).toBe("İcra");
   });
+  it("shows names, courts and esas the way the lists do (U3), not the sheet's capitals", () => {
+    const s = grup("d-0276", "Dosyalar")[0];
+    expect(s?.alt).toBe("İstanbul 23. İş · 2025/385 E.");
+    const d = grup("zeynep", "Duruşmalar")[0];
+    expect(d?.baslik).toBe("İstanbul 23. İş Mahkemesi · Ahmet Kocabaş / Zeynep Yıldız");
+    expect(d?.alt).toBe("2025/385 E. · 10:00");
+  });
+
   it("lists hearings only from 7 days back to 30 days ahead", () => {
     const d = idler("istanbul");
     expect(d).toContain("durusma:E-0001");
