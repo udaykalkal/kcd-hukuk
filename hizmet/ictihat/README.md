@@ -19,7 +19,7 @@ venv/bin/pip install -r requirements.txt   # pyarrow + tantivy
 venv/bin/python ictihat.py sunucu
 ```
 
-Ekrana bir **erişim anahtarı** yazılır (`ictihat_veri/ayar.json` içinde de durur). Program (uygulama) bu adresle ve anahtarla
+Bir **erişim anahtarı** üretilir ve yalnız `ictihat_veri/ayar.json` içinde durur (günlüğe ve ekrana yazılmaz; görmek için `ictihat.py anahtar`). Program (uygulama) bu adresle ve anahtarla
 bağlanır: `http://127.0.0.1:8765`.
 
 Başka cihazların (telefon, ikinci bilgisayar) kullanması için: `sunucu --herkese` ile açın, ağdaki adresinizi ve anahtarı onlara

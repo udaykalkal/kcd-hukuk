@@ -144,7 +144,8 @@ test("Google ile giriş: EKİP'te aktif olan girer, olmayan giremez; yalnız kim
     const konum = new URL(ilk.headers.get("location"));
     assert.equal(konum.searchParams.get("scope"), "openid email");
     sonraki = jeton;
-    return fetch(`${a.taban}/aktarici/geri?code=k&state=${konum.searchParams.get("state")}`, { redirect: "manual" });
+    // the flow cookie ties the callback to the browser that started it (audit R-06)
+    return fetch(`${a.taban}/aktarici/geri?code=k&state=${encodeURIComponent(konum.searchParams.get("state"))}`, { redirect: "manual", headers: { cookie: ilk.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") } });
   };
   const giren = await dene(kimlik("Ayse@example.test"));
   assert.equal(giren.status, 302);
@@ -189,7 +190,8 @@ test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async
   const { sunucu, yonlendirme } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, adres: "https://kcd.example.test/", getir: async () => new Response("{}") });
   assert.equal(yonlendirme, "https://kcd.example.test/aktarici/geri");
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
-  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/oturum/cikis`, { redirect: "manual" });
+  // sign-out is a POST from the page itself (audit R-07)
+  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/oturum/cikis`, { method: "POST", redirect: "manual", headers: { origin: "https://kcd.example.test" } });
   assert.match(y.headers.get("set-cookie"), /; Secure$/);
   await new Promise((r) => sunucu.close(r));
 });
@@ -258,7 +260,8 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
     }
     return new Response("{}");
   };
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
+  // a stand-in name service: every name resolves to a public address (the real check is in guvenlik.test.mjs, audit R-12)
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, cozucu: async () => [{ address: "93.184.216.34", family: 4 }], model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
   const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: "http://localhost:0", "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
@@ -284,7 +287,8 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" });
   assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba", efor: "low" });
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "claude-haiku-5-5", efor: "max" });
-  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "max" });
+  // audit R-05: a member's effort is capped at xhigh (a yönetici may use max)
+  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "xhigh" });
   assert.deepEqual((await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json()).modeller, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"]);
 
   // the office key is NVIDIA's: recognised, its models come from NVIDIA, and questions go to NVIDIA's address
@@ -301,7 +305,9 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "a-model" });
   assert.equal(disari.at(-1).govde.reasoning_effort, "high");
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba" });
-  assert.equal(cagrilar.at(-1).efor, "max");
+  // audit R-05: the highest a member may use is xhigh; a yönetici's stays max (guvenlik.test.mjs)
+  assert.equal(cagrilar.at(-1).efor, "xhigh");
+
   // a model that refuses the effort field is asked again without it
   assert.equal((await ist("/aktarici/model", "POST", "baska@example.test", { istem: "Soru", model: "efor-sevmez", efor: "low" })).status, 200);
   assert.equal(disari.at(-1).govde.reasoning_effort, undefined);
@@ -920,7 +926,7 @@ test("takvim: yalnız büronun bağladığı takvimler; yazma yalnız YAZMA=VAR 
   assert.equal((await ist(`${K}/olay1`, "PATCH", { summary: "Yeni saat" })).status, 200);
   // removing: the entry is cancelled (it stays in the calendar's bin); no DELETE ever leaves the relay
   assert.equal((await ist(`${K}/olay1`, "DELETE")).status, 200);
-  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).govde], ["PATCH", "/calendar/v3/calendars/kcd%40example.test/events/olay1", { status: "cancelled" }]);
+  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).govde], ["PATCH", "/calendar/v3/calendars/kcd%40example.test/events/olay1?sendUpdates=none", { status: "cancelled" }]);
   assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
   // a read-only calendar can be read, never written
   assert.equal((await ist(A)).status, 200);
@@ -1059,8 +1065,9 @@ test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapal�
   };
   const say = (son) => giden.filter((x) => x.adres.endsWith(son)).length;
   try {
-    const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k" }, { yenileme: "r" }, getir);
+    const a = await kur({ istemciId: "i", istemciSirri: "s", ictihatAdres: "http://ictihat.ic:8765/", ictihatAnahtari: "k", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
     const h = { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
+    const hSahip = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
     const yol = (u) => `${a.taban}/aktarici/ictihat/${u}`;
     for (const u of ["uyan", "makine/ac", "makine/kapat"]) assert.equal((await fetch(yol(u), { method: "POST", headers: { origin: "http://localhost:0" } })).status, 401);
     assert.equal((await fetch(yol("makine"), { headers: { origin: "http://localhost:0" } })).status, 401);
@@ -1080,8 +1087,10 @@ test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapal�
     assert.equal(say("/start"), 1);
     assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "hazir" });
     assert.ok(giden.some((x) => x.adres === "http://ictihat.ic:8765/canli"));
-    // a press on Kapat stops it, once
-    assert.deepEqual(await (await fetch(yol("makine/kapat"), { method: "POST", headers: h })).json(), { durum: "kapaniyor" });
+    // a press on Kapat stops it, once (audit R-05: only the yönetici may)
+    assert.equal((await fetch(yol("makine/kapat"), { method: "POST", headers: h })).status, 403);
+    assert.equal(say("/stop"), 0);
+    assert.deepEqual(await (await fetch(yol("makine/kapat"), { method: "POST", headers: hSahip })).json(), { durum: "kapaniyor" });
     assert.equal(say("/stop"), 1);
     assert.deepEqual(await (await fetch(yol("makine"), { headers: h })).json(), { durum: "kapaniyor" });
     assert.ok(giden.every((x) => !/\/(delete|reset|suspend)$/.test(x.adres) && x.yontem !== "DELETE"));

@@ -7,12 +7,16 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { gzipSync, inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
+
+export { silmeIstegiMi };
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -39,6 +43,9 @@ const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link 
 export const kurulumEkle = (html) => (html.includes("</head>") ? html.replace("</head>", `${KURULUM_BASLIGI}</head>`) : html.replace("<body", `${KURULUM_BASLIGI}<body`));
 const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
 const KOK = "/aktarici";
+
+/** The office approval also asks for the account's identity, so the relay can check WHICH Google account was approved (audit R-11). */
+export const OFIS_KAPSAMLARI_EK = ["openid", "email"];
 
 export const KAPSAMLAR = [
   "https://www.googleapis.com/auth/spreadsheets",
@@ -155,18 +162,6 @@ export async function numaraAl({ getir, token, dosya, onek, adet, en }) {
 // ---------- documents: the office's own Drive folders only ----------
 
 /** KLASÖRLER rows of the connection file (first row = headings) → the folders the office has bound, with their role. */
-/**
- * True for any request that would delete or trash something: the DELETE method, a body that sets `trashed`, or the
- * trash endpoints. The relay refuses every one of these before it is sent (the owner's safety rule).
- */
-export function silmeIstegiMi(adres, init = {}) {
-  const yontem = String(init.method ?? "GET").toUpperCase();
-  if (yontem === "DELETE") return true;
-  if (/\/trash(\b|$)|emptyTrash/i.test(String(adres))) return true;
-  const govde = typeof init.body === "string" ? init.body : Buffer.isBuffer(init.body) ? init.body.toString("utf8", 0, Math.min(init.body.length, 4000)) : "";
-  return /"trashed"\s*:\s*true/i.test(govde);
-}
-
 /** TAKVİMLER rows of the connection file (first row = headings) → the calendars the office bound: id, büro, role, write or not. */
 export function takvimSatirlari(satirlar) {
   const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
@@ -192,34 +187,52 @@ export function klasorKokleri(satirlar) {
     rol: rol >= 0 ? String(r[rol] ?? "").trim() : "",
     buro: buro >= 0 ? String(r[buro] ?? "").trim() : "",
     ad: ad >= 0 ? String(r[ad] ?? "").trim() : "",
-    yazma: !(yazma >= 0 && String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR").startsWith("Y")),
+    // closed by default (audit R-01): a folder is written only when the office says so in plain words; blank or odd = read only
+    yazma: yazma >= 0 && ["VAR", "EVET"].includes(String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR")),
   }));
 }
 
-/** One named entry of a zip archive (a UYAP .udf is one), or null. Stored and deflated entries only. */
+/** Limits on an archive that is read (audit R-02: a few KB can inflate to gigabytes and freeze the one instance). */
+export const ZIP_AZAMI_CIKTI = 20_000_000;
+export const ZIP_AZAMI_TOPLAM = 50_000_000;
+export const ZIP_AZAMI_GIRIS = 1000;
+
+/**
+ * One named entry of a zip archive (a UYAP .udf is one), or null. Stored and deflated entries only. An archive is refused
+ * whole (null) when it has too many entries, declares more than the caps allow, has a name that climbs out of its folder
+ * or hides a path (`..`, a leading `/`, a backslash, a NUL), or when the entry inflates past the cap whatever it declared.
+ */
 export function zipOku(tampon, ad) {
   const b = Buffer.from(tampon);
   let son = -1;
   for (let i = b.length - 22; i >= 0 && i >= b.length - 66000; i--) if (b.readUInt32LE(i) === 0x06054b50) { son = i; break; }
   if (son < 0) return null;
   const adet = b.readUInt16LE(son + 10);
+  if (adet > ZIP_AZAMI_GIRIS) return null;
   let k = b.readUInt32LE(son + 16);
+  let toplam = 0;
+  let hedef = null;
   for (let n = 0; n < adet && k + 46 <= b.length; n++) {
     if (b.readUInt32LE(k) !== 0x02014b50) return null;
-    const yontem = b.readUInt16LE(k + 10), boyut = b.readUInt32LE(k + 20), adUz = b.readUInt16LE(k + 28), ekUz = b.readUInt16LE(k + 30), yorumUz = b.readUInt16LE(k + 32), yerel = b.readUInt32LE(k + 42);
+    const yontem = b.readUInt16LE(k + 10), boyut = b.readUInt32LE(k + 20), acik = b.readUInt32LE(k + 24), adUz = b.readUInt16LE(k + 28), ekUz = b.readUInt16LE(k + 30), yorumUz = b.readUInt16LE(k + 32), yerel = b.readUInt32LE(k + 42);
+    if (k + 46 + adUz > b.length) return null;
     const adi = b.toString("utf8", k + 46, k + 46 + adUz);
-    if (adi === ad) {
-      const bas = yerel + 30 + b.readUInt16LE(yerel + 26) + b.readUInt16LE(yerel + 28);
-      const veri = b.subarray(bas, bas + boyut);
-      try {
-        return yontem === 0 ? Buffer.from(veri) : yontem === 8 ? inflateRawSync(veri) : null;
-      } catch {
-        return null;
-      }
-    }
+    if (/(^|[\\/])\.\.([\\/]|$)|^[\\/]|\\|\u0000/.test(adi)) return null;
+    toplam += acik;
+    if (toplam > ZIP_AZAMI_TOPLAM) return null;
+    if (adi === ad && hedef === null) hedef = { yontem, boyut, acik, yerel };
     k += 46 + adUz + ekUz + yorumUz;
   }
-  return null;
+  if (hedef === null || hedef.acik > ZIP_AZAMI_CIKTI || hedef.yerel + 30 > b.length) return null;
+  const bas = hedef.yerel + 30 + b.readUInt16LE(hedef.yerel + 26) + b.readUInt16LE(hedef.yerel + 28);
+  if (bas > b.length || bas + hedef.boyut > b.length) return null;
+  const veri = b.subarray(bas, bas + hedef.boyut);
+  try {
+    // the output cap holds even when the header lies about the size: inflating stops at the cap and throws
+    return hedef.yontem === 0 ? (veri.length > ZIP_AZAMI_CIKTI ? null : Buffer.from(veri)) : hedef.yontem === 8 ? inflateRawSync(veri, { maxOutputLength: ZIP_AZAMI_CIKTI }) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The readable text of a UYAP document (.udf): the text block of its content.xml. */
@@ -254,14 +267,25 @@ export function kaynakUygun(yontem, origin, kendi) {
 
 const b64 = (s) => Buffer.from(s).toString("base64url");
 
-/** The sign-in cookie: who it is and until when, signed with the relay's own secret. Nobody can make one without it. */
-export function oturumImzala(sir, eposta, bitis) {
-  const govde = b64(JSON.stringify({ e: eposta, b: bitis }));
+/** Session lifetime (audit R-07): 12 hours from sign-in at the most, and 2 hours without a request; activity renews the idle part at most every 5 minutes. */
+export const OTURUM_MUTLAK_MS = 12 * 3600 * 1000;
+export const OTURUM_BOSTA_MS = 2 * 3600 * 1000;
+export const OTURUM_YENILEME_ARASI_MS = 5 * 60 * 1000;
+/** The sign-in flow (OAuth state) is good for ten minutes, and at most this many flows wait at once (audit R-06). */
+export const DURUM_OMRU_MS = 10 * 60 * 1000;
+export const DURUM_AZAMI = 1000;
+
+/**
+ * The sign-in cookie: who it is and until when, signed with the relay's own secret. Nobody can make one without it.
+ * `ek` may carry `i` (issued at), `g` (idle limit) and `s` (the session's own id, so one session can be ended).
+ */
+export function oturumImzala(sir, eposta, bitis, ek = {}) {
+  const govde = b64(JSON.stringify({ e: eposta, b: bitis, ...ek }));
   return `${govde}.${createHmac("sha256", sir).update(govde).digest("base64url")}`;
 }
 
-/** The e-mail in a valid, unexpired cookie, else null. */
-export function oturumOku(sir, cerez, simdi) {
+/** What a valid, unexpired cookie says ({ e, b, g?, i?, s? }), else null. A cookie with an idle limit (`g`) that has passed is expired. */
+export function oturumAyrinti(sir, cerez, simdi) {
   const [govde, imza] = String(cerez ?? "").split(".");
   if (!govde || !imza || !sir) return null;
   const beklenen = createHmac("sha256", sir).update(govde).digest();
@@ -274,10 +298,17 @@ export function oturumOku(sir, cerez, simdi) {
   if (gelen.length !== beklenen.length || !timingSafeEqual(gelen, beklenen)) return null;
   try {
     const o = JSON.parse(Buffer.from(govde, "base64url").toString("utf8"));
-    return typeof o.e === "string" && typeof o.b === "number" && o.b > simdi ? o.e : null;
+    if (typeof o.e !== "string" || typeof o.b !== "number" || o.b <= simdi) return null;
+    if (o.g !== undefined && !(typeof o.g === "number" && o.g > simdi)) return null;
+    return o;
   } catch {
     return null;
   }
+}
+
+/** The e-mail in a valid, unexpired cookie, else null. */
+export function oturumOku(sir, cerez, simdi) {
+  return oturumAyrinti(sir, cerez, simdi)?.e ?? null;
 }
 
 const kucuk = (s) => String(s ?? "").trim().toLowerCase();
@@ -329,14 +360,17 @@ p{margin:0}
 .dugme:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-solid) 45%,transparent);outline-offset:2px}
 .alt{margin-top:1.5rem;font-size:.8125rem;color:var(--ink-3)}
 .alt a{color:var(--ink-3);text-decoration:none}
-.alt a:hover{text-decoration:underline}
+.alt a:hover,.alt button:hover{text-decoration:underline}
+.alt form{display:inline;margin:0}
+.alt button{all:unset;cursor:pointer;color:var(--ink-3)}
+.alt button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-solid) 45%,transparent);outline-offset:2px}
 </style>`;
 
 const SAYFA_KABUGU = (ileti, dugme) =>
   `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>${GIRIS_BICIMI}
 <body><main><img src="/simge-192.png" alt="" width="72" height="72"><h1>KCD Hukuk</h1>
 <p class="not">${ileti}</p>${dugme}
-<p class="alt"><a href="/aktarici/oturum/cikis">Başka hesapla giriş yap</a> · <a href="/gizlilik">Gizlilik</a></p></main></body></html>`;
+<div class="alt"><form method="post" action="/aktarici/oturum/cikis"><button type="submit">Başka hesapla giriş yap</button></form> · <a href="/gizlilik">Gizlilik</a></div></main></body></html>`;
 const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
@@ -373,7 +407,8 @@ function jsonOku(yol) {
 
 function jsonYaz(yol, deger) {
   mkdirSync(dirname(yol), { recursive: true });
-  writeFileSync(yol, JSON.stringify(deger, null, 1));
+  // private from the first byte (audit R-10): created with mode 0600, never readable by others for a moment
+  writeFileSync(yol, JSON.stringify(deger, null, 1), { mode: 0o600 });
   chmodSync(yol, 0o600);
 }
 
@@ -431,7 +466,10 @@ export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
  * screens get only its last four characters and the day it was saved. On a developer's computer: a file; hosted: a secret.
  */
 export function anahtarDeposu({ yol, gizliAd, getir }) {
-  const kasa = gizliAd ? gizliKasa(gizliAd, getir) : { oku: async () => (existsSync(yol) ? readFileSync(yol, "utf8") : null), yaz: async (d) => (mkdirSync(dirname(yol), { recursive: true }), writeFileSync(yol, d), chmodSync(yol, 0o600)) };
+  const kasa = gizliAd ? gizliKasa(gizliAd, getir) : { oku: async () => (existsSync(yol) ? readFileSync(yol, "utf8") : null), yaz: async (d) => (mkdirSync(dirname(yol), { recursive: true }), writeFileSync(yol, d, { mode: 0o600 }), chmodSync(yol, 0o600)) };
+  // every change reads the whole store, changes it and writes it back: one at a time, or two people saving at once lose a key (audit R-10)
+  const sirali = kilitKur();
+  const tek = (is) => sirali("anahtarlar", is);
   const hepsi = async () => {
     try {
       return JSON.parse((await kasa.oku()) ?? "{}");
@@ -470,7 +508,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       return listesi(await hepsi(), kim).map(ozeti);
     },
     /** Adds a key beside the others. Refuses the same key twice and more than `ANAHTAR_AZAMI` for one owner. */
-    async ekle(kim, kayit) {
+    ekle: (kim, kayit) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       if (l.some((x) => x.anahtar === kayit.anahtar)) return { kod: "anahtar_var" };
@@ -478,22 +516,22 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       const id = randomBytes(4).toString("hex");
       await yaz(h, kim, [...l, { ...kayit, id }]);
       return { id };
-    },
+    }),
     /** Replaces everything the owner has with this one key (the single-key behaviour older callers rely on). */
-    async koy(kim, kayit) {
+    koy: (kim, kayit) => tek(async () => {
       const h = await hepsi();
       await yaz(h, kim, [{ ...kayit, id: typeof kayit.id === "string" && kayit.id ? kayit.id : randomBytes(4).toString("hex") }]);
-    },
-    async modelSec(kim, model, id) {
+    }),
+    modelSec: (kim, model, id) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       const hedef = id ? l.find((x) => x.id === id) : l[0];
       if (!hedef) return false;
       await yaz(h, kim, l.map((x) => (x === hedef ? { ...x, model } : x)));
       return true;
-    },
+    }),
     /** Removes one key by id; without an id, every key of the owner. */
-    async sil(kim, id) {
+    sil: (kim, id) => tek(async () => {
       const h = await hepsi();
       const l = listesi(h, kim);
       if (!l.length) return false;
@@ -501,7 +539,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
       if (kalan.length === l.length) return false;
       await yaz(h, kim, kalan);
       return true;
-    },
+    }),
   };
 }
 
@@ -565,6 +603,8 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
+      // a redirect is never followed (audit R-12): the answer of a provider cannot send the key somewhere else
+      redirect: "error",
       // every attempt shares one deadline: a retry never makes the lawyer wait longer than the limit
       signal: AbortSignal.timeout(Math.max(1, bitis - Date.now())),
     });
@@ -629,6 +669,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json", accept: "text/event-stream" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 16000, stream: true, ...ek }),
+      redirect: "error",
       signal: kes.signal,
     });
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
@@ -683,7 +724,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
 export async function modelListesi(kayit, getir = fetch) {
   if (kayit.saglayici === "anthropic") return MODELLER;
   try {
-    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` } });
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error" });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
     if (y.status !== 200) return [];
     const g = await y.json();
@@ -737,7 +778,26 @@ export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR
   return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
 }
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir } = {}) {
+/** One JSON line to the service log for what a person does that costs or changes something. Never a key, a code, a body or a text. */
+export function olay(tur, kisi, ayrinti = {}) {
+  console.log(JSON.stringify({ olay: tur, kisi: kisi ?? null, ...ayrinti }));
+}
+
+/** The public address of a hosted relay must be https (the session cookie is `Secure` only then); a local development address may be http. */
+export function adresDenetle(adres) {
+  if (!adres) return { ok: true };
+  try {
+    const u = new URL(adres);
+    if (u.protocol === "https:") return { ok: true };
+    if (u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1")) return { ok: true };
+  } catch {
+    /* refused below */
+  }
+  return { ok: false };
+}
+
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }) } = {}) {
+  const kota = kotaKur({ simdi });
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
   /** A record saved before providers existed has no provider: it is told from the key itself. */
   const tam = (kayit) => (kayit.saglayici ? kayit : { ...kayit, saglayici: saglayiciTani(kayit.anahtar) ?? "anthropic" });
@@ -747,8 +807,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
     if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
-    return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+    return (async () => {
+      // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
+      if (kayit.saglayici === "diger" && !(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
+      return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+    })();
   };
+  /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
+  const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
   const kilitli = kilitKur();
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
@@ -805,14 +871,27 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
   let kokler = null; // { liste, bitis }
-  const ust = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
+  const ustMap = new Map(); // file or folder id → { ad, mime, ust: parent id | null, boyut, degisti }
+  // never more than 20 000 entries and never older than ten minutes: a file moved out of a bound folder stops counting as inside (audit R-15)
+  const ust = {
+    has: (id) => ustMap.has(id) && ustMap.get(id).bitis > Date.now(),
+    get: (id) => (ust.has(id) ? ustMap.get(id).b : undefined),
+    set: (id, b) => {
+      if (ustMap.size >= 20_000) for (const k of [...ustMap.keys()].slice(0, 2000)) ustMap.delete(k);
+      ustMap.set(id, { b, bitis: Date.now() + 600_000 });
+    },
+  };
   const driveIste = async (adres, init = {}) => {
     // SAFETY RULE (owner, 24.11.2026): the program can never delete a file. No request that deletes or trashes anything
     // in Drive leaves this relay, whoever asks and for whatever reason.
     if (silmeIstegiMi(adres, init)) throw { kod: "silme_yasak" };
+    // audit R-04: only the shapes the program really uses leave (no move, share, overwrite, trash by any spelling)
+    const izin = driveIstegiDenetle(adres, init);
+    if (!izin.ok) throw { kod: izin.kod };
     const t = await erisimAl();
     if (!t) throw { kod: "giris_yok" };
-    return getir(adres, { ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
+    // a hung Google connection must not hold a request for ever (audit R-15)
+    return getir(adres, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
   };
   async function koklerAl() {
     if (kokler && kokler.bitis > Date.now()) return kokler.liste;
@@ -822,7 +901,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (y.status !== 200) return kokler?.liste ?? [];
     const rol = (x) => x.toLocaleLowerCase("tr-TR");
     const hepsiK = klasorKokleri((await y.json()).values ?? []);
-    kokler = { liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
+    kokler = { hepsi: hepsiK, liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
   let takvimKaydi = null; // { liste, bitis }
@@ -953,10 +1032,37 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
   const kullanim = new Map(); // "gün|e-posta" → { cagri, girdi, cikti }: counts only, never a word of the text
   const yonlendirme = `${kendi}${KOK}/geri`;
-  const durumlar = new Map(); // state → "ofis" | "kisi"
+  const durumlar = new Map(); // state nonce → { tur: "ofis" | "kisi", bitis } (audit R-06: expires, capped)
+  // audit R-07: sessions can be ended on the server. `iptalAni`: person → sessions issued before this moment are dead;
+  // `kapaliOturumlar`: ended sessions by their own id. Kept in memory and in veri/oturum-iptal.json (a host that wipes its disk at a
+  // restart loses the list, but a cookie never lives longer than 12 hours and a removed team member is cut by the EKİP check at once).
+  const iptalYolu = join(veri, "oturum-iptal.json");
+  const iptalKayit = jsonOku(iptalYolu) ?? {};
+  const iptalAni = new Map(Object.entries(iptalKayit.iptal ?? {}).filter(([, v]) => typeof v === "number"));
+  const kapaliOturumlar = new Map(Object.entries(iptalKayit.kapali ?? {}).filter(([, v]) => typeof v === "number"));
+  const iptalKaydet = () => {
+    const t = simdi();
+    for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
+    while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
+    try {
+      jsonYaz(iptalYolu, { iptal: Object.fromEntries(iptalAni), kapali: Object.fromEntries(kapaliOturumlar) });
+    } catch {
+      /* a read-only disk: the list lives as long as this process */
+    }
+  };
+  /** Every session of this person issued before now is over. */
+  const oturumlariIptalEt = (eposta) => {
+    iptalAni.set(kucuk(eposta), simdi());
+    iptalKaydet();
+  };
+  const oturumGecerliMi = (o) => {
+    if (o.s && kapaliOturumlar.has(o.s)) return false;
+    const sinir = Math.max(iptalAni.get(kucuk(o.e)) ?? 0, Number(process.env.KCD_OTURUM_ONCESI) || 0);
+    // a session issued at or before the moment of the ban is over; one issued after it is new
+    return sinir === 0 || (typeof o.i === "number" && o.i > sinir);
+  };
   let erisim = null; // { deger, bitis }
   let ekip = null; // { epostalar, bitis }
-  const OTURUM_SURESI = 30 * 24 * 3600 * 1000;
 
   /** Settings come from the environment on a host and from veri/ayar.json on a developer's computer; the cookie secret is made once. */
   const ayar = () => {
@@ -968,6 +1074,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_TABLOLAR) a.tablolar = e.KCD_TABLOLAR.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_YONETICILER) a.yoneticiler = e.KCD_YONETICILER.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
+    if (e.KCD_OFIS_HESABI) a.ofisHesabi = e.KCD_OFIS_HESABI;
     if (e.KCD_EKIP_KAYNAGI) a.ekipKaynagi = e.KCD_EKIP_KAYNAGI;
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (!a.oturumSirri) {
@@ -1002,17 +1109,17 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   async function ekipOku() {
     const a = ayar();
     if (!a.baglanti) return null;
-    if (!ekip || ekip.bitis < Date.now()) {
+    if (!ekip || ekip.bitis < simdi()) {
       const sheets = async () => {
         const t = await erisimAl();
         if (!t) return null;
-        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` } });
+        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
         const g = await y.json().catch(() => ({}));
         return y.status === 200 ? (g.values ?? []) : null;
       };
       const epostalar = await ekipListesi({ kaynak: a.ekipKaynagi, ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo, sheets: () => sheets() });
       if (!epostalar) return null;
-      ekip = { epostalar, bitis: Date.now() + 60_000 };
+      ekip = { epostalar, bitis: simdi() + 60_000 };
     }
     return ekip.epostalar;
   }
@@ -1060,18 +1167,34 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const yol = u.pathname;
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
     const a = ayar();
-    let kisi = oturumOku(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), Date.now());
+    const simdiMs = simdi();
+    const oturum = oturumAyrinti(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), simdiMs);
+    let kisi = oturum && oturumGecerliMi(oturum) ? oturum.e : null;
     const cerez = (deger, omur) => `kcd_o=${deger}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
-    // removed from the team since signing in: the session ends now, not when the cookie expires
+    const durumCerezi = (deger, omur) => `kcd_s=${deger}; Path=${KOK}; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
+    // removed from the team since signing in: the session ends now, not when the cookie expires, and every cookie the person
+    // held stays dead even if they are added again later (audit R-07)
     if (kisi && (await ekiptenCikmis(kisi))) {
+      oturumlariIptalEt(kisi);
       kisi = null;
       res.setHeader("set-cookie", cerez("", 0));
     }
+    // the idle part slides with use (at most every 5 minutes); the absolute end never moves
+    if (kisi && oturum.g !== undefined && (yol === "/" || yol.startsWith(`${KOK}/`)) && oturum.g - simdiMs < OTURUM_BOSTA_MS - OTURUM_YENILEME_ARASI_MS) {
+      const g = Math.min(oturum.b, simdiMs + OTURUM_BOSTA_MS);
+      res.setHeader("set-cookie", cerez(oturumImzala(a.oturumSirri, oturum.e, oturum.b, { i: oturum.i, g, s: oturum.s }), Math.max(1, Math.floor((oturum.b - simdiMs) / 1000))));
+    }
     const googleaGit = (tur, kapsam, ek) => {
-      const durum = randomBytes(16).toString("hex");
-      durumlar.set(durum, tur);
+      // the state is signed, lives ten minutes and is tied to this browser by a cookie, so a callback opened in another browser fails
+      const nonce = randomBytes(16).toString("hex");
+      const bitis = simdiMs + DURUM_OMRU_MS;
+      for (const [k, v] of durumlar) if (v.bitis <= simdiMs) durumlar.delete(k);
+      while (durumlar.size >= DURUM_AZAMI) durumlar.delete(durumlar.keys().next().value);
+      durumlar.set(nonce, { tur, bitis });
+      const govde = b64(JSON.stringify({ r: nonce, t: tur, b: bitis }));
+      const durum = `${govde}.${createHmac("sha256", a.oturumSirri).update(govde).digest("base64url")}`;
       const p = new URLSearchParams({ client_id: a.istemciId, redirect_uri: yonlendirme, response_type: "code", scope: kapsam, state: durum, ...ek });
-      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}` });
+      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}`, "set-cookie": durumCerezi(nonce, DURUM_OMRU_MS / 1000) });
       res.end();
     };
 
@@ -1109,36 +1232,91 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    // Signing out changes state, so it is a POST from the page itself (the Origin check above): a link, a prefetch or an image on
+    // another site cannot sign anybody out. A GET only shows the button. The session is ended on the server too, not only in the browser.
     if (yol === `${KOK}/oturum/cikis`) {
-      res.writeHead(302, { location: "/", "set-cookie": cerez("", 0) });
+      if ((req.method ?? "GET") === "GET") return yanit(res, 200, SAYFA_KABUGU("Çıkış yapmak istiyor musunuz?", `<form method="post" action="${KOK}/oturum/cikis"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">Çıkış yap</button></form>`));
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      if (oturum?.s) {
+        kapaliOturumlar.set(oturum.s, oturum.b);
+        iptalKaydet();
+      }
+      if (kisi) olay("cikis", kisi, {});
+      res.writeHead(303, { location: "/", "set-cookie": cerez("", 0) });
       return res.end();
+    }
+    // "Sign out everywhere" for oneself, and a yönetici ending somebody's sessions at once
+    if (yol === `${KOK}/oturum/hepsini-kapat` || yol === `${KOK}/oturum/iptal`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let hedefKisi = kisi;
+      if (yol.endsWith("/iptal")) {
+        if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+        let g = null;
+        try {
+          g = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+        } catch {
+          /* refused below */
+        }
+        hedefKisi = typeof g?.eposta === "string" && /^[^\s@]+@[^\s@]+$/.test(g.eposta.trim()) && g.eposta.length <= 200 ? kucuk(g.eposta) : "";
+        if (!hedefKisi) return yanit(res, 400, { kod: "eposta_gecersiz" });
+      }
+      oturumlariIptalEt(hedefKisi);
+      olay("oturum_iptal", kisi, { hedef: hedefKisi });
+      return yanit(res, 200, { iptal: true }, hedefKisi === kucuk(kisi) ? { "set-cookie": cerez("", 0) } : {});
     }
     // The office account approves once; only an owner named in the settings may start it.
     if (yol === `${KOK}/giris`) {
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
-      return googleaGit("ofis", KAPSAMLAR.join(" "), { access_type: "offline", prompt: "consent" });
+      return googleaGit("ofis", [...KAPSAMLAR, ...OFIS_KAPSAMLARI_EK].join(" "), { access_type: "offline", prompt: "consent" });
     }
     if (yol === `${KOK}/geri`) {
-      const durum = u.searchParams.get("state") ?? "";
       const kod = u.searchParams.get("code");
-      const tur = durumlar.get(durum);
-      if (!kod || !tur) return yanit(res, 400, GIRIS_SAYFASI("Google girişi tamamlanmadı. Yeniden deneyin."));
-      durumlar.delete(durum);
-      const g = await jetonIste({ grant_type: "authorization_code", code: kod, redirect_uri: yonlendirme });
-      if (tur === "kisi") {
-        let k = null;
-        try {
-          k = JSON.parse(Buffer.from(String(g?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
-        } catch {
-          /* no identity → refused below */
+      // the state must be ours (signature), unexpired, unused and the one this browser started (its cookie)
+      let tur = null;
+      const [sGovde, sImza] = String(u.searchParams.get("state") ?? "").split(".");
+      try {
+        const beklenen = createHmac("sha256", a.oturumSirri).update(sGovde ?? "").digest();
+        const gelen = Buffer.from(sImza ?? "", "base64url");
+        if (gelen.length === beklenen.length && timingSafeEqual(gelen, beklenen)) {
+          const o = JSON.parse(Buffer.from(sGovde, "base64url").toString("utf8"));
+          const kayit = durumlar.get(o.r);
+          if (kayit && kayit.bitis === o.b && o.b > simdiMs && kayit.tur === o.t && cerezOku(req.headers.cookie, "kcd_s") === o.r) {
+            tur = kayit.tur;
+            durumlar.delete(o.r);
+          }
         }
-        const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
-        if (!eposta || !(await izinliMi(eposta))) return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
-        res.writeHead(302, { location: "/", "set-cookie": cerez(oturumImzala(a.oturumSirri, eposta, Date.now() + OTURUM_SURESI), OTURUM_SURESI / 1000) });
+      } catch {
+        /* an unreadable state is no state */
+      }
+      if (!kod || !tur) return yanit(res, 400, GIRIS_SAYFASI("Google girişi tamamlanmadı. Yeniden deneyin."));
+      const g = await jetonIste({ grant_type: "authorization_code", code: kod, redirect_uri: yonlendirme });
+      // who Google says signed in (the id_token comes straight from Google's token endpoint over TLS; never accepted from a browser)
+      let k = null;
+      try {
+        k = JSON.parse(Buffer.from(String(g?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
+      } catch {
+        /* no identity → refused below */
+      }
+      const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
+      if (tur === "kisi") {
+        if (!eposta || !(await izinliMi(eposta))) {
+          olay("giris_red", eposta || null, {});
+          return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
+        }
+        olay("giris", eposta, {});
+        res.writeHead(302, { location: "/", "set-cookie": [cerez(oturumImzala(a.oturumSirri, eposta, simdiMs + OTURUM_MUTLAK_MS, { i: simdiMs, g: simdiMs + OTURUM_BOSTA_MS, s: randomBytes(12).toString("base64url") }), OTURUM_MUTLAK_MS / 1000), durumCerezi("", 0)] });
         return res.end();
       }
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
       if (!g?.refresh_token) return yanit(res, 400, "<p>Google kalıcı izin vermedi. Yeniden deneyin.</p>");
+      // audit R-11: the approval is for the office's own Google account; a personal account must not become "the office"
+      if (a.ofisHesabi) {
+        if (eposta !== kucuk(a.ofisHesabi)) {
+          olay("ofis_onay_red", kisi, { gelen: eposta || null });
+          return yanit(res, 403, GIRIS_SAYFASI("Bu onay, büronun Google hesabıyla verilmedi. Büro hesabıyla yeniden onaylayın."));
+        }
+      } else olay("ofis_hesabi_tanimsiz", kisi, { onaylanan: eposta || null });
       await ofis.yaz(g.refresh_token);
       erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
       res.writeHead(302, { location: "/" });
@@ -1201,6 +1379,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
+        if (yontem === "DELETE" || yontem === "PUT") olay("anahtar_degisti", kisi, { kapsam, islem: yontem === "DELETE" ? "sil" : "koy" });
         if (yontem === "DELETE") {
           // ?id= removes that one key; without it, every key of this owner
           const id = u.searchParams.get("id");
@@ -1224,7 +1403,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (saglayici === "diger") {
           // another address means the relay calls a place nobody vetted: owners only, and never a private one
           if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim())) return yanit(res, 400, { kod: "adres_gecersiz" });
+          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim()) || !(await tabanDogrula(g.taban.trim(), cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
           kayit.taban = g.taban.trim();
         }
         // "ekle": beside the keys already there; without it the old behaviour, this key replaces what the owner had
@@ -1257,15 +1436,22 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
             const grup = async (kapsam, k) => {
               const t = tam(k);
               let modeller = [];
-              try { modeller = await modelListesi(t, getir); } catch { /* shown as a key without models */ }
+              try { modeller = await modelListesiGuvenli(t); } catch { /* shown as a key without models */ }
               return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
             };
             const hepsiK = [...(await Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id))))), ...(await Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))];
-            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir), gruplar: hepsiK });
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesiGuvenli(kayit), gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-          const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, d.efor);
-          return yanit(res, 200, { calisiyor: true, model: y.model });
+          // a key test is a model call too: it counts against the same limits
+          const izin = kota.modelIzni({ kisi, istemBayt: 40 });
+          if (!izin.ok) return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
+          try {
+            const y = await sorKayitla(kayit, "Yalnız şu kelimeyi yaz: tamam", d.model, kota.eforSinirla(d.efor, yoneticiMi(kisi)));
+            return yanit(res, 200, { calisiyor: true, model: y.model });
+          } finally {
+            izin.birak();
+          }
         } catch (e) {
           const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
           return yanit(res, hataDurumu(kod), { kod });
@@ -1276,6 +1462,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
       const kayit = await anahtarBul(g.anahtar);
       if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
+      // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use
+      const izin = kota.modelIzni({ kisi, istemBayt: Buffer.byteLength(g.istem) });
+      if (!izin.ok) {
+        olay("kota_red", kisi, { kod: izin.kod });
+        return yanit(res, izin.durum, { kod: izin.kod, ...(izin.bekle ? { bekle: izin.bekle } : {}) });
+      }
+      g.efor = kota.eforSinirla(g.efor, yoneticiMi(kisi));
       const say = (y) => {
         const k = `${new Date().toISOString().slice(0, 10)}|${kisi}`;
         const o = kullanim.get(k) ?? { cagri: 0, girdi: 0, cikti: 0 };
@@ -1300,6 +1493,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           satir({ kod: e && typeof e.kod === "string" ? e.kod : "ulasilamadi" });
         } finally {
           clearInterval(nabiz);
+          izin.birak();
           res.end();
         }
         return;
@@ -1311,6 +1505,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       } catch (e) {
         const kod = e && typeof e.kod === "string" ? e.kod : "ulasilamadi";
         return yanit(res, hataDurumu(kod), { kod });
+      } finally {
+        izin.birak();
       }
     }
 
@@ -1361,7 +1557,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       if (yol === `${KOK}/ictihat/makine/ac` || yol === `${KOK}/ictihat/makine/kapat`) {
         if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-        return yanit(res, 200, yol.endsWith("/ac") ? await uyku.ac({ taban, anahtar }) : await uyku.durdur({ taban, anahtar }));
+        // audit R-05: stopping the machine under people who search is the yönetici's; starting it is any member's, a few times each
+        if (yol.endsWith("/kapat")) {
+          if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+          olay("makine_kapat", kisi, {});
+          return yanit(res, 200, await uyku.durdur({ taban, anahtar }));
+        }
+        const acIzni = kota.makineAcIzni(kisi);
+        if (!acIzni.ok) {
+          olay("kota_red", kisi, { kod: acIzni.kod });
+          return yanit(res, acIzni.durum, { kod: acIzni.kod, bekle: acIzni.bekle });
+        }
+        olay("makine_ac", kisi, {});
+        return yanit(res, 200, await uyku.ac({ taban, anahtar }));
       }
       const uc = yol.slice(`${KOK}/ictihat`.length);
       const yontem = req.method ?? "GET";
@@ -1372,8 +1580,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const yonetim = yontem === "POST" && (["/indir", "/kaldir", "/guncelle"].includes(uc) || /^\/karar\/[A-Za-z0-9_:%-]{1,60}\/arsivle$/.test(uc));
       if (!okuma && !yonetim && !ekleme) return yanit(res, 404, { kod: "adres_yok" });
       if (yonetim && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if (yonetim) olay("ictihat_yonetim", kisi, { yol: uc.replace(/\/karar\/[^/]+\/arsivle$/, "/karar/…/arsivle") });
       try {
         let govde = yonetim ? await govdeOku(req) : undefined;
+        // who withdraws a decision is the signed-in person, never what the browser says (audit R-14)
+        if (yonetim && /\/arsivle$/.test(uc)) govde = Buffer.from(JSON.stringify({ kim: kisi }));
         let cikarilan = "";
         if (ekleme) {
           let g = null;
@@ -1390,6 +1601,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
               if (o.kisaltildi) return yanit(res, 422, { kod: "buyuk" });
               metin = cikarilan = o.metin;
             } else if (g.dosya && typeof g.dosya.icerik === "string") {
+              // the size is judged before the text is decoded into memory
+              if (g.dosya.icerik.length > Math.ceil((DOSYA_SINIRI * 4) / 3) + 8) throw { kod: "buyuk" };
               metin = cikarilan = await yuklemedenMetin(Buffer.from(g.dosya.icerik, "base64"), String(g.dosya.ad ?? ""), String(g.dosya.mime ?? ""));
             }
           }
@@ -1549,7 +1762,27 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
       }
       const alt = yol.slice(`${KOK}/db/tablo/`.length);
-      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde });
+      // audit R-01: the connection file's control tabs are not for a member to write, here as on the Sheets path
+      const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, yonetici }) => {
+        if (!a.baglanti || dosya !== a.baglanti) return { ok: true };
+        if (tur === "duzenle") return yonetici ? { ok: true } : { ok: false, durum: 403, kod: "baglanti_yazma_yasak" };
+        return baglantiYazimlariDenetle({
+          yazimlar,
+          yonetici,
+          oku: async (aralik) => {
+            const r = await tabloDepo.okuCok(ortam, dosya, [aralik]);
+            if (!r?.ok) throw new Error("okunamadi");
+            return r.degerler?.[0] ?? [];
+          },
+        });
+      };
+      // audit R-16: a backup is written only into the office's own "yedekler" folder that KLASÖRLER binds and allows to be written
+      if (alt === "yedek" && yontem === "POST" && yoneticiMi(kisi)) {
+        await koklerAl();
+        const hedefKlasor = typeof govde?.klasor === "string" ? govde.klasor.trim() : "";
+        if (!(kokler?.hepsi ?? []).some((k) => k.id === hedefKlasor && k.rol.toLocaleLowerCase("tr-TR") === "yedekler" && k.yazma)) return yanit(res, 403, { kod: "izin_yok" });
+      }
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
       if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
         return void res.end(gzipSync(JSON.stringify(s.govde)));
@@ -1609,10 +1842,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (yazar && !tk.yazma) return yanit(res, 403, { kod: "salt_okunur" });
       const t = await erisimAl();
       if (!t) return yanit(res, 401, { kod: "giris_yok" });
-      const govde = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
+      const ham = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
+      // audit R-09: invitations are never sent from the office account, and only the fields and query keys the page uses pass
+      const izinliKisiler = new Set([...((await ekipOku()) ?? []), ...takvimler.map((x) => kucuk(x.id)), ...(a.yoneticiler ?? []).map(kucuk)]);
+      const hazir = takvimIstegiHazirla({ yontem, sorgu: u.searchParams, govde: yontem === "DELETE" ? Buffer.from(JSON.stringify({ status: "cancelled" })) : ham, izinliEpostalar: izinliKisiler, ofisAlanlari: (process.env.KCD_OFIS_ALANLARI ?? "").split(",") });
+      if (!hazir.ok) return yanit(res, hazir.durum, { kod: hazir.kod });
       // removing an entry is sent as "cancelled": Google keeps a cancelled entry in the calendar's bin, so it can be brought back
-      const gonder = yontem === "DELETE" ? { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) } : { method: yontem, ...(govde && govde.length ? { body: govde } : {}) };
-      const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${u.search}`;
+      const gonder = { method: yontem === "DELETE" ? "PATCH" : yontem, ...(hazir.govde ? { body: hazir.govde } : {}) };
+      const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${hazir.sorgu}`;
       const y = await getir(hedefT, { ...gonder, headers: { authorization: `Bearer ${t}`, ...(gonder.body ? { "content-type": "application/json" } : {}) } });
       const b = Buffer.from(await y.arrayBuffer());
       res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
@@ -1651,11 +1888,26 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!t) return yanit(res, 401, { kod: "giris_yok" });
     const yontem = req.method ?? "GET";
     const govde = yontem === "GET" || yontem === "HEAD" ? undefined : await govdeOku(req);
+    // audit R-01 and R-03: nothing that deletes or clears passes; the connection file's control tabs are not written by members
+    const denetim = await sheetsIstegiDenetle({
+      yontem,
+      kalan: yol.slice(`${KOK}/sheets/`.length),
+      govde,
+      baglantiMi: Boolean(a.baglanti) && tablo === a.baglanti,
+      yonetici: yoneticiMi(kisi),
+      oku: async (aralik) => {
+        const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values/${encodeURIComponent(aralik)}`, { headers: { authorization: `Bearer ${t}` } });
+        if (!o.ok) throw new Error("okunamadi");
+        return (await o.json()).values ?? [];
+      },
+    });
+    if (!denetim.ok) return yanit(res, denetim.durum, { kod: denetim.kod });
     const gonder = () =>
       getir(hedef, {
         method: yontem,
         headers: { authorization: `Bearer ${t}`, ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}) },
         ...(govde && govde.length ? { body: govde } : {}),
+        signal: AbortSignal.timeout(30_000),
       });
     let y;
     if (yontem === "GET" || yontem === "HEAD" || !tablo) y = await gonder();
@@ -1673,7 +1925,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const sonuc = await kilitli(tablo, async () => {
         if (beklenen) {
           const q = beklenen.r.map((r) => `ranges=${encodeURIComponent(r)}`).join("&");
-          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` } });
+          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
           if (!o.ok) return { okuma: o };
           const j = await o.json().catch(() => null);
           const v = j?.valueRanges;
@@ -1692,6 +1944,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
 
   const sunucu = createServer((req, res) => {
+    // audit R-08: the security headers are on before anything is decided, so every answer carries them (an error, a redirect,
+    // a download, a stream); a route may still write its own `cache-control` or, for the page, its own policy
+    for (const [ad, deger] of Object.entries(GUVENLIK_BASLIKLARI)) res.setHeader(ad, deger);
     isle(req, res).catch(() => {
       if (!res.headersSent) yanit(res, 502, { kod: "baglanti_yok" });
       else res.end();
@@ -1701,6 +1956,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!adresDenetle(process.env.KCD_ADRES).ok) {
+    console.error("KCD_ADRES https:// ile başlamalı (oturum çerezi yalnız https'te güvenlidir). Hizmet açılmadı.");
+    process.exit(1);
+  }
   const { sunucu, kendi, yonlendirme } = aktariciKur();
   // on a host (an address is given) every interface is listened on; on a developer's computer only this machine
   sunucu.listen(PORT, process.env.KCD_ADRES ? "0.0.0.0" : "localhost", () => {

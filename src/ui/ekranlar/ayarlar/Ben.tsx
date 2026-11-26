@@ -6,6 +6,7 @@ import { Anahtar, Kapsul, Kart, Pencere, useYogunluk } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { FotoPenceresi } from "./FotoPenceresi";
+import { cikisYapVeGit } from "../../../oturum/cikisIstegi";
 import { taslakNotu, taslakSaklamayiSil, taslaklariTemizle } from "../belge/taslakDurum";
 import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
 
@@ -39,7 +40,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
             {kisa ? <button type="button" className="btn" onClick={() => fotoAcikKoy(true)}>Fotoğrafı değiştir</button> : null}
             {kisa && ownFoto ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void komut.calistir("ekipFoto", { kisaAd: kisa, foto: "" })}>Varsayılana dön</button> : null}
             {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
-            <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); const adres = oturum.cikisAdresi; const not = taslakNotu(); if (not) cikisNotuKoy(not); if (adres) { if (not) setTimeout(() => location.assign(adres), 2500); else location.assign(adres); } }); }}>Çıkış</button>
+            <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); const adres = oturum.cikisAdresi; const not = taslakNotu(); if (not) cikisNotuKoy(not); if (adres) { if (not) setTimeout(() => void cikisYapVeGit(adres, (x) => location.assign(x)), 2500); else void cikisYapVeGit(adres, (x) => location.assign(x)); } }); }}>Çıkış</button>
           </>
         }
       >

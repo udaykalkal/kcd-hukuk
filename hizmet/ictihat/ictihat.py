@@ -799,10 +799,17 @@ def token_al():
         with open(yol, encoding="utf-8") as f:
             return json.load(f)["token"]
     t = secrets.token_urlsafe(24)
-    with open(yol, "w", encoding="utf-8") as f:
+    # private from the first byte (güvenlik denetimi R-10): the file is created with mode 0600, never world-readable for a moment
+    fd = os.open(yol, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump({"token": t}, f)
     os.chmod(yol, 0o600)
     return t
+
+
+def baslangic_iletisi(herkese, port):
+    """The start-up message. It never holds the access key: a log (journald, a console) is read by more people than the key's file."""
+    return f"İçtihat hizmeti: http://{'0.0.0.0' if herkese else '127.0.0.1'}:{port}\nErişim anahtarı: {os.path.join(KLASOR, 'ayar.json')} dosyasında (görmek için: ictihat.py anahtar)\nKlasör: {KLASOR}"
 
 
 # ---- uyku: makine yalnız biri çalışırken açık kalır (sahip, 25.11.2026) ----
@@ -1299,8 +1306,7 @@ class Isleyici(BaseHTTPRequestHandler):
         b = json.dumps(govde, ensure_ascii=False).encode("utf-8")
         self.send_response(kod)
         self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        # no CORS headers (güvenlik denetimi R-13): the only caller is the relay, never a browser page
         self.send_header("Content-Length", str(len(b)))
         self.end_headers()
         self.wfile.write(b)
@@ -1310,7 +1316,8 @@ class Isleyici(BaseHTTPRequestHandler):
 
     def _yetkili(self):
         h = self.headers.get("Authorization", "")
-        return h.startswith("Bearer ") and hmac.compare_digest(h[7:], self.token)
+        # compared as bytes: a header with a non-ASCII letter must be a plain refusal, not an error
+        return h.startswith("Bearer ") and hmac.compare_digest(h[7:].encode("utf-8"), str(self.token).encode("utf-8"))
 
     def _sayfa(self):
         hazir = paketler()
@@ -1320,7 +1327,7 @@ class Isleyici(BaseHTTPRequestHandler):
             "<h1>KCD İçtihat hizmeti çalışıyor</h1>"
             f"<p>Hazır kaynaklar: <b>{', '.join(KAYNAKLAR[k]['ad'] for k in hazir) or 'henüz yok'}</b>.</p>"
             "<p>Bu sayfada arama yoktur. Hizmet, KCD uygulamasının <b>Hukuk → İçtihat</b> sekmesinden kullanılır: oraya bu sayfanın adresini "
-            "ve sunucuyu başlatırken ekrana yazılan <b>erişim anahtarını</b> girin. Kaynak indirmek de oradan yapılır.</p>"
+            "ve klasördeki <code>ayar.json</code> dosyasında duran <b>erişim anahtarını</b> girin (anahtar günlüğe yazılmaz). Kaynak indirmek de oradan yapılır.</p>"
             "<p style='color:#666'>Anahtar bu klasörde <code>ayar.json</code> dosyasındadır; kimseyle paylaşmayın.</p></body>"
         ).encode("utf-8")
         self.send_response(200)
@@ -1348,6 +1355,9 @@ class Isleyici(BaseHTTPRequestHandler):
             try:
                 limit = max(1, min(50, int(q.get("limit", "15"))))
                 atla = max(0, int(q.get("atla", "0")))
+                for yil in (q.get("yil_bas"), q.get("yil_son")):
+                    if yil not in (None, ""):
+                        int(yil)
             except ValueError:
                 return self._yanit(400, {"hata": "sayı geçersiz"})
             r = ara(q.get("q", ""), kaynaklar, q.get("mahkeme", ""), q.get("yil_bas"), q.get("yil_son"), limit, atla, q.get("herhangi") == "1")
@@ -1362,7 +1372,13 @@ class Isleyici(BaseHTTPRequestHandler):
             return self._yanit(401, {"hata": "yetkisiz"})
         etkinlik_yaz()
         u = urlparse(self.path)
-        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._yanit(400, {"hata": "uzunluk geçersiz"})
+        # the body is read only up to 5 MB (güvenlik denetimi R-13): a huge or negative length must not allocate or hang a thread
+        if n < 0 or n > 5_000_000:
+            return self._yanit(413, {"hata": "gövde çok büyük"})
         try:
             g = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
@@ -1474,7 +1490,7 @@ def main(argv=None):
     elif a.komut == "sunucu":
         etkinlik_yaz(her_zaman=True)  # açılışı etkinlik say: ilk gelen kişiye süre tanınsın
         sv_ = sunucu_kur("0.0.0.0" if a.herkese else "127.0.0.1", a.port)
-        print(f"İçtihat hizmeti: http://{'0.0.0.0' if a.herkese else '127.0.0.1'}:{a.port}\nErişim anahtarı: {Isleyici.token}\nKlasör: {KLASOR}")
+        print(baslangic_iletisi(a.herkese, a.port))
         threading.Thread(target=isit, args=(print,), daemon=True).start()
         threading.Thread(target=otomatik_guncelle, daemon=True).start()  # günde bir, arka planda (5.3b)
         sv_.serve_forever()
