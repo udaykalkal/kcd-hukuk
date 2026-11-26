@@ -5,7 +5,11 @@ import { denetimKaydi } from "../oturum/denetim";
 import { depoKur } from "../oturum/komutlar";
 import { kur } from "../oturum/sahteKur";
 import { ofisOnayOku } from "./ofisOnay";
-import { onizle, uygula, uygulanabilirMi } from "./topluIceAktar";
+import { onizle as onizleSaatli, uygula, uygulanabilirMi } from "./topluIceAktar";
+
+/** The day the figures were read; the clock is injected, so these tests do not change with the calendar. */
+const BUGUN = new Date("2026-11-26T10:00:00Z");
+const onizle = (metin: string, m: Parameters<typeof onizleSaatli>[1], simdi: Date = BUGUN) => onizleSaatli(metin, m, simdi);
 
 const R = (o: Record<string, unknown>) => ({ gecerliBas: "2026-01-01", kaynak: "https://example.test/rg", okunma: "2026-11-20", guven: "yüksek", ...o });
 const dosya = (rakamlar: unknown[], onaylar: unknown[] = []): string => JSON.stringify({ rakamlar, onaylar });
@@ -64,6 +68,25 @@ describe("Toplu içe aktar: kontrol (hiçbir şey yazılmaz)", () => {
     const y = await uygula(t.o, o, "AY", new Date());
     expect(y.rakam + y.onay).toBe(0);
     expect(t.tablo("aaut")?.satirlar).toEqual([]);
+  });
+
+  it("a single-value figure outside its validity is refused: it would replace the figure in force today", async () => {
+    const t = await acik();
+    const neden = (satir: unknown, simdi: string): string => onizle(dosya([satir]), t.m(), new Date(simdi)).satirlar[0]?.neden.join(" | ") ?? "";
+    const sureli = R({ ...KIDEM, gecerliSon: "2026-12-31" });
+    expect(neden(sureli, "2026-12-31T12:00:00Z")).toBe("");
+    expect(neden(sureli, "2027-01-02T12:00:00Z")).toMatch(/süresi 31\.12\.2026 günü bitmiş/);
+    expect(neden(R({ ...KIDEM, gecerliBas: "2027-01-01" }), "2026-12-30T12:00:00Z")).toMatch(/01\.01\.2027 gününde yürürlüğe girecek/);
+    // a dated table keeps its past periods: they are history, not today's figure
+    expect(neden(R({ tablo: "yasal-faiz", deger: "9", gecerliBas: "2020-01-01", gecerliSon: "2024-05-31" }), "2027-01-02T12:00:00Z")).toBe("");
+  });
+
+  it("today is the Istanbul day of the injected clock", async () => {
+    const t = await acik();
+    const satir = R({ tablo: "aaut", alan: "Maktu asgari ücret", deger: "1", okunma: "2026-11-26" });
+    // 25.11 22:30 UTC is already 26.11 in Istanbul
+    expect(onizle(dosya([satir]), t.m(), new Date("2026-11-25T22:30:00Z")).sayac.hata).toBe(0);
+    expect(onizle(dosya([satir]), t.m(), new Date("2026-11-25T20:30:00Z")).sayac.hata).toBe(1);
   });
 
   it("a row twice in one file is an error", async () => {

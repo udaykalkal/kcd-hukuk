@@ -1,4 +1,4 @@
-import { gunMetni, tarihOku } from "../cekirdek/tarih";
+import { bugun as istanbulGunu, gunMetni, tarihOku, type IsoTarih } from "../cekirdek/tarih";
 import { onayKalemleri, onayHaritasi } from "../alan/hesap/ofisOnay";
 import { RESMI_TABLOLAR, resmiTablo, satirGoster, satirKontrol, type TabloTanimi } from "../alan/hukuk/tablolar";
 import type { Magaza } from "../oturum/baglan";
@@ -85,7 +85,7 @@ function guvenOku(x: unknown): "yüksek" | "orta" | "düşük" | null {
 const degerMetni = (x: unknown): string | null => (typeof x === "string" && x.trim() !== "" ? x.trim() : typeof x === "number" && Number.isFinite(x) ? String(x).replace(".", ",") : null);
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
-function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>, bugun: string, goruldu: Set<string>): RakamSatiri {
+function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>, bugun: IsoTarih, goruldu: Set<string>): RakamSatiri {
   const hatalar: string[] = [];
   const bos = (ad: string): RakamSatiri => ({ tur: "rakam", sira, durum: "Hata", ad, neden: hatalar });
   if (!nesne(h)) {
@@ -120,6 +120,11 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
   const okunma = typeof h.okunma === "string" ? tarihOku(h.okunma) : null;
   if (!okunma || !okunma.ok) hatalar.push("okunma tarihi (okunma) yok ya da okunamadı");
   else if (okunma.deger > bugun) hatalar.push("okunma tarihi gelecekte");
+  // a table with one value per field holds today's figure: an ended or a future period must not replace it
+  if (t.tur !== "oran") {
+    if (son !== null && son < bugun) hatalar.push(`bu rakamın süresi ${trGun(son)} günü bitmiş; yeni dönemin rakamını yazın`);
+    if (bas?.ok && bas.deger > bugun) hatalar.push(`bu rakam ${trGun(bas.deger)} gününde yürürlüğe girecek; o gün yazın`);
+  }
   const kaynak = typeof h.kaynak === "string" ? h.kaynak.trim() : "";
   if (!/^https?:\/\/[^\s]+$/.test(kaynak)) hatalar.push("kaynak bir internet adresi olmalı (https://…)");
   const guven = guvenOku(h.guven);
@@ -166,7 +171,7 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
 }
 
 /** The dry run: what the file would add, change, leave as it is, and every line that cannot be taken. Nothing is written. */
-export function onizle(metin: string, m: Magaza | null): Onizleme {
+export function onizle(metin: string, m: Magaza | null, simdi: Date): Onizleme {
   const bos: Onizleme = { satirlar: [], sayac: sayacBos() };
   const genel = (s: string): Onizleme => ({ ...bos, genelHata: s });
   if (!metin.trim()) return genel("Dosya boş.");
@@ -184,7 +189,7 @@ export function onizle(metin: string, m: Magaza | null): Onizleme {
   if (rakamlar.length + onaylar.length === 0) return genel("Dosyada ne rakam ne onay var.");
   const depo = m ? depoKur(m) : ({ ok: false } as ReturnType<typeof depoKur>);
   if (!m || !depo.ok) return genel("Ofis bağlantısı okunamadı; önce bağlanın.");
-  const bugun = new Date().toISOString().slice(0, 10);
+  const bugun = istanbulGunu(simdi);
   const goruldu = new Set<string>();
   const satirlar: (RakamSatiri | OnaySatiri)[] = [];
   rakamlar.forEach((h, i) => satirlar.push(rakamKontrol(h, i + 1, depo, bugun, goruldu)));

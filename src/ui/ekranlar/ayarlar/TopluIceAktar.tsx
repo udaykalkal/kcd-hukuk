@@ -32,7 +32,7 @@ export function TopluIceAktar() {
   const [calisiyor, setCalisiyor] = useState(false);
   const [sonuc, setSonuc] = useState<UygulaSonucu | null>(null);
   const dosya = useRef<HTMLInputElement>(null);
-  const onizleme = useMemo(() => (gosterildi ? onizle(metin, o.magaza) : null), [gosterildi, metin, o.magaza]);
+  const onizleme = useMemo(() => (gosterildi ? onizle(metin, o.magaza, new Date()) : null), [gosterildi, metin, o.magaza]);
   if (!o.magaza) return null;
 
   async function dosyaSecildi(f: File | undefined): Promise<void> {
