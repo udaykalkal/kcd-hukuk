@@ -11,6 +11,7 @@ import { Ben, Zeka } from "./Ben";
 import { BuroEkip } from "./BuroEkip";
 import { IctihatDurumu } from "./IctihatDurumu";
 import { IctihatYonetimi } from "./IctihatYonetimi";
+import { KararYonetimi } from "./KararYonetimi";
 import { Denetim } from "./Denetim";
 import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { OfisOnaylari } from "./OfisOnaylari";
@@ -108,6 +109,7 @@ function Yonetim() {
         <TabloKopyasiPaneli />
         <IctihatYonetimi />
         <OfisOnaylari />
+        <KararYonetimi />
         <Denetim />
       </ListeKarti>
       <VeriKaynagiPaneli />

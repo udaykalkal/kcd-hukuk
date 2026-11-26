@@ -192,7 +192,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             </div>
           </div>
               <p className="dyh-olgu">
-                {m.durum ? <Kapsul ton={durumTonu(m.durum)}>{m.durum}</Kapsul> : null}
+                {/* owner 26.11: the normal state (Aktif) shows nothing, like Derdest on a dosya page */}
+                {m.durum && m.durum.trim().toLocaleLowerCase("tr") !== "aktif" ? <Kapsul ton={durumTonu(m.durum)}>{m.durum}</Kapsul> : null}
                 <span className="num">{kayit}</span>
                 {m.tur ? <span>{TUR_ETIKETI[m.tur] ?? m.tur}</span> : null}
                 {m.buro ? <span>{m.buro}</span> : null}

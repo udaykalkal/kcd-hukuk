@@ -78,7 +78,23 @@ describe("gorunenEsas", () => {
   it("shows a court number as 'YYYY/N E.', never in capitals with the word ESAS", () => {
     expect(gorunenEsas("2018/590 ESAS")).toBe("2018/590 E.");
     expect(gorunenEsas("2018/590")).toBe("2018/590 E.");
-    expect(gorunenEsas("2023/1 Sor No")).toBe("2023/1 Soruşturma");
+    expect(gorunenEsas("2023/1 Sor No")).toBe("2023/1 Sor No");
+  });
+  it("owner decision 26.11: 'E.' only for a plain year/number, everything else exactly as typed", () => {
+    expect(gorunenEsas("2026/41")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026 / 41")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026/41 E.")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026/41 e")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026/41 Esas")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026-41")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026/41.")).toBe("2026/41 E.");
+    expect(gorunenEsas("2026")).toBe("2026");
+    expect(gorunenEsas("26/41")).toBe("26/41");
+    expect(gorunenEsas("2026/41 Esas, 2025/9 Karar")).toBe("2026/41 Esas, 2025/9 Karar");
+    expect(gorunenEsas("Ankara 3. İş 2026/41")).toBe("Ankara 3. İş 2026/41");
+    expect(gorunenEsas("Eski dosya İİ-5")).toBe("Eski dosya İİ-5");
+    expect(gorunenEsas("2013/26205 Eski 2025/18866 ESAS")).toBe("2013/26205 Eski 2025/18866 ESAS");
+    expect(gorunenEsas("  ")).toBe("");
   });
   it("leaves what is no court number as typed", () => {
     expect(gorunenEsas(" 385 ")).toBe("385");

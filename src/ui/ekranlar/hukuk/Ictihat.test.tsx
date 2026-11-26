@@ -181,7 +181,7 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
     expect(within(yargitay as HTMLElement).queryByRole("button", { name: /Şimdi güncelle/ })).toBeNull();
   });
 
-  it("the yönetici can take an office decision out of the search; it is not deleted", async () => {
+  it("the İçtihat page keeps only reading actions: no Düzelt, no Aramadan çıkar on a decision (they are in Ayarlar › Yönetim)", async () => {
     const f = await hazir();
     await f.kararEkle({ metin: BASLIK });
     render(<Ictihat plug={f} />);
@@ -190,34 +190,8 @@ describe("İçtihat: the office's own decisions and the sources view", () => {
     const liste = await screen.findByRole("list", { name: "Sonuçlar" });
     fireEvent.click(within(liste).getByRole("button", { name: "Kararı aç" }));
     const d = await screen.findByRole("dialog", { name: /3\. Hukuk Dairesi/ });
-    fireEvent.click(within(d).getByRole("button", { name: "Aramadan çıkar" }));
-    expect((await screen.findByText("Karar aramadan çıkarıldı. Kayıt silinmedi.")).tagName).toBe("P");
-    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
-    expect((await f.karar("ofis:1")).ok).toBe(true);
-  });
-
-  it("Düzelt: the yönetici corrects the künye and the text of an office decision; the old one is archived (not deleted), the corrected one is searchable", async () => {
-    const f = await hazir();
-    await f.kararEkle({ metin: BASLIK });
-    render(<Ictihat plug={f} />);
-    fireEvent.change(await screen.findByLabelText("Ne arıyorsunuz"), { target: { value: "tahliyesi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Ara" }));
-    const liste = await screen.findByRole("list", { name: "Sonuçlar" });
-    fireEvent.click(within(liste).getByRole("button", { name: "Kararı aç" }));
-    const d = await screen.findByRole("dialog", { name: /3\. Hukuk Dairesi/ });
-    fireEvent.click(within(d).getByRole("button", { name: "Düzelt" }));
-    const p = await screen.findByRole("dialog", { name: "Kararı düzelt" });
-    // nothing changed yet: Düzelt is off
-    expect((within(p).getByRole("button", { name: "Düzelt" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(within(p).getByLabelText("Karar no"), { target: { value: "2023/911" } });
-    fireEvent.change(within(p).getByLabelText("Karar metni"), { target: { value: "Düzeltilmiş metin: tahliyesi istenmiştir." } });
-    fireEvent.click(within(p).getByRole("button", { name: "Düzelt" }));
-    expect((await screen.findByText(/Karar düzeltildi:/)).textContent).toContain("2023/911 K.");
-    expect(screen.queryByRole("dialog", { name: "Kararı düzelt" })).toBeNull();
-    expect(f.arsivlenenler()).toEqual(["ofis:1"]);
-    expect((await f.karar("ofis:1")).ok).toBe(true);
-    const ara = await f.ara({ q: "tahliyesi" });
-    expect(ara.ok && ara.deger.filter((k) => k.kaynak === "ofis").map((k) => k.karar)).toEqual(["2023/911"]);
+    expect(within(d).queryByRole("button", { name: "Düzelt" })).toBeNull();
+    expect(within(d).queryByRole("button", { name: "Aramadan çıkar" })).toBeNull();
   });
 
   it("Düzelt with the same künye (only the text changed) still works: the old entry is archived in the same step", async () => {
