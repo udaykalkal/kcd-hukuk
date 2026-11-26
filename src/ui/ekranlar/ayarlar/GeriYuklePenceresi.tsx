@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import type { YedekDosyasi, YedekKapisi } from "../../../google/yedek";
+import type { YedekDosyasi, YedekKapisi } from "../../../oturum/yedekTipleri";
 import { Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { yedekBasligi } from "./yedekMetin";

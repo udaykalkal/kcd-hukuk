@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import type { YedekDurumu, YedekKapisi } from "../../../google/yedek";
+import type { YedekDurumu, YedekKapisi } from "../../../oturum/yedekTipleri";
 
 export interface YedekHali {
   /** Null where the host has no backups, or for a person who may not see them. */

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { anMetni, bugun, gunMetni } from "../../../cekirdek/tarih";
-import type { YedekDurumu } from "../../../google/yedek";
+import type { YedekDurumu } from "../../../oturum/yedekTipleri";
 import { Kart } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
