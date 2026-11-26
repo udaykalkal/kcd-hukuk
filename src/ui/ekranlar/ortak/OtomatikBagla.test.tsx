@@ -134,7 +134,7 @@ describe("Mali › Otomatik bağlananlar", () => {
     await waitFor(() => expect(within(d).queryByRole("button", { name: /^Otomatik bağlananlar/ })).toBeNull());
     fireEvent.click(await within(d).findByRole("button", { name: "Tahsilat (3)" }));
     expect(within(d).getByText("Borsan", { selector: "strong" })).toBeTruthy();
-    expect(d.textContent).toContain("BORSAN CNC SANAYİ");
+    expect(d.textContent).toContain("Borsan CNC Sanayi");
   });
 
   it("\"Yanlış — ayır\" updates the open pop-up at once even when the sheet cannot be read again: group leaves, counts and badge change, a notice with Geri al appears, and Geri al takes the pair back", async () => {

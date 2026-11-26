@@ -1,6 +1,7 @@
 import { tarihOku } from "../../cekirdek/tarih";
 import { red, tamam, type Sonuc } from "../../cekirdek/yanit";
 import { KANALLAR, TARAF } from "../../sema/yazi";
+import { gorunenEsas, gorunenTaraf } from "../yazim";
 import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
 
@@ -90,8 +91,8 @@ function karsiTarafta(sifat: string): boolean {
 
 function taraflar(d: KagitDosya): { bir: string; iki: string; unvan: string; adBir: string; adIki: string } {
   const ters = karsiTarafta(d.sifat);
-  const biz = dolu(d.muvekkil, "müvekkil");
-  const karsi = dolu(d.karsi, "karşı taraf");
+  const biz = dolu(gorunenTaraf(d.muvekkil), "müvekkil");
+  const karsi = dolu(gorunenTaraf(d.karsi), "karşı taraf");
   if (d.tur === "icra") {
     return ters
       ? { bir: TARAF.alacakli, iki: TARAF.borclu, unvan: "Borçlu vekili", adBir: karsi, adIki: biz }
@@ -135,7 +136,7 @@ export function kagitKur(id: string, dosya: KagitDosya, sablon: Sablon, talimat:
   const a1 = `1. ${bosluk("açıklama")}`;
   const paragraflar: Paragraf[] = [
     { id: "mahkeme", rol: "baslik", metin: mahkeme(dosya) },
-    { id: "dosya", rol: "taraf", metin: `DOSYA NO: ${dolu(dosya.esas, "dosya no")}` },
+    { id: "dosya", rol: "taraf", metin: `DOSYA NO: ${dolu(gorunenEsas(dosya.esas), "dosya no")}` },
     { id: "taraf1", rol: "taraf", metin: `${taraf.bir}: ${taraf.adBir}` },
     { id: "vekil", rol: "taraf", metin: `VEKİLİ: ${dolu(dosya.sorumlu, "vekil")}` },
     { id: "taraf2", rol: "taraf", metin: `${taraf.iki}: ${taraf.adIki}` },

@@ -1,3 +1,4 @@
+import { gorunenEsas, gorunenTaraf } from "../alan/yazim/sorgular";
 import { kayitAnahtari } from "../cekirdek/kayit";
 import { eslesmemisKayitlar, type EslesmemisGirdi, type EslesmemisGirdiSatiri, type EslesmemisSonucu } from "../alan/eslesmemis";
 import { paraBirimiTipla } from "../alan/aktarim/hucre";
@@ -135,7 +136,7 @@ export function baglamaSecenekleri(m: Magaza | null): BaglamaSecenegi[] {
     .map((k) => ({
       no: k.kayitNo,
       ad: ham(k, "ad") || k.kayitNo,
-      dosyalar: dosyalar.filter((d) => bagNolari(d, "muvekkilNo").some((n) => kayitAnahtari(n) === kayitAnahtari(k.kayitNo))).map((d) => ({ no: d.kayitNo, ad: [d.kayitNo, ham(d, "karsi"), ham(d, "esas")].filter(Boolean).join(" · ") })),
+      dosyalar: dosyalar.filter((d) => bagNolari(d, "muvekkilNo").some((n) => kayitAnahtari(n) === kayitAnahtari(k.kayitNo))).map((d) => ({ no: d.kayitNo, ad: [d.kayitNo, gorunenTaraf(ham(d, "karsi")), gorunenEsas(ham(d, "esas"))].filter(Boolean).join(" · ") })),
     }))
     .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }

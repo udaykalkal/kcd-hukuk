@@ -1,3 +1,4 @@
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { trKarsilastir } from "../../../cekirdek/sirala";
 import { useMemo, useState } from "react";
 import { baglamaSecenekleri, eslesmemisListesi, reddedilenler, redAnahtari, REDDEDILEN_AYARI } from "../../../oturum/eslesmemisVeri";
@@ -60,10 +61,10 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
   const sec = secenekler.find((s) => s.no === muvekkil);
   const toplam = tutarMetni(h.toplam);
   return (
-    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : h.etiket} onKapat={onKapat} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
+    <Pencere baslik="Müvekkile bağla" altBaslik={h.etiket === "" ? "(adsız)" : gorunenTaraf(h.etiket)} onKapat={onKapat} boyut="S" disKapatir={false} alt={<><button type="button" className="btn" onClick={onKapat}>Vazgeç</button><button type="button" className="btn primary" disabled={muvekkil === ""} onClick={() => onBagla(muvekkil, dosya)}>Bağla</button></>}>
       <div className="pencere-form">
       <p className="es-ozet-satir" role="status">
-        {kayitAdedi(h.kayitNolar.length, h.tur)}{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${sec.ad} (${sec.no})` : ""}
+        {kayitAdedi(h.kayitNolar.length, h.tur)}{toplam !== "" ? ` · ${toplam}` : ""}{sec ? ` → ${gorunenTaraf(sec.ad)} (${sec.no})` : ""}
       </p>
       {h.oneri ? <p className="small muted">Önerinin nedeni: {h.oneri.aciklama}</p> : null}
       <label className="small" htmlFor="eb-ara">Müvekkil ara</label>
@@ -71,7 +72,7 @@ function BaglaPenceresi({ h, onKapat, onBagla }: { h: Hedef; onKapat: () => void
       <label className="small" htmlFor="eb-muv">Müvekkil</label>
       <select id="eb-muv" className="select" value={muvekkil} onChange={(e) => { setMuvekkil(e.target.value); setDosya(""); }}>
         <option value="">Seçin</option>
-        {aday.map((s) => <option key={s.no} value={s.no}>{s.ad} · {s.no}</option>)}
+        {aday.map((s) => <option key={s.no} value={s.no}>{gorunenTaraf(s.ad)} · {s.no}</option>)}
       </select>
       {h.tur !== "dosya" && sec ? (
         <>
@@ -94,9 +95,9 @@ function GrupSatiri({ tur, g, yazabilir, ac }: { tur: Tur; g: Grup; yazabilir: b
     <ListeSatiri
       sinif="es-grup"
       ton={g.oneri ? "gok" : "tas"}
-      baslik={<strong>{g.etiket === "" ? "(adsız)" : g.etiket}</strong>}
+      baslik={<strong>{g.etiket === "" ? "(adsız)" : gorunenTaraf(g.etiket)}</strong>}
       alt={`${[tutarMetni(g.toplam), kayitAdedi(g.satir, tur), g.yillar.length > 0 ? yilAraligi(g.yillar) : ""].filter((m) => m !== "").join(" · ")}`}
-      sag={g.oneri ? <Kapsul ton="gok" baslik={g.oneri.aciklama}>{g.oneriAdi ?? g.oneri.muvekkil}</Kapsul> : <Kapsul ton="tas">{TUR_ADI[tur]}</Kapsul>}
+      sag={g.oneri ? <Kapsul ton="gok" baslik={g.oneri.aciklama}>{gorunenTaraf(g.oneriAdi ?? g.oneri.muvekkil)}</Kapsul> : <Kapsul ton="tas">{TUR_ADI[tur]}</Kapsul>}
       eylemler={
         <>
           <span className="es-eylem">
@@ -210,7 +211,7 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     const anahtar = redAnahtari(x.g.etiket, x.g.muvekkilNo);
     const son0 = o.islem.al().magaza;
     const yazildi = y !== null && y.yanit.durum !== "reddedildi" && son0 !== null && reddedilenler(son0).includes(anahtar);
-    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : x.g.etiket, onceki, anahtar });
+    if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : gorunenTaraf(x.g.etiket), onceki, anahtar });
     else if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
   }
 

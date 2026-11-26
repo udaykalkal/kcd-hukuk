@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { gorunenTaraf } from "../yazim";
 import { alanUygula, alanlar, gonderildiIsaretle, kagitKur, oneriKoy, uygula, type KagitDosya } from "./kagit";
 
 const DAVA: KagitDosya = {
@@ -21,7 +22,7 @@ describe("kagitKur", () => {
   it("builds the petition skeleton from the case", () => {
     const yazi = metin(DAVA);
     expect(yazi).toContain("İST. 3. ASLİYE HUKUK’NE");
-    expect(yazi).toContain("DOSYA NO: 2026/41");
+    expect(yazi).toContain("DOSYA NO: 2026/41 E.");
     expect(yazi).toContain("DAVACI: Taraf Bir");
     expect(yazi).toContain("DAVALI: Taraf İki");
     expect(yazi).toContain("KONU: Alacak");
@@ -31,6 +32,14 @@ describe("kagitKur", () => {
     expect(yazi).toContain("[DOLDURULACAK: sonuç ve istem]");
     expect(yazi).toContain("Davacı vekili");
     expect(yazi).toContain("Avukat");
+  });
+
+  it("writes parties and the esas in their display form, not as typed in capitals", () => {
+    const yazi = metin({ ...DAVA, muvekkil: "KURGU LİMİTED ŞİRKETİ", karsi: "AYŞE ÖZER", esas: "2026/41 ESAS" });
+    expect(yazi).toContain(`DAVACI: ${gorunenTaraf("KURGU LİMİTED ŞİRKETİ")}`);
+    expect(yazi).toContain("DAVALI: Ayşe Özer");
+    expect(yazi).not.toContain("KURGU LİMİTED");
+    expect(yazi).toContain("DOSYA NO: 2026/41 E.");
   });
 
   it("names icra parties and swaps when the client is the defendant", () => {

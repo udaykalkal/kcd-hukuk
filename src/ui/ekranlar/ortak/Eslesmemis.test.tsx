@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
@@ -68,6 +69,32 @@ const satirlar = (t: SahteOturum) => t.sheets.hucreler(GELIR, "KCD Tahsilatlar")
 const grup = (ad: string) => screen.getByText(ad, { selector: "strong" }).closest("li") as HTMLElement;
 
 describe("Mali › Eşleşmemiş", () => {
+  it("shows names in their display form: group title, window subtitle, müvekkil options and the dosya options", async () => {
+    const t = await hazir((x) => {
+      x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 1, "T-0010");
+      x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 4, "ZEYBEK LİMİTED ŞİRKETİ");
+      x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 8, "10,00");
+      x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 19, "Tahsil edildi");
+    });
+    t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 4, 1, "M-0003");
+    t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 4, 2, "ÖRNEK İNŞAAT LİMİTED ŞİRKETİ");
+    t.sheets.elleYaz(SAHTE_DOSYA.muvekkil ?? "", "MÜVEKKİLLER", 4, 3, "Aktif");
+    await t.oturum.baglan();
+    ac(t);
+    await eslesmemisAc();
+    const gorunen = gorunenTaraf("ZEYBEK LİMİTED ŞİRKETİ");
+    expect(gorunen).not.toBe("ZEYBEK LİMİTED ŞİRKETİ");
+    const g = grup(gorunen);
+    expect(screen.queryByText("ZEYBEK LİMİTED ŞİRKETİ")).toBeNull();
+    fireEvent.click(within(g).getByRole("button", { name: "Müvekkile bağla" }));
+    const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
+    expect(p.textContent).toContain(gorunen);
+    expect(p.textContent).not.toContain("ZEYBEK LİMİTED");
+    const secenekler = Array.from(p.querySelectorAll("#eb-muv option")).map((o) => o.textContent ?? "");
+    expect(secenekler).toContain(`${gorunenTaraf("ÖRNEK İNŞAAT LİMİTED ŞİRKETİ")} · M-0003`);
+    expect(secenekler.some((x) => x.includes("ÖRNEK İNŞAAT"))).toBe(false);
+  });
+
   it("lists the rows by typed name with the count badge and the totals", async () => {
     const t = await hazir();
     ac(t);
@@ -193,7 +220,7 @@ describe("Mali › Eşleşmemiş", () => {
     expect(grup("Aksoy").textContent).toContain("Aksoy Mimarlık Ltd");
     fireEvent.click(within(grup("Aksoy")).getByRole("button", { name: "Öneriyi kabul et" }));
     const p = await screen.findByRole("dialog", { name: /Müvekkile bağla/ });
-    expect(p.textContent).toContain("2 tahsilat · 1.000,00 TL → Mimar Aksoy Mimarlık Ltd (M-0002)");
+    expect(p.textContent).toContain("2 tahsilat · 1.000,00 TL → Mimar Aksoy Mimarlık Ltd. (M-0002)");
     expect(p.textContent).toContain("adın bir bölümü");
     expect((within(p).getByLabelText("Müvekkil") as HTMLSelectElement).value).toBe("M-0002");
     expect((within(p).getByLabelText("Dosya") as HTMLSelectElement).value).toBe("");

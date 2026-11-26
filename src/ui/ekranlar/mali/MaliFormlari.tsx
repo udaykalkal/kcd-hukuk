@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { bol, kurusOku, liraMetni, type Kurus } from "../../../cekirdek/para";
+import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { masrafOdeyenleri } from "../../../oturum/komutlar";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
@@ -49,7 +50,7 @@ function MuvekkilSecimi({ id, muvekkiller, deger, onDegis }: { id: string; muvek
     <>
       <label className="small" htmlFor={id}>Müvekkil</label>
       <select id={id} className="select" value={deger || (muvekkiller[0]?.kayit ?? "")} onChange={(e) => onDegis(e.target.value)}>
-        {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{x.ad} · {x.kayit}</option>)}
+        {muvekkiller.map((x) => <option key={x.kayit} value={x.kayit}>{gorunenTaraf(x.ad)} · {x.kayit}</option>)}
       </select>
     </>
   );
