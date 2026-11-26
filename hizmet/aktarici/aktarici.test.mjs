@@ -994,6 +994,30 @@ test("veritabanı kapısı: yalnız yönetici, yalnız deneme ortamı; üye ve g
   await a.kapat();
 });
 
+test("gerçek ortam: KCD_DB_CANLI=1 olmadan kapalı, ile açık (Cloud Run'da ayar dosyası kalıcı değil, anahtar ortam değişkenidir)", async () => {
+  const getir = async (adres) => {
+    if (String(adres).startsWith("http://metadata.google.internal/")) return new Response(String(adres).endsWith("/token") ? JSON.stringify({ access_token: "hizmet" }) : "kcd-proje");
+    return new Response("{}");
+  };
+  const yaz = async (a) => {
+    const h = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
+    const r = await fetch(`${a.taban}/aktarici/db/aktar`, { method: "POST", headers: h, body: JSON.stringify({ ortam: "canli", koleksiyon: "dosyalar", kayitlar: [{ id: "D-0001", konu: "Kira" }] }) });
+    return { durum: r.status, kod: (await r.json()).kod };
+  };
+  delete process.env.KCD_DB_CANLI;
+  const kapali = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  assert.deepEqual(await yaz(kapali), { durum: 400, kod: "canli_kapali" });
+  await kapali.kapat();
+  process.env.KCD_DB_CANLI = "1";
+  try {
+    const acik = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+    assert.equal((await yaz(acik)).durum, 200);
+    await acik.kapat();
+  } finally {
+    delete process.env.KCD_DB_CANLI;
+  }
+});
+
 test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
   const f = firestoreSahte();
   const giden = [];

@@ -1042,6 +1042,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
     if (e.KCD_OFIS_HESABI) a.ofisHesabi = e.KCD_OFIS_HESABI;
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
+    if (e.KCD_DB_CANLI === "1") a.dbCanli = true; // the real environment opens only by this variable (the data folder of a Cloud Run instance does not persist)
     if (e.KCD_YEDEK_KLASORU) a.yedekKlasoru = e.KCD_YEDEK_KLASORU;
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
