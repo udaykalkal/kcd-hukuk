@@ -3,7 +3,7 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
-## Not published yet (branch `faz5/u-tarama`, 26.11.2026 midday)
+## Not published yet (branch `faz5/entegrasyon`; also on the hidden test version, revision 00097, 26.11.2026)
 
 - **Mali, Masraf: no amount is cut off on a medium-width screen.** With four figures in a card the first amount lost its
   last digits at about 1000 px; such a card now shows two figures to a row below 1200 px.

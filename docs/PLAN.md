@@ -24,6 +24,29 @@ Look: `docs/devir/APPLE-ORNEKLER.md` with its samples, and `docs/devir/UI-ENVANT
 Many boxes further down are from Phases 0–4 and are overtaken: the relay, Cloud Run and the database replaced them. Do
 not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 
+### STATE FOR THE PUBLISHING CLAUDE (written 26.11.2026 afternoon, laptop session) — READ THIS FIRST
+- **Branch to publish: `faz5/entegrasyon`** (contains everything incl. the phone session's U3/U4/U9/U10 and A2 work). `npm run tam`
+  = `exit=0` at the last code commit (a0f2852 + the 2+2 Mali fix). Live `main` = d78dc2c (revision 00091) is UNCHANGED.
+- **The same build is on the hidden test version**: Cloud Run revision `kcd-hukuk-00097-til`, tag `deneme`, 0 % traffic, address
+  https://deneme---kcd-hukuk-17788212540.europe-west1.run.app (own KCD_ADRES set; Google sign-in works there). Live traffic is now
+  PINNED to `kcd-hukuk-00091-jkg` (was "latest"); `npm run yayinla` / the workflow deploys and moves traffic itself as before.
+- **Walked on the test version, real data, signed in, read-only:** see "26.11.2026 walk" under A1/A2 below. Ticked: U3, U4, U9, U10
+  (each with what was NOT seen). One fault found and fixed: Mali Masraf tile amount cut at 1000 px (tile rows of four go 2 + 2 below
+  1200 px, `mali.css` + test in `maliTablo.test.ts`).
+- **NOT looked at (do these before or right after publishing):** dark mode (app theme is per device, ignores the browser), print sheet
+  "E.", arabuluculuk toplantı colour in real Google Takvim, Dosya side panel with a draft behind the Agent, anything that writes,
+  Bugün "Benim" with mixed spellings.
+- **Not started:** A item 3 (walk U12, U18, U19, U34), item 4 (UYAP GELEN tab, PDF text via relay), item 5 (değer artışı calculator
+  on `yi-ufe`), item 6 (clean-up + product documents). The nine owner questions in `docs/devir/DEVIR-2026-11-26.md` §5 are
+  UNANSWERED — ask before building anything that touches them.
+- **Clean-up still owed (owner's condition):** remove tag `deneme` and the extra OAuth redirect URI when the test version is no
+  longer used. The Cloud Run service has `deneme` at 00097 and live pinned at 00091.
+- **Publishing:** only on the owner's word. Fast-forward `main` to `faz5/entegrasyon` on the laptop; the workflow sets the live
+  address and moves traffic. Check live afterwards.
+- **Gotchas learned today:** `faz5/u-tarama` is checked out in `.claude/worktrees/agent-a283b3a612e443c32` with stray staged edits
+  (not from this session; do not commit from there). The tam unit step takes ~40 s on the laptop (the 2-core cloud machine was the
+  slow one). Media queries must sit on 599/899/1199/1599 (`kirilimlar.test.ts`). macOS `sed -i` needs `''`; use python for edits.
+
 ### State
 - LIVE = origin/main d78dc2c = Cloud Run revision kcd-hukuk-00091.
 - `faz5/entegrasyon` is ahead of live by:
@@ -1629,16 +1652,16 @@ build is only its test harness and goes with 4a.5.
 **Data and trust (first)**
 - [x] U1 Test records live in a "DENEME" büro that is hidden everywhere by default (lists, counts, Bugün, Takvim, Mali, Belgeler); shown only with a filter. Hide, never delete. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red. — fixed 26.11 (the hour counts; test first) and seen on Bugün on the live site.
-- [ ] U3 Display casing: names, courts and parties shown with the Turkish naming rule (display only; the sheet keeps what was typed).
-- [ ] U4 One person directory: initials and spellings resolve to one person in every grouping and filter (Mali › Sorumluya göre, Filtreler "Diğer").
+- [x] U3 Display casing: names, courts and parties shown with the Turkish naming rule (display only; the sheet keeps what was typed). — ticked 26.11 on the owner's word: seen on the test version (deneme 00097, real data) in Bugün, Dosyalar, Dosya page, Takvim. NOT seen: print sheet "E." (owner question 1), Eşleşmemiş window.
+- [x] U4 One person directory: initials and spellings resolve to one person in every grouping and filter (Mali › Sorumluya göre, Filtreler "Diğer"). — ticked 26.11 on the owner's word: Takvim Sorumlu filter lists each person once (counts add up, real data). NOT seen: Bugün "Benim" with mixed spellings, Mali Sorumluya göre on the new build.
 - [x] U5 Turkish sorting (`localeCompare("tr")`) in every list; the sort label names the real order. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U6 Imported tasks with dates in their titles: a yönetici clean-up with a preview and Geri al (title without the date, the date as the task's day, the note kept). Built, previewed on copies; run on the office's word. — merged and walked on the copies at 1366 and 375 (25.11).
 
 **Shared parts (design system)**
 - [x] U7 Fonts bundled in the build (IBM Plex Sans 400/500/600, Source Serif 4 600; woff2, `font-display: swap`); 14 px body, 13 px meta, 12 px floor; the type scale of the review.
 - [x] U8 One primary button (Deniz filled); selected chips and tabs use the wash, never a fill; black only for text.
-- [ ] U9 One kind colour map in the app and Google Calendar: Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül.
-- [ ] U10 Colour jobs: amounts in ink; only an owed balance in Kiremit and with words; durum chip only when not Derdest; stage chip shown.
+- [x] U9 One kind colour map in the app and Google Calendar: Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül. — ticked 26.11 on the owner's word: one colour per kind seen in the Takvim filter. NOT seen: the colour of an arabuluculuk toplantı in real Google Takvim (unit-tested only) — look at the next real entry.
+- [x] U10 Colour jobs: amounts in ink; only an owed balance in Kiremit and with words; durum chip only when not Derdest; stage chip shown. — ticked 26.11 on the owner's word: seen on deneme 00097 (real data): stage chips on Dosyalar rows, no Derdest chip on the Dosya page, owed balances red with "borçlu" and other Mali amounts in ink. Müvekkil page still shows its own chip (Pasif seen; owner question 3).
 - [x] U11 Four breakpoints (600 · 900 · 1200 · 1600); no hex colour outside `tokens.css`, enforced by a check.
 - [~] U12 Parts follow one rule: equal cards in one row, a card with no value is not drawn; chips only when they tell rows apart; meaningful leading marks (kind edge, person / company icon); row actions = one quick action + ⋯, destructive only in ⋯ with Geri al; menus anchored with state-valid actions; Pencere footers sticky; a control that cannot work is disabled with one line saying why. — built and merged 25.11; not yet walked on the copies.
 - [x] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
