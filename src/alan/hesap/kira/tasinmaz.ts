@@ -13,7 +13,7 @@ export interface TapuHarciGirdi {
   satici: number;
 }
 
-/** 492 sayılı Harçlar Kanunu, (2) sayılı tarife: a rate on the declared value from each side. */
+/** 492 sayılı Harçlar Kanunu m.57 ve (4) sayılı tarife, matrah m.63/2: a rate on the declared value from each side. */
 export function tapuHarci(g: TapuHarciGirdi): Hesap {
   if (g.satis <= 0) return red("Satış bedeli sıfırdan büyük olmalıdır.");
   const matrahTam = Math.max(g.satis, g.deger ?? 0) as Kurus;
@@ -24,15 +24,15 @@ export function tapuHarci(g: TapuHarciGirdi): Hesap {
   const satici = yuzdeAl(matrah, g.satici) ?? (0 as Kurus);
   const toplam = (alici + satici) as Kurus;
   const satirlar: Satir[] = [
-    { ne: `Harca esas değer: satış bedeli ${tlMetni(g.satis)}${g.deger ? ` ile değer ${tlMetni(g.deger)}'den yüksek olanı` : ""} = ${tlMetni(matrahTam)}`, kural: "492 sayılı Kanun m.30" },
+    { ne: `Harca esas değer: satış bedeli ${tlMetni(g.satis)}${g.deger ? ` ile değer ${tlMetni(g.deger)}'den yüksek olanı` : ""} = ${tlMetni(matrahTam)}`, kural: "492 sayılı Kanun m.63/2 (matrah en az emlak vergi değeri)" },
     ...(g.hisse ? [{ ne: `Hisse ${hisse.pay}/${hisse.payda}: harca esas tutar ${tlMetni(matrah)}` }] : []),
-    { ne: `Alıcı harcı ${tlMetni(matrah)} × ${yuzdeMetni(g.alici)} = ${tlMetni(alici)}`, kural: "492 sayılı Kanun (2) sayılı tarife" },
-    { ne: `Satıcı harcı ${tlMetni(matrah)} × ${yuzdeMetni(g.satici)} = ${tlMetni(satici)}`, kural: "492 sayılı Kanun (2) sayılı tarife" },
+    { ne: `Alıcı harcı ${tlMetni(matrah)} × ${yuzdeMetni(g.alici)} = ${tlMetni(alici)}`, kural: "492 sayılı Kanun m.57, (4) sayılı tarife" },
+    { ne: `Satıcı harcı ${tlMetni(matrah)} × ${yuzdeMetni(g.satici)} = ${tlMetni(satici)}`, kural: "492 sayılı Kanun m.57, (4) sayılı tarife" },
   ];
   return cikti({
     sonuc: { baslik: "Tapu harcı", buyuk: tlMetni(toplam), alt: `Alıcı ${tlMetni(alici)} · satıcı ${tlMetni(satici)}`, kalemler: [{ ad: "Alıcı harcı", deger: tlMetni(alici) }, { ad: "Satıcı harcı", deger: tlMetni(satici) }, { ad: "Toplam", deger: tlMetni(toplam) }] },
     satirlar,
-    dayanak: ["492 sayılı Harçlar Kanunu m.30 ve (2) sayılı tarife (tapu işlemleri)", "Tapu harcı oranları tablosu"],
+    dayanak: ["492 sayılı Harçlar Kanunu m.57 ve (4) sayılı tarife (tapu ve kadastro işlemleri), matrah için m.63/2", "Tapu harcı oranları tablosu"],
     uyarilar: ["Bu araç yalnız tapu harcını hesaplar; döner sermaye ücreti ve diğer giderler dahil değildir.", "Bölünme, ifraz, ipotek ve miras intikali gibi işlemlerde başka oran ya da maktu harç uygulanır."],
     deger: { matrah, alici, satici, toplam },
   });
@@ -50,8 +50,8 @@ export const tapuHarciTanim: HesapTanim = {
     PARA("satis", "Satış bedeli"),
     PARA("deger", "Emlak vergisi ya da değerleme değeri", { istege: true, not: "Girilirse yüksek olan esas alınır" }),
     { ad: "hisse", etiket: "Devredilen hisse", tur: "kesir", istege: true, not: "Örnek 1/2; boşsa tamamı" },
-    TABLO_ORAN("alici", "Alıcı harç oranı (%)", TH, THB, "Alıcı harç oranı"),
-    TABLO_ORAN("satici", "Satıcı harç oranı (%)", TH, THB, "Satıcı harç oranı"),
+    TABLO_ORAN("alici", "Alıcı harç oranı (%)", TH, THB, "Alıcı harç oranı", { not: "Yüzde yazılır: binde 20 → 2" }),
+    TABLO_ORAN("satici", "Satıcı harç oranı (%)", TH, THB, "Satıcı harç oranı", { not: "Yüzde yazılır: binde 20 → 2" }),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -117,7 +117,7 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
   return cikti({
     sonuc: { baslik: "Değer artışı kazancı", buyuk: tlMetni(vergi), alt: `Vergiye tabi kazanç ${tlMetni(matrah)}`, kalemler: [{ ad: "Endekslenmiş maliyet", deger: tlMetni(maliyet) }, { ad: "Kazanç", deger: tlMetni(kazanc) }, { ad: "İstisna", deger: tlMetni(g.istisna) }, { ad: "Gelir vergisi", deger: tlMetni(vergi) }] },
     satirlar,
-    dayanak: ["193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)", "Gelir vergisi tarifesi, değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"],
+    dayanak: ["193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)", "Gelir vergisi tarifesi (ücret dışı), değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"],
     uyarilar: [
       "Endeksleme edinme bedeline uygulanmıştır; edinme ve satış giderleri endekslenmeden düşülmüştür. Giderlerin kapsamını mali müşavirle denetleyin.",
       "Satıştan önceki ayın Yİ-ÜFE endeksi ile edinme ayının endeksi TÜİK yayımıdır; ay seçimi satış tarihine göre yapılmalıdır.",
@@ -127,8 +127,8 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
   });
 }
 
-const GV = "gelir-vergisi";
-const GVB = "Gelir vergisi tarifesi";
+const GV = "gelir-vergisi-ucret-disi";
+const GVB = "Gelir vergisi tarifesi (ücret dışı)";
 
 export const degerArtisKazanciTanim: HesapTanim = {
   id: "degerartiskazanci",

@@ -5,7 +5,7 @@ export type TabloGrubu = (typeof TABLO_GRUPLARI)[number];
 const GRUP_ADLARI: Record<Exclude<TabloGrubu, "Diğer">, ReadonlySet<string>> = {
   "Faiz ve endeksler": new Set(["yasal-faiz", "ticari-avans", "ttk-1530", "tufe", "yi-ufe", "tufe-ortalama", "tufe-yillik", "ufe-yillik", "kamu-mevduat-faizi"]),
   "Ücret tarifeleri": new Set(["aaut", "arabuluculuk", "bilirkisi", "gider-avansi", "aaut-dilim", "aaut-maktu", "arabuluculuk-dilim", "tanik-ucreti"]),
-  "Vergi, harç ve SGK": new Set(["harclar", "icra-harclari", "gelir-vergisi", "veraset-tarifesi", "tapu-harci", "deger-artis-istisna", "sgk-parametreleri", "damga-vergisi", "gecikme-zammi", "gecikme-zammi-donem"]),
+  "Vergi, harç ve SGK": new Set(["harclar", "icra-harclari", "gelir-vergisi", "gelir-vergisi-ucret-disi", "veraset-tarifesi", "tapu-harci", "deger-artis-istisna", "sgk-parametreleri", "damga-vergisi", "gecikme-zammi", "gecikme-zammi-donem"]),
   "Çalışma": new Set(["asgari-ucret", "kidem-tavani"]),
   "Tatiller": new Set(["adli-tatil", "resmi-tatil"]),
 };

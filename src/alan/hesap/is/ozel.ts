@@ -84,20 +84,20 @@ export const ayrimcilikTanim: HesapTanim = {
   },
 };
 
-/** 6356 m.25/5: not less than one year's wages. */
+/** 6356 m.25/4: not less than one year's wages. */
 export function sendikal(g: { aylik: Kurus; ay: number; damga: number }): Hesap {
   const u0 = ucretSart(g.aylik);
   if (u0) return u0;
-  if (g.ay < 12000) return red("Sendikal tazminat bir yıllık ücretten az olamaz (6356 m.25/5).");
+  if (g.ay < 12000) return red("Sendikal tazminat bir yıllık ücretten az olamaz (6356 m.25/4).");
   const tazminat = oranlaK(g.aylik, g.ay, 1000);
   const { damga, net } = damgali(tazminat, g.damga);
   return cikti({
     sonuc: { baslik: "Sendikal tazminat", buyuk: tlMetni(net), alt: `Brüt ${tlMetni(tazminat)}`, kalemler: [{ ad: "Brüt sendikal tazminat", deger: tlMetni(tazminat) }, { ad: "Damga vergisi", deger: tlMetni(damga) }, { ad: "Net", deger: tlMetni(net) }] },
     satirlar: [
-      { ne: `${tlMetni(g.aylik)} × ${g.ay / 1000} ay = ${tlMetni(tazminat)}`, kural: "6356 m.25/5" },
+      { ne: `${tlMetni(g.aylik)} × ${g.ay / 1000} ay = ${tlMetni(tazminat)}`, kural: "6356 m.25/4" },
       { ne: `Damga vergisi ${yuzdeMetni(g.damga)}: ${tlMetni(damga)}; net ${tlMetni(net)}`, kural: "488 sayılı Kanun" },
     ],
-    dayanak: ["6356 sayılı Sendikalar ve Toplu İş Sözleşmesi Kanunu m.25/5", "Damga vergisi oranı tablosu"],
+    dayanak: ["6356 sayılı Sendikalar ve Toplu İş Sözleşmesi Kanunu m.25/4", "Damga vergisi oranı tablosu"],
     uyarilar: ["İş sözleşmesi sendikal nedenle feshedilmişse, işe iade hükümleri saklı kalmak üzere bir yıllık ücretten az olmamak üzere ödenir."],
     deger: { tazminat, damga, net },
   });

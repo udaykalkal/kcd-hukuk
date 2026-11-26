@@ -235,8 +235,13 @@ export interface SermayeGiderGirdi {
   diger: Kurus;
 }
 
+/** The highest Rekabet Kurumu payı rate the calculator accepts, yüzde binde: 0,1 % (the real rate is 0,04 %). */
+const REKABET_UST = 100;
+
 export function sermayeArtirimiGiderleri(g: SermayeGiderGirdi): Hesap {
   if (g.artirim <= 0) return red("Artırılan sermaye sıfırdan büyük olmalıdır.");
+  // Rekabet Kurumu payı is "onbinde dört" = %0,04 (Tebliğ 2017/4 m.5/1). Typing binde 4 (0,4) would give ten times too much.
+  if (g.rekabet > REKABET_UST) return red("Rekabet Kurumu payı onbinde 4'tür, yani yüzde 0,04. Alana 0,04 yazın; 0,4 (binde 4) yazılırsa pay 10 kat fazla çıkar.");
   const damga = yuzdeAl(g.artirim, g.damga) ?? (0 as Kurus);
   const rekabet = yuzdeAl(g.artirim, g.rekabet) ?? (0 as Kurus);
   const toplam = (damga + rekabet + g.sicil + g.ilan + g.diger) as Kurus;
@@ -264,8 +269,8 @@ export const sermayeGiderTanim: HesapTanim = {
   ne: "Artırılan sermaye üzerinden damga vergisi, Rekabet payı, harç ve ilan giderleri.",
   alanlar: [
     PARA("artirim", "Artırılan sermaye"),
-    { ad: "damga", etiket: "Damga vergisi oranı (%)", tur: "yuzde", tablo: { ad: SG, baslik: SGB, deger: "Damga vergisi oranı" } },
-    { ad: "rekabet", etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },
+    { ad: "damga", etiket: "Damga vergisi oranı (%)", tur: "yuzde", not: "Yüzde yazılır: binde 9,48 → 0,948", tablo: { ad: SG, baslik: SGB, deger: "Damga vergisi oranı" } },
+    { ad: "rekabet", etiket: "Rekabet Kurumu payı oranı (%)", tur: "yuzde", not: "ONBİNDE 4 = yüzde 0,04. Alana 0,04 yazın (binde 4 değil)", tablo: { ad: SG, baslik: SGB, deger: "Rekabet Kurumu payı oranı" } },
     TABLO_PARA("sicil", "Ticaret sicili harcı", SG, SGB, "Ticaret sicili harcı"),
     TABLO_PARA("ilan", "Tescil ve ilan gideri", SG, SGB, "Tescil ve ilan gideri"),
     TABLO_PARA("diger", "Noter ve diğer giderler", SG, SGB, "Noter ve diğer giderler"),

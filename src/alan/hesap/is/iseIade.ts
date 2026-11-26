@@ -57,6 +57,7 @@ export function iseIade(g: IseIadeGirdi): Hesap {
     uyarilar: [
       "Boşta geçen süre ücreti ve diğer haklar için en çok dört ay ödenir.",
       "İşe başlatmama tazminatının kaç ay olacağını mahkeme takdir eder; feshin geçersizliği kararıyla birlikte belirlenir.",
+      "7036 sayılı Kanundan beri işe iade davasında tutarları mahkeme, dava tarihindeki ücret üzerinden belirler (4857 m.21). Aylık ücreti dava tarihine göre girin; fesih tarihindeki ücret farklıysa dava tarihindekini esas alın.",
       ...(g.damga === undefined ? ["Damga vergisi oranı girilmediği için kesinti gösterilmedi."] : []),
     ],
     deger: { bosta: bostaTutar, tazminat, toplam },

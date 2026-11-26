@@ -30,6 +30,23 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 - **İhale:** first and second artırma are separated as İİK 114 now says (changed 16.07.2026); the 5 % administrative fine is shown.
 - **Resmî tablolar:** every figure of these tables now says under the field how to type it (for example "binde 9,48 = 0,948").
 - The office-approval marks stay; the new figures are listed in `docs/devir/OFIS-ONAY-LISTESI.md`, items 21 and 23 to 28.
+## Not published yet — calculator fixes after the office check (26.11.2026)
+
+- **Veraset:** for a gift between parent, child and spouse the calculator now takes half of the gift rates (6.000.000 gift: 369.979,88
+  instead of 739.959,75). A new field "Verenle ilişki" asks for it. Every result also warns that the 1 % rule of the 7582 sayılı Kanun
+  (21.05.2026) is not applied.
+- **Gelir vergisi:** two tariffs now, as the law has them. "Gelir türü" chooses between Ücret dışı (serbest meslek, kira, değer artışı;
+  third limit 1.000.000) and Ücret (1.500.000). Resmî tablolar has two tables; the payroll keeps the ücret one and Değer artışı kazancı
+  uses the ücret dışı one. 6.000.000 gives 2.017.500 or 1.977.500.
+- **Tahliye (new owner):** a "lawyer decision" warning says the law does not state where the six months start.
+- **Number traps:** the Rekabet Kurumu payı is 0,04 % (onbinde 4); typing 0,4 is now refused with an explanation. Hints added to the
+  damga and tapu harcı rate fields; the tapu harcı now cites 492 m.57, m.63/2 and the (4) sayılı tarife.
+- **İş:** yıllık izin has a "Yer altında çalıştı" option (+4 days per year); işe iade warns that amounts follow the wage at the dava
+  tarihi; sendikal tazminat cites m.25/4; fazla mesai and hafta tatili warn that the same 7,5 hours cannot be counted twice.
+- **Destekten yoksun kalma and sürekli iş göremezlik:** a new "İskonto yöntemi" (year-end, or first year undiscounted) and a "Yöntemleri
+  karşılaştır" tick that shows both results side by side. The life table and the rates are still typed by the lawyer.
+- **Sigorta limiti:** a policy date field and a warning on every result: SEDDK and our source disagree on which policies the 2026
+  limits cover. The "kaza başına sakatlanma ve ölüm" limit is marked low confidence.
 
 ## Not published yet — three small decisions (26.11.2026)
 

@@ -16,6 +16,8 @@ export interface IzinGirdi {
   aylik: Kurus;
   kullanilan: number;
   dogum?: string | undefined;
+  /** 4857 m.53: four days are added to every year's leave for work done underground. */
+  yerAlti?: boolean | undefined;
 }
 
 /** Leave earned in every completed year, less what was used, paid at the daily wage. */
@@ -37,6 +39,7 @@ export function yillikIzin(g: IzinGirdi): Hesap {
         yasKurali = true;
       }
     }
+    if (g.yerAlti) gun += 4;
     yillar.push({ yil: y, gun, yasKurali });
   }
   const hak = yillar.reduce((t, x) => t + x.gun, 0);
@@ -47,7 +50,7 @@ export function yillikIzin(g: IzinGirdi): Hesap {
     sonuc: { baslik: "Kullanılmayan yıllık izin ücreti", buyuk: tlMetni(brut), alt: `${kalan} gün · brüt`, kalemler: [{ ad: "Hak edilen izin", deger: `${hak} gün` }, { ad: "Kullanılan izin", deger: `${g.kullanilan} gün` }, { ad: "Kullanılmayan izin", deger: `${kalan} gün` }, { ad: "Brüt ücret", deger: tlMetni(brut) }] },
     satirlar: [
       { ne: `Çalışma süresi ${trTarih(g.giris)} – ${trTarih(g.cikis)}: ${sureMetni(s.yil, s.ay, s.gun)}`, kural: "4857 m.53" },
-      ...yillar.map((x) => ({ ne: `${x.yil}. hizmet yılı: ${x.gun} gün${x.yasKurali ? " (18 yaş ve altı veya 50 yaş ve üstü: en az 20 gün)" : ""}`, kural: x.yasKurali ? "4857 m.53/2" : "4857 m.53/1" })),
+      ...yillar.map((x) => ({ ne: `${x.yil}. hizmet yılı: ${x.gun} gün${x.yasKurali ? " (18 yaş ve altı veya 50 yaş ve üstü: en az 20 gün)" : ""}${g.yerAlti ? " (yer altı işi: +4 gün dahil)" : ""}`, kural: g.yerAlti ? "4857 m.53/1, m.53/son" : x.yasKurali ? "4857 m.53/2" : "4857 m.53/1" })),
       { ne: `Toplam hak ${hak} gün − kullanılan ${g.kullanilan} gün = ${kalan} gün`, kural: "4857 m.59" },
       { ne: `Günlük ücret ${tlMetni(g.aylik)} ÷ 30 = ${tlMetni(gunluk)}`, kural: "4857 m.32" },
       { ne: `${kalan} gün × ${tlMetni(gunluk)} ≈ ${tlMetni(brut)}`, kural: "4857 m.59" },
@@ -71,6 +74,7 @@ export const izinTanim: HesapTanim = {
     CIKIS_ALANI,
     { ad: "aylik", etiket: "Aylık çıplak brüt ücret", tur: "para" },
     { ad: "kullanilan", etiket: "Kullanılan izin (gün)", tur: "tam", varsayilan: "0" },
+    { ad: "yerAlti", etiket: "Yer altında çalıştı", tur: "evet", not: "Evet ise her hizmet yılının iznine 4 gün eklenir (4857 m.53)" },
     { ad: "dogum", etiket: "Doğum tarihi", tur: "tarih", istege: true, not: "18 yaş ve altı, 50 yaş ve üstü için en az 20 gün" },
   ],
   hesapla(g) {
@@ -79,6 +83,6 @@ export const izinTanim: HesapTanim = {
     const d = o.d;
     const dogum = d.tarihO("dogum");
     if (dogum && !tarihGecerli(dogum)) return red("Doğum tarihi okunamadı.");
-    return yillikIzin({ giris: d.tarih("giris"), cikis: d.tarih("cikis"), aylik: d.para("aylik"), kullanilan: d.tamO("kullanilan") ?? 0, dogum });
+    return yillikIzin({ giris: d.tarih("giris"), cikis: d.tarih("cikis"), aylik: d.para("aylik"), kullanilan: d.tamO("kullanilan") ?? 0, dogum, yerAlti: d.evet("yerAlti") });
   },
 };

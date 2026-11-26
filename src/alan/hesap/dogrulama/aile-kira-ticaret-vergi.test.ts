@@ -13,8 +13,8 @@ import { nafakaArtisi, nafakaTanim } from "../aile/nafaka";
 import { verasetTanim, verasetVergisi } from "../aile/veraset";
 import type { Cikti, Hesap } from "../isCezaKit";
 import { ecrimisil, kiraArtisi, kiraTespiti, tahliyeSureleri } from "../kira/kira";
-import { degerArtisKazanci, kamulastirmaFaizi, tapuHarci } from "../kira/tasinmaz";
-import { cagriSureleri, cekSenet, konkordatoSureleri, markaPatent, sermayeArtirimiGiderleri, toplantiKararNisabi, yedekAkceKarPayi } from "../ticaret/ticaret";
+import { degerArtisKazanci, degerArtisKazanciTanim, kamulastirmaFaizi, tapuHarci } from "../kira/tasinmaz";
+import { cagriSureleri, cekSenet, konkordatoSureleri, markaPatent, sermayeArtirimiGiderleri, sermayeGiderTanim, toplantiKararNisabi, yedekAkceKarPayi } from "../ticaret/ticaret";
 import { gecikmeTanim, idariDavaSuresi, vergiCezasiIndirimi, vergiGecikme } from "../vergi/vergi";
 
 const k = (tl: number): Kurus => Math.round(tl * 100) as Kurus;
@@ -166,9 +166,31 @@ describe("veraset ve intikal vergisi, gerçek 2026 ve 2025 tarifeleri", () => {
   });
   it("kart: ivazsız intikal beş oranla", () => {
     const b = { bagis1: "3.000.000,00", bagis2: "10.000.000,00", bagis3: "25.000.000,00", bagis4: "55.000.000,00", bo1: "10", bo2: "15", bo3: "20", bo4: "25", bo5: "30", istBagis: "66.935,00" };
-    const h = verasetTanim.hesapla({ tur: "bagis", sinif: "diger", deger: "60.000.000,00", ...b });
+    const h = verasetTanim.hesapla({ tur: "bagis", yakinlik: "diger", sinif: "diger", deger: "60.000.000,00", ...b });
     // (60.000.000 − 66.935) = 59.933.065: 300.000 + 1.050.000 + 3.000.000 + 7.500.000 + (59.933.065 − 55.000.000) × 30 % = 1.479.919,50
     expect(d(h, "vergi")).toBe(k(300_000 + 1_050_000 + 3_000_000 + 7_500_000) + 147_991_950);
+  });
+});
+
+describe("veraset: ana, baba, eş, çocuk arasında bağışta yarı oran (VİVK m.16 son fıkra)", () => {
+  const t26 = { siniri: [k(3e6), k(10e6), k(25e6), k(55e6)] as unknown as readonly [Kurus, Kurus, Kurus], oran: [10000, 15000, 20000, 25000, 30000] as unknown as readonly [number, number, number, number] };
+  const g = { tur: "bagis" as const, deger: k(6e6), indirim: sifir, sinif: "diger" as const, tarife: t26, istisna: k(66_935) };
+  it("6.000.000 bağış: tam oranla 739.959,75; yakın akrabaya yarı oranla 369.979,88", () => {
+    expect(d(verasetVergisi(g), "vergi")).toBe(73_995_975);
+    expect(d(verasetVergisi({ ...g, yakin: true }), "vergi")).toBe(36_997_988);
+  });
+  it("miras yolunda yakınlık işaretinin etkisi yoktur", () => {
+    const m = { ...g, tur: "miras" as const, tarife: { ...t26, oran: [1000, 3000, 5000, 7000, 10000] as unknown as readonly [number, number, number, number] } };
+    expect(d(verasetVergisi({ ...m, yakin: true }), "vergi")).toBe(d(verasetVergisi(m), "vergi"));
+  });
+  const b = { tur: "bagis", sinif: "diger", deger: "6.000.000,00", bagis1: "3.000.000,00", bagis2: "10.000.000,00", bagis3: "25.000.000,00", bagis4: "55.000.000,00", bo1: "10", bo2: "15", bo3: "20", bo4: "25", bo5: "30", istBagis: "66.935,00" };
+  it("kart: bağışta ilişki seçilmeden hesap yapılmaz; seçilince yarı oran uygulanır", () => {
+    expect(verasetTanim.hesapla(b).ok).toBe(false);
+    expect(d(verasetTanim.hesapla({ ...b, yakinlik: "yakin" }), "vergi")).toBe(36_997_988);
+    expect(d(verasetTanim.hesapla({ ...b, yakinlik: "diger" }), "vergi")).toBe(73_995_975);
+  });
+  it("her sonuçta 7582 sayılı Kanun uyarısı görünür", () => {
+    expect(ok(verasetVergisi(g)).uyarilar.some((u) => u.includes("7582"))).toBe(true);
   });
 });
 
@@ -234,6 +256,18 @@ describe("ecrimisil", () => {
 });
 
 describe("tahliye süreleri", () => {
+  it("yeni malik davasında altı ayın başlangıcı için avukat kararı uyarısı görünür; kural edinme tarihinden saymaya devam eder", () => {
+    const h = ok(tahliyeSureleri({ tur: "yeni-malik", tarih: "2026-01-15", bildirim: "2026-02-01" }));
+    expect(h.sonuc.buyuk).toBe("15.07.2026");
+    expect(h.uyarilar.some((u) => u.includes("AVUKAT KARARI") && u.includes("altı ayın nereden"))).toBe(true);
+  });
+  it("tapu harcı atfı: m.57, (4) sayılı tarife, matrah m.63/2", () => {
+    const h = ok(tapuHarci({ satis: k(3e6), deger: k(4e6), alici: 2_000, satici: 2_000 }));
+    expect(h.dayanak.join(" ")).toContain("m.57");
+    expect(h.dayanak.join(" ")).toContain("(4) sayılı");
+    expect(h.dayanak.join(" ")).not.toContain("(2) sayılı");
+    expect(h.satirlar.some((s) => (s.kural ?? "").includes("m.63/2"))).toBe(true);
+  });
   it("TBK m.351/1: altı ay EDİNME tarihinden işler (Yargıtay 3. HD, E.2017/3079 K.2017/7359; E.2019/1642): edinme 10.03.2024, bildirim 05.04.2024 → dava 10.09.2024", () => {
     const h = tahliyeSureleri({ tur: "yeni-malik", tarih: "2024-03-10", bildirim: "2024-04-05" });
     expect(buyuk(h)).toBe("10.09.2024");
@@ -283,6 +317,14 @@ describe("değer artışı kazancı (GVK mük. m.80-81, m.103)", () => {
     expect(d(degerArtisKazanci({ ...temel, edinme: "2020-03-15", satis: "2025-03-16" }), "vergi")).toBe(0);
     expect(degerArtisKazanci({ ...temel, satis: "2024-01-01" }).ok).toBe(false);
     expect(buyuk(degerArtisKazanci({ ...temel, satisBedeli: k(3_000_000) }))).toBe("Kazanç yok");
+  });
+});
+
+describe("değer artışı kazancı kartı ücret dışı tarifeyi okur", () => {
+  it("üç dilim sınırı, oran ve istisna alanları 'gelir-vergisi-ucret-disi' tablosundan gelir; ücret tablosu kullanılmaz", () => {
+    const tablolar = degerArtisKazanciTanim.alanlar.filter((a) => a.tablo && /^[so][1-5]$/.test(a.ad)).map((a) => a.tablo?.ad);
+    expect(tablolar.length).toBe(9);
+    expect(new Set(tablolar)).toEqual(new Set(["gelir-vergisi-ucret-disi"]));
   });
 });
 
@@ -345,11 +387,20 @@ describe("yedek akçe ve kâr payı (TTK m.519)", () => {
 });
 
 describe("sermaye artırımı giderleri (çarpma; oranlar ofis tablosundan)", () => {
-  it("5.000.000 × binde 9,48 = 47.400 ve × binde 4 = 20.000; sabit kalemler eklenir", () => {
-    const h = sermayeArtirimiGiderleri({ artirim: k(5e6), damga: 948, rekabet: 400, sicil: k(1_000), ilan: k(500), diger: k(250) });
+  it("5.000.000 × binde 9,48 = 47.400 ve × onbinde 4 (%0,04) = 2.000; sabit kalemler eklenir", () => {
+    const h = sermayeArtirimiGiderleri({ artirim: k(5e6), damga: 948, rekabet: 40, sicil: k(1_000), ilan: k(500), diger: k(250) });
     expect(d(h, "damga")).toBe(4_740_000);
-    expect(d(h, "rekabet")).toBe(2_000_000);
-    expect(d(h, "toplam")).toBe(4_740_000 + 2_000_000 + k(1_750));
+    expect(d(h, "rekabet")).toBe(200_000);
+    expect(d(h, "toplam")).toBe(4_740_000 + 200_000 + k(1_750));
+  });
+  it("Rekabet payı onbinde 4 = 0,04: binde 4 (0,4) yazılırsa 10 kat fazla çıkacağından hesap yapılmaz", () => {
+    const g = { artirim: k(10e6), damga: 948, sicil: k(0), ilan: k(0), diger: k(0) };
+    expect(d(sermayeArtirimiGiderleri({ ...g, rekabet: 40 }), "toplam")).toBe(k(94_800 + 4_000));
+    const yanlis = sermayeArtirimiGiderleri({ ...g, rekabet: 400 });
+    expect(yanlis.ok).toBe(false);
+    expect(!yanlis.ok && yanlis.metin).toContain("0,04");
+    expect(sermayeGiderTanim.hesapla({ artirim: "10.000.000,00", damga: "0,948", rekabet: "0,4", sicil: "0", ilan: "0", diger: "0" }).ok).toBe(false);
+    expect(d(sermayeGiderTanim.hesapla({ artirim: "10.000.000,00", damga: "0,948", rekabet: "0,04", sicil: "0", ilan: "0", diger: "0" }), "toplam")).toBe(k(98_800));
   });
 });
 

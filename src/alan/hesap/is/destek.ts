@@ -37,7 +37,7 @@ export function kalanOmurAy(tablo: readonly YasamSatiri[], yas: number): number 
  * paid at the end of each year, with a last part-year in months. Exact fractions, no floating point.
  * `artis` and `iskonto` are yüzde binde. The factor is returned as numerator over denominator.
  */
-export function rantKatsayisi(ay: number, artis: number, iskonto: number): { pay: bigint; payda: bigint } {
+export function rantKatsayisi(ay: number, artis: number, iskonto: number, ilkYilIskontosuz = false): { pay: bigint; payda: bigint } {
   const tam = Math.floor(ay / 12);
   const kesir = ay % 12;
   const A = BigInt(100_000 + artis);
@@ -46,6 +46,8 @@ export function rantKatsayisi(ay: number, artis: number, iskonto: number): { pay
   let pay = 0n;
   for (let t = 1; t <= tam; t++) pay += A ** BigInt(t - 1) * I ** BigInt(tam + 1 - t);
   pay = pay * 12n + A ** BigInt(tam) * BigInt(kesir);
+  // ilkYilIskontosuz: the first year is not discounted (term t is A^(t-1) / I^(t-1)), which is the year-end sum multiplied by I.
+  if (ilkYilIskontosuz) return { pay, payda: I ** BigInt(tam) * 12n };
   return { pay: pay * 100_000n, payda: I ** BigInt(tam + 1) * 12n };
 }
 
@@ -59,12 +61,14 @@ export interface RantGirdi {
   pasifOran: number;
   artis: number;
   iskonto: number;
+  /** Method: false = every year paid at its end and discounted (default); true = first year not discounted (Yargıtay 4. HD E.2023/5274 K.2025/15493). */
+  ilkYilIskontosuz?: boolean;
 }
 
 export function rantDegeri(g: RantGirdi): Kurus {
   const aktifAy = Math.min(g.aktifAy, g.toplamAy);
-  const top = rantKatsayisi(g.toplamAy, g.artis, g.iskonto);
-  const akt = rantKatsayisi(aktifAy, g.artis, g.iskonto);
+  const top = rantKatsayisi(g.toplamAy, g.artis, g.iskonto, g.ilkYilIskontosuz === true);
+  const akt = rantKatsayisi(aktifAy, g.artis, g.iskonto, g.ilkYilIskontosuz === true);
   const R = BigInt(g.pasifOran);
   const U = 100_000n;
   // Y × [ aktif × (1 − r) + r × toplam ]  with r = pasifOran / 100 000
@@ -87,6 +91,18 @@ const RANT_ALANLARI: readonly Alan[] = [
   { ad: "kusur", etiket: "Müterafik kusur indirimi (%)", tur: "yuzde", istege: true },
   { ad: "sgk", etiket: "SGK peşin sermaye değerli gelir", tur: "para", istege: true, not: "Mahsup edilecek tutar" },
   {
+    ad: "yontem",
+    etiket: "İskonto yöntemi",
+    tur: "secim",
+    varsayilan: "yil-sonu",
+    secenekler: [
+      { deger: "yil-sonu", etiket: "İskonto: yıl sonu (mevcut)" },
+      { deger: "ilk-yil", etiket: "İlk yıl iskontosuz, artış %10 / iskonto %10 (Yargıtay 4. HD E.2023/5274 K.2025/15493)" },
+    ],
+    not: "Yaşam tablosu ve oranlar elle yazılır; bu seçim yalnız iskontonun hangi yıldan başladığını belirler",
+  },
+  { ad: "karsilastir", etiket: "Yöntemleri karşılaştır", tur: "evet", not: "İşaretlenirse iki yöntemin sonucu yan yana gösterilir" },
+  {
     ad: "sira",
     etiket: "Mahsup sırası",
     tur: "secim",
@@ -102,6 +118,7 @@ export interface TazminatGirdi extends RantGirdi {
   kusur?: number | undefined;
   sgk?: Kurus | undefined;
   onceMahsup: boolean;
+  karsilastir?: boolean;
 }
 
 function tazminatNet(zarar: Kurus, g: TazminatGirdi): { net: Kurus; kusurTutar: Kurus; sgk: Kurus } {
@@ -119,6 +136,13 @@ const AY_METNI = (ay: number): string => `${Math.floor(ay / 12)} yıl ${ay % 12}
 
 function rantCikti(baslik: string, g: TazminatGirdi, zarar: Kurus, satirlar: { ne: string; kural?: string }[], uyar: string[]): Hesap {
   const { net, kusurTutar, sgk } = tazminatNet(zarar, g);
+  const yontemAdi = (ilk: boolean): string => (ilk ? "İlk yıl iskontosuz" : "Yıl sonu iskontosu");
+  const karsi = g.karsilastir
+    ? [false, true].map((ilk) => {
+        const z = rantDegeri({ ...g, ilkYilIskontosuz: ilk });
+        return { ad: yontemAdi(ilk), zarar: z, net: tazminatNet(z, g).net };
+      })
+    : [];
   return cikti({
     sonuc: {
       baslik,
@@ -129,10 +153,13 @@ function rantCikti(baslik: string, g: TazminatGirdi, zarar: Kurus, satirlar: { n
         ...(sgk ? [{ ad: "SGK peşin sermaye değerli gelir", deger: `-${tlMetni(sgk)}` }] : []),
         ...(kusurTutar ? [{ ad: `Müterafik kusur (${yuzdeMetni(g.kusur ?? 0)})`, deger: `-${tlMetni(kusurTutar)}` }] : []),
         { ad: "Tazminat", deger: tlMetni(net) },
+        ...karsi.map((x) => ({ ad: `Karşılaştırma: ${x.ad}`, deger: `${tlMetni(x.zarar)} (net ${tlMetni(x.net)})` })),
       ],
     },
     satirlar: [
       ...satirlar,
+      { ne: `İskonto yöntemi: ${yontemAdi(g.ilkYilIskontosuz === true)}`, kural: g.ilkYilIskontosuz ? "Yargıtay 4. HD E.2023/5274 K.2025/15493" : "yıl sonu ödemesi" },
+      ...karsi.map((x) => ({ ne: `Karşılaştırma: ${x.ad} yöntemiyle peşin sermaye değeri ${tlMetni(x.zarar)}, mahsuplardan sonra ${tlMetni(x.net)}` })),
       { ne: `İlerleyen yıllarda gelir yılda ${yuzdeMetni(g.artis)} artar, bugüne yılda ${yuzdeMetni(g.iskonto)} ile indirilir`, kural: "progresif rant" },
       { ne: `Aktif dönem ${AY_METNI(Math.min(g.aktifAy, g.toplamAy))}, toplam süre ${AY_METNI(g.toplamAy)}; pasif dönemde gelirin ${yuzdeMetni(g.pasifOran)} kadarı` },
       { ne: `Peşin sermaye değeri ${tlMetni(zarar)}` },
@@ -158,8 +185,8 @@ function rantKontrol(d: { sayi: (a: string) => number; sayiO: (a: string) => num
   return null;
 }
 
-function rantOku(d: { sayi: (a: string) => number; sayiO: (a: string) => number | undefined; paraO: (a: string) => Kurus | undefined; sec: (a: string) => string }) {
-  return { artis: d.sayi("artis"), iskonto: d.sayi("iskonto"), pasifOran: d.sayi("pasifOran"), kusur: d.sayiO("kusur"), sgk: d.paraO("sgk"), onceMahsup: d.sec("sira") !== "once-kusur" };
+function rantOku(d: { sayi: (a: string) => number; sayiO: (a: string) => number | undefined; paraO: (a: string) => Kurus | undefined; sec: (a: string) => string; evet: (a: string) => boolean }) {
+  return { artis: d.sayi("artis"), iskonto: d.sayi("iskonto"), pasifOran: d.sayi("pasifOran"), kusur: d.sayiO("kusur"), sgk: d.paraO("sgk"), onceMahsup: d.sec("sira") !== "once-kusur", ilkYilIskontosuz: d.sec("yontem") === "ilk-yil", karsilastir: d.evet("karsilastir") };
 }
 
 /** Loss of support (BK m.53/3): what the deceased gave to the supported person, over the shorter of their two lives. */
