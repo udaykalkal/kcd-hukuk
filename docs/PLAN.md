@@ -2,7 +2,39 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
-## STATE 26.11.2026 ~01:00 (START HERE) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30
+## PHONE / CLOUD HANDOVER 26.11.2026 ~08:15 (START HERE)
+
+The owner closed the laptop and continues from the phone in a cloud session. The 12-hour autonomy window ends ~10:30 today;
+after that, publishing needs the owner's word again. In the cloud: no `gcloud`, no office copies, no Google sign-in. Work
+on `faz5/*` branches and merge into `faz5/entegrasyon`. **Do not push `main`** (that publishes): the laptop session
+publishes later. Rules: AGENTS.md and CLAUDE.md. Full brief: `docs/devir/BULUT-DEVIR.md`. Check with `npm run tam`, judged
+by the exact text `exit=0`. Walk screens in the made-up build (`npm run sahte`).
+
+State:
+- LIVE = origin/main d78dc2c (revision 00091).
+- `faz5/entegrasyon` is one commit ahead (84479e6: list-card headers wrap on a phone). The unit tests pass for it but
+  `tam` was not run; run tam, and the next laptop publish takes it.
+- Published today: everything listed in `CHANGELOG.md` up to "26.11.2026 (morning)".
+
+Open, in order:
+1. Branch `origin/faz5/u-tarama`, if it was pushed: a helper's sweep of U3 (display casing everywhere), U4 (one person
+   directory), U9 (one kind colour map for the app and Google Calendar) and U10 (colour jobs). It may be work in progress.
+   Read its last commit message, finish each row with a test, run tam, merge into faz5/entegrasyon. If the branch is
+   missing, do the sweep from the U3/U4/U9/U10 rows below.
+2. Then the Phase 5U rows still open, then "Final clean-up and product documentation" (it comes before the cut-over;
+   removing the old 1.0 folder needs the laptop and the owner's confirmation).
+3. Laptop only, later:
+   - publish what is merged
+   - remove the test revision (tag `deneme`) and its OAuth redirect URI only at the cut-over
+   - the smaller case-law disk (owner's call)
+   - the DB cut-over (owner's day)
+4. Owner decisions waiting:
+   - a nightly backup trigger needs Cloud Scheduler, a new service
+   - drafts kept in the database (VERITABANI.md §8)
+   - TCMB EVDS key: a free account the owner creates, then Ayarlar › Resmî tablolar › Anahtar ekle
+   - the case-law disk size
+
+## STATE 26.11.2026 ~01:00 (older) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30
 
 The owner said to keep implementing and publishing without asking until ~10:30 on 26.11. After that, publishing needs the
 owner's word again. `main` = `faz5/entegrasyon` = live (Cloud Run, traffic to latest). What changed for the office is in
