@@ -3,6 +3,35 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## 26.11.2026 (morning)
+
+- **Bugün and the dosya pages ask for a hearing's result only after its hour has passed.** Before, they asked from
+  midnight of the hearing's day.
+- **Emsal bul in a dosya's Agent panel.** The legal questions come from the dosya. A decision can be saved to the dosya's
+  Emsal list.
+- **Ayarlar › Asistan ve anahtarlar**:
+  - redone as Apple setting cards
+  - one window to choose a model
+  - stars for favourites
+  - no cut-off names
+- **Ayarlar status cards now show the real state**: Drive, Takvim, and İçtihat with its ready sources. The old
+  "Bağlı değil" placeholders are gone.
+- **Clearer wording**:
+  - a client's balance reads "borcu 1.240 TL" (no minus sign next to "borçlu")
+  - Mali shows "Avans fazlası" instead of a red negative "Alınacak"
+  - Ayarlar › Veri starts with the state of the tables
+  - an empty Dava özeti offers "Elle yaz"
+  - a disabled button says why, on screen
+- **Smaller fixes**:
+  - ⌘K search results show names and courts the way the lists do
+  - empty pages and tabs sit in white cards
+  - the document preview closes with Escape
+  - Resmî tablolar and UYAP have proper empty states
+- **Behind the scenes**:
+  - The case-law server's old search tables are removed, saving 7 GB.
+  - A fault that kept the server from switching itself off is fixed.
+  - Publishing can no longer break the live sign-in.
+
 ## 26.11.2026 (night, later)
 
 - **UYAP tab** (Hukuk › UYAP). It works in four steps:

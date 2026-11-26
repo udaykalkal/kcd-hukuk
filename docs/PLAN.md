@@ -1456,7 +1456,7 @@ build is only its test harness and goes with 4a.5.
 
 **Data and trust (first)**
 - [x] U1 Test records live in a "DENEME" büro that is hidden everywhere by default (lists, counts, Bugün, Takvim, Mali, Belgeler); shown only with a filter. Hide, never delete. — merged and walked on the copies at 1366 and 375 (25.11).
-- [ ] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red.
+- [x] U2 Time is respected: a hearing whose hour has passed reads "Sonuç bekleniyor" (with "Sonucu gir") on Bugün, Dosyalar, the dosya and müvekkil pages and Takvim, never "Bugün 10:35 duruşma" in red. — fixed 26.11 (the hour counts; test first) and seen on Bugün on the live site.
 - [ ] U3 Display casing: names, courts and parties shown with the Turkish naming rule (display only; the sheet keeps what was typed).
 - [ ] U4 One person directory: initials and spellings resolve to one person in every grouping and filter (Mali › Sorumluya göre, Filtreler "Diğer").
 - [x] U5 Turkish sorting (`localeCompare("tr")`) in every list; the sort label names the real order. — merged and walked on the copies at 1366 and 375 (25.11).
@@ -1472,7 +1472,7 @@ build is only its test harness and goes with 4a.5.
 - [x] U13 Accessibility: every interactive element named (Bugün cards, Ayarlar groups, phone bar); an automated axe check inside `npm run tam`.
 
 **Shell, search, space**
-- [ ] U14 ⌘K finds records: dosya (parties, esas, mahkeme, kayıt no), müvekkil, this month's hearings, documents; grouped, keyboard; commands below.
+- [x] U14 ⌘K finds records: dosya (parties, esas, mahkeme, kayıt no), müvekkil, this month's hearings, documents; grouped, keyboard; commands below. — ⌘K seen live 26.11: finds a dosya by a party word, keyboard hints; results now in display form (U3).
 - [x] U15 Müvekkiller is a rail item of its own. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U16 The sync chip shows only when something waits or fails; the quiet state is a dot by the profile; the profile shows name and initials.
 - [x] U17 Phone bar: Bugün · Dosyalar · + · Takvim · Daha (Mali, Belgeler, Hukuk, Asistan, Ayarlar); one round action button.
@@ -1492,7 +1492,7 @@ build is only its test harness and goes with 4a.5.
 - [ ] U29 Belgeler: preview pane inside the app (first page, meta, Drive'da aç, Asistan'a ver); title = document title with dosya · version · date as meta; chips only when they filter; Şablonlar empty state with the action or who can set it.
 - [ ] U30 Asistan: each person's models come from their own keys, so the lists differ per person (owner, 25.11.2026). In Ayarlar › Asistan ve anahtarlar each person marks favourites from the models their keys offer and may name them; the picker shows the favourites first (plain names, provider in small text) and "Tüm modeller…" opens a search grouped by provider with readable labels. Effort in three plain levels (Hızlı · Dengeli · Derin) mapped to what the chosen model supports. Task cards only (no duplicate "İş" select).
 - [ ] U31 Hukuk: every calculator states its table's state ("AAÜT 2026 girilmedi · yönetici girer"); Süre hesabı rules grouped by law with search, an empty date field (GG.AA.YYYY), the result with its arithmetic and "Dosyaya kaydet"; Hesapla as an index by field of law (with 5.9 / 5.9c); İçtihat shows only ready sources; the yönetici part moves to Ayarlar.
-- [ ] U32 Ayarlar › Veri leads with one plain status sentence; tables, rows and findings behind "Teknik ayrıntılar" for the yönetici; outdated sentences removed. Sign-in page names the office.
+- [x] U32 Ayarlar › Veri leads with one plain status sentence; tables, rows and findings behind "Teknik ayrıntılar" for the yönetici; outdated sentences removed. Sign-in page names the office. — done 26.11: the state of the tables first, findings as "düzeltme önerisi"; seen live.
 - [ ] U33 Yeni (with 5.4e): kinds grouped Takvim · Para · Kayıt; save buttons name the thing ("Duruşmayı kaydet"); one money field and one date field used by every form; sticky footer; Belge cards "Ofis şablonu / Boş sayfa"; the duruşma edit window links to "Tarihi değiştir"; "Takvime ekle" disabled with its reason when no writable calendar exists.
 - [~] U34 Words on screen: every sentence in the review's table replaced (Yazma kapalı, hücre yazmaz, C3 YAPILACAK, kayıt as a noun on cards, raw ids, cell references, Ofis iskeleti, Program henüz bir hücre yazmaz, "Codex" in the fake build's gate). — built and merged 25.11; not yet walked on the copies.
 
