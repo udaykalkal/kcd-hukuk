@@ -26,7 +26,7 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 
 ### STATE FOR THE PUBLISHING CLAUDE (written 26.11.2026 afternoon, laptop session) — READ THIS FIRST
 - **PUBLISHED 26.11.2026 on the owner's word:** `main` = 8feec7a, workflow "Denetle ve yayınla" run 45777921703 = success, live = Cloud Run
-  revision `kcd-hukuk-00095-4cc` (traffic "latest" again, KCD_ADRES = the live address). Looked at after publishing (signed in, phone
+  revision `kcd-hukuk-00095-4cc`; SECOND PUBLISH (Emsal null-field fix, main 0bc984e, run 45781377478 = success) => live = `kcd-hukuk-00096-m8q`, KCD_ADRES live. Live screens looked at (signed in, phone width): Dosyalar, Bugün, Mali Özet, Müvekkiller (traffic "latest" again, KCD_ADRES = the live address). Looked at after publishing (signed in, phone
   width): Dosyalar loads 400 davalar with stage chips. NOT yet looked at on live: the rest of the screens (the walk was on `deneme`).
   `faz5/entegrasyon` is AHEAD of `main` by the Emsal null-field fix (7182113) and notes: not published. `deneme` still runs 00097
   (older than live by the same commits).
