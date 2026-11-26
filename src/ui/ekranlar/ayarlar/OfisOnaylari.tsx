@@ -95,7 +95,7 @@ export function OfisOnaylari() {
           {gecmis.length > 0 ? (
             <ListeKarti baslik="Son değişiklikler" etiket="Son değişiklikler">
               {gecmis.slice(0, 5).map((s, i) => (
-                <ListeSatiri key={`${s.id}-${s.zaman}-${i}`} ton="tas" baslik={`${KALEMLER.find((k) => k.id === s.id)?.ad ?? s.id} · ${s.ne === "onay" ? "onaylandı" : "geri alındı"}`} alt={`${kisiAdi(o.magaza, s.kim)} · ${gunMetni(s.zaman)}`} />
+                <ListeSatiri key={`${s.id}-${s.zaman}-${i}`} ton="tas" baslik={`${KALEMLER.find((k) => k.id === s.id)?.ad ?? s.id} · ${s.ne === "onay" ? "onaylandı" : "geri alındı"}`} alt={`${kisiAdi(o.magaza, s.kim)} · ${gunMetni(s.zaman)}${s.not ? ` · ${s.not}` : ""}`} />
               ))}
             </ListeKarti>
           ) : null}

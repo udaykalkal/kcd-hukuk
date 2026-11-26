@@ -12,6 +12,8 @@ export const GECMIS_SINIRI = 200;
 export interface OnayKaydi {
   kim: string;
   zaman: string;
+  /** One line of what was checked, when the approval came with one (the bulk import always writes it). */
+  not?: string;
 }
 export type OnayHaritasi = Record<string, OnayKaydi>;
 
@@ -20,6 +22,8 @@ export interface GecmisSatiri {
   ne: "onay" | "geri";
   kim: string;
   zaman: string;
+  /** The note of the approval, cut to its first 100 characters (the history keeps 200 lines in one cell). */
+  not?: string;
 }
 
 export interface OnayKalemi {
@@ -129,14 +133,14 @@ const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 
 export function onayHaritasi(ham: unknown): OnayHaritasi {
   const c: OnayHaritasi = {};
   if (!nesne(ham)) return c;
-  for (const [id, v] of Object.entries(ham)) if (nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "") c[id] = { kim: v.kim, zaman: v.zaman };
+  for (const [id, v] of Object.entries(ham)) if (nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "") c[id] = { kim: v.kim, zaman: v.zaman, ...(typeof v.not === "string" && v.not !== "" ? { not: v.not } : {}) };
   return c;
 }
 
 /** The stored history, newest first, at most 200. */
 export function gecmisOku(ham: unknown): GecmisSatiri[] {
   if (!Array.isArray(ham)) return [];
-  const l = ham.flatMap((x): GecmisSatiri[] => (nesne(x) && typeof x.id === "string" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" ? [{ id: x.id, ne: x.ne, kim: x.kim, zaman: x.zaman }] : []));
+  const l = ham.flatMap((x): GecmisSatiri[] => (nesne(x) && typeof x.id === "string" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" ? [{ id: x.id, ne: x.ne, kim: x.kim, zaman: x.zaman, ...(typeof x.not === "string" && x.not !== "" ? { not: x.not } : {}) }] : []));
   return l.slice(-GECMIS_SINIRI).reverse();
 }
 

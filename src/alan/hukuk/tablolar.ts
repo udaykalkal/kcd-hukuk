@@ -258,7 +258,7 @@ interface Girdi {
 }
 
 /** The key and the number of one typed row, checked against the table's kind. */
-function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; goster: string } | KomutSonuc {
+export function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; goster: string } | KomutSonuc {
   if (!g.a.trim() || !g.b.trim()) return reddet("zorunlu_alan", [g.a.trim() ? "b" : "a"]);
   if (t.tur === "oran") {
     const d = tarihOku(g.a.trim());
@@ -279,6 +279,11 @@ function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; goster:
   return { a: v.ad, b: k.deger, goster: `${v.ad} · ${degerMetni("tl", k.deger)}` };
 }
 const hata = (x: ReturnType<typeof satirKontrol>): x is KomutSonuc => "durum" in x;
+
+/** A stored figure as the Resmî tablolar page shows it (`%0,948`, `335,20 ₺`, `3150,10`); used by the bulk import preview. */
+export function satirGoster(t: TabloTanimi, s: ResmiSatir): string {
+  return t.tur === "oran" ? oranGoster(t, Number(s.b)) : degerMetni(t.degerler?.find((v) => v.ad === s.a)?.tur ?? "tl", s.b);
+}
 
 function yaz(ctx: Baglam, komutId: string, ad: string, t: TabloTanimi, yeni: { satirlar: ResmiSatir[]; elle: ResmiTablo["elle"]; gecmis: ResmiTablo["gecmis"] }, etkinlik: string): KomutSonuc {
   const ayar = ctx.depo.baglantiTablolari?.ayar;
