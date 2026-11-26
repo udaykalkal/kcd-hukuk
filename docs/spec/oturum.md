@@ -241,10 +241,7 @@ For "Tabloya yazılmamış N değişiklik var" (K-040): an open, unsaved form co
   `onceki_oturum`; otherwise `bos_kabuk`.
 - (edge) storage throws on read → `ilk_kurulum` with `uyari: "depolama_yok"` (every call may throw, MIMARI §8).
 
-### `kilitZamaniMi(sonEtkinlik, simdi, dakika) → boolean`
-
-`dakika` from AYARLAR `otomatikKilit` (office-wide, 1–240; outside the range or unreadable → 15). True when
-`simdi − sonEtkinlik ≥ dakika`. Example: last key press 09:44, 15 min, now 10:00 → `true`.
+(The office-wide auto-lock setting was removed on 26.11.2026; only the 2-hour idle sign-out and "Ortak bilgisayar" protect an unattended computer.)
 
 ### `rota(hash) → Rota`
 

@@ -5,7 +5,7 @@ import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, e
 
 /** The fixed store of docs/spec/ayar.md §3. */
 const S: SahteSecenek = {
-  ayar: [{ anahtar: "otomatikKilit", deger: "15" }],
+  ayar: [{ anahtar: "masrafCanliYaz", deger: "true" }],
   ekip: [
     { kisa: "AY", ad: "Ayşe Örnek", rol: "Avukat", aktif: "E", buro: "KCD" },
     { kisa: "SK", ad: "Selim Kaya", rol: "Ortak", aktif: "E", buro: "KCD" },
@@ -38,19 +38,18 @@ describe("ayarYaz: asistanModelleri", () => {
 
 describe("ayarYaz", () => {
   it("Y1: a present key has its value replaced", () => {
-    expect(hucreler(plan(ayarYaz(g(), { komutId: "k", anahtar: "otomatikKilit", deger: "60" })).plan, SEKME.ayar, "otomatikKilit")).toEqual({ deger: ["15", "60"] });
+    expect(hucreler(plan(ayarYaz(g(), { komutId: "k", anahtar: "masrafCanliYaz", deger: "false" })).plan, SEKME.ayar, "masrafCanliYaz")).toEqual({ deger: ["true", "false"] });
   });
   it("Y3: a new key is added", () => {
-    expect(eklenen(plan(ayarYaz(g(), { komutId: "k", anahtar: "masrafCanliYaz", deger: "false" })).plan, SEKME.ayar)).toEqual({ kayitNo: "masrafCanliYaz", degerler: { anahtar: "masrafCanliYaz", deger: "false" } });
+    expect(eklenen(plan(ayarYaz(g(), { komutId: "k", anahtar: "sabahOzeti", deger: "false" })).plan, SEKME.ayar)).toEqual({ kayitNo: "sabahOzeti", degerler: { anahtar: "sabahOzeti", deger: "false" } });
   });
   it("the key's spelling folds onto the existing row; plain text is stored as a JSON string", () => {
-    expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "OTOMATİKKİLİT", deger: "5" })).plan.adimlar[0]).toMatchObject({ tur: "yaz", ref: { kayitNo: "otomatikKilit" } });
+    expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "MASRAFCANLIYAZ", deger: "false" })).plan.adimlar[0]).toMatchObject({ tur: "yaz", ref: { kayitNo: "masrafCanliYaz" } });
     expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "takvimBuro.KCD", deger: "kcd-takvim" }))).toBe("kcd-takvim");
   });
   it.each([
-    ["Y2 the same value", { anahtar: "otomatikKilit", deger: "15" }, "degisiklik_yok", undefined],
+    ["Y2 the same value", { anahtar: "masrafCanliYaz", deger: "true" }, "degisiklik_yok", undefined],
     ["Y4 a blank key", { anahtar: "", deger: "1" }, "zorunlu_alan", ["anahtar"]],
-    ["Y5 a lock time that is not offered", { anahtar: "otomatikKilit", deger: "7" }, "deger_gecersiz", ["deger"]],
     ["a value too large", { anahtar: "x", deger: "a".repeat(20001) }, "deger_buyuk", ["deger"]],
     ["a switch that is not true or false", { anahtar: "sabahOzeti", deger: "belki" }, "deger_gecersiz", ["deger"]],
     ["the test-records switch that is not true or false", { anahtar: "denemeKayitlariGoster", deger: "\"evet\"" }, "deger_gecersiz", ["deger"]],

@@ -138,11 +138,10 @@ describe("baglantiCoz: findings that do not stop binding", () => {
 
   it("reports unknown settings and addresses, and a broken JSON setting, never silently", () => {
     const a = kopya();
-    a["AYARLAR"]?.push(["otomatikKilit", "15"], ["garipAyar", "x"], ["driveYerleri", "{bozuk"]);
+    a["AYARLAR"]?.push(["garipAyar", "x"], ["otomatikKilit", "15"], ["driveYerleri", "{bozuk"]);
     a["E-POSTA"]?.push(["başka anahtar", "x"]);
     const r = coz(a);
-    expect(r.ok && r.sorunlar).toEqual([{ tur: "taninmayan_ayar", anahtar: "garipAyar" }, { tur: "ayar_json_degil", anahtar: "driveYerleri" }, { tur: "taninmayan_ayar", anahtar: "başka anahtar" }]);
-    expect(r.ok && r.deger.ayarlar.otomatikKilit).toBe(15);
+    expect(r.ok && r.sorunlar).toEqual([{ tur: "taninmayan_ayar", anahtar: "garipAyar" }, { tur: "taninmayan_ayar", anahtar: "otomatikKilit" }, { tur: "ayar_json_degil", anahtar: "driveYerleri" }, { tur: "taninmayan_ayar", anahtar: "başka anahtar" }]);
   });
 
   it("every key the program writes into AYARLAR is a known setting", () => {

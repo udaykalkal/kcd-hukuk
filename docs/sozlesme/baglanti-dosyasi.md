@@ -180,7 +180,7 @@ non-numeric TAVAN is skipped with an inbox item.
 | ANAHTAR | `KEY` | `metin` | evet | program | - | the key; unique after folding. Known keys: `ayar.md` §"Anahtarlar" |
 | DEĞER | `DEGER` | `json` | - | program | serbest | the value as JSON text (K-074). Plain text is read as a string |
 
-Value rules: office-wide settings only (auto-lock `otomatikKilit`, `sablonGizli` (the Drive ids of templates hidden from the Şablonlar list, a list that only grows), `driveYerleri` (Q-40), `sureKuralOnayi.<id>` (Y-13),
+Value rules: office-wide settings only (`sablonGizli` (the Drive ids of templates hidden from the Şablonlar list, a list that only grows), `driveYerleri` (Q-40), `sureKuralOnayi.<id>` (Y-13),
 the Asistan instructions, the büro style, …). An unknown ANAHTAR is kept and listed in "Bağlantı ve durum" as
 `tanınmayan ayar`, never silently dropped (K-074). A DEĞER that is not valid JSON is read as text and raises an inbox item.
 

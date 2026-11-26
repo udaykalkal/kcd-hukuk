@@ -12,11 +12,11 @@ describe("settings and team through the session", () => {
     const { o, sheets } = await kur();
     const once = tab(sheets, "AYARLAR");
     expect(once.length).toBeGreaterThan(0);
-    const y = await o.komut("ayarYaz", { komutId: "a1", anahtar: "otomatikKilit", deger: "60" });
+    const y = await o.komut("ayarYaz", { komutId: "a1", anahtar: "masrafCanliYaz", deger: "false" });
     expect(y.yanit).toMatchObject({ durum: "yazildi" });
-    expect(tab(sheets, "AYARLAR").find((r) => r["ANAHTAR"] === "otomatikKilit")?.["DEĞER"]).toBe("60");
-    expect((await o.komut("ayarYaz", { komutId: "a2", anahtar: "otomatikKilit", deger: "60" })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
-    expect(o.al().magaza?.baglanti?.ayarlar.otomatikKilit).toBe(60);
+    expect(tab(sheets, "AYARLAR").find((r) => r["ANAHTAR"] === "masrafCanliYaz")?.["DEĞER"]).toBe("false");
+    expect((await o.komut("ayarYaz", { komutId: "a2", anahtar: "masrafCanliYaz", deger: "false" })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+    expect(o.al().magaza?.baglanti?.ayarlar.masrafCanliYaz).toBe(false);
   });
 
   it("a person is added to the team and then edited; the bound team follows", async () => {

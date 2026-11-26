@@ -35,7 +35,6 @@ const bool = (x: unknown) => typeof x === "boolean";
 
 /** The shape of every known key (docs/spec/ayar.md §5); an unknown key is kept as it is. */
 function sekilKontrol(anahtar: string, d: unknown): boolean {
-  if (anahtar === "otomatikKilit") return d === 5 || d === 15 || d === 60;
   if (anahtar === "driveYerleri") return nesne(d) && Object.values(d).every((v) => typeof v === "string");
   if (/^sureKuralOnayi\./.test(anahtar)) return d === "evet" || d === "hayir";
   if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);

@@ -29,7 +29,7 @@ Soorgla is out (Y-09). Dictation and read-aloud are not built (D-1). The weekly 
 Every command first passes the shared guard (`oturum.md` §3.0: `bagli_degil`, `salt_okunur`, `sutun_yok`).
 Every plan stamps SON GÜNCELLEME and adds one ETKİNLİK line. The ETKİNLİK line carries no amount and no client name (K-284).
 
-Fixed store for the examples: `simdi` 2026-11-23 10:00, `kim` AY. EKİP: AY (AD "Ayşe Örnek", ROL Avukat, AKTİF E, BÜRO KCD), SK (ROL Ortak, AKTİF E). AYARLAR: `otomatikKilit` = `15`. No other keys.
+Fixed store for the examples: `simdi` 2026-11-23 10:00, `kim` AY. EKİP: AY (AD "Ayşe Örnek", ROL Avukat, AKTİF E, BÜRO KCD), SK (ROL Ortak, AKTİF E). AYARLAR: `masrafCanliYaz` = `true`. No other keys.
 
 ### 3.1 `ayarYaz`
 
@@ -43,11 +43,11 @@ Fixed store for the examples: `simdi` 2026-11-23 10:00, `kim` AY. EKİP: AY (AD 
 
 | # | Given | Input | Expected |
 |---|---|---|---|
-| Y1 | fixed store | `{anahtar:"otomatikKilit", deger:"60"}` | `yaz` DEĞER `15` → `60` |
-| Y2 | fixed store | `{anahtar:"otomatikKilit", deger:"15"}` | Red `degisiklik_yok` |
-| Y3 | fixed store | `{anahtar:"masrafCanliYaz", deger:"false"}` | `ekle` AYARLAR ANAHTAR `masrafCanliYaz`, DEĞER `false` |
+| Y1 | fixed store | `{anahtar:"masrafCanliYaz", deger:"false"}` | `yaz` DEĞER `true` → `false` |
+| Y2 | fixed store | `{anahtar:"masrafCanliYaz", deger:"true"}` | Red `degisiklik_yok` |
+| Y3 | fixed store | `{anahtar:"sabahOzeti", deger:"false"}` | `ekle` AYARLAR ANAHTAR `sabahOzeti`, DEĞER `false` |
 | Y4 | fixed store | `{anahtar:"", deger:"1"}` | Red `zorunlu_alan` |
-| Y5 | fixed store | `{anahtar:"otomatikKilit", deger:"7"}` | Red `deger_gecersiz` |
+| Y5 | fixed store | `{anahtar:"sabahOzeti", deger:"belki"}` | Red `deger_gecersiz` |
 
 ### 3.2 `ekipEkle`
 
@@ -227,7 +227,6 @@ Known AYARLAR keys. Any other key is kept and listed as `tanınmayan ayar`.
 
 | Key | Shape | Meaning |
 |---|---|---|
-| `otomatikKilit` | `5` \| `15` \| `60` | office-wide lock minutes |
 | `driveYerleri` | object of yer → Drive folder id | Q-40 |
 | `sureKuralOnayi.<id>` | `evet` \| `hayir` | Y-13 |
 | `ofisTalimati` | `{guncel, onceki}` | five previous versions |

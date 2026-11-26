@@ -106,6 +106,15 @@ A rule changes capitals, spacing, punctuation and the spelling of known values, 
 as a proposal. **Yazım düzeltme** (Ayarlar › Veri ve bakım) runs the same rules over existing rows, with undo.
 
 ### 8.2c Values that do not fit
+1. Choice fields have their allowed values only in prose (`docs/sozlesme`); they become real lists in the schema.
+2. `kaynak`, `bagli` and a few others are typed differently in different tabs; one type each.
+3. The record-number heading is `KCD NO` in code and "<ana büro> NO" in the documents; one rule.
+4. Device tags are two characters in code, three in the documents; moot for new numbers (§4), kept for old ones.
+5. ETKİNLİK numbers: code and documents disagree; it becomes `gecmis` anyway.
+6. Settings with no reader (`sabahOzeti`, `sureHatirlatma`, `takvimBuro.*`, `uslupOrnekleri`): each is
+   either wired to something or dropped.
+7. Gelir, Masraf and TAKSİTLER are read-only in code today; their writers are built on the database, not on the sheets.
+8. KARARLAR exists in the real file without a schema; confirm it is dropped.
 
 What a rule cannot make certain is kept as typed and counted in the import report; nothing is guessed. Several parties
 in one cell become a list. A client label that fits no müvekkil stays a label; no müvekkil is invented from it.

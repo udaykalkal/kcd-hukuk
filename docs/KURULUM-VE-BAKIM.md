@@ -803,6 +803,8 @@ per person) with the two safe actions (stop / start the case-law machine, go bac
 
 ## 5. How it is maintained
 
+There is no screen-lock setting (owner, 26.11.2026). Only the 2-hour idle sign-out and "Ortak bilgisayar" protect an unattended computer.
+
 **Who:** one maintainer (the owner), working through coding sessions. The checks are the safety net: nothing is deployed
 unless `npm run tam` passes (about 40 seconds).
 
