@@ -160,7 +160,7 @@ describe("calculator index: every calculator once, with a unique id", () => {
     const idler = [...HESAP_MODULLERI.map((m) => m.id), ...TUM_TANIMLAR.map((h) => h.id), "bilirkisi", "asgari"];
     const tekrar = idler.filter((id, i) => idler.indexOf(id) !== i);
     expect(tekrar).toEqual([]);
-    expect(idler.length).toBe(15 + 24 + 27 + 2);
+    expect(idler.length).toBe(15 + 24 + 30 + 2);
   });
   it("each has a name, a one-line description, and fields with unique names", () => {
     for (const h of TUM_TANIMLAR) {
