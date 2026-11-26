@@ -1,103 +1,91 @@
-# DEVIR for a phone / cloud Claude session (written 26.11.2026 late, owner leaving; read ALL of this first)
+# START HERE — the ONLY instruction file for this session (26.11.2026)
 
-You continue KCD Hukuk 2.0 (law-office program: one inlined React page + a Node relay on Cloud Run over the office's Google Sheets,
-moving to a database). Work ONLY in this repository (`kcd-hukuk` on GitHub). Never use any old KCD folder.
-Read in this order: `CLAUDE.md` → `AGENTS.md` → this file → `docs/RELEASE-PLAN.md` → `docs/PLAN.md` (top 60 lines).
+Product: KCD Hukuk 2.0, a law-office program (one React page + a Node relay on Cloud Run) for non-technical lawyers. This file is
+complete. DO NOT read other documents in `docs/` unless a task below names one file for that task. Ignore `AGENTS.md`, `PLAN.md`,
+`RELEASE-PLAN.md`, `docs/devir/*` unless named. If something here is unclear, make the safest small choice and write it in your report.
 
-## 0. The owner's rules (non-negotiable)
-1. NEVER push `main`. NEVER deploy (`npm run yayinla`, `gcloud run deploy`, traffic changes). Publishing is done only by the owner's
-   desktop session after the owner says "publish". You only push BRANCHES `faz5/*`.
-2. The program NEVER deletes a Drive file (safety guard `silmeIstegiMi`; do not weaken). Nothing that can produce a bill is switched on.
-3. Tests first (see the test fail, then fix). A task is done only when `npm run tam` exits 0 (exit code, not filtered output); if only
-   load timeouts fail, rerun the failing files alone and say so. Never weaken or delete a test to pass.
-4. Real office data is never touched from a coding session: fakes only (`src/oturum/sahteOturum.ts`, `sahteOfis.ts`).
-5. Be token-efficient: one task at a time, read by search and line range, short reports. Commit early and often; push the branch after
-   every commit (the weekly limit can end a session without warning, so unpushed work is lost).
-6. Plain, short English for the owner (non-technical lawyers). Say plainly what was NOT checked.
+## 0. One branch only
+Work ONLY on branch `faz5/telefon` (already checked out / selected). Never create, switch, merge or delete branches. Commit small and
+often and `git push origin faz5/telefon` after EVERY commit (the usage limit can end the session without warning; unpushed work is lost).
 
-## 1. State on 26.11.2026 late
-- LIVE = Cloud Run revision `kcd-hukuk-00107-rsg` (code of `faz5/entegrasyon` at commit 05c00d5/118e44f). Rollback: `gcloud run services
-  update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions kcd-hukuk-00105-dwd=100` (desktop session only).
-- Everything is in Belgium (europe-west1): Cloud Run, case-law VM `kcd-ictihat` (europe-west1-b, internal 10.132.0.2), secrets `*-be`.
-- Integration branch: `faz5/entegrasyon` (all merged work, `npm run tam` was exit 0: 4,832 tests, 30 journeys). Branch for task T1:
-  `faz5/toplu-ice-aktar` (unmerged, pushed).
-- What is live: security hardening (relay + page), team avatars, Excel export, calculator fixes, clean-start date, Hukuki gündem links,
-  office approvals list (empty: nothing approved yet), time-of-day greeting, template-folder picker (mapped to the empty folder
-  "KCD Hukuk şablonları"), eight document kinds, İçtihat On/Off switch, editor redesign.
+## 1. Rules (absolute)
+1. Never push `main`. Never deploy. Never ask for, accept or use cloud credentials or keys. You have no Google Cloud, Drive or Sheets access: do
+   not try. Fake data only (`src/oturum/sahteOturum.ts`, `src/oturum/sahteOfis.ts`).
+2. The program never deletes a Drive file (guard `silmeIstegiMi` in `hizmet/aktarici/aktarici.mjs`): never weaken it, never add a delete/trash path.
+3. Tests first: write the test, see it fail, then fix. Never weaken or delete a test to make it pass.
+4. A task is done only when `npm run tam` exits 0 (look at the exit code). Setup once: `npm ci` then `npx playwright install chromium webkit`.
+   If browsers cannot be installed run `npm run kontrol` and say the journeys were not run. If only load timeouts fail, rerun those test
+   files alone and say so.
+5. Be token-efficient: do the tasks one at a time in order; read files by search and line range; keep messages short.
+6. Money is integer `Kurus`; the clock is injected; UI text is plain Turkish for lawyers, no program talk on screen, no figure shown twice.
 
-## 2. What YOU can and cannot do
-CAN (repo only): code, tests, docs, branches `faz5/*`, `npm run tam`/`kontrol` (needs `npm ci` first; browser journeys need Playwright
-browsers installed by the repo's own setup: see `docs/devir/BULUT-DEVIR.md`), reading GitHub.
-CANNOT: `gcloud`/Google Cloud (no credentials: do NOT ask for or accept a service-account key), sign in to the live app, Drive/Sheets,
-deploy. Tasks needing those are in section 5 and belong to the owner's DESKTOP session (controlled from the phone by Remote Control).
+## 2. Reporting
+After EVERY task update `docs/devir/RAPOR-TELEFON.md` (create it): task, last commit, `npm run tam` exit code and test counts, what you did NOT
+check, questions for the owner. Commit and push it. Never write "done" without the exit code.
 
-## 3. TASK QUEUE for you, strictly in this order, one at a time
-### T1 — Finish the bulk-import tool (branch `faz5/toplu-ice-aktar`, WIP commit 065d951; was ~95 % done)
-Already built there: `src/servis/topluIceAktar.ts` (+ test), `src/ui/ekranlar/ayarlar/TopluIceAktar.tsx` (+ test, registry line in
-`GrupSayfalari.tsx`), `src/alan/ayar/komut.ts`/`oturum/komutlar.ts` (command), `ofisOnay.ts`, `tablolar.ts`, css, and the DATA FILES
-`docs/devir/hesap-onay/rakamlar.json`, `onaylar.json`, `HESAP-ONAY-KAYDI.md`. NOT done: the full check was never run.
-DO: `git checkout faz5/toplu-ice-aktar && git merge faz5/entegrasyon` (resolve; keep both sides in docs), `npm ci`, `npm run tam`, fix
-failures. Then REVIEW the data files critically (the owner will paste them into the live app, so a wrong number goes into the
-office's legal tables): for every figure in `rakamlar.json` re-check against its report in `docs/devir/hesap-onay/<group>.md` part B
-(value, unit as the app field expects, validity dates, confidence HIGH/MEDIUM only; units: rates in percent: binde 9,48 → 0,948;
-Rekabet payı onbinde 4 → 0,04; gelir vergisi has TWO tariffs: ücret 3rd limit 1.500.000, ücret dışı 1.000.000); for every approval in
-`onaylar.json` check that its verdict in the report was APPROVE, or HOLD only because of a code defect since fixed with tests, and that
-NONE needs a lawyer's decision. Never approve (leave pending, exact question in the .md): destek and sürekli iş göremezlik method,
-sigorta limiti, zamanaşımı boundary day, tahliye six-month start, ihbar at exactly 1,5 years, 65/66 age, infaz denetimli serbestlik
-question, UBGT +1/+2. Report: counts of figures/approvals, anything dropped and why. Do not merge to main.
-### T2 — Database-only code (branch `faz5/surum`, cut from `faz5/entegrasyon` AFTER T1 is merged into it by the owner's desktop session; until then wait or do T4)
-Owner decision: the release must be database-only; the Sheets reading code is removed from the shipped product (rollback = previous
-revision). Spec: `docs/RELEASE-PLAN.md` (intro, G1, decision 2), `docs/VERITABANI.md`, `docs/MIMARI.md`, `docs/devir/AYARLAR-VERITABANI.md`.
-DO: remove the Sheets source (the Sheets plug, connection-file reader `src/oturum/baglanti.ts` and writers, `sablonEsleme.ts` → a
-database row write, Sheets quota logic, the Sheets passthrough routes in the relay, "kaynak" switch, "Tablolara bağlan" flow); keep the
-one-time IMPORT tool in `araclar/` (reads real sheets to load the clean database; it never ships in the page). Keep the database store
-(`hizmet/aktarici/tabloDeposu.mjs`, `veritabani.mjs`) and make it the only source; the fake office must run on the fake database.
-Acceptance: `npm run tam` exit 0; `dist/index.html` has no "Sheets"/"spreadsheets" API strings except link text; the relay tests pass;
-docs updated. Work in small commits; push after each.
-### T3 — Database-only Settings (same branch `faz5/surum`, after T2)
-Spec: `docs/devir/AYARLAR-VERITABANI.md` (four groups Ben / Ofis / Asistan ve İçtihat / Veri ve bakım; at most 6 cards per page; one
-place per setting; Sheets-only cards simply absent) + cards the database needs: data health, last backup with "Şimdi yedekle" (the
-daily backup is started by the first signed-in yönetici of each Istanbul day, no Cloud Scheduler: route `POST /aktarici/db/tablo/yedek`,
-writer `hizmet/aktarici/yedek.mjs`), restore, a maintenance switch (freeze writes with a "Bakım" banner), the import report, the
-clean-start date card, the data-findings list, the Excel export card (already built), Ofis onayları, Toplu içe aktar. Plus
-"Ayarlar › Hakkında" (version, date, link to CHANGELOG) and a one-time "Yenilikler" card after a release.
-### T4 — Documentation set (can be done any time; branch `faz5/belgeler`)
-Spec: `docs/RELEASE-PLAN.md` G4: `README.md`, `docs/URUN.md` (the office), `docs/KULLANIM.md` (one page per daily job for the lawyers;
-text only, screenshots are added later by the desktop session), `docs/BAKIM.md` (deploy and rollback, backups and restore, the
-case-law machine Aç/Kapat and cost, secrets and regions = all Belgium, monthly cost, what to put in a WhatsApp support message:
-screen, time, a screenshot without client names; the support channel is a WhatsApp group), `docs/GIZLILIK.md` (what data goes where,
-what reaches a model: the privacy gate masks IBAN/phone/T.C./VKN/e-mail/cards; keys; Belgium hosting), rewrite `docs/MIMARI.md`,
-`docs/KARARLAR.md`, `docs/VERITABANI.md` to describe the product as it is. `CHANGELOG.md`: one plain-words entry per publish,
-starting at revision kcd-hukuk-00068 with a summary of everything since (read git log and PLAN.md). Do NOT delete the build-time
-documents yet (T5 does, with the owner's word).
-### T5 — Repository clean-up (branch `faz5/temizlik`; only the repo part; ask the owner before any deletion on GitHub)
-Spec: `docs/RELEASE-PLAN.md` G5. Doable: `tsc --noUnusedLocals`, dead code, reduce the `// katman: baslik-degil` escapes, `npm audit`
-(was 0 vulnerabilities), secret scan of the whole history (was clean; docs contain GCP project/account identifiers and two personal
-e-mail addresses: decide with the owner whether the repository must stay private), remove the build-time material from the tree
-(`docs/devir/*` except `hesap-onay/`, `guvenlik/` and this file's replacement, `docs/TESLIM-PLANI.md`, `docs/DEVIR-OZETI.md`, old audits),
-shorten `docs/PLAN.md` to an open-items list, rewrite `AGENTS.md`/`CLAUDE.md` short for maintainers (keep the safety rules).
-NOT yours: deleting the 28 remote `faz5/*` branches, the 99 local worktrees, GitHub branch protection, Google Cloud: owner's desktop session.
+## 3. TASKS, strictly in order
 
-## 4. Report back (do this after EVERY task; the owner brings it to the desktop session for review and publish)
-Write/update `docs/devir/RAPOR-TELEFON.md`: per task: branch, last commit, `npm run tam` exit code and test counts, what you did NOT
-check, open questions for the owner. Push it. Never claim "done" without the exit code.
+### T1 — Finish and verify the bulk-import tool (≈95 % built)
+Built already on this branch: `src/servis/topluIceAktar.ts` (+ `.test.ts`), `src/ui/ekranlar/ayarlar/TopluIceAktar.tsx` (+ test), the command in
+`src/alan/ayar/komut.ts` / `src/oturum/komutlar.ts`, `src/alan/hesap/ofisOnay.ts`, `src/alan/hukuk/tablolar.ts`, css, and the data files
+`docs/devir/hesap-onay/rakamlar.json`, `onaylar.json`, `HESAP-ONAY-KAYDI.md`. What it does: a yönetici pastes the JSON in Ayarlar › Yönetim ›
+Toplu içe aktar, sees a dry-run preview, and applies figures (Resmî tablolar) and calculator approvals in one go.
+NOT done: the full check was never run. DO: `npm ci`, `npm run tam`, fix failures. Then REVIEW THE DATA FILES CRITICALLY (they will be pasted
+into the office's real legal tables, so a wrong number matters). The six verification reports are in `docs/devir/hesap-onay/*.md` (part A
+verdicts, B figures with confidence, C lawyer questions): you may read ONLY these for T1. Check: every figure in `rakamlar.json` equals its
+report's part-B value, with the unit the app's field expects (rates are typed in percent: binde 9,48 → 0,948; Rekabet payı onbinde 4 → 0,04),
+has a source and date, and has confidence HIGH or MEDIUM (no LOW, no "YOK"). Gelir vergisi has TWO tariffs (ücret: 3rd limit 1.500.000;
+ücret dışı: 1.000.000). Every approval in `onaylar.json` must have verdict APPROVE in its report, or HOLD only because of a code defect that
+was since fixed with tests. NEVER approve (leave pending and list the question in `HESAP-ONAY-KAYDI.md`): destek / sürekli iş göremezlik
+method, sigorta limiti, zamanaşımı boundary day, tahliye six-month start, ihbar at exactly 1,5 years, the 65/66 age question, the infaz
+denetimli serbestlik 1-or-3-year question, UBGT +1/+2 days. Fix the files; keep the JSON valid and the tool's tests green. Report counts.
 
-## 5. Needs the owner's DESKTOP session (do not attempt; they are listed so nothing is lost)
-Merge branches into `faz5/entegrasyon`, full check, test-copy deploy and walk, publish and rollback; pasting `rakamlar.json` and
-`onaylar.json` into the live app (Ayarlar › Yönetim › Toplu içe aktar); cloud pass: rotate the case-law VM token (`ictihat-anahtar`
-metadata and Secret Manager `kcd-ictihat-anahtari-be`), narrow firewall rule `default-allow-internal` to the Cloud Run range
-10.132.0.16/28 and drop ICMP from 0.0.0.0/0, remove `roles/editor` from the default compute service account after a test deploy,
-VM deletion protection, trim two extra `secretVersionManager` bindings, set `KCD_OFIS_HESABI` and `KCD_OFIS_ALANLARI`, Data Access audit
-logs and alerts (small cost: needs the owner's yes), GitHub branch protection and the Workload Identity condition (repo + main), the
-first CI run, removing the extra OAuth redirect URI in the Google console; the clean first load, the staging database, the restore
-test, the two-day rehearsal and the switch night.
-Owner-only inputs still waiting: the lawyers' answers to the HOLD lists (`docs/devir/hesap-onay/*.md` part C), the real Word templates
-in the Drive folder, the 2026 figures marked "ofis girecek", the document kinds still to be named (istinaf, temyiz, vekâletname, feragat,
-uzlaşma tutanağı), the rehearsal day, the office Google account address for `KCD_OFIS_HESABI`.
+### T2 — Database-only code (Sheets reading code removed from the product)
+Owner decision: the shipped product reads only the database; the Google Sheets reading code is removed (rollback is a previous deployed version, not
+code). Read for this task: `docs/VERITABANI.md` only. DO: remove the Sheets data source and everything that exists only for it: the Sheets plug
+and adapters, the connection-file reader/writers (`src/oturum/baglanti.ts` and its writers), `src/oturum/sablonEsleme.ts` (make the template-folder
+mapping a database row), the Sheets quota logic, the "kaynak" source switch, the "Tablolara bağlan" and "Bağlantı dosyası" flows and cards, and in
+the relay (`hizmet/aktarici/aktarici.mjs`) the Google Sheets passthrough routes. KEEP: the database store (`hizmet/aktarici/tabloDeposu.mjs`,
+`veritabani.mjs`), the Drive features (document folders, uploads, template folder), Google sign-in, the İçtihat features, and a ONE-TIME import
+tool kept under `araclar/` (it may read the old sheets to load the new database; it never ships in the page). The fake office must run on a fake
+database so all tests keep working. Acceptance: `npm run tam` exit 0; the built `dist/index.html` contains no Google Sheets API strings
+(`spreadsheets`, `values:batchGet`) and no word "Sheets" on screen; relay tests (`node --test hizmet/aktarici/*.test.mjs`) pass. Work in small
+commits, push after each, report after.
 
-## 6. Where things are (read by search, not whole files)
-Calculators `src/alan/hesap/` (+ tests `dogrulama/`), deadlines `src/cekirdek/sure/`, editor `src/ui/ekranlar/belge/`, Agent prompts and guards
-`src/alan/belge/agentIstem.ts`, privacy gate `src/gizlilik/`, relay `hizmet/aktarici/` (security notes `docs/devir/GUVENLIK-DENETIMI.md`,
-audits `docs/devir/guvenlik/`), case-law service `hizmet/ictihat/ictihat.py`, plan `docs/PLAN.md`, release plan `docs/RELEASE-PLAN.md`,
-verification reports `docs/devir/hesap-onay/`, owner's UX review `docs/devir/UX-INCELEME-2026-11-25.md`, Apple samples
-`docs/devir/APPLE-ORNEKLER.md`.
+### T3 — New database-only Settings (Ayarlar), four groups
+Replace today's six groups by four pages, each with at most 6 cards and each setting in exactly one place:
+1. **Ben**: profile (photo change), look and light/dark, "Ortak bilgisayar", "Taslaklarımı bu cihazdan sil", Çıkış.
+2. **Ofis**: team and permissions, office profile, Drive folders including "Şablon klasörü", calendar, "Ofis onayları", "Toplu içe aktar", link to Resmî tablolar.
+3. **Asistan ve İçtihat**: models and keys, office models, the İçtihat machine Aç/Kapat with its real status, case-law sources, "İçtihat kararları" management.
+4. **Veri ve bakım**: data health (last write, rows per table), "Son yedek: <tarih>" with "Şimdi yedekle" (daily backup started by the first signed-in
+   yönetici of each Istanbul day: route `POST /aktarici/db/tablo/yedek`, writer `hizmet/aktarici/yedek.mjs`; no Cloud Scheduler), restore from a
+   backup, a maintenance switch (freeze writes, show a "Bakım" banner), the import report, "Temiz başlangıç" date, the data-findings list,
+   "Verileri dışa aktar" (Excel export, already built), "Hakkında" (version, date, link to CHANGELOG) and a one-time "Yenilikler" card after a release.
+No card may mention Sheets, a connection file, or "tablolara bağlan". Cards for yönetici only are marked and hidden from others. Keep each card in
+its own file with its tests; update the tests of the old structure. Acceptance: `npm run tam` exit 0; the screens work at 1366 and 390 px (use
+Playwright screenshots in a script if there is no browser tool) in light and dark.
+
+### T4 — Documentation set (text only; screenshots are added later by the owner's desktop session)
+Create: `README.md` (what it is, how to open and run it, where docs are), `docs/URUN.md` (for the office: every screen, roles, what each does, what it
+never does: never deletes a file, never files on UYAP), `docs/KULLANIM.md` (for the lawyers: one short page per daily job: a day in Bugün, open a dosya,
+write a draft from a template, search case law, deadlines, calculators, signing in and out; plain Turkish), `docs/BAKIM.md` (for the maintainer: how to
+deploy and roll back, backups and restore, the case-law machine Aç/Kapat and that it bills while on, secrets and regions (everything is in Belgium,
+europe-west1), monthly cost, and what a support message to the WhatsApp group must contain: screen, time, a screenshot without client names),
+`docs/GIZLILIK.md` (what data goes where; what can reach a model: the privacy gate masks IBAN, phone, T.C. no, VKN, e-mail and card numbers; keys
+stay on the server; hosting in Belgium), and rewrite `docs/MIMARI.md`, `docs/KARARLAR.md`, `docs/VERITABANI.md` to describe the product as it IS (read
+the code and git history for facts; remove build-diary text). `CHANGELOG.md`: one plain-words entry per release for the lawyers (what changed for
+them) plus a short technical line; start at "revision kcd-hukuk-00068" with a summary of everything since (read `git log` and the existing
+changelog). Write for non-technical readers; short sentences. Do not delete old documents (T5).
+
+### T5 — Repository clean-up (repository only)
+DO: run `npx tsc --noEmit --noUnusedLocals` and remove dead code; reduce the `// katman: baslik-degil` escapes to what is really needed; run `npm audit`
+(0 vulnerabilities before) and `git log -p | grep` style scans for secrets (none before; report only file:line and kind, never the value); move the
+build-time notes out of the tree: delete `docs/TESLIM-PLANI.md`, `docs/DEVIR-OZETI.md`, `docs/devir/*` EXCEPT `docs/devir/RAPOR-TELEFON.md`, `docs/devir/hesap-onay/`
+and `docs/devir/guvenlik/` (git history keeps the rest); shorten `docs/PLAN.md` to a one-page "open items" list; rewrite `CLAUDE.md` and `AGENTS.md` short for
+future maintainers keeping these safety rules: never delete a Drive file; nothing billable switched on without the owner's yes; nothing deployed without
+the owner's word. Do NOT delete GitHub branches or anything outside the repository files. Acceptance: `npm run tam` exit 0.
+
+## 4. What is NOT yours (the owner does these on the laptop later; do not attempt)
+Merging this branch, the full check on the live setup, test deploys and walks, publishing and rollback, pasting the JSON into the live app, all Google Cloud
+work (token rotation, firewall, roles, audit logs), GitHub settings, the clean first load, the rehearsal and the switch night. Owner inputs still
+pending: the lawyers' answers to the "HOLD" questions in the reports, the real Word templates in the Drive folder, a few figures marked "ofis girecek".
