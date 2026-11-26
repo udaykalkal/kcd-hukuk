@@ -171,57 +171,6 @@ export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku }) {
   return { ok: true };
 }
 
-// ---------- R-01 + R-03: the Sheets passthrough ----------
-
-const SILME_RET = { ok: false, durum: 403, kod: "silme_yasak" };
-const BOZUK_RET = { ok: false, durum: 400, kod: "istek_bozuk" };
-
-/**
- * One request of the page to the Sheets passthrough (`kalan` = the path after `/aktarici/sheets/`, without the query).
- * Nothing that deletes or clears passes, in any workbook. In the connection file (`baglantiMi`) only the writes of
- * `baglantiYazimlariDenetle` pass, and a structural batchUpdate only for a yönetici. Returns { ok: true } or { ok: false, durum, kod }.
- */
-export async function sheetsIstegiDenetle({ yontem, kalan, govde, baglantiMi = false, yonetici = false, oku = async () => [] }) {
-  const y = String(yontem ?? "GET").toUpperCase();
-  if (y === "DELETE") return SILME_RET;
-  const m = /^\/?v4\/spreadsheets\/[A-Za-z0-9_-]+(.*)$/.exec(String(kalan));
-  if (!m) return { ok: false, durum: 404, kod: "adres_yok" };
-  let ek = m[1];
-  try {
-    ek = decodeURIComponent(ek);
-  } catch {
-    return BOZUK_RET;
-  }
-  if (/:(clear|batchClear\w*)$/i.test(ek) || /^\/values:batchClear/i.test(ek)) return SILME_RET;
-  if (y === "GET" || y === "HEAD") return { ok: true };
-  if (/^\/values\/.+:append$/i.test(ek)) return { ok: false, durum: 403, kod: "yontem_yasak" };
-  let yazimlar = [];
-  if (/^\/values\/[^/]+$/.test(ek)) {
-    if (y !== "PUT") return { ok: false, durum: 405, kod: "yontem_yok" };
-    const o = jsonOku(govde);
-    if (!o || !Array.isArray(o.values)) return BOZUK_RET;
-    yazimlar = [{ aralik: ek.slice("/values/".length), degerler: o.values }];
-  } else if (ek === "/values:batchUpdate") {
-    if (y !== "POST") return { ok: false, durum: 405, kod: "yontem_yok" };
-    const o = jsonOku(govde);
-    if (!o || !Array.isArray(o.data)) return BOZUK_RET;
-    if (o.data.some((d) => !d || typeof d.range !== "string" || !Array.isArray(d.values))) return BOZUK_RET;
-    yazimlar = o.data.map((d) => ({ aralik: d.range, degerler: d.values }));
-  } else if (ek === ":batchUpdate") {
-    if (y !== "POST") return { ok: false, durum: 405, kod: "yontem_yok" };
-    const o = jsonOku(govde);
-    if (!o || !Array.isArray(o.requests)) return BOZUK_RET;
-    if (o.requests.some((r) => !r || typeof r !== "object" || Array.isArray(r))) return BOZUK_RET;
-    if (silenIstekVarMi(o)) return SILME_RET;
-    if (baglantiMi && !yonetici) return BAGLANTI_RET;
-    // a name for a range could point at a control tab and be written through it; the page never makes one
-    if (baglantiMi && o.requests.some((r) => Object.keys(r).some((k) => /namedrange/i.test(k)))) return BAGLANTI_RET;
-    return { ok: true };
-  } else return { ok: false, durum: 404, kod: "adres_yok" };
-  if (baglantiMi) return baglantiYazimlariDenetle({ yazimlar, yonetici, oku });
-  return { ok: true };
-}
-
 // ---------- R-04: Drive, by allow-list ----------
 
 const DRIVE_RET = { ok: false, kod: "drive_yasak" };
@@ -251,10 +200,10 @@ function cokluUstveri(govde) {
 }
 
 /**
- * Every request the relay sends to Drive (and its reads of Sheets for the folder list) must be one of the shapes the program
+ * Every request the relay sends to Drive must be one of the shapes the program
  * really uses; anything else is refused (owner's rule: nothing deletes, moves, shares or overwrites). The allowed shapes:
  * read a file's details, list a folder, export or download a file, create a folder or a file (one parent), copy a file into
- * the reading cache, upload a NEW file (multipart), read the connection file's tabs. Query keys are allow-listed too, so a
+ * the reading cache, upload a NEW file (multipart). Query keys are allow-listed too, so a
  * `trashed`, `addParents`, `removeParents` or `permissions` can ride in neither the address nor the body.
  */
 export function driveIstegiDenetle(adres, init = {}) {
@@ -270,9 +219,6 @@ export function driveIstegiDenetle(adres, init = {}) {
   const y = String(init.method ?? "GET").toUpperCase();
   const sorguTamam = (izinli) => [...u.searchParams.keys()].every((k) => izinli.includes(k));
   const yol = u.pathname;
-  if (u.hostname === "sheets.googleapis.com") {
-    return y === "GET" && /^\/v4\/spreadsheets\/[A-Za-z0-9_-]+\/values\/[^/]+$/.test(yol) && sorguTamam([]) ? { ok: true } : DRIVE_RET;
-  }
   if (u.hostname !== "www.googleapis.com") return DRIVE_RET;
   const guvenli = (ortak) => (ortak ? { ok: true } : DRIVE_RET);
   if (yol === "/drive/v3/files") {

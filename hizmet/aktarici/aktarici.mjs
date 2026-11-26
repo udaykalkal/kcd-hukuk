@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// KCD aktarıcı (relay): serves the page and passes its Google requests on with the office account's access.
-// One file, no packages. It stores no record: only the office sign-in (veri/jeton.json) and its settings (veri/ayar.json).
+// KCD aktarıcı (relay): serves the page, keeps the office records in the database (tabloDeposu.mjs) and reaches Drive and
+// Calendar with the office account's access. On disk: the office sign-in (veri/jeton.json) and settings (veri/ayar.json).
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
 import { createServer } from "node:http";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
@@ -16,7 +16,7 @@ export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -50,29 +50,11 @@ const KOK = "/aktarici";
 export const OFIS_KAPSAMLARI_EK = ["openid", "email"];
 
 export const KAPSAMLAR = [
+  // only for the backup workbook written into the office's own "yedekler" folder (yedek.mjs)
   "https://www.googleapis.com/auth/spreadsheets",
   "https://www.googleapis.com/auth/drive",
   "https://www.googleapis.com/auth/calendar.events",
 ];
-
-/** The only places a request may be passed on to. Anything else is refused before Google is called. */
-const HEDEFLER = [
-  { on: `${KOK}/sheets/`, taban: "https://sheets.googleapis.com/", izin: /^v4\/spreadsheets\/[A-Za-z0-9_-]+(\/values(\/[^/]+|:batchGet|:batchUpdate)|:batchUpdate)?$/ },
-];
-
-/** `/aktarici/sheets/v4/spreadsheets/ID/values/A1?x=1` → the Google address, or null when the path is not allowed. */
-export function hedefAdres(yolVeSorgu) {
-  const soru = yolVeSorgu.indexOf("?");
-  const yol = soru < 0 ? yolVeSorgu : yolVeSorgu.slice(0, soru);
-  const sorgu = soru < 0 ? "" : yolVeSorgu.slice(soru);
-  for (const h of HEDEFLER) {
-    if (!yol.startsWith(h.on)) continue;
-    const kalan = yol.slice(h.on.length);
-    if (kalan.includes("..") || !h.izin.test(kalan)) return null;
-    return h.taban + kalan + sorgu;
-  }
-  return null;
-}
 
 // ---------- write lock (PLAN 4a.3) ----------
 // Cloud Run runs ONE instance of the relay (max instances = 1), so a lock in this process is enough. A second instance
@@ -95,47 +77,6 @@ export function kilitKur() {
       if (son.get(anahtar) === kuyruk) son.delete(anahtar);
     }
   };
-}
-
-const baslikKatla = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toUpperCase().trim();
-
-/**
- * Takes `adet` numbers of a series from the NUMARALAR tab of the connection file: the row of this series (TÜR) holds the
- * highest number issued (TAVAN). The new ceiling is the larger of that and `en` (the highest number the page already
- * sees) plus `adet`; the answer is the new ceiling, so the numbers are `son - adet + 1 … son`. The caller holds the lock.
- */
-export async function numaraAl({ getir, token, dosya, onek, adet, en }) {
-  const baslik = { authorization: `Bearer ${token}` };
-  const kok = `https://sheets.googleapis.com/v4/spreadsheets/${dosya}/values`;
-  const aralik = encodeURIComponent("NUMARALAR!A1:Z500");
-  let o;
-  try {
-    o = await getir(`${kok}/${aralik}`, { headers: baslik });
-  } catch {
-    return { ok: false, kod: "baglanti_yok" };
-  }
-  if (!o.ok) return { ok: false, kod: "baglanti_yok" };
-  const satirlar = (await o.json().catch(() => null))?.values;
-  if (!Array.isArray(satirlar) || !Array.isArray(satirlar[0])) return { ok: false, kod: "numara_sekmesi_yok" };
-  const turKol = satirlar[0].findIndex((h) => baslikKatla(h) === "TUR");
-  const tavanKol = satirlar[0].findIndex((h) => baslikKatla(h) === "TAVAN");
-  if (turKol < 0 || tavanKol < 0) return { ok: false, kod: "numara_sekmesi_yok" };
-  let satir = satirlar.findIndex((r, i) => i > 0 && baslikKatla(r?.[turKol]) === onek);
-  const mevcut = satir > 0 ? Number(String(satirlar[satir]?.[tavanKol] ?? "").replace(/\D/g, "")) || 0 : 0;
-  const son = Math.max(mevcut, en) + adet;
-  const sutun = (n) => String.fromCharCode(65 + n);
-  const hedefSatir = satir > 0 ? satir + 1 : satirlar.length + 1;
-  const yaz = async (hucre, deger) => {
-    const y = await getir(`${kok}/${encodeURIComponent(`NUMARALAR!${hucre}`)}?valueInputOption=USER_ENTERED`, { method: "PUT", headers: { ...baslik, "content-type": "application/json" }, body: JSON.stringify({ values: [[deger]] }) });
-    return y.ok;
-  };
-  try {
-    if (satir <= 0 && !(await yaz(`${sutun(turKol)}${hedefSatir}`, onek))) return { ok: false, kod: "baglanti_yok" };
-    if (!(await yaz(`${sutun(tavanKol)}${hedefSatir}`, son))) return { ok: false, kod: "baglanti_yok" };
-  } catch {
-    return { ok: false, kod: "baglanti_yok" };
-  }
-  return { ok: true, son };
 }
 
 // ---------- documents: the office's own Drive folders only ----------
@@ -233,11 +174,6 @@ const KLASOR = "application/vnd.google-apps.folder";
 const METIN_SINIRI = 300_000;
 const DOSYA_SINIRI = 25_000_000;
 
-/** The spreadsheet a Sheets path touches, for the per-file allow-list. */
-export function tabloKimligi(yol) {
-  return new RegExp(`^${KOK}/sheets/v4/spreadsheets/([A-Za-z0-9_-]+)`).exec(yol)?.[1] ?? null;
-}
-
 /** A write must come from this page itself, never from another site open in the same browser. */
 export function kaynakUygun(yontem, origin, kendi) {
   if (yontem === "GET" || yontem === "HEAD") return !origin || origin === kendi;
@@ -302,18 +238,12 @@ export function ekipEpostalari(satirlar) {
 }
 
 /**
- * The e-mails of the active team members, from where the office keeps its EKİP tab: the database when `kaynak` is "veritabani" (the
- * tab store of the relay, no Google call), else the sheet. A database that cannot answer (no copy yet, an error) falls back to the
- * sheet, so nobody is locked out by a half-moved office. Returns null when neither answers.
+ * The e-mails of the active team members: the EKİP tab of the settings workbook in the office database. Null when the
+ * database cannot answer (nothing imported yet, an error): then only a yönetici may sign in and nobody is signed out.
  */
-export async function ekipListesi({ kaynak, ortam = "deneme", baglanti, depo, sheets }) {
-  const aralik = "'EKİP'!A1:Z300";
-  if (kaynak === "veritabani" && depo) {
-    const r = await depo.okuCok(ortam, baglanti, [aralik]).catch(() => null);
-    if (r?.ok && Array.isArray(r.degerler?.[0])) return ekipEpostalari(r.degerler[0]);
-  }
-  const g = await sheets(aralik);
-  return g ? ekipEpostalari(g) : null;
+export async function ekipListesi({ ortam = "deneme", baglanti, depo }) {
+  const r = await depo.okuCok(ortam, baglanti, ["'EKİP'!A1:Z300"]).catch(() => null);
+  return r?.ok && Array.isArray(r.degerler?.[0]) ? ekipEpostalari(r.degerler[0]) : null;
 }
 
 function cerezOku(baslik, ad) {
@@ -360,9 +290,9 @@ const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><
 <h2 style="font-size:1.1em">Girişte Google'dan ne istenir</h2>
 <p>Ekip üyesi girerken yalnız kimliği (Google hesabının e-posta adresi) istenir. Bu adres, kişinin ekip listesinde olup olmadığını denetlemek için kullanılır. Üyenin kendi Drive'ına, e-postasına ya da takvimine erişim istenmez.</p>
 <h2 style="font-size:1.1em">Büro verileri nerede durur</h2>
-<p>Kayıtlar büronun kendi Google hesabındaki Google E-Tablolar, Drive ve Takvim'de durur. Program bu hesaba, büro yöneticisinin bir kez verdiği onayla erişir; tabloları okur ve ekip üyelerinin yaptığı değişiklikleri yazar. Program kayıtların kopyasını kendi tarafında saklamaz.</p>
+<p>Büro kayıtları programın Google Cloud veritabanında saklanır. Her yazmada kimin, ne zaman, hangi bölümü değiştirdiği de kaydedilir. Belgeler büronun Google Drive'ında, takvim kayıtları Google Takvim'inde durur; yedekler büronun Drive'ına yazılır. Program Drive'a ve Takvim'e büro yöneticisinin bir kez verdiği onayla erişir.</p>
 <h2 style="font-size:1.1em">Kimlerle paylaşılır</h2>
-<p>Veriler satılmaz, reklam için kullanılmaz ve üçüncü kişilerle paylaşılmaz. Program Google Cloud üzerinde çalışır; istekler buradan geçer ve saklanmaz.</p>
+<p>Veriler satılmaz ve reklam için kullanılmaz. Program Google Cloud üzerinde çalışır. Asistan kullanıldığında ilgili metin seçilen yapay zekâ sağlayıcısına gönderilir; metindeki adlar gizlenmez.</p>
 <h2 style="font-size:1.1em">Erişimi kaldırma</h2>
 <p>Büro yöneticisi, Google hesabının "Üçüncü taraf erişimi" sayfasından programın erişimini dilediği an kaldırabilir. Bir ekip üyesinin girişi, ekip listesinden çıkarılmasıyla sona erer.</p>
 <h2 style="font-size:1.1em">İletişim</h2>
@@ -794,7 +724,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
   const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
-  const kilitli = kilitKur();
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
   const kendi = (adres || `http://localhost:${port}`).replace(/\/$/, "");
@@ -872,25 +801,29 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // a hung Google connection must not hold a request for ever (audit R-15)
     return getir(adres, { signal: AbortSignal.timeout(30_000), ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
   };
+  /** The rows of one tab of the office's settings workbook, from the database; null when they cannot be read. */
+  async function ayarSekmesi(aralik) {
+    const a = ayar();
+    const r = await tabloDepo.okuCok(a.dbOrtam ?? "deneme", a.baglanti, [aralik]).catch(() => null);
+    return r?.ok ? (r.degerler?.[0] ?? []) : null;
+  }
   async function koklerAl() {
     if (kokler && kokler.bitis > Date.now()) return kokler.liste;
-    const a = ayar();
-    if (!a.baglanti) return [];
-    const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}`);
-    if (y.status !== 200) return kokler?.liste ?? [];
+    if (!ayar().baglanti) return [];
+    const satirlar = await ayarSekmesi("'KLASÖRLER'!A1:Z200");
+    if (!satirlar) return kokler?.liste ?? [];
     const rol = (x) => x.toLocaleLowerCase("tr-TR");
-    const hepsiK = klasorKokleri((await y.json()).values ?? []);
+    const hepsiK = klasorKokleri(satirlar);
     kokler = { hepsi: hepsiK, liste: hepsiK.filter((k) => BELGE_ROLLERI.some((r) => rol(r) === rol(k.rol))), uygulama: hepsiK.find((k) => rol(k.rol) === "uygulama" && k.yazma)?.id ?? null, bitis: Date.now() + 300_000 };
     return kokler.liste;
   }
   let takvimKaydi = null; // { liste, bitis }
   async function takvimlerAl() {
     if (takvimKaydi && takvimKaydi.bitis > Date.now()) return takvimKaydi.liste;
-    const a = ayar();
-    if (!a.baglanti) return [];
-    const y = await driveIste(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("TAKVİMLER!A1:Z50")}`);
-    if (y.status !== 200) return takvimKaydi?.liste ?? [];
-    takvimKaydi = { liste: takvimSatirlari((await y.json()).values ?? []), bitis: Date.now() + 300_000 };
+    if (!ayar().baglanti) return [];
+    const satirlar = await ayarSekmesi("'TAKVİMLER'!A1:Z50");
+    if (!satirlar) return takvimKaydi?.liste ?? [];
+    takvimKaydi = { liste: takvimSatirlari(satirlar), bitis: Date.now() + 300_000 };
     return takvimKaydi.liste;
   }
   const yolda = new Map();
@@ -1054,7 +987,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_YONETICILER) a.yoneticiler = e.KCD_YONETICILER.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
     if (e.KCD_OFIS_HESABI) a.ofisHesabi = e.KCD_OFIS_HESABI;
-    if (e.KCD_EKIP_KAYNAGI) a.ekipKaynagi = e.KCD_EKIP_KAYNAGI;
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (!a.oturumSirri) {
       a.oturumSirri = randomBytes(32).toString("base64url");
@@ -1089,14 +1021,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const a = ayar();
     if (!a.baglanti) return null;
     if (!ekip || ekip.bitis < simdi()) {
-      const sheets = async () => {
-        const t = await erisimAl();
-        if (!t) return null;
-        const y = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${a.baglanti}/values/${encodeURIComponent("EKİP!A1:Z300")}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
-        const g = await y.json().catch(() => ({}));
-        return y.status === 200 ? (g.values ?? []) : null;
-      };
-      const epostalar = await ekipListesi({ kaynak: a.ekipKaynagi, ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo, sheets: () => sheets() });
+      const epostalar = await ekipListesi({ ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo });
       if (!epostalar) return null;
       ekip = { epostalar, bitis: simdi() + 60_000 };
     }
@@ -1196,7 +1121,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       // signed in, but the office account has not approved yet: say so plainly instead of opening an empty program
       if (!(await ofis.oku())) {
         return yoneticiMi(kisi)
-          ? yanit(res, 200, SAYFA_KABUGU("Son bir adım: ofis Google hesabının tablolara, Drive'a ve takvime erişimini bir kez onaylayın. Bunu yalnız yönetici yapar.", DUGME("/aktarici/giris", "Ofis bağlantısını onayla")))
+          ? yanit(res, 200, SAYFA_KABUGU("Son bir adım: ofis Google hesabının Drive'a, takvime ve yedek dosyalarına erişimini bir kez onaylayın. Bunu yalnız yönetici yapar.", DUGME("/aktarici/giris", "Ofis bağlantısını onayla")))
           : yanit(res, 200, SAYFA_KABUGU("Ofis bağlantısı henüz kurulmadı. Yöneticiniz onayladığında program açılacak.", DUGME("/", "Yeniden dene")));
       }
       if (!existsSync(sayfa)) return yanit(res, 503, "<p>Sayfa henüz derlenmedi (npm run build).</p>");
@@ -1727,8 +1652,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
 
     // ---- Calendar: only the calendars the office bound in TAKVİMLER; a write only where YAZMA says VAR ----
-    // The tab store: the Sheets plug of the page, answered from the database. Any signed-in member reads and writes (as the
-    // Sheets path below allows today); only a yönetici copies a workbook in. A removal is refused inside the store.
+    // The tab store: the office records, in the database. Any signed-in member reads and writes; the connection file's
+    // control tabs are guarded below. A removal is refused inside the store.
     if (yol.startsWith(`${KOK}/db/tablo/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       const yontem = req.method ?? "GET";
@@ -1741,7 +1666,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
       }
       const alt = yol.slice(`${KOK}/db/tablo/`.length);
-      // audit R-01: the connection file's control tabs are not for a member to write, here as on the Sheets path
+      // audit R-01: the connection file's control tabs are not for a member to write
       const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, yonetici }) => {
         if (!a.baglanti || dosya !== a.baglanti) return { ok: true };
         if (tur === "duzenle") return yonetici ? { ok: true } : { ok: false, durum: 403, kod: "baglanti_yazma_yasak" };
@@ -1837,91 +1762,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return void res.end(b);
     }
 
-    // a new record number: taken under the same lock as every write of that file, so two devices never get the same one
-    if (yol === `${KOK}/numara`) {
-      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      if ((req.method ?? "GET") !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-      let istek;
-      try {
-        istek = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
-      } catch {
-        return yanit(res, 400, { kod: "kayit_bozuk" });
-      }
-      const onek = String(istek.onek ?? "").trim().toUpperCase();
-      const adet = Number.isInteger(istek.adet) ? istek.adet : 1;
-      const en = Number.isInteger(istek.en) && istek.en > 0 ? istek.en : 0;
-      // only the connection file this relay is set up for: the page cannot point the counter at another workbook
-      if (!/^[A-Z]{1,3}$/.test(onek) || adet < 1 || adet > 50 || !a.baglanti || istek.dosya !== a.baglanti) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
-      const tn = await erisimAl();
-      if (!tn) return yanit(res, 401, { kod: "giris_yok" });
-      const sonuc = await kilitli(a.baglanti, () => numaraAl({ getir, token: tn, dosya: a.baglanti, onek, adet, en }));
-      if (!sonuc.ok) return yanit(res, 502, { kod: sonuc.kod });
-      return yanit(res, 200, { son: sonuc.son, adet });
-    }
-
-    const hedef = hedefAdres(yol + u.search);
-    if (!hedef) return yanit(res, 404, { kod: "adres_yok" });
-    if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-    const izinli = a.tablolar;
-    const tablo = tabloKimligi(yol);
-    if (Array.isArray(izinli) && tablo && !izinli.includes(tablo)) return yanit(res, 403, { kod: "tablo_izinli_degil" });
-    const t = await erisimAl();
-    if (!t) return yanit(res, 401, { kod: "giris_yok" });
-    const yontem = req.method ?? "GET";
-    const govde = yontem === "GET" || yontem === "HEAD" ? undefined : await govdeOku(req);
-    // audit R-01 and R-03: nothing that deletes or clears passes; the connection file's control tabs are not written by members
-    const denetim = await sheetsIstegiDenetle({
-      yontem,
-      kalan: yol.slice(`${KOK}/sheets/`.length),
-      govde,
-      baglantiMi: Boolean(a.baglanti) && tablo === a.baglanti,
-      yonetici: yoneticiMi(kisi),
-      oku: async (aralik) => {
-        const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values/${encodeURIComponent(aralik)}`, { headers: { authorization: `Bearer ${t}` } });
-        if (!o.ok) throw new Error("okunamadi");
-        return (await o.json()).values ?? [];
-      },
-    });
-    if (!denetim.ok) return yanit(res, denetim.durum, { kod: denetim.kod });
-    const gonder = () =>
-      getir(hedef, {
-        method: yontem,
-        headers: { authorization: `Bearer ${t}`, ...(req.headers["content-type"] ? { "content-type": req.headers["content-type"] } : {}) },
-        ...(govde && govde.length ? { body: govde } : {}),
-        signal: AbortSignal.timeout(30_000),
-      });
-    let y;
-    if (yontem === "GET" || yontem === "HEAD" || !tablo) y = await gonder();
-    else {
-      // a write of a workbook goes one at a time; when the page said what its last guard read held, the cells are read
-      // again inside the lock and compared before anything is written
-      let beklenen = null;
-      try {
-        const h = req.headers["x-kcd-beklenen"];
-        if (typeof h === "string" && h) beklenen = JSON.parse(decodeURIComponent(h));
-      } catch {
-        return yanit(res, 400, { kod: "beklenen_bozuk" });
-      }
-      if (beklenen && (!Array.isArray(beklenen.r) || typeof beklenen.h !== "string" || beklenen.r.length === 0 || beklenen.r.length > 200 || beklenen.r.some((x) => typeof x !== "string"))) return yanit(res, 400, { kod: "beklenen_bozuk" });
-      const sonuc = await kilitli(tablo, async () => {
-        if (beklenen) {
-          const q = beklenen.r.map((r) => `ranges=${encodeURIComponent(r)}`).join("&");
-          const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values:batchGet?${q}`, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) });
-          if (!o.ok) return { okuma: o };
-          const j = await o.json().catch(() => null);
-          const v = j?.valueRanges;
-          if (!Array.isArray(v) || v.length !== beklenen.r.length) return { okuma: o };
-          if (beklenenOzeti(v.map((x) => x.values ?? [])) !== beklenen.h) return { cakisma: true };
-        }
-        return { y: await gonder() };
-      });
-      if (sonuc.cakisma) return yanit(res, 409, { kod: "cakisma" });
-      if (sonuc.okuma) return yanit(res, 502, { kod: "baglanti_yok" });
-      y = sonuc.y;
-    }
-    const b = Buffer.from(await y.arrayBuffer());
-    res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });
-    res.end(b);
+    return yanit(res, 404, { kod: "adres_yok" });
   }
 
   const sunucu = createServer((req, res) => {

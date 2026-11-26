@@ -5,8 +5,6 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import * as K from "./koruma.mjs";
 
-const SB = "v4/spreadsheets/ABCDEFGHIJ";
-const j = (o) => Buffer.from(JSON.stringify(o));
 const BASLIK = ["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"];
 
 // a fake reader of the connection file's KLASÖRLER tab: the range asked for → the rows up to that row
@@ -20,8 +18,8 @@ const KLASORLER = [
   ["uygulama şablonları", "KCD", "1SablonKlasoru001", "Şablonlar", "VAR"],
   [],
 ];
-const denetle = (o) => K.sheetsIstegiDenetle({ baglantiMi: true, yonetici: false, oku: klasorOku(KLASORLER), ...o });
-const yaz = (aralik, degerler) => ({ yontem: "PUT", kalan: `${SB}/values/${encodeURIComponent(aralik)}`, govde: j({ values: degerler }) });
+const yaz = (aralik, degerler) => ({ yazimlar: [{ aralik, degerler }] });
+const denetle = (o) => K.baglantiYazimlariDenetle({ yonetici: false, oku: klasorOku(KLASORLER), ...o });
 
 test("R-01: bir üye bağlantı dosyasının KLASÖRLER, TAKVİMLER ve EKİP sekmelerine yazamaz; AYARLAR'a yazabilir", async () => {
   for (const aralik of ["KLASÖRLER!A9:E9", "'KLASÖRLER'!A9", "klasorler!a9:e9", "'TAKVİMLER'!A2:D2", "takvimler!A2", "EKİP!F3", "'EKİP'!A1:H1", "A1:E5", "KLASÖRLER", "'Sayfa''1'!A1"]) {
@@ -29,30 +27,14 @@ test("R-01: bir üye bağlantı dosyasının KLASÖRLER, TAKVİMLER ve EKİP sek
     assert.equal(s.ok, false, aralik);
     assert.equal(s.kod, "baglanti_yazma_yasak", aralik);
   }
-  // values:batchUpdate carries the ranges in its body: one bad range refuses the whole request
-  const toplu = await denetle({ yontem: "POST", kalan: `${SB}/values:batchUpdate`, govde: j({ valueInputOption: "RAW", data: [{ range: "AYARLAR!B2", values: [["a"]] }, { range: "KLASÖRLER!C9", values: [["x"]] }] }) });
+  // one request may carry several ranges: one bad range refuses the whole request
+  const toplu = await denetle({ yazimlar: [{ aralik: "AYARLAR!B2", degerler: [["a"]] }, { aralik: "KLASÖRLER!C9", degerler: [["x"]] }] });
   assert.deepEqual([toplu.ok, toplu.kod], [false, "baglanti_yazma_yasak"]);
   // the settings tab is the office's settings: members write it
   assert.equal((await denetle(yaz("AYARLAR!B2", [["x"]]))).ok, true);
   assert.equal((await denetle(yaz("'AYARLAR'!A5:B5", [["anahtar", "{}"]]))).ok, true);
-  // reading is never refused
-  assert.equal((await denetle({ yontem: "GET", kalan: `${SB}/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}` })).ok, true);
-  assert.equal((await denetle({ yontem: "GET", kalan: `${SB}/values:batchGet` })).ok, true);
   // other tabs of the connection file are not the program's to write either (NUMARALAR has its own route)
   for (const a of ["NUMARALAR!B2", "TABLOLAR!C2", "BÜROLAR!A2", "SÜRÜM!A2"]) assert.equal((await denetle(yaz(a, [["x"]]))).ok, false, a);
-  // another workbook is not the connection file: these rules do not apply to it
-  assert.equal((await K.sheetsIstegiDenetle({ ...yaz("KLASÖRLER!A9", [["x"]]), baglantiMi: false, yonetici: false })).ok, true);
-});
-
-test("R-01: yapı değişiklikleri (batchUpdate) bağlantı dosyasında yalnız yöneticiye", async () => {
-  const yapi = { yontem: "POST", kalan: `${SB.replace("/values", "")}:batchUpdate`, govde: j({ requests: [{ appendDimension: { sheetId: 1, dimension: "COLUMNS", length: 1 } }] }) };
-  assert.deepEqual([(await denetle(yapi)).ok, (await denetle(yapi)).kod], [false, "baglanti_yazma_yasak"]);
-  assert.equal((await denetle({ ...yapi, yonetici: true })).ok, true);
-  // a named range could point at a control tab and be written through its name
-  const adli = { ...yapi, govde: j({ requests: [{ addNamedRange: { namedRange: { name: "x", range: { sheetId: 1 } } } }] }), yonetici: true };
-  assert.equal((await denetle(adli)).ok, false);
-  // an ordinary workbook may be restructured by members
-  assert.equal((await K.sheetsIstegiDenetle({ ...yapi, baglantiMi: false, yonetici: false })).ok, true);
 });
 
 test("R-01: yönetici EKİP'e yazar, TAKVİMLER'e kimse yazamaz, KLASÖRLER'e yalnız şablon klasörü satırı yazılır", async () => {
@@ -81,37 +63,12 @@ test("R-01: yönetici EKİP'e yazar, TAKVİMLER'e kimse yazamaz, KLASÖRLER'e ya
   }
 });
 
-test("R-03: Sheets'te silme, kesme, temizleme istekleri her dosyada reddedilir", async () => {
-  for (const tur of ["deleteSheet", "deleteDimension", "deleteRange", "deleteNamedRange", "deleteProtectedRange", "deleteConditionalFormatRule", "deleteDeveloperMetadata", "deleteBanding", "deleteFilterView", "deleteEmbeddedObject", "deleteDuplicates", "cutPaste", "trimWhitespace", "removeBanding"]) {
-    const s = await K.sheetsIstegiDenetle({ baglantiMi: false, yonetici: true, yontem: "POST", kalan: `${SB}:batchUpdate`, govde: j({ requests: [{ updateCells: {} }, { [tur]: {} }] }) });
-    assert.deepEqual([s.ok, s.kod, s.durum], [false, "silme_yasak", 403], tur);
-  }
-  for (const kalan of [`${SB}/values/${encodeURIComponent("Sayfa1!A1:Z9")}:clear`, `${SB}/values/Sayfa1:clear`, `${SB}/values:batchClear`, `${SB}/values:batchClearByDataFilter`]) {
-    for (const yontem of ["POST", "PUT"]) {
-      const s = await K.sheetsIstegiDenetle({ baglantiMi: false, yonetici: true, yontem, kalan, govde: j({}) });
-      assert.deepEqual([s.ok, s.kod], [false, "silme_yasak"], kalan);
-    }
-  }
-  assert.equal((await K.sheetsIstegiDenetle({ baglantiMi: false, yonetici: false, yontem: "DELETE", kalan: SB })).ok, false);
-  // an unreadable batchUpdate body is refused, not guessed at
-  assert.equal((await K.sheetsIstegiDenetle({ baglantiMi: false, yonetici: true, yontem: "POST", kalan: `${SB}:batchUpdate`, govde: Buffer.from("{bozuk") })).ok, false);
-  // what the page really sends stays allowed
-  const izinli = [
-    ["GET", `${SB}`], ["GET", `${SB}/values/A1`], ["GET", `${SB}/values:batchGet`],
-    ["PUT", `${SB}/values/${encodeURIComponent("Sayfa1!A2:C2")}`, { values: [["a", "b", "c"]] }],
-    ["POST", `${SB}/values:batchUpdate`, { valueInputOption: "USER_ENTERED", data: [{ range: "Sayfa1!A1", values: [["a"]] }] }],
-    ["POST", `${SB}:batchUpdate`, { requests: [{ addSheet: {} }, { appendDimension: {} }, { updateSheetProperties: {} }, { addProtectedRange: {} }, { repeatCell: {} }, { setDataValidation: {} }, { updateCells: {} }, { insertDimension: {} }] }],
-  ];
-  for (const [yontem, kalan, g] of izinli) assert.equal((await K.sheetsIstegiDenetle({ baglantiMi: false, yonetici: false, yontem, kalan, govde: g ? j(g) : undefined })).ok, true, `${yontem} ${kalan}`);
-});
-
 test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler geçer, geri kalanı geçmez", () => {
   const D = "https://www.googleapis.com/drive/v3/files";
   const U = "https://www.googleapis.com/upload/drive/v3/files";
   const klasorGovdesi = JSON.stringify({ name: "Yeni", mimeType: "application/vnd.google-apps.folder", parents: ["1AbCdEfGhIjKl"] });
   const coklu = (meta) => Buffer.concat([Buffer.from(`--b\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--b\r\nContent-Type: text/plain\r\n\r\n`), Buffer.from("icerik"), Buffer.from("\r\n--b--")]);
   const izinli = [
-    ["https://sheets.googleapis.com/v4/spreadsheets/ABC_def-1/values/KLAS%C3%96RLER!A1%3AZ200", {}],
     [`${D}/1AbCdEfGhIjKl?fields=id,name,mimeType,parents,size,modifiedTime,trashed&supportsAllDrives=true`, {}],
     [`${D}?q=${encodeURIComponent("'x' in parents and trashed = false")}&fields=files(id)&pageSize=200&supportsAllDrives=true&includeItemsFromAllDrives=true&orderBy=folder,name&pageToken=abc`, {}],
     [`${D}?fields=id,name&supportsAllDrives=true`, { method: "POST", headers: { "content-type": "application/json" }, body: klasorGovdesi }],
@@ -139,6 +96,7 @@ test("R-04: Drive istekleri izin listesiyle: programın kullandığı biçimler 
     ["an unknown query key", `${D}?fields=id&enforceSingleParent=true`, { method: "POST", body: klasorGovdesi }],
     ["emptyTrash", `${D}/trash`, { method: "DELETE" }],
     ["labels", `${D}/1AbCdEfGhIjKl/modifyLabels`, { method: "POST", body: "{}" }],
+    ["a spreadsheet read: the office's records are in the database", "https://sheets.googleapis.com/v4/spreadsheets/ABC_def-1/values/KLAS%C3%96RLER!A1%3AZ200", {}],
     ["other host", "https://evil.example/drive/v3/files", {}],
     ["http", "http://www.googleapis.com/drive/v3/files", {}],
     ["another Google API", "https://www.googleapis.com/gmail/v1/users/me/messages", {}],

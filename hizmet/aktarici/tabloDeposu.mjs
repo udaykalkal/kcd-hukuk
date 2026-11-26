@@ -1,6 +1,5 @@
-// The tab store (docs/VERITABANI.md §8.6, stage 3a): the office's Google Sheets tables kept in the database AS THEY ARE
-// (a tab = its rows of cells), answering the seven calls of the page's Sheets plug through the relay. The program does
-// not change; only the plug behind it does.
+// The tab store (docs/VERITABANI.md §8.6, stage 3a): the office tables kept in the database as tabs of rows of cells,
+// answering the table calls of the page (`src/google/sheetsDb.ts`) through the relay.
 //
 // Layout (all under `ortam/<ortam>/`):
 //   tablo/<dosya>~<sekmeId>~<parca>   one part of a tab: up to 250 rows as a JSON text (Firestore has no arrays of arrays)

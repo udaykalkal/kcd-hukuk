@@ -7,16 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
 import { aktariciKur, oturumImzala, klasorKokleri, zipOku, udfMetni } from "./aktarici.mjs";
+import { ofisli, tohumla } from "./testOfis.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
-import { tabloDeposu } from "./tabloDeposu.mjs";
-import { veritabaniKapisi } from "./veritabani.mjs";
-
-/** A workbook written whole into the fake database, as the one-time import does (araclar/ice-aktar.mjs). */
-async function tohumla(f, dosya, sekmeler) {
-  const depo = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir }) });
-  const y = await depo.dosyaYaz("deneme", dosya, "tohum", { ad: dosya, locale: "tr_TR", saatDilimi: "Europe/Istanbul", meta: {}, sekmeler: sekmeler.map(([sekmeId, ad, hucre], sira) => ({ sekmeId, ad, sira, satir: 100, sutun: 26, hucre, yapi: { donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} } })) });
-  assert.equal(y.ok, true, JSON.stringify(y));
-}
 
 const SIR = "deneme-sirri";
 const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}` });
@@ -37,59 +29,22 @@ export async function kur(ayar, jeton, getir, secenek = {}) {
 
 const KLASORLER = [["ROL", "BÜRO", "KLASÖR ID", "AD BAĞLANDIĞI ANDA", "YAZMA"], ["müvekkil kökü", "KCD", "1MuvekkilKoku0001", "Müvekkiller", "VAR"], ["uygulama şablonları", "KCD", "1SablonKlasoru001", "Şablonlar", "VAR"]];
 
-test("R-01: bağlantı dosyasına üye yazamaz (Sheets geçidi); yönetici yalnız şablon satırını ve EKİP'i yazar; okuma açık", async () => {
-  const giden = [];
-  const getir = async (adres, init = {}) => {
-    const s = String(adres);
-    if (s.startsWith("https://oauth2.googleapis.com/")) return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
-    giden.push({ yontem: init.method ?? "GET", adres: s });
-    if (s.includes("/values/") && (init.method ?? "GET") === "GET") return new Response(JSON.stringify({ values: s.includes("EKİP") || s.includes("EK%C4%B0P") ? [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"]] : KLASORLER }));
-    return new Response(JSON.stringify({ updatedCells: 1 }));
-  };
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
-  const yaz = (kim, aralik, degerler) => fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/bag/values/${encodeURIComponent(aralik)}?valueInputOption=RAW`, { method: "PUT", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ values: degerler }) });
-  const yazilanlar = () => giden.filter((g) => g.yontem === "PUT").length;
-  // the attack of R-01: a team member rewrites KLASÖRLER / TAKVİMLER / EKİP
-  for (const aralik of ["KLASÖRLER!A9:E9", "TAKVİMLER!A2:D2", "EKİP!A9:H9"]) {
-    const y = await yaz("uye@example.test", aralik, [["x", "KCD", "1BaskaKlasorId0001", "x", ""]]);
-    assert.deepEqual([y.status, (await y.json()).kod], [403, "baglanti_yazma_yasak"], aralik);
-  }
-  assert.equal(yazilanlar(), 0);
-  assert.equal((await yaz("uye@example.test", "AYARLAR!B2", [["x"]])).status, 200);
-  assert.equal(yazilanlar(), 1);
-  // yönetici: the template row and the team yes, anything else of KLASÖRLER no
-  assert.equal((await yaz("sahip@example.test", "KLASÖRLER!C3", [["1YeniSablonKlasor01"]])).status, 200);
-  assert.equal((await yaz("sahip@example.test", "EKİP!A3:C3", [["AY", "a@example.test", "E"]])).status, 200);
-  assert.equal((await yaz("sahip@example.test", "KLASÖRLER!C2", [["1BaskaKlasorId0001"]])).status, 403);
-  assert.equal((await yaz("sahip@example.test", "TAKVİMLER!A2", [["x"]])).status, 403);
-  // reading stays open to members
-  assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/bag/values/${encodeURIComponent("KLASÖRLER!A1:Z200")}`, { headers: cerez("uye@example.test") })).status, 200);
-  await a.kapat();
-});
-
-test("R-03: Sheets geçidinden silme, temizleme ve yapı silme istekleri hiçbir dosyada Google'a gitmez", async () => {
-  const giden = [];
-  const getir = async (adres, init = {}) => {
-    if (String(adres).startsWith("https://oauth2.googleapis.com/")) return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
-    giden.push({ yontem: init.method ?? "GET", adres: String(adres) });
-    return new Response("{}");
-  };
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag", "dosya1"], yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
-  const gonder = (kim, yol, yontem, govde) => fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/${yol}`, { method: yontem, headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde ?? {}) });
+test("R-03: tablo yollarından silme ve yapı silme istekleri kimseden kabul edilmez; kayıtlar yerinde kalır", async () => {
+  const o = await ofisli(async () => new Response("{}"), [[1, "Sayfa1", [["AD"], ["kalır"]]]], "dosya1");
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag", "dosya1"], yoneticiler: ["sahip@example.test"] }, null, o.getir);
+  const gonder = (kim, yol, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
   for (const kim of ["uye@example.test", "sahip@example.test"]) {
-    for (const tur of ["deleteSheet", "deleteDimension", "deleteRange", "deleteNamedRange", "deleteProtectedRange", "cutPaste", "trimWhitespace"]) {
-      const y = await gonder(kim, "dosya1:batchUpdate", "POST", { requests: [{ [tur]: {} }] });
-      assert.deepEqual([y.status, (await y.json()).kod], [403, "silme_yasak"], `${kim} ${tur}`);
+    for (const tur of ["deleteSheet", "deleteDimension", "deleteRange", "deleteNamedRange", "deleteProtectedRange", "cutPaste", "trimWhitespace", "addNamedRange"]) {
+      const y = await gonder(kim, "duzenle", { ortam: "deneme", dosya: "dosya1", istekler: [{ [tur]: {} }] });
+      assert.equal(y.status < 400, false, `${kim} ${tur}`);
+      if (/^delete/.test(tur)) assert.equal((await y.json()).kod, "silme_yasak", `${kim} ${tur}`);
     }
-    const temiz = await gonder(kim, "dosya1/values/Sayfa1!A1:Z999:clear", "POST", {});
-    assert.deepEqual([temiz.status, (await temiz.json()).kod], [403, "silme_yasak"], `${kim} :clear`);
-    // batchClear has no route at all (404 before the check), and nothing is sent either way
-    assert.ok([403, 404].includes((await gonder(kim, "dosya1/values:batchClear", "POST", { ranges: ["A1:Z9"] })).status));
+    for (const yol of ["sil", "temizle", "clear"]) assert.equal((await gonder(kim, yol, { ortam: "deneme", dosya: "dosya1" })).status, 404);
   }
-  assert.equal(giden.filter((g) => g.yontem !== "GET").length, 0);
+  const kalan = await (await gonder("uye@example.test", "oku", { ortam: "deneme", dosya: "dosya1", araliklar: ["'Sayfa1'!A1:A2"] })).json();
+  assert.deepEqual(kalan.degerler[0], [["AD"], ["kalır"]]);
   // what the page really sends passes
-  assert.equal((await gonder("uye@example.test", "dosya1/values:batchUpdate", "POST", { valueInputOption: "USER_ENTERED", data: [{ range: "Sayfa1!A1", values: [["x"]] }] })).status, 200);
-  assert.equal((await gonder("uye@example.test", "dosya1:batchUpdate", "POST", { requests: [{ appendDimension: { sheetId: 1, dimension: "ROWS", length: 5 } }] })).status, 200);
+  assert.equal((await gonder("uye@example.test", "duzenle", { ortam: "deneme", dosya: "dosya1", istekler: [{ appendDimension: { sheetId: 1, dimension: "ROWS", length: 5 } }] })).status, 200);
   await a.kapat();
 });
 
@@ -117,6 +72,12 @@ test("R-01: tablo deposunda (db/tablo/yaz, duzenle) bağlantı dosyasının dene
   assert.equal((await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'AYARLAR'!A2", degerler: [["x"]] }] })).status, 200);
   assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C3", degerler: [["1YeniSablonKlasor01"]] }] })).status, 200);
   assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] })).status, 403);
+  // a member never writes the team or the calendars; the yönetici writes the team, never the calendars
+  for (const aralik of ["'EKİP'!A9:C9", "'TAKVİMLER'!A2:D2", "'NUMARALAR'!B2"]) {
+    const y = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik, degerler: [["x"]] }] });
+    assert.deepEqual([y.status, (await y.json()).kod], [403, "baglanti_yazma_yasak"], aralik);
+  }
+  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'TAKVİMLER'!A2", degerler: [["x"]] }] })).status, 403);
   await a.kapat();
 });
 
@@ -269,24 +230,28 @@ test("R-05: içtihat makinesi: kapatmak yalnız yönetici; açmak üyede de var 
 
 const kimlikJetonu = (eposta) => `x.${Buffer.from(JSON.stringify({ aud: "i", email: eposta, email_verified: true })).toString("base64url")}.y`;
 const SAAT = 3600_000;
+const EKIP_BASLIK = ["KISA AD", "E-POSTA", "AKTİF"];
+const AYSE = ["AY", "ayse@example.test", "Evet"];
+const BURAK = ["BK", "burak@example.test", "Evet"];
 
-/** A relay with a fake Google where every sign-in is for `kim.deger`, the team is `ekip.liste`, and the clock is `saat.t`. */
+/** A relay with a fake Google where every sign-in is for `kim.deger`, the team is the EKİP tab in the database (`ekipYaz`), and the clock is `saat.t`. */
 async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, veri = null) {
   const saat = { t: baslangic };
   const kim = { deger: "ayse@example.test" };
-  const ekip = { liste: [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"], ["BK", "burak@example.test", "Evet"]] };
   const getir = async (adres, init = {}) => {
     const s = String(adres);
     if (s.includes("oauth2.googleapis.com")) {
       if (String(init.body).includes("authorization_code")) return new Response(JSON.stringify({ access_token: "kisi", id_token: kimlikJetonu(kim.deger), refresh_token: "yenileme-r" }));
       return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
     }
-    return new Response(JSON.stringify({ values: ekip.liste }));
+    return new Response("{}");
   };
+  const o = await ofisli(getir, [[1, "EKİP", [EKIP_BASLIK, AYSE, BURAK]]]);
+  const ekipYaz = (...kisiler) => tohumla(o.f, "bag", [[1, "EKİP", [EKIP_BASLIK, ...kisiler]]]);
   const dizin = veri ?? mkdtempSync(join(tmpdir(), "guvenlik-"));
   writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ...ayar }));
   writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
-  const { sunucu } = aktariciKur({ veri: dizin, sayfa: join(dizin, "yok.html"), port: 0, getir, simdi: () => saat.t });
+  const { sunucu } = aktariciKur({ veri: dizin, sayfa: join(dizin, "yok.html"), port: 0, getir: o.getir, simdi: () => saat.t });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
@@ -304,7 +269,7 @@ async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, 
     return /(kcd_o=[^;]+)/.exec(y.headers.getSetCookie().join("|"))[1];
   };
   const iste = (cookie, yol = "/aktarici/durum", init = {}) => fetch(`${taban}${yol}`, { ...init, headers: { cookie, origin: ORIGIN, ...(init.headers ?? {}) } });
-  return { taban, saat, kim, ekip, basla, don, girisYap, iste, dizin, cerezler };
+  return { taban, saat, kim, ekipYaz, basla, don, girisYap, iste, dizin, cerezler };
 }
 
 test("R-06: OAuth state: imzalı, 10 dakikalık, tarayıcıya çerezle bağlı, tek kullanımlık, sayısı sınırlı", async () => {
@@ -406,10 +371,10 @@ test("R-07: çıkış POST'tur ve sunucuda geçersiz kılar; GET zararsızdır; 
   assert.equal((await (await g.iste(yeniC)).json()).kisi, "ayse@example.test");
   // removed from the team: signed out, and the old cookie does not come back when the person is added again
   g.saat.t += 1000;
-  g.ekip.liste = [["KISA AD", "E-POSTA", "AKTİF"], ["BK", "burak@example.test", "Evet"]];
+  await g.ekipYaz(BURAK);
   g.saat.t += 61_000;
   assert.equal((await (await g.iste(yeniC)).json()).kisi, null);
-  g.ekip.liste = [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"], ["BK", "burak@example.test", "Evet"]];
+  await g.ekipYaz(AYSE, BURAK);
   g.saat.t += 61_000;
   assert.equal((await (await g.iste(yeniC)).json()).kisi, null);
   g.saat.t += 1000;
@@ -450,13 +415,13 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     const s = String(adres);
     if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
     if (s.includes("/boom")) throw new Error("ag");
-    if (s.includes("EK%C4%B0P") || s.includes("EKİP")) return new Response(JSON.stringify({ values: [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"]] }));
     return new Response(JSON.stringify({ values: [["x"]] }), { headers: { "content-type": "application/json" } });
   };
   writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag"], yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   writeFileSync(join(dizin, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-ABCD", model: "claude-sonnet-5-5", tarih: "2026-11-24" }] } }));
-  const { sunucu } = aktariciKur({ veri: dizin, sayfa, port: 0, getir, model: async () => ({ text: "Y", model: "m", kullanim: { girdi: 1, cikti: 1 } }) });
+  const o = await ofisli(getir, [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"]]], [2, "TAKVİMLER", [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "boom@example.test", "VAR"]]]]);
+  const { sunucu } = aktariciKur({ veri: dizin, sayfa, port: 0, getir: o.getir, model: async () => ({ text: "Y", model: "m", kullanim: { girdi: 1, cikti: 1 } }) });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
@@ -470,12 +435,12 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     ["icon 404 or 200", "/simge-192.png", {}, null],
     ["status json", "/aktarici/durum", {}, 200],
     ["401 data route", "/aktarici/gazete?gun=2026-11-25", {}, 401],
-    ["401 sheets", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", {}, 401],
-    ["403 other site", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", { method: "PUT", headers: { ...h, origin: "https://kotu.example" }, body: "{}" }, 403],
-    ["403 sheet not allowed", "/aktarici/sheets/v4/spreadsheets/baska/values/A1", { headers: h }, 403],
+    ["401 tables", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=bag", {}, 401],
+    ["403 other site", "/aktarici/db/tablo/yaz", { method: "POST", headers: { ...h, origin: "https://kotu.example" }, body: "{}" }, 403],
+    ["403 workbook not allowed", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=baska", { headers: h }, 403],
     ["404 unknown", "/aktarici/yok/yok", { headers: h }, 404],
     ["404 unknown top", "/baska", { headers: h }, null],
-    ["200 sheets passthrough", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", { headers: h }, 200],
+    ["200 tables", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=bag", { headers: h }, 200],
     ["302 login", "/aktarici/oturum/giris", { redirect: "manual" }, 302],
     ["303 logout", "/aktarici/oturum/cikis", { method: "POST", redirect: "manual", headers: h }, 303],
     ["logout page", "/aktarici/oturum/cikis", {}, 200],
@@ -485,7 +450,7 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     ["gzip tab store", "/aktarici/db/tablo/ofis", { method: "POST", headers: { ...h, "content-type": "application/json", "accept-encoding": "gzip" }, body: "{}" }, null],
     ["db refusal", "/aktarici/db/durum", { headers: h }, 403],
     ["calendar", "/aktarici/takvim", { headers: h }, 200],
-    ["502 handler failure", "/aktarici/sheets/v4/spreadsheets/bag/values/boom", { headers: h }, 502],
+    ["502 handler failure", "/aktarici/takvim/v3/calendars/boom%40example.test/events", { headers: h }, 502],
   ];
   let etag = null;
   for (const [ne, p, init, beklenen] of yol) {
@@ -551,14 +516,14 @@ test("R-09: takvim yazması dış katılımcıya davet göndermez, konferans/org
   const getir = async (adres, init = {}) => {
     const u = new URL(adres);
     if (u.host === "oauth2.googleapis.com") return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
-    if (u.host === "sheets.googleapis.com") {
-      if (u.pathname.includes("EK%C4%B0P")) return new Response(JSON.stringify({ values: [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"], ["AY", "ayse@example.test", "E"]] }));
-      return new Response(JSON.stringify({ values: [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "kcd@example.test", "VAR"]] }));
-    }
     giden.push({ yontem: init.method ?? "GET", adres: `${u.pathname}${u.search}`, govde: init.body ? JSON.parse(Buffer.from(init.body).toString("utf8")) : null });
     return new Response(JSON.stringify({ id: "olay1" }));
   };
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, getir);
+  const o = await ofisli(getir, [
+    [1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"], ["AY", "ayse@example.test", "E"]]],
+    [2, "TAKVİMLER", [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "kcd@example.test", "VAR"]]],
+  ]);
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, o.getir);
   const ist = (yol, yontem, govde) => fetch(a.taban + yol, { method: yontem, headers: { ...cerez("uye@example.test"), origin: ORIGIN, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
   const K = "/aktarici/takvim/v3/calendars/kcd%40example.test/events";
   const y = await ist(`${K}?sendUpdates=all&conferenceDataVersion=1`, "POST", { summary: "Toplantı", attendees: [{ email: "ayse@example.test" }, { email: "dis@gmail.com" }], conferenceData: { createRequest: { requestId: "z" } }, guestsCanModify: true, organizer: { email: "x@y.z" } });
@@ -733,22 +698,21 @@ test("R-14: karar arşivleme: kim her zaman oturumdaki kişidir, tarayıcının 
   await a.kapat();
 });
 
-test("R-15: Google'a giden Drive ve Sheets çağrılarının süre sınırı vardır", async () => {
+test("R-15: Google'a giden Drive çağrılarının süre sınırı vardır", async () => {
   const sinyaller = [];
   const getir = async (adres, init = {}) => {
     const s = String(adres);
     if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
     sinyaller.push({ adres: s, sinyal: init.signal instanceof AbortSignal });
-    if (s.includes("/values/KLAS")) return new Response(JSON.stringify({ values: KLASORLER }));
     if (s.includes("/drive/v3/files/")) return new Response(JSON.stringify({ id: "x", name: "k", mimeType: "application/vnd.google-apps.folder", parents: ["1MuvekkilKoku0001"] }));
     return new Response(JSON.stringify({ files: [] }));
   };
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag", "d1"] }, { yenileme: "r" }, getir);
+  const o = await ofisli(getir, [[1, "KLASÖRLER", KLASORLER]]);
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, o.getir);
   const h = { ...cerez("uye@example.test"), origin: ORIGIN };
-  assert.equal((await fetch(`${a.taban}/aktarici/belge/liste?klasor=1MuvekkilKoku0001`, { headers: h })).status, 200);
-  assert.equal((await fetch(`${a.taban}/aktarici/sheets/v4/spreadsheets/d1/values/A1`, { headers: h })).status, 200);
+  assert.equal((await fetch(`${a.taban}/aktarici/belge/liste?klasor=1AltKlasor0000001`, { headers: h })).status, 200);
   const google = sinyaller.filter((x) => /googleapis\.com/.test(x.adres));
-  assert.ok(google.length >= 3);
+  assert.ok(google.length >= 2);
   assert.deepEqual(google.filter((x) => !x.sinyal).map((x) => x.adres), [], "every call to Google carries a time limit");
   await a.kapat();
 });
@@ -757,10 +721,10 @@ test("R-16: yedek klasörü KLASÖRLER'de bağlı, yazılabilir 'yedekler' klas�
   const getir = async (adres) => {
     const s = String(adres);
     if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "o", expires_in: 3600 }));
-    if (s.includes("/values/KLAS")) return new Response(JSON.stringify({ values: [...KLASORLER, ["yedekler", "KCD", "1YedekKlasoru00001", "Yedekler", "VAR"], ["yedekler", "KCD", "1YedekSaltOkunur01", "Yedekler 2", "YOK"]] }));
     return new Response("{}");
   };
-  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+  const o = await ofisli(getir, [[1, "KLASÖRLER", [...KLASORLER, ["yedekler", "KCD", "1YedekKlasoru00001", "Yedekler", "VAR"], ["yedekler", "KCD", "1YedekSaltOkunur01", "Yedekler 2", "YOK"]]]]);
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, o.getir);
   const yedek = async (klasor, kim = "sahip@example.test") => fetch(`${a.taban}/aktarici/db/tablo/yedek`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify({ ortam: "deneme", klasor }) });
   for (const klasor of ["1BaskaKlasorId00001", "1SablonKlasoru001", "1YedekSaltOkunur01", "root", ""]) {
     const y = await yedek(klasor);
