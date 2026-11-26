@@ -91,6 +91,10 @@ describe("istenenToplanti", () => {
   it("blue, an hour, titled Toplantı", () => {
     expect(istenenToplanti(T(), { ...AYAR, takvim: "durusma-takvimi" }, "2026-12-01")).toMatchObject({ baslik: "Toplantı · Müvekkil görüşmesi · Kurgu Ltd", renk: "7", baslangic: "2026-12-03T10:00:00", bitis: "2026-12-03T11:00:00", takvim: "durusma-takvimi" });
   });
+  it("U9: a toplantı of an arabuluculuk dosya takes the arabuluculuk colour (Flamingo), a görev keeps Kum", () => {
+    expect(istenenToplanti(T(), { ...AYAR, takvim: "durusma-takvimi", arabuluculuk: true }, "2026-12-01")).toMatchObject({ renk: "4" });
+    expect(istenenGorev(G(), { ...AYAR, arabuluculuk: true })).toMatchObject({ renk: "5" });
+  });
   it("a past or finished toplantı is left alone; a görev is not a toplantı", () => {
     expect(istenenToplanti(T(), AYAR, "2026-12-04")).toBe("dokunma");
     expect(istenenToplanti(T({ durum: "Tamamlandı" }), AYAR, "2026-12-01")).toBe("dokunma");

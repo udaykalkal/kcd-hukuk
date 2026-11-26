@@ -90,7 +90,7 @@ interface Depolar {
 }
 
 /** Where a record's calendar entry goes: the büro of its dosya (else the main büro) and the kind. */
-function ayarla(dp: Depolar, dosyaNo: string, tur: TakvimTuru): Pick<KayitAyari, "takvim" | "buroAdi" | "dosyaNo" | "dosyaAdi" | "muvekkil"> {
+function ayarla(dp: Depolar, dosyaNo: string, tur: TakvimTuru): Pick<KayitAyari, "takvim" | "buroAdi" | "dosyaNo" | "dosyaAdi" | "muvekkil" | "arabuluculuk"> {
   const b = dp.m.baglanti;
   const dosya = dosyaNo ? dosyaBul(dp.d, dosyaNo) : null;
   const buro = (dosya ? metin(dosya.kayit, "buro") : "").split(/[+;,]/)[0]?.trim() || b?.anaBuro || "";
@@ -100,6 +100,7 @@ function ayarla(dp: Depolar, dosyaNo: string, tur: TakvimTuru): Pick<KayitAyari,
     dosyaNo,
     dosyaAdi: dosya ? metin(dosya.kayit, "konu") || dosya.kayit.kayitNo : dosyaNo,
     muvekkil: dosya ? metin(dosya.kayit, "muvekkil") : "",
+    ...(dosya?.tur === "arabuluculuk" ? { arabuluculuk: true } : {}),
   };
 }
 

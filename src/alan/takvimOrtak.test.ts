@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TUR_SIRASI } from "./takvim/ogeler";
 import { RENK } from "./takvimOrtak";
 
 describe("calendar colour map (U9)", () => {
@@ -9,5 +10,8 @@ describe("calendar colour map (U9)", () => {
   it("uses no colour twice", () => {
     const ids = Object.values(RENK);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+  it("every kind the calendar page draws has its Google colour", () => {
+    for (const tur of TUR_SIRASI) expect(Object.keys(RENK)).toContain(tur);
   });
 });

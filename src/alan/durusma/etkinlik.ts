@@ -43,7 +43,7 @@ export function istenenEtkinlik(d: DosyaDeposu, kayitNo: string, ayar: TakvimAya
     saatDilimi: "Europe/Istanbul",
     aciklama: [ayar.buroAdi, `${dosyaNo} · ${ad}`, isaret].join("\n"),
     katilimcilar,
-    renk: RENK.durusma,
+    renk: dosya?.tur === "arabuluculuk" ? RENK.arabuluculuk : RENK.durusma,
     isaret,
   };
 }

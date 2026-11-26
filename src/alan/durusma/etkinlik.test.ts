@@ -25,6 +25,10 @@ describe("istenenEtkinlik", () => {
       isaret: "KCD-ID: E-0501-k2/m-durusma",
     });
   });
+  it("U9: a hearing of an arabuluculuk dosya takes the arabuluculuk colour (Flamingo)", () => {
+    const arab = { kayit: "D-0201", buro: "KCD", durum: "Derdest", sorumlu: "AY", muvekkil: "Kurgu Ltd", muvekkilNo: "M-0007" };
+    expect(sor({ arabuluculuk: [arab], durusma: [{ ...(SABIT.durusma[0] ?? {}), dosya: "D-0201" }] })).toMatchObject({ renk: "4" });
+  });
   it("R2 an e-hearing says so in the title", () => {
     expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), sekil: "e-Duruşma" }] })).toMatchObject({ baslik: "Duruşma · D-0118 (E-duruşma) · Kurgu Ltd" });
   });

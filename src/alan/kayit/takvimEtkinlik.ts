@@ -13,6 +13,8 @@ export interface KayitAyari {
   dosyaAdi: string;
   muvekkil: string;
   ekipEposta: Readonly<Record<string, string>>;
+  /** The dosya is an arabuluculuk dosya: its toplantı takes the arabuluculuk colour, as the app draws it (U9). */
+  arabuluculuk?: boolean;
 }
 
 /** A görev row is a toplantı when its TÜR says so. */
@@ -41,7 +43,7 @@ function kur(tur: "gorev" | "toplanti", g: GorevKaydi, ayar: KayitAyari, hucre: 
     saatDilimi: "Europe/Istanbul",
     aciklama: aciklama(ayar, isaret),
     katilimcilar: davetliler([g.sorumlu, ...hucre.kisiler], ayar.ekipEposta),
-    renk: tur === "toplanti" ? RENK.toplanti : RENK.gorev,
+    renk: tur === "toplanti" ? (ayar.arabuluculuk ? RENK.arabuluculuk : RENK.toplanti) : RENK.gorev,
     isaret,
     ...(tamam ? { yalnizVarsa: true as const } : {}),
   };
