@@ -766,3 +766,81 @@ test("R-18: KCD_ADRES verilmişse https olmalı (yerel geliştirme adresi hariç
   assert.equal(adresDenetle("http://127.0.0.1:8787/").ok, true);
   for (const kotu of ["http://kcd.example.com", "kcd.example.com", "ftp://x", "http://localhost.evil.com"]) assert.equal(adresDenetle(kotu).ok, false, kotu);
 });
+
+// ---------- R-19 a store that cannot be read is never overwritten ----------
+
+/** Secret Manager with one secret. `durum.okuma` = the status of a read; `yazilan` = new versions; `yokEdilen` = destroyed ones. */
+function kasaSahte(icerik) {
+  const durum = { okuma: 200, yazma: 200, icerik, yazilan: [], yokEdilen: [] };
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("service-accounts/default/token")) return new Response(JSON.stringify({ access_token: "T" }));
+    if (s.endsWith("/project/project-id")) return new Response("proje");
+    if (s.includes("/versions/latest:access")) {
+      if (durum.okuma === "kopuk") throw new Error("ECONNRESET");
+      if (durum.okuma !== 200) return new Response("{}", { status: durum.okuma });
+      return new Response(JSON.stringify({ payload: { data: Buffer.from(durum.icerik).toString("base64") } }));
+    }
+    if (s.includes(":addVersion")) {
+      if (durum.yazma !== 200) return new Response("{}", { status: durum.yazma });
+      durum.icerik = Buffer.from(JSON.parse(init.body).payload.data, "base64").toString("utf8");
+      durum.yazilan.push(durum.icerik);
+      return new Response(JSON.stringify({ name: "projects/p/secrets/s/versions/2" }));
+    }
+    if (s.includes(":destroy")) {
+      durum.yokEdilen.push(s);
+      return new Response("{}");
+    }
+    return new Response(JSON.stringify({ versions: [{ name: "projects/p/secrets/s/versions/1" }, { name: "projects/p/secrets/s/versions/2" }] }));
+  };
+  return { durum, getir };
+}
+const IKI_ANAHTAR = JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", ad: "", saglayici: "anthropic", anahtar: "sk-ant-ofis-000000000000-OFIS", model: "" }] }, "ayse@example.test": { anahtarlar: [{ id: "a1", ad: "", saglayici: "anthropic", anahtar: "sk-ant-ayse-000000000000-AYSE", model: "" }] } });
+const YENI_KAYIT = { saglayici: "anthropic", anahtar: "sk-ant-burak-00000000000-BURAK", model: "", tarih: "2026-11-26" };
+
+test("R-19: anahtar kasası okunamıyorsa hiçbir değişiklik yazılmaz ve eski sürüm yok edilmez", async () => {
+  const { anahtarDeposu } = await import("./aktarici.mjs");
+  const durumlar = [[503, IKI_ANAHTAR], [403, IKI_ANAHTAR], [429, IKI_ANAHTAR], ["kopuk", IKI_ANAHTAR], [200, "{yarim"], [200, "[1,2]"], [200, "null"]];
+  for (const [okuma, icerik] of durumlar) {
+    const k = kasaSahte(icerik);
+    k.durum.okuma = okuma;
+    const d = anahtarDeposu({ gizliAd: "kasa", getir: k.getir });
+    const ne = `${okuma} ${icerik.slice(0, 8)}`;
+    for (const is of [() => d.ekle("burak@example.test", YENI_KAYIT), () => d.koy("burak@example.test", YENI_KAYIT), () => d.modelSec("ofis", "m", "o1"), () => d.sil("ofis", "o1"), () => d.sil("ofis")]) {
+      await assert.rejects(is(), (e) => e.kod === "anahtar_kasasi", ne);
+    }
+    assert.deepEqual([k.durum.yazilan.length, k.durum.yokEdilen.length], [0, 0], ne);
+    // reading for use stays quiet: no key is found, nothing breaks
+    assert.equal(await d.al("ofis"), null, ne);
+    assert.equal(await d.ozet("ofis"), null, ne);
+  }
+});
+
+test("R-19: okuma bir kez aksarsa sonraki değişiklik bütün anahtarları korur; yazılamazsa kasa hatası döner", async () => {
+  const { anahtarDeposu } = await import("./aktarici.mjs");
+  const k = kasaSahte(IKI_ANAHTAR);
+  k.durum.okuma = 503;
+  const d = anahtarDeposu({ gizliAd: "kasa", getir: k.getir });
+  await assert.rejects(d.ekle("burak@example.test", YENI_KAYIT));
+  k.durum.okuma = 200;
+  await d.ekle("burak@example.test", YENI_KAYIT);
+  assert.deepEqual(Object.keys(JSON.parse(k.durum.icerik)).sort(), ["ayse@example.test", "burak@example.test", "ofis"]);
+  k.durum.yazma = 500;
+  await assert.rejects(d.sil("ofis", "o1"), (e) => e.kod === "anahtar_kasasi");
+  assert.equal((await d.al("ofis")).id, "o1");
+});
+
+test("R-19: kasa okunamıyorsa liste bunu söyler ve yöneticilik kaybolmaz; kaydetme 503 anahtar_kasasi döner", async () => {
+  const k = kasaSahte(IKI_ANAHTAR);
+  k.durum.okuma = 503;
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, null, k.getir, { anahtarGizlisi: "kasa" });
+  const basliklar = { ...cerez("sahip@example.test"), origin: ORIGIN, "content-type": "application/json" };
+  const liste = await fetch(`${a.taban}/aktarici/anahtar`, { headers: basliklar });
+  // the answer still says who is a yönetici (the screens decide their cards by it), and that the store could not be read
+  const g = await liste.json();
+  assert.deepEqual([liste.status, g.yonetici, g.kasaOkunamadi, g.ofisListe], [200, true, true, []]);
+  const koy = await fetch(`${a.taban}/aktarici/anahtar?kapsam=ofis`, { method: "PUT", headers: basliklar, body: JSON.stringify({ anahtar: "sk-ant-yeni-0000000000000000000", ekle: true }) });
+  assert.deepEqual([koy.status, (await koy.json()).kod], [503, "anahtar_kasasi"]);
+  assert.equal(k.durum.yazilan.length, 0);
+  await a.kapat();
+});

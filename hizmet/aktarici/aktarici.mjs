@@ -325,6 +325,9 @@ function jsonYaz(yol, deger) {
  * Where the office approval is kept. On a developer's computer: a file. On Google Cloud Run the disk is wiped at every
  * restart, so it is a secret in Secret Manager, read and written with the service's own identity (no key file anywhere).
  */
+/** The secret store could not be read or written: nothing was changed. */
+const kasaHatasi = () => Object.assign(new Error("anahtar_kasasi"), { kod: "anahtar_kasasi" });
+
 /** One secret in Google's Secret Manager, read and written with the service's own identity. The newest version is the value. */
 function gizliKasa(gizliAd, getir) {
   let bellek; // undefined = not read yet
@@ -340,13 +343,14 @@ function gizliKasa(gizliAd, getir) {
       if (bellek !== undefined) return bellek;
       const y = await cagir("/versions/latest:access");
       if (y.status === 404) return (bellek = null);
-      if (y.status !== 200) return null; // unreachable now: do not remember "none"
+      // unreachable now is not "empty": a caller that took it for empty would write over what is there (review finding 5)
+      if (y.status !== 200) throw kasaHatasi();
       const g = await y.json();
       return (bellek = Buffer.from(g.payload?.data ?? "", "base64").toString("utf8") || null);
     },
     async yaz(deger) {
       const y = await cagir(":addVersion", { method: "POST", body: JSON.stringify({ payload: { data: Buffer.from(deger).toString("base64") } }) });
-      if (y.status !== 200) throw new Error("gizli_yazilamadi");
+      if (y.status !== 200) throw kasaHatasi();
       const yeni = (await y.json().catch(() => ({}))).name ?? "";
       // an older version would still hold a key someone replaced or removed: destroy every version but the new one
       const l = await cagir("/versions?filter=state:ENABLED&pageSize=50");
@@ -367,7 +371,9 @@ export function ofisDeposu({ jetonYolu, gizliAd, getir }) {
       yaz: async (yenileme) => jsonYaz(jetonYolu, { yenileme, alindi: new Date().toISOString() }),
     };
   }
-  return gizliKasa(gizliAd, getir);
+  const kasa = gizliKasa(gizliAd, getir);
+  // an approval that cannot be read now is shown as "not connected"; the next request reads again
+  return { oku: () => kasa.oku().catch(() => null), yaz: (yenileme) => kasa.yaz(yenileme) };
 }
 
 /**
@@ -379,13 +385,19 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
   // every change reads the whole store, changes it and writes it back: one at a time, or two people saving at once lose a key (audit R-10)
   const sirali = kilitKur();
   const tek = (is) => sirali("anahtarlar", is);
-  const hepsi = async () => {
+  /** The whole store, or a refusal: only a store that was really read (or really does not exist) may be changed. */
+  const kesinOku = async () => {
+    let h;
     try {
-      return JSON.parse((await kasa.oku()) ?? "{}");
+      h = JSON.parse((await kasa.oku()) ?? "{}");
     } catch {
-      return {};
+      throw kasaHatasi();
     }
+    if (!h || typeof h !== "object" || Array.isArray(h)) throw kasaHatasi();
+    return h;
   };
+  /** For looking up a key to use: an unreadable store simply has none to give. */
+  const hepsi = () => kesinOku().catch(() => ({}));
   /**
    * Every owner ("ofis" or a person's e-mail) holds a list of keys. A record written before lists existed is one
    * key; it is read as a list of one. Each key: { id, ad, saglayici, anahtar, model, taban?, tarih }.
@@ -403,6 +415,8 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
   };
   const ozeti = (k) => ({ id: k.id, ad: k.ad, saglayici: k.saglayici ?? saglayiciTani(String(k.anahtar)) ?? "anthropic", model: k.model ?? "", son4: String(k.anahtar).slice(-4), tarih: k.tarih });
   return {
+    /** Refuses when the store cannot be read, so a screen never says "no keys" about a store it could not see. */
+    denetle: async () => void (await kesinOku()),
     /** One whole key, for the relay's own use only: the one with this id, else the owner's first. Never sent to a browser. */
     async al(kim, id) {
       const l = listesi(await hepsi(), kim);
@@ -418,7 +432,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
     },
     /** Adds a key beside the others. Refuses the same key twice and more than `ANAHTAR_AZAMI` for one owner. */
     ekle: (kim, kayit) => tek(async () => {
-      const h = await hepsi();
+      const h = await kesinOku();
       const l = listesi(h, kim);
       if (l.some((x) => x.anahtar === kayit.anahtar)) return { kod: "anahtar_var" };
       if (l.length >= ANAHTAR_AZAMI) return { kod: "anahtar_cok" };
@@ -428,11 +442,11 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
     }),
     /** Replaces everything the owner has with this one key (the single-key behaviour older callers rely on). */
     koy: (kim, kayit) => tek(async () => {
-      const h = await hepsi();
+      const h = await kesinOku();
       await yaz(h, kim, [{ ...kayit, id: typeof kayit.id === "string" && kayit.id ? kayit.id : randomBytes(4).toString("hex") }]);
     }),
     modelSec: (kim, model, id) => tek(async () => {
-      const h = await hepsi();
+      const h = await kesinOku();
       const l = listesi(h, kim);
       const hedef = id ? l.find((x) => x.id === id) : l[0];
       if (!hedef) return false;
@@ -441,7 +455,7 @@ export function anahtarDeposu({ yol, gizliAd, getir }) {
     }),
     /** Removes one key by id; without an id, every key of the owner. */
     sil: (kim, id) => tek(async () => {
-      const h = await hepsi();
+      const h = await kesinOku();
       const l = listesi(h, kim);
       if (!l.length) return false;
       const kalan = id ? l.filter((x) => x.id !== id) : [];
@@ -1279,7 +1293,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const kim = kapsam === "ofis" ? "ofis" : kisi;
       if (yol === `${KOK}/anahtar`) {
         if (yontem === "GET") {
-          return yanit(res, 200, { kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), kendiListe: await anahtarlar.ozetler(kisi), ofisListe: await anahtarlar.ozetler("ofis"), azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
+          // an unreadable store is said, not refused: the screens also learn from this answer who is a yönetici
+          const okunamadi = await anahtarlar.denetle().then(() => false, () => true);
+          return yanit(res, 200, { ...(okunamadi ? { kasaOkunamadi: true } : {}), kendi: await anahtarlar.ozet(kisi), ofis: await anahtarlar.ozet("ofis"), kendiListe: await anahtarlar.ozetler(kisi), ofisListe: await anahtarlar.ozetler("ofis"), azami: ANAHTAR_AZAMI, yonetici: yoneticiMi(kisi), eforlar: EFORLAR, saglayicilar: Object.entries(SAGLAYICILAR).map(([id, v]) => ({ id, ad: v.ad })) });
         }
         if (kapsam === "ofis" && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
         const kimlik = (x) => (typeof x === "string" && /^[A-Za-z0-9]{1,16}$/.test(x) ? x : undefined);
@@ -1769,9 +1785,10 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // audit R-08: the security headers are on before anything is decided, so every answer carries them (an error, a redirect,
     // a download, a stream); a route may still write its own `cache-control` or, for the page, its own policy
     for (const [ad, deger] of Object.entries(GUVENLIK_BASLIKLARI)) res.setHeader(ad, deger);
-    isle(req, res).catch(() => {
-      if (!res.headersSent) yanit(res, 502, { kod: "baglanti_yok" });
-      else res.end();
+    isle(req, res).catch((e) => {
+      if (res.headersSent) res.end();
+      else if (e?.kod === "anahtar_kasasi") yanit(res, 503, { kod: "anahtar_kasasi" });
+      else yanit(res, 502, { kod: "baglanti_yok" });
     });
   });
   return { sunucu, kendi, yonlendirme };

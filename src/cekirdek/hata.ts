@@ -225,6 +225,7 @@ export const HATA_METNI = {
   anahtar_red: "Anahtar kabul edilmedi.",
   anahtar_var: "Bu anahtar zaten ekli.",
   anahtar_cok: "En çok {azami} anahtar eklenebilir. Önce birini kaldırın.",
+  anahtar_kasasi: "Anahtarlar şu an okunamadı; hiçbir şey değişmedi. Biraz sonra yeniden deneyin.",
   yonetici_degil: "Bu işlemi yalnız yönetici yapabilir.",
   saglayici_sec: "Anahtarın hangi sağlayıcıya ait olduğu anlaşılamadı. Listeden sağlayıcıyı seçin.",
   adres_gecersiz: "Adres geçersiz. https ile başlayan, herkese açık bir adres yazın.",

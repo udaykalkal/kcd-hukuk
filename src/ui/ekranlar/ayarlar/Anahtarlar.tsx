@@ -138,7 +138,9 @@ export function Anahtarlar() {
           </>
         }
       >
-        {kendi.length + ofis.length === 0 ? <ListeSatiri ton="tas" baslik="Henüz anahtar yok" alt="Asistan soru göndermez." /> : null}
+        {durum?.kasaOkunamadi ? (
+          <ListeSatiri ton="kiremit" baslik="Anahtarlar okunamadı" alt="Kayıtlı anahtarlar duruyor. Biraz sonra yeniden açın." />
+        ) : kendi.length + ofis.length === 0 ? <ListeSatiri ton="tas" baslik="Henüz anahtar yok" alt="Asistan soru göndermez." /> : null}
         {kendi.map((o) => satir("kendi", o, true))}
         {ofis.map((o) => satir("ofis", o, yonetici))}
       </ListeKarti>

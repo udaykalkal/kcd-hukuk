@@ -118,6 +118,8 @@ export interface AnahtarDurumu {
   yonetici: boolean;
   /** The providers a key may belong to, for the dropdown. */
   saglayicilar: { id: string; ad: string }[];
+  /** The relay could not read its key store just now: the empty lists say nothing about the keys. */
+  kasaOkunamadi?: boolean;
 }
 /** The models of one key this person may use. `anahtar` is the reference a request names: "kendi:<id>" or "ofis:<id>". */
 export interface ModelGrubu {
@@ -146,20 +148,22 @@ const ozetOku = (v: unknown): AnahtarOzeti | null => {
 const ozetListe = (v: unknown): AnahtarOzeti[] => (Array.isArray(v) ? v.flatMap((x) => ozetOku(x) ?? []) : []);
 const dizi = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const kodu = async (y: { json(): Promise<unknown> }): Promise<string> => String(((await y.json().catch(() => null)) as { kod?: unknown } | null)?.kod ?? "");
+/** The relay could not read or write its key store: it changed nothing. */
+const kasaYok = async (y: { status: number; json(): Promise<unknown> }): Promise<boolean> => y.status === 503 && (await kodu(y)) === "anahtar_kasasi";
 
 export async function anahtarDurumu(getir: Getir, kok = ""): Promise<Sonuc<AnahtarDurumu>> {
   try {
     const y = await getir(`${kok}${AKTARICI_YOLU}/anahtar`, { method: "get", headers: {} });
     if (y.status === 401) return red("giris_yok");
     if (y.status !== 200) return red("baglanti_yok");
-    const g = (await y.json()) as { kendi?: unknown; ofis?: unknown; kendiListe?: unknown; ofisListe?: unknown; azami?: unknown; yonetici?: unknown; saglayicilar?: unknown };
+    const g = (await y.json()) as { kasaOkunamadi?: unknown; kendi?: unknown; ofis?: unknown; kendiListe?: unknown; ofisListe?: unknown; azami?: unknown; yonetici?: unknown; saglayicilar?: unknown };
     const sag = Array.isArray(g.saglayicilar) ? g.saglayicilar.flatMap((x) => { const o = x as { id?: unknown; ad?: unknown } | null; return o && typeof o.id === "string" && typeof o.ad === "string" ? [{ id: o.id, ad: o.ad }] : []; }) : [];
     const kendi = ozetOku(g.kendi);
     const ofis = ozetOku(g.ofis);
     // an old relay sends only the first key of each owner: that is then the whole list
     const kendiListe = Array.isArray(g.kendiListe) ? ozetListe(g.kendiListe) : kendi ? [kendi] : [];
     const ofisListe = Array.isArray(g.ofisListe) ? ozetListe(g.ofisListe) : ofis ? [ofis] : [];
-    return tamam({ kendi, ofis, kendiListe, ofisListe, azami: typeof g.azami === "number" && g.azami > 0 ? g.azami : 1, yonetici: g.yonetici === true, saglayicilar: sag });
+    return tamam({ kendi, ofis, kendiListe, ofisListe, azami: typeof g.azami === "number" && g.azami > 0 ? g.azami : 1, yonetici: g.yonetici === true, saglayicilar: sag, ...(g.kasaOkunamadi === true ? { kasaOkunamadi: true } : {}) });
   } catch {
     return red("baglanti_yok");
   }
@@ -187,6 +191,7 @@ export async function anahtarKoy(getir: Getir, anahtar: string, kapsam: "kendi" 
       const k = await kodu(y);
       return red(k === "anahtar_var" ? "anahtar_var" : k === "anahtar_cok" ? "anahtar_cok" : "baglanti_yok");
     }
+    if (await kasaYok(y)) return red("anahtar_kasasi");
     if (y.status !== 200) return red("baglanti_yok");
     return tamam(ozetOku(((await y.json()) as { ozet?: unknown }).ozet));
   } catch {
@@ -201,6 +206,7 @@ export async function anahtarSil(getir: Getir, kapsam: "kendi" | "ofis" = "kendi
     if (y.status === 200) return tamam(undefined);
     if (y.status === 404) return red("anahtar_yok");
     if (y.status === 403) return red("yonetici_degil");
+    if (await kasaYok(y)) return red("anahtar_kasasi");
     return red(y.status === 401 ? "giris_yok" : "baglanti_yok");
   } catch {
     return red("baglanti_yok");

@@ -84,6 +84,23 @@ async function ekle(anahtar: string, ad: string, saglayici: string, dugme = "Ana
 }
 
 describe("Ayarlar › Anahtarlar, several keys", () => {
+  it("an unreadable key store is said as such, never as 'no keys'", async () => {
+    const kasa = anahtarKasasiSahte({ yonetici: true });
+    const durum = kasa.durum;
+    kasa.durum = async () => {
+      const s = await durum();
+      return s.ok ? { ok: true, deger: { ...s.deger, kasaOkunamadi: true } } : s;
+    };
+    const t = sahteOturum({ kimlik: "ayse@example.test", anahtarKasasi: kasa });
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <Anahtarlar />
+      </OturumSaglayici>,
+    );
+    expect(await screen.findByText("Anahtarlar okunamadı")).toBeTruthy();
+    expect(screen.queryByText("Henüz anahtar yok")).toBeNull();
+  });
+
   it("empty states, the fixed note, then add a key in the window: it shows as a row and is never shown again", async () => {
     const { t } = ayarKur({ anahtarlar: {} });
     expect(await screen.findByText("Henüz anahtar yok")).toBeTruthy();

@@ -131,6 +131,14 @@ describe("model and keys through the relay", () => {
     expect(await koy(500, {})).toEqual({ ok: false, kod: "baglanti_yok" });
   });
 
+  it("a key store that cannot be reached says so for reading, adding and removing", async () => {
+    const durum = await anahtarDurumu(async () => yanit(200, { kendi: null, ofis: null, kendiListe: [], ofisListe: [], azami: 8, yonetici: true, saglayicilar: [], kasaOkunamadi: true }));
+    expect(durum).toMatchObject({ ok: true, deger: { yonetici: true, kasaOkunamadi: true } });
+    const getir: Getir = async () => yanit(503, { kod: "anahtar_kasasi" });
+    expect(await anahtarKoy(getir, "x", "ofis", {})).toEqual({ ok: false, kod: "anahtar_kasasi" });
+    expect(await anahtarSil(getir, "ofis", "k1")).toEqual({ ok: false, kod: "anahtar_kasasi" });
+  });
+
   it("removes one key by id and scope, or (no id) all of an owner's", async () => {
     const istekler: { url: string; yontem: string }[] = [];
     const getir: Getir = async (url, init) => (istekler.push({ url, yontem: init.method }), yanit(200, { silindi: true, liste: [] }));

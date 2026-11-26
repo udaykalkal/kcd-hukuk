@@ -16,7 +16,7 @@ Read: code only, at commit `a32e3f4` (plus `DEVIR-TELEFON.md`; one search of `VE
 
 | # | Finding | Solution | Benefit |
 |---|---|---|---|
-| 5 | **Proven by a script:** if Secret Manager answers one read with an error while someone saves an AI key, the store is rewritten with only that key and the older secret version is destroyed (`gizliKasa.oku` returns null, `anahtarDeposu.hepsi` treats it as empty). | A failed read throws; never write after it; test. Small. | Keys cannot vanish. |
+| 5 | **Fixed (26.11, test first).** **Proven by a script:** if Secret Manager answers one read with an error while someone saves an AI key, the store is rewritten with only that key and the older secret version is destroyed (`gizliKasa.oku` returns null, `anahtarDeposu.hepsi` treats it as empty). | A failed read throws; never write after it; test. Small. | Keys cannot vanish. |
 | 6 | "Sign out everywhere" and ended sessions are kept in `/tmp`, so a restart or publish forgets them (a removed member is still blocked by the team list). | Keep them in the database. | A lost device stays signed out. |
 | 7 | The code needs exactly one server instance (comment above the write lock; sign-in state is in memory), but the publish command does not set it. | Add `--max-instances 1` to the deploy step, or check the setting in the cloud. | No random sign-in failures or lock gaps. |
 | 8 | Any signed-in member can read and overwrite every record, fees included, and rename tabs outside the settings workbook (`db/tablo/*`). Deleting is blocked. The old pass-through also used the office account. | Decide roles; enforce on the server (structure changes: yönetici; fees: named people). | Smaller damage from a mistake or a stolen session. |
