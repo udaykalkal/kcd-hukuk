@@ -40,7 +40,7 @@ const KALEMLER: readonly { ad: string; grup: Grup; ikon: IkonAd; secici: Secici 
   { ad: "Masraf", ikon: KAYIT_IKONU.masraf, grup: "Para", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Not", ikon: KAYIT_IKONU.not, grup: "Kayıt", secici: { dosya: true, muvekkil: true, zorunlu: true } },
   { ad: "Tebligat", ikon: KAYIT_IKONU.tebligat, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
-  { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: true } },
+  { ad: "Belge", ikon: KAYIT_IKONU.belge, grup: "Kayıt", secici: { dosya: true, muvekkil: false, zorunlu: false } },
   { ad: "Dosya", ikon: KAYIT_IKONU.klasor, grup: "Kayıt", secici: null },
   { ad: "Müvekkil", ikon: KAYIT_IKONU.muvekkil, grup: "Kayıt", secici: null },
 ];
@@ -183,7 +183,8 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
 
   const ortak = { onBitti: bitti, onKapat, ardisik, onArdisik: setArdisik };
   const belgeAc = (id: string, no: string) => {
-    location.hash = `dosyalar?k=${encodeURIComponent(no)}&b=${encodeURIComponent(id)}`;
+    // a draft without a dosya (İhtarname, Sözleşme, Boş sayfa) opens from the Belgeler list
+    location.hash = no ? `dosyalar?k=${encodeURIComponent(no)}&b=${encodeURIComponent(id)}` : `belgeler?b=${encodeURIComponent(id)}`;
   };
 
   return (

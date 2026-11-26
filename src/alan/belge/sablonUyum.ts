@@ -303,7 +303,7 @@ export function sablonaDuzelt<P extends SablonPar>(sablonParagraflari: readonly 
  */
 export function sablonKalibi(paragraflar: readonly SablonPar[]): SablonPar[] {
   return paragraflar.map((p) => {
-    if (p.rol === "baslik") return { id: p.id, rol: p.rol, metin: "[DOLDURULACAK: mahkeme]" };
+    if (p.rol === "baslik" && p.id === "mahkeme") return { id: p.id, rol: p.rol, metin: "[DOLDURULACAK: mahkeme]" };
     if (p.rol === "taraf") {
       const i = p.metin.indexOf(": ");
       return i < 0 ? { id: p.id, rol: p.rol, metin: p.metin } : { id: p.id, rol: p.rol, metin: `${p.metin.slice(0, i + 2)}[DOLDURULACAK: bilgi]` };
