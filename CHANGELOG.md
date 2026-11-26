@@ -3,6 +3,17 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — Güvenlik güçlendirmeleri (26.11.2026)
+
+- **Giriş ve çıkış daha güvenli.** Oturum artık en fazla 12 saat sürer; 2 saat hiçbir şey yapılmazsa kendiliğinden kapanır. Çalışırken
+  yenilenir, yani gün içinde sizi dışarı atmaz. "Çıkış" artık bir düğmeyle yapılır ve çıkış gerçekten tüm cihazlarda geçerli olur.
+- **Ayarlar daha iyi korunuyor.** Ekip, klasör ve takvim bağlantıları yalnız yönetici tarafından ve yalnız programın bildiği yollarla değişir.
+- **Yapay zekâ kullanımı sınırlandı.** Bir kişi dakikada ve günde belli sayıda soru sorabilir; çok uzun metinler ve çok yüksek çabalar yalnız yöneticiye açıktır.
+  İçtihat makinesini yalnız yönetici kapatabilir; açmak herkese açık ama sınırlıdır.
+- **Başka kayıtlar da korundu.** Dosyaları ve tabloları silmeye ya da boşaltmaya çalışan her istek reddedilir; Drive'a yalnız programın
+  kullandığı işlemler geçer; takvimden dışarıya davet gönderilmez.
+- Görünürde bir değişiklik yok; bir ekran açılmıyor ya da bir düğme çalışmıyorsa yöneticiye söyleyin.
+
 ## Not published yet — three small decisions (26.11.2026)
 
 - **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as
