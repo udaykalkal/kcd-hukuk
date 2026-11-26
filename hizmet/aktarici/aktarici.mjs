@@ -13,7 +13,7 @@ import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -1880,6 +1880,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
 
   const sunucu = createServer((req, res) => {
+    // audit R-08: the security headers are on before anything is decided, so every answer carries them (an error, a redirect,
+    // a download, a stream); a route may still write its own `cache-control` or, for the page, its own policy
+    for (const [ad, deger] of Object.entries(GUVENLIK_BASLIKLARI)) res.setHeader(ad, deger);
     isle(req, res).catch(() => {
       if (!res.headersSent) yanit(res, 502, { kod: "baglanti_yok" });
       else res.end();

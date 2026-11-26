@@ -422,3 +422,123 @@ test("R-07: iptal listesi yeniden başlatmadan sonra da geçerlidir", async () =
   const g2 = await girisKur(g.saat.t, {}, g.dizin);
   assert.equal((await (await g2.iste(c)).json()).kisi, null);
 });
+
+// ---------- R-08 / C-03 end to end ----------
+
+const GEREKLI_BASLIKLAR = {
+  "strict-transport-security": /^max-age=31536000; includeSubDomains$/,
+  "x-content-type-options": /^nosniff$/,
+  "x-frame-options": /^DENY$/,
+  "referrer-policy": /^strict-origin-when-cross-origin$/,
+  "permissions-policy": /camera=\(\).*microphone=\(\).*geolocation=\(\).*payment=\(\).*usb=\(\)/,
+  "cross-origin-opener-policy": /^same-origin$/,
+  "cross-origin-resource-policy": /^same-origin$/,
+  "content-security-policy": /default-src 'none'.*frame-ancestors 'none'/,
+};
+const baslikDenetle = (y, ne) => {
+  for (const [ad, desen] of Object.entries(GEREKLI_BASLIKLAR)) assert.match(y.headers.get(ad) ?? "(yok)", desen, `${ne}: ${ad}`);
+};
+
+test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502, yönlendirmeler, indirme/akış, simge, bildirim", async () => {
+  const dizin = mkdtempSync(join(tmpdir(), "guvenlik-"));
+  const sayfa = join(dizin, "index.html");
+  writeFileSync(sayfa, '<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>T</title><script type="module">console.log(1)</script><style>a{}</style></head><body><div id="kok"></div></body></html>');
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    if (s.includes("/boom")) throw new Error("ag");
+    if (s.includes("EK%C4%B0P") || s.includes("EKİP")) return new Response(JSON.stringify({ values: [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"]] }));
+    return new Response(JSON.stringify({ values: [["x"]] }), { headers: { "content-type": "application/json" } });
+  };
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag"], yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  writeFileSync(join(dizin, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-ABCD", model: "claude-sonnet-5-5", tarih: "2026-11-24" }] } }));
+  const { sunucu } = aktariciKur({ veri: dizin, sayfa, port: 0, getir, model: async () => ({ text: "Y", model: "m", kullanim: { girdi: 1, cikti: 1 } }) });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const h = { ...cerez("uye@example.test"), origin: ORIGIN };
+  const yol = [
+    ["page 200", "/", { headers: h }, 200],
+    ["page 304", "/", null, 304],
+    ["login page for a stranger", "/", {}, 200],
+    ["privacy", "/gizlilik", {}, 200],
+    ["manifest", "/kurulum.webmanifest", {}, 200],
+    ["icon 404 or 200", "/simge-192.png", {}, null],
+    ["status json", "/aktarici/durum", {}, 200],
+    ["401 data route", "/aktarici/gazete?gun=2026-11-25", {}, 401],
+    ["401 sheets", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", {}, 401],
+    ["403 other site", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", { method: "PUT", headers: { ...h, origin: "https://kotu.example" }, body: "{}" }, 403],
+    ["403 sheet not allowed", "/aktarici/sheets/v4/spreadsheets/baska/values/A1", { headers: h }, 403],
+    ["404 unknown", "/aktarici/yok/yok", { headers: h }, 404],
+    ["404 unknown top", "/baska", { headers: h }, null],
+    ["200 sheets passthrough", "/aktarici/sheets/v4/spreadsheets/bag/values/A1", { headers: h }, 200],
+    ["302 login", "/aktarici/oturum/giris", { redirect: "manual" }, 302],
+    ["303 logout", "/aktarici/oturum/cikis", { method: "POST", redirect: "manual", headers: h }, 303],
+    ["logout page", "/aktarici/oturum/cikis", {}, 200],
+    ["model json", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a" }) }, 200],
+    ["model stream", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a", akis: true }) }, 200],
+    ["quota refusal", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a".repeat(500_000) }) }, 413],
+    ["gzip tab store", "/aktarici/db/tablo/ofis", { method: "POST", headers: { ...h, "content-type": "application/json", "accept-encoding": "gzip" }, body: "{}" }, null],
+    ["db refusal", "/aktarici/db/durum", { headers: h }, 403],
+    ["calendar", "/aktarici/takvim", { headers: h }, 200],
+    ["502 handler failure", "/aktarici/sheets/v4/spreadsheets/bag/values/boom", { headers: h }, 502],
+  ];
+  let etag = null;
+  for (const [ne, p, init, beklenen] of yol) {
+    let i = init;
+    if (ne === "page 304") i = { headers: { ...h, "if-none-match": etag } };
+    const y = await fetch(`${taban}${p}`, { redirect: "manual", ...(i ?? {}) });
+    await y.arrayBuffer();
+    if (ne === "page 200") {
+      assert.equal(y.status, 200);
+      etag = y.headers.get("etag");
+    }
+    if (beklenen !== null) assert.equal(y.status, beklenen, ne);
+    baslikDenetle(y, `${ne} (${y.status})`);
+    // answers with data are never kept by a browser or a proxy (the page itself is revalidated; icons and the manifest are public)
+    if (!/^page|icon|manifest/.test(ne)) assert.match(y.headers.get("cache-control") ?? "", /no-store/, ne);
+  }
+});
+
+test("R-08: derlenmiş sayfa röle üzerinden gelir; her satır içi betik ilkede özetiyle izinlidir; harici betik, olay yöneticisi, harici adres yok", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const { createHash } = await import("node:crypto");
+  const burasi = new URL(".", import.meta.url).pathname;
+  const gercek = join(burasi, "..", "..", "dist", "index.html");
+  const kaynak = existsSync(gercek) ? gercek : null;
+  const dizin = mkdtempSync(join(tmpdir(), "guvenlik-"));
+  const sayfa = kaynak ?? join(dizin, "index.html");
+  if (!kaynak) writeFileSync(sayfa, '<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>T</title><script type="module" crossorigin>var a="<script>"</script><style>a{}</style></head><body><div id="kok"></div></body></html>');
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const { sunucu } = aktariciKur({ veri: dizin, sayfa, port: 0, getir: async () => new Response("{}") });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/`, { headers: { ...cerez("uye@example.test"), "accept-encoding": "identity" } });
+  assert.equal(y.status, 200);
+  const html = await y.text();
+  const ilke = y.headers.get("content-security-policy");
+  assert.ok(html.length > 200);
+  // every inline script is allowed by its hash, and nothing else can run
+  const gercekler = [];
+  let konum = 0;
+  for (;;) {
+    const m = /<script\b([^>]*)>/gi;
+    m.lastIndex = konum;
+    const a = m.exec(html);
+    if (!a) break;
+    const bitis = html.indexOf("</script", a.index + a[0].length);
+    gercekler.push({ nitelik: a[1], metin: html.slice(a.index + a[0].length, bitis) });
+    konum = bitis + 8;
+  }
+  assert.ok(gercekler.length >= 1);
+  for (const b of gercekler) {
+    assert.doesNotMatch(b.nitelik, /\bsrc\s*=/i, "an external script cannot run under this policy");
+    const ozet = `'sha256-${createHash("sha256").update(b.metin, "utf8").digest("base64")}'`;
+    assert.ok(ilke.includes(ozet), `inline script (${b.metin.length} bytes) is allowed by hash`);
+  }
+  assert.doesNotMatch(ilke.match(/script-src[^;]*/)[0], /unsafe-inline|unsafe-eval|\*/);
+  assert.doesNotMatch(html, /<[a-z][^>]*\son(click|load|error|submit|change)\s*=/i, "no inline event handlers in the markup");
+  assert.doesNotMatch(html, /<(link|img|iframe|object|embed|source)\b[^>]*\b(src|href)\s*=\s*["']https?:\/\/(?!drive\.google\.com|docs\.google\.com)/i, "no external resource tags");
+});

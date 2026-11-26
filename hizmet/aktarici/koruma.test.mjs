@@ -2,6 +2,7 @@
 // Security audit of the relay: every finding has its failing test here first (docs/devir/GUVENLIK-DENETIMI.md).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import * as K from "./koruma.mjs";
 
 const SB = "v4/spreadsheets/ABCDEFGHIJ";
@@ -213,4 +214,48 @@ test("R-05: makine/ac kişi başına on dakikada en çok üç kez", () => {
   assert.equal(k.makineAcIzni("b@x").ok, true);
   t += 601_000;
   assert.equal(k.makineAcIzni("a@x").ok, true);
+});
+
+// ---------- R-08 / C-03: security headers and the content security policy ----------
+
+test("R-08: satır içi betiklerin özetleri: yalnız gerçek <script> etiketleri, metin içindeki '<script>' yazısı sayılmaz", () => {
+  const js1 = 'var a="<script>x<\\/script>"; console.log(1)';
+  const html = `<!doctype html><html><head><meta charset="utf-8"><script type="module" crossorigin>${js1}</script><style>b{}</style></head><body><script>var s='<script src=1>';</script><script src="/dis.js"></script></body></html>`;
+  const r = K.satirIciBetikler(html);
+  assert.equal(r.satirIci.length, 2);
+  assert.deepEqual(r.satirIci.map((x) => x.metin), [js1, "var s='<script src=1>';"]);
+  assert.deepEqual(r.satirIci.map((x) => x.ozet), r.satirIci.map((x) => `'sha256-${createHash("sha256").update(x.metin, "utf8").digest("base64")}'`));
+  assert.equal(r.dis, 1, "one script points at a file: the policy cannot allow it");
+});
+
+test("R-08: içerik güvenliği ilkesi: betik yalnız özetle, 'unsafe-inline' betikte yok; gerekli yönergelerin hepsi var", () => {
+  const ilke = K.icerikGuvenligi(["'sha256-AAAA'", "'sha256-BBBB'"]);
+  const yon = Object.fromEntries(ilke.split(";").map((p) => p.trim()).filter(Boolean).map((p) => [p.split(" ")[0], p.split(" ").slice(1)]));
+  assert.deepEqual(yon["default-src"], ["'none'"]);
+  assert.deepEqual(yon["script-src"], ["'sha256-AAAA'", "'sha256-BBBB'"]);
+  assert.ok(!ilke.match(/script-src[^;]*unsafe-inline/));
+  assert.deepEqual(yon["style-src"], ["'self'", "'unsafe-inline'"]);
+  assert.deepEqual(yon["img-src"], ["'self'", "data:", "blob:"]);
+  assert.deepEqual(yon["font-src"], ["'self'", "data:"]);
+  assert.deepEqual(yon["connect-src"], ["'self'"]);
+  assert.deepEqual(yon["manifest-src"], ["'self'"]);
+  assert.deepEqual(yon["base-uri"], ["'none'"]);
+  assert.deepEqual(yon["form-action"], ["'self'", "https://accounts.google.com"]);
+  assert.deepEqual(yon["frame-ancestors"], ["'none'"]);
+  assert.deepEqual(yon["object-src"], ["'none'"]);
+  // a response without a page has no script at all
+  assert.deepEqual(Object.fromEntries(K.icerikGuvenligi().split(";").map((p) => p.trim().split(" ")).map((p) => [p[0], p.slice(1)])) ["script-src"], ["'none'"]);
+});
+
+test("R-08: her yanıtın taşıdığı sabit başlıklar", () => {
+  const b = K.GUVENLIK_BASLIKLARI;
+  assert.equal(b["strict-transport-security"], "max-age=31536000; includeSubDomains");
+  assert.equal(b["x-content-type-options"], "nosniff");
+  assert.equal(b["x-frame-options"], "DENY");
+  assert.equal(b["referrer-policy"], "strict-origin-when-cross-origin");
+  assert.equal(b["permissions-policy"], "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  assert.equal(b["cross-origin-opener-policy"], "same-origin");
+  assert.equal(b["cross-origin-resource-policy"], "same-origin");
+  assert.equal(b["cache-control"], "no-store");
+  assert.ok(b["content-security-policy"].includes("default-src 'none'"));
 });

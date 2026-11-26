@@ -1,5 +1,6 @@
 // Security checks of the relay (docs/devir/GUVENLIK-DENETIMI.md). Pure functions: no network, no disk, no clock of their own.
 // aktarici.mjs calls them; each has its tests in koruma.test.mjs.
+import { createHash } from "node:crypto";
 
 const buyukKatla = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toUpperCase().trim();
 const bos = (x) => x === undefined || x === null || String(x).trim() === "";
@@ -370,3 +371,65 @@ export function kotaKur({ simdi = () => Date.now(), sinirlar = KOTA } = {}) {
     },
   };
 }
+
+// ---------- R-08 / C-03: security headers and the content security policy ----------
+
+/**
+ * Finds the scripts of a page. Only real <script> tags count: the text inside a script (a bundle that holds the words
+ * "<script>" in a string) is skipped up to the closing tag, as the browser does. Returns the inline scripts with the hash
+ * source a policy needs for each, and how many scripts point at a file (a policy without a file source cannot run those).
+ */
+export function satirIciBetikler(html) {
+  const satirIci = [];
+  let dis = 0;
+  const bul = /<script\b([^>]*)>/gi;
+  let konum = 0;
+  for (;;) {
+    bul.lastIndex = konum;
+    const a = bul.exec(html);
+    if (!a) break;
+    const bas = a.index + a[0].length;
+    const bitis = html.slice(bas).search(/<\/script/i);
+    if (bitis < 0) break;
+    const metin = html.slice(bas, bas + bitis);
+    if (/\bsrc\s*=/i.test(a[1])) dis += 1;
+    else satirIci.push({ metin, ozet: `'sha256-${createHash("sha256").update(metin, "utf8").digest("base64")}'` });
+    konum = bas + bitis + 8;
+  }
+  return { satirIci, dis };
+}
+
+/**
+ * The content security policy for the one inlined page (docs/devir/GUVENLIK-DENETIMI.md). Scripts run only when their hash is
+ * listed (the page's own inline script; nothing injected later, no eval). Styles allow 'unsafe-inline' because the page's React
+ * code and the sign-in pages set `style` attributes and the build puts its CSS in <style> tags; a style cannot run code.
+ * Everything else is shut: no other host to connect to, no frames, no plugins, no <base>, forms only to this site and Google's sign-in.
+ */
+export function icerikGuvenligi(betikOzetleri = []) {
+  return [
+    "default-src 'none'",
+    `script-src ${betikOzetleri.length ? betikOzetleri.join(" ") : "'none'"}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "base-uri 'none'",
+    "form-action 'self' https://accounts.google.com",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+  ].join("; ");
+}
+
+/** Headers every response carries (set before anything else is written; a route may override `cache-control` for icons and the page). */
+export const GUVENLIK_BASLIKLARI = Object.freeze({
+  "content-security-policy": icerikGuvenligi(),
+  "strict-transport-security": "max-age=31536000; includeSubDomains",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+  "cross-origin-opener-policy": "same-origin",
+  "cross-origin-resource-policy": "same-origin",
+  "cache-control": "no-store",
+});
