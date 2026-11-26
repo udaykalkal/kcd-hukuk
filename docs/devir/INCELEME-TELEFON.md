@@ -42,8 +42,25 @@ Read: code only, at commit `a32e3f4` (plus `DEVIR-TELEFON.md`; one search of `VE
 | 18 | Technical words ("tablo", "Kuru bağlantı raporu") remain on screen. | T3. | Plain Turkish. |
 | 19 | I reviewed my own changes myself. | A separate reviewer if wanted (uses more allowance). | Fresh eyes. |
 
+## E. Speed and cost (measured or read in code; nothing changed)
+
+Built page: 2.13 MB; as served 610 KB (brotli 9). The start-up read is already compressed and repeat visits get "not changed".
+
+| # | Finding (evidence) | Solution | Benefit | Effort / risk |
+|---|---|---|---|---|
+| O1 | Only the start-up read is compressed (`aktarici.mjs`, route `db/tablo/ofis`). Reads, read-backs and other answers travel uncompressed. | Compress every large JSON answer, without blocking the server (async zlib). | Much less mobile data, faster saves (ratio not measured). | Small / low. Do first. |
+| O2 | After a cold start, requests that arrive together each load the whole database (`tabloDeposu.yukle` does not share a load in progress); the two collections load one after the other. | Share one load; load both together after reading the counter. | Faster first screen, fewer database reads. | Small / low. |
+| O3 | One save can take: read tabs, guard read, write, then a read-back of the whole tabs (`yurutucu.ts`), although the server re-checks the guard itself. | Server answers the write with the written cells; send the guard with the write. | Up to half the requests per save. | Medium / touches data safety: after switch night, tests first. |
+| O4 | One counter for the whole database: any write by anyone makes every device download its data again. | One counter per workbook. | Unchanged data is answered "not changed". | Medium / medium. |
+| O5 | Page is compressed on the server at level 9; level 11 gives 569 KB (takes 2.7 s, so do it at build time). | Precompress in the build. | 41 KB (7 %) less per download. | Small / low. |
+| O6 | Staff photos are built into the page (74 KB as text). | Keep photos with the profile in the database (fits T3 "photo change"). | Smaller page; a new photo needs no publish. | Small–medium / low. |
+| O7 | Start-up asks twice in a row (settings, then the rest). | The server returns both in one answer. | One round trip less. | Small–medium / low. |
+| O8 | The publish command sets no minimum instance, so unless set in the cloud the first visitor waits for a start. | One warm instance. | No first-visit wait. | **Billable: owner decides.** Not switched on. |
+
+Not worth it now: splitting the single-file page (changes the design); React is the largest library and expected. Test run: 313 s on this 2-core machine (71 % test bodies); the cloud check already splits it in six.
+
 ## Checked, no finding
 `npm audit` 0 (both packages) · security headers and page policy present · sessions signed, 2 h idle / 12 h total · document routes limited to bound folders · no delete path in the database · document HTML escaped · holiday list covers 2025–2030.
 
 ## Not reviewed
-Calculator arithmetic, screens by eye, İçtihat server, iPhone, live cloud settings, `docs/` other than named above.
+Calculator arithmetic, screen speed on a real phone, screens by eye, İçtihat server, iPhone, live cloud settings, `docs/` other than named above.
