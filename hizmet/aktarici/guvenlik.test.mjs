@@ -542,3 +542,30 @@ test("R-08: derlenmiş sayfa röle üzerinden gelir; her satır içi betik ilked
   assert.doesNotMatch(html, /<[a-z][^>]*\son(click|load|error|submit|change)\s*=/i, "no inline event handlers in the markup");
   assert.doesNotMatch(html, /<(link|img|iframe|object|embed|source)\b[^>]*\b(src|href)\s*=\s*["']https?:\/\/(?!drive\.google\.com|docs\.google\.com)/i, "no external resource tags");
 });
+
+test("R-09: takvim yazması dış katılımcıya davet göndermez, konferans/organizatör alanı taşımaz", async () => {
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    const u = new URL(adres);
+    if (u.host === "oauth2.googleapis.com") return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    if (u.host === "sheets.googleapis.com") {
+      if (u.pathname.includes("EK%C4%B0P")) return new Response(JSON.stringify({ values: [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"], ["AY", "ayse@example.test", "E"]] }));
+      return new Response(JSON.stringify({ values: [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "kcd@example.test", "VAR"]] }));
+    }
+    giden.push({ yontem: init.method ?? "GET", adres: `${u.pathname}${u.search}`, govde: init.body ? JSON.parse(Buffer.from(init.body).toString("utf8")) : null });
+    return new Response(JSON.stringify({ id: "olay1" }));
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, getir);
+  const ist = (yol, yontem, govde) => fetch(a.taban + yol, { method: yontem, headers: { ...cerez("uye@example.test"), origin: ORIGIN, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const K = "/aktarici/takvim/v3/calendars/kcd%40example.test/events";
+  const y = await ist(`${K}?sendUpdates=all&conferenceDataVersion=1`, "POST", { summary: "Toplantı", attendees: [{ email: "ayse@example.test" }, { email: "dis@gmail.com" }], conferenceData: { createRequest: { requestId: "z" } }, guestsCanModify: true, organizer: { email: "x@y.z" } });
+  assert.equal(y.status, 200);
+  assert.deepEqual(giden.at(-1), { yontem: "POST", adres: "/calendar/v3/calendars/kcd%40example.test/events?sendUpdates=none", govde: { summary: "Toplantı", attendees: [{ email: "ayse@example.test" }] } });
+  assert.equal((await ist(`${K}/olay1?sendUpdates=externalOnly`, "PATCH", { description: "x", conferenceData: {} })).status, 200);
+  assert.deepEqual(giden.at(-1), { yontem: "PATCH", adres: "/calendar/v3/calendars/kcd%40example.test/events/olay1?sendUpdates=none", govde: { description: "x" } });
+  assert.equal((await ist(`${K}?timeMin=2026-11-24T00%3A00%3A00Z&showDeleted=true&sendUpdates=all`, "GET")).status, 200);
+  assert.equal(giden.at(-1).adres, "/calendar/v3/calendars/kcd%40example.test/events?timeMin=2026-11-24T00%3A00%3A00Z&showDeleted=true");
+  assert.equal((await ist(K, "POST", undefined)).status, 200);
+  assert.equal((await fetch(a.taban + K, { method: "POST", headers: { ...cerez("uye@example.test"), origin: ORIGIN }, body: "{bozuk" })).status, 400);
+  await a.kapat();
+});

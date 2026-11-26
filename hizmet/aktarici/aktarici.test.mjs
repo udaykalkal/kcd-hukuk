@@ -925,7 +925,7 @@ test("takvim: yalnız büronun bağladığı takvimler; yazma yalnız YAZMA=VAR 
   assert.equal((await ist(`${K}/olay1`, "PATCH", { summary: "Yeni saat" })).status, 200);
   // removing: the entry is cancelled (it stays in the calendar's bin); no DELETE ever leaves the relay
   assert.equal((await ist(`${K}/olay1`, "DELETE")).status, 200);
-  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).govde], ["PATCH", "/calendar/v3/calendars/kcd%40example.test/events/olay1", { status: "cancelled" }]);
+  assert.deepEqual([giden.at(-1).yontem, giden.at(-1).adres, giden.at(-1).govde], ["PATCH", "/calendar/v3/calendars/kcd%40example.test/events/olay1?sendUpdates=none", { status: "cancelled" }]);
   assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
   // a read-only calendar can be read, never written
   assert.equal((await ist(A)).status, 200);

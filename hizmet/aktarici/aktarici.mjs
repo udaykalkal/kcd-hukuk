@@ -13,7 +13,7 @@ import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi, takvimIstegiHazirla } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -1783,10 +1783,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (yazar && !tk.yazma) return yanit(res, 403, { kod: "salt_okunur" });
       const t = await erisimAl();
       if (!t) return yanit(res, 401, { kod: "giris_yok" });
-      const govde = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
+      const ham = yazar && yontem !== "DELETE" ? await govdeOku(req) : null;
+      // audit R-09: invitations are never sent from the office account, and only the fields and query keys the page uses pass
+      const izinliKisiler = new Set([...((await ekipOku()) ?? []), ...takvimler.map((x) => kucuk(x.id)), ...(a.yoneticiler ?? []).map(kucuk)]);
+      const hazir = takvimIstegiHazirla({ yontem, sorgu: u.searchParams, govde: yontem === "DELETE" ? Buffer.from(JSON.stringify({ status: "cancelled" })) : ham, izinliEpostalar: izinliKisiler, ofisAlanlari: (process.env.KCD_OFIS_ALANLARI ?? "").split(",") });
+      if (!hazir.ok) return yanit(res, hazir.durum, { kod: hazir.kod });
       // removing an entry is sent as "cancelled": Google keeps a cancelled entry in the calendar's bin, so it can be brought back
-      const gonder = yontem === "DELETE" ? { method: "PATCH", body: JSON.stringify({ status: "cancelled" }) } : { method: yontem, ...(govde && govde.length ? { body: govde } : {}) };
-      const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${u.search}`;
+      const gonder = { method: yontem === "DELETE" ? "PATCH" : yontem, ...(hazir.govde ? { body: hazir.govde } : {}) };
+      const hedefT = `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(takvimId)}/events${olay ? `/${olay}` : ""}${hazir.sorgu}`;
       const y = await getir(hedefT, { ...gonder, headers: { authorization: `Bearer ${t}`, ...(gonder.body ? { "content-type": "application/json" } : {}) } });
       const b = Buffer.from(await y.arrayBuffer());
       res.writeHead(y.status, { "content-type": y.headers.get("content-type") ?? "application/json", "cache-control": "no-store" });

@@ -433,3 +433,41 @@ export const GUVENLIK_BASLIKLARI = Object.freeze({
   "cross-origin-resource-policy": "same-origin",
   "cache-control": "no-store",
 });
+
+// ---------- R-09: calendar writes ----------
+
+const TAKVIM_OKUMA_SORGUSU = ["timeMin", "timeMax", "singleEvents", "orderBy", "maxResults", "pageToken", "fields", "showDeleted", "q", "timeZone"];
+const TAKVIM_ALANLARI = ["summary", "description", "location", "start", "end", "reminders", "colorId", "status", "extendedProperties", "attendees"];
+
+/**
+ * What of a calendar request is passed on to Google (audit R-09). The office account sends the invitations, so no person
+ * may make it mail outsiders: `sendUpdates` is always `none`; only the query keys the page uses pass; only the event fields the
+ * page writes pass (no conference, organizer, source, attachments, recurrence); attendees are kept only when the address is on
+ * the team, a bound calendar, or in an office domain. Returns { ok: true, sorgu: "?…", govde: Buffer | null, dusen } or { ok: false, kod }.
+ */
+export function takvimIstegiHazirla({ yontem, sorgu, govde, izinliEpostalar = new Set(), ofisAlanlari = [] }) {
+  const yazar = String(yontem).toUpperCase() !== "GET";
+  const kalan = new URLSearchParams();
+  if (!yazar) for (const [k, v] of sorgu) if (TAKVIM_OKUMA_SORGUSU.includes(k)) kalan.append(k, v);
+  if (yazar) kalan.set("sendUpdates", "none");
+  const ek = kalan.toString() ? `?${kalan}` : "";
+  if (!yazar || !govde || govde.length === 0) return { ok: true, sorgu: ek, govde: null, dusen: 0 };
+  const o = jsonOku(govde);
+  if (!o || Array.isArray(o)) return { ok: false, durum: 400, kod: "istek_bozuk" };
+  const cikti = {};
+  for (const k of TAKVIM_ALANLARI) if (o[k] !== undefined) cikti[k] = o[k];
+  if (cikti.status !== undefined && !["confirmed", "tentative", "cancelled"].includes(cikti.status)) delete cikti.status;
+  let dusen = 0;
+  if (cikti.attendees !== undefined) {
+    const alanlar = ofisAlanlari.map((x) => String(x).trim().toLowerCase()).filter(Boolean);
+    const liste = Array.isArray(cikti.attendees) ? cikti.attendees : [];
+    cikti.attendees = liste.flatMap((x) => {
+      const e = typeof x?.email === "string" ? x.email.trim() : "";
+      const kucukE = e.toLowerCase();
+      const ok = /^[^\s@]+@[^\s@]+$/.test(e) && (izinliEpostalar.has(kucukE) || alanlar.includes(kucukE.split("@")[1]));
+      if (!ok) dusen += 1;
+      return ok ? [{ email: e }] : [];
+    });
+  }
+  return { ok: true, sorgu: ek, govde: Buffer.from(JSON.stringify(cikti)), dusen };
+}

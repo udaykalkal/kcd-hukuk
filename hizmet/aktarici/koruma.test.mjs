@@ -259,3 +259,35 @@ test("R-08: her yanıtın taşıdığı sabit başlıklar", () => {
   assert.equal(b["cache-control"], "no-store");
   assert.ok(b["content-security-policy"].includes("default-src 'none'"));
 });
+
+// ---------- R-09: calendar writes ----------
+
+test("R-09: takvim isteği: sendUpdates her zaman none, yalnız bilinen sorgu ve alanlar, ofis dışı katılımcı düşer, konferans yok", () => {
+  const izinli = new Set(["uye@example.test", "kcd@example.test"]);
+  const hazirla = (o) => K.takvimIstegiHazirla({ izinliEpostalar: izinli, ofisAlanlari: ["buro.example.test"], ...o });
+  const govde = {
+    summary: "Duruşma", description: "d", location: "Ankara", start: { dateTime: "2026-12-01T10:00:00+03:00" }, end: { dateTime: "2026-12-01T11:00:00+03:00" },
+    reminders: { useDefault: true }, colorId: "5", status: "confirmed", extendedProperties: { private: { k: "v" } },
+    attendees: [{ email: "Uye@Example.test" }, { email: "dis@gmail.com" }, { email: "x@buro.example.test", displayName: "X" }, { email: "ofis@evil-buro.example.test" }, { notEmail: 1 }],
+    conferenceData: { createRequest: { requestId: "x" } }, source: { url: "https://x" }, organizer: { email: "x@y.z" }, guestsCanModify: true, recurrence: ["RRULE:FREQ=DAILY"], id: "elle", creator: { email: "a@b.c" }, attachments: [{ fileUrl: "https://x" }],
+  };
+  const r = hazirla({ yontem: "POST", sorgu: new URLSearchParams("sendUpdates=all&conferenceDataVersion=1&sendNotifications=true&supportsAttachments=true"), govde: Buffer.from(JSON.stringify(govde)) });
+  assert.equal(r.ok, true);
+  assert.equal(r.sorgu, "?sendUpdates=none");
+  const g = JSON.parse(r.govde.toString("utf8"));
+  assert.deepEqual(Object.keys(g).sort(), ["attendees", "colorId", "description", "end", "extendedProperties", "location", "reminders", "start", "status", "summary"]);
+  assert.deepEqual(g.attendees, [{ email: "Uye@Example.test" }, { email: "x@buro.example.test" }]);
+  assert.equal(r.dusen, 3);
+  // reading: only the page's own keys pass, nothing is added
+  const o = hazirla({ yontem: "GET", sorgu: new URLSearchParams("timeMin=2026-11-24T00%3A00%3A00Z&singleEvents=true&maxResults=250&sendUpdates=all&alwaysIncludeEmail=true&conferenceDataVersion=1") });
+  assert.equal(o.sorgu, "?timeMin=2026-11-24T00%3A00%3A00Z&singleEvents=true&maxResults=250");
+  assert.equal(o.govde, null);
+  // a patch that cancels (the page's "delete") keeps its body and gets sendUpdates=none
+  const c = hazirla({ yontem: "PATCH", sorgu: new URLSearchParams(""), govde: Buffer.from('{"status":"cancelled"}') });
+  assert.deepEqual([c.sorgu, c.govde.toString("utf8")], ["?sendUpdates=none", '{"status":"cancelled"}']);
+  // a status that is none of the three is dropped; a body that is not JSON is refused
+  assert.deepEqual(JSON.parse(hazirla({ yontem: "PATCH", sorgu: new URLSearchParams(""), govde: Buffer.from('{"status":"hacked","summary":"x"}') }).govde.toString("utf8")), { summary: "x" });
+  assert.deepEqual([hazirla({ yontem: "POST", sorgu: new URLSearchParams(""), govde: Buffer.from("{bozuk") }).ok, hazirla({ yontem: "POST", sorgu: new URLSearchParams(""), govde: Buffer.from("[1]") }).kod], [false, "istek_bozuk"]);
+  // an empty write body stays empty
+  assert.equal(hazirla({ yontem: "POST", sorgu: new URLSearchParams(""), govde: Buffer.alloc(0) }).govde, null);
+});
