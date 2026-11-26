@@ -34,7 +34,7 @@ import {
   type Secim,
 } from "../../../alan/belge/sorgular";
 import { Ikon, type IkonAd } from "../../app/Ikon";
-import { AgentKarti, ParagrafYan, type AgentAkisi, type AgentIslemleri } from "./BelgeParagraf";
+import { AgentKarti, ParagrafYan, SablonSatiri, type AgentAkisi, type AgentIslemleri } from "./BelgeParagraf";
 import { KARAR_SURUKLE } from "./BelgeIctihat";
 import { ayniParagraflar, domdanOku, secimOku, secimYaz } from "./kagitDom";
 
@@ -103,6 +103,8 @@ export function KagitEditor({
   odakIste,
   islemRef,
   onKararBirak,
+  talimatGecmisi,
+  sablon,
 }: {
   taslakId: string;
   paragraflar: readonly Paragraf[];
@@ -124,6 +126,10 @@ export function KagitEditor({
   islemRef?: MutableRefObject<KagitIslemleri | null>;
   /** A decision dragged from the İçtihat tab was dropped on the paper at this point. */
   onKararBirak?: ((veri: string, nokta: { x: number; y: number }) => void) | undefined;
+  /** The person's last Agent instructions, newest first. */
+  talimatGecmisi?: readonly string[];
+  /** For a draft that came from a şablon: how far it has left it; null when the check is not shown. */
+  sablon?: { sapma: number; donuldu: boolean; onDuzelt(): void; onGeriAl(): void } | null;
 }) {
   const kokRef = useRef<HTMLElement>(null);
   const yanRef = useRef<HTMLDivElement>(null);
@@ -402,6 +408,7 @@ export function KagitEditor({
     else if (k === "u" || kod === "KeyU") eylem(() => isaretDegistir("a"));
     else if (k === "z" || kod === "KeyZ") eylem(e.shiftKey ? ileri : geri);
     else if (k === "y" || kod === "KeyY") eylem(ileri);
+    else if ((k === "j" || kod === "KeyJ") && modelli && akis === null) eylem(() => setSoru(yanId ?? parRef.current[0]?.id ?? null));
   }
 
   function kopyala(e: ReactClipboardEvent<HTMLElement>, kes: boolean) {
@@ -541,10 +548,12 @@ export function KagitEditor({
           </div>
         ) : null}
       </div>
+      {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
       {kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
         <AgentKarti
           key={`${taslakId}-${kartId}`}
           id={kartId}
+          gecmis={talimatGecmisi ?? []}
           ozet={`Paragraf ${kartSira + 1}: ${kartParagraf.metin.slice(0, 50)}${kartParagraf.metin.length > 50 ? "…" : ""}`}
           soruAcik={soru === kartId}
           akis={akisId === kartId ? akis : null}

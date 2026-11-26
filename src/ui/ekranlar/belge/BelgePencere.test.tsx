@@ -413,6 +413,85 @@ describe("Agent’a düzelt", () => {
   });
 });
 
+describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", () => {
+  async function oturumlu(yanit: string) {
+    const t = sahteOturum({ model: { sample: async () => ({ text: yanit, model: "sahte-model" }) } });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    return t.oturum;
+  }
+  async function agentDuzelt(metin: string, talimat: string) {
+    odakla(metin);
+    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
+    fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: talimat } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Yeniden yaz" }));
+    });
+    await screen.findByText("Agent önerisi · sahte-model");
+    fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
+  }
+  function sablonlu(o: ReturnType<typeof sahteOturum>["oturum"]) {
+    const t = taslakAc(KAGIT, "Dilekçe", "", "2026-11-22T10:00:00Z", "oturum");
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} /></OturumSaglayici>);
+    return t.id;
+  }
+
+  it("shows Şablona uygun after an edit that only fills an open part", async () => {
+    const o = await oturumlu("1. Davalı borcunu ödemedi.");
+    const id = sablonlu(o);
+    expect(screen.queryByLabelText("Şablon denetimi")).toBeNull();
+    await agentDuzelt("1. [DOLDURULACAK: açıklama]", "doldur");
+    expect(metinler(id)).toContain("1. Davalı borcunu ödemedi.");
+    expect(within(screen.getByLabelText("Şablon denetimi")).getByText("Şablona uygun")).toBeTruthy();
+  });
+
+  it("shows how many places left the şablon; Düzelt puts the fixed text back and Geri al takes that back", async () => {
+    const o = await oturumlu("Açıklamalar yapılmıştır");
+    const id = sablonlu(o);
+    await agentDuzelt("AÇIKLAMALAR", "değiştir");
+    const satir = screen.getByLabelText("Şablon denetimi");
+    expect(within(satir).getByText("Şablondan ayrıldı · 1 yer")).toBeTruthy();
+    fireEvent.click(within(satir).getByRole("button", { name: "Düzelt" }));
+    expect(metinler(id)).toContain("AÇIKLAMALAR");
+    expect(metinler(id)).not.toContain("Açıklamalar yapılmıştır");
+    expect(within(screen.getByLabelText("Şablon denetimi")).getByText("Şablona döndürüldü")).toBeTruthy();
+    fireEvent.click(within(screen.getByLabelText("Şablon denetimi")).getByRole("button", { name: "Geri al" }));
+    expect(metinler(id)).toContain("Açıklamalar yapılmıştır");
+    expect(within(screen.getByLabelText("Şablon denetimi")).getByText("Şablondan ayrıldı · 1 yer")).toBeTruthy();
+  });
+
+  it("shows no şablon line for a draft without a şablon", async () => {
+    const o = await oturumlu("Kısa.");
+    ac("page", o);
+    await agentDuzelt("İkinci paragraf", "kısalt");
+    expect(screen.queryByLabelText("Şablon denetimi")).toBeNull();
+  });
+
+  it("Ctrl+J opens the Agent box on the paragraph under the caret, and the box tells the shortcut", async () => {
+    const o = await oturumlu("x");
+    ac("page", o);
+    odakla("İkinci paragraf");
+    expect(screen.queryByLabelText("Agent’a talimat")).toBeNull();
+    fireEvent.keyDown(kagitEl(), { key: "j", code: "KeyJ", ctrlKey: true });
+    expect(screen.getByLabelText("Agent’a talimat")).toBeTruthy();
+    expect(govde()).toContain("Ctrl+J");
+  });
+
+  it("keeps the last ten instructions per person across a reload, and a chip puts one back in the box", async () => {
+    const o = await oturumlu("Yeni metin.");
+    ac("page", o);
+    await agentDuzelt("Birinci paragraf", "daha kısa yaz");
+    expect(JSON.parse(localStorage.getItem("kcd2:agentTalimat:ayse@example.test") ?? "[]")).toEqual(["daha kısa yaz"]);
+    cleanup();
+    ac("page", o);
+    odakla("İkinci paragraf");
+    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
+    fireEvent.click(within(screen.getByRole("group", { name: "Son talimatlar" })).getByRole("button", { name: "daha kısa yaz" }));
+    expect((screen.getByLabelText("Agent’a talimat") as HTMLInputElement).value).toBe("daha kısa yaz");
+  });
+});
+
 describe("yan panel", () => {
   it("Kontrol lists a gap and a foreign-script word; a button opens that paragraph", () => {
     const t = taslakMetinden("Dilekçe", "Başlık\n\nTarih [DOLDURULACAK: olay tarihi] gelmedi.\n\nDavalı 한국어 yazdı.", "2026-11-22T10:00:00Z", "oturum", "D-0118");

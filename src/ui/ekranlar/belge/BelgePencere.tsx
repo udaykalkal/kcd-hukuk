@@ -7,6 +7,8 @@ import {
   atifiKaydet,
   atifListeMetni,
   atifMetni,
+  sablonaGeriDon,
+  sablonaUygunMu,
   duzMetindenParagraflar,
   kaynakcayaEkle,
   ozetliAtif,
@@ -27,6 +29,7 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { asistanIste } from "../../../servis/asistanIste";
 import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
 import { disaAktar, type Bicim } from "../../../servis/disaAktar";
+import { AGENT_TALIMAT_SAYISI, talimatEkle, talimatlariOku, talimatlariYaz } from "../../../oturum/agentTalimat";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { useOturumOpsiyonel } from "../../kancalar";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
@@ -132,6 +135,14 @@ export function BelgePencere({
   const [agent, setAgent] = useState<{ id: string; akan: string; dusunuyor: boolean } | null>(null);
   const [agentHata, setAgentHata] = useState<{ id: string; metin: string } | null>(null);
   const [gecen, setGecen] = useState(0);
+  // the Şablon check starts with the first Agent edit that was applied; "Düzelt" puts the fixed text back
+  const [sablonDenetimi, setSablonDenetimi] = useState<"var" | "dondu" | null>(null);
+  // the person's last Agent instructions, kept on this device
+  const kisi = oturum?.profil?.eposta ?? "";
+  const [talimatlar, setTalimatlar] = useState<string[]>(() => (typeof localStorage === "undefined" ? [] : talimatlariOku(localStorage, kisi)));
+  useEffect(() => {
+    setTalimatlar(typeof localStorage === "undefined" ? [] : talimatlariOku(localStorage, kisi));
+  }, [kisi]);
   const durdurucu = useRef<AbortController | null>(null);
   const bosluklar = alanlar(taslak);
   const ictihatSekmesi = mode === "page" && ictihatPlug !== null;
@@ -279,6 +290,9 @@ export function BelgePencere({
 
   async function agentIste(id: string, talimat: string) {
     if (!oturum || agent) return;
+    const yeniListe = talimatEkle(talimatlar.slice(0, AGENT_TALIMAT_SAYISI), talimat);
+    setTalimatlar(yeniListe);
+    if (typeof localStorage !== "undefined") talimatlariYaz(localStorage, kisi, yeniListe);
     const t = guncel();
     const p = t.paragraflar.find((x) => x.id === id);
     if (!p) return;
@@ -424,6 +438,23 @@ export function BelgePencere({
     } catch { /* not one of ours */ }
   }
 
+  const sablonSonucu = sablonDenetimi && taslak.kalip ? sablonaUygunMu(taslak.kalip, taslak.paragraflar) : null;
+  const sablonKarti = sablonSonucu && taslak.kalip
+    ? {
+        sapma: sablonSonucu.sapmalar.length,
+        donuldu: sablonDenetimi === "dondu",
+        onDuzelt() {
+          const kalip = guncel().kalip;
+          if (kalip) degistir((t) => ({ ...t, paragraflar: sablonaGeriDon(kalip, t.paragraflar) }));
+          setSablonDenetimi("dondu");
+        },
+        onGeriAl() {
+          kagit.current?.geriAl();
+          setSablonDenetimi("var");
+        },
+      }
+    : null;
+
   const akis: AgentAkisi | null = agent ? { akan: agent.akan, dusunuyor: agent.dusunuyor, gecen } : null;
 
   const islem: AgentIslemleri = {
@@ -432,6 +463,7 @@ export function BelgePencere({
     uygula() {
       const o = guncel().oneri;
       if (o) degistir((t) => metniDegistir(t, o.paragrafId, o.yeni));
+      if (o && guncel().kalip) setSablonDenetimi("var");
     },
     vazgec: () => taslakYaz(oneriSil(guncel())),
   };
@@ -673,6 +705,8 @@ export function BelgePencere({
             }}
             odakIste={odakIste}
             islemRef={kagit}
+            talimatGecmisi={talimatlar}
+            sablon={sablonKarti}
             onKararBirak={ictihatSekmesi ? kararBirakildi : undefined}
           />
         </div>

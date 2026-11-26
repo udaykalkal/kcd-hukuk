@@ -4,6 +4,7 @@ import { KANALLAR, TARAF } from "../../sema/yazi";
 import { gorunenEsas, gorunenTaraf } from "../yazim";
 import type { Atif } from "./emsal";
 import { metinDegistirDuz, metinDegistirKoru, type BicimAlanlari } from "./bicim";
+import { sablonKalibi } from "./sablonUyum";
 
 export const SABLONLAR = ["Dilekçe", "Sözleşme", "Talep", "İhtarname", "Şablonsuz"] as const;
 export type Sablon = (typeof SABLONLAR)[number];
@@ -71,6 +72,8 @@ export interface Taslak {
   drive?: { no: number; url: string; ad: string };
   /** When the draft was last changed on this device and not yet saved to Drive (a clock text, for the status chip). */
   degisti?: string;
+  /** The template this draft came from (fixed text with the open parts marked), for the "Şablona uygun" check. Absent for a draft without a şablon. */
+  kalip?: { id: string; rol: Paragraf["rol"]; metin: string }[];
   /** The decisions cited in the draft, for the Atıf kontrolü (docs/KURULUM-VE-BAKIM.md §4i A 6). */
   atiflar?: Atif[];
 }
@@ -158,6 +161,7 @@ export function kagitKur(id: string, dosya: KagitDosya, sablon: Sablon, talimat:
     paragraflar,
     surumler: [{ no: 1, kim, ne: sablon === "Şablonsuz" ? "İlk taslak · şablonsuz" : `İlk taslak · ${sablon}`, zaman }],
   };
+  if (sablon !== "Şablonsuz") taslak.kalip = sablonKalibi(paragraflar).map((k) => ({ id: k.id, rol: k.rol as Paragraf["rol"], metin: k.metin }));
   if (talimat.trim()) taslak.oneri = { paragrafId: "a1", eski: a1, yeni: talimat.trim(), talimat: talimat.trim() };
   return taslak;
 }
