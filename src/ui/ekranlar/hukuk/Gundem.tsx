@@ -3,7 +3,8 @@ import { arabuluculukSatirlari, davaSatirlari, icraSatirlari, sorusturmaSatirlar
 import { gundemIlgili, gundemSirala, type GundemDosya } from "../../../alan/hukuk/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { Bolum, Kapsul, ListeSatiri } from "../../ds";
-import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
+import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { Ikon } from "../../app/Ikon";
 
 function gunYaz(iso: string): string {
   const [yil, ay, gun] = iso.split("-");
@@ -66,11 +67,13 @@ export function Gundem({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date
           <ul className="lk-l hk-gundem" aria-label="Resmî Gazete maddeleri">
             {gundemSirala(maddeler).map(({ madde: m, ilgili: buroyu }) => {
               const ilgili = gundemIlgili({ konular: m.konular }, dosyalar);
+              const adres = maddeBaglantisi(m);
               return (
                 <ListeSatiri
                   key={m.id}
                   ton={buroyu ? "gul" : "deniz"}
-                  baslik={m.baslik}
+                  baslik={adres ? <>{m.baslik} <span className="bg-dis" title="Resmî Gazete'de yeni sekmede açılır"><Ikon ad="disBaglanti" sm /></span></> : m.baslik}
+                  {...(adres ? { href: adres, yeniSekme: true, izsiz: true, etiket: `${m.baslik} (yeni sekmede açılır)` } : {})}
                   alt={[`${gunYaz(m.tarih)} · ${m.bolum}`, ilgili.length > 0 ? `Konu sözcüğü örtüşen dosya: ${ilgili.join(", ")}` : ""].filter((x) => x !== "").join(" · ")}
                   sag={buroyu ? <Kapsul ton="gul">Büroyu ilgilendirebilir</Kapsul> : <Kapsul ton="deniz">{m.tur}</Kapsul>}
                 />

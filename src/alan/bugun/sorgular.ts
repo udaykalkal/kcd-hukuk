@@ -1,5 +1,6 @@
 import type { Rehber } from "../kisi/rehber";
 import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
+import { yeniMi } from "../temiz/baslangic";
 import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 
 /**
@@ -11,11 +12,11 @@ export interface BugunVeri {
   /** Short name of the person at the keyboard, and the first word of their full name. */
   kim: string;
   ad: string;
-  dosyalar: { kayitNo: string; tur: string; sorumlu: string; durum: string; muvekkilNo: string; mahkeme: string; konu: string; esas?: string; karsi?: string; buro?: string }[];
+  dosyalar: { kayitNo: string; tur: string; sorumlu: string; durum: string; muvekkilNo: string; mahkeme: string; konu: string; esas?: string; karsi?: string; buro?: string; /** Opening date `YYYY-AA-GG`: the dosya's own date for the clean start. */ acilis?: string }[];
   durusmalar: { kayitNo: string; dosya: string; tarih: string; saat: string; mahkeme: string; sonuclu: boolean; esas?: string; katilan?: string }[];
   sureler: { kayitNo: string; baslik: string; dosya: string; sonGun: string; guvenli: string; durum: string; sorumlu: string; sureKaynagi: string; kim: string; neZaman: string }[];
   gorevler: { kayitNo: string; is: string; son: string; saat: string; dosya: string; durum: string; sorumlu: string; tur: string }[];
-  muvekkiller: { kayitNo: string; ad: string; aktif: boolean; farkli: string[] }[];
+  muvekkiller: { kayitNo: string; ad: string; aktif: boolean; farkli: string[]; /** When the program created the record, if it says. */ olusturma?: string }[];
   /** ETKİNLİK lines per dosya (date `YYYY-AA-GG`), the müvekkil's last Giden yazışma, and BİLDİRİM GEREKMİYOR per dosya. */
   etkinlikler: { dosya: string; tarih: string }[];
   sonGiden: Record<string, string>;
@@ -36,6 +37,8 @@ export interface Parametre {
   yoksay?: ReadonlySet<string>;
   /** The person directory: "Benim" holds for every spelling of my name. */
   rehber?: Rehber;
+  /** The office's clean start date: missing-information nags count only records dated on or after it. Unset = no cut. */
+  baslangic?: string;
 }
 
 const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -45,6 +48,8 @@ const yerel = (simdi: Date): { gun: string; saat: string } => {
   return { gun: s.slice(0, 10), saat: s.slice(11, 16) };
 };
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+/** The clean start rule for a nag: true when no start date is set, or the record's own date is on or after it. */
+const yeniKayit = (p: Parametre, tarih: string | undefined): boolean => p.baslangic === undefined || yeniMi(tarih, p.baslangic);
 const kapali = (durum: string): boolean => /^(tamamland|yapıld|iptal)/i.test(durum.trim().toLocaleLowerCase("tr"));
 
 /** The one rule of "Benim": I am in charge of the record or of its dosya, or nobody is. */
@@ -113,7 +118,7 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
 
   for (const d of v.durusmalar) {
     if (d.tarih === "" || !gorunur(v, p, "", d.dosya)) continue;
-    hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.dosya, alt: dosyaAlt(d.dosya, d.esas), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu } });
+    hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.dosya, alt: dosyaAlt(d.dosya, d.esas), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu && yeniKayit(p, d.tarih) } });
   }
   for (const s of v.sureler) {
     const gun = sonKontrol(s);
@@ -173,15 +178,17 @@ const SIRA: KutuTuru[] = ["sonuc", "sure-yaklasiyor", "bildirilmedi", "siradaki-
 export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   const { gun, saat } = yerel(p.simdi);
   const cikti: KutuOgesi[] = [];
-  const ekle = (o: KutuOgesi, sorumlu = "") => {
+  /** `tarih`: the date of the record a missing-information nag is about; omit it for deadlines and sync problems, which never go by the start date. */
+  const ekle = (o: KutuOgesi, sorumlu = "", tarih?: string) => {
     if (p.gorulen?.has(o.id) || p.yoksay?.has(o.id)) return;
+    if (tarih !== undefined && !yeniKayit(p, tarih)) return;
     if (o.dosya !== undefined && !gorunur(v, p, sorumlu, o.dosya)) return;
     cikti.push(o);
   };
 
   for (const d of v.durusmalar) {
     if (d.sonuclu || d.tarih === "" || (d.tarih > gun) || (d.tarih === gun && (d.saat === "" || d.saat >= saat))) continue;
-    ekle({ id: `sonuc:${d.kayitNo}`, tur: "sonuc", sinif: "isim", baslik: "Duruşma sonucu girilmedi", alt: `${trGun(d.tarih)}${d.saat ? ` ${d.saat}` : ""} · ${gorunenMahkeme(d.mahkeme)}`, dosya: d.dosya, dugmeler: [{ etiket: "Sonucu gir", komut: "durusmaSonucGir" }] });
+    ekle({ id: `sonuc:${d.kayitNo}`, tur: "sonuc", sinif: "isim", baslik: "Duruşma sonucu girilmedi", alt: `${trGun(d.tarih)}${d.saat ? ` ${d.saat}` : ""} · ${gorunenMahkeme(d.mahkeme)}`, dosya: d.dosya, dugmeler: [{ etiket: "Sonucu gir", komut: "durusmaSonucGir" }] }, "", d.tarih);
   }
   for (const s of v.sureler) {
     if (kapali(s.durum)) continue;
@@ -192,14 +199,14 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   for (const d of v.dosyalar) {
     if (/^derdest$/i.test(d.durum.trim())) {
       const isi = v.sureler.some((s) => s.dosya === d.kayitNo && !kapali(s.durum)) || v.gorevler.some((g) => g.dosya === d.kayitNo && !kapali(g.durum)) || v.durusmalar.some((x) => x.dosya === d.kayitNo && x.tarih >= gun && !x.sonuclu);
-      if (!isi) ekle({ id: `siradaki-yok:${d.kayitNo}`, tur: "siradaki-yok", sinif: "isim", baslik: "Sıradaki işi yok", alt: `${d.kayitNo} · ${d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Görev ekle", komut: "gorevEkle" }, { etiket: "Dosyayı aç", git: d.kayitNo }] }, d.sorumlu);
+      if (!isi) ekle({ id: `siradaki-yok:${d.kayitNo}`, tur: "siradaki-yok", sinif: "isim", baslik: "Sıradaki işi yok", alt: `${d.kayitNo} · ${d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Görev ekle", komut: "gorevEkle" }, { etiket: "Dosyayı aç", git: d.kayitNo }] }, d.sorumlu, d.acilis ?? "");
     }
     const son = v.sonGiden[d.muvekkilNo] ?? "";
     const gerekmez = v.bildirimGerekmiyor[d.kayitNo] ?? "";
     const esik = [son, gerekmez].sort().at(-1) ?? "";
     const yeni = v.etkinlikler.filter((e) => e.dosya === d.kayitNo && e.tarih > esik).length;
     if (yeni > 0 && /^derdest$/i.test(d.durum.trim())) ekle({ id: `bildirilmedi:${d.kayitNo}`, tur: "bildirilmedi", sinif: "isim", baslik: `Müvekkile bildirilmedi: ${yeni} gelişme`, alt: `${d.kayitNo} · ${d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkile yaz", komut: "yazismaKaydet" }, { etiket: "Gerek yok", komut: "bildirimGerekmiyor" }] }, d.sorumlu);
-    if (d.muvekkilNo !== "" && !v.muvekkiller.some((m) => m.kayitNo === d.muvekkilNo)) ekle({ id: `muvekkil-yok:${d.kayitNo}`, tur: "muvekkil-yok", sinif: "veri", baslik: "Dosyanın müvekkili bulunamadı", alt: `${d.kayitNo} → ${d.muvekkilNo}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkili değiştir", komut: "dosyaAlanDuzenle" }] }, d.sorumlu);
+    if (d.muvekkilNo !== "" && !v.muvekkiller.some((m) => m.kayitNo === d.muvekkilNo)) ekle({ id: `muvekkil-yok:${d.kayitNo}`, tur: "muvekkil-yok", sinif: "veri", baslik: "Dosyanın müvekkili bulunamadı", alt: `${d.kayitNo} → ${d.muvekkilNo}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkili değiştir", komut: "dosyaAlanDuzenle" }] }, d.sorumlu, d.acilis ?? "");
   }
   for (const b of v.bekleyenler) {
     if (b.durum === "cakisma") ekle({ id: `tablo-degisti:${b.id}`, tur: "tablo-degisti", sinif: "veri", baslik: `Tabloda değişti: ${b.alan}`, alt: b.kayitNo, dugmeler: [{ etiket: "Benimkini yaz", komut: "benimkiniYaz" }, { etiket: "Kayıttakini koru", komut: "tablodakiniKoru" }] });
@@ -209,14 +216,14 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   const sorunBaslik = { numara_yok: ["numara-yok", "Numarası olmayan kayıt"], numara_iki_kez: ["numara-iki-kez", "Aynı kayıt no iki kez var"], baslik_sorunu: ["baslik-sorunu", "Başlıklarda sorun"], okunamadi: ["okunamadi", "Okunamayan değer"] } as const;
   for (const s of v.sorunlar) {
     const [tur, baslik] = sorunBaslik[s.tur];
-    ekle({ id: `${tur}:${s.sekme}:${s.kayitNo ?? s.satir ?? ""}`, tur, sinif: "veri", baslik, alt: `${s.yer} · ${s.sekme}${s.satir ? ` · ${s.satir}. kayıt` : ""}`, yer: { sekme: s.sekme, ...(s.satir ? { satir: s.satir } : {}) }, dugmeler: [{ etiket: "Ofis dosyasında aç", git: "tablo" }] });
+    ekle({ id: `${tur}:${s.sekme}:${s.kayitNo ?? s.satir ?? ""}`, tur, sinif: "veri", baslik, alt: `${s.yer} · ${s.sekme}${s.satir ? ` · ${s.satir}. kayıt` : ""}`, yer: { sekme: s.sekme, ...(s.satir ? { satir: s.satir } : {}) }, dugmeler: [{ etiket: "Ofis dosyasında aç", git: "tablo" }] }, "", s.kayitNo ? (v.dosyalar.find((d) => d.kayitNo === s.kayitNo)?.acilis ?? "") : "");
   }
   const ayni = new Map<string, typeof v.muvekkiller>();
   for (const m of v.muvekkiller.filter((x) => x.aktif)) ayni.set(m.ad.toLocaleLowerCase("tr"), [...(ayni.get(m.ad.toLocaleLowerCase("tr")) ?? []), m]);
   for (const [, grup] of ayni) {
     const a = grup[0];
     const b = grup[1];
-    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${gorunenTaraf(a.ad)}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilleriBirlestir" }] });
+    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${gorunenTaraf(a.ad)}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilleriBirlestir" }] }, "", [a.olusturma ?? "", b.olusturma ?? ""].sort().at(-1));
   }
   return cikti.sort((x, y) => (x.sinif === y.sinif ? 0 : x.sinif === "isim" ? -1 : 1) || SIRA.indexOf(x.tur) - SIRA.indexOf(y.tur));
 }
@@ -224,3 +231,14 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
 export { bugunuBol, sonucBekliyorMu } from "./bol";
 export { ayAdi, bugunKartlari, gunAdi, gunNo, gunOzeti, haftaGunu, nounlar } from "./kartlar";
 export type { Kart } from "./kartlar";
+
+/**
+ * What the clean start date took out of the counters: the missing-information items of records dated before it (or with
+ * no date). They are still there, only not nagged about; this is the list "Eski kayıtlar" in Ayarlar › Veri opens.
+ */
+export function eskiKayitlar(v: BugunVeri, p: Parametre): KutuOgesi[] {
+  if (p.baslangic === undefined) return [];
+  const { baslangic: _kesim, ...kesimsiz } = p;
+  const kalan = new Set(gelenKutusu(v, p).map((k) => k.id));
+  return gelenKutusu(v, kesimsiz).filter((k) => !kalan.has(k.id));
+}

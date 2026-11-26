@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { gundemIlgili } from "../alan/hukuk/sorgular";
-import { gazeteAyikla, gazeteGetir, gazeteMetni } from "./gazete";
+import { gazeteAyikla, gazeteGetir, gazeteMetni, maddeBaglantisi, resmiBaglanti, type GazeteMadde } from "./gazete";
 
 const SAYFA = `
 <h2>YÜRÜTME VE İDARE BÖLÜMÜ</h2>
@@ -64,5 +64,38 @@ describe("gazeteAyikla", () => {
   it("a page with no relay behind it says the gazette cannot be read there", async () => {
     const yok: typeof fetch = () => Promise.resolve(new Response("{}", { status: 404 }));
     expect(await gazeteGetir("2026-11-22", false, yok)).toEqual({ ok: false, metin: "Resmî Gazete bu sayfada okunamıyor." });
+  });
+});
+
+describe("gazette item links", () => {
+  it("resolves the page's own relative link against that day's issue page", () => {
+    const [a, b] = gazeteAyikla(SAYFA, "2026-11-21");
+    expect(a?.url).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121-4.htm");
+    expect(b?.url).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121-9.htm");
+  });
+  it("keeps an absolute official link and a root-relative one", () => {
+    const m = gazeteAyikla(`<h2>YARGI BÖLÜMÜ</h2><a href="https://www.anayasa.gov.tr/tr/kararlar/x">Anayasa Mahkemesinin birinci kararı</a><a href="/eskiler/2026/11/20261121-7.htm">Anayasa Mahkemesinin ikinci kararı</a>`, "2026-11-21");
+    expect(m[0]?.url).toBe("https://www.anayasa.gov.tr/tr/kararlar/x");
+    expect(m[1]?.url).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121-7.htm");
+  });
+  it("a link to some other host is never kept: the item falls back to the day's issue", () => {
+    const m = gazeteAyikla(`<h2>YARGI BÖLÜMÜ</h2><a href="https://kotu.example.com/x.htm">Anayasa Mahkemesinin üçüncü kararı</a>`, "2026-11-21");
+    expect(m[0]?.url).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm");
+  });
+  it("resmiBaglanti accepts http(s) on the official hosts only", () => {
+    for (const ok of ["https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm", "https://resmigazete.gov.tr/x", "https://mevzuat.gov.tr/a", "https://kararlarbilgibankasi.anayasa.gov.tr/BB/2020/1", "https://www.yargitay.gov.tr/k", "https://karararama.danistay.gov.tr/x", "http://www.resmigazete.gov.tr/x"]) {
+      expect(resmiBaglanti(ok), ok).toBe(ok);
+    }
+    for (const kotu of ["javascript:alert(1)", "data:text/html,x", "ftp://www.resmigazete.gov.tr/x", "https://resmigazete.gov.tr.evil.com/x", "https://evilresmigazete.gov.tr/x", "https://user:pw@www.resmigazete.gov.tr/x", "https://www.google.com", "//www.resmigazete.gov.tr/x", "", "bozuk url"]) {
+      expect(resmiBaglanti(kotu), kotu).toBeNull();
+    }
+  });
+  it("maddeBaglantisi uses the item's own link, else the day's issue built from its date, else nothing", () => {
+    const temel: GazeteMadde = { id: "1", tarih: "2026-11-21", baslik: "x", bolum: "Yargı", tur: "Karar", konular: [] };
+    expect(maddeBaglantisi({ ...temel, url: "https://www.anayasa.gov.tr/a" })).toBe("https://www.anayasa.gov.tr/a");
+    expect(maddeBaglantisi({ ...temel, url: "https://kotu.example.com/a" })).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm");
+    expect(maddeBaglantisi(temel)).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261121.htm");
+    expect(maddeBaglantisi({ ...temel, tarih: "bozuk" })).toBeNull();
+    expect(maddeBaglantisi({ ...temel, tarih: "2026-13-45" })).toBeNull();
   });
 });

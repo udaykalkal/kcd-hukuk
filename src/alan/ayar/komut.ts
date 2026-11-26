@@ -1,3 +1,4 @@
+import { gunuCoz } from "../temiz/baslangic";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { KayitNo } from "../../cekirdek/kayit";
 import { TUR } from "../../sema/tur";
@@ -39,6 +40,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
+  if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (anahtar === "asistanModelleri") return nesne(d) && Object.entries(d).every(([k, v]) => (k === "hizli" || k === "ayrintili") && nesne(v) && typeof v.anahtar === "string" && v.anahtar !== "" && typeof v.model === "string" && v.model !== "");

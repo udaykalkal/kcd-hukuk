@@ -31,6 +31,8 @@ async function hazir(): Promise<SahteOturum> {
   SATIRLAR.forEach(([ad, net], i) => {
     const s = i + 2;
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-${String(i + 1).padStart(4, "0")}`);
+    // rows are dated on or after the clean start (an undated row counts as old and is not nagged about)
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 2, "01.12.2026");
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 4, ad);
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 8, net);
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 19, "Tahsil edildi");

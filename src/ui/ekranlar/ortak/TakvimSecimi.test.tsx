@@ -9,7 +9,7 @@ import { OturumSaglayici } from "../../kancalar";
 import { GorevFormu, ToplantiFormu } from "../dosya/IsFormlari";
 import { SureFormu } from "../dosya/SureFormlari";
 
-vi.mock("../../../servis/gazete", () => ({ gazeteGetir: vi.fn() }));
+vi.mock("../../../servis/gazete", async (asil) => ({ ...(await asil<typeof import("../../../servis/gazete")>()), gazeteGetir: vi.fn() }));
 
 const GOREV_TAKVIMI = "kcdgorev@group.calendar.example.test";
 const DURUSMA_TAKVIMI = "kcd.durusma@example.test";

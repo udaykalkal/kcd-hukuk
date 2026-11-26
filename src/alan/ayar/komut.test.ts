@@ -60,6 +60,12 @@ describe("ayarYaz", () => {
   it("the test-records switch is written as true", () => {
     expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "denemeKayitlariGoster", deger: "true" }))).toBe(true);
   });
+  it("the clean start date is a real YYYY-AA-GG day, stored as a JSON string; anything else is refused", () => {
+    expect(deger(ayarYaz(g(), { komutId: "k", anahtar: "temizBaslangic", deger: "\"2026-11-26\"" }))).toBe("2026-11-26");
+    for (const kotu of ["\"26.11.2026\"", "\"2026-02-30\"", "\"yarın\"", "20261126", "true"]) {
+      expect(kod(ayarYaz(g(), { komutId: "k", anahtar: "temizBaslangic", deger: kotu }))).toEqual({ kod: "deger_gecersiz", alanlar: ["deger"] });
+    }
+  });
   it("an unknown key is kept as it is", () => {
     expect(plan(ayarYaz(g(), { komutId: "k", anahtar: "benimAyarim", deger: "{\"a\":1}" })).plan.adimlar[0]).toMatchObject({ tur: "ekle" });
   });

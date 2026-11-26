@@ -3,6 +3,15 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — clean start and Gündem links (26.11.2026)
+
+- **Old records no longer nag.** There is one office date, "Temiz başlangıç" (Ayarlar › Veri, set to 26.11.2026 at first). Reminders about
+  missing information ("eski duruşmanın sonucu girilmemiş", "veri bulgusu", the Eşleşmemiş buttons and counts, "Müvekkilsiz dosya")
+  count only records dated on or after it. Older ones are not deleted and stay searchable; "Eski kayıtlar: N eksik bilgi" in
+  Ayarlar › Veri opens what was set aside. Deadlines, overdue work and payments are not affected.
+- **Hukuki gündem items are links.** Each Resmî Gazete line on Bugün (and in Hukuk › Gündem) opens the document in a new browser tab,
+  or that day's issue when only the date is known. Only official sites are linked.
+
 ## Not published yet — office templates (26.11.2026)
 
 - **The office's Şablon folder is mapped once and works from then on.** The yönetici opens Ayarlar › Takvim ve Drive › Şablon

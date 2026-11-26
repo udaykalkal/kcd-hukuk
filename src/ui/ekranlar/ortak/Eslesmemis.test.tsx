@@ -39,6 +39,8 @@ async function hazir(hazirlik?: (t: SahteOturum) => void): Promise<SahteOturum> 
   SATIRLAR.forEach(([ad, net], i) => {
     const s = i + 2;
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 1, `T-${String(i + 1).padStart(4, "0")}`);
+    // rows are dated on or after the clean start (an undated row counts as old and is not nagged about)
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 2, "01.12.2026");
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 4, ad);
     t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 8, net);
     if (ad === "Modavizyon") t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", s, 6, "dosyası yok");
@@ -72,6 +74,7 @@ describe("Mali › Eşleşmemiş", () => {
   it("shows names in their display form: group title, window subtitle, müvekkil options and the dosya options", async () => {
     const t = await hazir((x) => {
       x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 1, "T-0010");
+      x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 2, "01.12.2026");
       x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 4, "ZEYBEK LİMİTED ŞİRKETİ");
       x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 8, "10,00");
       x.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 11, 19, "Tahsil edildi");
@@ -110,8 +113,36 @@ describe("Mali › Eşleşmemiş", () => {
     expect(grup("Kurgu Holding").textContent).toContain("1.750,00 TL");
   });
 
+  it("clean start: the badge counts only rows dated on or after the start date; the older ones wait behind 'Eski kayıtlar' and stay in the list", async () => {
+    const baslangicYaz = (x: SahteOturum, v: string) => {
+      const a = x.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR");
+      x.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", a.findIndex((r) => r[0] === "temizBaslangic") + 1, 2, v);
+    };
+    // two of the nine rows are older than the start date
+    const t = await hazir((x) => baslangicYaz(x, '"2026-11-26"'));
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 2, 2, "25.11.2026");
+    t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", 3, 2, "01.03.2025");
+    await t.oturum.baglan();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    const dugme = await screen.findByRole("button", { name: /^Eşleşmemiş \d+/ });
+    expect(dugme.textContent).toContain("7");
+    expect(dugme.getAttribute("title")).toMatch(/^9 tahsilat/);
+    cleanup();
+    // every row older: no warning button, one quiet "Eski kayıtlar" button that opens the same list
+    const t2 = await hazir((x) => baslangicYaz(x, '"2027-01-01"'));
+    ac(t2);
+    fireEvent.click(await screen.findByRole("tab", { name: "Gelir" }));
+    const eski = await screen.findByRole("button", { name: "Eski kayıtlar · 9" });
+    expect(screen.queryByRole("button", { name: /^Eşleşmemiş \d+/ })).toBeNull();
+    fireEvent.click(eski);
+    expect(await screen.findByRole("dialog", { name: "Eşleşmemiş gelir" })).toBeTruthy();
+    expect(grup("Modavizyon").textContent).toContain("4 tahsilat");
+  });
+
   it("the button is on the tab of its kind: Masraf opens only masraf rows, and the Gelir list is not in it", async () => {
-    const t = await hazir();
+    // the made-up office's nameless masraf row gets a date after the clean start, so it is nagged about like a new one
+    const t = await hazir((x) => x.sheets.elleYaz(SAHTE_DOSYA.masraf ?? "", "MASRAF DEFTERİ", 2, 2, "01.12.2026"));
     ac(t);
     await eslesmemisAc("Masraf");
     expect(screen.queryByText("Modavizyon", { selector: "strong" })).toBeNull();
@@ -150,7 +181,7 @@ describe("Mali › Eşleşmemiş", () => {
   });
 
   it("the Dosyalar list has its own button for dosyas with no müvekkil", async () => {
-    const t = await hazir((x) => { x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Yazılı Bilinmeyen Ltd"); x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 3, ""); });
+    const t = await hazir((x) => { x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 2, "Yazılı Bilinmeyen Ltd"); x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 3, ""); x.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, 10, "01.12.2026"); });
     location.hash = "#dosyalar";
     ac(t);
     // the button sits in the Filtre sheet of the list
@@ -252,7 +283,8 @@ describe("Mali › Eşleşmemiş", () => {
     expect(screen.getByText("eşleşmemiş kayıt").parentElement?.textContent).toContain("9");
     expect(screen.getByText("ad").parentElement?.textContent).toMatch(/\d/);
     expect(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getAllByText("Tutarlar bu ekranda kalır, modele gitmez.")).toHaveLength(1);
-    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    // the dated rows also fill the Gelir table behind the pop-up, which has its own search box: the pop-up holds exactly one
+    expect(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getAllByRole("searchbox")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Tahsilat \(9\)/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Masraf \(/ })).toBeNull();
     fireEvent.change(screen.getByLabelText("Sırala"), { target: { value: "ad" } });
@@ -282,6 +314,7 @@ describe("Mali › Eşleşmemiş", () => {
     const t = sahteOturum({ hizliBekle: true });
     for (let i = 0; i < 45; i++) {
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 1, `T-${String(i + 1).padStart(4, "0")}`);
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 2, "01.12.2026");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 4, "Toplu Ad");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 8, "10,00");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 19, "Tahsil edildi");
@@ -306,6 +339,7 @@ describe("Mali › Eşleşmemiş", () => {
     const t = sahteOturum({ hizliBekle: true });
     for (let i = 0; i < 45; i++) {
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 1, `T-${String(i + 1).padStart(4, "0")}`);
+      t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 2, "01.12.2026");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 4, "Toplu Ad");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 8, "10,00");
       t.sheets.elleYaz(GELIR, "KCD Tahsilatlar", i + 2, 19, "Tahsil edildi");
@@ -355,7 +389,7 @@ describe("Mali › Eşleşmemiş", () => {
     expect(grup("Modavizyon").querySelector("details")).not.toBeNull();
     fireEvent.click(within(grup("Modavizyon")).getByRole("button", { name: "Kayıtları göster" }));
     expect(within(grup("Modavizyon")).getAllByText(/Müvekkil: .*Kaynak: KCD Tahsilatlar satır \d+/)).toHaveLength(4);
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "dosyası yok" } });
+    fireEvent.change(within(screen.getByRole("dialog", { name: "Eşleşmemiş gelir" })).getByRole("searchbox"), { target: { value: "dosyası yok" } });
     expect(screen.queryByText("Aksoy", { selector: "strong" })).toBeNull();
     expect(screen.getByText("Modavizyon", { selector: "strong" })).toBeTruthy();
   });

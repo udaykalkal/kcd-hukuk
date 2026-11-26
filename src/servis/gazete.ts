@@ -7,6 +7,38 @@ export interface GazeteMadde {
   bolum: "Yürütme ve idare" | "Yargı";
   tur: string;
   konular: string[];
+  /** Where to read the document: an official http(s) link, or absent (then the day's issue is built from `tarih`). */
+  url?: string;
+}
+
+const RESMI_SUNUCULAR = ["resmigazete.gov.tr", "anayasa.gov.tr", "mevzuat.gov.tr", "yargitay.gov.tr", "danistay.gov.tr", "kararlarbilgibankasi.anayasa.gov.tr"];
+
+/** The link itself when it is http(s), has no login part and sits on an official host (or a sub-domain of one); else null. */
+export function resmiBaglanti(ham: string): string | null {
+  let u: URL;
+  try {
+    u = new URL(ham.trim());
+  } catch {
+    return null;
+  }
+  if ((u.protocol !== "https:" && u.protocol !== "http:") || u.username !== "" || u.password !== "") return null;
+  const sunucu = u.hostname.toLowerCase();
+  if (!RESMI_SUNUCULAR.some((h) => sunucu === h || sunucu.endsWith(`.${h}`))) return null;
+  return u.href;
+}
+
+/** The day's issue page: `https://www.resmigazete.gov.tr/eskiler/YYYY/MM/YYYYMMDD.htm`; null for a date that is not a real day. */
+export function sayiBaglantisi(tarih: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(tarih);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (d.toISOString().slice(0, 10) !== tarih) return null;
+  return `https://www.resmigazete.gov.tr/eskiler/${m[1]}/${m[2]}/${m[1]}${m[2]}${m[3]}.htm`;
+}
+
+/** The link a row opens: the item's own official link, else the day's issue built from its date (never a guessed path), else none. */
+export function maddeBaglantisi(m: Pick<GazeteMadde, "url" | "tarih">): string | null {
+  return (m.url ? resmiBaglanti(m.url) : null) ?? sayiBaglantisi(m.tarih);
 }
 
 const ATLA = new Set([
@@ -90,6 +122,17 @@ export function gazeteMetni(buf: Uint8Array): string {
   return new TextDecoder(pencere ? "windows-1254" : "utf-8").decode(buf);
 }
 
+/** A link of the issue page made absolute against that day's issue page and kept only when it is on an official host. */
+function baglanti(href: string, tarih: string): string | null {
+  const sayi = sayiBaglantisi(tarih);
+  if (!sayi || href === "") return sayi;
+  try {
+    return resmiBaglanti(new URL(href, sayi).href) ?? sayi;
+  } catch {
+    return sayi;
+  }
+}
+
 /** Titles from a public issue page. İlan and atama are left out. No office text is read. */
 export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
   const duz = html
@@ -105,7 +148,7 @@ export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
   let ust: "yurutme" | "yargi" | "" = "";
   const yurutme: GazeteMadde[] = [];
   const yargi: GazeteMadde[] = [];
-  const ekle = (ham: string) => {
+  const ekle = (ham: string, href = "") => {
     if (bolum !== "yurutme" && bolum !== "yargi") return;
     const baslik = coz(ham).replace(/^[–—\-.\s]+/, "");
     const ad = anahtar(baslik);
@@ -121,6 +164,7 @@ export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
       bolum: bolumAd,
       tur: turBul(baslik, bolumAd),
       konular: kelimeler(baslik),
+      ...(baglanti(href, tarih) ? { url: baglanti(href, tarih) as string } : {}),
     });
   };
   for (const ham of duz.split("\n")) {
@@ -151,7 +195,7 @@ export function gazeteAyikla(html: string, tarih: string): GazeteMadde[] {
     }
     const bag = /^@@(\S+)@@\s*(.*)$/.exec(satir);
     if (!bag) continue;
-    ekle(bag[2] ?? "");
+    ekle(bag[2] ?? "", bag[1] ?? "");
   }
   return [...yurutme.slice(0, 12), ...yargi.slice(0, 8)];
 }
