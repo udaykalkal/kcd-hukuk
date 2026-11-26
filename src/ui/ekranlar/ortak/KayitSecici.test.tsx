@@ -57,7 +57,7 @@ describe("KayitSecici: what is offered", () => {
 
   it("writes two lines for each: the title, then court · esas · number (or number and open dosyalar for a client)", () => {
     const [d, m] = adaylar(OFIS, "mavi", ikisi, "2026-11-24");
-    expect(d).toMatchObject({ baslik: "Mavi Gıda – Kırmızı Ltd. · Alacak", alt: "İzmir 1. Asliye Ticaret · 2026/77 · D-0103" });
+    expect(d).toMatchObject({ baslik: "Mavi Gıda – Kırmızı Ltd. · Alacak", alt: "İzmir 1. Asliye Ticaret · 2026/77 E. · D-0103" });
     expect(m).toMatchObject({ baslik: "Mavi Gıda", alt: "M-0011 · 1 açık dosya" });
   });
 });
