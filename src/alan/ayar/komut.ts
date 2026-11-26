@@ -43,8 +43,8 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
   if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
-  if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "");
-  if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string");
+  if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
+  if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" && (x.not === undefined || typeof x.not === "string"));
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (anahtar === "asistanModelleri") return nesne(d) && Object.entries(d).every(([k, v]) => (k === "hizli" || k === "ayrintili") && nesne(v) && typeof v.anahtar === "string" && v.anahtar !== "" && typeof v.model === "string" && v.model !== "");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
@@ -294,4 +294,13 @@ export function uslupOrnegiEkle(ctx: Baglam, g: { komutId: string; tur: string; 
 export function disaAktarildi(ctx: Baglam, g: { komutId: string; tablo: number; satir: number }): KomutSonuc {
   if (!Number.isInteger(g.tablo) || !Number.isInteger(g.satir) || g.tablo < 0 || g.satir < 0) return reddet("deger_gecersiz", ["tablo"]);
   return plan(ctx, g.komutId, "disaAktarildi", [], [], `Dışa aktarıldı · ${g.tablo} tablo · ${g.satir} satır`);
+}
+
+/**
+ * "Toplu içe aktarıldı": the one activity line of the bulk import (Ayarlar › Yönetim › Toplu içe aktar). It changes no data: the
+ * figures and approvals were written by their own commands; the runner adds the line with the two counts.
+ */
+export function topluIceAktarildi(ctx: Baglam, g: { komutId: string; rakam: number; onay: number }): KomutSonuc {
+  if (!Number.isInteger(g.rakam) || !Number.isInteger(g.onay) || g.rakam < 0 || g.onay < 0) return reddet("deger_gecersiz", ["rakam"]);
+  return plan(ctx, g.komutId, "topluIceAktarildi", [], [], `Toplu içe aktarıldı · ${g.rakam} rakam · ${g.onay} onay`);
 }

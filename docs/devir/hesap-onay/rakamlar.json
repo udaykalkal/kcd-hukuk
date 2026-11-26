@@ -1,0 +1,1677 @@
+{
+ "rakamlar": [
+  {
+   "tablo": "yasal-faiz",
+   "deger": "9",
+   "gecerliBas": "2020-01-01",
+   "gecerliSon": "2024-05-31",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "yasal-faiz",
+   "deger": "24",
+   "gecerliBas": "2024-06-01",
+   "gecerliSon": "2026-07-30",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "yasal-faiz",
+   "deger": "31",
+   "gecerliBas": "2026-07-31",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ticari-avans",
+   "deger": "49,25",
+   "gecerliBas": "2024-12-28",
+   "gecerliSon": "2025-03-07",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ticari-avans",
+   "deger": "44,25",
+   "gecerliBas": "2025-03-08",
+   "gecerliSon": "2025-09-16",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ticari-avans",
+   "deger": "42,25",
+   "gecerliBas": "2025-09-17",
+   "gecerliSon": "2025-12-19",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ticari-avans",
+   "deger": "39,75",
+   "gecerliBas": "2025-12-20",
+   "kaynak": "https://www.uab.gov.tr/media/ky3l5c2s/kanuni-ve-temerrut-faiz-oranlari-20260909.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ttk-1530",
+   "deger": "53,25",
+   "gecerliBas": "2025-01-01",
+   "gecerliSon": "2025-12-31",
+   "kaynak": "https://www.haberturk.com/tcmb-temerrut-faiz-oranini-dusurdu-3850372-ekonomi",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "ttk-1530",
+   "deger": "43",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2026/01/02/2026-yili-mal-ve-hizmet-tedarikinde-gec-odemelerde-uygulanacak-temerrut-faiz-orani/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "1,4",
+   "gecerliBas": "2010-10-19",
+   "gecerliSon": "2018-09-04",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "2",
+   "gecerliBas": "2018-09-05",
+   "gecerliSon": "2019-06-30",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "2,5",
+   "gecerliBas": "2019-07-01",
+   "gecerliSon": "2019-10-01",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "2",
+   "gecerliBas": "2019-10-02",
+   "gecerliSon": "2019-12-29",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "1,6",
+   "gecerliBas": "2019-12-30",
+   "gecerliSon": "2022-07-20",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "2,5",
+   "gecerliBas": "2022-07-21",
+   "gecerliSon": "2023-11-13",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "3,5",
+   "gecerliBas": "2023-11-14",
+   "gecerliSon": "2024-05-20",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "4,5",
+   "gecerliBas": "2024-05-21",
+   "gecerliSon": "2025-11-12",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi-donem",
+   "deger": "3,7",
+   "gecerliBas": "2025-11-13",
+   "kaynak": "https://www.uab.gov.tr/media/5jhbhlrt/tecil-faizi-ve-gecikme-zammi-oranlari-2025-11-13.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi",
+   "alan": "6183 aylık oran",
+   "deger": "3,7",
+   "gecerliBas": "2025-11-13",
+   "kaynak": "https://kpmgvergi.com/yayinlar/mali-bultenler/vergi/10556-sayili-cumhurbaskani-karariyla-gecikme-zammi-orani-3-7-olarak-yeniden-belirlendi/3295",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gecikme-zammi",
+   "alan": "VUK aylık oran",
+   "deger": "3,7",
+   "gecerliBas": "2025-11-13",
+   "kaynak": "https://kpmgvergi.com/yayinlar/mali-bultenler/vergi/10556-sayili-cumhurbaskani-karariyla-gecikme-zammi-orani-3-7-olarak-yeniden-belirlendi/3295",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "37,15",
+   "gecerliBas": "2025-11-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "35,91",
+   "gecerliBas": "2025-12-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "34,88",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "33,98",
+   "gecerliBas": "2026-02-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "33,39",
+   "gecerliBas": "2026-03-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "32,82",
+   "gecerliBas": "2026-04-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "32,43",
+   "gecerliBas": "2026-05-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "32,24",
+   "gecerliBas": "2026-06-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "32,03",
+   "gecerliBas": "2026-07-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "31,90",
+   "gecerliBas": "2026-08-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "31,79",
+   "gecerliBas": "2026-09-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "31,49",
+   "gecerliBas": "2026-10-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-ortalama",
+   "deger": "31,23",
+   "gecerliBas": "2026-11-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "32,87",
+   "gecerliBas": "2025-11-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "31,07",
+   "gecerliBas": "2025-12-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "30,89",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "30,65",
+   "gecerliBas": "2026-02-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "31,53",
+   "gecerliBas": "2026-03-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "30,87",
+   "gecerliBas": "2026-04-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "32,37",
+   "gecerliBas": "2026-05-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "32,62",
+   "gecerliBas": "2026-06-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "32,11",
+   "gecerliBas": "2026-07-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "31,75",
+   "gecerliBas": "2026-08-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "31,50",
+   "gecerliBas": "2026-09-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "29,73",
+   "gecerliBas": "2026-10-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tufe-yillik",
+   "deger": "29,77",
+   "gecerliBas": "2026-11-01",
+   "kaynak": "https://www.alomaliye.com/2026/11/03/enflasyon-rakamlari-tufe-ekim-2026/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Başvurma harcı · sulh hukuk",
+   "deger": "335,20",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Başvurma harcı · asliye ve idare",
+   "deger": "732,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Başvurma harcı · bölge adliye ve Yargıtay",
+   "deger": "1.124,50",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Karar ve ilam harcı oranı",
+   "deger": "6,831",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Maktu karar ve ilam harcı",
+   "deger": "732,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "İstinaf başvurma harcı",
+   "deger": "2.002,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "harclar",
+   "alan": "Temyiz başvurma harcı",
+   "deger": "3.608,50",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "icra-harclari",
+   "alan": "Tahsil harcı · haciz öncesi",
+   "deger": "4,55",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "icra-harclari",
+   "alan": "Tahsil harcı · haciz sonrası",
+   "deger": "9,10",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "icra-harclari",
+   "alan": "Tahsil harcı · satış sonrası",
+   "deger": "11,38",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "icra-harclari",
+   "alan": "İcra takibi başvurma harcı",
+   "deger": "732,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/10",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "icra-harclari",
+   "alan": "İcra takibi peşin harcı oranı",
+   "deger": "0,5",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://hukukcularevi.com/icra-harc-ve-masraflari-2026-kim-oder-ne-kadar/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 1 tutarı",
+   "deger": "800.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 1 oranı",
+   "deger": "16",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 2 tutarı",
+   "deger": "800.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 2 oranı",
+   "deger": "15",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 3 tutarı",
+   "deger": "1.600.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 3 oranı",
+   "deger": "14",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 4 tutarı",
+   "deger": "1.600.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 4 oranı",
+   "deger": "13",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 5 tutarı",
+   "deger": "2.400.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 5 oranı",
+   "deger": "11",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 6 tutarı",
+   "deger": "3.200.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 6 oranı",
+   "deger": "8",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 7 tutarı",
+   "deger": "4.000.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 7 oranı",
+   "deger": "5",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 8 tutarı",
+   "deger": "4.800.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 8 oranı",
+   "deger": "3",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 9 tutarı",
+   "deger": "5.600.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Dilim 9 oranı",
+   "deger": "2",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-dilim",
+   "alan": "Son dilim oranı",
+   "deger": "1",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "Sulh hukuk mahkemesi",
+   "deger": "40.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "Asliye hukuk mahkemesi",
+   "deger": "62.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "Asliye ticaret mahkemesi",
+   "deger": "62.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "İş mahkemesi",
+   "deger": "62.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "Tüketici mahkemesi",
+   "deger": "30.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "Aile mahkemesi",
+   "deger": "62.000,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "aaut-maktu",
+   "alan": "İcra dairesi",
+   "deger": "12.500,00",
+   "gecerliBas": "2026-11-03",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2026/11/20261103-3-1.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 1 tutarı",
+   "deger": "600.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 1 oranı",
+   "deger": "6",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 2 tutarı",
+   "deger": "960.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 2 oranı",
+   "deger": "5",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 3 tutarı",
+   "deger": "1.560.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 3 oranı",
+   "deger": "4",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 4 tutarı",
+   "deger": "3.120.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 4 oranı",
+   "deger": "3",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 5 tutarı",
+   "deger": "9.360.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 5 oranı",
+   "deger": "2",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 6 tutarı",
+   "deger": "12.480.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 6 oranı",
+   "deger": "1,5",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 7 tutarı",
+   "deger": "24.960.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Dilim 7 oranı",
+   "deger": "1",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Son dilim oranı",
+   "deger": "0,5",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Anlaşma halinde asgari ücret",
+   "deger": "9.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "arabuluculuk-dilim",
+   "alan": "Anlaşma halinde asgari ücret · ticari ve ortaklığın giderilmesi",
+   "deger": "13.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://medya.barobirlik.org.tr/BaroWebSite/uploads/20/2026_arabuluculuk.pdf",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gider-avansi",
+   "alan": "Diğer iş ve işlemler gideri",
+   "deger": "530,00",
+   "gecerliBas": "2025-10-28",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251028-2.htm",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "tanik-ucreti",
+   "alan": "Günlük ücret · alt sınır",
+   "deger": "130,00",
+   "gecerliBas": "2025-10-28",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251028-4.htm",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "tanik-ucreti",
+   "alan": "Günlük ücret · üst sınır",
+   "deger": "200,00",
+   "gecerliBas": "2025-10-28",
+   "kaynak": "https://www.resmigazete.gov.tr/eskiler/2025/10/20251028-4.htm",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "damga-vergisi",
+   "alan": "Sözleşme oranı",
+   "deger": "0,948",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/9",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "damga-vergisi",
+   "alan": "Karar oranı",
+   "deger": "0,948",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/9",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "damga-vergisi",
+   "alan": "İhale kararı oranı",
+   "deger": "0,569",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/9",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "damga-vergisi",
+   "alan": "Sözleşme azami tutarı",
+   "deger": "29.115.961,10",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/9",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "damga-vergisi",
+   "alan": "Karar ve ihale azami tutarı",
+   "deger": "29.115.961,10",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/pratik-bilgiler/1/9",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "kidem-tavani",
+   "alan": "Kıdem tazminatı tavanı",
+   "deger": "73.729,87",
+   "gecerliBas": "2026-07-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.pwc.com.tr/tr/hizmetlerimiz/vergi/bultenler/2026/kidem-tazminati-tavani-ve-vergiden-mustesna-cocuk-yardimi-tutarlari.html",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "asgari-ucret",
+   "alan": "Brüt asgari ücret",
+   "deger": "33.030,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.csgb.gov.tr/adsp/haberler/23122025/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "sgk-parametreleri",
+   "alan": "İşçi SGK payı",
+   "deger": "14",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.csgb.gov.tr/adsp/haberler/23122025/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "sgk-parametreleri",
+   "alan": "İşsizlik sigortası işçi payı",
+   "deger": "1",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.csgb.gov.tr/adsp/haberler/23122025/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "sgk-parametreleri",
+   "alan": "Damga vergisi oranı",
+   "deger": "0,759",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://soorgla.com/mevzuat/488-damga-vergisi-kanunu/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "sgk-parametreleri",
+   "alan": "SGK aylık prim tavanı",
+   "deger": "297.270,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kolayik.com/blog/2026-sgk-tavan-ve-taban-ucretleri",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "1. dilim üst sınırı",
+   "deger": "190.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "2. dilim üst sınırı",
+   "deger": "400.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "3. dilim üst sınırı",
+   "deger": "1.500.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "4. dilim üst sınırı",
+   "deger": "5.300.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "1. dilim oranı",
+   "deger": "15",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "2. dilim oranı",
+   "deger": "20",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "3. dilim oranı",
+   "deger": "27",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "4. dilim oranı",
+   "deger": "35",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi",
+   "alan": "5. dilim oranı",
+   "deger": "40",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "1. dilim üst sınırı",
+   "deger": "190.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "2. dilim üst sınırı",
+   "deger": "400.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "3. dilim üst sınırı",
+   "deger": "1.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "4. dilim üst sınırı",
+   "deger": "5.300.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "1. dilim oranı",
+   "deger": "15",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "2. dilim oranı",
+   "deger": "20",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "3. dilim oranı",
+   "deger": "27",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "4. dilim oranı",
+   "deger": "35",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "gelir-vergisi-ucret-disi",
+   "alan": "5. dilim oranı",
+   "deger": "40",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "kdv-oranlari",
+   "alan": "Genel KDV oranı",
+   "deger": "20",
+   "gecerliBas": "2023-07-10",
+   "kaynak": "https://www.alomaliye.com/2023/07/07/katma-deger-vergisi-oranlari-karar-sayisi-7346/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "kdv-oranlari",
+   "alan": "1. indirimli KDV oranı",
+   "deger": "10",
+   "gecerliBas": "2023-07-10",
+   "kaynak": "https://www.alomaliye.com/2023/07/07/katma-deger-vergisi-oranlari-karar-sayisi-7346/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "kdv-oranlari",
+   "alan": "2. indirimli KDV oranı",
+   "deger": "1",
+   "gecerliBas": "2023-07-10",
+   "kaynak": "https://www.alomaliye.com/2023/07/07/katma-deger-vergisi-oranlari-karar-sayisi-7346/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "stopaj-oranlari",
+   "alan": "Serbest meslek stopaj oranı",
+   "deger": "20",
+   "gecerliBas": "2009-01-01",
+   "kaynak": "https://www.parasut.com/stopaj-hesaplama",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 1. dilim üst sınırı",
+   "deger": "3.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 2. dilim üst sınırı",
+   "deger": "10.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 3. dilim üst sınırı",
+   "deger": "25.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 4. dilim üst sınırı",
+   "deger": "55.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 1. dilim oranı",
+   "deger": "1",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 2. dilim oranı",
+   "deger": "3",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 3. dilim oranı",
+   "deger": "5",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 4. dilim oranı",
+   "deger": "7",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Miras 5. dilim oranı",
+   "deger": "10",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 1. dilim üst sınırı",
+   "deger": "3.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 2. dilim üst sınırı",
+   "deger": "10.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 3. dilim üst sınırı",
+   "deger": "25.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 4. dilim üst sınırı",
+   "deger": "55.000.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 1. dilim oranı",
+   "deger": "10",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 2. dilim oranı",
+   "deger": "15",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 3. dilim oranı",
+   "deger": "20",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 4. dilim oranı",
+   "deger": "25",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Bağış 5. dilim oranı",
+   "deger": "30",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Eş ve altsoy miras istisnası",
+   "deger": "2.907.136,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "Altsoy yoksa eşin miras istisnası",
+   "deger": "5.817.845,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "veraset-tarifesi",
+   "alan": "İvazsız intikal istisnası",
+   "deger": "66.935,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/veraset-ve-intikal-vergisi-kanunu-genel-tebligi-seri-no-57/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "tapu-harci",
+   "alan": "Alıcı harç oranı",
+   "deger": "2",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2026/07/09/gibden-gayrimenkul-alim-satiminda-tapu-harci-uyarisi/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "tapu-harci",
+   "alan": "Satıcı harç oranı",
+   "deger": "2",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2026/07/09/gibden-gayrimenkul-alim-satiminda-tapu-harci-uyarisi/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "deger-artis-istisna",
+   "alan": "Yıllık istisna tutarı",
+   "deger": "150.000,00",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://www.alomaliye.com/2025/12/31/gelir-vergisi-genel-tebligi-seri-no-332-gvk-332/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "sermaye-giderleri",
+   "alan": "Damga vergisi oranı",
+   "deger": "0,948",
+   "gecerliBas": "2026-01-01",
+   "gecerliSon": "2026-12-31",
+   "kaynak": "https://kpmgvergi.com/yayinlar/mali-bultenler/vergi/2026-yilinda-uygulanacak-damga-vergisi-tutarlari/3349",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "sermaye-giderleri",
+   "alan": "Rekabet Kurumu payı oranı",
+   "deger": "0,04",
+   "gecerliBas": "2024-10-01",
+   "kaynak": "https://www.alomaliye.com/2017/03/31/anonim-ve-limited-sirketlerin-yapacaklari-odemeler-no-20174/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "yüzde"
+  },
+  {
+   "tablo": "trafik-sigorta-limitleri",
+   "alan": "Araç başına maddi hasar limiti",
+   "deger": "400.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/30/trafik-sigortasinda-2026-yilinda-uygulanacak-teminat-tutarlari-belirlendi/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  },
+  {
+   "tablo": "trafik-sigorta-limitleri",
+   "alan": "Kaza başına maddi hasar limiti",
+   "deger": "800.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/30/trafik-sigortasinda-2026-yilinda-uygulanacak-teminat-tutarlari-belirlendi/",
+   "okunma": "2026-11-26",
+   "guven": "orta",
+   "birim": "TL"
+  },
+  {
+   "tablo": "trafik-sigorta-limitleri",
+   "alan": "Kişi başına sakatlanma ve ölüm limiti",
+   "deger": "3.600.000,00",
+   "gecerliBas": "2026-01-01",
+   "kaynak": "https://www.alomaliye.com/2025/12/30/trafik-sigortasinda-2026-yilinda-uygulanacak-teminat-tutarlari-belirlendi/",
+   "okunma": "2026-11-26",
+   "guven": "yüksek",
+   "birim": "TL"
+  }
+ ]
+}

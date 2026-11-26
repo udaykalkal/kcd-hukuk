@@ -16,6 +16,7 @@ import { Denetim } from "./Denetim";
 import { TemizBaslangicKarti } from "./TemizBaslangicKarti";
 import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { OfisOnaylari } from "./OfisOnaylari";
+import { TopluIceAktar } from "./TopluIceAktar";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { VeriDisaAktarKarti } from "./VeriDisaAktar";
@@ -113,6 +114,7 @@ function Yonetim() {
         <TabloKopyasiPaneli />
         <IctihatYonetimi />
         <OfisOnaylari />
+        <TopluIceAktar />
         <KararYonetimi />
         <Denetim />
       </ListeKarti>

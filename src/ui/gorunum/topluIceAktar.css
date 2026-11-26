@@ -1,0 +1,14 @@
+/* Toplu içe aktar (Ayarlar › Yönetim): the file box, the dry-run table, the footer of the window */
+.tia-g { display: flex; flex-direction: column; gap: var(--s-3); }
+.tia-dosya { display: none; }
+.tia-metin { width: 100%; min-height: 120px; font-family: var(--mono, ui-monospace, monospace); font-size: var(--fs-13); resize: vertical; box-sizing: border-box; }
+.tia-tablo { min-width: 0; overflow-x: auto; }
+.tia-hata { color: var(--warn); overflow-wrap: anywhere; }
+.tia-sonuc { display: flex; flex-direction: column; gap: var(--s-2); }
+.tia-sonuc p { margin: 0; }
+.tia-alt { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-3); width: 100%; }
+.tia-durum { margin: 0; margin-right: auto; }
+@media (max-width: 600px) {
+  .tia-alt .btn { flex: 1 1 auto; }
+  .tia-metin { min-height: 96px; }
+}

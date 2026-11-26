@@ -5,6 +5,7 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 
 ## Not published yet — corrections after the office check of the calculators (26.11.2026)
 
+- **Toplu içe aktar (Ayarlar › Yönetim, yönetici).** Checked figures and office approvals can be pasted or chosen as one file: a preview first (new, to change, same, error), nothing is written while a line is wrong, and a second run changes nothing. Approvals carry a note saying who verified.
 - **Koşullu salıverilme follows the offence date.** "İkinci defa tekerrür" (three quarters) is used only for offences on or after
   04.06.2025, and "dörtte üç" (m.108/9) only for offences on or after 15.04.2020; for older offences the earlier rate is used and the
   screen says so. Example: a 2024 offence with second tekerrür now gives 15.01.2032, not 2033.
