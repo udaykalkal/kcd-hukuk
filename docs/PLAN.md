@@ -110,8 +110,8 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
      read-only):** SEEN OK at phone width: Dosyalar rows with the stage chip (Ön inceleme, Karar); Dosya page without a "Derdest"
      chip; Mali › Müvekkile göre owed balances red with "borçlu", other amounts in ink; Takvim Sorumlu filter lists each person once
      (counts add up), kind colours one per kind; Ayarlar › Yönetim is one list incl. İçtihat kaynakları / güncelleme. At 1000 px:
-     Mali, Müvekkil page, Dosyalar fine. FOUND AND FIXED (test first, 1199 px rule): Masraf tile amount "159.573,88 TL" was cut with
-     an ellipsis at 1000 px. NOT looked at: dark mode (the app theme is per device, did not follow the browser), the print sheet,
+     Mali, Müvekkil page, Dosyalar fine. FOUND AND FIXED (test first; a first fix missed the card, the second was tried on the live page and works, then tam exit=0): Masraf tile amount "159.573,88 TL" was cut with
+     an ellipsis at 1000 px; a Mali tile row of four now goes 2 + 2 below 1200 px. NOT looked at: dark mode (the app theme is per device, did not follow the browser), the print sheet,
      an arabuluculuk toplantı in Google Takvim, the Dosya side panel with a draft behind the Agent, anything that writes. On a
      phone, rows with a stage chip cut the court/esas line sooner than before (small; left). Rows U3, U4, U9, U10 stay unticked
      until the owner has also looked.

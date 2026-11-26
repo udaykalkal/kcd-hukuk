@@ -30,6 +30,7 @@ describe("Mali figure groups: equal tiles in one row", () => {
     const orta = css.slice(css.indexOf("@media (max-width: 1199px)"));
     expect(orta.startsWith("@media (max-width: 1199px)")).toBe(true);
     expect(orta.slice(0, orta.indexOf("\n}"))).toContain(".mali-grup .rk-kutular { grid-template-columns: repeat(var(--dar, 1), minmax(0, 1fr)); }");
+    expect(orta.slice(0, orta.indexOf("\n}"))).toContain(".mali .rk-kutular:has(> .rk-kutu:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }");
     expect(css.indexOf("@media (max-width: 1199px)")).toBeLessThan(css.indexOf("@media (max-width: 899px)"));
   });
 });
