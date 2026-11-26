@@ -261,3 +261,164 @@ test("R-05: içtihat makinesi: kapatmak yalnız yönetici; açmak üyede de var 
     else process.env.KCD_ICTIHAT_VM = eski;
   }
 });
+
+// ---------- R-06 and R-07: sign-in flow and sessions ----------
+
+const kimlikJetonu = (eposta) => `x.${Buffer.from(JSON.stringify({ aud: "i", email: eposta, email_verified: true })).toString("base64url")}.y`;
+const SAAT = 3600_000;
+
+/** A relay with a fake Google where every sign-in is for `kim.deger`, the team is `ekip.liste`, and the clock is `saat.t`. */
+async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, veri = null) {
+  const saat = { t: baslangic };
+  const kim = { deger: "ayse@example.test" };
+  const ekip = { liste: [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"], ["BK", "burak@example.test", "Evet"]] };
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.includes("oauth2.googleapis.com")) {
+      if (String(init.body).includes("authorization_code")) return new Response(JSON.stringify({ access_token: "kisi", id_token: kimlikJetonu(kim.deger), refresh_token: "yenileme-r" }));
+      return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    }
+    return new Response(JSON.stringify({ values: ekip.liste }));
+  };
+  const dizin = veri ?? mkdtempSync(join(tmpdir(), "guvenlik-"));
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ...ayar }));
+  writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
+  const { sunucu } = aktariciKur({ veri: dizin, sayfa: join(dizin, "yok.html"), port: 0, getir, simdi: () => saat.t });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const cerezler = (y) => (y.headers.getSetCookie?.() ?? []).map((c) => c.split(";")[0]).filter((c) => !/=$/.test(c));
+  const basla = async () => {
+    const y = await fetch(`${taban}/aktarici/oturum/giris`, { redirect: "manual" });
+    return { state: new URL(y.headers.get("location")).searchParams.get("state"), cerez: cerezler(y).join("; "), baslik: y.headers.getSetCookie().join(" | ") };
+  };
+  const don = (b, cookie = b.cerez) => fetch(`${taban}/aktarici/geri?code=k&state=${encodeURIComponent(b.state)}`, { redirect: "manual", headers: cookie ? { cookie } : {} });
+  /** A full sign-in: the session cookie ("kcd_o=...") */
+  const girisYap = async (eposta = "ayse@example.test") => {
+    kim.deger = eposta;
+    const y = await don(await basla());
+    assert.equal(y.status, 302, `sign-in of ${eposta}`);
+    return /(kcd_o=[^;]+)/.exec(y.headers.getSetCookie().join("|"))[1];
+  };
+  const iste = (cookie, yol = "/aktarici/durum", init = {}) => fetch(`${taban}${yol}`, { ...init, headers: { cookie, origin: ORIGIN, ...(init.headers ?? {}) } });
+  return { taban, saat, kim, ekip, basla, don, girisYap, iste, dizin, cerezler };
+}
+
+test("R-06: OAuth state: imzalı, 10 dakikalık, tarayıcıya çerezle bağlı, tek kullanımlık, sayısı sınırlı", async () => {
+  const g = await girisKur();
+  const b = await g.basla();
+  assert.match(b.baslik, /kcd_s=[^;]+; Path=\/aktarici; HttpOnly; SameSite=Lax; Max-Age=600/);
+  // login CSRF: the callback opened in a browser that did not start the flow (no cookie, or somebody else's) is refused
+  assert.equal((await g.don(b, "")).status, 400);
+  assert.equal((await g.don(b, "kcd_s=baskasinin-cerezi")).status, 400);
+  // a state nobody signed
+  const ham = JSON.parse(Buffer.from(b.state.split(".")[0], "base64url").toString("utf8"));
+  const uydurma = `${Buffer.from(JSON.stringify({ ...ham, b: ham.b + 3600_000 })).toString("base64url")}.${b.state.split(".")[1]}`;
+  assert.equal((await g.don({ ...b, state: uydurma })).status, 400);
+  assert.equal((await g.don({ ...b, state: "uydurma" })).status, 400);
+  // the right browser: signed in, the flow cookie is cleared, and the state is good once
+  const iyi = await g.don(b);
+  assert.equal(iyi.status, 302);
+  const ayarlar = iyi.headers.getSetCookie().join(" | ");
+  assert.match(ayarlar, /kcd_o=.+HttpOnly; SameSite=Lax/);
+  assert.match(ayarlar, /kcd_s=; Path=\/aktarici;.*Max-Age=0/);
+  assert.equal((await g.don(b)).status, 400);
+  // ten minutes and no more
+  const eski = await g.basla();
+  g.saat.t += 10 * 60_000 + 1000;
+  assert.equal((await g.don(eski)).status, 400);
+  const taze = await g.basla();
+  g.saat.t += 9 * 60_000;
+  assert.equal((await g.don(taze)).status, 302);
+  // unlimited starts cannot grow the memory: the oldest are dropped past the cap
+  const ilk = await g.basla();
+  let son;
+  for (let i = 0; i < 1100; i++) son = await g.basla();
+  assert.equal((await g.don(ilk)).status, 400);
+  assert.equal((await g.don(son)).status, 302);
+});
+
+test("R-07: oturum: 12 saat mutlak, 2 saat boşta; kaydıran yenileme; mutlak süre uzamaz", async () => {
+  const g = await girisKur();
+  const c0 = await g.girisYap();
+  const t0 = g.saat.t;
+  const yeni = (y) => /(kcd_o=[^;]+)/.exec(y.headers.getSetCookie().join("|"))?.[1] ?? null;
+  assert.equal((await g.iste(c0)).status, 200);
+  // active: 10 minutes later the cookie is renewed (idle time slides), and the renewed one lives on
+  g.saat.t = t0 + 10 * 60_000;
+  const y1 = await g.iste(c0);
+  const c1 = yeni(y1);
+  assert.ok(c1, "a renewed cookie is sent");
+  // the new cookie is good two hours after its renewal; the old one only until its own idle limit
+  g.saat.t = t0 + 10 * 60_000 + 2 * SAAT - 60_000;
+  assert.equal((await (await g.iste(c1)).json()).kisi, "ayse@example.test");
+  assert.equal((await (await g.iste(c0)).json()).kisi, null);
+  // silent for more than two hours: signed out
+  g.saat.t = t0 + 10 * 60_000 + 2 * SAAT + 61_000;
+  assert.equal((await (await g.iste(c1)).json()).kisi, null);
+  // however active, 12 hours from sign-in is the end
+  let c = c0;
+  for (let k = 1; k <= 11; k++) {
+    g.saat.t = t0 + k * SAAT;
+    const y = await g.iste(c);
+    assert.equal((await y.json()).kisi, "ayse@example.test", `hour ${k}`);
+    c = yeni(y) ?? c;
+  }
+  g.saat.t = t0 + 12 * SAAT + 1000;
+  assert.equal((await (await g.iste(c)).json()).kisi, null);
+});
+
+test("R-07: çıkış POST'tur ve sunucuda geçersiz kılar; GET zararsızdır; yönetici ve kişi oturumları kapatabilir; çıkarılan üyenin eski çerezi geri gelmez", async () => {
+  const g = await girisKur();
+  const c1 = await g.girisYap();
+  const c2 = await g.girisYap(); // the same person on a second device
+  const cb = await g.girisYap("burak@example.test");
+  // a link prefetch or an image tag cannot sign anybody out
+  const get = await g.iste(c1, "/aktarici/oturum/cikis");
+  assert.equal(get.status, 200);
+  assert.match(await get.text(), /<form method="post" action="\/aktarici\/oturum\/cikis"/);
+  assert.equal((await (await g.iste(c1)).json()).kisi, "ayse@example.test");
+  // POST from another site is refused like every write; from the page it signs this session out, and a copy of the cookie is dead too
+  assert.equal((await g.iste(c1, "/aktarici/oturum/cikis", { method: "POST", headers: { origin: "https://kotu.example" } })).status, 403);
+  const post = await g.iste(c1, "/aktarici/oturum/cikis", { method: "POST", redirect: "manual" });
+  assert.equal(post.status, 303);
+  assert.match(post.headers.getSetCookie().join("|"), /kcd_o=; .*Max-Age=0/);
+  assert.equal((await (await g.iste(c1)).json()).kisi, null);
+  // the other device of the same person keeps working
+  assert.equal((await (await g.iste(c2)).json()).kisi, "ayse@example.test");
+  // sign out everywhere: this person's other sessions end
+  const hepsi = await g.iste(c2, "/aktarici/oturum/hepsini-kapat", { method: "POST" });
+  assert.equal(hepsi.status, 200);
+  g.saat.t += 1000;
+  assert.equal((await (await g.iste(c2)).json()).kisi, null);
+  const yeniC = await g.girisYap();
+  assert.equal((await (await g.iste(yeniC)).json()).kisi, "ayse@example.test");
+  // a yönetici ends somebody's sessions at once; a member cannot
+  assert.equal((await g.iste(cb, "/aktarici/oturum/iptal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eposta: "ayse@example.test" }) })).status, 403);
+  const cs = await g.girisYap("sahip@example.test");
+  g.saat.t += 1000;
+  const iptal = await g.iste(cs, "/aktarici/oturum/iptal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eposta: "burak@example.test" }) });
+  assert.equal(iptal.status, 200);
+  assert.equal((await (await g.iste(cb)).json()).kisi, null);
+  assert.equal((await (await g.iste(yeniC)).json()).kisi, "ayse@example.test");
+  // removed from the team: signed out, and the old cookie does not come back when the person is added again
+  g.saat.t += 1000;
+  g.ekip.liste = [["KISA AD", "E-POSTA", "AKTİF"], ["BK", "burak@example.test", "Evet"]];
+  g.saat.t += 61_000;
+  assert.equal((await (await g.iste(yeniC)).json()).kisi, null);
+  g.ekip.liste = [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"], ["BK", "burak@example.test", "Evet"]];
+  g.saat.t += 61_000;
+  assert.equal((await (await g.iste(yeniC)).json()).kisi, null);
+  g.saat.t += 1000;
+  assert.equal((await (await g.iste(await g.girisYap())).json()).kisi, "ayse@example.test");
+});
+
+test("R-07: iptal listesi yeniden başlatmadan sonra da geçerlidir", async () => {
+  const g = await girisKur();
+  const c = await g.girisYap();
+  const cs = await g.girisYap("sahip@example.test");
+  g.saat.t += 1000;
+  assert.equal((await g.iste(cs, "/aktarici/oturum/iptal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eposta: "ayse@example.test" }) })).status, 200);
+  const g2 = await girisKur(g.saat.t, {}, g.dizin);
+  assert.equal((await (await g2.iste(c)).json()).kisi, null);
+});

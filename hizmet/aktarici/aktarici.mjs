@@ -263,14 +263,25 @@ export function kaynakUygun(yontem, origin, kendi) {
 
 const b64 = (s) => Buffer.from(s).toString("base64url");
 
-/** The sign-in cookie: who it is and until when, signed with the relay's own secret. Nobody can make one without it. */
-export function oturumImzala(sir, eposta, bitis) {
-  const govde = b64(JSON.stringify({ e: eposta, b: bitis }));
+/** Session lifetime (audit R-07): 12 hours from sign-in at the most, and 2 hours without a request; activity renews the idle part at most every 5 minutes. */
+export const OTURUM_MUTLAK_MS = 12 * 3600 * 1000;
+export const OTURUM_BOSTA_MS = 2 * 3600 * 1000;
+export const OTURUM_YENILEME_ARASI_MS = 5 * 60 * 1000;
+/** The sign-in flow (OAuth state) is good for ten minutes, and at most this many flows wait at once (audit R-06). */
+export const DURUM_OMRU_MS = 10 * 60 * 1000;
+export const DURUM_AZAMI = 1000;
+
+/**
+ * The sign-in cookie: who it is and until when, signed with the relay's own secret. Nobody can make one without it.
+ * `ek` may carry `i` (issued at), `g` (idle limit) and `s` (the session's own id, so one session can be ended).
+ */
+export function oturumImzala(sir, eposta, bitis, ek = {}) {
+  const govde = b64(JSON.stringify({ e: eposta, b: bitis, ...ek }));
   return `${govde}.${createHmac("sha256", sir).update(govde).digest("base64url")}`;
 }
 
-/** The e-mail in a valid, unexpired cookie, else null. */
-export function oturumOku(sir, cerez, simdi) {
+/** What a valid, unexpired cookie says ({ e, b, g?, i?, s? }), else null. A cookie with an idle limit (`g`) that has passed is expired. */
+export function oturumAyrinti(sir, cerez, simdi) {
   const [govde, imza] = String(cerez ?? "").split(".");
   if (!govde || !imza || !sir) return null;
   const beklenen = createHmac("sha256", sir).update(govde).digest();
@@ -283,10 +294,17 @@ export function oturumOku(sir, cerez, simdi) {
   if (gelen.length !== beklenen.length || !timingSafeEqual(gelen, beklenen)) return null;
   try {
     const o = JSON.parse(Buffer.from(govde, "base64url").toString("utf8"));
-    return typeof o.e === "string" && typeof o.b === "number" && o.b > simdi ? o.e : null;
+    if (typeof o.e !== "string" || typeof o.b !== "number" || o.b <= simdi) return null;
+    if (o.g !== undefined && !(typeof o.g === "number" && o.g > simdi)) return null;
+    return o;
   } catch {
     return null;
   }
+}
+
+/** The e-mail in a valid, unexpired cookie, else null. */
+export function oturumOku(sir, cerez, simdi) {
+  return oturumAyrinti(sir, cerez, simdi)?.e ?? null;
 }
 
 const kucuk = (s) => String(s ?? "").trim().toLowerCase();
@@ -338,14 +356,17 @@ p{margin:0}
 .dugme:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-solid) 45%,transparent);outline-offset:2px}
 .alt{margin-top:1.5rem;font-size:.8125rem;color:var(--ink-3)}
 .alt a{color:var(--ink-3);text-decoration:none}
-.alt a:hover{text-decoration:underline}
+.alt a:hover,.alt button:hover{text-decoration:underline}
+.alt form{display:inline;margin:0}
+.alt button{all:unset;cursor:pointer;color:var(--ink-3)}
+.alt button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent-solid) 45%,transparent);outline-offset:2px}
 </style>`;
 
 const SAYFA_KABUGU = (ileti, dugme) =>
   `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk</title>${GIRIS_BICIMI}
 <body><main><img src="/simge-192.png" alt="" width="72" height="72"><h1>KCD Hukuk</h1>
 <p class="not">${ileti}</p>${dugme}
-<p class="alt"><a href="/aktarici/oturum/cikis">Başka hesapla giriş yap</a> · <a href="/gizlilik">Gizlilik</a></p></main></body></html>`;
+<div class="alt"><form method="post" action="/aktarici/oturum/cikis"><button type="submit">Başka hesapla giriş yap</button></form> · <a href="/gizlilik">Gizlilik</a></div></main></body></html>`;
 const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
@@ -971,10 +992,37 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   }
   const kullanim = new Map(); // "gün|e-posta" → { cagri, girdi, cikti }: counts only, never a word of the text
   const yonlendirme = `${kendi}${KOK}/geri`;
-  const durumlar = new Map(); // state → "ofis" | "kisi"
+  const durumlar = new Map(); // state nonce → { tur: "ofis" | "kisi", bitis } (audit R-06: expires, capped)
+  // audit R-07: sessions can be ended on the server. `iptalAni`: person → sessions issued before this moment are dead;
+  // `kapaliOturumlar`: ended sessions by their own id. Kept in memory and in veri/oturum-iptal.json (a host that wipes its disk at a
+  // restart loses the list, but a cookie never lives longer than 12 hours and a removed team member is cut by the EKİP check at once).
+  const iptalYolu = join(veri, "oturum-iptal.json");
+  const iptalKayit = jsonOku(iptalYolu) ?? {};
+  const iptalAni = new Map(Object.entries(iptalKayit.iptal ?? {}).filter(([, v]) => typeof v === "number"));
+  const kapaliOturumlar = new Map(Object.entries(iptalKayit.kapali ?? {}).filter(([, v]) => typeof v === "number"));
+  const iptalKaydet = () => {
+    const t = simdi();
+    for (const [k, b] of kapaliOturumlar) if (b < t) kapaliOturumlar.delete(k);
+    while (kapaliOturumlar.size > 5000) kapaliOturumlar.delete(kapaliOturumlar.keys().next().value);
+    try {
+      jsonYaz(iptalYolu, { iptal: Object.fromEntries(iptalAni), kapali: Object.fromEntries(kapaliOturumlar) });
+    } catch {
+      /* a read-only disk: the list lives as long as this process */
+    }
+  };
+  /** Every session of this person issued before now is over. */
+  const oturumlariIptalEt = (eposta) => {
+    iptalAni.set(kucuk(eposta), simdi());
+    iptalKaydet();
+  };
+  const oturumGecerliMi = (o) => {
+    if (o.s && kapaliOturumlar.has(o.s)) return false;
+    const sinir = Math.max(iptalAni.get(kucuk(o.e)) ?? 0, Number(process.env.KCD_OTURUM_ONCESI) || 0);
+    // a session issued at or before the moment of the ban is over; one issued after it is new
+    return sinir === 0 || (typeof o.i === "number" && o.i > sinir);
+  };
   let erisim = null; // { deger, bitis }
   let ekip = null; // { epostalar, bitis }
-  const OTURUM_SURESI = 30 * 24 * 3600 * 1000;
 
   /** Settings come from the environment on a host and from veri/ayar.json on a developer's computer; the cookie secret is made once. */
   const ayar = () => {
@@ -1020,7 +1068,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   async function ekipOku() {
     const a = ayar();
     if (!a.baglanti) return null;
-    if (!ekip || ekip.bitis < Date.now()) {
+    if (!ekip || ekip.bitis < simdi()) {
       const sheets = async () => {
         const t = await erisimAl();
         if (!t) return null;
@@ -1030,7 +1078,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       };
       const epostalar = await ekipListesi({ kaynak: a.ekipKaynagi, ortam: a.dbOrtam ?? "deneme", baglanti: a.baglanti, depo: tabloDepo, sheets: () => sheets() });
       if (!epostalar) return null;
-      ekip = { epostalar, bitis: Date.now() + 60_000 };
+      ekip = { epostalar, bitis: simdi() + 60_000 };
     }
     return ekip.epostalar;
   }
@@ -1078,18 +1126,34 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const yol = u.pathname;
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
     const a = ayar();
-    let kisi = oturumOku(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), Date.now());
+    const simdiMs = simdi();
+    const oturum = oturumAyrinti(a.oturumSirri, cerezOku(req.headers.cookie, "kcd_o"), simdiMs);
+    let kisi = oturum && oturumGecerliMi(oturum) ? oturum.e : null;
     const cerez = (deger, omur) => `kcd_o=${deger}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
-    // removed from the team since signing in: the session ends now, not when the cookie expires
+    const durumCerezi = (deger, omur) => `kcd_s=${deger}; Path=${KOK}; HttpOnly; SameSite=Lax; Max-Age=${omur}${kendi.startsWith("https:") ? "; Secure" : ""}`;
+    // removed from the team since signing in: the session ends now, not when the cookie expires, and every cookie the person
+    // held stays dead even if they are added again later (audit R-07)
     if (kisi && (await ekiptenCikmis(kisi))) {
+      oturumlariIptalEt(kisi);
       kisi = null;
       res.setHeader("set-cookie", cerez("", 0));
     }
+    // the idle part slides with use (at most every 5 minutes); the absolute end never moves
+    if (kisi && oturum.g !== undefined && (yol === "/" || yol.startsWith(`${KOK}/`)) && oturum.g - simdiMs < OTURUM_BOSTA_MS - OTURUM_YENILEME_ARASI_MS) {
+      const g = Math.min(oturum.b, simdiMs + OTURUM_BOSTA_MS);
+      res.setHeader("set-cookie", cerez(oturumImzala(a.oturumSirri, oturum.e, oturum.b, { i: oturum.i, g, s: oturum.s }), Math.max(1, Math.floor((oturum.b - simdiMs) / 1000))));
+    }
     const googleaGit = (tur, kapsam, ek) => {
-      const durum = randomBytes(16).toString("hex");
-      durumlar.set(durum, tur);
+      // the state is signed, lives ten minutes and is tied to this browser by a cookie, so a callback opened in another browser fails
+      const nonce = randomBytes(16).toString("hex");
+      const bitis = simdiMs + DURUM_OMRU_MS;
+      for (const [k, v] of durumlar) if (v.bitis <= simdiMs) durumlar.delete(k);
+      while (durumlar.size >= DURUM_AZAMI) durumlar.delete(durumlar.keys().next().value);
+      durumlar.set(nonce, { tur, bitis });
+      const govde = b64(JSON.stringify({ r: nonce, t: tur, b: bitis }));
+      const durum = `${govde}.${createHmac("sha256", a.oturumSirri).update(govde).digest("base64url")}`;
       const p = new URLSearchParams({ client_id: a.istemciId, redirect_uri: yonlendirme, response_type: "code", scope: kapsam, state: durum, ...ek });
-      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}` });
+      res.writeHead(302, { location: `https://accounts.google.com/o/oauth2/v2/auth?${p}`, "set-cookie": durumCerezi(nonce, DURUM_OMRU_MS / 1000) });
       res.end();
     };
 
@@ -1127,9 +1191,38 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    // Signing out changes state, so it is a POST from the page itself (the Origin check above): a link, a prefetch or an image on
+    // another site cannot sign anybody out. A GET only shows the button. The session is ended on the server too, not only in the browser.
     if (yol === `${KOK}/oturum/cikis`) {
-      res.writeHead(302, { location: "/", "set-cookie": cerez("", 0) });
+      if ((req.method ?? "GET") === "GET") return yanit(res, 200, SAYFA_KABUGU("Çıkış yapmak istiyor musunuz?", `<form method="post" action="${KOK}/oturum/cikis"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">Çıkış yap</button></form>`));
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      if (oturum?.s) {
+        kapaliOturumlar.set(oturum.s, oturum.b);
+        iptalKaydet();
+      }
+      if (kisi) olay("cikis", kisi, {});
+      res.writeHead(303, { location: "/", "set-cookie": cerez("", 0) });
       return res.end();
+    }
+    // "Sign out everywhere" for oneself, and a yönetici ending somebody's sessions at once
+    if (yol === `${KOK}/oturum/hepsini-kapat` || yol === `${KOK}/oturum/iptal`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let hedefKisi = kisi;
+      if (yol.endsWith("/iptal")) {
+        if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+        let g = null;
+        try {
+          g = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+        } catch {
+          /* refused below */
+        }
+        hedefKisi = typeof g?.eposta === "string" && /^[^\s@]+@[^\s@]+$/.test(g.eposta.trim()) && g.eposta.length <= 200 ? kucuk(g.eposta) : "";
+        if (!hedefKisi) return yanit(res, 400, { kod: "eposta_gecersiz" });
+      }
+      oturumlariIptalEt(hedefKisi);
+      olay("oturum_iptal", kisi, { hedef: hedefKisi });
+      return yanit(res, 200, { iptal: true }, hedefKisi === kucuk(kisi) ? { "set-cookie": cerez("", 0) } : {});
     }
     // The office account approves once; only an owner named in the settings may start it.
     if (yol === `${KOK}/giris`) {
@@ -1137,11 +1230,25 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return googleaGit("ofis", KAPSAMLAR.join(" "), { access_type: "offline", prompt: "consent" });
     }
     if (yol === `${KOK}/geri`) {
-      const durum = u.searchParams.get("state") ?? "";
       const kod = u.searchParams.get("code");
-      const tur = durumlar.get(durum);
+      // the state must be ours (signature), unexpired, unused and the one this browser started (its cookie)
+      let tur = null;
+      const [sGovde, sImza] = String(u.searchParams.get("state") ?? "").split(".");
+      try {
+        const beklenen = createHmac("sha256", a.oturumSirri).update(sGovde ?? "").digest();
+        const gelen = Buffer.from(sImza ?? "", "base64url");
+        if (gelen.length === beklenen.length && timingSafeEqual(gelen, beklenen)) {
+          const o = JSON.parse(Buffer.from(sGovde, "base64url").toString("utf8"));
+          const kayit = durumlar.get(o.r);
+          if (kayit && kayit.bitis === o.b && o.b > simdiMs && kayit.tur === o.t && cerezOku(req.headers.cookie, "kcd_s") === o.r) {
+            tur = kayit.tur;
+            durumlar.delete(o.r);
+          }
+        }
+      } catch {
+        /* an unreadable state is no state */
+      }
       if (!kod || !tur) return yanit(res, 400, GIRIS_SAYFASI("Google girişi tamamlanmadı. Yeniden deneyin."));
-      durumlar.delete(durum);
       const g = await jetonIste({ grant_type: "authorization_code", code: kod, redirect_uri: yonlendirme });
       if (tur === "kisi") {
         let k = null;
@@ -1151,8 +1258,12 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
           /* no identity → refused below */
         }
         const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
-        if (!eposta || !(await izinliMi(eposta))) return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
-        res.writeHead(302, { location: "/", "set-cookie": cerez(oturumImzala(a.oturumSirri, eposta, Date.now() + OTURUM_SURESI), OTURUM_SURESI / 1000) });
+        if (!eposta || !(await izinliMi(eposta))) {
+          olay("giris_red", eposta || null, {});
+          return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
+        }
+        olay("giris", eposta, {});
+        res.writeHead(302, { location: "/", "set-cookie": [cerez(oturumImzala(a.oturumSirri, eposta, simdiMs + OTURUM_MUTLAK_MS, { i: simdiMs, g: simdiMs + OTURUM_BOSTA_MS, s: randomBytes(12).toString("base64url") }), OTURUM_MUTLAK_MS / 1000), durumCerezi("", 0)] });
         return res.end();
       }
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));

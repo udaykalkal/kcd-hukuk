@@ -144,7 +144,8 @@ test("Google ile giriş: EKİP'te aktif olan girer, olmayan giremez; yalnız kim
     const konum = new URL(ilk.headers.get("location"));
     assert.equal(konum.searchParams.get("scope"), "openid email");
     sonraki = jeton;
-    return fetch(`${a.taban}/aktarici/geri?code=k&state=${konum.searchParams.get("state")}`, { redirect: "manual" });
+    // the flow cookie ties the callback to the browser that started it (audit R-06)
+    return fetch(`${a.taban}/aktarici/geri?code=k&state=${encodeURIComponent(konum.searchParams.get("state"))}`, { redirect: "manual", headers: { cookie: ilk.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") } });
   };
   const giren = await dene(kimlik("Ayse@example.test"));
   assert.equal(giren.status, 302);
@@ -189,7 +190,8 @@ test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async
   const { sunucu, yonlendirme } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, adres: "https://kcd.example.test/", getir: async () => new Response("{}") });
   assert.equal(yonlendirme, "https://kcd.example.test/aktarici/geri");
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
-  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/oturum/cikis`, { redirect: "manual" });
+  // sign-out is a POST from the page itself (audit R-07)
+  const y = await fetch(`http://127.0.0.1:${sunucu.address().port}/aktarici/oturum/cikis`, { method: "POST", redirect: "manual", headers: { origin: "https://kcd.example.test" } });
   assert.match(y.headers.get("set-cookie"), /; Secure$/);
   await new Promise((r) => sunucu.close(r));
 });
