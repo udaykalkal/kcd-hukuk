@@ -110,9 +110,11 @@ describe("süre: holiday data and its limits", () => {
     for (const d of ["2027-03-09", "2027-03-10", "2027-03-11", "2027-05-16", "2027-05-17", "2027-05-18", "2027-05-19"]) expect(set.has(d), d).toBe(true);
     expect(TATIL_VERISI.arifeler).toEqual(expect.arrayContaining(["2027-03-08", "2027-05-15"]));
   });
-  it("only 2026 and 2027 are complete; any other year says the holiday list is missing", () => {
-    expect(TATIL_VERISI.tamYillar).toEqual([2026, 2027]);
-    expect(kodlar(G("iik_itiraz", "2028-03-01"))).toContain("tatil_yili_eksik");
+  it("2025-2029 are complete; 2030 (Kurban date unconfirmed) and later years say the holiday list is missing", () => {
+    expect(TATIL_VERISI.tamYillar).toEqual([2025, 2026, 2027, 2028, 2029]);
+    expect(kodlar(G("iik_itiraz", "2030-03-01"))).toContain("tatil_yili_eksik");
+    expect(kodlar(G("iik_itiraz", "2031-03-01"))).toContain("tatil_yili_eksik");
+    expect(kodlar(G("iik_itiraz", "2028-03-01"))).not.toContain("tatil_yili_eksik");
     expect(kodlar(G("iik_itiraz", "2026-03-01"))).not.toContain("tatil_yili_eksik");
   });
   it("every rule keeps the 'Ofis onayı bekliyor' flag (no rule is marked approved)", () => {

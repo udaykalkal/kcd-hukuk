@@ -41,11 +41,55 @@ describe("takvim", () => {
     expect(haftaGunu("2026-11-16")).toBe(1);
   });
 
-  it("keeps an arife open and a full holiday closed; 2028 has only the fixed days", () => {
+  it("keeps an arife open and a full holiday closed; an ordinary day stays open", () => {
     expect(kapali("2026-03-19", TATIL_VERISI)).toBe(false);
     expect(kapali("2026-03-20", TATIL_VERISI)).toBe(true);
     expect(kapali("2028-05-01", TATIL_VERISI)).toBe(true);
     expect(kapali("2028-03-20", TATIL_VERISI)).toBe(false);
+  });
+
+  it("T1 bayram days 2025, 2028, 2029, 2030 are closed and their arife days stay open", () => {
+    const kapaliGunler = [
+      "2025-03-30", "2025-03-31", "2025-04-01", "2025-06-06", "2025-06-07", "2025-06-08", "2025-06-09",
+      "2028-02-26", "2028-02-27", "2028-02-28", "2028-05-05", "2028-05-06", "2028-05-07", "2028-05-08",
+      "2029-02-14", "2029-02-15", "2029-02-16", "2029-04-24", "2029-04-25", "2029-04-26", "2029-04-27",
+      "2030-02-04", "2030-02-05", "2030-02-06", "2030-04-13", "2030-04-14", "2030-04-15", "2030-04-16",
+    ];
+    for (const g of kapaliGunler) expect(kapali(g, TATIL_VERISI), g).toBe(true);
+    const arifeGunleri = ["2025-03-29", "2025-06-05", "2028-02-25", "2028-05-04", "2029-02-13", "2030-02-03", "2030-04-12"];
+    for (const g of arifeGunleri) expect(TATIL_VERISI.arifeler, g).toContain(g);
+    for (const g of ["2025-06-05", "2028-05-04", "2029-02-13", "2030-04-12"]) expect(kapali(g, TATIL_VERISI), g).toBe(false);
+    for (const g of ["2025-04-02", "2025-06-10", "2028-02-29", "2028-05-09", "2029-02-19", "2029-04-30", "2030-02-07", "2030-04-17"]) {
+      expect(kapali(g, TATIL_VERISI), g).toBe(false);
+    }
+  });
+
+  it("T2 a 7-day deadline that lands on a bayram moves to the next open day (2025, 2028, 2029, 2030)", () => {
+    const ornek: Array<[string, string, string]> = [
+      ["2025-03-24", "2025-03-31", "2025-04-02"], // Ramazan 2025
+      ["2025-05-30", "2025-06-06", "2025-06-10"], // Kurban 2025
+      ["2028-02-21", "2028-02-28", "2028-02-29"], // Ramazan 2028
+      ["2028-04-28", "2028-05-05", "2028-05-09"], // Kurban 2028
+      ["2029-02-07", "2029-02-14", "2029-02-19"], // Ramazan 2029
+      ["2029-04-17", "2029-04-24", "2029-04-30"], // Kurban 2029
+      ["2030-01-28", "2030-02-04", "2030-02-07"], // Ramazan 2030
+    ];
+    for (const [bas, ham, kanuni] of ornek) {
+      const s = calistir({ kural: "iik_itiraz", bas });
+      if (!hesapMi(s)) throw new Error("red");
+      expect(s.ham, bas).toBe(ham);
+      expect(s.kanuni, bas).toBe(kanuni);
+    }
+  });
+
+  it("T3 the 2025, 2028 and 2029 years are complete; 2030 (Kurban date unconfirmed) still warns", () => {
+    for (const bas of ["2025-03-24", "2028-04-28", "2029-04-17"]) {
+      const s = calistir({ kural: "iik_itiraz", bas });
+      if (!hesapMi(s)) throw new Error("red");
+      expect(kodlar(s), bas).not.toContain("tatil_yili_eksik");
+    }
+    const s = calistir({ kural: "iik_itiraz", bas: "2030-01-28" });
+    expect(kodlar(s)).toContain("tatil_yili_eksik");
   });
 });
 
@@ -128,14 +172,14 @@ describe("sureHesapla örnekleri", () => {
     expect(i).toMatchObject({ ham: "2026-11-09", kanuni: "2026-11-09", guvenli: "2026-11-09" });
   });
 
-  it("H13 a forfeiture year is not extended, and 2025 is an incomplete holiday year", () => {
+  it("H13 a forfeiture year is not extended, and 2025 is now a complete holiday year", () => {
     const s = calistir({ kural: "iik_itirazin_iptali", bas: "2025-07-27" });
     if (!hesapMi(s)) throw new Error("red");
     expect(s).toMatchObject({ ham: "2026-07-27", kanuni: "2026-07-27", guvenli: "2026-07-27" });
     expect(kodlar(s)).not.toContain("adli_tatil_uzatti");
     const uyari = s.uyarilar.find((u) => u.kod === "kural_uyarisi");
     expect(uyari?.p?.metin).toMatch(/Hak düşürücü/);
-    expect(s.uyarilar.find((u) => u.kod === "tatil_yili_eksik")?.p?.yil).toBe("2025");
+    expect(kodlar(s)).not.toContain("tatil_yili_eksik");
   });
 
   it("H14 İİK istinaf keeps a ten-day safe day and no recess", () => {
@@ -221,18 +265,20 @@ describe("sureHesapla örnekleri", () => {
     expect(s).toMatchObject({ ham: "2027-02-28", kanuni: "2027-03-01", guvenli: "2027-02-26" });
   });
 
-  it("H29–H31 incomplete years still run, and a second weekend move is applied after the recess", () => {
+  it("H29–H31 incomplete years (2031) still run, and a second weekend move is applied after the recess", () => {
     const a = calistir({ kural: "hmk_istinaf", bas: "2027-12-25" });
     if (!hesapMi(a)) throw new Error("red");
     expect(a).toMatchObject({ ham: "2028-01-08", kanuni: "2028-01-10", guvenli: "2028-01-07" });
-    expect(a.uyarilar.find((u) => u.kod === "tatil_yili_eksik")?.p?.yil).toBe("2028");
+    expect(kodlar(a)).not.toContain("tatil_yili_eksik");
+    const d = calistir({ kural: "hmk_istinaf", bas: "2031-03-03" });
+    expect(kodlar(d)).toContain("tatil_yili_eksik");
     const b = calistir({ kural: "hmk_cevap", bas: "2028-04-17" });
     if (!hesapMi(b)) throw new Error("red");
     expect(b).toMatchObject({ ham: "2028-05-01", kanuni: "2028-05-02", guvenli: "2028-04-28" });
     const c = calistir({ kural: "hmk_istinaf", bas: "2025-07-14" });
     if (!hesapMi(c)) throw new Error("red");
     expect(c).toMatchObject({ ham: "2025-07-28", kanuni: "2025-09-08", guvenli: "2025-07-28" });
-    expect(kodlar(c)).toEqual(expect.arrayContaining(["adli_tatil_uzatti", "tatil_yili_eksik"]));
+    expect(kodlar(c)).toEqual(expect.arrayContaining(["adli_tatil_uzatti"]));
   });
 
   it("H32 a past kanuni day, and a safe day that passed while the kanuni day has not", () => {
