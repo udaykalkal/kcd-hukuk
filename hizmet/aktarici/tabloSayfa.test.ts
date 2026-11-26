@@ -55,8 +55,14 @@ function aktarici(f: SahteSheets) {
   const depo = depoKur();
   let hata: "kota" | "ag" | null = null;
   let istek = 0;
+  let yazimOncesi: (() => Promise<void>) | null = null;
   const getirKur = (d: typeof depo): Getir => async (adres, init) => {
     istek++;
+    if (yazimOncesi && adres.endsWith("/tablo/yaz")) {
+      const is = yazimOncesi;
+      yazimOncesi = null;
+      await is(); // somebody else saves after this page's guard read, before its write arrives
+    }
     if (hata === "ag") {
       hata = null;
       throw new Error("ag");
@@ -70,7 +76,7 @@ function aktarici(f: SahteSheets) {
     return { status: s.durum, json: async () => JSON.parse(JSON.stringify(s.govde)) };
   };
   // `baskaGetir()`: another running copy of the relay (its own memory and its own lock) over the same database
-  return { getir: getirKur(depo), baskaGetir: () => getirKur(depoKur()), depo, firestore: fs, istekSayisi: () => istek, hataVer: (k: "kota" | "ag") => (hata = k) };
+  return { getir: getirKur(depo), baskaGetir: () => getirKur(depoKur()), depo, firestore: fs, istekSayisi: () => istek, hataVer: (k: "kota" | "ag") => (hata = k), yazmadanOnce: (is: () => Promise<void>) => void (yazimOncesi = is) };
 }
 
 sozlesme(
@@ -121,7 +127,7 @@ async function dbOturumu(ortak?: ReturnType<typeof aktarici>) {
         }
       })();
     const bekle = <T,>(is: () => Promise<T>) => hazirlik.then(is);
-    return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y) => bekle(() => db.yazCok(d, y)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)), ...(db.onYukle ? { onYukle: (d: readonly string[]) => bekle(() => db.onYukle!(d)) } : {}) };
+    return { ...s, oku: (d, a) => bekle(() => db.oku(d, a)), okuCok: (d, a) => bekle(() => db.okuCok(d, a)), yaz: (d, a, v) => bekle(() => db.yaz(d, a, v)), yazCok: (d, y, b) => bekle(() => db.yazCok(d, y, b)), bilgi: (d) => bekle(() => db.bilgi(d)), duzenle: (d, i) => bekle(() => db.duzenle(d, i)), yapi: (d) => bekle(() => db.yapi(d)), ...(db.onYukle ? { onYukle: (d: readonly string[]) => bekle(() => db.onYukle!(d)) } : {}) };
   });
   const tab = async (rol: string, sekme: string): Promise<Deger[][]> => {
     const s = await db.oku(rol, `'${sekme}'`);
@@ -241,6 +247,33 @@ describe("the session on the database plug (the same behaviours as the session t
     expect(y.yanit.durum).toBe("yazildi");
     expect((await tab(SAHTE_DOSYA.muvekkil as string, "SİLİNENLER")).at(-1)).toEqual(expect.arrayContaining(["Yanlış girildi", "M-0009"]));
     expect((await o.komut("muvekkilSil", { komutId: "k8", kayitNo: "M-0009", neden: "x", onayKelimesi: "SİL" })).yanit).toMatchObject({ kod: "kayit_yok" });
+  });
+
+  it("a cell somebody saves between the guard read and the write is a conflict, never an overwrite", async () => {
+    const { o, r, tab, baska } = await dbOturumu();
+    const dosya = SAHTE_DOSYA.dosya as string;
+    const sutun = ((await tab(dosya, "DAVALAR"))[0] ?? []).indexOf("KARŞI TARAF");
+    r.yazmadanOnce(async () => {
+      expect((await baska().yaz(dosya, `'DAVALAR'!${sutunAd(sutun + 1)}2`, [["Aradaki kayıt"]])).ok).toBe(true);
+    });
+    const y = await o.komut("dosyaAlanDuzenle", { komutId: "k1", dosya: "D-0118", alan: "karsi", deger: "Benim Ltd." });
+    expect(y.yanit.durum).toBe("cakisma");
+    expect((await tab(dosya, "DAVALAR"))[1]?.[sutun]).toBe("Aradaki kayıt");
+  });
+
+  it("two lawyers adding a görev at the same moment: both stay, in two rows", async () => {
+    const a = await dbOturumu();
+    const b = await dbOturumu(a.r);
+    a.r.yazmadanOnce(async () => {
+      expect((await b.o.komut("gorevEkle", { komutId: "b1", is: "İkinci avukatın işi", dosya: "D-0118", son: "2026-11-27" })).yanit.durum).toBe("yazildi");
+    });
+    const y = await a.o.komut("gorevEkle", { komutId: "a1", is: "Birinci avukatın işi", dosya: "D-0118", son: "2026-11-27" });
+    expect(y.yanit.durum).toBe("yazildi");
+    const g = await a.tab(SAHTE_DOSYA.uygulama as string, "GÖREVLER");
+    const sutun = (ad: string) => (g[0] ?? []).indexOf(ad);
+    const satirlar = g.slice(1).filter((x) => x[sutun("GÖREV")]);
+    expect(satirlar.map((x) => x[sutun("GÖREV")]).sort()).toEqual(["Birinci avukatın işi", "İkinci avukatın işi"]);
+    expect(new Set(satirlar.map((x) => x[sutun("KCD NO")])).size).toBe(2);
   });
 
   it("a write that meets another writer inside the relay is made again there and the person never sees it", async () => {

@@ -1010,6 +1010,9 @@ test("tablo deposu yolları: girişsiz 401, üye kopyalayamaz, yönetici kopyala
   const yazilan = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
   assert.equal(yazilan.status, 200);
   assert.deepEqual((await (await gonder("oku", "uye@example.test", { ...oku, araliklar: ["'liste'!B2"] })).json()).degerler, [[["Veli"]]]);
+  // record numbers: only from the connection file this relay is set up for (here none is set)
+  const numara = await gonder("numara", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", onek: "G", adet: 1 });
+  assert.deepEqual([numara.status, (await numara.json()).kod], [400, "numara_istegi_gecersiz"]);
   // a request from another site is refused like every other write
   assert.equal((await gonder("yaz", "uye@example.test", {}, { origin: "https://kotu.example" })).status, 403);
   // the gerçek ortam stays shut, and nothing that removes is passed

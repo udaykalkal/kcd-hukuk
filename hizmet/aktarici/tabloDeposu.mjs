@@ -35,6 +35,34 @@ const ARALIK_AZAMI = 200;
 /** The request kinds the program sends (src/veri/duzenIstek.ts, izgara.ts). Anything else is refused as unknown. */
 export const ISTEK_TURLERI = ["appendDimension", "addSheet", "updateCells", "repeatCell", "setDataValidation", "addProtectedRange", "updateSheetProperties", "createDeveloperMetadata", "updateDeveloperMetadata"];
 
+/** The same small hash as the page's `src/google/beklenen.ts` (cyrb53): of the cells the page's guard read. */
+export function beklenenOzeti(araliklar) {
+  const duz = araliklar.map((r) => {
+    const satirlar = (Array.isArray(r) ? r : []).map((s) => {
+      const h = (Array.isArray(s) ? s : []).map((x) => (x === null || x === undefined ? "" : String(x)));
+      while (h.length && h[h.length - 1] === "") h.pop();
+      return h;
+    });
+    while (satirlar.length && satirlar[satirlar.length - 1].length === 0) satirlar.pop();
+    return JSON.stringify(satirlar);
+  }).join("|");
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < duz.length; i++) {
+    const c = duz.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+
+const baslikKatla = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").toUpperCase().trim();
+
+/** What a write may carry about the cells its guard read: the ranges and their hash. */
+const beklenenUygun = (b) => b === undefined || b === null || (typeof b === "object" && Array.isArray(b.r) && b.r.length > 0 && b.r.length <= ARALIK_AZAMI && b.r.every((x) => typeof x === "string") && typeof b.h === "string");
+
 // ---------- A1 ranges (the same grammar as src/google/a1.ts) ----------
 
 function sutunNo(harf) {
@@ -528,18 +556,55 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     );
   }
 
-  const yazDeger = (ortam, dosya, kim, yazimlar, islem) => {
+  /**
+   * `beklenen` is what the page's guard read right before this write. It is looked at again inside the write's turn (and
+   * again when another running copy got in between): if somebody saved there in the meantime, nothing is written (`cakisma`).
+   */
+  const yazDeger = (ortam, dosya, kim, yazimlar, islem, beklenen) => {
     if (!Array.isArray(yazimlar) || yazimlar.length === 0 || yazimlar.length > ARALIK_AZAMI) return Promise.resolve({ ok: false, kod: "istek_bozuk" });
     return sar(async () => {
       denetle(ortam, dosya);
-      if (yazimlar.some((y) => !y || typeof y.aralik !== "string")) throw at("istek_bozuk");
+      if (yazimlar.some((y) => !y || typeof y.aralik !== "string") || !beklenenUygun(beklenen)) throw at("istek_bozuk");
       return degistir(ortam, dosya, kim, islem, { aralik: yazimlar.map((y) => y.aralik).join(" | ").slice(0, 500) }, (t) => {
+        if (beklenen && beklenenOzeti(beklenen.r.map((r) => aralikOkut(t, r))) !== beklenen.h) throw at("cakisma");
         // every range is checked before the first cell changes: all or nothing
         const hazir = yazimlar.map((y) => [yazDenetle(t, y.aralik, y.degerler), y.degerler]);
         for (const [h, v] of hazir) yazUygula(t, h, v);
       });
     });
   };
+
+  /**
+   * Takes `adet` numbers of a series from the NUMARALAR tab of the connection file: the row of this series (TÜR) holds the
+   * highest number issued (TAVAN). The new ceiling is the larger of that and `en` (the highest number the page already
+   * sees) plus `adet`; the answer is the new ceiling, so the numbers are `son - adet + 1 … son`. Taken in the same turn as
+   * every write, so two devices never get the same number.
+   */
+  function numaraAl(ortam, dosya, kim, onek, adet, en) {
+    return sar(async () => {
+      denetle(ortam, dosya);
+      if (typeof onek !== "string" || !/^[A-Z]{1,3}$/.test(onek) || !Number.isInteger(adet) || adet < 1 || adet > 50 || !Number.isInteger(en) || en < 0) throw at("numara_istegi_gecersiz");
+      let son = 0;
+      const y = await degistir(ortam, dosya, kim, "numara", { onek }, (t) => {
+        const s = sekmeBul(t, "NUMARALAR");
+        const baslik = s?.hucre[0] ?? [];
+        const turKol = baslik.findIndex((h) => baslikKatla(h) === "TUR");
+        const tavanKol = baslik.findIndex((h) => baslikKatla(h) === "TAVAN");
+        if (!s || turKol < 0 || tavanKol < 0) throw at("numara_sekmesi_yok");
+        const var_ = s.hucre.findIndex((r, i) => i > 0 && baslikKatla(r?.[turKol]) === onek);
+        const satir = var_ > 0 ? var_ : kes(s.hucre).length;
+        son = Math.max(var_ > 0 ? Number(String(s.hucre[var_][tavanKol] ?? "").replace(/\D/g, "")) || 0 : 0, en) + adet;
+        if (satir >= s.satir) s.satir = satir + 1;
+        const hucreler = satirAl(s, satir);
+        while (hucreler.length <= Math.max(turKol, tavanKol)) hucreler.push("");
+        if (var_ <= 0) hucreler[turKol] = onek;
+        hucreler[tavanKol] = son;
+        t.sekmeIdleri.add(s.sekmeId);
+        t.hucreSayisi += var_ > 0 ? 1 : 2;
+      });
+      return y.ok ? { ok: true, son } : y;
+    });
+  }
 
   async function duzenle(ortam, dosya, kim, istekler) {
     return sar(async () => {
@@ -649,7 +714,8 @@ export function tabloDeposu({ kapi, getir = fetch, jeton = async () => null, tab
     oku: (ortam, dosya, aralik) => okuCok(ortam, dosya, [aralik]),
     okuCok,
     yaz: (ortam, dosya, kim, aralik, degerler) => yazDeger(ortam, dosya, kim, [{ aralik, degerler }], "yaz"),
-    yazCok: (ortam, dosya, kim, yazimlar) => yazDeger(ortam, dosya, kim, yazimlar, "yazCok"),
+    yazCok: (ortam, dosya, kim, yazimlar, beklenen) => yazDeger(ortam, dosya, kim, yazimlar, "yazCok", beklenen),
+    numaraAl,
     bilgi,
     yapi,
     duzenle,
@@ -673,6 +739,9 @@ const DURUM = {
   dosya_yok: 404,
   sekme_yok: 404,
   yeniden_dene: 409,
+  cakisma: 409,
+  numara_istegi_gecersiz: 400,
+  numara_sekmesi_yok: 502,
   gunluk_sinir: 429,
   kota: 429,
   db_kota: 429,
@@ -712,8 +781,11 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       // the relay's own rule for the connection file's control tabs (audit R-01), asked before anything is stored
       const d = baglantiDenetle && Array.isArray(g.yazimlar) ? await baglantiDenetle({ tur: "yaz", ortam, dosya, yazimlar: g.yazimlar, yonetici }) : { ok: true };
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
-      return bicim(await deposu.yazCok(ortam, dosya, kisi, g.yazimlar));
+      return bicim(await deposu.yazCok(ortam, dosya, kisi, g.yazimlar, g.beklenen));
     }
+    case "numara":
+      // members take numbers (a new record needs one); the relay has already checked that the file is the connection file
+      return bicim(await deposu.numaraAl(ortam, dosya, kisi, String(g.onek ?? "").trim().toUpperCase(), g.adet ?? 1, Number.isInteger(g.en) && g.en > 0 ? g.en : 0));
     case "duzenle": {
       const d = baglantiDenetle ? await baglantiDenetle({ tur: "duzenle", ortam, dosya, yazimlar: [], yonetici }) : { ok: true };
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };

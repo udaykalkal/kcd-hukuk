@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Getir, GetirYanit } from "./oauth";
 import { sheetsDb } from "./sheetsDb";
+import { beklenenOzeti } from "./beklenen";
 
 interface Giden {
   yontem: string;
@@ -128,6 +129,34 @@ describe("sheetsDb: the seven calls against the relay", () => {
     for (const s of hepsi) expect(s).toEqual({ ok: false, ...beklenen });
     // never the per-minute "kota": there is no budget here
     expect(hepsi.some((s) => !s.ok && s.kod === "kota")).toBe(false);
+  });
+
+  it("a write carries the hash of what the guard read, and the relay's conflict comes back as cakisma", async () => {
+    const giden: Record<string, unknown>[] = [];
+    let durum = 200;
+    const p = sheetsDb(async (_a, init) => {
+      giden.push(JSON.parse(init.body ?? "{}") as Record<string, unknown>);
+      return { status: durum, json: async () => (durum === 200 ? { surum: 2 } : { kod: "cakisma" }) };
+    });
+    const yazim = [{ aralik: "'a'!A1", degerler: [["x"]] }];
+    const gorulen = { araliklar: ["'a'!A1:B1"], deger: [[["eski", ""]]] };
+    expect((await p.yazCok("d1", yazim, gorulen)).ok).toBe(true);
+    expect(giden[0]?.beklenen).toEqual({ r: gorulen.araliklar, h: beklenenOzeti(gorulen.deger) });
+    durum = 409;
+    expect(await p.yazCok("d1", yazim, gorulen)).toEqual({ ok: false, kod: "cakisma" });
+  });
+
+  it("takes new numbers from the database; null when none can be taken", async () => {
+    const giden: string[] = [];
+    let y: { status: number; json: () => Promise<unknown> } = { status: 200, json: async () => ({ son: 12 }) };
+    const p = sheetsDb(async (a, init) => {
+      giden.push(`${a} ${init.body}`);
+      return y;
+    });
+    expect(await p.numaraAyir("bag", "G", "kk", 2, 9)).toBe(12);
+    expect(giden[0]).toBe('/aktarici/db/tablo/numara {"ortam":"deneme","dosya":"bag","onek":"G","adet":2,"en":9}');
+    y = { status: 502, json: async () => ({ kod: "numara_sekmesi_yok" }) };
+    expect(await p.numaraAyir("bag", "G", "kk", 1, 0)).toBeNull();
   });
 
   it("a lost connection and a body that is not JSON are baglanti_yok, never a throw", async () => {

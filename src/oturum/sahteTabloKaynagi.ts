@@ -30,6 +30,7 @@ export function tabloKaynagiSahte(secili: VeriKaynagi = "tablo"): SahteTabloKayn
     ...db,
     butcesiz: true,
     ofis: async () => red("baglanti_yok"),
+    numaraAyir: async () => null,
     kopyala: async (dosya) => {
       kopyalandi.push(dosya);
       const s = siradaki ?? tamam<KopyaSonucu>({ ad: "Dosya listesi", tablolar: [{ ad: "DAVALAR", sekmeId: 1, satirSayisi: 1000, sutunSayisi: 26, doluSatir: 3, ozet: "ab" }, { ad: "İCRA", sekmeId: 2, satirSayisi: 1000, sutunSayisi: 26, doluSatir: 2, ozet: "cd" }] }); // katman: baslik-degil

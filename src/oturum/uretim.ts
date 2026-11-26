@@ -76,7 +76,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
             dene: (secim: { anahtar?: string; model?: string; efor?: string }) => anahtarDene(getir, secim),
           },
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
-          ...(aktarici.giris && kaynak !== "veritabani" ? { numaraAyir: numaraAktarici(getir) } : {}),
+          ...(aktarici.giris ? { numaraAyir: kaynak === "veritabani" && veritabaniPlug ? veritabaniPlug.numaraAyir : numaraAktarici(getir) } : {}),
           belgeler: belgeAktarici(getir),
           veritabani: dbAktarici(getir),
           ...(veritabaniPlug ? { tabloKaynagi: { secili: kaynak, sec: (k: "tablo" | "veritabani") => kaynakYaz(tarayici(), k), tablolar: sheetsAktarici(getir), veritabani: veritabaniPlug } } : {}),

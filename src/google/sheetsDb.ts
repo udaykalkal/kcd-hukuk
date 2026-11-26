@@ -1,6 +1,7 @@
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { araligiOku, type Aralik } from "./a1";
+import { beklenenOzeti } from "./beklenen";
 import type { Getir, GetirYanit } from "./oauth";
 import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
 
@@ -46,6 +47,8 @@ export interface SheetsDb extends SheetsPlug {
   readonly butcesiz: true;
   /** The start-up read: every tab of the workbooks in one answer; the last answer is kept while nothing changed. */
   ofis(dosyalar: readonly string[]): Promise<Sonuc<OfisAnlik>>;
+  /** Takes `adet` new record numbers of a series; the answer is the highest one taken, or null when none could be taken. */
+  numaraAyir(dosya: string, onek: string, etiket: string, adet: number, en: number): Promise<number | null>;
   /** Copies one workbook from Google Sheets into the database (yönetici only). */
   kopyala(dosya: string): Promise<Sonuc<KopyaSonucu>>;
 }
@@ -67,6 +70,8 @@ function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; aralik?: 
       return red("aralik_gecersiz", { aralik: String(g?.aralik ?? "") });
     case "dosya_yok":
       return red("db_tablo_yok");
+    case "cakisma":
+      return red("cakisma");
     case "yeniden_dene":
       return red("yeniden_dene");
     case "canli_kapali":
@@ -220,7 +225,8 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
     },
     okuCok: (dosya, araliklar) => okuIc(dosya, araliklar),
     yaz: (dosya, aralik, degerler) => yazIc("yaz", dosya, { yazimlar: [{ aralik, degerler }] }),
-    yazCok: (dosya, yazimlar) => (yazimlar.length === 0 ? Promise.resolve(tamam(undefined)) : yazIc("yaz", dosya, { yazimlar })),
+    // the relay looks at the guard's cells again inside its write turn, so a save made in between is never overwritten
+    yazCok: (dosya, yazimlar, beklenen) => (yazimlar.length === 0 ? Promise.resolve(tamam(undefined)) : yazIc("yaz", dosya, { yazimlar, ...(beklenen ? { beklenen: { r: beklenen.araliklar, h: beklenenOzeti(beklenen.deger) } } : {}) })),
     duzenle: (dosya, istekler) => yazIc("duzenle", dosya, { istekler }),
 
     async bilgi(dosya) {
@@ -234,6 +240,13 @@ export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""):
       if (!s.ok) return s;
       const y = s.deger.yapi as DosyaYapisi | undefined;
       return y && Array.isArray(y.sekmeler) ? tamam(y) : red("baglanti_yok");
+    },
+
+    async numaraAyir(dosya, onek, _etiket, adet, en) {
+      const s = await cagir("numara", "post", { ortam, dosya, onek, adet, en });
+      bosalt(dosya);
+      const son = s.ok ? s.deger.son : null;
+      return typeof son === "number" && Number.isInteger(son) && son >= adet ? son : null;
     },
 
     async ofis(dosyalar) {

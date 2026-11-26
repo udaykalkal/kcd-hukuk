@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi, degerOku } from "./veritabani.mjs";
 import { firestoreSahte } from "./firestoreSahte.mjs";
-import { BILGI_ALANLARI, ISTEK_TURLERI, PARCA_SATIR, aralikOku, tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+import { BILGI_ALANLARI, ISTEK_TURLERI, PARCA_SATIR, aralikOku, beklenenOzeti, tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 
 const DOSYA = "dosya-1";
 const GUN = new Date("2026-11-25T10:00:00Z");
@@ -377,7 +377,7 @@ test("GÜVENLİK: tablo deposunda silme yoktur", async () => {
   await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [["x"]]);
   await d.duzenle("deneme", DOSYA, "a", [{ addSheet: { properties: { title: "z" } } }]);
   assert.equal(f.istekler.some((i) => i.yontem === "DELETE" || JSON.stringify(i.govde ?? {}).includes('"delete"')), false);
-  assert.deepEqual(Object.keys(d).sort(), ["bilgi", "duzenle", "kopyala", "ofis", "oku", "okuCok", "yapi", "yaz", "yazCok", "yedekle"]);
+  assert.deepEqual(Object.keys(d).sort(), ["bilgi", "duzenle", "kopyala", "numaraAl", "ofis", "oku", "okuCok", "yapi", "yaz", "yazCok", "yedekle"]);
 });
 
 test("yedek: only a yönetici asks for it; it reads the database and writes one new dated workbook to Google, nothing else", async () => {
@@ -406,4 +406,70 @@ test("yedek: only a yönetici asks for it; it reads the database and writes one 
   assert.ok(yazilan.every((c) => c.yontem === "GET" || c.yontem === "POST"));
   const yok = await tabloIstegi(d, { alt: "yedek", yontem: "POST", kisi: "yonetici@ofis.test", yonetici: true, govde: { ortam: "deneme" } });
   assert.deepEqual([yok.durum, yok.govde.kod], [404, "yedek_klasoru_yok"]);
+});
+
+// ---------- the write guard and the numbers (the database is the only route: two lawyers must not overwrite each other) ----------
+
+const gorulen = async (d, araliklar) => ({ r: araliklar, h: beklenenOzeti((await d.okuCok("deneme", DOSYA, araliklar)).degerler) });
+
+test("yazma koruması: okunan hücreler hâlâ aynıysa yazılır; arada biri yazdıysa cakisma ve hiçbir hücre değişmez", async () => {
+  const { d, yeni } = await kur();
+  const b = await gorulen(d, ["'liste'!A4:B4"]);
+  // the other lawyer fills the same empty row first (through another running copy of the relay)
+  assert.equal((await yeni().yazCok("deneme", DOSYA, "b", [{ aralik: "'liste'!A4:B4", degerler: [["D-0003", "Veli"]] }], b)).ok, true);
+  const s = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!A4:B4", degerler: [["D-0003", "Ayşe"]] }], b);
+  assert.deepEqual([s.ok, s.kod], [false, "cakisma"]);
+  assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!A4:B4")).degerler[0], [["D-0003", "Veli"]]);
+  const y = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!A5", degerler: [["D-0004"]] }], await gorulen(d, ["'liste'!A5"]));
+  assert.equal(y.ok, true);
+});
+
+test("yazma koruması: iki yazma aynı anda gelirse biri yazılır, öteki cakisma alır; araya başka bir sunucu girerse yeniden bakılır", async () => {
+  const { d, f, yeni } = await kur();
+  const b = await gorulen(d, ["'liste'!B2"]);
+  const yaz = (deger) => d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!B2", degerler: [[deger]] }], b);
+  const iki = await Promise.all([yaz("bir"), yaz("iki")]);
+  assert.deepEqual(iki.map((x) => x.ok || x.kod), [true, "cakisma"]);
+  // another instance writes between this one's read and its commit: the retry looks at the cells again
+  const baska = yeni();
+  await baska.oku("deneme", DOSYA, "'liste'!B2");
+  const g = await gorulen(d, ["'liste'!B3"]);
+  f.hook.once = async () => {
+    await baska.yaz("deneme", DOSYA, "b", "'liste'!B3", [["araya giren"]]);
+  };
+  const s = await d.yazCok("deneme", DOSYA, "a", [{ aralik: "'liste'!B3", degerler: [["benim"]] }], g);
+  assert.equal(s.kod, "cakisma");
+  assert.deepEqual((await d.oku("deneme", DOSYA, "'liste'!B3")).degerler[0], [["araya giren"]]);
+});
+
+test("yazma koruması: bozuk koruma bilgisi reddedilir; yol 409 döner", async () => {
+  const { d } = await kur();
+  const y = [{ aralik: "'liste'!B2", degerler: [["x"]] }];
+  for (const b of [{}, { r: [], h: "a" }, { r: ["'liste'!B2"] }, { r: [1], h: "a" }, "x"]) assert.equal((await d.yazCok("deneme", DOSYA, "a", y, b)).kod, "istek_bozuk", JSON.stringify(b));
+  const s = await tabloIstegi(d, { alt: "yaz", yontem: "POST", kisi: "a@ofis.test", yonetici: false, govde: { ortam: "deneme", dosya: DOSYA, yazimlar: y, beklenen: { r: ["'liste'!B2"], h: "yanlis" } } });
+  assert.deepEqual([s.durum, s.govde.kod], [409, "cakisma"]);
+});
+
+const NUMARALAR = { NUMARALAR: [["TÜR", "TAVAN"], ["G", "5"]] };
+
+test("numara: 20 eşzamanlı istek 20 ayrı numara alır; sayfanın gördüğü en yüksek sayının altına inmez; yeni seri satırı açılır", async () => {
+  const { d } = await kur({ sekmeler: NUMARALAR });
+  const iste = (onek, adet = 1, en = 0) => d.numaraAl("deneme", DOSYA, "a", onek, adet, en);
+  const hepsi = await Promise.all(Array.from({ length: 20 }, () => iste("G")));
+  assert.deepEqual(hepsi.map((x) => x.son), Array.from({ length: 20 }, (_, i) => 6 + i));
+  assert.equal((await iste("N", 3, 40)).son, 43);
+  assert.deepEqual((await d.oku("deneme", DOSYA, "'NUMARALAR'!A1:B5")).degerler[0], [["TÜR", "TAVAN"], ["G", 25], ["N", 43]]);
+});
+
+test("numara: geçersiz istek ve eksik sekme reddedilir; dolu sekme büyütülür", async () => {
+  const { d } = await kur({ sekmeler: NUMARALAR });
+  for (const [onek, adet] of [["../", 1], ["G", 0], ["G", 51], ["", 1]]) assert.equal((await d.numaraAl("deneme", DOSYA, "a", onek, adet, 0)).kod, "numara_istegi_gecersiz", `${onek} ${adet}`);
+  const { d: bos } = await kur();
+  assert.equal((await bos.numaraAl("deneme", DOSYA, "a", "G", 1, 0)).kod, "numara_sekmesi_yok");
+  const g = googleSahte({ sekmeler: NUMARALAR, gridSatir: 2 });
+  const f = firestoreSahte();
+  const dar = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir, saat: () => GUN }), getir: g.getir, jeton: async () => "j", saat: () => GUN });
+  await dar.kopyala("deneme", DOSYA, "y");
+  assert.equal((await dar.numaraAl("deneme", DOSYA, "a", "M", 1, 0)).son, 1);
+  assert.deepEqual((await dar.oku("deneme", DOSYA, "'NUMARALAR'!A3:B3")).degerler[0], [["M", 1]]);
 });

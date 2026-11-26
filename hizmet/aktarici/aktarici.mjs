@@ -10,7 +10,9 @@ import { dirname, join } from "node:path";
 import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
-import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+import { beklenenOzeti, tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
+
+export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
@@ -75,29 +77,6 @@ export function hedefAdres(yolVeSorgu) {
 // ---------- write lock (PLAN 4a.3) ----------
 // Cloud Run runs ONE instance of the relay (max instances = 1), so a lock in this process is enough. A second instance
 // would need a lock kept in Firestore instead; until then the instance count must stay at one.
-
-/** The same small hash as the page's `src/google/beklenen.ts` (cyrb53): of the cells the page's guard read. */
-export function beklenenOzeti(araliklar) {
-  const duz = araliklar.map((r) => {
-    const satirlar = (Array.isArray(r) ? r : []).map((s) => {
-      const h = (Array.isArray(s) ? s : []).map((x) => (x === null || x === undefined ? "" : String(x)));
-      while (h.length && h[h.length - 1] === "") h.pop();
-      return h;
-    });
-    while (satirlar.length && satirlar[satirlar.length - 1].length === 0) satirlar.pop();
-    return JSON.stringify(satirlar);
-  }).join("|");
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < duz.length; i++) {
-    const c = duz.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761);
-    h2 = Math.imul(h2 ^ c, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}
 
 /** One writer at a time per key: the next call starts when the one before has ended, however it ended. */
 export function kilitKur() {
@@ -1782,6 +1761,8 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         const hedefKlasor = typeof govde?.klasor === "string" ? govde.klasor.trim() : "";
         if (!(kokler?.hepsi ?? []).some((k) => k.id === hedefKlasor && k.rol.toLocaleLowerCase("tr-TR") === "yedekler" && k.yazma)) return yanit(res, 403, { kod: "izin_yok" });
       }
+      // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
+      if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
       const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
       if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
