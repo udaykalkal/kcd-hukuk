@@ -3,6 +3,14 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — three small decisions (26.11.2026)
+
+- **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as
+  "2026/41 Esas, 2025/9 Karar" or "Ankara 3. İş 2026/41", is printed exactly as typed.
+- **İçtihat:** "Düzelt" and "Aramadan çıkar" moved to Ayarlar › Yönetim › İçtihat kararları (find the decision there, then
+  correct it or take it out of the search; nothing is deleted). The İçtihat page keeps only reading.
+- **Müvekkil page:** the "Aktif" chip is no longer shown; a client who is not Aktif still shows its chip.
+
 ## Not published yet — office templates (26.11.2026)
 
 - **The office's Şablon folder is mapped once and works from then on.** The yönetici opens Ayarlar › Takvim ve Drive › Şablon

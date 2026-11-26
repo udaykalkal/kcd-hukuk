@@ -44,11 +44,12 @@ export const gorunenMahkeme = bellek((girdi: string): string => {
   return kisaltmalariKoru(d);
 });
 
-/** An esas number as a list or a header shows it: "2018/590 ESAS" gives "2018/590 E."; one with a kind keeps it ("2023/1 Soruşturma"); what is no court number stays as typed. */
+/** An esas number as a list or a header shows it: "2018/590 ESAS" gives "2018/590 E."; anything else (a kind, two numbers, a court prefix, free text) stays exactly as typed. */
 export const gorunenEsas = bellek((girdi: string): string => {
   const e = esasNo(girdi);
-  if (!/^\d{4}\/\d+$/.test(e.deger)) return girdi.trim();
-  return `${e.deger} ${e.tur ?? "E."}`;
+  // owner decision 26.11: "E." only for a plain year/number; a kind, a former number, a court prefix or free text stays as typed
+  if (!/^\d{4}\/\d+$/.test(e.deger) || e.tur || e.eski) return girdi.trim();
+  return `${e.deger} E.`;
 });
 
 /** A party (person, company, or several in one cell) as it is read: Turkish capitals, foreign words by the plain rule. */

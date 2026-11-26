@@ -102,7 +102,8 @@ describe("Müvekkil page: header and numbers", () => {
     const chips = document.querySelector(".dyh-olgu") as HTMLElement;
     expect(within(chips).getByText("M-0001")).toBeTruthy();
     expect(within(chips).getByText("Şirket")).toBeTruthy();
-    expect(within(chips).getByText("Aktif").className).toContain("kapsul");
+    // owner 26.11: the normal state shows no chip
+    expect(within(chips).queryByText("Aktif")).toBeNull();
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
     expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
     // not connected: "Yeni" and the "⋯" command stay closed with their reason
