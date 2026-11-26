@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cevapIstemi, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, surumleriSuz, uydurmaBul } from "./agentIstem";
+import { cevapIstemi, gozdenGecirIstemi, gozlemleriOku, GUVENCE, guclendirIstemi, SABLON_KURALI, sablonaAykiri, surumleriOku, YETERSIZ, yanitiCoz, surumleriSuz, uydurmaBul } from "./agentIstem";
 
 const KARARLAR = [
   { kunye: "Yargıtay 9. HD, 12.03.2024, E. 2023/1234, K. 2024/567", ementa: "İşçinin fazla çalışma ücreti tanık beyanıyla ispatlanır." },
@@ -103,5 +103,70 @@ describe("şablon rule", () => {
     const p = par("Sayın Mahkemeye sunulmuştur.");
     expect(sablonaAykiri(kalip, p, "p2", "Sayın Mahkemeye sunulmuştur.", "Değerli Mahkemeye arz olunur.")).toBe(true);
     expect(sablonaAykiri(undefined, p, "p2", "Sayın", "Değerli")).toBe(false);
+  });
+});
+
+describe("refusal is never a version", () => {
+  const SECIM = "Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir.";
+  const RED = "Verilen kararlar bu iddiayı desteklemediğinden güçlendirilmiş bir sürüm bu kaynaklardan üretilememektedir.";
+
+  it("the prompts tell the model to start with the exact marker when the sources do not support the claim", () => {
+    const i = guclendirIstemi({ secili: SECIM, kararlar: KARARLAR });
+    expect(i.soru).toContain(`${YETERSIZ} `);
+    expect(i.soru).toMatch(/İLK satır/);
+    expect(cevapIstemi({ karsi: "x", taslak: "y" }).soru).toContain(YETERSIZ);
+  });
+
+  it("an answer that starts with the marker has no version and carries the one-line reason", () => {
+    const r = yanitiCoz(`${YETERSIZ} Beş karardan hiçbiri kira fahişliğini ele almıyor.\nBaşka açıklama.`, SECIM);
+    expect(r.surumler).toEqual([]);
+    expect(r.yetersiz).toBe("Beş karardan hiçbiri kira fahişliğini ele almıyor.");
+    expect(yanitiCoz("```\n" + YETERSIZ + " olmaz", SECIM).yetersiz).toBe("olmaz");
+    expect(yanitiCoz(JSON.stringify({ surumler: [`${YETERSIZ} yok`] }), SECIM)).toEqual({ surumler: [], yetersiz: "yok" });
+  });
+
+  it("the real refusal sentences, plain or inside the JSON, are not versions", () => {
+    for (const t of [
+      "Seçili iddiayı destekleyen bir sürüm verilen kaynaklardan üretilememektedir.",
+      "Kira fahişliğine ilişkin hüküm kaynaklarda yer almamaktadır, bu nedenle bir şey yazılamaz.",
+      "Bu hususa verilen kararlarda yer verilmemiştir ve davacının iddiası da desteklenmemektedir.",
+      "Üzgünüm, bu iddiayı bu kaynaklarla güçlendiremem.",
+    ]) {
+      expect(yanitiCoz(t, SECIM).surumler).toEqual([]);
+      expect(yanitiCoz(JSON.stringify({ surumler: [t] }), SECIM).surumler).toEqual([]);
+      expect(yanitiCoz(t, SECIM).yetersiz).toBeTruthy();
+    }
+    expect(yanitiCoz(RED, SECIM).surumler).toEqual([]);
+  });
+
+  it("a version under 15 characters, or one sharing no key word with the selection, is not offered", () => {
+    expect(yanitiCoz(JSON.stringify({ surumler: ["Kısa metin."] }), SECIM).surumler).toEqual([]);
+    expect(yanitiCoz(JSON.stringify({ surumler: ["Bambaşka bir konuda yazılmış uzun bir cümledir."] }), SECIM).surumler).toEqual([]);
+  });
+
+  it("a good version passes; versions are kept when only one of them is a refusal", () => {
+    const iyi = "Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir (Yargıtay 3. HD, E. 2020/1, K. 2021/2).";
+    expect(yanitiCoz(JSON.stringify({ surumler: [iyi, RED] }), SECIM)).toEqual({ surumler: [iyi] });
+  });
+
+  it("a reply: apology or explanation is never a version; no selection means no overlap rule", () => {
+    expect(yanitiCoz("Maalesef bu paragrafa cevap yazamıyorum.", undefined).surumler).toEqual([]);
+    expect(yanitiCoz(JSON.stringify({ surumler: ["Davalının bu iddiası dayanaksızdır; sözleşme yazılıdır."] }), undefined).surumler).toHaveLength(1);
+  });
+});
+
+describe("observations: plain lines and a paragraph named in the text", () => {
+  it("reads 'Eksik:' lines when the model sends no JSON", () => {
+    const m = "Eksik: Sonuç ve istem bölümü yok.\nTutarsız: 2. paragraftaki tarih 3. paragrafla uyuşmuyor.\nDayanaksız: [3] Süre iddiası belgesiz.";
+    expect(gozlemleriOku(m, ["p1", "p2", "p3"])).toEqual([
+      { tur: "eksik", metin: "Sonuç ve istem bölümü yok." },
+      { tur: "tutarsiz", metin: "2. paragraftaki tarih 3. paragrafla uyuşmuyor.", paragrafId: "p2" },
+      { tur: "dayanaksiz", metin: "[3] Süre iddiası belgesiz.", paragrafId: "p3" },
+    ]);
+  });
+
+  it("an observation with paragraph 0 whose text names one still jumps there", () => {
+    const m = JSON.stringify({ gozlemler: [{ tur: "dayanaksiz", metin: "3. paragraftaki iddia dayanaksız.", paragraf: 0 }] });
+    expect(gozlemleriOku(m, ["a", "b", "c"])[0]?.paragrafId).toBe("c");
   });
 });

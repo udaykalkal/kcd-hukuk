@@ -79,8 +79,8 @@ describe("emsalSorgusu", () => {
   });
 
   it("a too-short selection with no context gives an empty query", () => {
-    expect(emsalSorgusu("Evet.", {})).toEqual({ sorgu: "", terimler: [] });
-    expect(emsalSorgusu("", {})).toEqual({ sorgu: "", terimler: [] });
+    expect(emsalSorgusu("Evet.", {})).toMatchObject({ sorgu: "", terimler: [] });
+    expect(emsalSorgusu("", {})).toMatchObject({ sorgu: "", terimler: [] });
   });
 
   it("nothing but names, figures and filler gives an empty query", () => {

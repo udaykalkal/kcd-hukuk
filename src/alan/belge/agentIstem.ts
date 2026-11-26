@@ -19,8 +19,12 @@ export const GUVENCE =
 export const SABLON_KURALI =
   "Bu taslak bir şablondan yapıldı: şablonun sabit metni ve dili aynen kalır; yalnız açık ([DOLDURULACAK: …]) ve kullanıcının yazdığı yerler değişebilir.";
 
+/** The exact start of an answer that says the sources do not allow a version. */
+export const YETERSIZ = "YETERSIZ_KAYNAK:";
+
 const ASAMA_CIKTI =
-  'Yanıtı yalnız şu JSON olarak ver, başka söz ekleme: {"surumler":["…","…"]} (en çok 3 sürüm, her biri yazılacak metnin kendisi; açıklama, başlık ya da tırnak yok).';
+  'Yanıtı yalnız şu JSON olarak ver, başka söz ekleme: {"surumler":["…","…"]} (en çok 3 sürüm, her biri yazılacak metnin kendisi; açıklama, başlık ya da tırnak yok). ' +
+  `Verilen kaynaklar bu işi desteklemiyorsa ya da yetmiyorsa hiçbir sürüm yazma; yanıtın İLK satırı tam olarak "${YETERSIZ} <tek satırlık neden>" olsun ve başka hiçbir şey yazma. Açıklama, özür ya da ret cümlesini asla sürüm olarak yazma.`;
 
 /** What goes to the model for one scenario: the question and the sources named beside it. */
 export interface Istem {
@@ -123,23 +127,97 @@ export interface Gozlem {
 
 const TURLER = new Set<string>(["eksik", "tutarsiz", "dayanaksiz"]);
 
-/** The observations of an answer: at most ten; a paragraph number outside the draft is dropped, the observation stays. */
+/** The paragraph an observation's own words name ("3. paragraf", "paragraf 3", "[3]"), as a 1-based number. */
+function adiGecenParagraf(metin: string): number {
+  const m = /\[(\d{1,3})\]|(\d{1,3})\s*\.?\s*(?:inci\s+)?paragraf|paragraf\s*(?:no\s*)?:?\s*(\d{1,3})/i.exec(metin);
+  return m ? Number(m[1] ?? m[2] ?? m[3]) : 0;
+}
+
+const SATIR_TUR: Record<string, Gozlem["tur"]> = { eksik: "eksik", "tutarsız": "tutarsiz", tutarsiz: "tutarsiz", "dayanaksız": "dayanaksiz", dayanaksiz: "dayanaksiz" };
+
+/** The observations of an answer: at most ten; a paragraph number outside the draft is dropped, the observation stays. Lines that start "Eksik:", "Tutarsız:" or "Dayanaksız:" are read too. */
 export function gozlemleriOku(metin: string, paragrafIdleri: readonly string[]): Gozlem[] {
-  const ham = jsonNesnesi(metin)?.gozlemler;
-  if (!Array.isArray(ham)) return [];
+  const ham: { tur: Gozlem["tur"]; metin: string; sira: number }[] = [];
+  const j = jsonNesnesi(metin)?.gozlemler;
+  if (Array.isArray(j)) {
+    for (const x of j) {
+      if (!x || typeof x !== "object") continue;
+      const r = x as Record<string, unknown>;
+      const m = typeof r.metin === "string" ? tek(r.metin).slice(0, 300) : "";
+      if (!m) continue;
+      const tur = typeof r.tur === "string" && TURLER.has(r.tur) ? (r.tur as Gozlem["tur"]) : "dayanaksiz";
+      ham.push({ tur, metin: m, sira: typeof r.paragraf === "number" ? Math.trunc(r.paragraf) : 0 });
+    }
+  } else if (!jsonNesnesi(metin)) {
+    for (const satir of metin.split(/\r?\n/)) {
+      const m = /^\s*(?:[-*•]\s*)?(eksik|tutarsız|tutarsiz|dayanaksız|dayanaksiz)\s*:\s*(.+)$/i.exec(satir);
+      const tur = m ? SATIR_TUR[(m[1] ?? "").toLocaleLowerCase("tr")] : undefined;
+      const govde = m ? tek(m[2] ?? "").slice(0, 300) : "";
+      if (tur && govde) ham.push({ tur, metin: govde, sira: 0 });
+    }
+  }
   const cikti: Gozlem[] = [];
-  for (const x of ham) {
-    if (!x || typeof x !== "object") continue;
-    const r = x as Record<string, unknown>;
-    const m = typeof r.metin === "string" ? tek(r.metin).slice(0, 300) : "";
-    if (!m) continue;
-    const tur = typeof r.tur === "string" && TURLER.has(r.tur) ? (r.tur as Gozlem["tur"]) : "dayanaksiz";
-    const sira = typeof r.paragraf === "number" ? Math.trunc(r.paragraf) : 0;
+  for (const g of ham) {
+    const sira = g.sira >= 1 ? g.sira : adiGecenParagraf(g.metin);
     const id = sira >= 1 ? paragrafIdleri[sira - 1] : undefined;
-    cikti.push({ tur, metin: m, ...(id ? { paragrafId: id } : {}) });
+    cikti.push({ tur: g.tur, metin: g.metin, ...(id ? { paragrafId: id } : {}) });
     if (cikti.length === 10) break;
   }
   return cikti;
+}
+
+// ── refusals ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Phrases of an explanation, an apology or a refusal: a text that has one is the model talking, not a paragraph for the petition. */
+const RED_IFADESI = /üretilememekte|üretilemez|yazılamaz|yazılamamakta|yer almamakta|yer almamış|yer verilmemiş|yer verilmemekte|desteklememekte|desteklemediğinden|desteklemiyor|desteklenmemekte|güçlendiremem|güçlendirilemez|yazamıyorum|yapamıyorum|yardımcı olamam|üzgünüm|özür dilerim|maalesef|yeterli kaynak|kaynaklarda bulunmamakta/;
+
+const EN_AZ = 15;
+
+const kok = (k: string): string => k.toLocaleLowerCase("tr").slice(0, 5);
+const anahtarlar = (t: string): string[] => (t.match(/\p{L}{5,}/gu) ?? []).map(kok);
+
+/** Why a text may not be offered as a version of `secim`, or null when it may. */
+function surumRedNedeni(t: string, secim: string | undefined): string | null {
+  if (t.length < EN_AZ) return "çok kısa";
+  if (RED_IFADESI.test(t.toLocaleLowerCase("tr"))) return "açıklama";
+  if (secim) {
+    const a = new Set(anahtarlar(secim));
+    if (a.size > 0 && !anahtarlar(t).some((k) => a.has(k))) return "ilgisiz";
+  }
+  return null;
+}
+
+const ilkSatir = (t: string): string => tek(t.split(/\r?\n/)[0] ?? "").slice(0, 200);
+
+/** The reason after the marker when `t` begins with it (a code fence, quote or bracket before it is ignored), else null. */
+function isaretNedeni(t: string): string | null {
+  const m = /^[\s`"'{[]*YETERS[İI]Z[_ ]KAYNAK\s*:\s*([^\n"]*)/i.exec(t);
+  return m ? tek(m[1] ?? "").replace(/^["'`]+|["'`\]}]+$/g, "") : null;
+}
+
+/**
+ * What an answer to a "write a version" request holds: the versions that may be offered, and, when there are none because the
+ * sources do not allow one (the marker, or only explanations and refusals), the reason in one line. A version that is an
+ * explanation or an apology, is under 15 characters, or (with a selection) shares no key word with it, is never offered.
+ */
+export function yanitiCoz(metin: string, secim?: string): { surumler: string[]; yetersiz?: string } {
+  const dogrudan = isaretNedeni(metin);
+  if (dogrudan !== null) return { surumler: [], yetersiz: dogrudan || "Kaynaklar yetersiz." };
+  const kalan: string[] = [];
+  let neden: string | undefined;
+  for (const s of surumleriOku(metin)) {
+    const i = isaretNedeni(s);
+    if (i !== null) {
+      neden ??= i || "Kaynaklar yetersiz.";
+      continue;
+    }
+    if (surumRedNedeni(s, secim)) {
+      neden ??= ilkSatir(s);
+      continue;
+    }
+    kalan.push(s);
+  }
+  return kalan.length ? { surumler: kalan } : neden ? { surumler: [], yetersiz: neden } : { surumler: [] };
 }
 
 // ── facts guard ─────────────────────────────────────────────────────────────────────────────────────────────────────
