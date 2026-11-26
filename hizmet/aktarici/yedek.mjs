@@ -16,7 +16,8 @@ const DRIVE = "https://www.googleapis.com/drive/v3/files";
 const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
 /** Drive takes a file together with its details only up to 5 MB. A larger backup is refused aloud, never cut. */
 export const ZIP_SINIRI = 5_000_000;
-export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?( geri yükleme öncesi)?\.zip$/;
+/** `KCD Yedek 2026-11-26 10.00.00 (canli) geri yükleme öncesi.zip`: day, time (not on the day's first), environment (not on old names), pre-restore mark. */
+export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?(?: \(([a-z0-9_-]+)\))?( geri yükleme öncesi)?\.zip$/;
 const GIZLI_SEKMELER = ["ANAHTARLAR", "HESAPLAR"];
 /** These tabs of the settings workbook decide who may sign in and what the relay opens: a restore never turns them back. */
 const KORUNAN = ["EKIP", "KLASORLER", "TAKVIMLER"];
@@ -47,13 +48,17 @@ export function istanbulAn(zaman) {
   return { gun, saat: saat.replace(/:/g, ".") };
 }
 
-/** `KCD Yedek 2026-11-26.zip`; a second one of the day carries the time, and so does the one taken before a restore. */
-export function yedekAdi(zaman, { once = false, mevcut = [] } = {}) {
+/** `KCD Yedek 2026-11-26 (canli).zip`; a second one of the day carries the time, and so does the one taken before a restore. */
+export function yedekAdi(zaman, { once = false, mevcut = [], ortam = "" } = {}) {
   const { gun, saat } = istanbulAn(zaman);
-  const gunluk = `KCD Yedek ${gun}.zip`;
-  if (once) return `KCD Yedek ${gun} ${saat} geri yükleme öncesi.zip`;
-  return mevcut.includes(gunluk) ? `KCD Yedek ${gun} ${saat}.zip` : gunluk;
+  const o = /^[a-z0-9_-]+$/.test(ortam) ? ` (${ortam})` : "";
+  const gunluk = `KCD Yedek ${gun}${o}.zip`;
+  if (once) return `KCD Yedek ${gun} ${saat}${o} geri yükleme öncesi.zip`;
+  return mevcut.includes(gunluk) ? `KCD Yedek ${gun} ${saat}${o}.zip` : gunluk;
 }
+
+/** Only the workbooks the relay may open (`izinli`: a list of ids, or undefined for all) are part of a backup or a restore. */
+const izinliOlanlar = (kitaplar, izinli) => (Array.isArray(izinli) ? new Map([...kitaplar].filter(([id]) => izinli.includes(id))) : new Map(kitaplar));
 
 const dosyaAdi = (s) => String(s ?? "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").slice(0, 60) || "adsiz";
 const sekmeIcerigi = (s) => JSON.stringify({ sekmeId: s.sekmeId, ad: s.ad, sira: s.sira, satirSayisi: s.satir, sutunSayisi: s.sutun, yapi: s.yapi, satirlar: kes(s.hucre) });
@@ -204,7 +209,7 @@ export function fazlaYedekler(dosyalar, bugun) {
   const bizim = dosyalar.flatMap((d) => {
     const m = YEDEK_DESENI.exec(d.ad);
     // the day's first file carries no time; every later one does
-    return m ? [{ ...d, gun: m[1], an: `${m[1]} ${m[2] ?? "00.00.00"}`, once: Boolean(m[3]) }] : [];
+    return m ? [{ ...d, gun: m[1], an: `${m[1]} ${m[2] ?? "00.00.00"}`, once: Boolean(m[4]) }] : [];
   });
   const sirali = [...bizim].sort((a, b) => a.an.localeCompare(b.an));
   const iyi = (d) => d.durum !== "dogrulanamadi" && d.durum !== "basarisiz";
@@ -285,7 +290,7 @@ export function yedekDrive({ iste, bekle = uyku }) {
  * `depo` is the tab store, `drive` from `yedekDrive`, `klasor()` the bound, writable "yedekler" folder or null,
  * `baglanti()` the settings workbook, `surum` the running program's version, `saat` the clock.
  */
-export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", saat = () => new Date() }) {
+export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => undefined, surum = "yerel", saat = () => new Date() }) {
   let sira = Promise.resolve();
   const kilitli = (is) => {
     const s = sira.then(is, is);
@@ -326,10 +331,10 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
     try {
       const k = await klasor();
       if (!k) throw at("yedek_klasoru_yok");
-      const anlik = await depo.anlik(ortam);
+      const anlik = izinliOlanlar(await depo.anlik(ortam), izinli());
       if (anlik.size === 0) throw at("yedek_bos");
       const paket = paketKur(anlik, { zaman, surum, ortam });
-      const ad = yedekAdi(zaman, { once, mevcut: (await drive.listele(k)).map((f) => f.ad) });
+      const ad = yedekAdi(zaman, { once, ortam, mevcut: (await drive.listele(k)).map((f) => f.ad) });
       Object.assign(kayit, { ad, bayt: paket.zip.length, tablo: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.length, 0), satir: paket.not.dosyalar.reduce((n, d) => n + d.sekmeler.reduce((m, s) => m + s.satir, 0), 0) });
       kayit.dosyaId = await drive.yukle(k, ad, paket.zip);
       // written is not yet backed up: read it back, open it, compare it
@@ -347,7 +352,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
   /** Does the database still hold exactly this? False too when it cannot be read. */
   async function ayniMi(ortam, once) {
     try {
-      const simdi = await depo.anlik(ortam);
+      const simdi = izinliOlanlar(await depo.anlik(ortam), izinli());
       return !paketKarsilastir(once, simdi) && !paketKarsilastir(simdi, once);
     } catch {
       return false;
@@ -392,7 +397,10 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
         const k = await klasor();
         if (!k) throw at("yedek_klasoru_yok");
         const bilinen = new Map(((await durumOku(ortam)).veri.gecmis ?? []).map((g) => [g.dosyaId, g]));
-        const dosyalar = (await drive.listele(k)).map((f) => ({ ...f, durum: bilinen.get(f.id)?.durum ?? null, zaman: bilinen.get(f.id)?.zaman ?? null }));
+        // a backup of another environment is not shown; an old name (no environment in it) only when this environment's history knows it
+        const dosyalar = (await drive.listele(k))
+          .filter((f) => { const o = YEDEK_DESENI.exec(f.ad)?.[3]; return o ? o === ortam : bilinen.has(f.id); })
+          .map((f) => ({ ...f, durum: bilinen.get(f.id)?.durum ?? null, zaman: bilinen.get(f.id)?.zaman ?? null }));
         const fazla = fazlaYedekler(dosyalar, istanbulAn(saat()).gun);
         return { ok: true, yedekler: dosyalar.map((d) => ({ ...d, fazla: fazla.has(d.id) })).sort((a, b) => b.ad.localeCompare(a.ad)) };
       });
@@ -421,8 +429,18 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
         if (onay !== f.ad) throw at("onay_gerekli");
         const paket = paketAc(await drive.indir(f.id));
         if (paket.not.ortam !== ortam) throw at("yedek_ortam");
-        // all or nothing as far as the day's ceiling goes: asked before anything is written, the maintenance switch too
-        await depo.yerVarMi(ortam, geriYukBirlestir(await depo.anlik(ortam), paket.dosyalar, baglanti()));
+        // only the workbooks this relay may open come back; any other one in the file is skipped and counted, never a reason to refuse
+        const izinliListe = izinli();
+        const geriDosyalar = izinliOlanlar(paket.dosyalar, izinliListe);
+        const atlanan = [...paket.dosyalar].filter(([id]) => !geriDosyalar.has(id)).map(([, d]) => d.ad);
+        if (geriDosyalar.size === 0) throw at("yedek_izinli_yok", { atlanan: atlanan.length });
+        // all or nothing: every workbook to be written is checked BEFORE anything is written (and before maintenance is switched on)
+        for (const [, d] of geriDosyalar) {
+          const adlar = d.sekmeler.map((s) => s.ad);
+          if (d.sekmeler.length === 0 || new Set(adlar).size !== adlar.length || new Set(d.sekmeler.map((s) => s.sekmeId)).size !== adlar.length) throw at("yedek_dosya_bozuk", { dosya: d.ad });
+        }
+        // as far as the day's ceiling goes too: asked before anything is written, the maintenance switch included
+        await depo.yerVarMi(ortam, geriYukBirlestir(izinliOlanlar(await depo.anlik(ortam), izinliListe), geriDosyalar, baglanti()));
         const onceki = await depo.bakimOku(ortam);
         const ac = await depo.bakimAyarla(ortam, kim, true, "geri_yukleme");
         if (!ac.ok) throw at(ac.kod);
@@ -430,8 +448,8 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
         let simdi = null;
         let yazmaBasladi = false;
         try {
-          simdi = await depo.anlik(ortam);
-          const yazilacak = geriYukBirlestir(simdi, paket.dosyalar, baglanti());
+          simdi = izinliOlanlar(await depo.anlik(ortam), izinliListe);
+          const yazilacak = geriYukBirlestir(simdi, geriDosyalar, baglanti());
           // what is there now is saved first; an empty database has nothing to lose
           if (simdi.size > 0) {
             once = await uret(ortam, kim, { once: true });
@@ -446,17 +464,21 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, surum = "yerel", s
         } catch (e) {
           const kod = e?.tablo?.kod ?? e?.kod ?? "geri_yukleme_yarim";
           // nothing changed: back to how it was. Half written (or unknown): writes stay frozen until a restore succeeds.
+          let yarimKaldi = false;
           const yarim = yazmaBasladi && !(await ayniMi(ortam, simdi));
-          if (!yarim) await depo.bakimAyarla(ortam, kim, onceki.acik, onceki.neden);
-          else await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "yarim", hata: kod } }));
-          throw at(kod, { ...(e?.ek ?? {}), ...(yarim ? { yarim: true, once: once?.ad } : {}) });
+          // never an error that hides the real one: a switch that cannot be turned back is said as a half-finished restore
+          if (!yarim) {
+            const geri = await depo.bakimAyarla(ortam, kim, onceki.acik, onceki.neden).catch(() => ({ ok: false }));
+            if (!geri.ok) yarimKaldi = true;
+          } else await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "yarim", hata: kod } })).catch(() => undefined);
+          throw at(kod, { ...(e?.ek ?? {}), ...(yarim || yarimKaldi ? { yarim: true, once: once?.ad } : {}) });
         }
         const kayit = { zaman: saat().toISOString(), kim, ad: f.ad, once: once?.ad, durum: "tamam" };
-        await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: kayit }));
+        await durumDegistir(ortam, (v) => ({ ...v, sonGeriYukleme: kayit })).catch(() => undefined);
         // maintenance a person had switched on stays on; the restore's own is switched off
         const kalsin = onceki.acik && onceki.neden === "elle";
-        const kapat = await depo.bakimAyarla(ortam, kim, kalsin, kalsin ? "elle" : "");
-        return { ok: true, ...kayit, ...(kapat.ok ? {} : { bakimAcikKaldi: true }) };
+        const kapat = await depo.bakimAyarla(ortam, kim, kalsin, kalsin ? "elle" : "").catch(() => ({ ok: false }));
+        return { ok: true, ...kayit, atlanan: atlanan.length, atlananAd: atlanan, ...(kapat.ok ? {} : { bakimAcikKaldi: true }) };
       });
     },
 

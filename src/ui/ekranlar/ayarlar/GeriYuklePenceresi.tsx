@@ -5,7 +5,7 @@ import { Pencere } from "../../ds";
 import { useOturum } from "../../kancalar";
 import { yedekBasligi } from "./yedekMetin";
 
-type Sonuc = { tur: "bitti"; once: string | null; bakim: boolean } | { tur: "olmadi"; metin: string } | null;
+type Sonuc = { tur: "bitti"; once: string | null; bakim: boolean; atlanan: number } | { tur: "olmadi"; metin: string } | null;
 
 /** Bringing a backup back: what will happen, the day typed as the yes, and where the earlier state was put. */
 export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: YedekKapisi; dosya: YedekDosyasi; onBitti: () => Promise<void>; onKapat: () => void }) {
@@ -19,8 +19,8 @@ export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: Ye
     setMesgul(true);
     setSonuc(null);
     const s = await kapi.geriYukle(dosya.id, dosya.ad);
-    if (s.ok) setSonuc({ tur: "bitti", once: s.deger.once ?? null, bakim: s.deger.bakimAcikKaldi === true });
-    else setSonuc({ tur: "olmadi", metin: `${hataMetni(s.kod, s.p)}${s.p?.once ? ` Geri yüklemeden önceki durum “${s.p.once}” adlı yedekte duruyor.` : ""}` });
+    if (s.ok) setSonuc({ tur: "bitti", once: s.deger.once ?? null, bakim: s.deger.bakimAcikKaldi === true, atlanan: s.deger.atlanan ?? 0 });
+    else setSonuc({ tur: "olmadi", metin: `${hataMetni(s.kod, s.p)}${s.p?.dosya ? ` Tablo: “${s.p.dosya}”.` : ""}${s.p?.once ? ` Geri yüklemeden önceki durum “${s.p.once}” adlı yedekte duruyor.` : ""}${s.p?.yarim && s.kod !== "geri_yukleme_yarim" ? " Geri yükleme yarım kaldı; kayıtlar yazmaya kapalı. Yeniden geri yükleyin." : ""}` });
     // the screens show what the database holds now
     if (s.ok || s.p?.yarim) void o.islem.baglan();
     await onBitti();
@@ -53,7 +53,7 @@ export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: Ye
         {mesgul ? <p role="status" className="small">Geri yükleniyor… Pencereyi ve sayfayı kapatmayın.</p> : null}
         {sonuc?.tur === "bitti" ? (
           <p role="status" className="small">
-            Geri yüklendi.{sonuc.once ? ` Önceki durum “${sonuc.once}” adlı yedekte duruyor.` : ""}{sonuc.bakim ? " Bakım modu elle açılmıştı; açık kaldı." : ""}
+            Geri yüklendi.{sonuc.once ? ` Önceki durum “${sonuc.once}” adlı yedekte duruyor.` : ""}{sonuc.atlanan > 0 ? ` Yedekte bu programın açmadığı ${sonuc.atlanan} tablo vardı; geri yüklenmedi.` : ""}{sonuc.bakim ? " Bakım modu elle açılmıştı; açık kaldı." : ""}
           </p>
         ) : sonuc ? <p role="alert" className="small bad">{sonuc.metin}</p> : null}
       </div>

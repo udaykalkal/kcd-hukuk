@@ -31,6 +31,8 @@ export interface GeriYukleme {
   durum: "tamam" | "yarim";
   /** Maintenance was switched on by hand before the restore and stays on. */
   bakimAcikKaldi?: boolean;
+  /** Workbooks in the backup this program does not open; they were skipped. */
+  atlanan?: number;
 }
 export interface BakimDurumu {
   acik: boolean;
@@ -82,7 +84,7 @@ type Govde = Record<string, unknown>;
 
 function hata(durum: number, g: Govde | null): Sonuc<never> {
   const kod = String(g?.kod ?? "");
-  const p: Record<string, string> = { ...(g?.yarim === true ? { yarim: "1" } : {}), ...(typeof g?.once === "string" ? { once: g.once } : {}) };
+  const p: Record<string, string> = { ...(g?.yarim === true ? { yarim: "1" } : {}), ...(typeof g?.once === "string" ? { once: g.once } : {}), ...(typeof g?.dosya === "string" ? { dosya: g.dosya } : {}) };
   const ek = Object.keys(p).length ? p : undefined;
   switch (kod) {
     case "yedek_yazilamadi":
@@ -97,6 +99,8 @@ function hata(durum: number, g: Govde | null): Sonuc<never> {
     case "yedek_once_alinamadi":
     case "geri_yukleme_dogrulanamadi":
     case "geri_yukleme_yarim":
+    case "yedek_izinli_yok":
+    case "yedek_dosya_bozuk":
       return red(kod === "zip_bozuk" ? "yedek_bozuk" : kod, ek);
     case "onay_gerekli":
       // the program uses that code elsewhere for another sentence

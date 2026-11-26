@@ -26,14 +26,14 @@ const BUYUK = () => kitap("Dosyalar", [[1, "DAVALAR", DAVALAR], [2, "İCRA", [["
 const AYAR = () => kitap("Büro ayarları", [[11, "EKİP", EKIP], [12, "KLASÖRLER", KLASORLER], [13, "NUMARALAR", NUMARALAR]]);
 
 /** A store over a fake database with the office written in, the backup service over a fake Drive, and a movable clock. */
-async function kur({ sinir, parti, kitaplar = [[BAG, AYAR()], [VERI, BUYUK()]], drive = driveSahte(), f = firestoreSahte(), klasor = YEDEK_KLASORU, an = AN } = {}) {
+async function kur({ izinli, sinir, parti, kitaplar = [[BAG, AYAR()], [VERI, BUYUK()]], drive = driveSahte(), f = firestoreSahte(), klasor = YEDEK_KLASORU, an = AN } = {}) {
   const saat = { t: an.getTime() };
   const simdi = () => new Date(saat.t);
   const kapi = veritabaniKapisi({ getir: f.getir, saat: simdi, ...(sinir ? { sinir } : {}) });
   const yeniDepo = () => tabloDeposu({ kapi, saat: simdi, ...(parti ? { parti } : {}) });
   const depo = yeniDepo();
   for (const [id, k] of kitaplar) assert.equal((await depo.dosyaYaz("deneme", id, "tohum", k)).ok, true);
-  const yeniHizmet = (d = depo) => yedekHizmeti({ depo: d, drive: yedekDrive({ iste: drive.iste, bekle: async () => {} }), klasor: async () => klasor, baglanti: () => BAG, surum: "kcd-hukuk-00110", saat: simdi });
+  const yeniHizmet = (d = depo) => yedekHizmeti({ depo: d, drive: yedekDrive({ iste: drive.iste, bekle: async () => {} }), klasor: async () => klasor, baglanti: () => BAG, ...(izinli ? { izinli: () => izinli } : {}), surum: "kcd-hukuk-00110", saat: simdi });
   return { f, drive, depo, yeniDepo, hizmet: yeniHizmet(), yeniHizmet, saat, kapi, ilerle: (ms) => { saat.t += ms; } };
 }
 const GUN = 86_400_000;
@@ -55,9 +55,9 @@ test("a backup is one ZIP of plain JSON files with a note: date, program version
   const o = await kur();
   const r = await al(o);
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.deepEqual([r.son.durum, r.son.ad, r.son.tablo, r.son.satir], ["tamam", "KCD Yedek 2026-11-26.zip", 5, 13]);
+  assert.deepEqual([r.son.durum, r.son.ad, r.son.tablo, r.son.satir], ["tamam", "KCD Yedek 2026-11-26 (deneme).zip", 5, 13]);
   const dosya = sonDosya(o);
-  assert.deepEqual([dosya.name, dosya.parents], ["KCD Yedek 2026-11-26.zip", [YEDEK_KLASORU]]);
+  assert.deepEqual([dosya.name, dosya.parents], ["KCD Yedek 2026-11-26 (deneme).zip", [YEDEK_KLASORU]]);
   const icerik = zipAc(dosya.icerik);
   const not = JSON.parse(icerik.get("not.json").toString("utf8"));
   assert.deepEqual([not.tur, not.surum, not.tarih, not.ortam], ["kcd-yedek", "kcd-hukuk-00110", AN.toISOString(), "deneme"]);
@@ -103,9 +103,9 @@ test("the automatic one runs once per Istanbul day; a person may take another", 
   const ikinci = await al(o, { otomatik: true });
   assert.deepEqual([ikinci.ok, ikinci.zaten], [true, true]);
   assert.equal(o.drive.dosyalar.size, 1);
-  assert.equal((await al(o)).son.ad, "KCD Yedek 2026-11-26 11.00.00.zip");
+  assert.equal((await al(o)).son.ad, "KCD Yedek 2026-11-26 11.00.00 (deneme).zip");
   o.ilerle(GUN);
-  assert.equal((await al(o, { otomatik: true })).son.ad, "KCD Yedek 2026-11-27.zip");
+  assert.equal((await al(o, { otomatik: true })).son.ad, "KCD Yedek 2026-11-27 (deneme).zip");
   assert.equal(o.drive.dosyalar.size, 3);
 });
 
@@ -282,7 +282,7 @@ test("restore brings the records back, keeps who may sign in and the number coun
   const oncekiYazmalar = o.f.commitler().length;
   const r = await o.hizmet.geriYukle("deneme", "ayse@example.test", yedek.dosyaId, yedek.ad);
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.match(r.once, /^KCD Yedek 2026-11-26 \d\d\.\d\d\.\d\d geri yükleme öncesi\.zip$/);
+  assert.match(r.once, /^KCD Yedek 2026-11-26 \d\d\.\d\d\.\d\d \(deneme\) geri yükleme öncesi\.zip$/);
   const taze = o.yeniDepo(); // as the database holds it, not as this process remembers it
   assert.deepEqual(await oku(o, VERI, "'DAVALAR'!A1:C10", taze), [["KCD NO", "KONU", "ÜCRET"], ["D-0001", "Alacak", 125000], ["D-0002", "=1+1"], ["D-0003", "Kira", 0]]);
   assert.deepEqual(await oku(o, VERI, "'YENİ SEKME'!A1", taze), [["sonradan sekme"]], "a tab born after the backup stays");
@@ -422,3 +422,93 @@ test("GÜVENLİK: the backup writer has no way to delete, rename or overwrite a 
   assert.equal(/fetch\(/.test(kaynak), false, "every request goes through the relay's guarded door");
   assert.equal(/secretmanager|anahtarDeposu|spreadsheets|sheets\.googleapis/i.test(kaynak), false);
 });
+
+// ---------- environment names, permitted files only ----------
+
+const EKSTRA = "ekstraDosya000001";
+const tekil = (o) => o.drive.dosyalar;
+
+test("the file name carries the environment; old names are still read", () => {
+  assert.equal(yedekAdi(AN, { ortam: "canli" }), "KCD Yedek 2026-11-26 (canli).zip");
+  assert.equal(yedekAdi(AN, { ortam: "canli", mevcut: ["KCD Yedek 2026-11-26 (canli).zip"] }), "KCD Yedek 2026-11-26 10.00.00 (canli).zip");
+  assert.equal(yedekAdi(AN, { ortam: "canli", once: true }), "KCD Yedek 2026-11-26 10.00.00 (canli) geri yükleme öncesi.zip");
+  assert.equal(yedekAdi(AN), "KCD Yedek 2026-11-26.zip");
+});
+
+test("the list shows this environment's backups only; an old name only when this environment's history knows it", async () => {
+  const o = await kur();
+  const r = await al(o);
+  assert.match(r.son.ad, /\(deneme\)\.zip$/);
+  const { dosyalar } = paketAc(sonDosya(o).icerik);
+  o.drive.ekle("KCD Yedek 2026-11-20 (canli).zip", paketKur(dosyalar, { zaman: AN, surum: "x", ortam: "canli" }).zip);
+  o.drive.ekle("KCD Yedek 2026-11-19.zip", paketKur(dosyalar, { zaman: AN, surum: "x", ortam: "deneme" }).zip); // old name, unknown to the history
+  const l = await o.hizmet.liste("deneme");
+  assert.deepEqual(l.yedekler.map((y) => y.id), [r.son.dosyaId]);
+});
+
+test("restore of a clean backup of the permitted files works and says nothing was skipped", async () => {
+  const o = await kur({ izinli: [BAG, VERI] });
+  const yedek = (await al(o)).son;
+  await yaz(o, VERI, "'DAVALAR'!B2", [["degisti"]]);
+  const r = await o.hizmet.geriYukle("deneme", "a", yedek.dosyaId, yedek.ad);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual([r.atlanan, r.atlananAd], [0, []]);
+  assert.equal((await oku(o, VERI, "'DAVALAR'!B2", o.yeniDepo()))[0][0], "Alacak");
+  assert.equal((await o.hizmet.durum("deneme")).bakim.acik, false);
+});
+
+test("a backup holds only the permitted files; one with an extra file is restored, the extra file skipped and counted", async () => {
+  const o = await kur({ izinli: [BAG, VERI] });
+  // a backup made by an older run that held a file this relay does not open
+  const anlik = await o.depo.anlik("deneme");
+  const genis = new Map(anlik);
+  genis.set(EKSTRA, kitap("Eski deneme dosyası", [[1, "X", [["a"], ["b"]]]]));
+  const id = o.drive.ekle("KCD Yedek 2026-11-20 (deneme).zip", paketKur(genis, { zaman: AN, surum: "x", ortam: "deneme" }).zip);
+  assert.equal(paketAc(tekil(o).get(id).icerik).dosyalar.size, 3);
+  const yeni = (await al(o)).son; // a new backup leaves the extra file out (it is not in the database here, but permitted-only is also enforced)
+  assert.equal(paketAc(tekil(o).get(yeni.dosyaId).icerik).dosyalar.has(EKSTRA), false);
+  await yaz(o, VERI, "'DAVALAR'!B2", [["degisti"]]);
+  const r = await o.hizmet.geriYukle("deneme", "a", id, "KCD Yedek 2026-11-20 (deneme).zip");
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual([r.atlanan, r.atlananAd], [1, ["Eski deneme dosyası"]]);
+  assert.equal((await oku(o, VERI, "'DAVALAR'!B2", o.yeniDepo()))[0][0], "Alacak");
+  assert.equal((await o.hizmet.durum("deneme")).bakim.acik, false);
+});
+
+test("a backup taken while the database holds an unpermitted file leaves that file out", async () => {
+  const o = await kur({ izinli: [BAG, VERI], kitaplar: [[BAG, AYAR()], [VERI, BUYUK()]] });
+  const tum = await kur({ kitaplar: [[BAG, AYAR()], [VERI, BUYUK()], [EKSTRA, kitap("Ekstra", [[1, "X", [["a"], ["b"]]]])]] });
+  // same database, relay that permits only two files
+  const dar = tum.yeniHizmet(tum.depo);
+  const dar2 = yedekHizmeti({ depo: tum.depo, drive: yedekDrive({ iste: tum.drive.iste, bekle: async () => {} }), klasor: async () => YEDEK_KLASORU, baglanti: () => BAG, izinli: () => [BAG, VERI], surum: "x", saat: () => AN });
+  void dar; void o;
+  const r = await dar2.al("deneme", { kim: "a" });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual([...paketAc([...tum.drive.dosyalar.values()].at(-1).icerik).dosyalar.keys()].sort(), [BAG, VERI].sort());
+});
+
+test("restore is all or nothing for the permitted files: a damaged permitted file writes nothing and names the file", async () => {
+  const o = await kur({ izinli: [BAG, VERI] });
+  const { dosyalar } = paketAc(await sonDosyaOlustur(o));
+  dosyalar.get(VERI).sekmeler.push({ ...dosyalar.get(VERI).sekmeler[0], ad: "KOPYA" }); // two tabs with one number
+  const id = o.drive.ekle("KCD Yedek 2026-11-21 (deneme).zip", paketKur(dosyalar, { zaman: AN, surum: "x", ortam: "deneme" }).zip);
+  const commit = o.f.commitler().length;
+  const r = await o.hizmet.geriYukle("deneme", "a", id, "KCD Yedek 2026-11-21 (deneme).zip");
+  assert.deepEqual([r.ok, r.kod, r.dosya], [false, "yedek_dosya_bozuk", "Dosyalar"]);
+  assert.equal(o.f.commitler().length, commit, "nothing written, maintenance never switched on");
+  assert.equal((await o.hizmet.durum("deneme")).bakim.acik, false);
+});
+
+test("a backup with no permitted file at all is refused with a clear code and nothing changes", async () => {
+  const o = await kur({ izinli: [BAG, VERI] });
+  const id = o.drive.ekle("KCD Yedek 2026-11-21 (deneme).zip", paketKur(new Map([[EKSTRA, kitap("Ekstra", [[1, "X", [["a"], ["b"]]]])]]), { zaman: AN, surum: "x", ortam: "deneme" }).zip);
+  const commit = o.f.commitler().length;
+  const r = await o.hizmet.geriYukle("deneme", "a", id, "KCD Yedek 2026-11-21 (deneme).zip");
+  assert.deepEqual([r.ok, r.kod], [false, "yedek_izinli_yok"]);
+  assert.equal(o.f.commitler().length, commit);
+});
+
+async function sonDosyaOlustur(o) {
+  await al(o);
+  return sonDosya(o).icerik;
+}

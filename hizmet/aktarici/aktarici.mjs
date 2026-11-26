@@ -854,14 +854,15 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const r = await tabloDepo.okuCok(a.dbOrtam ?? "deneme", a.baglanti, ["'KLASÖRLER'!A1"]).catch(() => null);
     return r?.kod === "dosya_yok" ? [a.yedekKlasoru] : [];
   }
-  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
+  const yedekler = yedekHizmeti({ depo: tabloDepo, drive: yedekDrive({ iste: driveIste }), klasor: async () => (await yedekKlasorleri())[0] ?? null, baglanti: () => ayar().baglanti, izinli: () => ayar().tablolar, surum: process.env.K_REVISION ?? "yerel", saat: () => new Date(simdi()) });
   /** While maintenance is on nothing is written for the office, Drive and Calendar included. An unreachable database does not block. */
   const bakimda = async () => (await tabloDepo.bakimOku(ayar().dbOrtam ?? "deneme").catch(() => null))?.acik === true;
   async function yedekIstegi(res, { alt, yontem, kisi, govde }) {
     if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
     if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
     const g = govde && typeof govde === "object" && !Array.isArray(govde) ? govde : {};
-    const ortam = g.ortam ?? ayar().dbOrtam ?? "deneme";
+    // the environment the relay is set to is the one that counts; the page's own word only where none is set
+    const ortam = ayar().dbOrtam ?? g.ortam ?? "deneme";
     const dosyaId = typeof g.dosyaId === "string" ? g.dosyaId : "";
     // audit R-16: a folder the page names must be one the office bound for backups and allowed to be written
     if (g.klasor !== undefined && !(await yedekKlasorleri()).includes(g.klasor)) return yanit(res, 403, { kod: "izin_yok" });

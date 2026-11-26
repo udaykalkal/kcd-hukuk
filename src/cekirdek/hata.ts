@@ -316,6 +316,8 @@ export const HATA_METNI = {
   yedek_once_alinamadi: "Geri yüklemeden önce bugünkü durum yedeklenemedi; hiçbir şey değiştirilmedi.",
   geri_yukleme_dogrulanamadi: "Geri yükleme doğrulanamadı; kayıtlar yazmaya kapalı kaldı. Aynı ya da başka bir yedeği yeniden geri yükleyin.",
   geri_yukleme_yarim: "Geri yükleme yarım kaldı; kayıtlar yazmaya kapalı. Yeniden geri yükleyin.",
+  yedek_izinli_yok: "Bu yedekte bu programın açabildiği hiçbir tablo yok; hiçbir şey değiştirilmedi.",
+  yedek_dosya_bozuk: "Yedekteki bir tablo bozuk; hiçbir şey değiştirilmedi.",
   geri_yukleme_onayi: "Onay verilmedi; hiçbir şey değiştirilmedi.",
   db_tablo_bozuk: "Veritabanındaki tablo eksik görünüyor; yönetici tabloyu yeniden kopyalamalı.",
   kopya_okunamadi: "Tablo Google'dan okunamadı; dosya kimliğini ve erişim iznini yoklayın.",
