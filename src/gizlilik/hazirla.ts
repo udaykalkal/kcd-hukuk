@@ -1,6 +1,8 @@
 import type { Kurus } from "../cekirdek/para";
 import { temizYap, type Temiz } from "../cekirdek/temiz";
+import { VERI_HATIRLATMA, VERI_KURALI, veriBlok, yeniKapi } from "../cekirdek/veriBlok";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
+import { MaskeTablosu, maskeMetni, type MaskeSayilari } from "./maske";
 import { gorevAdi, yonerge } from "./yonerge";
 
 export const ISLER = ["cevap", "rapor", "yaz", "duzenle", "eksik", "arastir", "eposta", "takvim", "emsal", "disa"] as const;
@@ -40,11 +42,26 @@ export interface Istek {
   gizlenecekTutarlar: Kurus[];
   simdi: string;
   kim: string;
+  /** Plate numbers are masked only when asked (default off). */
+  maskePlaka?: boolean;
+  /** The token of the fenced data blocks; drawn fresh for every request unless a test fixes it. */
+  kapi?: string;
 }
 
 export interface Govde {
   istem: Temiz;
   belgeler: { id: string; ad: string }[];
+}
+
+/** What `hazirla` hands back besides the request: the counts of what was masked and the way back to the real values. */
+export interface Hazir {
+  govde: Govde;
+  iz: string;
+  maske: MaskeSayilari;
+  /** Real values back into a model answer. */
+  geri(metin: string): string;
+  /** The same for an answer that arrives in pieces; call `bitir` at the end. */
+  geriAkis(ver: (parca: string) => void): { ver: (parca: string) => void; bitir: () => void };
 }
 
 const DOSYA_ANAHTAR = ["kayitNo", "muvekkil", "tur", "karsi", "mahkeme", "esas", "konu", "durum"] as const;
@@ -110,15 +127,15 @@ function haneGizle(metin: string): { metin: string; n: number } {
   return { metin: cikti, n };
 }
 
-function metinGizle(metin: string, tutarlar: readonly number[], soruMu: boolean): { metin: string; hane: number; tutar: number } {
-  const hane = haneGizle(metin);
+function metinGizle(metin: string, tutarlar: readonly number[], soruMu: boolean, maske: (m: string) => string): { metin: string; hane: number; tutar: number } {
+  const hane = haneGizle(maske(metin));
   if (soruMu) return { metin: hane.metin, hane: hane.n, tutar: 0 };
   const tutar = tutarGizle(hane.metin, tutarlar);
   return { metin: tutar.metin, hane: hane.n, tutar: tutar.n };
 }
 
-function dosyaBlok(dosya: IstekDosya | undefined, tutarlar: readonly number[]): { metin: string; hane: number; tutar: number } {
-  if (!dosya) return metinGizle("yok", tutarlar, false);
+function dosyaBlok(dosya: IstekDosya | undefined, tutarlar: readonly number[], maske: (m: string) => string): { metin: string; hane: number; tutar: number } {
+  if (!dosya) return metinGizle("yok", tutarlar, false, maske);
   const satirlar: string[] = [];
   const ham = dosya as IstekDosya & Record<string, unknown>;
   for (const anahtar of DOSYA_ANAHTAR) {
@@ -127,11 +144,11 @@ function dosyaBlok(dosya: IstekDosya | undefined, tutarlar: readonly number[]): 
   }
   for (const sure of dosya.sureler ?? []) satirlar.push(`sure: ${sure.baslik} ${sure.tarih}`);
   for (const durusma of dosya.durusmalar ?? []) satirlar.push(`durusma: ${durusma.tarih} ${durusma.saat ?? ""} ${durusma.konu ?? ""}`.trim());
-  return metinGizle(satirlar.join("\n") || "yok", tutarlar, false);
+  return metinGizle(satirlar.join("\n") || "yok", tutarlar, false, maske);
 }
 
 /** The only function that may build a model request. */
-export function hazirla(istek: Istek): Sonuc<{ govde: Govde; iz: string }> {
+export function hazirla(istek: Istek): Sonuc<Hazir> {
   if (!(ISLER as readonly string[]).includes(istek.is)) return red("is_gecersiz");
   if (!istek.soru.trim()) return red("soru_bos");
   const secilmeyen = istek.belgeler.find((b) => !b.isaretli);
@@ -139,49 +156,56 @@ export function hazirla(istek: Istek): Sonuc<{ govde: Govde; iz: string }> {
 
   const butce = belgeButcesi(istek.belgeler);
   const tutarlar = istek.gizlenecekTutarlar;
+  const tablo = new MaskeTablosu();
+  const maske = (m: string) => tablo.maskele(m, { plaka: istek.maskePlaka === true });
+  const kapi = istek.kapi ?? yeniKapi();
   let hane = 0;
   let gelir = 0;
   const parca = (metin: string, soruMu = false) => {
-    const g = metinGizle(metin, tutarlar, soruMu);
+    const g = metinGizle(metin, tutarlar, soruMu, maske);
     hane += g.hane;
     gelir += g.tutar;
     return g.metin;
   };
 
-  const dosya = dosyaBlok(istek.dosya, tutarlar);
+  const dosya = dosyaBlok(istek.dosya, tutarlar, maske);
   hane += dosya.hane;
   gelir += dosya.tutar;
   const belgeler = butce.alinan.map((b) => {
-    const g = metinGizle(b.metin, tutarlar, false);
+    const g = metinGizle(b.metin, tutarlar, false, maske);
     hane += g.hane;
     gelir += g.tutar;
-    const adG = metinGizle(istek.belgeler.find((x) => x.id === b.id)?.ad ?? b.id, tutarlar, false);
+    const adG = metinGizle(istek.belgeler.find((x) => x.id === b.id)?.ad ?? b.id, tutarlar, false, maske);
     hane += adG.hane;
     gelir += adG.tutar;
     return { id: b.id, ad: adG.metin, metin: g.metin };
   });
-  const acik = istek.acikBelge ? parca(`${istek.acikBelge.ad}\n${istek.acikBelge.metin}`) : "";
-  const sablon = istek.sablon ? parca(`${istek.sablon.ad}\n${istek.sablon.metin}`) : "";
+  const acik = istek.acikBelge ? veriBlok(istek.acikBelge.ad, parca(istek.acikBelge.metin), kapi) : "";
+  const sablon = istek.sablon ? veriBlok(istek.sablon.ad, parca(istek.sablon.metin), kapi) : "";
   const talimat = istek.talimat ? parca(istek.talimat) : "";
   const soru = parca(istek.soru.trim(), true);
 
   const belgeBlok = belgeler.length
-    ? "OKUNACAK BELGELER\n" + belgeler.map((b) => `- ${b.ad} [${b.id}]\n${b.metin}`).join("\n")
+    ? "OKUNACAK BELGELER\n" + belgeler.map((b) => veriBlok(`${b.ad} [${b.id}]`, b.metin, kapi)).join("\n")
     : "OKUNACAK BELGELER: yok (yalnız dosya bilgileri).";
   const istem = [
     "GÖREV\n" + gorevAdi(istek.is, istek.rapor),
     // the same directions for every model of every provider (yonerge.ts); the office's own instruction comes after the dosya
-    "KURALLAR\n" + yonerge(istek.is, istek.rapor, { belgeVar: belgeler.length > 0, sablonVar: Boolean(istek.sablon), dosyaVar: Boolean(istek.dosya) }),
-    "DOSYA BİLGİLERİ\n" + dosya.metin,
+    "KURALLAR\n" + yonerge(istek.is, istek.rapor, { belgeVar: belgeler.length > 0, sablonVar: Boolean(istek.sablon), dosyaVar: Boolean(istek.dosya) }) + `\n- ${VERI_KURALI}`,
+    "DOSYA BİLGİLERİ\n" + veriBlok("Dosya bilgileri", dosya.metin, kapi),
     belgeBlok,
     acik ? "AÇIK BELGE\n" + acik : "",
     sablon ? "ŞABLON (düzeni korunacak)\n" + sablon : "",
     talimat ? "OFİS TALİMATI\n" + talimat : "",
     "SORU\n" + soru,
+    // said again at the very end, after every document, where an injected line would otherwise have the last word
+    VERI_HATIRLATMA,
   ]
     .filter(Boolean)
     .join("\n\n");
 
-  const iz = `${istek.simdi} · ${istek.kim} · ${istek.is} · ${belgeler.length} belge · 11 haneli no gizlendi: ${hane} · Gelir tutarı gizlendi: ${gelir}`;
-  return tamam({ govde: { istem: temizYap(istem), belgeler: belgeler.map(({ id, ad }) => ({ id, ad })) }, iz });
+  const sayilar = tablo.sayilar();
+  const maskeli = maskeMetni(sayilar);
+  const iz = `${istek.simdi} · ${istek.kim} · ${istek.is} · ${belgeler.length} belge · 11 haneli no gizlendi: ${hane} · Gelir tutarı gizlendi: ${gelir}${maskeli ? ` · Maskelenen: ${maskeli}` : ""}`;
+  return tamam({ govde: { istem: temizYap(istem), belgeler: belgeler.map(({ id, ad }) => ({ id, ad })) }, iz, maske: sayilar, geri: tablo.geri, geriAkis: (ver) => tablo.geriAkis(ver) });
 }

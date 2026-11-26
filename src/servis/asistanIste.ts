@@ -1,5 +1,5 @@
 import type { HataKodu } from "../cekirdek/hata";
-import { kapsamSatiri } from "../gizlilik/denet";
+import { kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
 import { belgeButcesi, type RaporTuru } from "../gizlilik/hazirla";
 import { depoKur } from "../oturum/komutlar";
 import type { ModelAkisi, Oturum } from "../oturum/oturum";
@@ -76,7 +76,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     metin: y.deger.metin,
     model: y.deger.model,
     iz: y.deger.iz,
-    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), ...(ekKesik.length ? { karar: ekKesik.map((e) => ({ ad: e.ad, ...(e.kisaltildi ? { kisaltildi: true } : {}) })) } : {}), secilmeyen: 0, gizlenenTutar }),
+    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), ...(ekKesik.length ? { karar: ekKesik.map((e) => ({ ad: e.ad, ...(e.kisaltildi ? { kisaltildi: true } : {}) })) } : {}), secilmeyen: 0, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
     okunan: g.belgeler.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: metinler.get(b.id)?.kisaltildi ?? false })),
   };
 }

@@ -1,5 +1,5 @@
 import type { HataKodu } from "../cekirdek/hata";
-import { alintiDogrula, kapsamSatiri } from "../gizlilik/denet";
+import { alintiDogrula, kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
 import { hazirla, type IstekDosya, type RaporTuru } from "../gizlilik/hazirla";
 
 export type BelgeIs = "cevap" | "rapor" | "yaz";
@@ -65,6 +65,7 @@ export function belgeIstegi(girdi: BelgeIstegiGirdi): BelgeIstegiSonuc {
     okunan: girdi.belgeler.filter((b) => b.isaretli).map((b) => (b.okunamadi ? { ad: b.ad, okunamadi: true as const } : { ad: b.ad })),
     secilmeyen: girdi.belgeler.filter((b) => !b.isaretli).length,
     gizlenenTutar,
+    maskeli: maskeSayilari(hazir.deger.iz),
   });
   const govde = okunan.map((b) => b.metin).join("\n");
   const alintilar = (girdi.alintilar ?? []).map((metin) => ({ metin, sonuc: alintiDogrula(metin, govde) }));
