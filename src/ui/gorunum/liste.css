@@ -69,10 +69,10 @@ a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
 .rk-t { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
 .rk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
 .rk-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); }
-.rk-kutu { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--fill); border: 0; color: var(--ink); text-align: left; font: inherit; text-decoration: none; }
+.rk-kutu { container-type: inline-size; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--fill); border: 0; color: var(--ink); text-align: left; font: inherit; text-decoration: none; }
 button.rk-kutu:hover, a.rk-kutu:hover { background: var(--fill-hover); opacity: 1; text-decoration: none; }
 .rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rk-deger { font-size: var(--fs-figure); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-deger { font-size: min(var(--fs-figure), 12cqw); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
 .rk-deger.bad { color: var(--bad); }
 .rk-deger.good { color: var(--good); }
 .rk-alt { font-size: var(--fs-13); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
