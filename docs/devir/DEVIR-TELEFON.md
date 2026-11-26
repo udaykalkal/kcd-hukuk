@@ -106,3 +106,29 @@ pending: the lawyers' answers to the "HOLD" questions in the reports, the real W
    TRIAL with 89 days left, ending about 22.02.2027, after which services stop unless the owner upgrades billing (OWNER ACTION, costs money, the owner decides). Also record
    the 1,000 TL monthly budget alert and that the case-law machine bills while it is on. Put the same sentence at the top of `docs/devir/RAPOR-TELEFON.md` as an open owner item.
 5. Do NOT publish and do not set a switch night before: (a) one backup restore rehearsed on real Google by the owner's desktop session, (b) the owner's yes.
+
+## 6. MORE OWNER DECISIONS (26.11 late) — do after section 5; keep it ultra-efficient (few reads, small commits, short reports)
+A. THE "HOLD" QUESTIONS ARE DECIDED BY THE OWNER'S DELEGATION ("decide based on facts"). Apply these defaults in code/approvals (tests first), put each in `docs/devir/hesap-onay/HESAP-ONAY-KAYDI.md`
+   as "Karar (olgulara göre; avukat sonradan değiştirebilir)", show the alternative as a visible note, and then these items MAY be approved with the note
+   "Doğrulayan: Claude Code (yönetici adına) · karar: <short reason>":
+   1. Destek / sürekli iş göremezlik discount method: DEFAULT = the Yargıtay method (first year undiscounted, artış and iskonto as typed; Yargıtay 4. HD E.2023/5274 K.2025/15493);
+      keep the year-end method selectable and keep "yöntemleri karşılaştır". Life table, rates, SGK mahsup order stay typed inputs (not approvable as a figure set: approve the formula only).
+   2. Sigorta limiti: the regulator's text (SEDDK: the 2026 limits apply to all policies in force) wins over the secondary tool; keep the policy-date field and the visible note;
+      the kaza başı sakatlanma/ölüm limit has ONE weak source: do NOT put it in the figures file ("ofis girecek"); approve the rest of the calculator only.
+   3. Zamanaşımı boundary day (offence day counted as day 1, CGK 2021/38 E., 2023/256 K.): show the EARLIER date as the main "güvenli son gün" and the later date as a note (the safe side for a lawyer
+      who must not miss a deadline); same rule for tekerrür's 3/5-year limits. Approve with this note.
+   4. Tahliye (TBK 351), the six months counted from the new owner's acquisition date: keep the code's rule (court-practice source) with the visible warning; approve.
+   5. İhbar at exactly 1,5 years: keep 6 weeks (literal reading of 4857 m.17) with the existing warning that the Ministry FAQ says 4; approve.
+   6. Infaz denetimli serbestlik (offences up to 31.7.2023): keep showing BOTH dates (1 year and the geçici m.10/6 earlier date) with the plain note; approve with note. One-tenth rounding stays with its note.
+   7. "65 yaşını bitirmiş": use age ≥ 65 completed years (the earlier, safer date) with a note; approve.
+   8. UBGT: add a payroll-type choice: aylık ücretli = +1 day, günlük/saatlik = +2 days; default aylık; approve.
+   9. İİK 10-day safe day, arabuluculuk 13.000 floor, peşin harç base, interest-day conventions: keep the current safe-side behaviour (the one that gives the earlier/lower-risk date or the program's documented rule), keep each note; approve.
+   Anything else still on HOLD after this: leave pending and list it in the report.
+B. Document kinds: the eight built-in kinds are ENOUGH. Drop the "other kinds" item; do not build more kinds.
+C. NEW TASK T6 — case-law machine status on the home screen (Bugün): a small, quiet card/chip at the top of Bugün: "İçtihat makinesi: Açık · ücretlendirilir" (green dot) or "Kapalı" (grey dot), read from the existing status
+   call (`GET /aktarici/ictihat/makine`, the same state the İçtihat tab uses; poll every 60 s while the page is visible; no new server code). Everyone sees the state and can press "Aç"; only the yönetici sees "Kapat"
+   (the relay already enforces this). When it has been open for more than 2 hours show "Açık kalma süresi: N sa" in the same card (compute from the first time this device saw it open, say so is approximate).
+   Hide the card for people when the machine is not configured. Tests first; check desktop and 390 px; one file for the card plus one registry line in Bugün.
+D. Cleanup scope (T5) also covers, on the owner's later go, the GitHub branches and the owner's laptop folder: you only PREPARE the list (which remote `faz5/*` branches are merged and safe to delete, and the commands) in `docs/devir/RAPOR-TELEFON.md`;
+   the owner's desktop session executes them.
+E. For the owner's desktop session (not you): set `KCD_OFIS_HESABI=asenadogan@gmail.com` on Cloud Run when deploying; the owner will enter templates, the "ofis girecek" figures, the WhatsApp group and the billing upgrade (before ~22.02.2027) herself.
