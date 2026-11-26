@@ -12,7 +12,7 @@ const SURE_SINIRI = 15_000;
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 /** The pages the accessibility check opens (U13): a hash address and a word that shows the page has been drawn. */
 const AXE_SAYFALARI = [
-  ["#bugun", /İyi günler/],
+  ["#bugun", /Günaydın|İyi (günler|akşamlar|geceler)/], // the greeting follows the hour (src/cekirdek/selam.ts)
   ["#dosyalar", /Dosyalar/],
   ["#muvekkiller", /Müvekkiller/],
   ["#dosyalar?k=D-0001", /D-0001/],
