@@ -1,6 +1,7 @@
 // Security checks of the relay (docs/devir/GUVENLIK-DENETIMI.md). Pure functions: no network, no disk, no clock of their own.
 // aktarici.mjs calls them; each has its tests in koruma.test.mjs.
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 const buyukKatla = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toUpperCase().trim();
 const bos = (x) => x === undefined || x === null || String(x).trim() === "";
@@ -470,4 +471,85 @@ export function takvimIstegiHazirla({ yontem, sorgu, govde, izinliEpostalar = ne
     });
   }
   return { ok: true, sorgu: ek, govde: Buffer.from(JSON.stringify(cikti)), dusen };
+}
+
+// ---------- R-12: the address of "another provider" (an owner types it; the relay then calls it with a key) ----------
+
+const ipv4Ozel = (o) => {
+  const [a, b, c] = o;
+  return (
+    a === 0 || a === 10 || a === 127 || a >= 224 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+    (a === 192 && b === 88 && c === 99) ||
+    (a === 192 && b === 168) ||
+    (a === 198 && (b === 18 || b === 19)) ||
+    (a === 198 && b === 51 && c === 100) ||
+    (a === 203 && b === 0 && c === 113)
+  );
+};
+
+/** The eight 16-bit groups of an IPv6 address (an embedded dotted IPv4 tail is read), or null. */
+function ipv6Gruplari(ip) {
+  let s = ip.toLowerCase().split("%")[0];
+  const nokta = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(s);
+  if (nokta) {
+    const [x1, x2, x3, x4] = nokta.slice(1).map(Number);
+    if ([x1, x2, x3, x4].some((n) => n > 255)) return null;
+    s = s.slice(0, nokta.index) + ((x1 << 8) | x2).toString(16) + ":" + ((x3 << 8) | x4).toString(16);
+  }
+  const cift = s.split("::");
+  if (cift.length > 2) return null;
+  const bas = cift[0] ? cift[0].split(":") : [];
+  const son = cift.length === 2 && cift[1] ? cift[1].split(":") : [];
+  const eksik = 8 - bas.length - son.length;
+  if ((cift.length === 1 && eksik !== 0) || eksik < 0) return null;
+  const hepsi = [...bas, ...Array(cift.length === 2 ? eksik : 0).fill("0"), ...son];
+  if (hepsi.length !== 8 || hepsi.some((x) => !/^[0-9a-f]{1,4}$/.test(x))) return null;
+  return hepsi.map((x) => parseInt(x, 16));
+}
+
+/** True when the address is not a public internet address (private, loopback, link-local, metadata, multicast, reserved) or cannot be read. */
+export function ozelAdresMi(ip) {
+  const tur = isIP(String(ip));
+  if (tur === 4) return ipv4Ozel(String(ip).split(".").map(Number));
+  if (tur !== 6) return true;
+  const g = ipv6Gruplari(String(ip));
+  if (!g) return true;
+  const gomulu = (i) => ipv4Ozel([g[i] >> 8, g[i] & 255, g[i + 1] >> 8, g[i + 1] & 255]);
+  if (g.every((x) => x === 0) || (g.slice(0, 7).every((x) => x === 0) && g[7] === 1)) return true; // :: and ::1
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return gomulu(6); // ::ffff:a.b.c.d (IPv4-mapped)
+  if (g.slice(0, 6).every((x) => x === 0)) return true; // ::a.b.c.d (IPv4-compatible, retired)
+  if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every((x) => x === 0)) return gomulu(6); // 64:ff9b::/96 NAT64
+  if (g[0] === 0x2002) return gomulu(1); // 6to4
+  if (g[0] === 0x2001 && (g[1] === 0 || g[1] === 0xdb8)) return true; // Teredo, documentation
+  return (g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xff00) === 0xff00; // fc00::/7, fe80::/10, ff00::/8
+}
+
+/**
+ * Checks the address of "another provider" the way the relay will use it: https, no login in the address, a real name, and
+ * EVERY address the name resolves to is public. Asked when the address is saved and again before every call (a name can be moved
+ * into the private network later). `cozucu(ad)` is `dns.promises.lookup(ad, { all: true })`. Fails closed: a name that does not resolve is refused.
+ */
+export async function tabanDogrula(adres, cozucu) {
+  const RET = { ok: false, kod: "adres_gecersiz" };
+  let u;
+  try {
+    u = new URL(String(adres));
+  } catch {
+    return RET;
+  }
+  const h = u.hostname.toLowerCase();
+  if (u.protocol !== "https:" || u.username || u.password) return RET;
+  if (!h.includes(".") || isIP(h.replace(/^\[|\]$/g, "")) || /^[\d.]+$/.test(h) || h.startsWith("[") || /(^|\.)(localhost|internal|local|lan|home|corp)$/.test(h)) return RET;
+  let adresler;
+  try {
+    adresler = await cozucu(h);
+  } catch {
+    return RET;
+  }
+  if (!Array.isArray(adresler) || adresler.length === 0) return RET;
+  return adresler.every((x) => !ozelAdresMi(x?.address)) ? { ok: true } : RET;
 }

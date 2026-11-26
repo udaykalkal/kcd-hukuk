@@ -291,3 +291,25 @@ test("R-09: takvim isteği: sendUpdates her zaman none, yalnız bilinen sorgu ve
   // an empty write body stays empty
   assert.equal(hazirla({ yontem: "POST", sorgu: new URLSearchParams(""), govde: Buffer.alloc(0) }).govde, null);
 });
+
+// ---------- R-12: the address of "another provider" ----------
+
+test("R-12: genel olmayan adresler (özel, döngü, bağlantı-yerel, metadata, çok-yayın, IPv6 özel) ayrılır", () => {
+  for (const ip of ["10.0.0.1", "10.132.0.2", "172.16.0.1", "172.31.255.255", "192.168.1.1", "127.0.0.1", "127.255.0.9", "169.254.169.254", "169.254.0.1", "0.0.0.0", "0.1.2.3", "100.64.0.1", "224.0.0.1", "255.255.255.255", "198.18.0.1", "::1", "::", "fc00::1", "fd12:3456::1", "fe80::1", "::ffff:10.0.0.1", "::ffff:127.0.0.1", "::ffff:a9fe:a9fe", "ff02::1", "64:ff9b::a00:1"]) assert.equal(K.ozelAdresMi(ip), true, ip);
+  for (const ip of ["8.8.8.8", "1.1.1.1", "93.184.216.34", "172.32.0.1", "172.15.255.255", "192.169.0.1", "100.63.255.255", "2606:4700:4700::1111", "2001:4860:4860::8888", "::ffff:8.8.8.8"]) assert.equal(K.ozelAdresMi(ip), false, ip);
+  assert.equal(K.ozelAdresMi("bozuk"), true, "unreadable = refused");
+});
+
+test("R-12: tabanDogrula: https, ad çözümü, her adres genel olmalı; çözülemezse reddedilir", async () => {
+  const coz = (harita) => async (ad) => {
+    if (!(ad in harita)) throw new Error("ENOTFOUND");
+    return harita[ad].map((address) => ({ address, family: address.includes(":") ? 6 : 4 }));
+  };
+  const c = coz({ "api.ornek.com": ["93.184.216.34"], "10.132.0.2.nip.io": ["10.132.0.2"], "karisik.example.com": ["8.8.8.8", "10.0.0.5"], "metadata.example.com": ["169.254.169.254"], "ipv6.example.com": ["2606:4700:4700::1111"], "ic.example.com": ["fd00::1"], "bos.example.com": [] });
+  assert.deepEqual(await K.tabanDogrula("https://api.ornek.com/v1", c), { ok: true });
+  assert.deepEqual(await K.tabanDogrula("https://ipv6.example.com/v1", c), { ok: true });
+  for (const kotu of ["https://10.132.0.2.nip.io/v1", "https://karisik.example.com/v1", "https://metadata.example.com/", "https://ic.example.com/", "https://bos.example.com/", "https://yok.example.com/", "http://api.ornek.com/v1", "https://u:p@api.ornek.com/v1", "ftp://api.ornek.com", "bozuk", "https://127.0.0.1/", "https://[::1]/", "https://localhost/", "https://a.internal/"]) {
+    const r = await K.tabanDogrula(kotu, c);
+    assert.equal(r.ok, false, kotu);
+  }
+});

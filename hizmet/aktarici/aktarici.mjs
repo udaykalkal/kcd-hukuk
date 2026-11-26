@@ -7,13 +7,14 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { gzipSync, inflateRawSync } from "node:zlib";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
 import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi, takvimIstegiHazirla } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, sheetsIstegiDenetle, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -42,6 +43,9 @@ const KURULUM_BASLIGI = `<link rel="manifest" href="/kurulum.webmanifest"><link 
 export const kurulumEkle = (html) => (html.includes("</head>") ? html.replace("</head>", `${KURULUM_BASLIGI}</head>`) : html.replace("<body", `${KURULUM_BASLIGI}<body`));
 const PORT = Number(process.env.PORT ?? process.env.KCD_AKTARICI_PORT ?? 8787);
 const KOK = "/aktarici";
+
+/** The office approval also asks for the account's identity, so the relay can check WHICH Google account was approved (audit R-11). */
+export const OFIS_KAPSAMLARI_EK = ["openid", "email"];
 
 export const KAPSAMLAR = [
   "https://www.googleapis.com/auth/spreadsheets",
@@ -599,6 +603,8 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
+      // a redirect is never followed (audit R-12): the answer of a provider cannot send the key somewhere else
+      redirect: "error",
       // every attempt shares one deadline: a retry never makes the lawyer wait longer than the limit
       signal: AbortSignal.timeout(Math.max(1, bitis - Date.now())),
     });
@@ -663,6 +669,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json", accept: "text/event-stream" },
       body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 16000, stream: true, ...ek }),
+      redirect: "error",
       signal: kes.signal,
     });
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
@@ -717,7 +724,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
 export async function modelListesi(kayit, getir = fetch) {
   if (kayit.saglayici === "anthropic") return MODELLER;
   try {
-    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` } });
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error" });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
     if (y.status !== 200) return [];
     const g = await y.json();
@@ -776,7 +783,7 @@ export function olay(tur, kisi, ayrinti = {}) {
   console.log(JSON.stringify({ olay: tur, kisi: kisi ?? null, ...ayrinti }));
 }
 
-export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now() } = {}) {
+export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = fetch, adres = process.env.KCD_ADRES, gizliAd = process.env.KCD_OFIS_GIZLISI, anahtarGizlisi = process.env.KCD_ANAHTAR_GIZLISI, model = modelCagir, simdi = () => Date.now(), cozucu = (ad) => dnsAra(ad, { all: true }) } = {}) {
   const kota = kotaKur({ simdi });
   /** One question with one stored key: Anthropic through its SDK, every other provider through the common shape. */
   /** A record saved before providers existed has no provider: it is told from the key itself. */
@@ -787,8 +794,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
     if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
-    return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+    return (async () => {
+      // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
+      if (kayit.saglayici === "diger" && !(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
+      return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+    })();
   };
+  /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
+  const modelListesiGuvenli = async (t) => (t.saglayici === "diger" && !(await tabanDogrula(tabani(t), cozucu)).ok ? [] : modelListesi(t, getir));
   const kilitli = kilitKur();
   const ayarYolu = join(veri, "ayar.json");
   const jetonYolu = join(veri, "jeton.json");
@@ -1038,6 +1051,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (e.KCD_TABLOLAR) a.tablolar = e.KCD_TABLOLAR.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_YONETICILER) a.yoneticiler = e.KCD_YONETICILER.split(",").map((x) => x.trim()).filter(Boolean);
     if (e.KCD_OTURUM_SIRRI) a.oturumSirri = e.KCD_OTURUM_SIRRI;
+    if (e.KCD_OFIS_HESABI) a.ofisHesabi = e.KCD_OFIS_HESABI;
     if (e.KCD_EKIP_KAYNAGI) a.ekipKaynagi = e.KCD_EKIP_KAYNAGI;
     if (e.KCD_DB_ORTAM) a.dbOrtam = e.KCD_DB_ORTAM;
     if (!a.oturumSirri) {
@@ -1231,7 +1245,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // The office account approves once; only an owner named in the settings may start it.
     if (yol === `${KOK}/giris`) {
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
-      return googleaGit("ofis", KAPSAMLAR.join(" "), { access_type: "offline", prompt: "consent" });
+      return googleaGit("ofis", [...KAPSAMLAR, ...OFIS_KAPSAMLARI_EK].join(" "), { access_type: "offline", prompt: "consent" });
     }
     if (yol === `${KOK}/geri`) {
       const kod = u.searchParams.get("code");
@@ -1254,14 +1268,15 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       if (!kod || !tur) return yanit(res, 400, GIRIS_SAYFASI("Google girişi tamamlanmadı. Yeniden deneyin."));
       const g = await jetonIste({ grant_type: "authorization_code", code: kod, redirect_uri: yonlendirme });
+      // who Google says signed in (the id_token comes straight from Google's token endpoint over TLS; never accepted from a browser)
+      let k = null;
+      try {
+        k = JSON.parse(Buffer.from(String(g?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
+      } catch {
+        /* no identity → refused below */
+      }
+      const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
       if (tur === "kisi") {
-        let k = null;
-        try {
-          k = JSON.parse(Buffer.from(String(g?.id_token ?? "").split(".")[1] ?? "", "base64url").toString("utf8"));
-        } catch {
-          /* no identity → refused below */
-        }
-        const eposta = k && k.aud === a.istemciId && k.email_verified === true ? kucuk(k.email) : "";
         if (!eposta || !(await izinliMi(eposta))) {
           olay("giris_red", eposta || null, {});
           return yanit(res, 403, GIRIS_SAYFASI("Bu Google hesabı ofis ekibinde kayıtlı değil. Yöneticinizden EKİP listesine eklemesini isteyin."));
@@ -1272,6 +1287,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       if (!kisi || !yoneticiMi(kisi)) return yanit(res, 403, GIRIS_SAYFASI("Ofis bağlantısını yalnız yönetici yenileyebilir."));
       if (!g?.refresh_token) return yanit(res, 400, "<p>Google kalıcı izin vermedi. Yeniden deneyin.</p>");
+      // audit R-11: the approval is for the office's own Google account; a personal account must not become "the office"
+      if (a.ofisHesabi) {
+        if (eposta !== kucuk(a.ofisHesabi)) {
+          olay("ofis_onay_red", kisi, { gelen: eposta || null });
+          return yanit(res, 403, GIRIS_SAYFASI("Bu onay, büronun Google hesabıyla verilmedi. Büro hesabıyla yeniden onaylayın."));
+        }
+      } else olay("ofis_hesabi_tanimsiz", kisi, { onaylanan: eposta || null });
       await ofis.yaz(g.refresh_token);
       erisim = { deger: g.access_token, bitis: Date.now() + (g.expires_in ?? 3600) * 1000 };
       res.writeHead(302, { location: "/" });
@@ -1357,7 +1379,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (saglayici === "diger") {
           // another address means the relay calls a place nobody vetted: owners only, and never a private one
           if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim())) return yanit(res, 400, { kod: "adres_gecersiz" });
+          if (typeof g.taban !== "string" || !tabanGecerli(g.taban.trim()) || !(await tabanDogrula(g.taban.trim(), cozucu)).ok) return yanit(res, 400, { kod: "adres_gecersiz" });
           kayit.taban = g.taban.trim();
         }
         // "ekle": beside the keys already there; without it the old behaviour, this key replaces what the owner had
@@ -1390,11 +1412,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
             const grup = async (kapsam, k) => {
               const t = tam(k);
               let modeller = [];
-              try { modeller = await modelListesi(t, getir); } catch { /* shown as a key without models */ }
+              try { modeller = await modelListesiGuvenli(t); } catch { /* shown as a key without models */ }
               return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
             };
             const hepsiK = [...(await Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id))))), ...(await Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))];
-            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesi(kayit, getir), gruplar: hepsiK });
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesiGuvenli(kayit), gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
           // a key test is a model call too: it counts against the same limits

@@ -614,3 +614,101 @@ test("R-10: anahtar sayfaya en çok son dört karakter olarak gider (kayıtlı a
   assert.equal(metin.includes("sk-ant-ofis-anahtari-0001-ABCD"), false);
   assert.match(metin, /"son4":"ABCD"/);
 });
+
+// ---------- R-11: the office consent belongs to the office account ----------
+
+test("R-11: ofis onayı yalnız büronun Google hesabıyla kaydedilir; başka hesap reddedilir ve hiçbir şey saklanmaz", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  let donen = { email: "ofis@example.test", email_verified: true, aud: "i" };
+  const getir = async (adres, init = {}) => {
+    if (String(adres).includes("oauth2.googleapis.com")) {
+      if (String(init.body).includes("authorization_code")) return new Response(JSON.stringify({ access_token: "ofis-erisim", refresh_token: "YENI-YENILEME", expires_in: 3600, ...(donen ? { id_token: `x.${Buffer.from(JSON.stringify(donen)).toString("base64url")}.y` } : {}) }));
+      return new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 }));
+    }
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"], ofisHesabi: "Ofis@Example.test" }, null, getir);
+  const jeton = () => (existsSync(join(a.veri, "jeton.json")) ? JSON.parse(readFileSync(join(a.veri, "jeton.json"), "utf8")).yenileme : null);
+  const dene = async () => {
+    const ilk = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
+    const konum = new URL(ilk.headers.get("location"));
+    assert.deepEqual(konum.searchParams.get("scope").split(" ").sort(), ["email", "https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/spreadsheets", "openid"]);
+    const flow = ilk.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+    return fetch(`${a.taban}/aktarici/geri?code=k&state=${encodeURIComponent(konum.searchParams.get("state"))}`, { redirect: "manual", headers: { cookie: `${cerez("sahip@example.test").cookie}; ${flow}` } });
+  };
+  // a personal account is refused, nothing is stored
+  for (const kotu of [{ email: "kisisel@gmail.com", email_verified: true, aud: "i" }, { email: "ofis@example.test", email_verified: false, aud: "i" }, { email: "ofis@example.test", email_verified: true, aud: "baska" }, null]) {
+    donen = kotu;
+    const y = await dene();
+    assert.equal(y.status, 403, JSON.stringify(kotu));
+    assert.equal(jeton(), null, "nothing stored");
+  }
+  // the office account (case does not matter) is stored
+  donen = { email: "ofis@example.test", email_verified: true, aud: "i" };
+  const iyi = await dene();
+  assert.equal(iyi.status, 302);
+  assert.equal(jeton(), "YENI-YENILEME");
+  await a.kapat();
+});
+
+test("R-11: ofis hesabı tanımlı değilse onay eskisi gibi kaydedilir (canlıyı kırmamak için) ve bu günlüğe yazılır", async () => {
+  const { readFileSync } = await import("node:fs");
+  const getir = async (adres, init = {}) => {
+    if (String(adres).includes("oauth2.googleapis.com")) return new Response(JSON.stringify({ access_token: "e", refresh_token: "R2", expires_in: 3600, ...(String(init.body).includes("authorization_code") ? { id_token: `x.${Buffer.from(JSON.stringify({ email: "herhangi@gmail.com", email_verified: true, aud: "i" })).toString("base64url")}.y` } : {}) }));
+    return new Response("{}");
+  };
+  const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, null, getir);
+  const ilk = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
+  const konum = new URL(ilk.headers.get("location"));
+  const flow = ilk.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+  const y = await fetch(`${a.taban}/aktarici/geri?code=k&state=${encodeURIComponent(konum.searchParams.get("state"))}`, { redirect: "manual", headers: { cookie: `${cerez("sahip@example.test").cookie}; ${flow}` } });
+  assert.equal(y.status, 302);
+  assert.equal(JSON.parse(readFileSync(join(a.veri, "jeton.json"), "utf8")).yenileme, "R2");
+  await a.kapat();
+});
+
+// ---------- R-12 end to end ----------
+
+test("R-12: 'başka sağlayıcı' adresi: ad çözümü özel adres verirse kayıt ve her çağrı reddedilir; yönlendirme izlenmez", async () => {
+  const cozum = { "model.ornek.com": ["93.184.216.34"] };
+  const cozucu = async (ad) => {
+    if (!(ad in cozum)) throw new Error("ENOTFOUND");
+    return cozum[ad].map((address) => ({ address, family: 4 }));
+  };
+  const giden = [];
+  const getir = async (adres, init = {}) => {
+    giden.push({ adres: String(adres), redirect: init.redirect });
+    if (String(adres).endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "m1" }] }));
+    return new Response(JSON.stringify({ model: "m1", choices: [{ message: { content: "Yanıt" } }], usage: {} }));
+  };
+  const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, cozucu });
+  await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
+  acik.push(sunucu);
+  const taban = `http://127.0.0.1:${sunucu.address().port}`;
+  const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
+  const anahtar = "diger-anahtar-0000000000000000";
+  // a name that resolves into the private network is refused when saved
+  cozum["ic.ornek.com"] = ["10.132.0.2"];
+  const red = await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar, saglayici: "diger", taban: "https://ic.ornek.com/v1", model: "m1" });
+  assert.deepEqual([red.status, (await red.json()).kod], [400, "adres_gecersiz"]);
+  // a public one is saved; its calls never follow a redirect
+  const iyi = await ist("/aktarici/anahtar?kapsam=ofis", "PUT", "sahip@example.test", { anahtar, saglayici: "diger", taban: "https://model.ornek.com/v1", model: "m1" });
+  assert.equal(iyi.status, 200);
+  assert.equal((await ist("/aktarici/model", "POST", "uye@example.test", { istem: "x", model: "m1" })).status, 200);
+  assert.equal((await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).status, 200);
+  assert.ok(giden.length >= 2 && giden.every((g) => g.redirect === "error"), `redirects refused: ${JSON.stringify(giden)}`);
+  // the name is moved into the private network after it was saved (DNS rebinding): the call is refused BEFORE anything is sent
+  cozum["model.ornek.com"] = ["169.254.169.254"];
+  const once = giden.length;
+  const model = await ist("/aktarici/model", "POST", "uye@example.test", { istem: "x", model: "m1" });
+  assert.equal(model.status, 502);
+  assert.equal(giden.length, once);
+  const modeller = await (await ist("/aktarici/anahtar/modeller", "GET", "uye@example.test")).json();
+  assert.equal(giden.length, once);
+  assert.deepEqual(modeller.gruplar.map((g) => g.modeller), [[]]);
+  const dene = await ist("/aktarici/anahtar/dene", "POST", "uye@example.test", {});
+  assert.notEqual(dene.status, 200);
+  assert.equal(giden.length, once);
+});

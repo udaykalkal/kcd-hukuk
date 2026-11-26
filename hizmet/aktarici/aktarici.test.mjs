@@ -260,7 +260,8 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
     }
     return new Response("{}");
   };
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
+  // a stand-in name service: every name resolves to a public address (the real check is in guvenlik.test.mjs, audit R-12)
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, cozucu: async () => [{ address: "93.184.216.34", family: 4 }], model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 10, cikti: 5 } }) });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
   const ist = (yol, yontem, kim, govde) => fetch(taban + yol, { method: yontem, headers: { ...(kim ? cerez(kim) : {}), origin: "http://localhost:0", "content-type": "application/json" }, ...(govde ? { body: JSON.stringify(govde) } : {}) });
