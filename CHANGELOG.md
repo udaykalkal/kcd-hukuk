@@ -7,6 +7,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 - Kayıtlar artık büronun veritabanında tutulur. Program tablolara (Google Sheets) bakmaz ve yazmaz.
 - Ayarlar dört sayfada toplandı: Ben, Ofis, Asistan ve İçtihat, Veri ve bakım.
+- Yönetici olmayan üyeler de kendi fotoğraflarını kaydedebilir; başkasının fotoğrafına ya da başka bir bilgiye dokunamaz.
 - Her gün ilk giren yönetici ile bütün kayıtların yedeği alınır ve doğrulanır.
 - Yönetici bir yedeği geri yükleyebilir. Öncesinde o anki durumun da yedeği alınır.
 - Bakım açıkken kayıt yazılmaz ve ekranın üstünde “Bakım” yazısı görünür.
@@ -22,8 +23,7 @@ backup folder, with restore. Needs a one-time first load (`docs/BAKIM.md`). Not 
 - Bütün program yeni, sade görünümde: dört renk teması, açık ve koyu.
 - Bugün, Dosyalar, Dosya, Müvekkil, Takvim ve Mali ekranları yeniden yapıldı. Sütun genişlikleri ayarlanır.
 - **Yeni** penceresinden her türden kayıt eklenir.
-- Sorumlu kişinin fotoğrafı ya da baş harfleri listelerde görünür. Yönetici olmayan üyelerde “Fotoğrafı değiştir”
-  henüz kaydetmiyor.
+- Sorumlu kişinin fotoğrafı ya da baş harfleri listelerde görünür.
 - İsimler, mahkemeler ve esas numaraları her yerde aynı biçimde yazılır.
 
 **Belge, içtihat, UYAP**

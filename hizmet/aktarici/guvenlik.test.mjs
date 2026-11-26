@@ -81,6 +81,38 @@ test("R-01: tablo deposunda (db/tablo/yaz, duzenle) bağlantı dosyasının dene
   await a.kapat();
 });
 
+test("FOTO: ofiste üye kendi fotoğrafını kaydeder ve görür; başkasınınkini ya da başka alanı kaydedemez", async () => {
+  const foto = "data:image/png;base64,iVBORw0KGgo=";
+  const ekip = [["KISA AD", "AD", "E-POSTA", "AKTİF", "FOTOĞRAF"], ["UY", "Üye", "uye@example.test", "E", ""], ["AY", "Ayşe", "ayse@example.test", "E", ""]];
+  const o = await ofisli(async () => new Response(JSON.stringify({ access_token: "g", expires_in: 3600 })), [[1, "EKİP", ekip]]);
+  const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, o.getir);
+  const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
+  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "deneme", dosya: "bag", yazimlar });
+  const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "deneme", dosya: "bag", araliklar: ["'EKİP'!A1:E3"] })).json()).degerler[0];
+  // the page writes the cell as E2:F2
+  assert.equal((await yaz("uye@example.test", [{ aralik: "'EKİP'!E2:F2", degerler: [[foto]] }])).status, 200);
+  assert.equal((await oku())[1][4], foto);
+  // another person's row, another field, two records, svg: refused, nothing changes
+  const once = JSON.stringify(await oku());
+  for (const y of [
+    [{ aralik: "'EKİP'!E3", degerler: [[foto]] }],
+    [{ aralik: "'EKİP'!C2", degerler: [["x@example.test"]] }],
+    [{ aralik: "'EKİP'!E2", degerler: [[foto]] }, { aralik: "'EKİP'!E3", degerler: [[foto]] }],
+    [{ aralik: "'EKİP'!E2", degerler: [["data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="]] }],
+  ]) {
+    const r = await yaz("uye@example.test", y);
+    assert.deepEqual([r.status, (await r.json()).kod], [403, "baglanti_yazma_yasak"]);
+  }
+  assert.equal(JSON.stringify(await oku()), once);
+  // the member clears their own; the yönetici clears anyone's
+  assert.equal((await yaz("uye@example.test", [{ aralik: "'EKİP'!E2", degerler: [[""]] }])).status, 200);
+  assert.equal((await oku())[1][4] ?? "", "");
+  assert.equal((await yaz("ayse@example.test", [{ aralik: "'EKİP'!E3", degerler: [[foto]] }])).status, 200);
+  assert.equal((await yaz("sahip@example.test", [{ aralik: "'EKİP'!E3", degerler: [[""]] }])).status, 200);
+  assert.equal((await oku())[2][4] ?? "", "");
+  await a.kapat();
+});
+
 test("R-01: KLASÖRLER'de YAZMA boşsa ya da anlaşılmıyorsa klasör salt okunur sayılır (kapalı varsayılan)", () => {
   const satirlar = [["ROL", "BÜRO", "KLASÖR ID", "YAZMA"], ["müvekkil kökü", "KCD", "1AbCdEfGhIjKlM", ""], ["müvekkil kökü", "KCD", "1AbCdEfGhIjKlN", "VAR"], ["müvekkil kökü", "KCD", "1AbCdEfGhIjKlO", "evet"], ["müvekkil kökü", "KCD", "1AbCdEfGhIjKlP", "YOK"], ["arabuluculuk kökü", "KCD", "1AbCdEfGhIjKlQ", "belki"]];
   assert.deepEqual(klasorKokleri(satirlar).map((k) => [k.id.slice(-1), k.yazma]), [["M", false], ["N", true], ["O", true], ["P", false], ["Q", false]]);

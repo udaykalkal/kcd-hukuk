@@ -1731,6 +1731,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return baglantiYazimlariDenetle({
           yazimlar,
           yonetici,
+          kisi,
           oku: async (aralik) => {
             const r = await tabloDepo.okuCok(ortam, dosya, [aralik]);
             if (!r?.ok) throw new Error("okunamadi");

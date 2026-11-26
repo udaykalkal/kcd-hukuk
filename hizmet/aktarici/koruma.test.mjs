@@ -271,3 +271,76 @@ test("R-12: tabanDogrula: https, ad çözümü, her adres genel olmalı; çözü
     assert.equal(r.ok, false, kotu);
   }
 });
+
+// ---------- a member saves their own photo (EKİP · FOTOĞRAF cell of their own row, nothing else) ----------
+
+const FOTO = "data:image/png;base64,iVBORw0KGgo=";
+const EKIP_SATIRLARI = [
+  ["KISA AD", "AD", "E-POSTA", "AKTİF", "FOTOĞRAF"],
+  ["AY", "Ayşe", "ayse@example.test", "E", ""],
+  ["BK", "Burak", "burak@example.test", "E", ""],
+  ["CC", "Can", "CAN@example.test", "E", ""],
+];
+const ekipOku = (satirlar) => async () => satirlar;
+const uyeDenetle = (aralik, deger, kisi = "ayse@example.test", satirlar = EKIP_SATIRLARI) =>
+  K.baglantiYazimlariDenetle({ yazimlar: [{ aralik, degerler: [[deger]] }], yonetici: false, kisi, oku: ekipOku(satirlar) });
+
+test("FOTO: üye yalnız kendi satırının FOTOĞRAF hücresine yazar (oturumun e-postasına göre)", async () => {
+  assert.equal((await uyeDenetle("'EKİP'!E2", FOTO)).ok, true);
+  assert.equal((await uyeDenetle("'EKİP'!E2:F2", FOTO)).ok, true); // the page writes the cell as E2:F2
+  assert.equal((await uyeDenetle("EKİP!E2", FOTO)).ok, true);
+  assert.equal((await uyeDenetle("'EKİP'!E2", "")).ok, true); // clears their own photo
+  assert.equal((await uyeDenetle("'EKİP'!E2", "data:image/jpeg;base64,/9j/4AAQ")).ok, true);
+  assert.equal((await uyeDenetle("'EKİP'!E2", "data:image/webp;base64,UklGRg==")).ok, true);
+  // the address is compared folded: another case of the same address is the same person
+  assert.equal((await uyeDenetle("'EKİP'!E4", FOTO, "can@Example.test")).ok, true);
+});
+
+test("FOTO saldırı: başkasının satırı, başka alan, iki kayıt, büyük değer, svg, yanlış tür, toplu yazım, aynı e-posta iki kez", async () => {
+  const ret = async (s, ne) => assert.deepEqual([(await s).ok, (await s).kod], [false, "baglanti_yazma_yasak"], ne);
+  await ret(uyeDenetle("'EKİP'!E3", FOTO), "another person's row");
+  await ret(uyeDenetle("'EKİP'!E3", ""), "member clearing another person's photo");
+  for (const aralik of ["'EKİP'!C2", "'EKİP'!D2", "'EKİP'!A2", "'EKİP'!B2", "'EKİP'!F2", "'EKİP'!D2:E2", "'EKİP'!A2:E2", "'EKİP'!E1", "'EKİP'!E:E", "'EKİP'!E2:E3", "'EKİP'!E2:G2", "'EKİP'", "E2"]) await ret(uyeDenetle(aralik, FOTO), aralik);
+  // the E-POSTA cell is not the photo cell even with a photo-looking value
+  await ret(uyeDenetle("'EKİP'!C2", "x@example.test"), "own e-mail cell");
+  // oversized, svg, wrong mime, not base64, not a data url, not a string
+  await ret(uyeDenetle("'EKİP'!E2", `data:image/png;base64,${"A".repeat(45_000)}`), "oversized");
+  await ret(uyeDenetle("'EKİP'!E2", "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="), "svg");
+  await ret(uyeDenetle("'EKİP'!E2", "data:image/gif;base64,R0lGODlh"), "gif");
+  await ret(uyeDenetle("'EKİP'!E2", "data:text/html;base64,PGI+"), "html");
+  await ret(uyeDenetle("'EKİP'!E2", "data:image/png;utf8,<svg/>"), "not base64");
+  await ret(uyeDenetle("'EKİP'!E2", "https://kotu.example/a.png"), "a link");
+  await ret(uyeDenetle("'EKİP'!E2", " data:image/png;base64,AAAA"), "leading space");
+  await ret(uyeDenetle("'EKİP'!E2", "data:image/png;base64,AAAA\n"), "trailing newline");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E2", degerler: [[12]] }], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) }), "a number");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E2", degerler: [[null]] }], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) }), "null");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E2", degerler: [[FOTO, "x"]] }], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) }), "two cells");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E2", degerler: [[FOTO], [FOTO]] }], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) }), "two rows of values");
+  // batches: two records, the same record twice, the photo with anything else, the photo after another tab
+  const iki = (a, b) => K.baglantiYazimlariDenetle({ yazimlar: [a, b], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) });
+  const benim = { aralik: "'EKİP'!E2", degerler: [[FOTO]] };
+  await ret(iki(benim, { aralik: "'EKİP'!E3", degerler: [[FOTO]] }), "two records");
+  await ret(iki(benim, benim), "same record twice");
+  await ret(iki(benim, { aralik: "'AYARLAR'!B2", degerler: [["x"]] }), "photo plus settings");
+  await ret(iki({ aralik: "'AYARLAR'!B2", degerler: [["x"]] }, benim), "settings plus photo");
+  await ret(iki(benim, { aralik: "'EKİP'!C2", degerler: [["kotu@example.test"]] }), "photo plus own e-mail");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [], yonetici: false, kisi: "ayse@example.test", oku: ekipOku(EKIP_SATIRLARI) }).then((s) => (s.ok ? { ok: false, kod: "baglanti_yazma_yasak" } : s)), "empty is nothing to write");
+  // the same e-mail on two rows: nobody can tell which is theirs, so neither is writable
+  const cift = [...EKIP_SATIRLARI, ["AY2", "Ayşe iki", "AYSE@example.test", "E", ""]];
+  await ret(uyeDenetle("'EKİP'!E2", FOTO, "ayse@example.test", cift), "duplicate e-mail, first row");
+  await ret(uyeDenetle("'EKİP'!E5", FOTO, "ayse@example.test", cift), "duplicate e-mail, second row");
+  // not on the team at all, or no session address
+  await ret(uyeDenetle("'EKİP'!E2", FOTO, "yabanci@example.test"), "not on the team");
+  await ret(uyeDenetle("'EKİP'!E2", FOTO, ""), "no address");
+  // no FOTOĞRAF column, no E-POSTA column, unreadable tab
+  await ret(uyeDenetle("'EKİP'!E2", FOTO, "ayse@example.test", EKIP_SATIRLARI.map((r) => r.slice(0, 4))), "no photo column");
+  await ret(uyeDenetle("'EKİP'!E2", FOTO, "ayse@example.test", EKIP_SATIRLARI.map((r, i) => (i === 0 ? ["KISA AD", "AD", "MAİL", "AKTİF", "FOTOĞRAF"] : r))), "no e-mail column");
+  await ret(K.baglantiYazimlariDenetle({ yazimlar: [benim], yonetici: false, kisi: "ayse@example.test", oku: async () => { throw new Error("okunamadi"); } }), "unreadable");
+  // the other protected tabs stay shut even with a photo-shaped value
+  for (const sekme of ["KLASÖRLER", "TAKVİMLER", "NUMARALAR"]) await ret(uyeDenetle(`'${sekme}'!E2`, FOTO), sekme);
+});
+
+test("FOTO: yönetici EKİP'e eskisi gibi yazar; üyenin fotoğraf izni yönetici kuralını değiştirmez", async () => {
+  const y = await K.baglantiYazimlariDenetle({ yazimlar: [{ aralik: "'EKİP'!E3", degerler: [[""]] }], yonetici: true, kisi: "sahip@example.test", oku: ekipOku(EKIP_SATIRLARI) });
+  assert.equal(y.ok, true);
+});

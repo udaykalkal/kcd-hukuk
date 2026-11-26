@@ -153,18 +153,60 @@ async function sablonYazimiMi({ hucre, degerler, oku }) {
   return bosSatir ? rolYazildi : true;
 }
 
+const FOTO_EN_COK = 45_000;
+const FOTO_ADRESI = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
+const EKIP_OKUMA_SATIRI = 1000;
+
+/**
+ * A member's one allowed write into EKİP: the FOTOĞRAF cell of THEIR OWN row, nothing else. The row is the one whose E-POSTA
+ * is the signed-in session's e-mail (read here from the database, never taken from the request); it must be the only such
+ * row. One range, one row, one cell, one value: an empty value (clears the photo) or a small jpeg/png/webp data URL.
+ */
+async function ekipFotoYazimiMi({ yazimlar, kisi, oku }) {
+  if (!Array.isArray(yazimlar) || yazimlar.length !== 1 || bos(kisi)) return false;
+  const y = yazimlar[0];
+  const { sekme, hucre } = aralikAyir(y?.aralik);
+  if (sekme === null || buyukKatla(sekme) !== "EKIP") return false;
+  const h = hucreAyir(hucre);
+  if (!h || h.r1 !== h.r2 || h.r1 < 2 || h.c2 - h.c1 > 1) return false;
+  const d = y.degerler;
+  if (!Array.isArray(d) || d.length !== 1 || !Array.isArray(d[0]) || d[0].length !== 1 || typeof d[0][0] !== "string") return false;
+  const v = d[0][0];
+  if (v !== "" && (v.length > FOTO_EN_COK || !FOTO_ADRESI.test(v))) return false;
+  let satirlar;
+  try {
+    satirlar = await oku(`'EKİP'!A1:Z${EKIP_OKUMA_SATIRI}`);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(satirlar) || !Array.isArray(satirlar[0]) || h.r1 > EKIP_OKUMA_SATIRI) return false;
+  const bas = satirlar[0].map(buyukKatla);
+  const eposta = bas.findIndex((x) => x === "E-POSTA" || x === "E POSTA");
+  const foto = bas.findIndex((x) => x === "FOTOGRAF" || x === "FOTO");
+  if (eposta < 0 || foto < 0 || h.c1 !== foto) return false;
+  const ben = String(kisi).trim().toLowerCase();
+  const benimkiler = [];
+  for (let i = 1; i < satirlar.length; i++) {
+    const r = satirlar[i];
+    if (Array.isArray(r) && String(r[eposta] ?? "").trim().toLowerCase() === ben) benimkiler.push(i + 1);
+  }
+  return benimkiler.length === 1 && benimkiler[0] === h.r1;
+}
+
 /**
  * Who may write which tab of the connection file. The program itself writes AYARLAR (everybody, the office settings) and, as
  * yönetici, EKİP (team management) and the template-folder row of KLASÖRLER. TAKVİMLER and every other tab are nobody's
  * through the relay: they hold what decides which folders, calendars and people the relay opens, so they stay hand work.
  */
-export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku }) {
+export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku, kisi = "" }) {
   for (const y of yazimlar) {
     const { sekme, hucre } = aralikAyir(y?.aralik);
     if (sekme === null) return BAGLANTI_RET;
     const ad = buyukKatla(sekme);
     if (ad === "AYARLAR") continue;
     if (ad === "EKIP" && yonetici) continue;
+    // a member saves their own photo: the one cell of their own EKİP row, in a request of its own
+    if (ad === "EKIP" && (await ekipFotoYazimiMi({ yazimlar, kisi, oku }))) continue;
     if (ad === "KLASORLER" && yonetici && (await sablonYazimiMi({ hucre, degerler: y.degerler, oku }))) continue;
     return BAGLANTI_RET;
   }
