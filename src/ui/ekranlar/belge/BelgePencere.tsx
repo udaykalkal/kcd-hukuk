@@ -45,6 +45,7 @@ import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
 import { emsalDosyayaKaydet } from "./emsalKaydet";
 import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
+import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import type { Giris } from "../ayarlar/tercih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
@@ -192,6 +193,8 @@ export function BelgePencere({
     if (s !== t) taslakYaz({ ...s, degisti: saat() });
   }
 
+  const secimAgent = useSecimAgent({ taslakId: taslak.id, oturum: oturum?.islem ?? null, guncel, kagit, simdi, kim });
+
   useEffect(() => {
     if (!agent) return;
     setGecen(0);
@@ -213,6 +216,7 @@ export function BelgePencere({
       const kalan = o && (!yeni || yeni.metin !== eski?.metin) ? oneriSil(t) : t;
       return { ...kalan, paragraflar: par };
     });
+    secimAgent.paragraflarDegisti(par);
   }
 
   /** "Dilekçeye ekle": the selected words of the decision as one new paragraph, copied by the program, never rewritten. */
@@ -756,6 +760,7 @@ export function BelgePencere({
             talimatGecmisi={talimatlar}
             sablon={sablonKarti}
             ek={senaryo}
+            secimAgent={modelli ? secimAgent : undefined}
             onKararBirak={ictihatSekmesi ? kararBirakildi : undefined}
           />
         </div>

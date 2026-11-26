@@ -1,0 +1,163 @@
+// @vitest-environment jsdom
+import { useSyncExternalStore } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
+import { BelgePencere } from "./BelgePencere";
+import { bloklar, odakla, sec } from "./kagitTest";
+import { taslakBul, taslakMetinden, taslakSil, taslaklariDinle, taslaklarOku } from "./taslakDurum";
+
+type Model = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
+
+function Bagli({ id }: { id: string }) {
+  const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
+  const taslak = liste.find((t) => t.id === id);
+  if (!taslak) return <p>silindi</p>;
+  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} />;
+}
+
+async function modelli(sample: Model["sample"]) {
+  const t = sahteOturum({ model: { sample } });
+  await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+  await t.oturum.baglan();
+  await t.oturum.kisiSec("ayse@example.test", "gizli1");
+  return t.oturum;
+}
+
+function ac(oturum?: Awaited<ReturnType<typeof modelli>>) {
+  const t = taslakMetinden("Cevap dilekçesi", "Birinci paragraf burada.\n\nİkinci paragraf orada.\n\nÜçüncü paragraf.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+  const g = <Bagli id={t.id} />;
+  render(oturum ? <OturumSaglayici oturum={oturum}>{g}</OturumSaglayici> : g);
+  return t.id;
+}
+
+const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);
+const cubuk = () => screen.queryByRole("toolbar", { name: "Seçili metin için Agent" });
+const bas = async (ad: string | RegExp) => {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: ad }));
+  });
+};
+
+beforeEach(() => localStorage.clear());
+afterEach(() => {
+  for (const t of [...taslaklarOku()]) taslakSil(t.id);
+  cleanup();
+});
+
+describe("the Agent over selected words", () => {
+  it("no bar without a model, and none for a caret only", async () => {
+    ac();
+    sec(0, 8, 0, 16);
+    expect(cubuk()).toBeNull();
+    const o = await modelli(async () => ({ text: "x", model: "m" }));
+    cleanup();
+    ac(o);
+    odakla("Birinci paragraf");
+    expect(cubuk()).toBeNull();
+  });
+
+  it("selecting words shows the five actions, the box and the 3-option button", async () => {
+    const o = await modelli(async () => ({ text: "x", model: "m" }));
+    ac(o);
+    sec(0, 8, 0, 16);
+    const c = within(cubuk() as HTMLElement);
+    expect(c.getAllByRole("button").map((b) => b.textContent)).toEqual(expect.arrayContaining(["Yeniden yaz", "Kısalt", "Güçlendir", "Sadeleştir", "Hukuki dili düzelt", "3 seçenek"]));
+    expect(c.getByLabelText("Agent’a söyle")).toBeTruthy();
+  });
+
+  it("an action asks about the selected words only, shows old / new, Uygula changes only them and Geri al takes it back", async () => {
+    const istemler: string[] = [];
+    const o = await modelli(async (istem) => {
+      istemler.push(istem);
+      return { text: "bölüm", model: "sahte-model" };
+    });
+    const id = ac(o);
+    sec(0, 8, 0, 16);
+    await bas("Kısalt");
+    await screen.findByText("Agent önerisi · sahte-model");
+    expect(istemler[0]).toContain("Seçili metin:\nparagraf");
+    expect(istemler[0]).toContain("daha kısa");
+    expect(metinler(id)[0]).toBe("Birinci paragraf burada.");
+    await bas("Uygula");
+    expect(metinler(id)).toEqual(["Birinci bölüm burada.", "İkinci paragraf orada.", "Üçüncü paragraf."]);
+    expect(bloklar()[0]?.textContent).toBe("Birinci bölüm burada.");
+    await bas("Öneriyi geri al");
+    expect(metinler(id)[0]).toBe("Birinci paragraf burada.");
+    // one line in Sürümler for the application
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    expect(screen.getByText(/Agent önerisi uygulandı/)).toBeTruthy();
+  });
+
+  it("the free-text box sends the lawyer's own words and keeps them as a recent instruction", async () => {
+    const istemler: string[] = [];
+    const o = await modelli(async (istem) => {
+      istemler.push(istem);
+      return { text: "yeni", model: "m" };
+    });
+    ac(o);
+    sec(0, 8, 0, 16);
+    fireEvent.change(screen.getByLabelText("Agent’a söyle"), { target: { value: "daha sert yaz" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("Agent’a söyle").closest("form") as HTMLElement);
+    });
+    await screen.findByText("Agent önerisi · m");
+    expect(istemler[0]).toContain('"daha sert yaz"');
+    await bas("Vazgeç");
+    sec(0, 8, 0, 16);
+    expect(within(cubuk() as HTMLElement).getByRole("button", { name: "daha sert yaz" })).toBeTruthy();
+  });
+
+  it("3 seçenek shows up to three versions; Uygula puts one in, the others stay, and applying another swaps it in", async () => {
+    const o = await modelli(async () => ({ text: "### 1\nbirinci yol\n### 2\nikinci yol\n### 3\nüçüncü yol", model: "m" }));
+    const id = ac(o);
+    sec(0, 8, 0, 16);
+    await bas("3 seçenek");
+    await screen.findAllByRole("button", { name: "Uygula" });
+    expect(screen.getAllByRole("button", { name: "Uygula" })).toHaveLength(3);
+    fireEvent.click(screen.getAllByRole("button", { name: "Uygula" })[1] as HTMLElement);
+    expect(metinler(id)[0]).toBe("Birinci ikinci yol burada.");
+    // the other two stay
+    expect(screen.getAllByRole("button", { name: "Uygula" }).length).toBe(2);
+    fireEvent.click(screen.getAllByRole("button", { name: "Uygula" })[1] as HTMLElement);
+    expect(metinler(id)[0]).toBe("Birinci üçüncü yol burada.");
+    await bas("Öneriyi geri al");
+    expect(metinler(id)[0]).toBe("Birinci ikinci yol burada.");
+    await bas("Vazgeç");
+    expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
+  });
+
+  it("several paragraphs can be selected and are replaced together", async () => {
+    const o = await modelli(async () => ({ text: "Tek yeni paragraf.", model: "m" }));
+    const id = ac(o);
+    sec(0, 0, 1, 22);
+    await bas("Sadeleştir");
+    await screen.findByText("Agent önerisi · m");
+    await bas("Uygula");
+    expect(metinler(id)).toEqual(["Tek yeni paragraf.", "Üçüncü paragraf."]);
+  });
+
+  it("an edit of the selected words drops the proposals, so an old answer never lands on new text", async () => {
+    const o = await modelli(async () => ({ text: "bölüm", model: "m" }));
+    const id = ac(o);
+    sec(0, 8, 0, 16);
+    await bas("Kısalt");
+    await screen.findByText("Agent önerisi · m");
+    const blok = bloklar()[0] as HTMLElement;
+    blok.textContent = "Birinci kısım burada.";
+    fireEvent.input(blok);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull());
+    expect(metinler(id)[0]).toBe("Birinci kısım burada.");
+  });
+
+  it("a model that has nothing new says so, and an error is shown without changing the paper", async () => {
+    const o = await modelli(async () => ({ text: "paragraf", model: "m" }));
+    const id = ac(o);
+    sec(0, 8, 0, 16);
+    await bas("Kısalt");
+    expect(await screen.findByText(/yeni bir şey öneremedi/)).toBeTruthy();
+    expect(metinler(id)[0]).toBe("Birinci paragraf burada.");
+  });
+});

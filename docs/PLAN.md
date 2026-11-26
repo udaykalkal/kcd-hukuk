@@ -128,6 +128,15 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
   (not from this session; do not commit from there). The tam unit step takes ~40 s on the laptop (the 2-core cloud machine was the
   slow one). Media queries must sit on 599/899/1199/1599 (`kirilimlar.test.ts`). macOS `sed -i` needs `''`; use python for edits.
 
+### Agent on highlighted text (branch `claude/vigilant-elgamal-bb3f45`, 26.11.2026, from entegrasyon 8feec7a)
+- [x] Selection bar (5 actions + "3 seçenek" + free text + recent instructions), 1–3 alternatives old/new, Uygula (swap between
+  alternatives), Geri al per application, one Sürümler line. Pure part `src/alan/belge/secimAgent.ts` (+test), screen
+  `SecimAgent.tsx`, `secimAgentKanca.ts`, `BelgeSecimAgent.test.tsx`. The request goes through `asistanIste` → gate like all others.
+- `npm run tam` exit=0. Walked on the made-up build (`?sahte=model`, desktop 1280 and phone 390): select → bar → 3 seçenek → Uygula → Geri al, no console errors.
+- NOT looked at: a real model giving three versions (the made-up model gives one), dark mode and the other looks, the small dock window,
+  a real device's touch selection handles. Instruction history is kept only while the page is open (not saved to the sheet).
+- Not built (owner's list): review of the whole draft (gaps, contradictions, missing evidence, citations); persistent instruction history.
+
 ### State
 - LIVE = origin/main d78dc2c = Cloud Run revision kcd-hukuk-00091.
 - `faz5/entegrasyon` is ahead of live by:

@@ -985,3 +985,20 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .ayar .lk-t:has(+ .yonetici-isareti){flex:0 0 auto}
 .yenilik{margin-top:8px}
 .yenilik-liste{margin:4px 0 8px;padding-left:18px;list-style:disc}
+/* the Agent over selected words: a small bar under the words, and the alternatives under the paper */
+.bw-sc { position: absolute; z-index: 3; display: flex; flex-direction: column; gap: 4px; width: min(520px, calc(100% - 56px)); box-sizing: border-box; padding: 6px; font-family: var(--font-ui); background: var(--surface); border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow-overlay); animation: toast-in var(--t-mid) var(--ease); }
+.bw-sc-sira { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.bw-sc-sira .input { flex: 1 1 180px; min-width: 0; }
+.bw-sc-coklu { color: var(--accent); font-weight: 600; }
+.bw-sc-chip { border: 0; border-radius: 999px; padding: 3px 10px; background: var(--accent-wash); color: var(--accent); font-size: var(--fs-13); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.bw-sk { position: sticky; bottom: var(--s-3); z-index: 3; }
+.bw-sk .diff { user-select: text; margin-bottom: 8px; max-height: 60vh; overflow-y: auto; }
+.bw-sk-sec { display: flex; gap: 8px; align-items: flex-start; }
+.bw-sk-sec .diff-new { flex: 1; min-width: 0; white-space: pre-wrap; }
+.bw-sk-sec .btn, .bw-sk-sec .small { flex: none; margin-top: 6px; }
+.bw-sk .diff-old { white-space: pre-wrap; }
+.bw-sk .diff-h .grow { flex: 1; }
+@media (max-width: 1199px) {
+  .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto; }
+  .bw-sk { bottom: 132px; }
+}
