@@ -1,18 +1,19 @@
 # Phone session report (branch faz5/telefon)
 
-## Handover: where the branch stands (26.11.2026, 20:30)
+## Handover: where the branch stands (26.11.2026, after T4)
 
 | Task | State |
 |---|---|
 | T1 Bulk import and data files | Finished (see T1) |
 | T2 Database-only code | Finished (see T2) |
 | T3 Settings and backup | Finished, last code commit `eadfc9a` (see T3) |
-| T4 Documents | **Not started** |
+| T4 Documents | Finished, last commit `e8b8cf1` (see T4) |
 | T5 Cleanup | **Not started** |
 
 - Besides the tasks: product review in `INCELEME-TELEFON.md`; its finding 5 is fixed.
 - Nothing was merged, published or deployed. No cloud access was used. No GitHub run was started.
 - **Do not publish before the switch night** (T2, owner point 1).
+- **Before T5 shortens `docs/PLAN.md`**, read its "Cost pass" section (T4, owner point 1).
 - Rules for whoever continues: `CLAUDE.md` and `DEVIR-TELEFON.md`.
 
 ## T1 — Bulk-import tool and its data files (26.11.2026)
@@ -143,7 +144,8 @@ Last code commit: `eadfc9a`.
 2. People who approved Google access earlier keep the old spreadsheet permission until they remove the app's access and sign in again.
 3. If the database is ever empty, restore needs the server setting `KCD_YEDEK_KLASORU` (backup folder id). Put it in `BAKIM` (T4).
 4. Download one backup to a computer every month.
-5. The İçtihat screen itself still shows Aç/Kapat to members; the server refuses them and the screen says nothing (older behaviour).
+5. The İçtihat screen shows Aç/Kapat to members. Corrected in T4: the server lets any member **Aç** (3 per 10 minutes) and refuses
+   only **Kapat**, and the screen says nothing about the refusal (older behaviour).
 
 ### Open questions
 1. Takvim's menu item "Eski duruşma listesini içe al" leads to no tool. Suggested: remove it.
@@ -151,3 +153,46 @@ Last code commit: `eadfc9a`.
 3. T5 timing: the 19:16 instruction removes `araclar/ice-aktar.mjs` in T5. Suggested: only after the switch night, which needs it.
 4. T5 deletes `docs/devir/*` with named exceptions; that would include `INCELEME-TELEFON.md`. Suggested: keep it.
 5. "Done" measure (T2 question 1) is still open.
+
+## T4 — Documentation set (26.11.2026)
+
+**Status: work finished; NOT "done" by rule 4.** Last commit: `e8b8cf1`. Text only, no program code changed.
+
+### Checks (at `e8b8cf1`)
+- `npm run tam`: **exit 1** (its 120 s limit).
+- The same steps one by one: tsc 0, katman 0, renk 0, vitest 0 (**395 files, 4814 passed, 2 skipped**), vite build 0, boyut 0,
+  sahte build 0, relay tests 0 (**179 passed**).
+- Journeys, **Chromium only**: exit 0, **15 passed**.
+
+### Done
+- New: `README.md`, `docs/URUN.md`, `docs/KULLANIM.md`, `docs/BAKIM.md`, `docs/GIZLILIK.md`.
+- Rewritten: `docs/MIMARI.md`, `docs/VERITABANI.md`, `docs/KARARLAR.md`, `CHANGELOG.md`. Section and decision numbers cited in
+  the code are kept. The older text is in git.
+- Language: pages for the office and lawyers are Turkish; maintainer documents are English.
+- No old document was deleted.
+
+### NOT checked
+- The documents were written from the code and git history. No screen-by-screen walk, no screenshots, nothing on real Google.
+- The deploy, rollback and first-load steps in `BAKIM` have not been run.
+- No monthly cost figure is written down.
+- While locating revision 00068 I read lines 425–600 of `docs/PLAN.md`, which T4 does not name.
+
+### Found while writing (not fixed)
+1. **Screen lock does nothing.** "Bu cihaz" says the screen closes after 5, 15 or 60 minutes; no lock exists.
+2. **A member cannot save their own photo.** The screen allows it; the server refuses every member write to EKİP. The
+   published version has the same rule (from the code; not tried in a browser).
+3. Folder and calendar settings, including the backup folder, have no screen and the server refuses writes. If they are wrong
+   after the first load, there are no backups.
+4. The live masraf ledger stays unwritable until the setting `masrafCanliYaz` is on; no screen sets it.
+5. Members can switch the billing İçtihat machine on but not off, and it does not switch itself off.
+
+### For the owner
+1. `docs/PLAN.md`, "Cost pass", records the budget alert and a **free-trial billing account with an end date**. Check it now:
+   services stop when a trial ends without an upgrade. Carry these facts into `BAKIM` before T5.
+2. A lawyer must approve `docs/GIZLILIK.md`; it is not KVKK consent text.
+3. `docs/KURULUM-VE-BAKIM.md` is outdated but the `Dockerfile` and code comments still name it.
+
+### Open questions (one at a time)
+1. Screen lock: remove the setting (suggested), build the lock, or leave it?
+2. Member photo: let the server accept a member's change to their own photo cell only (suggested), or hide the button?
+
