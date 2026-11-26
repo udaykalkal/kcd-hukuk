@@ -60,8 +60,8 @@ describe("hafta tatili / UBGT (4857 m.46-47) — günlük ücret = aylık / 30",
     expect(h.deger.gunluk).toBe(k(1000));
   });
   it("H2: UBGT yarım gün, 33.030 TL (günlük 1.101): maaşta ödendi → 0,5 × 1 × 1.101 = 550,50; ödenmedi → 1.101,00", () => {
-    expect(ok(form("ubgt", { aylik: "33.030,00", gun: "0,5", odendi: "evet" })).deger.brut).toBe(k(550.5));
-    expect(ok(form("ubgt", { aylik: "33.030,00", gun: "0,5", odendi: "hayır" })).deger.brut).toBe(k(1101));
+    expect(ok(form("ubgt", { aylik: "33.030,00", gun: "0,5", ucretTuru: "aylik" })).deger.brut).toBe(k(550.5));
+    expect(ok(form("ubgt", { aylik: "33.030,00", gun: "0,5", ucretTuru: "gunluk" })).deger.brut).toBe(k(1101));
   });
   it("H3: yuvarlama: 100,10 TL, 1 gün hafta tatili: 10010 × 1,5 / 30 = 500,5 kuruş → 501 (yarım yukarı)", () => {
     expect(ok(tatilCalismasi({ aylik: k(100.1), gun1000: 1000, carpan: 1500, tur: "hafta", aciklama: "" })).deger.brut).toBe(501);
@@ -192,7 +192,7 @@ describe("destekten yoksun kalma (BK/TBK m.53)", () => {
     expect(form("destek", { ...DESTEK, pasifOran: "150" }).ok).toBe(false);
   });
   it("D7: ekranda gösterilen varsayımlar: yıl sonu ödeme ve bilinen/bilinmeyen dönem ayrımı uyarısı var", () => {
-    const u = ok(form("destek", DESTEK)).uyarilar.join(" | ");
+    const u = ok(form("destek", { ...DESTEK, yontem: "yil-sonu" })).uyarilar.join(" | ");
     expect(u).toContain("yıl sonu");
     expect(u).toContain("bilinen");
   });
@@ -204,7 +204,7 @@ describe("sürekli iş göremezlik (maluliyet) tazminatı", () => {
     expect(ok(form("surekliisgoremezlik", SI)).deger.zarar).toBe(k(4800000));
   });
   it("S2: %3 iskonto, 40 yıl: 120.000 × (1 − 1,03^-40)/0,03 = 2.773.772,64 (23,114772 × 120.000)", () => {
-    const h = ok(form("surekliisgoremezlik", { ...SI, iskonto: "3" }));
+    const h = ok(form("surekliisgoremezlik", { ...SI, iskonto: "3", yontem: "yil-sonu" }));
     expect(Math.abs((h.deger.zarar as number) - 277377264)).toBeLessThanOrEqual(1);
   });
   it("S3: maluliyet %101, eksi gelir reddedilir; kusur %100 tazminatı sıfırlar", () => {

@@ -1,6 +1,6 @@
 # Hesap onay kaydı (26.11.2026)
 
-Altı doğrulama raporundan (bu klasördeki `*.md`) üretildi. İki veri dosyası var: `rakamlar.json` (166 rakam) ve `onaylar.json` (62 onay).
+Altı doğrulama raporundan (bu klasördeki `*.md`) üretildi. İki veri dosyası var: `rakamlar.json` (166 rakam) ve `onaylar.json` (75 onay).
 Kullanım: Ayarlar › Yönetim › Toplu içe aktar (yönetici). Önce `rakamlar.json`, sonra `onaylar.json` yapıştırılır; her seferinde önce Önizle, hata yoksa Uygula.
 `onaylar.json`, rakamı henüz girilmemiş bir hesabı reddeder (rakamlar önce gelmeli). Aynı dosyayı ikinci kez uygulamak hiçbir şeyi değiştirmez.
 Onay notları yazılırken başına "Doğrulayan: Claude Code (yönetici adına, <tarih>) · " eklenir.
@@ -9,7 +9,7 @@ Rakam kuralı: yalnız YÜKSEK ve ORTA güvenli rakamlar alındı; DÜŞÜK ve "
 Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a.md`, D = `is-b.md`, E = `ceza.md`, F = `sure-dizin.md`.
 "Düzeltme" = raporun BEKLET gerekçesi koddaki bir hatayken, düzeltme birleşti ve raporun el hesabı testlerde (`src/alan/hesap/dogrulama/duzelt*.test.ts`, `aile-kira-ticaret-vergi.test.ts`) aynen geçiyor.
 
-## Onaylananlar (62)
+## Onaylananlar (75)
 
 | Hesap (id) | Rapor kararı | Not |
 |---|---|---|
@@ -43,21 +43,24 @@ Kaynak raporlar: A = `aile-kira-ticaret-vergi.md`, B = `icra-usul.md`, C = `is-a
 | sure:hmk, sure:iik, sure:iyuk, sure:cmk, sure:diger | F: onay | Açık danışma soruları (İYUK 07/08.09, HMK kesin süre vb.) ekranda güvenli gün gösteriliyor |
 | sure:tatil | F: onay | 2030 Kurban Bayramı Diyanet ile eşleşti, 2030 tamYillar'a eklendi |
 
-## Bekleyenler (13): avukat kararı olmadan onaylanmadı
+## Karar (olgulara göre; avukat sonradan değiştirebilir) (13)
 
-| Hesap (id) | Neden bekliyor, ofise soru |
-|---|---|
-| ihbar | Tam 1,5 yıllık hizmette 4 mü 6 hafta mı? (C C-1; ekranda uyarı var) |
-| destek, surekliisgoremezlik | Rant yöntemi (yıl sonu / ilk yıl iskontosuz), yaşam tablosu (TRH-2010 / PMF-1931), artış ve iskonto oranı, SGK mahsup sırası, pasif dönem geliri (D C1-C5). Ekranda yöntem seçimi var; hangisinin ofis varsayılanı olduğunu ofis seçer. Yaşam tablosu satırları ve oranlar ofis girecek |
-| sigortalimiti | SEDDK (tüm poliçeler) ile soorgla (01.01.2026 sonrası poliçeler) çelişiyor: hangi poliçe tarihi? Kaza başına sakatlanma ve ölüm limiti tek kaynak (DÜŞÜK): resmî tabloyla doğrulanıp ofis girecek (D C6-C7) |
-| tahliye | TBK m.351 yeni malik davasında altı ay edinmeden mi, bildirimden mi başlar? (A C3) |
-| davazamanasimi, cezazamanasimi | Başlangıç günü: CGK 2021/38 E., 2023/256 K. uyarınca suç günü ilk gün mü (8 yıl: 14.03.2026 mı 15.03.2026 mı)? (E Q3) |
-| infaztarihleri | Suç tarihine göre oran ve geçici m.10/6 iki tarih düzeltildi, ama onda bir kuralında yuvarlama (36 mı 37 gün) ve gerçek bir müddetnameyle karşılaştırma ofis kararı bekliyor (E Q4, Q5). Ekranda uyarı var |
-| erteleme | "65 yaşını bitirmiş": 65 ve üzeri mi, 66 ve üzeri mi? Rapor onay vermişti, ama yaş okuması avukat kararı olduğu için bekletildi (E Q6) |
-| ubgt | Çalışılan genel tatil günü için +1 gün mü, 2 gün mü: büronun bordro uygulaması hangisi? (D C8). Formda seçim var, varsayılan "maaşta ödendi" |
-| harc | Nispi harç maktu tutarın (732 TL) altında kalınca peşin harç 732'nin dörtte biri (183 TL) mi, başka bir tutar mı? (B C4b). Programın diğer iki düzeltmesi (mahkemeye göre başvurma, 1/20) yapıldı; ekranda "ofis teyidi gerekir" uyarısı var |
-| tekerrur | 3 ve 5 yıllık sürenin sınır günü zamanaşımı sorusuyla aynı (E Q3): yıl dönümü günü tekerrür uygulanır mı? |
-| kotuniyet | Tazminat ihbar süresinin 3 katı: tam 1,5 yıllık hizmette ihbar ile aynı soru (C C-1). Ekrana bu güne özel uyarı eklendi |
+Sahibin "olgulara göre karar ver" yetkisiyle (26.11.2026) önceden bekleyen on üç hesap karara bağlandı ve `onaylar.json`a "karar: ...; avukat sonradan değiştirebilir" notuyla eklendi (Doğrulayan: Claude Code, yönetici adına). Seçilmeyen yol her hesapta ekranda görünür bir notla durur.
+
+| Hesap (id) | Karar | Seçilmeyen yol (ekranda not) |
+|---|---|---|
+| ihbar, kotuniyet | Tam 1,5 yıllık hizmette 6 hafta (4857 m.17 düz okunuş); kötüniyet 3 katı | Bakanlık SSS 4 hafta diyor: uyarıda yazılı |
+| destek, surekliisgoremezlik | Varsayılan Yargıtay yöntemi (ilk yıl iskontosuz; 4. HD E.2023/5274 K.2025/15493); "yıl sonu" seçilebilir, "yöntemleri karşılaştır" durur. Yaşam tablosu, oranlar ve SGK mahsup sırası elle yazılır: yalnız formül onaylandı | Yıl sonu iskontosu: seçilebilir, karşılaştırmada görünür |
+| sigortalimiti | SEDDK metni esas: 2026 limitleri yürürlükteki tüm poliçelere uygulanır; poliçe tarihi alanı ve not durur. Kaza başına sakatlanma ve ölüm limiti (tek zayıf kaynak) rakam dosyasında YOK: ofis girecek | İkincil kaynak: yalnız 01.01.2026 sonrası poliçeler: notta yazılı |
+| tahliye | TBK m.351: altı ay edinme tarihinden (Yargıtay 3. HD), uyarıyla | Bildirimden sayma: uyarıda yazılı |
+| davazamanasimi, cezazamanasimi | Güvenli son gün = erken tarih (suç/başlangıç günü ilk gün; CGK 2021/38 E., 2023/256 K.): 15.03.2018 + 8 yıl = 14.03.2026 | Geç tarih (15.03.2026) notta ve "klasik okumayla son gün" kaleminde |
+| tekerrur | 3 ve 5 yıl sınırında aynı kural: erken tarih ana (infaz 10.05.2019 + 5 yıl: güvenli son gün 09.05.2024) | Klasik okumayla sınır günde uygulanırdı: notta yazılı |
+| infaztarihleri | Denetimli serbestlik için iki tarih de (1 yıl kala ve geçici m.10/6) gösterilir; onda bir yuvarlaması notlu kalır | Hangisi uygulanacak hükümlünün durumuna göre |
+| erteleme | "65 yaşını bitirmiş" = 65 ve üstü (daha erken, güvenli) | 66 ve üstü okuması notta |
+| ubgt | Ücret türü seçimi: aylık +1 gün, günlük/saatlik +2 gün; varsayılan aylık (0,5 gün, 33.030 TL: 550,50 ve 1.101,00) | Seçilmeyen türün tutarı uyarıda |
+| harc | Mevcut güvenli davranış durur (peşin harç tabanı, ekranda teyit uyarısı); İİK 10 günlük güvenli gün, arabuluculuk 13.000 alt sınırı ve faiz günü kuralları da aynı: mevcut davranış, her biri notuyla | Ofis teyidi uyarısı |
+
+Hâlâ bekleyen hesap yok. Avukat bu kararlardan birini değiştirirse ilgili hesabın onayı Ayarlar › Ofis onayları'ndan geri alınır.
 
 ## Ofis girecek rakamlar (DÜŞÜK güven ya da kaynak bulunamadı; dosyalara alınmadı)
 

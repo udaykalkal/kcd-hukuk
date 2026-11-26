@@ -247,6 +247,58 @@
   {
    "id": "sure:tatil",
    "not": "2025 - 2030 resmî ve dini tatiller Diyanet takvimiyle kontrol edildi (Kurban Bayramı 2030: arife 12, tatil 13 - 16 Nisan); kaynak: vakithesaplama.diyanet.gov.tr; el hesabı eşleşti (12.02.2028 + 14 gün = 29.02.2028)."
+  },
+  {
+   "id": "ihbar",
+   "not": "karar: tam 1,5 yılda 6 hafta (4857 m.17 düz okunuş), uyarı ekranda; avukat sonradan değiştirebilir. Bakanlık SSS 4 hafta diyor; el hesabı eşleşti."
+  },
+  {
+   "id": "destek",
+   "not": "karar: Yargıtay yöntemi varsayılan; avukat sonradan değiştirebilir. Yıl sonu yöntemi seçilebilir (4. HD E.2023/5274 K.2025/15493); yalnız formül onaylandı, yaşam tablosu ve oranlar elle yazılır."
+  },
+  {
+   "id": "surekliisgoremezlik",
+   "not": "karar: Yargıtay yöntemi varsayılan; avukat sonradan değiştirebilir. Yıl sonu yöntemi seçilebilir; yalnız formül onaylandı, yaşam tablosu, oranlar ve SGK mahsup sırası elle yazılır."
+  },
+  {
+   "id": "sigortalimiti",
+   "not": "karar: SEDDK metni esas (2026 limiti tüm poliçeler); avukat sonradan değiştirebilir. Poliçe tarihi ve not durur; kaza başına sakatlanma ve ölüm limiti onaya dahil değil (ofis girecek)."
+  },
+  {
+   "id": "tahliye",
+   "not": "karar: altı ay edinmeden sayılır (Yargıtay 3. HD), uyarı ekranda; avukat sonradan değiştirebilir. TBK m.351; el hesabı eşleşti (edinme 15.01.2026: 15.07.2026)."
+  },
+  {
+   "id": "davazamanasimi",
+   "not": "karar: güvenli son gün erken tarih (suç günü ilk gün); avukat sonradan değiştirebilir. Geç tarih notta; CGK 2021/38 E., 2023/256 K.; el hesabı eşleşti (15.03.2018 + 8 yıl: 14.03.2026)."
+  },
+  {
+   "id": "cezazamanasimi",
+   "not": "karar: güvenli son gün erken tarih (başlangıç günü ilk gün); avukat sonradan değiştirebilir. Geç tarih notta; TCK m.68; el hesabı eşleşti (31.01.2020 + 10 yıl: 30.01.2030)."
+  },
+  {
+   "id": "infaztarihleri",
+   "not": "karar: iki denetimli serbestlik tarihi de gösterilir; avukat sonradan değiştirebilir. Onda bir yuvarlaması notlu (yukarı yuvarlama farkı ekranda); 5275 m.105/A, geçici m.10/6."
+  },
+  {
+   "id": "erteleme",
+   "not": "karar: 65 yaşını bitirmiş = 65 ve üstü (erken, güvenli tarih); avukat sonradan değiştirebilir. TCK m.51; not ekranda."
+  },
+  {
+   "id": "ubgt",
+   "not": "karar: ücret türü seçimi, aylık +1 gün, günlük/saatlik +2 gün, varsayılan aylık; avukat sonradan değiştirebilir. 4857 m.47; el hesabı eşleşti (0,5 gün: 550,50 ve 1.101,00)."
+  },
+  {
+   "id": "harc",
+   "not": "karar: mevcut güvenli davranış durur, peşin harç tabanı notlu; avukat sonradan değiştirebilir. Başvurma harcı ve 1/20 düzeltmeleri kontrol edildi; ekranda teyit uyarısı var."
+  },
+  {
+   "id": "tekerrur",
+   "not": "karar: 3 ve 5 yıl sınırında erken tarih ana (zamanaşımıyla aynı kural); avukat sonradan değiştirebilir. Klasik okuma notta; TCK m.58; el hesabı eşleşti (infaz 10.05.2019: 09.05.2024)."
+  },
+  {
+   "id": "kotuniyet",
+   "not": "karar: ihbarla aynı: tam 1,5 yılda 6 hafta, 3 katı; avukat sonradan değiştirebilir. 4857 m.17 ve 21; uyarı ekranda; el hesabı eşleşti."
   }
  ]
 }

@@ -62,19 +62,22 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
     { ne: `Başlangıç ${trTarih(g.baslangic)} + ${yilAy(ay)} = ${trTarih(ayEkle(g.baslangic, ay))}`, kural: "TCK m.66/6" },
     ...(g.durma ? [{ ne: `Duran süre ${g.durma} gün eklenir → ${trTarih(sade)}`, kural: "TCK m.67/1" }] : []),
   ];
-  let dolum = sade;
+  let gec = sade;
   if (kesilmeler.length) {
     const son = kesilmeler[kesilmeler.length - 1] as string;
     const yeniden = gunEkle(ayEkle(son, ay), g.durma);
     const ust = gunEkle(ayEkle(g.baslangic, ay + ay / 2), g.durma);
-    dolum = yeniden < ust ? yeniden : ust;
+    gec = yeniden < ust ? yeniden : ust;
     satirlar.push(
       { ne: `Kesilme sebepleri: ${kesilmeler.map(trTarih).join(", ")}; süre son kesilmeden (${trTarih(son)}) yeniden işler`, kural: "TCK m.67/2-3" },
       { ne: `Yeniden işleyen süre ${trTarih(son)} + ${yilAy(ay)} = ${trTarih(yeniden)}`, kural: "TCK m.67/3" },
       { ne: `Kesilme, süreyi en çok yarısı kadar uzatır: ${trTarih(g.baslangic)} + ${yilAy(ay * 1.5)} = ${trTarih(ust)}`, kural: "TCK m.67/4" },
-      { ne: `Dolum günü ikisinden önce olanıdır: ${trTarih(dolum)}`, kural: "TCK m.67/4" },
+      { ne: `Dolum günü ikisinden önce olanıdır: ${trTarih(gec)}`, kural: "TCK m.67/4" },
     );
   }
+  // owner's decision (26.11.2026): the offence day counts as day 1 (CGK 2021/38 E., 2023/256 K.), so the safe last day is one day earlier
+  const dolum = gunEkle(gec, -1);
+  satirlar.push({ ne: `Güvenli son gün ${trTarih(dolum)} (başlangıç günü ilk gün sayılır); klasik okumayla son gün ${trTarih(gec)}`, kural: "CGK 2021/38 E., 2023/256 K." });
   let kontrolSatiri = "";
   let doldu = 0;
   if (g.kontrol) {
@@ -84,12 +87,12 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
     satirlar.push({ ne: kontrolSatiri });
   }
   return cikti({
-    sonuc: { baslik: "Dava zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }, { ad: "Kesilme", deger: kesilmeler.length ? `${kesilmeler.length} kez` : "Yok" }] },
+    sonuc: { baslik: "Dava zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }, { ad: "Kesilme", deger: kesilmeler.length ? `${kesilmeler.length} kez` : "Yok" }, { ad: "Klasik okumayla son gün", deger: trTarih(gec) }] },
     satirlar,
-    dayanak: ["TCK m.66 (dava zamanaşımı), m.67 (durma ve kesilme)"],
+    dayanak: ["TCK m.66 (dava zamanaşımı), m.67 (durma ve kesilme)", "Yargıtay CGK 04.05.2023, 2021/38 E., 2023/256 K."],
     uyarilar: [
       "Süre, dolum gününün bitmesiyle tamamlanmış sayılır; bu gün dahil süre işler.",
-      "Son gün uyarısı: Yargıtay Ceza Genel Kurulu 04.05.2023, 2021/38 E., 2023/256 K. kararına göre suçun işlendiği gün süreye dahil sayılırsa dolum günü burada gösterilenden 1 gün önce olur; sınır günde tarihi 1 gün erken kabul edin.",
+      `Karar (olgulara göre; avukat sonradan değiştirebilir): Yargıtay Ceza Genel Kurulu 04.05.2023, 2021/38 E., 2023/256 K. kararına göre suçun işlendiği gün süreye dahildir; bu yüzden güvenli son gün ${trTarih(dolum)} gösterildi. Klasik okumayla (başlangıç günü sayılmaz) son gün ${trTarih(gec)} olur; sınır günde erken tarihi esas alın.`,
       "Dava zamanaşımı süresi, dosyadaki delillere göre suçun nitelikli halleri de gözetilerek belirlenir (TCK m.66/3).",
       "Zamanaşımının başladığı gün suçun türüne göre değişir (tamamlanmış suçta işlendiği gün, zincirleme suçta son suçun günü, çocuğa karşı üstsoy suçunda çocuğun on sekiz yaşını bitirdiği gün).",
       "Kesilmeye yol açan sebepler: şüpheli veya sanığın ifadesi ya da sorgusu, tutuklama, iddianame, mahkûmiyet kararı.",
@@ -109,10 +112,12 @@ export interface CezaZamanGirdi {
 export function cezaZamanasimi(g: CezaZamanGirdi): Hesap {
   const yil = cezaSuresiYil(g.cins, g.gun);
   const ay = aySayisi(yil, g.yas);
-  const dolum = ayEkle(g.baslangic, ay);
+  const gec = ayEkle(g.baslangic, ay);
+  const dolum = gunEkle(gec, -1);
   const satirlar: Satir[] = [
     { ne: `Süre: ${yil} yıl${YAS_ADI[g.yas]}${g.yas !== "yok" ? ` = ${yilAy(ay)}` : ""}`, kural: "TCK m.68/1-2" },
-    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${yilAy(ay)} = ${trTarih(dolum)}`, kural: "TCK m.68/5" },
+    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${yilAy(ay)} = ${trTarih(gec)}`, kural: "TCK m.68/5" },
+    { ne: `Güvenli son gün ${trTarih(dolum)} (başlangıç günü ilk gün sayılır); klasik okumayla son gün ${trTarih(gec)}`, kural: "CGK 2021/38 E., 2023/256 K." },
   ];
   let kontrolSatiri = "";
   if (g.kontrol) {
@@ -122,14 +127,14 @@ export function cezaZamanasimi(g: CezaZamanGirdi): Hesap {
     satirlar.push({ ne: kontrolSatiri });
   }
   return cikti({
-    sonuc: { baslik: "Ceza zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }] },
+    sonuc: { baslik: "Ceza zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }, { ad: "Klasik okumayla son gün", deger: trTarih(gec) }] },
     satirlar,
     dayanak: ["TCK m.68 (ceza zamanaşımı)"],
     uyarilar: [
       "Süre, hükmün kesinleştiği veya infazın herhangi bir surette kesintiye uğradığı günden işler ve kalan ceza esas alınarak hesaplanır (TCK m.68/5).",
       "Türleri başka başka cezaları içeren hükümlerde en ağır ceza için konulan süre uygulanır (TCK m.68/4).",
       "Yurt dışında işlenen bazı suçlarda zamanaşımı uygulanmaz (TCK m.68/3).",
-      "Son gün uyarısı: başlangıç gününün süreye dahil sayılıp sayılmadığı tartışmalıdır (Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. dava zamanaşımı için dahil sayar); sınır günde tarihi 1 gün erken kabul edin.",
+      `Karar (olgulara göre; avukat sonradan değiştirebilir): başlangıç günü süreye dahil sayılır (Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. dava zamanaşımı için böyle der, burada ceza zamanaşımına da uygulandı); güvenli son gün ${trTarih(dolum)}. Klasik okumayla son gün ${trTarih(gec)} olur; sınır günde erken tarihi esas alın.`,
     ],
     deger: { dolum: gunFarki("1970-01-01", dolum) },
   });

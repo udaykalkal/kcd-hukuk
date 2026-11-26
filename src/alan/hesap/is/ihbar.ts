@@ -4,7 +4,7 @@ import { CIKIS_ALANI, cikti, ucretSart, DAMGA_ALANI, GIRIS_ALANI, GIYDIRILMIS_AL
 
 /** True on the one day where the text of m.17 allows both 4 and 6 weeks: service of exactly one and a half years. */
 export const tamBirBucukYil = (giris: string, cikis: string): boolean => gunEkle(cikis, 1) === ayEkle(giris, 18);
-export const BIR_BUCUK_YIL_UYARISI = "Hizmet süresi tam bir buçuk yıl: kanun metni bu sınırda 4 ve 6 hafta için ortaktır; 6 hafta alındı, ofis teyit etmelidir.";
+export const BIR_BUCUK_YIL_UYARISI = "Karar (olgulara göre; avukat sonradan değiştirebilir): Hizmet süresi tam bir buçuk yıl: 4857 m.17 metnini düz okuyunca bu sınırda 6 hafta alındı; Çalışma Bakanlığı SSS yanıtı 4 hafta diyor. Gerekirse 4 hafta ile karşılaştırın.";
 
 /** 4857 m.17: the notice period in weeks by the length of service. */
 export function ihbarHafta(giris: string, cikis: string): number {

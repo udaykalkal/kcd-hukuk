@@ -133,12 +133,14 @@ describe("mahsup (TCK m.63)", () => {
 
 describe("tekerrür (TCK m.58)", () => {
   const baz = { oncekiKesinlesme: "2018-05-10", oncekiInfaz: "2019-05-10", oncekiGun: 6 * YIL, ayniTur: true, yeniSucYas: 30, yabanci: false };
-  it("önceki ceza 5 yıldan fazla: infazdan 5 yıl sonrasına kadar tekerrür; 10.05.2024 var, 11.05.2024 yok", () => {
-    expect(dv(tekerrur({ ...baz, yeniSuc: "2024-05-10" }), "tekerrur")).toBe(1);
+  it("önceki ceza 5 yıldan fazla: güvenli son gün 09.05.2024 (klasik 10.05.2024); 09.05.2024 var, 10.05.2024 ve sonrası yok", () => {
+    expect(dv(tekerrur({ ...baz, yeniSuc: "2024-05-09" }), "tekerrur")).toBe(1);
+    expect(dv(tekerrur({ ...baz, yeniSuc: "2024-05-10" }), "tekerrur")).toBe(0);
     expect(dv(tekerrur({ ...baz, yeniSuc: "2024-05-11" }), "tekerrur")).toBe(0);
   });
-  it("önceki ceza tam 5 yıl: 3 yıl; 10.05.2022 var, 11.05.2022 yok", () => {
-    expect(dv(tekerrur({ ...baz, oncekiGun: 5 * YIL, yeniSuc: "2022-05-10" }), "tekerrur")).toBe(1);
+  it("önceki ceza tam 5 yıl: 3 yıl; güvenli son gün 09.05.2022; 09.05.2022 var, 10.05.2022 ve sonrası yok", () => {
+    expect(dv(tekerrur({ ...baz, oncekiGun: 5 * YIL, yeniSuc: "2022-05-09" }), "tekerrur")).toBe(1);
+    expect(dv(tekerrur({ ...baz, oncekiGun: 5 * YIL, yeniSuc: "2022-05-10" }), "tekerrur")).toBe(0);
     expect(dv(tekerrur({ ...baz, oncekiGun: 5 * YIL, yeniSuc: "2022-05-11" }), "tekerrur")).toBe(0);
   });
   it("adli para cezası (gün yok): 3 yıl", () => {
@@ -262,26 +264,26 @@ describe("dava zamanaşımı (TCK m.66-67)", () => {
     expect(yil(dz({ cins: "muebbet", ustGun: 0 }))).toBe(25);
     expect(yil(dz({ cins: "adlipara", ustGun: 0 }))).toBe(8);
   });
-  it("tarih: 15.03.2018 + 8 yıl = 15.03.2026; kontrol 15.03.2026 dolmamış, 16.03.2026 dolmuş", () => {
-    expect(dv(dz({}), "dolum")).toBe(gunNo("2026-03-15"));
-    expect(dv(dz({ kontrol: "2026-03-15" }), "doldu")).toBe(0);
-    expect(dv(dz({ kontrol: "2026-03-16" }), "doldu")).toBe(1);
+  it("tarih: 15.03.2018 + 8 yıl = 15.03.2026 (klasik); güvenli son gün 14.03.2026; kontrol 14.03.2026 dolmamış, 15.03.2026 dolmuş", () => {
+    expect(dv(dz({}), "dolum")).toBe(gunNo("2026-03-15") - 1);
+    expect(dv(dz({ kontrol: "2026-03-14" }), "doldu")).toBe(0);
+    expect(dv(dz({ kontrol: "2026-03-15" }), "doldu")).toBe(1);
   });
   it("artık yıl: 29.02.2016 + 8 yıl = 29.02.2024; + 15 yıl = 28.02.2031", () => {
-    expect(dv(dz({ baslangic: "2016-02-29" }), "dolum")).toBe(gunNo("2024-02-29"));
-    expect(dv(dz({ baslangic: "2016-02-29", ustGun: 6 * YIL }), "dolum")).toBe(gunNo("2031-02-28"));
+    expect(dv(dz({ baslangic: "2016-02-29" }), "dolum")).toBe(gunNo("2024-02-29") - 1);
+    expect(dv(dz({ baslangic: "2016-02-29", ustGun: 6 * YIL }), "dolum")).toBe(gunNo("2031-02-28") - 1);
   });
   it("kesilme: 10.01.2010, 8 yıl; kesilme 01.06.2012 → 01.06.2020; son kesilme 01.02.2014 → 01.02.2022 ama azami 12 yıl = 10.01.2022 (m.67/4)", () => {
-    expect(dv(dz({ baslangic: "2010-01-10", kesilmeler: ["2012-06-01"] }), "dolum")).toBe(gunNo("2020-06-01"));
-    expect(dv(dz({ baslangic: "2010-01-10", kesilmeler: ["2012-06-01", "2014-02-01"] }), "dolum")).toBe(gunNo("2022-01-10"));
+    expect(dv(dz({ baslangic: "2010-01-10", kesilmeler: ["2012-06-01"] }), "dolum")).toBe(gunNo("2020-06-01") - 1);
+    expect(dv(dz({ baslangic: "2010-01-10", kesilmeler: ["2012-06-01", "2014-02-01"] }), "dolum")).toBe(gunNo("2022-01-10") - 1);
   });
   it("durma: 100 gün eklenir (m.67/1)", () => {
-    expect(dv(dz({ durma: 100 }), "dolum")).toBe(gunNo("2026-03-15") + 100);
+    expect(dv(dz({ durma: 100 }), "dolum")).toBe(gunNo("2026-03-15") + 100 - 1);
   });
   it("çocuk: 12-15 yaş 4 yıl; 15-18 yaş 5 yıl 4 ay (8 yıl × 2/3), ekranda 5,333 yazmaz", () => {
-    expect(dv(dz({ yas: "12" }), "dolum")).toBe(gunNo("2022-03-15"));
+    expect(dv(dz({ yas: "12" }), "dolum")).toBe(gunNo("2022-03-15") - 1);
     const h = dz({ yas: "15" });
-    expect(dv(h, "dolum")).toBe(gunNo("2023-07-15"));
+    expect(dv(h, "dolum")).toBe(gunNo("2023-07-15") - 1);
     expect(metin(h)).not.toMatch(/5\.3333/);
     expect(metin(h)).toContain("5 yıl 4 ay");
   });
@@ -293,21 +295,21 @@ describe("dava zamanaşımı (TCK m.66-67)", () => {
 describe("ceza zamanaşımı (TCK m.68)", () => {
   const cz = (g: Partial<Parameters<typeof cezaZamanasimi>[0]>) => cezaZamanasimi({ baslangic: "2020-01-31", cins: "sureli", gun: 3 * YIL, yas: "yok", ...g });
   it("3 yıl → 10 yıl: 31.01.2030; 5 yıl → 10; 5 yıl 1 gün → 20; 20 yıl → 24; müebbet 30; ağır 40; adli para 10", () => {
-    expect(dv(cz({}), "dolum")).toBe(gunNo("2030-01-31"));
-    expect(dv(cz({ gun: 5 * YIL }), "dolum")).toBe(gunNo("2030-01-31"));
-    expect(dv(cz({ gun: 5 * YIL + 1 }), "dolum")).toBe(gunNo("2040-01-31"));
-    expect(dv(cz({ gun: 20 * YIL }), "dolum")).toBe(gunNo("2044-01-31"));
-    expect(dv(cz({ cins: "muebbet", gun: 0 }), "dolum")).toBe(gunNo("2050-01-31"));
-    expect(dv(cz({ cins: "agir", gun: 0 }), "dolum")).toBe(gunNo("2060-01-31"));
-    expect(dv(cz({ cins: "adlipara", gun: 0 }), "dolum")).toBe(gunNo("2030-01-31"));
+    expect(dv(cz({}), "dolum")).toBe(gunNo("2030-01-31") - 1);
+    expect(dv(cz({ gun: 5 * YIL }), "dolum")).toBe(gunNo("2030-01-31") - 1);
+    expect(dv(cz({ gun: 5 * YIL + 1 }), "dolum")).toBe(gunNo("2040-01-31") - 1);
+    expect(dv(cz({ gun: 20 * YIL }), "dolum")).toBe(gunNo("2044-01-31") - 1);
+    expect(dv(cz({ cins: "muebbet", gun: 0 }), "dolum")).toBe(gunNo("2050-01-31") - 1);
+    expect(dv(cz({ cins: "agir", gun: 0 }), "dolum")).toBe(gunNo("2060-01-31") - 1);
+    expect(dv(cz({ cins: "adlipara", gun: 0 }), "dolum")).toBe(gunNo("2030-01-31") - 1);
   });
   it("artık yıl ay sonu: 29.02.2016 + 10 yıl = 28.02.2026", () => {
-    expect(dv(cz({ baslangic: "2016-02-29" }), "dolum")).toBe(gunNo("2026-02-28"));
+    expect(dv(cz({ baslangic: "2016-02-29" }), "dolum")).toBe(gunNo("2026-02-28") - 1);
   });
   it("çocuk: 12-15 → 5 yıl; 15-18 → 6 yıl 8 ay (10 × 2/3), ekranda 6,666 yazmaz", () => {
-    expect(dv(cz({ yas: "12" }), "dolum")).toBe(gunNo("2025-01-31"));
+    expect(dv(cz({ yas: "12" }), "dolum")).toBe(gunNo("2025-01-31") - 1);
     const h = cz({ yas: "15" });
-    expect(dv(h, "dolum")).toBe(gunNo("2026-09-30"));
+    expect(dv(h, "dolum")).toBe(gunNo("2026-09-30") - 1);
     expect(metin(h)).not.toMatch(/6\.6666/);
   });
 });

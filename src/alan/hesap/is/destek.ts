@@ -94,12 +94,12 @@ const RANT_ALANLARI: readonly Alan[] = [
     ad: "yontem",
     etiket: "İskonto yöntemi",
     tur: "secim",
-    varsayilan: "yil-sonu",
+    varsayilan: "ilk-yil",
     secenekler: [
-      { deger: "yil-sonu", etiket: "İskonto: yıl sonu (mevcut)" },
-      { deger: "ilk-yil", etiket: "İlk yıl iskontosuz, artış %10 / iskonto %10 (Yargıtay 4. HD E.2023/5274 K.2025/15493)" },
+      { deger: "ilk-yil", etiket: "İlk yıl iskontosuz (Yargıtay yöntemi, varsayılan)" },
+      { deger: "yil-sonu", etiket: "Yıl sonu iskontosu" },
     ],
-    not: "Yaşam tablosu ve oranlar elle yazılır; bu seçim yalnız iskontonun hangi yıldan başladığını belirler",
+    not: "Varsayılan: Yargıtay 4. HD E.2023/5274 K.2025/15493. Yaşam tablosu ve oranlar elle yazılır; bu seçim yalnız iskontonun hangi yıldan başladığını belirler",
   },
   { ad: "karsilastir", etiket: "Yöntemleri karşılaştır", tur: "evet", not: "İşaretlenirse iki yöntemin sonucu yan yana gösterilir" },
   {
@@ -169,7 +169,8 @@ function rantCikti(baslik: string, g: TazminatGirdi, zarar: Kurus, satirlar: { n
     dayanak: ["6098 sayılı Borçlar Kanunu m.54 ve m.53 (bedensel zarar ve ölüm halinde tazminat)", "Yaşam tablosu: kullanıcının girdiği tablo; progresif rant formülü"],
     uyarilar: [
       "Yargıtay'ın hangi yaşam tablosunu ve hangi teknik faizi uyguladığı daire ve döneme göre değişir; ofis onayı gerekir.",
-      "Yıllık tutarlar yıl sonunda ödenmiş sayılır ve bütün süre bugüne indirilir; olay tarihi ile hesap tarihi arasındaki bilinen dönem (gerçekleşmiş zarar, faizle) ve bilinmeyen dönem ayrımı bu hesapta yapılmaz. Bilirkişi yöntemi farklıysa sonuç değişir; ofis onayı gerekir.",
+      `Karar (olgulara göre; avukat sonradan değiştirebilir): varsayılan yöntem Yargıtay yöntemidir (ilk yıl iskontosuz; Yargıtay 4. HD E.2023/5274 K.2025/15493). ${g.ilkYilIskontosuz === true ? "Yıl sonu iskontosu yöntemi alandan seçilebilir; 'Yöntemleri karşılaştır' ikisini yan yana gösterir." : "Bu hesapta yıl sonu iskontosu seçildi; varsayılan Yargıtay yöntemi için seçimi 'İlk yıl iskontosuz' yapın."}`,
+      `${g.ilkYilIskontosuz === true ? "İlk yıl iskontosuz alınır, sonraki yıllar bugüne indirilir" : "Yıllık tutarlar yıl sonunda ödenmiş sayılır ve bütün süre bugüne indirilir"}; olay tarihi ile hesap tarihi arasındaki bilinen dönem (gerçekleşmiş zarar, faizle) ve bilinmeyen dönem ayrımı bu hesapta yapılmaz. Bilirkişi yöntemi farklıysa sonuç değişir; ofis onayı gerekir.`,
       ...uyar,
     ],
     deger: { zarar, net, kusurTutar, sgk },
@@ -186,7 +187,7 @@ function rantKontrol(d: { sayi: (a: string) => number; sayiO: (a: string) => num
 }
 
 function rantOku(d: { sayi: (a: string) => number; sayiO: (a: string) => number | undefined; paraO: (a: string) => Kurus | undefined; sec: (a: string) => string; evet: (a: string) => boolean }) {
-  return { artis: d.sayi("artis"), iskonto: d.sayi("iskonto"), pasifOran: d.sayi("pasifOran"), kusur: d.sayiO("kusur"), sgk: d.paraO("sgk"), onceMahsup: d.sec("sira") !== "once-kusur", ilkYilIskontosuz: d.sec("yontem") === "ilk-yil", karsilastir: d.evet("karsilastir") };
+  return { artis: d.sayi("artis"), iskonto: d.sayi("iskonto"), pasifOran: d.sayi("pasifOran"), kusur: d.sayiO("kusur"), sgk: d.paraO("sgk"), onceMahsup: d.sec("sira") !== "once-kusur", ilkYilIskontosuz: d.sec("yontem") !== "yil-sonu", karsilastir: d.evet("karsilastir") };
 }
 
 /** Loss of support (BK m.53/3): what the deceased gave to the supported person, over the shorter of their two lives. */

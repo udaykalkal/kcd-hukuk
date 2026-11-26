@@ -123,7 +123,7 @@ export function infazTarihleri(girdi: InfazGirdi): Hesap {
   }
   if (hak) satirlar.push({ ne: `Hak ederek tahliye tarihi: ${trTarih(hak)}`, kural: "müddetname" });
 
-  if (ds3) uyarilar.push(`Geçici madde 10/6: suç 31.07.2023 veya öncesiyse, listelenen ağır suçlar dışında, açık cezaevinde en az 3 ay geçirilmişse ve talep edilirse denetimli serbestlik 3 yıl önce başlayabilir. İki tarih de gösterildi: 1 yıl kala ${trTarih(ds)}, geçici m.10/6'ya göre ${trTarih(ds3)}. Hangisinin uygulanacağını hükümlünün durumuna göre siz belirleyin.`);
+  if (ds3) uyarilar.push(`Karar (olgulara göre; avukat sonradan değiştirebilir): iki tarih de gösterilir. Geçici madde 10/6: suç 31.07.2023 veya öncesiyse, listelenen ağır suçlar dışında, açık cezaevinde en az 3 ay geçirilmişse ve talep edilirse denetimli serbestlik 3 yıl önce başlayabilir. İki tarih de gösterildi: 1 yıl kala ${trTarih(ds)}, geçici m.10/6'ya göre ${trTarih(ds3)}. Hangisinin uygulanacağı hükümlünün durumuna göre belirlenir.`);
   else if (g.sucTarihi && g.sucTarihi <= GECICI10_SON) uyarilar.push("Geçici madde 10/6: suç 31.07.2023 veya öncesiyse denetimli serbestlik 3 yıl önce başlayabilir; bu hesapta seçtiğiniz eşik esas alındı.");
   if (g.sucTarihi && g.sucTarihi < "2020-03-30") uyarilar.push("Geçici madde 6 (7242 s. Kanun): suç 30.03.2020'den önceyse denetimli serbestlik ve çocukluk dönemi gün sayımı için ayrı hükümler vardır; uzman denetimi gerekir.");
   uyarilar.push(
@@ -300,12 +300,19 @@ export function tekerrur(g: TekerrurGirdi): Hesap {
   }
   if (g.yabanci) satirlar.push({ ne: "Yabancı mahkeme hükmü yalnız kasten öldürme, kasten yaralama, yağma, dolandırıcılık, uyuşturucu ticareti ve sahtecilik suçlarında esas alınır", kural: "TCK m.58/4" });
   let sureNe = "";
+  let sinirGec = "";
   if (g.oncekiInfaz) {
     const yil = g.oncekiGun !== null && g.oncekiGun > 5 * 360 ? 5 : 3;
-    const son = yilEkle(g.oncekiInfaz, yil);
-    sureNe = `Önceki ceza ${g.oncekiGun !== null && g.oncekiGun > 5 * 360 ? "beş yıldan fazla hapis" : "beş yıl veya daha az hapis ya da adli para cezası"}: infaz tarihi ${trTarih(g.oncekiInfaz)} + ${yil} yıl = ${trTarih(son)}`;
-    satirlar.push({ ne: `${sureNe}; yeni suç ${g.yeniSuc > son ? "bu günden sonra işlenmiş → tekerrür uygulanmaz" : "bu günden önce işlenmiş → süre dolmamış"}`, kural: "TCK m.58/2" });
-    if (g.yeniSuc > son) var_ = false;
+    const gec = yilEkle(g.oncekiInfaz, yil);
+    // owner's decision (26.11.2026): the same boundary rule as zamanaşımı: the safe last day is one day earlier
+    const son = gunEkle(gec, -1);
+    sureNe = `Önceki ceza ${g.oncekiGun !== null && g.oncekiGun > 5 * 360 ? "beş yıldan fazla hapis" : "beş yıl veya daha az hapis ya da adli para cezası"}: infaz tarihi ${trTarih(g.oncekiInfaz)} + ${yil} yıl = ${trTarih(gec)}; güvenli son gün ${trTarih(son)} (başlangıç günü ilk gün sayılır)`;
+    satirlar.push({ ne: `${sureNe}; yeni suç ${g.yeniSuc > son ? "bu günden sonra işlenmiş → tekerrür uygulanmaz" : "bu günden önce ya da bu gün işlenmiş → süre dolmamış"}`, kural: "TCK m.58/2" });
+    if (g.yeniSuc > son) {
+      var_ = false;
+      if (g.yeniSuc <= gec) satirlar.push({ ne: `Sınır gün: yeni suç ${trTarih(g.yeniSuc)}; klasik okumayla (başlangıç günü sayılmaz) son gün ${trTarih(gec)} olduğundan tekerrür uygulanırdı`, kural: "TCK m.58/2" });
+    }
+    sinirGec = gec;
   } else {
     satirlar.push({ ne: "Önceki cezanın infaz tarihi yazılmadığından m.58/2 süreleri denetlenmedi; ceza infaz edilmemişse süre işlemez", kural: "TCK m.58/1-2" });
   }
@@ -319,7 +326,7 @@ export function tekerrur(g: TekerrurGirdi): Hesap {
     satirlar,
     dayanak: ["TCK m.58", "5275 sayılı Kanun m.108"],
     uyarilar: ["İkinci defa tekerrürde koşullu salıverilme oranı dörtte üçtür (5275 m.108/3), ancak yalnız 04.06.2025 ve sonrası suçlarda; daha eski suçta üçte iki uygulanır (TCK m.7/3). Hükümde belirtilmelidir.",
-      "Üç veya beş yıllık sürenin son günü tartışmalıdır: Yargıtay Ceza Genel Kurulu 2021/38 E., 2023/256 K. kararındaki gün sayımına göre süre 1 gün erken bitebilir; sınır günde tarihi 1 gün erken kabul edin.", "Tekerrürün uygulanması hükümde açıkça yazılır (TCK m.58/7)."],
+      `Karar (olgulara göre; avukat sonradan değiştirebilir): üç veya beş yıllık sürenin son günü zamanaşımıyla aynı kuralla (Yargıtay CGK 2021/38 E., 2023/256 K.: başlangıç günü ilk gün) bir gün erken sayıldı${sinirGec ? `; klasik okumayla son gün ${trTarih(sinirGec)}` : ""}.`, "Tekerrürün uygulanması hükümde açıkça yazılır (TCK m.58/7)."],
     deger: { tekerrur: var_ ? 1 : 0 },
   });
 }

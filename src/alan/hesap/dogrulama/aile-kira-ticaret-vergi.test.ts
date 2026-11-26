@@ -256,10 +256,10 @@ describe("ecrimisil", () => {
 });
 
 describe("tahliye süreleri", () => {
-  it("yeni malik davasında altı ayın başlangıcı için avukat kararı uyarısı görünür; kural edinme tarihinden saymaya devam eder", () => {
+  it("yeni malik davasında altı ayın başlangıcı için karar notu görünür; kural edinme tarihinden saymaya devam eder", () => {
     const h = ok(tahliyeSureleri({ tur: "yeni-malik", tarih: "2026-01-15", bildirim: "2026-02-01" }));
     expect(h.sonuc.buyuk).toBe("15.07.2026");
-    expect(h.uyarilar.some((u) => u.includes("AVUKAT KARARI") && u.includes("altı ayın nereden"))).toBe(true);
+    expect(h.uyarilar.some((u) => u.startsWith("Karar (olgulara göre") && u.includes("altı ayın nereden"))).toBe(true);
   });
   it("tapu harcı atfı: m.57, (4) sayılı tarife, matrah m.63/2", () => {
     const h = ok(tapuHarci({ satis: k(3e6), deger: k(4e6), alici: 2_000, satici: 2_000 }));

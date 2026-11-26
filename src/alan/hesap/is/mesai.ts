@@ -131,20 +131,34 @@ export const ubgtTanim: HesapTanim = {
   alanlar: [
     { ad: "aylik", etiket: "Aylık brüt ücret", tur: "para" },
     { ad: "gun", etiket: "Çalışılan genel tatil günü", tur: "sayi", not: "Yarım gün için 0,5" },
-    { ad: "odendi", etiket: "Tatil günü ücreti maaşta ödendi mi", tur: "evet", varsayilan: "evet" },
+    {
+      ad: "ucretTuru",
+      etiket: "Ücret türü (bordro)",
+      tur: "secim",
+      varsayilan: "aylik",
+      secenekler: [
+        { deger: "aylik", etiket: "Aylık ücretli (maaşta ödenir: çalışılan gün için +1 gün)" },
+        { deger: "gunluk", etiket: "Günlük ya da saatlik ücretli (+2 gün)" },
+      ],
+      not: "Varsayılan aylık. Büronuzun bordro uygulaması farklıysa seçimi değiştirin",
+    },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
     if (d.sayi("gun") <= 0) return red("Gün sayısı sıfırdan büyük olmalı.");
-    const odendi = d.evet("odendi");
-    return tatilCalismasi({
+    const gunluk = d.sec("ucretTuru") === "gunluk";
+    const h = tatilCalismasi({
       aylik: d.para("aylik"),
       gun1000: d.sayi("gun"),
-      carpan: odendi ? 1000 : 2000,
+      carpan: gunluk ? 2000 : 1000,
       tur: "ubgt",
-      aciklama: odendi ? "Tatil günü ücreti zaten ödendiği için çalışılan her gün için ayrıca bir günlük ücret eklenir." : "Tatil günü ücreti ödenmediği için çalışılan her gün için iki günlük ücret hesaplanır.",
+      aciklama: gunluk ? "Günlük ya da saatlik ücretlide tatil günü ücreti ödenmediği için çalışılan her gün için iki günlük ücret hesaplanır." : "Aylık ücretlide tatil günü ücreti maaşta ödendiği için çalışılan her gün için ayrıca bir günlük ücret eklenir.",
     });
+    if (!h.ok) return h;
+    const diger = tatilCalismasi({ aylik: d.para("aylik"), gun1000: d.sayi("gun"), carpan: gunluk ? 1000 : 2000, tur: "ubgt", aciklama: "" });
+    const digerBrut = diger.ok ? tlMetni(diger.deger.brut as Kurus) : "";
+    return { ...h, uyarilar: [`Karar (olgulara göre; avukat sonradan değiştirebilir): varsayılan ücret türü aylıktır (+1 gün). ${gunluk ? "Bu hesapta günlük/saatlik (+2 gün) seçildi" : "Günlük ya da saatlik ücretlide +2 gün alınır"}; ${gunluk ? "aylık" : "günlük/saatlik"} seçilseydi brüt tutar ${digerBrut} olurdu.`, ...h.uyarilar] };
   },
 };

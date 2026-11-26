@@ -213,8 +213,14 @@ describe("Toplu içe aktar: docs/devir/hesap-onay veri dosyaları", () => {
     expect(onizle(oku("onaylar.json"), t.m()).sayac).toMatchObject({ yeni: 0, hata: 0 });
   });
 
-  it("the pending calculators (a lawyer's decision) are not in the approvals file", () => {
-    const idler: string[] = JSON.parse(oku("onaylar.json")).onaylar.map((x: { id: string }) => x.id);
-    for (const bekleyen of ["ihbar", "destek", "surekliisgoremezlik", "sigortalimiti", "tahliye", "davazamanasimi", "cezazamanasimi", "infaztarihleri", "erteleme", "ubgt", "kotuniyet", "tekerrur", "harc"]) expect(idler, bekleyen).not.toContain(bekleyen);
+  it("the calculators decided by the facts (owner, 26.11.2026) are approved with a decision note; the lawyer may change it later", () => {
+    const o: { id: string; not: string }[] = JSON.parse(oku("onaylar.json")).onaylar;
+    for (const karar of ["ihbar", "destek", "surekliisgoremezlik", "sigortalimiti", "tahliye", "davazamanasimi", "cezazamanasimi", "infaztarihleri", "erteleme", "ubgt", "kotuniyet", "tekerrur", "harc"]) {
+      const x = o.find((y) => y.id === karar);
+      expect(x, karar).toBeDefined();
+      expect(x?.not, karar).toMatch(/^karar: .*avukat sonradan değiştirebilir/);
+    }
+    const hamlar: string[] = JSON.parse(oku("rakamlar.json")).rakamlar.map((r: { tablo: string; alan?: string }) => `${r.tablo}:${r.alan ?? ""}`);
+    expect(hamlar.some((h) => /Kaza başına sakatlanma ve ölüm/.test(h))).toBe(false);
   });
 });

@@ -220,7 +220,7 @@ export function sigortaLimiti(g: SigortaLimitiGirdi): Hesap {
     satirlar,
     dayanak: ["2918 sayılı KTK m.85, m.91", "Trafik sigortası limitleri tablosu (poliçe başlangıç tarihindeki limit)"],
     uyarilar: [
-      "AVUKAT KARARI GEREKİR: SEDDK duyurusu 2026 limitlerinin yürürlükteki tüm sözleşmelere ek prim alınmadan uygulanacağını söylüyor; bu aracın dayandığı kaynak ise yalnız 01.01.2026 sonrası düzenlenen poliçeleri sayıyor. Hangi poliçeye hangi limitin uygulanacağı konusunda ikisi çelişiyor; poliçe tarihini yazın ve tabloya o poliçeye uygulanacak limiti girin.",
+      "Karar (olgulara göre; avukat sonradan değiştirebilir): SEDDK duyurusu 2026 limitlerinin yürürlükteki tüm poliçelere ek prim alınmadan uygulanacağını söylediği için hesap, tabloya girilen 2026 limitini poliçe tarihine bakmadan uygular. Bu aracın ikincil kaynağı yalnız 01.01.2026 sonrası düzenlenen poliçeleri sayıyor; poliçeniz daha eskiyse bu farkı dilekçede ve notlarda belirtin. Poliçe tarihi alanı bu not için durur.",
       ...(g.dusukGuven ? ["Kaza başına sakatlanma ve ölüm limiti yalnız tek bir ikincil kaynaktan alınmıştır (düşük güven); poliçe ve Genel Şartlarla doğrulamadan dava dilekçesine yazmayın."] : []),
       "Limit poliçenin başlangıç tarihindeki tutardır; tablodaki değerin o döneme ait olduğunu denetleyin.", "Sigortacı temerrüdü ve faiz başlangıcı (başvurudan sonraki sekizinci iş günü) ayrıca değerlendirilir.", KUSUR_UYARISI],
     deger: { talep, sigorta, asan, kalanLimit },
@@ -246,7 +246,7 @@ export const sigortaLimitiTanim: HesapTanim = {
     PARA("zarar", "Zarar tutarı"),
     ORAN("kusur", "Karşı tarafın kusur oranı (%)"),
     PARA("onceki", "Aynı limitten önceden ödenen", { istege: true }),
-    TARIH("police", "Poliçe başlangıç tarihi", { istege: true, not: "SEDDK ile kaynağımız hangi poliçelere 2026 limitinin uygulanacağında çelişiyor; tarihi yazın" }),
+    TARIH("police", "Poliçe başlangıç tarihi", { istege: true, not: "SEDDK 2026 limitini tüm poliçelere uygular; tarih yalnız nota yazılır" }),
     ...LIMITLER.map(([ad, etiket]) => TABLO_PARA(`l-${ad}`, etiket, TS, TSB, etiket, ad === "kazaKisi" ? { istege: true, not: "DÜŞÜK güven: tek ikincil kaynak; poliçeyle doğrulayın" } : { istege: true })),
   ],
   hesapla(g) {

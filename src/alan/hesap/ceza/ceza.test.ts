@@ -132,7 +132,7 @@ describe("dava ve ceza zamanaşımı", () => {
   const ekle = (iso: string, yil: number): string => `${Number(iso.slice(0, 4)) + yil}${iso.slice(4)}`;
   it("beş yıla kadar hapis: sekiz yıl", () => {
     const h = davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok");
-    expect(d(h, "dolum")).toBe(gun(ekle("2018-01-01", 8)));
+    expect(d(h, "dolum")).toBe(gun(ekle("2018-01-01", 8)) - 1);
   });
   function davazamanasimiGirdi(baslangic: string, cins: "agir" | "muebbet" | "sureli" | "adlipara", ustGun: number, yas: "yok" | "12" | "15", kesilmeler: string[] = [], durma = 0, kontrol?: string): Hesap {
     return davaZamanasimi({ baslangic, cins, ustGun, yas, kesilmeler, durma, kontrol });
@@ -140,48 +140,48 @@ describe("dava ve ceza zamanaşımı", () => {
   const gun = (iso: string): number => Math.round(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000);
   it("süreler: ağırlaştırılmış müebbet 30, müebbet 25, yirmi yıl ve üstü 20, beş ile yirmi arası 15", () => {
     const y = (cins: "agir" | "muebbet" | "sureli", ust: number) => d(davazamanasimiGirdi("2000-01-01", cins, ust, "yok"), "dolum");
-    expect(y("agir", 0)).toBe(gun("2030-01-01"));
-    expect(y("muebbet", 0)).toBe(gun("2025-01-01"));
-    expect(y("sureli", 20 * 360)).toBe(gun("2020-01-01"));
-    expect(y("sureli", 10 * 360)).toBe(gun("2015-01-01"));
-    expect(y("sureli", 5 * 360 + 1)).toBe(gun("2015-01-01"));
+    expect(y("agir", 0)).toBe(gun("2030-01-01") - 1);
+    expect(y("muebbet", 0)).toBe(gun("2025-01-01") - 1);
+    expect(y("sureli", 20 * 360)).toBe(gun("2020-01-01") - 1);
+    expect(y("sureli", 10 * 360)).toBe(gun("2015-01-01") - 1);
+    expect(y("sureli", 5 * 360 + 1)).toBe(gun("2015-01-01") - 1);
   });
   it("yaş: on iki – on beş yarısı, on beş – on sekiz üçte ikisi", () => {
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "12"), "dolum")).toBe(gun("2022-01-01"));
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "15"), "dolum")).toBe(gun("2023-05-01"));
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "12"), "dolum")).toBe(gun("2022-01-01") - 1);
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "15"), "dolum")).toBe(gun("2023-05-01") - 1);
   });
   it("kesilme süreyi yeniden başlatır ama en çok yarısı kadar uzatır", () => {
     // 8 yıl: kesilme 2022-05-10 → 2030-05-10; tavan 2018-01-01 + 12 yıl = 2030-01-01
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", ["2022-05-10"]), "dolum")).toBe(gun("2030-01-01"));
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", ["2022-05-10"]), "dolum")).toBe(gun("2030-01-01") - 1);
     // erken kesilme: 2019-03-01 → 2027-03-01 (tavandan önce)
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", ["2018-06-01", "2019-03-01"]), "dolum")).toBe(gun("2027-03-01"));
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", ["2018-06-01", "2019-03-01"]), "dolum")).toBe(gun("2027-03-01") - 1);
   });
   it("duran süre eklenir; kontrol günü doldu mu söyler", () => {
-    const h = davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 100, "2026-04-11");
-    expect(d(h, "dolum")).toBe(gun("2026-01-01") + 100);
+    const h = davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 100, "2026-04-10");
+    expect(d(h, "dolum")).toBe(gun("2026-01-01") + 100 - 1);
     expect(d(h, "doldu")).toBe(0);
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 100, "2026-04-12"), "doldu")).toBe(1);
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 0, "2026-01-01"), "doldu")).toBe(0);
-    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 0, "2026-01-02"), "doldu")).toBe(1);
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 100, "2026-04-11"), "doldu")).toBe(1);
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 0, "2025-12-31"), "doldu")).toBe(0);
+    expect(d(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", [], 0, "2026-01-01"), "doldu")).toBe(1);
   });
   it("kesilme başlangıçtan önce olamaz", () => {
     expect(davazamanasimiGirdi("2018-01-01", "sureli", 5 * 360, "yok", ["2017-01-01"]).ok).toBe(false);
   });
   it("ceza zamanaşımı: beş yıla kadar 10, beş yıldan fazla 20, yirmi yıl ve üstü 24, müebbet 30, ağırlaştırılmış 40", () => {
     const y = (cins: "agir" | "muebbet" | "sureli" | "adlipara", gunSayisi: number, yas: "yok" | "12" | "15" = "yok") => d(cezaZamanasimi({ baslangic: "2000-01-01", cins, gun: gunSayisi, yas }), "dolum");
-    expect(y("sureli", 4 * 360)).toBe(gun("2010-01-01"));
-    expect(y("sureli", 6 * 360)).toBe(gun("2020-01-01"));
-    expect(y("sureli", 20 * 360)).toBe(gun("2024-01-01"));
-    expect(y("muebbet", 0)).toBe(gun("2030-01-01"));
-    expect(y("agir", 0)).toBe(gun("2040-01-01"));
-    expect(y("adlipara", 0)).toBe(gun("2010-01-01"));
-    expect(y("sureli", 6 * 360, "12")).toBe(gun("2010-01-01"));
-    expect(y("sureli", 6 * 360, "15")).toBe(gun("2013-05-01"));
+    expect(y("sureli", 4 * 360)).toBe(gun("2010-01-01") - 1);
+    expect(y("sureli", 6 * 360)).toBe(gun("2020-01-01") - 1);
+    expect(y("sureli", 20 * 360)).toBe(gun("2024-01-01") - 1);
+    expect(y("muebbet", 0)).toBe(gun("2030-01-01") - 1);
+    expect(y("agir", 0)).toBe(gun("2040-01-01") - 1);
+    expect(y("adlipara", 0)).toBe(gun("2010-01-01") - 1);
+    expect(y("sureli", 6 * 360, "12")).toBe(gun("2010-01-01") - 1);
+    expect(y("sureli", 6 * 360, "15")).toBe(gun("2013-05-01") - 1);
   });
   it("form: kesilme satırları okunur; okunamayan satır adıyla bildirilir", () => {
     const f = isCezaHesabi("davazamanasimi");
     const h = f?.hesapla({ baslangic: "2018-01-01", cins: "sureli", ust: "5 yıl", yas: "yok", kesilmeler: "10.05.2022\n01.06.2019" }) as Hesap;
-    expect(d(h, "dolum")).toBe(gun("2030-01-01"));
+    expect(d(h, "dolum")).toBe(gun("2030-01-01") - 1);
     const kotu = f?.hesapla({ baslangic: "2018-01-01", cins: "sureli", ust: "5 yıl", yas: "yok", kesilmeler: "bir gün" });
     expect(kotu).toEqual({ ok: false, metin: "Kesilme tarihi okunamadı: bir gün" });
   });
