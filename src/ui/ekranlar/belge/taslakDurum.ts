@@ -1,6 +1,7 @@
 import type { CihazMetniDeposu } from "../../../oturum/cihazMetni";
 import { yasliMi } from "../../../oturum/cihazMetni";
 import { kagitKur, metinDegistirDuz, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
+import type { SablonIcerigi } from "../../../alan/belge/sablonBelge";
 
 let liste: Taslak[] = [];
 let sira = 0;
@@ -38,6 +39,24 @@ export function taslaklarDosya(no: string): Taslak[] {
 export function taslakAc(dosya: KagitDosya, sablon: Sablon, talimat: string, zaman: string, kim: string): Taslak {
   sira += 1;
   const taslak = kagitKur(`b${sira}`, dosya, sablon, talimat, zaman, kim);
+  acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
+  yayin([taslak, ...liste]);
+  return taslak;
+}
+
+/** A draft from an office template (a file of the Şablonlar folder): its paragraphs, and the template's own pattern for the "Şablona uygun" check. */
+export function taslakSablondan(dosya: KagitDosya, sablonAdi: string, icerik: SablonIcerigi, zaman: string, kim: string): Taslak {
+  sira += 1;
+  const taslak: Taslak = {
+    id: `b${sira}`,
+    dosyaNo: dosya.kayitNo,
+    ad: sablonAdi.trim().slice(0, 60) || "Şablondan belge",
+    sablon: "Ofis şablonu",
+    talimat: "",
+    paragraflar: icerik.paragraflar,
+    kalip: icerik.kalip,
+    surumler: [{ no: 1, kim, ne: `İlk taslak · Ofis şablonu · ${sablonAdi.trim()}`, zaman }],
+  };
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
   yayin([taslak, ...liste]);
   return taslak;

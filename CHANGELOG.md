@@ -3,6 +3,16 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — office templates (26.11.2026)
+
+- **The office's Şablon folder is mapped once and works from then on.** The yönetici opens Ayarlar › Takvim ve Drive › Şablon
+  klasörü (or "Klasörü seç" on the Şablonlar tab), browses the office Drive to the folder, sees how many template files it holds,
+  and confirms. "Değiştir" and "Eşlemeyi kaldır" are there too; nothing in Drive is ever changed or deleted by this.
+- **Belgeler › Şablonlar now shows the folder's files** (Word, Google Docs, UDF, text) with search and Yenile; "Listeden kaldır"
+  hides one for everyone; "Şablon ekle" adds a new file. "Bununla yaz" starts a draft: the names the program knows (müvekkil, karşı
+  taraf, mahkeme, esas no, vekil, tarih, konu) are filled from the dosya exactly, the other open parts are marked, and the
+  template's own wording is kept. The templates also appear first in Yeni › Belge under "Ofis şablonları".
+
 ## Not published yet — calculator check (26.11.2026)
 
 - **Every calculator was checked against the legal rules with hand-worked examples** (`docs/devir/HESAP-DOGRULAMA.md`). Fixed:

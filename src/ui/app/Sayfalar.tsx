@@ -6,7 +6,7 @@ import type { Giris } from "../ekranlar/ayarlar/tercih";
 import { Asistan } from "../ekranlar/asistan/AsistanSayfa";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
-import { SablonBos } from "../ekranlar/belge/SablonBos";
+import { SablonSayfasi } from "../ekranlar/belge/SablonListesi";
 import { MaliSayfa } from "../ekranlar/mali/MaliSayfa";
 import { Bugun } from "../ekranlar/bugun/Bugun";
 import { TakvimSayfa } from "../ekranlar/takvim/TakvimSayfa";
@@ -58,7 +58,7 @@ function Belgeler({ simdi }: { simdi: Date }) {
         </div>
         <button type="button" className="btn" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
       </div>
-      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonBos />}
+      {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonSayfasi />}
     </div>
   );
 }

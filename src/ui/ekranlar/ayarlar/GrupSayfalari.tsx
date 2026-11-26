@@ -12,6 +12,7 @@ import { BuroEkip } from "./BuroEkip";
 import { IctihatDurumu } from "./IctihatDurumu";
 import { IctihatYonetimi } from "./IctihatYonetimi";
 import { Denetim } from "./Denetim";
+import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
 import { GorevTemizleKarti } from "./GorevTemizle";
 import { TabloKopyasiPaneli, VeriDurumu, VeriKaynagiPaneli } from "./VeriKaynagi";
@@ -62,6 +63,7 @@ function TakvimDrive() {
           </li>
         </ul>
       </Kart>
+      <SablonKlasoruKarti />
       <Kart baslik="Takvim" aciklama="Duruşma takvimi." isik={takvim.durum === "yok" ? "kotu" : "iyi"} durum={takvim.durum === "yok" ? "Bağlı değil" : `${takvim.durum === "yazilir" ? "Okunur ve yazılır" : "Yalnız okunur"} · ${takvim.ad}`} />
     </>
   );

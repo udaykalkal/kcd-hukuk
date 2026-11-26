@@ -68,7 +68,7 @@ describe("Ayarlar: the groups", () => {
   it("Takvim ve Drive: the folders with their state and the calendar", async () => {
     await ac();
     git(/Takvim ve Drive/);
-    expect(kartlar()).toEqual(["Drive", "Takvim"]);
+    expect(kartlar()).toEqual(["Drive", "Şablon klasörü", "Takvim"]);
     const drive = within(screen.getByRole("region", { name: "Drive" }));
     expect(drive.getByText("Yazılır")).toBeTruthy();
     expect(drive.getByText("Salt okunur")).toBeTruthy();

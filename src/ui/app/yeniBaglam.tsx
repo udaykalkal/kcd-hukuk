@@ -4,6 +4,8 @@ import { createContext, useContext } from "react";
 export interface YeniBaglami {
   dosya?: string;
   muvekkil?: string;
+  /** The Drive id of an office template to start from ("Bununla yaz"). */
+  sablon?: string;
 }
 
 export interface YeniErisimi {

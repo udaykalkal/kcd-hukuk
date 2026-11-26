@@ -74,3 +74,6 @@ export { htmlOku, htmlOlustur, rolHizalari, rolSinifi } from "./bicimHtml";
 export type { OkunanParagraf } from "./bicimHtml";
 export { GECMIS_SINIRI, geriAl, gecmisBos, gecmiseEkle, yinele } from "./gecmis";
 export type { Anlik, Gecmis } from "./gecmis";
+
+export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from "./sablonBelge";
+export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";

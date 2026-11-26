@@ -39,6 +39,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
+  if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "eslesmeReddedilen") return Array.isArray(d) && d.every((x) => typeof x === "string");
   if (anahtar === "asistanModelleri") return nesne(d) && Object.entries(d).every(([k, v]) => (k === "hizli" || k === "ayrintili") && nesne(v) && typeof v.anahtar === "string" && v.anahtar !== "" && typeof v.model === "string" && v.model !== "");
   if (/^buroProfili\./.test(anahtar)) return nesne(d);
@@ -72,7 +73,7 @@ function jsonOku(deger: string): unknown {
 }
 
 /** Lists that only grow: a pair is added, never taken away. Two people adding at nearly the same time must both stay (docs/MIMARI.md §4). */
-const EKLEMELI_LISTELER: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen"]);
+const EKLEMELI_LISTELER: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen", "sablonGizli"]);
 
 /**
  * `cikar` takes items out of a list that only grows (`EKLEMELI_LISTELER`): it is the one way to remove an entry, used by

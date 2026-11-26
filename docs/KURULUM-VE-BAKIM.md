@@ -136,15 +136,42 @@ gate, the quote check, the coverage line and the request builder already exist w
 
 ### Templates (Şablonlar)
 
-- Templates are ordinary files in one Drive folder of the office ("uygulama şablonları" in the connection file). Adding a
-  template is dropping a Word, UDF or text file there, or "Şablon ekle" in the program. No template is stored in the program.
-- Belgeler › Şablonlar lists them live through the relay: "Bununla yaz" opens the text as a draft tied to a dosya (or
-  "Dosyasız"); "Listeden kaldır" hides one (to change: office-wide instead of per device).
-- **Filling:** fields the sheet already knows (client, other side, court, esas no, lawyer, today) are filled by the
-  program itself, exactly, without a model. "Şablonla yaz" then asks the Asistan only for the free text, as a proposal.
+- Templates are ordinary files in **one Drive folder of the office** (owner, 26.11.2026: the folder already exists; map it once
+  and it works from then on; it can be changed later). No template is stored in the program. The folder is the root row with
+  role `uygulama şablonları` in the connection file's KLASÖRLER tab, for the main büro. It is office-wide, not per device.
+- **Mapping (built):** Ayarlar › Takvim ve Drive › "Şablon klasörü" shows the folder's name (a link) and "N şablon", or
+  "Seçilmedi". Only the yönetici has the buttons: "Seç" / "Değiştir" opens a folder chooser (starts at the office's Drive roots,
+  shows only folders, tap to go in, path on top to go back up, a search box for the level, "Bu klasörü seç"; a small folded
+  "Bağlantı yapıştırarak seç" is the fallback). The pick is shown first (name, how many template files of which kind) and nothing
+  is written until "Bu klasörü kullan". "Değiştir" reopens at the place above the mapped folder with it marked and replaces the
+  same row. "Eşlemeyi kaldır" (with a confirmation) only empties the id and name cells of that row; no Drive file or folder is
+  touched. The Şablonlar tab's "Klasörü seç" opens the same chooser; others read "Şablon klasörünü yönetici seçer."
+- **How the row is written:** the program had no way to write KLASÖRLER, so `src/oturum/sablonEsleme.ts` does the smallest thing:
+  through the existing Sheets plug it reads KLASÖRLER, finds the row (role + main büro) and writes its KLASÖR ID, AD BAĞLANDIĞI
+  ANDA (and YAZMA = VAR when blank) cells, or adds one row at the end when there is none. Then the connection is read again so
+  the screens show the mapping at once. This is the program's only write to KLASÖRLER; the other roots stay hand work.
+- **List (built):** Belgeler › Şablonlar lists the folder's files live through the relay (name, kind, date, size), with a search
+  box and "Yenile". Supported: Word (.docx), Google Docs, UDF, text (.txt); other files are shown dimmed ("Bu tür şablon olarak
+  kullanılamaz"). "Listeden kaldır" hides a template for everyone (the AYARLAR key `sablonGizli`, a list of Drive ids that only
+  grows; "Gizlenenler" shows them with "Geri getir"); the file is never touched. "Şablon ekle" (only where the relay may write to
+  the folder) uploads a new Word/UDF/text file; it never overwrites (a same-named file is refused) and nothing is deleted.
+- **Use (built):** "Bununla yaz" opens Yeni › Belge with that template chosen (a dosya is optional). Yeni › Belge shows the mapped
+  templates as the top group "Ofis şablonları" above the built-in kinds; the line about the Şablonlar tab shows only while no
+  folder is mapped. Making the draft reads the file's text through the relay into paragraphs (headings, numbered items and the
+  signature get the editor roles) and finds the open parts: `[DOLDURULACAK: x]`, `[x]` (2+ letters), `{{x}}`, `<<x>>`, `«x»`
+  and runs of 3+ dots or underscores. Names the program knows (müvekkil, karşı taraf, mahkeme, esas no, vekil, tarih/bugün, konu)
+  are filled **exactly from the dosya, without a model**; others (and known ones with no fact) become `[DOLDURULACAK: x]`. The
+  draft keeps the template's own paragraphs with the open parts marked as its pattern, so "Şablona uygun" holds the fixed text,
+  language and numbering to 100 %. Text the relay had to shorten is refused, never half used.
+- **Free text:** the Asistan then helps only with the free text, as a proposal.
 - **Out:** Word, UDF and PDF; "Drive'a kaydet" puts the file in the dosya's folder and adds the BELGE KAYITLARI row;
   "Gönderildi" records UYAP, e-posta or elden with the date. The program never files on UYAP itself.
-- To check before relying on it: a UDF made by the program opened in the UYAP editor, and a Word file opened in Word.
+- **To check on the real Drive:** (1) the Şablon folder must lie under a Drive root the relay serves (the roots with roles müvekkil
+  kökü, arabuluculuk kökü, uygulama şablonları, UYAP gelen, dosyasız çalışmalar); if it does not, the chooser cannot reach it and
+  a yönetici adds the row to KLASÖRLER by hand once; (2) that the relay lets the page write the KLASÖRLER cells of the connection
+  file; (3) a real Word and a real Google Docs template read into sensible paragraphs; (4) a UDF made by the program opened in
+  the UYAP editor, and a Word file opened in Word. The relay keeps the root list for 5 minutes; the program does not rely on it
+  for the mapped folder.
 
 ### Case-law search (İçtihat) on Google Cloud, connected for everyone
 

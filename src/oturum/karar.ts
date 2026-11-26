@@ -10,7 +10,7 @@ import { komutKos, type KomutYaniti, type KosuBaglami } from "./komutKos";
  */
 const KARAR_KOMUTLARI: ReadonlySet<string> = new Set(["kayitMuvekkileBagla", "ayarYaz"]);
 /** The settings that only grow: a pair already there is the wanted state, not a refusal. */
-const EKLEMELI: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen"]);
+const EKLEMELI: ReadonlySet<string> = new Set(["birlesmeyenCiftler", "eslesmeReddedilen", "sablonGizli"]);
 
 /** The one file that holds what a decision depends on: the rows being tied, or the settings. Only that is read again (every read costs requests). */
 function okunacaklar(m: Magaza, ad: string, girdi: unknown): string[] {
