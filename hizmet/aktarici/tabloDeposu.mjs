@@ -687,7 +687,7 @@ const DURUM = {
  * One request of the page → { durum, govde }. `alt` is the path after `/aktarici/db/tablo/`. Who may do what: any signed-in
  * team member reads and writes (the same as the Sheets path today); only a yönetici copies a workbook in.
  */
-export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {} }) {
+export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu = new URLSearchParams(), govde = {}, baglantiDenetle = null }) {
   if (!kisi) return { durum: 401, govde: { kod: "giris_yok" } };
   const bicim = (s) => {
     const { ok, ...gerisi } = s;
@@ -708,10 +708,17 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       return bicim(await deposu.okuCok(ortam, dosya, g.araliklar, surum));
     case "ofis":
       return bicim(await deposu.ofis(ortam, g.dosyalar, surum));
-    case "yaz":
+    case "yaz": {
+      // the relay's own rule for the connection file's control tabs (audit R-01), asked before anything is stored
+      const d = baglantiDenetle && Array.isArray(g.yazimlar) ? await baglantiDenetle({ tur: "yaz", ortam, dosya, yazimlar: g.yazimlar, yonetici }) : { ok: true };
+      if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
       return bicim(await deposu.yazCok(ortam, dosya, kisi, g.yazimlar));
-    case "duzenle":
+    }
+    case "duzenle": {
+      const d = baglantiDenetle ? await baglantiDenetle({ tur: "duzenle", ortam, dosya, yazimlar: [], yonetici }) : { ok: true };
+      if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
       return bicim(await deposu.duzenle(ortam, dosya, kisi, g.istekler));
+    }
     case "kopyala":
       if (!yonetici) return { durum: 403, govde: { kod: "yonetici_degil" } };
       return bicim(await deposu.kopyala(ortam, dosya, kisi));

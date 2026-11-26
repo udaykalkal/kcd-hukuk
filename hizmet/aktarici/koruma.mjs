@@ -1,0 +1,291 @@
+// Security checks of the relay (docs/devir/GUVENLIK-DENETIMI.md). Pure functions: no network, no disk, no clock of their own.
+// aktarici.mjs calls them; each has its tests in koruma.test.mjs.
+
+const buyukKatla = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toUpperCase().trim();
+const bos = (x) => x === undefined || x === null || String(x).trim() === "";
+
+/** Body of a request as text (string, Buffer or nothing). */
+const metin = (govde) => (typeof govde === "string" ? govde : Buffer.isBuffer(govde) ? govde.toString("utf8") : govde instanceof Uint8Array ? Buffer.from(govde).toString("utf8") : "");
+const jsonOku = (govde) => {
+  try {
+    const o = JSON.parse(metin(govde) || "{}");
+    return o && typeof o === "object" ? o : null;
+  } catch {
+    return null;
+  }
+};
+
+// ---------- the "never delete" rule, in one place (owner, 24.11.2026) ----------
+
+/** A Sheets batchUpdate request that removes, cuts or trims something. */
+const SILEN_ISTEK = /^(delete|remove|trim|cut)/i;
+
+/**
+ * True for any request that would delete, trash, clear or cut something: the DELETE method, the trash endpoints, a Drive
+ * body that sets `trashed`, a Sheets `:clear` / `:batchClear`, a batchUpdate that holds a delete*, remove*, trim* or cut*
+ * request. The relay refuses every one of these before it is sent.
+ */
+export function silmeIstegiMi(adres, init = {}) {
+  const yontem = String(init.method ?? "GET").toUpperCase();
+  if (yontem === "DELETE") return true;
+  let yol = String(adres);
+  try {
+    yol = decodeURIComponent(yol);
+  } catch {
+    /* judged as it is */
+  }
+  if (/\/trash(\b|$)|emptyTrash/i.test(yol)) return true;
+  if (/:(clear|batchClear\w*)(\?|$)/i.test(yol) || /values:batchClear/i.test(yol)) return true;
+  const govde = typeof init.body === "string" ? init.body : Buffer.isBuffer(init.body) ? init.body.toString("utf8", 0, Math.min(init.body.length, 100_000)) : "";
+  if (/"trashed"\s*:\s*true/i.test(govde)) return true;
+  if (govde.includes("\\u")) {
+    // an escaped key ("trashed") is read the way JSON reads it
+    const o = jsonOku(govde);
+    if (o && (o.trashed === true || o.trashed === "true")) return true;
+  }
+  if (yontem !== "GET" && /batchUpdate/i.test(yol)) {
+    const o = jsonOku(govde);
+    if (o && silenIstekVarMi(o)) return true;
+  }
+  return false;
+}
+
+function silenIstekVarMi(o) {
+  const istekler = Array.isArray(o?.requests) ? o.requests : [];
+  return istekler.some((r) => r && typeof r === "object" && Object.keys(r).some((k) => SILEN_ISTEK.test(k)));
+}
+
+// ---------- A1 ranges ----------
+
+/** `'Sheet''s'!A1:B2` → { sekme: "Sheet's", hucre: "A1:B2" }; a range without a tab name has sekme null. */
+export function aralikAyir(aralik) {
+  let s = String(aralik ?? "");
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    /* as it is */
+  }
+  if (s.startsWith("'")) {
+    let ad = "";
+    let i = 1;
+    for (; i < s.length; i++) {
+      if (s[i] === "'") {
+        if (s[i + 1] === "'") {
+          ad += "'";
+          i++;
+          continue;
+        }
+        break;
+      }
+      ad += s[i];
+    }
+    if (s[i + 1] !== "!") return { sekme: ad, hucre: "" };
+    return { sekme: ad, hucre: s.slice(i + 2) };
+  }
+  const k = s.lastIndexOf("!");
+  return k < 0 ? { sekme: null, hucre: s } : { sekme: s.slice(0, k), hucre: s.slice(k + 1) };
+}
+
+const sutunNo = (h) => [...h.toUpperCase()].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
+
+/** `A9:E9` or `C5` → { c1, r1, c2, r2 } (columns from 0, rows from 1), or null for anything else (whole columns, names, open ranges). */
+export function hucreAyir(hucre) {
+  const m = /^\$?([A-Za-z]{1,3})\$?(\d{1,7})(?::\$?([A-Za-z]{1,3})\$?(\d{1,7}))?$/.exec(String(hucre).trim());
+  if (!m) return null;
+  const c1 = sutunNo(m[1]);
+  const r1 = Number(m[2]);
+  const c2 = m[3] ? sutunNo(m[3]) : c1;
+  const r2 = m[4] ? Number(m[4]) : r1;
+  return c2 < c1 || r2 < r1 ? null : { c1, r1, c2, r2 };
+}
+
+// ---------- R-01: the connection file's control tabs ----------
+
+const SABLON_ROLU = "UYGULAMA SABLONLARI";
+const KLASOR_KIMLIGI = /^[A-Za-z0-9_-]{10,}$/;
+
+const BAGLANTI_RET = { ok: false, durum: 403, kod: "baglanti_yazma_yasak" };
+
+/**
+ * A write into the template-folder row of KLASÖRLER (the program's only write there, `sablonEsleme.ts`): one row, row 2 or
+ * lower; either the row already holds the template role, or it is empty and the write brings that role itself. Only the
+ * id, name and write-flag cells (or a whole row of this role) may be written, with values of the shapes the program writes.
+ */
+async function sablonYazimiMi({ hucre, degerler, oku }) {
+  const h = hucreAyir(hucre);
+  if (!h || h.r1 !== h.r2 || h.r1 < 2 || !Array.isArray(degerler) || degerler.length !== 1 || !Array.isArray(degerler[0])) return false;
+  const satir = degerler[0];
+  if (satir.length === 0 || satir.length > h.c2 - h.c1 + 1) return false;
+  let satirlar;
+  try {
+    satirlar = await oku(`KLASÖRLER!A1:Z${h.r1}`);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(satirlar) || !Array.isArray(satirlar[0])) return false;
+  const bas = satirlar[0].map(buyukKatla);
+  const ara = (...adlar) => bas.findIndex((x) => adlar.includes(x));
+  const rol = ara("ROL"), buro = ara("BURO"), id = ara("KLASOR ID"), ad = ara("AD BAGLANDIGI ANDA"), yazma = ara("YAZMA");
+  if (rol < 0 || id < 0) return false;
+  const mevcut = Array.isArray(satirlar[h.r1 - 1]) ? satirlar[h.r1 - 1] : [];
+  const bosSatir = mevcut.every(bos);
+  if (!bosSatir && buyukKatla(mevcut[rol]) !== SABLON_ROLU) return false;
+  let rolYazildi = false;
+  for (let k = 0; k < satir.length; k++) {
+    const sutun = h.c1 + k;
+    const v = satir[k] === null || satir[k] === undefined ? "" : String(satir[k]);
+    if (sutun === rol) {
+      if (buyukKatla(v) !== SABLON_ROLU) return false;
+      rolYazildi = true;
+    } else if (sutun === id) {
+      if (v !== "" && !KLASOR_KIMLIGI.test(v)) return false;
+    } else if (sutun === ad) {
+      if (v.length > 200 || /[\u0000-\u001f]/.test(v)) return false;
+    } else if (sutun === yazma) {
+      if (v !== "" && v.toUpperCase() !== "VAR") return false;
+    } else if (sutun === buro) {
+      if (v.length > 80 || /[\u0000-\u001f]/.test(v)) return false;
+      if (!bosSatir && buyukKatla(v) !== buyukKatla(mevcut[buro])) return false;
+    } else if (v !== "") return false;
+  }
+  return bosSatir ? rolYazildi : true;
+}
+
+/**
+ * Who may write which tab of the connection file. The program itself writes AYARLAR (everybody, the office settings) and, as
+ * yönetici, EKİP (team management) and the template-folder row of KLASÖRLER. TAKVİMLER and every other tab are nobody's
+ * through the relay: they hold what decides which folders, calendars and people the relay opens, so they stay hand work.
+ */
+export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku }) {
+  for (const y of yazimlar) {
+    const { sekme, hucre } = aralikAyir(y?.aralik);
+    if (sekme === null) return BAGLANTI_RET;
+    const ad = buyukKatla(sekme);
+    if (ad === "AYARLAR") continue;
+    if (ad === "EKIP" && yonetici) continue;
+    if (ad === "KLASORLER" && yonetici && (await sablonYazimiMi({ hucre, degerler: y.degerler, oku }))) continue;
+    return BAGLANTI_RET;
+  }
+  return { ok: true };
+}
+
+// ---------- R-01 + R-03: the Sheets passthrough ----------
+
+const SILME_RET = { ok: false, durum: 403, kod: "silme_yasak" };
+const BOZUK_RET = { ok: false, durum: 400, kod: "istek_bozuk" };
+
+/**
+ * One request of the page to the Sheets passthrough (`kalan` = the path after `/aktarici/sheets/`, without the query).
+ * Nothing that deletes or clears passes, in any workbook. In the connection file (`baglantiMi`) only the writes of
+ * `baglantiYazimlariDenetle` pass, and a structural batchUpdate only for a yönetici. Returns { ok: true } or { ok: false, durum, kod }.
+ */
+export async function sheetsIstegiDenetle({ yontem, kalan, govde, baglantiMi = false, yonetici = false, oku = async () => [] }) {
+  const y = String(yontem ?? "GET").toUpperCase();
+  if (y === "DELETE") return SILME_RET;
+  const m = /^\/?v4\/spreadsheets\/[A-Za-z0-9_-]+(.*)$/.exec(String(kalan));
+  if (!m) return { ok: false, durum: 404, kod: "adres_yok" };
+  let ek = m[1];
+  try {
+    ek = decodeURIComponent(ek);
+  } catch {
+    return BOZUK_RET;
+  }
+  if (/:(clear|batchClear\w*)$/i.test(ek) || /^\/values:batchClear/i.test(ek)) return SILME_RET;
+  if (y === "GET" || y === "HEAD") return { ok: true };
+  if (/^\/values\/.+:append$/i.test(ek)) return { ok: false, durum: 403, kod: "yontem_yasak" };
+  let yazimlar = [];
+  if (/^\/values\/[^/]+$/.test(ek)) {
+    if (y !== "PUT") return { ok: false, durum: 405, kod: "yontem_yok" };
+    const o = jsonOku(govde);
+    if (!o || !Array.isArray(o.values)) return BOZUK_RET;
+    yazimlar = [{ aralik: ek.slice("/values/".length), degerler: o.values }];
+  } else if (ek === "/values:batchUpdate") {
+    if (y !== "POST") return { ok: false, durum: 405, kod: "yontem_yok" };
+    const o = jsonOku(govde);
+    if (!o || !Array.isArray(o.data)) return BOZUK_RET;
+    if (o.data.some((d) => !d || typeof d.range !== "string" || !Array.isArray(d.values))) return BOZUK_RET;
+    yazimlar = o.data.map((d) => ({ aralik: d.range, degerler: d.values }));
+  } else if (ek === ":batchUpdate") {
+    if (y !== "POST") return { ok: false, durum: 405, kod: "yontem_yok" };
+    const o = jsonOku(govde);
+    if (!o || !Array.isArray(o.requests)) return BOZUK_RET;
+    if (o.requests.some((r) => !r || typeof r !== "object" || Array.isArray(r))) return BOZUK_RET;
+    if (silenIstekVarMi(o)) return SILME_RET;
+    if (baglantiMi && !yonetici) return BAGLANTI_RET;
+    // a name for a range could point at a control tab and be written through it; the page never makes one
+    if (baglantiMi && o.requests.some((r) => Object.keys(r).some((k) => /namedrange/i.test(k)))) return BAGLANTI_RET;
+    return { ok: true };
+  } else return { ok: false, durum: 404, kod: "adres_yok" };
+  if (baglantiMi) return baglantiYazimlariDenetle({ yazimlar, yonetici, oku });
+  return { ok: true };
+}
+
+// ---------- R-04: Drive, by allow-list ----------
+
+const DRIVE_RET = { ok: false, kod: "drive_yasak" };
+// a parent may also be the word `root` (the drive's top folder)
+const DRIVE_KIMLIK = /^[A-Za-z0-9_-]{1,120}$/;
+const YENI_DOSYA_ANAHTARLARI = ["name", "mimeType", "parents"];
+
+function yeniDosyaGovdesiMi(o) {
+  if (!o || typeof o !== "object" || Array.isArray(o)) return false;
+  if (Object.keys(o).some((k) => !YENI_DOSYA_ANAHTARLARI.includes(k))) return false;
+  if (typeof o.name !== "string" || !o.name) return false;
+  if (o.mimeType !== undefined && !(typeof o.mimeType === "string" && /^[\w.+-]+\/[\w.+-]+$/.test(o.mimeType))) return false;
+  return Array.isArray(o.parents) && o.parents.length === 1 && typeof o.parents[0] === "string" && DRIVE_KIMLIK.test(o.parents[0]);
+}
+
+/** The JSON part of a multipart/related upload body (the file's metadata), or null. */
+function cokluUstveri(govde) {
+  if (!Buffer.isBuffer(govde)) return null;
+  const bas = govde.toString("utf8", 0, Math.min(govde.length, 16_384));
+  const m = /Content-Type: application\/json[^\r\n]*\r\n\r\n(\{[^\r\n]*\})\r\n--/i.exec(bas);
+  if (!m) return null;
+  try {
+    return JSON.parse(m[1]);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Every request the relay sends to Drive (and its reads of Sheets for the folder list) must be one of the shapes the program
+ * really uses; anything else is refused (owner's rule: nothing deletes, moves, shares or overwrites). The allowed shapes:
+ * read a file's details, list a folder, export or download a file, create a folder or a file (one parent), copy a file into
+ * the reading cache, upload a NEW file (multipart), read the connection file's tabs. Query keys are allow-listed too, so a
+ * `trashed`, `addParents`, `removeParents` or `permissions` can ride in neither the address nor the body.
+ */
+export function driveIstegiDenetle(adres, init = {}) {
+  const ham = String(adres);
+  if (/\.\.|%2e|%2f|%5c|\\/i.test(ham.split("?")[0])) return DRIVE_RET;
+  let u;
+  try {
+    u = new URL(ham);
+  } catch {
+    return DRIVE_RET;
+  }
+  if (u.protocol !== "https:" || u.username || u.password || u.port || u.hash) return DRIVE_RET;
+  const y = String(init.method ?? "GET").toUpperCase();
+  const sorguTamam = (izinli) => [...u.searchParams.keys()].every((k) => izinli.includes(k));
+  const yol = u.pathname;
+  if (u.hostname === "sheets.googleapis.com") {
+    return y === "GET" && /^\/v4\/spreadsheets\/[A-Za-z0-9_-]+\/values\/[^/]+$/.test(yol) && sorguTamam([]) ? { ok: true } : DRIVE_RET;
+  }
+  if (u.hostname !== "www.googleapis.com") return DRIVE_RET;
+  const guvenli = (ortak) => (ortak ? { ok: true } : DRIVE_RET);
+  if (yol === "/drive/v3/files") {
+    if (y === "GET") return guvenli(sorguTamam(["q", "fields", "pageSize", "pageToken", "orderBy", "supportsAllDrives", "includeItemsFromAllDrives"]));
+    if (y === "POST") return guvenli(sorguTamam(["fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)) && jsonOku(init.body) !== null);
+    return DRIVE_RET;
+  }
+  const dosya = /^\/drive\/v3\/files\/([A-Za-z0-9_-]+)(\/export|\/copy)?$/.exec(yol);
+  if (dosya) {
+    if (!dosya[2]) return guvenli(y === "GET" && sorguTamam(["fields", "supportsAllDrives", "alt"]) && (!u.searchParams.has("alt") || u.searchParams.get("alt") === "media"));
+    if (dosya[2] === "/export") return guvenli(y === "GET" && sorguTamam(["mimeType"]));
+    return guvenli(y === "POST" && sorguTamam(["ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(jsonOku(init.body)));
+  }
+  if (yol === "/upload/drive/v3/files") {
+    return guvenli(y === "POST" && u.searchParams.get("uploadType") === "multipart" && sorguTamam(["uploadType", "ocrLanguage", "fields", "supportsAllDrives"]) && yeniDosyaGovdesiMi(cokluUstveri(init.body)));
+  }
+  return DRIVE_RET;
+}

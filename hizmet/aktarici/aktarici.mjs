@@ -13,6 +13,9 @@ import { tabloDeposu, tabloIstegi } from "./tabloDeposu.mjs";
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
+import { baglantiYazimlariDenetle, driveIstegiDenetle, sheetsIstegiDenetle, silmeIstegiMi } from "./koruma.mjs";
+
+export { silmeIstegiMi };
 
 const BURASI = dirname(fileURLToPath(import.meta.url));
 const VERI = process.env.KCD_AKTARICI_VERI ?? join(BURASI, "veri");
@@ -155,18 +158,6 @@ export async function numaraAl({ getir, token, dosya, onek, adet, en }) {
 // ---------- documents: the office's own Drive folders only ----------
 
 /** KLASÖRLER rows of the connection file (first row = headings) → the folders the office has bound, with their role. */
-/**
- * True for any request that would delete or trash something: the DELETE method, a body that sets `trashed`, or the
- * trash endpoints. The relay refuses every one of these before it is sent (the owner's safety rule).
- */
-export function silmeIstegiMi(adres, init = {}) {
-  const yontem = String(init.method ?? "GET").toUpperCase();
-  if (yontem === "DELETE") return true;
-  if (/\/trash(\b|$)|emptyTrash/i.test(String(adres))) return true;
-  const govde = typeof init.body === "string" ? init.body : Buffer.isBuffer(init.body) ? init.body.toString("utf8", 0, Math.min(init.body.length, 4000)) : "";
-  return /"trashed"\s*:\s*true/i.test(govde);
-}
-
 /** TAKVİMLER rows of the connection file (first row = headings) → the calendars the office bound: id, büro, role, write or not. */
 export function takvimSatirlari(satirlar) {
   const bas = (satirlar[0] ?? []).map((x) => String(x).trim().toLocaleUpperCase("tr-TR"));
@@ -192,7 +183,8 @@ export function klasorKokleri(satirlar) {
     rol: rol >= 0 ? String(r[rol] ?? "").trim() : "",
     buro: buro >= 0 ? String(r[buro] ?? "").trim() : "",
     ad: ad >= 0 ? String(r[ad] ?? "").trim() : "",
-    yazma: !(yazma >= 0 && String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR").startsWith("Y")),
+    // closed by default (audit R-01): a folder is written only when the office says so in plain words; blank or odd = read only
+    yazma: yazma >= 0 && ["VAR", "EVET"].includes(String(r[yazma] ?? "").trim().toLocaleUpperCase("tr-TR")),
   }));
 }
 
@@ -810,6 +802,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // SAFETY RULE (owner, 24.11.2026): the program can never delete a file. No request that deletes or trashes anything
     // in Drive leaves this relay, whoever asks and for whatever reason.
     if (silmeIstegiMi(adres, init)) throw { kod: "silme_yasak" };
+    // audit R-04: only the shapes the program really uses leave (no move, share, overwrite, trash by any spelling)
+    const izin = driveIstegiDenetle(adres, init);
+    if (!izin.ok) throw { kod: izin.kod };
     const t = await erisimAl();
     if (!t) throw { kod: "giris_yok" };
     return getir(adres, { ...init, headers: { authorization: `Bearer ${t}`, ...(init.headers ?? {}) } });
@@ -1549,7 +1544,21 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
       }
       const alt = yol.slice(`${KOK}/db/tablo/`.length);
-      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde });
+      // audit R-01: the connection file's control tabs are not for a member to write, here as on the Sheets path
+      const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, yonetici }) => {
+        if (!a.baglanti || dosya !== a.baglanti) return { ok: true };
+        if (tur === "duzenle") return yonetici ? { ok: true } : { ok: false, durum: 403, kod: "baglanti_yazma_yasak" };
+        return baglantiYazimlariDenetle({
+          yazimlar,
+          yonetici,
+          oku: async (aralik) => {
+            const r = await tabloDepo.okuCok(ortam, dosya, [aralik]);
+            if (!r?.ok) throw new Error("okunamadi");
+            return r.degerler?.[0] ?? [];
+          },
+        });
+      };
+      const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
       if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
         return void res.end(gzipSync(JSON.stringify(s.govde)));
@@ -1651,6 +1660,20 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!t) return yanit(res, 401, { kod: "giris_yok" });
     const yontem = req.method ?? "GET";
     const govde = yontem === "GET" || yontem === "HEAD" ? undefined : await govdeOku(req);
+    // audit R-01 and R-03: nothing that deletes or clears passes; the connection file's control tabs are not written by members
+    const denetim = await sheetsIstegiDenetle({
+      yontem,
+      kalan: yol.slice(`${KOK}/sheets/`.length),
+      govde,
+      baglantiMi: Boolean(a.baglanti) && tablo === a.baglanti,
+      yonetici: yoneticiMi(kisi),
+      oku: async (aralik) => {
+        const o = await getir(`https://sheets.googleapis.com/v4/spreadsheets/${tablo}/values/${encodeURIComponent(aralik)}`, { headers: { authorization: `Bearer ${t}` } });
+        if (!o.ok) throw new Error("okunamadi");
+        return (await o.json()).values ?? [];
+      },
+    });
+    if (!denetim.ok) return yanit(res, denetim.durum, { kod: denetim.kod });
     const gonder = () =>
       getir(hedef, {
         method: yontem,
