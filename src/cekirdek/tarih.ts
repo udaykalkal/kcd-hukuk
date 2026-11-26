@@ -19,6 +19,14 @@ export function bugun(simdi: Date): IsoTarih {
   return `${p.year}-${p.month}-${p.day}` as IsoTarih;
 }
 
+const ISTANBUL_SAAT = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** A moment as the office reads it, `GG.AA.YYYY SS:DD` in Istanbul; "" when it is no moment. */
+export function anMetni(an: string): string {
+  const d = new Date(an);
+  return Number.isNaN(d.getTime()) ? "" : `${gunMetni(bugun(d))} ${ISTANBUL_SAAT.format(d)}`;
+}
+
 /** `GG.AA.YYYY SS:DD · <KISA AD>` for SON GÜNCELLEME (docs/sozlesme/genel.md §4). */
 export function guncellemeDamgasi(simdi: Date, kisaAd: string): string {
   const [yil, ay, gun] = bugun(simdi).split("-");

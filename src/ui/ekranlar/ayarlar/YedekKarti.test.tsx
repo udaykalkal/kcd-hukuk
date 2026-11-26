@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { bakimOku, bakimYaz } from "../../../cekirdek/bakim";
+import { kur } from "../../../oturum/sahteKur";
+import { yedekSahte, type SahteYedek } from "../../../oturum/sahteYedek";
+import { OturumSaglayici } from "../../kancalar";
+import { yedekUyarisiOku, yedekUyarisiYaz } from "../../app/yedekUyari";
+import { useYedekDurumu } from "./useYedekDurumu";
+import { YedekKarti } from "./YedekKarti";
+
+const saat = () => new Date("2026-11-23T07:00:00Z");
+const indirilen: string[] = [];
+beforeEach(() => {
+  indirilen.length = 0;
+  URL.createObjectURL = () => "blob:yedek";
+  URL.revokeObjectURL = () => undefined;
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    indirilen.push(this.download);
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  bakimYaz(false);
+});
+
+function Dene({ kapi }: { kapi: SahteYedek }) {
+  return <YedekKarti d={useYedekDurumu(kapi)} />;
+}
+async function ac(kapi: SahteYedek) {
+  const k = await kur({}, undefined, { yonetici: true, yedek: kapi });
+  render(
+    <OturumSaglayici oturum={k.o}>
+      <Dene kapi={kapi} />
+    </OturumSaglayici>,
+  );
+  const kart = within(await screen.findByRole("region", { name: "Yedekleme" }));
+  await waitFor(() => expect(kart.queryByText("Yedek durumu okunuyor…")).toBeNull());
+  return { ...k, kart };
+}
+const dosya = (id: string, ad: string, ek: Partial<{ fazla: boolean; durum: "tamam" | "dogrulanamadi" }> = {}) => ({ id, ad, bayt: 51_200, durum: "tamam" as const, zaman: null, fazla: false, ...ek });
+const pencere = () => within(screen.getByRole("dialog", { name: "Yedekler" }));
+
+describe("Ayarlar › Yedekleme: the state is said plainly", () => {
+  it("is marked for the yönetici; with no backup it says so, and 'Şimdi yedekle' takes one and shows it verified", async () => {
+    const kapi = yedekSahte({ saat });
+    yedekUyarisiYaz("eski uyarı");
+    const t = await ac(kapi);
+    expect(t.kart.getByText("Yönetici")).toBeTruthy();
+    expect(t.kart.getByText("Henüz yedek yok.")).toBeTruthy();
+    fireEvent.click(t.kart.getByRole("button", { name: "Şimdi yedekle" }));
+    await waitFor(() => expect(t.kart.getByText("Son yedek: 23.11.2026 10:00 · doğrulandı")).toBeTruthy());
+    expect(kapi.cagri).toContain("al");
+    // the page's warning about today's backup is no longer true
+    expect(yedekUyarisiOku()).toBe("");
+  });
+
+  it("a failed attempt is an alert with its reason, and the last good backup stays named", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "basarisiz", hata: "yedek_yazilamadi" }, sonBasarili: { gun: "2026-11-22", zaman: "2026-11-22T06:00:00Z", kim: "a", durum: "tamam" } } });
+    const t = await ac(kapi);
+    expect(t.kart.getByRole("alert").textContent).toContain("Son yedek denemesi başarısız (23.11.2026 09:00)");
+    expect(t.kart.getByRole("alert").textContent).toContain("Yedek klasörüne yazılamadı");
+    expect(t.kart.getByText("Son sağlam yedek: 22.11.2026 09:00")).toBeTruthy();
+  });
+
+  it("a backup that could not be verified is never called a backup; an unknown reason is not shown as a code", async () => {
+    const kapi = yedekSahte({ saat, durum: { son: { gun: "2026-11-23", zaman: "2026-11-23T06:00:00Z", kim: "a", durum: "dogrulanamadi", hata: "bilmedigim_kod" } } });
+    const t = await ac(kapi);
+    expect(t.kart.getByRole("alert").textContent).toContain("Son yedek doğrulanamadı (23.11.2026 09:00)");
+    expect(t.kart.queryByText(/bilmedigim_kod/)).toBeNull();
+    expect(t.kart.queryByText(/· doğrulandı/)).toBeNull();
+  });
+
+  it("'Şimdi yedekle' that fails says why", async () => {
+    const kapi = yedekSahte({ saat });
+    kapi.hata.al = "yedek_klasoru_yok";
+    const t = await ac(kapi);
+    fireEvent.click(t.kart.getByRole("button", { name: "Şimdi yedekle" }));
+    await waitFor(() => expect(t.kart.getAllByRole("alert")[0]?.textContent).toContain("Yedek klasörü bulunamadı"));
+  });
+
+  it("a status that cannot be read says so and can be read again", async () => {
+    const kapi = yedekSahte({ saat });
+    kapi.hata.durum = "baglanti_yok";
+    const t = await ac(kapi);
+    expect(t.kart.getByRole("alert").textContent).toContain("ulaşılamıyor");
+    delete kapi.hata.durum;
+    fireEvent.click(t.kart.getByRole("button", { name: "Yeniden dene" }));
+    await waitFor(() => expect(t.kart.getByText("Henüz yedek yok.")).toBeTruthy());
+  });
+
+  it("a half-done restore is an alert", async () => {
+    const kapi = yedekSahte({ saat, durum: { sonGeriYukleme: { zaman: "2026-11-23T06:00:00Z", kim: "a", ad: "KCD Yedek 2026-11-20.zip", durum: "yarim" } } });
+    const t = await ac(kapi);
+    expect(t.kart.getByRole("alert").textContent).toContain("Geri yükleme yarım kaldı");
+  });
+});
+
+describe("Ayarlar › Yedekleme: the monthly copy on a computer", () => {
+  it("reminds until a backup is downloaded, then names the day", async () => {
+    const kapi = yedekSahte({ saat, durum: { indirmeGerekli: true }, dosyalar: [dosya("y1", "KCD Yedek 2026-11-22.zip")] });
+    const t = await ac(kapi);
+    expect(t.kart.getByText(/Bu ay bir yedeği kendi bilgisayarınıza indirin/)).toBeTruthy();
+    fireEvent.click(t.kart.getByRole("button", { name: "Yedekler" }));
+    fireEvent.click(await pencere().findByRole("button", { name: "22.11.2026 yedeğini indir" }));
+    await waitFor(() => expect(indirilen).toEqual(["KCD Yedek 2026-11-22.zip"]));
+    await waitFor(() => expect(t.kart.queryByText(/Bu ay bir yedeği/)).toBeNull());
+    expect(t.kart.getByText("Bilgisayara son indirme: 23.11.2026")).toBeTruthy();
+  });
+
+  it("a download that fails saves nothing and says why", async () => {
+    const kapi = yedekSahte({ saat, dosyalar: [dosya("y1", "KCD Yedek 2026-11-22.zip")] });
+    kapi.hata.indir = "yedek_bozuk";
+    const t = await ac(kapi);
+    fireEvent.click(t.kart.getByRole("button", { name: "Yedekler" }));
+    fireEvent.click(await pencere().findByRole("button", { name: "22.11.2026 yedeğini indir" }));
+    await waitFor(() => expect(pencere().getByRole("alert").textContent).toContain("bozuk"));
+    expect(indirilen).toEqual([]);
+  });
+});
+
+describe("Ayarlar › Yedekleme: the list and the way back", () => {
+  it("lists newest first, flags what is past keeping and says the program deletes nothing", async () => {
+    const kapi = yedekSahte({ saat, dosyalar: [dosya("y3", "KCD Yedek 2026-11-22 15.30.00 geri yükleme öncesi.zip"), dosya("y2", "KCD Yedek 2026-11-21.zip", { durum: "dogrulanamadi" }), dosya("y1", "KCD Yedek 2025-01-05.zip", { fazla: true })] });
+    const t = await ac(kapi);
+    fireEvent.click(t.kart.getByRole("button", { name: "Yedekler" }));
+    const satirlar = await pencere().findAllByRole("listitem");
+    expect(satirlar.map((s) => s.querySelector(".ls-t")?.textContent)).toEqual(["22.11.2026 15:30 · geri yükleme öncesi", "21.11.2026", "05.01.2025"]);
+    expect(satirlar[1]?.textContent).toContain("Doğrulanamadı");
+    expect(satirlar[2]?.textContent).toContain("Süresi geçti");
+    expect(pencere().getByText(/Program Drive’dan dosya silmez/)).toBeTruthy();
+    expect(pencere().queryByRole("button", { name: /sil/i })).toBeNull();
+  });
+
+  it("restore asks for the day of the backup before it does anything, then says where the earlier state is", async () => {
+    const kapi = yedekSahte({ saat, dosyalar: [dosya("y1", "KCD Yedek 2026-11-22.zip")] });
+    const t = await ac(kapi);
+    fireEvent.click(t.kart.getByRole("button", { name: "Yedekler" }));
+    fireEvent.click(await pencere().findByRole("button", { name: "22.11.2026 yedeğini geri yükle" }));
+    const onay = within(screen.getByRole("dialog", { name: "Yedeği geri yükle" }));
+    expect(onay.getByText(/Önce bugünkü durum ayrı bir yedek olarak saklanır/)).toBeTruthy();
+    expect(onay.getByText(/Giriş yapabilenler listesi/)).toBeTruthy();
+    const dugme = onay.getByRole("button", { name: "Geri yükle" }) as HTMLButtonElement;
+    expect(dugme.disabled).toBe(true);
+    fireEvent.change(onay.getByLabelText(/yedeğin gününü yazın/), { target: { value: "21.11.2026" } });
+    expect(dugme.disabled).toBe(true);
+    expect(kapi.cagri.some((c) => c.startsWith("geri:"))).toBe(false);
+    fireEvent.change(onay.getByLabelText(/yedeğin gününü yazın/), { target: { value: " 22.11.2026 " } });
+    fireEvent.click(dugme);
+    await waitFor(() => expect(onay.getByRole("status").textContent).toContain("Geri yüklendi"));
+    expect(kapi.cagri).toContain("geri:y1:KCD Yedek 2026-11-22.zip");
+    expect(onay.getByRole("status").textContent).toContain("geri yükleme öncesi");
+    expect(onay.queryByRole("button", { name: "Geri yükle" })).toBeNull();
+    await waitFor(() => expect(t.kart.getByText(/Son geri yükleme: 23.11.2026 10:00/)).toBeTruthy());
+  });
+
+  it("a restore left half-way says the writes are closed and where the earlier state is", async () => {
+    const kapi = yedekSahte({ saat, dosyalar: [dosya("y1", "KCD Yedek 2026-11-22.zip")] });
+    kapi.hata.geriYukle = "geri_yukleme_yarim";
+    const t = await ac(kapi);
+    fireEvent.click(t.kart.getByRole("button", { name: "Yedekler" }));
+    fireEvent.click(await pencere().findByRole("button", { name: "22.11.2026 yedeğini geri yükle" }));
+    const onay = within(screen.getByRole("dialog", { name: "Yedeği geri yükle" }));
+    fireEvent.change(onay.getByLabelText(/yedeğin gününü yazın/), { target: { value: "22.11.2026" } });
+    fireEvent.click(onay.getByRole("button", { name: "Geri yükle" }));
+    await waitFor(() => expect(onay.getByRole("alert").textContent).toContain("yarım kaldı"));
+    expect(onay.getByRole("alert").textContent).toContain("geri yükleme öncesi");
+    expect(bakimOku()).toBe(true);
+  });
+});

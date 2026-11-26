@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
+import { YoneticiIsareti } from "./Liste";
 
 /**
  * The parts the rebuilt Ayarlar is made of: a card (title, one muted sentence, its state in one line, at most two buttons),
@@ -8,12 +9,13 @@ import { Ikon, type IkonAd } from "../app/Ikon";
  */
 
 /** A card of Ayarlar. `isik` puts the green or red light of a connection before the title. */
-export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, children }: { baslik: string; aciklama: string; durum?: ReactNode; isik?: "iyi" | "kotu"; etiket?: string; dugmeler?: ReactNode; children?: ReactNode }) {
+export function Kart({ baslik, aciklama, durum, isik, etiket, dugmeler, yalnizYonetici, children }: { baslik: string; aciklama: string; durum?: ReactNode; isik?: "iyi" | "kotu"; etiket?: string; /** Marks a card only a yönetici sees. */ yalnizYonetici?: boolean; dugmeler?: ReactNode; children?: ReactNode }) {
   return (
     <section className="card ayar-kart" aria-label={etiket ?? baslik}>
       <div className="ayar-kart-ust">
         {isik ? <span className={isik === "iyi" ? "light" : "light bad"} aria-hidden="true" /> : null}
         <h3 className="card-t">{baslik}</h3>
+        {yalnizYonetici ? <YoneticiIsareti /> : null}
       </div>
       <p className="small muted">{aciklama}</p>
       {durum ? <p className="small ayar-durum">{durum}</p> : null}

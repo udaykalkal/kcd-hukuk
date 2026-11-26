@@ -325,6 +325,9 @@ export const HATA_METNI = {
 
 export type HataKodu = keyof typeof HATA_METNI;
 
+/** Is this one of the program's codes? For a code that arrives as plain text from the relay. */
+export const hataKoduMu = (kod: string): kod is HataKodu => Object.hasOwn(HATA_METNI, kod);
+
 export function hataMetni(kod: HataKodu, p: Record<string, string> = {}): string {
   return HATA_METNI[kod].replace(/\{(\w+)\}/g, (_, ad: string) => p[ad] ?? `{${ad}}`);
 }
