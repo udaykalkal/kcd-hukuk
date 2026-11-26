@@ -14,8 +14,10 @@ Rules:
 - A defect fix starts with a test that fails.
 - Checks have time limits (`docs/MIMARI.md` §11). A check over its limit is a defect, fixed before new work.
 - Never run two browser test suites at once.
-- `~/Documents/KCD Hukuk 1.0` (all "old" paths are relative to it) is read-only reference. Re-specify behaviour from it; never copy its globals or
-  helpers by name.
+- ONLY THIS REPOSITORY (owner, 26.11.2026). Everything needed is in this repository and its GitHub history. Do NOT open,
+  read, search, copy from or refer to `~/Documents/KCD Hukuk 1.0`, `~/Documents/kcd-hukuk-desktop` or any other old KCD
+  folder, file, artifact or chat. Where an old note in `docs/` says "old" or points to 1.0, ignore that pointer and work from
+  what this repository says now. The old folders are removed at the final clean-up, after the owner confirms.
 - The office's real sheets are touched only through copies until Phase 4.
 - SAFETY RULE: the program never deletes a file (owner, 24.11.2026: "never be able to delete a file from the app, ZERO chance").
   No code path may delete or trash anything in Drive: the relay refuses every such request at the one function all Drive
