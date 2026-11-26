@@ -63,7 +63,7 @@ describe("boyut", () => {
   });
 
   it("refuses external requests, mock names and the Gmail send tool", () => {
-    expect(sayfaDenetle('<script src="https://cdn.example.com/x.js"></script>').hatalar).toHaveLength(1);
+    expect(sayfaDenetle('<script src="https://cdn.example.com/x.js"></script>').hatalar.join(" ")).toMatch(/dış adres/);
     expect(sayfaDenetle("window.__mockKontrol").hatalar).toHaveLength(1);
     expect(sayfaDenetle('"send_email"').hatalar).toHaveLength(1);
   });
@@ -85,6 +85,41 @@ describe("boyut", () => {
     expect(sayfaDenetle('fetch("https://www.resmigazete.gov.tr/eskiler/2026/11/20261126.htm")').hatalar.join(" ")).toMatch(/resmî site/);
     // a real external RESOURCE (script/img/css from any host) is still refused
     expect(sayfaDenetle('<img src="https://www.resmigazete.gov.tr/a.png">').hatalar.join(" ")).toMatch(/dış/);
+  });
+  describe("hosts and forbidden calls in the built script (audit M-07, L-08)", () => {
+    const hata = (s) => sayfaDenetle(s).hatalar.join(" | ");
+    it("refuses an absolute address of any other host, wherever it appears in the script", () => {
+      expect(hata('const u=`https://evil.example/collect`;')).toMatch(/evil\.example/);
+      expect(hata('(new Image).src="http://tracker.example.net/p.gif"')).toMatch(/tracker\.example\.net/);
+      expect(hata('new WebSocket(`wss://x.example.org/s`)')).toMatch(/example\.org/);
+      expect(hata('const u="//cdn.example.com/lib.js"')).toMatch(/cdn\.example\.com/);
+    });
+    it("allows the hosts the page really uses", () => {
+      const iyi = ['"https://drive.google.com/drive/folders/"', '"https://docs.google.com/spreadsheets/d/"', '"https://sheets.googleapis.com/v4/"', '"https://www.googleapis.com/drive/v3/"', '"https://www.resmigazete.gov.tr/"', '"http://www.w3.org/2000/svg"', '"http://schemas.openxmlformats.org/x"', '"https://accounts.google.com/"', '"https://react.dev/errors/1"'];
+      for (const k of iyi) expect(hata(`const a=${k};`)).toBe("");
+    });
+    it("does not mistake regular expressions and own-origin paths for addresses", () => {
+      expect(hata('/\\/\\/i.test(a); fetch(`/aktarici/durum`); const t=a//b')).toBe("");
+    });
+    it("refuses other network calls: beacon, socket, event source, XHR, importScripts", () => {
+      for (const k of ["navigator.sendBeacon(u,d)", "new WebSocket(u)", "new EventSource(u)", "new XMLHttpRequest()", "importScripts(u)"]) expect(hata(k)).toMatch(/ağ çağrısı/);
+    });
+    it("refuses Gmail send power", () => {
+      for (const k of ["gmail.compose", "gmail.send", "/messages/send", "drafts/send", "gmail.googleapis.com"]) expect(hata(`x="${k}"`)).toMatch(/Gmail/);
+    });
+    it("refuses Drive delete and trash calls", () => {
+      expect(hata('fetch(`https://www.googleapis.com/drive/v3/files/${i}`,{method:`DELETE`})')).toMatch(/silme/);
+      expect(hata('{method:"delete"}, "files/abc"')).toMatch(/silme/);
+      expect(hata("x.emptyTrash()")).toMatch(/silme/);
+      expect(hata("{trashed:!0}")).toMatch(/silme/);
+      expect(hata("`files/${i}?supportsAllDrives=true&delete=1`")).toMatch(/silme/);
+      // a query filter that excludes the trash and the key vault's own delete are fine
+      expect(hata("`parentId = 'x' and trashed = false`")).toBe("");
+      expect(hata("e(`${r}/aktarici/anahtar?kapsam=${t}`,{method:`delete`,headers:{}})")).toBe("");
+    });
+    it("refuses the account-sheet words, the picker and the address switch", () => {
+      for (const k of ["ŞİFRE", "profilGiris", "ANAHTARLAR", "KCD HESAPLAR", "?kaynak=veritabani", "get(`kaynak`)"]) expect(hata(`"${k}"`)).toMatch(/yayın sayfasında yasak/);
+    });
   });
 });
 

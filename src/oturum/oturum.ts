@@ -27,6 +27,7 @@ import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../v
 import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
+import { SAHTE_YAPI } from "../cekirdek/yapi";
 import { hesapDosyasiOku, kisiKimlikten, kisiSec as kisiSecKarar } from "./kisi";
 import type { AnahtarDurumu, AnahtarOzeti, BelgeKaynagi, BelgeKlasorIstegi, BelgeKlasorSonucu, BelgeKlasoru, BelgeKoku, BelgeMetni, BelgeOgesi, ModelGrubu, ModelSecenekleri } from "../google/aktarici";
 import { sor, type ClaudeHost, type ModelYanit } from "../google/claude";
@@ -488,6 +489,12 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
 
     async kisiSec(eposta, sifre) {
+      // the e-mail/password picker and the account sheet reader exist only in the fake build and the tests (audit M-07):
+      // the published page knows the person from the Google sign-in at the relay
+      if (!SAHTE_YAPI) {
+        yap({ red: { kod: "giris_yok" } });
+        return;
+      }
       const b = d.magaza?.baglanti;
       if (!b) {
         yap({ red: { kod: "kayit_yok" } });

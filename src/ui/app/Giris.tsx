@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { hataMetni } from "../../cekirdek/hata";
+import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { profilGiris, profilleriKaydet, profilleriYukle, type Giris, type Tercih } from "../ekranlar/ayarlar/tercih";
 
 export function GirisEkrani({
@@ -47,8 +48,9 @@ export function GirisEkrani({
       <div className="gate-in">
         <Logo boy={56} />
         <h1 className="serif">Nasıl açalım?</h1>
-        <p className="muted">Her kişinin kendi hesabı vardır. Giriş e-posta ve şifredir. PIN sorulmaz. Model, ayarlardan o kişinin anahtarları arasından seçilir.</p>
+        <p className="muted">{SAHTE_YAPI ? "Her kişinin kendi hesabı vardır. Giriş e-posta ve şifredir. PIN sorulmaz. Model, ayarlardan o kişinin anahtarları arasından seçilir." : "Büro ekranlarını modelsiz açabilir ya da Claude içinde açıldıysa Claude ile devam edebilirsiniz."}</p>
         <div className="gate-grid">
+          {SAHTE_YAPI ? (
           <section className="card gate-card">
             <h2>Hesap</h2>
             <p>İlk giriş hesabı açar. Aynı e-posta bir sonraki açılışta aynı şifreyi ister. Anahtarlar bu kişiye yazılır.</p>
@@ -56,6 +58,7 @@ export function GirisEkrani({
             <input className="input" type="password" autoComplete="off" aria-label="Şifre" placeholder="Şifre" value={sifre} onChange={(e) => setSifre(e.target.value)} />
             <button type="button" className="btn primary" onClick={girisYap}>Giriş</button>
           </section>
+          ) : null}
           <section className="card gate-card">
             <h2>Modelsiz</h2>
             <p>Büro ekranları açılır. Soru gönderilmez.</p>
