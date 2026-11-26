@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, cevapIstemi, ekEtiketleriniAc, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, guvenilirKaynaklar, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -186,8 +186,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     }
   }
 
-  /** The sources a version is checked against: what the lawyer wrote, the decisions given, the dosya. */
-  const kaynaklar = (ek: readonly string[]): string[] => [b.dosyaMetni, b.taslak().paragraflar.map((p) => p.metin).join("\n"), ...ek];
+  /**
+   * The sources a version is checked against: the draft, the dosya, the lawyer's own words and the künye of the chosen decisions.
+   * Never the text of a decision, a document or the other side's paragraph (audit M-05): that text may be hostile.
+   */
+  const kaynaklar = (ek: readonly string[]): string[] => guvenilirKaynaklar({ dosya: b.dosyaMetni, taslak: b.taslak().paragraflar.map((p) => p.metin).join("\n"), ifade, kunyeler: ek });
 
   async function kararlariBul() {
     const bu = (sira.current += 1);
@@ -321,7 +324,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     if (not) setIleti(not);
     const t = b.taslak();
     const istem = guclendirIstemi({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(t.kalip) });
-    await sonuclandir(istem, [...okunan.map(({ k, pasaj }) => `${k.parca.kunye} ${pasaj.metin}`), hedef], bu, not);
+    await sonuclandir(istem, [...okunan.map(({ k }) => k.parca.kunye), hedef], bu, not);
   }
 
   async function cevapla() {
@@ -332,7 +335,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const t = b.taslak();
     if (!karsi.trim()) return;
     const istem = cevapIstemi({ karsi: karsi.trim(), taslak: t.paragraflar.map((p) => p.metin).join("\n\n"), sablonlu: Boolean(t.kalip) });
-    await sonuclandir(istem, [karsi], bu);
+    await sonuclandir(istem, [], bu);
   }
 
   async function gozdenGecir() {
