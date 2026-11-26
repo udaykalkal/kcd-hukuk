@@ -13,6 +13,7 @@ import { IctihatDurumu } from "./IctihatDurumu";
 import { IctihatYonetimi } from "./IctihatYonetimi";
 import { KararYonetimi } from "./KararYonetimi";
 import { Denetim } from "./Denetim";
+import { TemizBaslangicKarti } from "./TemizBaslangicKarti";
 import { SablonKlasoruKarti } from "./SablonKlasoruKarti";
 import { OfisOnaylari } from "./OfisOnaylari";
 import { MuvekkilBirlestirKarti } from "./MuvekkilBirlestir";
@@ -92,6 +93,7 @@ function Veri({ tablolarOkundu }: Ortak) {
           </>
         }
       />
+      <TemizBaslangicKarti />
       <BekleyenPaneli simdi={() => Date.now()} />
     </>
   );

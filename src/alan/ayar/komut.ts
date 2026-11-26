@@ -1,3 +1,4 @@
+import { gunuCoz } from "../temiz/baslangic";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { KayitNo } from "../../cekirdek/kayit";
 import { TUR } from "../../sema/tur";
@@ -39,6 +40,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "ofisTalimati") return nesne(d) && typeof d.guncel === "string" && Array.isArray(d.onceki);
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
+  if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "");
   if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string");

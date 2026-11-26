@@ -7,7 +7,7 @@ import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { Kabuk } from "../../app/Kabuk";
 import { OturumSaglayici } from "../../kancalar";
 
-vi.mock("../../../servis/gazete", () => ({ gazeteGetir: vi.fn() }));
+vi.mock("../../../servis/gazete", async (asil) => ({ ...(await asil<typeof import("../../../servis/gazete")>()), gazeteGetir: vi.fn() }));
 
 beforeEach(() => {
   vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [] });
@@ -146,6 +146,49 @@ describe("Bugün", () => {
     expect(screen.queryByText("1 eski duruşmanın sonucu girilmemiş")).toBeNull();
   });
 
+  it("clean start: with the start date after the hearing, the 'eski duruşma' notice is gone; a hearing on the start day still counts", async () => {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    const yaz = (satir: number, ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", satir, (g[0] ?? []).indexOf(ad) + 1, v);
+    for (const [satir, no, tarih] of [[2, "E-0600-k1", "20.11.2026"], [3, "E-0601-k2", "21.11.2026"]] as const) {
+      yaz(satir, "KCD NO", no);
+      yaz(satir, "DOSYA KCD NO", "D-0001");
+      yaz(satir, "TARİH", tarih);
+      yaz(satir, "SAAT", "14:00");
+      yaz(satir, "MAHKEME", "İst. 3. Asliye Hukuk");
+    }
+    // the office chose 21.11.2026 as its clean start: the 20th is old, the 21st counts
+    const a = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR");
+    const satir = a.findIndex((r) => r[0] === "temizBaslangic") + 1;
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 2, '"2026-11-21"');
+    await t.oturum.baglan();
+    ac(t);
+    expect(await screen.findByText("1 eski duruşmanın sonucu girilmemiş")).toBeTruthy();
+    cleanup();
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 2, '"2026-11-22"');
+    await t.oturum.baglan();
+    ac(t);
+    await screen.findByText(/İyi günler/);
+    expect(screen.queryByText(/eski duruşmanın sonucu girilmemiş/)).toBeNull();
+  });
+
+  it("an office with no clean start date stored uses today's publish date (26.11.2026): older hearings are not nagged about", async () => {
+    const t = await hazir();
+    const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
+    const yaz = (ad: string, v: string) => t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", 2, (g[0] ?? []).indexOf(ad) + 1, v);
+    yaz("KCD NO", "E-0600-k1");
+    yaz("DOSYA KCD NO", "D-0001");
+    yaz("TARİH", "20.11.2026");
+    yaz("SAAT", "14:00");
+    yaz("MAHKEME", "İst. 3. Asliye Hukuk");
+    const a = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR");
+    t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", a.findIndex((r) => r[0] === "temizBaslangic") + 1, 2, "");
+    await t.oturum.baglan();
+    ac(t);
+    await screen.findByText(/İyi günler/);
+    expect(screen.queryByText(/eski duruşmanın sonucu girilmemiş/)).toBeNull();
+  });
+
   it("days with rows get a heading and their rows; empty days collapse into one muted line", async () => {
     const t = await hazir();
     await t.oturum.komut("gorevEkle", { komutId: "g1", is: "Dilekçeyi yaz", dosya: "D-0001", son: "2026-11-25" });
@@ -261,6 +304,26 @@ describe("Bugün", () => {
     expect(within(gundem).getByRole("link", { name: "Tümü" }).getAttribute("href")).toBe("#hukuk");
   });
 
+  it("every Hukuki gündem row is a link that opens the document in a new tab, without a referrer", async () => {
+    vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [
+      { id: "m1", tarih: "2026-11-23", baslik: "Hukuk Muhakemeleri Kanunu değişikliği", bolum: "Yürütme ve idare", tur: "Kanun", konular: [], url: "https://www.resmigazete.gov.tr/eskiler/2026/11/20261123-4.htm" },
+      { id: "m2", tarih: "2026-11-23", baslik: "Yargıtay ilamı", bolum: "Yargı", tur: "Karar", konular: [] },
+      { id: "m3", tarih: "2026-11-23", baslik: "İcra ve İflas Kanununda değişiklik", bolum: "Yürütme ve idare", tur: "Kanun", konular: [], url: "https://kotu.example.com/x" },
+    ] });
+    const t = await hazir();
+    ac(t);
+    const gundem = await screen.findByRole("complementary", { name: "Hukuki gündem" });
+    await within(gundem).findByText("Hukuk Muhakemeleri Kanunu değişikliği");
+    const kanun = within(gundem).getByRole("link", { name: "Hukuk Muhakemeleri Kanunu değişikliği (yeni sekmede açılır)" });
+    expect(kanun.getAttribute("href")).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261123-4.htm");
+    expect(kanun.getAttribute("target")).toBe("_blank");
+    expect(kanun.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(kanun.querySelector("svg")).toBeTruthy();
+    // an item with no link of its own opens the day's issue; one with a link on a foreign host does the same, never the foreign link
+    expect(within(gundem).getByRole("link", { name: /Yargıtay ilamı/ }).getAttribute("href")).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261123.htm");
+    expect(within(gundem).getByRole("link", { name: /İcra ve İflas/ }).getAttribute("href")).toBe("https://www.resmigazete.gov.tr/eskiler/2026/11/20261123.htm");
+  });
+
   it("Hukuki gündem keeps what the office's practice areas make relevant; a university regulation stays out", async () => {
     vi.mocked(gazeteGetir).mockResolvedValue({ ok: true, tarih: "2026-11-23", maddeler: [{ id: "m0", tarih: "2026-11-23", baslik: "Üniversitesi Önlisans ve Lisans Eğitim-Öğretim Yönetmeliği", bolum: "Yürütme ve idare", tur: "Yönetmelik", konular: [] }, { id: "m1", tarih: "2026-11-23", baslik: "İcra ve İflas Kanununda Değişiklik", bolum: "Yürütme ve idare", tur: "Kanun", konular: [] }] });
     const t = await hazir();
@@ -293,6 +356,10 @@ describe("Bugün", () => {
       const t = await hazir(true, yonetici);
       const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
       t.sheets.elleYaz(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR", 2, (g[0] ?? []).indexOf("DOSYA KCD NO") + 1, "D-0001");
+      // a dated finding: the same KCD NO twice in DAVALAR, the dosya opened on 01.12.2026 (a finding with no date is old and not counted)
+      const d = t.sheets.hucreler(SAHTE_DOSYA.dosya ?? "", "DAVALAR");
+      t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 3, (d[0] ?? []).indexOf("KCD NO") + 1, "D-0001");
+      t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, (d[0] ?? []).indexOf("DAVA TARİHİ") + 1, "01.12.2026");
       await t.oturum.baglan();
       ac(t);
       await screen.findByText(/İyi günler/);

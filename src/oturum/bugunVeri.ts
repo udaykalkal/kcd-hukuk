@@ -41,7 +41,7 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
   for (const [tur, ad] of [[TUR.dava, "dava"], [TUR.icra, "icra"], [TUR.sorusturma, "sorusturma"], [TUR.arabuluculuk, "arabuluculuk"]] as const) {
     // a dosya merged into another stays in its sheet but is on no screen
     for (const k of satirlar(m, "dosya", tur).filter((x) => !birlestirildiMi(ham(x, "durum")))) {
-      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), karsi: ham(k, "karsi"), buro: ham(k, "buro") });
+      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, sorumlu: ham(k, "sorumlu"), durum: ham(k, "durum"), muvekkilNo: (k.alanlar.muvekkilNo?.deger as string[] | undefined)?.[0] ?? "", mahkeme: ham(k, "merci"), konu: ham(k, "konu"), esas: ham(k, "esas"), karsi: ham(k, "karsi"), buro: ham(k, "buro"), acilis: gun(k, "acilis") });
       const b = gun(k, "bildirim");
       if (b) bildirimGerekmiyor[k.kayitNo] = b;
     }
@@ -75,7 +75,7 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
     durusmalar,
     sureler: satirlar(m, "uygulama", TUR.sure).map((k) => ({ kayitNo: k.kayitNo, baslik: ham(k, "tur"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", sonGun: gun(k, "son"), guvenli: gun(k, "guvenli"), durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), sureKaynagi: ham(k, "sureKaynagi"), kim: ham(k, "kim"), neZaman: ham(k, "neZaman") })),
     gorevler: satirlar(m, "uygulama", TUR.gorev).map((k) => ({ kayitNo: k.kayitNo, is: ham(k, "gorev"), son: gun(k, "son"), saat: ham(k, "saat"), dosya: (k.alanlar.dosyaNo?.deger as string[] | undefined)?.[0] ?? "", durum: ham(k, "durum"), sorumlu: ham(k, "sorumlu"), tur: ham(k, "tur") })),
-    muvekkiller: satirlar(m, "muvekkil", TUR.muvekkil).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), aktif: !pasifMi(ham(k, "durum")), farkli: (k.alanlar.farkliKisiler?.deger as string[] | undefined) ?? [] })),
+    muvekkiller: satirlar(m, "muvekkil", TUR.muvekkil).map((k) => ({ kayitNo: k.kayitNo, ad: ham(k, "ad"), aktif: !pasifMi(ham(k, "durum")), farkli: (k.alanlar.farkliKisiler?.deger as string[] | undefined) ?? [], olusturma: gun(k, "olusturma") })),
     etkinlikler: satirlar(m, "uygulama", TUR.etkinlik).map((k) => ({ dosya: ham(k, "kayit"), tarih: trGun(ham(k, "tarihSaat")) })).filter((e) => /^D-/i.test(e.dosya) && e.tarih !== ""),
     sonGiden,
     bildirimGerekmiyor,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rehberKur } from "../kisi/rehber";
-import { benimMi, gelenKutusu, ikiHafta, type BugunVeri, type Parametre } from "./sorgular";
+import { benimMi, eskiKayitlar, gelenKutusu, ikiHafta, type BugunVeri, type Parametre } from "./sorgular";
 
 const an = (iso: string) => new Date(new Date(`${iso}:00Z`).getTime() - 3 * 3_600_000);
 const BOS: BugunVeri = { kim: "AY", ad: "Ayşe", dosyalar: [], durusmalar: [], sureler: [], gorevler: [], muvekkiller: [], etkinlikler: [], sonGiden: {}, bildirimGerekmiyor: {}, bekleyenler: [], sorunlar: [], pasifler: [] };
@@ -162,5 +162,58 @@ describe("ikiHafta", () => {
     expect(r.eskiDurusma).toBe(1);
     expect(r.veriBulgu).toBe(kutu.filter((k) => k.sinif === "veri").length);
     expect(r.veriBulgu).toBe(2);
+  });
+});
+
+describe("temiz başlangıç: missing-information nags count only records dated on or after the start date", () => {
+  const BAS = "2026-11-20";
+  const eski = durusma("E-eski", "2026-11-19", "10:00");
+  const yeni = durusma("E-yeni", "2026-11-20", "10:00");
+  const nowP = (p: Partial<Parametre> = {}) => P("2026-11-23T10:00", { baslangic: BAS, ...p });
+
+  it("an old hearing without a result is not nagged about; the one on the start day is", () => {
+    const v = veri({ durusmalar: [eski, yeni], gorevler: [gorev("G1", "2026-12-01")] });
+    expect(gelenKutusu(v, nowP()).filter((k) => k.tur === "sonuc").map((k) => k.id)).toEqual(["sonuc:E-yeni"]);
+    expect(ikiHafta(v, nowP()).eskiDurusma).toBe(1);
+    // with no start date set the old behaviour holds (every hearing counts)
+    expect(ikiHafta(v, P("2026-11-23T10:00")).eskiDurusma).toBe(2);
+  });
+  it("the row's own 'Sonucu gir' flag follows the same rule", () => {
+    const v = veri({ durusmalar: [{ ...yeni, tarih: "2026-11-23", saat: "09:00" }, { ...eski, tarih: "2026-11-23", saat: "09:00", kayitNo: "E-b" }] });
+    expect(ikiHafta(v, nowP()).gunler[0]?.satirlar.map((s) => s.sonucGirilmeli)).toEqual([true, true]);
+  });
+  it("data findings: a finding with no date is old, one whose dosya opened on or after the start counts", () => {
+    const v = veri({
+      dosyalar: [{ ...D0118, acilis: "2026-11-21" }, { ...D0118, kayitNo: "D-0001", acilis: "2020-01-01" }],
+      gorevler: [gorev("G1", "2026-12-01")],
+      sorunlar: [
+        { tur: "numara_yok", yer: "Dosya listesi", sekme: "DAVALAR", satir: 4 },
+        { tur: "numara_iki_kez", yer: "Dosya listesi", sekme: "DAVALAR", kayitNo: "D-0118" },
+        { tur: "numara_iki_kez", yer: "Dosya listesi", sekme: "DAVALAR", kayitNo: "D-0001" },
+      ],
+    });
+    expect(ikiHafta(v, nowP()).veriBulgu).toBe(1);
+    expect(ikiHafta(v, P("2026-11-23T10:00")).veriBulgu).toBe(3);
+    expect(eskiKayitlar(v, nowP()).filter((k) => k.sinif === "veri")).toHaveLength(2);
+  });
+  it("a dosya whose müvekkil is missing counts by the dosya's opening date", () => {
+    const v = veri({ dosyalar: [{ ...D0118, muvekkilNo: "M-9999", acilis: "2019-05-05" }], gorevler: [gorev("G1", "2026-12-01")] });
+    expect(gelenKutusu(v, nowP()).some((k) => k.tur === "muvekkil-yok")).toBe(false);
+    expect(gelenKutusu(v, P("2026-11-23T10:00")).some((k) => k.tur === "muvekkil-yok")).toBe(true);
+  });
+  it("deliberately left alone: deadlines, overdue work and sync problems still show whatever their date", () => {
+    const v = veri({
+      sureler: [sure("S1", "2026-11-24")],
+      gorevler: [gorev("G1", "2026-01-10")],
+      bekleyenler: [{ id: "k1", kayitNo: "D-0118", alan: "durum", durum: "cakisma" }],
+      pasifler: [{ kayitNo: "D-0140", tur: "dosya" }],
+    });
+    const k = gelenKutusu(v, nowP()).map((x) => x.tur);
+    expect(k).toEqual(expect.arrayContaining(["sure-yaklasiyor", "tablo-degisti", "satir-silindi"]));
+    expect(ikiHafta(v, nowP()).geciken.map((s) => s.kayitNo)).toContain("G1");
+  });
+  it("eskiKayitlar lists exactly what the start date took out of the counters", () => {
+    const v = veri({ durusmalar: [eski, yeni], gorevler: [gorev("G1", "2026-12-01")] });
+    expect(eskiKayitlar(v, nowP()).map((k) => k.id)).toEqual(["sonuc:E-eski"]);
   });
 });

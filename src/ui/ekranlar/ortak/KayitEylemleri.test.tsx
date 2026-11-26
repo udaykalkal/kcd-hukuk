@@ -8,7 +8,7 @@ import { Kabuk } from "../../app/Kabuk";
 import { KayitEylemleri } from "./KayitEylemleri";
 import { OturumSaglayici } from "../../kancalar";
 
-vi.mock("../../../servis/gazete", () => ({ gazeteGetir: vi.fn() }));
+vi.mock("../../../servis/gazete", async (asil) => ({ ...(await asil<typeof import("../../../servis/gazete")>()), gazeteGetir: vi.fn() }));
 
 const UYG = SAHTE_DOSYA.uygulama ?? "";
 const DUR = SAHTE_DOSYA.durusma ?? "";

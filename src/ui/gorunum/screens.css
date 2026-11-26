@@ -961,3 +961,11 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .sk-kart-ad { display: flex; align-items: center; gap: var(--s-2); min-width: 0; }
 .sk-kart-ad b { min-width: 0; overflow-wrap: anywhere; }
 .sk-sablon-yan { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+/* Hukuki gündem: every row is one link to the document (opens in a new tab); 44 px tall on a phone, a focus ring on the keyboard */
+.bg-gl li { min-width: 0; }
+.bg-gba { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 4px 6px; margin: 0 -6px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
+.bg-gba:hover { background: var(--select); text-decoration: none; opacity: 1; }
+.bg-gba:hover .bg-gbas { color: var(--accent); }
+.bg-gba:focus-visible { outline: none; box-shadow: var(--focus); }
+.bg-gic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bg-dis { flex: none; display: inline-flex; color: var(--ink-3); vertical-align: -2px; }

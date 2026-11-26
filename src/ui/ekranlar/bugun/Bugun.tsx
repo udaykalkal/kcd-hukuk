@@ -6,7 +6,9 @@ import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
 import { ofisIzgara } from "../../../oturum/ortak";
-import { gazeteGetir, type GazeteMadde } from "../../../servis/gazete";
+import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
+import { temizBaslangic } from "../../../oturum/temizBaslangic";
+import { Ikon } from "../../app/Ikon";
 import { useOturum, useSorgu, useYonetici } from "../../kancalar";
 import { KayitEylemleri, type EylemSonucu, type EylemTuru } from "../ortak/KayitEylemleri";
 import { Kapsul, ListeKarti, ListeSatiri, RakamKarti, RakamKutusu } from "../../ds";
@@ -57,6 +59,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
   const yonetici = useYonetici();
+  const baslangic = useSorgu(temizBaslangic);
   const [filtre, setFiltre] = useState<"benim" | "herkes">(tercihOku);
   const [gorulen, setGorulen] = useState<ReadonlySet<string>>(new Set());
   const [eskiAcik, setEskiAcik] = useState(false);
@@ -76,7 +79,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
     return { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
   }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma]);
   const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
-  const p = { simdi, filtre, gorulen, rehber };
+  const p = { simdi, filtre, gorulen, rehber, baslangic };
   const gunIso = bugunIso(simdi);
 
   useEffect(() => {
@@ -295,12 +298,25 @@ export function Bugun({ simdi }: { simdi: Date }) {
             {gazete.faz === "hazir" && gundemSirali.length === 0 ? <p className="small muted">Bugün ilgili yayın yok</p> : null}
             {gundemSirali.length > 0 ? (
               <ul className="bg-gl">
-                {gundemSirali.map((m) => (
-                  <li key={m.id}>
-                    <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
-                    <span className="bg-gbas">{m.baslik}</span>
-                  </li>
-                ))}
+                {gundemSirali.map((m) => {
+                  const adres = maddeBaglantisi(m);
+                  const ic = (
+                    <>
+                      <span className="bg-gtur">{m.bolum === "Yargı" ? "Yargı" : m.tur}</span>
+                      <span className="bg-gbas">{m.baslik}</span>
+                    </>
+                  );
+                  return (
+                    <li key={m.id}>
+                      {adres ? (
+                        <a className="bg-gba" href={adres} target="_blank" rel="noopener noreferrer" aria-label={`${m.baslik} (yeni sekmede açılır)`}>
+                          <span className="bg-gic">{ic}</span>
+                          <span className="bg-dis" aria-hidden="true"><Ikon ad="disBaglanti" sm /></span>
+                        </a>
+                      ) : ic}
+                    </li>
+                  );
+                })}
               </ul>
             ) : null}
           </div>

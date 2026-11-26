@@ -15,6 +15,14 @@ see, not how it was built. The full task list is `docs/PLAN.md`.
 - **Unsaved drafts now survive Çıkış.** They are kept on this computer for the person who wrote them (never sent anywhere), come
   back when the same person signs in again, and another person on the same computer never sees them. At most 25 per person, 30 days.
 - Ayarlar › Ben › Bu cihaz › "Taslaklarımı bu cihazdan sil" removes your copies on this computer (Drive files are never touched).
+## Not published yet — clean start and Gündem links (26.11.2026)
+
+- **Old records no longer nag.** There is one office date, "Temiz başlangıç" (Ayarlar › Veri, set to 26.11.2026 at first). Reminders about
+  missing information ("eski duruşmanın sonucu girilmemiş", "veri bulgusu", the Eşleşmemiş buttons and counts, "Müvekkilsiz dosya")
+  count only records dated on or after it. Older ones are not deleted and stay searchable; "Eski kayıtlar: N eksik bilgi" in
+  Ayarlar › Veri opens what was set aside. Deadlines, overdue work and payments are not affected.
+- **Hukuki gündem items are links.** Each Resmî Gazete line on Bugün (and in Hukuk › Gündem) opens the document in a new browser tab,
+  or that day's issue when only the date is known. Only official sites are linked.
 
 ## Not published yet — office templates (26.11.2026)
 

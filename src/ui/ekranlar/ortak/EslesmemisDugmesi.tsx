@@ -1,6 +1,7 @@
 import { kayitAdedi } from "./kayitAdedi";
 import { useMemo } from "react";
 import { eslesmemisListesi } from "../../../oturum/eslesmemisVeri";
+import { eslesmemisSatiriYeniMi, eslesmemisSayilari, temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Pencere } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 import { useEslesmemisCalisma } from "./eslesmemisCalisma";
@@ -13,8 +14,8 @@ const AD: Readonly<Record<Tur, { dugme: string; pencere: string }>> = {
   dosya: { dugme: "Müvekkilsiz dosya", pencere: "Müvekkilsiz dosya" },
 };
 
-/** How many rows of one kind wait for a müvekkil (for a call site whose kind never changes). */
-export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => eslesmemisListesi(m)?.turler[tur]?.satir ?? 0);
+/** How many NEW rows of one kind (dated on or after the office's clean start date) wait for a müvekkil; for a call site whose kind never changes. */
+export const useEslesmemisTurSayisi = (tur: Tur): number => useSorgu((m) => eslesmemisSayilari(eslesmemisListesi(m), tur, temizBaslangic(m)).yeni);
 
 /**
  * The one button for rows that wait for a müvekkil: its label, a count in the warning tone, and a pop-up that holds the
@@ -26,23 +27,27 @@ export function EslesmemisDugmesi({ tur, acik, onAcik, ara = "", otomatik = fals
   // the kind changes with the tab while this button stays mounted: the figures are read again for the kind of the moment
   const { magaza } = o;
   const l = useMemo(() => eslesmemisListesi(magaza), [magaza]);
-  const sayi = l?.turler[tur]?.satir ?? 0;
+  // only rows dated on or after the clean start date are nagged about; the older ones stay in the pop-up, behind a quiet button
+  const baslangic = temizBaslangic(magaza);
+  const { toplam, yeni: sayi } = eslesmemisSayilari(l, tur, baslangic);
+  const eski = toplam - sayi;
   const oto = l?.otomatik[tur]?.satir ?? 0;
   const tutar = tutarMetni(l?.turler[tur]?.toplam ?? {});
   const bas = donem?.bas?.slice(0, 7) ?? "";
   const bit = donem?.bit?.slice(0, 7) ?? "9999-99";
-  const donemde = donem ? (l?.turler[tur]?.gruplar ?? []).reduce((n, g) => n + g.satirlar.filter((r) => r.donem !== undefined && r.donem >= bas && r.donem <= bit).length, 0) : 0;
+  const donemde = donem ? (l?.turler[tur]?.gruplar ?? []).reduce((n, g) => n + g.satirlar.filter((r) => r.donem !== undefined && r.donem >= bas && r.donem <= bit && eslesmemisSatiriYeniMi(r, baslangic)).length, 0) : 0;
   const ad = AD[tur];
   const { calisan } = useEslesmemisCalisma();
   return (
     <>
       {sayi > 0 ? (
-        <button type="button" className="btn es-dugme" title={`${kayitAdedi(sayi, tur)}${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
+        <button type="button" className="btn es-dugme" title={`${kayitAdedi(toplam, tur)}${tutar !== "" ? ` · ${tutar}` : ""} (tüm yıllar) — müvekkile bağlanmayı bekliyor`} aria-haspopup="dialog" onClick={() => onAcik(true)}>
           {ad.dugme} <span className="chip warn es-sayi">{donem && donemde > 0 ? donemde : sayi}</span>
           {donem ? <span className="small muted">{donemde > 0 ? donem.ad : "tüm yıllar"}</span> : null}
         </button>
       ) : null}
       {calisan && !acik ? <span className="small muted" role="status">Bağlanıyor · {calisan.yapilan} / {calisan.toplam}</span> : null}
+      {sayi === 0 && eski > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true)}>Eski kayıtlar · {eski}</button> : null}
       {sayi === 0 && oto > 0 ? <button type="button" className="btn ghost sm" aria-haspopup="dialog" onClick={() => onAcik(true, true)}>{kayitAdedi(oto, tur)} otomatik bağlandı · gözden geçir</button> : null}
       {acik ? (
         <Pencere baslik={ad.pencere} onKapat={() => onAcik(false)} boyut="XL" sinif="es-pencere">
