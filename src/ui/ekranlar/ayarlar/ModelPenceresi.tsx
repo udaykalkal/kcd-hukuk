@@ -36,7 +36,8 @@ export function ModelPenceresi({ baslik, gruplar, secili, onSec, onKapat, yildiz
   const q = katla(ara);
   return (
     <Pencere baslik={baslik} onKapat={onKapat} boyut="M">
-      <input className="input" type="search" aria-label="Model ara" placeholder="Model ara" value={ara} onChange={(e) => setAra(e.target.value)} autoFocus />
+      <div className="mm-govde">
+      <input className="input mm-ara" type="search" aria-label="Model ara" placeholder="Model ara" value={ara} onChange={(e) => setAra(e.target.value)} autoFocus />
       <div className="mm-gruplar">
         {bos ? (
           <ListeKarti etiket="Seçim">
@@ -53,8 +54,10 @@ export function ModelPenceresi({ baslik, gruplar, secili, onSec, onKapat, yildiz
             <div key={g.anahtar}>
               <ListeKarti baslik={grupAdi(g)} etiket={`${grupAdi(g)} modelleri`}>
                 {g.modeller.length === 0 ? <ListeSatiri ton="tas" baslik="Model listesi alınamadı" /> : null}
-                {sirali.slice(0, adet).map((m) => {
+                {sirali.slice(0, adet).map((m, _i, hepsi) => {
                   const e = modelEtiketi(m);
+                  // two models with the same plain name ("Gemma 3") are told apart by their id under the name
+                  const ikiz = hepsi.some((x) => x !== m && (modelEtiketi(x).ad || x) === (e.ad || m));
                   const buSecili = secili.anahtar === g.anahtar && secili.model === m;
                   const kayit = fav.liste.find((f) => f.anahtar === g.anahtar && f.model === m);
                   const yildizli = yildiz && favoriMi(fav.liste, g.anahtar, m);
@@ -64,7 +67,7 @@ export function ModelPenceresi({ baslik, gruplar, secili, onSec, onKapat, yildiz
                       key={m}
                       ton={buSecili ? "accent" : "tas"}
                       baslik={kayit?.ad || ad}
-                      alt={e.saglayici || undefined}
+                      alt={ikiz ? [e.saglayici, m].filter(Boolean).join(" · ") : e.saglayici || undefined}
                       secili={buSecili}
                       onClick={() => { onSec(g.anahtar, m); onKapat(); }}
                       sag={buSecili ? <Ikon ad="check" /> : undefined}
@@ -78,6 +81,7 @@ export function ModelPenceresi({ baslik, gruplar, secili, onSec, onKapat, yildiz
             </div>
           );
         })}
+      </div>
       </div>
     </Pencere>
   );

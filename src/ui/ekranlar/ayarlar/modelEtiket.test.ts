@@ -26,4 +26,7 @@ describe("modelEtiketi", () => {
   it("GPT keeps its capitals", () => {
     expect(modelEtiketi("gpt-4o-mini").etiket).toBe("GPT 4o Mini · OpenAI · küçük");
   });
+  it("capitalises model names in English, not with the Turkish dotted İ", () => {
+    expect(modelEtiketi("nvidia/ising-calibration-1.5").ad.startsWith("Ising")).toBe(true);
+  });
 });

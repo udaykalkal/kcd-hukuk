@@ -21,7 +21,8 @@ const YAZIM: Readonly<Record<string, string>> = { gpt: "GPT", glm: "GLM", oss: "
 const ATLA = new Set(["instruct", "chat", "latest", "preview", "turbo", "versatile", "fp8", "fp16", "awq", "gguf", "hf", "exp", "experimental", "thinking", "reasoning"]);
 const BOYUT_KELIME: Readonly<Record<string, string>> = { nano: "küçük", mini: "küçük", small: "küçük", lite: "küçük", flash: "küçük", haiku: "küçük", tiny: "küçük", medium: "orta", sonnet: "orta", large: "büyük", pro: "büyük", opus: "büyük", ultra: "çok büyük", max: "çok büyük" };
 
-const buyukBas = (k: string): string => YAZIM[k] ?? k.charAt(0).toLocaleUpperCase("tr") + k.slice(1);
+// model names are English words: "ising" gives "Ising", never the Turkish dotted "İsing"
+const buyukBas = (k: string): string => YAZIM[k] ?? k.charAt(0).toLocaleUpperCase("en") + k.slice(1);
 
 /** The size class of a count of billions of parameters. */
 function parametreBoyutu(milyar: number): string {
