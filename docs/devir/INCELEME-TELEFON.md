@@ -8,9 +8,9 @@ Read: code only, at commit `a32e3f4` (plus `DEVIR-TELEFON.md`; one search of `VE
 | # | Finding (evidence) | Solution | Benefit |
 |---|---|---|---|
 | 1 | The real environment cannot be used. Page is fixed to `deneme` (`src/google/sheetsDb.ts`); the relay reads the team from `KCD_DB_ORTAM`; `dbCanli` has no environment variable and the host's settings file lives in `/tmp`, so `canli` is always refused. Setting only `KCD_DB_ORTAM=canli` would split team and data. | One relay setting for the environment plus one to open `canli`; the page takes the name from `/aktarici/durum`. | The switch is one setting; trial and real data cannot mix. |
-| 2 | Today no backup runs by itself, there is no restore, and the history line keeps no old values (`tabloDeposu.mjs`). Task 3 plans a daily backup and a restore. | Build them (T3); also keep before-values in history; a restore must not lower the record-number counters; rehearse one restore. Consider starting the daily backup for any signed-in member (spec says yönetici). Firestore point-in-time recovery is billable: owner decides. | A wrong overwrite can be undone. |
+| 2 | **Backup and restore built (T3), tested on stand-ins only.** Still open: before-values in history, a real rehearsal. Found: today no backup runs by itself, there is no restore, and the history line keeps no old values (`tabloDeposu.mjs`). Task 3 plans a daily backup and a restore. | Build them (T3); also keep before-values in history; a restore must not lower the record-number counters; rehearse one restore. Consider starting the daily backup for any signed-in member (spec says yönetici). Firestore point-in-time recovery is billable: owner decides. | A wrong overwrite can be undone. |
 | 3 | Rolling back to the previous version after the switch shows the old sheets: everything entered since is missing there. | Decide: roll back only before anyone types; later, fix forward. Or build an export back. | No silent loss. |
-| 4 | Branch is half-way: the relay still reads team, folder roots and calendars from the sheets while the page writes the database. | Task 2 (in progress). Do not publish before it ends. | One source of truth. |
+| 4 | **Fixed (T2).** Branch was half-way: the relay still reads team, folder roots and calendars from the sheets while the page writes the database. | Task 2 (in progress). Do not publish before it ends. | One source of truth. |
 
 ## B. Security and data
 
@@ -21,7 +21,7 @@ Read: code only, at commit `a32e3f4` (plus `DEVIR-TELEFON.md`; one search of `VE
 | 7 | The code needs exactly one server instance (comment above the write lock; sign-in state is in memory), but the publish command does not set it. | Add `--max-instances 1` to the deploy step, or check the setting in the cloud. | No random sign-in failures or lock gaps. |
 | 8 | Any signed-in member can read and overwrite every record, fees included, and rename tabs outside the settings workbook (`db/tablo/*`). Deleting is blocked. The old pass-through also used the office account. | Decide roles; enforce on the server (structure changes: yönetici; fees: named people). | Smaller damage from a mistake or a stolen session. |
 | 9 | Names and free text such as addresses go to the AI provider as they are; IBAN, ID/tax numbers, phones, e-mail, cards are masked (`gizlilik/maske.ts`, by design). | Lawyer's KVKK decision; state it in the privacy text; optionally mask names. | Known, defensible data flow. |
-| 10 | The server's privacy page still says records live in Google Sheets and the program keeps no copy. | Rewrite (T2/T4). | True statement. |
+| 10 | **Fixed (T2/T3), lawyer approval open.** The server's privacy page still says records live in Google Sheets and the program keeps no copy. | Rewrite (T2/T4). | True statement. |
 
 ## C. Legal content
 
@@ -39,7 +39,7 @@ Read: code only, at commit `a32e3f4` (plus `DEVIR-TELEFON.md`; one search of `VE
 | 15 | `araclar/ice-aktar.mjs` has never run against real Google; the file list is given by hand; the token method is untested. | Rehearse on copies. | No surprise on switch night. |
 | 16 | Test files for removed features were deleted (oauth, plug, sheets.rest, request budget, data-source panel). | Reviewer confirms nothing still-needed went with them. | Coverage is known. |
 | 17 | The page no longer slows its own requests; the server stops all writes after 18,000 a day (resets 03:00 Istanbul). | Show today's count and warn at 80 % (T3 data card). | No unexplained "cannot save". |
-| 18 | Technical words ("tablo", "Kuru bağlantı raporu") remain on screen. | T3. | Plain Turkish. |
+| 18 | **Partly done (T3).** Technical words ("tablo") remain in the yönetici's tools. | T3. | Plain Turkish. |
 | 19 | I reviewed my own changes myself. | A separate reviewer if wanted (uses more allowance). | Fresh eyes. |
 
 ## E. Speed and cost (measured or read in code; nothing changed)

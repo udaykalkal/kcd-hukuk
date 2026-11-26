@@ -1,5 +1,20 @@
 # Phone session report (branch faz5/telefon)
 
+## Handover: where the branch stands (26.11.2026, 20:30)
+
+| Task | State |
+|---|---|
+| T1 Bulk import and data files | Finished (see T1) |
+| T2 Database-only code | Finished (see T2) |
+| T3 Settings and backup | Finished, last code commit `eadfc9a` (see T3) |
+| T4 Documents | **Not started** |
+| T5 Cleanup | **Not started** |
+
+- Besides the tasks: product review in `INCELEME-TELEFON.md`; its finding 5 is fixed.
+- Nothing was merged, published or deployed. No cloud access was used. No GitHub run was started.
+- **Do not publish before the switch night** (T2, owner point 1).
+- Rules for whoever continues: `CLAUDE.md` and `DEVIR-TELEFON.md`.
+
 ## T1 — Bulk-import tool and its data files (26.11.2026)
 
 **Status: work finished; NOT "done" by rule 4**, because `npm run tam` cannot exit 0 on this machine.
@@ -82,3 +97,57 @@ Last code commit: `8727823`.
 3. Review finding 5 (AI key store wipe): being fixed now, test first.
 
 Decided: old backups are **never deleted** by the program; Settings lists the surplus ones (owner: "A").
+
+## T3 — Settings and backup (26.11.2026)
+
+**Status: finished by the step-by-step rule.** `npm run tam` itself was not run: it stops at its own 120 s limit here (see T1).
+Last code commit: `eadfc9a`.
+
+### Checks (at `eadfc9a`, every step without time limits)
+- tsc **exit 0**, katman **0**, renk **0**, vite build **0**, boyut **0** (page 2.170.846 bytes), sahte build **0**.
+- Unit tests **exit 0**: **395 files, 4814 passed, 2 skipped** (the same `describe.skip` as before).
+- Journeys, **Chromium only**: **exit 0, 15 passed**. The accessibility journey now also walks the Ofis, Asistan and Veri pages;
+  it found unreadable initials on an orange circle (fixed). Also run once in dark theme (wide, and the settings pages at 390 px): passed.
+- Relay tests: **exit 0, 179 passed**.
+- Built page: **0** matches for `spreadsheets`, `values:batchGet`, `Sheets`.
+
+### Done: backup
+- One ZIP per backup in the office's backup folder: a JSON file per table and a note (day, version, rows per table). No keys inside.
+- Started by the first yönetici of each Istanbul day; one lock; no Cloud Scheduler. Read back from Drive and compared; a mismatch
+  is shown as not verified and does not count.
+- Restore: yönetici types the backup's day; the present state is saved first; writes stop meanwhile; record-number counters do
+  not go down. A half-finished restore leaves maintenance on.
+- Old backups are only listed as surplus (30 days, then one a month for a year). The program deletes nothing (owner: "A").
+- Monthly download reminder and last download day. Maintenance switch and "Bakım" strip.
+- Google permission narrowed to Drive and Calendar events. The privacy text says backups are kept in Drive.
+
+### Done: settings
+- Four pages: Ben (5 cards), Ofis (6), Asistan ve İçtihat (up to 5), Veri ve bakım (up to 6). Old addresses still work.
+- Yönetici cards are marked and hidden from members. "Toplu içe aktar" and "Verileri dışa aktar" are now hidden from members
+  (before: shown but closed). Members see the team but cannot change it (the server already refused them).
+- A switched-off İçtihat machine no longer shows "Uyanıyor".
+- "Hakkında" opens the release notes in a window (lawyers cannot open `CHANGELOG.md`); T4's first CHANGELOG entry must match
+  `src/ui/ekranlar/ayarlar/surumNotlari.ts`.
+- Cards are in their own files; most tests are per page, not per card file.
+- Screenshots: 4 pages, 1366 and 390 px, light and dark (fake office); no sideways scrolling. Six were looked at by eye, before
+  the last contrast change. The signed-in Asistan page was shot with stand-in data (1366 light, 390 dark).
+
+### NOT checked
+- **Real Google Drive and Firestore: backup and restore were tested against stand-ins only. Rehearse one restore before the switch.**
+- WebKit (iPhone engine). The Docker image build.
+- A backup larger than 5 MB is refused aloud (the upload method used stops there). The real office's size was not measured.
+- Maintenance does not stop the trial import (`db/aktar`), and those typed trial collections are not in the backup.
+
+### For the owner
+1. A lawyer must approve the privacy and consent texts (client data in Drive backups).
+2. People who approved Google access earlier keep the old spreadsheet permission until they remove the app's access and sign in again.
+3. If the database is ever empty, restore needs the server setting `KCD_YEDEK_KLASORU` (backup folder id). Put it in `BAKIM` (T4).
+4. Download one backup to a computer every month.
+5. The İçtihat screen itself still shows Aç/Kapat to members; the server refuses them and the screen says nothing (older behaviour).
+
+### Open questions
+1. Takvim's menu item "Eski duruşma listesini içe al" leads to no tool. Suggested: remove it.
+2. The trial-database write tab inside "İçe aktarım raporu" now serves nothing. Suggested: remove it in T5.
+3. T5 timing: the 19:16 instruction removes `araclar/ice-aktar.mjs` in T5. Suggested: only after the switch night, which needs it.
+4. T5 deletes `docs/devir/*` with named exceptions; that would include `INCELEME-TELEFON.md`. Suggested: keep it.
+5. "Done" measure (T2 question 1) is still open.
