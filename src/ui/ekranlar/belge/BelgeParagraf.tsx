@@ -43,7 +43,7 @@ export function ParagrafYan({
       {dugme("Aşağı taşı", "↓", () => onTasi(1), sira === adet - 1)}
       {dugme("Paragrafı sil", "×", onSil, adet <= 1)}
       {modelli ? (
-        <button type="button" className="btn ghost sm" disabled={agentMesgul} onMouseDown={(e) => e.preventDefault()} onClick={onAgent} title="Bu paragrafı Agent’a düzelttir"><Ikon ad="spark" sm /><span className="bw-yan-ad">Agent’a düzelt</span></button>
+        <button type="button" className="btn ghost sm" disabled={agentMesgul} onMouseDown={(e) => e.preventDefault()} onClick={onAgent} title="Bu paragrafı Agent’a düzelttir (Ctrl+J)"><Ikon ad="spark" sm /><span className="bw-yan-ad">Agent’a düzelt</span></button>
       ) : null}
     </>
   );
@@ -54,6 +54,7 @@ export function ParagrafYan({
  * proposal as old / new with Uygula and Vazgeç. `ozet` names the paragraph it is about.
  */
 export function AgentKarti({
+  gecmis = [],
   ozet,
   soruAcik,
   akis,
@@ -63,6 +64,8 @@ export function AgentKarti({
   id,
   onSoruKapat,
 }: {
+  /** The person's last instructions, newest first. */
+  gecmis?: readonly string[];
   ozet: string;
   soruAcik: boolean;
   akis: AgentAkisi | null;
@@ -87,9 +90,17 @@ export function AgentKarti({
             setTalimat("");
           }}
         >
-          <input className="input" aria-label="Agent’a talimat" placeholder="ör. daha kısa ve resmî yaz" value={talimat} onChange={(e) => setTalimat(e.target.value)} />
+          <input className="input" aria-label="Agent’a talimat" placeholder="ör. daha kısa ve resmî yaz" value={talimat} autoFocus onChange={(e) => setTalimat(e.target.value)} />
           <button type="submit" className="btn sm" disabled={!talimat.trim()}>Yeniden yaz</button>
           <button type="button" className="btn ghost sm" onClick={onSoruKapat}>Vazgeç</button>
+          <p className="small faint bw-ipucu">Kağıttayken Ctrl+J (Mac’te ⌘J) bu kutuyu açar.</p>
+          {gecmis.length ? (
+            <div className="bw-gecmis" role="group" aria-label="Son talimatlar">
+              {gecmis.map((g) => (
+                <button key={g} type="button" className="chip bw-gecmis-d" title={g} onClick={() => setTalimat(g)}>{g}</button>
+              ))}
+            </div>
+          ) : null}
         </form>
       ) : null}
       {akis ? (
@@ -114,6 +125,38 @@ export function AgentKarti({
           </div>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** One quiet line under the paper of a draft that came from a şablon: does it still follow it? */
+export function SablonSatiri({
+  sapma,
+  donuldu,
+  onDuzelt,
+  onGeriAl,
+}: {
+  /** How many places left the şablon. */
+  sapma: number;
+  /** The fixed text was just put back by "Düzelt". */
+  donuldu: boolean;
+  onDuzelt(): void;
+  onGeriAl(): void;
+}) {
+  return (
+    <div className="bw-sablon" role="status" aria-label="Şablon denetimi">
+      {sapma === 0 ? (
+        <>
+          <span className="bw-sablon-ok"><Ikon ad="check" sm /></span>
+          <span>{donuldu ? "Şablona döndürüldü" : "Şablona uygun"}</span>
+          {donuldu ? <button type="button" className="btn ghost sm" onClick={onGeriAl}>Geri al</button> : null}
+        </>
+      ) : (
+        <>
+          <span>{`Şablondan ayrıldı · ${sapma} yer`}</span>
+          <button type="button" className="btn sm" onClick={onDuzelt}>Düzelt</button>
+        </>
+      )}
     </div>
   );
 }

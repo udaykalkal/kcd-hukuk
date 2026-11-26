@@ -11,6 +11,8 @@ export {
   KANALLAR,
   SABLONLAR,
 } from "./kagit";
+export { sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
+export type { Sapma, SablonSonucu } from "./sablonUyum";
 export { atifListeMetni, atifMetni, kaynakcayaEkle } from "./atif";
 export type { AtifGirdisi } from "./atif";
 export {

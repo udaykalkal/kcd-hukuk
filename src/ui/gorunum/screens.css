@@ -659,6 +659,11 @@
 }
 .bw-soru { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 .85em; font-family: var(--font-ui); }
 .bw-soru .input { flex: 1 1 200px; }
+.bw-ipucu { flex: 1 0 100%; margin: 0; }
+.bw-gecmis { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.bw-gecmis-d { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; border: 0; font-family: var(--font-ui); }
+.bw-sablon { display: flex; align-items: center; gap: var(--s-2); width: 100%; max-width: 72ch; margin: var(--s-2) auto 0; font-family: var(--font-ui); font-size: var(--fs-13); color: var(--ink-2); box-sizing: border-box; }
+.bw-sablon-ok { display: inline-flex; color: var(--good); }
 .bw-akis { margin-top: 0; }
 .bw-akis .diff-h .grow { flex: 1; }
 .bw-kontrol { display: flex; flex-direction: column; gap: 2px; }
