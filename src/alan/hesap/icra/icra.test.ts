@@ -37,7 +37,7 @@ describe("icra dosya hesabı", () => {
   it("on the takip day: işlemiş faiz, masraf and vekâlet, and the harç of the stage on top", () => {
     const faiz = gunGun(TL(100_000), 90, 24_000); // 01.01 - 01.04.2026
     const kalan = TL(100_000) + faiz + TL(16_000);
-    const harc = Math.round((kalan * 6_550) / 100_000); // 4,55 % tahsil + 2 % cezaevi
+    const harc = Math.round((kalan * 4_550) / 100_000); // 4,55 % tahsil harcı; the 2 % cezaevi harcı is not the debtor's
     const c = ok(icraDosyaHesabi(temel, DENEME, "2026"));
     expect(c.buyuk).toBe(tlMetni(k(kalan + harc)));
     expect(c.satirlar.map((s) => s.metin).join("\n")).toContain(`Takip öncesi işlemiş faiz: 01.01.2026 - 01.04.2026, 90 gün = ${tlMetni(k(faiz))}`);
@@ -46,7 +46,7 @@ describe("icra dosya hesabı", () => {
   it("takip sonrası faiz and a part payment: harç first, then masraf, faiz, anapara (TBK 100)", () => {
     const g: DosyaGirdisi = { ...temel, hesapGunu: "2026-07-01", tahsilatlar: [{ gun: "2026-05-01", tutar: TL(30_000), evre: "sonra" }], bugunEvre: "satis" };
     const faiz0 = gunGun(TL(100_000), 90, 24_000);
-    const alacakKismi = Math.round((TL(30_000) * 100_000) / 111_100); // 9,10 % + 2 % harç inside the payment
+    const alacakKismi = Math.round((TL(30_000) * 100_000) / 109_100); // 9,10 % harç inside the payment
     const harc1 = TL(30_000) - alacakKismi;
     const masraf = TL(16_000);
     const f1 = gunGun(TL(100_000), 30, 24_000); // 01.04 - 01.05, accrued before the payment day
@@ -54,7 +54,7 @@ describe("icra dosya hesabı", () => {
     const ana2 = TL(100_000) - anaya;
     const f2 = gunGun(ana2, 61, 24_000); // 01.05 - 01.07
     const kalan = ana2 + f2;
-    const harcSon = Math.round((kalan * 13_380) / 100_000); // 11,38 % + 2 %
+    const harcSon = Math.round((kalan * 11_380) / 100_000); // 11,38 %
     const c = ok(icraDosyaHesabi(g, DENEME, "2026"));
     expect(c.buyuk).toBe(tlMetni(k(kalan + harcSon)));
     expect(c.ikinci).toBe(tlMetni(TL(30_000)));
@@ -76,29 +76,30 @@ describe("icra dosya hesabı", () => {
     const a = ok(icraDosyaHesabi(temel, DENEME, "2026")).satirlar.map((s) => s.metin).join("\n");
     const b = ok(icraDosyaHesabi({ ...temel, acilisHarci: true }, DENEME, "2026")).satirlar.map((s) => s.metin).join("\n");
     expect(a).not.toContain("Başvurma harcı");
-    expect(b).toContain("Başvurma harcı 500,00 TL + peşin harç 100,00 TL");
+    expect(b).toContain("Başvurma harcı 500,00 TL");
+    expect(b).toContain("Peşin harç = ");
   });
 
   it("refuses dates out of order and names the missing table", () => {
     expect(icraDosyaHesabi({ ...temel, hesapGunu: "2026-03-01" }, DENEME, "2026")).toMatchObject({ ok: false });
     expect(icraDosyaHesabi({ ...temel, tahsilatlar: [{ gun: "2026-04-01", tutar: TL(1), evre: "once" }], hesapGunu: "2026-05-01" }, DENEME, "2026")).toMatchObject({ ok: false });
     expect(icraDosyaHesabi(temel, okumaYap({}, { "yasal-faiz": [{ a: "2025-01-01", b: 24_000 }] }), "2026")).toMatchObject({ metin: "İcra harçları 2026 girilmedi · yönetici girer", eksikTablo: true });
-    expect(icraDosyaHesabi(temel, okumaYap({ "icra-harclari": { "Tahsil harcı · haciz öncesi": 1, "Cezaevi harcı": 1 } }), "2026")).toMatchObject({ eksikTablo: true, metin: "Yasal faiz 2026 girilmedi · yönetici girer" });
+    expect(icraDosyaHesabi(temel, okumaYap({ "icra-harclari": { "Tahsil harcı · haciz öncesi": 1 } }), "2026")).toMatchObject({ eksikTablo: true, metin: "Yasal faiz 2026 girilmedi · yönetici girer" });
   });
 
   it("a contract rate needs no table", () => {
     const g: DosyaGirdisi = { ...temel, faizTuru: "sozlesme", elleOran: 48_000 };
     const faiz = gunGun(TL(100_000), 90, 48_000);
     const kalan = TL(100_000) + faiz + TL(16_000);
-    expect(ok(icraDosyaHesabi(g, DENEME, "2026")).buyuk).toBe(tlMetni(k(kalan + Math.round((kalan * 6_550) / 100_000))));
+    expect(ok(icraDosyaHesabi(g, DENEME, "2026")).buyuk).toBe(tlMetni(k(kalan + Math.round((kalan * 4_550) / 100_000))));
   });
 });
 
-describe("tahsil ve cezaevi harcı", () => {
+describe("tahsil harcı", () => {
   it("is part of the amount paid, by stage", () => {
     const t = TL(10_000);
-    const alacak = Math.round((t * 100_000) / 106_550);
-    const tahsil = Math.round((t * 4_550) / 106_550);
+    const alacak = Math.round((t * 100_000) / 104_550);
+    const tahsil = Math.round((t * 4_550) / 104_550);
     const c = ok(tahsilHarci(k(t), "once", DENEME, "2026"));
     expect(c.ikinci).toBe(tlMetni(k(alacak)));
     expect(c.buyuk).toBe(tlMetni(k(t - alacak)));
@@ -130,8 +131,8 @@ describe("nafaka ve kira takibi", () => {
 });
 
 describe("ihale teminatı ve bedeli", () => {
-  const g = { muhammen: TL(1_000_000), rucanli: TL(600_000), masraf: TL(20_000), teklif: null, kdv: null };
-  it("teminat is a tenth (İİK 114); asgari bedel is the larger of half and the secured alacaklar, plus the costs (İİK 115)", () => {
+  const g = { muhammen: TL(1_000_000), rucanli: TL(600_000), masraf: TL(20_000), teklif: null, kdv: null, artirma: "ikinci" as const, ortaklik: false };
+  it("teminat is a tenth (İİK 114); at the second artırma the asgari bedel is the larger of half and the secured alacaklar, plus the costs", () => {
     const c = ok(ihaleHesabi(g, DENEME, "2026"));
     expect([c.buyuk, c.ikinci]).toEqual(["100.000,00 TL", "620.000,00 TL"]);
     expect(ok(ihaleHesabi({ ...g, rucanli: TL(100_000) }, DENEME, "2026")).ikinci).toBe("520.000,00 TL");

@@ -19,7 +19,7 @@ import { kismiOdemeliFaiz } from "../usul/faizKismi";
 import { harc } from "../usul/harc";
 import { oranSec, oranSecimiMi } from "../usul/oranSec";
 import {
-  AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, HARC, HARC_ADLARI, ICRA_ADLARI, ICRA_HARC, KAMU_GECIKME, TANIK, TANIK_ADLARI,
+  AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, DAMGA, DAMGA_ADLARI, GIDER, GIDER_ADLARI, HARC, HARC_ADLARI, ICRA_ADLARI, ICRA_HARC, KAMU_GECIKME, TANIK, TANIK_ADLARI, arbTopla,
 } from "../usul/tablolar";
 import { arabuluculukDilimli, icraVekaletUcreti, seriOrani, seriToplami, vekaletUcreti, type VekaletGirdi } from "../usul/vekalet";
 
@@ -178,7 +178,7 @@ describe("gecikme zammı 6183 m.51: aylık oran; ay vadeden sayılır; ay içind
 // ============================================================================================ harç (492 s. HK; 2026 tarifesi)
 describe("harçlar: 2026 tarifesi (98 seri no.lu Harçlar K. Genel Tebliği, RG 31.12.2025): nispi binde 68,31, maktu karar ve ilam 732 TL, istinaf 2.002 TL, temyiz 3.608,50 TL", () => {
   // Figures from kpmgvergi.com "2026 Yılı Harç Miktarları" (secondary; the official annex PDF was not read).
-  const H = okumaYap({ [HARC]: { [HARC_ADLARI.basvurma]: TL(732), [HARC_ADLARI.oran]: 6_831, [HARC_ADLARI.maktu]: TL(732), [HARC_ADLARI.istinaf]: TL(2_002), [HARC_ADLARI.temyiz]: TL(3_608.5) } });
+  const H = okumaYap({ [HARC]: { [HARC_ADLARI.basvurmaAsliye]: TL(732), [HARC_ADLARI.oran]: 6_831, [HARC_ADLARI.maktu]: TL(732), [HARC_ADLARI.istinaf]: TL(2_002), [HARC_ADLARI.temyiz]: TL(3_608.5) } });
   it("örnek 1: dava değeri 200.000 TL: karar harcı 13.662,00; peşin harç = 1/4 = 3.415,50 TL", () => {
     const c = ok(harc("karar", TL(200_000), null, H, "2026"));
     expect(c.buyuk).toBe("13.662,00 TL");
@@ -199,7 +199,7 @@ describe("harçlar: 2026 tarifesi (98 seri no.lu Harçlar K. Genel Tebliği, RG 
     const f = ok(harc("karar", TL(200_000), TL(20_000), H, "2026"));
     expect(f.ikinci).toBe("0,00 TL");
     expect(f.uyarilar.join(" ")).toContain("iade");
-    expect(ok(harc("basvurma", null, null, H, "2026")).buyuk).toBe("732,00 TL");
+    expect(ok(harc("basvurma", null, null, H, "2026", { mahkeme: "asliye" })).buyuk).toBe("732,00 TL");
     expect(harc("karar", null, null, H, "2026")).toMatchObject({ ok: false, bekle: true });
     expect(harc("karar", TL(1), null, okumaYap(), "2026")).toMatchObject({ ok: false, eksikTablo: true, metin: "Harçlar tarifesi 2026 girilmedi · yönetici girer" });
   });
@@ -275,54 +275,54 @@ describe("arabuluculuk ücreti (tarife 2026, RG 26.12.2025 sayı 33119): anlaşm
   // The tier percentages in the annex could not be read (PDF image). The tests use round test rates (6 % / 5 %) for the arithmetic
   // and the published floor 9.000 TL. UNCERTAIN: the office must compare its table with the annex.
   const ARB = {
-    [dilimTutarAdi(1)]: TL(600_000), [dilimOranAdi(1)]: 6_000, [SON_DILIM]: 5_000, [ARB_ADLARI.anlasmama]: TL(4_000), [ARB_ADLARI.asgariAnlasma]: TL(9_000),
+    [dilimTutarAdi(1)]: TL(600_000), [dilimOranAdi(1)]: 6_000, [SON_DILIM]: 5_000, [arbTopla(3)]: TL(4_000), [ARB_ADLARI.asgariAnlasma]: TL(9_000),
   };
   const R = okumaYap({ [ARB_DILIM]: ARB });
   it("örnek 1: anlaşma 1.000.000 TL: 600.000×6 % = 36.000 + 400.000×5 % = 20.000 = 56.000; iki taraf 28.000'er", () => {
-    const c = ok(arabuluculukDilimli(true, TL(1_000_000), 2, R, "2026"));
+    const c = ok(arabuluculukDilimli(true, "diger", TL(1_000_000), 2, R, "2026"));
     expect(c.buyuk).toBe("56.000,00 TL");
     expect(c.ikinci).toBe("28.000,00 TL");
   });
   it("örnek 2 (asgari 9.000): anlaşma 100.000 TL -> nispi 6.000 < 9.000 -> 9.000 TL", () => {
-    expect(ok(arabuluculukDilimli(true, TL(100_000), 2, R, "2026")).buyuk).toBe("9.000,00 TL");
+    expect(ok(arabuluculukDilimli(true, "diger", TL(100_000), 2, R, "2026")).buyuk).toBe("9.000,00 TL");
   });
   it("örnek 3 (artık kuruş): 3 taraf, 10.000,01 TL -> kişi başı 3.333,33 TL, 2 kuruş artık", () => {
     const r = okumaYap({ [ARB_DILIM]: { ...ARB, [ARB_ADLARI.asgariAnlasma]: k(1_000_001) } });
-    const c = ok(arabuluculukDilimli(true, TL(166_666.83), 3, r, "2026"));
+    const c = ok(arabuluculukDilimli(true, "diger", TL(166_666.83), 3, r, "2026"));
     expect(c.ikinci).toBeDefined();
-    expect(ok(arabuluculukDilimli(false, null, 3, R, "2026")).buyuk).toBe("4.000,00 TL");
+    expect(ok(arabuluculukDilimli(false, "diger", null, 3, R, "2026")).buyuk).toBe("4.000,00 TL");
   });
   it("asgari tablo girilmemişse uyarı çıkar; sıfır taraf ve tutarsız giriş reddedilir", () => {
     const eski = okumaYap({ [ARB_DILIM]: Object.fromEntries(Object.entries(ARB).filter(([a]) => a !== ARB_ADLARI.asgariAnlasma)) });
-    expect(ok(arabuluculukDilimli(true, TL(100_000), 2, eski, "2026")).uyarilar.join(" ")).toContain("girilmedi");
-    expect(arabuluculukDilimli(true, TL(100_000), 0, R, "2026")).toMatchObject({ ok: false });
-    expect(arabuluculukDilimli(true, null, 2, R, "2026")).toMatchObject({ ok: false, bekle: true });
-    expect(arabuluculukDilimli(true, TL(1), 2, okumaYap(), "2026")).toMatchObject({ ok: false, eksikTablo: true });
+    expect(ok(arabuluculukDilimli(true, "diger", TL(100_000), 2, eski, "2026")).uyarilar.join(" ")).toContain("girilmedi");
+    expect(arabuluculukDilimli(true, "diger", TL(100_000), 0, R, "2026")).toMatchObject({ ok: false });
+    expect(arabuluculukDilimli(true, "diger", null, 2, R, "2026")).toMatchObject({ ok: false, bekle: true });
+    expect(arabuluculukDilimli(true, "diger", TL(1), 2, okumaYap(), "2026")).toMatchObject({ ok: false, eksikTablo: true });
   });
 });
 
 // ============================================================================================ gider avansı, tanık, damga
 describe("gider avansı, tanık ücreti, damga vergisi", () => {
   const G = okumaYap({
-    [GIDER]: { [GIDER_ADLARI.tebligat]: TL(100), [GIDER_ADLARI.dosya]: TL(50) },
-    [TANIK]: { [TANIK_ADLARI.gunluk]: TL(300), [TANIK_ADLARI.yol]: TL(2) },
-    // rate: binde 5,69 (karar ve ihale), binde 9,48 (sözleşme): 488 s. DVK (1) sayılı tablo; ceilings here are TEST values
-    [DAMGA]: { [DAMGA_ADLARI.sozlesme]: 948, [DAMGA_ADLARI.karar]: 569, [DAMGA_ADLARI.sozlesmeAzami]: TL(1_000_000), [DAMGA_ADLARI.kararAzami]: TL(10_000) },
+    [GIDER]: { [GIDER_ADLARI.ptt]: TL(100), [GIDER_ADLARI.diger]: TL(530) },
+    [TANIK]: { [TANIK_ADLARI.alt]: TL(130), [TANIK_ADLARI.ust]: TL(200) },
+    // rate: binde 9,48 (sözleşme ve karar), binde 5,69 (ihale kararı): 488 s. DVK (1) sayılı tablo; ceilings here are TEST values
+    [DAMGA]: { [DAMGA_ADLARI.sozlesme]: 948, [DAMGA_ADLARI.karar]: 948, [DAMGA_ADLARI.ihale]: 569, [DAMGA_ADLARI.sozlesmeAzami]: TL(1_000_000), [DAMGA_ADLARI.kararAzami]: TL(10_000) },
   });
-  it("gider avansı: 4 tebligat × 100 + dosya 50 + bilirkişi 2.500,50 = 2.950,50 TL (test tarifesi)", () => {
-    const c = ok(giderAvansi({ tebligat: 4, bilirkisi: k(250_050), kesif: null, tanik: null, diger: null, dosyaGideri: true }, G, "2026"));
-    expect(c.buyuk).toBe("2.950,50 TL");
-    expect(giderAvansi({ tebligat: null, bilirkisi: null, kesif: null, tanik: null, diger: null, dosyaGideri: false }, G, "2026")).toMatchObject({ ok: false, bekle: true });
-    expect(giderAvansi({ tebligat: 1, bilirkisi: null, kesif: null, tanik: null, diger: null, dosyaGideri: false }, okumaYap(), "2026")).toMatchObject({ eksikTablo: true });
+  it("gider avansı: 5 × 4 taraf × 100 = 2.000 + 530 + bilirkişi 2.500,50 = 5.030,50 TL (test PTT ücreti 100)", () => {
+    const c = ok(giderAvansi({ taraf: 4, bilirkisi: k(250_050), kesif: null, tanik: null, diger: null }, G, "2026"));
+    expect(c.buyuk).toBe("5.030,50 TL");
+    expect(giderAvansi({ taraf: null, bilirkisi: null, kesif: null, tanik: null, diger: null }, G, "2026")).toMatchObject({ ok: false, bekle: true });
+    expect(giderAvansi({ taraf: 1, bilirkisi: null, kesif: null, tanik: null, diger: null }, okumaYap(), "2026")).toMatchObject({ eksikTablo: true });
   });
-  it("tanık ücreti: 3 tanık × (2 gün × 300 + 150 km × 2) = 3 × 900 = 2.700 TL; 0 gün/tanık reddedilir; yol yoksa yol tablo değeri istenmez", () => {
-    expect(ok(tanikUcreti(3, 2, 150, G, "2026")).buyuk).toBe("2.700,00 TL");
-    expect(ok(tanikUcreti(1, 1, null, okumaYap({ [TANIK]: { [TANIK_ADLARI.gunluk]: TL(300) } }), "2026")).buyuk).toBe("300,00 TL");
+  it("tanık ücreti: 3 tanık × 2 gün × 130 = 780 TL, × 200 = 1.200 TL; 0 gün/tanık reddedilir", () => {
+    expect(ok(tanikUcreti(3, 2, null, G, "2026")).buyuk).toBe("780,00 TL - 1.200,00 TL");
     expect(tanikUcreti(0, 1, null, G, "2026")).toMatchObject({ ok: false });
     expect(tanikUcreti(null, 1, null, G, "2026")).toMatchObject({ ok: false, bekle: true });
   });
-  it("damga vergisi: 600.000 TL × binde 5,69 = 3.414,00 TL; 3.000.000 TL × 5,69 ‰ = 17.070 > test azamisi 10.000 -> 10.000; sözleşme 1.000.000 × 9,48 ‰ = 9.480", () => {
-    expect(ok(damgaVergisi("karar", TL(600_000), G, "2026")).buyuk).toBe("3.414,00 TL");
+  it("damga vergisi: karar 600.000 × binde 9,48 = 5.688,00; ihale kararı × binde 5,69 = 3.414,00; 3.000.000 karar = 28.440 > test azamisi 10.000 -> 10.000; sözleşme 1.000.000 × 9,48 ‰ = 9.480", () => {
+    expect(ok(damgaVergisi("karar", TL(600_000), G, "2026")).buyuk).toBe("5.688,00 TL");
+    expect(ok(damgaVergisi("ihale", TL(600_000), G, "2026")).buyuk).toBe("3.414,00 TL");
     expect(ok(damgaVergisi("karar", TL(3_000_000), G, "2026")).buyuk).toBe("10.000,00 TL");
     expect(ok(damgaVergisi("sozlesme", TL(1_000_000), G, "2026")).buyuk).toBe("9.480,00 TL");
     expect(damgaVergisi("karar", null, G, "2026")).toMatchObject({ ok: false, bekle: true });
@@ -384,20 +384,20 @@ describe("nafaka ve kira takibi: her ay ayrı borç, faiz kendi vadesinden", () 
 // ============================================================================================ icra dosyası
 describe("icra dosya hesabı ve tahsil harcı", () => {
   const I = okumaYap(
-    { [ICRA_HARC]: { [ICRA_ADLARI.tahsilOnce]: 4_550, [ICRA_ADLARI.tahsilSonra]: 9_100, [ICRA_ADLARI.tahsilSatis]: 11_380, [ICRA_ADLARI.cezaevi]: 2_000, [ICRA_ADLARI.basvurma]: TL(732), [ICRA_ADLARI.pesin]: TL(0) } },
+    { [ICRA_HARC]: { [ICRA_ADLARI.tahsilOnce]: 4_550, [ICRA_ADLARI.tahsilSonra]: 9_100, [ICRA_ADLARI.tahsilSatis]: 11_380, [ICRA_ADLARI.cezaevi]: 2_000, [ICRA_ADLARI.basvurma]: TL(732), [ICRA_ADLARI.pesin]: 500 } },
     { "yasal-faiz": [{ a: "2025-01-01", b: 24_000 }] },
   );
-  // Rates 4,55 % / 9,10 % / 11,38 % tahsil harcı and 2 % cezaevi harcı: 2026 tarifesi (secondary source kpmgvergi.com; cezaevi 2 % from the
-  // existing test table - its legal source was not confirmed).
-  it("dosya örneği: asıl 100.000 TL, faiz 01.01.2025 - takip 11.04.2025 (100 gün, %24) = 6.575,34; haciz öncesi harç %6,55 -> borç 106.575,34 + 6.980,68 = 113.556,02", () => {
-    // 10 000 000 × 24 × 100 / 36 500 = 657 534.2 -> 657 534 ; kalan 10 657 534 ; × 6,55 % = 698 068.0 -> 698 068 ; toplam 11 355 602
+  // Rates 4,55 % / 9,10 % / 11,38 % tahsil harcı: 2026 tarifesi (secondary source kpmgvergi.com). The 2 % cezaevi harcı is the alacaklı's
+  // (2548 s. Kanun m. 1, "borçluya yüklenmez") and is not part of the debtor's total.
+  it("dosya örneği: asıl 100.000 TL, faiz 01.01.2025 - takip 11.04.2025 (100 gün, %24) = 6.575,34; haciz öncesi tahsil harcı %4,55 -> borç 106.575,34 + 4.849,18 = 111.424,52", () => {
+    // 10 000 000 × 24 × 100 / 36 500 = 657 534.2 -> 657 534 ; kalan 10 657 534 ; × 4,55 % = 484 917.8 -> 484 918 ; toplam 11 142 452
     const c = ok(icraDosyaHesabi({ ana: TL(100_000), faizTuru: "yasal", elleOran: null, faizBaslangic: "2025-01-01", takipGunu: "2025-04-11", hesapGunu: "2025-04-11", masraf: null, vekalet: null, acilisHarci: false, tahsilatlar: [], bugunEvre: "once" }, I, "2026"));
-    expect(c.buyuk).toBe(tl(113_556.02));
+    expect(c.buyuk).toBe(tl(111_424.52));
   });
-  it("tahsil harcı: ödenen 100.000 TL, harç ödemenin içinden (%4,55 + %2): 100.000 / 1,0655 = 93.852,65 alacağa; harç 6.147,35 (tahsil 4.270,30 + cezaevi 1.877,05). İÇTEN HESAP: ofis teyidi gerekir", () => {
+  it("tahsil harcı: ödenen 100.000 TL, harç ödemenin içinden (%4,55): 100.000 / 1,0455 = 95.648,02 alacağa; harç 4.351,98. İÇTEN HESAP: ofis teyidi gerekir", () => {
     const c = ok(tahsilHarci(TL(100_000), "once", I, "2026"));
-    expect(c.ikinci).toBe("93.852,65 TL");
-    expect(c.buyuk).toBe("6.147,35 TL");
+    expect(c.ikinci).toBe("95.648,02 TL");
+    expect(c.buyuk).toBe("4.351,98 TL");
     expect(tahsilHarci(null, "once", I, "2026")).toMatchObject({ ok: false, bekle: true });
     expect(tahsilHarci(TL(1), "once", okumaYap(), "2026")).toMatchObject({ ok: false, eksikTablo: true });
   });
@@ -413,23 +413,23 @@ describe("icra dosya hesabı ve tahsil harcı", () => {
 
 // ============================================================================================ ihale ve sıra cetveli
 describe("ihale hesabı (İİK 114/115/129/134) ve sıra cetveli (İİK 206)", () => {
-  const D = okumaYap({ [DAMGA]: { [DAMGA_ADLARI.karar]: 569, [DAMGA_ADLARI.kararAzami]: TL(10_000_000) } });
+  const D = okumaYap({ [DAMGA]: { [DAMGA_ADLARI.karar]: 948, [DAMGA_ADLARI.ihale]: 569, [DAMGA_ADLARI.kararAzami]: TL(10_000_000) } });
   it("ihale: muhammen 1.000.000: teminat 100.000; yarısı 500.000, rüçhanlı 300.000 -> 500.000; + masraf 20.000 = asgari 520.000 (bu kural UNCERTAIN); teklif 600.000: yedi gün içinde 500.000 + damga 3.414 + KDV %20 120.000 = 623.414,00 TL", () => {
-    const c = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: TL(600_000), kdv: 20_000 }, D, "2026"));
+    const c = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: TL(600_000), kdv: 20_000, artirma: "ikinci", ortaklik: false }, D, "2026"));
     expect(c.buyuk).toBe("600.000,00 TL");
     expect(c.ikinci).toBe("623.414,00 TL");
-    const on = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: null, kdv: null }, D, "2026"));
+    const on = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: null, kdv: null, artirma: "ikinci", ortaklik: false }, D, "2026"));
     expect(on.buyuk).toBe("100.000,00 TL");
     expect(on.ikinci).toBe("520.000,00 TL");
   });
   it("teklif asgariye eşit veya altı: ihale yapılamaz; rüçhanlı alacak yarıdan büyükse o esas alınır; damga tablosu yoksa uyarı", () => {
-    const e = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: TL(520_000), kdv: null }, D, "2026"));
+    const e = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(300_000), masraf: TL(20_000), teklif: TL(520_000), kdv: null, artirma: "ikinci", ortaklik: false }, D, "2026"));
     expect(e.alt).toContain("teklif yetersiz");
-    const r = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(800_000), masraf: null, teklif: null, kdv: null }, D, "2026"));
+    const r = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: TL(800_000), masraf: null, teklif: null, kdv: null, artirma: "ikinci", ortaklik: false }, D, "2026"));
     expect(r.ikinci).toBe("800.000,00 TL");
-    const d = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: null, masraf: null, teklif: TL(600_000), kdv: null }, okumaYap(), "2026"));
+    const d = ok(ihaleHesabi({ muhammen: TL(1_000_000), rucanli: null, masraf: null, teklif: TL(600_000), kdv: null, artirma: "ikinci", ortaklik: false }, okumaYap(), "2026"));
     expect(d.uyarilar.join(" ")).toContain("Damga vergisi hesaba katılmadı");
-    expect(ihaleHesabi({ muhammen: null, rucanli: null, masraf: null, teklif: null, kdv: null }, D, "2026")).toMatchObject({ ok: false, bekle: true });
+    expect(ihaleHesabi({ muhammen: null, rucanli: null, masraf: null, teklif: null, kdv: null, artirma: "ikinci", ortaklik: false }, D, "2026")).toMatchObject({ ok: false, bekle: true });
   });
   it("sıra cetveli: 1.000.000 - masraf 50.000 = 950.000; 1. sıra A 300.000 tam, 2. sıra B 400.000 tam, 3. sıra C 500.000 -> 250.000 (açıkta 250.000)", () => {
     const c = ok(siraCetveli(TL(1_000_000), TL(50_000), [{ ad: "A", sira: 1, alacak: TL(300_000) }, { ad: "B", sira: 2, alacak: TL(400_000) }, { ad: "C", sira: 3, alacak: TL(500_000) }]));

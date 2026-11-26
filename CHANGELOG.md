@@ -3,6 +3,23 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — calculator corrections after the check (26.11.2026)
+
+- **Harçlar:** the application fee (başvurma harcı) is chosen by court: sulh hukuk, asliye (and idare), or bölge adliye and Yargıtay.
+  The peşin harç is one quarter, and one twentieth in a death or bodily-injury compensation case (a switch on the screen).
+- **İcra dosya hesabı and Tahsil harcı:** the 2 % cezaevi harcı is no longer added to what the debtor owes (the law puts it on the
+  creditor). The peşin harç is 5 per thousand of the takip amount and is shown as set off from the tahsil harcı. The screen is now
+  called "Tahsil harcı".
+- **Gider avansı:** the official formula, 5 notices for each party at the PTT fee plus the fixed 530 TL for other acts; the old
+  "dosya gideri" is gone.
+- **Tanık ücreti:** shows the 130 - 200 TL daily range the judge chooses from (HMK 265); travel, lodging and food are typed as real costs.
+- **Damga vergisi:** court decisions (binde 9,48) and ihale decisions (binde 5,69) now have their own rates; the İhale screen uses the ihale one.
+- **Arabuluculuk:** when no agreement is reached, the fee comes from the tariff by dispute type and number of parties (first hour);
+  the 13.000 TL minimum for commercial disputes and ortaklığın giderilmesi and the 9.000 TL minimum are applied after an agreement.
+- **İhale:** first and second artırma are separated as İİK 114 now says (changed 16.07.2026); the 5 % administrative fine is shown.
+- **Resmî tablolar:** every figure of these tables now says under the field how to type it (for example "binde 9,48 = 0,948").
+- The office-approval marks stay; the new figures are listed in `docs/devir/OFIS-ONAY-LISTESI.md`, items 21 and 23 to 28.
+
 ## Not published yet — three small decisions (26.11.2026)
 
 - **Esas on paper and in drafts:** "E." is added only to a plain number ("2026/41" becomes "2026/41 E."). Anything else, such as

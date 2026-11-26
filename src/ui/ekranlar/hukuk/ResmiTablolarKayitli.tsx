@@ -43,6 +43,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
         )}
         <label className="small" htmlFor="rt-b">{parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.tur === "tl" ? "Tutar (TL)" : tablo.tanim.birim === "endeks" ? "Endeks" : "Oran (%)"}</label>
         <input id="rt-b" className="input" inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} />
+        {parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.ipucu ? <p className="small muted">{tablo.tanim.degerler.find((v) => v.ad === a)?.ipucu}</p> : null}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={komut.calisiyor}>Kaydet</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>

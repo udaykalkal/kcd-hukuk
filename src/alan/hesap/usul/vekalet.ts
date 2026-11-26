@@ -8,12 +8,13 @@ import {
   eksikSonuc,
   hata,
   oranlaKurus,
+  SON_DILIM,
   tlMetni,
   type CiktiSatiri,
   type HesapDonus,
   type TabloOkuma,
 } from "../ortak";
-import { AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, MAKTU_YERLER } from "./tablolar";
+import { AAUT_DILIM, AAUT_MAKTU, ARB_ADLARI, ARB_DILIM, ARB_TURLERI, MAKTU_YERLER, arbIkiTaraf, arbTopla } from "./tablolar";
 
 export type Yer = (typeof MAKTU_YERLER)[number];
 
@@ -158,36 +159,60 @@ export function seriToplami(tamUcret: Kurus, toplam: number): { toplam: Kurus; s
   return { toplam: sum as Kurus, satirlar };
 }
 
-/** Arabuluculuk ücreti by the tariff's tiers; when no agreement is reached, the table's asgari ücret. */
-export function arabuluculukDilimli(anlasma: boolean, tutar: Kurus | null, taraf: number, okuma: TabloOkuma, yil: string): HesapDonus {
+const ARB = "Arabuluculuk Asgari Ücret Tarifesi (RG 26.12.2025, 33119)";
+
+/**
+ * Arabuluculuk ücreti. Agreement: the tiers on the settlement amount, never below the floor (9.000 TL; 13.000 TL for ticari
+ * uyuşmazlık and ortaklığın giderilmesi). No agreement: the Birinci Kısım matrix by dispute kind and number of taraf, for the
+ * first hour (two taraf: a fee for each; three to five: one fixed total). Taraflar pay equally.
+ */
+export function arabuluculukDilimli(anlasma: boolean, uyusmazlik: string, tutar: Kurus | null, taraf: number, okuma: TabloOkuma, yil: string): HesapDonus {
   if (!Number.isInteger(taraf) || taraf < 1) return hata("Taraf sayısı en az 1 olmalı.");
-  const eksik = eksikSonuc(okuma, [{ tablo: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", adlar: anlasma ? ["Son dilim oranı"] : [ARB_ADLARI.anlasmama] }], yil);
+  const tur = ARB_TURLERI.find((t) => t.id === uyusmazlik);
+  if (!tur) return { ok: false, metin: "", bekle: true };
+  const ticariMi = tur.id === "ticari" || tur.id === "ortaklik";
+  if (!anlasma) {
+    if (taraf < 2) return hata("Anlaşma olmadığında tarife en az iki taraf için ücret verir.");
+    if (taraf > 5) return hata("Tarifenin Birinci Kısım tablosu en çok beş taraf için ücret verir; daha fazla tarafta tarifeyi okuyup elle hesaplayın.");
+  }
+  const satirAdi = taraf === 2 ? arbIkiTaraf(tur.id) : arbTopla(taraf);
+  const eksik = eksikSonuc(okuma, [{ tablo: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", adlar: anlasma ? [SON_DILIM] : [satirAdi] }], yil);
   if (eksik) return eksik;
   const dayanak = [dayanakSatiri(okuma, ARB_DILIM, "Arabuluculuk ücreti dilimleri")];
   const satirlar: CiktiSatiri[] = [];
-  const uyarilar: string[] = ["Ticari uyuşmazlık, ortaklığın giderilmesi, kira ve seri uyuşmazlıklar tarifede ayrı hükümlere bağlıdır; birden fazla arabulucu için ücret ayrıca belirlenir. Bu hesap tek arabulucu, genel tablo içindir."];
+  const uyarilar: string[] = ["Birden fazla arabulucu, seri uyuşmazlık ve kira bedeli esası bu hesapta yok; bunlar tarifede ayrı hükümlere bağlıdır."];
   let ucret: Kurus;
+  let pay: number;
   if (anlasma) {
     if (tutar === null) return { ok: false, metin: "", bekle: true };
     const dilimler = dilimleriOku(okuma, ARB_DILIM);
     const d = dilimler ? dilimliUcret(tutar, dilimler) : null;
     if (!d) return hata("Dilimler okunamadı; tabloyu kontrol edin.");
-    satirlar.push({ metin: `Anlaşma tutarı ${tlMetni(tutar)}`, kural: "Arabuluculuk asgari ücret tarifesi · nispi ücret" }, ...dilimSatirlari(d.satirlar, "Arabuluculuk asgari ücret tarifesi"));
+    satirlar.push({ metin: `${tur.ad}; anlaşma tutarı ${tlMetni(tutar)}`, kural: `${ARB} · nispi ücret` }, ...dilimSatirlari(d.satirlar, ARB));
     ucret = d.toplam;
-    // Arabuluculuk Asgari Ücret Tarifesi (2026, RG 26.12.2025) m. 7/7: after a settlement the fee cannot be below the tariff's
-    // minimum, whatever the settlement amount. The minimum is a table value the office types; without it the screen says so.
-    const asgari = okuma.deger(ARB_DILIM, ARB_ADLARI.asgariAnlasma);
+    // m. 7/7: after a settlement the fee cannot be below 9.000 TL; m. 7/6: 13.000 TL for ticari uyuşmazlık and ortaklığın giderilmesi.
+    const asgariAd = ticariMi ? ARB_ADLARI.asgariTicari : ARB_ADLARI.asgariAnlasma;
+    const asgari = okuma.deger(ARB_DILIM, asgariAd);
     if (asgari === undefined) {
-      uyarilar.push(`"${ARB_ADLARI.asgariAnlasma}" tabloda girilmedi; anlaşma bedeli küçükse ücret tarifedeki asgari tutarın altına inemez (Arabuluculuk Asgari Ücret Tarifesi m. 7) · yönetici girer.`);
+      uyarilar.push(`"${asgariAd}" tabloda girilmedi; anlaşma bedeli küçükse ücret tarifedeki asgari tutarın altına inemez (${ARB} m. 7) · yönetici girer.`);
     } else if (ucret < asgari) {
-      satirlar.push({ metin: `Nispi toplam ${tlMetni(ucret)} asgari ücretten (${tlMetni(asgari as Kurus)}) küçük; ${tlMetni(asgari as Kurus)} alınır`, kural: `Arabuluculuk asgari ücret tarifesi · "${ARB_ADLARI.asgariAnlasma}"` });
+      satirlar.push({ metin: `Nispi toplam ${tlMetni(ucret)} asgari ücretten (${tlMetni(asgari as Kurus)}) küçük; ${tlMetni(asgari as Kurus)} alınır`, kural: `${ARB} · "${asgariAd}"` });
       ucret = asgari as Kurus;
     }
+    pay = Math.floor(ucret / taraf);
   } else {
-    ucret = okuma.deger(ARB_DILIM, ARB_ADLARI.anlasmama) as Kurus;
-    satirlar.push({ metin: `Anlaşma olmadı: tablodaki asgari ücret ${tlMetni(ucret)}`, kural: `Arabuluculuk asgari ücret tarifesi · "${ARB_ADLARI.anlasmama}"` });
+    const fiyat = okuma.deger(ARB_DILIM, satirAdi) as Kurus;
+    if (taraf === 2) {
+      ucret = (fiyat * 2) as Kurus;
+      pay = fiyat;
+      satirlar.push({ metin: `${tur.ad}, 2 taraf: taraf başına ${tlMetni(fiyat)} × 2 = ${tlMetni(ucret)}`, kural: `${ARB} Birinci Kısım · "${satirAdi}"` });
+    } else {
+      ucret = fiyat;
+      pay = Math.floor(ucret / taraf);
+      satirlar.push({ metin: `${taraf} taraf: tarifedeki toplam ${tlMetni(ucret)}`, kural: `${ARB} Birinci Kısım · "${satirAdi}"` });
+    }
+    uyarilar.push("Anlaşma olmadığında ücret, ilk saat için tarifenin Birinci Kısım tablosundan alınır; ek saat varsa tarifenin ilgili hükmüne göre ayrıca eklenir (bu hesap yalnız ilk saati verir).");
   }
-  const pay = Math.floor(ucret / taraf);
   const artik = ucret - pay * taraf;
   satirlar.push({ metin: `${taraf} taraf: kişi başı ${tlMetni(pay as Kurus)}${artik > 0 ? `; ${artik} kuruş artık ilk taraflara birer kuruş yazılır` : ""}`, kural: "Taraflar eşit pay öder" });
   return { ok: true, cikti: { buyuk: tlMetni(ucret), alt: anlasma ? "Anlaşma halinde ücret" : "Anlaşma olmadığında ücret", ikinci: tlMetni(pay as Kurus), ikinciAlt: "Taraf başına", satirlar, dayanak, uyarilar } };

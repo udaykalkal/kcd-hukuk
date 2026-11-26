@@ -15,7 +15,7 @@ export interface TabloTanimi {
   baslik: string;
   tur: TabloTuru;
   /** For a parameter table: the value names and what each holds. */
-  degerler?: readonly { ad: string; tur: DegerTuru }[];
+  degerler?: readonly { ad: string; tur: DegerTuru; /** One line under the field when it is typed: the unit and the source. */ ipucu?: string }[];
   salt?: boolean;
   /** A date table whose value is a plain index number (TÜFE, Yİ-ÜFE), not a percent: shown with two decimals. */
   birim?: "endeks";

@@ -11,7 +11,7 @@ import {
   type CiktiSatiri,
   type HesapDonus,
 } from "../ortak";
-import { HARC, HARC_ADLARI } from "./tablolar";
+import { HARC, HARC_ADLARI, HARC_MAHKEMELERI, type HarcMahkeme } from "./tablolar";
 import type { TabloOkuma } from "../ortak";
 
 export type HarcTuru = "basvurma" | "pesin" | "karar" | "istinaf" | "temyiz";
@@ -26,16 +26,26 @@ export const HARC_TURLERI: readonly { id: HarcTuru; ad: string }[] = [
 
 const HK = "492 s. Harçlar Kanunu";
 
+export interface HarcSecenegi {
+  /** Başvurma harcı: the court kind; blank waits. */
+  mahkeme?: HarcMahkeme | undefined;
+  /** Ölüm ve cismani zarar tazminat davası: the peşin harç is one twentieth (HK 28/1-a). */
+  bedensel?: boolean | undefined;
+}
+
 /**
  * Court fees from the office's Harçlar tarifesi. The nispi fee is the dava değeri × the table's rate, never below the
- * maktu karar ve ilam harcı. Peşin harç is one quarter of it (HK 28/1-a). On istinaf or temyiz the başvurma harcı is
+ * maktu karar ve ilam harcı. Peşin harç is one quarter of it, one twentieth in an ölüm or cismani zarar tazminat case (HK 28/1-a). On istinaf or temyiz the başvurma harcı is
  * paid and the karar harcı still unpaid is completed. `yatan` is the peşin harç already paid (blank: the quarter).
  * Nothing here holds a figure of the tariff; it all comes from the table.
  */
-export function harc(tur: HarcTuru, deger: Kurus | null, yatan: Kurus | null, okuma: TabloOkuma, yil: string): HesapDonus {
+export function harc(tur: HarcTuru, deger: Kurus | null, yatan: Kurus | null, okuma: TabloOkuma, yil: string, secenek: HarcSecenegi = {}): HesapDonus {
+  const mah = HARC_MAHKEMELERI.find((m) => m.id === secenek.mahkeme);
+  if (tur === "basvurma" && !mah) return bekle();
+  const bolen = secenek.bedensel === true ? 20 : 4;
   const adlar =
-    tur === "basvurma"
-      ? [HARC_ADLARI.basvurma]
+    tur === "basvurma" && mah
+      ? [mah.satir]
       : tur === "pesin" || tur === "karar"
         ? [HARC_ADLARI.oran, HARC_ADLARI.maktu]
         : [HARC_ADLARI.oran, HARC_ADLARI.maktu, tur === "istinaf" ? HARC_ADLARI.istinaf : HARC_ADLARI.temyiz];
@@ -46,10 +56,10 @@ export function harc(tur: HarcTuru, deger: Kurus | null, yatan: Kurus | null, ok
   const satirlar: CiktiSatiri[] = [];
   const t = (ad: string): number => okuma.deger(HARC, ad) ?? 0;
 
-  if (tur === "basvurma") {
-    const b = t(HARC_ADLARI.basvurma) as Kurus;
-    satirlar.push({ metin: `Başvurma harcı ${tlMetni(b)}`, kural: `${HK} · tarife · "${HARC_ADLARI.basvurma}"` });
-    return { ok: true, cikti: { buyuk: tlMetni(b), alt: "Başvurma harcı", satirlar, dayanak, uyarilar } };
+  if (tur === "basvurma" && mah) {
+    const b = t(mah.satir) as Kurus;
+    satirlar.push({ metin: `${mah.ad}: başvurma harcı ${tlMetni(b)}`, kural: `${HK} · tarife · "${mah.satir}"` });
+    return { ok: true, cikti: { buyuk: tlMetni(b), alt: `Başvurma harcı · ${mah.ad}`, satirlar, dayanak, uyarilar } };
   }
 
   const oran = t(HARC_ADLARI.oran);
@@ -66,13 +76,14 @@ export function harc(tur: HarcTuru, deger: Kurus | null, yatan: Kurus | null, ok
       metin: hamNispi < maktu ? `Nispi harç maktu tutarın altında; maktu ${tlMetni(maktu)} alınır` : `Maktu karar ve ilam harcı ${tlMetni(maktu)}; nispi harç ondan az olamaz, ${tlMetni(nispi)} alınır`,
       kural: `${HK} · "${HARC_ADLARI.maktu}"`,
     });
-    if (hamNispi < maktu) uyarilar.push("Nispi harç maktu tutarın altında kaldığı için peşin harç maktu tutarın dörtte biri olarak hesaplandı; ofis teyidi gerekir.");
+    if (hamNispi < maktu) uyarilar.push(`Nispi harç maktu tutarın altında kaldığı için peşin harç maktu tutarın ${bolen === 20 ? "yirmide biri" : "dörtte biri"} olarak hesaplandı; ofis teyidi gerekir.`);
   }
 
   if (tur === "pesin" && nispi !== null) {
-    const p = oranlaKurus(nispi, 1, 4);
+    const p = oranlaKurus(nispi, 1, bolen);
     if (p === null) return hata("Tutar okunamadı.");
-    satirlar.push({ metin: `Peşin harç = ${tlMetni(nispi)} / 4 = ${tlMetni(p)}`, kural: `${HK} 28/1-a · karar ve ilam harcının dörtte biri` });
+    satirlar.push({ metin: `Peşin harç = ${tlMetni(nispi)} / ${bolen} = ${tlMetni(p)}`, kural: `${HK} 28/1-a · karar ve ilam harcının ${bolen === 20 ? "yirmide biri" : "dörtte biri"}` });
+    if (bolen === 20) uyarilar.push("Ölüm ve cismani zarar tazminat davalarında peşin harç, karar ve ilam harcının yirmide biridir (HK 28/1-a); diğer davalarda dörtte biridir.");
     return { ok: true, cikti: { buyuk: tlMetni(p), alt: "Dava açılırken yatırılacak peşin harç", satirlar, dayanak, uyarilar } };
   }
 
@@ -84,11 +95,11 @@ export function harc(tur: HarcTuru, deger: Kurus | null, yatan: Kurus | null, ok
     return { ok: true, cikti: { buyuk: tlMetni(b), alt: tur === "istinaf" ? "İstinaf başvurma harcı" : "Temyiz başvurma harcı", satirlar, dayanak, uyarilar } };
   }
 
-  const pesin = oranlaKurus(nispi, 1, 4);
+  const pesin = oranlaKurus(nispi, 1, bolen);
   if (pesin === null) return hata("Tutar okunamadı.");
   const odenen = (yatan ?? pesin) as Kurus;
   satirlar.push({
-    metin: yatan === null ? `Peşin harç ${tlMetni(pesin)} (nispi harcın dörtte biri) yatırılmış sayıldı` : `Önceden yatan peşin harç ${tlMetni(odenen)}`,
+    metin: yatan === null ? `Peşin harç ${tlMetni(pesin)} (nispi harcın ${bolen === 20 ? "yirmide biri" : "dörtte biri"}) yatırılmış sayıldı` : `Önceden yatan peşin harç ${tlMetni(odenen)}`,
     kural: `${HK} 28/1-a`,
   });
   const tamamlama = (nispi > odenen ? nispi - odenen : 0) as Kurus;

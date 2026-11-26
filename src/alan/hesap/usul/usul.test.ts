@@ -112,33 +112,34 @@ describe("vekâlet ücreti", () => {
 describe("arabuluculuk ücreti (dilimli)", () => {
   it("anlaşma: tiers, shared by the parties", () => {
     // 600.000 × 6 % + 400.000 × 5 % = 36.000 + 20.000
-    const c = ok(arabuluculukDilimli(true, TL(1_000_000), 2, DENEME, "2026"));
+    const c = ok(arabuluculukDilimli(true, "diger", TL(1_000_000), 2, DENEME, "2026"));
     expect([c.buyuk, c.ikinci]).toEqual(["56.000,00 TL", "28.000,00 TL"]);
   });
-  it("no agreement: the table's asgari ücret; an odd kuruş is said", () => {
-    expect(ok(arabuluculukDilimli(false, null, 3, DENEME, "2026")).buyuk).toBe("4.000,00 TL");
-    expect(ok(arabuluculukDilimli(true, k(10_050), 2, DENEME, "2026")).satirlar.map((s) => s.metin).join(" ")).toContain("artık");
+  it("no agreement: the tariff's fixed total for 3 taraf; an odd kuruş is said", () => {
+    expect(ok(arabuluculukDilimli(false, "diger", null, 3, DENEME, "2026")).buyuk).toBe("2.200,00 TL");
+    expect(ok(arabuluculukDilimli(false, "diger", null, 3, DENEME, "2026")).satirlar.map((s) => s.metin).join(" ")).toContain("artık");
   });
 });
 
 describe("gider avansı, tanık, damga", () => {
-  it("gider avansı adds tebligat, dosya gideri and the typed costs", () => {
-    const c = ok(giderAvansi({ tebligat: 4, bilirkisi: TL(2_000), kesif: null, tanik: null, diger: TL(10), dosyaGideri: true }, DENEME, "2026"));
-    expect(c.buyuk).toBe("2.460,00 TL");
+  it("gider avansı: 5 × 4 taraf × 100 + 530 + the typed costs = 2.000 + 530 + 2.000 + 10", () => {
+    const c = ok(giderAvansi({ taraf: 4, bilirkisi: TL(2_000), kesif: null, tanik: null, diger: TL(10) }, DENEME, "2026"));
+    expect(c.buyuk).toBe("4.540,00 TL");
   });
-  it("tanık ücreti: days, tanıks and yol", () => {
-    expect(ok(tanikUcreti(2, 3, 40, DENEME, "2026")).buyuk).toBe("1.960,00 TL"); // 2 × (3×300 + 40×2)
+  it("tanık ücreti: the daily range, tanıks and days", () => {
+    expect(ok(tanikUcreti(2, 3, null, DENEME, "2026")).buyuk).toBe("780,00 TL - 1.200,00 TL"); // 2 × 3 × 130, 2 × 3 × 200
     expect(tanikUcreti(0, 1, null, DENEME, "2026")).toMatchObject({ ok: false });
   });
   it("damga vergisi: rate, and the ceiling", () => {
     expect(ok(damgaVergisi("sozlesme", TL(1_000_000), DENEME, "2026")).buyuk).toBe("9.480,00 TL"); // 1.000.000 × 9,48 ‰
+    expect(ok(damgaVergisi("ihale", TL(1_000_000), DENEME, "2026")).buyuk).toBe("5.690,00 TL"); // 1.000.000 × 5,69 ‰
     const c = ok(damgaVergisi("karar", TL(100_000_000), DENEME, "2026"));
     expect(c.buyuk).toBe("100.000,00 TL");
     expect(c.satirlar.map((s) => s.metin).join(" ")).toContain("azami");
   });
   it("name the missing table in every one", () => {
     const bos = okumaYap();
-    expect(giderAvansi({ tebligat: 1, bilirkisi: null, kesif: null, tanik: null, diger: null, dosyaGideri: false }, bos, "2026")).toMatchObject({ metin: "Gider avansı tarifesi 2026 girilmedi · yönetici girer" });
+    expect(giderAvansi({ taraf: 1, bilirkisi: null, kesif: null, tanik: null, diger: null }, bos, "2026")).toMatchObject({ metin: "Gider avansı tarifesi 2026 girilmedi · yönetici girer" });
     expect(tanikUcreti(1, 1, null, bos, "2026")).toMatchObject({ metin: "Tanık ücreti 2026 girilmedi · yönetici girer" });
     expect(damgaVergisi("karar", TL(1), bos, "2026")).toMatchObject({ metin: "Damga vergisi 2026 girilmedi · yönetici girer" });
   });
