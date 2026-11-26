@@ -1043,7 +1043,7 @@ Work is done in this order; each line ends with a check a lawyer could repeat on
   the search machine's address and key never reach a page. Waiting for the machine itself (cost to be approved).
 - Relay tests: 21.
 - **Case-law search hosted on Google Cloud (owner's go-ahead; "lowest cost, from the credits or free only").**
-  Machine `kcd-ictihat`, zone `us-central1-a` (the region of Google's always-free small machine), Debian 12, 60 GB plain
+  Machine `kcd-ictihat`, zone `europe-west1-b` (the region of Google's always-free small machine), Debian 12, 60 GB plain
   disk, no service identity, internal address `10.128.0.2`. It runs `hizmet/ictihat/ictihat.py` as a system service that
   restarts by itself; its install script and the program travel in the machine's metadata, so recreating it is one command.
   Its key is the secret `kcd-ictihat-anahtari`. Network: the project's wide-open SSH and remote-desktop rules were

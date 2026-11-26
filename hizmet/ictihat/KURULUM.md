@@ -25,10 +25,10 @@ kendiliğinden başlamalıdır: `sudo systemctl is-enabled ictihat` çıktısı 
 ```bash
 gcloud iam roles create ictihatUyandirici --project=PROJE --title="KCD ictihat uyandirici" \
   --permissions=compute.instances.get,compute.instances.start
-gcloud compute instances add-iam-policy-binding kcd-ictihat --zone=us-central1-a --project=PROJE \
+gcloud compute instances add-iam-policy-binding kcd-ictihat --zone=europe-west1-b --project=PROJE \
   --member="serviceAccount:AKTARICI_HESABI" --role="projects/PROJE/roles/ictihatUyandirici"
 gcloud run services update kcd-hukuk --region=europe-west1 \
-  --update-env-vars=KCD_ICTIHAT_VM=projects/PROJE/zones/us-central1-a/instances/kcd-ictihat
+  --update-env-vars=KCD_ICTIHAT_VM=projects/PROJE/zones/europe-west1-b/instances/kcd-ictihat
 ```
 
 `AKTARICI_HESABI`: Cloud Run hizmetinin çalışma hesabı. `KCD_ICTIHAT_VM` ayarlanmazsa aktarıcı uykuya hiç dokunmaz.
