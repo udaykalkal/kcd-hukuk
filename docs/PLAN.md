@@ -2,7 +2,132 @@
 
 The one task list. Do the steps in order. Do not skip ahead. Tick a step (`[x]`) in the same commit that finishes it.
 
-## STATE 26.11.2026 ~01:00 (START HERE) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30
+## PHONE / CLOUD HANDOVER 26.11.2026 ~08:20 (START HERE — follow THIS list, not the first unticked box further down)
+
+The owner closed the laptop and steers from the phone. Work in a cloud session, which has no `gcloud`, no office copies and
+no Google sign-in. Work on `faz5/*` branches and merge them into `faz5/entegrasyon`. **NEVER push `main`**, because that
+publishes the live site. The laptop session publishes later, on the owner's word. The 12-hour autonomy window ended
+~10:30 on 26.11.
+
+Rules: AGENTS.md + CLAUDE.md, especially these:
+- Nothing ever deletes a Drive file.
+- Nothing billable is switched on.
+- A defect fix starts with a failing test.
+- `npm run tam` is judged by the exact text `exit=0`, never by a grep that also matches `exit=1`.
+- Golden rule: Sonnet helpers do the simpler tasks; the main session checks everything itself.
+- Walk screens in the made-up build: `npm run sahte`, then serve `dist-sahte`, at 1366 and 390, light and dark.
+
+Full brief: `docs/devir/BULUT-DEVIR.md`.
+
+Look: `docs/devir/APPLE-ORNEKLER.md` with its samples, and `docs/devir/UI-ENVANTER.md`.
+
+Many boxes further down are from Phases 0–4 and are overtaken: the relay, Cloud Run and the database replaced them. Do
+not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
+
+### State
+- LIVE = origin/main d78dc2c = Cloud Run revision kcd-hukuk-00091.
+- `faz5/entegrasyon` is ahead of live by:
+  - 84479e6: list-card headers wrap on a phone; unit tests pass, tam not run
+  - this handover note
+  - the removed stray file `src/alan/bugun/sorgular.test.ts-E`
+- What went live today: `CHANGELOG.md`.
+
+### A. Code work the cloud session can do now, in this order
+1. **Finish branch `origin/faz5/u-tarama`** (helper WIP e472a42, NOT checked: tam and tsc were not run). Merge
+   `origin/faz5/entegrasyon` into it first.
+   - **U3, done in part (Display casing).** Names, courts, parties and esas go through `gorunenTaraf` /
+     `gorunenMahkeme` / `gorunenEsas` / `tarafKisa` / `mahkemeKisa`.
+     - Done on the branch:
+       - Bugün (esas, court lines, "Olası aynı müvekkil")
+       - Takvim items
+       - Belgeler (dosya label, client)
+       - the KayitSecici card
+       - Mali › Anlaşmalar client cell
+       - the Duruşma form dosya drop-down
+     - Left to do:
+       - Eşleşmemiş (window subtitle, drop-down options `s.ad · no`, dosya options `d.ad`, the `oneriAdi` chip)
+       - Müvekkil page leftovers
+       - print sheets (`src/alan/belge/kagit.ts`)
+       - Mali Tahsilat/Gelir tables (check each, they may go through `adDe`)
+       - Bugün leftovers
+     - Leave raw on purpose:
+       - the record's Bilgiler tab
+       - `dosyaEtiketi` in `src/alan/kayit/kural.ts` (it is written into cells)
+       - model context text
+   - **U4, not started (One person directory).** "AD", "Asena" and "Asena Doğan Kalkal" must be one person in every
+     grouping and filter: Mali › Sorumluya göre, every Filtre "Sorumlu" list, the "Diğer" bucket. Check every grouping
+     uses `rehberKur` (`src/alan/kisi`), with a test of mixed spellings per grouping.
+   - **U9, not started (One kind colour map).** Duruşma Deniz, Süre Kiremit, Görev Kum, Toplantı Gök, Arabuluculuk Gül.
+     The app's kind→tone map and the Google Calendar `colorId` written for events must come from ONE table, with a test.
+     If events are written without a colour, add the colour to the existing write path; no new Google call.
+   - **U10, not started (Colour jobs).**
+     - Amounts in ink.
+     - Only an owed balance is red, and with words. Done today for Müvekkiller rows, Masraf and Mali "Avans fazlası";
+       check the rest.
+     - The durum chip shows only when the durum is not Derdest.
+     - The stage chip is shown.
+
+     Sweep: Dosyalar rows, Dosya header, Müvekkil page, Mali.
+   - **When the four rows are done:** run tam (exit=0), merge into `faz5/entegrasyon` and write a short note on each
+     row. Tick a row only after walking it in the made-up build.
+2. **Small faults found while walking today (each a test first, then the fix):**
+   - Pressing Escape while "Sunuldu olarak işaretle" is open on top of the document preview closes BOTH windows; it should
+     close only the top one. Check the kit `Pencere` stacking for every window opened from another.
+   - On the Dosya page, "Taslağa ekle" in the Agent panel's Emsal bul is unreachable: a draft opened in the side panel
+     replaces the Agent view, and no draft handle is passed. Pass the open draft's handle so "Taslağa ekle" appears there.
+   - Hukuk › İçtihat still has a "Yönetici" button on the search card (U31 says the yönetici part moves to Ayarlar).
+     Move the case-law admin bits (Kaynaklar' yönetici actions, güncelle) under Ayarlar › Yönetim. Lawyers keep
+     "Kaynaklar" (read only) and "Karar ekle".
+   - Ayarlar › Yönetim tool cards ("Yazım düzeltme", "Müvekkil birleştir", …) are cards with a lone "Aç" button. Make them
+     one ListeKarti, one row per tool (title, state as subtitle, chevron), the way the samples show settings.
+   - Mali › Masraf card: the three tiles wrap 2 + 1 at ~1000 px wide. Let the tiles stay equal in one row down to
+     ~900 px, then 2 + 2.
+3. **U-rows still partly open:** U12, U18, U19, U34. These are built; they need a walk in the made-up build, then a
+   tick or a fix.
+4. **UYAP level-1 follow-ups (5.5):**
+   - Keep the brought-in list in a new "UYAP GELEN" tab of the office's records file instead of only for the session.
+     Fields: kind, court, esas, dates, dosya, state, Drive file. Follow the sheet/schema pattern in `src/sema/`, through
+     the executor. Never delete rows; mark them "Kapandı".
+   - PDF text through the relay's Drive reading needs a relay change (`hizmet/aktarici`). Build it with tests; it goes
+     live with the next laptop publish.
+5. **Official rates (5.9d):**
+   - Let the değer artışı kazancı calculator read Yİ-ÜFE index numbers from the new `yi-ufe` table instead of typed
+     numbers.
+   - In `hizmet/aktarici/resmiOran.mjs` the avans series code `TP.APIFON4` is a guess. Leave it marked
+     "doğrulanacak"; the owner's first EVDS key verifies it.
+6. **Final clean-up and product documentation** (the section further down; it comes before the cut-over):
+   - repository tidy, without the old 1.0 folder (laptop + owner)
+   - `docs/` product documentation for the owner and the lawyers
+   - CHANGELOG kept current
+   - remove obsolete audit and handover documents only after their content is in the product docs; move them under
+     `docs/arsiv/`, never lose history
+   - mark the overtaken Phase 0–4 boxes as "overtaken" with one line each
+
+### B. Needs the laptop (do NOT attempt from the cloud)
+- **Publish** what is merged into `faz5/entegrasyon`: fast-forward `main` and push. The workflow sets the live address
+  and moves traffic itself now.
+- **Walk on the office copies** everything marked "needs a walk", including the UYAP Drive save on a real dosya and the
+  Emsal flows with a real model. Do not send real client data to a model only to test; use the test dosya D-9001.
+- **Case-law server:** any change to `hizmet/ictihat/ictihat.py` must ALSO be stored in the server's setting
+  (`gcloud compute instances add-metadata kcd-ictihat --zone us-central1-a --project kcd-hukuk-515707
+  --metadata-from-file ictihat-py=hizmet/ictihat/ictihat.py`), then copied in place, followed by
+  `systemctl restart ictihat`. The boot script rewrites the file from that setting on every start.
+- **The test revision** (tag `deneme`, revision 00089, KCD_ADRES set to its own address, extra OAuth redirect URI) is
+  kept for the cut-over and removed after it.
+- **Remove the old `~/Documents/KCD Hukuk 1.0` folder** only after the owner confirms.
+
+### C. Waiting for the owner's decision (ask; do not build)
+1. A nightly backup trigger needs Cloud Scheduler, a new Google service. It is free for 3 jobs, but it needs the owner's
+   yes. The writer is already built and works.
+2. Drafts kept in the database (VERITABANI.md §8 vs B-31): keep the text of a legal draft on the server after Çıkış?
+3. TCMB EVDS key: the owner creates a free EVDS account and adds the key in Hukuk › Resmî tablolar › "Anahtar ekle".
+   Until then the rate feed is off.
+4. The case-law disk: it is now 21 GB used of 100 GB. A smaller disk would cost less; the old disk is never deleted
+   without the owner.
+5. The office confirms the deadline rules (5.11) and the calculators marked "Ofis onayı bekliyor".
+6. **LAST TASK, the database cut-over:** on a day the owner names, after hours. See "LAST TASK" below.
+
+## STATE 26.11.2026 ~01:00 (older) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30
 
 The owner said to keep implementing and publishing without asking until ~10:30 on 26.11. After that, publishing needs the
 owner's word again. `main` = `faz5/entegrasyon` = live (Cloud Run, traffic to latest). What changed for the office is in
@@ -1483,13 +1608,13 @@ build is only its test harness and goes with 4a.5.
 - [x] U20 Bugün (with 5.6): today split into "Sonuç bekleniyor" / "Sırada"; cards in the lawyer's nouns, no figure twice; Geciken compact (3 + "daha"), pink only for a süre due today or past; Hukuki gündem filtered by practice area and read from the same source as Hukuk › Gündem; the data-findings line for the yönetici only. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U21 Dosyalar: row = "Client – Other side" / court · esas · subject, kayıt no right; right column = the next thing with its kind and tone; filters apply at once and add Mahkeme, Dava türü, Sonraki tarih, Aşama; Pano removed; kind edge instead of the ⚖ tile; phone = search + one Filtre button + one chip line. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U22 Dosya page: compact sticky header with the parties as title, court · esas · subject, stage stepper from the real stage (raw value only in Bilgiler), next date, actions; tabs Özet · Belgeler · İş · Mali · Geçmiş · Bilgiler above the fold; side panel = Agent; İşlemler with state-valid actions; Mali tab empty state with Tahsilat / Masraf ekle; Geçmiş empty text in plain words. — merged and walked on the copies at 1366 and 375 (25.11).
-- [ ] U23 Agent panel: model and effort shown as one line from the person's own choice (see U30); quick actions in the composer; the document tree gets the height.
+- [x] U23 Agent panel: model and effort shown as one line from the person's own choice (see U30); quick actions in the composer; the document tree gets the height. — seen live 26.11: one model line from the person's choice, quick actions by the composer (with Emsal bul), the document tree takes the height.
 - [x] U24 Müvekkil page: the redesign brief of `faz5/muvekkil-sayfa` finished, plus "Süren dosyalar" (not "Açık"), no second card row in Mali (the statement opens directly), contact facts with Ara / E-posta yaz as copyable text; Müvekkiller list = two lines with tür icon, süren dosya, sıradaki and bakiye. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U25 Takvim (after takvim-2): two-line items (hour + court; parties), the kind edge colour, "23–29 Kasım 2026 · 48. hafta", weekends at half width with a per-person "Hafta sonu gizle", "Bugün" always enabled. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U26 Mali: no duplicate cards (one tahsilat figure until KDV / stopaj / makbuz columns have values); "Son 12 ay" right or hidden; every count names its period; Sil only in ⋯ with Geri al; Durum column only for invalid rows; Tarih shows the month when the day is unknown; amounts right-aligned in tabular figures; no raw ids; NEVİ chart hidden until KATEGORİ has values; Sorumluya göre through U4; Müvekkile göre hides Yansıtılan while equal to Masraf and uses one date style; Eşleşmemiş pop-up in plain words with "Tabloda aç"; the privacy sentence once as a lock tooltip. — merged and walked on the copies at 1366 and 375 (25.11).
 - [x] U27 (built on `faz5/ux-mali-dash`, walked in the fake office at 1366 and 390; the real-copy walk and the period/büro/avukat filters' avukat part wait) Gelir dashboard (sample of the review): period / büro / avukat filters, Eşleşmemiş with its period, four cards with change against last year and last month, monthly bars this year vs last (validated colours, hover, table view), top ten with share and "Diğer", tahsilat table with month text and "otomatik" chip and month totals, "Kontrol edilecek" (makbuz, unmatched, overdue taksit) shown only when its column has values; TÜR and AVUKAT blocks when those columns arrive (plan §4c).
 - [x] U28 (same branch and walk) Masraf dashboard: tutulan avans, alınacak (with client count and 90+ days), this month's spend, belgesiz gider; ageing of what clients owe (0–30, 31–90, 90+) with the client table and Ekstre; by KATEGORİ when filled (plan §4c).
-- [ ] U29 Belgeler: preview pane inside the app (first page, meta, Drive'da aç, Asistan'a ver); title = document title with dosya · version · date as meta; chips only when they filter; Şablonlar empty state with the action or who can set it.
+- [x] U29 Belgeler: preview pane inside the app (first page, meta, Drive'da aç, Asistan'a ver); title = document title with dosya · version · date as meta; chips only when they filter; Şablonlar empty state with the action or who can set it. — seen live 26.11: the preview is an in-app window (Escape closes it), title with dosya · sürüm · tarih, no lone chip, Şablonlar empty state with "Klasörü seç".
 - [x] U30 Asistan: each person's models come from their own keys, so the lists differ per person (owner, 25.11.2026). In Ayarlar › Asistan ve anahtarlar each person marks favourites from the models their keys offer and may name them; the picker shows the favourites first (plain names, provider in small text) and "Tüm modeller…" opens a search grouped by provider with readable labels. Effort in three plain levels (Hızlı · Dengeli · Derin) mapped to what the chosen model supports. Task cards only (no duplicate "İş" select). — done 26.11: own keys listed per person, a model window grouped by key with search and stars, plain names; seen live.
 - [x] U31 Hukuk: every calculator states its table's state ("AAÜT 2026 girilmedi · yönetici girer"); Süre hesabı rules grouped by law with search, an empty date field (GG.AA.YYYY), the result with its arithmetic and "Dosyaya kaydet"; Hesapla as an index by field of law (with 5.9 / 5.9c); İçtihat shows only ready sources; the yönetici part moves to Ayarlar. — seen live 26.11: every calculator names its missing table and links to Resmî tablolar; Süre hesabı has the rule search and an empty date field; Hesapla is an index by field of law.
 - [x] U32 Ayarlar › Veri leads with one plain status sentence; tables, rows and findings behind "Teknik ayrıntılar" for the yönetici; outdated sentences removed. Sign-in page names the office. — done 26.11: the state of the tables first, findings as "düzeltme önerisi"; seen live.

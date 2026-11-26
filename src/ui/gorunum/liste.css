@@ -27,8 +27,9 @@
 /* the card: white, radius 12, no outline */
 .lk { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); overflow: hidden; min-width: 0; }
 .lk + .lk { margin-top: var(--s-4); }
-.lk-h { display: flex; align-items: baseline; gap: var(--s-3); padding: 14px var(--pad-row-x) 2px; }
-.lk-t { flex: 1; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
+.lk-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2) var(--s-3); padding: 14px var(--pad-row-x) 2px; }
+/* the title never shrinks under the header buttons: on a narrow card they move to the next line */
+.lk-t { flex: 1 0 auto; max-width: 100%; min-width: 0; font-size: var(--fs-16); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
 .lk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
 .lk-l { list-style: none; margin: 0; padding: 0 0 0 var(--pad-row-x); }
 /* the unseen rows of a long list (ds/sanal.ts): only their height */
