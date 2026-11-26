@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, ilgiliParca, KARAR_AZAMI, pasajSiniri, sablonaAykiri, surumleriSuz, yanitiCoz, type Gozlem, type Istem, type KararParca, type PasajSonucu, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -22,6 +22,9 @@ const YAVAS_SN = 60;
 /** Below this many results, or a best score under this, the search is tried once more with fewer words. */
 const AZ_KARAR = 3;
 const DUSUK_PUAN = 35;
+/** At most this many decisions are read in full and sent; each is waited for this many seconds, two at a time. */
+const KARAR_OKU_AZAMI = 3;
+const KARAR_OKU_SN = 15;
 
 /** What the bar needs from the window: the draft as it is now, the paper's selection, and the ways to change the paper. */
 export interface SenaryoBaglam {
@@ -51,6 +54,10 @@ interface Karar {
   secili: boolean;
   /** Why it was found: the score and the search words its text holds. */
   neden: string;
+  /** The length of the full text, as the search said it. */
+  uzunluk: number;
+  /** The passages cut from its full text, once it was read. */
+  pasaj?: PasajSonucu | undefined;
 }
 
 interface Surum {
@@ -66,7 +73,7 @@ const KAYNAK_SECENEK: readonly { id: string; ad: string }[] = [
   { id: "emsal", ad: "Emsal" },
 ];
 
-type Durum = "bos" | "araniyor" | "karar" | "soruyor" | "hazir";
+type Durum = "bos" | "araniyor" | "karar" | "okuyor" | "soruyor" | "hazir";
 
 /** Plain Turkish for a model failure, the same words the selection Agent uses. */
 function hataSatiri(kod: string, p?: Record<string, string>): string {
@@ -217,11 +224,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       }
     }
     const kelimeler = (cipler.length ? cipler : q.split(" ")).filter((t) => t.length > 2);
-    const liste = r.deger.slice(0, KARAR_AZAMI).map((k) => {
+    const liste = r.deger.slice(0, KARAR_AZAMI).map((k, n) => {
       const metin = norm(k.parca);
       const eslesen = kelimeler.filter((t) => norm(t).split(" ").every((w) => metin.includes(w.slice(0, 5))));
       const neden = [k.puan !== undefined ? `Uygunluk ${k.puan}/100` : "", eslesen.length ? `Eşleşen: ${eslesen.join(", ")}` : ""].filter(Boolean).join(" · ");
-      return { kimlik: k.kimlik, secili: true, neden, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } };
+      return { kimlik: k.kimlik, secili: n < KARAR_OKU_AZAMI, uzunluk: k.uzunluk ?? 0, neden, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } };
     });
     setKararlar(liste);
     setDurum("karar");
@@ -229,7 +236,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     else if (genisletildi) setIleti(`Sorgu genişletildi: ${genis}`);
   }
 
-  async function sonuclandir(istem: Istem, ek: readonly string[], bu: number) {
+  async function sonuclandir(istem: Istem, ek: readonly string[], bu: number, not = "") {
     const y = await sor(istem, bu);
     if (!y) {
       if (bu === sira.current) setDurum(kararlar.length ? "karar" : "bos");
@@ -260,7 +267,22 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
             ? "Model taslakta ve kaynaklarda olmayan bilgi ekledi (uydurma olabilir); hiçbiri gösterilmedi."
             : "Önerilerin hiçbiri şablonun sabit metnine uymadı; hiçbiri gösterilmedi.",
       );
-    } else if (suzulen.reddedilen.length || sablonRed) setIleti(`${suzulen.reddedilen.length + sablonRed} öneri kaynakta olmayan bilgi ya da şablondan sapma nedeniyle gösterilmedi.`);
+    } else if (suzulen.reddedilen.length || sablonRed) setIleti([not, `${suzulen.reddedilen.length + sablonRed} öneri kaynakta olmayan bilgi ya da şablondan sapma nedeniyle gösterilmedi.`].filter(Boolean).join(" "));
+  }
+
+  /** The full text of one decision through the plug's "Kararı aç" call; null when it fails, is empty or takes too long. */
+  async function tamMetin(kimlik: string): Promise<string | null> {
+    const p = b.plug;
+    if (!p) return null;
+    let zaman: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const r = await Promise.race([p.karar(kimlik), new Promise<null>((coz) => { zaman = setTimeout(() => coz(null), KARAR_OKU_SN * 1000); })]);
+      return r && r.ok && r.deger.metin.trim() ? r.deger.metin : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(zaman);
+    }
   }
 
   async function guclendir() {
@@ -268,11 +290,35 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setHata("");
     setIleti("");
     setYetersiz(null);
-    const secilenler = kararlar.filter((k) => k.secili);
+    const secilenler = kararlar.filter((k) => k.secili).slice(0, KARAR_OKU_AZAMI);
     if (secilenler.length === 0) return;
+    const hedef = hedefMetin();
+    // the passages come from the FULL text of each decision: read two at a time, a failed one is dropped with a note
+    setDurum("okuyor");
+    const metinler: (string | null)[] = [];
+    for (let i = 0; i < secilenler.length; i += 2) {
+      metinler.push(...(await Promise.all(secilenler.slice(i, i + 2).map((k) => tamMetin(k.kimlik)))));
+      if (bu !== sira.current) return;
+    }
+    const sinir = pasajSiniri(metinler.filter(Boolean).length);
+    const okunan: { k: Karar; pasaj: PasajSonucu }[] = [];
+    const dusen: string[] = [];
+    secilenler.forEach((k, i) => {
+      const m = metinler[i];
+      if (m) okunan.push({ k, pasaj: ilgiliParca(m, ifade, hedef, sinir) });
+      else dusen.push(k.parca.kunye);
+    });
+    setKararlar((l) => l.map((x) => ({ ...x, pasaj: okunan.find((o) => o.k.kimlik === x.kimlik)?.pasaj ?? x.pasaj })));
+    const not = dusen.length ? `${dusen.length} kararın metni okunamadı, çıkarıldı: ${dusen.join("; ")}.` : "";
+    if (okunan.length === 0) {
+      setDurum("karar");
+      setIleti(not || "Kararların metni okunamadı.");
+      return;
+    }
+    if (not) setIleti(not);
     const t = b.taslak();
-    const istem = guclendirIstemi({ secili: hedefMetin(), kararlar: secilenler.map((k) => k.parca), sablonlu: Boolean(t.kalip) });
-    await sonuclandir(istem, [...secilenler.map((k) => `${k.parca.kunye} ${k.parca.ementa}`), hedefMetin()], bu);
+    const istem = guclendirIstemi({ secili: hedef, kararlar: okunan.map(({ k, pasaj }) => ({ ...k.parca, pasaj: pasaj.metin })), sablonlu: Boolean(t.kalip) });
+    await sonuclandir(istem, [...okunan.map(({ k, pasaj }) => `${k.parca.kunye} ${pasaj.metin}`), hedef], bu, not);
   }
 
   async function cevapla() {
@@ -316,17 +362,20 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setSonUygulanan(i);
   }
 
+  const gonderilecek = kararlar.filter((k) => k.secili).slice(0, KARAR_OKU_AZAMI);
+  const sinirKarar = pasajSiniri(gonderilecek.length);
+  const yaklasik = Math.round(gonderilecek.reduce((n, k) => n + (k.pasaj ? k.pasaj.metin.length : k.uzunluk > 0 ? Math.min(sinirKarar, k.uzunluk) : sinirKarar), 0) / 100) * 100;
   const veriNotu =
     is === "guclendir"
-      ? durum === "karar" || durum === "soruyor" || durum === "hazir"
-        ? `Seçili metin ve ${kararlar.filter((k) => k.secili).length} karar özeti gönderilir.`
+      ? durum === "karar" || durum === "okuyor" || durum === "soruyor" || durum === "hazir"
+        ? `Seçili metin ve ${gonderilecek.length} kararın ilgili kısımları gönderilir (yaklaşık ${yaklasik} karakter).`
         : "Önce kararlar aranır; modele hiçbir şey gönderilmez. Bir karara tıklayarak onu çıkarabilirsiniz."
       : is === "cevap"
         ? "Karşı tarafın paragrafı ve taslağın metni gönderilir."
         : is === "gozden"
           ? "Taslağın tamamı gönderilir."
           : "";
-  const mesgul = durum === "araniyor" || durum === "soruyor";
+  const mesgul = durum === "araniyor" || durum === "okuyor" || durum === "soruyor";
   const bekliyor = durum === "soruyor";
   useEffect(() => {
     if (!bekliyor) return;
@@ -382,6 +431,17 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
               ))}
             </div>
           ) : null}
+          {kararlar.some((k) => k.pasaj) ? (
+            <div className="bw-sen-pasajlar">
+              {kararlar.filter((k) => k.pasaj).map((k) => (
+                <details key={k.kimlik} className="bw-sen-pasaj">
+                  <summary className="small faint">{`Kullanılan kısım · ${k.parca.kunye}`}</summary>
+                  {k.pasaj && k.pasaj.guven === "dusuk" ? <p className="small faint">Bu karar iddiayla zayıf eşleşti; en yakın kısım gösteriliyor.</p> : null}
+                  <p className="small">{k.pasaj?.metin}</p>
+                </details>
+              ))}
+            </div>
+          ) : null}
           {durum === "karar" && kararlar.length ? (
             <div className="btn-row">
               <button type="button" className="btn sm" disabled={!kararlar.some((k) => k.secili) || !hedefMetin().trim()} onClick={() => void guclendir()}>Güçlendirilmiş sürümleri iste</button>
@@ -404,6 +464,12 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
         </div>
       ) : null}
       {is ? <p className="small faint bw-sen-not">{veriNotu}</p> : null}
+      {durum === "okuyor" ? (
+        <div className="btn-row">
+          <span role="status" className="small faint">Kararların tam metni okunuyor…</span>
+          <button type="button" className="btn ghost sm" onClick={() => { sira.current += 1; setDurum("karar"); }}>Durdur</button>
+        </div>
+      ) : null}
       {mesgul && durum === "soruyor" ? (
         <div className="btn-row">
           <span role="status" className="small faint">{`Model düşünüyor… ${gecen} sn`}</span>

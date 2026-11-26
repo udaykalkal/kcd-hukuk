@@ -19,6 +19,16 @@ describe("prompts carry the guard and exactly what is sent", () => {
     expect(guclendirIstemi({ secili: "x", kararlar: KARARLAR, sablonlu: true }).soru).toContain(SABLON_KURALI);
   });
 
+  it("strengthen sends the chosen passages (not the short ementa) and tells the model to cite only from them", () => {
+    const pasaj = "Gerekçe: TBK 344. madde uyarınca hakkaniyet ilkesi gözetilerek kira bedeli belirlenmiştir. […] Sonuç olarak davanın kabulüne karar verilmiştir.";
+    const i = guclendirIstemi({ secili: "x", kararlar: [{ ...KARARLAR[0]!, pasaj }] });
+    expect(i.ekKaynaklar[0]?.metin).toBe(pasaj);
+    expect(i.ekKaynaklar[0]?.metin).not.toContain("tanık beyanıyla");
+    expect(i.soru).toContain("KULLANILAN KISIMLARDAN");
+    expect(i.soru).toContain("YETERSIZ_KAYNAK");
+    expect(i.soru).toContain("E. 2023/1234, K. 2024/567");
+  });
+
   it("strengthen sends at most five decisions and cuts a long ementa", () => {
     const cok = Array.from({ length: 8 }, (_, n) => ({ kunye: `K${n}`, ementa: "a".repeat(900) }));
     const i = guclendirIstemi({ secili: "x", kararlar: cok });
