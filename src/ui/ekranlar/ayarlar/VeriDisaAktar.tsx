@@ -37,7 +37,7 @@ function GrupBolumu({ ad, tablolar, durum, secili, mesgul, onGrup, onTablo }: { 
             <label className="vda-satir">
               <input type="checkbox" checked={secili.has(t.anahtar)} disabled={mesgul} onChange={(e) => onTablo(t.anahtar, e.target.checked)} />
               <span className="vda-ad">{t.ad}</span>
-              <span className="vda-say small muted">{t.okunamadi ? "okunamadı" : `${sayi(t.satir)} satır`}</span>
+              <span className="vda-say small muted">{t.okunamadi ? "okunamadı" : `${sayi(t.satir)} kayıt`}</span>
             </label>
           </li>
         ))}
@@ -109,7 +109,7 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
   const alt = (
     <div className="vda-alt">
       <p className="small muted vda-durum" role="status" aria-live="polite">
-        {calisan ? (calisan.ad ? `${calisan.ad} ${calisan.sira}/${calisan.toplam} · ${sayi(calisan.satir)} satır` : "Hazırlanıyor…") : `${sayi(toplam.tablo)} tablo · ${sayi(toplam.satir)} satır seçili`}
+        {calisan ? (calisan.ad ? `${calisan.ad} ${calisan.sira}/${calisan.toplam} · ${sayi(calisan.satir)} kayıt` : "Hazırlanıyor…") : `${sayi(toplam.tablo)} tablo · ${sayi(toplam.satir)} kayıt seçili`}
       </p>
       {calisan ? (
         <button type="button" className="btn ghost" onClick={() => (durdurIstendi.current = true)}>Vazgeç</button>
@@ -164,23 +164,23 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
               <TarihAlani id="vda-bit" etiket="Bitiş" deger={bitis} onDegis={setBitis} kisayol={false} />
             </div>
           </div>
-          <p className="small muted">Tarih aralığı yalnız kendi tarihi olan tablolara uygulanır; tarihi boş satırlar ve tarihsiz tablolar her zaman yazılır. Boş bırakırsanız bütün kayıtlar yazılır.</p>
+          <p className="small muted">Tarih aralığı yalnız kendi tarihi olan tablolara uygulanır; tarihi boş kayıtlar ve tarihsiz tablolar her zaman yazılır. Boş bırakırsanız bütün kayıtlar yazılır.</p>
           {temiz ? <Anahtar etiket="Temiz başlangıçtan önceki eski kayıtları da dahil et" acik={eskiDahil} onDegis={setEskiDahil} aciklama="Dışa aktarma eksiksiz olsun diye açık gelir." devre={mesgul} /> : null}
           <Anahtar etiket="Kimlik sütunlarını da yaz" acik={kimlik} onDegis={setKimlik} aciklama="Kayıt numaraları (D-0118 gibi). Kapalıyken yalnız okunur adlar yazılır." devre={mesgul} />
         </section>
 
-        {onayBekliyor ? <p className="vda-uyari" role="alert">Bu dosya {sayi(toplam.satir)} satır içerecek; hazırlanması ve açılması uzun sürebilir. Devam etmek için “Yine de başla”ya basın ya da seçimi daraltın.</p> : null}
+        {onayBekliyor ? <p className="vda-uyari" role="alert">Bu dosya {sayi(toplam.satir)} kayıt içerecek; hazırlanması ve açılması uzun sürebilir. Devam etmek için “Yine de başla”ya basın ya da seçimi daraltın.</p> : null}
         {son && "iptal" in son ? <p className="small" role="status">Vazgeçildi: hiçbir dosya indirilmedi.</p> : null}
         {son && "ad" in son ? (
           <div className="vda-sonuc" role="status">
-            <p>İndirildi: <strong>{son.ad}</strong> · {sayi(son.tablo)} tablo · {sayi(son.satir)} satır.</p>
+            <p>İndirildi: <strong>{son.ad}</strong> · {sayi(son.tablo)} tablo · {sayi(son.satir)} kayıt.</p>
             {son.hatali.length > 0 ? (
               <>
-                <p className="vda-uyari">Şu tablolar okunamadı; dosyada yerlerine bir not satırı yazıldı ve ilk sayfada (Okunuşu) görünüyor:</p>
+                <p className="vda-uyari">Şu tablolar okunamadı; dosyada yerlerine bir not yazıldı ve ilk sayfada (Okunuşu) görünüyor:</p>
                 <ul className="vda-hatali">{son.hatali.map((h) => <li key={h.ad}><strong>{h.ad}</strong> · {h.neden}</li>)}</ul>
               </>
             ) : null}
-            {son.denetimYazildi ? null : <p className="small muted">Denetim kaydına satır yazılamadı; dosya yine de indirildi.</p>}
+            {son.denetimYazildi ? null : <p className="small muted">Denetim kaydına yazılamadı; dosya yine de indirildi.</p>}
           </div>
         ) : null}
       </div>

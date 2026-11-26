@@ -263,7 +263,7 @@ describe("the file", () => {
     expect(degerler).toContain("26.11.2026 14:30");
     expect(degerler).toContain("Ayşe Yılmaz");
     expect(degerler).toContain("KCD Hukuk 2.0 test");
-    expect(degerler).toContain("2 tablo · 3 satır");
+    expect(degerler).toContain("2 tablo · 3 kayıt");
     expect(degerler).toContain("yazılmadı (okunur adlar yine yazıldı)");
     expect(degerler).toContain(UYARI_METNI);
     expect(degerler).toContain("Davalar");

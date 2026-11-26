@@ -77,7 +77,7 @@ describe("Verileri dışa aktar", () => {
     }
     // each table shows its row count
     const dosyalar = within(p).getByRole("region", { name: /^Dosyalar/ });
-    expect(within(dosyalar).getByText("Davalar").closest("label")?.textContent).toContain("2 satır");
+    expect(within(dosyalar).getByText("Davalar").closest("label")?.textContent).toContain("2 kayıt");
     expect(within(p).getAllByRole("checkbox").filter((c) => c.getAttribute("role") !== "switch").every((c) => (c as HTMLInputElement).checked)).toBe(true);
     // the options: kimlik switch on by default; no clean-start switch while the office has none
     expect((within(p).getByRole("switch", { name: /Kimlik sütunlarını da yaz/ }) as HTMLInputElement).checked).toBe(true);
@@ -92,15 +92,15 @@ describe("Verileri dışa aktar", () => {
     fireEvent.click(await dugme());
     const p = await screen.findByRole("dialog");
     const durum = () => within(p).getByRole("status").textContent ?? "";
-    expect(durum()).toMatch(/^\d+ tablo · \d+ satır seçili$/);
+    expect(durum()).toMatch(/^\d+ tablo · \d+ kayıt seçili$/);
     fireEvent.click(within(p).getByRole("button", { name: "Hiçbirini seçme" }));
-    expect(durum()).toBe("0 tablo · 0 satır seçili");
+    expect(durum()).toBe("0 tablo · 0 kayıt seçili");
     expect((within(p).getByRole("button", { name: "Excel dosyasını indir" }) as HTMLButtonElement).disabled).toBe(true);
     const dosyalar = within(p).getByRole("region", { name: /^Dosyalar/ });
     fireEvent.click(within(dosyalar).getByRole("checkbox", { name: /hepsini seç/ }));
-    expect(durum()).toBe("4 tablo · 2 satır seçili");
+    expect(durum()).toBe("4 tablo · 2 kayıt seçili");
     fireEvent.click(within(dosyalar).getByRole("checkbox", { name: /Davalar/ }));
-    expect(durum()).toBe("3 tablo · 0 satır seçili");
+    expect(durum()).toBe("3 tablo · 0 kayıt seçili");
     expect((within(dosyalar).getByRole("checkbox", { name: /hepsini seç/ }) as HTMLInputElement).indeterminate).toBe(true);
     fireEvent.click(within(p).getByRole("button", { name: "Hepsini seç" }));
     expect(durum()).toMatch(/^[3-9]\d tablo|^\d{2} tablo/);
@@ -122,7 +122,7 @@ describe("Verileri dışa aktar", () => {
     expect(sayfalar.map((s) => s.ad)).toEqual(["Okunuşu", "Davalar"]);
     const okunus = [...hucreleriOku(sayfalar[0]?.xml ?? "").values()].map((x) => x.deger);
     expect(okunus).toContain("AY");
-    expect(okunus).toContain("1 tablo · 2 satır");
+    expect(okunus).toContain("1 tablo · 2 kayıt");
     expect(y.bloblar[0]?.type).toBe("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     // the summary shows the file, and the audit line is in the activity tab
     expect(await within(p).findByText(/İndirildi:/)).toBeTruthy();
@@ -153,7 +153,7 @@ describe("Verileri dışa aktar", () => {
     // the dava dated 15.03.2026 is outside the range and gone; the one with no date stays (a row with no date is never dropped)
     expect([...c.values()].some((x) => x.deger === "46096")).toBe(false);
     expect(hucreleriOku(sayfalar[0]?.xml ?? "").size).toBeGreaterThan(0);
-    expect([...hucreleriOku(sayfalar[0]?.xml ?? "").values()].some((x) => x.deger === "1 tablo · 1 satır")).toBe(true);
+    expect([...hucreleriOku(sayfalar[0]?.xml ?? "").values()].some((x) => x.deger === "1 tablo · 1 kayıt")).toBe(true);
   });
 
   it("Vazgeç while it works stops it: no file is handed over and the window says so", async () => {
@@ -176,8 +176,8 @@ describe("Verileri dışa aktar", () => {
     fireEvent.click(await dugme());
     const p = await screen.findByRole("dialog");
     fireEvent.click(within(p).getByRole("button", { name: "Excel dosyasını indir" }));
-    const gorulen = await within(p).findByText(/ \d+\/\d+ · \d+ satır$/);
-    expect(gorulen.textContent).toMatch(/^.+ \d+\/\d+ · \d+ satır$/);
+    const gorulen = await within(p).findByText(/ \d+\/\d+ · \d+ kayıt$/);
+    expect(gorulen.textContent).toMatch(/^.+ \d+\/\d+ · \d+ kayıt$/);
   });
 
   it("the window lays out for a phone by its classes: one column of groups, a footer that wraps, a sheet that rises from the bottom", async () => {
@@ -192,7 +192,7 @@ describe("Verileri dışa aktar", () => {
     expect(p.querySelector("footer.pencere-a .vda-alt")).toBeTruthy();
     // the narrow-width rules exist for exactly these classes
     const css = (await import("node:fs")).readFileSync("src/ui/gorunum/veriDisaAktar.css", "utf8");
-    expect(css).toMatch(/@media \(max-width: 640px\)[\s\S]*\.vda-gruplar \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(css).toMatch(/@media \(max-width: 600px\)[\s\S]*\.vda-gruplar \{ grid-template-columns: minmax\(0, 1fr\); \}/);
     expect(css).toMatch(/\.vda-alt \.btn \{ flex: 1 1 auto; \}/);
   });
 });
