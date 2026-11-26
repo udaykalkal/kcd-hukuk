@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode } from "react";
 import {
   bicimiTemizle,
   duzMetindenParagraflar,
@@ -105,6 +105,7 @@ export function KagitEditor({
   onKararBirak,
   talimatGecmisi,
   sablon,
+  ek,
 }: {
   taslakId: string;
   paragraflar: readonly Paragraf[];
@@ -130,6 +131,8 @@ export function KagitEditor({
   talimatGecmisi?: readonly string[];
   /** For a draft that came from a şablon: how far it has left it; null when the check is not shown. */
   sablon?: { sapma: number; donuldu: boolean; notlar: { yer: string; mevcut: string }[]; onDuzelt(): void; onGeriAl(): void } | null;
+  /** More of the Agent bar, drawn under the paragraph's own Agent card. */
+  ek?: ReactNode;
 }) {
   const kokRef = useRef<HTMLElement>(null);
   const yanRef = useRef<HTMLDivElement>(null);
@@ -563,6 +566,7 @@ export function KagitEditor({
           onSoruKapat={() => setSoru(null)}
         />
       ) : null}
+      {ek}
     </div>
   );
 }

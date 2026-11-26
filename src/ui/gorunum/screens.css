@@ -847,3 +847,11 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .bk-satir { gap: var(--s-3); }
 .bk-aday { width: 100%; justify-content: flex-start; text-align: left; }
 @media (max-width: 599px) { .bk-g { padding: var(--s-3); } .bk-iki { grid-template-columns: minmax(0, 1fr); } }
+.bw-sen { display: flex; flex-direction: column; gap: var(--s-2); }
+.bw-sen-sec { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+.bw-sen-g { display: flex; flex-direction: column; gap: var(--s-2); }
+.bw-sen-g .textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.bw-sen-g .bw-gecmis-d[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
+.bw-sen-not { margin: 0; }
+.bw-sen-l { display: flex; flex-direction: column; gap: var(--s-2); }
+@media (max-width: 600px) { .bw-sen-sec button { padding: 0 10px; } }

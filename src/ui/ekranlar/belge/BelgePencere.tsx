@@ -39,6 +39,7 @@ import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
+import { BelgeSenaryo } from "./BelgeSenaryo";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
 import { emsalDosyayaKaydet } from "./emsalKaydet";
@@ -464,6 +465,38 @@ export function BelgePencere({
       }
     : null;
 
+  const senaryo =
+    modelli && oturum && taslak.paragraflar.length > 0 && !taslak.gonderim ? (
+      <BelgeSenaryo
+        b={{
+          oturum: oturum.islem,
+          simdi,
+          plug: ictihatPlug,
+          taslak: guncel,
+          secilen: () => kagit.current?.secilen() ?? "",
+          odakParagraf: () => sonOdak.current,
+          dosyaMetni: Object.values(dosya ?? {}).join(" "),
+          uygula({ tur, yeni, secili, paragrafId, ne }) {
+            if (tur === "ekle") {
+              if (!kagit.current?.ekle([{ metin: "" }, ...duzMetindenParagraflar(yeni)], { secimSonrasi: true })) return false;
+            } else if (secili) {
+              if (kagit.current?.secilen().trim() !== secili || !kagit.current.ekle(duzMetindenParagraflar(yeni))) return false;
+            } else if (paragrafId && guncel().paragraflar.some((p) => p.id === paragrafId)) {
+              degistir((t) => metniDegistir(t, paragrafId, yeni));
+            } else return false;
+            taslakYaz(surumEkle(guncel(), kim, ne, simdi));
+            if (guncel().kalip) setSablonDenetimi("var");
+            return true;
+          },
+          geriAl() {
+            kagit.current?.geriAl();
+            taslakYaz(surumEkle(guncel(), kim, "Agent: öneri geri alındı", simdi));
+          },
+          git,
+        }}
+      />
+    ) : undefined;
+
   const akis: AgentAkisi | null = agent ? { akan: agent.akan, dusunuyor: agent.dusunuyor, gecen } : null;
 
   const islem: AgentIslemleri = {
@@ -719,6 +752,7 @@ export function BelgePencere({
             islemRef={kagit}
             talimatGecmisi={talimatlar}
             sablon={sablonKarti}
+            ek={senaryo}
             onKararBirak={ictihatSekmesi ? kararBirakildi : undefined}
           />
         </div>

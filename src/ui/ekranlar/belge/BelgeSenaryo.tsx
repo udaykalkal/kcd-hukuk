@@ -1,0 +1,328 @@
+import { useRef, useState } from "react";
+import { atifListeMetni, cevapIstemi, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
+import { hataMetni } from "../../../cekirdek/hata";
+import type { Oturum } from "../../../oturum/oturum";
+import { asistanIste } from "../../../servis/asistanIste";
+import type { IctihatPlug } from "../../../servis/ictihat";
+import { kunyeGirdisi } from "./EmsalBul";
+
+/** The actions of the Agent bar beyond rewriting one paragraph. */
+type Is = "guclendir" | "cevap" | "gozden";
+const ISLER: readonly { id: Is; ad: string }[] = [
+  { id: "guclendir", ad: "İddiayı güçlendir" },
+  { id: "cevap", ad: "Karşı tarafa cevap" },
+  { id: "gozden", ad: "Taslağı gözden geçir" },
+];
+
+const GOZLEM_AD: Record<Gozlem["tur"], string> = { eksik: "Eksik", tutarsiz: "Tutarsız", dayanaksiz: "Dayanaksız" };
+
+/** What the bar needs from the window: the draft as it is now, the paper's selection, and the ways to change the paper. */
+export interface SenaryoBaglam {
+  oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">;
+  simdi: string;
+  /** The İçtihat service; null when the program is not connected to one. */
+  plug: IctihatPlug | null;
+  taslak(): Taslak;
+  /** The words selected in the paper now (or last), "" when none. */
+  secilen(): string;
+  /** The paragraph that last held the caret. */
+  odakParagraf(): string | null;
+  /** The facts the draft's dosya carries, only to check an answer against (never sent). */
+  dosyaMetni: string;
+  /** Puts a version into the paper: over the selection (`secili`), else over the paragraph (`degistir`) or as a new paragraph after the caret (`ekle`). */
+  uygula(g: { tur: "degistir" | "ekle"; yeni: string; secili: string; paragrafId: string | null; ne: string }): boolean;
+  geriAl(): void;
+  /** Shows a paragraph and puts the caret in it. */
+  git(id: string): void;
+}
+
+interface Karar {
+  parca: KararParca;
+  kimlik: string;
+  secili: boolean;
+}
+
+interface Surum {
+  metin: string;
+  uygulandi: boolean;
+}
+
+type Durum = "bos" | "araniyor" | "karar" | "soruyor" | "hazir";
+
+/** Plain Turkish for a model failure, the same words the selection Agent uses. */
+function hataSatiri(kod: string, p?: Record<string, string>): string {
+  if (kod === "claude_durduruldu") return "Durduruldu.";
+  if (kod === "anahtar_red" || kod === "anahtar_yok") return "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin.";
+  return hataMetni(kod as Parameters<typeof hataMetni>[0], p ?? {});
+}
+
+const kisalt = (t: string, n: number): string => (t.length > n ? `${t.slice(0, n)}…` : t);
+
+/**
+ * The extra actions of the Agent bar under the paper: strengthen the selected claim with the emsal the İçtihat search finds,
+ * answer a paragraph of the other side, review the whole draft. It works on the draft in this page's memory (saved to
+ * Drive or not) and writes nothing to a sheet or to Drive. Each answer is a proposal: Uygula puts it in, Geri al takes it out.
+ */
+export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
+  const [is, setIs] = useState<Is | null>(null);
+  const [durum, setDurum] = useState<Durum>("bos");
+  const [secili, setSecili] = useState("");
+  const [paragrafId, setParagrafId] = useState<string | null>(null);
+  const [karsi, setKarsi] = useState("");
+  const [kararlar, setKararlar] = useState<Karar[]>([]);
+  const [surumler, setSurumler] = useState<Surum[]>([]);
+  const [gozlemler, setGozlemler] = useState<Gozlem[]>([]);
+  const [ileti, setIleti] = useState("");
+  const [hata, setHata] = useState("");
+  const [model, setModel] = useState("");
+  const [sonUygulanan, setSonUygulanan] = useState<number | null>(null);
+  const durdurucu = useRef<AbortController | null>(null);
+  const sira = useRef(0);
+
+  function sifirla(yeni: Is | null) {
+    sira.current += 1;
+    durdurucu.current?.abort();
+    setIs(yeni);
+    setDurum("bos");
+    setKararlar([]);
+    setSurumler([]);
+    setGozlemler([]);
+    setIleti("");
+    setHata("");
+    setModel("");
+    setSonUygulanan(null);
+    const s = b.secilen().trim();
+    setSecili(s);
+    setParagrafId(b.odakParagraf());
+    // the other side's paragraph starts from what is selected; the lawyer may paste another over it
+    setKarsi(yeni === "cevap" ? s : "");
+  }
+
+  const hedefMetin = (): string => secili || b.taslak().paragraflar.find((p) => p.id === paragrafId)?.metin || "";
+
+  /** Sends one prompt through the model the selection Agent uses. Returns the answer text, or sets the error line. */
+  async function sor(istem: Istem, bu: number): Promise<{ metin: string; model: string } | null> {
+    const kes = new AbortController();
+    durdurucu.current = kes;
+    setDurum("soruyor");
+    try {
+      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
+      if (bu !== sira.current) return null;
+      if (s.durum === "yanit") return { metin: s.metin, model: s.model };
+      setHata(s.durum === "okunamadi" ? "Belge okunamadı; istek gönderilmedi." : hataSatiri(s.kod, s.p));
+      return null;
+    } finally {
+      durdurucu.current = null;
+    }
+  }
+
+  /** The sources a version is checked against: what the lawyer wrote, the decisions given, the dosya. */
+  const kaynaklar = (ek: readonly string[]): string[] => [b.dosyaMetni, b.taslak().paragraflar.map((p) => p.metin).join("\n"), ...ek];
+
+  async function kararlariBul() {
+    const bu = (sira.current += 1);
+    setHata("");
+    setIleti("");
+    if (!b.plug) {
+      setIleti("İçtihat kapalı; önce açın.");
+      return;
+    }
+    const metin = hedefMetin();
+    if (!metin.trim()) {
+      setIleti("Önce güçlendirilecek iddiayı seçin.");
+      return;
+    }
+    setDurum("araniyor");
+    const r = await b.plug.ara({ q: metin.replace(/\s+/g, " ").slice(0, 200), limit: KARAR_AZAMI });
+    if (bu !== sira.current) return;
+    if (!r.ok) {
+      setDurum("bos");
+      setIleti("İçtihat kapalı; önce açın.");
+      return;
+    }
+    const liste = r.deger.slice(0, KARAR_AZAMI).map((k) => ({ kimlik: k.kimlik, secili: true, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } }));
+    setKararlar(liste);
+    setDurum("karar");
+    if (liste.length === 0) setIleti("Bu iddiaya uyan karar bulunamadı. Seçimi değiştirip yeniden deneyin.");
+  }
+
+  async function sonuclandir(istem: Istem, ek: readonly string[], bu: number) {
+    const y = await sor(istem, bu);
+    if (!y) {
+      if (bu === sira.current) setDurum(kararlar.length ? "karar" : "bos");
+      return;
+    }
+    setModel(y.model);
+    const okunan = surumleriOku(y.metin);
+    const t = b.taslak();
+    const hedef = paragrafId ? t.paragraflar.find((p) => p.id === paragrafId) : undefined;
+    const suzulen = surumleriSuz(okunan, kaynaklar(ek));
+    // a version that would take the draft out of its şablon is never shown
+    const sablonsuz = suzulen.kalan.filter((s) => !(hedef && is !== "cevap" && sablonaAykiri(t.kalip, t.paragraflar, hedef.id, secili || hedef.metin, s)));
+    const sablonRed = suzulen.kalan.length - sablonsuz.length;
+    setSurumler(sablonsuz.map((metin) => ({ metin, uygulandi: false })));
+    setDurum("hazir");
+    if (sablonsuz.length === 0) {
+      setHata(
+        okunan.length === 0
+          ? "Model uygun bir yanıt vermedi. Yeniden deneyin."
+          : suzulen.reddedilen.length && !sablonRed
+            ? "Model taslakta ve kaynaklarda olmayan bilgi ekledi (uydurma olabilir); hiçbiri gösterilmedi."
+            : "Önerilerin hiçbiri şablonun sabit metnine uymadı; hiçbiri gösterilmedi.",
+      );
+    } else if (suzulen.reddedilen.length || sablonRed) setIleti(`${suzulen.reddedilen.length + sablonRed} öneri kaynakta olmayan bilgi ya da şablondan sapma nedeniyle gösterilmedi.`);
+  }
+
+  async function guclendir() {
+    const bu = (sira.current += 1);
+    setHata("");
+    setIleti("");
+    const secilenler = kararlar.filter((k) => k.secili);
+    if (secilenler.length === 0) return;
+    const t = b.taslak();
+    const istem = guclendirIstemi({ secili: hedefMetin(), kararlar: secilenler.map((k) => k.parca), sablonlu: Boolean(t.kalip) });
+    await sonuclandir(istem, [...secilenler.map((k) => `${k.parca.kunye} ${k.parca.ementa}`), hedefMetin()], bu);
+  }
+
+  async function cevapla() {
+    const bu = (sira.current += 1);
+    setHata("");
+    setIleti("");
+    const t = b.taslak();
+    if (!karsi.trim()) return;
+    const istem = cevapIstemi({ karsi: karsi.trim(), taslak: t.paragraflar.map((p) => p.metin).join("\n\n"), sablonlu: Boolean(t.kalip) });
+    await sonuclandir(istem, [karsi], bu);
+  }
+
+  async function gozdenGecir() {
+    const bu = (sira.current += 1);
+    setHata("");
+    setIleti("");
+    const t = b.taslak();
+    const y = await sor(gozdenGecirIstemi({ taslak: t.paragraflar.map((p) => p.metin), tur: t.sablon }), bu);
+    if (!y) {
+      if (bu === sira.current) setDurum("bos");
+      return;
+    }
+    setModel(y.model);
+    const g = gozlemleriOku(y.metin, t.paragraflar.map((p) => p.id));
+    setGozlemler(g);
+    setDurum("hazir");
+    if (g.length === 0) setIleti(y.metin.trim() ? "Model bir gözlem listesi veremedi. Yeniden deneyin." : "Gözlem yok.");
+  }
+
+  function uygula(i: number) {
+    const s = surumler[i];
+    if (!s || is === null || is === "gozden") return;
+    const tur = is === "cevap" ? "ekle" : "degistir";
+    const tamam = b.uygula({ tur, yeni: s.metin, secili: is === "guclendir" ? secili : "", paragrafId, ne: is === "cevap" ? "Agent: karşı tarafa cevap eklendi" : "Agent: iddia güçlendirildi" });
+    if (!tamam) {
+      setHata("Seçim değişti; metni yeniden seçip tekrar deneyin.");
+      return;
+    }
+    setSurumler((l) => l.map((x, n) => ({ ...x, uygulandi: n === i })));
+    setSonUygulanan(i);
+  }
+
+  const veriNotu =
+    is === "guclendir"
+      ? durum === "karar" || durum === "soruyor" || durum === "hazir"
+        ? `Seçili metin ve ${kararlar.filter((k) => k.secili).length} karar özeti gönderilir.`
+        : "Önce kararlar aranır; modele hiçbir şey gönderilmez. Bir karara tıklayarak onu çıkarabilirsiniz."
+      : is === "cevap"
+        ? "Karşı tarafın paragrafı ve taslağın metni gönderilir."
+        : is === "gozden"
+          ? "Taslağın tamamı gönderilir."
+          : "";
+  const mesgul = durum === "araniyor" || durum === "soruyor";
+
+  return (
+    <div className="bw-agent bw-sen" aria-label="Agent işleri">
+      <div className="seg bw-sen-sec" role="group" aria-label="Agent işi">
+        {ISLER.map((x) => (
+          <button key={x.id} type="button" aria-pressed={is === x.id} disabled={mesgul} onMouseDown={(e) => e.preventDefault()} onClick={() => sifirla(is === x.id ? null : x.id)}>{x.ad}</button>
+        ))}
+      </div>
+      {is === "guclendir" ? (
+        <div className="bw-sen-g">
+          <p className="small faint">{secili ? `Seçili: “${kisalt(secili, 140)}”` : paragrafId ? `Seçim yok; imlecin olduğu paragraf: “${kisalt(hedefMetin(), 100)}”` : "Güçlendirilecek iddiayı kağıtta seçin."}</p>
+          {durum === "bos" || durum === "araniyor" ? (
+            <div className="btn-row">
+              <button type="button" className="btn sm" disabled={mesgul || !hedefMetin().trim()} onClick={() => void kararlariBul()}>{durum === "araniyor" ? "Kararlar aranıyor…" : "Emsal kararları bul"}</button>
+            </div>
+          ) : null}
+          {kararlar.length ? (
+            <div className="bw-gecmis" role="group" aria-label="Kullanılacak kararlar">
+              {kararlar.map((k) => (
+                <button key={k.kimlik} type="button" className="chip bw-gecmis-d" aria-pressed={k.secili} disabled={mesgul} onClick={() => setKararlar((l) => l.map((x) => (x.kimlik === k.kimlik ? { ...x, secili: !x.secili } : x)))}>
+                  {k.secili ? "" : "✕ "}{k.parca.kunye}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {durum === "karar" && kararlar.length ? (
+            <div className="btn-row">
+              <button type="button" className="btn sm" disabled={!kararlar.some((k) => k.secili)} onClick={() => void guclendir()}>Güçlendirilmiş sürümleri iste</button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {is === "cevap" ? (
+        <div className="bw-sen-g">
+          <label className="small faint" htmlFor="bw-sen-karsi">Karşı tarafın paragrafı</label>
+          <textarea id="bw-sen-karsi" className="textarea" rows={3} placeholder="Kağıtta seçin ya da buraya yapıştırın" value={karsi} disabled={mesgul} onChange={(e) => setKarsi(e.target.value)} />
+          <div className="btn-row">
+            <button type="button" className="btn sm" disabled={mesgul || !karsi.trim()} onClick={() => void cevapla()}>Cevap paragrafı yaz</button>
+          </div>
+        </div>
+      ) : null}
+      {is === "gozden" ? (
+        <div className="btn-row">
+          <button type="button" className="btn sm" disabled={mesgul} onClick={() => void gozdenGecir()}>{durum === "soruyor" ? "Gözden geçiriliyor…" : "Gözden geçir"}</button>
+        </div>
+      ) : null}
+      {is ? <p className="small faint bw-sen-not">{veriNotu}</p> : null}
+      {mesgul && durum === "soruyor" ? (
+        <div className="btn-row">
+          <span role="status" className="small faint">Yanıt bekleniyor…</span>
+          <button type="button" className="btn ghost sm" onClick={() => durdurucu.current?.abort()}>Durdur</button>
+        </div>
+      ) : null}
+      {ileti ? <p className="small faint" role="status">{ileti}</p> : null}
+      {hata ? <p className="err small" role="alert">{hata}</p> : null}
+      {is !== "gozden" && surumler.length ? (
+        <div className="bw-sen-l">
+          {surumler.map((s, i) => (
+            <div key={i} className="diff">
+              <div className="diff-h"><span>{`Öneri ${i + 1}${model ? ` · ${model}` : ""}`}</span></div>
+              <div className="diff-new">{s.metin}</div>
+              <div className="btn-row">
+                {s.uygulandi && sonUygulanan === i ? (
+                  <>
+                    <span className="small faint" role="status">Uygulandı</span>
+                    <button type="button" className="btn ghost sm" onClick={() => { b.geriAl(); setSurumler((l) => l.map((x) => ({ ...x, uygulandi: false }))); setSonUygulanan(null); }}>Geri al</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn sm" disabled={sonUygulanan !== null} onClick={() => uygula(i)}>Uygula</button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {is === "gozden" && gozlemler.length ? (
+        <ul className="lk lk-l bw-kontrol" aria-label="Gözlemler">
+          {gozlemler.map((g, i) => (
+            <li key={i}>
+              {g.paragrafId ? (
+                <button type="button" className="bw-kt" onClick={() => b.git(g.paragrafId as string)}><span className="kt-ic bad" aria-hidden="true" /><span>{`${GOZLEM_AD[g.tur]}: ${g.metin}`}</span></button>
+              ) : (
+                <span className="bw-kt"><span className="kt-ic bad" aria-hidden="true" /><span>{`${GOZLEM_AD[g.tur]}: ${g.metin}`}</span></span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
