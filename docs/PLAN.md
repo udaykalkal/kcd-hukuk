@@ -30,6 +30,7 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
   width): Dosyalar loads 400 davalar with stage chips. NOT yet looked at on live: the rest of the screens (the walk was on `deneme`).
   `faz5/entegrasyon` is AHEAD of `main` by the Emsal null-field fix (7182113) and notes: not published. `deneme` still runs 00097
   (older than live by the same commits).
+- **THIRD PUBLISH 26.11 (owner's word): UYAP reading fixes, main 7e42241, run 45784133986 = success, live = `kcd-hukuk-00097-f8b`**, KCD_ADRES live. Live screens after this publish NOT re-looked at (code change was in the UYAP reader only; Hukuk › UYAP tab not tried on live with a real file). `deneme` (00097-til) is now older than live.
 - (The notes below say "live = 00091, unchanged": that was true until this publish.)
 - **Branch to publish: `faz5/entegrasyon`** (contains everything incl. the phone session's U3/U4/U9/U10 and A2 work). `npm run tam`
   = `exit=0` at the last code commit (a0f2852 + the 2+2 Mali fix). Live `main` = d78dc2c (revision 00091) is UNCHANGED.
