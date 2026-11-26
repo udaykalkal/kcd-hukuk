@@ -3,6 +3,12 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — drafts kept per person (26.11.2026)
+
+- **Unsaved drafts now survive Çıkış.** They are kept on this computer for the person who wrote them (never sent anywhere), come
+  back when the same person signs in again, and another person on the same computer never sees them. At most 25 per person, 30 days.
+- Ayarlar › Ben › Bu cihaz › "Taslaklarımı bu cihazdan sil" removes your copies on this computer (Drive files are never touched).
+
 ## Not published yet — office templates (26.11.2026)
 
 - **The office's Şablon folder is mapped once and works from then on.** The yönetici opens Ayarlar › Takvim ve Drive › Şablon

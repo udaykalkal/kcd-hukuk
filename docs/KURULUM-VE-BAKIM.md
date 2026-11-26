@@ -130,6 +130,14 @@ The relay keeps a count of calls and tokens per person per day, never the text. 
    öner", "Özet olarak kaydet", "Müvekkile yaz" (opens the mail text to copy or send from the lawyer's own mail). Each
    button runs the ordinary command of the record's own slice, with the same guards as any hand entry.
 7. Chats live in memory and are cleared on Çıkış; nothing of a conversation is stored at the relay or in a sheet.
+   **Unsaved drafts are different (owner, 26.11.2026):** on Çıkış or when another person takes the keyboard they are written to
+   this device only, under the person's own key `kcd2:taslaklar:<e-posta>` (browser storage; never the relay, a sheet or Drive).
+   The same person signing in again on the device gets them back, listed in Belgeler as "Taslak · kaydedilmedi". Kept: drafts
+   changed or never saved (a draft saved to Drive and unchanged lives in Drive), at most 25 per person (oldest dropped), the
+   last 5 versions of each, 30 days (older ones are dropped on load). Another person never sees them. If the device refuses
+   (full, private window) Çıkış still works and says "Taslaklar bu cihazda saklanamadı". Ayarlar › Ben › Bu cihaz ›
+   "Taslaklarımı bu cihazdan sil" removes the person's device copies (never a Drive file). The Çıkış card says: "Taslaklarınız bu cihazda sizin için saklanır."
+   Cleaning a shared computer: that button, or clear the site data of the browser.
 
 To build: the relay's model route and key store, the Drive source through the relay, then the screens' wiring. The privacy
 gate, the quote check, the coverage line and the request builder already exist with tests.

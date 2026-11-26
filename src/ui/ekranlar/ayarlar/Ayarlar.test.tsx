@@ -5,6 +5,7 @@ import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
 import { dbKapisiSahte } from "../../../oturum/sahteVeritabani";
 import { OturumSaglayici } from "../../kancalar";
+import { taslakAc, taslakKisiKoy, taslaklarOku } from "../belge/taslakDurum";
 import { Ayarlar } from "./Ayarlar";
 import { VARSAYILAN, type Tercih } from "./tercih";
 
@@ -63,6 +64,21 @@ describe("Ayarlar: the groups", () => {
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
+  });
+
+  it("Ben: 'Taslaklarımı bu cihazdan sil' asks first, then clears only the device copies", async () => {
+    taslakKisiKoy("a@k.com");
+    taslakAc({ tur: "dava", kayitNo: "D-0001", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" }, "Şablonsuz", "", "", "A");
+    await ac();
+    expect(screen.getByText(/bu cihazda sizin için saklanır/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Taslaklarımı bu cihazdan sil" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(taslaklarOku()).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Taslaklarımı bu cihazdan sil" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Sil" }));
+    expect(taslaklarOku()).toEqual([]);
+    expect(screen.getByText(/Drive dosyalarına dokunulmadı/)).toBeTruthy();
+    taslakKisiKoy("");
   });
 
   it("Takvim ve Drive: the folders with their state and the calendar", async () => {

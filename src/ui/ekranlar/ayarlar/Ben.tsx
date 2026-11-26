@@ -2,9 +2,9 @@ import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import { Ikon } from "../../app/Ikon";
 import { YOGUNLUKLAR } from "../../../cekirdek/boyut";
-import { Anahtar, Kapsul, Kart, useYogunluk } from "../../ds";
+import { Anahtar, Kapsul, Kart, Pencere, useYogunluk } from "../../ds";
 import { useOturum } from "../../kancalar";
-import { taslaklariTemizle } from "../belge/taslakDurum";
+import { taslakNotu, taslakSaklamayiSil, taslaklariTemizle } from "../belge/taslakDurum";
 import { PALETLER, apiEkle, profilGuncelle, profilleriYukle, type Hat, type Profil, type Tercih } from "./tercih";
 
 const TEMALAR = [
@@ -18,17 +18,20 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
   const oturum = useOturum();
   const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık.` : "Giriş e-posta ve şifredir.";
   const [yogunluk, yogunlukKoy] = useYogunluk();
+  const [cikisNotu, cikisNotuKoy] = useState("");
+  const [silSor, silSorKoy] = useState(false);
+  const [silindi, silindiKoy] = useState(false);
   const tema = TEMALAR.find(([id]) => id === tercih.tema)?.[1] ?? "";
   return (
     <>
       <Kart
         baslik="Profil"
-        aciklama="Bu bilgisayarda kimin çalıştığı ve hangi hesapla girildiği."
-        durum={oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri › Tablolara bağlan). ${hesap}`}
+        aciklama="Bu bilgisayarda kimin çalıştığı ve hangi hesapla girildiği. Taslaklarınız bu cihazda sizin için saklanır."
+        durum={cikisNotu ? cikisNotu : oturum.profil ? <>Çalışan: <b>{oturum.profil.kisa}</b> · {hesap}</> : `Kimin çalıştığı seçilmedi (Veri › Tablolara bağlan). ${hesap}`}
         dugmeler={
           <>
             {oturum.profil ? <button type="button" className="btn" onClick={() => void oturum.islem.profiliDegistir()}>Profili değiştir</button> : null}
-            <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); if (oturum.cikisAdresi) location.assign(oturum.cikisAdresi); }); }}>Çıkış</button>
+            <button type="button" className="btn ghost" onClick={() => { void oturum.islem.cikisYap().then((tamam) => { if (!tamam) return; taslaklariTemizle(); onTercih({ ...tercih, giris: "sor", kisi: "" }); const adres = oturum.cikisAdresi; const not = taslakNotu(); if (not) cikisNotuKoy(not); if (adres) { if (not) setTimeout(() => location.assign(adres), 2500); else location.assign(adres); } }); }}>Çıkış</button>
           </>
         }
       />
@@ -72,7 +75,12 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           ))}
         </div>
       </Kart>
-      <Kart baslik="Bu cihaz" aciklama="Ekran bir süre kullanılmayınca kapanır. Büro bağlanınca ofisin süresi bunu değiştirir." durum={`Ekran ${tercih.kilit} dakika sonra kapanır.`}>
+      <Kart
+        baslik="Bu cihaz"
+        aciklama="Ekran bir süre kullanılmayınca kapanır. Büro bağlanınca ofisin süresi bunu değiştirir. Kaydedilmemiş taslaklarınız çıkışta bu cihazda yalnız sizin için saklanır, 30 gün sonra silinir; başka bir yere gönderilmez."
+        durum={silindi ? "Taslaklarınızın bu cihazdaki kopyaları silindi. Drive dosyalarına dokunulmadı." : `Ekran ${tercih.kilit} dakika sonra kapanır.`}
+        dugmeler={<button type="button" className="btn ghost" onClick={() => silSorKoy(true)}>Taslaklarımı bu cihazdan sil</button>}
+      >
         <div className="seg" role="group" aria-label="Kilit süresi">
           {[5, 15, 60].map((n) => (
             <button key={n} type="button" aria-pressed={tercih.kilit === n} onClick={() => onTercih({ ...tercih, kilit: n })}>
@@ -81,6 +89,22 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
           ))}
         </div>
       </Kart>
+      {silSor ? (
+        <Pencere
+          baslik="Taslaklarımı bu cihazdan sil"
+          boyut="S"
+          disKapatir={false}
+          onKapat={() => silSorKoy(false)}
+          alt={
+            <>
+              <button type="button" className="btn ghost" onClick={() => silSorKoy(false)}>Vazgeç</button>
+              <button type="button" className="btn" onClick={() => { taslakSaklamayiSil(); silindiKoy(true); silSorKoy(false); }}>Sil</button>
+            </>
+          }
+        >
+          <p>Kaydedilmemiş taslaklarınızın bu cihazdaki kopyaları silinir ve geri getirilemez. Drive&apos;a kaydedilmiş belgeler ve başka kişilerin taslakları etkilenmez.</p>
+        </Pencere>
+      ) : null}
     </>
   );
 }

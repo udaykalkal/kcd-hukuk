@@ -3,7 +3,7 @@ import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, 
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
 import { bellekDustu } from "../../servis/acik";
-import { taslakDeposu, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
+import { taslakDeposu, taslakKisiKoy, taslaklariTemizle } from "../ekranlar/belge/taslakDurum";
 import { buroEkipGorunumu } from "../../oturum/ayarVeri";
 import { ofisIzgara } from "../../oturum/ortak";
 import { OturumSonuDialog } from "../ekranlar/baglan/Bekleyen";
@@ -77,6 +77,12 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       clearInterval(saat);
     };
   }, [cihazMetni, zamanKontrolu]);
+
+  // the drafts belong to the person: the one at the keyboard gets their own back from this device (B-31, owner 26.11.2026)
+  const eposta = oturum.profil?.eposta ?? "";
+  useEffect(() => {
+    taslakKisiKoy(eposta);
+  }, [eposta]);
 
   // this device's heartbeat sets how many requests it may make (MIMARI §10); a list that is only in memory warns on close (D-65)
   const { nabiz, kapat: oturumuKapat } = oturum.islem;
