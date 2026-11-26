@@ -1,3 +1,4 @@
+import type { Rehber } from "../kisi/rehber";
 import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
 import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 
@@ -33,6 +34,8 @@ export interface Parametre {
   /** Items dismissed with "Tamam" in this session, and "Yoksay" on this device. */
   gorulen?: ReadonlySet<string>;
   yoksay?: ReadonlySet<string>;
+  /** The person directory: "Benim" holds for every spelling of my name. */
+  rehber?: Rehber;
 }
 
 const gunEkle = (iso: string, n: number): string => new Date(new Date(`${iso}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
@@ -45,15 +48,17 @@ const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.$
 const kapali = (durum: string): boolean => /^(tamamland|yapıld|iptal)/i.test(durum.trim().toLocaleLowerCase("tr"));
 
 /** The one rule of "Benim": I am in charge of the record or of its dosya, or nobody is. */
-export function benimMi(sorumlu: string, dosyaSorumlu: string, kim: string): boolean {
-  const k = kim.toLocaleLowerCase("tr");
-  const a = sorumlu.trim().toLocaleLowerCase("tr");
-  const b = dosyaSorumlu.trim().toLocaleLowerCase("tr");
+export function benimMi(sorumlu: string, dosyaSorumlu: string, kim: string, rehber?: Rehber): boolean {
+  const duz = (s: string): string => s.trim().toLocaleLowerCase("tr");
+  const k = rehber ? rehber.anahtar(kim) : duz(kim);
+  const olc = (s: string): string => (rehber ? rehber.anahtar(s) : duz(s));
+  const a = olc(sorumlu);
+  const b = olc(dosyaSorumlu);
   return a === k || b === k || (a === "" && b === "");
 }
 
 const dosyaSorumlusu = (v: BugunVeri, no: string): string => v.dosyalar.find((d) => d.kayitNo === no)?.sorumlu ?? "";
-const gorunur = (v: BugunVeri, p: Parametre, sorumlu: string, dosya: string): boolean => p.filtre === "herkes" || benimMi(sorumlu, dosyaSorumlusu(v, dosya), v.kim);
+const gorunur = (v: BugunVeri, p: Parametre, sorumlu: string, dosya: string): boolean => p.filtre === "herkes" || benimMi(sorumlu, dosyaSorumlusu(v, dosya), v.kim, p.rehber);
 
 const sonKontrol = (s: BugunVeri["sureler"][number]): string => s.guvenli || s.sonGun;
 

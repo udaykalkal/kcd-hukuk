@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rehberKur } from "../kisi/rehber";
 import type { BugunVeri } from "../bugun/sorgular";
 import { cakismaMetinleri, cakismalar, sehir } from "./cakisma";
 import { ayEkle, ayIzgarasi, ayKaydir, haftaIzgarasi, haftaMetni, haftaNo, ayMetni } from "./izgara";
@@ -219,5 +220,22 @@ describe("takvimOgeleri: görünen yazım (U3)", () => {
     expect(o.find((x) => x.id === "sure:S1")?.altBaslik).toBe("Asena Doğan Kalkal · D-0123");
     expect(o.find((x) => x.id === "gorev:G1")?.altBaslik).toBe("Asena Doğan Kalkal · D-0123");
     expect(o.find((x) => x.id === "gorev:G1")?.esas).toBe("2018/590 E.");
+  });
+});
+
+describe("takvimOgeleri: one person whatever the spelling", () => {
+  const rehber = rehberKur([{ kisa: "AD", gelir: "Asena", ad: "Asena Doğan Kalkal", eposta: "asena@kcd.example" }, { kisa: "SK", ad: "Selim Kaya" }]);
+  const yazimlar = ["AD", "Asena", "Asena Doğan Kalkal", "asena doğan kalkal", "asena@kcd.example", "ADK"];
+  const v = veri({ dosyalar: [], gorevler: yazimlar.map((y, i) => gorev(`G-${i}`, "2026-11-25", { dosya: "", sorumlu: y })).concat([gorev("G-sk", "2026-11-25", { dosya: "", sorumlu: "Selim Kaya" })]) });
+  it("the filter by the short name finds every spelling, and not the other lawyer", () => {
+    const r = takvimOgeleri(v, { ...S, kisi: "Asena Doğan Kalkal", rehber }).map((x) => x.kayitNo);
+    expect(r).toEqual(yazimlar.map((_, i) => `G-${i}`));
+  });
+  it("the filter itself may be written any way", () => {
+    expect(takvimOgeleri(v, { ...S, kisi: "AD", rehber })).toHaveLength(6);
+  });
+  it("the people on the items are the short name: the count by person is one group", () => {
+    const kisiler = new Set(takvimOgeleri(v, { ...S, rehber }).flatMap((x) => x.kisiler));
+    expect([...kisiler].sort()).toEqual(["AD", "SK"]);
   });
 });

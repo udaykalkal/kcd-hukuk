@@ -3,6 +3,7 @@ import type { ListeDurumu } from "../../../alan/dosya/sorgular";
 import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
 import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
 import { TUR_ADI, TUR_SIRASI, ogeSirala, takvimOgeleri, type OgeTuru, type TakvimOgesi } from "../../../alan/takvim/sorgular";
+import { rehberKur } from "../../../alan/kisi/rehber";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
@@ -102,8 +103,9 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   const gunler = useMemo(() => (d.g === "ay" ? ayIzgarasi(d.t).map((x) => x.gun) : haftaIzgarasi(d.t)), [d.g, d.t]);
   const bas = gunler[0] ?? d.t;
   const son = gunler[gunler.length - 1] ?? d.t;
+  const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
   const kisiListesi = d.sorumlular.length > 0 ? d.sorumlular : d.k === "benim" && kim ? [kim] : [];
-  const sorgu = (kisi?: string, buro?: string) => (veri ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, ...(kisi ? { kisi } : {}), ...(buro ? { buro } : {}) }) : []);
+  const sorgu = (kisi?: string, buro?: string) => (veri ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber, ...(kisi ? { kisi } : {}), ...(buro ? { buro } : {}) }) : []);
   const ogeler = useMemo(() => {
     if (!veri || d.g === "liste") return [];
     const kisiler: (string | undefined)[] = kisiListesi.length > 0 ? kisiListesi : [undefined];
@@ -112,11 +114,11 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
     for (const k of kisiler) for (const b of burolar) for (const x of sorgu(k, b)) gorulen.set(x.id, x);
     return ogeSirala([...gorulen.values()]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [veri, bas, son, simdi, d.g, d.turler, d.burolar, kisiListesi.join("|")]);
+  }, [veri, bas, son, simdi, d.g, d.turler, d.burolar, kisiListesi.join("|"), rehber]);
   // the filter panel counts what each value would show, so it looks at the range with every kind and nobody filtered out
-  const tum = useMemo(() => (veri && d.g !== "liste" ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler }) : []), [veri, bas, son, simdi, d.g, d.turler]);
+  const tum = useMemo(() => (veri && d.g !== "liste" ? takvimOgeleri(veri, { bas, son, simdi, turler: d.turler, rehber }) : []), [veri, bas, son, simdi, d.g, d.turler, rehber]);
 
-  const sonucsuz = useMemo(() => (veri ? sonucsuzDurusmalar(veri, { simdi, kisiler: kisiListesi }) : { yeni: [], eski: [] }), [veri, simdi, kisiListesi.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sonucsuz = useMemo(() => (veri ? sonucsuzDurusmalar(veri, { simdi, kisiler: kisiListesi, rehber }) : { yeni: [], eski: [] }), [veri, simdi, kisiListesi.join("|"), rehber]); // eslint-disable-line react-hooks/exhaustive-deps
   const cak = useMemo(() => cakismalar(ogeler), [ogeler]);
   const uyarilar = useMemo(() => cakismaMetinleri(cak, ogeler), [cak, ogeler]);
 
@@ -163,7 +165,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   // the list: every coming hearing of the office, from today on (arabuluculuk hearings with the others)
   const durusmaTurleri = d.turler.filter((x) => x === "durusma" || x === "arabuluculuk");
   const listeOgeleri = useMemo(
-    () => (veri && liste ? takvimOgeleri(veri, { bas: bugunIso, son: "9999-12-31", simdi, turler: durusmaTurleri }).filter((x) => x.kayitTur === "durusma") : []),
+    () => (veri && liste ? takvimOgeleri(veri, { bas: bugunIso, son: "9999-12-31", simdi, turler: durusmaTurleri, rehber }).filter((x) => x.kayitTur === "durusma") : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [veri, liste, bugunIso, simdi, durusmaTurleri.join("|")],
   );

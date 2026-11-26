@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rehberKur } from "../kisi/rehber";
 import { benimMi, gelenKutusu, ikiHafta, type BugunVeri, type Parametre } from "./sorgular";
 
 const an = (iso: string) => new Date(new Date(`${iso}:00Z`).getTime() - 3 * 3_600_000);
@@ -17,6 +18,14 @@ describe("benimMi", () => {
     expect(benimMi("", "AY", "AY")).toBe(true);
     expect(benimMi("", "", "AY")).toBe(true);
     expect(benimMi("SK", "SK", "AY")).toBe(false);
+  });
+  it("every spelling of one lawyer is the same person (initials, first name, full name, e-mail, capitals)", () => {
+    const rehber = rehberKur([{ kisa: "AD", gelir: "Asena", ad: "Asena Doğan Kalkal", eposta: "asena@kcd.example" }, { kisa: "SK", ad: "Selim Kaya" }]);
+    for (const yazim of ["AD", "Asena", "Asena Doğan Kalkal", "ASENA DOĞAN KALKAL", "asena@kcd.example", "ADK"]) {
+      expect(benimMi(yazim, "SK", "AD", rehber), yazim).toBe(true);
+      expect(benimMi("", yazim, "AD", rehber), yazim).toBe(true);
+    }
+    expect(benimMi("Selim Kaya", "SK", "AD", rehber)).toBe(false);
   });
 });
 

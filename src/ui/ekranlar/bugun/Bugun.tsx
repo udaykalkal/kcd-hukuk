@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rehberKur } from "../../../alan/kisi/rehber";
 import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
 import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
@@ -74,7 +75,8 @@ export function Bugun({ simdi }: { simdi: Date }) {
     const canli = (no: string): boolean => !emekli.has(kayitAnahtari(no));
     return { ...v, gorevler: v.gorevler.filter((g) => canli(g.kayitNo)), sureler: v.sureler.filter((x) => canli(x.kayitNo)), durusmalar: v.durusmalar.filter((d) => canli(d.kayitNo)) };
   }, [o.magaza, o.profil, o.bekleyen, o.pasifler, okuma]);
-  const p = { simdi, filtre, gorulen };
+  const rehber = useMemo(() => rehberKur(o.magaza?.baglanti?.ekip ?? []), [o.magaza]);
+  const p = { simdi, filtre, gorulen, rehber };
   const gunIso = bugunIso(simdi);
 
   useEffect(() => {

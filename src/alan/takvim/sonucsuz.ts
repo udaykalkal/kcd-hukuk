@@ -1,3 +1,4 @@
+import type { Rehber } from "../kisi/rehber";
 import type { BugunVeri } from "../bugun/sorgular";
 import { gunEkle } from "./izgara";
 import { takvimOgeleri, type TakvimOgesi } from "./ogeler";
@@ -29,13 +30,13 @@ export interface SonucsuzSonuc {
 const yerelGun = (simdi: Date): string => new Date(simdi.getTime() + 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** Hearings with no result, for the people given (none: everybody), split at one year before today. */
-export function sonucsuzDurusmalar(v: BugunVeri, p: { simdi: Date; kisiler?: readonly string[] }): SonucsuzSonuc {
+export function sonucsuzDurusmalar(v: BugunVeri, p: { simdi: Date; kisiler?: readonly string[]; rehber?: Rehber }): SonucsuzSonuc {
   const bugun = yerelGun(p.simdi);
   const sinir = gunEkle(bugun, -365);
   const kisiler: (string | undefined)[] = p.kisiler && p.kisiler.length > 0 ? [...p.kisiler] : [undefined];
   const gorulen = new Map<string, TakvimOgesi>();
   for (const k of kisiler) {
-    for (const o of takvimOgeleri(v, { bas: "0001-01-01", son: bugun, simdi: p.simdi, turler: ["durusma", "arabuluculuk"], ...(k ? { kisi: k } : {}) })) {
+    for (const o of takvimOgeleri(v, { bas: "0001-01-01", son: bugun, simdi: p.simdi, turler: ["durusma", "arabuluculuk"], ...(p.rehber ? { rehber: p.rehber } : {}), ...(k ? { kisi: k } : {}) })) {
       if (o.durum === "gecmis_sonucsuz") gorulen.set(o.id, o);
     }
   }

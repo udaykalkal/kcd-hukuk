@@ -2,6 +2,7 @@ import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../yazim";
 import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { BugunVeri } from "../bugun/sorgular";
+import type { Rehber } from "../kisi/rehber";
 import { durusmaZamani, yerelZaman } from "./zaman";
 
 /** The five kinds of the one kind map (Deniz, Kiremit, Kum, Gök, Gül); the hearings and meetings of an arabuluculuk dosya are drawn as "arabuluculuk". */
@@ -52,6 +53,8 @@ export interface OgeSecenek {
   simdi: Date;
   /** Only what concerns this person (short name), plus what nobody is in charge of. */
   kisi?: string;
+  /** The person directory: every spelling of one person ("AD", "Asena", the full name, an e-mail) counts as that person's short name. */
+  rehber?: Rehber;
   buro?: string;
   turler?: readonly OgeTuru[];
 }
@@ -67,11 +70,12 @@ const saatMi = (s: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(s.trim()
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
 const trTam = (iso: string): string => `${trGun(iso)}.${iso.slice(0, 4)}`;
 
-function kisilerKur(...kaynaklar: string[]): string[] {
+function kisilerKur(rehber: Rehber | undefined, ...kaynaklar: string[]): string[] {
   const cikti: string[] = [];
   for (const k of kaynaklar) {
     for (const parca of k.split(/[,;]/)) {
-      const t = parca.trim();
+      const kisi = rehber?.coz(parca) ?? null;
+      const t = kisi ? kisi.kisa || kisi.ad : parca.trim();
       if (t !== "" && !cikti.some((c) => norm(c) === norm(t))) cikti.push(t);
     }
   }
@@ -94,13 +98,14 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
   const arabuluculuk = (no: string): boolean => dosya(no)?.tur === "arabuluculuk";
   const karsiAdi = (no: string): string => dosya(no)?.karsi ?? "";
   const buroUygun = (no: string): boolean => !p.buro || (no !== "" && norm(dosya(no)?.buro ?? "") === norm(p.buro));
-  const kisiUygun = (k: string[]): boolean => !p.kisi || k.length === 0 || k.some((x) => norm(x) === norm(p.kisi ?? ""));
+  const aranan = p.kisi ? (kisilerKur(p.rehber, p.kisi)[0] ?? p.kisi) : "";
+  const kisiUygun = (k: string[]): boolean => !p.kisi || k.length === 0 || k.some((x) => norm(x) === norm(aranan));
   const cikti: TakvimOgesi[] = [];
 
   for (const d of v.durusmalar) {
     const tur: OgeTuru = arabuluculuk(d.dosya) ? "arabuluculuk" : "durusma";
     if (!turler.includes(tur) || !icinde(d.tarih) || !buroUygun(d.dosya)) continue;
-    const kisiler = kisilerKur(d.katilan ?? "", dosya(d.dosya)?.sorumlu ?? "");
+    const kisiler = kisilerKur(p.rehber, d.katilan ?? "", dosya(d.dosya)?.sorumlu ?? "");
     if (!kisiUygun(kisiler)) continue;
     const saat = saatMi(d.saat) ? d.saat.trim() : undefined;
     const zaman = durusmaZamani({ tarih: d.tarih, ...(saat ? { saat } : {}), sonuclu: d.sonuclu }, p.simdi);
@@ -128,7 +133,7 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
     for (const s of v.sureler) {
       const gun = s.guvenli || s.sonGun;
       if (iptal(s.durum) || !icinde(gun) || !buroUygun(s.dosya)) continue;
-      const kisiler = kisilerKur(s.sorumlu || (dosya(s.dosya)?.sorumlu ?? ""));
+      const kisiler = kisilerKur(p.rehber, s.sorumlu || (dosya(s.dosya)?.sorumlu ?? ""));
       if (!kisiUygun(kisiler)) continue;
       cikti.push({
         id: `sure:${s.kayitNo}`,
@@ -154,7 +159,7 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
     const toplanti = g.tur === "Toplantı";
     const tur: OgeTuru = toplanti ? (arabuluculuk(g.dosya) ? "arabuluculuk" : "toplanti") : "gorev";
     if (!turler.includes(tur) || iptal(g.durum) || !icinde(g.son) || !buroUygun(g.dosya)) continue;
-    const kisiler = kisilerKur(g.sorumlu || (dosya(g.dosya)?.sorumlu ?? ""));
+    const kisiler = kisilerKur(p.rehber, g.sorumlu || (dosya(g.dosya)?.sorumlu ?? ""));
     if (!kisiUygun(kisiler)) continue;
     const saat = saatMi(g.saat) ? g.saat.trim() : undefined;
     const gecti = g.son < bugun || (toplanti && g.son === bugun && saat !== undefined && saat < simdiSaat);
