@@ -68,7 +68,8 @@ export function ihaleHesabi(g: IhaleGirdisi, okuma: TabloOkuma, yil: string): He
     satirlar.push({ metin: `KDV ${tlMetni(g.teklif)} × ${yuzdeMetni(g.kdv)} = ${tlMetni(k)}`, kural: "KDV · yazılan oran" });
     toplam += k;
   }
-  uyarilar.push("İhale alıcısı bedeli süresinde yatırmazsa teminat iade edilmez ve teklifinin yüzde beşi idari para cezası verilir (İİK 114).");
+  uyarilar.push("İhale alıcısı bedeli süresinde yatırmazsa teminat iade edilmez ve idari para cezası verilebilir (İİK 133, 134); cezanın oranını güncel kanun metninden teyit edin.");
+  uyarilar.push("Asgari ihale bedeli, muhammen kıymetin yarısına paraya çevirme ve paylaştırma masrafı eklenerek hesaplandı; bazı uygulamalar yarısı ile (rüçhanlı alacak + masraf) tutarını ayrı ayrı karşılaştırır, ihale öncesi icra müdürlüğüne teyit ettirin. Tapu harcı, tellaliye ve diğer alıcı giderleri bu hesapta yok.");
   return {
     ok: true,
     cikti: { buyuk: tlMetni(g.teklif), alt: "İhale bedeli", ikinci: tlMetni(toplam as Kurus), ikinciAlt: "Teminat düşüldükten sonra, vergilerle birlikte yatırılacak", satirlar, dayanak, uyarilar },

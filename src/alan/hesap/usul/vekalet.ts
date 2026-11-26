@@ -80,6 +80,7 @@ export function vekaletUcreti(g: VekaletGirdi, okuma: TabloOkuma, yil: string): 
   const maktu = okuma.deger(AAUT_MAKTU, g.yer) as Kurus;
   const dayanak = [dayanakSatiri(okuma, AAUT_MAKTU, `${AAUT} maktu tutarları`)];
   const uyarilar: string[] = [`Tarife asgaridir; hâkim işin önemine göre ücreti artırabilir (${AAUT} m. 3).`];
+  if (g.nispi) uyarilar.push(`Maddi tazminat davasında: kısmen redde karşı taraf vekili lehine ücret davacı vekili lehine olan ücreti geçemez (${AAUT} m. 13/3); davanın tamamen reddinde maktu ücret verilir (m. 13/4). Bu hesap bu iki sınırı uygulamaz; tazminat davasıysa elle kontrol edin.`);
   const tarafSatirlari: Taraf[] = [];
 
   if (g.nispi) {
@@ -159,10 +160,12 @@ export function seriToplami(tamUcret: Kurus, toplam: number): { toplam: Kurus; s
 
 /** Arabuluculuk ücreti by the tariff's tiers; when no agreement is reached, the table's asgari ücret. */
 export function arabuluculukDilimli(anlasma: boolean, tutar: Kurus | null, taraf: number, okuma: TabloOkuma, yil: string): HesapDonus {
+  if (!Number.isInteger(taraf) || taraf < 1) return hata("Taraf sayısı en az 1 olmalı.");
   const eksik = eksikSonuc(okuma, [{ tablo: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", adlar: anlasma ? ["Son dilim oranı"] : [ARB_ADLARI.anlasmama] }], yil);
   if (eksik) return eksik;
   const dayanak = [dayanakSatiri(okuma, ARB_DILIM, "Arabuluculuk ücreti dilimleri")];
   const satirlar: CiktiSatiri[] = [];
+  const uyarilar: string[] = ["Ticari uyuşmazlık, ortaklığın giderilmesi, kira ve seri uyuşmazlıklar tarifede ayrı hükümlere bağlıdır; birden fazla arabulucu için ücret ayrıca belirlenir. Bu hesap tek arabulucu, genel tablo içindir."];
   let ucret: Kurus;
   if (anlasma) {
     if (tutar === null) return { ok: false, metin: "", bekle: true };
@@ -171,6 +174,15 @@ export function arabuluculukDilimli(anlasma: boolean, tutar: Kurus | null, taraf
     if (!d) return hata("Dilimler okunamadı; tabloyu kontrol edin.");
     satirlar.push({ metin: `Anlaşma tutarı ${tlMetni(tutar)}`, kural: "Arabuluculuk asgari ücret tarifesi · nispi ücret" }, ...dilimSatirlari(d.satirlar, "Arabuluculuk asgari ücret tarifesi"));
     ucret = d.toplam;
+    // Arabuluculuk Asgari Ücret Tarifesi (2026, RG 26.12.2025) m. 7/7: after a settlement the fee cannot be below the tariff's
+    // minimum, whatever the settlement amount. The minimum is a table value the office types; without it the screen says so.
+    const asgari = okuma.deger(ARB_DILIM, ARB_ADLARI.asgariAnlasma);
+    if (asgari === undefined) {
+      uyarilar.push(`"${ARB_ADLARI.asgariAnlasma}" tabloda girilmedi; anlaşma bedeli küçükse ücret tarifedeki asgari tutarın altına inemez (Arabuluculuk Asgari Ücret Tarifesi m. 7) · yönetici girer.`);
+    } else if (ucret < asgari) {
+      satirlar.push({ metin: `Nispi toplam ${tlMetni(ucret)} asgari ücretten (${tlMetni(asgari as Kurus)}) küçük; ${tlMetni(asgari as Kurus)} alınır`, kural: `Arabuluculuk asgari ücret tarifesi · "${ARB_ADLARI.asgariAnlasma}"` });
+      ucret = asgari as Kurus;
+    }
   } else {
     ucret = okuma.deger(ARB_DILIM, ARB_ADLARI.anlasmama) as Kurus;
     satirlar.push({ metin: `Anlaşma olmadı: tablodaki asgari ücret ${tlMetni(ucret)}`, kural: `Arabuluculuk asgari ücret tarifesi · "${ARB_ADLARI.anlasmama}"` });
@@ -178,7 +190,7 @@ export function arabuluculukDilimli(anlasma: boolean, tutar: Kurus | null, taraf
   const pay = Math.floor(ucret / taraf);
   const artik = ucret - pay * taraf;
   satirlar.push({ metin: `${taraf} taraf: kişi başı ${tlMetni(pay as Kurus)}${artik > 0 ? `; ${artik} kuruş artık ilk taraflara birer kuruş yazılır` : ""}`, kural: "Taraflar eşit pay öder" });
-  return { ok: true, cikti: { buyuk: tlMetni(ucret), alt: anlasma ? "Anlaşma halinde ücret" : "Anlaşma olmadığında ücret", ikinci: tlMetni(pay as Kurus), ikinciAlt: "Taraf başına", satirlar, dayanak, uyarilar: [] } };
+  return { ok: true, cikti: { buyuk: tlMetni(ucret), alt: anlasma ? "Anlaşma halinde ücret" : "Anlaşma olmadığında ücret", ikinci: tlMetni(pay as Kurus), ikinciAlt: "Taraf başına", satirlar, dayanak, uyarilar } };
 }
 
 /** İcra takibinde vekâlet ücreti: the nispi tiers on the takip miktarı, never below the icra dairesi maktu; three quarters when the debt is paid in the ödeme süresi. */

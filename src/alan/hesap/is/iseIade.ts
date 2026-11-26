@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
-import { cikti, DAMGA_ALANI } from "./ortak";
+import { cikti, DAMGA_ALANI, ucretSart } from "./ortak";
 
 export interface IseIadeGirdi {
   /** Giydirilmiş aylık brüt ücret. */
@@ -18,6 +18,8 @@ export interface IseIadeGirdi {
 
 /** 4857 m.21: up to four months' pay for the idle time, and four to eight months if the worker is not taken back. */
 export function iseIade(g: IseIadeGirdi): Hesap {
+  const u0 = ucretSart(g.aylik);
+  if (u0) return u0;
   if (g.bosta < 0) return red("Boşta geçen süre eksi olamaz.");
   const bostaUygulanan = Math.min(g.bosta, 4000);
   const aylikToplam = ((g.aylik as number) + ((g.digerAylik as number | undefined) ?? 0)) as Kurus;

@@ -76,6 +76,7 @@ export function adliParayiHapseCevir(gun: number, miktar: Kurus, odenen: Kurus):
     uyarilar: [
       "Hükümlü, hapse girmeden önce kamuya yararlı işte çalıştırılır; iki saat çalışma bir gün hapse karşılık gelir (m.106/3).",
       "Hapis yattığı veya çalıştığı günlere karşılık gelmeyen parayı ödeyen hükümlü çıkar (m.106/8).",
+      "Suç tarihinde çocuk olan hükümlüye verilen adli para cezası hapse çevrilemez (m.106/4); birden fazla ilamda çevrilen hapis toplamı beş yılı geçemez (m.106/7).",
       ...(artan ? ["Artan tutar 6183 sayılı Kanuna göre tahsil edilir (m.106/11)."] : []),
     ],
     deger: { gun: hapis, kalan, artan },

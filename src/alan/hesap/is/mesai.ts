@@ -19,6 +19,9 @@ export interface FazlaMesaiGirdi {
 /** 4857 m.41: weekly work above 45 hours is paid at the hourly wage plus the zam. */
 export function fazlaMesai(g: FazlaMesaiGirdi): Hesap {
   if (g.aylikSaat <= 0) return red("Aylık çalışma saati sıfırdan büyük olmalı.");
+  if (g.aylik <= 0) return red("Aylık brüt ücret sıfırdan büyük olmalı.");
+  if (g.haftalikSaat <= 0 || g.hafta <= 0) return red("Fazla çalışma saati ve hafta sayısı sıfırdan büyük olmalı.");
+  if ((g.indirim ?? 0) > 100_000) return red("Hakkaniyet indirimi yüzü geçemez.");
   const saatlik = oranlaK(g.aylik, 1, g.aylikSaat);
   const toplamSaat1000 = g.haftalikSaat * g.hafta;
   const brutTam = oranlaK(g.aylik * toplamSaat1000, 100000 + g.zam, g.aylikSaat * 1000 * 100000);
@@ -46,7 +49,7 @@ export function fazlaMesai(g: FazlaMesaiGirdi): Hesap {
     dayanak: ["4857 sayılı İş Kanunu m.41, m.63"],
     uyarilar: [
       "Fazla çalışmanın varlığı ve süresi tanık, puantaj ve bordro kayıtlarıyla ispatlanır; bordroda ödenen tutarlar ayrıca düşülür.",
-      "Yıllık 270 saati aşan fazla çalışma yasaktır; ücret yine de ödenir (4857 m.41/8).",
+      "Yıllık 270 saati aşan fazla çalışma yasaktır; ücret yine de ödenir (4857 m.41; Fazla Çalışma Yönetmeliği).",
     ],
     deger: { saatlik, brut, indirim },
   });
@@ -81,6 +84,7 @@ export const fazlaMesaiTanim: HesapTanim = {
 
 /** 4857 m.46, 47: worked weekly rest day or public holiday. */
 export function tatilCalismasi(g: { aylik: Kurus; gun1000: number; carpan: number; tur: "hafta" | "ubgt"; aciklama: string }): Hesap {
+  if (g.aylik <= 0) return red("Aylık brüt ücret sıfırdan büyük olmalı.");
   const gunluk = oranlaK(g.aylik, 1, 30);
   const brut = oranlaK(g.aylik, g.gun1000 * g.carpan, 30 * 1000 * 1000);
   const gunMetni = String(g.gun1000 / 1000).replace(".", ",");

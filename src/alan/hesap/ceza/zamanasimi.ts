@@ -1,5 +1,5 @@
 import { tarihOku } from "../../../cekirdek/tarih";
-import { ayEkle, cezaGun, cikti, gunEkle, gunFarki, oku, red, trTarih, type Alan, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
+import { ayEkle, cezaGun, cikti, gunEkle, gunFarki, oku, red, sureMetni, trTarih, type Alan, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 
 export type CezaCinsi = "agir" | "muebbet" | "sureli" | "adlipara";
 export type YasGrubu = "yok" | "12" | "15";
@@ -34,6 +34,9 @@ function aySayisi(yil: number, yas: YasGrubu): number {
   return ay;
 }
 
+/** Whole months as "5 yıl 4 ay" (never a decimal like 5,333 yıl). */
+const yilAy = (ay: number): string => sureMetni(Math.floor(ay / 12), ay % 12, 0);
+
 const YAS_ADI: Record<YasGrubu, string> = { yok: "", "12": " (12 – 15 yaş: sürenin yarısı)", "15": " (15 – 18 yaş: sürenin üçte ikisi)" };
 
 export interface DavaGirdi {
@@ -55,8 +58,8 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
   if (kesilmeler.some((k) => k < g.baslangic)) return red("Kesilme tarihi, zamanaşımının başladığı günden önce olamaz.");
   const sade = gunEkle(ayEkle(g.baslangic, ay), g.durma);
   const satirlar: Satir[] = [
-    { ne: `Süre: ${yil} yıl${YAS_ADI[g.yas]}${g.yas !== "yok" ? ` = ${ay / 12} yıl` : ""}`, kural: g.yas === "yok" ? "TCK m.66/1" : "TCK m.66/1-2" },
-    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${ay / 12} yıl = ${trTarih(ayEkle(g.baslangic, ay))}`, kural: "TCK m.66/6" },
+    { ne: `Süre: ${yil} yıl${YAS_ADI[g.yas]}${g.yas !== "yok" ? ` = ${yilAy(ay)}` : ""}`, kural: g.yas === "yok" ? "TCK m.66/1" : "TCK m.66/1-2" },
+    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${yilAy(ay)} = ${trTarih(ayEkle(g.baslangic, ay))}`, kural: "TCK m.66/6" },
     ...(g.durma ? [{ ne: `Duran süre ${g.durma} gün eklenir → ${trTarih(sade)}`, kural: "TCK m.67/1" }] : []),
   ];
   let dolum = sade;
@@ -67,8 +70,8 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
     dolum = yeniden < ust ? yeniden : ust;
     satirlar.push(
       { ne: `Kesilme sebepleri: ${kesilmeler.map(trTarih).join(", ")}; süre son kesilmeden (${trTarih(son)}) yeniden işler`, kural: "TCK m.67/2-3" },
-      { ne: `Yeniden işleyen süre ${trTarih(son)} + ${ay / 12} yıl = ${trTarih(yeniden)}`, kural: "TCK m.67/3" },
-      { ne: `Kesilme, süreyi en çok yarısı kadar uzatır: ${trTarih(g.baslangic)} + ${(ay * 1.5) / 12} yıl = ${trTarih(ust)}`, kural: "TCK m.67/4" },
+      { ne: `Yeniden işleyen süre ${trTarih(son)} + ${yilAy(ay)} = ${trTarih(yeniden)}`, kural: "TCK m.67/3" },
+      { ne: `Kesilme, süreyi en çok yarısı kadar uzatır: ${trTarih(g.baslangic)} + ${yilAy(ay * 1.5)} = ${trTarih(ust)}`, kural: "TCK m.67/4" },
       { ne: `Dolum günü ikisinden önce olanıdır: ${trTarih(dolum)}`, kural: "TCK m.67/4" },
     );
   }
@@ -81,7 +84,7 @@ export function davaZamanasimi(g: DavaGirdi): Hesap {
     satirlar.push({ ne: kontrolSatiri });
   }
   return cikti({
-    sonuc: { baslik: "Dava zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: `${ay / 12} yıl` }, { ad: "Kesilme", deger: kesilmeler.length ? `${kesilmeler.length} kez` : "Yok" }] },
+    sonuc: { baslik: "Dava zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }, { ad: "Kesilme", deger: kesilmeler.length ? `${kesilmeler.length} kez` : "Yok" }] },
     satirlar,
     dayanak: ["TCK m.66 (dava zamanaşımı), m.67 (durma ve kesilme)"],
     uyarilar: [
@@ -107,8 +110,8 @@ export function cezaZamanasimi(g: CezaZamanGirdi): Hesap {
   const ay = aySayisi(yil, g.yas);
   const dolum = ayEkle(g.baslangic, ay);
   const satirlar: Satir[] = [
-    { ne: `Süre: ${yil} yıl${YAS_ADI[g.yas]}${g.yas !== "yok" ? ` = ${ay / 12} yıl` : ""}`, kural: "TCK m.68/1-2" },
-    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${ay / 12} yıl = ${trTarih(dolum)}`, kural: "TCK m.68/5" },
+    { ne: `Süre: ${yil} yıl${YAS_ADI[g.yas]}${g.yas !== "yok" ? ` = ${yilAy(ay)}` : ""}`, kural: "TCK m.68/1-2" },
+    { ne: `Başlangıç ${trTarih(g.baslangic)} + ${yilAy(ay)} = ${trTarih(dolum)}`, kural: "TCK m.68/5" },
   ];
   let kontrolSatiri = "";
   if (g.kontrol) {
@@ -118,7 +121,7 @@ export function cezaZamanasimi(g: CezaZamanGirdi): Hesap {
     satirlar.push({ ne: kontrolSatiri });
   }
   return cikti({
-    sonuc: { baslik: "Ceza zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: `${ay / 12} yıl` }] },
+    sonuc: { baslik: "Ceza zamanaşımı", buyuk: trTarih(dolum), alt: kontrolSatiri || "Dolum günü", kalemler: [{ ad: "Süre", deger: yilAy(ay) }] },
     satirlar,
     dayanak: ["TCK m.68 (ceza zamanaşımı)"],
     uyarilar: [

@@ -140,9 +140,22 @@ function rantCikti(baslik: string, g: TazminatGirdi, zarar: Kurus, satirlar: { n
       { ne: `Tazminat ${tlMetni(net)}` },
     ],
     dayanak: ["6098 sayılı Borçlar Kanunu m.54 ve m.53 (bedensel zarar ve ölüm halinde tazminat)", "Yaşam tablosu: kullanıcının girdiği tablo; progresif rant formülü"],
-    uyarilar: ["Yargıtay'ın hangi yaşam tablosunu ve hangi teknik faizi uyguladığı daire ve döneme göre değişir; ofis onayı gerekir.", ...uyar],
+    uyarilar: [
+      "Yargıtay'ın hangi yaşam tablosunu ve hangi teknik faizi uyguladığı daire ve döneme göre değişir; ofis onayı gerekir.",
+      "Yıllık tutarlar yıl sonunda ödenmiş sayılır ve bütün süre bugüne indirilir; olay tarihi ile hesap tarihi arasındaki bilinen dönem (gerçekleşmiş zarar, faizle) ve bilinmeyen dönem ayrımı bu hesapta yapılmaz. Bilirkişi yöntemi farklıysa sonuç değişir; ofis onayı gerekir.",
+      ...uyar,
+    ],
     deger: { zarar, net, kusurTutar, sgk },
   });
+}
+
+/** Sanity limits shared by the rent forms: a share or fault above 100 % or a negative amount is a typing error, never a result. */
+function rantKontrol(d: { sayi: (a: string) => number; sayiO: (a: string) => number | undefined; paraO: (a: string) => Kurus | undefined; para: (a: string) => Kurus }): Hesap | null {
+  if (d.para("gelir") <= 0) return red("Gelir sıfırdan büyük olmalı.");
+  if ((d.sayiO("kusur") ?? 0) > 100_000) return red("Müterafik kusur oranı yüzü geçemez.");
+  if (d.sayi("pasifOran") > 100_000) return red("Pasif dönem gelir oranı yüzü geçemez.");
+  if ((d.paraO("sgk") ?? 0) < 0) return red("SGK peşin sermaye değerli gelir eksi olamaz.");
+  return null;
 }
 
 function rantOku(d: { sayi: (a: string) => number; sayiO: (a: string) => number | undefined; paraO: (a: string) => Kurus | undefined; sec: (a: string) => string }) {
@@ -168,6 +181,9 @@ export const destekTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
+    const kontrol = rantKontrol(d);
+    if (kontrol) return kontrol;
+    if (d.sayi("destekOrani") > 100_000) return red("Destek payı yüzü geçemez.");
     const tablo = yasamTablosuOku(d.metin("yasam"));
     if (!tablo) return red("Yaşam tablosu okunamadı. Her satır: yaş;kalan ömür (yıl).");
     const olenKalan = kalanOmurAy(tablo, d.tam("olenYas"));
@@ -208,6 +224,8 @@ export const surekliIsGoremezlikTanim: HesapTanim = {
     if (!o.ok) return o;
     const d = o.d;
     if (d.sayi("maluliyet") > 100_000) return red("İş göremezlik oranı yüzü geçemez.");
+    const kontrol = rantKontrol(d);
+    if (kontrol) return kontrol;
     const tablo = yasamTablosuOku(d.metin("yasam"));
     if (!tablo) return red("Yaşam tablosu okunamadı. Her satır: yaş;kalan ömür (yıl).");
     const kalan = kalanOmurAy(tablo, d.tam("yas"));

@@ -1,6 +1,6 @@
 import { type Kurus } from "../../../cekirdek/para";
 import { faizHesapla } from "../../hukuk/faiz";
-import { oranSec, oranSecimiMi, type FaizTuru } from "../usul/oranSec";
+import { artikYilUyarisi, oranSec, oranSecimiMi, type FaizTuru } from "../usul/oranSec";
 import { ayEkle, bekle, hata, tlMetni, trGun, type CiktiSatiri, type HesapDonus, type TabloOkuma } from "../ortak";
 
 export type TakipTuru = "nafaka" | "kira";
@@ -65,6 +65,8 @@ export function nafakaKiraTakibi(g: TakipGirdisi, okuma: TabloOkuma, yil: string
     g.tur === "kira"
       ? ["Kira bedelinin ödenmemesi nedeniyle tahliye isteniyorsa kiracıya en az otuz gün süre verilen yazılı ihtar gerekir (TBK 315)."]
       : ["Nafaka alacağında her ay ayrı bir borçtur; takibe sonradan eklenen aylar ayrıca hesaplanır."];
+  const artik = artikYilUyarisi(g.ilkVade, hesap);
+  if (artik) uyarilar.push(artik);
   if (g.faizTuru === "sozlesme") uyarilar.push("Sözleşme faizinin azami sınırı ayrıca kontrol edilmelidir.");
   return {
     ok: true,

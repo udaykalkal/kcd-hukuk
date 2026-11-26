@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, sureHesapla, sureMetni, tlMetni, trTarih, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
-import { CIKIS_ALANI, cikti, DAMGA_ALANI, GIRIS_ALANI, GIYDIRILMIS_ALANI } from "./ortak";
+import { CIKIS_ALANI, cikti, ucretSart, DAMGA_ALANI, GIRIS_ALANI, GIYDIRILMIS_ALANI } from "./ortak";
 
 export interface KidemGirdi {
   giris: string;
@@ -16,6 +16,8 @@ export interface KidemGirdi {
 /** One month's pay for every full year, a twelfth of it for each month and a 365th for each day. */
 export function kidem(g: KidemGirdi): Hesap {
   if (g.giris > g.cikis) return red("Çıkış tarihi giriş tarihinden önce olamaz.");
+  const u0 = ucretSart(g.aylik);
+  if (u0) return u0;
   const s = sureHesapla(g.giris, g.cikis);
   if (s.yil < 1) return red("Bir yıldan az çalışma için kıdem tazminatı doğmaz (1475 m.14).");
   const ucret = (g.aylik < g.tavan ? g.aylik : g.tavan) as Kurus;

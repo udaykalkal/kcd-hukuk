@@ -81,6 +81,7 @@ export function aracMahrumiyeti(g: MahrumiyetGirdi): Hesap {
   if (g.gunluk <= 0) return red("Günlük bedel sıfırdan büyük olmalıdır.");
   if (g.gun <= 0) return red("Süre en az bir gün olmalıdır.");
   if (g.gecikme >= g.gun) return red("Davacı kaynaklı gecikme toplam süreden küçük olmalıdır.");
+  if (g.tasarruf < 0) return red("Yapılmayan giderler eksi olamaz.");
   if (g.karsiKusur > 100_000) return red("Kusur oranı yüzde yüzü geçemez.");
   const gunluk = Math.max(0, g.gunluk - g.tasarruf) as Kurus;
   const gun = g.gun - g.gecikme;
@@ -142,6 +143,7 @@ export function kusuraGorePaylastirma(g: KusurGirdi): Hesap {
   if (g.taraflar.length > 0 && toplam !== 100_000) return red(`Kusur oranlarının toplamı yüzde yüz olmalı (girilen ${yuzdeMetni(toplam)}).`);
   if (g.zarar <= 0) return red("Zarar tutarı sıfırdan büyük olmalıdır.");
   if (g.zararGoren > 100_000) return red("Kusur oranı yüzde yüzü geçemez.");
+  if (g.odenen < 0) return red("Ödenmiş tutar eksi olamaz.");
   const indirim = yuzdeAl(g.zarar, g.zararGoren) ?? (0 as Kurus);
   const talep = (g.zarar - indirim) as Kurus;
   const kalan = Math.max(0, talep - g.odenen) as Kurus;
@@ -198,6 +200,7 @@ export interface SigortaLimitiGirdi {
 export function sigortaLimiti(g: SigortaLimitiGirdi): Hesap {
   if (g.zarar <= 0) return red("Zarar tutarı sıfırdan büyük olmalıdır.");
   if (g.karsiKusur > 100_000) return red("Kusur oranı yüzde yüzü geçemez.");
+  if (g.onceki < 0) return red("Önceden ödenen tutar eksi olamaz.");
   const talep = yuzdeAl(g.zarar, g.karsiKusur) ?? (0 as Kurus);
   const kalanLimit = Math.max(0, g.limit - g.onceki) as Kurus;
   const sigorta = Math.min(talep, kalanLimit) as Kurus;

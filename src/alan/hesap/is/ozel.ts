@@ -1,6 +1,6 @@
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, tlMetni, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
-import { cikti, DAMGA_ALANI, GIYDIRILMIS_ALANI } from "./ortak";
+import { cikti, DAMGA_ALANI, GIYDIRILMIS_ALANI, ucretSart } from "./ortak";
 import { ihbar, ihbarAlanlari, ihbarHafta } from "./ihbar";
 
 function damgali(brut: Kurus, damga: number): { damga: Kurus; net: Kurus } {
@@ -45,6 +45,8 @@ export const kotuNiyetTanim: HesapTanim = {
 
 /** 4857 m.5/6: up to four months' wages, plus the rights the worker lost. */
 export function ayrimcilik(g: { aylik: Kurus; ay: number; yoksun?: Kurus | undefined; damga: number }): Hesap {
+  const u0 = ucretSart(g.aylik);
+  if (u0) return u0;
   if (g.ay <= 0) return red("Ay sayısı sıfırdan büyük olmalı.");
   if (g.ay > 4000) return red("Ayrımcılık tazminatı en çok dört aylık ücret tutarındadır (4857 m.5/6).");
   const tazminat = oranlaK(g.aylik, g.ay, 1000);
@@ -84,6 +86,8 @@ export const ayrimcilikTanim: HesapTanim = {
 
 /** 6356 m.25/5: not less than one year's wages. */
 export function sendikal(g: { aylik: Kurus; ay: number; damga: number }): Hesap {
+  const u0 = ucretSart(g.aylik);
+  if (u0) return u0;
   if (g.ay < 12000) return red("Sendikal tazminat bir yıllık ücretten az olamaz (6356 m.25/5).");
   const tazminat = oranlaK(g.aylik, g.ay, 1000);
   const { damga, net } = damgali(tazminat, g.damga);

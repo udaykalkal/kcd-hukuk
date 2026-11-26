@@ -212,6 +212,10 @@ not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 4. The case-law disk: it is now 21 GB used of 100 GB. A smaller disk would cost less; the old disk is never deleted
    without the owner.
 5. The office confirms the deadline rules (5.11) and the calculators marked "Ofis onayı bekliyor".
+   **Calculator verification DONE 26.11 (branch `faz5/hesap-dogrulama`, tam exit=0):** `docs/devir/HESAP-DOGRULAMA.md` + group files. 12 defects
+   fixed with tests first; uncertain points listed there for the office. Still to do: type the new AAÜT (03.11.2026) and the veraset
+   cumulative limits into Resmî tablolar; add 2025 and 2028+ bayram days to `src/cekirdek/sure/tatiller.ts`; walk the veraset card (4 new
+   fields) in a browser; get official texts checked by a lawyer (tools could only read secondary sources).
 6. **LAST TASK, the database cut-over:** on a day the owner names, after hours. See "LAST TASK" below.
 
 ## STATE 26.11.2026 ~01:00 (older) — owner's 12-hour autonomy window, 25.11 22:30 → 26.11 10:30

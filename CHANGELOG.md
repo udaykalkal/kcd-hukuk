@@ -3,6 +3,17 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
+## Not published yet — calculator check (26.11.2026)
+
+- **Every calculator was checked against the legal rules with hand-worked examples** (`docs/devir/HESAP-DOGRULAMA.md`). Fixed:
+  ihbar at exactly 3 years is now 6 weeks; annual leave at age 18 is 20 days; gecikme zammı (6183) no longer counts a rate-change day
+  at the old rate (8.520,00 became 9.000,00 in the checked case); the vergi gecikme zammı matches the official examples; veraset ve
+  intikal vergisi now has all 5 brackets (the card had 4, so large estates were under-taxed; 4 new fields on the card); TBK 351 six
+  months run from the purchase; arabuluculuk has its minimum after a settlement; zamanaşımı shows "5 yıl 4 ay" instead of a long
+  decimal; a negative or zero amount is now refused in the calculators that accepted it.
+- New warnings where a rule is uncertain or changed (infaz before 31.07.2023, adli para of children, kira artışı 25 % period, ihale).
+- The office must still confirm the points listed in that file, and type the new AAÜT (in force 03.11.2026) into Resmî tablolar.
+
 ## Published 26.11.2026 (revision 00095; the Emsal null-field fix below it came later and is NOT published yet)
 
 - **Emsal bul no longer crashes on a decision with missing parts.** A decision whose esas, karar, court or date is empty in the

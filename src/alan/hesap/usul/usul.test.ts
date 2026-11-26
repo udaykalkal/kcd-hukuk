@@ -185,12 +185,12 @@ describe("kamu alacağında gecikme zammı (6183 m. 51)", () => {
     expect(c.buyuk).toBe("9.250,00 TL"); // 100000 × 0,037 × 2,5
     expect(c.ikinci).toBe("109.250,00 TL");
   });
-  it("cuts the stretch where the monthly rate changes", () => {
+  it("months keep the rate of their first day; the leftover days follow the rate by day (new rate from its day on)", () => {
     const o = okumaYap({}, { "gecikme-zammi-donem": [{ a: "2025-11-13", b: 3_700 }, { a: "2026-03-01", b: 4_000 }] });
     const c = ok(kamuGecikmeZammi(TL(100_000), "2026-01-31", "2026-04-15", o, "2026"));
-    // 31.01-01.03: 1 ay 1 gün at 3,7 %; 01.03-15.04: 1 ay 14 gün at 4 %
-    const bir = Math.round(100_000 * 0.037 * (1 + 1 / 30) * 100);
-    const iki = Math.round(100_000 * 0.04 * (1 + 14 / 30) * 100);
+    // months from 31.01: 31.01-28.02 (first day 01.02: 3,7 %), 28.02-31.03 (first day 01.03: 4 %); 15 leftover days 01.04-15.04 at 4 %
+    const bir = Math.round(100_000 * 0.037 * 100);
+    const iki = Math.round(100_000 * 0.04 * (1 + 15 / 30) * 100);
     expect(c.buyuk).toBe(tlMetni(k(bir + iki)));
   });
   it("refuses a vade before the first row, and names a missing table", () => {

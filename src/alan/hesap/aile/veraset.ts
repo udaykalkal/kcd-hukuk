@@ -6,10 +6,10 @@ export type IntikalTuru = "miras" | "bagis";
 export type MirasciSinifi = "es-furu" | "es-furusuz" | "diger";
 
 export interface VerasetTarifesi {
-  /** The first three upper limits of the tariff. */
-  siniri: readonly [Kurus, Kurus, Kurus];
-  /** Four rates, yüzde binde. */
-  oran: readonly [number, number, number, number];
+  /** The upper limits of all brackets but the last, cumulative (VİVK m.16 gives the brackets as widths; the office types their running totals). The statute has four limits. */
+  siniri: readonly Kurus[];
+  /** One more rate than limits, yüzde binde (the statute has five: 1-3-5-7-10 % for veraset, 10-15-20-25-30 % for ivazsız intikal). */
+  oran: readonly number[];
 }
 
 export interface VerasetGirdi {
@@ -49,7 +49,7 @@ export function verasetVergisi(g: VerasetGirdi): Hesap {
       ],
     },
     satirlar,
-    dayanak: ["7338 sayılı Veraset ve İntikal Vergisi Kanunu m.4 (istisnalar), m.8 (tarifeler), m.10 (değerleme)", "Veraset ve intikal vergisi tarifesi (yıllık)"],
+    dayanak: ["7338 sayılı Veraset ve İntikal Vergisi Kanunu m.4 (istisnalar), m.16 (tarifeler), m.10 (değerleme)", "Veraset ve intikal vergisi tarifesi (yıllık)"],
     uyarilar: [
       "İstisna tutarları ve tarife dilimleri her yıl yeniden değerleme oranıyla artar; intikalin gerçekleştiği yılın tutarları tabloda olmalıdır.",
       "Vergi her mirasçı ya da bağışlanan için ayrı hesaplanır; birden fazla kişi varsa her biri için ayrı çalıştırın.",
@@ -82,17 +82,21 @@ export const verasetTanim: HesapTanim = {
     TABLO_PARA("miras1", "Miras 1. dilim üst sınırı", T, B, "Miras 1. dilim üst sınırı", { istege: true }),
     TABLO_PARA("miras2", "Miras 2. dilim üst sınırı", T, B, "Miras 2. dilim üst sınırı", { istege: true }),
     TABLO_PARA("miras3", "Miras 3. dilim üst sınırı", T, B, "Miras 3. dilim üst sınırı", { istege: true }),
+    TABLO_PARA("miras4", "Miras 4. dilim üst sınırı", T, B, "Miras 4. dilim üst sınırı", { istege: true }),
     TABLO_ORAN("mo1", "Miras 1. dilim oranı (%)", T, B, "Miras 1. dilim oranı", { istege: true }),
     TABLO_ORAN("mo2", "Miras 2. dilim oranı (%)", T, B, "Miras 2. dilim oranı", { istege: true }),
     TABLO_ORAN("mo3", "Miras 3. dilim oranı (%)", T, B, "Miras 3. dilim oranı", { istege: true }),
     TABLO_ORAN("mo4", "Miras 4. dilim oranı (%)", T, B, "Miras 4. dilim oranı", { istege: true }),
+    TABLO_ORAN("mo5", "Miras 5. dilim oranı (%)", T, B, "Miras 5. dilim oranı", { istege: true }),
     TABLO_PARA("bagis1", "Bağış 1. dilim üst sınırı", T, B, "Bağış 1. dilim üst sınırı", { istege: true }),
     TABLO_PARA("bagis2", "Bağış 2. dilim üst sınırı", T, B, "Bağış 2. dilim üst sınırı", { istege: true }),
     TABLO_PARA("bagis3", "Bağış 3. dilim üst sınırı", T, B, "Bağış 3. dilim üst sınırı", { istege: true }),
+    TABLO_PARA("bagis4", "Bağış 4. dilim üst sınırı", T, B, "Bağış 4. dilim üst sınırı", { istege: true }),
     TABLO_ORAN("bo1", "Bağış 1. dilim oranı (%)", T, B, "Bağış 1. dilim oranı", { istege: true }),
     TABLO_ORAN("bo2", "Bağış 2. dilim oranı (%)", T, B, "Bağış 2. dilim oranı", { istege: true }),
     TABLO_ORAN("bo3", "Bağış 3. dilim oranı (%)", T, B, "Bağış 3. dilim oranı", { istege: true }),
     TABLO_ORAN("bo4", "Bağış 4. dilim oranı (%)", T, B, "Bağış 4. dilim oranı", { istege: true }),
+    TABLO_ORAN("bo5", "Bağış 5. dilim oranı (%)", T, B, "Bağış 5. dilim oranı", { istege: true }),
     TABLO_PARA("istEs", "Eş ve altsoy miras istisnası (kişi başı)", T, B, "Eş ve altsoy miras istisnası", { istege: true }),
     TABLO_PARA("istEsYalniz", "Altsoy yoksa eşin miras istisnası", T, B, "Altsoy yoksa eşin miras istisnası", { istege: true }),
     TABLO_PARA("istBagis", "İvazsız intikal istisnası", T, B, "İvazsız intikal istisnası", { istege: true }),
@@ -104,7 +108,7 @@ export const verasetTanim: HesapTanim = {
     const tur = d.sec("tur") as IntikalTuru;
     const sinif = d.sec("sinif") as MirasciSinifi;
     const m = tur === "miras";
-    const gerekli = m ? ["miras1", "miras2", "miras3", "mo1", "mo2", "mo3", "mo4"] : ["bagis1", "bagis2", "bagis3", "bo1", "bo2", "bo3", "bo4", "istBagis"];
+    const gerekli = m ? ["miras1", "miras2", "miras3", "miras4", "mo1", "mo2", "mo3", "mo4", "mo5"] : ["bagis1", "bagis2", "bagis3", "bagis4", "bo1", "bo2", "bo3", "bo4", "bo5", "istBagis"];
     if (m && sinif === "es-furu") gerekli.push("istEs");
     if (m && sinif === "es-furusuz") gerekli.push("istEsYalniz");
     if (gerekli.some((a) => !d.var(a))) return tabloYok(B);
@@ -116,8 +120,8 @@ export const verasetTanim: HesapTanim = {
       indirim: d.paraO("indirim") ?? (0 as Kurus),
       istisna,
       tarife: m
-        ? { siniri: [d.para("miras1"), d.para("miras2"), d.para("miras3")], oran: [d.sayi("mo1"), d.sayi("mo2"), d.sayi("mo3"), d.sayi("mo4")] }
-        : { siniri: [d.para("bagis1"), d.para("bagis2"), d.para("bagis3")], oran: [d.sayi("bo1"), d.sayi("bo2"), d.sayi("bo3"), d.sayi("bo4")] },
+        ? { siniri: [d.para("miras1"), d.para("miras2"), d.para("miras3"), d.para("miras4")], oran: [d.sayi("mo1"), d.sayi("mo2"), d.sayi("mo3"), d.sayi("mo4"), d.sayi("mo5")] }
+        : { siniri: [d.para("bagis1"), d.para("bagis2"), d.para("bagis3"), d.para("bagis4")], oran: [d.sayi("bo1"), d.sayi("bo2"), d.sayi("bo3"), d.sayi("bo4"), d.sayi("bo5")] },
     });
   },
 };
