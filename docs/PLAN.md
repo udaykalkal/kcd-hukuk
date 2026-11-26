@@ -25,6 +25,12 @@ Many boxes further down are from Phases 0–4 and are overtaken: the relay, Clou
 not work on 0b, 2.x, 3.x, 4.1x, 4.2–4.4 or 4a.1b unless this list names them.
 
 ### STATE FOR THE PUBLISHING CLAUDE (written 26.11.2026 afternoon, laptop session) — READ THIS FIRST
+- **PUBLISHED 26.11.2026 on the owner's word:** `main` = 8feec7a, workflow "Denetle ve yayınla" run 45777921703 = success, live = Cloud Run
+  revision `kcd-hukuk-00095-4cc` (traffic "latest" again, KCD_ADRES = the live address). Looked at after publishing (signed in, phone
+  width): Dosyalar loads 400 davalar with stage chips. NOT yet looked at on live: the rest of the screens (the walk was on `deneme`).
+  `faz5/entegrasyon` is AHEAD of `main` by the Emsal null-field fix (7182113) and notes: not published. `deneme` still runs 00097
+  (older than live by the same commits).
+- (The notes below say "live = 00091, unchanged": that was true until this publish.)
 - **Branch to publish: `faz5/entegrasyon`** (contains everything incl. the phone session's U3/U4/U9/U10 and A2 work). `npm run tam`
   = `exit=0` at the last code commit (a0f2852 + the 2+2 Mali fix). Live `main` = d78dc2c (revision 00091) is UNCHANGED.
 - **The same build is on the hidden test version**: Cloud Run revision `kcd-hukuk-00097-til`, tag `deneme`, 0 % traffic, address

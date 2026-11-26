@@ -3,7 +3,7 @@
 What changed for the office, newest first. One entry per publish. Written for the owner and the lawyers: what they will
 see, not how it was built. The full task list is `docs/PLAN.md`.
 
-## Not published yet (branch `faz5/entegrasyon`; also on the hidden test version, revision 00097, 26.11.2026)
+## Published 26.11.2026 (revision 00095; the Emsal null-field fix below it came later and is NOT published yet)
 
 - **Emsal bul no longer crashes on a decision with missing parts.** A decision whose esas, karar, court or date is empty in the
   case-law data (null) made the page fail when it was added to a draft; such parts now read as empty and the citation is written
