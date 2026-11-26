@@ -7,7 +7,7 @@ import { YonetimSatiri } from "../ayarlar/YonetimSatiri";
 const SONUC_AD: Record<string, string> = { uygulandi: "uygulandı", kaydedildi: "kaydedildi", zatenVar: "zaten var", elle: "elle bakılmalı", hata: "yapılamadı" };
 
 /**
- * Tablo düzeni: the numbered format steps (docs/sozlesme/genel.md §10), a row of Ayarlar › Veri ve bakım. First a plan
+ * Tablo düzeni: the numbered format steps, a row of Ayarlar › Veri ve bakım. First a plan
  * that writes nothing; then one confirm by a named person, who types their own short name. Never started by opening the app.
  */
 export function DuzenPaneli() {

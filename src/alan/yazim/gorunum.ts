@@ -3,7 +3,7 @@ import { kucuk } from "./harf";
 import { esasNo, mahkemeAdi } from "./mahkeme";
 
 /**
- * Display forms (docs/PLAN.md U3). Display only: the sheet keeps what was typed. These use the naming rules of this folder
+ * Display forms. Display only: the sheet keeps what was typed. These use the naming rules of this folder
  * (`kisiAdi` / `sirketAdi` through `tarafAdi`, `mahkemeAdi`, the foreign-word rule) and only add what the rules leave out.
  */
 

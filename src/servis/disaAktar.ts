@@ -4,7 +4,7 @@ import { etkinRoller, ROL_HIZASI, type Paragraf, type Rol } from "../alan/belge/
 
 export type Bicim = "docx" | "udf" | "pdf";
 
-/** The office's letterhead: the line the büro profile gives (docs/spec/belge.md, H1–H3). A missing profile draws none. */
+/** The office's letterhead: the line the büro profile gives. A missing profile draws none. */
 export interface Antet {
   tamAd?: string;
   vekil?: string;

@@ -27,7 +27,7 @@ export function anMetni(an: string): string {
   return Number.isNaN(d.getTime()) ? "" : `${gunMetni(bugun(d))} ${ISTANBUL_SAAT.format(d)}`;
 }
 
-/** `GG.AA.YYYY SS:DD · <KISA AD>` for SON GÜNCELLEME (docs/sozlesme/genel.md §4). */
+/** `GG.AA.YYYY SS:DD · <KISA AD>` for SON GÜNCELLEME. */
 export function guncellemeDamgasi(simdi: Date, kisaAd: string): string {
   const [yil, ay, gun] = bugun(simdi).split("-");
   const fmt = new Intl.DateTimeFormat("en-GB", {

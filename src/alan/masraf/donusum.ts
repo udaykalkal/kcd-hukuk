@@ -5,7 +5,7 @@ import { baslikNorm } from "../../cekirdek/metin";
 import { reddet, type KomutSonuc } from "../ortak";
 import type { Kurus } from "../../cekirdek/para";
 
-/** How the caller classified a tab from the connection file (docs/spec/masraf.md §5.1). */
+/** How the caller classified a tab from the connection file. */
 export type SekmeSinifi = "muvekkil" | "grup" | "bagli_degil" | "silinenler" | "defter" | "yardimci" | "bilinmeyen";
 
 export interface EskiSekme {
@@ -67,7 +67,7 @@ function para(v: Deger | undefined): { durum: "yok" } | { durum: "sayi"; k: numb
 const sutunHarfi = (i: number): string => String.fromCharCode(65 + i);
 
 /**
- * One old per-client tab, read and compared in kuruş (docs/spec/masraf.md §5.1). Every line with content moves; none is
+ * One old per-client tab, read and compared in kuruş. Every line with content moves; none is
  * dropped. A line that is not understood moves with its reasons and DURUM İncelenecek. A tab whose old totals and the
  * totals of the lines that would move differ by one kuruş is `tasinmaz` (K-110). Pure: nothing is written.
  */

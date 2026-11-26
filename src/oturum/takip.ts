@@ -17,7 +17,7 @@ import { depoKur } from "./komutlar";
 import { kayitDeposuKur } from "./kayitDepo";
 import { sureDeposuKur } from "./sureDepo";
 
-/** What the Calendar chip says (docs/spec/durusma.md §1). `kayitlar` are the records still waiting, as `tür:kayıt no`. */
+/** What the Calendar chip says. `kayitlar` are the records still waiting, as `tür:kayıt no`. */
 export type TakvimDurumu = { durum: "bos" } | { durum: "esit" } | { durum: "bekliyor"; kod: HataKodu; sayi: number; kayitlar?: string[] };
 
 export type TakipSonucu = "olusturuldu" | "guncellendi" | "silindi" | "esit" | "dokunulmadi";

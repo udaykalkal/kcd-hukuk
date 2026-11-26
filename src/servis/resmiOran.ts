@@ -4,7 +4,7 @@ import type { Getir } from "../google/oauth";
 export type OranGetir = Getir;
 import type { TabloGorunumu } from "./resmiGirdi";
 
-/** What the relay keeps of the official rate service (docs/PLAN.md 5.9d): never the key, only its last four characters. */
+/** What the relay keeps of the official rate service: never the key, only its last four characters. */
 export interface OranOnerisi {
   tablo: string;
   /** The day it is in force from (YYYY-MM-DD); for an index, the first day of its month. */

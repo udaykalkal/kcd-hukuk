@@ -58,7 +58,7 @@ export interface MasrafGirdi {
   makbuz?: string;
 }
 
-/** The new ledger row of an expense or an advance (docs/spec/masraf.md §3.1). */
+/** The new ledger row of an expense or an advance. */
 function satirPlani(ctx: Baglam, g: MasrafGirdi, ad: string): KomutSonuc {
   const d = defter(ctx);
   if (hata(d)) return d;

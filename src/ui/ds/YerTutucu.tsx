@@ -1,5 +1,5 @@
 /**
- * The grey placeholder of a screen whose data is still coming (docs/PLAN.md 5.13): the shape of the list that will appear,
+ * The grey placeholder of a screen whose data is still coming: the shape of the list that will appear,
  * so the page does not jump when the rows arrive. It says "Yükleniyor" to a screen reader and holds no figure of the office.
  * Under "reduce motion" it is still, not shimmering.
  */

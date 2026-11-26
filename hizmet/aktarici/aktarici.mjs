@@ -748,7 +748,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const anahtarlar = anahtarDeposu({ yol: join(veri, "anahtarlar.json"), gizliAd: anahtarGizlisi, getir });
   // the office database (docs/VERITABANI.md): only the trial environment may be written until the configuration opens the real one
   const uyku = ictihatUyku({ getir });
-  // official rates (docs/PLAN.md 5.9d): the key of the free TCMB data service is the office's, set by a yönetici; the relay only
+  // official rates: the key of the free TCMB data service is the office's, set by a yönetici; the relay only
   // fetches and keeps PROPOSALS (memory and veri/oran.json), a person approves them on the page and the page writes the table
   const ORAN_ANAHTARI = "tcmb-evds";
   const ORAN_ARASI_MS = 24 * 3600 * 1000;

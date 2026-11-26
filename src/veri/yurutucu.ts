@@ -14,7 +14,7 @@ import { izgaraYeterli } from "./izgara";
 
 export type { SekmeBaglami };
 
-/** How the executor finds a tab. The session builds it from the connection file (docs/sozlesme/baglanti-dosyasi.md). */
+/** How the executor finds a tab. The session builds it from the connection file. */
 export interface YurutucuBaglami {
   sekme(dosya: string, sekmeId: number): SekmeBaglami | null;
   /** The file's SİLİNENLER tab: retired numbers live there, and a removal copies a row into it. */

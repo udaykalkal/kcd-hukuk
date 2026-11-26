@@ -61,7 +61,7 @@ export interface GelirSekme {
 }
 
 /**
- * The Gelir tabs bind themselves by title (docs/sozlesme/gelir.md): a four-digit year is a month grid,
+ * The Gelir tabs bind themselves by title: a four-digit year is a month grid,
  * `<büro> Tahsilatlar`, `<büro> Anlaşmalar`, TAKSİTLER and SİLİNENLER are the ledgers. Any other tab is ignored.
  */
 export function gelirSekmeleri(sekmeler: readonly { sekmeId: number; ad: string }[], anaBuro: string): GelirSekme[] {

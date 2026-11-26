@@ -1,4 +1,4 @@
-// The program page for a signed-in member (docs/PLAN.md 5.13): compressed once, tagged with an ETag, and answered with
+// The program page for a signed-in member: compressed once, tagged with an ETag, and answered with
 // 304 when the browser's copy is current, so a repeat visit revalidates instead of downloading 1.6 MB again.
 import { createHash } from "node:crypto";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";

@@ -5,7 +5,7 @@ import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 import { trKarsilastir } from "../cekirdek/sirala";
 
 /**
- * The dry-connect report (docs/spec/ayar.md `baglantiDurumu`): which files bound, how many rows each tab has, and the
+ * The dry-connect report: which files bound, how many rows each tab has, and the
  * KINDS and COUNTS of problems. It carries tab names, field names and numbers, and never a cell value: the tabs hold
  * clients' names and amounts. A lawyer can read it aloud or send it to support.
  */

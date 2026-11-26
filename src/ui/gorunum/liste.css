@@ -1,4 +1,4 @@
-/* The one list (ds/Liste.tsx), the tinted capsule and the tone map they share: docs/devir/APPLE-ORNEKLER.md §2. */
+/* The one list (ds/Liste.tsx), the tinted capsule and the tone map they share:. */
 
 /* the tone map: --ton is the text colour (4.5:1), --ton-f the bright fill (bar, dot, tint) */
 .t-durusma { --ton: var(--k-durusma); --ton-f: var(--k-durusma-f); }

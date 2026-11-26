@@ -29,7 +29,7 @@ function metinler(g: Record<string, string | undefined>): string | null {
   return null;
 }
 
-/** "Yeni müvekkil": a new row with the next M- number taken from the sheet read just now (docs/spec/dosya.md §3.9). */
+/** "Yeni müvekkil": a new row with the next M- number taken from the sheet read just now. */
 export function muvekkilEkle(ctx: Baglam, girilen: MuvekkilEkleGirdi): KomutSonuc {
   const d = ctx.depo;
   // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
@@ -88,7 +88,7 @@ function gelecekDurusmalar(ctx: Baglam, dosyaNo: string) {
   return t.kayitlar.filter((k) => kayitAnahtari(metin(k, "dosya")) === kayitAnahtari(dosyaNo) && /^\d{4}-\d{2}-\d{2}$/.test(String(k.alanlar.tarih?.deger ?? "")) && String(k.alanlar.tarih?.deger) >= ctx.bugun);
 }
 
-/** One müvekkil field in place; a renamed name follows on the labels and on future hearings (docs/spec/dosya.md §3.10). */
+/** One müvekkil field in place; a renamed name follows on the labels and on future hearings. */
 export function muvekkilAlanDuzenle(ctx: Baglam, g: MuvekkilDuzenleGirdi): KomutSonuc {
   const d = ctx.depo;
   const m = muvekkilBul(d, g.m);
@@ -190,7 +190,7 @@ export interface PasifGirdi {
   neden?: string;
 }
 
-/** Pasif yap: DURUM Aktif → Pasif with the reason; a warning when open dosyalar remain (docs/spec/dosya.md §3.11). */
+/** Pasif yap: DURUM Aktif → Pasif with the reason; a warning when open dosyalar remain. */
 export function muvekkilPasifYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
   const m = muvekkilBul(ctx.depo, g.m);
   if (!m) return reddet("kayit_yok");

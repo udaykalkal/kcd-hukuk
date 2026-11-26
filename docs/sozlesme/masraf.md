@@ -3,8 +3,7 @@
 Data contract for the Masraf spreadsheet file (task 0.1). One section per tab; each section maps onto one `sema/`
 file. `docs/MIMARI.md` wins, then `docs/KARARLAR.md`, then the Q answers, then the K decisions. The shared rules of
 `genel.md` apply (kayıt no, SON GÜNCELLEME, SİLİNENLER, per-type read/write, heading matching, metadata, format-step
-mechanics); "Required" uses `evet` / `-`. Old code is evidence only, cited as `old: <path>:<lines>` (repository
-`~/Documents/KCD Hukuk 1.0`).
+mechanics); "Required" uses `evet` / `-`. Old code is evidence only, cited as.
 
 ## File-wide rules
 
@@ -27,11 +26,10 @@ mechanics); "Required" uses `evet` / `-`. Old code is evidence only, cited as `o
   and the program's balance must equal the sheet's. Boolean / error → unreadable. Empty = no amount.
 - **Write**: `k / 100` with `#,##0.00`.
 - **Sums**: Kurus only; equality to the kuruş, no tolerance.
-- **Old engine floats (not repeated)**: the ledger reader rounds sheet numbers to two decimals silently
-  (old: `src/app/158-motor-masraf-defter.js:253`); conversion and balance checks convert with an unchecked
-  `Math.round(v × 100)` (old: `src/app/157-motor-masraf-donusum.js:109`, `src/app/158-motor-masraf-defter.js:56`), so
+- **Old engine floats (not repeated)**: the ledger reader rounds sheet numbers to two decimals silently; conversion and balance checks convert with an unchecked
+  `Math.round(v × 100)`, so
   a sub-kuruş source amount passed the Kurus check while MUTABAKAT's `ROUND(…;2)` hid it; the sheet-side differences
-  are `ROUND(…;2)` of lira floats (old: `src/app/157-motor-masraf-donusum.js:1110-1113`), kept only as the sheet's
+  are `ROUND(…;2)` of lira floats, kept only as the sheet's
   own display.
 
 ---
@@ -46,7 +44,7 @@ mechanics); "Required" uses `evet` / `-`. Old code is evidence only, cited as `o
 | Kind | `defter` (removal mode `durum`: DURUM `Silindi`, the row stays, no SİLİNENLER copy — K-107) |
 | Header row / first data row | 1 / 2 |
 | Kayıt-no column / prefix | `{büro} NO`, column A / `X` |
-| New rows | inserted right after the last row with a kayıt no (K-134). The old writer used `appendCells` (old: `src/app/158-motor-masraf-defter.js:168`): not adopted |
+| New rows | inserted right after the last row with a kayıt no (K-134). The old writer used `appendCells`: not adopted |
 | Who creates rows | `program` (masraf form, the conversion tool); `ofis` may type rows → "Numara ver" (MIMARI §5) |
 | Order | ledger order = insertion order; never sorted by the program (MÜVEKKİL EKSTRESİ depends on it) |
 
@@ -283,7 +281,7 @@ old: `src/app/157-motor-masraf-donusum.js:1018-1035,1097-1146`; R1-TABLO-DUZENI 
 | Header area | rows 1–3: D1 the client's name, D2 the tab's title text, I1 `MÜVEKKİL NO`, I2 the client number. Never data |
 | Header row / first data row | 4 / 5 |
 | Kayıt-no column | I (`{büro} NO`), may be blank or hold older numbers |
-| Removal in the old app | the row's cells A–F and H–O were cleared, G kept: removed lines are blank rows, never deleted rows (old: `src/app/135-tablo-masraf.js:19-20,1404`) |
+| Removal in the old app | the row's cells A–F and H–O were cleared, G kept: removed lines are blank rows, never deleted rows |
 
 ### Columns (row 4, fixed positions A–O)
 
@@ -415,7 +413,7 @@ numbers. The ledger never writes to it (K-107). Not carried into the ledger by t
 
 1. **Which file holds the ledger.** K-104 wants one ledger for all clients and all years "in the SAME Masraf
    file"; the old binding is one file per year (`masraf:<yyyy>`; `genel.md` Açık sorular 1) and the old tool
-   converted one year's file at a time (old: `src/app/157-motor-masraf-donusum.js:184-192`). If several year files
+   converted one year's file at a time. If several year files
    exist: are the older files' client tabs converted into the one ledger, or left as archive only?
 2. **Formula tabs are not a kind.** `genel.md` §0 has `liste`, `defter`, `ayIzgarasi`, `arsiv`, `ayar`; MIMARI §2
    row 2 speaks of "derived and formula columns (read-only)" but not of whole generated formula tabs. MÜVEKKİL

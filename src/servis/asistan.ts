@@ -12,7 +12,7 @@ const DURUSMA_AZAMI = 5;
 const tarihi = (v: unknown): string => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
 
 /**
- * What the model may know of a dosya: a whitelist (docs/spec/asistan.md §4). No money field of the record and no identity
+ * What the model may know of a dosya: a whitelist. No money field of the record and no identity
  * number is ever copied; open süreler dated today or later (nearest 8) and hearings dated today or later with no result
  * (nearest 5). An unknown dosya, or none, is the office-wide request `{}`.
  */

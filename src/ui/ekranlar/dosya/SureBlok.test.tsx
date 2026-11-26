@@ -9,7 +9,7 @@ import { OturumSaglayici } from "../../kancalar";
 import { DosyaSayfa } from "./Dosya";
 import { SureBlok } from "./SureBlok";
 
-/** H6 in docs/spec/sure.md: 5 July 2026, safe day 17 July, readings 20 July and 7 September. */
+/** H6 in: 5 July 2026, safe day 17 July, readings 20 July and 7 September. */
 const SAAT = new Date("2026-11-01T07:00:00.000Z");
 const YAZMA = /Süreyi kaydetmek için önce büroyu açın/;
 

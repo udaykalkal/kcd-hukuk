@@ -8,7 +8,7 @@ import type { Depo } from "../google/depo";
 import type { Adim, Plan } from "../veri/plan";
 
 /**
- * The waiting list: changes the person made that did not reach the sheet yet (docs/spec/oturum.md, K-039…K-043,
+ * The waiting list: changes the person made that did not reach the sheet yet (, K-039…K-043,
  * docs/MIMARI.md §8). It lives in the app database under this device's own name, and in memory when that fails (D-65).
  * It is replayed only after a connection, and each plan carries the intent id (`komutId`) so the same press is never
  * written twice: running a plan again is safe by the executor's cell-state rule.

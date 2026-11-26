@@ -3,7 +3,7 @@ import type { Adim as OrtakAdim, Hucre, Plan as OrtakPlan, SekmeRef as OrtakSekm
 
 export type { Hucre };
 
-/** Codes named in docs/spec/kayitlar.md §7 for this slice. Text lives in cekirdek when that file is extended. */
+/** Codes named in for this slice. Text lives in cekirdek when that file is extended. */
 export type KayitKodu =
   | "zorunlu_alan"
   | "kayit_yok"

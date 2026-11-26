@@ -4,7 +4,7 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Nothing new slips in looking different (docs/devir/APPLE-ORNEKLER.md, docs/devir/UI-ENVANTER.md): every visible native
+ * Nothing new slips in looking different: every visible native
  * element of src/ui is drawn through the kit part that exists for it. A list row is ListeSatiri, a status is Kapsul, an
  * on/off setting is Anahtar, a table is the kit table, a field carries the kit field class, a button one of the known kinds.
  */
@@ -29,11 +29,11 @@ function ogeler(etiket: string): { ad: string; nitelik: string }[] {
   return KAYNAKLAR.flatMap((k) => [...k.metin.matchAll(new RegExp(`<${etiket}\\b([^>]{0,500})`, "g"))].map((m) => ({ ad: k.ad, nitelik: m[1] ?? "" })));
 }
 
-/** The kinds of button the kit draws. A new kind is added here only with its look in a kit part or in UI-ENVANTER.md. */
+/** The kinds of button the kit draws. A new kind is added here only. */
 const DUGME_TURLERI = new Set([
   "btn", "chip", "mi", "tab", "ls-ana", "rk-kutu", "fab", "tab-daha", "profile", "rail-search", "sekme-ok", "th", "choice", "kalem",
   "grup", "set-item", "set-geri", "secili", "sinif", "c.uyari", "yildiz", "tarih-gun", "yn-kutu", "mm-yildiz",
-  // screen parts whose look is written in their own css file and listed in UI-ENVANTER.md
+  // screen parts whose look is written in their own css file
   "ag-belge-ac", "ag-link", "ag-tog", "as2-x", "as3-kart", "bs-klasor", "bw-ad-d", "bw-kt", "bw-menu-d", "dy-bel-ac", "dy-devam",
   "ke-takvim", "mpk-kontrol-d", "mpk-oto", "muv-kart", "muv-meta-oge", "tkv-ay-dugme", "tkv-ay-no-dugme", "tkv-bildirim",
   "tkv-cakisma-satiri", "tkv-daha", "tkv-oge", "tkv-tur", "tkv-yazi", "tkv-yeni-gun",

@@ -22,7 +22,7 @@ const UYARI: Record<SatirNedeni, string> = {
 const hucre = (v: unknown): string => (v === null || v === undefined ? "" : String(v)).trim();
 
 /**
- * One old tab moves into the ledger as one plan (docs/spec/masraf.md §5.3): a new row per line with content, at the end,
+ * One old tab moves into the ledger as one plan: a new row per line with content, at the end,
  * values as read (a text amount stays text and the line is marked İncelenecek). The old tab is not touched. The
  * confirmation word and a ledger that is open for writing are checked first; the one-time tool runs on a copy.
  */

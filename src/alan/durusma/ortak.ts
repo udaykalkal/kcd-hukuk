@@ -45,7 +45,7 @@ export function sonrakiDurusmaNo(d: DosyaDeposu): string {
 }
 
 /**
- * The checks every hearing command shares (docs/spec/durusma.md §3): a real date, a time or none, and an unusual date
+ * The checks every hearing command shares: a real date, a time or none, and an unusual date
  * or hour refused unless the lawyer said "Yine de kaydet".
  */
 export function tarihKontrol(tarih: string, saat: string | undefined, kuskuOnay: boolean | undefined, bugun: string): KomutSonuc | null {

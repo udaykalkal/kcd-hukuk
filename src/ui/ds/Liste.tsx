@@ -2,7 +2,7 @@ import { Children, useRef, type DragEvent, type ReactNode } from "react";
 import { useSanal } from "./sanal";
 
 /**
- * The one list of the app (docs/devir/APPLE-ORNEKLER.md §2): every row of a list lives in ONE white card, rows are split by
+ * The one list of the app: every row of a list lives in ONE white card, rows are split by
  * hairlines, each row has a 4 px rounded bar on the left in its kind's colour, a title, a grey second line and, at the right,
  * a tinted capsule with the kind or the next thing. Bugün, Dosyalar, Müvekkiller, Belgeler, the Takvim list, Mali rows on a
  * phone and the Eşleşmemiş groups all draw through these parts.

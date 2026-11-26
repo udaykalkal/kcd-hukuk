@@ -4,7 +4,7 @@ import type { KomutSonuc } from "../ortak";
 import { bakiyeKontrol, masrafDefteri, muvekkilBakiyeleri, muvekkilEkstresi, type MasrafVeri } from "./defter";
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "./komut";
 
-/** Fixture M of docs/spec/masraf.md §3. */
+/** Fixture M of */
 const M: SahteSecenek = {
   bugun: "2026-11-20",
   muvekkil: [

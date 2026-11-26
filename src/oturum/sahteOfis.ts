@@ -72,7 +72,7 @@ export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali
     if (haric.includes(id)) continue;
     const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;
     const vitrinli = vitrin ? vitrinKatmaniUygula(id, sekmeler, vitrin) : sekmeler;
-    // `buyuk`: a large office (400 dosya, 250 müvekkil, 800 tahsilat) for timing the lists (docs/PLAN.md 5.13)
+    // `buyuk`: a large office (400 dosya, 250 müvekkil, 800 tahsilat) for timing the lists
     f.dosyaKur(id, d.ad, buyuk ? vitrinKatmaniUygula(id, vitrinli, vitrin ?? new Date(), buyukKatman()) : vitrinli, { sekmeIdleri: d.idler });
   }
 }

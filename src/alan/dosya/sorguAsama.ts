@@ -4,7 +4,7 @@ import { kapandiMi } from "../../sema/durumlar";
 import type { DosyaTur } from "./sorgular";
 
 /**
- * The stage of a dosya as the lawyer reads it (docs/PLAN.md U22). The sheet keeps DURUM (Derdest, Karara çıktı, İstinaf,
+ * The stage of a dosya as the lawyer reads it. The sheet keeps DURUM (Derdest, Karara çıktı, İstinaf,
  * Yargıtay, Kapandı) and a free "hangi aşamada" text the office writes as it likes ("C3 YAPILACAK"); the stepper shows one
  * of the steps below, mapped from those two (and, for a dava still open, from whether a hearing already took place).
  * Display only: nothing here writes, and the stage is moved by events, never by a click on a step.

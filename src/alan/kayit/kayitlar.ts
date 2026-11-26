@@ -52,7 +52,7 @@ export function yazismaKaydet(ctx: Baglam, g: YazismaGirdi): KomutSonuc {
   const no = sonrakiSeri(ctx, "YZ", t);
   const degerler: Record<string, string> = { kayit: no, tarih: trTarih(tarih), muvekkilNo: m.kayitNo, kanal: g.kanal.trim(), konu: g.konu.trim(), kim: ctx.kim };
   if (g.dosya) degerler.dosyaNo = g.dosya;
-  // a Giden row needs no YÖN column to be written; a Gelen row does, and is refused when the tab has none (docs/spec/kayitlar.md §3.7)
+  // a Giden row needs no YÖN column to be written; a Gelen row does, and is refused when the tab has none
   if (yon === "Gelen" || !t.eksik.has("yon")) degerler.yon = yon;
   const adimlar: Adim[] = [{ tur: "ekle", sekme: { dosya: t.dosya, sekmeId: t.sekmeId }, kayitNo: no as KayitNo, degerler }];
   return plan(ctx, g.komutId, "Yazışma kaydedildi", adimlar, [t], `Yazışma kaydedildi · ${no} · ${m.kayitNo}`);

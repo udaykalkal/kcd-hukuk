@@ -13,7 +13,7 @@ const SEMA: Record<DosyaTuru, readonly AlanBaslik[]> = { dava: DAVA_ALAN, icra: 
 /** The column that holds the subject of each kind (the sheet's own heading differs: DAVA KONUSU, KONU, SORUŞTURMA KONUSU, KONU). */
 const KONU: Record<DosyaTuru, string> = { dava: "konu", icra: "konuMetni", sorusturma: "konu", arabuluculuk: "konuMetni" };
 
-/** Fields that come from another record or from the program: never typed into a dosya (docs/spec/dosya.md §3.2). */
+/** Fields that come from another record or from the program: never typed into a dosya. */
 const TURETILMIS = ["sonraki", "catisma", "kaynak", "acilis", "guncelleme", "kayit", "muvekkil"];
 const DURUM_ALANLARI = ["durum", "kapanis", "kapanisNedeni", "asama"];
 const PARA_ALANLARI = ["alacak", "davaDegeri", "teminat", "kesinlesen", "vekalet"];
@@ -59,7 +59,7 @@ export interface DosyaAcGirdi {
   catismaOnay?: boolean;
 }
 
-/** "Yeni dosya": a new row of the right kind with the next D- number taken from the sheet just read (docs/spec/dosya.md §3.1). */
+/** "Yeni dosya": a new row of the right kind with the next D- number taken from the sheet just read. */
 export function dosyaAc(ctx: Baglam, girilen: DosyaAcGirdi): KomutSonuc {
   const d = ctx.depo;
   // what was typed is stored in the one written form (docs/VERITABANI.md §8.2b)
@@ -170,7 +170,7 @@ function durusmaYansilari(ctx: Baglam, dosyaNo: string, hedefler: readonly strin
 
 const YANSI: Record<string, readonly string[]> = { merci: ["mahkeme"], esas: ["esas"], karsi: ["davaci", "davali"], konu: ["konu"] };
 
-/** One field of a dosya in place; what mirrors it on future hearings follows (docs/spec/dosya.md §3.2). */
+/** One field of a dosya in place; what mirrors it on future hearings follows. */
 export function dosyaAlanDuzenle(ctx: Baglam, g: DosyaDuzenleGirdi): KomutSonuc {
   const d = ctx.depo;
   const b = dosyaBul(d, g.dosya);

@@ -45,7 +45,7 @@ export const ONAY_GRUPLARI = ["Usul ve genel", "İcra ve iflas", "İş hukuku", 
 const GENEL = "Programın gösterdiği çalışılmış örneği, elinizdeki gerçek bir hesapla ya da kanun metniyle karşılaştırın.";
 const AAUT_KONTROL = "Yeni AAÜT'nin maktu tutarlarını ve nispi dilimlerini Resmî tablolar'a girin; çıkan ücreti Resmî Gazete'deki tarifeyle karşılaştırın.";
 
-/** What the office checks, by calculator (docs/devir/OFIS-ONAY-LISTESI.md); a calculator not listed here uses the general line. */
+/** What the office checks, by calculator; a calculator not listed here uses the general line. */
 const KONTROL: Record<string, string> = {
   vekalet: AAUT_KONTROL,
   "karsi-vekalet": AAUT_KONTROL,

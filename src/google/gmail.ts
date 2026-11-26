@@ -4,7 +4,7 @@ import type { Getir } from "./oauth";
 import { base64Url } from "./oauth";
 
 /**
- * The Gmail plug (docs/spec/asistan.md §5). It makes a DRAFT and nothing else: this file has no way to send, no way to
+ * The Gmail plug. It makes a DRAFT and nothing else: this file has no way to send, no way to
  * delete and no way to read the mailbox, and the size check refuses a build whose source names one (MIMARI §11).
  * The text is checked for the program's own words by the caller (`servis`), not here.
  */

@@ -1,4 +1,4 @@
-/** Heading match and empty cells (docs/sozlesme/genel.md §6.1, §8). */
+/** Heading match and empty cells. */
 
 const HARF: Record<string, string> = {
   İ: "I",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
-/** A list or table longer than this draws only the rows on screen (docs/PLAN.md 5.13). */
+/** A list or table longer than this draws only the rows on screen. */
 export const SANAL_ESIK = 100;
 /** Rows kept drawn above and below the screen, so a fast scroll never shows a blank. */
 const TASMA = 8;

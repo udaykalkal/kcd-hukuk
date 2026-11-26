@@ -14,7 +14,7 @@ const DAVA_OLAYLARI: Record<string, OlayKurali> = {
   temyiz: () => ({ durum: DURUM.temyiz }),
 };
 
-/** Event → the cells it writes, by kind (docs/spec/dosya.md §3.3). */
+/** Event → the cells it writes, by kind. */
 const OLAYLAR: Record<DosyaTuru, Record<string, OlayKurali>> = {
   dava: DAVA_OLAYLARI,
   icra: { ...DAVA_OLAYLARI, tahsil: (t) => ({ odeme: trTarih(t) }) },

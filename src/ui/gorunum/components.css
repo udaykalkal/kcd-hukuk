@@ -340,7 +340,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .insp-t { font-size: var(--fs-13); font-weight: var(--w-600); color: var(--ink-2); margin: 0 0 2px; display: flex; align-items: center; gap: 6px; }
 .kv > dd.ro { padding: 8px 0; color: var(--ink); }
 .empty.compact { padding: var(--s-5) var(--s-4); }
-/* an empty state that stands alone in a tab sits in a white card like everything else (APPLE-ORNEKLER §1) */
+/* an empty state that stands alone in a tab sits in a white card like everything else */
 .empty.kartta { background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
 
 /* bulk bar */

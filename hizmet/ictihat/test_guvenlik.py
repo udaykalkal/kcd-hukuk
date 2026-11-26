@@ -1,4 +1,4 @@
-# Security audit (docs/devir/GUVENLIK-DENETIMI.md): R-10 token never printed, files private from the first byte; R-13 request limits.
+# Security audit: R-10 token never printed, files private from the first byte; R-13 request limits.
 # Run: cd hizmet/ictihat && python3 -m unittest test_guvenlik   (no pyarrow needed)
 import http.client, json, os, stat, tempfile, threading, unittest
 

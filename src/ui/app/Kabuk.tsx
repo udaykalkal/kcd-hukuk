@@ -132,7 +132,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
         setAra(true);
       }
       if (e.key === "Escape") { setAra(false); setYeni(false); setDaha(false); }
-      // `n` opens Yeni, but never while the lawyer is typing or a layer is open (docs/spec/kabuk.md §4)
+      // `n` opens Yeni, but never while the lawyer is typing or a layer is open
       const yazarken = e.target instanceof HTMLElement && (["input", "textarea", "select"].includes(e.target.tagName.toLowerCase()) || e.target.isContentEditable);
       if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey && !yazarken && !document.querySelector(".scrim")) {
         yeniAc();

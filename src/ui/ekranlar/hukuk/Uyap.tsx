@@ -22,7 +22,7 @@ const TON: Record<EvrakDurumu, ListeTon> = { Tanındı: "deniz", Eşleşmedi: "k
 const altSatir = (e: UyapEvraki): string => [e.tani.esasNo.deger ? `${e.tani.esasNo.deger} Esas` : "", e.tani.tarih.deger ? gunMetni(e.tani.tarih.deger) : ""].filter(Boolean).join(" · ") || e.ad;
 
 /**
- * Hukuk › UYAP (level 1, docs/KURULUM-VE-BAKIM.md §4i B): the lawyer drops the papers downloaded from UYAP; each is read on
+ * Hukuk › UYAP (level 1): the lawyer drops the papers downloaded from UYAP; each is read on
  * this device, matched to a dosya and shown with what it proposes. Nothing is written before "Onayla ve kaydet".
  */
 export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {

@@ -90,7 +90,7 @@ export function Tutar({ p }: { p: Para | number }) {
   return <span className="num">{typeof p === "number" ? kurusMetni(p) : paraMetni(p)}</span>;
 }
 
-/** The ⋯ of a ledger row: the one place a row can be removed (docs/PLAN.md U26); the answer carries "Geri al". */
+/** The ⋯ of a ledger row: the one place a row can be removed; the answer carries "Geri al". */
 export function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">

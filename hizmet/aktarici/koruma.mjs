@@ -1,4 +1,4 @@
-// Security checks of the relay (docs/devir/GUVENLIK-DENETIMI.md). Pure functions: no network, no disk, no clock of their own.
+// Security checks of the relay. Pure functions: no network, no disk, no clock of their own.
 // aktarici.mjs calls them; each has its tests in koruma.test.mjs.
 import { createHash } from "node:crypto";
 import { isIP } from "node:net";
@@ -389,7 +389,7 @@ export function satirIciBetikler(html) {
 }
 
 /**
- * The content security policy for the one inlined page (docs/devir/GUVENLIK-DENETIMI.md). Scripts run only when their hash is
+ * The content security policy for the one inlined page. Scripts run only when their hash is
  * listed (the page's own inline script; nothing injected later, no eval). Styles allow 'unsafe-inline' because the page's React
  * code and the sign-in pages set `style` attributes and the build puts its CSS in <style> tags; a style cannot run code.
  * Everything else is shut: no other host to connect to, no frames, no plugins, no <base>, forms only to this site and Google's sign-in.

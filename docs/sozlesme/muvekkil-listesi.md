@@ -124,34 +124,33 @@ numbering, insert position); `src/app/170-motor-eylem.js:560-577, 733` (count mi
 
 ## Açık sorular
 
-1. **Tab title.** The code names the tab `MÜVEKKİLLER` (old: `src/app/133-tablo-muvekkil.js:25-26`); the format-step
-   table and the task text say `MUVEKKILLER` (old: `docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:102-109`). Both bind
+1. **Tab title.** The code names the tab `MÜVEKKİLLER`; the format-step
+   table and the task text say `MUVEKKILLER`. Both bind
    through the normalised match. Confirm the office's real title on the copy (PLAN 0.3), and that new files use
    `MÜVEKKİLLER`.
 2. **Rules that need the previous value.** Several old rules compare the cell with the program's value **and** with a
    stored "last agreed" value, to decide whether the office changed it: the checks run only on office changes, a
-   rename carries the old name into `DİĞER ADLAR`, a vanished row is noticed (old: `src/app/133-tablo-muvekkil.js:495-507`;
-   the same base drives vanished and moved rows in the other two files). MIMARI §8 stores no copy of records, and §4
+   rename carries the old name into `DİĞER ADLAR`, a vanished row is noticed. MIMARI §8 stores no copy of records, and §4
    compares only with the value read in this session. Proposed: checks run on every read value (an invalid cell is
    unreadable whoever wrote it); a rename is noticed only within a session (refresh vs store); vanished rows are found
    from references (a `bag:M` in OFİS DOSYA LİSTESİ pointing to a missing number). MIMARI should state this.
 3. **Typed rows vs "Numara ver".** MIMARI §5 gives a hand-typed row without a number the action "Numara ver". For a
    client, numbering means opening a client, and the old rule is that a client comes only from a Drive folder or the
-   program, with three choices including a folder (old: `src/app/133-tablo-muvekkil.js:693-740`). Is "Numara ver" on a
+   program, with three choices including a folder. Is "Numara ver" on a
    müvekkil row the same as "Yeni müvekkil + klasör"?
 4. **`BÜRO`: derived or edited?** The program computes it from folders and dosyalar, but it is listed as two-way with
-   office edits as proposals (old: `src/app/133-tablo-muvekkil.js:310-330, 171-179`). If it is effectively derived, it
+   office edits as proposals. If it is effectively derived, it
    should be `turetilmis` (never compared). If the lawyer may set a büro with no folder or dosya, it is `ikisi`.
 5. **Hidden row id step vs Y-02.** Same as OFİS DOSYA LİSTESİ question 2 (step `muvekkil.gizliKimlik`).
 6. **`MASRAF SAYFASI`.** No command writes it (TAMLIK B3, "legacy per-client masraf link"). After the masraf ledger
    conversion (PLAN Phase 3.6) the per-client tabs are archived. Keep the column read-only, have the conversion
    rewrite it, or retire it?
 7. **Open `secim` lists.** `TÜR`, `DURUM` and `SORUMLU AVUKAT` accept any word already present in the office's rows as a
-   valid value (old: `src/app/133-tablo-muvekkil.js:215-225, 253-260`). The shared vocabulary defines `secim` as a
+   valid value. The shared vocabulary defines `secim` as a
    closed list. Either the lists are closed (and old words become inbox items at the dry-connect report, PLAN Phase 1),
    or `secim` needs an "office words allowed" flag. In the dosya list, `SORUMLU AVUKAT` is `metin` kept as typed: should
    the two lists treat it the same way?
-8. **`FARKLI KİŞİLER` step.** In the old code (old: `src/app/156-motor-duzen.js:49-50`) but not in the 64-step table.
+8. **`FARKLI KİŞİLER` step.** In the old code but not in the 64-step table.
    It needs a number in the authoritative step register.
 9. **Arabuluculuk parties.** They are not clients and are not in this list (old design D-27). The old program kept them
    as hidden client records in its own database. MIMARI §8 stores no records outside the sheets, so they exist only as

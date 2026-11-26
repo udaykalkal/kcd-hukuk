@@ -3,7 +3,7 @@ import { SEKME, baglam, eklenen, hucreler, type SahteSecenek } from "../dosya/sa
 import type { KomutSonuc } from "../ortak";
 import { ayarYaz, buroProfiliKaydet, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, uslupOrnegiEkle } from "./komut";
 
-/** The fixed store of docs/spec/ayar.md §3. */
+/** The fixed store of */
 const S: SahteSecenek = {
   ayar: [{ anahtar: "masrafCanliYaz", deger: "true" }],
   ekip: [

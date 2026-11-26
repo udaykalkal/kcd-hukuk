@@ -1,6 +1,6 @@
 # Every change on main: all checks, then publish to Google Cloud Run. A failed check publishes nothing.
 # No key is stored here: GitHub proves which repository and branch it is, and Google Cloud trusts only this one
-# (docs/KURULUM-VE-BAKIM.md §4; what the Google side must check: docs/devir/GUVENLIK-DENETIMI.md, "Page and CI").
+# (what the Google side must check: docs/guvenlik/DENETIM.md, "Page and CI").
 #
 # Security shape (audit M-02): the checks run in jobs that can NOT ask GitHub for an identity token; only the last job,
 # which installs nothing, can. Packages are installed from the lock file with their install scripts off. Every action is

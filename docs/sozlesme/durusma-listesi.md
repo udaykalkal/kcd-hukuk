@@ -208,15 +208,14 @@ mirror request); `src/app/005-0-65-0-review-c-7-drawing-only-what-changed.js:288
 ## Açık sorular
 
 1. **Morning move vs K-134.** K-134 forbids blind appends: rows go after the last numbered row. The morning move
-   appends at the end of `BİTEN` (old: `src/app/132-tablo-durusma.js:1150-1163`), and `SİLİNENLER` is appended too
-   (old: `src/app/130-tablo-yazma.js:1039-1088`). Is the end of a log-like tab an accepted K-134 position, or should
+   appends at the end of `BİTEN`, and `SİLİNENLER` is appended too. Is the end of a log-like tab an accepted K-134 position, or should
    the move insert after the last numbered row of `BİTEN`? Note also that the move is a two-tab batch (append + delete);
    MIMARI §3 has no `Adim` for "move a row between tabs".
 2. **Is `BİTEN {yil}` an `arsiv`?** MIMARI §2 lists dynamic tab names (`BİTEN {yil}`) but no tab kind. The program still
    writes `BİTEN` rows (results entered the next day, corrections), so it is classed `liste` here. Should it become
    read-only (`arsiv`) after some age, e.g. previous years?
 3. **Joint büro in `OFİS`.** The old adapter writes a joint dosya's büros as `A-B` (old:
-   `src/app/132-tablo-durusma.js:190-202`); the dosya list's `BÜRO` writes `A+B` (old: `src/app/131-tablo-dosya.js:76-82`).
+   `src/app/132-tablo-durusma.js:190-202`); the dosya list's `BÜRO` writes `A+B`.
    `OFİS` is free text, so both read back. Which joiner should the new program write?
 4. **Filling `DAVACI` / `DAVALI` / `MAHKEME`.** The old adapter fills them once and never later (old:
    `src/app/132-tablo-durusma.js:475-500`). R1-ALAN-HEDEF §2 [R] refreshes them for future hearings when the dosya
@@ -234,11 +233,11 @@ mirror request); `src/app/005-0-65-0-review-c-7-drawing-only-what-changed.js:288
    label (`Ertelendi / ara karar verildi — …`), or write only the summary sentence? The labels also differ from the
    `SONUÇ TÜRÜ` words (`Ara karar` is its own word there, but part of `Ertelendi` in the old labels).
 9. **Year tab with the R1 engine.** The old engine reported "eksik" when the new year's tab was not bound, and could
-   not create it (old: `docs/tasarim/R1-MOTOR.md:804-806`). The year-tab creation in 3.2 is taken from the older
+   not create it. The year-tab creation in 3.2 is taken from the older
    adapter. MIMARI §6 format steps "never delete" but say nothing about creating dynamic tabs at run time: is year-tab
    creation a format step, or an ordinary plan (`Adim` "ekleSekme")?
 10. **Date edits need the previous value.** Telling "the office postponed a future hearing" from "the office typed a
     new date over a held hearing" (1.5), and noticing a vanished row, needs the hearing's previous date. The old engine
-    used a stored "last agreed" copy (old: `src/app/132-tablo-durusma.js:697-760`). MIMARI §8 stores none. Within one
+    used a stored "last agreed" copy. MIMARI §8 stores none. Within one
     session the in-memory store has it; across sessions the new program needs another source, e.g. the calendar event
     found by `TAKVİM KİMLİĞİ`. See MÜVEKKİL LİSTESİ question 2.

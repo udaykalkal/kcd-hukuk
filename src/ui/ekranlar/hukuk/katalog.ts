@@ -10,7 +10,7 @@ export interface HesapKarti {
 export interface HesapGrubu {
   ad: string;
   var: readonly HesapKarti[];
-  /** Planned (docs/PLAN.md 5.9c), not built: listed quietly, never as a card. */
+  /** Planned, not built: listed quietly, never as a card. */
   yakinda: readonly string[];
 }
 
@@ -19,7 +19,7 @@ function isCezaKartlari(grup: HesapTanim["grup"]): HesapKarti[] {
   return [...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR].filter((h) => h.grup === grup).map((h) => ({ id: h.id, ad: h.ad, ne: h.ne }));
 }
 
-/** The calculators by field of law (docs/PLAN.md 5.9c). A card exists only for a calculator that is built. */
+/** The calculators by field of law. A card exists only for a calculator that is built. */
 export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   {
     ad: "Usul ve genel",

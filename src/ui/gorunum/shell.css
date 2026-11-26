@@ -1,4 +1,4 @@
-/* KCD Hukuk — shell: rail, top bar, page, phone tab bar (the approved samples, docs/devir/APPLE-ORNEKLER.md §1) */
+/* KCD Hukuk — shell: rail, top bar, page, phone tab bar */
 
 .app { display: flex; height: 100%; min-width: 0; }
 

@@ -1,4 +1,4 @@
-// Timings of the fake build with a large office (docs/PLAN.md 5.13): `?sahte=vitrin,buyuk` = 400 dosya, 250 müvekkil, 800 tahsilat.
+// Timings of the fake build with a large office: `?sahte=vitrin,buyuk` = 400 dosya, 250 müvekkil, 800 tahsilat.
 // Run after `npm run sahte`. One browser (Chromium), never together with the journeys. Prints one line per measure: `ad<TAB>ms|fps|adet`.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";

@@ -12,7 +12,7 @@ import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { oturumKur, type Oturum, type OturumKaynagi } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 
-/** The made-up office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files, for the session tests. */
+/** The made-up office with the fixed store of in its dosya, müvekkil and duruşma files, for the session tests. */
 export type Izgara = Record<string, Deger[][]>;
 
 function grid(alanlar: readonly AlanBaslik[], satirlar: Satir[], eksik: string[] = []): Deger[][] {
@@ -27,7 +27,7 @@ export interface Kurulum {
   goruntu(): Izgara;
 }
 
-/** The fake office with the fixed store of docs/spec/dosya.md in its dosya, müvekkil and duruşma files. */
+/** The fake office with the fixed store of in its dosya, müvekkil and duruşma files. */
 export async function kur(eksik: { icra?: string[] } = {}, sarmal?: (s: SahteSheets) => SahteSheets, ek: { dava?: Satir[]; gorev?: Satir[]; simdi?: string; biten?: Satir[]; takvim?: SahteTakvim; veritabani?: VeritabaniKapisi; yonetici?: boolean; yedek?: OturumKaynagi["yedek"]; numaraAyir?: OturumKaynagi["numaraAyir"] } = {}): Promise<Kurulum> {
   const sheets = sheetsSahte();
   sahteOfisKur(sheets);

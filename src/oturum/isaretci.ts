@@ -1,7 +1,7 @@
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import type { Depo } from "../google/depo";
 
-/** The device pointer to the connection file (docs/sozlesme/baglanti-dosyasi.md "Pointer"). Ids only: no office data, no PIN, no name. */
+/** The device pointer to the connection file. Ids only: no office data, no PIN, no name. */
 export interface Isaretci {
   id: string;
   /** `K-<uuid>`, made once on this copy's first connect. */

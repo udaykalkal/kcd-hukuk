@@ -1,7 +1,7 @@
 import { baslikNorm } from "../cekirdek/metin";
 
 /**
- * The numbered format steps (docs/sozlesme/genel.md §10.3). Data only: the engine in `veri/duzen.ts` reads this table.
+ * The numbered format steps. Data only: the engine in `veri/duzen.ts` reads this table.
  * A step is recognised by its effect and recorded per file as `<id>@<tab role>`. Steps never delete anything.
  */
 export type DuzenDosya = "muvekkil" | "dosya" | "durusma" | "uygulama" | "gelir" | "baglanti";
@@ -136,7 +136,7 @@ export function birimId(adimId: string, sekmeRol: string): string {
   return `${adimId}@${sekmeRol}`;
 }
 
-/** SONUÇ → SONUÇ TÜRÜ by the named pure rule (docs/sozlesme/genel.md §10.3 step 32). Blank when the sentence says nothing clear. */
+/** SONUÇ → SONUÇ TÜRÜ by the named pure rule. Blank when the sentence says nothing clear. */
 export function sonucTuruKurali(sonuc: string): string {
   const n = baslikNorm(sonuc);
   if (n.includes("ERTELEN")) return "Ertelendi";

@@ -27,7 +27,7 @@ function tablo(m: Magaza, rol: string, tur: string): TabloIcerik | undefined {
 /**
  * The store the süre and tebligat planners read, built from the files this session holds: the dosyalar of the four
  * kinds, the süre and tebligat rows with their AYRINTI, the team, the settings, and every E and T number in use
- * (hearings, collections, retired rows) so a new number never repeats one (docs/spec/sure.md).
+ * (hearings, collections, retired rows) so a new number never repeats one.
  */
 export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
   const b = m.baglanti;

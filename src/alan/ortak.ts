@@ -4,7 +4,7 @@ import { liraMetni, type Kurus } from "../cekirdek/para";
 import { guncellemeDamgasi, tarihOku } from "../cekirdek/tarih";
 import type { Plan } from "../veri/plan";
 
-/** What a command planner answers: a plan, or a refusal in plain data (docs/spec/oturum.md §0). */
+/** What a command planner answers: a plan, or a refusal in plain data. */
 export type KomutSonuc =
   | {
       durum: "plan";
@@ -52,5 +52,5 @@ export const paraHucre = (k: number): string => liraMetni(k as Kurus);
 
 export const epostaGecerli = (s: string): boolean => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean).every((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
 
-/** The stamp every touched row gets (docs/sozlesme/genel.md §4). */
+/** The stamp every touched row gets. */
 export const damga = (simdi: Date, kim: string): string => guncellemeDamgasi(simdi, kim);

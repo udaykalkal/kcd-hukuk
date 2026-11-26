@@ -4,7 +4,7 @@ import type { KomutSonuc } from "../ortak";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "./komut";
 import { belgeListesi, driveDosyaAdi, sablonAdiTemizle, sablonListesi } from "./liste";
 
-/** The fixed store of docs/spec/belge.md §3. */
+/** The fixed store of */
 const S: SahteSecenek = {
   belge: [
     { kayit: "BK-0001-k2", dosyaNo: "D-0118", ad: "Cevap v1.docx", tur: "dilekçe", belge: "drv-A1", durum: "Taslak", kim: "SK", neZaman: "20.11.2026 09:00" },

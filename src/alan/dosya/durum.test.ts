@@ -9,7 +9,7 @@ function plan(r: KomutSonuc) {
 }
 const kod = (r: KomutSonuc) => (r.durum === "reddedildi" ? { kod: r.kod, alanlar: r.alanlar, p: r.p } : { kod: "plan" });
 
-/** Extra dosyalar of docs/spec/dosya.md §3.3–3.8 beside the fixed store. */
+/** Extra dosyalar of–3.8 beside the fixed store. */
 function genis(): SahteSecenek {
   return {
     muvekkil: [
@@ -24,7 +24,7 @@ function genis(): SahteSecenek {
 }
 
 describe("dosyaDurumIlerlet", () => {
-  it("karar moves DURUM; the open count does not move (Karara çıktı is still open: docs/sozlesme/muvekkil-listesi.md)", () => {
+  it("karar moves DURUM; the open count does not move (Karara çıktı is still open)", () => {
     const r = plan(dosyaDurumIlerlet(baglam(), { komutId: "k", dosya: "D-0118", olay: "karar" }));
     expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ durum: ["Derdest", "Karara çıktı"] });
     expect(hucreler(r.plan, SEKME.muvekkil, "M-0007")).toEqual({});

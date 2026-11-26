@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * One section of a record page (docs/devir/APPLE-ORNEKLER.md §2, an inset-grouped card): a white card with its title in the
+ * One section of a record page: a white card with its title in the
  * card's own header, the section's buttons at the right of the title, then the body. A list inside is `<ul className="lk-l">`
  * of `ListeSatiri` rows; text sits in the body as it is. An empty section is one grey line (`BolumBos`), never a bare title.
  */

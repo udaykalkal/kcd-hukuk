@@ -15,7 +15,7 @@ const KAYIT_BICIM = /^([A-Za-z]{1,2})-(\d+)(?:-([A-Za-z0-9]{3}))?$/;
 /**
  * The canonical spelling of a kayıt no: trimmed, NFC, prefix upper case, device tag lower case
  * (`g-0124-K7Z` is `G-0124-k7z`). Older hand-typed numbers of another shape (`S-0001`, `OZ-D-0118`, `H-<hash>`)
- * are only trimmed; nothing is renumbered (docs/sozlesme/genel.md §2.1).
+ * are only trimmed; nothing is renumbered.
  */
 export function kayitNoDuzelt(ham: string): string {
   const s = ham.normalize("NFC").trim();

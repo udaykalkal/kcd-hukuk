@@ -1,7 +1,7 @@
 import type { SutunBicimi } from "../sema/duzen";
 import type { SekmeYapisi } from "../google/sheets";
 
-/** The service's number-format words for each column kind (docs/sozlesme/genel.md §10.1). */
+/** The service's number-format words for each column kind. */
 const BICIM: Record<SutunBicimi, { type: string; pattern: string }> = {
   metin: { type: "TEXT", pattern: "@" }, // katman: baslik-degil
   tarih: { type: "DATE", pattern: "dd.mm.yyyy" }, // katman: baslik-degil

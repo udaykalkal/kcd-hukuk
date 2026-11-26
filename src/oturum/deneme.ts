@@ -38,7 +38,7 @@ function tabloGizle(t: TabloIcerik): { tablo: TabloIcerik; satirlar: Set<number>
 }
 
 /**
- * The store as the screens see it: test records (docs/PLAN.md U1) and everything tied to them are left out, unless the
+ * The store as the screens see it: test records and everything tied to them are left out, unless the
  * setting shows them. This is the ONE place; `useOturum` hands screens this view. The session's own store, which commands
  * plan against, is untouched, so writes and the import are not affected. Nothing is deleted anywhere.
  * The raw grid (`ham`) goes with the records: the row lists of the screens (`ofisIzgara`) are built from the grid.

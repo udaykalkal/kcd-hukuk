@@ -163,6 +163,6 @@ Steps for people: `docs/BAKIM.md` §4.
 ### 8.6 The tables in the database
 
 The program reads and writes tables through one plug (`SheetsPlug`, `src/google/sheets.ts`). Its real form is
-`sheetsDb`, answered by the relay from the layout of §2. The first load comes from `araclar/ice-aktar.mjs`, run once.
+`sheetsDb`, answered by the relay from the layout of §2. The first load was done once with a one-time import tool kept in git history.
 
 A typed model (one collection per kind of record) was designed as a later step. Only its trial import exists.

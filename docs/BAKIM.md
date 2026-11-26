@@ -171,10 +171,9 @@ has no tool yet.
 
 ## 9. First load (once)
 
-`araclar/ice-aktar.mjs` copies the old spreadsheets into the database. Run it once, on the owner's computer, with
-nobody working; run it without `--yaz` first (it only reads and counts). `--uzerine-yaz` overwrites what is in the
-database: everything entered there since is lost. The options are listed at the top of the file. Afterwards:
-check counts and money totals, check the folder and calendar bindings, take a backup and rehearse a restore.
+The database was loaded once (26.11.2026) from the cleaned office tables with a one-time import tool that is kept in git history
+(`araclar/ice-aktar.mjs`, removed from the tree). After any big change: check counts and money totals, check the folder and
+calendar bindings, take a backup and rehearse a restore.
 
 ## 10. People
 

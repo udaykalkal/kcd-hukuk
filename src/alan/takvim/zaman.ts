@@ -1,4 +1,4 @@
-/** Time respected (docs/PLAN.md U2): is a hearing still ahead, waiting for its result, or finished? Pure; the clock is injected. */
+/** Time respected: is a hearing still ahead, waiting for its result, or finished? Pure; the clock is injected. */
 export type DurusmaZamani = "yaklasan" | "sonuc_bekleniyor" | "sonuclandi";
 
 /** A hearing is taken to last this long; after it the lawyer is asked for the result. */

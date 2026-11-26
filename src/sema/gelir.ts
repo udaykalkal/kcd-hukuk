@@ -71,7 +71,7 @@ export const GELIR_AY_CIFT = ["MÜVEKKİL", "NET"] as const;
 
 export const GELIR_YIL_SEKME = ["2024", "2025", "2026"] as const;
 
-/** Year-grid cell roles (docs/sozlesme/gelir.md, the ayIzgarasi layout). */
+/** Year-grid cell roles. */
 export const GELIR_IZGARA: readonly AlanBaslik[] = [
   { alan: "ocak", basliklar: ["OCAK", "ŞUBAT", "MART", "NİSAN", "MAYIS", "HAZİRAN", "TEMMUZ", "AĞUSTOS", "EYLÜL", "EKİM", "KASIM", "ARALIK"], tur: "metin", yazar: "ofis", gizlilik: "-" },
   { alan: "muvekkil", basliklar: ["MÜVEKKİL"], tur: "metin", yazar: "ikisi", gizlilik: "ad" },

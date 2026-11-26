@@ -1,5 +1,5 @@
 /**
- * A person's own photo (docs/sozlesme/baglanti-dosyasi.md, EKİP · FOTOĞRAF): a small square picture kept as a data URL in
+ * A person's own photo: a small square picture kept as a data URL in
  * the person's EKİP row, so everyone in the office sees it. Pure: the rules the page and the command both use.
  * Only JPEG, PNG and WebP are accepted, never SVG (a picture file may not carry a script).
  */

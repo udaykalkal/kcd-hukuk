@@ -109,7 +109,7 @@ export function gorevHucreleri(g: GorevHucre): Record<string, Deger> {
   if (g.bitis) d[B.bitis] = g.bitis;
   if (g.tur) d[B.tur] = g.tur;
   if (g.belge) d[B.belge] = g.belge;
-  // the choice and the entry's id live in the AYRINTI cell (docs/sozlesme/uygulama-kayitlari.md: `takvimKimligi`)
+  // the choice and the entry's id live in the AYRINTI cell
   if (g.takvim) d[H.ayrinti] = ayrintiAnahtariYaz("", "takvimKimligi", g.takvim) ?? "";
   return d;
 }

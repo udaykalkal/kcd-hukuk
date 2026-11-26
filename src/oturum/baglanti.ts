@@ -145,7 +145,7 @@ export function rolAnahtari(rol: string): string | null {
 }
 
 /**
- * Pure: the connection file's tabs → everything the session binds (docs/sozlesme/baglanti-dosyasi.md). Any error
+ * Pure: the connection file's tabs → everything the session binds. Any error
  * means no file is bound from this description; the answer carries every error, not the first. Integrity findings
  * that do not stop binding come back as `sorunlar`.
  */

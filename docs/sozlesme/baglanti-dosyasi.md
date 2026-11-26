@@ -13,7 +13,7 @@ specific to the bağlantı dosyası. `MIMARI.md` wins; conflicts are listed unde
 | Tabs | SÜRÜM · BÜROLAR · KLASÖRLER · TABLOLAR · SEKMELER · TAKVİMLER · NUMARALAR · AYARLAR · EKİP · ETKİN · E-POSTA. No tab is ever created for a new need other than AYARLAR (step 78) |
 | Locale | `tr_TR`, `Europe/Istanbul` (`genel.md` §6.1) |
 | Heading row · first data row | 1 · 2 in every tab; every tab is a `liste` without kayıt no (rows are keyed by the column named in each section) |
-| Reading | ONE `get_spreadsheet` request with the formatted values of every tab, at every Bağlan (old: docs/tasarim/R1-MOTOR.md:222); the old per-tab reads (1 + one per tab) are not carried |
+| Reading | ONE `get_spreadsheet` request with the formatted values of every tab, at every Bağlan; the old per-tab reads (1 + one per tab) are not carried |
 | Writing | Only `EKİP` and `AYARLAR` are written, only by the commands of `docs/spec/oturum.md` and `docs/spec/ayar.md`. Every other tab is read-only for the program: the office edits it by hand (K-071 for NUMARALAR) |
 | Number | A kayıt no is never given to a row here (the rows are keyed as below), so `<büro> NO` is not a heading of this file |
 
@@ -108,7 +108,7 @@ The program writes this tab in one case only: the yönetici's choice of the offi
 Value rules: the roles `dosya`, `duruşma`, `müvekkil`, `gelir` and `uygulama kayıtları` must each be present, and at least one
 `masraf:<yyyy>` (the old reader refused without one; K-073's "loses the per-year Masraf entries" conflicts: Açık sorular 2).
 A file whose row fails stays unbound and every slice that needs it answers `dosya_yok_bagli` (the tab shows read-only).
-Y-26: one `dosya` row. A second `dosya` row is refused (`baglanti_cift_rol`); the old reader binds one list (old: src/app/137-baglanti-kur.js:76-95).
+Y-26: one `dosya` row. A second `dosya` row is refused (`baglanti_cift_rol`); the old reader binds one list.
 
 ## SEKMELER
 
@@ -270,7 +270,7 @@ Integrity (each an inbox item, never a silent fix): unknown AYARLAR / E-POSTA ke
 Format steps: `baglanti.ekipGelirKisaltmasi` (76), `baglanti.ekipPinOzeti` (77), `baglanti.ayarlar` (78), `baglanti.ekipFotograf` (79) — the
 bağlantı dosyası keeps its own `kcd-duzen` (`genel.md` §9, §10).
 
-Sources: K-055, K-071, K-073, K-074, K-075, Q-01, Q-03, Q-40, Y-26; old: src/app/137-baglanti-kur.js:1-170 (`baglantiCoz`),
+Sources: K-055, K-071, K-073, K-074, K-075, Q-01, Q-03, Q-40, Y-26;(`baglantiCoz`),
 :173-300 (`baglantiUygula`), :473-500 (ETKİN), src/app/153-motor-oturum.js:200-240 (pointer), docs/tasarim/R1-MOTOR.md:70, :222.
 
 ## Açık sorular

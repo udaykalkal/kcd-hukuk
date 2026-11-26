@@ -4,7 +4,7 @@ function s(alan: string, baslik: string, tur: Sutun["tur"], yazar: Sutun["yazar"
   return { alan, baslik, takma, tur, yazar, gizlilik };
 }
 
-/** bağlantı dosyası tabs (docs/sozlesme/baglanti-dosyasi.md). */
+/** bağlantı dosyası tabs. */
 export const SURUM_SUTUN: readonly Sutun[] = [s("sema", "SEMA", "tamsayi", "ofis", "-", ["ŞEMA"])];
 
 export const BURO_SUTUN: readonly Sutun[] = [

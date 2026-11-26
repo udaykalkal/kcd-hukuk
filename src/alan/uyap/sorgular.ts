@@ -3,7 +3,7 @@ import { tarihOku } from "../../cekirdek/tarih";
 import { uetsUlasmaGunu } from "../sure/uets";
 
 /**
- * UYAP, level 1 (docs/KURULUM-VE-BAKIM.md §4d, §4i B): the text of a paper the lawyer downloaded from UYAP is read for the
+ * UYAP, level 1: the text of a paper the lawyer downloaded from UYAP is read for the
  * court, the esas no, the kind of paper and its dates. Nothing here reads a file or writes anything; every field says
  * whether it was found for certain, so a doubtful one is shown for correction.
  */

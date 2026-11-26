@@ -77,7 +77,7 @@ export interface Taslak {
   degisti?: string;
   /** The template this draft came from (fixed text with the open parts marked), for the "Şablona uygun" check. Absent for a draft without a şablon. */
   kalip?: { id: string; rol: Paragraf["rol"]; metin: string }[];
-  /** The decisions cited in the draft, for the Atıf kontrolü (docs/KURULUM-VE-BAKIM.md §4i A 6). */
+  /** The decisions cited in the draft, for the Atıf kontrolü. */
   atiflar?: Atif[];
 }
 

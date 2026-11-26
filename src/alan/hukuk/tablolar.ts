@@ -21,7 +21,7 @@ export interface TabloTanimi {
   birim?: "endeks";
 }
 
-/** The office's reference tables (docs/spec/hukuk.md §3). They ship empty: no figure is ever computed from a sample value (K-313). */
+/** The office's reference tables. They ship empty: no figure is ever computed from a sample value (K-313). */
 export const RESMI_TABLOLAR: readonly TabloTanimi[] = [
   { ad: "yasal-faiz", baslik: "Yasal faiz", tur: "oran" },
   { ad: "ticari-avans", baslik: "Ticari avans faizi", tur: "oran" },

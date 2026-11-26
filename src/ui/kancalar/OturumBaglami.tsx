@@ -28,7 +28,7 @@ export function useOturum(): OturumGorunumu {
   const o = useContext(Baglam);
   if (!o) throw new Error("useOturum: OturumSaglayici yok");
   const d = useSyncExternalStore(o.abone, o.al, o.al);
-  // the one place screens get their data through: test records are left out here (docs/PLAN.md U1)
+  // the one place screens get their data through: test records are left out here
   return { ...d, magaza: denemeGizle(d.magaza), islem: o };
 }
 

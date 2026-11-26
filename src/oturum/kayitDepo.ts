@@ -30,7 +30,7 @@ const TURLER: readonly [string, DosyaTuru][] = [
 
 /**
  * The store the görev, toplantı and not planners read, built from the files this session holds: the dosyalar, the
- * müvekkiller, the görev and not rows, the numbers that must not be made again (docs/spec/kayitlar.md).
+ * müvekkiller, the görev and not rows, the numbers that must not be made again.
  */
 export function kayitDeposuKur(m: Magaza, kim: string, cihazEki: string): Sonuc<KayitDeposu> {
   const b = m.baglanti;

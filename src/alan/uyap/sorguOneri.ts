@@ -5,7 +5,7 @@ import { arabuluculukSatirlari, davaSatirlari, durusmaSatirlari, icraSatirlari, 
 import { EVRAK_TURU_ADI, type EslesenDosya, type EvrakTuru } from "./sorgular";
 
 /**
- * What the program proposes for a recognised UYAP paper (docs/KURULUM-VE-BAKIM.md §4i B "Öneriler"). Each proposal is one
+ * What the program proposes for a recognised UYAP paper. Each proposal is one
  * tick box with a one-line reason; nothing here writes. The screen sends the ticked ones as one command.
  */
 

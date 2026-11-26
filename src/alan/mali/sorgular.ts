@@ -9,7 +9,7 @@ import type { AnlasmaGirdi, AyaSatiri, GrupSatiri, GrupSonucu, MaliGirdi, MaliOz
  * page's Mali tab and the rows behind each number. All of them cut the rows the same way (`evren`), so the totals of any view
  * equal the cards of the same period and filters. Pure: no sheet, no clock (`simdi` is passed in), money in integer kuruş.
  *
- * Columns read, by figure (names as in docs/sozlesme/gelir.md and masraf.md):
+ * Columns read, by figure (names as in and masraf.md):
  * - tahsilat net / brüt: NET (TL) and BRÜT (TL) of a TRY row; DÖVİZ TUTARI and DÖVİZ BRÜT under the row's PARA BİRİMİ of a foreign
  *   row (the lira column of a foreign row is its lira equivalent and is not added: the money would count twice). A foreign row
  *   without DÖVİZ TUTARI falls back to its NET (TL) in TRY. A blank brüt reads as the net.

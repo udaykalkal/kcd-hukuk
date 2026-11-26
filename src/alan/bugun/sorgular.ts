@@ -4,7 +4,7 @@ import { yeniMi } from "../temiz/baslangic";
 import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 
 /**
- * What the morning page reads (docs/spec/bugun.md): plain rows taken from the session's store, so these queries need no
+ * What the morning page reads: plain rows taken from the session's store, so these queries need no
  * plug and no clock but the one given. The session builds it (`oturum/bugunVeri.ts`); a slice that is not read yet
  * leaves its list empty and its kinds of inbox item simply do not appear.
  */
@@ -109,7 +109,7 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
     const d = v.dosyalar.find((x) => x.kayitNo === no);
     const muvekkil = tarafKisa(v.muvekkiller.find((m) => m.kayitNo === d?.muvekkilNo)?.ad ?? "");
     const taraflar = [muvekkil, tarafKisa(d?.karsi ?? "")].filter((x) => x !== "").join(" – ");
-    // the kayıt no stays in the record and in search, never on the row (docs/devir/APPLE-ORNEKLER.md §2)
+    // the kayıt no stays in the record and in search, never on the row
     return [taraflar, d?.konu ?? "", gorunenEsas(esas || d?.esas || "")].filter((x) => x !== "").join(" · ");
   };
   const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();

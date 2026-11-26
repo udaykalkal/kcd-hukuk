@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Cards with figures (docs/devir/APPLE-ORNEKLER.md §4): a white card with a title ("Mali · Gelir"), inside it grey tiles
+ * Cards with figures: a white card with a title ("Mali · Gelir"), inside it grey tiles
  * (label grey, the figure 24 semibold, an owed amount red), then the card's one button. Mali, the Bugün counts, the
  * Müvekkil strip and the totals of a report draw through these parts.
  */

@@ -50,7 +50,7 @@ export function etkinRoller(paragraflar: readonly Paragraf[]): Rol[] {
   return paragraflar.map((p, i) => (p.rolSecildi && p.rol ? (p.metin === "" ? "bos" : p.rol) : (okunan[i] ?? "govde")));
 }
 
-/** The role of every paragraph of a legal text (docs/spec/belge.md §5): the first rule that fits, then four repairs. */
+/** The role of every paragraph of a legal text: the first rule that fits, then four repairs. */
 export function paragrafRolleri(paragraflar: readonly Paragraf[]): Rol[] {
   const n = paragraflar.length;
   const roller: Rol[] = paragraflar.map((p, i) => {

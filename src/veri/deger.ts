@@ -19,7 +19,7 @@ function metinYap(g: Deger | undefined): string {
 }
 
 /**
- * Reads one cell by the schema's type (docs/sozlesme/genel.md §6.2). A value that cannot be read for its type is
+ * Reads one cell by the schema's type. A value that cannot be read for its type is
  * kept as text and flagged; nothing is guessed. A number cell is an effective value; text that looks like a number
  * is parsed the same way, because a plug that returns formatted text cannot tell the two apart.
  */
@@ -98,7 +98,7 @@ const BAG_BICIM = /^[A-Za-z]{1,2}-\d{4,}(?:-[A-Za-z0-9]{3})?$/;
 /**
  * A link to other records: one or more kayıt nos joined with `; ` (main client first). Tokens are split on spaces,
  * `;`, `,` or new lines and put in canonical spelling; a token that does not look like a kayıt no makes the whole
- * cell unreadable (docs/sozlesme/dosya-listesi.md, MÜVEKKİL NO). Whether a number exists is checked by the store.
+ * cell unreadable. Whether a number exists is checked by the store.
  */
 function bagOku(kes: string): Okunan {
   const parcalar = kes.split(/[\s;,]+/).filter(Boolean);

@@ -1,6 +1,6 @@
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 
-/** Tables the office enters once a year (docs/PLAN.md 5.9d: no official data service for them, a reminder instead). */
+/** Tables the office enters once a year. */
 const YILLIK = new Set(["yasal-faiz", "ttk-1530", "aaut", "arabuluculuk", "bilirkisi", "gecikme-zammi", "gelir-vergisi", "gelir-vergisi-ucret-disi", "harclar", "gider-avansi", "aaut-dilim", "aaut-maktu", "arabuluculuk-dilim", "tanik-ucreti", "icra-harclari"]); // katman: baslik-degil
 /** Tables that change in January and in July. */
 const YARIYILLIK = new Set(["asgari-ucret", "kidem-tavani"]);

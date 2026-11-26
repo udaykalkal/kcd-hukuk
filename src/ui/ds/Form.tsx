@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * An inset-grouped form (docs/devir/APPLE-ORNEKLER.md, System Settings): one white card, each field a row with its label at
+ * An inset-grouped form: one white card, each field a row with its label at
  * the left and its control at the right on a computer, stacked on a phone. A row's quiet hint sits under its control.
  * Hukuk › Süre hesabı and the calculators draw their inputs through these parts.
  */

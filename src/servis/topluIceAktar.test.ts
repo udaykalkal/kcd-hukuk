@@ -190,8 +190,8 @@ describe("Toplu içe aktar: uygulama", () => {
   });
 });
 
-describe("Toplu içe aktar: docs/devir/hesap-onay veri dosyaları", () => {
-  const oku = (ad: string): string => readFileSync(`docs/devir/hesap-onay/${ad}`, "utf8");
+describe("Toplu içe aktar: docs/hesap-onay veri dosyaları", () => {
+  const oku = (ad: string): string => readFileSync(`docs/hesap-onay/${ad}`, "utf8");
   it("rakamlar.json has no error line; applying it, then onaylar.json, writes everything and a second run changes nothing", async () => {
     const t = await acik();
     const rakam = onizle(oku("rakamlar.json"), t.m());

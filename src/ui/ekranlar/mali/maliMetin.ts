@@ -1,6 +1,6 @@
 import type { DonemId } from "./maliDurum";
 
-/** How a period is named next to a figure: "bu yıl", "tüm yıllar" (docs/PLAN.md U26: every count names its period). */
+/** How a period is named next to a figure: "bu yıl", "tüm yıllar". */
 export const donemAdi = (d: DonemId): string => ({ buAy: "bu ay", buYil: "bu yıl", gecenYil: "geçen yıl", tumu: "tüm yıllar", aralik: "seçilen aralık" })[d];
 
 const AY = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"] as const;

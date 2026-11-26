@@ -5,7 +5,7 @@ import type { Plan } from "../veri/plan";
 import { tabloKur, type DosyaIcerik, type Magaza, type TabloIcerik } from "./baglan";
 
 /**
- * Commands whose result the screen shows at once, before the sheet confirms (docs/PLAN.md 5.13): a ticked görev, an added
+ * Commands whose result the screen shows at once, before the sheet confirms: a ticked görev, an added
  * görev or not, a tahsilat, a record tied to its müvekkil. If the write is refused the store goes back to what it was.
  */
 export const IYIMSER_KOMUTLAR: ReadonlySet<string> = new Set(["gorevTamamla", "gorevGeriAl", "gorevEkle", "notEkle", "tahsilatKaydet", "kayitMuvekkileBagla"]);

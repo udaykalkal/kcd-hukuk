@@ -18,7 +18,7 @@ export type DosyaTuru = "dava" | "icra" | "sorusturma" | "arabuluculuk";
 export const DOSYA_TURLERI: readonly DosyaTuru[] = ["dava", "icra", "sorusturma", "arabuluculuk"];
 
 /** What the dosya and müvekkil planners read. Built from the session's store, after a fresh read of the sheet (D-62). */
-/** What the masraf commands read (docs/spec/masraf.md §3). */
+/** What the masraf commands read. */
 export interface MasrafDeposu {
   defter: Tablo;
   /** False for the live 2026 ledger until the owner turns `masrafCanliYaz` on (Y-30): every writer refuses. */
@@ -46,7 +46,7 @@ export interface DosyaDeposu {
   ekip: readonly string[];
   /** Their full names by short name, for the writing rules. */
   ekipAdlari?: Readonly<Record<string, string>>;
-  /** Every link to another record held by a live row of any bound tab (docs/spec/dosya.md §3.12, §3.14). */
+  /** Every link to another record held by a live row of any bound tab. */
   referanslar: readonly Referans[];
   /** Clients that have an old per-client masraf tab: they cannot be merged (K-094). */
   eskiMasraf: ReadonlySet<string>;
@@ -64,7 +64,7 @@ export interface DosyaDeposu {
   gelirTablolari: Readonly<Partial<Record<"tahsilat" | "anlasma" | "taksit", Tablo>>>;
   /** The masraf ledger and what its commands check. Absent when the file has no ledger tab. */
   masraf?: MasrafDeposu;
-  /** Drive folder ids bound for another büro: a place may never point at one (docs/spec/ayar.md §3.6). */
+  /** Drive folder ids bound for another büro: a place may never point at one. */
   yabanciKlasorler?: ReadonlySet<string>;
   /** The connection file's AYARLAR and EKİP rows: settings, team and the Resmî tablolar. Absent when the file has not got them. */
   baglantiTablolari?: Readonly<Partial<Record<"ayar" | "ekip", Tablo>>>;
@@ -172,7 +172,7 @@ export function damgala(adimlar: Adim[], tablolar: readonly Tablo[], ctx: Baglam
   });
 }
 
-/** Next number of a prefix: one past the highest of the live rows, the retired numbers and the NUMARALAR floor (docs/sozlesme/genel.md §2.2). */
+/** Next number of a prefix: one past the highest of the live rows, the retired numbers and the NUMARALAR floor. */
 export function sonrakiNo(onek: "D" | "M", depo: DosyaDeposu): string {
   const sayilar: number[] = [onek === "D" ? depo.tavan.D : depo.tavan.M];
   const al = (n: string) => {
@@ -191,7 +191,7 @@ export function sonrakiNo(onek: "D" | "M", depo: DosyaDeposu): string {
 
 /**
  * The müvekkil's counts: open dosyalar (Derdest, İstinaf, Yargıtay, Karara çıktı) and all. A dosya listing several clients
- * counts for each; a dosya merged into another (Birleştirildi) counts for nobody; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted (docs/sozlesme/muvekkil-listesi.md).
+ * counts for each; a dosya merged into another (Birleştirildi) counts for nobody; a mediation dosya where we are the mediator (ROL ARABULUCU) is not counted.
  */
 export function sayilar(depo: DosyaDeposu, m: string | readonly string[], haric: ReadonlySet<string> = new Set()): { derdest: number; toplam: number } {
   const a = new Set((typeof m === "string" ? [m] : m).map(kayitAnahtari));

@@ -1,5 +1,5 @@
 /**
- * Corrections after the icra-usul verification (26.11.2026, docs/devir/hesap-dogrulama/icra-usul.md): harç başvurma by court,
+ * Corrections after the icra-usul verification: harç başvurma by court,
  * peşin harç 1/20, icra harçları (no cezaevi on the debtor, peşin harç set off), gider avansı formula, tanık range, damga rates,
  * arabuluculuk matrix, ihale (İİK 114 as changed 16.07.2026). Every expected figure is worked by hand in the comment.
  */

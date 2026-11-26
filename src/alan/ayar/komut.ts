@@ -33,7 +33,7 @@ export function ayarDegeri(ctx: Baglam, anahtar: string): unknown {
 const nesne = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x);
 const bool = (x: unknown) => typeof x === "boolean";
 
-/** The shape of every known key (docs/spec/ayar.md §5); an unknown key is kept as it is. */
+/** The shape of every known key; an unknown key is kept as it is. */
 function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "driveYerleri") return nesne(d) && Object.values(d).every((v) => typeof v === "string");
   if (/^sureKuralOnayi\./.test(anahtar)) return d === "evet" || d === "hayir";

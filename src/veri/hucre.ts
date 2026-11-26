@@ -26,7 +26,7 @@ const METIN_TURLERI = new Set(["metin", "telefon", "kayitNo", "eposta", "secim",
  * What goes into the cell. Sheets parses what is typed (USER_ENTERED): a text that looks like a formula, a number, a
  * date or a yes/no would change meaning, and a leading zero would be lost. A text field is therefore written with a
  * leading apostrophe whenever it could be parsed; the apostrophe is not stored, so the cell holds exactly the text
- * (docs/sozlesme/genel.md §6.2 `metin`). Other types are written as the planner built them.
+ *. Other types are written as the planner built them.
  */
 export function yazilacak(tur: string | undefined, deger: Deger): Deger {
   if (typeof deger !== "string") return deger;

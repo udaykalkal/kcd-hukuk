@@ -5,7 +5,6 @@ Part of task 0.1. This file holds the rules every sheet file obeys. The per-file
 only add what is specific to their tabs. `docs/MIMARI.md` wins over this file; where the old repository disagrees
 with `MIMARI.md` or `KARARLAR.md`, the conflict is listed under "Açık sorular", never adapted silently.
 
-Old code is cited as evidence only, as `old: <path>:<lines>` relative to `~/Documents/KCD Hukuk 1.0`.
 
 ## 0. Vocabulary
 
@@ -41,7 +40,7 @@ states the expected locale (§6.1).
 
 The visible kayıt no is THE key of a row (KARARLAR Y-02, MIMARI §5). Row metadata is not relied on for identity
 (§9). A kayıt no is an opaque label: nothing derives a date or a büro from it; only its prefix (the kind) and, for
-`M` / `D`, its number are read (old: src/app/110-kimlik-cekirdek.js:946-953).
+`M` / `D`, its number are read.
 
 ### 2.1 Prefixes
 
@@ -55,13 +54,13 @@ The visible kayıt no is THE key of a row (KARARLAR Y-02, MIMARI §5). Row metad
 | `T` | tebligat **and** tahsilat (one shared series, two files) | uygulama kayıtları · TEBLİGAT; gelir · Tahsilatlar | yes | `T-0031-k7z` | K-071 |
 | `A` | anlaşma | gelir · Anlaşmalar | yes | `A-0007-k7z` | K-071 |
 | `X` | masraf line | masraf · MASRAF DEFTERİ (and client tabs before the conversion) | yes | `X-0124-k7z` | K-071 |
-| `EM` | emsal | uygulama kayıtları · EMSALLER | yes | `EM-0003-k7z` | K-082 (old: src/app/154-motor-yazma.js:76) |
+| `EM` | emsal | uygulama kayıtları · EMSALLER | yes | `EM-0003-k7z` | K-082 |
 | `BK` | belge kaydı | uygulama kayıtları · BELGE KAYITLARI | yes | `BK-0012-k7z` | K-082, K-195 |
 | `YZ` | yazışma | uygulama kayıtları · YAZIŞMALAR | yes | `YZ-0009-k7z` | K-082, K-163 |
 | `HT` | hata | uygulama kayıtları · HATALAR | yes | `HT-0101-k7z` | K-081 |
 | `KR` | karar | uygulama kayıtları · KARARLAR (dropped tab, K-082) | — | old: `KR-<12 base-36 hash>` and `KR-NNNN-tag` both exist | see `uygulama-kayitlari.md` |
-| `OZ-` | özet | uygulama kayıtları · ÖZET | no | `OZ-<dosya kayıt no>`, e.g. `OZ-D-0118` (one per dosya) | old: src/app/136-tablo-kayitlar.js:937 |
-| `H-` | etkinlik line | uygulama kayıtları · ETKİNLİK | no | `H-<12 base-36 content hash>` | old: src/app/136-tablo-kayitlar.js:301 |
+| `OZ-` | özet | uygulama kayıtları · ÖZET | no | `OZ-<dosya kayıt no>`, e.g. `OZ-D-0118` (one per dosya) ||
+| `H-` | etkinlik line | uygulama kayıtları · ETKİNLİK | no | `H-<12 base-36 content hash>` ||
 
 TAKSİTLER rows carry no kayıt no of their own: a row is identified by `ANLAŞMA NO` + `TAKSİT NO` (K-118,
 `gelir.md`). The old app's other prefixes (`S` sorun, `W` çalışma, `P` e-posta, `SB` şablon) belong to kinds with no
@@ -73,7 +72,7 @@ truncation. The office's older hand-typed numbers of another prefix in the same 
 are kept as they are; no existing row is ever renumbered (Q-77).
 
 Matching: trimmed, Unicode NFC, case-insensitive (`g-0124-K7Z` is `G-0124-k7z`); the program writes its canonical
-form (old: src/app/130-tablo-tanim.js:371-373).
+form.
 
 ### 2.2 How a number is assigned
 
@@ -82,13 +81,12 @@ form (old: src/app/130-tablo-tanim.js:371-373).
   (K-071, MIMARI §5). The lease lives in the app database (MIMARI §8; see Açık sorular 3).
 - **Device-tagged kinds**: taken before the write, without a lease: `max + 1` followed by `-<tag>`. The tag is three
   characters, a lower-case letter then two base-36 characters, derived by a fixed hash from the device id held in
-  browser storage (MIMARI §8) (old: src/app/110-kimlik-cekirdek.js:958-973). Two devices writing in the same second
+  browser storage (MIMARI §8). Two devices writing in the same second
   get different numbers.
 - **"max"** is the largest number of that prefix among: the NUMARALAR ceiling of that prefix (§2.3); every row of every
   tab holding that prefix, in every file of the series (E spans duruşma and süre, T spans tebligat and tahsilat);
   the kayıt nos in the `<büro> NO` column of every bound file's SİLİNENLER tab (retired numbers, never given again);
-  numbers reserved by this page and numbers held by entries of the waiting list (old: src/app/154-motor-yazma.js:1240-1263,
-  1202-1231).
+  numbers reserved by this page and numbers held by entries of the waiting list.
 - A number is never reused: a deleted, merged or undone record's number stays taken.
 - A hand-typed row without a kayıt no becomes an inbox item with "Numara ver" (MIMARI §5); the number is then assigned
   by the rules above and written as an ordinary plan.
@@ -106,7 +104,7 @@ importing old numbers). Old: src/app/137-baglanti-kur.js:134-138.
 The kayıt-no column's heading is `<ana büro kodu> NO` in every tab of every file, SİLİNENLER included (K-072),
 for example `KCD NO`. The ana büro is the BÜROLAR row with `ANA BÜRO` = `E` (else the first row). When the
 bağlantı dosyası names no büro the heading is `KAYIT NO`. No office word is written in code: the heading is
-computed from BÜROLAR (old: src/app/130-tablo-tanim.js:47-55, src/app/153-motor-oturum.js:25-28). Per-tab older
+computed from BÜROLAR. Per-tab older
 headings of the same column are aliases listed in the tab's contract (for example `MÜVEKKİL NO` on MÜVEKKİLLER).
 In every program-made tab the kayıt-no column is the first column.
 
@@ -148,17 +146,16 @@ the removal (MIMARI §4), not a sheet feature; see Açık sorular 6 about column
 ### 6.1 Locale and reading
 
 - A file whose spreadsheet locale is not `tr_TR` or whose time zone is not `Europe/Istanbul` is read-only, and its
-  dates and amounts are not parsed (they cannot be read safely); one inbox item names the file
-  (old: src/app/130-tablo-okuma.js:261-264; MIMARI §6 says "that tab read-only", see Açık sorular 7).
+  dates and amounts are not parsed (they cannot be read safely); one inbox item names the file.
 - Cells are read as formatted value + effective value + entered value (formula or literal). The program never
   uses `append_values`; a new row is inserted at an explicit row after the last row that has a kayıt no (K-134),
   except in `arsiv` tabs, which append at the end.
 - Empty: a blank cell, whitespace only, or one of the placeholders `-` `_` `—` `–` `--` `N/A` `NA` `#N/A`
-  (case-insensitive) is empty (old: src/app/130-tablo-tanim.js:44, 391-393). The program writes empty as a blank
+  (case-insensitive) is empty. The program writes empty as a blank
   cell, never a placeholder.
 - A row with no non-empty, non-formula cell is blank and skipped. A one-row merge three or more columns wide is a
   title row and skipped; a vertical merge gives its top-left value to every row it covers, and its cells are never
-  written (old: src/app/130-tablo-okuma.js:101-119).
+  written.
 - A value that cannot be parsed for its type is kept as text, the field is unavailable for that row, and one inbox
   item reports it (K-066). Nothing is guessed.
 
@@ -167,9 +164,9 @@ the removal (MIMARI §4), not a sheet feature; see Açık sorular 6 about column
 | Type | Cell holds | Read rule | Write rule |
 |---|---|---|---|
 | `metin` | text | trimmed, NFC, CRLF → LF | a literal string value (never parsed by Sheets, so a text starting with `=` `+` `-` `@` never becomes a formula) |
-| `para` | a number cell formatted `#,##0.00` | effective number value → integer Kurus (× 100); text `1.234,56`, `1234,56`, `1234.56`, with optional `TL` / `₺` / spaces, is parsed but marked **not trusted** ("tutar metin olarak yazılmış": the sheet's own sums ignore it; inbox item) (old: src/app/101-kapi-cekirdek.js:1069-1079, src/app/130-tablo-tanim.js:348-358). More than two decimals is refused, never rounded (MIMARI §5; Açık sorular 8) | Kurus → number of lira with exactly two decimals, format `#,##0.00`. The only converter is `para` (MIMARI §3, §5) |
-| `tarih` | a date cell formatted `dd.mm.yyyy` | a serial number `0 < n < 80000` = days after 30.12.1899; text `G.A.YYYY`, `GG.AA.YYYY`, `GG/AA/YYYY`, `GG.AA.YY` (`YY ≥ 70` → 19YY, else 20YY), `YYYY-AA-GG`; an impossible date (31.02) is unparsable. Program value: ISO `YYYY-AA-GG` (old: src/app/130-tablo-tanim.js:270-300, 323-335) | a date cell (serial) with format `dd.mm.yyyy` |
-| `saat` | a time cell or text | serial fraction → the nearest second, then the seconds are dropped, so thirty seconds stays on that minute; text `S:DD`, `SS:DD`, `SS.DD`, optional `:ss`; hour ≤ 23, minute ≤ 59. Program value `SS:DD` (old: src/app/130-tablo-tanim.js:301-307, 336-347) | a time value `SS:DD` |
+| `para` | a number cell formatted `#,##0.00` | effective number value → integer Kurus (× 100); text `1.234,56`, `1234,56`, `1234.56`, with optional `TL` / `₺` / spaces, is parsed but marked **not trusted** ("tutar metin olarak yazılmış": the sheet's own sums ignore it; inbox item). More than two decimals is refused, never rounded (MIMARI §5; Açık sorular 8) | Kurus → number of lira with exactly two decimals, format `#,##0.00`. The only converter is `para` (MIMARI §3, §5) |
+| `tarih` | a date cell formatted `dd.mm.yyyy` | a serial number `0 < n < 80000` = days after 30.12.1899; text `G.A.YYYY`, `GG.AA.YYYY`, `GG/AA/YYYY`, `GG.AA.YY` (`YY ≥ 70` → 19YY, else 20YY), `YYYY-AA-GG`; an impossible date (31.02) is unparsable. Program value: ISO `YYYY-AA-GG` | a date cell (serial) with format `dd.mm.yyyy` |
+| `saat` | a time cell or text | serial fraction → the nearest second, then the seconds are dropped, so thirty seconds stays on that minute; text `S:DD`, `SS:DD`, `SS.DD`, optional `:ss`; hour ≤ 23, minute ≤ 59. Program value `SS:DD` | a time value `SS:DD` |
 | `tarihSaat` | text or a date-time serial | a serial with a fraction, or text `GG.AA.YYYY SS:DD` (also `T`, `,`, a line break or `.` as the separators) | text `GG.AA.YYYY SS:DD`, Europe/Istanbul |
 | `sayi` | a number cell | effective number; text digits accepted | a number |
 | `oran` | a number (fraction or percent cell) | effective number; `%` text accepted | the contract of the column states the scale |
@@ -190,8 +187,7 @@ the removal (MIMARI §4), not a sheet feature; see Açık sorular 6 about column
 
 The program writes no formula in data rows. A formula a format step or the Masraf conversion writes follows the
 file's locale: `;` as the argument separator, decimal comma, `\` as the array column separator (R1-TABLO-DUZENI A3),
-and never uses `IMPORT*`, `HYPERLINK`, `IMAGE`, `WEBSERVICE`, `GOOGLEFINANCE`, `GOOGLETRANSLATE`
-(old: src/app/101-kapi-cekirdek.js:1081-1086). A formula cell in any tab is read-only (`formul`).
+and never uses `IMPORT*`, `HYPERLINK`, `IMAGE`, `WEBSERVICE`, `GOOGLEFINANCE`, `GOOGLETRANSLATE`. A formula cell in any tab is read-only (`formul`).
 
 ## 7. The AYRINTI cell (UYGULAMA KAYITLARI tabs only)
 
@@ -202,9 +198,9 @@ and never uses `IMPORT*`, `HYPERLINK`, `IMAGE`, `WEBSERVICE`, `GOOGLEFINANCE`, `
   second time (a content check: a range sort that leaves the kayıt-no column behind makes `_no` differ, and that row
   becomes read-only with an inbox item). Old: src/app/136-tablo-kayitlar.js:95-139, 603-618.
 - Never in AYRINTI: stamps and conflict notes, keys starting with `_` (other than `_no`), heavy content (document
-  text, Claude's reading), Gelir amounts, identity numbers (old: src/app/136-tablo-kayitlar.js:53-60, 122-129).
+  text, Claude's reading), Gelir amounts, identity numbers.
 - Size: at most 45,000 characters (the Sheets cell limit is 50,000); over that, the longest values are replaced by
-  `…(kısaltıldı)` until it fits (old: src/app/136-tablo-kayitlar.js:61, 130-137). The rebuild refuses instead of
+  `…(kısaltıldı)` until it fits. The rebuild refuses instead of
   cutting (Açık sorular 10).
 - Unknown keys are kept and written back untouched. A cell that is not a JSON object makes every `ayrinti:` field of
   that row unavailable (inbox item); nothing is written into it.
@@ -218,11 +214,11 @@ and never uses `IMPORT*`, `HYPERLINK`, `IMAGE`, `WEBSERVICE`, `GOOGLEFINANCE`, `
   `VERİ BAŞLANGICI`; defaults 1 and 2). Rows above the heading row are not data.
 - Normalisation: Turkish fold to upper case (`İ ı → I`, `Ş → S`, `Ğ → G`, `Ü → U`, `Ö → O`, `Ç → C`), runs of white
   space collapsed, every run of characters other than `A–Z 0–9` turned into one space, trimmed. So `E-POSTA` =
-  `E POSTA` and `LEHE / ALEYHE` = `LEHE ALEYHE` (old: src/app/130-tablo-tanim.js:64-71).
+  `E POSTA` and `LEHE / ALEYHE` = `LEHE ALEYHE`.
 - A column is found by its normalised heading or one of its aliases, anywhere in the heading row; the office's column
   order is never relied on and never changed (K-098).
 - Unknown column: kept, read as text for display, never written; when the program inserts a row it leaves the cell
-  blank; when it removes a row the cell is copied into SİLİNENLER (old: src/app/130-tablo-okuma.js:78-83, 141-148).
+  blank; when it removes a row the cell is copied into SİLİNENLER.
 - Missing column: its fields are unavailable; commands that need them refuse with `sutun_yok`, offering the format
   step that adds it (MIMARI §6). A column a format step adds is not "missing" until that step is recorded — the screen
   shows "Bu tablo güncellenmeli" (K-100). A missing kayıt-no heading makes the whole tab read-only (no identity).
@@ -236,10 +232,10 @@ and never uses `IMPORT*`, `HYPERLINK`, `IMAGE`, `WEBSERVICE`, `GOOGLEFINANCE`, `
 
 | Key | Where | Value | Use |
 |---|---|---|---|
-| `kcd-duzen` | spreadsheet (file) developer metadata | `{"v":1,"adim":["<step id>@<tab role>", …]}`; several entries (two devices) are merged as a union | the applied format steps (KARARLAR Y-05; old: src/app/156-motor-duzen.js:191, 901-903) |
-| `kcd-sekme` | sheet (tab) developer metadata | `{"rol":"<TAB_ROL>"}` | binds the tabs the format run creates (EMSALLER, BELGE_KAYITLARI, YAZISMALAR, HATALAR, TAKSITLER) without listing them in SEKMELER (old: src/app/151-motor-okuma.js:18, src/app/163-motor-sekme.js:86-101) |
+| `kcd-duzen` | spreadsheet (file) developer metadata | `{"v":1,"adim":["<step id>@<tab role>", …]}`; several entries (two devices) are merged as a union | the applied format steps (KARARLAR Y-05;) |
+| `kcd-sekme` | sheet (tab) developer metadata | `{"rol":"<TAB_ROL>"}` | binds the tabs the format run creates (EMSALLER, BELGE_KAYITLARI, YAZISMALAR, HATALAR, TAKSITLER) without listing them in SEKMELER |
 | `kcd` | row developer metadata | the row's kayıt no | **optional tamper evidence only**, used only if the Phase 0 probe proves it survives sorting and paste (Y-02, MIMARI §5) |
-| `kcd-masraf`, `kcd-masraf-bicim` | Masraf file: sheet marks / spreadsheet mark `defter` | see `masraf.md` | the ledger conversion's own marks (old: src/app/158-motor-masraf-defter.js:3-19) |
+| `kcd-masraf`, `kcd-masraf-bicim` | Masraf file: sheet marks / spreadsheet mark `defter` | see `masraf.md` | the ledger conversion's own marks |
 
 Protected ranges the program makes are warning-only and carry the description prefix `kcd-duzen: `.
 
@@ -257,8 +253,7 @@ Protected ranges the program makes are warning-only and carry the description pr
   of opening the app.
 - No step deletes a column, a tab or a value; a new column is inserted right of its anchor or at the far right, never
   written into an empty-looking column (K-098). Dropdowns are warning-style except on `program` columns. Every created
-  column gets an explicit number format: `metin` `@`, `tarih` `dd.mm.yyyy`, `para` `#,##0.00`, `sayi` `0`
-  (old: src/app/156-motor-duzen.js:205-210). A step that cannot apply is "elle bakılmalı" and blocks only itself.
+  column gets an explicit number format: `metin` `@`, `tarih` `dd.mm.yyyy`, `para` `#,##0.00`, `sayi` `0`. A step that cannot apply is "elle bakılmalı" and blocks only itself.
   A file not `tr_TR` / `Europe/Istanbul` gets no step.
 - A file whose `kcd-duzen` lists a step id this program version does not know was written by a newer version and
   opens read-only (MIMARI §6).
@@ -278,8 +273,8 @@ Protected ranges the program makes are warning-only and carry the description pr
 
 ### 10.3 The ordered list
 
-Status: **R1** = one of the 64 steps of `R1-TABLO-DUZENI-VE-MASRAF.md` (old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:94-164);
-**eski kod** = in the old engine's list but not in the 64 (old: src/app/156-motor-duzen.js:33-187), to be adopted;
+Status: **R1** = one of the 64 steps of `R1-TABLO-DUZENI-VE-MASRAF.md`;
+**eski kod** = in the old engine's list but not in the 64, to be adopted;
 **KARARLAR** = settled by KARARLAR (Q beats K); **önerilen** = proposed here, needs the owner's yes.
 "every tab" means every data tab of that file: dosya = DAVALAR, İCRA, SORUŞTURMA, ARABULUCULUK; duruşma =
 DURUŞMALAR and every BİTEN <yıl>; gelir = Tahsilatlar and Anlaşmalar; uygulama kayıtları = its record tabs.
@@ -344,8 +339,8 @@ DURUŞMALAR and every BİTEN <yıl>; gelir = Tahsilatlar and Anlaşmalar; uygula
 | 56 | `kayitlar.belgeTur` | uygulama kayıtları · BELGE KAYITLARI | sutunEkle | TÜR right of AD, `metin` | eski kod |
 | 57 | `kayitlar.belgeKim` | uygulama kayıtları · BELGE KAYITLARI | sutunEkle | KİM far right, `metin` | eski kod |
 | 58 | `kayitlar.belgeNeZaman` | uygulama kayıtları · BELGE KAYITLARI | sutunEkle | NE ZAMAN right of KİM, `tarihSaat` | eski kod |
-| 59 | `kayitlar.yazismaYon` | uygulama kayıtları · YAZIŞMALAR | sutunEkle | YÖN right of TARİH, warning dropdown Giden · Gelen | **önerilen** (K-163); exists in eski kod (old: src/app/156-motor-duzen.js:153) |
-| 60 | `kayitlar.yazismaKim` | uygulama kayıtları · YAZIŞMALAR | sutunEkle | KİM far right, `metin` | **önerilen** (K-163); exists in eski kod (old: src/app/156-motor-duzen.js:155) |
+| 59 | `kayitlar.yazismaYon` | uygulama kayıtları · YAZIŞMALAR | sutunEkle | YÖN right of TARİH, warning dropdown Giden · Gelen | **önerilen** (K-163); exists in eski kod |
+| 60 | `kayitlar.yazismaKim` | uygulama kayıtları · YAZIŞMALAR | sutunEkle | KİM far right, `metin` | **önerilen** (K-163); exists in eski kod |
 | 61 | `kayitlar.koruma` | uygulama kayıtları · every tab | korumaKur | `<büro> NO`, SON GÜNCELLEME, KAYNAK, SÜRE KAYNAĞI (the program-owned ones present) | R1 50 |
 | 62 | `kayitlar.baslikSabit` | uygulama kayıtları · every tab | bicim | heading row frozen | R1 51 |
 | 63 | `gelir.gizliKimlik` | gelir · every tab | gizliKimlik | row metadata | R1 52 (probe) |
@@ -370,12 +365,11 @@ Totals: 64 R1 steps, 9 eski kod steps (8, 16, 37, 55–58; 17 is also KARARLAR),
 (59, 60, 76–78) — 78 in all. The old engine's list is these minus 18 and 76–78 (74 steps).
 
 The bağlantı dosyası steps (76–78) need the run to treat the bağlantı dosyası as a file with its own `kcd-duzen`;
-the old run touched only the bound data files (old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:166-168).
+the old run touched only the bound data files.
 
 ### 10.4 Back-fill from AYRINTI
 
-No step back-fills a new uygulama kayıtları column from AYRINTI yet (old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:255,
-273-275). Proposed (önerilen, after the owner's yes): one `geriDoldur` step per moved key, rule "copy the AYRINTI key into
+No step back-fills a new uygulama kayıtları column from AYRINTI yet. Proposed (önerilen, after the owner's yes): one `geriDoldur` step per moved key, rule "copy the AYRINTI key into
 the blank column cell", then the key is no longer written (§7).
 
 ### 10.5 Not format steps
@@ -394,7 +388,7 @@ Chats, drafts, the Agent's cache and document selections are not in the sheets e
 ## Açık sorular
 
 1. **Masraf per year.** K-073 says the bağlantı dosyası "loses the per-year Masraf entries", but the old reader still
-   requires a `masraf:<yyyy>` TABLOLAR row and refuses without one (old: src/app/137-baglanti-kur.js:76-95). Which
+   requires a `masraf:<yyyy>` TABLOLAR row and refuses without one. Which
    form does the rebuild bind: one Masraf file, or one row per year?
 2. **E and T are shared across files.** "max" for `E` must see DURUŞMALAR, every BİTEN tab and SÜRELER; for `T`, TEBLİGAT
    and the Gelir Tahsilatlar tab. A device that has not read one of those files could hand out a number taken there
@@ -404,7 +398,7 @@ Chats, drafts, the Agent's cache and document selections are not in the sheets e
    background jobs" in the app database. The contract assumes the numbering lease lives there too; MIMARI §8 should say
    so.
 4. **Retired numbers.** The rule "a number in SİLİNENLER is never given again" needs every SİLİNENLER tab read at connect
-   (one extra read per file). Keep (old: src/app/154-motor-yazma.js:1202-1231), or rely on NUMARALAR?
+   (one extra read per file). Keep, or rely on NUMARALAR?
 5. **Device tag source.** The old tag hashes the old app's device id; the rebuild's device id (browser storage) gives
    new tags. Old rows keep their tags; confirm that a device's tag may change at cutover.
 6. **SİLİNENLER restore by position.** Columns H… carry no headings; a restore after the office reordered the source tab
@@ -412,7 +406,7 @@ Chats, drafts, the Agent's cache and document selections are not in the sheets e
    headings in order), and restore by heading. Needs a decision before the first write.
 7. **Wrong locale: tab or file read-only.** MIMARI §6 says a wrong locale makes "that tab" read-only; locale and time zone
    are properties of the whole spreadsheet, so the contract makes the whole file read-only. MIMARI §6 should say "file".
-8. **Rounding.** The old reader rounds amounts to two decimals (old: src/app/130-tablo-tanim.js:355); MIMARI §5 refuses more
+8. **Rounding.** The old reader rounds amounts to two decimals; MIMARI §5 refuses more
    than two decimals. The contract follows MIMARI: such a cell is unparsable (inbox item). Office cells computed by
    formula (KDV, stopaj) may carry more decimals in their effective value — confirm that `formul` amount columns are
    rounded for display only and never become a planned `once` value.
@@ -421,12 +415,10 @@ Chats, drafts, the Agent's cache and document selections are not in the sheets e
    its separator, or the office's existing cells must be converted by a format step.
 10. **AYRINTI cut.** The old writer silently replaces long values with `…(kısaltıldı)`. The contract proposes refusing the
     write instead (no silent loss). Confirm.
-11. **Duplicate heading scope.** Old: only the duplicated field is frozen (old: src/app/130-tablo-okuma.js:72-75); MIMARI §6:
+11. **Duplicate heading scope.** Old: only the duplicated field is frozen; MIMARI §6:
     the tab is read-only. The contract follows MIMARI.
-12. **TAKSİTLER's file.** K-082 puts TAKSİTLER in the app-records file; the old engine and R1 step 62 put it in the Gelir file
-    (old: src/app/156-motor-duzen.js:182). Amounts are `gelirPara`, and Gelir never goes into an office-wide file (D-20
-    as cited in old: src/app/136-tablo-kayitlar.js:411), so the contract keeps it in Gelir; K-082 should be corrected.
-13. **YAZIŞMALAR YÖN / KİM.** KARARLAR "Still to check" says they have no format step; the old engine has both
-    (old: src/app/156-motor-duzen.js:153-155). Listed here as önerilen 59–60 for adoption.
+12. **TAKSİTLER's file.** K-082 puts TAKSİTLER in the app-records file; the old engine and R1 step 62 put it in the Gelir file. Amounts are `gelirPara`, and Gelir never goes into an office-wide file (D-20
+    as cited in), so the contract keeps it in Gelir; K-082 should be corrected.
+13. **YAZIŞMALAR YÖN / KİM.** KARARLAR "Still to check" says they have no format step; the old engine has both. Listed here as önerilen 59–60 for adoption.
 14. **Hidden row id steps.** The five `gizliKimlik` steps exist only if the Phase 0 probe proves row metadata survives
     (Y-02). If it does not, they are dropped from the list (their ids stay reserved).

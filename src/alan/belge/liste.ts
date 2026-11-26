@@ -64,7 +64,7 @@ const siraAnahtari = (s: string): string => {
   return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4] ?? "00:00"}` : "";
 };
 
-/** Documents of the session: every BELGE KAYITLARI row and every unsaved draft; drafts first, then newest first (docs/spec/belge.md §4). */
+/** Documents of the session: every BELGE KAYITLARI row and every unsaved draft; drafts first, then newest first. */
 export function belgeListesi(depo: DosyaDeposu, taslaklar: readonly Taslak[], p: { arama?: string; dosya?: string; durum?: string } = {}): { satirlar: BelgeSatiri[]; sayi: number } {
   const hepsi: BelgeSatiri[] = [];
   for (const t of taslaklar) {
@@ -108,7 +108,7 @@ export function sablonListesi(sablonlar: readonly SablonDosyasi[], gizli: readon
     .sort((a, b) => trKarsilastir(a.ad, b.ad));
 }
 
-/** The name a document is saved under in Drive (docs/spec/belge.md §5). */
+/** The name a document is saved under in Drive. */
 export function driveDosyaAdi(g: { tarih: string; muvekkil?: string; esas?: string; baslik: string; surum: number; uzanti: string }): string {
   const kisalt = (s: string, en: number): string => {
     if (s.length <= en) return s;

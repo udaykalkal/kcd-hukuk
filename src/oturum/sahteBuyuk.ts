@@ -6,7 +6,7 @@ const SEKTOR = ["Tekstil", "İnşaat", "Gıda", "Lojistik", "Otomotiv", "Enerji"
 const ad = (i: number): string => `${ADLAR[i % ADLAR.length]} ${SEKTOR[i % SEKTOR.length]} ${(i % 250) + 1}`;
 
 /**
- * The large made-up office for timing the lists (docs/PLAN.md 5.13, `?sahte=vitrin,buyuk`): 250 müvekkil, 400 dosya and
+ * The large made-up office for timing the lists: 250 müvekkil, 400 dosya and
  * 800 tahsilat on top of the small office. Fake build only; the published page never holds it.
  */
 export function buyukKatman(): Katman {

@@ -41,7 +41,7 @@ export interface TahsilatGirdi {
   durum: string;
   sorumlu: string;
   aciklama: string;
-  /** TÜR (Vekâlet ücreti · Arabuluculuk · …), MAKBUZ (Kesildi · Kesilmedi): columns the Gelir sheet is getting (docs/KURULUM-VE-BAKIM.md §4c). Absent or empty until a row has a value. */
+  /** TÜR (Vekâlet ücreti · Arabuluculuk · …), MAKBUZ (Kesildi · Kesilmedi): columns the Gelir sheet is getting. Absent or empty until a row has a value. */
   tur?: string | undefined;
   makbuz?: string | undefined;
 }

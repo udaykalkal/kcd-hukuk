@@ -1,5 +1,5 @@
 // node --test hizmet/aktarici/koruma.test.mjs
-// Security audit of the relay: every finding has its failing test here first (docs/devir/GUVENLIK-DENETIMI.md).
+// Security audit of the relay: every finding has its failing test here first.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";

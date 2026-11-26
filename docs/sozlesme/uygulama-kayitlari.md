@@ -8,10 +8,10 @@ under "Açık sorular".
 
 | Item | Rule |
 |---|---|
-| Name | `<ana büro kodu> UYGULAMA KAYITLARI` (`UYGULAMA KAYITLARI` when no büro is known); bound by id from TABLOLAR role `uygulama kayıtları`, never found by name (old: src/app/136-tablo-kayitlar.js:79-82) |
+| Name | `<ana büro kodu> UYGULAMA KAYITLARI` (`UYGULAMA KAYITLARI` when no büro is known); bound by id from TABLOLAR role `uygulama kayıtları`, never found by name |
 | Tabs | GÖREVLER · NOTLAR · SÜRELER · TEBLİGAT · ÖZET · ETKİNLİK (bound by sheet id from SEKMELER) · EMSALLER · BELGE KAYITLARI · YAZIŞMALAR · HATALAR (bound by their `kcd-sekme` mark, not listed in SEKMELER) · SİLİNENLER (`genel.md` §5). KARARLAR is dropped (K-082) |
 | Locale | `tr_TR`, `Europe/Istanbul` (`genel.md` §6.1) |
-| Sharing | Shared with exactly the people the office tables are shared with; extra readers raise one inbox item "ofis tablolarından fazla paylaşılmış" (old: src/app/136-tablo-kayitlar.js:1479-1515) |
+| Sharing | Shared with exactly the people the office tables are shared with; extra readers raise one inbox item "ofis tablolarından fazla paylaşılmış" |
 | Kayıt-no column | `<büro> NO` (`genel.md` §3), first column in every tab the program creates |
 | New rows | Inserted after the last row that has a kayıt no (K-134); `arsiv` tabs (ETKİNLİK, HATALAR) append at the end |
 | Removal | Copy to SİLİNENLER + remove the row, one batch (K-077, MIMARI §3 `sil` mod `silinenler`); ETKİNLİK and HATALAR rows are never removed by a command |
@@ -79,8 +79,8 @@ row is read without the link. A row with DURUM `Tamamlandı` and TAMAMLANMA blan
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.gorevBitis`, `kayitlar.gorevTur`, `kayitlar.gorevBelge`,
 `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-082, K-162, K-134; old: src/app/136-tablo-kayitlar.js:518-732, src/app/170-motor-eylem.js:1878-1970;
-TAMLIK table B6 (old: docs/denetim/TAMLIK.md:1797-1800).
+Sources: K-082, K-162, K-134;src/app/170-motor-eylem.js:1878-1970;
+TAMLIK table B6.
 
 ---
 
@@ -97,8 +97,7 @@ TAMLIK table B6 (old: docs/denetim/TAMLIK.md:1797-1800).
 
 Row 1, cell A1: the KVKK line. The old text: "KVKK · Bu sekmedeki notlar kişisel veri içerebilir. Bu dosya yalnız
 büro tablolarıyla aynı kişilerle paylaşılır; başka kimseyle paylaşmayın, dışarı indirmeyin." Written once when the
-program creates the tab; a missing line (no `KVKK` in A1) raises one inbox item (old: src/app/136-tablo-kayitlar.js:50-52,
-1498-1524). See Açık sorular 3.
+program creates the tab; a missing line (no `KVKK` in A1) raises one inbox item. See Açık sorular 3.
 
 | Heading | Aliases | Type | Required | Writer | Privacy | Notes |
 |---|---|---|---|---|---|---|
@@ -112,7 +111,7 @@ program creates the tab; a missing line (no `KVKK` in A1) raises one inbox item 
 | AYRINTI | - | `json` | - | program | - | keys below |
 | SON GÜNCELLEME | - | `damga` | - | program | ad | |
 
-AYRINTI keys (everything except `d`, `m`, `metin`, `tur`; old: src/app/136-tablo-kayitlar.js:523):
+AYRINTI keys (everything except `d`, `m`, `metin`, `tur`;):
 
 | Key | Type | Meaning | Also a column? |
 |---|---|---|---|
@@ -128,7 +127,7 @@ Integrity: KAYIT blank or unknown → inbox item; NOT blank → unreadable row.
 
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit` (freezes rows 1–2).
 
-Sources: K-162; old: src/app/136-tablo-kayitlar.js:733-793, 1498-1524; TAMLIK (old: docs/denetim/TAMLIK.md:1801).
+Sources: K-162;; TAMLIK.
 
 ---
 
@@ -141,7 +140,7 @@ Sources: K-162; old: src/app/136-tablo-kayitlar.js:733-793, 1498-1524; TAMLIK (o
 | Header row · first data row | 1 · 2 |
 | Kayıt no | `<büro> NO`, prefix `E` (device-tagged, the series shared with hearings, Q-77). The office's older `S-NNNN` rows stay as they are |
 | New rows | after the last row with a kayıt no |
-| Who creates rows | `program` only (`sureBelirle`, `tebligatKaydet`). A hand-typed row becomes an inbox item **without** "Numara ver": a süre is calculated and confirmed in the program (old: src/app/136-tablo-kayitlar.js:848-851) |
+| Who creates rows | `program` only (`sureBelirle`, `tebligatKaydet`). A hand-typed row becomes an inbox item **without** "Numara ver": a süre is calculated and confirmed in the program |
 
 | Heading | Aliases | Type | Required | Writer | Privacy | Notes |
 |---|---|---|---|---|---|---|
@@ -188,7 +187,7 @@ src/app/136-tablo-kayitlar.js:524, src/app/170-motor-eylem.js:1683-1703, 1785-17
 | `takvimKimligi` | `metin` | Calendar event id for the reconciler (MIMARI §7) | - |
 | `kural2` · `kaynak` · `teyit` | `metin` / `json` | old-app keys with unconfirmed meaning (R1-TABLO-DUZENI open point 2) | - |
 
-Value rules: SON GÜN set by the program must equal the rule's calculation (`uygulama`) or carry NEDEN (`elle`) (old: src/app/170-motor-eylem.js:1604-1642). A hand-set date wins over the
+Value rules: SON GÜN set by the program must equal the rule's calculation (`uygulama`) or carry NEDEN (`elle`). A hand-set date wins over the
 calculation (K-175). DURUM `Yapıldı` / `İptal` ⇄ `yapildi` set / `yapildi.iptal`.
 
 Integrity (each an inbox item, never a silent fix): DOSYA NO unknown; SON GÜN unparsable; GÜVENLİ SON GÜN after SON
@@ -199,9 +198,9 @@ Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.sureKural`, `kayitlar.su
 `kayitlar.sureKim`, `kayitlar.sureNeZaman`, `kayitlar.sureNeden`, `kayitlar.sureUyap`,
 `kayitlar.sureTamamlayan`, `kayitlar.sureTamamlanma`, `kayitlar.koruma` (incl. SÜRE KAYNAĞI), `kayitlar.baslikSabit`.
 
-Sources: K-175, K-187, Q-77, Y-06; old: src/app/136-tablo-kayitlar.js:581-602, 795-858, src/app/170-motor-eylem.js:1600-1800;
+Sources: K-175, K-187, Q-77, Y-06;src/app/170-motor-eylem.js:1600-1800;
 R1-ALAN-HEDEF §6 (its row "KAYNAK (uygulama · Soorgla · elle)" (Soorgla is void, Y-09) is stale: built as SÜRE KAYNAĞI because SÜRELER already has
-KAYNAK, old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:249-250); TAMLIK (old: docs/denetim/TAMLIK.md:1802-1812).
+KAYNAK,); TAMLIK.
 
 ---
 
@@ -214,7 +213,7 @@ KAYNAK, old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:249-250); TAMLIK (old: do
 | Header row · first data row | 1 · 2 |
 | Kayıt no | `<büro> NO`, prefix `T` (device-tagged; series shared with Gelir tahsilat) |
 | New rows | after the last row with a kayıt no |
-| Who creates rows | `program` only (`tebligatKaydet`); a hand-typed row → inbox item without "Numara ver" (old: src/app/136-tablo-kayitlar.js:893-896) |
+| Who creates rows | `program` only (`tebligatKaydet`); a hand-typed row → inbox item without "Numara ver" |
 
 | Heading | Aliases | Type | Required | Writer | Privacy | Notes |
 |---|---|---|---|---|---|---|
@@ -249,8 +248,7 @@ of the paper is never copied to the sheet (R1-ALAN-HEDEF §6).
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.tebligatBelge`, `kayitlar.tebligatKontrol`, `kayitlar.koruma`,
 `kayitlar.baslikSabit`.
 
-Sources: K-082; old: src/app/136-tablo-kayitlar.js:529-546, 859-902, src/app/170-motor-eylem.js:1803-1876; TAMLIK
-(old: docs/denetim/TAMLIK.md:1813-1816; T4-12: BELGE written as a name, not the Drive id).
+Sources: K-082;src/app/170-motor-eylem.js:1803-1876; TAMLIK.
 
 ---
 
@@ -279,11 +277,11 @@ Sources: K-082; old: src/app/136-tablo-kayitlar.js:529-546, 859-902, src/app/170
 AYRINTI keys (everything except `metin`): `_no`; `d` (`bag:D`, mirror of DOSYA NO); `elle` (`evetHayir`, always true:
 only hand-edited özets are stored); `kim` (KISA AD, mirror of DÜZENLEYEN); `at` (ISO time, mirror of TARİH); `kaynak`.
 
-Integrity: two rows for one dosya → both read-only, inbox item (old: src/app/136-tablo-kayitlar.js:937-939).
+Integrity: two rows for one dosya → both read-only, inbox item.
 
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-082; old: src/app/136-tablo-kayitlar.js:903-957; TAMLIK (old: docs/denetim/TAMLIK.md:1817; T4-10: no caller writes it).
+Sources: K-082;; TAMLIK.
 
 ---
 
@@ -294,7 +292,7 @@ Sources: K-082; old: src/app/136-tablo-kayitlar.js:903-957; TAMLIK (old: docs/de
 | Tab | `ETKİNLİK` — **one tab, not one per year** (K-079); the year is in each line's date |
 | Kind | `arsiv` |
 | Header row · first data row | 1 · 2 |
-| Kayıt no | `<büro> NO` = `H-<12 base-36 characters>`, a content hash of time, record, text and person (old: src/app/136-tablo-kayitlar.js:301) |
+| Kayıt no | `<büro> NO` = `H-<12 base-36 characters>`, a content hash of time, record, text and person |
 | New rows | appended at the end |
 | Who creates rows | `program` only: one line per committed command (K-079, K-303), per format step (K-099), per resolved conflict and per "değişiklikten vazgeçildi" (K-080). A hand-typed row is never taken in (inbox item) |
 
@@ -314,7 +312,7 @@ Integrity: a hand edit of a line → one inbox item; the program does not rewrit
 
 Format steps: `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-079, K-080, K-099, K-290, K-303; old: src/app/136-tablo-kayitlar.js:299-324, 959-992. R1-ALAN-HEDEF §6 row
+Sources: K-079, K-080, K-099, K-290, K-303;. R1-ALAN-HEDEF §6 row
 "ETKİNLİK one tab per year" and TAMLIK's "ETKİNLİK <yıl>" are stale (K-079, X-30).
 
 ---
@@ -344,7 +342,7 @@ No AYRINTI column. Removal ("emsalCikar") → SİLİNENLER (K-077).
 
 Format steps: `kayitlar.emsaller` (creates the tab), `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-082, K-214, K-077; old: src/app/163-motor-sekme.js:26-33, src/app/156-motor-duzen.js:136.
+Sources: K-082, K-214, K-077;src/app/156-motor-duzen.js:136.
 
 ---
 
@@ -379,7 +377,7 @@ Unsaved drafts are not in the sheet (R1-ALAN-HEDEF §8).
 Format steps: `kayitlar.belgeKayitlari` (creates the tab), `kayitlar.belgeAd`, `kayitlar.belgeTur`, `kayitlar.belgeKim`,
 `kayitlar.belgeNeZaman`, `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-082, K-195; old: src/app/163-motor-sekme.js:34-46, src/app/156-motor-duzen.js:138, 145-151; TAMLIK (old:
+Sources: K-082, K-195;src/app/156-motor-duzen.js:138, 145-151; TAMLIK (old:
 docs/denetim/TAMLIK.md:1820-1821).
 
 ---
@@ -412,7 +410,7 @@ Value rules: a müvekkil's "Son bildirim" is its latest `Giden` row — derived,
 Format steps: `kayitlar.yazismalar` (creates the tab), `kayitlar.yazismaYon`, `kayitlar.yazismaKim`,
 `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-082, K-158, K-162, K-163, X-32; old: src/app/163-motor-sekme.js:47-56, src/app/156-motor-duzen.js:140, 153-155.
+Sources: K-082, K-158, K-162, K-163, X-32;src/app/156-motor-duzen.js:140, 153-155.
 
 ---
 
@@ -437,11 +435,11 @@ Sources: K-082, K-158, K-162, K-163, X-32; old: src/app/163-motor-sekme.js:47-56
 | HATA | - | `metin`: a lower-case code, optionally followed by a JSON object of numbers, booleans and lower-case codes | evet | program | - | dropped free-text keys are only counted (`(+n metin alanı yazılmadı)`) |
 
 No SON GÜNCELLEME, no AYRINTI. Privacy: no client data, no names, no amounts, no error messages (they may carry a
-name) — only codes and numbers (K-081, K-290; old: src/app/163-motor-sekme.js:115-133, 203-221).
+name) — only codes and numbers (K-081, K-290;).
 
 Format steps: `kayitlar.hatalar` (creates the tab), `kayitlar.gizliKimlik` (probe), `kayitlar.koruma`, `kayitlar.baslikSabit`.
 
-Sources: K-081, K-290; old: src/app/163-motor-sekme.js:57-64, 110-226.
+Sources: K-081, K-290;.
 
 ---
 
@@ -451,7 +449,7 @@ The KARARLAR mirror is dropped (K-082; R1-ALAN-HEDEF §6: "decision memory disap
 The rebuild neither binds, reads nor writes it. An existing `KARARLAR` tab in the office's file is left untouched
 (no format step deletes a tab, K-098) and is an unknown tab for the program.
 
-For reference, the old tab (old: src/app/136-tablo-kayitlar.js:326-473, 993-1035): header row 1; `<büro> NO`
+For reference, the old tab: header row 1; `<büro> NO`
 (`KR-<hash>`) · ANAHTAR · TÜR · KARAR · PARMAK İZİ · HEDEF · KİM · TARİH · AYRINTI (`veri` JSON). The old code still
 writes it, against K-082. What it mirrored and where that goes now: card decisions of the three-way compare (gone
 with MIMARI §4); "farklı kişiler" (müvekkil FARKLI KİŞİLER column, step 8); Resmî tablo approvals (AYARLAR
@@ -471,7 +469,7 @@ YAZIŞMALAR rows land here. The SEKMELER row of this tab has `TÜR` = `SİLİNEN
 1. **AYRINTI keys that duplicate a column.** GÖREVLER `bitis` / `tur` / `belge`, SÜRELER `kural`, `kaynakTuru`,
    `elleKim` / `elleAt` / `elleNeden`, `karsi`, `tamamlayan`, `tamamlanma`, `uyapVerildi`, TEBLİGAT
    `evrakKontrol`: once their step is recorded, the column is the only home and the key is no longer written
-   (genel §7). The old reader lets AYRINTI win when both are filled (old: docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:273-275).
+   (genel §7). The old reader lets AYRINTI win when both are filled.
    Proposed: column wins; one back-fill step per key (genel §10.4). Decide.
    Mirrored keys (`olusturma`, `atayan`, `tamamlanma`, `kaynak` of GÖREVLER; `kim`, `at` of NOTLAR; `onay`, `onayAt`,
    `tebligat`, `yapildi` of SÜRELER; `ad` / `fileId` / `url`, `durum`, `sonuc` of TEBLİGAT; `d`, `kim`, `at` of ÖZET):
@@ -480,25 +478,23 @@ YAZIŞMALAR rows land here. The SEKMELER row of this tab has `TÜR` = `SİLİNEN
    `dilekce`, TEBLİGAT `kaynak` / `servis`. Unknown meaning, kept untouched until a lawyer explains them: `kural2`,
    SÜRELER `kaynak`, `teyit`.
 2. **"Öneri" columns have no home in MIMARI.** The old SÜRELER (SÜRE TÜRÜ, BAŞLANGIÇ, SON GÜN, GÜVENLİ SON GÜN, DAYANAK,
-   DOSYA NO) and TEBLİGAT (TEBLİĞ TARİHİ, DOSYA NO) columns turned a hand edit into a proposal a person had to accept
-   (old: src/app/136-tablo-kayitlar.js:807-813, 871-873), which needs a stored last-seen value. MIMARI keeps no copy of
+   DOSYA NO) and TEBLİGAT (TEBLİĞ TARİHİ, DOSYA NO) columns turned a hand edit into a proposal a person had to accept, which needs a stored last-seen value. MIMARI keeps no copy of
    records (§8), so a hand edit simply is the new value. The contract marks them `ikisi` and proposes an integrity check
    instead (SON GÜN ≠ the calculation for SÜRE KAYNAĞI `uygulama` → inbox item). A lawyer should accept that a hand-typed
    deadline in the sheet is trusted.
 3. **KVKK line.** K-292 says "no separate KVKK note in the app", yet the NOTLAR tab keeps its row-1 KVKK line and the old
    program raises an inbox item when it is missing. Keep the row-1 line and the check (the contract does), or drop both?
-4. **Hand-typed GÖREVLER / NOTLAR rows.** The old program adopted a hand-typed görev or note by rule and numbered it
-   (old: src/app/136-tablo-kayitlar.js:693-725, 764-787); MIMARI §5 makes it an inbox item with "Numara ver". The
+4. **Hand-typed GÖREVLER / NOTLAR rows.** The old program adopted a hand-typed görev or note by rule and numbered it; MIMARI §5 makes it an inbox item with "Numara ver". The
    contract follows MIMARI. Confirm the office accepts one tap per typed row.
 5. **ETKİNLİK and undo.** K-079 says "undo removes the line"; K-127 says undo undoes the ETKİNLİK line too; MIMARI §4 runs
    undo as a normal command, which writes its own line. Proposed: the arsiv is never edited; undo adds a line "geri alındı"
    naming the command. The kayıt no of a line: keep `H-<content hash>`, or use the command id (`komutId`)? The command id
    would let undo name what it undid.
 6. **Who-columns use two forms.** SORUMLU, ATAYAN, ONAYLAYAN, KİM (NOTLAR, ETKİNLİK) show the EKİP `AD`; TAMAMLAYAN,
-   UYAP'A VERİLDİ, SÜRELER KİM and SON GÜNCELLEME carry the KISA AD (old: src/app/170-motor-eylem.js:1694, 1786-1789).
+   UYAP'A VERİLDİ, SÜRELER KİM and SON GÜNCELLEME carry the KISA AD.
    Proposed: one rule — `AD` in columns people read, KISA AD only in SON GÜNCELLEME and SİLİNENLER SİLEN.
 7. **ETKİNLİK OLAY and names.** K-290 allows numbers and field names only, but old lines carry client names
-   ("Müvekkil eklendi — <name>", old: docs/denetim/kanit/RT-A-calisma.md:42). The contract marks OLAY `-` and forbids
+   ("Müvekkil eklendi — <name>",). The contract marks OLAY `-` and forbids
    names; confirm, since the Denetim kaydı screen reads OLAY.
 8. **LEHE / ALEYHE words.** EMSALLER uses `Lehe` · `Aleyhe` (old step 46); K-214's flow uses Lehimize / Aleyhimize / Diğer.
    Which words go in the sheet?

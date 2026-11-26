@@ -4,8 +4,7 @@ Data contract for the Gelir spreadsheet file (task 0.1). One section per tab; ea
 file. Vocabulary and precedence: `docs/MIMARI.md` wins, then `docs/KARARLAR.md`, then the Q answers, then the K
 decisions. The shared rules of `genel.md` (kayıt no, SON GÜNCELLEME, SİLİNENLER, per-type read/write, heading
 matching, format-step mechanics) apply; this file only adds what is specific to Gelir. "Required" uses `evet` / `-`
-as in `genel.md` §0. Old code is evidence only and is cited as `old: <path>:<lines>` (repository
-`~/Documents/KCD Hukuk 1.0`).
+as in `genel.md` §0. Old code is evidence only and is cited as.
 
 ## File-wide rules
 
@@ -38,9 +37,9 @@ as in `genel.md` §0. Old code is evidence only and is cited as `old: <path>:<li
 - **Write.** The number `k / 100`; every cell the program creates also gets the format `#,##0.00`. A value of
   zero in an optional amount (BRÜT, KDV, STOPAJ, DÖVİZ …) is written as an empty cell.
 - **Sums** are computed in Kurus only. Comparisons are Kurus equality, never a tolerance.
-- **Old engine summed or rounded floats here** (not to be repeated): `old: src/app/134-tablo-gelir.js:47`
+- **Old engine summed or rounded floats here** (not to be repeated):
   (`gelirSayi` rounds sheet numbers to two decimals silently), `:1559-1634` (TOPLAM check sums lira floats with a
-  0.005 tolerance), `:355-484` (matching with a 0.005 tolerance), `old: src/app/164-motor-gelir.js:223-237,263`
+  0.005 tolerance), `:355-484` (matching with a 0.005 tolerance),
   (instalment amounts rounded, not refused).
 
 ### Tab kinds chosen
@@ -216,7 +215,7 @@ TAMLIK B4; K-118, K-161, K-166, K-171; Q-27.
 | Who creates rows | `program` only (Anlaşma form / plan change); a hand-typed row is read and checked |
 | Removal | an unpaid instalment dropped from the plan → SİLİNENLER copy + row deleted; a paid one is never removed |
 
-**Identity and Y-02.** The old engine used the hidden id `<anlaşma>/<taksit>` (old: `src/app/164-motor-gelir.js:177-194`).
+**Identity and Y-02.** The old engine used the hidden id `<anlaşma>/<taksit>`.
 Here the same pair is read from the two visible cells, so the identity is visible and survives sorting, which is
 the intent of Y-02. It is not a numbered kayıt no: `KayitNo` in MIMARI §3 is typed as a numbered key (`D-0118`).
 The executor must accept the composite as a `RowRef.kayitNo`; a duplicate composite makes both rows read-only
@@ -300,8 +299,7 @@ counted, never overwritten, and its row is not free. A NAME cell reading TOPLAM 
 
 Reference layout of the old fixture (illustration only): column A labels; OCAK B/C, ŞUBAT E/F, … ARALIK AH/AI
 (name/net, blank separator); row 1 year, row 2 month names, row 3 `MÜVEKKİL`/`NET`, rows 4–25 data with
-`=SUM(C4:C25)` per month in row 30, row 33 `GENEL TOPLAM` = sum of the twelve TOPLAM cells
-(old: `audit/tests/tablo-gelir071.mjs:22-30`). The real layout is only checked by the in-app read report (K-289).
+`=SUM(C4:C25)` per month in row 30, row 33 `GENEL TOPLAM` = sum of the twelve TOPLAM cells. The real layout is only checked by the in-app read report (K-289).
 
 ### Value rules
 
@@ -336,13 +334,13 @@ Reference layout of the old fixture (illustration only): column A labels; OCAK B
 - **When**: a command places a pair for year Y and no tab `"Y"` exists; or during the last seven days of December
   for Y = next year (the program says so in its answer; no hidden card). Only if Y ≤ current year + 1 and a tab
   for an earlier year exists. A mistyped far year never makes a tab: the payment stays in the ledger with
-  `izgara_eksik` (old: `src/app/134-tablo-gelir.js:1866-1874`).
+  `izgara_eksik`.
 - **How**: the latest earlier year's tab is duplicated as `"Y"` right after itself; in the copy, every NAME and NET
   cell of every month block in rows `ilk` … TOPLAM−1 is emptied (values only; formats, headings, formulas and the
   rows the old year grew are kept); in the heading area, a text cell containing the source year as a whole number
   gets the new year in its place and a number cell equal to the source year becomes the new year. Afterwards
   every TOPLAM and GENEL TOPLAM must read 0, else the tab is reported and not used.
-- The old code emptied a fixed column range starting at B (old: `src/app/134-tablo-gelir.js:1883-1919`); this
+- The old code emptied a fixed column range starting at B; this
   contract empties the month blocks' own cells, which is layout-safe.
 
 ### Derivation — the grid as a view of TAHSILAT
@@ -401,10 +399,9 @@ The resolving command first re-reads the pair and refuses with `degismis` if it 
 
 - *Bulk*: when one read of the file yields more than 3 rows that lost their pair, more than 15 linked pairs that
   newly differ, or more than 20 unlinked pairs, the individual items are replaced by ONE item "Gelir tablosunda
-  toplu değişiklik" (likely a paste or sort error); applying them requires a typed confirmation
-  (old: `src/app/134-tablo-gelir.js:29-34,941-962`).
+  toplu değişiklik" (likely a paste or sort error); applying them requires a typed confirmation.
 - *Amount anomaly*: "Tablodaki doğru" on an `izgara_farki` whose ratio grid/ledger is ≥ 50 or ≤ 1/50 needs a
-  second explicit confirmation ("Yazım hatası olabilir") (old: `src/app/134-tablo-gelir.js:997-1014`).
+  second explicit confirmation ("Yazım hatası olabilir").
 
 ### Worked examples (Kurus; layout = the reference layout above)
 
@@ -497,22 +494,20 @@ Source: `docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:152-164`, K-097–K-101.
    `excel:<ay>:<ad>:<net>:<n>` key) — fewer writes, but two identical payments in a month become ambiguous.
 4. **TAKSİTLER identity** is the composite `ANLAŞMA NO/TAKSİT NO`, not a numbered kayıt no (KARARLAR Y-02, MIMARI §3
    `KayitNo`). Accept the composite, or add a `{büro} NO` column with its own prefix?
-5. **Where TAKSİTLER lives.** K-082 puts it in the app-records file; the format list (step 62) and the old engine
-   (old: `src/app/164-motor-gelir.js:12,530`) put it in the Gelir file. This contract says the Gelir file (amounts
+5. **Where TAKSİTLER lives.** K-082 puts it in the app-records file; the format list (step 62) and the old engine put it in the Gelir file. This contract says the Gelir file (amounts
    stay with Gelir for K-167). Confirm and correct K-082.
 6. **Aylık danışmanlık schedule.** ALAN-HEDEF §4 says `gun / bas / bit` are no longer stored, but the old ÖDEME PLANI
-   rule for `aylik` prints exactly them (old: `src/app/134-tablo-gelir.js:2253-2255`). Is an aylık anlaşma a set of
+   rule for `aylik` prints exactly them. Is an aylık anlaşma a set of
    TAKSİTLER rows (one per month), or does it need columns (GÜN, BAŞLANGIÇ, BİTİŞ)?
-7. **The `(A)` mark.** The old reader flags any `(A)` as a mediation fee (old: `src/app/134-tablo-gelir.js:51-55`)
-   while the parser maps `A`/`G`/`Ş` to lawyers (old: `src/app/057-gelir.js:2848-2856`) and the writer appends the
-   lawyer's letter only for mediation fees (old: `:2923-2934`); the engine's writer appends nothing (old:
+7. **The `(A)` mark.** The old reader flags any `(A)` as a mediation fee
+   while the parser maps `A`/`G`/`Ş` to lawyers and the writer appends the
+   lawyer's letter only for mediation fees; the engine's writer appends nothing (old:
    `src/app/164-motor-gelir.js:40-44`). This contract: `({GELİR KISALTMASI})` = mediation fee + its lawyer, letters
    from EKİP (K-076; the column is `genel.md` step 76, önerilen). Settled: Y-20.
-8. **DURUM `Tabloda yok`.** The old sync wrote it when a pair vanished and stopped counting the payment
-   (old: `src/app/134-tablo-gelir.js:63-66,2167-2176`). With the ledger as master (K-117) the program never writes
+8. **DURUM `Tabloda yok`.** The old sync wrote it when a pair vanished and stopped counting the payment. With the ledger as master (K-117) the program never writes
    it; an existing one is read as Geçerli plus a `veri` item. Confirm.
 9. **Text amounts.** `genel.md` §6.2 parses text amounts as "not trusted"; the old ledger reader parsed them as
-   trusted (old: `src/app/101-kapi-cekirdek.js:1069-1079`, where `12.345` reads as 12 345 and `1.5` as 1,50). This
+   trusted. This
    file never counts a not-trusted amount (the sheet's SUM ignores it), so such a payment is missing from the
    program's Gelir totals until the cell is fixed. The dry-connect report (Phase 1) should count them first.
 10. **Bulk thresholds** (3 / 15 / 20) and the ×50 anomaly come from the old two-way sync, where sheet edits were

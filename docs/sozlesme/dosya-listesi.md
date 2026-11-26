@@ -396,18 +396,16 @@ columns), `:571-715` (typed, vanished and moved rows), `:754-767` (new-file head
 ## Açık sorular
 
 1. **One file for all büros, or one per büro?** The old adapter binds ONE spreadsheet for every office, with the büro
-   in `BÜRO` (`A+B` for a joint dosya) (old: `src/app/131-tablo-dosya.js:1-5`). Q-19, K-093 and R1-MOTOR §19.1 item 1
-   (old: `docs/tasarim/R1-MOTOR.md:799-803`) describe moving a dosya **between büro files**, which the old engine never
+   in `BÜRO` (`A+B` for a joint dosya). Q-19, K-093 and R1-MOTOR §19.1 item 1 describe moving a dosya **between büro files**, which the old engine never
    built. The task scope says "one per büro". To decide: the layout, what `BÜRO` means in a per-büro file (still
    `A+B` for joint dosyalar? in which file does a joint dosya live?), and whether the `D-` counter is shared across
    files. The counter must be shared, because a dosya keeps its kayıt no when it moves.
 2. **Hidden row id steps vs Y-02.** Steps 10 (and 1, 21) write row metadata on every row. Y-02 makes the visible kayıt
    no the only identity and allows metadata only as tamper evidence if the probe passes. Keep the steps, make them
    conditional on PLAN 0.3, or drop them?
-3. **`DAVA DEĞERİ` has no step.** Q-14 adds it to DAVALAR; neither the 64-step table nor the old code has a step
-   (old: `src/app/156-motor-duzen.js:55-81`). Proposed: a new step `dosya.davaDegeri` (DAVALAR, `para`, far right).
+3. **`DAVA DEĞERİ` has no step.** Q-14 adds it to DAVALAR; neither the 64-step table nor the old code has a step. Proposed: a new step `dosya.davaDegeri` (DAVALAR, `para`, far right).
    Also, the code has two Dosya steps that are not in the doc's 64-step table: `dosya.bildirimGerekmiyor` and
-   `dosya.alacak` (old: `src/app/156-motor-duzen.js:66-69` vs `docs/tasarim/R1-TABLO-DUZENI-VE-MASRAF.md:110-120`).
+   `dosya.alacak`.
    The step register needs one authoritative numbering.
 4. **SORUŞTURMA AŞAMA vs DURUM.** Default (Q-67, R1-ALAN-HEDEF [S]): `AŞAMA` stays the kind's status column, and
    `DURUM` is only Derdest / Kapandı, following `KYOK` / `İtiraz`. The alternative is to move the status into
@@ -417,24 +415,23 @@ columns), `:571-715` (typed, vanished and moved rows), `:754-767` (new-file head
    `src/app/131-tablo-dosya.js:571-699`). MIMARI §5 says a hand-typed row without a number becomes an inbox item with
    "Numara ver". This contract follows MIMARI. Confirm that no typed row is ever numbered without a person.
 6. **`TOPLANTI TARİHLERİ` source.** K-019 drops arabuluculuk "Toplantı" records and calls this column derived, but
-   the old derivation reads meeting events (old: `src/app/131-tablo-dosya.js:272-284`). With no meeting records,
+   the old derivation reads meeting events. With no meeting records,
    what is it derived from? Calendar events of the dosya, or is it frozen as office text?
 7. **Privacy of `VEKALET ÜCRETİ` / `ÖDEME TARİHİ`.** MIMARI §9 drops "every Gelir money field". The İCRA fee lives in
    the dosya list, not in Gelir. Marked `gelirPara` here; the other amounts (`TEMİNAT TUTARI`,
    `TAKİPTE KESİNLEŞEN MİKTAR`, `ALACAK TUTARI`, `DAVA DEĞERİ`) are case amounts, marked `-`. Confirm.
-8. **`DURUŞMA TARİHİ` only in DAVALAR?** The old adapter defines it only in DAVALAR (old: `src/app/131-tablo-dosya.js:418-423`),
+8. **`DURUŞMA TARİHİ` only in DAVALAR?** The old adapter defines it only in DAVALAR,
    but the old writer lists DAVALAR, İCRA and SORUŞTURMA as mirror targets "where the column exists" (old:
    `src/app/170-motor-eylem.js:734`), and TAMLIK B1 says "dava, icra, sor.". Should İCRA / SORUŞTURMA get the column
    (a step), or is it DAVALAR only?
 9. **Duplicate heading.** The old reader froze only the doubled field and read the rest of the tab (old:
    `src/app/130-tablo-okuma.js:66-77`). MIMARI §6 makes the whole tab read-only. This contract follows MIMARI.
-10. **Amount precision.** The old reader rounded amounts to two decimals (old: `src/app/130-tablo-tanim.js:348-358`).
+10. **Amount precision.** The old reader rounded amounts to two decimals.
     MIMARI §5 refuses more than two decimals. This contract follows MIMARI: such a cell is unreadable and becomes an
     inbox item.
 11. **Esas cells already turned into dates.** The contract reads them back as `yyyy/m`. Should the program also repair
     the cell (rewrite it as text) as a format step or on the next write of that row? The old engine only read it.
 12. **Vanished rows, moved rows and "typed by the office" need a previous value.** The old engine detected a vanished
-    row, a row moved between kind tabs and an office edit by comparing with a stored "last agreed" copy of every row
-    (old: `src/app/131-tablo-dosya.js:700-715`). MIMARI §8 stores no copy of records. Without it, a row deleted by hand
+    row, a row moved between kind tabs and an office edit by comparing with a stored "last agreed" copy of every row. MIMARI §8 stores no copy of records. Without it, a row deleted by hand
     between two sessions is not noticed unless something still refers to its kayıt no (a hearing's
     `DOSYA <büro> NO`, a süre). MÜVEKKİL LİSTESİ question 2 proposes a rule; MIMARI should state it.

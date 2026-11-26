@@ -9,7 +9,7 @@ function plan(r: KomutSonuc) {
 }
 const kod = (r: KomutSonuc) => (r.durum === "reddedildi" ? { kod: r.kod, alanlar: r.alanlar, p: r.p } : { kod: "plan" });
 
-/** The fixed store of docs/spec/durusma.md, with this repository's names: AY is Ahmet, SK has no e-mail. D-0130 is a mediation. */
+/** The fixed store of, with this repository's names: AY is Ahmet, SK has no e-mail. D-0130 is a mediation. */
 const GECMIS: Satir = { kayit: "E-0490-k1", dosya: "D-0118", tarih: "16.11.2026", saat: "10:00", sonuc: "Ertelendi — Bilirkişi raporu bekleniyor", sonucTur: "Ertelendi" };
 const F = (p: SahteSecenek = {}): SahteSecenek => ({
   biten: [GECMIS],

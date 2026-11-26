@@ -1,5 +1,5 @@
 // Fixes after the office-approval check (26.11.2026): iş (yıllık izin yer altı, işe iade, sendikal, mesai), destek / sürekli iş göremezlik
-// iskonto yöntemi, sigorta limiti poliçe tarihi. Figures worked by hand in docs/devir/hesap-dogrulama/is-a.md and is-b.md.
+// iskonto yöntemi, sigorta limiti poliçe tarihi. Figures worked by hand in and is-b.md.
 import { describe, expect, it } from "vitest";
 import type { Kurus } from "../../../cekirdek/para";
 import { digerHesap } from "../digerIndeks";
@@ -116,7 +116,7 @@ describe("sigorta limiti: poliçe tarihi ve çelişki uyarısı", () => {
   });
 });
 
-// ---- Owner's decisions by the facts (DEVIR-TELEFON §6A, 26.11.2026): each alternative stays visible as a note ----
+// ---- Owner's decisions by the facts: each alternative stays visible as a note ----
 const KARAR = "Karar (olgulara göre; avukat sonradan değiştirebilir)";
 const gunNo = (iso: string): number => Math.round(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / 86_400_000);
 const YIL = 360;

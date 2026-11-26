@@ -1,6 +1,6 @@
 import { TUR, turTanimiAl } from "../sema/tur";
 
-/** The tab kind word of a year grid (docs/sozlesme/gelir.md). */
+/** The tab kind word of a year grid. */
 const TUR_IZGARA = "AY_TABLOSU";
 import type { SekmeBaglami, YurutucuBaglami } from "../veri/yurutucu";
 import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";

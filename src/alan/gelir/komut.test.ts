@@ -3,7 +3,7 @@ import { SEKME, baglam, eklenen, hucreler, type SahteSecenek } from "../dosya/sa
 import type { KomutSonuc } from "../ortak";
 import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "./komut";
 
-/** Fixture G of docs/spec/gelir.md §3, without the year grid (it is written by hand: warning `izgara_elle`). */
+/** Fixture G of, without the year grid (it is written by hand: warning `izgara_elle`). */
 const G: SahteSecenek = {
   bugun: "2026-11-20",
   muvekkil: [

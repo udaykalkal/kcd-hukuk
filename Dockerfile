@@ -1,4 +1,4 @@
-# KCD Hukuk on Google Cloud Run: builds the page, then runs the relay that serves it (docs/KURULUM-VE-BAKIM.md §4).
+# KCD Hukuk on Google Cloud Run: builds the page, then runs the relay that serves it.
 # The base image is pinned by digest (audit M-02): the image is the same one tomorrow. To refresh it by hand:
 #   curl -sI -H "Authorization: Bearer $(curl -s 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:library/node:pull' | sed 's/.*"token":"\([^"]*\)".*/\1/')" \
 #     -H "Accept: application/vnd.oci.image.index.v1+json" https://registry-1.docker.io/v2/library/node/manifests/24-slim | grep -i docker-content-digest

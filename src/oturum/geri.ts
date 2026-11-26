@@ -6,7 +6,7 @@ const SONEK = "~geri";
 
 /**
  * What can still be undone in this session: the plans written and verified, newest last. It lives in memory only; a
- * change of person, Çıkış or a disconnect forgets it (undo is "Geri al" on the answer, not a history, docs/spec/kabuk.md).
+ * change of person, Çıkış or a disconnect forgets it (undo is "Geri al" on the answer, not a history).
  */
 export function geriKur() {
   const plan = new Map<string, Plan>();

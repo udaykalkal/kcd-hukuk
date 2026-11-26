@@ -1,4 +1,4 @@
-/** Field words the contracts use (docs/sozlesme/genel.md §0, bağlantı uses tamsayi). */
+/** Field words the contracts use. */
 
 export type Tur =
   | "metin"

@@ -13,7 +13,7 @@ export interface DriveOge {
 export const KLASOR_MIME = "application/vnd.google-apps.folder";
 
 /**
- * The Drive plug (docs/spec/belge.md §5). Folders are bound by id, never found by name (K-190). Nothing here deletes:
+ * The Drive plug. Folders are bound by id, never found by name (K-190). Nothing here deletes:
  * `copeAt` moves an EMPTY file or folder to the trash and refuses anything else (K-227). Every call answers `Sonuc`:
  * a missing or trashed folder is `klasor_bulunamadi`, no folder id at all is `klasor_yok`, a quota or network failure is
  * `kota` or `baglanti_yok`; none throws.

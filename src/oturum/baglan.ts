@@ -67,7 +67,7 @@ const SON_SUTUN = "BZ";
 
 const BOS: Magaza = { durum: "ulasilamadi", baglanti: null, hatalar: [], baglantiSorunlari: [], dosyalar: {}, sorunlar: [], basarisiz: [] };
 
-/** Müvekkiller, then the dosya lists, hearings, the app records, Gelir, Masraf (docs/spec/oturum.md §3.6). */
+/** Müvekkiller, then the dosya lists, hearings, the app records, Gelir, Masraf. */
 export function okumaSirasi(b: Baglanti): string[] {
   const sira = ["muvekkil", "dosya", "durusma", "uygulama", "gelir"];
   const masraf = Object.keys(b.tablolar).filter((r) => r.startsWith("masraf:")).sort();

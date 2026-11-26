@@ -9,7 +9,7 @@ import { BILINEN_ADIM_IDLERI, BITEN_TUR, DUZEN_ADIMLARI, birimId, sonucTuruKural
 import { DUZEN_ANAHTARI, SEKME_ANAHTARI, istek, kaydiOku, kaydiYaz, koruAciklamasi, sekmeIsareti } from "./duzenIstek";
 
 /**
- * The format run (docs/sozlesme/genel.md §10). Plan first, no write; then one step at a time, each step one batch that
+ * The format run. Plan first, no write; then one step at a time, each step one batch that
  * also carries its `kcd-duzen` record, each proved by a read-back: the effect is there, no existing heading moved and
  * no existing cell changed. A step that cannot be applied is "elle bakılmalı" and blocks only itself. Nothing is deleted.
  */

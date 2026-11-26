@@ -1,4 +1,4 @@
-/** The words of DURUM and of a soruşturma's AŞAMA as the sheets spell them (docs/sozlesme/dosya-listesi.md), and the tests on them. */
+/** The words of DURUM and of a soruşturma's AŞAMA as the sheets spell them, and the tests on them. */
 export const DURUM = { derdest: "Derdest", karar: "Karara çıktı", istinaf: "İstinaf", temyiz: "Yargıtay", kapandi: "Kapandı" } as const;
 export const ASAMA = { sikayet: "Şikayet / ihbar", ifade: "İfade", delil: "Bilirkişi / delil", iddianame: "İddianame", itiraz: "İtiraz", kyok: "KYOK" } as const;
 

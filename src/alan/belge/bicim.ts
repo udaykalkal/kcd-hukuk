@@ -1,4 +1,4 @@
-// Formatting of the paper (docs/PLAN.md 5.4g): inline runs, paragraph format and the editing operations on a list of
+// Formatting of the paper: inline runs, paragraph format and the editing operations on a list of
 // paragraphs. Pure: every function takes paragraphs (and a selection) and returns new ones. `metin` is always the plain text
 // the rest of the program reads; `parcalar` (runs) is the same text cut into pieces that carry marks.
 

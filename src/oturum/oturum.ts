@@ -170,7 +170,7 @@ export interface Oturum {
   /** Runs a command's plan through the executor. A wait or a conflict goes on the waiting list; a success clears it. */
   komutCalistir(plan: Plan): Promise<Yanit>;
   /**
-   * A command by name (docs/spec/dosya.md §3): plans on the store, runs the plan, answers the executor's answer with the
+   * A command by name: plans on the store, runs the plan, answers the executor's answer with the
    * warnings and the activity line. A refusal is plain data and writes nothing.
    */
   komut<A extends KomutAdi>(ad: A, girdi: KomutGirdi<A>): Promise<KomutYaniti>;

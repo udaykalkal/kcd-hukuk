@@ -2,7 +2,7 @@ import { atifListeMetni, atifMetni, type AtifGirdisi } from "./atif";
 import type { Paragraf } from "./kagit";
 
 /**
- * Emsal while writing (docs/KURULUM-VE-BAKIM.md §4i A): the legal questions the Agent reads from the draft, the fixed
+ * Emsal while writing: the legal questions the Agent reads from the draft, the fixed
  * rubric of the suitability score, the word-for-word match of a passage, the citation forms and the Atıf kontrolü. Pure:
  * the model's answers come in as text and leave as checked values; the passage is always copied by the program.
  */

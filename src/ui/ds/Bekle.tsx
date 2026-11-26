@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-/** A wait longer than this offers to be given up (docs/PLAN.md 5.13: every wait over a second says what is happening and can be cancelled). */
+/** A wait longer than this offers to be given up. */
 export const VAZGEC_SURESI = 1000;
 
 /**

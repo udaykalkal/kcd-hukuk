@@ -1,4 +1,4 @@
-/** Test records (docs/PLAN.md U1): pure rule, no store. A record is test data when its own number or a number it is tied to is D-9000 / M-9000 or higher, or its büro is DENEME. */
+/** Test records: pure rule, no store. A record is test data when its own number or a number it is tied to is D-9000 / M-9000 or higher, or its büro is DENEME. */
 export const DENEME_ESIK = 9000;
 export const DENEME_BURO = "DENEME"; // katman: baslik-degil
 

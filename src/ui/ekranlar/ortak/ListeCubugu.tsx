@@ -12,7 +12,7 @@ export interface GorunumSecenegi {
 
 /**
  * The one line over every list of records (Dosyalar, Müvekkiller, Belgeler, Mali tables, the Müvekkil page's lists;
- * docs/devir/APPLE-ORNEKLER.md §3): a filled search field, the quick views as a segmented control, ONE "Filtre" button and
+ *): a filled search field, the quick views as a segmented control, ONE "Filtre" button and
  * the count. The sort, the view switch and anything screen-specific (`ekstra`) live in the Filtre sheet with the filter
  * groups; `yaninda` is what must stay on the line (the Mali period). On a phone the quick views move into the sheet too.
  * `filtre` draws the screen's filter panel around what the bar hands it; without one the bar draws a panel of its own.

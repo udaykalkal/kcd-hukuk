@@ -26,7 +26,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
   const masrafEs = useEslesmemisTurSayisi("masraf");
   const adres = (sekme: "gelir" | "masraf") => durumAdresi({ ...durum, sekme, p: true, es: null });
   const t = ozet.tarihsiz;
-  // a card that only repeats another, or has no value, is not drawn (docs/PLAN.md U26): one tahsilat figure until the sheet carries brüt, KDV, stopaj and makbuz
+  // a card that only repeats another, or has no value, is not drawn: one tahsilat figure until the sheet carries brüt, KDV, stopaj and makbuz
   const brutGoster = !paraEsit(ozet.tahsilat.brut, ozet.tahsilat.net);
   const esmmGoster = ozet.esmmKesilen > 0 && ozet.esmmKesilmemis.adet > 0;
   const bakiye = alinacakKutusu(ozet.masraf.alinacak);

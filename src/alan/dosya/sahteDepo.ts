@@ -97,7 +97,7 @@ export interface SahteSecenek {
 }
 
 /**
- * The fixed store of docs/spec/dosya.md §3: M-0007 "Kurgu Ltd" (3 dosyalar, 2 open), M-0009 "Örnek Yapı A.Ş.",
+ * The fixed store of: M-0007 "Kurgu Ltd" (3 dosyalar, 2 open), M-0009 "Örnek Yapı A.Ş.",
  * D-0118 dava, D-0119 dava, D-0120 icra (Kapandı), hearing E-0501-k2 of D-0118 on 2026-12-03.
  */
 export const SABIT: Required<Pick<SahteSecenek, "dava" | "icra" | "muvekkil" | "durusma">> = {

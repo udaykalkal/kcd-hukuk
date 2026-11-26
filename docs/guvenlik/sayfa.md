@@ -186,7 +186,7 @@ src/oturum/model.test.ts:94; src/ui/app/asistanAnahtar.test.tsx:61,62,122,124,17
 as a field name in history commits 3b74bc2 and f3d75bd (oauth.ts code, no value). No .env/.pem/key file is tracked (`.gitignore` covers .env.local).
 Not secrets but infrastructure identifiers committed in docs and CI: GCP project id/number (`kcd-hukuk-515707`, `17788212540`), service-account
 e-mails (`kcd-yayinci@`, `kcd-aktarici@`), the Cloud Run URL, Drive/Sheets IDs of the office workbook and folders (docs/MIMARI.md, docs/KARARLAR.md,
-docs/TESLIM-PLANI.md, docs/VERITABANI-ENVANTER.md, src/sema/hesap.ts), a personal Gmail as OAuth tester (docs/KURULUM-VE-BAKIM.md:823) and a lawyer's work e-mail (docs/spec/durusma.md:247).
+src/sema/hesap.ts), a personal Gmail as OAuth tester and a lawyer's work e-mail.
 If the GitHub repository is, or may become, public, remove or rotate these; the IDs are useless without access, but they map the office.
 
 ### I-04 Supply chain

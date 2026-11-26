@@ -59,7 +59,7 @@ const bosSatir = (satir: readonly Deger[]): boolean =>
   satir.every((h) => h === null || h === undefined || (typeof h === "string" ? hucreBos(h) : false));
 
 /**
- * Turns the cells of one tab into records (docs/sozlesme/genel.md §2, §6, §8; docs/MIMARI.md §5–6). `hucreler`
+ * Turns the cells of one tab into records. `hucreler`
  * starts at sheet row 1. Pure: no plug, no clock. Rules:
  * - a duplicate heading makes the tab read-only (rows are still shown, first column wins);
  * - no kayıt-no heading makes the tab read-only and yields no records (no identity);
