@@ -8,21 +8,21 @@
   /* Apple's two type ramps, one breakpoint (600): macOS sizes here, iOS sizes in the phone block below.
      macOS: caption 11, footnote/subheadline 12, body 13, list-row title and headline 13-14 semibold, section 15-17,
      the page title 17 semibold, a record's large title 24 bold, a figure 22. */
-  --fs-11: clamp(0.6875rem, calc(0.605rem + 0.22vw), 0.825rem);   /* caption (macOS) */
-  --fs-12: clamp(0.6875rem, calc(0.605rem + 0.22vw), 0.825rem);   /* caption: kbd, badges, chart values */
-  --fs-13: clamp(0.75rem, calc(0.66rem + 0.24vw), 0.9rem);   /* footnote: capsules, meta */
-  --fs-sub: clamp(0.75rem, calc(0.66rem + 0.24vw), 0.9rem);  /* subheadline: a list row's second line */
-  --fs-14: clamp(0.8125rem, calc(0.715rem + 0.26vw), 0.975rem);   /* body */
-  --fs-callout: clamp(0.8125rem, calc(0.715rem + 0.26vw), 0.975rem);
-  --fs-16: clamp(0.875rem, calc(0.77rem + 0.28vw), 1.05rem);   /* headline: a card title, a list row's title */
-  --fs-title3: clamp(0.9375rem, calc(0.825rem + 0.3vw), 1.125rem);
-  --fs-20: clamp(1.0625rem, calc(0.935rem + 0.34vw), 1.275rem);   /* a section title */
-  --fs-28: clamp(1.5rem, calc(1.32rem + 0.48vw), 1.8rem);   /* a record's large title */
+  --fs-11: clamp(0.6875rem, calc(0.66rem + 0.04vw), 0.72rem);   /* caption (macOS) */
+  --fs-12: clamp(0.6875rem, calc(0.66rem + 0.04vw), 0.72rem);   /* caption: kbd, badges, chart values */
+  --fs-13: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);   /* footnote: capsules, meta */
+  --fs-sub: clamp(0.75rem, calc(0.73rem + 0.04vw), 0.78rem);  /* subheadline: a list row's second line */
+  --fs-14: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);   /* body */
+  --fs-callout: clamp(0.8125rem, calc(0.79rem + 0.04vw), 0.84rem);
+  --fs-16: clamp(0.8125rem, calc(0.79rem + 0.06vw), 0.875rem);   /* headline: a card title, a list row's title */
+  --fs-title3: clamp(0.875rem, calc(0.79rem + 0.2vw), 1rem);
+  --fs-20: clamp(1rem, calc(0.9rem + 0.24vw), 1.125rem);   /* a section title */
+  --fs-28: clamp(1.25rem, calc(1.12rem + 0.36vw), 1.5rem);   /* a record's large title */
   --fs-26: var(--fs-28); /* legacy name */
-  --fs-large: clamp(1.25rem, calc(1.1rem + 0.4vw), 1.5rem); /* the page title in the top bar */
+  --fs-large: clamp(1.125rem, calc(1rem + 0.3vw), 1.35rem); /* the page title in the top bar */
   --w-large: var(--w-700);
-  --fs-display: clamp(1.75rem, calc(1.54rem + 0.56vw), 2.1rem); /* the two big dates */
-  --fs-figure: clamp(1.375rem, calc(1.21rem + 0.44vw), 1.65rem); /* a figure in a tile (Mali, Bugün counts) */
+  --fs-display: clamp(1.5rem, calc(1.35rem + 0.4vw), 1.75rem); /* the two big dates */
+  --fs-figure: clamp(1.125rem, calc(1rem + 0.34vw), 1.4rem); /* a figure in a tile (Mali, Bugün counts) */
   --fs-paper: clamp(0.9688rem, calc(0.8525rem + 0.31vw), 1.1625rem); /* document text */
   --ls-large: .011em;   /* Apple's tracking: large sizes slightly tight, small sizes slightly open */
   --ls-title: -.019em;
