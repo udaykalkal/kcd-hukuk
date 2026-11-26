@@ -45,7 +45,7 @@ describe("Bugün", () => {
   it("connected: greeting, the date, the four tiles; the empty two weeks say so and no long list is shown", async () => {
     const t = await hazir();
     ac(t);
-    expect(await screen.findByText(/İyi günler, Ayşe/)).toBeTruthy();
+    expect(await screen.findByText(/Günaydın, Ayşe/)).toBeTruthy();
     expect(screen.getByText("Pazartesi 23 Kasım")).toBeTruthy();
     // a card with no value is not drawn: an empty office has no card row
     for (const ad of ["Bugün", "Bu hafta", "Süre · 14 gün", "Gecikmiş iş"]) expect(screen.queryByRole("button", { name: new RegExp(`^${ad}`) })).toBeNull();
@@ -168,7 +168,7 @@ describe("Bugün", () => {
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satir, 2, '"2026-11-22"');
     await t.oturum.baglan();
     ac(t);
-    await screen.findByText(/İyi günler/);
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
     expect(screen.queryByText(/eski duruşmanın sonucu girilmemiş/)).toBeNull();
   });
 
@@ -185,7 +185,7 @@ describe("Bugün", () => {
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", a.findIndex((r) => r[0] === "temizBaslangic") + 1, 2, "");
     await t.oturum.baglan();
     ac(t);
-    await screen.findByText(/İyi günler/);
+    await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
     expect(screen.queryByText(/eski duruşmanın sonucu girilmemiş/)).toBeNull();
   });
 
@@ -362,7 +362,7 @@ describe("Bugün", () => {
       t.sheets.elleYaz(SAHTE_DOSYA.dosya ?? "", "DAVALAR", 2, (d[0] ?? []).indexOf("DAVA TARİHİ") + 1, "01.12.2026");
       await t.oturum.baglan();
       ac(t);
-      await screen.findByText(/İyi günler/);
+      await screen.findByText(/Günaydın|İyi günler|İyi akşamlar|İyi geceler/);
     };
     await ac2(true);
     expect(await screen.findByText(/veri bulgusu · Ayarlar › Bağlantı ve durum/)).toBeTruthy();

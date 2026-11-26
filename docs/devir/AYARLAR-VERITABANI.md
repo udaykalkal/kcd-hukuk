@@ -16,7 +16,7 @@ maybe simplified; get it done if we have a clean first load, an absolutely clean
 | Veri (Bağlantı ve durum) | **Veri ve bakım** | durum, Son yedek / Şimdi yedekle, dışa aktar |
 | Yönetim | **Veri ve bakım** | düzeltme, aktarım, denetim (yönetici only) |
 
-## Disappears (exists only for Sheets)
+## Disappears (exists only for Sheets) — owner 26.11: no temporary 'Eski bağlantı' section; the new Settings is built database-only on the release branch `faz5/surum`, the live Sheets version keeps its Settings until cut-over night
 Bağlantı dosyası and 'Tablolara bağlan'; the 'Veri kaynağı' card; the e-posta/şifre person picker (Google sign-in decides the
 person); the made-up office entry; Sheets quota texts; the KLASÖRLER and AYARLAR writers (the template-folder mapping becomes one
 database row).

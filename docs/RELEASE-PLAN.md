@@ -17,8 +17,11 @@ program plus the frozen sheets, not code in the new release.
 Finish the open items, then nothing new goes in except fixes.
 - In progress now: office approvals list, drafts kept per person, print esas / Müvekkil chip / İçtihat admin move, clean start
   date (Bugün only nags about what is missing from 26.11.2026) and Hukuki gündem links.
-- Still to build: the daily first-sign-in backup (no Cloud Scheduler), the simplified Settings (4 groups), the database-only code
-  path (Sheets reading removed), the "Hakkında ve yenilikler" panel, the Agent scenarios the owner names later.
+- Still to build, ALL ON THE RELEASE BRANCH `faz5/surum` (cut from `faz5/entegrasyon` at the feature freeze; the live Sheets
+  version and its Settings stay untouched until G7, fixes found meanwhile are merged into both): the database-only code path (the
+  Sheets reading code removed), the simplified DATABASE-ONLY Settings (4 groups, no Sheets cards and no temporary 'Eski bağlantı'
+  section: they simply do not exist there), the daily first-sign-in backup (no Cloud Scheduler), the data export, the maintenance
+  switch, the "Hakkında ve yenilikler" panel, the Agent scenarios the owner names later.
 - Not built, by decision: depozito/teminat calculator, istinaf/temyiz/vekâletname/feragat/uzlaşma kinds ("to be named by the owner").
 
 ### G2 — Quality: every screen walked as a lawyer
