@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { atifListeMetni, cevapIstemi, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
+import { atifListeMetni, cevapIstemi, emsalSorgusu, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz, type Gozlem, type Istem, type KararParca, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -29,6 +29,8 @@ export interface SenaryoBaglam {
   odakParagraf(): string | null;
   /** The facts the draft's dosya carries, only to check an answer against (never sent). */
   dosyaMetni: string;
+  /** The dosya's own fields, only to derive the search words (the court, the subject, the parties to leave out). */
+  dosya?: { konu?: string; mahkeme?: string; tur?: string; taraflar?: string[] };
   /** Puts a version into the paper: over the selection (`secili`), else over the paragraph (`degistir`) or as a new paragraph after the caret (`ekle`). */
   uygula(g: { tur: "degistir" | "ekle"; yeni: string; secili: string; paragrafId: string | null; ne: string }): boolean;
   geriAl(): void;
@@ -46,6 +48,14 @@ interface Surum {
   metin: string;
   uygulandi: boolean;
 }
+
+/** The court sources of the İçtihat service the search may be narrowed to. */
+const KAYNAK_SECENEK: readonly { id: string; ad: string }[] = [
+  { id: "", ad: "Tümü" },
+  { id: "yargitay", ad: "Yargıtay" },
+  { id: "danistay", ad: "Danıştay" },
+  { id: "emsal", ad: "Emsal" },
+];
 
 type Durum = "bos" | "araniyor" | "karar" | "soruyor" | "hazir";
 
@@ -69,6 +79,11 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const [secili, setSecili] = useState("");
   const [paragrafId, setParagrafId] = useState<string | null>(null);
   const [karsi, setKarsi] = useState("");
+  const [ifade, setIfade] = useState("");
+  const [onerilenTerimler, setOnerilenTerimler] = useState<string[]>([]);
+  const [daire, setDaire] = useState<string | null>(null);
+  const [kaynakSecimi, setKaynakSecimi] = useState("");
+  const ifadeKutusu = useRef<HTMLInputElement | null>(null);
   const [kararlar, setKararlar] = useState<Karar[]>([]);
   const [surumler, setSurumler] = useState<Surum[]>([]);
   const [gozlemler, setGozlemler] = useState<Gozlem[]>([]);
@@ -96,6 +111,37 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     setParagrafId(b.odakParagraf());
     // the other side's paragraph starts from what is selected; the lawyer may paste another over it
     setKarsi(yeni === "cevap" ? s : "");
+    if (yeni === "guclendir") oner(s, b.odakParagraf());
+  }
+
+  /** Derives the search words from the selection (or the caret's paragraph) and the draft around it; the lawyer may change them. */
+  function oner(secim: string, odak: string | null) {
+    const t = b.taslak();
+    const i = t.paragraflar.findIndex((p) => (secim ? p.metin.includes(secim) : p.id === odak));
+    const hedef = secim || t.paragraflar[i]?.metin || "";
+    const cevre = i >= 0 ? t.paragraflar.slice(Math.max(0, i - 2), i + 3).map((p) => p.metin) : [];
+    const r = emsalSorgusu(hedef, {
+      tur: t.sablon,
+      baslik: t.ad,
+      ...(b.dosya?.mahkeme ? { mahkeme: b.dosya.mahkeme } : {}),
+      ...(b.dosya?.konu ? { konu: b.dosya.konu } : {}),
+      ...(b.dosya?.tur ? { davaTuru: b.dosya.tur } : {}),
+      basliklar: t.paragraflar.filter((p) => p.rol === "baslik" || p.rol === "bolum").map((p) => p.metin),
+      cevre,
+      taraflar: b.dosya?.taraflar ?? [],
+    });
+    setIfade(r.sorgu);
+    setOnerilenTerimler(r.terimler);
+    setDaire(r.mahkeme ?? null);
+    if (!r.sorgu) setTimeout(() => ifadeKutusu.current?.focus(), 0);
+  }
+
+  const norm = (x: string): string => x.toLocaleLowerCase("tr");
+  /** The suggested parts still in the box: a chip goes when the lawyer deletes its words. */
+  const cipler = onerilenTerimler.filter((t) => norm(ifade).includes(norm(t)));
+  function cipiCikar(t: string) {
+    const i = norm(ifade).indexOf(norm(t));
+    if (i >= 0) setIfade((ifade.slice(0, i) + ifade.slice(i + t.length)).replace(/\s+/g, " ").trim());
   }
 
   const hedefMetin = (): string => secili || b.taslak().paragraflar.find((p) => p.id === paragrafId)?.metin || "";
@@ -127,13 +173,17 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       setIleti("İçtihat kapalı; önce açın.");
       return;
     }
-    const metin = hedefMetin();
-    if (!metin.trim()) {
-      setIleti("Önce güçlendirilecek iddiayı seçin.");
+    const q = ifade.replace(/\s+/g, " ").trim().slice(0, 200);
+    if (!q) {
+      setIleti("Aranacak ifade bulunamadı; yazın.");
+      ifadeKutusu.current?.focus();
       return;
     }
     setDurum("araniyor");
-    const r = await b.plug.ara({ q: metin.replace(/\s+/g, " ").slice(0, 200), limit: KARAR_AZAMI });
+    const taban = { q, limit: KARAR_AZAMI, ...(kaynakSecimi ? { kaynak: [kaynakSecimi] } : {}) };
+    let r = await b.plug.ara({ ...taban, ...(daire ? { mahkeme: daire } : {}) });
+    // the chamber the paper implies is only a hint: when it finds nothing the search is made again without it
+    if (r.ok && r.deger.length === 0 && daire && bu === sira.current) r = await b.plug.ara(taban);
     if (bu !== sira.current) return;
     if (!r.ok) {
       setDurum("bos");
@@ -143,7 +193,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const liste = r.deger.slice(0, KARAR_AZAMI).map((k) => ({ kimlik: k.kimlik, secili: true, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } }));
     setKararlar(liste);
     setDurum("karar");
-    if (liste.length === 0) setIleti("Bu iddiaya uyan karar bulunamadı. Seçimi değiştirip yeniden deneyin.");
+    if (liste.length === 0) setIleti("Bu ifadeye uyan karar bulunamadı. İfadeyi değiştirip yeniden deneyin.");
   }
 
   async function sonuclandir(istem: Istem, ek: readonly string[], bu: number) {
@@ -245,12 +295,34 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       </div>
       {is === "guclendir" ? (
         <div className="bw-sen-g">
-          <p className="small faint">{secili ? `Seçili: “${kisalt(secili, 140)}”` : paragrafId ? `Seçim yok; imlecin olduğu paragraf: “${kisalt(hedefMetin(), 100)}”` : "Güçlendirilecek iddiayı kağıtta seçin."}</p>
-          {durum === "bos" || durum === "araniyor" ? (
-            <div className="btn-row">
-              <button type="button" className="btn sm" disabled={mesgul || !hedefMetin().trim()} onClick={() => void kararlariBul()}>{durum === "araniyor" ? "Kararlar aranıyor…" : "Emsal kararları bul"}</button>
+          <p className="small faint">{secili ? `Seçili: “${kisalt(secili, 140)}”` : paragrafId ? `Seçim yok; imlecin olduğu paragraf: “${kisalt(hedefMetin(), 100)}”` : "Seçim ya da imleç yok; ifadeyi yazıp kararları arayabilirsiniz. Cümleyi güçlendirmek için kağıtta bir paragrafa tıklayın."}</p>
+          <label className="small faint" htmlFor="bw-sen-ifade">Aranacak ifade</label>
+          <input
+            id="bw-sen-ifade"
+            ref={ifadeKutusu}
+            className="input"
+            placeholder="Aranacak ifadeyi yazın"
+            value={ifade}
+            disabled={mesgul}
+            onChange={(e) => setIfade(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && ifade.trim() && !mesgul) void kararlariBul(); }}
+          />
+          {cipler.length || daire ? (
+            <div className="bw-gecmis" role="group" aria-label="Önerilen parçalar">
+              {cipler.map((t) => (
+                <button key={t} type="button" className="chip bw-gecmis-d" aria-label={`${t} çıkar`} disabled={mesgul} onClick={() => cipiCikar(t)}>{t} ✕</button>
+              ))}
+              {daire ? <button type="button" className="chip bw-gecmis-d" aria-label={`${daire} süzgecini kaldır`} disabled={mesgul} onClick={() => setDaire(null)}>{`${daire} ✕`}</button> : null}
             </div>
           ) : null}
+          {!ifade.trim() && durum === "bos" ? <p className="small faint">Aranacak ifade bulunamadı; yazın.</p> : null}
+          <div className="btn-row">
+            <select className="select sm" aria-label="Kaynak" value={kaynakSecimi} disabled={mesgul} onChange={(e) => setKaynakSecimi(e.target.value)}>
+              {KAYNAK_SECENEK.map((k) => <option key={k.id} value={k.id}>{k.ad}</option>)}
+            </select>
+            <button type="button" className="btn ghost sm" disabled={mesgul} onMouseDown={(e) => e.preventDefault()} onClick={() => oner(b.secilen().trim() || secili, b.odakParagraf() ?? paragrafId)}>Yeniden öner</button>
+            <button type="button" className="btn sm" disabled={mesgul || !ifade.trim()} onClick={() => void kararlariBul()}>{durum === "araniyor" ? "Aranıyor…" : "Ara"}</button>
+          </div>
           {kararlar.length ? (
             <div className="bw-gecmis" role="group" aria-label="Kullanılacak kararlar">
               {kararlar.map((k) => (
@@ -262,7 +334,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
           ) : null}
           {durum === "karar" && kararlar.length ? (
             <div className="btn-row">
-              <button type="button" className="btn sm" disabled={!kararlar.some((k) => k.secili)} onClick={() => void guclendir()}>Güçlendirilmiş sürümleri iste</button>
+              <button type="button" className="btn sm" disabled={!kararlar.some((k) => k.secili) || !hedefMetin().trim()} onClick={() => void guclendir()}>Güçlendirilmiş sürümleri iste</button>
             </div>
           ) : null}
         </div>

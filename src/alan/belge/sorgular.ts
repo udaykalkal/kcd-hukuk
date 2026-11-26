@@ -15,6 +15,8 @@ export { sablonaDuzelt, sablonaGeriDon, sablonaUygunMu } from "./sablonUyum";
 export type { Sapma, SablonSonucu } from "./sablonUyum";
 export { cevapIstemi, gozdenGecirIstemi, gozlemleriOku, guclendirIstemi, KARAR_AZAMI, sablonaAykiri, surumleriOku, surumleriSuz } from "./agentIstem";
 export type { Gozlem, Istem, KararParca } from "./agentIstem";
+export { emsalSorgusu } from "./emsalSorgu";
+export type { EmsalBaglami, EmsalSorgusu } from "./emsalSorgu";
 export { atifListeMetni, atifMetni, kaynakcayaEkle } from "./atif";
 export type { AtifGirdisi } from "./atif";
 export {

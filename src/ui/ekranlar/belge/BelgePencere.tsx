@@ -476,6 +476,7 @@ export function BelgePencere({
           secilen: () => kagit.current?.secilen() ?? "",
           odakParagraf: () => sonOdak.current,
           dosyaMetni: Object.values(dosya ?? {}).join(" "),
+          ...(dosya ? { dosya: { ...(dosya.konu ? { konu: dosya.konu } : {}), ...(dosya.mahkeme ? { mahkeme: dosya.mahkeme } : {}), ...(dosya.tur ? { tur: dosya.tur } : {}), taraflar: [dosya.muvekkil, dosya.karsi].filter((x): x is string => Boolean(x)) } } : {}),
           uygula({ tur, yeni, secili, paragrafId, ne }) {
             if (tur === "ekle") {
               if (!kagit.current?.ekle([{ metin: "" }, ...duzMetindenParagraflar(yeni)], { secimSonrasi: true })) return false;

@@ -79,7 +79,7 @@ describe("İddiayı güçlendir", () => {
     sec(1, 0, 1, 20);
     fireEvent.click(dugme("İddiayı güçlendir"));
     await act(async () => {
-      fireEvent.click(dugme("Emsal kararları bul"));
+      fireEvent.click(dugme("Ara"));
     });
     expect(await screen.findByText("İçtihat kapalı; önce açın.")).toBeTruthy();
     expect(sample).not.toHaveBeenCalled();
@@ -95,7 +95,7 @@ describe("İddiayı güçlendir", () => {
     sec(1, 0, 1, 32);
     fireEvent.click(dugme("İddiayı güçlendir"));
     await act(async () => {
-      fireEvent.click(dugme("Emsal kararları bul"));
+      fireEvent.click(dugme("Ara"));
     });
     const chips = await screen.findByRole("group", { name: "Kullanılacak kararlar" });
     expect(within(chips).getAllByRole("button")).toHaveLength(2);
@@ -131,7 +131,7 @@ describe("İddiayı güçlendir", () => {
     odakla("Davacı 12.500,00");
     fireEvent.click(dugme("İddiayı güçlendir"));
     await act(async () => {
-      fireEvent.click(dugme("Emsal kararları bul"));
+      fireEvent.click(dugme("Ara"));
     });
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "Güçlendirilmiş sürümleri iste" }));
@@ -139,6 +139,101 @@ describe("İddiayı güçlendir", () => {
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toContain("hiçbiri gösterilmedi");
     expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
+  });
+});
+
+describe("İddiayı güçlendir: aranacak ifade", () => {
+  const izleyen = (liste: KararOzeti[] = [KARAR(1)]) => {
+    const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];
+    const plug = { ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: i.mahkeme ? [] : liste }; } } as unknown as IctihatPlug;
+    return { istekler, plug };
+  };
+  const acKidem = async (sample: Model["sample"] = async () => ({ text: json([]), model: "m" })) => {
+    const o = await modelli(sample);
+    const t = taslakMetinden("İş davası", "İş davası\n\nDavacının kıdem tazminatı ve ihbar tazminatı alacağı doğmuştur.\n\nSüre geçmiştir.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    return { o, t };
+  };
+
+  it("pre-fills an editable box with the derived words, shows the parts as removable chips, and searches with what the lawyer left", async () => {
+    const { istekler, plug } = izleyen();
+    const { o, t } = await acKidem();
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
+    sec(1, 0, 1, 40);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
+    expect(kutu.value).toContain("kıdem tazminatı");
+    expect(kutu.value).toContain("ihbar tazminatı");
+    const cipler = screen.getByRole("group", { name: "Önerilen parçalar" });
+    fireEvent.click(within(cipler).getByRole("button", { name: "ihbar tazminatı çıkar" }));
+    expect(kutu.value).not.toContain("ihbar");
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    expect(istekler[0]?.q).toBe(kutu.value);
+    expect(istekler[0]?.q).not.toContain("ihbar");
+  });
+
+  it("lets the lawyer type their own words instead, and 'Yeniden öner' derives them again from the selection", async () => {
+    const { istekler, plug } = izleyen();
+    const { o, t } = await acKidem();
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
+    sec(1, 0, 1, 40);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
+    fireEvent.change(kutu, { target: { value: "işe iade geçerli neden" } });
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    expect(istekler[0]?.q).toBe("işe iade geçerli neden");
+    fireEvent.click(dugme("Yeniden öner"));
+    expect(kutu.value).toContain("kıdem tazminatı");
+  });
+
+  it("works with nothing selected and no caret: the lawyer types, decisions are found, but no version is asked without a paragraph", async () => {
+    const { istekler, plug } = izleyen();
+    const { o, t } = await acKidem();
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
+    fireEvent.change(kutu, { target: { value: "fazla çalışma ücreti ispat" } });
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    expect(istekler[0]?.q).toBe("fazla çalışma ücreti ispat");
+    expect(await screen.findByRole("group", { name: "Kullanılacak kararlar" })).toBeTruthy();
+  });
+
+  it("says 'Aranacak ifade bulunamadı; yazın' and focuses the box when nothing could be derived, and sends nothing", async () => {
+    const { istekler, plug } = izleyen();
+    const sample = vi.fn(async () => ({ text: json([]), model: "m" }));
+    const o = await modelli(sample);
+    const t = taslakMetinden("Not", "Not\n\nEvet.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
+    sec(1, 0, 1, 4);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    expect(screen.getByText("Aranacak ifade bulunamadı; yazın.")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Aranacak ifade")));
+    expect((dugme("Ara") as HTMLButtonElement).disabled).toBe(true);
+    expect(istekler).toHaveLength(0);
+    expect(sample).not.toHaveBeenCalled();
+  });
+
+  it("narrows the search to one source, and drops the implied chamber when it finds nothing", async () => {
+    const { istekler, plug } = izleyen();
+    const { o, t } = await acKidem();
+    render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
+    sec(1, 0, 1, 40);
+    fireEvent.click(dugme("İddiayı güçlendir"));
+    expect(within(screen.getByRole("group", { name: "Önerilen parçalar" })).getByRole("button", { name: /Yargıtay 9\. Hukuk Dairesi/ })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Kaynak"), { target: { value: "yargitay" } });
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    expect(istekler[0]?.kaynak).toEqual(["yargitay"]);
+    expect(istekler[0]?.mahkeme).toBe("Yargıtay 9. Hukuk Dairesi");
+    // the chamber found nothing: the same words are searched again without it
+    expect(istekler[1]?.mahkeme).toBeUndefined();
+    expect(await screen.findByRole("group", { name: "Kullanılacak kararlar" })).toBeTruthy();
   });
 });
 
