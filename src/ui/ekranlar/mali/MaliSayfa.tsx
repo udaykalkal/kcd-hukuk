@@ -91,7 +91,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
                 return [
                   <tr key={a.kayitNo}>
                     <td className="num">{a.kayitNo}</td>
-                    <td>{a.muvekkil}</td>
+                    <td>{gorunenTaraf(a.muvekkil)}</td>
                     <td>{a.tur}</td>
                     <td className="num">{para(a.tutar)}</td>
                     <td className="num">%{a.odenenOran}</td>

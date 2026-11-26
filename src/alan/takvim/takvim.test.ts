@@ -201,3 +201,23 @@ describe("haftaNo", () => {
     expect(haftaNo("2024-12-30")).toBe(1);
   });
 });
+
+describe("takvimOgeleri: görünen yazım (U3)", () => {
+  it("the title, the esas and the sub-title are in display form while the party fields keep what was typed", () => {
+    const v = veri({
+      dosyalar: [{ ...D1, esas: "2018/590 ESAS" }],
+      muvekkiller: [{ kayitNo: "M-1", ad: "ASENA DOĞAN KALKAL", aktif: true, farkli: [] }],
+      durusmalar: [durusma("E1", "2026-11-24", "10:00", { mahkeme: "İSTANBUL 23. İŞ MAHKEMESİ" })],
+      sureler: [sure("S1", "2026-11-25")],
+      gorevler: [gorev("G1", "2026-11-26")],
+    });
+    const o = takvimOgeleri(v, S);
+    const d = o.find((x) => x.id === "durusma:E1");
+    expect(d?.baslik).toBe("İstanbul 23. İş Mahkemesi");
+    expect(d?.altBaslik).toBe("2018/590 E. · Asena Doğan Kalkal · D-0123");
+    expect(d?.muvekkil).toBe("ASENA DOĞAN KALKAL");
+    expect(o.find((x) => x.id === "sure:S1")?.altBaslik).toBe("Asena Doğan Kalkal · D-0123");
+    expect(o.find((x) => x.id === "gorev:G1")?.altBaslik).toBe("Asena Doğan Kalkal · D-0123");
+    expect(o.find((x) => x.id === "gorev:G1")?.esas).toBe("2018/590 E.");
+  });
+});

@@ -2,6 +2,7 @@ import { kayitAnahtari } from "../../cekirdek/kayit";
 import { metin, type DosyaDeposu } from "../dosya/depo";
 import { dosyaBul } from "../dosya/depo";
 import { katla } from "../ortak";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../yazim";
 import { trKarsilastir } from "../../cekirdek/sirala";
 
 /** An unsaved draft of this session (it has no row yet). */
@@ -42,14 +43,14 @@ function dosyaEtiketi(depo: DosyaDeposu, no: string | null): string {
   if (!b) return no;
   const merci = metin(b.kayit, "merci").trim();
   const esas = metin(b.kayit, "esas").trim();
-  if (merci || esas) return [merci, esas].filter(Boolean).join(" ");
+  if (merci || esas) return [gorunenMahkeme(merci), gorunenEsas(esas)].filter(Boolean).join(" ");
   return metin(b.kayit, "konu").trim() || b.kayit.kayitNo;
 }
 
-/** The client named on a dosya's row; empty when there is no such dosya. */
+/** The client named on a dosya's row, in display form; empty when there is no such dosya. */
 function muvekkilAdi(depo: DosyaDeposu, no: string | null): string {
   const b = no ? dosyaBul(depo, no) : null;
-  return b ? metin(b.kayit, "muvekkil").trim() : "";
+  return b ? gorunenTaraf(metin(b.kayit, "muvekkil").trim()) : "";
 }
 
 /** "Cevap v2.docx" gives 2: the number after the last " v" of a Drive file name. */

@@ -1,3 +1,4 @@
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../yazim";
 import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
 import { baslikNorm } from "../../cekirdek/metin";
 import type { BugunVeri } from "../bugun/sorgular";
@@ -87,6 +88,8 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
   const turler = p.turler ?? TUR_SIRASI;
   const dosya = (no: string) => v.dosyalar.find((d) => d.kayitNo === no);
   const muvekkilAdi = (no: string): string => v.muvekkiller.find((m) => m.kayitNo === dosya(no)?.muvekkilNo)?.ad ?? "";
+  /** The client as a title line reads it (display only: the entry keeps `muvekkil` as typed). */
+  const muvekkilGorunen = (no: string): string => gorunenTaraf(muvekkilAdi(no));
   const icinde = (g: string): boolean => g !== "" && g >= p.bas && g <= p.son;
   const arabuluculuk = (no: string): boolean => dosya(no)?.tur === "arabuluculuk";
   const karsiAdi = (no: string): string => dosya(no)?.karsi ?? "";
@@ -109,11 +112,11 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
       gun: d.tarih,
       ...(saat ? { saat } : {}),
       sureDk: 60,
-      baslik: d.mahkeme || d.dosya || `Duruşma · ${trTam(d.tarih)}`,
-      esas: d.esas || dosya(d.dosya)?.esas || "",
+      baslik: (d.mahkeme ? gorunenMahkeme(d.mahkeme) : "") || d.dosya || `Duruşma · ${trTam(d.tarih)}`,
+      esas: gorunenEsas(d.esas || dosya(d.dosya)?.esas || ""),
       muvekkil: muvekkilAdi(d.dosya),
       karsi: karsiAdi(d.dosya),
-      altBaslik: [d.esas || dosya(d.dosya)?.esas || "", muvekkilAdi(d.dosya), d.dosya].filter((x) => x !== "").join(" · "),
+      altBaslik: [gorunenEsas(d.esas || dosya(d.dosya)?.esas || ""), muvekkilGorunen(d.dosya), d.dosya].filter((x) => x !== "").join(" · "),
       dosyaNo: d.dosya,
       buro: dosya(d.dosya)?.buro ?? "",
       yer: d.mahkeme,
@@ -135,9 +138,9 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
         gun,
         sureDk: 0,
         baslik: s.baslik || "Süre",
-        altBaslik: [s.sonGun !== "" && s.sonGun !== gun ? `Son gün ${trGun(s.sonGun)}` : "", muvekkilAdi(s.dosya), s.dosya].filter((x) => x !== "").join(" · "),
+        altBaslik: [s.sonGun !== "" && s.sonGun !== gun ? `Son gün ${trGun(s.sonGun)}` : "", muvekkilGorunen(s.dosya), s.dosya].filter((x) => x !== "").join(" · "),
         dosyaNo: s.dosya,
-        esas: dosya(s.dosya)?.esas ?? "",
+        esas: gorunenEsas(dosya(s.dosya)?.esas ?? ""),
         muvekkil: muvekkilAdi(s.dosya),
         karsi: karsiAdi(s.dosya),
         buro: dosya(s.dosya)?.buro ?? "",
@@ -164,9 +167,9 @@ export function takvimOgeleri(v: BugunVeri, p: OgeSecenek): TakvimOgesi[] {
       ...(saat ? { saat } : {}),
       sureDk: toplanti ? 60 : 0,
       baslik: gorevBasligiGorunen(g.is) || (toplanti ? "Toplantı" : "Görev"),
-      altBaslik: [muvekkilAdi(g.dosya), g.dosya].filter((x) => x !== "").join(" · "),
+      altBaslik: [muvekkilGorunen(g.dosya), g.dosya].filter((x) => x !== "").join(" · "),
       dosyaNo: g.dosya,
-      esas: dosya(g.dosya)?.esas ?? "",
+      esas: gorunenEsas(dosya(g.dosya)?.esas ?? ""),
       muvekkil: muvekkilAdi(g.dosya),
       karsi: karsiAdi(g.dosya),
       buro: dosya(g.dosya)?.buro ?? "",

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
+import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
@@ -130,7 +131,7 @@ export function DurusmaEkleFormu({ onKapat, tarih }: { onKapat: () => void; tari
         <>
           <label className="small" htmlFor="dk-dosya">Dosya</label>
           <select id="dk-dosya" className="select" value={secili} onChange={(e) => setDosya(e.target.value)}>
-            {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {d.merci}</option>)}
+            {dosyalar.map((d) => <option key={d.kayit} value={d.kayit}>{d.kayit} · {gorunenMahkeme(d.merci ?? "")}</option>)}
           </select>
         </>
       }

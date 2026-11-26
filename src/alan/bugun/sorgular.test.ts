@@ -122,7 +122,7 @@ describe("ikiHafta", () => {
     const v = veri({ dosyalar: [dosya], muvekkiller: [{ ...M0007, kayitNo: "M-0009", ad: "AHMET KOCABAŞ; MEHMET YILMAZ" }], durusmalar: [{ ...durusma("E1", "2026-11-23", "09:30"), mahkeme: "İSTANBUL 23. İŞ MAHKEMESİ" }] });
     const s = ikiHafta(v, P(S)).gunler[0]?.satirlar[0];
     expect(s?.baslik).toBe("İstanbul 23. İş Mahkemesi");
-    expect(s?.alt).toBe("Kocabaş ve diğ. (2) – Özer Mehmet · Alacak (işçi–işveren) · 2025/385");
+    expect(s?.alt).toBe("Kocabaş ve diğ. (2) – Özer Mehmet · Alacak (işçi–işveren) · 2025/385 E.");
   });
   it("an overdue görev about a hearing that has passed goes to gozdenGecir, not to the red block; a süre never does", () => {
     const v = veri({

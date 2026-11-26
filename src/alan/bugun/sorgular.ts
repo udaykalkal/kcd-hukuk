@@ -1,5 +1,5 @@
 import { gorevBasligiGorunen } from "../kayit/sorguTemizle";
-import { gorunenMahkeme, tarafKisa } from "../yazim";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 
 /**
  * What the morning page reads (docs/spec/bugun.md): plain rows taken from the session's store, so these queries need no
@@ -100,7 +100,7 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
     const muvekkil = tarafKisa(v.muvekkiller.find((m) => m.kayitNo === d?.muvekkilNo)?.ad ?? "");
     const taraflar = [muvekkil, tarafKisa(d?.karsi ?? "")].filter((x) => x !== "").join(" – ");
     // the kayıt no stays in the record and in search, never on the row (docs/devir/APPLE-ORNEKLER.md §2)
-    return [taraflar, d?.konu ?? "", esas || d?.esas || ""].filter((x) => x !== "").join(" · ");
+    return [taraflar, d?.konu ?? "", gorunenEsas(esas || d?.esas || "")].filter((x) => x !== "").join(" · ");
   };
   const kimin = (sorumlu: string, dosya: string): string => sorumlu.trim() || dosyaSorumlusu(v, dosya).trim();
   /** `gecmis`: a görev about a hearing that has passed (its title says so, or its dosya had a hearing on its day). */
@@ -187,13 +187,13 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   for (const d of v.dosyalar) {
     if (/^derdest$/i.test(d.durum.trim())) {
       const isi = v.sureler.some((s) => s.dosya === d.kayitNo && !kapali(s.durum)) || v.gorevler.some((g) => g.dosya === d.kayitNo && !kapali(g.durum)) || v.durusmalar.some((x) => x.dosya === d.kayitNo && x.tarih >= gun && !x.sonuclu);
-      if (!isi) ekle({ id: `siradaki-yok:${d.kayitNo}`, tur: "siradaki-yok", sinif: "isim", baslik: "Sıradaki işi yok", alt: `${d.kayitNo} · ${d.mahkeme || d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Görev ekle", komut: "gorevEkle" }, { etiket: "Dosyayı aç", git: d.kayitNo }] }, d.sorumlu);
+      if (!isi) ekle({ id: `siradaki-yok:${d.kayitNo}`, tur: "siradaki-yok", sinif: "isim", baslik: "Sıradaki işi yok", alt: `${d.kayitNo} · ${d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Görev ekle", komut: "gorevEkle" }, { etiket: "Dosyayı aç", git: d.kayitNo }] }, d.sorumlu);
     }
     const son = v.sonGiden[d.muvekkilNo] ?? "";
     const gerekmez = v.bildirimGerekmiyor[d.kayitNo] ?? "";
     const esik = [son, gerekmez].sort().at(-1) ?? "";
     const yeni = v.etkinlikler.filter((e) => e.dosya === d.kayitNo && e.tarih > esik).length;
-    if (yeni > 0 && /^derdest$/i.test(d.durum.trim())) ekle({ id: `bildirilmedi:${d.kayitNo}`, tur: "bildirilmedi", sinif: "isim", baslik: `Müvekkile bildirilmedi: ${yeni} gelişme`, alt: `${d.kayitNo} · ${d.mahkeme || d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkile yaz", komut: "yazismaKaydet" }, { etiket: "Gerek yok", komut: "bildirimGerekmiyor" }] }, d.sorumlu);
+    if (yeni > 0 && /^derdest$/i.test(d.durum.trim())) ekle({ id: `bildirilmedi:${d.kayitNo}`, tur: "bildirilmedi", sinif: "isim", baslik: `Müvekkile bildirilmedi: ${yeni} gelişme`, alt: `${d.kayitNo} · ${d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.konu}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkile yaz", komut: "yazismaKaydet" }, { etiket: "Gerek yok", komut: "bildirimGerekmiyor" }] }, d.sorumlu);
     if (d.muvekkilNo !== "" && !v.muvekkiller.some((m) => m.kayitNo === d.muvekkilNo)) ekle({ id: `muvekkil-yok:${d.kayitNo}`, tur: "muvekkil-yok", sinif: "veri", baslik: "Dosyanın müvekkili bulunamadı", alt: `${d.kayitNo} → ${d.muvekkilNo}`, dosya: d.kayitNo, dugmeler: [{ etiket: "Müvekkili değiştir", komut: "dosyaAlanDuzenle" }] }, d.sorumlu);
   }
   for (const b of v.bekleyenler) {
@@ -211,7 +211,7 @@ export function gelenKutusu(v: BugunVeri, p: Parametre): KutuOgesi[] {
   for (const [, grup] of ayni) {
     const a = grup[0];
     const b = grup[1];
-    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${a.ad}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilleriBirlestir" }] });
+    if (a && b && !a.farkli.includes(b.kayitNo) && !b.farkli.includes(a.kayitNo)) ekle({ id: `ayni-muvekkil:${a.kayitNo}:${b.kayitNo}`, tur: "ayni-muvekkil", sinif: "veri", baslik: "Olası aynı müvekkil", alt: `${a.kayitNo} · ${b.kayitNo} · ${gorunenTaraf(a.ad)}`, dugmeler: [{ etiket: "Farklı kişiler", komut: "farkliKisiler" }, { etiket: "Birleştir", komut: "muvekkilleriBirlestir" }] });
   }
   return cikti.sort((x, y) => (x.sinif === y.sinif ? 0 : x.sinif === "isim" ? -1 : 1) || SIRA.indexOf(x.tur) - SIRA.indexOf(y.tur));
 }

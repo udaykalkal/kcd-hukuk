@@ -2,6 +2,7 @@ import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { ara } from "../../../alan/ara/sorgular";
 import { baglantiNolari, dosyaBul, kapandiMi, muvekkilBul, muvekkilinDosyalari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { durumTonu, sonrakiBilgi } from "../../../alan/dosya/sorguListe";
+import { gorunenEsas, gorunenMahkeme, gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { liraMetni } from "../../../cekirdek/para";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
@@ -54,9 +55,9 @@ function DosyaKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: string
   return (
     <dl className="kv ks-kart-d">
       <dt>Müvekkil</dt>
-      <dd>{s.muvekkil || "—"}</dd>
+      <dd>{gorunenTaraf(s.muvekkil ?? "") || "—"}</dd>
       <dt>Mahkeme</dt>
-      <dd>{nokta(s.merci, s.esas) || "—"}</dd>
+      <dd>{nokta(gorunenMahkeme(s.merci ?? ""), gorunenEsas(s.esas ?? "")) || "—"}</dd>
       <dt>Durum</dt>
       <dd>{s.durum ? <Kapsul ton={durumTonu(s.durum)}>{s.durum}</Kapsul> : "—"}</dd>
       <dt>Sorumlu</dt>
@@ -87,7 +88,7 @@ function MuvekkilKarti({ okuma, no, bugun }: { okuma: OfisIzgara | null; no: str
           <p className="small muted">Açık dosyalar</p>
           <ListeKarti etiket="Açık dosyalar">
             {acik.slice(0, 5).map((d) => (
-              <ListeSatiri key={d.satir.kayit} ton="deniz" baslik={nokta(d.satir.merci, d.satir.esas) || d.satir.konu || "—"} alt={d.satir.kayit} />
+              <ListeSatiri key={d.satir.kayit} ton="deniz" baslik={nokta(gorunenMahkeme(d.satir.merci ?? ""), gorunenEsas(d.satir.esas ?? "")) || d.satir.konu || "—"} alt={d.satir.kayit} />
             ))}
           </ListeKarti>
           {acik.length > 5 ? <p className="small muted">ve {acik.length - 5} dosya daha</p> : null}

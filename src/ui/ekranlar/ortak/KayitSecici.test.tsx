@@ -4,7 +4,8 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
-import { sahteOturum } from "../../../oturum/sahteOturum";
+import { SAHTE_DOSYA } from "../../../oturum/sahteOfis";
+import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { adaylar, KayitSecici, type Secim } from "./KayitSecici";
 
@@ -67,8 +68,18 @@ function Kutu({ dosya = true, muvekkil = true, ilk = null }: { dosya?: boolean; 
   return <KayitSecici dosya={dosya} muvekkil={muvekkil} deger={s} onSec={setS} bugun="2026-11-24" />;
 }
 
-async function ac(ui: React.ReactElement) {
+/** The sheet as a person typed it: capitals in the cells of one dosya row. */
+function buyukYaz(t: SahteOturum, no: string, alanlar: Record<string, string>): void {
+  const dosya = SAHTE_DOSYA.dosya ?? "";
+  const hucreler = t.sheets.hucreler(dosya, "DAVALAR");
+  const baslik = hucreler[0] ?? [];
+  const satir = hucreler.findIndex((r) => r[0] === no) + 1;
+  for (const [ad, deger] of Object.entries(alanlar)) t.sheets.elleYaz(dosya, "DAVALAR", satir, baslik.indexOf(ad) + 1, deger);
+}
+
+async function ac(ui: React.ReactElement, duzen?: (t: SahteOturum) => void) {
   const t = sahteOturum();
+  duzen?.(t);
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   return render(<OturumSaglayici oturum={t.oturum}>{ui}</OturumSaglayici>);
@@ -109,12 +120,19 @@ describe("KayitSecici: the box", () => {
   it("the card of a dosya shows the client, the status and the number; a number the sheets do not hold still shows", async () => {
     await ac(<Kutu ilk={{ tur: "dosya", no: "D-0001" }} />);
     const kart = screen.getByRole("region", { name: "Neyle ilgili?" });
-    expect(within(kart).getByText("Kurgu Ltd")).toBeTruthy();
+    expect(within(kart).getByText("Kurgu Ltd.")).toBeTruthy();
     expect(within(kart).getByText("Derdest")).toBeTruthy();
     expect(within(kart).getByText("Sonraki duruşma")).toBeTruthy();
     cleanup();
     await ac(<Kutu ilk={{ tur: "dosya", no: "D-9999" }} />);
     expect(screen.getByText("D-9999", { selector: "p" })).toBeTruthy();
+  });
+
+  it("the card of a dosya shows the client, the court and the esas in display form, not as typed", async () => {
+    await ac(<Kutu ilk={{ tur: "dosya", no: "D-0001" }} />, (t) => buyukYaz(t, "D-0001", { "MÜVEKKİL": "ASENA DOĞAN KALKAL", MAHKEME: "İSTANBUL 3. İŞ MAHKEMESİ", "ESAS NO": "2018/590 ESAS" }));
+    const kart = screen.getByRole("region", { name: "Neyle ilgili?" });
+    expect(within(kart).getByText("Asena Doğan Kalkal")).toBeTruthy();
+    expect(within(kart).getByText("İstanbul 3. İş Mahkemesi · 2018/590 E.")).toBeTruthy();
   });
 
   it("the card of a müvekkil lists its open dosyalar and nothing about money", async () => {

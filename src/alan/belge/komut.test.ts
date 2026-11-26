@@ -108,7 +108,8 @@ describe("belgeListesi", () => {
   });
   it("the dosya label: court and number, Dosyasız, or the bare number when the dosya is gone; a sent row cannot be deleted", () => {
     const l = belgeListesi(d({ belge: [...S.belge!, { kayit: "BK-0004", dosyaNo: "D-0999", ad: "x", durum: "Taslak" }] }), []).satirlar;
-    expect(l.find((x) => x.kayitNo === "BK-0001-k2")?.dosyaEtiketi).toBe("İst. 3. Asliye Hukuk 2026/41");
+    expect(l.find((x) => x.kayitNo === "BK-0001-k2")?.dosyaEtiketi).toBe("İstanbul 3. Asliye Hukuk 2026/41 E.");
+    expect(l.find((x) => x.kayitNo === "BK-0001-k2")?.muvekkil).toBe("Kurgu Ltd.");
     expect(l.find((x) => x.kayitNo === "BK-0002-k2")?.dosyaEtiketi).toBe("Dosyasız");
     expect(l.find((x) => x.kayitNo === "BK-0004")?.dosyaEtiketi).toBe("D-0999");
     expect(l.find((x) => x.kayitNo === "BK-0003-k2")?.taslakVar).toBe(false);
