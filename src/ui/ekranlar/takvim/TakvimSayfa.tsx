@@ -67,6 +67,16 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   // each press of "Bugün" (or T) counts once: the week grid scrolls to the now-line on it
   const [simdiyeGit, setSimdiyeGit] = useState(0);
   const yukleniyor = o.asama === "okunuyor";
+  // "Takvimi yeniden eşitle" of the ⋯ menu: the line under the header says what it came to
+  const [esitleme, setEsitleme] = useState<"" | "calisiyor" | "bitti">("");
+  async function esitle() {
+    setEsitleme("calisiyor");
+    try {
+      await o.islem.takvimiOnar();
+    } finally {
+      setEsitleme("bitti");
+    }
+  }
 
   // the address follows the state without a history entry of its own (as the Dosyalar list does); a new address read from outside is taken in
   const imza = adresYaz(d, bugunIso);
@@ -236,11 +246,15 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
       <span>Takvim'e ulaşılamıyor</span><span className="tkv-takvim-eylem">Yeniden eşitle</span>
     </button>
   );
-  const menu = durusmalar.length > 0 || bagsizSatiri ? (
+  // trouble is not repeated here: the warning line above says it
+  const esitlemeMetni =
+    esitleme === "calisiyor" ? "Takvim eşitleniyor…" : esitleme !== "bitti" ? "" : o.takvim.durum === "esit" ? "Takvim kayıtlarla eşitlendi." : o.takvim.durum === "bos" ? "Google Takvim bağlı değil; takvime bir şey yazılmadı." : "";
+  const menu = durusmalar.length > 0 || bagsizSatiri || yazabilir ? (
     <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
       {(kapat) => (
         <>
           {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar büro kayıtlarından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
+          {yazabilir ? <button type="button" role="menuitem" className="mi" disabled={esitleme === "calisiyor"} title="Takvimi kayıtlara göre yeniden eşitle" onClick={() => { kapat(); void esitle(); }}>Takvimi yeniden eşitle</button> : null}
           {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=veri" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
         </>
       )}
@@ -263,6 +277,7 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
         </div>
       </div>
       {takvimUyarisi}
+      {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
 
       <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />

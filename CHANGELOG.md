@@ -9,6 +9,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 - UYAP evrakından açılan süre ve görev artık takvime yazılır (“Takvime ekle” açık gelir).
 - Geri alınan süre dosyada ve “Süreli iş” alanında artık görünmez, tamamlanamaz; takvim kaydı kaldırılır.
 - İptal edilen duruşmanın ya da geri alınan süre ve görevin takvimde kalan kaydı, sayfa yenilense de takvim yeniden eşitlenince (“Yeniden eşitle”) kaldırılır.
+- Takvim ekranının ⋯ menüsüne “Takvimi yeniden eşitle” geldi: takvimde kalan ya da eksik kayıtlar bir hata beklenmeden düzeltilir.
 - Duruşma bugünden önceki bir güne taşınırken “Yine de kaydet” onayı istenir; takvim kaydı yeni güne geçer.
 - Kayıtlar artık büronun veritabanında tutulur. Program tablolara (Google Sheets) bakmaz ve yazmaz.
 - Duruşmalar tek tabloda kalır: sonucu girilen ya da geçmiş tarihli duruşma başka yere taşınmaz, yeni yıl için ayrı tablo

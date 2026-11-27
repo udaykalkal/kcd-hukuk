@@ -107,3 +107,44 @@ describe("Takvim: writing", () => {
     expect((await screen.findByRole("button", { name: /Yeni kayıt/ })).hasAttribute("disabled")).toBe(true);
   });
 });
+
+describe("Takvim: yeniden eşitle", () => {
+  const KCD = "kcd.durusma@example.test";
+  const menudenEsitle = async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    const madde = await screen.findByRole("menuitem", { name: "Takvimi yeniden eşitle" });
+    await act(async () => {
+      fireEvent.click(madde);
+    });
+  };
+  /** A hearing with its entry, then the entry gone behind the program's back, then the page opened afresh. */
+  async function girdisiKayip(): Promise<SahteOturum> {
+    const t = await hazir();
+    ac(t);
+    await yeniDurusma("2026-11-26", "10:30");
+    await waitFor(() => expect(t.takvim.olaylar(KCD)).toHaveLength(1));
+    t.takvim.elleSil(KCD, t.takvim.olaylar(KCD)[0]?.id ?? "");
+    cleanup();
+    location.hash = "#takvim";
+    ac(t);
+    await screen.findByRole("button", { name: /Yeni kayıt/ });
+    return t;
+  }
+
+  it("the ⋯ menu offers it with no calendar error first: a missing entry is put back and the page says so", async () => {
+    const t = await girdisiKayip();
+    expect(t.takvim.olaylar(KCD)).toEqual([]);
+    expect(screen.queryByText(/Takvim'e ulaşılamıyor/)).toBeNull();
+    await menudenEsitle();
+    await waitFor(() => expect(t.takvim.olaylar(KCD)).toHaveLength(1));
+    expect((await screen.findByRole("status", { name: "Takvim eşitleme" })).textContent).toContain("Takvim kayıtlarla eşitlendi.");
+  });
+
+  it("when the calendar cannot be reached it does not claim success: the warning line shows", async () => {
+    const t = await girdisiKayip();
+    t.takvim.hataVer("baglanti_yok", 1000);
+    await menudenEsitle();
+    expect(await screen.findByText(/Takvim'e ulaşılamıyor/)).toBeTruthy();
+    expect(screen.queryByText("Takvim kayıtlarla eşitlendi.")).toBeNull();
+  });
+});
