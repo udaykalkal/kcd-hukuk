@@ -9,6 +9,7 @@ import { isaretciOku, isaretciSec } from "./isaretci";
 import { sahteModel } from "./sahteModel";
 import { anahtarKasasiSahte } from "./sahteAnahtarKasasi";
 import { yedekSahte } from "./sahteYedek";
+import { sahteTakvimKatmani } from "./sahteTakvimKatmani";
 
 function tarayici(): TarayiciDepo | null {
   try {
@@ -25,7 +26,7 @@ const bekle = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * device's real browser storage, so a reload keeps the pointer and the person. The published page never contains
  * this file (docs/MIMARI.md §11). The address controls the weather, for the browser journeys:
  * `?sahte=ulasilamaz` Google down · `kaynakYok` nobody can serve Sheets · `haric:gelir` a file Google cannot find ·
- * `yavas` every read waits 300 ms · `model` a made-up model answers · `yonetici` the person is a yönetici (the marked cards of Ayarlar show) · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
+ * `yavas` every read waits 300 ms · `model` a made-up model answers · `yonetici` the person is a yönetici (the marked cards of Ayarlar show) · `takvim` the office's real calendars attached read-only, with hand entries (for "Takvimleri değiştir") · `buyuk` (with `vitrin`) adds 400 dosya, 250 müvekkil and 800 tahsilat for timing the lists · `vitrin` adds the show layer (a week of work dated from today) for looking at the screens. While the page is open a journey changes the weather through browser storage:
  * `kcd2:sahte:yazHatasi` = `1` makes every write fail with "no network"; `kcd2:sahte:elle` = a JSON list of
  * `{rol, sekme, satir, sutun, deger}` is a hand edit by someone else, applied once at the next call.
  */
@@ -35,6 +36,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
   const f = sheetsSahte();
   const takvim = takvimSahte();
   sahteOfisKur(f, haric, true, secenek.includes("vitrin") ? new Date() : undefined, secenek.includes("buyuk"));
+  if (secenek.includes("takvim")) sahteTakvimKatmani(f, takvim);
   if (secenek.includes("ulasilamaz")) f.hataVer("baglanti_yok", 100_000);
   const yavas = secenek.includes("yavas");
   const havayiUygula = (): { yazHatasi: boolean } => {
@@ -67,7 +69,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
       return f.okuCok(d, a);
     },
     yaz: async (d, a, v) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yaz(d, a, v)),
-    yazCok: async (d, l) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yazCok(d, l)),
+    yazCok: async (d, l, b) => (havayiUygula().yazHatasi ? { ok: false, kod: "baglanti_yok" } : f.yazCok(d, l, b)),
   };
   return {
     depo: depoTarayici(tarayici),

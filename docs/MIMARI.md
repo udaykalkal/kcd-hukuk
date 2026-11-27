@@ -118,7 +118,9 @@ and a failure stops only that file.
 
 The record is written first and never fails because of a follow-up. Changed records go into a dirty set; one
 reconciler (`oturum/takip.ts`) derives the wanted calendar entry, finds the existing one, and creates, updates or
-cancels it, then writes the id back. The relay sends no invitation outside the office.
+cancels it, then writes the id back. One run at a time. An entry without the program's marker line is never changed,
+even when a record holds its id. A page takes switched calendar bindings only with a full read of the office. The relay
+sends no invitation outside the office.
 
 Documents: a new document is a new Drive file. A file the program made is replaced only if nobody changed it since it
 was read. **Sunuldu** records the channel and date; the program files nothing on UYAP and sends no mail. The program

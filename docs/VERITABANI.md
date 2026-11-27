@@ -53,7 +53,7 @@ Called "connection file" (`baglanti`) in the code; the relay names it with `KCD_
 | BÜROLAR | offices | nobody |
 | KLASÖRLER | Drive folders by role, with a write flag (`yedekler` is the backup folder) | yönetici, the template-folder row only |
 | TABLOLAR, SEKMELER | which file and tab is which kind | nobody |
-| TAKVİMLER | calendars per office | nobody |
+| TAKVİMLER | calendars per office | yönetici: the TAKVİM ID and YAZMA cells of existing rows (`docs/BAKIM.md` §8) |
 | NUMARALAR | highest number given per series | the numbering call |
 | AYARLAR | settings, one key per row, JSON values | any member |
 | EKİP | people, e-mail, role, active, photo | yönetici |

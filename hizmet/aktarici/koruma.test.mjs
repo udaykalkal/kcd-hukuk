@@ -37,7 +37,7 @@ test("R-01: bir üye bağlantı dosyasının KLASÖRLER, TAKVİMLER ve EKİP sek
   for (const a of ["NUMARALAR!B2", "TABLOLAR!C2", "BÜROLAR!A2", "SÜRÜM!A2"]) assert.equal((await denetle(yaz(a, [["x"]]))).ok, false, a);
 });
 
-test("R-01: yönetici EKİP'e yazar, TAKVİMLER'e kimse yazamaz, KLASÖRLER'e yalnız şablon klasörü satırı yazılır", async () => {
+test("R-01: yönetici EKİP'e yazar, TAKVİMLER'e serbest yazamaz (kuralı takvimBaglama.test.mjs), KLASÖRLER'e yalnız şablon klasörü satırı yazılır", async () => {
   const y = (aralik, deg) => denetle({ ...yaz(aralik, deg), yonetici: true });
   assert.equal((await y("EKİP!A5:H5", [["AY", "", "Ayşe", "Avukat", "KCD", "a@example.test", "E", ""]])).ok, true);
   assert.equal((await y("TAKVİMLER!D2", [["VAR"]])).ok, false);

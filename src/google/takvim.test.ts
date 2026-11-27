@@ -160,3 +160,20 @@ describe("Calendar REST adapter", () => {
     expect(c.ok && c.deger).toBeNull();
   });
 });
+
+describe("Calendar plug: what a person sees", () => {
+  it("asks Google for every occurrence in Istanbul time, follows the pages and keeps the calendar's name", async () => {
+    const adresler: string[] = [];
+    const getir: Getir = async (adres) => {
+      adresler.push(adres);
+      const ilk = !adres.includes("pageToken");
+      const g = { summary: "Büro duruşma takvimi", items: [{ id: ilk ? "a" : "b", summary: "Duruşma", recurringEventId: "x", start: { dateTime: "2026-12-01T09:30:00+03:00" }, end: { dateTime: "2026-12-01T10:30:00+03:00" } }, { id: `c${ilk}`, status: "cancelled" }], ...(ilk ? { nextPageToken: "2" } : {}) };
+      return { status: 200, json: async () => g } as GetirYanit;
+    };
+    const y = await takvimRest(async () => ({ ok: true, deger: "j" }), getir).gorunenler(TAKVIM, "2026-12-01", "2026-12-02");
+    expect(y.ok && [y.deger.ad, y.deger.olaylar.map((o) => [o.id, o.baslangic, o.tekrarli])]).toEqual(["Büro duruşma takvimi", [["a", "2026-12-01T09:30:00", true], ["b", "2026-12-01T09:30:00", true]]]);
+    const s = new URL(adresler[0] ?? "").searchParams;
+    expect([s.get("singleEvents"), s.get("timeZone"), s.get("timeMin"), s.get("timeMax")]).toEqual(["true", "Europe/Istanbul", "2026-12-01T00:00:00+03:00", "2026-12-02T00:00:00+03:00"]);
+    expect(adresler).toHaveLength(2);
+  });
+});

@@ -95,6 +95,10 @@ surplus; a person removes them in Drive.
    and switches maintenance off.
 4. Today's sign-in list, folders and calendars are kept. Record-number counters never go down.
 
+A backup taken **before a calendar switch** (§8) brings back records without their “no calendar entry” mark while the
+new calendars stay bound: the next save or **Takvimi yeniden eşitle** would add dates that were typed by hand. After
+such a restore open **Takvimleri değiştir** before anyone works, keep the choices, and leave those dates unticked.
+
 If it stops **before** writing, nothing changed. If it stops **half way**, maintenance stays on: run the restore again.
 Use **Yine de bitir** only if you have checked the data yourself. The state from just before is the file whose name ends
 in `geri yükleme öncesi`.
@@ -166,10 +170,24 @@ Environment of the Cloud Run service:
 - The office approval asks Google for Drive and calendar-event access only. An approval given earlier still carries
   the old spreadsheet permission until a yönetici approves again.
 
-**Folders and calendars have no screen.** Apart from the template folder, the folder and calendar bindings
-(KLASÖRLER, TAKVİMLER, including the backup folder) cannot be changed from the program, and the service refuses such a
-write. They arrive with the first load. Check them before that day; changing them later needs a maintainer step that
-has no tool yet.
+**Folders have no screen.** Apart from the template folder, the folder bindings (KLASÖRLER, including the backup
+folder) cannot be changed from the program, and the service refuses such a write. They arrive with the first load. Check
+them before that day; changing them later needs a maintainer step that has no tool yet.
+
+**Calendars: Ayarlar › Ofis › Takvim › Takvimleri değiştir (yönetici only).**
+
+- The screen chooses, for each office row of TAKVİMLER, one of the calendars **already in that tab**, and whether the
+  program writes there. The service lets a yönetici write only the TAKVİM ID and YAZMA cells of existing rows; a new id
+  must be empty or already in the tab. A calendar that is in no row any more cannot be chosen again from the screen, and
+  a calendar that was never bound still needs a maintainer step that has no tool yet.
+- Rows of no office (ASIL) that attach a calendar read-only are emptied when that calendar is chosen for an office.
+- Order after the confirmation: every record left unticked is marked “no calendar entry”; only when all are written is
+  TAKVİMLER changed, in one write; the office is read again; the calendars are made equal. A failed step stops the rest
+  and the window says how far it got. Nothing deletes a calendar.
+- Do it when nobody else is working, and ask everyone to reload the page afterwards: an open page keeps the old
+  calendars until it is reloaded. Do not press **Takvimi yeniden eşitle** on a second device while the switch runs.
+- An unticked record that is later moved or cancelled changes nothing in the calendar: the hand entry is moved by hand.
+  A new hearing day opened while entering a result is a new record and gets its own entry.
 
 **A setting without a screen.** Writing into the live masraf ledger stays off until the office settings key
 `masrafCanliYaz` is `true`. The owner decides when.

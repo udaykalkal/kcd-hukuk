@@ -1,3 +1,4 @@
+import { takvimBaglamasi, takvimRolu } from "../alan/takvim/sorguBaglama";
 import type { Deger } from "../cekirdek/kayit";
 import { baslikNorm, hucreBos } from "../cekirdek/metin";
 import { fotoDegeriGecerli } from "../alan/kisi/foto";
@@ -230,15 +231,12 @@ export function baglantiCoz(sekmeler: Sekmeler, kurulumNo = ""): BaglantiSonuc {
     klasorler.push({ rol: r.rol ?? "", buro: r.buro ?? "", id: r.klasor, ad: r.ad ?? "", yazma });
   }
 
-  const takvimler: Baglanti["takvimler"] = {};
-  for (const r of oku(sekmeler, AD.takvim, BAGLANTI_SEKME.takvim, sorunlar)) {
-    if (!r.takvim) continue;
-    if (!buroVar(r.buro ?? "")) sorunlar.push({ tur: "buro_bilinmiyor", sekme: AD.takvim });
-    const rol = baslikNorm(r.rol ?? "").toLowerCase().includes("gorev") ? "gorev" : "durusma";
-    (takvimler[r.buro ?? ""] ??= {})[rol] = r.takvim;
-    // a calendar is written only when its row says VAR, whichever büro it belongs to
-    if (baslikNorm(r.yazma ?? "") !== "VAR") saltOkunur.add(r.takvim);
-  }
+  const takvimSatirlari = oku(sekmeler, AD.takvim, BAGLANTI_SEKME.takvim, sorunlar).filter((r) => r.takvim);
+  for (const r of takvimSatirlari) if (!buroVar(r.buro ?? "")) sorunlar.push({ tur: "buro_bilinmiyor", sekme: AD.takvim });
+  // a calendar is written only when its row says VAR
+  const baglanan = takvimBaglamasi(takvimSatirlari.map((r) => ({ buro: r.buro ?? "", rol: takvimRolu(r.rol ?? ""), takvim: r.takvim ?? "", yazma: baslikNorm(r.yazma ?? "") === "VAR" })));
+  const takvimler: Baglanti["takvimler"] = baglanan.takvimler;
+  for (const id of baglanan.saltOkunur) saltOkunur.add(id);
 
   const numaralar: Record<string, number> = {};
   for (const r of oku(sekmeler, AD.numara, BAGLANTI_SEKME.numara, sorunlar)) {

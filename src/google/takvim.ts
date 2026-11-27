@@ -9,6 +9,11 @@ import type { Getir, GetirYanit } from "./oauth";
 export interface TakvimPlug {
   /** The events of one calendar that overlap a range of days (`YYYY-AA-GG`, end exclusive). */
   listele(takvim: string, bas: string, bit: string): Promise<Sonuc<TakvimOlay[]>>;
+  /**
+   * The same range as a person sees it: every occurrence of a repeating event on its own day, hours in Istanbul time, and
+   * the calendar's name as Google calls it (empty when the answer has none). Read only.
+   */
+  gorunenler(takvim: string, bas: string, bit: string): Promise<Sonuc<TakvimGorunumu>>;
   /** One event by id; `null` when it is gone or was cancelled. */
   al(takvim: string, id: string): Promise<Sonuc<TakvimOlay | null>>;
   /** The event whose description holds the marker line, `null` when there is none. */
@@ -16,6 +21,11 @@ export interface TakvimPlug {
   olustur(takvim: string, girdi: TakvimGirdi): Promise<Sonuc<string>>;
   guncelle(takvim: string, id: string, girdi: TakvimGirdi): Promise<Sonuc<void>>;
   sil(takvim: string, id: string): Promise<Sonuc<void>>;
+}
+
+export interface TakvimGorunumu {
+  ad: string;
+  olaylar: TakvimOlay[];
 }
 
 const TABAN = "https://www.googleapis.com/calendar/v3/calendars";
@@ -95,13 +105,14 @@ export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
   const yol = (takvim: string) => `${taban}/${encodeURIComponent(takvim)}/events`;
   const sorgu = (p: Record<string, string>) => new URLSearchParams(p).toString();
 
-  async function sayfalar(takvim: string, p: Record<string, string>): Promise<Sonuc<TakvimOlay[]>> {
+  async function sayfalar(takvim: string, p: Record<string, string>, ad?: (a: string) => void): Promise<Sonuc<TakvimOlay[]>> {
     const cikti: TakvimOlay[] = [];
     let sayfa: string | undefined;
     do {
       const s = await cagir("get", `${yol(takvim)}?${sorgu({ ...p, ...(sayfa ? { pageToken: sayfa } : {}) })}`);
       if (!s.ok) return s;
-      const g = s.deger as { items?: Google[]; nextPageToken?: string } | null;
+      const g = s.deger as { summary?: string; items?: Google[]; nextPageToken?: string } | null;
+      if (g?.summary) ad?.(g.summary);
       for (const x of g?.items ?? []) if (x.status !== "cancelled") cikti.push(olaya(takvim, x));
       sayfa = g?.nextPageToken;
     } while (sayfa);
@@ -110,6 +121,11 @@ export function takvimRest(jeton: Jetonlu, getir: Getir, taban: string = TABAN):
 
   return {
     listele: (takvim, bas, bit) => sayfalar(takvim, { timeMin: `${bas}T00:00:00+03:00`, timeMax: `${bit}T00:00:00+03:00`, singleEvents: "false", maxResults: "250" }),
+    async gorunenler(takvim, bas, bit) {
+      let ad = "";
+      const s = await sayfalar(takvim, { timeMin: `${bas}T00:00:00+03:00`, timeMax: `${bit}T00:00:00+03:00`, singleEvents: "true", timeZone: SAAT_DILIMI, maxResults: "2500" }, (a) => void (ad = a));
+      return s.ok ? tamam({ ad, olaylar: s.deger }) : s;
+    },
     async al(takvim, id) {
       const s = await cagir("get", `${yol(takvim)}/${encodeURIComponent(id)}`);
       if (!s.ok) return s.kod === "kayit_yok" ? tamam(null) : s;

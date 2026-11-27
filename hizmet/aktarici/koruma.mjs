@@ -193,12 +193,117 @@ async function ekipFotoYazimiMi({ yazimlar, kisi, oku }) {
   return benimkiler.length === 1 && benimkiler[0] === h.r1;
 }
 
+// ---------- TAKVİMLER: which calendar a büro's records go to ----------
+
+/** The one written form a calendar write may have: the quoted tab name and one cell or one block, no open or absolute ranges. */
+const TAKVIM_ARALIGI = /^'TAKVİMLER'!([A-Z])([1-9]\d?)(?::([A-Z])([1-9]\d?))?$/;
+/** The same rows the relay reads its calendar list from (`takvimlerAl`). */
+const TAKVIM_SON_SATIR = 50;
+const TAKVIM_RET = { ...BAGLANTI_RET, takvim: true };
+
+/**
+ * A yönetici's switch of calendars (Ayarlar › Ofis): ONLY the TAKVİM ID and YAZMA cells of data rows that are already there.
+ * A new id is empty or exactly one that stands in the TAKVİM ID column before this write, so the page can never point the
+ * program at a calendar the office did not bind by hand; YAZMA is `VAR` or `YOK`. The whole request is judged: one range of
+ * another tab, one cell outside, one odd value or shape, and nothing is written.
+ */
+async function takvimYazimiMi({ yazimlar, oku }) {
+  if (!Array.isArray(yazimlar) || yazimlar.length === 0 || yazimlar.length > 100) return false;
+  let satirlar;
+  try {
+    satirlar = await oku(`'TAKVİMLER'!A1:Z${TAKVIM_SON_SATIR}`);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(satirlar) || !Array.isArray(satirlar[0])) return false;
+  const bas = satirlar[0].map(buyukKatla);
+  // exactly one column of each heading, else the table is not the one this rule was written for
+  const tek = (ad) => {
+    const bulunan = bas.flatMap((x, i) => (x === ad ? [i] : []));
+    return bulunan.length === 1 ? bulunan[0] : -1;
+  };
+  const buro = tek("BURO"), rol = tek("ROL"), id = tek("TAKVIM ID"), yazma = tek("YAZMA");
+  if (buro < 0 || rol < 0 || id < 0 || yazma < 0) return false;
+  const veriSatiriMi = (r) => Array.isArray(r) && !bos(r[buro]) && !bos(r[rol]);
+  const bagli = new Set(satirlar.slice(1).filter(veriSatiriMi).map((r) => String(r[id] ?? "").trim()).filter((x) => x.length >= 5));
+  const yazilan = new Set();
+  for (const y of yazimlar) {
+    const m = typeof y?.aralik === "string" ? TAKVIM_ARALIGI.exec(y.aralik) : null;
+    if (!m) return false;
+    const c1 = sutunNo(m[1]);
+    const r1 = Number(m[2]);
+    const c2 = m[3] ? sutunNo(m[3]) : c1;
+    const r2 = m[4] ? Number(m[4]) : r1;
+    if (c2 < c1 || r2 < r1 || r1 < 2 || r2 > TAKVIM_SON_SATIR) return false;
+    const d = y.degerler;
+    if (!Array.isArray(d) || d.length !== r2 - r1 + 1) return false;
+    for (let r = r1; r <= r2; r++) {
+      const satir = d[r - r1];
+      if (!veriSatiriMi(satirlar[r - 1]) || !Array.isArray(satir) || satir.length !== c2 - c1 + 1) return false;
+      for (let c = c1; c <= c2; c++) {
+        const v = satir[c - c1];
+        const hucre = `${c}:${r}`;
+        if (typeof v !== "string" || yazilan.has(hucre)) return false;
+        yazilan.add(hucre);
+        if (c === id) {
+          if (v !== "" && !bagli.has(v)) return false;
+        } else if (c === yazma) {
+          if (v !== "VAR" && v !== "YOK") return false;
+        } else return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** The only tabs of the connection file a layout update may change or add (src/sema/duzen.ts). */
+const DUZENLENEBILIR_SEKMELER = new Set(["EKIP", "AYARLAR"]);
+
+/**
+ * Structure requests on the connection file (the program's layout updates): a yönetici only. More rows or columns for any tab
+ * but TAKVİMLER; headings, formats and marks only on EKİP and AYARLAR, which may also be added when missing. Anything else
+ * could put a value into TAKVİMLER or KLASÖRLER and go around the cell rules above, so one such part refuses the whole
+ * request. `sekmeler` are the file's tabs as the database holds them.
+ */
+export function baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler }) {
+  if (!yonetici || !Array.isArray(istekler) || istekler.length === 0 || !Array.isArray(sekmeler)) return BAGLANTI_RET;
+  const izinli = new Set(sekmeler.filter((x) => DUZENLENEBILIR_SEKMELER.has(buyukKatla(x.ad))).map((x) => x.sekmeId));
+  for (const i of istekler) {
+    if (!i || typeof i !== "object" || Object.keys(i).length !== 1) return BAGLANTI_RET;
+    const [tur] = Object.keys(i);
+    const g = i[tur] ?? {};
+    let uygun = false;
+    if (tur === "appendDimension") {
+      const sekme = sekmeler.find((x) => x.sekmeId === g.sheetId);
+      uygun = Boolean(sekme) && buyukKatla(sekme.ad) !== "TAKVIMLER";
+    } else if (tur === "addSheet") {
+      const o = g.properties ?? {};
+      uygun = Number.isInteger(o.sheetId) && !sekmeler.some((x) => x.sekmeId === o.sheetId) && DUZENLENEBILIR_SEKMELER.has(buyukKatla(o.title));
+      if (uygun) izinli.add(o.sheetId);
+    } else if (tur === "updateCells") uygun = izinli.has(g.start?.sheetId);
+    else if (tur === "repeatCell" || tur === "setDataValidation") uygun = izinli.has(g.range?.sheetId);
+    else if (tur === "addProtectedRange") uygun = izinli.has(g.protectedRange?.range?.sheetId);
+    else if (tur === "updateSheetProperties") uygun = izinli.has(g.properties?.sheetId) && g.properties.title === undefined;
+    else if (tur === "createDeveloperMetadata") {
+      const yer = g.developerMetadata?.location ?? {};
+      uygun = yer.sheetId === undefined ? yer.spreadsheet === true : izinli.has(yer.sheetId);
+    } else if (tur === "updateDeveloperMetadata") uygun = true; // changes the value of a mark that already exists, never a cell
+    if (!uygun) return BAGLANTI_RET;
+  }
+  return { ok: true };
+}
+
 /**
  * Who may write which tab of the connection file. The program itself writes AYARLAR (everybody, the office settings) and, as
- * yönetici, EKİP (team management) and the template-folder row of KLASÖRLER. TAKVİMLER and every other tab are nobody's
- * through the relay: they hold what decides which folders, calendars and people the relay opens, so they stay hand work.
+ * yönetici, EKİP (team management), the template-folder row of KLASÖRLER and, in the shape above, the calendar cells of
+ * TAKVİMLER. Every other tab and cell is nobody's through the relay: they hold what decides which folders, calendars and
+ * people the relay opens, so they stay hand work. `takvim: true` marks an answer about a calendar write.
  */
 export async function baglantiYazimlariDenetle({ yazimlar, yonetici, oku, kisi = "" }) {
+  // a request that names TAKVİMLER at all is a calendar switch and nothing else
+  if (yazimlar.some((y) => buyukKatla(aralikAyir(y?.aralik).sekme) === "TAKVIMLER")) {
+    return yonetici && (await takvimYazimiMi({ yazimlar, oku })) ? { ok: true, takvim: true } : TAKVIM_RET;
+  }
   for (const y of yazimlar) {
     const { sekme, hucre } = aralikAyir(y?.aralik);
     if (sekme === null) return BAGLANTI_RET;

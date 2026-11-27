@@ -876,7 +876,7 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
       // members take numbers (a new record needs one); the relay has already checked that the file is the connection file
       return bicim(await deposu.numaraAl(ortam, dosya, kisi, String(g.onek ?? "").trim().toUpperCase(), g.adet ?? 1, Number.isInteger(g.en) && g.en > 0 ? g.en : 0));
     case "duzenle": {
-      const d = baglantiDenetle ? await baglantiDenetle({ tur: "duzenle", ortam, dosya, yazimlar: [], yonetici }) : { ok: true };
+      const d = baglantiDenetle ? await baglantiDenetle({ tur: "duzenle", ortam, dosya, yazimlar: [], istekler: g.istekler, yonetici }) : { ok: true };
       if (!d.ok) return { durum: d.durum ?? 403, govde: { kod: d.kod } };
       return bicim(await deposu.duzenle(ortam, dosya, kisi, g.istekler));
     }

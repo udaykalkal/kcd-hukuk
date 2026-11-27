@@ -46,7 +46,7 @@ export function sahteOturum(secenek: { kaynakYok?: boolean; haric?: readonly str
   const plug0: SheetsPlug = {
     ...sheets,
     yaz: async (d, a, v) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : yazIzle(() => sheets.yaz(d, a, v))),
-    yazCok: async (d, l) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : yazIzle(() => sheets.yazCok(d, l))),
+    yazCok: async (d, l, b) => (hava.yazHatasi ? { ok: false, kod: "baglanti_yok" } : yazIzle(() => sheets.yazCok(d, l, b))),
     oku: async (d, a) => (kota() ? { ok: false, kod: "kota" } : sheets.oku(d, a)),
     okuCok: async (d, a) => (kota() ? { ok: false, kod: "kota" } : sheets.okuCok(d, a)),
     bilgi: async (d) => (kota() ? { ok: false, kod: "kota" } : sheets.bilgi(d)),

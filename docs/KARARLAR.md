@@ -8,7 +8,10 @@ each decision are in git.
 - The program never deletes a Drive file.
 - Nothing that can be billed is switched on without the owner's yes.
 - Nothing is published without the owner's word.
-- AYH is read only. The program writes only under KCD.
+- AYH Drive is read only: in Drive the program writes only under KCD. From 27.11.2026 the program may write AYH’s
+  dates into AYH’s calendar (AYH-Takvim); this changes the old “AYH is read only” rule for the calendar only.
+- Calendar entries typed by hand are left alone: the program never changes them, links them to a record, or makes a
+  second copy of a date the person leaves to them (27.11.2026).
 - The database replaces the spreadsheets. The program does not read or write a spreadsheet (26.11.2026).
 
 ## Product and hosting

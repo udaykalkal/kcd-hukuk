@@ -155,6 +155,15 @@ async function baglantiHamOku(sheets: SheetsPlug, id: string): Promise<{ b0: { d
 }
 
 /**
+ * The calendar bindings change only with a full read of the office. A session that took a switched calendar while still
+ * holding records read before the switch could write a date there that the switch had marked "leave it alone".
+ */
+function takvimleriKoru(eski: Baglanti, yeni: Baglanti): Baglanti {
+  const klasorMu = (b: Baglanti, id: string) => b.klasorler.some((k) => k.id === id);
+  return { ...yeni, takvimler: eski.takvimler, saltOkunur: [...yeni.saltOkunur.filter((x) => klasorMu(yeni, x)), ...eski.saltOkunur.filter((x) => !klasorMu(eski, x))] };
+}
+
+/**
  * After a write to the connection file: its tabs are read again and bound again, so the screens and the next plan see
  * what the sheet holds. The files themselves are not touched.
  */
@@ -163,7 +172,7 @@ export async function baglantiyiYenile(m: Magaza, sheets: SheetsPlug, id: string
   if ("magaza" in on) return null;
   const coz = baglantiCoz(on.sekmeler, m.kurulumNo ?? "");
   if (!coz.ok) return null;
-  return { ...m, baglanti: coz.deger, baglantiSorunlari: coz.sorunlar, baglantiDosyasi: baglantiTablolari(id, on.sekmeler, on.b0.deger) };
+  return { ...m, baglanti: m.baglanti ? takvimleriKoru(m.baglanti, coz.deger) : coz.deger, baglantiSorunlari: coz.sorunlar, baglantiDosyasi: baglantiTablolari(id, on.sekmeler, on.b0.deger) };
 }
 
 /** The connection file's writable tabs, built from the cells already read and the file's sheet ids. */

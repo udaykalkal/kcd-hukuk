@@ -77,8 +77,12 @@ Soru sorulan, metin hazırlatılan bölüm. Model herkesin kendi seçimidir.
 ### Ayarlar
 Dört sayfa:
 - **Ben:** profil, fotoğraf, görünüm, satır yüksekliği, bu cihaz, çıkış.
-- **Ofis:** ekip, büro profili, Drive, şablon klasörü, takvim, ofis onayları, resmî tablolar bağlantısı. Drive ve takvim
-  kartları yalnız durumu gösterir; ekrandan değiştirilebilen tek klasör şablon klasörüdür.
+- **Ofis:** ekip, büro profili, Drive, şablon klasörü, takvim, ofis onayları, resmî tablolar bağlantısı. Drive kartı
+  yalnız durumu gösterir; ekrandan değiştirilebilen tek klasör şablon klasörüdür. Takvim kartındaki **Takvimleri
+  değiştir** yalnız yöneticidedir: her büronun duruşma ve görev takvimi, daha önce programa bağlanmış takvimlerden
+  seçilir ve “Program buraya yazar” açılır ya da kapatılır. Onaydan önce, yeni takvimde girişi olmayan kayıtlar
+  listelenir; takvimde zaten var görünenler işaretsiz gelir. İşaretsiz bırakılan kayıt “takvime eklenmesin” diye
+  işaretlenir ve elle girilmiş takvim kayıtlarına dokunulmaz.
 - **Asistan ve İçtihat:** anahtarlar, modeller, içtihat makinesi ve kaynakları.
 - **Veri ve bakım:** kayıtların durumu, yedekleme, düzeltme araçları, bakım, sürüm notları.
 
@@ -88,7 +92,9 @@ Dört sayfa:
 - **Kayıt satırı silmez.** Kaldırılan kayıt "silinenler" listesine alınır; numarası bir daha verilmez.
 - **UYAP'a dosya göndermez.** "Sunuldu" işaretini siz koyarsınız.
 - **E-posta göndermez.**
-- **AYH klasörlerine yazmaz.** Oradan yalnız okur.
+- **AYH klasörlerine yazmaz.** Oradan yalnız okur. (Yönetici açarsa AYH’nin duruşma ve görev günlerini AYH takvimine
+  yazar.)
+- **Takvimde elle girilmiş bir kaydı değiştirmez ve silmez.** Yalnız kendi açtığı girişleri günceller.
 - **Kendi kendine ücretli bir hizmet açmaz.** İçtihat makinesini bir kişi açar.
 - **Avukatın yerine karar vermez.** Hesaplar ve yapay zekâ metinleri kontrol edilmelidir. "Ofis onayı bekliyor"
   yazan hesabı büro henüz doğrulamamıştır.

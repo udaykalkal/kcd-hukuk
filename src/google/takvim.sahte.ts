@@ -5,10 +5,12 @@ export interface SahteTakvim extends TakvimPlug {
   /** A hand edit in Calendar by someone else. */
   elleDegistir(takvim: string, id: string, degisim: Partial<TakvimOlay>): void;
   elleSil(takvim: string, id: string): void;
-  /** An event made by hand, with no marker. */
-  elleEkle(takvim: string, olay: Omit<TakvimOlay, "id" | "takvim" | "tekrarli"> & { tekrarli?: boolean }): string;
+  /** An event made by hand, with no marker. A test or the fake office may name its id. */
+  elleEkle(takvim: string, olay: Omit<TakvimOlay, "id" | "takvim" | "tekrarli"> & { tekrarli?: boolean; id?: string }): string;
   olaylar(takvim: string): TakvimOlay[];
   hataVer(kod: "kota" | "baglanti_yok", n?: number): void;
+  /** The name Google would call this calendar. */
+  adVer(takvim: string, ad: string): void;
   cagriSayisi(): number;
 }
 
@@ -20,6 +22,7 @@ export function takvimSahte(): SahteTakvim {
   let sayac = 0;
   let cagri = 0;
   let hata: { kod: "kota" | "baglanti_yok"; kalan: number } | null = null;
+  const adlar = new Map<string, string>();
   const al = (t: string) => {
     let m = takvimler.get(t);
     if (!m) takvimler.set(t, (m = new Map()));
@@ -31,12 +34,16 @@ export function takvimSahte(): SahteTakvim {
     hata.kalan--;
     return red(hata.kod);
   };
+  const aralikta = (t: string, bas: string, bit: string) => [...al(t).values()].filter((o) => gunSayisi(o.baslangic) < bit && (o.tumGun ? o.bitis > bas : gunSayisi(o.bitis) >= bas));
   return {
     async listele(t, bas, bit) {
-      const a = ariza();
-      if (a) return a;
-      return tamam([...al(t).values()].filter((o) => gunSayisi(o.baslangic) < bit && (o.tumGun ? o.bitis > bas : gunSayisi(o.bitis) >= bas)));
+      return ariza() ?? tamam(aralikta(t, bas, bit));
     },
+    // the fake holds each occurrence as its own event, so what is seen is what is stored
+    async gorunenler(t, bas, bit) {
+      return ariza() ?? tamam({ ad: adlar.get(t) ?? "", olaylar: aralikta(t, bas, bit).map((o) => ({ ...o })) });
+    },
+    adVer: (t, ad) => void adlar.set(t, ad),
     async al(t, id) {
       return ariza() ?? tamam(al(t).get(id) ?? null);
     },
@@ -70,7 +77,7 @@ export function takvimSahte(): SahteTakvim {
     },
     elleSil: (t, id) => void al(t).delete(id),
     elleEkle(t, o) {
-      const id = `ev_${++sayac}`;
+      const id = o.id ?? `ev_${++sayac}`;
       al(t).set(id, { tekrarli: false, ...o, id, takvim: t });
       return id;
     },

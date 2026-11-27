@@ -17,7 +17,7 @@ export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
-import { GUVENLIK_BASLIKLARI, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
+import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
 
 export { silmeIstegiMi };
 
@@ -833,14 +833,21 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     return kokler.liste;
   }
   let takvimKaydi = null; // { liste, bitis }
+  let takvimNesli = 0; // moves on when TAKVİMLER is written, so a read begun before the write is not kept
   async function takvimlerAl() {
     if (takvimKaydi && takvimKaydi.bitis > Date.now()) return takvimKaydi.liste;
     if (!ayar().baglanti) return [];
+    const nesil = takvimNesli;
     const satirlar = await ayarSekmesi("'TAKVİMLER'!A1:Z50");
     if (!satirlar) return takvimKaydi?.liste ?? [];
-    takvimKaydi = { liste: takvimSatirlari(satirlar), bitis: Date.now() + 300_000 };
-    return takvimKaydi.liste;
+    const liste = takvimSatirlari(satirlar);
+    if (nesil === takvimNesli) takvimKaydi = { liste, bitis: Date.now() + 300_000 };
+    return liste;
   }
+  const takvimleriUnut = () => {
+    takvimNesli += 1;
+    takvimKaydi = null;
+  };
   /**
    * The office's backup folders: the writable "yedekler" rows of KLASÖRLER. Only while the database holds no settings at
    * all (lost, being brought back) the folder the host names (KCD_YEDEK_KLASORU) stands in.
@@ -1727,10 +1734,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
       const alt = yol.slice(`${KOK}/db/tablo/`.length);
       // audit R-01: the connection file's control tabs are not for a member to write
-      const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, yonetici }) => {
+      let takvimYazimi = null; // the ranges of an allowed calendar switch, for the log and the list
+      const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, istekler, yonetici }) => {
         if (!a.baglanti || dosya !== a.baglanti) return { ok: true };
-        if (tur === "duzenle") return yonetici ? { ok: true } : { ok: false, durum: 403, kod: "baglanti_yazma_yasak" };
-        return baglantiYazimlariDenetle({
+        if (tur === "duzenle") {
+          const b = await tabloDepo.bilgi(ortam, dosya);
+          return baglantiDuzenlemesiDenetle({ istekler, yonetici, sekmeler: b?.ok ? b.bilgi.sekmeler : null });
+        }
+        const karar = await baglantiYazimlariDenetle({
           yazimlar,
           yonetici,
           kisi,
@@ -1740,11 +1751,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
             return r.degerler?.[0] ?? [];
           },
         });
+        if (karar.takvim && !karar.ok) olay("takvim_baglama", kisi, { sonuc: "red" });
+        if (karar.takvim && karar.ok) takvimYazimi = yazimlar.map((y) => y.aralik).join(" ");
+        return karar;
       };
       if (YEDEK_ISLERI.has(alt)) return yedekIstegi(res, { alt, yontem, kisi, govde });
       // record numbers come only from the connection file this relay is set up for: the page cannot point the counter elsewhere
       if (alt === "numara" && (!a.baglanti || govde?.dosya !== a.baglanti)) return yanit(res, 400, { kod: "numara_istegi_gecersiz" });
       const s = await tabloIstegi(tabloDepo, { alt, yontem, kisi, yonetici: yoneticiMi(kisi), sorgu: u.searchParams, govde, baglantiDenetle });
+      if (takvimYazimi) {
+        // whatever came of it: the next calendar request reads the list again instead of waiting out the five minutes
+        takvimleriUnut();
+        olay("takvim_baglama", kisi, { sonuc: s.durum === 200 ? "tamam" : (s.govde?.kod ?? s.durum), hucreler: takvimYazimi });
+      }
       if (alt === "ofis" && s.durum === 200 && /\bgzip\b/.test(String(req.headers["accept-encoding"] ?? ""))) {
         res.writeHead(200, { "content-type": "application/json; charset=utf-8", "content-encoding": "gzip", "cache-control": "no-store" });
         return void res.end(gzipSync(JSON.stringify(s.govde)));

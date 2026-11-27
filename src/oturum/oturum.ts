@@ -15,6 +15,8 @@ import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisi
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
 import { kirliKayitlar, takipKur, type TakvimDurumu } from "./takip";
+import { takvimBaglaKur, type TakvimBaglamaDurumu, type TakvimOnizlemesi, type TakvimUygulama } from "./takvimBagla";
+import type { BaglamaSecimi } from "../alan/takvim/sorguBaglama";
 import type { DrivePlug } from "../google/drive";
 import type { YedekKapisi } from "../google/yedek";
 import type { VeritabaniKapisi } from "../google/aktariciDb";
@@ -211,6 +213,12 @@ export interface Oturum {
   degisimiKapat(anahtar: string): void;
   /** "Google Takvim'e yaz" / "Onar": every upcoming hearing is made equal in Calendar again (D-23). */
   takvimiOnar(): Promise<void>;
+  /** Yönetici: the rows of TAKVİMLER and the names of the bound calendars. */
+  takvimBaglamalari(): Promise<Sonuc<TakvimBaglamaDurumu>>;
+  /** Yönetici: what a switch of calendars would mean, record by record. Writes nothing. */
+  takvimOnizle(secim: readonly BaglamaSecimi[]): Promise<Sonuc<TakvimOnizlemesi>>;
+  /** Yönetici, after the confirmation: switches the calendars; the records in `ekle` get an entry, the others are marked to get none. */
+  takvimBaglamaUygula(onizleme: TakvimOnizlemesi, ekle: readonly string[]): Promise<TakvimUygulama>;
   /** The Drive plug of this connect, or null. */
   drive(): Promise<DrivePlug | null>;
   /** A new command id: made once per press by `useKomut`, so a repeated press or a retry is the same command (K-046). */
@@ -413,6 +421,43 @@ export function oturumKur(k: OturumKaynagi): Oturum {
   };
 
   const oturumRef = {} as Oturum;
+
+  /** The whole office read again, as at the start, without leaving the screen: only a read that got every record file is shown. */
+  const tazeOku = async (): Promise<Sonuc<Magaza>> => {
+    const i = d.isaretci;
+    if (!i || !d.magaza) return red("bagli_degil");
+    const bu = nesil;
+    const sheets = await sheetsAl();
+    if (!sheets) return red("giris_yok");
+    const m = await baglanOku({ sheets: bilgiOnbellekli(sheets, bilgiDeposu, simdiMs, true), baglantiDosyasi: i.id, kurulumNo: i.kurulumNo });
+    if (bu !== nesil) return red("bagli_degil");
+    if (m.durum !== "bagli" || !m.baglanti) return red(m.hatalar[0]?.kod ?? "baglanti_yok");
+    for (const rol of ["dosya", "durusma", "uygulama"]) {
+      const f = m.dosyalar[rol];
+      const hata = !f ? ("baglanti_yok" as const) : (f.hata ?? f.tablolar.find((t) => t.hata !== null)?.hata);
+      if (hata) return red(hata);
+    }
+    yap({ magaza: m });
+    return tamam(m);
+  };
+  const takvimBagla = takvimBaglaKur({
+    magaza: () => d.magaza,
+    sheets: sheetsAl,
+    takvim: async () => (d.isaretci && k.takvim ? await k.takvim(d.isaretci.id) : null),
+    tazeOku,
+    yonetici: async () => {
+      const s = await k.anahtarKasasi?.durum();
+      return s?.ok === true && s.deger.yonetici === true;
+    },
+    bekleyenSayisi: () => bekleyen.liste().length,
+    komut: (ad, girdi) => oturumRef.komut(ad, girdi as never),
+    komutNo: () => k.uuid(),
+    onar: async () => {
+      await oturumRef.takvimiOnar();
+      return d.takvim;
+    },
+    bugun: () => bugunIstanbul(k.simdi()),
+  });
   const oturum: Oturum = {
     cihazMetni,
     zamanKontrolu: () => cihazMetni.olay("zaman", k.simdi()),
@@ -612,6 +657,9 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     async takvimiOnar() {
       yap({ takvim: await takip.onar() });
     },
+    takvimBaglamalari: () => takvimBagla.durum(),
+    takvimOnizle: (secim) => takvimBagla.onizle(secim),
+    takvimBaglamaUygula: (onizleme, ekle) => takvimBagla.uygula(onizleme, ekle),
     degisimiKapat: (a) => yap({ degisimler: d.degisimler.filter((x) => x.anahtar !== a) }),
 
     async geriAl(komutId) {

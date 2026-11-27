@@ -1,5 +1,6 @@
 import { kayitAnahtari, type RowRef } from "../cekirdek/kayit";
 import type { HataKodu } from "../cekirdek/hata";
+import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { takvimHucresiOku } from "../cekirdek/takvimHucresi";
 import { baglantilar, dosyaBul, metin, type DosyaDeposu } from "../alan/dosya/depo";
 import { istenenEtkinlik } from "../alan/durusma/etkinlik";
@@ -134,6 +135,94 @@ function sureHedefi(dp: Depolar, kayitNo: string): Hedef | HataKodu {
   return { istenen: istenenSure(kayit, s, ayar), hucre, tur: "sure", isaretler, ara: takvimHucresiOku(hucre).durum !== "bos" };
 }
 
+function depolar(m: Magaza, d: DosyaDeposu, bugun: string): Depolar {
+  let k: KayitDeposu | null | undefined;
+  let s: SureDeposu | null | undefined;
+  return {
+    m,
+    d,
+    bugun,
+    kayit: () => (k === undefined ? (k = (() => { const r = kayitDeposuKur(m, "", ""); return r.ok ? r.deger : null; })()) : k),
+    sure: () => (s === undefined ? (s = (() => { const r = sureDeposuKur(m, ""); return r.ok ? r.deger : null; })()) : s),
+  };
+}
+
+const hedefHesapla = (dp: Depolar, anahtar: string): { kayitNo: string; hedef: Hedef | HataKodu } => {
+  const i = anahtar.indexOf(":");
+  const kirliTur = anahtar.slice(0, i) as KirliTuru;
+  const kayitNo = anahtar.slice(i + 1);
+  return { kayitNo, hedef: kirliTur === "durusma" ? durusmaHedefi(dp, kayitNo) : kirliTur === "gorev" ? gorevHedefi(dp, kayitNo) : sureHedefi(dp, kayitNo) };
+};
+
+/**
+ * The records Onar covers besides what is dirty: upcoming hearings, open görev and toplantı with a day, open süreler
+ * that asked for an entry; and the retired ones (SİLİNENLER) that may still have an entry of ours, because its cancel
+ * failed: this is read from the data, so it also works after a reload.
+ */
+function onarAdaylari(m: Magaza, d: DosyaDeposu, bugun: string): string[] {
+  const cikti: string[] = [];
+  for (const h of durusmalar(d)) if (h.tarih >= bugun) cikti.push(kirliAnahtari("durusma", h.kayit.kayitNo));
+  const istek = (ham: string | undefined) => {
+    const o = takvimHucresiOku(ham ?? "").durum;
+    return o !== "bos" && o !== "yok";
+  };
+  const k = kayitDeposuKur(m, "", "");
+  if (k.ok) for (const g of k.deger.gorevler) if (durumKat(g.durum) === "acik" && g.son && istek(g.takvimKimligi ?? "") && (gorevTakvimTuru(g) === "gorev" || g.son >= bugun) && gorevBul(k.deger, g.kayitNo)) cikti.push(kirliAnahtari("gorev", g.kayitNo));
+  const s = sureDeposuKur(m, "");
+  if (s.ok) for (const x of s.deger.sureler) if (x.durum.trim() !== "Yapıldı" && x.durum.trim() !== "İptal" && istek(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
+  // retired records come last, so a full calendar quota is spent on the live ones first
+  const istemisti = (ham: string | undefined) => takvimHucresiOku(ham ?? "").durum !== "bos";
+  for (const t of m.dosyalar.durusma?.tablolar ?? []) {
+    if (t.sekme.tur !== TUR.durusma && t.sekme.tur !== TUR.biten) continue;
+    for (const x of t.okuma?.kayitlar ?? []) {
+      // a number that is still visible somewhere is not a cancelled hearing
+      if (!d.emekli.durusma.has(kayitAnahtari(x.kayitNo)) || durusmaBul(d, x.kayitNo)) continue;
+      const tarih = x.alanlar.tarih?.deger;
+      // a hearing ahead has an entry by default; a past one is looked for only when its cell holds an entry's id
+      if ((typeof tarih === "string" && tarih >= bugun) || takvimHucresiOku(metin(x, "takvim")).durum === "kimlik") cikti.push(kirliAnahtari("durusma", x.kayitNo));
+    }
+  }
+  if (k.ok) for (const g of k.deger.gorevler) if (emekliMi(k.deger, g.kayitNo) && istemisti(g.takvimKimligi ?? "")) cikti.push(kirliAnahtari("gorev", g.kayitNo));
+  if (s.ok) for (const x of s.deger.geriAlinan ?? []) if (istemisti(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
+  return cikti;
+}
+
+/** A record `onar` would make an entry for, if the calendars had none of it yet. */
+export interface TakvimAdayi {
+  anahtar: string;
+  kayitNo: string;
+  tur: TakvimTuru;
+  istenen: Istenen;
+  /** The record's calendar cell as it stands. */
+  hucre: string;
+}
+
+/**
+ * Exactly what `onar` would want on the calendars if the store's bindings were these: worked out by the reconciler's own
+ * rules, so a preview of a calendar switch can not differ from what happens after it. `yazilmayan` counts the records whose
+ * calendar would not be written. Nothing is read from or written to Calendar. A store that can not be read in full is an
+ * error: a record that is silently missing here would be added without being asked about.
+ */
+export function takvimAdaylari(m: Magaza, bugun: string): Sonuc<{ adaylar: TakvimAdayi[]; yazilmayan: number }> {
+  const dep = depoKur(m);
+  if (!dep.ok) return red(dep.kod);
+  const kayit = kayitDeposuKur(m, "", "");
+  if (!kayit.ok) return red(kayit.kod);
+  const sure = sureDeposuKur(m, "");
+  if (!sure.ok) return red(sure.kod);
+  const dp = depolar(m, dep.deger, bugun);
+  const adaylar: TakvimAdayi[] = [];
+  let yazilmayan = 0;
+  for (const anahtar of new Set(onarAdaylari(m, dep.deger, bugun))) {
+    const { kayitNo, hedef } = hedefHesapla(dp, anahtar);
+    if (typeof hedef === "string") return red(hedef);
+    const i = hedef.istenen;
+    if (i === "takvim_yok") yazilmayan++;
+    else if (typeof i === "object" && !i.yalnizVarsa) adaylar.push({ anahtar, kayitNo, tur: hedef.tur, istenen: i, hucre: hedef.hucre });
+  }
+  return tamam({ adaylar, yazilmayan });
+}
+
 /**
  * The reconciler (docs/MIMARI.md §7): for each dirty record, whatever its kind, it works out the wanted event, finds the
  * one there is (by the stored id, else by the marker line), and makes Calendar equal to it. The sheet wins (K-222). A
@@ -143,23 +232,8 @@ export function takipKur(b: TakipBaglami) {
   const kirli = new Set<string>();
   let son: TakvimDurumu = { durum: "bos" };
 
-  function depolar(m: Magaza, d: DosyaDeposu): Depolar {
-    let k: KayitDeposu | null | undefined;
-    let s: SureDeposu | null | undefined;
-    return {
-      m,
-      d,
-      bugun: b.bugun(),
-      kayit: () => (k === undefined ? (k = (() => { const r = kayitDeposuKur(m, "", ""); return r.ok ? r.deger : null; })()) : k),
-      sure: () => (s === undefined ? (s = (() => { const r = sureDeposuKur(m, ""); return r.ok ? r.deger : null; })()) : s),
-    };
-  }
-
   async function bir(plug: TakvimPlug, dp: Depolar, anahtar: string): Promise<TakipSonucu | HataKodu> {
-    const i = anahtar.indexOf(":");
-    const kirliTur = anahtar.slice(0, i) as KirliTuru;
-    const kayitNo = anahtar.slice(i + 1);
-    const h = kirliTur === "durusma" ? durusmaHedefi(dp, kayitNo) : kirliTur === "gorev" ? gorevHedefi(dp, kayitNo) : sureHedefi(dp, kayitNo);
+    const { kayitNo, hedef: h } = hedefHesapla(dp, anahtar);
     if (typeof h === "string") return h;
     const istenen = h.istenen;
     if (istenen === "dokunma") return "dokunulmadi";
@@ -187,6 +261,9 @@ export function takipKur(b: TakipBaglami) {
       const o = await plug.al(istenen.takvim, id);
       if (!o.ok) return o.kod;
       var_ = o.deger;
+      // K-223: an entry without our marker is a person's own. It is never changed, and no second one is made beside it.
+      const bulunan = o.deger;
+      if (bulunan && !h.isaretler.some((x) => bulunan.aciklama.includes(x))) return "dokunulmadi";
     }
     if (!var_) {
       const o = await plug.bul(istenen.takvim, istenen.isaret);
@@ -213,14 +290,22 @@ export function takipKur(b: TakipBaglami) {
 
   const bekliyor = (kod: HataKodu): TakvimDurumu => ({ durum: "bekliyor", kod, sayi: kirli.size, kayitlar: [...kirli] });
 
-  async function isle(anahtarlar: readonly string[]): Promise<TakvimDurumu> {
+  /** One run at a time: two runs side by side would each find no entry and each make one. */
+  let sira: Promise<unknown> = Promise.resolve();
+  function isle(anahtarlar: readonly string[]): Promise<TakvimDurumu> {
     for (const n of anahtarlar) kirli.add(n);
+    const kos = sira.then(calis);
+    sira = kos.catch(() => undefined);
+    return kos;
+  }
+
+  async function calis(): Promise<TakvimDurumu> {
     const m = b.magaza();
     const plug = await b.takvim();
     if (!m || !plug) return (son = kirli.size ? bekliyor("baglanti_yok") : { durum: "bos" });
     const dep = depoKur(m);
     let sonHata: HataKodu | null = null;
-    const dp = dep.ok ? depolar(m, dep.deger) : null;
+    const dp = dep.ok ? depolar(m, dep.deger, b.bugun()) : null;
     for (const n of [...kirli]) {
       if (!dp) break;
       const s = await bir(plug, dp, n);
@@ -228,40 +313,6 @@ export function takipKur(b: TakipBaglami) {
       else sonHata = s as HataKodu;
     }
     return (son = sonHata ? bekliyor(sonHata) : { durum: "esit" });
-  }
-
-  /**
-   * The records Onar covers besides what is dirty: upcoming hearings, open görev and toplantı with a day, open süreler
-   * that asked for an entry; and the retired ones (SİLİNENLER) that may still have an entry of ours, because its cancel
-   * failed: this is read from the data, so it also works after a reload.
-   */
-  function onarAdaylari(m: Magaza, d: DosyaDeposu): string[] {
-    const cikti: string[] = [];
-    const bugun = b.bugun();
-    for (const h of durusmalar(d)) if (h.tarih >= bugun) cikti.push(kirliAnahtari("durusma", h.kayit.kayitNo));
-    const istek = (ham: string | undefined) => {
-      const o = takvimHucresiOku(ham ?? "").durum;
-      return o !== "bos" && o !== "yok";
-    };
-    const k = kayitDeposuKur(m, "", "");
-    if (k.ok) for (const g of k.deger.gorevler) if (durumKat(g.durum) === "acik" && g.son && istek(g.takvimKimligi ?? "") && (gorevTakvimTuru(g) === "gorev" || g.son >= bugun) && gorevBul(k.deger, g.kayitNo)) cikti.push(kirliAnahtari("gorev", g.kayitNo));
-    const s = sureDeposuKur(m, "");
-    if (s.ok) for (const x of s.deger.sureler) if (x.durum.trim() !== "Yapıldı" && x.durum.trim() !== "İptal" && istek(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
-    // retired records come last, so a full calendar quota is spent on the live ones first
-    const istemisti = (ham: string | undefined) => takvimHucresiOku(ham ?? "").durum !== "bos";
-    for (const t of m.dosyalar.durusma?.tablolar ?? []) {
-      if (t.sekme.tur !== TUR.durusma && t.sekme.tur !== TUR.biten) continue;
-      for (const x of t.okuma?.kayitlar ?? []) {
-        // a number that is still visible somewhere is not a cancelled hearing
-        if (!d.emekli.durusma.has(kayitAnahtari(x.kayitNo)) || durusmaBul(d, x.kayitNo)) continue;
-        const tarih = x.alanlar.tarih?.deger;
-        // a hearing ahead has an entry by default; a past one is looked for only when its cell holds an entry's id
-        if ((typeof tarih === "string" && tarih >= bugun) || takvimHucresiOku(metin(x, "takvim")).durum === "kimlik") cikti.push(kirliAnahtari("durusma", x.kayitNo));
-      }
-    }
-    if (k.ok) for (const g of k.deger.gorevler) if (emekliMi(k.deger, g.kayitNo) && istemisti(g.takvimKimligi ?? "")) cikti.push(kirliAnahtari("gorev", g.kayitNo));
-    if (s.ok) for (const x of s.deger.geriAlinan ?? []) if (istemisti(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
-    return cikti;
   }
 
   return {
@@ -274,7 +325,7 @@ export function takipKur(b: TakipBaglami) {
     async onar(): Promise<TakvimDurumu> {
       const m = b.magaza();
       const dep = m ? depoKur(m) : null;
-      if (m && dep?.ok) for (const n of onarAdaylari(m, dep.deger)) kirli.add(n);
+      if (m && dep?.ok) for (const n of onarAdaylari(m, dep.deger, b.bugun())) kirli.add(n);
       return isle([]);
     },
     durum: () => son,
