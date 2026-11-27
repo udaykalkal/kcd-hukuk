@@ -32,6 +32,10 @@ gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk
 nothing. The workflow may be switched off on GitHub (it was, on 27.11.2026): switch it on first with
 `gh workflow enable yayin.yml`.
 
+**The owner does not do this on GitHub:** after their yes in chat, the assistant switches the workflow on, runs
+`gh workflow run yayin.yml --ref main`, watches the run to its end, reports it, and switches the workflow off again. One
+yes covers one publish.
+
 By hand, from a checkout of `main`, with `gcloud` signed in:
 
 ```bash
