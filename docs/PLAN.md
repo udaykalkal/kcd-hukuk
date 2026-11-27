@@ -3,7 +3,7 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today (26.11.2026)
-- Live: Cloud Run revision `kcd-hukuk-00116-5n6` (release branch `faz5/surum`), Belgium (europe-west1). The program reads and writes
+- Live: Cloud Run revision `kcd-hukuk-00116-5n6` (published from the former release branch; the program is now on `main`), Belgium (europe-west1). The program reads and writes
   only the real Firestore database (loaded once from the cleaned office tables). The old spreadsheets are no longer updated.
 - 166 official figures and 75 office approvals are loaded (Ayarlar › Ofis › Ofis onayları: all approved). Records of how each was
   checked: `docs/hesap-onay/`. Security audit and its fixes: `docs/guvenlik/`.
@@ -27,6 +27,6 @@ the "ofis girecek" figures (the office); not built by decision: deposit/guarante
 settlement document kinds (to be named by the owner).
 Owner: billing upgrade before the free trial ends (about 22.02.2027); WhatsApp support group; lawyers may review the decided
 defaults; switch the case-law machine off when idle.
-GitHub (27.11.2026): `main` was brought up to the current program; `faz5/surum` (default branch) holds the same. Publishing
+GitHub (27.11.2026): `main` is the program and the default branch; the old release branch was retired. Publishing
 starts only by hand and the workflow is switched off until the owner asks to publish. Not yet published: the one-table
 hearing change.
