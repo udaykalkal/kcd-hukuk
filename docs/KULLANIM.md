@@ -69,8 +69,8 @@ Her kararı kullanmadan önce kendiniz okuyun.
 
 ## 6. Süreler
 
-**Hızlı hesap:** Hukuk › **Süre hesabı**. Kuralı seçin, tebliğ gününü ve tebliğ türünü girin. Son günü ve adımları
-okuyun. **Dosyaya kaydet** ya da **Paragraf olarak kopyala**.
+**Hızlı hesap:** Hukuk › **Süre hesabı**. Kuralı seçin, tebliğ gününü ve tebliğ türünü girin (süre tebliğle
+başlamıyorsa tür sorulmaz; alanda yazan günü girin). Son günü ve adımları okuyun. **Dosyaya kaydet** ya da **Paragraf olarak kopyala**.
 
 **Tebligat geldiğinde:** **Yeni › Tebligat**. Dosyayı, günü ve konuyu yazın, **Evraktan kontrol ettim** kutusunu
 işaretleyin. Bu tebliğden süre başlıyorsa kuralı seçin, **Son günü hesapla**, sonra kaydedin.

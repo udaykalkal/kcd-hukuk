@@ -46,15 +46,15 @@ export function sonrakiDurusmaNo(d: DosyaDeposu): string {
 
 /**
  * The checks every hearing command shares: a real date, a time or none, and an unusual date
- * or hour refused unless the lawyer said "Yine de kaydet".
+ * or hour refused unless the lawyer said "Yine de kaydet". `ek` are further reasons a command asks the same for.
  */
-export function tarihKontrol(tarih: string, saat: string | undefined, kuskuOnay: boolean | undefined, bugun: string): KomutSonuc | null {
+export function tarihKontrol(tarih: string, saat: string | undefined, kuskuOnay: boolean | undefined, bugun: string, ek: readonly string[] = []): KomutSonuc | null {
   if (!tarihGecerli(tarih, bugun, false)) return reddet("tarih_gecersiz", ["tarih"]);
   if (saat !== undefined && saat !== "") {
     const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(saat);
     if (!m) return reddet("saat_gecersiz", ["saat"]);
   }
-  const neden: string[] = [];
+  const neden: string[] = [...ek];
   const gun = new Date(`${tarih}T12:00:00Z`).getUTCDay();
   if (gun === 0 || gun === 6) neden.push("duruşma hafta sonuna düşüyor");
   const yil = Number(tarih.slice(0, 4));

@@ -110,9 +110,9 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
   const sure = sureli ? h.girdi(dosya) : null;
   const { kuralId, secilen, ivedi, tutuklu, hesapla } = h;
   useEffect(() => {
-    if (kuralId && tarih && secilen?.n !== null) hesapla();
+    if (kuralId && tarih && secilen?.n !== null && (secilen?.baslar !== "baska" || h.baslangic)) hesapla();
     // the calculation reads the values of this render; it runs again only when one of them changes
-  }, [kuralId, tarih, tur, ivedi, tutuklu]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [kuralId, tarih, tur, ivedi, tutuklu, h.baslangic]); // eslint-disable-line react-hooks/exhaustive-deps
   const o = useOturum();
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
 

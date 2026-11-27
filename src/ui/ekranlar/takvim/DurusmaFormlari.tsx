@@ -43,6 +43,13 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
   const o = useOturum();
   const [takvim, setTakvim] = useState(() => takvimBaslangici("durusma", ilk?.takvim));
   const takvimGoster = !duzenle || duzenle.mod === "alan";
+  // "Yine de kaydet" answers for the day and hour that were asked about: another one is asked about afresh
+  const zamanDegis = (koy: (v: string) => void, eski: string) => (v: string) => {
+    koy(v);
+    if (v === eski) return;
+    setSor(false);
+    setOnayla(false);
+  };
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
@@ -76,11 +83,11 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
         <div className="pencere-2">
           <div>
             <label className="small" htmlFor="dk-tarih">Tarih</label>
-            <TarihAlani id="dk-tarih" deger={tarih} onDegis={setTarih} {...(simdi ? { simdi } : {})} />
+            <TarihAlani id="dk-tarih" deger={tarih} onDegis={zamanDegis(setTarih, tarih)} {...(simdi ? { simdi } : {})} />
           </div>
           <div>
             <label className="small" htmlFor="dk-saat">Saat</label>
-            <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => setSaat(e.target.value)} />
+            <input id="dk-saat" className="input" type="time" value={saat} onChange={(e) => zamanDegis(setSaat, saat)(e.target.value)} />
           </div>
         </div>
       ) : null}

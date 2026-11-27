@@ -1,10 +1,10 @@
-import type { RowRef } from "../cekirdek/kayit";
+import { kayitAnahtari, type RowRef } from "../cekirdek/kayit";
 import type { HataKodu } from "../cekirdek/hata";
 import { takvimHucresiOku } from "../cekirdek/takvimHucresi";
 import { baglantilar, dosyaBul, metin, type DosyaDeposu } from "../alan/dosya/depo";
 import { istenenEtkinlik } from "../alan/durusma/etkinlik";
 import { durusmaBul, durusmalar } from "../alan/durusma/ortak";
-import { durumKat, gorevBul } from "../alan/kayit/kural";
+import { durumKat, emekliMi, gorevBul } from "../alan/kayit/kural";
 import { gorevTakvimTuru, istenenKayit, type KayitAyari } from "../alan/kayit/takvimEtkinlik";
 import type { KayitDeposu } from "../alan/kayit/tipler";
 import { istenenSure } from "../alan/sure/etkinlik";
@@ -200,6 +200,7 @@ export function takipKur(b: TakipBaglami) {
       await b.kimlikYaz(h.tur, kayitNo, s.deger);
       return "olusturuldu";
     }
+    if (istenen.yalnizGunuIleride && var_.baslangic.slice(0, 10) < istenen.yalnizGunuIleride) return "dokunulmadi";
     if (ayniMi(var_, istenen)) {
       if (id !== var_.id) await b.kimlikYaz(h.tur, kayitNo, var_.id);
       return "esit";
@@ -229,7 +230,11 @@ export function takipKur(b: TakipBaglami) {
     return (son = sonHata ? bekliyor(sonHata) : { durum: "esit" });
   }
 
-  /** The records Onar covers besides what is dirty: upcoming hearings, open görev and toplantı with a day, open süreler that asked for an entry. */
+  /**
+   * The records Onar covers besides what is dirty: upcoming hearings, open görev and toplantı with a day, open süreler
+   * that asked for an entry; and the retired ones (SİLİNENLER) that may still have an entry of ours, because its cancel
+   * failed: this is read from the data, so it also works after a reload.
+   */
   function onarAdaylari(m: Magaza, d: DosyaDeposu): string[] {
     const cikti: string[] = [];
     const bugun = b.bugun();
@@ -242,6 +247,20 @@ export function takipKur(b: TakipBaglami) {
     if (k.ok) for (const g of k.deger.gorevler) if (durumKat(g.durum) === "acik" && g.son && istek(g.takvimKimligi ?? "") && (gorevTakvimTuru(g) === "gorev" || g.son >= bugun) && gorevBul(k.deger, g.kayitNo)) cikti.push(kirliAnahtari("gorev", g.kayitNo));
     const s = sureDeposuKur(m, "");
     if (s.ok) for (const x of s.deger.sureler) if (x.durum.trim() !== "Yapıldı" && x.durum.trim() !== "İptal" && istek(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
+    // retired records come last, so a full calendar quota is spent on the live ones first
+    const istemisti = (ham: string | undefined) => takvimHucresiOku(ham ?? "").durum !== "bos";
+    for (const t of m.dosyalar.durusma?.tablolar ?? []) {
+      if (t.sekme.tur !== TUR.durusma && t.sekme.tur !== TUR.biten) continue;
+      for (const x of t.okuma?.kayitlar ?? []) {
+        // a number that is still visible somewhere is not a cancelled hearing
+        if (!d.emekli.durusma.has(kayitAnahtari(x.kayitNo)) || durusmaBul(d, x.kayitNo)) continue;
+        const tarih = x.alanlar.tarih?.deger;
+        // a hearing ahead has an entry by default; a past one is looked for only when its cell holds an entry's id
+        if ((typeof tarih === "string" && tarih >= bugun) || takvimHucresiOku(metin(x, "takvim")).durum === "kimlik") cikti.push(kirliAnahtari("durusma", x.kayitNo));
+      }
+    }
+    if (k.ok) for (const g of k.deger.gorevler) if (emekliMi(k.deger, g.kayitNo) && istemisti(g.takvimKimligi ?? "")) cikti.push(kirliAnahtari("gorev", g.kayitNo));
+    if (s.ok) for (const x of s.deger.geriAlinan ?? []) if (istemisti(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
     return cikti;
   }
 

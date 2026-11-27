@@ -38,9 +38,13 @@ describe("istenenEtkinlik", () => {
   it("R4 a record that is gone wants no event", () => {
     expect(sor({ durusma: [] }, "E-0501-k2")).toBe("yok");
   });
-  it("R5 a hearing with a result, and R6 a past one, are left alone as history", () => {
+  it("R5 a hearing with a result is left alone as history", () => {
     expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), sonucTur: "Ertelendi" }] })).toBe("dokunma");
-    expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), tarih: "16.11.2026" }] })).toBe("dokunma");
+  });
+  it("R6 a past one is history too: never made, and only an entry still standing ahead follows its day", () => {
+    expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), tarih: "16.11.2026" }] })).toMatchObject({ baslangic: "2026-11-16T10:30:00", yalnizVarsa: true, yalnizGunuIleride: expect.any(String) });
+    expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), tarih: "16.11.2026", takvim: "yok" }] })).toBe("dokunma");
+    expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), tarih: "16.11.2026" }] }, "E-0501-k2", { takvim: null, buroAdi: "KCD" })).toBe("dokunma");
   });
   it("R7 a guest with no e-mail is left out of the attendees", () => {
     expect(sor({ durusma: [{ ...(SABIT.durusma[0] ?? {}), katilan: "AY, SK" }] })).toMatchObject({ katilimcilar: ["ay@kcd.test"] });

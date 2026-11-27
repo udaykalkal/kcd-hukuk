@@ -16,6 +16,8 @@ DAVACI : Örnek Gıda A.Ş.
 Mahkemenizin ara kararı ile tarafımıza tevdi edilen dosyada inceleme yapılmıştır.
 RAPOR TARİHİ : 18.11.2026`;
 
+const TAKVIMLER = ["kcdgorev@group.calendar.example.test", "kcd.durusma@example.test", "ayh@group.calendar.example.test"];
+
 beforeEach(() => {
   localStorage.setItem("kcd2:tercihler", JSON.stringify({ tema: "acik", kilit: 15, sayfa: "ben", saglayici: "claude", giris: "agentsiz", kisi: "" }));
   location.hash = "#hukuk";
@@ -134,6 +136,37 @@ describe("Hukuk › UYAP", () => {
     const tebligat = t.sheets.hucreler(SAHTE_DOSYA.uygulama ?? "", "TEBLİGAT") as string[][];
     expect(tebligat.map((r) => r.join("|")).join("\n")).toContain("D-0001");
     expect(within(screen.getByRole("region", { name: "Gelen evrak" })).getByText("Onaylandı")).toBeTruthy();
+  });
+
+  it.each([
+    ["left on", false, 2],
+    ["switched off", true, 0],
+  ])("Takvime ekle starts on; %s, the süre and the görev reach the calendar accordingly", async (_ad, kapat, adet) => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf(RAPOR)]);
+    fireEvent.click(within(await screen.findByRole("region", { name: "Gelen evrak" })).getByRole("button"));
+    const p = await screen.findByRole("dialog", { name: /Bilirkişi raporu/ });
+    fireEvent.click(within(within(p).getByRole("region", { name: "Hangi dosya?" })).getByRole("button", { name: /^D-0001/ }));
+    const oneri = await within(p).findByRole("region", { name: "Öneriler" });
+    const takvim = within(oneri).getByRole("switch", { name: "Takvime ekle" }) as HTMLInputElement;
+    expect(takvim.checked).toBe(true);
+    if (kapat) fireEvent.click(takvim);
+    fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-11-20" } });
+    fireEvent.click(within(oneri).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
+    await act(async () => {
+      fireEvent.click(within(oneri).getByRole("button", { name: "Onayla ve kaydet" }));
+    });
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: /Bilirkişi raporu/ })).toBeNull());
+    await act(() => new Promise<void>((r) => setTimeout(r, 100)));
+    const olaylar = () => TAKVIMLER.flatMap((id) => t.takvim.olaylar(id)).map((o) => o.baslik).sort();
+    await waitFor(() => expect(olaylar()).toHaveLength(adet));
+    if (adet) {
+      expect(olaylar().join(" | ")).toMatch(/Görev · Bilirkişi raporunu incele/);
+      expect(olaylar().join(" | ")).toMatch(/Bilirkişi raporuna itiraz/);
+    }
   });
 
   it("a hearing day that differs from the list: listed under Duruşma farkları; the lawyer picks UYAP's day and the hearing moves", async () => {

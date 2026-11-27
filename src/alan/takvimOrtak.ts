@@ -21,6 +21,8 @@ export interface Istenen {
   isaret: string;
   /** A finished record's event is only brought up to date when it exists; none is made for it. */
   yalnizVarsa?: true;
+  /** A hearing whose day is past: only an entry still standing on this day or later is brought back to the record's day. */
+  yalnizGunuIleride?: string;
 }
 
 /** What the reconciler is told about a record: the event, or why there is none to make. */

@@ -5,6 +5,11 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Süre hesabında UETS’in 5 günü artık tebliğle başlamayan sürelere (ör. işe iade davası: son tutanak günü) eklenmez; bu sürelerde tebliğ türü sorulmaz, günün adı yazar. İki türlü de başlayabilen sürelerde (ör. CMK itiraz, idari dava, vergi davası) tebliğ türü “Fiziki” gelir.
+- UYAP evrakından açılan süre ve görev artık takvime yazılır (“Takvime ekle” açık gelir).
+- Geri alınan süre dosyada ve “Süreli iş” alanında artık görünmez, tamamlanamaz; takvim kaydı kaldırılır.
+- İptal edilen duruşmanın ya da geri alınan süre ve görevin takvimde kalan kaydı, sayfa yenilense de takvim yeniden eşitlenince (“Yeniden eşitle”) kaldırılır.
+- Duruşma bugünden önceki bir güne taşınırken “Yine de kaydet” onayı istenir; takvim kaydı yeni güne geçer.
 - Kayıtlar artık büronun veritabanında tutulur. Program tablolara (Google Sheets) bakmaz ve yazmaz.
 - Duruşmalar tek tabloda kalır: sonucu girilen ya da geçmiş tarihli duruşma başka yere taşınmaz, yeni yıl için ayrı tablo
   gerekmez; daha önce `BİTEN` tablolarına konmuş kayıtlar okunmaya devam eder. Duruşma sonucu girişi de “Geri al” ile

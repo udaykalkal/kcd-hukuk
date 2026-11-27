@@ -70,7 +70,10 @@ export interface SureDeposu {
   cihaz: string;
   yer: Yerler;
   dosyalar: DosyaSatiri[];
+  /** Live süreler only: a row whose number is in SİLİNENLER is not in this list. */
   sureler: SureSatiri[];
+  /** The retired rows, kept for one question only: is a SÜRELİ İŞ sentence one the program wrote? */
+  geriAlinan?: SureSatiri[];
   tebligatlar: TebligatSatiri[];
   ekip: { ad: string; rol: string }[];
   ayarlar: { anahtar: string; deger: string }[];

@@ -222,6 +222,14 @@ describe("sureBelirle", () => {
     expect(sureliIsMetni(depo, "D-0118", "2026-11-20")).toBe("16.11.2026 İstinaf");
   });
 
+  it("işe iade davası saved with UETS: the five days are not added and the record says paper service", () => {
+    const girdi = { dosya: "D-0118", kaynak: "uygulama", kuralId: "ise_iade_dava", baslangic: "2026-11-02", baslik: "İşe iade davası", tebligat: "uets" as const };
+    const s = plan(sureBelirle(f(), { ...girdi, sonGun: "2026-11-16" }, SIMDI, KIM));
+    expect(ekle(s, "sureler")).toMatchObject({ "SON GÜN": "2026-11-16", "GÜVENLİ SON GÜN": "2026-11-16" });
+    expect(JSON.parse(String(ekle(s, "sureler")["AYRINTI"])).tebligat).toBe("fiziki");
+    expect(sureBelirle(f(), { ...girdi, sonGun: "2026-11-23" }, SIMDI, KIM)).toMatchObject({ kod: "sure_tarihi_uyusmuyor", p: { hesap: "2026-11-16" } });
+  });
+
   it("does not reuse a retired record number", () => {
     const depo = f();
     depo.numaralar.push("E-0705-zzz");

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { type Birim, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
+import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { gunEkle } from "../../../cekirdek/sure";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { Anahtar, Bolum, FormKarti, FormSatiri } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
+import { useTebligTuru } from "../ortak/useTebligTuru";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { kuralGruplari, sureHesabi } from "./sureHesabi";
 
@@ -29,7 +30,6 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
   const komut = useKomut();
   const [ara, setAra] = useState("");
   const [secili, setSecili] = useState(SURE_KURALLARI[0]?.id ?? "");
-  const [teblig, setTeblig] = useState<TebligTuru>("uets");
   const [gun, setGun] = useState("");
   const [n, setN] = useState("");
   const [birim, setBirim] = useState<Birim>("gun");
@@ -44,6 +44,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
   // a rule the search filtered out is not the one calculated
   const kuralId = gruplar.some((g) => g.kurallar.some((k) => k.id === secili)) ? secili : (gruplar[0]?.kurallar[0]?.id ?? "");
   const kural = kuralBul(kuralId);
+  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, "uets");
   const h = sureHesabi({ kuralId, tebligat: teblig, gun, n, birim, ivedi, tutuklu }, bugunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const paragraf = h.durum === "tamam" && kural ? [`${kural.ad} süresi`, `Son gün: ${h.son}`, `Kanuni son gün: ${h.kanuni}`, ...h.adimlar, `Dayanak: ${kural.dayanak}`].join("\n") : "";
@@ -83,12 +84,14 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
               ))}
             </select>
           </FormSatiri>
-          <FormSatiri etiket="Tebliğ türü" htmlFor="sh-tur">
-            <select className="select" id="sh-tur" value={teblig} onChange={(e) => degis(() => setTeblig(e.target.value as TebligTuru))}>
-              {TEBLIG.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
-            </select>
-          </FormSatiri>
-          <FormSatiri etiket={teblig === "uets" ? "Ulaşma günü" : "Tebliğ günü"} htmlFor="sh-gun">
+          {kural?.baslar === "baska" ? null : (
+            <FormSatiri etiket="Tebliğ türü" htmlFor="sh-tur">
+              <select className="select" id="sh-tur" value={teblig} onChange={(e) => degis(() => setTeblig(e.target.value as TebligTuru))}>
+                {TEBLIG.map((t) => <option key={t.id} value={t.id}>{t.ad}</option>)}
+              </select>
+            </FormSatiri>
+          )}
+          <FormSatiri etiket={gunEtiketi(kural, teblig)} htmlFor="sh-gun">
             <div className="hk-gun">
               <input
                 className="input num"

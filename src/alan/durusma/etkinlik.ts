@@ -14,16 +14,19 @@ export interface TakvimAyari {
 
 /**
  * What the Calendar should show for one hearing: nothing when the record is gone (`yok`, the event is deleted only if it
- * carries our marker), nothing to touch when the hearing is over (`dokunma`, K-223), else the event. Pure.
+ * carries our marker), nothing to touch when the hearing has a result (`dokunma`, K-223), else the event. A past hearing
+ * is history too, with one exception: an entry still standing today or later belongs to a day it was moved away from,
+ * and follows it back (none is ever made for a past day). Pure.
  */
 export function istenenEtkinlik(d: DosyaDeposu, kayitNo: string, ayar: TakvimAyari, bugun: string): IstenenSonuc {
   const h = durusmaBul(d, kayitNo);
   if (!h) return "yok";
-  if (h.tarih === "" || h.tarih < bugun || sonucluMu(h.kayit)) return "dokunma";
+  if (h.tarih === "" || sonucluMu(h.kayit)) return "dokunma";
+  const gecmis = h.tarih < bugun;
   // the choice cell: `yok` switches the entry off; empty keeps the hearing's default (an entry is wanted)
   const hucre = takvimHucresiOku(metin(h.kayit, "takvim"));
-  if (!takvimIsteniyor(hucre, true)) return "yok";
-  if (!ayar.takvim) return "takvim_yok";
+  if (!takvimIsteniyor(hucre, true)) return gecmis ? "dokunma" : "yok";
+  if (!ayar.takvim) return gecmis ? "dokunma" : "takvim_yok";
   const dosyaNo = baglantilar(h.kayit, "dosya")[0] ?? "";
   const dosya = dosyaBul(d, dosyaNo);
   const ad = metin(h.kayit, "konu") || (dosya ? metin(dosya.kayit, "konu") || dosya.kayit.kayitNo : dosyaNo);
@@ -45,5 +48,6 @@ export function istenenEtkinlik(d: DosyaDeposu, kayitNo: string, ayar: TakvimAya
     katilimcilar,
     renk: dosya?.tur === "arabuluculuk" ? RENK.arabuluculuk : RENK.durusma,
     isaret,
+    ...(gecmis ? { yalnizVarsa: true as const, yalnizGunuIleride: bugun } : {}),
   };
 }

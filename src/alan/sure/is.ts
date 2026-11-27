@@ -69,7 +69,8 @@ export function sureliIsMetni(depo: SureDeposu, dosyaNo: string, bugunGun: strin
 
 function kabulKumesi(depo: SureDeposu, dosyaNo: string): Set<string> {
   const k = new Set<string>();
-  for (const s of depo.sureler) {
+  // a retired süre's sentence is still the program's own: it may be replaced, never shown again as a deadline
+  for (const s of [...depo.sureler, ...(depo.geriAlinan ?? [])]) {
     if (s.dosya !== dosyaNo) continue;
     const c = programCumlesi(s.sonGun, s.baslik);
     if (c) k.add(c);

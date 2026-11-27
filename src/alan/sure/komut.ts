@@ -7,6 +7,7 @@ import {
   gunEkle,
   hesapMi,
   kapali,
+  etkinTeblig,
   kuralBul,
   sureHesapla,
   SURE_KURALLARI,
@@ -187,6 +188,8 @@ export function sureBelirle(
 
   const liste = kurallar(depo);
   const kuralId = (girdi.kuralId ?? "").trim();
+  // a period that starts with another event keeps no UETS mark, whatever the screen or the tebligat says
+  const tebligat = etkinTeblig(kuralBul(kuralId, liste), girdi.tebligat ?? "fiziki");
   let hesapUyarilari: HataKodu[] = [];
   let dayanak = (girdi.dayanak ?? "").trim();
   let karsi = karsiMi(liste, kuralId || mevcut?.kural || "");
@@ -199,7 +202,7 @@ export function sureBelirle(
     const istek: SureGirdisi = {
       kuralId,
       baslangic: bas,
-      tebligat: girdi.tebligat ?? "fiziki",
+      tebligat,
       bugun: istanbulDamga(simdi).gun,
       ivedi: girdi.ivedi === true,
       tutuklu: girdi.tutuklu === true,
@@ -255,7 +258,7 @@ export function sureBelirle(
         [H.neZaman]: damga.iso,
         [H.neden]: (girdi.neden ?? "").trim(),
         [H.ayrinti]: JSON.stringify({
-          tebligat: girdi.tebligat ?? "fiziki",
+          tebligat,
           ivedi: girdi.ivedi === true,
           tutuklu: girdi.tutuklu === true,
           n: girdi.n ?? null,

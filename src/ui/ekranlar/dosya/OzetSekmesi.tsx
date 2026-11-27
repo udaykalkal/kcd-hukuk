@@ -48,7 +48,7 @@ export function OzetSekmesi({ kayit, drive, okuma, simdi, tur, sureli, sureler, 
           )}
         </Bolum>
       ) : null}
-      <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} simdi={simdi} tur={tur} kapaliBasla />
+      <SureBlok dosyaNo={kayit} sureli={sureli} sureler={sureler} geriAlinan={okuma?.geriAlinanSureler} simdi={simdi} tur={tur} kapaliBasla />
     </div>
   );
 }

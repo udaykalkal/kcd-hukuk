@@ -10,6 +10,7 @@ import { Anahtar, FormKarti, FormSatiri, ListeKarti, ListeSatiri, Pencere, Tarih
 import { useKomut, useOturum } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
 import { KayitSecici } from "../ortak/KayitSecici";
+import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { sureHesabi } from "./sureHesabi";
 import { evrakBasligi, evrakDegistir, type UyapEvraki } from "./uyapDepo";
 
@@ -118,6 +119,7 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
   const [gun, setGun] = useState("");
   const [ivedi, setIvedi] = useState(false);
   const [evrakKontrol, setEvrakKontrol] = useState(false);
+  const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
   const [hangi, setHangi] = useState<"uyap" | "liste">("uyap");
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
@@ -166,10 +168,10 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
         dosya: dosya.kayit,
         evrak: turAdi,
         ...(secim.belge && belge ? { belge } : {}),
-        ...(sure ? { tebligat: { tebligTarihi: sure.baslangic, konu: [turAdi, t.esasNo.deger ? `${t.esasNo.deger} Esas` : ""].filter(Boolean).join(" · "), kanal, evrakKontrol, sure: { kaynak: "uygulama", ...sure } } } : {}),
+        ...(sure ? { tebligat: { tebligTarihi: sure.baslangic, konu: [turAdi, t.esasNo.deger ? `${t.esasNo.deger} Esas` : ""].filter(Boolean).join(" · "), kanal, evrakKontrol, sure: { kaynak: "uygulama", ...sure, takvim: takvimIstegi("sure", takvim, true) as string } } } : {}),
         ...(secim.durusma && d.durum === "yeni" ? { durusma: { tarih: d.tarih, ...(d.saat ? { saat: d.saat } : {}) } } : {}),
         ...(secim.durusma && d.durum === "farkli" && hangi === "uyap" ? { durusmaTasi: { kayitNo: d.liste.kayit, tarih: d.tarih, ...(d.saat ? { saat: d.saat } : {}) } } : {}),
-        ...(secim.gorev ? { gorev: { is: oneri.gorev.is, ...(dosya.sorumlu ? { sorumlu: dosya.sorumlu } : {}), ...(sure ? { son: sure.guvenli } : {}) } } : {}),
+        ...(secim.gorev ? { gorev: { is: oneri.gorev.is, ...(dosya.sorumlu ? { sorumlu: dosya.sorumlu } : {}), ...(sure ? { son: sure.guvenli, takvim: takvimIstegi("gorev", takvim, true) as string } : {}) } } : {}),
         ...(secim.not ? { not: oneri.not.metin } : {}),
       });
       if (!y || y.yanit.durum === "reddedildi") return;
@@ -229,6 +231,9 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
         </>
       ) : null}
       <FormSatiri><Anahtar etiket="Görev aç" aciklama={`${oneri.gorev.is}. ${oneri.gorev.neden}`} acik={secim.gorev} devre={evrak.onaylandi} onDegis={koy("gorev")} /></FormSatiri>
+      {secim.sure && oneri.sure && !evrak.onaylandi ? (
+        <FormSatiri><TakvimSecimi tur="sure" dosya={dosya.kayit} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /></FormSatiri>
+      ) : null}
       <FormSatiri><Anahtar etiket="Dosya geçmişine not" aciklama={oneri.not.metin} acik={secim.not} devre={evrak.onaylandi} onDegis={koy("not")} /></FormSatiri>
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       <div className="btn-row uy-alt">

@@ -1,5 +1,11 @@
 export type Birim = "gun" | "hafta" | "ay" | "yil" | "isgunu";
 
+/**
+ * The event a period starts with. "teblig": service. "baska": another event (learning, application of a measure, a
+ * record); such a period never takes the UETS days. "ikisi": service or another event, as the case may be.
+ */
+export type Baslangic = "teblig" | "baska" | "ikisi";
+
 export interface Kural {
   id: string;
   ad: string;
@@ -10,6 +16,9 @@ export interface Kural {
   karsi?: boolean;
   guvenliN?: number;
   dayanak: string;
+  baslar: Baslangic;
+  /** The day a lawyer types for this period, as the field names it. */
+  olay: string;
   uyari?: string;
   yururluk: { bas?: string; bit?: string };
   avukatOnayi: "hayir" | "evet";
@@ -27,6 +36,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "HMK m. 345 (tebliğden 2 hafta); adli tatil HMK m. 104",
   }),
   kural({
@@ -35,6 +46,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "HMK m. 361/1 (tebliğden 2 hafta; 7251 s.K. ile 1 aydan 2 haftaya indi); adli tatil HMK m. 104",
     uyari: "İşe iade davalarında bölge adliye mahkemesi kararı kesindir.",
   }),
@@ -44,6 +57,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Dava dilekçesinin tebliğ günü",
     dayanak: "HMK m. 127 (dava dilekçesinin tebliğinden 2 hafta)",
   }),
   kural({
@@ -52,6 +67,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Cevap dilekçesinin tebliğ günü",
     dayanak: "HMK m. 136 (tebliğden 2 hafta)",
   }),
   kural({
@@ -60,6 +77,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Raporun tebliğ günü",
     dayanak: "HMK m. 281/1 (raporun tebliğinden 2 hafta)",
     uyari: "Ek süre istenebilir (HMK m. 281/1); verilen ek süreyi ayrıca kaydedin.",
   }),
@@ -69,6 +88,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Kanun yolu dilekçesinin tebliğ günü",
     dayanak: "HMK m. 347/2 (istinaf dilekçesinin tebliğinden 2 hafta); temyizde HMK m. 366",
   }),
   kural({
@@ -77,6 +98,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: null,
     birim: null,
     tatil: "hmk",
+    baslar: "ikisi",
+    olay: "Tebliğ ya da tefhim günü",
     dayanak: "HMK m. 94; süre belgede yazılıdır",
     uyari: "Kesin süre uzaması tartışmalıdır; güvenli günü esas alın.",
   }),
@@ -86,6 +109,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 1,
     birim: "hafta",
     tatil: false,
+    baslar: "baska",
+    olay: "Tedbirin uygulandığı gün",
     dayanak: "HMK m. 394/2 (tedbirin uygulanmasından 1 hafta); adli tatilde de görülür (HMK m. 103/1-a)",
   }),
   kural({
@@ -94,6 +119,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "teblig",
+    olay: "Ödeme emrinin tebliğ günü",
     dayanak: "İİK m. 62 (ödeme emrinin tebliğinden 7 gün)",
   }),
   kural({
@@ -102,6 +129,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "baska",
+    olay: "Öğrenme günü",
     dayanak: "İİK m. 16 (öğrenmeden 7 gün)",
   }),
   kural({
@@ -110,6 +139,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "teblig",
+    olay: "İcra emrinin tebliğ günü",
     dayanak: "İİK m. 33 (icra emrinin tebliğinden 7 gün)",
   }),
   kural({
@@ -118,6 +149,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "teblig",
+    olay: "Haciz ihbarnamesinin tebliğ günü",
     dayanak: "İİK m. 89 (haciz ihbarnamesinin tebliğinden 7 gün)",
     uyari: "Borçlu için hacze karşı yol şikâyettir.",
   }),
@@ -127,6 +160,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 5,
     birim: "gun",
     tatil: false,
+    baslar: "teblig",
+    olay: "Ödeme emrinin tebliğ günü",
     dayanak: "İİK m. 168/3-5 ve m. 170 (ödeme emrinin tebliğinden 5 gün)",
     uyari: "İtiraz ve şikâyet icra mahkemesine yapılır.",
   }),
@@ -136,6 +171,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "baska",
+    olay: "Haczin uygulandığı gün",
     dayanak: "İİK m. 265/1 (haczin uygulanmasından 7 gün)",
   }),
   kural({
@@ -144,6 +181,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 1,
     birim: "yil",
     tatil: false,
+    baslar: "teblig",
+    olay: "İtirazın tebliğ günü",
     dayanak: "İİK m. 67/1 (itirazın tebliğinden 1 yıl)",
     uyari: "Hak düşürücü süredir; adli tatilde uzamaz.",
   }),
@@ -154,6 +193,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     birim: "hafta",
     tatil: false,
     guvenliN: 10,
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "İİK m. 363 (tebliğden 2 hafta; güvenli gün tebliğden 10 gün: 2024 öncesi 10 günlük sürenin ihtiyat payı, kanuni süre 2 haftadır)",
   }),
   kural({
@@ -162,6 +203,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: false,
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "İİK m. 364/2 (tebliğden 2 hafta; 7499 s.K.)",
     uyari: "Adli tatilin süreyi uzatıp uzatmadığı onaylanmadı.",
   }),
@@ -171,6 +214,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 6,
     birim: "ay",
     tatil: false,
+    baslar: "teblig",
+    olay: "İtirazın tebliğ günü",
     dayanak: "İİK m. 68/1 (itirazın tebliğinden 6 ay)",
   }),
   kural({
@@ -179,6 +224,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 15,
     birim: "gun",
     tatil: false,
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "İİK m. 89/3 (15 gün)",
   }),
   kural({
@@ -187,6 +234,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 7,
     birim: "gun",
     tatil: false,
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "İYUK m. 45/2 son cümle (7 gün)",
   }),
   kural({
@@ -195,6 +244,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: null,
     birim: null,
     tatil: false,
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "İYUK m. 20/A; süre belgede yazılıdır",
   }),
   kural({
@@ -203,6 +254,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 60,
     birim: "gun",
     tatil: "hmk",
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "İYUK m. 7 (60 gün); adli tatil İYUK m. 8",
   }),
   kural({
@@ -211,6 +264,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 30,
     birim: "gun",
     tatil: "hmk",
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "İYUK m. 7 (30 gün); adli tatil İYUK m. 8",
   }),
   kural({
@@ -219,6 +274,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 30,
     birim: "gun",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "İYUK m. 45 (tebliğden 30 gün)",
   }),
   kural({
@@ -227,6 +284,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 30,
     birim: "gun",
     tatil: "hmk",
+    baslar: "teblig",
+    olay: "Kararın tebliğ günü",
     dayanak: "İYUK m. 46 (tebliğden 30 gün; 7589 s.K.)",
     uyari: "7589 kapsamını kontrol edin.",
   }),
@@ -236,6 +295,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "cmk",
+    baslar: "teblig",
+    olay: "Gerekçeli hükmün tebliğ günü",
     dayanak: "CMK m. 273/1 (gerekçeli hükmün tebliğinden 2 hafta; 7499 s.K.); adli tatil CMK m. 331/4",
     uyari: "Tutuklu işlerde adli tatil uzatması yoktur.",
   }),
@@ -245,6 +306,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "cmk",
+    baslar: "teblig",
+    olay: "Gerekçeli hükmün tebliğ günü",
     dayanak: "CMK m. 291/1 (gerekçeli hükmün tebliğinden 2 hafta); adli tatil CMK m. 331/4",
     uyari: "Tutuklu işlerde adli tatil uzatması yoktur.",
   }),
@@ -254,6 +317,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: "cmk",
+    baslar: "ikisi",
+    olay: "Tebliğ ya da öğrenme günü",
     dayanak: "CMK m. 268/1 (hâkim ve mahkeme kararı: öğrenmeden 2 hafta). CMK m. 173/1 (KYOK: tebliğden 2 hafta).",
   }),
   kural({
@@ -262,6 +327,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 30,
     birim: "gun",
     tatil: false,
+    baslar: "baska",
+    olay: "Öğrenme günü",
     dayanak: "6216 s.K. m. 47/5 (öğrenmeden 30 gün)",
   }),
   kural({
@@ -270,6 +337,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 1,
     birim: "ay",
     tatil: false,
+    baslar: "teblig",
+    olay: "Fesih bildiriminin tebliğ günü",
     dayanak: "4857 m. 20/1 (fesih bildiriminin tebliğinden 1 ay)",
   }),
   kural({
@@ -278,6 +347,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     n: 2,
     birim: "hafta",
     tatil: false,
+    baslar: "baska",
+    olay: "Son tutanak günü",
     dayanak: "4857 m. 20/1 (son tutanak gününden 2 hafta); başlangıç son tutanak günüdür",
   }),
   kural({
@@ -287,6 +358,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     birim: "isgunu",
     tatil: false,
     cumartesiIsGunu: true,
+    baslar: "teblig",
+    olay: "Kesinleşen kararın tebliğ günü",
     dayanak: "4857 m. 21/6 (kesinleşen kararın tebliğinden 10 iş günü, cumartesi dahil)",
   }),
   kural({
@@ -296,6 +369,8 @@ export const SURE_KURALLARI: readonly Kural[] = [
     birim: "gun",
     tatil: false,
     karsi: true,
+    baslar: "teblig",
+    olay: "İhtarın tebliğ günü",
     dayanak: "TBK m. 315; son gün tatile denk gelirse bir sonraki iş günü",
   }),
 ];

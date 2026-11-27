@@ -34,12 +34,15 @@ export function SureBlok({
   simdi,
   tur = "dava",
   kapaliBasla = false,
+  geriAlinan,
 }: {
   /** On the dosya page the calculator stays folded until the lawyer asks for it ("Süre ekle"). */
   kapaliBasla?: boolean;
   dosyaNo: string;
   sureli: string;
   sureler: string[][] | undefined;
+  /** Rows of undone süreler: only so their old "Süreli iş" sentence is known as the program's own. */
+  geriAlinan?: string[][] | undefined;
   simdi: Date;
   tur?: DosyaTuru;
 }) {
@@ -54,7 +57,7 @@ export function SureBlok({
   const gun = bugun(simdi);
   const { sonuc, secilen } = h;
   const ek: HesapSatiri | null = sonuc && hesapMi(sonuc) && secilen ? { sonGun: sonuc.kanuni, baslik: secilen.ad } : null;
-  const ham = sureGorunum(sureler, dosyaNo, gun, sureli, ek, tur);
+  const ham = sureGorunum(sureler, dosyaNo, gun, sureli, ek, tur, geriAlinan);
   const gorunum = { ...ham, acik: sureNolulari(ham.acik, sureler, dosyaNo) };
 
   return (

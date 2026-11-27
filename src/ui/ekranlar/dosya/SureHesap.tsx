@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
 import {
   adimMetni,
+  etkinTeblig,
+  gunEtiketi,
   gunYaz,
   hesapMi,
   kuralBul,
@@ -16,6 +18,7 @@ import {
 import { bugun } from "../../../cekirdek/tarih";
 import { Anahtar, TarihAlani } from "../../ds";
 import type { KomutGirdi } from "../../../oturum/komutlar";
+import { useTebligTuru } from "../ortak/useTebligTuru";
 
 export const TEBLIG: { id: TebligTuru; ad: string }[] = [
   { id: "fiziki", ad: "Fiziki" },
@@ -38,11 +41,10 @@ export type SureGirdisi = Omit<KomutGirdi<"sureBelirle">, "komutId">;
 /**
  * The state of the süre calculator: rule, how it was served, the day, the two switches, and the answer with its
  * arithmetic. One calculator for the dosya page, the Yeni window and the tebligat form. `dis` lets a form that already
- * asks the day and the way take them for the calculation. An answer whose inputs were changed is dropped at once, so the answer and the sentence on screen always belong to the inputs on screen.
+ * asks the day and the way take them for the calculation (a period that starts with another event keeps its own day). An answer whose inputs were changed is dropped at once, so the answer and the sentence on screen always belong to the inputs on screen.
  */
 export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?: TebligTuru }) {
   const [kuralId, kuralKoy] = useState("");
-  const [tebligatK, tebligatKoy] = useState<TebligTuru>("fiziki");
   const [baslangicK, baslangicKoy] = useState("");
   const [ivedi, ivediKoy] = useState(false);
   const [tutuklu, tutukluKoy] = useState(false);
@@ -51,8 +53,9 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   const [sonuc, setSonuc] = useState<SureSonucu | Reddet | null>(null);
   const gun = bugun(simdi);
   const secilen = kuralBul(kuralId);
-  const baslangic = dis?.baslangic ?? baslangicK;
-  const tebligat = dis?.tebligat ?? tebligatK;
+  const kendi = useTebligTuru(secilen, "fiziki");
+  const baslangic = secilen?.baslar === "baska" ? baslangicK : (dis?.baslangic ?? baslangicK);
+  const tebligat = etkinTeblig(secilen, dis?.tebligat ?? kendi.tur);
   const eski = <T,>(koy: (v: T) => void) => (v: T) => {
     koy(v);
     setSonuc(null);
@@ -102,7 +105,7 @@ export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?:
   return {
     sifirla,
     kuralId, setKuralId: eski(kuralKoy),
-    tebligat, setTebligat: eski(tebligatKoy),
+    tebligat, setTebligat: eski(kendi.sec),
     baslangic, setBaslangic: eski(baslangicKoy),
     ivedi, setIvedi: eski(ivediKoy),
     tutuklu, setTutuklu: eski(tutukluKoy),
@@ -117,6 +120,7 @@ export type SureHesabi = ReturnType<typeof useSureHesap>;
 /** The inputs of the calculator. `tebligGizle`: the form around it already asks the day and the way of service. */
 export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; tebligGizle?: boolean }) {
   const k = useId();
+  const baska = h.secilen?.baslar === "baska";
   return (
     <div className="pencere-2 dy-sure-form">
       <div className="dy-alan">
@@ -128,22 +132,25 @@ export function SureAlanlari({ h, tebligGizle = false }: { h: SureHesabi; teblig
           ))}
         </select>
       </div>
-      {tebligGizle ? null : (
-        <>
-          <div className="dy-alan">
-            <label htmlFor={`${k}-turu`}>Tebliğ türü</label>
-            <select id={`${k}-turu`} className="select" value={h.tebligat} onChange={(e) => h.setTebligat(e.target.value as TebligTuru)}>
-              {TEBLIG.map((t) => (
-                <option key={t.id} value={t.id}>{t.ad}</option>
-              ))}
-            </select>
-          </div>
-          <div className="dy-alan">
-            <label htmlFor={`${k}-gun`}>Tebliğ günü</label>
-            <TarihAlani id={`${k}-gun`} deger={h.baslangic} onDegis={h.setBaslangic} />
-          </div>
-        </>
+      {tebligGizle || baska ? null : (
+        <div className="dy-alan">
+          <label htmlFor={`${k}-turu`}>Tebliğ türü</label>
+          <select id={`${k}-turu`} className="select" value={h.tebligat} onChange={(e) => h.setTebligat(e.target.value as TebligTuru)}>
+            {TEBLIG.map((t) => (
+              <option key={t.id} value={t.id}>{t.ad}</option>
+            ))}
+          </select>
+        </div>
       )}
+      {tebligGizle && !baska ? null : (
+        <div className="dy-alan">
+          <label htmlFor={`${k}-gun`}>{gunEtiketi(h.secilen, h.tebligat)}</label>
+          <TarihAlani id={`${k}-gun`} deger={h.baslangic} onDegis={h.setBaslangic} />
+        </div>
+      )}
+      {tebligGizle && baska ? (
+        <p className="small muted">Bu süre bu tebliğden hesaplanmaz; başladığı günü yukarıya yazın.</p>
+      ) : null}
       {h.secilen?.n === null ? (
         <>
           <div className="dy-alan">
@@ -180,7 +187,7 @@ export function SureSonucu({ h }: { h: SureHesabi }) {
         <dd className="num">{gunYaz(sonuc.guvenli)}</dd>
         <dt>Kanuni son gün</dt>
         <dd className="num">{gunYaz(sonuc.kanuni)}</dd>
-        <dt>Tebliğ</dt>
+        <dt>{secilen?.baslar === "baska" ? "Başlangıç" : "Tebliğ"}</dt>
         <dd className="num">{gunYaz(sonuc.teblig)}</dd>
         <dt>Kural</dt>
         <dd>{secilen ? secilen.ad : ""}</dd>

@@ -1,5 +1,5 @@
 import { hataMetni } from "../../../cekirdek/hata";
-import { adimMetni, gunYaz, hesapMi, kuralBul, SURE_KURALLARI, sureHesapla, type Birim, type Kural, type TebligTuru } from "../../../cekirdek/sure";
+import { adimMetni, etkinTeblig, gunYaz, hesapMi, kuralBul, SURE_KURALLARI, sureHesapla, type Birim, type Kural, type TebligTuru } from "../../../cekirdek/sure";
 import { tarihOku } from "../../../cekirdek/tarih";
 
 /** The laws the rule picker is grouped by, in this order. The rule's id begins with the law's short code. */
@@ -66,7 +66,8 @@ export function sureHesabi(i: SureIstegi, bugunIso: string): SureGorunumu {
   const sayi = Number(i.n);
   const elle = kural.n === null;
   if (elle && !(Number.isInteger(sayi) && sayi > 0)) return { ...BOS, durum: "hata", metin: "Belgede yazan süreyi girin." };
-  const sonuc = sureHesapla({ kuralId: i.kuralId, baslangic: okunan.deger, tebligat: i.tebligat, bugun: bugunIso, ivedi: i.ivedi, tutuklu: i.tutuklu, ...(elle ? { n: sayi, birim: i.birim } : {}) });
+  const tebligat = etkinTeblig(kural, i.tebligat);
+  const sonuc = sureHesapla({ kuralId: i.kuralId, baslangic: okunan.deger, tebligat, bugun: bugunIso, ivedi: i.ivedi, tutuklu: i.tutuklu, ...(elle ? { n: sayi, birim: i.birim } : {}) });
   if (!hesapMi(sonuc)) return { ...BOS, durum: "hata", metin: hataMetni(sonuc.kod, sonuc.p ?? {}) };
   return {
     durum: "tamam",
@@ -76,6 +77,6 @@ export function sureHesabi(i: SureIstegi, bugunIso: string): SureGorunumu {
     tartismali: sonuc.tartismali ? gunYaz(sonuc.tartismali.tarih) : "",
     adimlar: sonuc.adimlar.map(adimMetni),
     uyarilar: sonuc.uyarilar.map((u) => hataMetni(u.kod, u.p ?? {})),
-    girdi: { kuralId: i.kuralId, baslik: kural.ad, baslangic: okunan.deger, sonGun: sonuc.kanuni, guvenli: sonuc.guvenli, tebligat: i.tebligat, ivedi: i.ivedi, tutuklu: i.tutuklu, ...(elle ? { n: sayi, birim: i.birim } : {}) },
+    girdi: { kuralId: i.kuralId, baslik: kural.ad, baslangic: okunan.deger, sonGun: sonuc.kanuni, guvenli: sonuc.guvenli, tebligat, ivedi: i.ivedi, tutuklu: i.tutuklu, ...(elle ? { n: sayi, birim: i.birim } : {}) },
   };
 }

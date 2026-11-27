@@ -101,7 +101,7 @@ function satir(r: Record<string, string>): SureSatiri {
   });
 }
 
-function depoKur(dosyaNo: string, hucre: string, tur: DosyaTuru, sureler: SureSatiri[]): SureDeposu {
+function depoKur(dosyaNo: string, hucre: string, tur: DosyaTuru, sureler: SureSatiri[], geriAlinan: SureSatiri[]): SureDeposu {
   const dosya: DosyaSatiri = {
     kayitNo: dosyaNo,
     tur,
@@ -117,6 +117,7 @@ function depoKur(dosyaNo: string, hucre: string, tur: DosyaTuru, sureler: SureSa
     yer: YER,
     dosyalar: [dosya],
     sureler,
+    geriAlinan,
     tebligatlar: [],
     ekip: [],
     ayarlar: [],
@@ -138,7 +139,7 @@ function gridOku(grid: string[][] | null | undefined): { okundu: boolean; salt: 
 /**
  * Open rows from a süre grid already in the read cache, plus the sentence the
  * deadline engine would write. `ek` is a calculation that has not been saved.
- * Nothing here is written.
+ * `grid` holds live rows only (`ofisIzgara`); `geriAlinan` are the retired ones. Nothing here is written.
  */
 export function sureGorunum(
   grid: string[][] | null | undefined,
@@ -147,9 +148,11 @@ export function sureGorunum(
   hucre: string,
   ek: HesapSatiri | null,
   tur: DosyaTuru = "dava",
+  geriAlinan?: string[][],
 ): SureGorunum {
   const okunan = gridOku(grid);
   const govde = okunan.satirlar;
+  const eski = gridOku(geriAlinan).satirlar;
   const hesap = ek
     ? bosSatir({
         kayitNo: "E-hesap",
@@ -160,10 +163,10 @@ export function sureGorunum(
         durum: "Onaylandı",
       })
     : null;
-  const cumle = yazilir(tur) ? sureliIsMetni(depoKur(dosyaNo, hucre, tur, hesap ? [...govde, hesap] : govde), dosyaNo, bugunGun) : "";
-  const adim = yazilir(tur) ? sureliAdim(depoKur(dosyaNo, hucre, tur, govde), dosyaNo, cumle) : null;
+  const cumle = yazilir(tur) ? sureliIsMetni(depoKur(dosyaNo, hucre, tur, hesap ? [...govde, hesap] : govde, eski), dosyaNo, bugunGun) : "";
+  const adim = yazilir(tur) ? sureliAdim(depoKur(dosyaNo, hucre, tur, govde, eski), dosyaNo, cumle) : null;
   const mevcut = hucre.trim();
   const birakilan = mevcut !== "" && mevcut !== cumle && adim === null ? mevcut : null;
-  const acik = okunan.okundu && !okunan.salt ? acikSureler(depoKur(dosyaNo, hucre, tur, govde), { dosya: dosyaNo }, bugunGun) : [];
+  const acik = okunan.okundu && !okunan.salt ? acikSureler(depoKur(dosyaNo, hucre, tur, govde, eski), { dosya: dosyaNo }, bugunGun) : [];
   return { okundu: okunan.okundu, salt: okunan.salt, acik, cumle, birakilan };
 }

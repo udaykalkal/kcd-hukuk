@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hesapMi, sureHesapla, SURE_KURALLARI, TATIL_VERISI } from "../cekirdek/sure";
+import { kuralSec } from "../alan/uyap/sorguOneri";
+import { hesapMi, kuralBul, sureHesapla, SURE_KURALLARI, TATIL_VERISI } from "../cekirdek/sure";
 import { SAHTE_DOSYA } from "./sahteOfis";
 import { kur } from "./sahteKur";
 
@@ -47,6 +48,24 @@ describe("UYAP: one confirmed paper is one command", () => {
     const emekli = [...sutun(sheets.hucreler(UYG, "SİLİNENLER") as string[][], "KCD NO"), ...sutun(sheets.hucreler(DUR, "SİLİNENLER") as string[][], "KCD NO")];
     const yeniDurusma = sutun(durusmalar, "KCD NO")[sutun(durusmalar, "DOSYA KCD NO").indexOf("D-0119")] ?? "";
     for (const no of [yeniDurusma, ...sutun(sureler, "KCD NO"), ...sutun(tebligat, "KCD NO")]) expect(emekli).toContain(no);
+  });
+
+  it("a paper that came by UETS does not add five days to işe iade davası", async () => {
+    const { o, sheets } = await kur();
+    const y = await o.komut("uyapEvrakIsle", {
+      komutId: "u5",
+      dosya: "D-0119",
+      evrak: "Tebligat",
+      tebligat: { tebligTarihi: "2026-11-02", konu: "Son tutanak", kanal: "UETS", evrakKontrol: true, sure: { kaynak: "uygulama", kuralId: "ise_iade_dava", baslik: "İşe iade davası", baslangic: "2026-11-02", sonGun: "2026-11-16", guvenli: "2026-11-16", tebligat: "uets" } },
+    });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(sutun(sheets.hucreler(UYG, "SÜRELER") as string[][], "SON GÜN").join()).toMatch(/16\.11\.2026|2026-11-16/);
+  });
+
+  it("every süre the UYAP window proposes starts with service", () => {
+    const turler = ["tensip", "bilirkisi", "cevap", "gerekceli"] as const;
+    const mahkemeler = ["Asliye Hukuk", "Asliye Ceza", "İdare Mahkemesi", "İcra Hukuk Mahkemesi", "Bölge Adliye Mahkemesi Hukuk Dairesi", "Bölge Adliye Mahkemesi Ceza Dairesi", "Bölge İdare Mahkemesi"];
+    for (const t of turler) for (const m of mahkemeler) expect(kuralBul(kuralSec(t, m) ?? "")?.baslar, `${t} ${m}`).toBe("teblig");
   });
 
   it("a süre is not written without 'Evraktan kontrol ettim', and then nothing else of the paper is written either", async () => {

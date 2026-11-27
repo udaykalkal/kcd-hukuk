@@ -73,10 +73,11 @@ function birimYazi(b: string): string {
 
 export function adimMetni(adim: SureAdimi): string {
   const tarih = adim.p.tarih ? gunYaz(adim.p.tarih) : "";
-  if (adim.kod === "teblig") return `Tebliğ ${tarih}`;
+  // `olay` is set when the day counted from is not a service: the line names that day instead
+  if (adim.kod === "teblig") return `${adim.p.olay ?? "Tebliğ"} ${tarih}`;
   if (adim.kod === "uets") return `UETS: ulaşma gününden sonraki 5. günün sonu → ${tarih}`;
   if (adim.kod === "sure")
-    return `${adim.p.n} ${birimYazi(adim.p.birim ?? "")}, tebliği izleyen günden işler (HMK m. 92) → ${tarih}`;
+    return `${adim.p.n} ${birimYazi(adim.p.birim ?? "")}, ${adim.p.olay ? "bu günü" : "tebliği"} izleyen günden işler (HMK m. 92) → ${tarih}`;
   if (adim.kod === "tatil") return `Hafta sonu veya tatil → ${tarih}`;
   if (adim.kod === "adli_tatil") return `Adli tatil uzatması → ${tarih}`;
   if (adim.kod === "guvenli") return `Güvenli gün → ${tarih}`;
@@ -117,6 +118,18 @@ function adliPencere(iso: string): boolean {
   return (ay === 7 && gun >= 20) || ay === 8;
 }
 
+/** The way of service that counts for this rule: a period that starts with another event has none (no UETS days). */
+export function etkinTeblig(kural: Kural | null, tur: TebligTuru): TebligTuru {
+  return kural?.baslar === "baska" ? "fiziki" : tur;
+}
+
+/** How the screens name the day the lawyer types: the service day, the day an e-tebligat arrived, or the rule's own event. */
+export function gunEtiketi(kural: Kural | null, tur: TebligTuru): string {
+  const etkin = etkinTeblig(kural, tur);
+  if (etkin === "uets") return "Ulaşma günü";
+  return kural?.baslar === "baska" ? kural.olay : "Tebliğ günü";
+}
+
 /**
  * One pure deadline calculation. The lawyer still decides the day that is saved.
  * Counting starts the day after tebliğ (HMK m. 92). UETS tebliğ is the end of the
@@ -147,19 +160,21 @@ export function sureHesapla(
     uyarilar.push(u);
   };
 
+  const tebligat = etkinTeblig(kural, girdi.tebligat);
   let teblig = baslangic;
-  if (girdi.tebligat === "uets") {
+  if (tebligat === "uets") {
     teblig = gunEkle(baslangic, 5);
     ekle("uets_ulasma_gunu");
     adimlar.push({ kod: "uets", p: { tarih: teblig } });
-  } else if (girdi.tebligat === "tefhim") {
+  } else if (tebligat === "tefhim") {
     ekle("tefhim_gerekceli");
   }
-  adimlar.push({ kod: "teblig", p: { tarih: teblig } });
+  const olay: { olay?: string } = kural.baslar === "baska" ? { olay: kural.olay } : {};
+  adimlar.push({ kod: "teblig", p: { tarih: teblig, ...olay } });
 
   const cumartesi = kural.cumartesiIsGunu === true;
   let ham = hamHesap(teblig, n, birim, cumartesi, veri);
-  adimlar.push({ kod: "sure", p: { n: String(n), birim, tarih: ham } });
+  adimlar.push({ kod: "sure", p: { n: String(n), birim, tarih: ham, ...olay } });
 
   const yazan = girdi.yazan;
   if (kural.n !== null && yazan && olumlu(yazan.n) && BIRIMLER.has(yazan.birim)) {

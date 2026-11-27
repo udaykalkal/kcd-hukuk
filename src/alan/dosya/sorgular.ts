@@ -21,6 +21,8 @@ export interface OfisIzgara {
   masraf?: string[][];
   /** SÜRELER and ÖZET of the office's own records, when those grids were in the read. Absent means not read. */
   sureler?: string[][];
+  /** Rows of retired (undone) süreler, same headings: never shown, only used to know the program's own sentences. */
+  geriAlinanSureler?: string[][];
   ozetler?: string[][];
 }
 

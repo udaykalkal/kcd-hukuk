@@ -1,7 +1,8 @@
 import type { Sonuc } from "../cekirdek/yanit";
 import { red, tamam } from "../cekirdek/yanit";
 import type { Birim, TebligTuru } from "../cekirdek/sure";
-import type { OkunanKayit } from "../veri/oku";
+import { kayitAnahtari } from "../cekirdek/kayit";
+import { emekliNumaralar, type OkunanKayit } from "../veri/oku";
 import { TUR } from "../sema/tur";
 import type { DosyaSatiri, SureDeposu, SureSatiri, TebligatSatiri } from "../alan/sure/depo";
 import type { Magaza, TabloIcerik } from "./baglan";
@@ -22,6 +23,16 @@ const TURLER = [
 
 function tablo(m: Magaza, rol: string, tur: string): TabloIcerik | undefined {
   return m.dosyalar[rol]?.tablolar.find((t) => t.sekme.tur === tur && t.okuma);
+}
+
+/**
+ * The one place that says which süre rows are still deadlines: a number in the file's SİLİNENLER is retired (an undone
+ * süre keeps its row, docs/MIMARI.md §4). Every reader of süreler leaves those rows out with this.
+ */
+export function sureCanli(m: Magaza): (k: OkunanKayit) => boolean {
+  const silinen = m.dosyalar.uygulama?.tablolar.find((t) => t.sekme.tur === TUR.silinen)?.okuma;
+  const emekli = silinen ? emekliNumaralar(silinen) : new Set<string>();
+  return (k) => !emekli.has(kayitAnahtari(k.kayitNo));
 }
 
 /**
@@ -47,7 +58,7 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
     }
   }
 
-  const sureler: SureSatiri[] = sureT.okuma.kayitlar.map((k) => {
+  const satirOku = (k: OkunanKayit): SureSatiri => {
     const a = (k.alanlar.ayrinti?.deger ?? {}) as Record<string, unknown>;
     return {
       kayitNo: k.kayitNo,
@@ -79,7 +90,10 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
       takvim: typeof a.takvimKimligi === "string" ? a.takvimKimligi.trim() : "",
       ayrintiHam: metin(k, "ayrinti"),
     };
-  });
+  };
+  const canli = sureCanli(m);
+  const sureler = sureT.okuma.kayitlar.filter(canli).map(satirOku);
+  const geriAlinan = sureT.okuma.kayitlar.filter((k) => !canli(k)).map(satirOku);
 
   const tebligatlar: TebligatSatiri[] = tebT.okuma.kayitlar.map((k) => ({ kayitNo: k.kayitNo, dosya: metin(k, "dosyaNo"), tebligTarihi: gun(k, "teblig"), konu: metin(k, "konu"), kanal: metin(k, "kaynak"), belge: metin(k, "belge"), sureKayit: metin(k, "sureKayit"), durum: metin(k, "durum") }));
 
@@ -94,6 +108,7 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
     yer: { kayitlarDosya: uyg.id, sureler: sureT.sekme.sheetId, tebligat: tebT.sekme.sheetId, listeDosya: dosya.id, davalar: davalar.sekme.sheetId, icra: icra.sekme.sheetId, baglantiDosya: "", ayarlar: 0 },
     dosyalar,
     sureler,
+    geriAlinan,
     tebligatlar,
     ekip: b.ekip.filter((e) => e.aktif).map((e) => ({ ad: e.kisa, rol: e.rol })),
     ayarlar,

@@ -23,7 +23,7 @@ export interface UyapIsleGirdi {
   durusma?: { tarih: string; saat?: string };
   /** UYAP's day is right and the list's is not: the hearing in the list moves to it. */
   durusmaTasi?: { kayitNo: string; tarih: string; saat?: string };
-  gorev?: { is: string; sorumlu?: string; son?: string };
+  gorev?: { is: string; sorumlu?: string; son?: string; takvim?: string };
   not?: string;
 }
 
@@ -53,7 +53,7 @@ export function uyapEvrakIsle(ctx: Baglam, m: Magaza, g: UyapIsleGirdi, planla: 
   if (g.durusma) parcalar.push(["durusmaEkle", { dosya, tarih: g.durusma.tarih, ...(g.durusma.saat ? { saat: g.durusma.saat } : {}) }]);
   if (g.durusmaTasi) parcalar.push(["durusmaTasi", { kayitNo: g.durusmaTasi.kayitNo, tarih: g.durusmaTasi.tarih, ...(g.durusmaTasi.saat ? { saat: g.durusmaTasi.saat } : {}) }]);
   if (g.tebligat) parcalar.push(["tebligatKaydet", { ...g.tebligat, dosya, ...(g.tebligat.sure ? { sure: { ...g.tebligat.sure, dosya } } : {}) }]);
-  if (g.gorev) parcalar.push(["gorevEkle", { is: g.gorev.is, dosya, ...(g.gorev.sorumlu ? { sorumlu: g.gorev.sorumlu } : {}), ...(g.gorev.son ? { son: g.gorev.son } : {}) }]);
+  if (g.gorev) parcalar.push(["gorevEkle", { is: g.gorev.is, dosya, ...(g.gorev.sorumlu ? { sorumlu: g.gorev.sorumlu } : {}), ...(g.gorev.son ? { son: g.gorev.son } : {}), ...(g.gorev.takvim ? { takvim: g.gorev.takvim } : {}) }]);
   if (g.not?.trim()) parcalar.push(["notEkle", { dosya, metin: g.not.trim() }]);
   if (parcalar.length === 0) return { durum: "reddedildi", kod: "degisiklik_yok" };
 

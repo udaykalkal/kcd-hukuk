@@ -139,7 +139,8 @@ export function durusmaTasi(ctx: Baglam, g: DurusmaTasiGirdi): KomutSonuc {
   const tarih = g.tarih ?? h.tarih;
   const saat = g.saat ?? h.saat;
   if (tarih === h.tarih && saat === h.saat) return reddet("degisiklik_yok");
-  const t = tarihKontrol(tarih, saat, g.kuskuOnay, ctx.bugun);
+  // a day before today is nearly always a mistyped one (the year): the hearing would drop off every upcoming list
+  const t = tarihKontrol(tarih, saat, g.kuskuOnay, ctx.bugun, tarih < ctx.bugun ? ["yeni gün bugünden önce, duruşma geçmişe taşınıyor"] : []);
   if (t) return t;
   const dosya = baglantilar(h.kayit, "dosya")[0] ?? "";
   if (cakisiyor(d, dosya, tarih, saat, h.kayit.kayitNo)) return reddet("durusma_cakisiyor");
