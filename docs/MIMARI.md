@@ -163,6 +163,7 @@ Every check has a time limit. A check over its limit fails, and a slow test is t
 - Journeys run in WebKit and Chromium on the built made-up page, one browser at a time.
 - The size check fails above 3,670,016 bytes, on an unknown host or network call, on a mock name, on a Drive delete or
   Gmail send, and on any spreadsheet service address or word.
-- On GitHub the unit tests run in six parts; only the last job, which runs no project code, may publish.
+- On GitHub the type check runs as its own job and the unit tests in eight parts; only the last job, which runs no project
+  code, may publish.
 
 `main` is always green. There is no list of known failures.

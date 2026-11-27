@@ -51,7 +51,7 @@ açılmışsa birleştirilebilir.
 
 ### Takvim
 Duruşma, toplantı, süre ve görevler; hafta, ay ve liste görünümü. Aynı saate düşen kayıtlar uyarılır. Kayıt eklerken
-takvime yazılıp yazılmayacağı seçilir.
+takvime yazılıp yazılmayacağı seçilir. Takvimde eksik ya da kalmış kayıt varsa **⋯ › Takvimi yeniden eşitle**.
 
 ### Belgeler
 Taslaklar, Drive'daki belgeler, sunulanlar ve büronun şablonları. Belge penceresinde yazı, Agent, İçtihat ve kontrol

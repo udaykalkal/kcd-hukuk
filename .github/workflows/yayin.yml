@@ -19,15 +19,10 @@ permissions:
   contents: read
 
 jobs:
-  # The unit tests in six parts on six machines at once: these machines are several times slower than the office's
-  # computer, and one machine no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
-  birim:
+  # The type and layer check on its own machine, so each test part below spends its two minutes on tests only.
+  tip:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: true
-      matrix:
-        parca: [1, 2, 3, 4, 5, 6]
     env:
       TZ: Europe/Istanbul
     steps:
@@ -36,13 +31,33 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Tip, katman ve birim testleri (${{ matrix.parca }}/6)
-        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && vitest run --shard=${{ matrix.parca }}/6"
+      - name: Tip ve katman denetimi
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs"
+
+  # The unit tests in eight parts on eight machines at once: these machines are several times slower than the office's
+  # computer, and six parts no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
+  birim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: true
+      matrix:
+        parca: [1, 2, 3, 4, 5, 6, 7, 8]
+    env:
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Birim testleri (${{ matrix.parca }}/8)
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "vitest run --shard=${{ matrix.parca }}/8"
 
   # Build, size and address check, browser journeys, relay tests. No identity token here: whatever a package does while it
   # installs or runs, it cannot become the Google account that publishes.
   derleme:
-    needs: birim
+    needs: [tip, birim]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

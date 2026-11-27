@@ -162,6 +162,18 @@ describe("CI and image (audit M-02)", () => {
     expect(anahtarlar).toEqual(["workflow_dispatch"]);
   });
 
+  it("the type check runs as its own job, every test part keeps the two-minute limit, and the build waits for both", () => {
+    const isler = blok(yml, "jobs", 0);
+    expect(blok(isler, "tip", 2)).toMatch(/sureli\.mjs 120 "tsc --noEmit && node araclar\/katman\.mjs"/);
+    const birim = blok(isler, "birim", 2);
+    const parcalar = birim.match(/parca: \[([\d, ]+)\]/)?.[1]?.split(",").map((x) => Number(x.trim())) ?? [];
+    expect(parcalar).toEqual(Array.from({ length: parcalar.length }, (_, i) => i + 1));
+    expect(birim).toContain(`--shard=\${{ matrix.parca }}/${parcalar.length}`);
+    expect(birim).toMatch(/sureli\.mjs 120 "vitest run/);
+    expect(blok(isler, "derleme", 2)).toMatch(/needs: \[tip, birim\]/);
+    expect(blok(isler, "tip", 2)).not.toMatch(/id-token/);
+  });
+
   it("has no pull_request_target and no permission above read at the top", () => {
     expect(yml).not.toMatch(/pull_request_target/);
     const ust = blok(yml, "permissions", 0);
