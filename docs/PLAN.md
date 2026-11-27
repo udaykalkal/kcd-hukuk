@@ -27,5 +27,6 @@ the "ofis girecek" figures (the office); not built by decision: deposit/guarante
 settlement document kinds (to be named by the owner).
 Owner: billing upgrade before the free trial ends (about 22.02.2027); WhatsApp support group; lawyers may review the decided
 defaults; switch the case-law machine off when idle.
-GitHub: `main` is an old state. The release is `faz5/surum` (default branch). Making `main` the release means pushing `main`, which
-also starts the publish workflow: only with the owner's explicit word.
+GitHub (27.11.2026): `main` was brought up to the current program; `faz5/surum` (default branch) holds the same. Publishing
+starts only by hand and the workflow is switched off until the owner asks to publish. Not yet published: the one-table
+hearing change.

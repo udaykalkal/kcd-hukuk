@@ -1,4 +1,5 @@
-# Every change on main: all checks, then publish to Google Cloud Run. A failed check publishes nothing.
+# Publishing starts only by hand ("Run workflow" on main): all checks, then Google Cloud Run. A failed check publishes
+# nothing. Uploading a change never publishes.
 # No key is stored here: GitHub proves which repository and branch it is, and Google Cloud trusts only this one
 # (what the Google side must check: docs/guvenlik/DENETIM.md, "Page and CI").
 #
@@ -8,12 +9,6 @@
 name: Denetle ve yayınla
 
 on:
-  push:
-    branches: [main]
-    # a change to the notes alone publishes nothing
-    paths-ignore:
-      - "docs/**"
-      - "AGENTS.md"
   workflow_dispatch:
 
 concurrency:

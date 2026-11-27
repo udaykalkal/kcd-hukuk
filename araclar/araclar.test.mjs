@@ -156,6 +156,12 @@ describe("CI and image (audit M-02)", () => {
     return satirlar.slice(bas, son).join("\n");
   };
 
+  it("publishing starts only by hand: no push, pull request or timer can start the workflow", () => {
+    const tetik = blok(yml, "on", 0);
+    const anahtarlar = tetik.split("\n").slice(1).filter((l) => /^ {2}\S/.test(l) && !l.trim().startsWith("#")).map((l) => l.trim().replace(/:.*$/, ""));
+    expect(anahtarlar).toEqual(["workflow_dispatch"]);
+  });
+
   it("has no pull_request_target and no permission above read at the top", () => {
     expect(yml).not.toMatch(/pull_request_target/);
     const ust = blok(yml, "permissions", 0);

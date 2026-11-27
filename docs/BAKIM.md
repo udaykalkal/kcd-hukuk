@@ -27,9 +27,10 @@ gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk
 
 ## 2. Publishing
 
-**A push to `main` publishes.** `.github/workflows/yayin.yml` runs all checks and then deploys. A failed check
-publishes nothing. A change only under `docs/` (or to `AGENTS.md`) publishes nothing. A change to `README.md` or
-`CHANGELOG.md` does start it.
+**Uploading never publishes.** `.github/workflows/yayin.yml` starts only by hand: on GitHub open **Actions** ›
+**Denetle ve yayınla** › **Run workflow**, branch `main`. It runs all checks and then deploys; a failed check publishes
+nothing. The workflow may be switched off on GitHub (it was, on 27.11.2026): switch it on first with
+`gh workflow enable yayin.yml`.
 
 By hand, from a checkout of `main`, with `gcloud` signed in:
 
