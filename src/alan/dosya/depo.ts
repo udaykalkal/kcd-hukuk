@@ -52,7 +52,7 @@ export interface DosyaDeposu {
   eskiMasraf: ReadonlySet<string>;
   /** Records whose row vanished from the sheet since this session read it (K-069): they can be brought back. */
   pasif: readonly PasifKayit[];
-  /** The `BİTEN {yıl}` tabs of the hearing file, by year (K-078). */
+  /** Old `BİTEN {yıl}` tabs of the hearing file, by year: read and edited where they stand; no hearing is added to them. */
   biten: readonly { yil: number; tablo: Tablo }[];
   /** E-mail of the team members that have one, by short name (Q-20). */
   ekipEposta: Readonly<Record<string, string>>;

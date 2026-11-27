@@ -35,7 +35,7 @@ historical and it is the office's real data. `canli` exists in the code and is r
 |---|---|
 | Dosya | DAVALAR, İCRA, SORUŞTURMA, ARABULUCULUK |
 | Müvekkil | MÜVEKKİLLER |
-| Duruşma | DURUŞMALAR, BİTEN `<year>` |
+| Duruşma | DURUŞMALAR (every hearing; the date says past or upcoming), older BİTEN `<year>` |
 | Uygulama | GÖREVLER, NOTLAR, SÜRELER, TEBLİGAT, ÖZET, ETKİNLİK, EMSALLER, BELGE KAYITLARI, YAZIŞMALAR, HATALAR |
 | Gelir | tahsilat, anlaşma and TAKSİTLER tabs, and the older year grids |
 | Masraf (per year) | the ledger and its helper tabs |

@@ -6,6 +6,9 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 ## 2.0 — henüz yayında değil (26.11.2026)
 
 - Kayıtlar artık büronun veritabanında tutulur. Program tablolara (Google Sheets) bakmaz ve yazmaz.
+- Duruşmalar tek tabloda kalır: sonucu girilen ya da geçmiş tarihli duruşma başka yere taşınmaz, yeni yıl için ayrı tablo
+  gerekmez; daha önce `BİTEN` tablolarına konmuş kayıtlar okunmaya devam eder. Duruşma sonucu girişi de “Geri al” ile
+  geri alınabilir.
 - Ayarlar dört sayfada toplandı: Ben, Ofis, Asistan ve İçtihat, Veri ve bakım.
 - Yönetici olmayan üyeler de kendi fotoğraflarını kaydedebilir; başkasının fotoğrafına ya da başka bir bilgiye dokunamaz.
 - Her gün ilk giren yönetici ile bütün kayıtların yedeği alınır ve doğrulanır.

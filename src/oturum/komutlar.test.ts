@@ -286,19 +286,84 @@ describe("session commands", () => {
     expect(fark(once, goruntu()).filter((x) => x.includes("DURUŞMA TARİHİ"))).toEqual(['DAVALAR r2 DURUŞMA TARİHİ: "03.12.2026 10:30" → "27.11.2026 09:00"']);
   });
 
-  it("the day after a hearing, entering its result moves the row to BİTEN with the result, and empties it in DURUŞMALAR", async () => {
+  it("the day after a hearing, its result is written on the same row, the next one is added, and Geri al undoes both", async () => {
     const { o, sheets } = await kur({}, undefined, { simdi: "2026-12-04T07:00:00Z" });
-    const y = await o.komut("durusmaSonucGir", { komutId: "k13", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Tanık dinlenecek" });
+    const d = SAHTE_DOSYA.durusma as string;
+    const hucre = (sekme: string, satir: number, ad: string) => {
+      const g = sheets.hucreler(d, sekme);
+      return g[satir]?.[(g[0] ?? []).indexOf(ad)] ?? "";
+    };
+    const sonrakiHucre = () => {
+      const g = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
+      return g[1]?.[(g[0] ?? []).indexOf("DURUŞMA TARİHİ")];
+    };
+    const bitenOnce = JSON.stringify(sheets.hucreler(d, "BİTEN 2026"));
+    const y = await o.komut("durusmaSonucGir", { komutId: "k13", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Tanık dinlenecek", sonrakiTarih: "2027-01-14" });
     expect(y.yanit.durum).toBe("yazildi");
-    const d = sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR");
-    expect((d[1] ?? []).filter((h) => h !== "")).toEqual([]);
-    const b = sheets.hucreler(SAHTE_DOSYA.durusma as string, "BİTEN 2026");
-    const bas = b[0] ?? [];
-    expect(b[1]?.[bas.indexOf("KCD NO")]).toBe("E-0501-k2");
-    expect(b[1]?.[bas.indexOf("SONUÇ")]).toBe("Ertelendi — Tanık dinlenecek");
-    expect(y.geriAlinabilir).toBe(false);
-    const dosya = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
-    expect(dosya[1]?.[(dosya[0] ?? []).indexOf("DURUŞMA TARİHİ")]).toBe("");
+    expect([hucre("DURUŞMALAR", 1, "KCD NO"), hucre("DURUŞMALAR", 1, "SONUÇ")]).toEqual(["E-0501-k2", "Ertelendi — Tanık dinlenecek"]);
+    expect(hucre("DURUŞMALAR", 2, "TARİH")).toBe("14.01.2027");
+    expect(JSON.stringify(sheets.hucreler(d, "BİTEN 2026"))).toBe(bitenOnce);
+    expect(sonrakiHucre()).toBe("14.01.2027 10:30");
+    const yeniNo = String(hucre("DURUŞMALAR", 2, "KCD NO"));
+    expect(y.geriAlinabilir).toBe(true);
+    expect((await o.geriAl("k13")).durum).toBe("yazildi");
+    expect([hucre("DURUŞMALAR", 1, "KCD NO"), hucre("DURUŞMALAR", 1, "SONUÇ"), hucre("DURUŞMALAR", 1, "SONUÇ TÜRÜ")]).toEqual(["E-0501-k2", "", ""]);
+    // back to exactly what the dosya list held before the result was entered
+    expect(sonrakiHucre()).toBe("03.12.2026 10:30");
+    // the added hearing is archived (docs/MIMARI.md §4): it is in SİLİNENLER and no command finds it any more
+    expect(JSON.stringify(sheets.hucreler(d, "SİLİNENLER"))).toContain(yeniNo);
+    expect((await o.komut("durusmaIptal", { komutId: "k13b", kayitNo: yeniNo, neden: "x" })).yanit).toMatchObject({ durum: "reddedildi", kod: "durusma_yok" });
+    expect((await o.komut("durusmaSonucGir", { komutId: "k13c", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Yeniden" })).yanit.durum).toBe("yazildi");
+  });
+
+  it("2027 with no BİTEN 2027 tab: a past hearing is entered, takes its result and gets its next date", async () => {
+    const { o, sheets } = await kur({}, undefined, { simdi: "2027-01-06T07:00:00Z" });
+    const d = SAHTE_DOSYA.durusma as string;
+    const ekle = await o.komut("durusmaEkle", { komutId: "k14", dosya: "D-0118", tarih: "2027-01-05", saat: "09:00" });
+    expect(ekle.yanit.durum).toBe("yazildi");
+    const g = () => sheets.hucreler(d, "DURUŞMALAR");
+    const sutun = (ad: string) => (g()[0] ?? []).indexOf(ad);
+    const no = String(g()[2]?.[sutun("KCD NO")]);
+    const y = await o.komut("durusmaSonucGir", { komutId: "k15", kayitNo: no, tur: "Ertelendi", ozet: "Rapor beklenecek", sonrakiTarih: "2027-02-10" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect(g()[2]?.[sutun("SONUÇ")]).toBe("Ertelendi — Rapor beklenecek");
+    expect(g()[3]?.[sutun("TARİH")]).toBe("10.02.2027");
+  });
+
+  it("a past hearing kept in DURUŞMALAR is history: editing the dosya or the client rewrites only the hearings from today on", async () => {
+    const { o, sheets } = await kur({}, undefined, { simdi: "2026-12-04T07:00:00Z" });
+    const d = SAHTE_DOSYA.durusma as string;
+    expect((await o.komut("durusmaSonucGir", { komutId: "k16", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Tanık", sonrakiTarih: "2027-01-14" })).yanit.durum).toBe("yazildi");
+    const satir = (i: number) => {
+      const g = sheets.hucreler(d, "DURUŞMALAR");
+      const al = (ad: string) => String(g[i]?.[(g[0] ?? []).indexOf(ad)] ?? "");
+      return { mahkeme: al("MAHKEME"), davaci: al("DAVACI"), davali: al("DAVALI") };
+    };
+    const eski = satir(1);
+    const dosyaDuzenle = await o.komut("dosyaAlanDuzenle", { komutId: "k17", dosya: "D-0118", alan: "merci", deger: "İst. 9. Asliye Hukuk" });
+    expect(dosyaDuzenle.yanit.durum).toBe("yazildi");
+    expect(satir(1)).toEqual(eski);
+    // stored in the one written form (docs/VERITABANI.md §8.2b)
+    expect(satir(2).mahkeme).toBe("İstanbul 9. Asliye Hukuk");
+    const davalar = sheets.hucreler(SAHTE_DOSYA.dosya as string, "DAVALAR");
+    const m = String(davalar[1]?.[(davalar[0] ?? []).indexOf("MÜVEKKİL NO")]);
+    expect(m).toMatch(/^M-/);
+    const adDuzenle = await o.komut("muvekkilAlanDuzenle", { komutId: "k18", m, alan: "ad", deger: "Yeni Unvan Ltd" });
+    expect(adDuzenle.yanit).toMatchObject({ durum: "yazildi" });
+    expect(satir(1)).toEqual(eski);
+    expect([satir(2).davaci, satir(2).davali]).toContain("Yeni Unvan Ltd.");
+  });
+
+  it("someone else entered the result first: the second entry is a conflict, nothing is overwritten and no second next hearing appears", async () => {
+    const { o, sheets } = await kur({}, undefined, { simdi: "2026-12-04T07:00:00Z" });
+    const d = SAHTE_DOSYA.durusma as string;
+    const baslik = sheets.hucreler(d, "DURUŞMALAR")[0] ?? [];
+    sheets.elleYaz(d, "DURUŞMALAR", 2, baslik.indexOf("SONUÇ") + 1, "Karar — başkası girdi");
+    const y = await o.komut("durusmaSonucGir", { komutId: "k19", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Benimki", sonrakiTarih: "2027-01-14" });
+    expect(y.yanit.durum).toBe("cakisma");
+    const g = sheets.hucreler(d, "DURUŞMALAR");
+    expect(g[1]?.[baslik.indexOf("SONUÇ")]).toBe("Karar — başkası girdi");
+    expect(g.slice(2).filter((r) => r.some((h) => h !== ""))).toEqual([]);
   });
 
   describe("Calendar follows the sheet", () => {

@@ -1,14 +1,15 @@
 # DURUŞMA LİSTESİ — data contract
 
-**Purpose.** The office's hearing list. One hearing is one row. Upcoming hearings are in `DURUŞMALAR`; past hearings
-are moved each morning to `BİTEN <yıl>`. Lawyers type here by hand (new hearings, postponements, results). The
+**Purpose.** The office's hearing list. One hearing is one row. Every hearing stays in `DURUŞMALAR`; its date alone says
+whether it is upcoming or past (27.11.2026). Older past hearings may still stand in `BİTEN <yıl>` tabs. Lawyers type here by hand (new hearings, postponements, results). The
 program reads every tab, writes cells through plans (MIMARI §4), and keeps Google Calendar in step through the
 follow-up reconciler (MIMARI §7).
 
 **Spreadsheet.** One file **shared by all büros**. `OFİS` says whose hearing it is. Arabuluculuk meetings are **not**
 in this list.
 
-**Tabs.** `DURUŞMALAR` and `BİTEN {yil}` (one per year, e.g. `BİTEN 2026`), both kind `liste`, plus `SİLİNENLER`
+**Tabs.** `DURUŞMALAR`, and the older `BİTEN {yil}` tabs (e.g. `BİTEN 2026`; read and edited where they stand, nothing is
+added to them), both kind `liste`, plus `SİLİNENLER`
 (same template as in OFİS DOSYA LİSTESİ §6; there its kayıt-no column holds `E-` numbers). A tab whose normalised title
 is `BİTEN yyyy` is bound by rule when it appears. Any other unknown tab raises one inbox item and is neither read nor
 written.
@@ -40,9 +41,9 @@ integrity item. `Hayır`: optional, its fields unavailable (`sutun_yok`) when mi
 
 - A new upcoming hearing is **inserted** in `DURUŞMALAR`, directly after the last row that has a kayıt no, inheriting
   the format of the row above. It is never appended blindly. It is read back and its number confirmed unique.
-- A hearing entered after the fact (dated before today) goes to `BİTEN <year of its date>` at the same K-134 position
-  when that tab exists. Otherwise it goes to `DURUŞMALAR` and the next morning move takes it.
-- **Morning move** (first run of each day): rows of `DURUŞMALAR` dated before today move to `BİTEN <year>` (section 3.2).
+- A hearing entered after the fact (dated before today) is added to `DURUŞMALAR` like any other; it gets no calendar
+  entry.
+- No row is moved between tabs. A result is written on the row where the hearing stands. No year tab is needed.
 - The program never sorts a tab. The office may sort by hand.
 - Who creates rows: the program (Duruşma ekle, postponement of a held hearing, a date typed in DAVALAR ›
   `DURUŞMA TARİHİ`) and the office (typed rows → inbox, 1.5).
@@ -90,7 +91,7 @@ Order in a new file: `TARİH`, `GÜN`, `SAAT`, `DAVACI`, `DAVALI`, `MAHKEME`, `D
 | Condition | Effect |
 |---|---|
 | Wrong locale or time zone; duplicate heading; kayıt-no, `TARİH`, `MAHKEME` or `DOSYA NO` heading missing | Tab (or file, for locale) read-only (MIMARI §6). |
-| The same kayıt no twice, in one tab or across `DURUŞMALAR` and a `BİTEN` tab | Those rows are read-only, plus an inbox item (MIMARI §5). The same id in both tabs after a broken morning move shows "hangisi kalsın?". |
+| The same kayıt no twice, in one tab or across `DURUŞMALAR` and a `BİTEN` tab | Those rows are read-only, plus an inbox item (MIMARI §5). |
 | A row typed by hand without a kayıt no | Inbox item "Numara ver" (MIMARI §5). Before numbering, its dosya must be certain: `DOSYA <büro> NO` typed, or `MAHKEME` + `DOSYA NO` matching exactly one non-arabuluculuk dosya. An esas number alone is never certain (it only lists candidates). If the dosya is not found: "yeni dosya açın, bir dosya seçin ya da yok sayın". |
 | `TARİH` cannot be read on a typed row | Inbox item. No hearing is created. |
 | Implausible date or time: weekend, year > current + 1 or < current − 3, hour outside 07–20 | Not applied (neither as a new hearing nor as a move). Inbox item "Uygula / Yok say". |
@@ -147,30 +148,18 @@ tab holds), `:439-457` (binding).
 | Item | Value |
 |---|---|
 | Tab title pattern | `BİTEN {yil}`, four-digit year (normalised match on `BITEN yyyy`) |
-| Tab kind | `liste` (rows are still written: results entered after the move, corrections) — Açık sorular 2 |
+| Tab kind | `liste` (rows are still written: results and corrections on old rows) — Açık sorular 2 |
 | Header row / first data row | 1 / 2 |
 | Kayıt-no column | `<büro> NO`, `E-` scheme |
-| Holds | Hearings of year `{yil}` dated before today, not cancelled |
-| New rows | The morning move appends at the end, sorted by date and time; a single past hearing is inserted at the K-134 position. The tab is never re-sorted. |
-| Created by | Program (morning move, after-the-fact entries) |
+| Holds | Past hearings of year `{yil}` that were put here before 27.11.2026, not cancelled |
+| New rows | None. The tab is never re-sorted. |
+| Created by | Nobody any more: the program makes no year tab |
 
-### 3.2 Morning move and the year tab
+### 3.2 No move and no new year tab
 
-- **Year tab creation.** Done once, under a lease, by whichever device needs it first. The program copies
-  `DURUŞMALAR` row 1 (the office's own columns included; the default headings if that row has no `TARİH`), freezes
-  row 1 and sizes the tab to 1000 rows × max(26, headings) columns. Title: `BİTEN {yil}`. If another device was faster,
-  the existing tab is bound. A tab is never deleted (K-137).
-- **The move.** Once per day:
-  - Which rows: `DURUŞMALAR` rows whose kayıt no resolves, whose `TARİH` cell still equals the record's date, and
-    that are dated before today.
-  - One atomic batch per year: append in `BİTEN {yil}` + delete from `DURUŞMALAR`. At most 20 rows per batch; the rest
-    go the next morning.
-  - Cells are copied by heading (formulas as their values) with their number formats.
-  - Read-back: each moved number is in `BİTEN` exactly once, gone from `DURUŞMALAR`, and every other row of
-    `DURUŞMALAR` is still there. On a mismatch, writing to the file stops and an inbox item is raised.
-- A row whose number is already in `BİTEN` is not moved (inbox). A row with a value in a column `BİTEN` lacks is not
-  moved (inbox "sütunu BİTEN sekmesine de ekleyin"), so no value is lost.
-- In this pass the morning move is the only writer that bypasses K-134 placement (Açık sorular 1).
+Decided 27.11.2026: the date is enough to tell past from upcoming, so hearings are not moved and no tab is made for a new
+year. Existing `BİTEN` tabs keep their rows (a tab is never deleted, K-137); every screen and rule that reads hearings
+reads them together with `DURUŞMALAR` where it did before.
 
 ### 3.3 Columns
 All columns of 1.3. The office's extra columns copied from `DURUŞMALAR` are kept as unknown columns.
@@ -180,8 +169,7 @@ All columns of 1.3. The office's extra columns copied from `DURUŞMALAR` are kep
 inbox item. The program does not move it back by rule.
 
 ### 3.6 Format steps touching this tab
-Steps 21–30, as for `DURUŞMALAR`. Each `BİTEN` tab is its own unit (`<step>@BITEN_{yil}`). A new year's tab copies the
-headings of `DURUŞMALAR`, so the column steps are usually only recorded ("zaten var").
+Steps 21–30, as for `DURUŞMALAR`. Each `BİTEN` tab is its own unit (`<step>@BITEN_{yil}`).
 
 ### 3.7 Sources
 K-137; old design D-29 Q4 (move each morning), Q13 (cancel → `SİLİNENLER` "İptal"). old:
@@ -207,12 +195,9 @@ mirror request); `src/app/005-0-65-0-review-c-7-drawing-only-what-changed.js:288
 
 ## Açık sorular
 
-1. **Morning move vs K-134.** K-134 forbids blind appends: rows go after the last numbered row. The morning move
-   appends at the end of `BİTEN`, and `SİLİNENLER` is appended too. Is the end of a log-like tab an accepted K-134 position, or should
-   the move insert after the last numbered row of `BİTEN`? Note also that the move is a two-tab batch (append + delete);
-   MIMARI §3 has no `Adim` for "move a row between tabs".
+1. Closed (27.11.2026): there is no morning move.
 2. **Is `BİTEN {yil}` an `arsiv`?** MIMARI §2 lists dynamic tab names (`BİTEN {yil}`) but no tab kind. The program still
-   writes `BİTEN` rows (results entered the next day, corrections), so it is classed `liste` here. Should it become
+   writes on old `BİTEN` rows (results, corrections), so it is classed `liste` here. Should it become
    read-only (`arsiv`) after some age, e.g. previous years?
 3. **Joint büro in `OFİS`.** The old adapter writes a joint dosya's büros as `A-B` (old:
    `src/app/132-tablo-durusma.js:190-202`); the dosya list's `BÜRO` writes `A+B`.

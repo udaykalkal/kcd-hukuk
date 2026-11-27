@@ -55,6 +55,7 @@ each decision are in git.
 | # | Decision |
 |---|---|
 | Y-09 | Case law comes from the office's own search service over the open dataset `mrfg/turkish-court-decisions`. There is no other case-law source. |
+| — | Hearings stay in one table (DURUŞMALAR); the date says past or upcoming. No yearly table; old BİTEN tables are read and edited where they stand (owner, 27.11.2026). |
 | — | No paid model by default. |
 | — | Names are sent to a model (drafting needs them); numbers that identify a person or account are masked (`docs/GIZLILIK.md`). |
 

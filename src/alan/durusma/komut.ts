@@ -5,14 +5,14 @@ import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
 import { baglantilar, damgala, dosyaBul, ekipUyeleri, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
 import { katla, reddet, trTarih, type KomutSonuc } from "../ortak";
-import { cakisiyor, durusmaBul, durusmalar, gorunumler, gunAdi, sonrakiDurusmaNo, sonucluMu, tarihKontrol, yansiAdimi, type Durusma, type Gorunum, type Hucreler } from "./ortak";
+import { cakisiyor, durusmaBul, durusmalar, gorunumler, gunAdi, sonrakiDurusmaNo, sonucluMu, tarihKontrol, yansiAdimi, type Gorunum, type Hucreler } from "./ortak";
 import { girdiYaz } from "../yazim";
 
 const SEKILLER = ["Fiziki", "e-Duruşma"];
 const SONUC_TURLERI = ["Ertelendi", "Ara karar", "Karar", "Yapılamadı"];
 const LEHE = ["Lehe", "Kısmen", "Aleyhe"];
 
-type Uyari = { kod: "davetli_eposta_yok" | "biten_sonra_tasinir" | "dosya_durumu_onerisi" | "biten_sekmesi_yok"; p?: Record<string, string> };
+type Uyari = { kod: "davetli_eposta_yok" | "dosya_durumu_onerisi"; p?: Record<string, string> };
 
 function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], kirli: ReturnType<typeof refOf>[], uyarilar: Uyari[], etkinlik: string): KomutSonuc {
   const d = ctx.depo;
@@ -93,16 +93,8 @@ function yeniDegerler(ctx: Baglam, g: DurusmaEkleGirdi, no: string): Hucreler | 
   return Object.fromEntries(Object.entries(v).filter(([, x]) => x !== ""));
 }
 
-/** The tab a new hearing goes to: the upcoming tab, or the year's BİTEN tab when the date is already past (K-078). */
-function hedefTablo(ctx: Baglam, tarih: string): Tablo | KomutSonuc {
-  const d = ctx.depo;
-  if (tarih < ctx.bugun) {
-    const yil = Number(tarih.slice(0, 4));
-    const b = d.biten.find((x) => x.yil === yil);
-    return b ? b.tablo : reddet("biten_sekmesi_yok", undefined, { yil: String(yil) });
-  }
-  return d.durusma ?? reddet("sekme_yok", undefined, { sekme: TUR.durusma });
-}
+/** Every hearing is added to the one hearing tab, whatever its date: the date alone says whether it is past. */
+const durusmaTablosu = (ctx: Baglam): Tablo | KomutSonuc => ctx.depo.durusma ?? reddet("sekme_yok", undefined, { sekme: TUR.durusma });
 
 const sonucMu = (x: Tablo | KomutSonuc): x is KomutSonuc => "durum" in x;
 
@@ -118,7 +110,7 @@ export function durusmaEkle(ctx: Baglam, girilen: DurusmaEkleGirdi): KomutSonuc 
   if (cakisiyor(d, g.dosya, g.tarih, g.saat ?? "")) return reddet("durusma_cakisiyor", undefined, { kayitNo: durusmalar(d).find((x) => x.tarih === g.tarih && x.saat === (g.saat ?? ""))?.kayit.kayitNo ?? "" });
   if (g.sekil !== undefined && !SEKILLER.includes(g.sekil)) return reddet("sekil_gecersiz", ["sekil"]);
   if (g.onceki !== undefined && !durusmaBul(d, g.onceki)) return reddet("onceki_durusma_yok", ["onceki"]);
-  const hedef = hedefTablo(ctx, g.tarih);
+  const hedef = durusmaTablosu(ctx);
   if (sonucMu(hedef)) return hedef;
   const no = sonrakiDurusmaNo(d);
   const degerler = yeniDegerler(ctx, g, no);
@@ -254,41 +246,6 @@ export function durusmaTakvimSecimiYaz(ctx: Baglam, g: TakvimSecimiGirdi): Komut
   return plan(ctx, g.komutId, "Takvim tercihi değişti", [yaz], [refOf(h.tablo, h.kayit.kayitNo)], [], `Takvim tercihi değişti · ${h.kayit.kayitNo}`);
 }
 
-/** Moves a hearing to its year's BİTEN tab: the row as read (with `degisim` on top) is added there, then emptied here (K-078). */
-export function bitenePlanla(ctx: Baglam, h: Durusma, degisim: Record<string, string> = {}): { adimlar: Adim[] } | { atlanan: { kayitNo: string; yil: number } } {
-  const yil = Number(h.tarih.slice(0, 4));
-  const hedef = ctx.depo.biten.find((x) => x.yil === yil);
-  if (!hedef) return { atlanan: { kayitNo: h.kayit.kayitNo, yil } };
-  const degerler: Hucreler = {};
-  for (const [a, v] of Object.entries(h.kayit.alanlar)) if (v.ham !== "") degerler[a] = v.ham;
-  Object.assign(degerler, degisim);
-  return { adimlar: [{ tur: "ekle", sekme: { dosya: hedef.tablo.dosya, sekmeId: hedef.tablo.sekmeId }, kayitNo: h.kayit.kayitNo as never, degerler }, { tur: "sil", ref: refOf(h.tablo, h.kayit.kayitNo), mod: "temizle" }] };
-}
-
-/** Every past hearing still in DURUŞMALAR goes to its BİTEN tab; a year with no tab is left and named (K-078). */
-export function bitenGecir(ctx: Baglam, g: { komutId: string }): KomutSonuc {
-  const adimlar: Adim[] = [];
-  const uyarilar: Uyari[] = [];
-  const dosyalar: string[] = [];
-  const atlanan = new Set<number>();
-  const tasinan = new Set<string>();
-  for (const h of durusmalar(ctx.depo).filter((x) => !x.biten && x.tarih !== "" && x.tarih < ctx.bugun)) {
-    const s = bitenePlanla(ctx, h);
-    if ("atlanan" in s) {
-      if (!atlanan.has(s.atlanan.yil)) uyarilar.push({ kod: "biten_sekmesi_yok", p: { yil: String(s.atlanan.yil) } });
-      atlanan.add(s.atlanan.yil);
-      continue;
-    }
-    adimlar.push(...s.adimlar);
-    tasinan.add(kayitAnahtari(h.kayit.kayitNo));
-    dosyalar.push(baglantilar(h.kayit, "dosya")[0] ?? "");
-  }
-  if (adimlar.length === 0) return reddet("degisiklik_yok");
-  const sonra = gorunumler(ctx.depo);
-  adimlar.push(...yansilar(ctx, dosyalar, sonra));
-  return plan(ctx, g.komutId, "Geçmiş duruşmalar BİTEN'e taşındı", adimlar, [], uyarilar, `Geçmiş duruşmalar BİTEN'e taşındı · ${tasinan.size}`);
-}
-
 export interface SonucGirdi {
   komutId: string;
   kayitNo: string;
@@ -301,7 +258,7 @@ export interface SonucGirdi {
   durumOnay?: boolean;
 }
 
-/** What happened at a hearing, in one plan: the result, the next hearing, the dosya's status when the lawyer says so, the move to BİTEN. */
+/** What happened at a hearing, in one plan: the result on its own row, the next hearing, the dosya's status when the lawyer says so. */
 export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
   const d = ctx.depo;
   const h = durusmaBul(d, g.kayitNo);
@@ -327,19 +284,12 @@ export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
   const adimlar: Adim[] = [];
   const uyarilar: Uyari[] = [];
   const kirli = [refOf(h.tablo, h.kayit.kayitNo)];
-  const tasinir = h.tarih < ctx.bugun;
-  if (tasinir) {
-    const s = bitenePlanla(ctx, h, sonucHucreler);
-    if ("atlanan" in s) return reddet("biten_sekmesi_yok", undefined, { yil: String(s.atlanan.yil) });
-    adimlar.push(...s.adimlar);
-  } else {
-    const y = yazAdimi(h.tablo, h.kayit, sonucHucreler);
-    if (y) adimlar.push(y);
-    uyarilar.push({ kod: "biten_sonra_tasinir" });
-  }
+  // the row stays where it stands (an older one may stand in a BİTEN tab)
+  const y = yazAdimi(h.tablo, h.kayit, sonucHucreler);
+  if (y) adimlar.push(y);
   let sonra: Gorunum[] = gorunumler(d).map((x) => (kayitAnahtari(x.kayitNo) === kayitAnahtari(g.kayitNo) ? { ...x, sonuclu: true } : x));
   if (g.sonrakiTarih !== undefined) {
-    const hedef = hedefTablo(ctx, g.sonrakiTarih);
+    const hedef = durusmaTablosu(ctx);
     if (sonucMu(hedef)) return hedef;
     const no = sonrakiDurusmaNo(d);
     const degerler: Hucreler = { kayit: no, tarih: trTarih(g.sonrakiTarih), gun: gunAdi(g.sonrakiTarih), dosya, onceki: h.kayit.kayitNo, kaynak: "uygulama" };

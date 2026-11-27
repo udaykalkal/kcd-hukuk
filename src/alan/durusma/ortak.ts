@@ -10,7 +10,7 @@ const GUN = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "
 /** `2026-12-10` → `Perşembe`. */
 export const gunAdi = (iso: string): string => GUN[new Date(`${iso}T12:00:00Z`).getUTCDay()] ?? "";
 
-/** A hearing as the planners need it, wherever it lives (DURUŞMALAR or a BİTEN tab). */
+/** A hearing as the planners need it, wherever it lives: DURUŞMALAR, or a BİTEN tab kept from before (`biten`). */
 export interface Durusma {
   kayit: OkunanKayit;
   tablo: Tablo;
@@ -22,7 +22,7 @@ export interface Durusma {
 const iso = (k: OkunanKayit): string => (typeof k.alanlar.tarih?.deger === "string" ? k.alanlar.tarih.deger : "");
 const saatMetni = (k: OkunanKayit): string => (typeof k.alanlar.saat?.deger === "string" ? k.alanlar.saat.deger : "");
 
-/** Every live hearing of the hearing file: the upcoming tab first, then each BİTEN year. */
+/** Every live hearing of the hearing file: DURUŞMALAR first, then each old BİTEN year. Past or upcoming is told by the date alone. */
 export function durusmalar(d: DosyaDeposu): Durusma[] {
   const cikti: Durusma[] = [];
   const ekle = (t: Tablo | undefined, biten: boolean) => {

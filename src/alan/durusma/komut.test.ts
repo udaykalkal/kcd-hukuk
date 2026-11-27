@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SABIT, SEKME, baglam, eklenen, hucreler, type Satir, type SahteSecenek } from "../dosya/sahteDepo";
 import type { KomutSonuc } from "../ortak";
-import { bitenGecir, durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi, type DurusmaEkleGirdi } from "./komut";
+import { durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTasi, type DurusmaEkleGirdi } from "./komut";
 
 function plan(r: KomutSonuc) {
   if (r.durum !== "plan") throw new Error(`plan beklenirdi: ${r.kod}`);
@@ -43,13 +43,15 @@ describe("durusmaEkle", () => {
     expect(eklenen(r.plan, ana)?.degerler.katilan).toBe("AY, SK");
     expect(r.uyarilar).toEqual([{ kod: "davetli_eposta_yok", p: { ad: "SK" } }]);
   });
-  it("E13 a date already past goes straight to its BİTEN tab, with nothing for the Calendar to do", () => {
+  it("E13 a date already past goes to the same table as every hearing, with nothing for the Calendar to do", () => {
     const r = plan(durusmaEkle(baglam(F()), E({ tarih: "2026-11-16", saat: "11:00" })));
-    expect(eklenen(r.plan, biten)?.kayitNo).toBe("E-0502-k1");
+    expect(eklenen(r.plan, ana)?.kayitNo).toBe("E-0502-k1");
+    expect(eklenen(r.plan, biten)).toBeNull();
     expect(r.plan.kirli).toEqual([]);
   });
-  it("E14 and no tab for that year", () => {
-    expect(kod(durusmaEkle(baglam(F({ bitenYok: true })), E({ tarih: "2026-11-16" })))).toMatchObject({ kod: "biten_sekmesi_yok", p: { yil: "2026" } });
+  it("E14 a past date needs no table of its own: it is saved with no BİTEN tab at all", () => {
+    const r = plan(durusmaEkle(baglam(F({ bitenYok: true, bugun: "2027-01-06" })), E({ tarih: "2027-01-05" })));
+    expect(eklenen(r.plan, ana)?.degerler.tarih).toBe("05.01.2027");
   });
   it("takes the number after the retired ones and the floor", () => {
     expect(eklenen(plan(durusmaEkle(baglam(F({ tavan: { D: 0, M: 0, E: 700 } })), E({}))).plan, ana)?.kayitNo).toBe("E-0701-k1");
@@ -149,34 +151,50 @@ describe("durusmaTakvimKimligiYaz", () => {
 
 describe("durusmaSonucGir", () => {
   const S = (g: object) => ({ komutId: "k", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Tanık dinlenecek", ...g });
-  it("S1 on the day: the result, the next hearing copied from this one, the mirror follows, a warning that BİTEN comes later", () => {
+  it("S1 on the day: the result, the next hearing copied from this one, the mirror follows", () => {
     const r = plan(durusmaSonucGir(baglam(F({ bugun: "2026-12-03" })), S({ sonrakiTarih: "2027-01-14" })));
     expect(hucreler(r.plan, ana, "E-0501-k2")).toEqual({ sonucTur: ["", "Ertelendi"], sonuc: ["", "Ertelendi — Tanık dinlenecek"] });
     const yeni = eklenen(r.plan, ana);
     expect(yeni?.degerler).toMatchObject({ tarih: "14.01.2027", gun: "Perşembe", saat: "10:30", onceki: "E-0501-k2", dosya: "D-0118", mahkeme: "İst. 3. Asliye Hukuk", kaynak: "uygulama" });
     expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ sonraki: ["03.12.2026 10:30", "14.01.2027 10:30"] });
-    expect(r.uyarilar).toEqual([{ kod: "biten_sonra_tasinir" }]);
+    expect(r.uyarilar).toEqual([]);
     expect(r.plan.kirli).toHaveLength(2);
   });
-  it("S2 the day after: the row moves to BİTEN with its new result, no warning", () => {
+  it("S2 the day after: the result is written on the same row, nothing is moved or emptied", () => {
     const r = plan(durusmaSonucGir(baglam(F({ bugun: "2026-12-04" })), S({ sonrakiTarih: "2027-01-14" })));
-    const tasinan = r.plan.adimlar.find((a) => a.tur === "ekle" && a.sekme.sekmeId === biten);
-    expect(tasinan).toMatchObject({ kayitNo: "E-0501-k2", degerler: { sonuc: "Ertelendi — Tanık dinlenecek", sonucTur: "Ertelendi", tarih: "03.12.2026" } });
-    expect(r.plan.adimlar.some((a) => a.tur === "sil" && a.mod === "temizle" && a.ref.sekmeId === ana)).toBe(true);
+    expect(hucreler(r.plan, ana, "E-0501-k2")).toEqual({ sonucTur: ["", "Ertelendi"], sonuc: ["", "Ertelendi — Tanık dinlenecek"] });
+    expect(r.plan.adimlar.filter((a) => a.tur === "ekle")).toHaveLength(1);
+    expect(r.plan.adimlar.some((a) => a.tur === "sil")).toBe(false);
+    expect(eklenen(r.plan, biten)).toBeNull();
     expect(r.uyarilar).toEqual([]);
+    expect(r.plan.kirli.map((x) => [x.sekmeId, x.kayitNo])).toEqual([[ana, "E-0501-k2"], [ana, "E-0502-k1"]]);
   });
   it("S3 a decision with the lawyer's yes sets the dosya status and the mirror empties", () => {
     const r = plan(durusmaSonucGir(baglam(F({ bugun: "2026-12-04" })), S({ tur: "Karar", ozet: "Kabul", leheAleyhe: "Lehe", durumOnay: true })));
     expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ durum: ["Derdest", "Karara çıktı"], sonraki: ["03.12.2026 10:30", ""] });
-    expect(r.plan.adimlar.find((a) => a.tur === "ekle")).toMatchObject({ degerler: { lehe: "Lehe", sonuc: "Karar — Kabul" } });
+    expect(hucreler(r.plan, ana, "E-0501-k2")).toMatchObject({ lehe: ["", "Lehe"], sonuc: ["", "Karar — Kabul"] });
   });
   it("S4 without the yes the status is only proposed", () => {
     const r = plan(durusmaSonucGir(baglam(F({ bugun: "2026-12-04" })), S({ tur: "Karar", ozet: "Kabul", leheAleyhe: "Lehe" })));
     expect(hucreler(r.plan, SEKME.dava, "D-0118").durum).toBeUndefined();
     expect(r.uyarilar).toEqual([{ kod: "dosya_durumu_onerisi" }]);
   });
-  it("S12 no BİTEN tab for the year", () => {
-    expect(kod(durusmaSonucGir(baglam(F({ bugun: "2026-12-04", bitenYok: true })), S({}))).kod).toBe("biten_sekmesi_yok");
+  it("S12 a new year needs nothing: a 2027 hearing takes its result and next date with no BİTEN 2027 tab", () => {
+    const d = [...SABIT.durusma, { kayit: "E-0600-k1", dosya: "D-0118", tarih: "05.01.2027", saat: "10:00" }];
+    const r = plan(durusmaSonucGir(baglam(F({ bugun: "2027-01-06", bitenYok: true, durusma: d })), { komutId: "k", kayitNo: "E-0600-k1", tur: "Ertelendi", ozet: "Tanık dinlenecek", sonrakiTarih: "2027-02-10" }));
+    expect(hucreler(r.plan, ana, "E-0600-k1").sonuc).toEqual(["", "Ertelendi — Tanık dinlenecek"]);
+    expect(eklenen(r.plan, ana)?.degerler.tarih).toBe("10.02.2027");
+  });
+  it("S13 a next date that has already passed (a result entered late) also stays in the one table", () => {
+    const r = plan(durusmaSonucGir(baglam(F({ bugun: "2027-03-01" })), S({ sonrakiTarih: "2027-01-14" })));
+    expect(eklenen(r.plan, ana)?.degerler.tarih).toBe("14.01.2027");
+    expect(eklenen(r.plan, biten)).toBeNull();
+  });
+  it("S14 a hearing already kept in an old BİTEN tab is edited where it stands", () => {
+    const eski = { kayit: "E-0480-k1", dosya: "D-0118", tarih: "09.11.2026", saat: "10:00" };
+    const r = plan(durusmaSonucGir(baglam(F({ biten: [GECMIS, eski] })), { komutId: "k", kayitNo: "E-0480-k1", tur: "Ertelendi", ozet: "Rapor beklenecek" }));
+    expect(hucreler(r.plan, biten, "E-0480-k1").sonuc).toEqual(["", "Ertelendi — Rapor beklenecek"]);
+    expect(r.plan.adimlar.some((a) => a.tur === "sil" || a.tur === "ekle")).toBe(false);
   });
   it.each([
     ["S5", { leheAleyhe: "Lehe" }, "lehe_yalniz_karar"],
@@ -190,23 +208,5 @@ describe("durusmaSonucGir", () => {
   it("S11 a result already there", () => {
     const d = [{ ...(SABIT.durusma[0] ?? {}), sonuc: "Ertelendi — x" }];
     expect(kod(durusmaSonucGir(baglam(F({ durusma: d })), S({}))).kod).toBe("sonuc_girilmis");
-  });
-});
-
-describe("bitenGecir", () => {
-  it("B1 a hearing that has passed moves with every cell, and the mirror empties", () => {
-    const r = plan(bitenGecir(baglam(F({ bugun: "2026-12-04" })), { komutId: "k" }));
-    expect(r.plan.adimlar.find((a) => a.tur === "ekle")).toMatchObject({ sekme: { sekmeId: biten }, kayitNo: "E-0501-k2", degerler: { tarih: "03.12.2026", saat: "10:30", dosya: "D-0118" } });
-    expect(hucreler(r.plan, SEKME.dava, "D-0118")).toEqual({ sonraki: ["03.12.2026 10:30", ""] });
-    expect(r.plan.kirli).toEqual([]);
-  });
-  it("B2 a hearing dated today stays", () => {
-    expect(kod(bitenGecir(baglam(F({ bugun: "2026-12-03" })), { komutId: "k" })).kod).toBe("degisiklik_yok");
-  });
-  it("B3 a year with no tab is left and named", () => {
-    const eski = { kayit: "E-0450-k2", dosya: "D-0118", tarih: "30.12.2025", saat: "10:00" };
-    const r = plan(bitenGecir(baglam(F({ bugun: "2026-12-04", durusma: [...SABIT.durusma, eski] })), { komutId: "k" }));
-    expect(r.uyarilar).toEqual([{ kod: "biten_sekmesi_yok", p: { yil: "2025" } }]);
-    expect(r.plan.adimlar.filter((a) => a.tur === "ekle")).toHaveLength(1);
   });
 });
