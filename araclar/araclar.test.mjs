@@ -191,6 +191,19 @@ describe("CI and image (audit M-02)", () => {
     for (const ad of ["birim", "derleme"]) expect(blok(isler, ad, 2), ad).not.toMatch(/id-token/);
   });
 
+  // the live server once read its settings and took its backups from a database the page never writes
+  it("every way of publishing puts the server in the same database the page works in", () => {
+    const oku = (yol) => readFileSync(new URL(yol, import.meta.url), "utf8");
+    const sayfa = oku("../src/google/sheetsDb.ts").match(/function sheetsDb\([^)]*ortam: TabloOrtami = "(\w+)"/)?.[1];
+    expect(sayfa).toBeTruthy();
+    expect(oku("../src/google/yedek.ts").match(/const ORTAM = "(\w+)"/)?.[1]).toBe(sayfa);
+    const komutlar = { yayin: blok(blok(yml, "jobs", 0), "yayin", 2), yayinla: JSON.parse(oku("../package.json")).scripts.yayinla };
+    for (const [ad, komut] of Object.entries(komutlar)) {
+      const degiskenler = komut.match(/--update-env-vars[ =](\S+)/)?.[1] ?? "";
+      expect(degiskenler.split(","), ad).toContain(`KCD_DB_ORTAM=${sayfa}`);
+    }
+  });
+
   it("installs from the lock file with scripts off, never `npm install`", () => {
     expect(yml).not.toMatch(/npm install/);
     expect(yml.match(/npm ci --ignore-scripts/g)?.length).toBeGreaterThanOrEqual(2);

@@ -93,10 +93,11 @@ jobs:
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
       - name: Yayınla
         # the live address is set on every publish (a hidden test version may have left its own address in the template),
-        # and traffic goes to the newest version (a hidden test deploy pins it otherwise)
+        # and so is the database the server reads settings from and backs up: the page's own (`deneme`, the office's real
+        # data); traffic goes to the newest version (a hidden test deploy pins it otherwise)
         run: |
           gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet \
-            --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app
+            --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=deneme
           gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet
       - name: Yayını yokla
         run: |

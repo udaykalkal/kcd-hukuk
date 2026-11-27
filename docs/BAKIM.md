@@ -152,7 +152,7 @@ Environment of the Cloud Run service:
 | `KCD_YONETICILER` | e-mails of the yöneticiler, comma separated |
 | `KCD_OFIS_HESABI` | the office Google account whose approval is accepted |
 | `KCD_BAGLANTI` | id of the office settings file inside the database |
-| `KCD_DB_ORTAM` | database environment. **Leave it `deneme`**: the page always works in `deneme`, despite the name |
+| `KCD_DB_ORTAM` | database environment; set to `deneme` on every publish. The page always works in `deneme`, despite the name; any other value makes the server read settings and take backups elsewhere |
 | `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated) |
 | `KCD_YEDEK_KLASORU` | backup folder, only for an empty database |
 | `KCD_OFIS_ALANLARI` | e-mail domains treated as the office's own in calendar entries |
