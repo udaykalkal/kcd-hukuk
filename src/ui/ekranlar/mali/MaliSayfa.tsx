@@ -118,7 +118,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
-        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
+        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onGeriGetir={(no) => void komut.calistir("masrafSilmeyiKaldir", { kayitNo: no })} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
       ) : null}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}

@@ -13,6 +13,9 @@ import { DosyaBaglantisi } from "./IsSatirlari";
 import { alinacakMasraf, bakiyeSeyri, MUV_DONEMLER, muvekkilEkstresi, type MuvDonem, type MuvMasraf, type MuvTahsilat } from "./MuvekkilMaliVeri";
 import { ParaYazi } from "./MuvekkilParca";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { NedenFormu } from "./NedenFormu";
+import { alindi } from "../../../oturum/kayitSonucu";
+import { useKomut } from "../../kancalar";
 
 type Mali = MuvekkilMalisi;
 
@@ -176,6 +179,8 @@ function Bakiye({ k }: { k: number }) {
 export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugun }: { mali: Mali; no: string; ad?: string; donem: MuvDonem; onDonem: (d: MuvDonem) => void; yazabilir: boolean; bugun: string }) {
   const [not, setNot] = useState("");
   const [form, setForm] = useState<"tahsilat" | "masraf" | "anlasma" | null>(null);
+  const [iptal, setIptal] = useState<string | null>(null);
+  const komut = useKomut();
   const [detay, setDetay] = useState<{ tahsilat?: MuvTahsilat; masraf?: MuvMasraf } | null>(null);
   const e = useMemo(() => muvekkilEkstresi(mali.girdi, no, donem, bugun), [mali.girdi, no, donem, bugun]);
   const tumu = useMemo(() => (donem === "tumu" ? e : muvekkilEkstresi(mali.girdi, no, "tumu", bugun)), [mali.girdi, no, donem, bugun, e]);
@@ -285,6 +290,10 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
             </section>
           ) : null}
 
+          {iptal ? (
+            <NedenFormu baslik={`Anlaşmayı iptal et · ${iptal}`} dugme="İptal et" mesgul={komut.calisiyor} onKapat={() => setIptal(null)} onGonder={async (neden) => alindi(await komut.calistir("anlasmaSil", { kayitNo: iptal, neden }))} />
+          ) : null}
+
           <section aria-label="Anlaşmalar" className="muv-bolum">
             <div className="muv-bolum-ust">
               <h3 className="card-t">Anlaşmalar<span className="count">{mali.anlasmalar.length}</span></h3>
@@ -298,7 +307,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               bos="Anlaşma yok."
               satirlar={mali.anlasmalar.map((a) => ({ ...a, id: a.kayitNo }))}
               kolonlar={[
-                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}</span> },
+                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: iptal et`} onClick={() => setIptal(a.kayitNo)}>İptal et</button> : null}</span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (a) => <span className="num"><DosyaBaglantisi no={a.dosya} /></span> },
                 {
                   id: "ilerleme",
