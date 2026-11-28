@@ -73,7 +73,7 @@ describe("Ayarlar: the four pages", () => {
 
   it("Ben: profile, theme, look, row height and this device, with Çıkış", async () => {
     await ac();
-    expect(kartlar()).toEqual(["Profil", "Tema", "Görünüm", "Satır yüksekliği", "Bu cihaz"]);
+    expect(kartlar()).toEqual(["Profil", "Ekran kilidi", "Tema", "Görünüm", "Satır yüksekliği", "Bu cihaz"]);
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
     // the program has no screen lock: nothing may say or offer that it has one

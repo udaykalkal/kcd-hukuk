@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EkranKilidi } from "./EkranKilidi";
 import { kilitDakikasiYaz } from "./kilitSuresi";
@@ -19,7 +19,7 @@ describe("screen lock (publish 2.4)", () => {
     fireEvent.keyDown(window, { key: "a" });
     vi.advanceTimersByTime(14 * 60_000);
     expect(cik).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(2 * 60_000);
+    act(() => { vi.advanceTimersByTime(2 * 60_000); });
     expect(cik).toHaveBeenCalledTimes(1);
     expect(document.querySelector(".kilit-ortu")).toBeTruthy();
   });
