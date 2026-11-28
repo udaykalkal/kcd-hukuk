@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { OFIS_ORTAMI, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
+import { temizlik } from "./temizlik.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
@@ -282,6 +283,22 @@ const SAYFA_KABUGU = (ileti, dugme) =>
 <p class="not">${ileti}</p>${dugme}
 <div class="alt"><form method="post" action="/aktarici/oturum/cikis"><button type="submit">Başka hesapla giriş yap</button></form> · <a href="/gizlilik">Gizlilik</a></div></main></body></html>`;
 const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
+
+/** The one-time clean-up before production use (temizlik.mjs): what it would do, in the owner's words. */
+const TEMIZLIK_DUGMESI = `<form method="post" action="/aktarici/temizlik"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">Temizlenmiş kayıtları yaz</button></form>`;
+const TEMIZLIK_NEDENI = {
+  bakim_gerekli: "Eski “deneme” klasöründe Bakım açık değil; hiçbir şey yazılmadı.",
+  hedef_dolu: "“canli” klasöründe kayıt var; hiçbir şey yazılmadı. Klasör önce Google Cloud'da elle boşaltılır.",
+  kayit_bulunamadi: "Listedeki bir kayıt bulunamadı; hiçbir şey yazılmadı.",
+  kayit_tekrar: "Listedeki bir kayıt iki kez geçiyor; hiçbir şey yazılmadı.",
+  listede_olmayan_deneme: "Listede olmayan bir deneme kaydı var; hiçbir şey yazılmadı.",
+  silinene_baglanti: "Kalacak bir kayıt, çıkarılacak bir kayda bağlı; hiçbir şey yazılmadı.",
+  sutun_uymuyor: "Biten duruşmalarda ana listede olmayan bir sütun dolu; hiçbir şey yazılmadı.",
+  dosya_eksik: "Programın kullandığı bir dosya bulunamadı; hiçbir şey yazılmadı.",
+  dogrulanamadi: "Yazılan kayıtlar geri okununca beklenenle uyuşmadı.",
+};
+const temizlikHatasi = (s) => `${TEMIZLIK_NEDENI[s.kod] ?? `Yapılamadı (${s.kod}).`} ${[s.yer, s.no, s.bagli, s.sutun, s.dosya].filter(Boolean).join(" · ")}`.trim();
+const temizlikOzeti = (r) => `Çıkarılacak kayıt: ${r.silinen.length}. Tek listeye taşınacak biten duruşma: ${r.tasinanDurusma}. Geride kalacak eski sayfa: ${r.atilanSekmeler.length}. Kalacak satırlar — ${r.satirlar.filter((x) => x.satir > 0).map((x) => `${x.sekme} ${x.satir}`).join(", ")}.`;
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
 const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk · Gizlilik</title>
@@ -790,6 +807,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
+  let temizleniyor = false; // one clean-up at a time
 
   // ---- Drive, scoped: a member reaches only what lies under a folder the office bound in KLASÖRLER ----
   const DRIVE = "https://www.googleapis.com/drive/v3/files";
@@ -1200,6 +1218,29 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    if (yol === `${KOK}/temizlik`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if (a.dbOrtam !== "canli" || a.dbCanli !== true) return yanit(res, 200, SAYFA_KABUGU("Bu sunucu “canli” klasöründe çalışmıyor.", DUGME("/", "Programa dön")));
+      const is = temizlik({ depo: tabloDepo, kapi: db, baglanti: a.baglanti });
+      if ((req.method ?? "GET") === "GET") {
+        const s = await is.onizle();
+        if (!s.ok) return yanit(res, 200, SAYFA_KABUGU(temizlikHatasi(s), DUGME("/", "Programa dön")));
+        const durum = s.hedef === "bos" ? "“canli” klasörü boş." : s.hedef === "ayni" ? "“canli” klasörü taşımadaki kayıtlarla aynı: taşımadan sonra kayıt yazılmamış." : `DİKKAT: “canli” klasörü eskisinden farklı (${s.fark}).`;
+        return yanit(res, 200, SAYFA_KABUGU(`${temizlikOzeti(s.rapor)} ${durum}`, TEMIZLIK_DUGMESI));
+      }
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      if (temizleniyor) return yanit(res, 200, SAYFA_KABUGU("Temizlik sürüyor. Birkaç dakika sonra yeniden bakın.", DUGME(`${KOK}/temizlik`, "Yenile")));
+      temizleniyor = true;
+      try {
+        const s = await is.uygula(kisi);
+        olay("temizlik", kisi, { sonuc: s.ok ? "tamam" : s.kod });
+        if (s.ok) return yanit(res, 200, SAYFA_KABUGU(`Yazıldı ve denetlendi. ${temizlikOzeti(s.rapor)} Bakım açık; denetim bitince Ayarlar'dan kapatılır.`, DUGME("/", "Programa dön")));
+        return yanit(res, 200, SAYFA_KABUGU(temizlikHatasi(s), DUGME(`${KOK}/temizlik`, "Geri dön")));
+      } finally {
+        temizleniyor = false;
+      }
+    }
     // Signing out changes state, so it is a POST from the page itself (the Origin check above): a link, a prefetch or an image on
     // another site cannot sign anybody out. A GET only shows the button. The session is ended on the server too, not only in the browser.
     if (yol === `${KOK}/oturum/cikis`) {

@@ -20,7 +20,7 @@ describe("gelir through the session", () => {
 
     const t = await o.komut("tahsilatKaydet", { komutId: "t1", muvekkil: "M-0007", tarih: "2026-11-20", net: 1000000, anlasma: ano, taksit: "1", yontem: "havale" });
     expect(t.yanit).toMatchObject({ durum: "yazildi" });
-    expect(t.uyarilar.map((u) => u.kod)).toContain("izgara_elle");
+    expect(t.uyarilar.map((u) => u.kod)).not.toContain("izgara_elle"); // there is no month table any more
     const th = tab(sheets, "KCD Tahsilatlar");
     expect(th).toHaveLength(1);
     expect(th[0]).toMatchObject({ "MÜVEKKİL": "Kurgu Ltd", "NET (TL)": "10.000,00", "ÖDEME ŞEKLİ": "Havale / EFT", DURUM: "Geçerli", AY: "Kasım 2026", "ANLAŞMA NO": ano, "TAKSİT NO": "1" });

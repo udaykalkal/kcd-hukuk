@@ -3,7 +3,7 @@ import { SEKME, baglam, eklenen, hucreler, type SahteSecenek } from "../dosya/sa
 import type { KomutSonuc } from "../ortak";
 import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "./komut";
 
-/** Fixture G of, without the year grid (it is written by hand: warning `izgara_elle`). */
+/** Fixture G of, without a year grid: the ledger is the only place a payment lives. */
 const G: SahteSecenek = {
   bugun: "2026-11-20",
   muvekkil: [
@@ -43,7 +43,7 @@ describe("tahsilatKaydet", () => {
       degerler: { kayit: "T-0651-k1", tarih: "18.11.2026", ay: "Kasım 2026", muvekkil: "Ayşe Yılmaz", muvekkilNo: "M-0101", net: "10.000,00", durum: "Geçerli", dosyaNo: "D-0118", odeme: "Havale / EFT", anlasma: "A-0201-k1", taksit: "2" },
     });
     expect(hucreler(r.plan, SEKME.taksit, "A-0201-k1/2")).toEqual({ durum: ["Bekliyor", "Ödendi"], tahsilat: ["", "T-0651-k1"] });
-    expect(uyari(r)).toEqual(["izgara_elle"]);
+    expect(uyari(r)).toEqual([]);
     expect(r.plan.kirli).toEqual([]);
   });
   it("K2: no dosya, no agreement", () => {
@@ -80,7 +80,7 @@ describe("tahsilatKaydet", () => {
   });
   it("K10: a different amount than the instalment is allowed, with a warning", () => {
     const r = plan(tahsilatKaydet(g(), { ...K1, net: 900000 }));
-    expect(uyari(r)).toEqual(["izgara_elle", "taksit_tutari_farkli"]);
+    expect(uyari(r)).toEqual(["taksit_tutari_farkli"]);
     expect(eklenen(r.plan, SEKME.tahsilat)?.degerler.net).toBe("9.000,00");
   });
   it("a deleted agreement takes no payment", () => {
@@ -97,7 +97,7 @@ describe("tahsilatDuzenle", () => {
   it("D1: an amount", () => {
     const r = plan(tahsilatDuzenle(g(), { komutId: "k", kayitNo: T, alanlar: { net: 1100000 } }));
     expect(hucreler(r.plan, SEKME.tahsilat, T)).toEqual({ net: ["10.000,00", "11.000,00"] });
-    expect(uyari(r)).toEqual(["izgara_elle"]);
+    expect(uyari(r)).toEqual([]);
   });
   it("D2: a date moves the month text too", () => {
     const r = plan(tahsilatDuzenle(g(), { komutId: "k", kayitNo: T, alanlar: { tarih: "2026-11-03" } }));

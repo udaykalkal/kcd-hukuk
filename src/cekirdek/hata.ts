@@ -172,7 +172,6 @@ export const HATA_METNI = {
   karar_kunye_eksik: "Mahkemeyi ve esas ya da karar numarasını girin.",
   karar_no_gecersiz: "Esas ve karar numarası 2023/1234 biçiminde olmalı.",
   karar_suruyor: "Bu kaynağın güncellemesi zaten sürüyor.",
-  izgara_elle: "Ay tablosuna elle işleyin: tahsilat defterde, ay tablosunda henüz yok.",
   komut_yok: "Bu komut tanınmıyor: {komut}.",
   adim_desteklenmiyor: "Bu işlem adımı henüz desteklenmiyor: {adim}.",
   dogrulanamadi: "Yazıldı ama geri okunamadı; yeniden denenecek.",

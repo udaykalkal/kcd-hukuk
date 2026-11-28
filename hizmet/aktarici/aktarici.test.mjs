@@ -1023,6 +1023,39 @@ test("the relay works in its own folder only: a page left open from before the m
   }
 });
 
+test("the one-time clean-up page is the yönetici's alone, changes nothing when opened, and says why it can not run", async () => {
+  const f = firestoreSahte();
+  await tohumla(f, "bag", [[5, "TABLOLAR", [["ROL", "DOSYA ID"]]]]);
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "google-jetonu", expires_in: 3600 }));
+    const y = await f.getir(adres, init);
+    return new Response(await y.text(), { status: y.status });
+  };
+  process.env.KCD_DB_ORTAM = "canli";
+  process.env.KCD_DB_CANLI = "1";
+  let a;
+  try {
+    a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+    const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/x-www-form-urlencoded" });
+    const adres = `${a.taban}/aktarici/temizlik`;
+    assert.equal((await fetch(adres)).status, 401);
+    assert.equal((await fetch(adres, { method: "POST", headers: h("uye@example.test") })).status, 403);
+    assert.equal((await fetch(adres, { method: "POST", headers: { ...h("sahip@example.test"), origin: "https://kotu.example" } })).status, 403);
+    const once = f.commitler().length;
+    const sayfa = await (await fetch(adres, { headers: h("sahip@example.test") })).text();
+    assert.match(sayfa, /hiçbir şey yazılmadı|bulunamadı/);
+    assert.equal(f.commitler().length, once);
+    // no maintenance on the source: said, nothing written
+    assert.match(await (await fetch(adres, { method: "POST", headers: h("sahip@example.test") })).text(), /Bakım/);
+    assert.equal(f.commitler().length, once);
+  } finally {
+    await a?.kapat();
+    delete process.env.KCD_DB_ORTAM;
+    delete process.env.KCD_DB_CANLI;
+  }
+});
+
 test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
   const f = firestoreSahte();
   const giden = [];

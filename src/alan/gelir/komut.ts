@@ -11,7 +11,7 @@ const PARA = ["TL", "EUR", "USD"];
 const ODEME: Record<string, string> = { havale: "Havale / EFT", nakit: "Nakit", kart: "Kredi kartı", cek: "Çek / senet" };
 const ANLASMA_TURU: Record<string, string> = { aylik: "Aylık danışmanlık", dosya: "Dosya ücreti", basari: "Başarı / karşı vekâlet", diger: "Arabuluculuk / diğer" };
 
-type Uyari = { kod: "taksit_tutari_farkli" | "izgara_elle" };
+type Uyari = { kod: "taksit_tutari_farkli" };
 
 /** AY as the contract writes it: `Kasım 2026`. */
 const ayAdi = (t: string): string => `${AYLAR[Number(t.slice(5, 7)) - 1] ?? ""} ${t.slice(0, 4)}`;
@@ -108,7 +108,7 @@ export function tahsilatKaydet(ctx: Baglam, g: TahsilatGirdi): KomutSonuc {
   const ek: Record<string, string | undefined> = { dosyaNo: g.dosya, aciklama: g.aciklama?.trim(), brut: para(g.brut), kdv: para(g.kdv), stopaj: para(g.stopaj), paraBirimi: g.para, doviz: para(g.dovizNet), dovizBrut: para(g.dovizBrut), kur: g.kur, esmm: g.esmm === undefined ? undefined : g.esmm ? "Evet" : "Hayır", odeme: g.yontem ? ODEME[g.yontem] : undefined, sorumlu: g.sorumlu, makbuz: g.makbuz, not: g.not?.trim(), anlasma: g.anlasma, taksit: g.taksit?.replace(/^t/i, "") };
   for (const [a, v] of Object.entries(ek)) if (v !== undefined && v !== "") degerler[a] = v;
   const adimlar: Adim[] = [{ tur: "ekle", sekme: { dosya: t.dosya, sekmeId: t.sekmeId }, kayitNo: no as KayitNo, degerler }];
-  const uyarilar: Uyari[] = [{ kod: "izgara_elle" }];
+  const uyarilar: Uyari[] = [];
   if (taksitSatiri && ta) {
     adimlar.push({ tur: "yaz", ref: refOf(ta, taksitSatiri.kayitNo), hucreler: [{ alan: "durum", once: metin(taksitSatiri, "durum"), sonra: "Ödendi" }, { alan: "tahsilat", once: metin(taksitSatiri, "tahsilat"), sonra: no }] });
     if (kurus(taksitSatiri.alanlar.tutar?.deger) !== g.net) uyarilar.push({ kod: "taksit_tutari_farkli" });
@@ -132,19 +132,16 @@ export function tahsilatDuzenle(ctx: Baglam, g: TahsilatDuzenleGirdi): KomutSonu
   if (silindi(metin(satir, "durum"))) return reddet("tahsilat_silinmis");
   if ("anlasma" in g.alanlar || "taksit" in g.alanlar) return reddet("taksit_baglantisi_degismez");
   const hucreler: Record<string, string> = {};
-  let gridDegisti = false;
   for (const [a, v] of Object.entries(g.alanlar)) {
     if (v === undefined) continue;
     if (PARALI.includes(a)) {
       const r = tutarKontrol(a, Number(v));
       if (r || typeof v !== "number") return r ?? reddet("tutar_kurus_degil", [a]);
       hucreler[ALAN_HARITA[a] ?? a] = paraHucre(v);
-      if (a === "net") gridDegisti = true;
     } else if (a === "tarih") {
       if (typeof v !== "string" || !tarihGecerli(v, ctx.bugun, false)) return reddet("tarih_gecersiz");
       hucreler.tarih = trTarih(v);
       hucreler.ay = ayAdi(v);
-      gridDegisti = true;
     } else if (a === "muvekkil" || a === "dosya") {
       continue;
     } else if (a === "para") {
@@ -169,12 +166,11 @@ export function tahsilatDuzenle(ctx: Baglam, g: TahsilatDuzenleGirdi): KomutSonu
     const m = muvekkilBul(ctx.depo, g.alanlar.muvekkil);
     hucreler.muvekkilNo = m?.kayitNo ?? "";
     hucreler.muvekkil = m ? metin(m, "ad") : "";
-    gridDegisti = true;
   }
   if ("dosya" in g.alanlar) hucreler.dosyaNo = yeniDosya;
   const yaz: Hucre[] = Object.entries(hucreler).flatMap(([alan, sonra]) => (metin(satir, alan) === sonra ? [] : [{ alan, once: metin(satir, alan), sonra }]));
   if (yaz.length === 0) return reddet("degisiklik_yok");
-  return plan(ctx, g.komutId, "Tahsilat düzeltildi", [{ tur: "yaz", ref: refOf(t, satir.kayitNo), hucreler: yaz }], [t], `Tahsilat düzeltildi · ${satir.kayitNo}`, gridDegisti ? [{ kod: "izgara_elle" }] : []);
+  return plan(ctx, g.komutId, "Tahsilat düzeltildi", [{ tur: "yaz", ref: refOf(t, satir.kayitNo), hucreler: yaz }], [t], `Tahsilat düzeltildi · ${satir.kayitNo}`);
 }
 
 export function tahsilatSil(ctx: Baglam, g: { komutId: string; kayitNo: string; neden: string }): KomutSonuc {
@@ -189,7 +185,7 @@ export function tahsilatSil(ctx: Baglam, g: { komutId: string; kayitNo: string; 
   const no = metin(satir, "taksit").replace(/^t/i, "");
   const bagli = anlasma && no && ta ? ta.kayitlar.find((x) => `${kayitAnahtari(metin(x, "anlasma"))}/${metin(x, "taksit").replace(/^t/i, "")}` === `${kayitAnahtari(anlasma)}/${no}`) : undefined;
   if (bagli && ta) adimlar.push({ tur: "yaz", ref: refOf(ta, bagli.kayitNo), hucreler: [{ alan: "durum", once: metin(bagli, "durum"), sonra: "Bekliyor" }, { alan: "tahsilat", once: metin(bagli, "tahsilat"), sonra: "" }] });
-  return plan(ctx, g.komutId, "Tahsilat silindi", adimlar, [t, ...(ta ? [ta] : [])], `Tahsilat silindi · ${satir.kayitNo} · ${g.neden.trim()}`, [{ kod: "izgara_elle" }]);
+  return plan(ctx, g.komutId, "Tahsilat silindi", adimlar, [t, ...(ta ? [ta] : [])], `Tahsilat silindi · ${satir.kayitNo} · ${g.neden.trim()}`);
 }
 
 export interface TaksitGirdi {

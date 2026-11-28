@@ -5,6 +5,8 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Canlıya hazırlık: deneme kayıtları çıkarılacak, biten duruşmalar tek duruşma listesinde toplanacak, tablo döneminden kalan sayfalar ve kullanılmayan eski kayıt dosyaları geride bırakılacak (yönetici için bir kerelik adım; programın kendisi hiçbir şey silmez).
+- Düzeltme: tahsilat kaydından sonra artık olmayan bir “ay tablosu”na elle işlemeniz istenmez.
 - Veritabanındaki büro klasörünün adı artık “canli” (kayıtlar Bakım açıkken bir kez kopyalanıp karşılaştırıldı; program hiçbir şey silmez). Taşımadan önceki “(deneme)” yedekleri listede kalır ve geri yüklenebilir; eski deneme kopyasının 28.11.2026 öncesi “(canli)” yedekleri gösterilmez. Açık kalmış eski sayfa yenilemenizi ister.
 - Düzeltme: Mali özetinde iki para birimli tutar artık kutusundan taşıp kesilmez; ikinci para birimi alt satıra geçer.
 - Düzeltme: takvim yazmaya kapalıysa ya da seçilmemişse artık “Takvim’e ulaşılamıyor” denmez; kaç kaydın yazılmadığı söylenir.
