@@ -47,6 +47,7 @@ export interface DosyaBasligiGirdi {
   onMuvekkilDegistir: () => void;
   onBirlestir: () => void;
   onSorumlu: () => void;
+  onBuro: () => void;
   onDurum: () => void;
   onAsama: (adim: string) => void;
   onGecmis: () => void;
@@ -114,6 +115,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
+                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBuro(); }}>Büroyu değiştir</MenuOgesi>
                 {g.kapali ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDurum(); }}>Durumu değiştir</MenuOgesi>}
                 {drive ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi>

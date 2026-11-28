@@ -21,6 +21,7 @@ import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DurumPenceresi } from "./DurumPenceresi";
 import { SorumluPenceresi } from "./SorumluPenceresi";
+import { BuroPenceresi } from "./BuroPenceresi";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
@@ -48,6 +49,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [birlestirFormu, setBirlestirFormu] = useState(false);
   const [duzenleFormu, setDuzenleFormu] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
+  const [buroFormu, setBuroFormu] = useState(false);
   const [durumFormu, setDurumFormu] = useState<{ asama?: string } | null>(null);
   const o = useOturum();
   const komut = useKomut();
@@ -150,6 +152,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
       {durumFormu ? <DurumPenceresi tur={tur} no={kayit} simdiki={hucre(satir, "durum")} {...(durumFormu.asama ? { asama: durumFormu.asama } : {})} onKapat={() => setDurumFormu(null)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
+      {buroFormu ? <BuroPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "buro")} onKapat={() => setBuroFormu(false)} /> : null}
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main">
@@ -170,6 +173,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onSorumlu: () => setSorumluFormu(true),
+                onBuro: () => setBuroFormu(true),
                 onDurum: () => setDurumFormu({}),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),

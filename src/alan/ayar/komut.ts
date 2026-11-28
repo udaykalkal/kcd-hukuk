@@ -294,6 +294,40 @@ export function sorumluDegistir(ctx: Baglam, g: SorumluGirdi): KomutSonuc {
   return plan(ctx, g.komutId, "Sorumlu değişti", adimlar, tablolar, `Sorumlu değişti · ${hedef.kayitNo} · ${once || "—"} → ${yeni}`, kirli);
 }
 
+export interface BuroDegistirGirdi {
+  komutId: string;
+  tur: "dosya" | "muvekkil";
+  no: string;
+  buro: string;
+  /** For a client: also move their open files that stand in the office the client leaves. */
+  acikDosyalar?: boolean;
+}
+
+/** "Büroyu değiştir" on a file or a client (publish 1.16), in one plan, undone as one. */
+export function buroDegistir(ctx: Baglam, g: BuroDegistirGirdi): KomutSonuc {
+  const yeni = ctx.depo.burolar.find((b) => baslikNorm(b) === baslikNorm(g.buro));
+  if (!yeni) return reddet("gecersiz_secim", ["buro"]);
+  const ayniNo = (a: string, b: string) => kayitAnahtari(a) === kayitAnahtari(b);
+  const dosyaTablolari = Object.values(ctx.depo.dosyalar);
+  const hedefTablo = g.tur === "muvekkil" ? ctx.depo.muvekkil : dosyaTablolari.find((t) => t.kayitlar.some((x) => ayniNo(x.kayitNo, g.no)));
+  const hedef = hedefTablo?.kayitlar.find((x) => ayniNo(x.kayitNo, g.no));
+  if (!hedefTablo || !hedef) return reddet("kayit_yok");
+  const once = metin(hedef, "buro");
+  if (baslikNorm(once) === baslikNorm(yeni)) return reddet("degisiklik_yok");
+  const adimlar: Adim[] = [{ tur: "yaz", ref: refOf(hedefTablo, hedef.kayitNo), hucreler: [{ alan: "buro", once, sonra: yeni }] }];
+  const tablolar: Tablo[] = [hedefTablo];
+  if (g.tur === "muvekkil" && g.acikDosyalar) {
+    for (const t of dosyaTablolari) {
+      for (const x of t.kayitlar) {
+        if (kapaliMi(x) || !baglantilar(x, "muvekkilNo").some((n) => ayniNo(n, g.no)) || baslikNorm(metin(x, "buro")) !== baslikNorm(once)) continue;
+        adimlar.push({ tur: "yaz", ref: refOf(t, x.kayitNo), hucreler: [{ alan: "buro", once: metin(x, "buro"), sonra: yeni }] });
+        if (!tablolar.includes(t)) tablolar.push(t);
+      }
+    }
+  }
+  return plan(ctx, g.komutId, "Büro değişti", adimlar, tablolar, `Büro değişti · ${hedef.kayitNo} · ${once || "—"} → ${yeni}`);
+}
+
 const DRIVE_ID = /^[\w-]{6,}$/;
 const DRIVE_YERLERI = ["müvekkil", "dosya", "sablon", "emsal", "tebligat", "sohbet", "dosyasiz"];
 

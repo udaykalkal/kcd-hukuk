@@ -27,6 +27,7 @@ import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { SorumluPenceresi } from "./SorumluPenceresi";
+import { BuroPenceresi } from "./BuroPenceresi";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -62,6 +63,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const yonetici = useYonetici();
   const [birlestir, setBirlestir] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
+  const [buroFormu, setBuroFormu] = useState(false);
   const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
@@ -166,6 +168,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
       ) : null}
       {birlestir ? <BirlestirPenceresi ilk={kayit} onKapat={() => setBirlestir(false)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="muvekkil" no={kayit} simdiki={m.sorumlu ?? ""} onKapat={() => setSorumluFormu(false)} /> : null}
+      {buroFormu ? <BuroPenceresi tur="muvekkil" no={kayit} simdiki={m.buro ?? ""} onKapat={() => setBuroFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
           <div className="dyh">
@@ -185,6 +188,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                   <>
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
+                    <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBuroFormu(true); }}>Büroyu değiştir</MenuOgesi>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
                     {yonetici || m.drive ? <MenuAyirac /> : null}
                     {(m.durum ?? "").trim() === "Aday" || pasif ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir || komut.calisiyor} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); void komut.calistir("muvekkilAdayYap", { m: kayit }); }}>Aday yap</MenuOgesi>}

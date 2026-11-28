@@ -254,3 +254,37 @@ describe("an income that is not linked to a client yet (D12)", () => {
     expect(g()[satirNo]?.join("|")).toContain("21.11.2026");
   });
 });
+
+describe("buroDegistir (publish 1.16)", () => {
+  const baskaBuro = (k: K, simdiki: string): string => k.o.al().magaza?.baglanti?.burolar.find((b) => b.kod !== simdiki)?.kod ?? "";
+  const muvekkil = (k: K) => satir(k, SAHTE_DOSYA.muvekkil as string, "MÜVEKKİLLER", "M-0007");
+
+  it("moves one file, and undoes", async () => {
+    const k = await kur();
+    const eski = satir(k, DOSYA, "DAVALAR", "D-0118")["BÜRO"] ?? "";
+    const yeni = baskaBuro(k, eski);
+    expect(yeni).not.toBe("");
+    expect((await k.o.komut("buroDegistir", { komutId: "o1", tur: "dosya", no: "D-0118", buro: yeni })).yanit.durum).toBe("yazildi");
+    expect(satir(k, DOSYA, "DAVALAR", "D-0118")["BÜRO"]).toBe(yeni);
+    await k.o.geriAl("o1");
+    expect(satir(k, DOSYA, "DAVALAR", "D-0118")["BÜRO"]).toBe(eski);
+  });
+
+  it("for a client: the client alone, or with the open files that were in the same office; closed files stay", async () => {
+    const k = await kur();
+    const eski = muvekkil(k)["BÜRO"] ?? "";
+    const yeni = baskaBuro(k, eski);
+    const kapali = satir(k, DOSYA, "İCRA", "D-0120")["BÜRO"];
+    await k.o.komut("buroDegistir", { komutId: "o2", tur: "muvekkil", no: "M-0007", buro: yeni, acikDosyalar: true });
+    expect(muvekkil(k)["BÜRO"]).toBe(yeni);
+    expect(satir(k, DOSYA, "DAVALAR", "D-0118")["BÜRO"]).toBe(yeni);
+    expect(satir(k, DOSYA, "İCRA", "D-0120")["BÜRO"]).toBe(kapali);
+  });
+
+  it("refuses an unknown office and the same one", async () => {
+    const k = await kur();
+    const dene = async (buro: string) => (await k.o.komut("buroDegistir", { komutId: "o3", tur: "muvekkil", no: "M-0007", buro })).yanit;
+    expect(await dene("Olmayan")).toMatchObject({ durum: "reddedildi", kod: "gecersiz_secim" });
+    expect(await dene(muvekkil(k)["BÜRO"] ?? "")).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+  });
+});
