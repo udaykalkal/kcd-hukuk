@@ -3,9 +3,8 @@ import { Pencere } from "../../ds";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
-// the office's letterhead, as its contract template carries it
-import antetUst from "./antet/ust.jpg?inline";
-
+/** The office's name on the letterhead and under the signature. */
+const BURO_ADI = "Kolan Coşkuner Doğan Hukuk";
 /** The foot of the letterhead (owner, 28.11.2026). */
 const ALT_BILGI = ["Vişnezade Mah. Süleyman Seba Cad. Abacı Latif Sok. No: 20/4, 34357 Beşiktaş / İstanbul", "+90 212 269 24 71 · info@kolancoskuner.av.tr", "www.kolancoskuner.av.tr"];
 
@@ -62,7 +61,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         </div>
         <label className="small" htmlFor="mr-antet">Antet</label>
         <select id="mr-antet" className="select" value={antetTuru} onChange={(e) => setAntetTuru(e.target.value as "buro" | "profil")}>
-          <option value="buro">Kolan Coşkuner Hukuk</option>
+          <option value="buro">{BURO_ADI}</option>
           <option value="profil">Büro profilindeki yazı</option>
         </select>
         {antetTuru === "profil" && antet.satirlar.length === 0 ? <p className="small bad">Antet boş: Ayarlar › Ofis’te büro profiline ad ve adres yazın.</p> : null}
@@ -97,7 +96,10 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
       {yazdir ? (
         <KagitYazdir onBitti={bitti} sinif="hk-rapor">
           {antetTuru === "buro" ? (
-            <img className="hk-antet-gorsel" src={antetUst} alt="Kolan Coşkuner Hukuk" />
+            <header className="hk-antet-buro" aria-label={BURO_ADI}>
+              <p className="hk-antet-isim">KOLAN COŞKUNER DOĞAN</p>
+              <p className="hk-antet-alani"><span>HUKUK</span><span>LAW</span></p>
+            </header>
           ) : (
             <header className="hk-antet">
               {/^data:image\//.test(antet.logo) ? <img src={antet.logo} alt="" /> : null}
@@ -136,7 +138,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
             <div className="hk-imza">
               <p>Saygılarımızla,</p>
               {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
-              {antetTuru === "buro" ? <p>Kolan Coşkuner Hukuk</p> : null}
+              {antetTuru === "buro" ? <p>{BURO_ADI}</p> : null}
             </div>
           </div>
           <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>

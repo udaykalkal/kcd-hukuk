@@ -6,7 +6,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 ## 2.7 — henüz yayında değil
 
 - Yeni: rapor resmî büro düzeninde (gizlilik ibaresi, referans, dosya künyesi, sıradaki tarih, numaralı bölümler, Sizden Beklenenler); imza adı seçilir ya da yazılır.
-- Yeni: dosyada **Müvekkil raporu** (Kolan Coşkuner antetli; **Yapay zekâ ile yaz**, geri dönülebilir; bölümler düzenlenir ve kapatılır; hitap satırı düzenlenir (yetkili önerilir); iç not, görev ve dava özeti girmez).
+- Yeni: dosyada **Müvekkil raporu** (Kolan Coşkuner Doğan antetli; **Yapay zekâ ile yaz**, geri dönülebilir; bölümler düzenlenir ve kapatılır; hitap satırı düzenlenir (yetkili önerilir); iç not, görev ve dava özeti girmez).
 
 ## 2.6 (28.11.2026)
 
