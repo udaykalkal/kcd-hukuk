@@ -246,3 +246,12 @@ describe("the reason on each cell row", () => {
     expect(s.map((x) => [x.alan, x.nedenMetni])).toEqual([["durum", "Bu bilgi siz açtıktan sonra değişti."], ["esas", "Bu kayıt, aynı işlemdeki başka bir bilgi yüzünden bekliyor."]]);
   });
 });
+
+describe("one line per waiting change (publish 1.27)", () => {
+  it("does not list the program's own activity line", () => {
+    const o = oge(bekliyor());
+    const once = bekleyenListesi([o], o.kim, "mac1", SIMDI).length;
+    const ek = { tur: "ekle", gunluk: true, kayitNo: "ET-1", degerler: {}, sekme: { dosya: "x", sekmeId: 1 } } as never;
+    expect(bekleyenListesi([{ ...o, plan: { ...o.plan, adimlar: [...o.plan.adimlar, ek] } }], o.kim, "mac1", SIMDI)).toHaveLength(once);
+  });
+});

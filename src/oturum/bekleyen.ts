@@ -115,7 +115,8 @@ export function bekleyenListesi(liste: readonly BekleyenOge[], kim: string, ciha
     const cakisan = (kayitNo: string, alan: string): boolean => o.cakismalar.some((c) => kayitAnahtari(c.ref.kayitNo) === kayitAnahtari(kayitNo) && (c.alan === alan || alan.startsWith("(")));
     for (const a of o.plan.adimlar) {
       if (a.tur === "yaz") for (const h of a.hucreler) hucreler.push({ kayitNo: a.ref.kayitNo, alan: h.alan, yeni: degerMetni(h.sonra) });
-      else if (a.tur === "ekle") hucreler.push({ kayitNo: a.kayitNo, alan: "(yeni kayıt)", yeni: null });
+      // the activity line the program writes beside a change is not a change of the lawyer's
+      else if (a.tur === "ekle") { if (!a.gunluk) hucreler.push({ kayitNo: a.kayitNo, alan: "(yeni kayıt)", yeni: null }); }
       else if (a.tur === "sil") hucreler.push({ kayitNo: a.ref.kayitNo, alan: "(silme)", yeni: null });
     }
     for (const h of hucreler) {
