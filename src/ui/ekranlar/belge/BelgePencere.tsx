@@ -39,6 +39,7 @@ import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { BICIMLER, MIME, saat, tr, yazdir } from "./belgeYardim";
 import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
+import { AcikSureOnerisi, DosyayaEklePenceresi } from "./DosyalaPencereleri";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
 import { BelgeSenaryo } from "./BelgeSenaryo";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
@@ -125,7 +126,7 @@ export function BelgePencere({
   const [adYazi, setAdYazi] = useState("");
   const [ileti, setIleti] = useState<{ hata: boolean; metin: string; eylem?: { ad: string; yap: () => void } } | null>(null);
   const [silSor, setSilSor] = useState(false);
-  const [pencere, setPencere] = useState<"drive" | "sunuldu" | null>(null);
+  const [pencere, setPencere] = useState<"drive" | "sunuldu" | "dosyala" | "sureler" | null>(null);
   const [bicim, setBicim] = useState<Bicim>("docx");
   const [kaydediyor, setKaydediyor] = useState(false);
   const [kanal, setKanal] = useState<Kanal>(KANALLAR[0]);
@@ -290,7 +291,8 @@ export function BelgePencere({
     }
     const g = sonuc.deger.gonderim;
     taslakYaz(g && evrak.trim() ? { ...sonuc.deger, gonderim: { ...g, evrakNo: evrak.trim() } } : sonuc.deger);
-    setPencere(null);
+    // the paper went out: the file's open deadlines are offered for closing
+    setPencere(taslak.dosyaNo ? "sureler" : null);
     setIsaretHata("");
   }
 
@@ -698,6 +700,7 @@ export function BelgePencere({
                 <MenuAyirac />
                 {ictihatPlug ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
                 {mode === "page" && agentAyar ? <MenuOgesi ikon="sidebarR" onClick={() => { kapat(); yan.degistir(); }}>{yan.acik ? "Belge panelini gizle" : "Belge panelini göster"}</MenuOgesi> : null}
+                <MenuOgesi ikon={KAYIT_IKONU.klasor} onClick={() => { kapat(); setPencere("dosyala"); }}>{taslak.dosyaNo ? "Başka dosyaya taşı" : "Dosyaya ekle"}</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); setIsaretHata(""); setPencere("sunuldu"); }}>Sunuldu olarak işaretle</MenuOgesi>
                 {mode === "dock" ? (
                   <MenuOgesi ikon={EYLEM_IKONU.genislet} href={`#dosyalar?k=${encodeURIComponent(taslak.dosyaNo)}&b=${encodeURIComponent(taslak.id)}`}>Tam sayfa</MenuOgesi>
@@ -797,6 +800,8 @@ export function BelgePencere({
         />
       ) : null}
       {pencere === "drive" ? <DriveFormu taslak={taslak} bicim={bicim} onBicim={setBicim} onKaydet={() => { setPencere(null); void atifOnce("Yine de kaydet", () => void driveKaydet()); }} onKapat={() => setPencere(null)} /> : null}
+      {pencere === "dosyala" ? <DosyayaEklePenceresi taslakId={taslak.id} onKapat={() => setPencere(null)} /> : null}
+      {pencere === "sureler" && baglandi ? <AcikSureOnerisi dosyaNo={taslak.dosyaNo} gun={simdi.slice(0, 10)} onKapat={() => setPencere(null)} /> : null}
       {pencere === "sunuldu" ? (
         <SunulduFormu kanal={kanal} onKanal={setKanal} tarih={tarih} onTarih={setTarih} evrak={evrak} onEvrak={setEvrak} hata={isaretHata} onIsaretle={isaretle} onKapat={() => setPencere(null)} />
       ) : null}

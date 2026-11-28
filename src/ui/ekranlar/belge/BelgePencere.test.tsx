@@ -551,7 +551,7 @@ describe("işlemler", () => {
     expect(screen.queryByRole("button", { name: "Yazdır" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const adlar = screen.getAllByRole("menuitem").map((m) => m.textContent);
-    expect(adlar).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF", "Yazdır", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
+    expect(adlar).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF", "Yazdır", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
   });
 
   it("a menu closes on Escape and on an outside click, and the arrow keys move between items", () => {
