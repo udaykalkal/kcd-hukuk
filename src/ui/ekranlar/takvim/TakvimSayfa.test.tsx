@@ -67,7 +67,7 @@ describe("Takvim: writing", () => {
     await waitFor(() => expect(t.takvim.olaylar("kcd.durusma@example.test")).toHaveLength(1));
   });
 
-  it("a hearing whose time passed with no result is listed, and the three steps write the result", async () => {
+  it("a hearing whose time passed with no result is listed, and one window writes the result and the next day with its own time", async () => {
     const t = await hazir();
     ac(t);
     await yeniDurusma("2026-11-26", "10:30");
@@ -87,15 +87,22 @@ describe("Takvim: writing", () => {
       fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
     });
     const d = await screen.findByRole("dialog", { name: "Duruşma sonucu" });
-    fireEvent.click(within(d).getByRole("button", { name: "İleri" }));
+    // everything is in one window: no "İleri"
+    expect(within(d).queryByRole("button", { name: "İleri" })).toBeNull();
     fireEvent.change(within(d).getByLabelText("Kısa özet"), { target: { value: "Tanık dinlenecek" } });
-    fireEvent.click(within(d).getByRole("button", { name: "İleri" }));
+    fireEvent.change(within(d).getByLabelText("Sonraki duruşma günü"), { target: { value: "14.01.2027" } });
+    fireEvent.blur(within(d).getByLabelText("Sonraki duruşma günü"));
+    // the old hour is shown, never copied unseen, and can be changed
+    expect((within(d).getByLabelText("Sonraki duruşma saati") as HTMLInputElement).value).toBe("10:30");
+    fireEvent.change(within(d).getByLabelText("Sonraki duruşma saati"), { target: { value: "14:15" } });
+    expect(d.textContent).toContain("Yeni duruşma: 14.01.2027 · 14:15");
     await act(async () => {
       fireEvent.click(within(d).getByRole("button", { name: "Kaydet" }));
     });
     await waitFor(() => {
       const g = t.sheets.hucreler(SAHTE_DOSYA.durusma ?? "", "DURUŞMALAR");
       expect(g[1]?.[(g[0] ?? []).indexOf("SONUÇ")]).toBe("Ertelendi — Tanık dinlenecek");
+      expect(g[2]?.[(g[0] ?? []).indexOf("SAAT")]).toBe("14:15");
     });
   });
 

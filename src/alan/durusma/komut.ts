@@ -255,6 +255,8 @@ export interface SonucGirdi {
   leheAleyhe?: string;
   sonrakiTarih?: string;
   sonrakiSaat?: string;
+  /** How the next hearing is held; the old one's way when not said. */
+  sonrakiSekil?: string;
   kuskuOnay?: boolean;
   durumOnay?: boolean;
 }
@@ -296,6 +298,7 @@ export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
     const degerler: Hucreler = { kayit: no, tarih: trTarih(g.sonrakiTarih), gun: gunAdi(g.sonrakiTarih), dosya, onceki: h.kayit.kayitNo, kaynak: "uygulama" };
     if (hedefSaat) degerler.saat = hedefSaat;
     for (const a of ["mahkeme", "esas", "davaci", "davali", "konu", "ofis", "katilan", "sekil"]) if (metin(h.kayit, a) !== "") degerler[a] = metin(h.kayit, a);
+    if (g.sonrakiSekil) degerler.sekil = g.sonrakiSekil;
     adimlar.push({ tur: "ekle", sekme: { dosya: hedef.dosya, sekmeId: hedef.sekmeId }, kayitNo: no as never, degerler });
     kirli.push(refOf(hedef, no));
     sonra = [...sonra, { kayitNo: no, dosya, tarih: g.sonrakiTarih, saat: hedefSaat, sonuclu: false }];

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
+import { dosyaSatirlari, durusmaSatirlari } from "../../../alan/dosya/sorgular";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { TarihAlani } from "../../ds";
@@ -155,62 +155,73 @@ export function DurusmaEkleFormu({ onKapat, tarih }: { onKapat: () => void; tari
 }
 
 const TURLER = ["Ertelendi", "Ara karar", "Karar", "Yapılamadı"] as const;
+const trGunu = (iso: string): string => iso.split("-").reverse().join(".");
 
-/** "Duruşma sonucu": what happened, in three steps (Ne oldu? · Ayrıntı · Sonraki adım), one command on save (K-150). */
+/**
+ * "Duruşma sonucu" in one window (publish 1.14): what happened, the short summary and the next hearing with its day, its
+ * hour (the old one shown, never copied unseen; empty when not known) and how it is held. One command on save (K-150).
+ */
 export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () => void }) {
   const komut = useKomut();
-  const [adim, setAdim] = useState(1);
+  const okuma = useSorgu(ofisIzgara);
+  const eski = durusmaSatirlari(okuma?.durusmalar, okuma?.emekli).find((d) => d.kayit === kayitNo);
   const [tur, setTur] = useState<(typeof TURLER)[number]>("Ertelendi");
   const [ozet, setOzet] = useState("");
   const [lehe, setLehe] = useState("");
   const [sonraki, setSonraki] = useState("");
+  const [saat, setSaat] = useState(() => (eski?.saat ?? "").replace(/^(\d):/, "0$1:"));
+  const [sekil, setSekil] = useState(() => eski?.sekil || "Fiziki");
   const [durumOnay, setDurumOnay] = useState(false);
+  const [sor, setSor] = useState(false);
 
-  async function kaydet() {
-    const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}) });
+  async function kaydet(onayli: boolean) {
+    const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki, sonrakiSaat: saat, sonrakiSekil: sekil } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}), ...(onayli ? { kuskuOnay: true } : {}) });
     if (alindi(y)) onKapat();
+    else if (y?.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
   }
 
   return (
-    <div role="group" aria-label="Duruşma sonucu" className="pencere-form">
-      <p className="small">Adım {adim} / 3</p>
-      {adim === 1 ? (
-        <fieldset>
-          <legend>Ne oldu?</legend>
-          {TURLER.map((t) => (
-            <label key={t} className="small"><input type="radio" name="sonuc-tur" checked={tur === t} onChange={() => setTur(t)} /> {t}</label>
-          ))}
-        </fieldset>
+    <form className="pencere-form" aria-label="Duruşma sonucu" onSubmit={(e) => { e.preventDefault(); void kaydet(false); }}>
+      <fieldset>
+        <legend>Ne oldu?</legend>
+        {TURLER.map((t) => (
+          <label key={t} className="small"><input type="radio" name="sonuc-tur" checked={tur === t} onChange={() => setTur(t)} /> {t}</label>
+        ))}
+      </fieldset>
+      <label className="small" htmlFor="sf-ozet">Kısa özet</label>
+      <input id="sf-ozet" className="input" value={ozet} onChange={(e) => setOzet(e.target.value)} />
+      {tur === "Karar" ? (
+        <>
+          <label className="small" htmlFor="sf-lehe">Lehe / aleyhe</label>
+          <select id="sf-lehe" className="select" value={lehe} onChange={(e) => setLehe(e.target.value)}>
+            <option value="">—</option>
+            <option>Lehe</option>
+            <option>Kısmen</option>
+            <option>Aleyhe</option>
+          </select>
+          <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label>
+        </>
       ) : null}
-      {adim === 2 ? (
-        <div>
-          <label className="small" htmlFor="sf-ozet">Kısa özet</label>
-          <input id="sf-ozet" className="input" value={ozet} onChange={(e) => setOzet(e.target.value)} />
-          {tur === "Karar" ? (
-            <>
-              <label className="small" htmlFor="sf-lehe">Lehe / aleyhe</label>
-              <select id="sf-lehe" className="select" value={lehe} onChange={(e) => setLehe(e.target.value)}>
-                <option value="">—</option>
-                <option>Lehe</option>
-                <option>Kısmen</option>
-                <option>Aleyhe</option>
-              </select>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-      {adim === 3 ? (
+      <div className="pencere-2">
         <div>
           <label className="small" htmlFor="sf-sonraki">Sonraki duruşma günü</label>
-          <TarihAlani id="sf-sonraki" deger={sonraki} onDegis={setSonraki} />
-          {tur === "Karar" ? <label className="small"><input type="checkbox" checked={durumOnay} onChange={(e) => setDurumOnay(e.target.checked)} /> Dosya durumu "Karara çıktı" olsun</label> : null}
+          <TarihAlani id="sf-sonraki" deger={sonraki} onDegis={(v) => { setSonraki(v); setSor(false); }} />
         </div>
-      ) : null}
+        <div>
+          <label className="small" htmlFor="sf-saat">Sonraki duruşma saati</label>
+          <input id="sf-saat" className="input" type="time" value={saat} onChange={(e) => { setSaat(e.target.value); setSor(false); }} />
+        </div>
+      </div>
+      <label className="small" htmlFor="sf-sekil">Sonraki duruşma şekli</label>
+      <select id="sf-sekil" className="select" value={sekil} onChange={(e) => setSekil(e.target.value)}>
+        <option>Fiziki</option>
+        <option>e-Duruşma</option>
+      </select>
+      <p className="small muted" role="status">{sonraki ? `Yeni duruşma: ${trGunu(sonraki)} · ${saat || "saat belli değil"} · ${sekil}` : "Gün girilmezse yeni duruşma açılmaz."}</p>
       <div className="btn-row">
-        {adim > 1 ? <button type="button" className="btn ghost" onClick={() => setAdim(adim - 1)}>Geri</button> : null}
-        {adim < 3 ? <button type="button" className="btn" onClick={() => setAdim(adim + 1)}>İleri</button> : <button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void kaydet()}>Kaydet</button>}
+        {sor ? <button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void kaydet(true)}>Yine de kaydet</button> : <button type="submit" className="btn primary" disabled={komut.calisiyor}>Kaydet</button>}
         <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
       </div>
-    </div>
+    </form>
   );
 }
