@@ -1,13 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
+import { menuYeri } from "./menuYeri";
+
+/** Under this width the menu is a sheet at the foot of the screen (components.css `.bw-sayfa`). */
+const TELEFON = 600;
 
 /**
  * A button that opens a short menu of `.mi` items (role "menuitem"). It closes on an outside click, on Escape (the focus
  * goes back to the button) and when an item is chosen; the arrow keys move between the items. The menu is placed from the
- * button's position, so a panel that clips its content does not cut it.
+ * button's position, so a panel that clips its content does not cut it, and never past a screen edge; on a phone it is a
+ * sheet at the foot of the screen.
  */
 export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = false, children }: { etiket: string; /** A sign drawn instead of the words; `etiket` is then only the name (the button's and the menu's). */ ikon?: IkonAd; baslik?: string; /** The button's spoken name when the shown text is only a sign. */ ad?: string; sinif?: string; devre?: boolean; children: (kapat: () => void) => ReactNode }) {
-  const [konum, setKonum] = useState<{ top: number; right: number } | null>(null);
+  const [konum, setKonum] = useState<{ top?: number; right?: number; sayfa?: true } | null>(null);
   const dugme = useRef<HTMLButtonElement>(null);
   const kutu = useRef<HTMLDivElement>(null);
   const acik = konum !== null;
@@ -19,8 +24,18 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
 
   function ac() {
     const r = dugme.current?.getBoundingClientRect();
-    setKonum({ top: (r?.bottom ?? 0) + 4, right: Math.max(8, window.innerWidth - (r?.right ?? 0)) });
+    if (window.innerWidth <= TELEFON) setKonum({ sayfa: true });
+    else setKonum({ top: (r?.bottom ?? 0) + 4, right: Math.max(8, window.innerWidth - (r?.right ?? 0)) });
   }
+
+  // once drawn, its real size decides whether it goes below, above, or further in from the left edge
+  useLayoutEffect(() => {
+    const r = dugme.current?.getBoundingClientRect();
+    const k = kutu.current;
+    if (!konum || konum.sayfa || !r || !k || !k.offsetHeight) return;
+    const yeni = menuYeri(r, { en: k.offsetWidth, boy: k.offsetHeight }, { en: window.innerWidth, boy: window.innerHeight });
+    if (yeni.top !== konum.top || yeni.right !== konum.right) setKonum(yeni);
+  }, [konum]);
 
   useEffect(() => {
     if (!acik) return;
@@ -62,7 +77,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
         {ikon ? <Ikon ad={ikon} /> : etiket}
       </button>
       {konum ? (
-        <div ref={kutu} className="pop open bw-pop" role="menu" aria-label={baslik ?? etiket} style={{ top: konum.top, right: konum.right }} onKeyDown={oklar}>
+        <div ref={kutu} className={`pop open bw-pop${konum.sayfa ? " bw-sayfa" : ""}`} role="menu" aria-label={baslik ?? etiket} style={konum.sayfa ? {} : { top: konum.top, right: konum.right }} onKeyDown={oklar}>
           <div className="menu">{children(() => kapat())}</div>
         </div>
       ) : null}

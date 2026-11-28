@@ -264,6 +264,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
   opacity: 0; transform: translateY(-4px) scale(.97); transform-origin: top right; transition: opacity var(--t-mid) var(--ease), transform var(--t-mid) var(--ease);
 }
 .pop.open { opacity: 1; transform: none; }
+.pop { max-height: calc(100vh - 16px); overflow-y: auto; }
+/* on a phone a menu is a sheet at the foot of the screen, with finger-sized rows */
+.pop.bw-sayfa { left: 8px; right: 8px; top: auto; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-width: none; max-height: 75vh; transform-origin: bottom center; }
+.pop.bw-sayfa .mi { min-height: 44px; white-space: normal; }
 .menu { display: flex; flex-direction: column; }
 .mi { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border: 0; background: none; border-radius: 8px; color: var(--ink); font-size: var(--fs-14); text-align: left; width: 100%; white-space: nowrap; }
 @media (max-width: 599px) { .pop .mi { min-height: var(--h-touch); } }

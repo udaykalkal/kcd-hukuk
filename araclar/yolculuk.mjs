@@ -535,6 +535,39 @@ YOLCULUKLAR.push({
   },
 });
 
+// publish 1.13: on a phone no page scrolls sideways and no menu opens past an edge
+YOLCULUKLAR.push({
+  ad: "Telefon: hiçbir sayfa yana kaymaz, hiçbir menü ekran dışına açılmaz",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
+    await baglanVeKisi(sayfa);
+    await sayfa.setViewportSize({ width: 390, height: 780 });
+    let acilan = 0;
+    const bulgu = [];
+    for (const yer of ["#bugun", "#dosyalar", "#dosyalar?k=D-0001", "#muvekkiller", "#takvim", "#belgeler", "#mali", "#hukuk", "#ayarlar"]) {
+      await sayfa.evaluate((h) => { location.hash = h; }, yer);
+      await sayfa.waitForTimeout(500);
+      const en = await sayfa.evaluate(() => document.scrollingElement.scrollWidth);
+      if (en > 391) bulgu.push(`${yer}: sayfa ${en} piksel genişliğinde`);
+      const dugmeler = sayfa.locator("button.bw-menu-d:visible:not([disabled])");
+      for (let i = 0; i < Math.min(8, await dugmeler.count()); i++) {
+        await dugmeler.nth(i).click();
+        const menu = sayfa.locator(".bw-pop");
+        await menu.waitFor();
+        await sayfa.waitForTimeout(250);
+        const r = await menu.boundingBox();
+        acilan++;
+        if (!r || r.x < 0 || r.y < 0 || r.x + r.width > 391 || r.y + r.height > 781) bulgu.push(`${yer}: ${i + 1}. menü ekran dışında ${JSON.stringify(r)}`);
+        await sayfa.keyboard.press("Escape");
+      }
+    }
+    bekle(acilan >= 3, `yalnız ${acilan} menü açılabildi`);
+    bekle(bulgu.length === 0, bulgu.join(" | "));
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
 const TARAYICILAR = [
   ["webkit", webkit],
   ["chromium", chromium],
