@@ -6,7 +6,8 @@ import { masrafOdeyenleri } from "../../../oturum/komutlar";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
-import { FormAlt, type YeniBitti, type YeniFormOz } from "../ortak/FormAlt";
+import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 export interface Secenek {
   kayit: string;
@@ -40,7 +41,7 @@ function FormKabi({ baslik, onGonder, onBasari, children, mesgul, dugme, hata, d
 function Cerceve({ baslik, onKapat, onGonder, children, mesgul, dugme, hata }: { baslik: string; onKapat: () => void; onGonder: () => Promise<boolean>; children: ReactNode; mesgul: boolean; dugme: string; hata: string }) {
   return (
     <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false}>
-      <FormKabi baslik={baslik} onGonder={async () => ((await onGonder()) ? { etkinlik: null } : null)} onBasari={onKapat} mesgul={mesgul} dugme={dugme} hata={hata} onKapat={onKapat}>{children}</FormKabi>
+      <FormKabi baslik={baslik} onGonder={async () => ((await onGonder()) ? { etkinlik: null, bekliyor: false } : null)} onBasari={onKapat} mesgul={mesgul} dugme={dugme} hata={hata} onKapat={onKapat}>{children}</FormKabi>
     </Pencere>
   );
 }
@@ -133,7 +134,7 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
       setMakbuz("");
       setTaksit("");
     }
-    return { etkinlik: y.etkinlik };
+    return formSonucu(y);
   }
   return (
     <FormKabi baslik="Tahsilat ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Tahsilatı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
@@ -195,7 +196,7 @@ export function AnlasmaFormu({ muvekkiller, bugun, onKapat }: { muvekkiller: Sec
     const taksitler = paylar.map((tutarPay, i) => ({ vade: ayEkle(ilk, i), tutar: tutarPay }));
     const y = await komut.calistir("anlasmaKaydet", { muvekkil: m || (muvekkiller[0]?.kayit ?? ""), tutar: t.kurus, tur, taksitler });
     setHata("");
-    return !!y && y.yanit.durum !== "reddedildi";
+    return alindi(y);
   }
   return (
     <Cerceve baslik="Anlaşma ekle" onKapat={onKapat} onGonder={gonder} mesgul={komut.calisiyor} dugme="Anlaşmayı kaydet" hata={hata}>
@@ -258,7 +259,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
       setAciklama("");
       setBelge("");
     }
-    return { etkinlik: y.etkinlik };
+    return formSonucu(y);
   }
   return (
     <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>

@@ -3,6 +3,7 @@ import { buroEkipGorunumu, type BuroProfili, type EkipSatiri } from "../../../ot
 import { KisiAvatar } from "../../app/KisiAvatar";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { Alan, Cerceve } from "./FormPenceresi";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
 const ALANLAR = [["ad", "Ad"], ["rol", "Rol"], ["buro", "Büro"], ["eposta", "E-posta"], ["gelirKisaltmasi", "Gelir kısaltması"]] as const;
@@ -19,7 +20,7 @@ function EkipEkleFormu({ burolar, onKapat }: { burolar: BuroProfili[]; onKapat: 
   return (
     <Cerceve baslik="Kişi ekle" onKapat={onKapat} mesgul={komut.calisiyor} dugme="Ekle" onGonder={async () => {
       const y = await komut.calistir("ekipEkle", { kisaAd: kisa, ad, rol, buro, ...(eposta.trim() ? { eposta: eposta.trim() } : {}) });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <Alan id="ee-kisa" ad="Kısa ad" deger={kisa} onDegis={setKisa} />
       <Alan id="ee-ad" ad="Ad soyad" deger={ad} onDegis={setAd} />
@@ -39,7 +40,7 @@ function EkipDuzenleFormu({ kisa, onKapat }: { kisa: string; onKapat: () => void
   return (
     <Cerceve baslik={`${kisa} · düzenle`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
       const y = await komut.calistir("ekipDuzenle", { kisaAd: kisa, alan, deger });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <label className="small" htmlFor="ed-alan">Alan</label>
       <select id="ed-alan" className="select" value={alan} onChange={(e) => setAlan(e.target.value)}>{ALANLAR.map(([k, ad]) => <option key={k} value={k}>{ad}</option>)}</select>
@@ -55,7 +56,7 @@ function PasifFormu({ kisa, ekip, onKapat }: { kisa: string; ekip: EkipSatiri[];
   return (
     <Cerceve baslik={`${kisa} · pasif yap`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Pasif yap" onGonder={async () => {
       const y = await komut.calistir("ekipPasifYap", { kisaAd: kisa, halef });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <p className="small">Açık dosyalar ve açık görevler bu kişiye geçer; kapalı dosyalara ve tamamlanmış görevlere dokunulmaz.</p>
       <label className="small" htmlFor="ep-halef">Açık işler kime geçsin?</label>

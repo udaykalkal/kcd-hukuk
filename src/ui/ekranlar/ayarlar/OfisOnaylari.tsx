@@ -5,6 +5,7 @@ import { resmiTabloGorunumu } from "../../../servis/resmiGirdi";
 import { Anahtar, Kapsul, ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
+import { kendiYazilir } from "../../../oturum/kayitSonucu";
 
 const KALEMLER = onayKalemleri();
 
@@ -35,7 +36,7 @@ export function OfisOnaylari() {
     const yeni = ne === "onay" ? { [k.id]: { kim, zaman } } : {};
     const girdi = ne === "onay" ? { anahtar: OFIS_ONAY_ANAHTARI, deger: JSON.stringify(yeni) } : { anahtar: OFIS_ONAY_ANAHTARI, deger: "{}", cikar: [k.id] };
     const y = await komut.calistir("ayarYaz", girdi);
-    if (y && y.yanit.durum !== "reddedildi") await komut.calistir("ayarYaz", { anahtar: OFIS_ONAY_GECMIS_ANAHTARI, deger: JSON.stringify([{ id: k.id, ne, kim, zaman }]) });
+    if (kendiYazilir(y)) await komut.calistir("ayarYaz", { anahtar: OFIS_ONAY_GECMIS_ANAHTARI, deger: JSON.stringify([{ id: k.id, ne, kim, zaman }]) });
   }
 
   function butonlar(k: OnayKalemi) {

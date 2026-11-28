@@ -118,11 +118,12 @@ export function evrakDosyaAdi(g: { tarih: string; muvekkil?: string; esas?: stri
   return driveDosyaAdi({ tarih: g.tarih, ...(g.muvekkil ? { muvekkil: g.muvekkil } : {}), ...(g.esas ? { esas: g.esas } : {}), baslik: `UYAP ${EVRAK_TURU_ADI[g.tur]}`, surum: 1, uzanti: g.uzanti });
 }
 
-export type EvrakDurumu = "Tanındı" | "Eşleşmedi" | "Onaylandı" | "Okunamadı";
+export type EvrakDurumu = "Tanındı" | "Eşleşmedi" | "Onaylandı" | "Bekliyor" | "Okunamadı";
 
 /** The capsule of a paper's row. */
-export function evrakDurumu(e: { okunamadi: boolean; dosya: string; onaylandi: boolean }): EvrakDurumu {
+export function evrakDurumu(e: { okunamadi: boolean; dosya: string; onaylandi: boolean; bekliyor?: boolean | undefined }): EvrakDurumu {
   if (e.onaylandi) return "Onaylandı";
+  if (e.bekliyor) return "Bekliyor";
   if (e.okunamadi) return "Okunamadı";
   return e.dosya ? "Tanındı" : "Eşleşmedi";
 }

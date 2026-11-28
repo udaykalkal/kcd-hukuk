@@ -1,10 +1,16 @@
 import type { ReactNode } from "react";
 import { Anahtar, NedenSatiri } from "../../ds";
+import { kaydedildi } from "../../../oturum/kayitSonucu";
+import type { KomutYaniti } from "../../../oturum/komutKos";
 
 /** What a form tells the window that holds it after a save: the command's activity line ("Görev eklendi · G-0123"). */
 export interface YeniBitti {
   etkinlik: string | null;
+  /** The change is only on the waiting list: whoever holds the form must not say it was added. */
+  bekliyor: boolean;
 }
+
+export const formSonucu = (y: KomutYaniti): YeniBitti => ({ etkinlik: y.etkinlik, bekliyor: !kaydedildi(y) });
 
 /** What every form of the Yeni window receives; the old places that draw the same form leave the optional parts out. */
 export interface YeniFormOz {

@@ -51,6 +51,25 @@ describe("Yeni", () => {
     expect(tum).toEqual(["Duruşma", "Süre", "Görev", "Toplantı", "Tahsilat", "Masraf", "Not", "Tebligat", "Belge", "Dosya", "Müvekkil"]);
   });
 
+  it("F02: a record that only waits is never announced as added", async () => {
+    const t = await hazir();
+    const g = menu(t, () => undefined, "Müvekkil");
+    t.hava.yazHatasi = true;
+    const f = screen.getByRole("form", { name: "Yeni müvekkil" });
+    fireEvent.change(within(f).getByLabelText("Ad / unvan"), { target: { value: "Mavi Gıda A.Ş." } });
+    await act(async () => {
+      fireEvent.click(within(f).getByRole("button", { name: "Müvekkili kaydet" }));
+    });
+    await waitFor(() => expect(t.oturum.al().bekleyen).toHaveLength(1));
+    g.rerender(
+      <OturumSaglayici oturum={t.oturum}>
+        <YeniMenu acik={false} baslangic="" onKapat={() => undefined} />
+      </OturumSaglayici>,
+    );
+    expect(document.body.textContent).toContain("Müvekkil henüz kaydedilmedi");
+    expect(document.body.textContent).not.toMatch(/eklendi\./);
+  });
+
   it("writes nothing and shows no form until a person is chosen", async () => {
     const t = await hazir(false);
     menu(t, () => undefined, "Dosya");

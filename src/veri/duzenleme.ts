@@ -30,7 +30,8 @@ export function araliklar(d: readonly Duzenleme[]): { tab: SekmeBaglami; satir: 
   const cikti: { tab: SekmeBaglami; satir: number; baslangic: number; degerler: Deger[] }[] = [];
   for (const e of sirali) {
     const son = cikti[cikti.length - 1];
-    const v = yazilacak(e.tur, e.sonra);
+    // a null target means "empty the cell" (an undo puts back what was there): the database skips a null, so send ""
+    const v = yazilacak(e.tur, e.sonra ?? "");
     if (son && son.tab.sekmeId === e.tab.sekmeId && son.satir === e.satir && son.baslangic + son.degerler.length === e.sutun) son.degerler.push(v);
     else cikti.push({ tab: e.tab, satir: e.satir, baslangic: e.sutun, degerler: [v] });
   }

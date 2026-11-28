@@ -5,6 +5,7 @@ import type { Magaza } from "../oturum/baglan";
 import type { Oturum } from "../oturum/oturum";
 import { depoKur } from "../oturum/komutlar";
 import { OFIS_ONAY_ANAHTARI, OFIS_ONAY_GECMIS_ANAHTARI } from "./ofisOnay";
+import { kendiYazilir } from "../oturum/kayitSonucu";
 
 /**
  * Ayarlar › Ofis › Toplu içe aktar: a file of checked figures and approvals is read, checked line by line against the
@@ -290,7 +291,7 @@ async function denetle(islem: Oturum, s: UygulaSonucu): Promise<UygulaSonucu> {
   if (s.rakam + s.onay === 0) return s;
   try {
     const y = await islem.komut("topluIceAktarildi", { komutId: islem.komutNo(), rakam: s.rakam, onay: s.onay });
-    s.denetimYazildi = y.yanit.durum !== "reddedildi";
+    s.denetimYazildi = kendiYazilir(y);
   } catch {
     s.denetimYazildi = false;
   }

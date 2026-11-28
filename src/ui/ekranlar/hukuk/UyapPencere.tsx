@@ -13,6 +13,7 @@ import { KayitSecici } from "../ortak/KayitSecici";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { sureHesabi } from "./sureHesabi";
 import { evrakBasligi, evrakDegistir, type UyapEvraki } from "./uyapDepo";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 /** The ways a paper is served, as the tebligat command reads them. */
 const UETS = "uets".toLocaleUpperCase("en");
@@ -83,7 +84,7 @@ export function UyapPencere({ evrak, okuma, dosyalar, simdi, onKapat }: { evrak:
 
         {dosya ? (
           <ListeKarti baslik="Dosya" etiket="Dosya">
-            <ListeSatiri ton="deniz" baslik={`${dosya.kayit}${dosya.muvekkil ? ` · ${dosya.muvekkil}` : ""}`} alt={[dosya.merci ? gorunenMahkeme(dosya.merci) : "", dosya.esas ? `${dosya.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} eylemler={evrak.onaylandi ? undefined : <button type="button" className="btn sm" onClick={() => dosyaSec("")}>Değiştir</button>} />
+            <ListeSatiri ton="deniz" baslik={`${dosya.kayit}${dosya.muvekkil ? ` · ${dosya.muvekkil}` : ""}`} alt={[dosya.merci ? gorunenMahkeme(dosya.merci) : "", dosya.esas ? `${dosya.esas} Esas` : ""].filter(Boolean).join(" · ") || undefined} eylemler={evrak.onaylandi || evrak.bekliyor ? undefined : <button type="button" className="btn sm" onClick={() => dosyaSec("")}>Değiştir</button>} />
           </ListeKarti>
         ) : (
           <ListeKarti baslik="Hangi dosya?" etiket="Hangi dosya?">
@@ -130,8 +131,11 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
   const d = oneri.durusma;
   const durusmaVar = d.durum === "yeni" || d.durum === "farkli";
 
+  const kapali = evrak.onaylandi || evrak.bekliyor === true;
   const eksik = evrak.onaylandi
     ? "Bu evrak onaylandı."
+    : evrak.bekliyor
+    ? "Bu evrak yazılmayı bekliyor (Ayarlar › Veri ve bakım)."
     : !Object.entries(secim).some(([k, v]) => v && (k !== "sure" || oneri.sure) && (k !== "durusma" || durusmaVar) && (k !== "belge" || oneri.belge.mumkun))
       ? "Kaydedilecek bir şey seçilmedi."
       : secim.sure && oneri.sure && !gun
@@ -174,8 +178,9 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
         ...(secim.gorev ? { gorev: { is: oneri.gorev.is, ...(dosya.sorumlu ? { sorumlu: dosya.sorumlu } : {}), ...(sure ? { son: sure.guvenli, takvim: takvimIstegi("gorev", takvim, true) as string } : {}) } } : {}),
         ...(secim.not ? { not: oneri.not.metin } : {}),
       });
-      if (!y || y.yanit.durum === "reddedildi") return;
-      evrakDegistir(o.islem, evrak.id, { onaylandi: true, ...(sure ? { sonuc: { teblig: sure.baslangic, tebligSayilir: tebligSayilir(uets, sure.baslangic), sonGun: sure.sonGun } } : {}) });
+      if (!alindi(y)) return;
+      // approved only when it is written; until then the paper waits with its command (audit F02)
+      evrakDegistir(o.islem, evrak.id, { ...(kaydedildi(y) ? { onaylandi: true } : { bekleyen: y.yanit.durum === "reddedildi" ? "" : y.yanit.komutId }), ...(sure ? { sonuc: { teblig: sure.baslangic, tebligSayilir: tebligSayilir(uets, sure.baslangic), sonGun: sure.sonGun } } : {}) });
       onKapat();
     } finally {
       setMesgul(false);
@@ -184,10 +189,10 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
 
   return (
     <FormKarti baslik="Öneriler" etiket="Öneriler">
-      <FormSatiri><Anahtar etiket="Dosyanın Drive klasörüne kaydet" aciklama={oneri.belge.neden} acik={secim.belge && oneri.belge.mumkun} devre={!oneri.belge.mumkun || evrak.onaylandi} onDegis={koy("belge")} /></FormSatiri>
+      <FormSatiri><Anahtar etiket="Dosyanın Drive klasörüne kaydet" aciklama={oneri.belge.neden} acik={secim.belge && oneri.belge.mumkun} devre={!oneri.belge.mumkun || kapali} onDegis={koy("belge")} /></FormSatiri>
       {oneri.sure ? (
         <>
-          <FormSatiri><Anahtar etiket={`Süre: ${oneri.sure.ad}`} aciklama={oneri.sure.neden} acik={secim.sure} devre={evrak.onaylandi} onDegis={koy("sure")} /></FormSatiri>
+          <FormSatiri><Anahtar etiket={`Süre: ${oneri.sure.ad}`} aciklama={oneri.sure.neden} acik={secim.sure} devre={kapali} onDegis={koy("sure")} /></FormSatiri>
           {secim.sure ? (
             <>
               <FormSatiri etiket="Nasıl geldi?" htmlFor="uy-kanal">
@@ -216,10 +221,10 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
           ) : null}
         </>
       ) : null}
-      {d.durum === "yeni" ? <FormSatiri><Anahtar etiket="Duruşmayı listeye ve takvime ekle" aciklama={d.neden} acik={secim.durusma} devre={evrak.onaylandi} onDegis={koy("durusma")} /></FormSatiri> : null}
+      {d.durum === "yeni" ? <FormSatiri><Anahtar etiket="Duruşmayı listeye ve takvime ekle" aciklama={d.neden} acik={secim.durusma} devre={kapali} onDegis={koy("durusma")} /></FormSatiri> : null}
       {d.durum === "farkli" ? (
         <>
-          <FormSatiri><Anahtar etiket="Duruşma gününü düzelt" aciklama={d.neden} acik={secim.durusma} devre={evrak.onaylandi} onDegis={koy("durusma")} /></FormSatiri>
+          <FormSatiri><Anahtar etiket="Duruşma gününü düzelt" aciklama={d.neden} acik={secim.durusma} devre={kapali} onDegis={koy("durusma")} /></FormSatiri>
           {secim.durusma ? (
             <FormSatiri etiket="Hangisi doğru?">
               <div className="seg" role="group" aria-label="Hangi duruşma günü doğru">
@@ -230,11 +235,11 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
           ) : null}
         </>
       ) : null}
-      <FormSatiri><Anahtar etiket="Görev aç" aciklama={`${oneri.gorev.is}. ${oneri.gorev.neden}`} acik={secim.gorev} devre={evrak.onaylandi} onDegis={koy("gorev")} /></FormSatiri>
-      {secim.sure && oneri.sure && !evrak.onaylandi ? (
+      <FormSatiri><Anahtar etiket="Görev aç" aciklama={`${oneri.gorev.is}. ${oneri.gorev.neden}`} acik={secim.gorev} devre={kapali} onDegis={koy("gorev")} /></FormSatiri>
+      {secim.sure && oneri.sure && !evrak.onaylandi && !evrak.bekliyor ? (
         <FormSatiri><TakvimSecimi tur="sure" dosya={dosya.kayit} gun="x" sorumlu={o.profil?.kisa ?? ""} deger={takvim} onDegis={setTakvim} /></FormSatiri>
       ) : null}
-      <FormSatiri><Anahtar etiket="Dosya geçmişine not" aciklama={oneri.not.metin} acik={secim.not} devre={evrak.onaylandi} onDegis={koy("not")} /></FormSatiri>
+      <FormSatiri><Anahtar etiket="Dosya geçmişine not" aciklama={oneri.not.metin} acik={secim.not} devre={kapali} onDegis={koy("not")} /></FormSatiri>
       {hata ? <p className="err" role="alert">{hata}</p> : null}
       <div className="btn-row uy-alt">
         {yazabilir ? <button type="button" className="btn primary" disabled={eksik !== "" || mesgul || komut.calisiyor} onClick={() => void onayla()}>Onayla ve kaydet</button> : null}

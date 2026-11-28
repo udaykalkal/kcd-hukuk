@@ -9,6 +9,7 @@ import { RakamKarti, RakamKutusu } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { alanFarklari, buroFarkli, doldurulacak, kayitSayisi, ozetCumlesi, varsayilanKalan } from "./birlestirMetin";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const gercekBekle = (ms: number): Promise<void> => new Promise((coz) => setTimeout(coz, ms));
 
@@ -103,7 +104,7 @@ export function BirlestirCifti({ a, b, onGeri, onKapat, bekle = gercekBekle }: {
   async function ayriKisi(): Promise<void> {
     const anahtar = ciftAnahtari(a.no, b.no);
     const y = await komut.calistir("ayarYaz", { anahtar: AYRI_CIFTLER_ANAHTARI, deger: JSON.stringify([...ayriCiftler(o.magaza).filter((x) => x !== anahtar), anahtar]) });
-    if (y !== null && y.yanit.durum !== "reddedildi") onGeri();
+    if (alindi(y)) onGeri();
   }
 
   function sonucMetni(): string {

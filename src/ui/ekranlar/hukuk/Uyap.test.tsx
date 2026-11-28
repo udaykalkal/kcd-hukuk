@@ -201,6 +201,45 @@ describe("Hukuk › UYAP", () => {
     expect(durusmalar.map((r) => r.join("|")).join("\n")).not.toContain("05.03.2027");
   });
 
+  it("F02: a paper whose save only waits is not marked approved until it is written; giving it up leaves it to do", async () => {
+    const t = await hazir();
+    ac(t);
+    fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));
+    await screen.findByRole("region", { name: "Evrak bırakma alanı" });
+    await birak([udf(RAPOR)]);
+    const onayla = async () => {
+      fireEvent.click(within(await screen.findByRole("region", { name: "Gelen evrak" })).getByRole("button"));
+      const p = await screen.findByRole("dialog", { name: /Bilirkişi raporu/ });
+      const secim = within(p).queryByRole("region", { name: "Hangi dosya?" });
+      const dosya = secim && within(secim).queryByRole("button", { name: /^D-0001/ });
+      if (dosya) fireEvent.click(dosya);
+      const oneri = await within(p).findByRole("region", { name: "Öneriler" });
+      fireEvent.change(within(oneri).getByLabelText("Tebliğ tarihi?"), { target: { value: "2026-11-20" } });
+      fireEvent.click(within(oneri).getByRole("checkbox", { name: "Evraktan kontrol ettim" }));
+      await act(async () => {
+        fireEvent.click(within(oneri).getByRole("button", { name: "Onayla ve kaydet" }));
+      });
+      await waitFor(() => expect(screen.queryByRole("dialog", { name: /Bilirkişi raporu/ })).toBeNull());
+    };
+    const liste = () => within(screen.getByRole("region", { name: "Gelen evrak" }));
+    t.hava.yazHatasi = true;
+    await onayla();
+    expect(liste().getByText("Bekliyor")).toBeTruthy();
+    expect(liste().queryByText("Onaylandı")).toBeNull();
+    // given up: nothing was written, so the paper is open again
+    await act(async () => {
+      await t.oturum.bekleyenVazgec(t.oturum.al().bekleyen.map((b) => b.id), true);
+    });
+    expect(liste().getByText("Tanındı")).toBeTruthy();
+    await onayla();
+    expect(liste().getByText("Bekliyor")).toBeTruthy();
+    t.hava.yazHatasi = false;
+    await act(async () => {
+      await t.oturum.bekleyenDene(t.oturum.al().bekleyen[0]?.id);
+    });
+    await waitFor(() => expect(liste().getByText("Onaylandı")).toBeTruthy());
+  });
+
   it("not connected: the paper is read, but there is no save button", async () => {
     ac(sahteOturum());
     fireEvent.click(await screen.findByRole("tab", { name: "UYAP" }));

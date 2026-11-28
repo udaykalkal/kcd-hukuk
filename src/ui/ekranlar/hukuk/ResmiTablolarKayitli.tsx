@@ -9,6 +9,7 @@ import { GuncelOranlar } from "./GuncelOranlar";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { tabloSatirlari, type TabloSatiri } from "./tabloSatiri";
 import { TABLO_GRUPLARI, tabloGrubu } from "./tabloGrubu";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 type Acik = { tur: "ekle"; ad: string } | { tur: "duzelt"; ad: string; a: string; b: string } | null;
 type Satir = TabloGorunumu["satirlar"][number];
@@ -23,7 +24,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   async function gonder(e: FormEvent) {
     e.preventDefault();
     const y = duzelt ? await komut.calistir("resmiTabloSatirDuzelt", { tablo: tablo.tanim.ad, eskiA: acik.a, a, b }) : await komut.calistir("resmiTabloSatirEkle", { tablo: tablo.tanim.ad, a, b });
-    if (y && y.yanit.durum !== "reddedildi") onKapat();
+    if (alindi(y)) onKapat();
   }
   return (
     <Pencere baslik={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onKapat={onKapat} disKapatir={false}>

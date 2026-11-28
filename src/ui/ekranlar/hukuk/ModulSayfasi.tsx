@@ -8,6 +8,7 @@ import { DosyayaKaydet } from "./DosyayaKaydet";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { paragraf } from "./paragraf";
 import { OnayIsareti } from "./OnayIsareti";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 type Hucre = { ad: string; etiket: string; tur: AlanTanimi["tur"]; secenekler?: AlanTanimi["secenekler"] };
 
@@ -170,8 +171,8 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
-            const tamam = y !== null && y.yanit.durum !== "reddedildi";
-            if (tamam) setNot(`${dosya} dosyasına not olarak kaydedildi.`);
+            const tamam = alindi(y);
+            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
             return tamam;
           }}
         />

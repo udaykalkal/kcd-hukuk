@@ -272,7 +272,8 @@ export async function komutKos(b: KosuBaglami, ad: string, girdi: unknown): Prom
     // second run of the same plan below (after a conflict or a refusal) always reads again
     let yanit = await b.calistir(s.plan, sonDeneme, roller);
     if (yanit.durum === "cakisma" && !sonDeneme && numaraCakismasi(yanit.cakismalar)) continue;
-    if (yanit.durum === "cakisma" && !sonDeneme) await b.calistir(s.plan, true);
+    // the second run is the one that counts: when it gets through, the clash it overtook is not what the person is told
+    if (yanit.durum === "cakisma" && !sonDeneme) yanit = await b.calistir(s.plan, true);
     // a save that could not be written now (request budget, network) on an attempt that does not record: it was
     // answered "bekliyor" and then forgotten, so the change was lost while the screen said it would be written
     // (found 24.11.2026 with the dosya's Drive link). It is run once more as the recording attempt, which puts it on

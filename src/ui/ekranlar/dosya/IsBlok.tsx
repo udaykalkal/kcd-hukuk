@@ -8,6 +8,7 @@ import { Bolum, BolumBos, ListeSatiri } from "../../ds";
 import { trGun } from "../ortak/KayitKunyesi";
 import { GorevSatiri, NotSatiri } from "./IsSatirlari";
 import { isTaslakDinle, isTaslakSurum, yerelGorevEkle, yerelGorevler, yerelNotEkle, yerelNotlar } from "./isTaslak";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const KAPALI = kayitSatiri({ tur: "kapali" });
 export const KAPALI_DURUM = /^(tamam|yapıld|iptal)/i;
@@ -87,7 +88,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
                 return;
               }
               void komut.calistir("gorevEkle", { is: gorev, dosya: dosyaNo }).then((y) => {
-                if (y && y.yanit.durum !== "reddedildi") setGorev("");
+                if (alindi(y)) setGorev("");
               });
             }}
           >
@@ -119,7 +120,7 @@ export function IsBlok({ dosyaNo, okuma, simdi }: { dosyaNo: string; okuma: Ofis
                 return;
               }
               void komut.calistir("notEkle", { dosya: dosyaNo, metin: not }).then((y) => {
-                if (y && y.yanit.durum !== "reddedildi") setNot("");
+                if (alindi(y)) setNot("");
               });
             }}
           >

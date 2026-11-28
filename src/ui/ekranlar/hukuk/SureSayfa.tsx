@@ -8,6 +8,7 @@ import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSec
 import { useTebligTuru } from "../ortak/useTebligTuru";
 import { DosyayaKaydet } from "./DosyayaKaydet";
 import { kuralGruplari, sureHesabi } from "./sureHesabi";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 const TEBLIG: { id: TebligTuru; ad: string }[] = [
   { id: "uets", ad: "Elektronik (UETS)" },
@@ -157,8 +158,8 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
           kaydet={async (dosya) => {
             if (!h.girdi) return false;
             const y = await komut.calistir("sureBelirle", { kaynak: "uygulama", dosya, ...h.girdi, takvim: takvimIstegi("sure", takvim, true) as string });
-            const tamam = y !== null && y.yanit.durum !== "reddedildi";
-            if (tamam) setNot(`${dosya} dosyasına süre olarak kaydedildi.`);
+            const tamam = alindi(y);
+            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına süre olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
             return tamam;
           }}
         />

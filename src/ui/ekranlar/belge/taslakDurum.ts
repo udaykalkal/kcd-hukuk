@@ -42,7 +42,7 @@ export function taslakAc(dosya: KagitDosya, sablon: Sablon, talimat: string, zam
   sira += 1;
   const taslak = kagitKur(`b${sira}`, dosya, sablon, talimat, zaman, kim);
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
-  yayin([taslak, ...liste]);
+  degistir([taslak, ...liste]);
   return taslak;
 }
 
@@ -60,7 +60,7 @@ export function taslakSablondan(dosya: KagitDosya, sablonAdi: string, icerik: Sa
     surumler: [{ no: 1, kim, ne: `İlk taslak · Ofis şablonu · ${sablonAdi.trim()}`, zaman }],
   };
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
-  yayin([taslak, ...liste]);
+  degistir([taslak, ...liste]);
   return taslak;
 }
 
@@ -84,16 +84,17 @@ export function taslakMetinden(baslik: string, metin: string, zaman: string, kim
   void _birak;
   const taslak: Taslak = { ...kalan, ...(dosyaNo ? { dosyaNo } : {}), paragraflar, surumler: [{ no: 1, kim, ne: AGENT_SURUMU, zaman }] };
   acildi.set(taslak.id, zaman === "" ? Date.now() : (Date.parse(zaman) || Date.now()));
-  yayin([taslak, ...liste]);
+  degistir([taslak, ...liste]);
   return taslak;
 }
 
 export function taslakYaz(taslak: Taslak) {
-  yayin(liste.map((t) => (t.id === taslak.id ? taslak : t)));
+  degistir(liste.map((t) => (t.id === taslak.id ? taslak : t)));
 }
 
 /** Drops an unsaved in-memory draft. Sheets and Drive are not touched. */
 export function taslaklariTemizle(): void {
+  saklamaPlaniniBirak();
   sira = 0;
   acildi.clear();
   yayin([]);
@@ -116,6 +117,46 @@ function cihazDeposu(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/** How long after a change the drafts are written to the device (audit N-07): typed text survives a crash or a closed tab. */
+export const OTOMATIK_SAKLAMA_MS = 1000;
+let saklamaSaati: ReturnType<typeof setTimeout> | null = null;
+/** Moves on when the memory is emptied: a save planned before that must not write the empty memory over what was kept. */
+let nesil = 0;
+
+function saklamaPlaniniBirak(): void {
+  nesil += 1;
+  if (saklamaSaati !== null) clearTimeout(saklamaSaati);
+  saklamaSaati = null;
+}
+
+function otomatikSakla(): void {
+  if (saklamaSaati !== null) clearTimeout(saklamaSaati);
+  saklamaSaati = null;
+  const [sahip, bu] = [kisi, nesil];
+  if (!sahip) return;
+  // after the stored drafts have arrived: a save before that would wipe them
+  void yukleme.then(() => {
+    if (kisi === sahip && nesil === bu) taslaklariSakla(new Date());
+  });
+}
+
+/** A change the person made: shown now, written to this device a moment later. */
+function degistir(sonraki: Taslak[]): void {
+  yayin(sonraki);
+  if (saklamaSaati === null) saklamaSaati = setTimeout(otomatikSakla, OTOMATIK_SAKLAMA_MS);
+}
+
+// a tab that is hidden or closed does not wait for the timer
+if (typeof window !== "undefined") {
+  const hemen = () => {
+    if (saklamaSaati !== null) otomatikSakla();
+  };
+  window.addEventListener("pagehide", hemen);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hemen();
+  });
 }
 
 /** The drafts worth keeping on the device: unsaved or changed ones. A draft saved to Drive and unchanged lives in Drive. */
@@ -163,6 +204,7 @@ export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
   if (depo) saklama = depo;
   const yeni = eposta.trim().toLowerCase();
   if (yeni === kisi) return;
+  saklamaPlaniniBirak();
   kisi = yeni;
   if (!yeni) return;
   const depoSecili = cihazDeposu();
@@ -213,7 +255,7 @@ export const taslakDeposu: CihazMetniDeposu = {
 
 export function taslakSil(id: string): boolean {
   if (!liste.some((t) => t.id === id)) return false;
-  yayin(liste.filter((t) => t.id !== id));
+  degistir(liste.filter((t) => t.id !== id));
   return true;
 }
 

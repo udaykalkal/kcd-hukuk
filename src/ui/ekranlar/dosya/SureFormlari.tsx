@@ -3,8 +3,9 @@ import type { TebligTuru } from "../../../cekirdek/sure";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
-import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { SureAlanlari, SureSonucu, useSureHesap } from "./SureHesap";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 /** What the edit form of a süre starts from. */
 export interface SureIlk {
@@ -33,7 +34,7 @@ function SureDuzenleFormu({ kayitNo, dosya, ilk, onBitti, onKapat }: { kayitNo: 
   async function gonder(e: FormEvent) {
     e.preventDefault();
     const y = await komut.calistir("sureBelirle", { kayitNo, kaynak: "elle", sonGun: son, ...(guvenli ? { guvenli } : {}), neden: neden.trim(), takvim: takvimIstegi("sure", takvim, true) as string });
-    if (y && y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
+    if (alindi(y)) onBitti(formSonucu(y));
   }
 
   return (
@@ -71,7 +72,7 @@ function SureYeniFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdisik }: {
     const y = await komut.calistir("sureBelirle", { ...girdi, takvim: takvimIstegi("sure", takvim, true) as string });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) h.sifirla();
-    onBitti({ etkinlik: y.etkinlik });
+    onBitti(formSonucu(y));
   }
 
   return (
@@ -125,7 +126,7 @@ export function TebligatFormu({ dosya, simdi, onBitti, onKapat, ardisik, onArdis
       setEvrak(false);
       h.sifirla();
     }
-    onBitti({ etkinlik: y.etkinlik });
+    onBitti(formSonucu(y));
   }
 
   const eksik = !dosya ? "Önce hangi dosya olduğunu seçin." : !tarih || !konu.trim() ? "Tebliğ gününü ve konusunu yazın." : !evrak ? "Evrakı kontrol ettiğinizi işaretleyin." : sureli && !sure ? "Süreyi hesaplayın ya da kuralı kaldırın." : "";

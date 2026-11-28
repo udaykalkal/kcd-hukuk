@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
-import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi } from "../ortak/TakvimSecimi";
 import { YazimNotu } from "../ortak/YazimNotu";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 /** The values a form starts from when an existing record is edited, and which record that is. */
 export interface DuzenOz<T> {
@@ -30,14 +31,14 @@ export function GorevFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ardis
     e.preventDefault();
     if (duzenle) {
       const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is, son, saat, not, ...(ilk?.sorumlu !== undefined && sorumlu !== ilk.sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) } });
-      if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
+      if (alindi(d)) onBitti(formSonucu(d));
       return;
     }
     const y = await komut.calistir("gorevEkle", { is, ...(dosya ? { dosya } : {}), ...(son ? { son } : {}), ...(saat && son ? { saat } : {}), ...(sorumlu ? { sorumlu } : {}), ...(takvimIstegi("gorev", takvim, son !== "") !== undefined ? { takvim: takvimIstegi("gorev", takvim, son !== "") as string } : {}) });
     if (!y || y.yanit.durum === "reddedildi") return;
     // "bir tane daha": the day stays, the words are asked again
     if (ardisik) setIs("");
-    onBitti({ etkinlik: y.etkinlik });
+    onBitti(formSonucu(y));
   }
 
   return (
@@ -89,7 +90,7 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
     if (duzenle) {
       // a toplantı is a görev row of that kind: the görev command corrects it
       const d = await komut.calistir("gorevDuzenle", { gorev: duzenle, alanlar: { is: baslik, son: tarih, saat, not, takvim: istek } });
-      if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
+      if (alindi(d)) onBitti(formSonucu(d));
       return;
     }
     const y = await komut.calistir("toplantiEkle", { baslik, tarih, saat, takvim: istek, ...(dosya ? { dosya } : {}), ...(yer.trim() || not.trim() ? { not: [yer.trim() ? `Yer: ${yer.trim()}` : "", not.trim()].filter(Boolean).join(" — ") } : {}) });
@@ -100,7 +101,7 @@ export function ToplantiFormu({ dosya, simdi, ilk, duzenle, onBitti, onKapat, ar
       setYer("");
       setNot("");
     }
-    onBitti({ etkinlik: y.etkinlik });
+    onBitti(formSonucu(y));
   }
 
   return (
@@ -142,13 +143,13 @@ export function NotFormu({ dosya, muvekkil, ilk, duzenle, onBitti, onKapat, ardi
     e.preventDefault();
     if (duzenle) {
       const d = await komut.calistir("notDuzenle", { not: duzenle, metin });
-      if (d && d.yanit.durum !== "reddedildi") onBitti({ etkinlik: d.etkinlik });
+      if (alindi(d)) onBitti(formSonucu(d));
       return;
     }
     const y = await komut.calistir("notEkle", dosya ? { dosya, metin } : { m: muvekkil, metin });
     if (!y || y.yanit.durum === "reddedildi") return;
     if (ardisik) setMetin("");
-    onBitti({ etkinlik: y.etkinlik });
+    onBitti(formSonucu(y));
   }
 
   return (

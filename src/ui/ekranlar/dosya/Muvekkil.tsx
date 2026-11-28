@@ -25,6 +25,7 @@ import { Serit } from "./MuvekkilSerit";
 import { muvekkilOzeti } from "./MuvekkilVeri";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { Kapsul, ListeKarti, ListeSatiri } from "../../ds";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -156,7 +157,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
             const y = await komut.calistir("muvekkilPasifYap", { m: kayit, neden });
-            return y !== null && y.yanit.durum !== "reddedildi";
+            return alindi(y);
           }}
           onKapat={() => setForm(false)}
         />

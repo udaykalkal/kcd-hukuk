@@ -5,7 +5,7 @@ import type { Sonuc } from "../../../cekirdek/yanit";
 import { ofisIzgara } from "../../../oturum/ortak";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } from "../../../servis/kayitKlasoru";
 import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
-import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
 
 const TURLER = [
@@ -83,7 +83,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
       setEsas("");
       setKarsi("");
     }
-    if (onBitti) onBitti({ etkinlik: y.etkinlik });
+    if (onBitti) onBitti(formSonucu(y));
     else onKapat();
   }
 
@@ -154,7 +154,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
       setEposta("");
       setVkn("");
     }
-    if (onBitti) onBitti({ etkinlik: y.etkinlik });
+    if (onBitti) onBitti(formSonucu(y));
     else onKapat();
   }
 

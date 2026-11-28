@@ -13,7 +13,8 @@ import type { Adim, Plan } from "../veri/plan";
  * It is replayed only after a connection, and each plan carries the intent id (`komutId`) so the same press is never
  * written twice: running a plan again is safe by the executor's cell-state rule.
  */
-export type BekleyenDurum = "bekliyor" | "kismen" | "cakisma";
+/** `reddedildi`: refused when it was tried again. It stays until the person retries it or gives it up. */
+export type BekleyenDurum = "bekliyor" | "kismen" | "cakisma" | "reddedildi";
 
 export interface BekleyenOge {
   /** The command id: one press, one item. */
@@ -35,9 +36,13 @@ export interface BekleyenOge {
 
 const KOLEKSIYON = "bekleyenler";
 
-/** A single answer of the executor, in the form the list keeps. `reddedildi` is a refusal shown to the person, never a waiting item. */
+/**
+ * A single answer of the executor, in the form the list keeps. A refusal of a first try is shown to the person and is
+ * not a waiting item; a refusal of a change that was already waiting keeps it, marked, so it never vanishes unseen.
+ */
 export function ogeYap(plan: Plan, y: Yanit, onceki: BekleyenOge | undefined, cihaz: string, simdi: number, bekleSn?: number | null): BekleyenOge | null {
-  if (y.durum === "yazildi" || y.durum === "reddedildi") return null;
+  if (y.durum === "yazildi") return null;
+  if (y.durum === "reddedildi") return onceki ? { ...onceki, durum: "reddedildi", neden: y.kod, cakismalar: [], deneme: onceki.deneme + 1, sonraki: null } : null;
   const deneme = (onceki?.deneme ?? 0) + 1;
   const kod: HataKodu = y.durum === "cakisma" ? "cakisma" : y.kod;
   const gecici = y.durum !== "cakisma";
@@ -56,15 +61,16 @@ export function ogeYap(plan: Plan, y: Yanit, onceki: BekleyenOge | undefined, ci
   };
 }
 
-/** A retry is due unless it is a conflict (the person decides) or the quota back-off has not passed. */
+/** A retry is due unless the person has to decide (a conflict, a refusal) or the quota back-off has not passed. */
 export function yenidenDenenebilir(o: BekleyenOge, simdi: number): boolean {
-  if (o.durum === "cakisma") return false;
+  if (o.durum === "cakisma" || o.durum === "reddedildi") return false;
   return o.sonraki === null || simdi >= o.sonraki;
 }
 
 /** Plain Turkish reason; a quota wait counts down in seconds. */
 export function nedenMetni(o: BekleyenOge, simdi: number): string {
   if (o.durum === "cakisma") return hataMetni("cakisma");
+  if (o.durum === "reddedildi") return `Kaydedilmedi · ${hataMetni(o.neden)}`;
   if (o.neden === "kota") {
     const sn = o.sonraki === null ? 0 : Math.max(0, Math.ceil((o.sonraki - simdi) / 1000));
     return `Dakikalık sınır — ${sn} sn sonra denenecek`;
@@ -96,6 +102,7 @@ function degerMetni(d: Deger): string {
 function eylemler(o: BekleyenOge, benimki: boolean, simdi: number): BekleyenEylem[] {
   if (!benimki) return [];
   if (o.durum === "cakisma") return ["benimkiniYaz", "tablodakiniKoru", "vazgec"];
+  if (o.durum === "reddedildi") return ["yenidenDene", "vazgec"];
   return yenidenDenenebilir(o, simdi) ? ["simdiYaz", "yenidenDene", "vazgec"] : ["vazgec"];
 }
 
@@ -127,6 +134,14 @@ export function bekleyenListesi(liste: readonly BekleyenOge[], kim: string, ciha
     }
   }
   return cikti;
+}
+
+/** The mark a row carries while a change to it is not saved: "" when nothing waits on that record. */
+export function kayitBekleme(liste: readonly BekleyenOge[], kayitNo: string): "" | "Bekliyor" | "Kaydedilmedi" {
+  const aranan = kayitAnahtari(kayitNo);
+  const bunun = liste.filter((o) => o.plan.adimlar.some((a) => (a.tur === "ekle" ? !a.gunluk && kayitAnahtari(a.kayitNo) === aranan : "ref" in a && kayitAnahtari(a.ref.kayitNo) === aranan)));
+  if (bunun.length === 0) return "";
+  return bunun.some((o) => o.durum === "cakisma" || o.durum === "reddedildi") ? "Kaydedilmedi" : "Bekliyor";
 }
 
 /** The copy for support or a message: where and why, never a value (a value may be a name or an amount). */
@@ -172,7 +187,7 @@ export function bekleyenCip(liste: readonly BekleyenOge[], cihaz: string, simdi:
     metin: `${benim.length} değişiklik kayıtlara yazılamadı`,
     ton: "uyari",
     bekleyen: benim.length,
-    bant: simdi - enEski > 120_000,
+    bant: simdi - enEski > 120_000 || benim.some((o) => o.durum === "reddedildi"),
     digerCihazlar: [...digerleri].map(([k, n]) => ({ kim: k, n })),
   };
 }

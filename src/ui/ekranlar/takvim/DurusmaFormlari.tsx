@@ -5,8 +5,9 @@ import { ofisIzgara } from "../../../oturum/ortak";
 import { TarihAlani } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from "../ortak/TakvimSecimi";
-import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
+import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -59,20 +60,20 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
         : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
       if (!y) return;
       if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
-      else if (y.yanit.durum !== "reddedildi") onBitti({ etkinlik: y.etkinlik });
+      else if (alindi(y)) onBitti(formSonucu(y));
       return;
     }
     const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
-    else if (y.yanit.durum !== "reddedildi") {
+    else if (alindi(y)) {
       // "bir tane daha": the day stays, the hour is asked again
       if (ardisik) {
         setSaat("");
         setSor(false);
         setOnayla(false);
       }
-      onBitti({ etkinlik: y.etkinlik });
+      onBitti(formSonucu(y));
     }
   }
 
@@ -162,7 +163,7 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
 
   async function kaydet() {
     const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}) });
-    if (y && y.yanit.durum !== "reddedildi") onKapat();
+    if (alindi(y)) onKapat();
   }
 
   return (

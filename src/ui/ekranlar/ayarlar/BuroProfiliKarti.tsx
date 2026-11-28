@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { buroEkipGorunumu, type BuroProfili } from "../../../oturum/ayarVeri";
 import { useKomut, useOturum } from "../../kancalar";
 import { Alan, Cerceve } from "./FormPenceresi";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 function ProfilFormu({ profil, onKapat }: { profil: BuroProfili; onKapat: () => void }) {
   const komut = useKomut();
@@ -12,7 +13,7 @@ function ProfilFormu({ profil, onKapat }: { profil: BuroProfili; onKapat: () => 
   return (
     <Cerceve baslik={`${profil.kod} · büro profili`} onKapat={onKapat} mesgul={komut.calisiyor} dugme="Kaydet" onGonder={async () => {
       const y = await komut.calistir("buroProfiliKaydet", { kod: profil.kod, tamAd, vekil, antet, logo });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <Alan id="bp-ad" ad="Büro adı" deger={tamAd} onDegis={setTamAd} />
       <Alan id="bp-vekil" ad="Vekil satırı" deger={vekil} onDegis={setVekil} />

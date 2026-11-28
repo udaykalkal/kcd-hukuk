@@ -21,10 +21,25 @@ export interface UyapEvraki {
   /** The dosya it belongs to (matched or chosen); empty when not known. */
   dosya: string;
   onaylandi: boolean;
+  /** The command of an approval that is not written yet; `bekliyor` is true while it sits on the waiting list. */
+  bekleyen?: string;
+  bekliyor?: boolean;
   /** A Drive file already made for it: a second try does not make another. */
   drive?: { ad: string; driveId: string };
   /** What the confirmation wrote, for the Tebligatlar list. */
   sonuc?: { teblig: string; tebligSayilir: string; sonGun: string };
+}
+
+/**
+ * A paper as it stands now (audit F02). One whose approval only waits is approved when that command is written,
+ * "bekliyor" while it is on the waiting list, and open again when it was given up.
+ */
+export function evrakSimdi(e: UyapEvraki, bekleyenler: readonly { id: string }[], yazildiMi: (komutId: string) => boolean): UyapEvraki {
+  const k = e.bekleyen;
+  if (!k) return e;
+  if (yazildiMi(k)) return { ...e, onaylandi: true };
+  const { sonuc: _yazilmadi, ...acik } = e;
+  return bekleyenler.some((b) => b.id === k) ? { ...acik, bekliyor: true } : acik;
 }
 
 /** "Bilirkişi raporu · İstanbul 3. Asliye Ticaret Mahkemesi" (a window's title), or with `kisa` "… · İst. 3. Asliye Ticaret" (a row). */

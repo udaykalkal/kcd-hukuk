@@ -27,6 +27,7 @@ import { NedenFormu } from "./NedenFormu";
 import { OzetSekmesi } from "./OzetSekmesi";
 import { siradakiler } from "./siradaki";
 import { sureTablosu } from "./SureBlok";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
 
@@ -130,7 +131,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
             const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden }));
-            return y !== null && y.yanit.durum !== "reddedildi";
+            return alindi(y);
           }}
           onKapat={() => setForm(null)}
         />

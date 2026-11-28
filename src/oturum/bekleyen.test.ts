@@ -3,7 +3,7 @@ import type { KayitNo } from "../cekirdek/kayit";
 import type { Yanit } from "../cekirdek/yanit";
 import { depoSahte } from "../google/depo.sahte";
 import type { Plan } from "../veri/plan";
-import { benimkiniYazPlani, bekleyenCip, bekleyenKur, bekleyenListesi, bekleyenMetni, nedenMetni, ogeYap, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge } from "./bekleyen";
+import { benimkiniYazPlani, bekleyenCip, bekleyenKur, bekleyenListesi, bekleyenMetni, kayitBekleme, nedenMetni, ogeYap, oturumSonuOzeti, vazgecKontrol, yenidenDenenebilir, type BekleyenOge } from "./bekleyen";
 
 const SIMDI = Date.parse("2026-11-23T10:00:00Z");
 const no = (s: string) => s as KayitNo;
@@ -36,6 +36,35 @@ describe("what becomes a waiting item", () => {
     const iki = ogeYap(plan(), bekliyor("kota"), bir, "mac1", SIMDI, null);
     expect([iki?.deneme, iki?.sonraki]).toEqual([2, SIMDI + 4000]);
     expect(ogeYap(plan(), bekliyor("kota"), bir, "mac1", SIMDI, 40)?.sonraki).toBe(SIMDI + 40_000);
+  });
+});
+
+describe("a refusal that comes late (D-02)", () => {
+  const red: Yanit = { durum: "reddedildi", kod: "sutun_yok" };
+  it("keeps the waiting change, marked, instead of dropping it without a word", () => {
+    const bir = oge(bekliyor());
+    const iki = ogeYap(plan(), red, bir, "mac1", SIMDI + 60_000);
+    expect(iki).toMatchObject({ id: "k1", durum: "reddedildi", neden: "sutun_yok", sonraki: null, deneme: 2, plan: bir.plan });
+  });
+
+  it("is never tried by itself; the person retries it or gives it up, and is told it was not saved", () => {
+    const o = ogeYap(plan(), red, oge(bekliyor()), "mac1", SIMDI) as BekleyenOge;
+    expect(yenidenDenenebilir(o, SIMDI + 3_600_000)).toBe(false);
+    const satir = bekleyenListesi([o], o.kim, "mac1", SIMDI)[0];
+    expect(satir?.eylemler).toEqual(["yenidenDene", "vazgec"]);
+    expect(satir?.nedenMetni).toMatch(/^Kaydedilmedi · /);
+    // the banner appears at once, not after the two minutes a mere wait gets
+    expect(bekleyenCip([o], "mac1", Date.parse(o.at))?.bant).toBe(true);
+  });
+});
+
+describe("the mark on a record that is not saved yet", () => {
+  it("says it waits, or that it was not saved; nothing for a record with no waiting change", () => {
+    const no = "D-0001";
+    expect(kayitBekleme([oge(bekliyor())], no)).toBe("Bekliyor");
+    expect(kayitBekleme([oge(cakisma())], no)).toBe("Kaydedilmedi");
+    expect(kayitBekleme([oge(bekliyor()), ogeYap(plan(), { durum: "reddedildi", kod: "sutun_yok" }, oge(bekliyor()), "mac1", SIMDI) as BekleyenOge], no)).toBe("Kaydedilmedi");
+    expect(kayitBekleme([oge(bekliyor())], "D-9999")).toBe("");
   });
 });
 

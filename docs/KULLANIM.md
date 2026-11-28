@@ -9,11 +9,13 @@ Her bölüm günlük bir iştir.
 2. **Google ile giriş yap** düğmesine basın ve büroda kayıtlı hesabınızı seçin.
 3. "Ekipte kayıtlı değil" yazısı çıkarsa yöneticiden sizi Ekip listesine eklemesini isteyin.
 
-Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır.
+Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa açıkken kapanırsa üstte bir uyarı çıkar:
+**Yeni sekmede giriş yap**'a basın, aynı hesapla girin ve geri dönün. Sayfadaki yazılar durur, bekleyenler yazılır.
 
 **Çıkış**
 - Ayarlar › Ben › Profil › **Çıkış**.
-- Kaydedilmemiş taslaklarınız bu bilgisayarda yalnız sizin için saklanır (en çok 25 taslak, 30 gün).
+- Kaydedilmemiş taslaklarınız yazarken kendiliğinden bu bilgisayarda yalnız sizin için saklanır (en çok 25 taslak,
+  30 gün).
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
 - Ekran kendiliğinden kilitlenmez. Kalkarken bilgisayarı kilitleyin.
@@ -28,7 +30,9 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır.
 6. Altta **Hukuki gündem** satırları Resmî Gazete'yi açar.
 
 Ekranda **Kaydedildi** yazmıyorsa kayıt yazılmamıştır. **Kaydedilmedi** yazısının yanında nedeni durur.
-Bağlantı kesilirse bekleyen değişiklikler Ayarlar › Veri ve bakım › Yazılmayı bekleyenler'de görünür.
+Bağlantı kesilirse bekleyen değişiklikler Ayarlar › Veri ve bakım › Yazılmayı bekleyenler'de görünür ve satırında
+**Bekliyor** yazar. Sonradan geri çevrilen bir değişiklik listeden kendiliğinden silinmez: **Kaydedilmedi** diye
+durur; **Yeniden dene** ya da **Vazgeç** deyin.
 
 ## 3. Dosya açmak
 
@@ -48,7 +52,7 @@ Var olan bir dosyayı bulmak için ⌘K'ya basın ya da Dosyalar'da arayın.
 4. Programın bildiği alanlar dolar. Boş kalan yerler işaretlidir; **Alanlar** bölümünden doldurun.
 5. Yanıttaki öneriyi **Taslağa uygula** ile alın. Beğenmezseniz geri alın.
 6. Bitirmeden **Kontrol** listesine ve **Atıf kontrolü**'ne bakın.
-7. **Drive'a kaydet**. Kaydetmediğiniz taslak, sayfa yenilenir ya da kapanırsa kaybolur.
+7. **Drive'a kaydet**. Kaydetmediğiniz taslak yalnız bu bilgisayarda durur; ortak bilgisayarda hiç saklanmaz.
 8. UYAP, e-posta ya da elden verdikten sonra **Sunuldu olarak işaretle**. Program kendisi göndermez.
 
 Şablon klasörü görünmüyorsa yöneticiye söyleyin (Ayarlar › Ofis › Şablon klasörü).

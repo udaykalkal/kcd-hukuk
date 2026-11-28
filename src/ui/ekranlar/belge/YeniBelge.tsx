@@ -140,7 +140,7 @@ export function YeniBelge({
 export function YeniBelgeFormu({ dosya, zaman, kim, sablon, onAc, onBitti, onKapat }: { dosya: KagitDosya | null; zaman: string; kim: string; /** The office template to start from, when "Bununla yaz" opened this. */ sablon?: string; onAc: (id: string, dosyaNo: string) => void } & Pick<YeniFormOz, "onBitti" | "onKapat">) {
   const t = useBelgeTaslagi(dosya, zaman, kim, (id) => {
     onAc(id, dosya?.kayitNo ?? "");
-    onBitti({ etkinlik: null });
+    onBitti({ etkinlik: null, bekliyor: false });
   }, sablon);
   function gonder(e: FormEvent) {
     e.preventDefault();

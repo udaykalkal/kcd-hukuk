@@ -16,6 +16,7 @@ import { DonemSecici, MaliFiltre, MaliKilit, useMaliDurum, useMaliVeri } from ".
 import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
 
@@ -125,13 +126,13 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       {acik?.tur === "tahsilatSil" ? (
         <NedenFormu baslik="Tahsilatı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("tahsilatSil", { kayitNo: acik.no, neden });
-          return !!y && y.yanit.durum !== "reddedildi";
+          return alindi(y);
         }} />
       ) : null}
       {acik?.tur === "masrafSil" ? (
         <NedenFormu baslik="Masrafı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("masrafSil", { kayitNo: acik.no, ...(neden.trim() ? { neden: neden.trim() } : {}) });
-          return !!y && y.yanit.durum !== "reddedildi";
+          return alindi(y);
         }} />
       ) : null}
     </div>

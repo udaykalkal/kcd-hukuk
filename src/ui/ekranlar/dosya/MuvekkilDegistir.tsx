@@ -3,6 +3,7 @@ import { muvekkilSatirlari, pasifMi, type OfisIzgara } from "../../../alan/dosya
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const SINIR = 8;
 const kucuk = (s: string): string => s.toLocaleLowerCase("tr");
@@ -26,7 +27,7 @@ export function MuvekkilDegistir({ dosya, simdikiNo, okuma, onKapat }: { dosya: 
           e.preventDefault();
           if (!secili) return;
           void komut.calistir("dosyaAlanDuzenle", { dosya, alan: "m", deger: secili }).then((y) => {
-            if (y !== null && y.yanit.durum !== "reddedildi") onKapat();
+            if (alindi(y)) onKapat();
           });
         }}
       >

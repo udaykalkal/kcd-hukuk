@@ -16,6 +16,8 @@ import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "./AcilirMenu";
 import { KayitKunyesi } from "./KayitKunyesi";
+import { alindi } from "../../../oturum/kayitSonucu";
+import { BeklemeIsareti } from "./BeklemeIsareti";
 
 export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
 
@@ -97,13 +99,13 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
 
   async function bitir(ad2: "gorevTamamla" | "gorevGeriAl", s: EylemSonucu) {
     const y = await komut.calistir(ad2, { gorev: kayitNo });
-    if (y && y.yanit.durum !== "reddedildi") onDegisti?.(s);
+    if (alindi(y)) onDegisti?.(s);
   }
 
   async function sureYapildi(e: FormEvent) {
     e.preventDefault();
     const y = await komut.calistir("sureTamamla", { kayitNo, ...(uyap ? { uyap: true } : {}) });
-    if (y && y.yanit.durum !== "reddedildi") {
+    if (alindi(y)) {
       kapat();
       onDegisti?.("tamam");
     }
@@ -117,7 +119,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
       : tur === "not" ? await komut.calistir("notKaldir", { not: kayitNo, ...(n ? { neden: n } : {}) })
       : tur === "sure" ? await komut.calistir("sureIptal", { kayitNo, neden: n })
       : await komut.calistir("durusmaIptal", { kayitNo, neden: n });
-    if (y && y.yanit.durum !== "reddedildi") {
+    if (alindi(y)) {
       kapat();
       setNeden("");
       onDegisti?.("kaldirildi");
@@ -166,6 +168,7 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
   const isaretMetni = takvimIsareti === "var" ? "Takvimde" : takvimIsareti === "bekliyor" ? "Takvime yazılacak" : "Takvime yazılamadı · yeniden dene";
   return (
     <span className="ke-eylem">
+      <BeklemeIsareti kayitNo={kayitNo} />
       {tamamla}
       {takvimIsareti === "hata" ? (
         <button type="button" className="ke-takvim ke-takvim-hata" title={isaretMetni} aria-label={isaretMetni} onClick={() => void o.islem.takvimiOnar()}><Ikon ad="calendar" sm /></button>

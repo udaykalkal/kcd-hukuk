@@ -60,6 +60,10 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
     ...(aktarici
       ? {
           kimlik: async () => aktarici.kisi,
+          simdikiKisi: async () => {
+            const a = await aktariciDurumu(getir);
+            return a ? a.kisi : undefined;
+          },
           otomatikBaglan: aktarici.giris && aktarici.kisi !== null,
           model: () => modelAktarici(getir),
           anahtarKasasi: {

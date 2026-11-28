@@ -5,6 +5,9 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Düzeltme (henüz yayımlanmadı): “kaydedildi” yalnız kayıt gerçekten yazıldıysa söylenir (yeni kayıt, hesap notu, süre, emsal ve UYAP evrakı); bekleyen evrak “Bekliyor” görünür.
+- Düzeltme: sonradan geri çevrilen bekleyen değişiklik artık sessizce silinmez; “Kaydedilmedi” diye listede kalır. İkinci denemede yazılan kayıt için çakışma uyarısı çıkmaz. “Görev tamam” geri alınabilir. Bağlantı yokken eklenen görev ekranda iki kez görünmez, vazgeçilince kalkar; bekleyen satırlar işaretlidir.
+- Taslaklar yazarken bu cihazda kendiliğinden saklanır. Oturum sayfa açıkken biterse sayfa kapanmadan yeni sekmede yeniden girilir.
 - Bakım: her yayından sonra sunucunun en yeni beş sürümü saklanır, eskileri kaldırılır.
 - Hesap araçları: denetimde yanlış kesin sonuç verdiği görülen durumlarda artık sonuç gösterilmez, nedeni yazılır (ikinci defa tekerrürde 04.06.2025 öncesi suç; ev hapsi içeren mahsup; yabancı mahkeme hükmünde tekerrür; çocukta erteleme/HAGB; dolmuş zamanaşımını kesen işlem; amca-hala-dayı-teyze olabilecek miras payı; %25 sınırı döneminde konut kira artışı; güncel dönem dışı kıdem tavanı onaylanmadan; damga vergili sermaye artırımı gideri). Ekranda olmayan ekran kilidi ayarı kaldırıldı.
 - Düzeltme: yedek klasörü Drive’ın çöp kutusundaysa artık yedek “alındı” denmez; yazılmaz ve nedeni söylenir. Yönetici programın dört Drive klasörünü yeniden bağlayabilir.

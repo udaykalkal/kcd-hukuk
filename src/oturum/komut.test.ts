@@ -6,6 +6,8 @@ import { sheetsSahte, type SahteSheets } from "../google/sheets.sahte";
 import type { Plan } from "../veri/plan";
 import { bekleyenKur } from "./bekleyen";
 import { cihazDeposu } from "../google/depo";
+import { komutKos } from "./komutKos";
+import { kur as ofisKur } from "./sahteKur";
 import { oturumKur, type Oturum } from "./oturum";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA, sahteOfisKur } from "./sahteOfis";
 
@@ -161,6 +163,73 @@ describe("a conflict is the person's decision", () => {
     expect(await t.o.tablodakiniKoru("k1")).toEqual({ kod: "cakisma_degil" });
     expect(await t.o.benimkiniYaz("yok")).toEqual({ kod: "kayit_yok" });
     expect(await t.o.tablodakiniKoru("yok")).toEqual({ kod: "kayit_yok" });
+  });
+});
+
+describe("a clash that the second attempt gets through", () => {
+  it("D-01: answers with the second attempt, not with the clash it overtook", async () => {
+    const t = await kur();
+    const m = t.o.al().magaza;
+    if (!m) throw new Error("bağlanamadı");
+    const kayitli: boolean[] = [];
+    const y = await komutKos(
+      {
+        magaza: () => m,
+        magazaYaz: () => undefined,
+        sheets: async () => t.f,
+        onbellekli: (x) => x,
+        kim: () => "AY",
+        simdi: () => new Date(SIMDI),
+        pasif: () => [],
+        cihazEki: () => "m1",
+        calistir: async (p, kaydet) => {
+          kayitli.push(kaydet);
+          return kaydet
+            ? { durum: "yazildi", komutId: p.komutId }
+            : { durum: "cakisma", komutId: p.komutId, cakismalar: [{ ref: { dosya: DOSYA, sekmeId: DAVALAR, kayitNo: no("D-0001") }, alan: "durum", tablodaki: "Kapandı", benimki: "İstinaf" }] };
+        },
+      },
+      "muvekkilEkle",
+      { komutId: "m1", ad: "Deneme Kişi Bir" },
+    );
+    expect(kayitli).toEqual([false, true]);
+    expect(y.yanit).toEqual({ durum: "yazildi", komutId: "m1" });
+  });
+});
+
+describe("the sign-in ran out while working", () => {
+  async function bitmisOturum() {
+    const hava = { giris: false, kisi: "ayse@example.test" as string | null | undefined };
+    const k = await ofisKur({}, (f) => ({
+      ...f,
+      yaz: async (d, a, v) => (hava.giris ? f.yaz(d, a, v) : { ok: false, kod: "giris_yok" }),
+      yazCok: async (d, l, b) => (hava.giris ? f.yazCok(d, l, b) : { ok: false, kod: "giris_yok" }),
+    }), { simdikiKisi: async () => hava.kisi });
+    await k.o.komut("gorevEkle", { komutId: "g1", is: "Dilekçe", dosya: "D-0118", son: "2026-11-27" });
+    return { o: k.o, hava };
+  }
+
+  it("says so, keeps the change, and writes it once the same person has signed in again", async () => {
+    const { o, hava } = await bitmisOturum();
+    expect(o.al().girisGerekli).toBe(true);
+    expect(o.al().bekleyen).toHaveLength(1);
+    hava.kisi = null;
+    expect(await o.girisDenetle()).toBe("giris_yok");
+    hava.kisi = "AYSE@example.test";
+    hava.giris = true;
+    expect(await o.girisDenetle()).toBe("tamam");
+    expect(o.al().girisGerekli).toBe(false);
+    expect(o.al().bekleyen).toHaveLength(0);
+  });
+
+  it("another person signing in gets none of it, and no answer changes nothing", async () => {
+    const { o, hava } = await bitmisOturum();
+    hava.kisi = undefined;
+    expect(await o.girisDenetle()).toBe("bilinmiyor");
+    hava.kisi = "baska@example.test";
+    hava.giris = true;
+    expect(await o.girisDenetle()).toBe("baska_kisi");
+    expect(o.al().bekleyen).toHaveLength(1);
   });
 });
 

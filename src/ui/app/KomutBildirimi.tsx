@@ -2,7 +2,7 @@ import { googleAdresi } from "../../cekirdek/adres";
 import { useEffect, useState } from "react";
 import { useBekleyen, useBildirim, useKomut, useOturum } from "../kancalar";
 import { Ikon, type IkonAd } from "./Ikon";
-import { yanitGorunumu } from "./yanitGorunumu";
+import { yanitGorunumu, type YanitGorunumu } from "./yanitGorunumu";
 
 const TOAST_IKONU: Record<string, IkonAd> = { tamam: "onay", bekliyor: "hourglass", kismen: "uyari", hata: "uyari", cakisma: "uyari" };
 
@@ -24,7 +24,9 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
   // the pointer is over the notice or focus is inside it: the clock waits
   const [durak, setDurak] = useState(false);
   const gorunum = son ? yanitGorunumu(son) : null;
-  const tamamMi = gorunum?.tur === "tamam";
+  // a wait that has ended is not left on screen as "not written"
+  const sonradanYazildi = son !== null && son !== undefined && gorunum?.tur === "bekliyor" && oturum.islem.yazildiMi(son.komutId);
+  const tamamMi = gorunum?.tur === "tamam" || sonradanYazildi;
   const sureMs = sure ?? (gorunum?.geriAl ? GERI_ALLI_BILDIRIM_SURESI : BILDIRIM_SURESI);
   useEffect(() => {
     if (!son) setDurak(false);
@@ -37,7 +39,9 @@ export function KomutBildirimi({ sure }: { sure?: number }) {
   }, [son, tamamMi, durak, sureMs, kapat]);
   if (!son) return null;
   const oge = oturum.bekleyen.find((x) => x.id === son.komutId);
-  const g = yanitGorunumu(son, oge?.sonraki != null ? Math.max(0, Math.ceil((oge.sonraki - Date.now()) / 1000)) : null);
+  const g = sonradanYazildi
+    ? ({ tur: "tamam", baslik: "Kaydedildi", satirlar: [], geriAl: false, bekleyenId: null } satisfies YanitGorunumu)
+    : yanitGorunumu(son, oge?.sonraki != null ? Math.max(0, Math.ceil((oge.sonraki - Date.now()) / 1000)) : null);
   const uyari = g.tur !== "tamam";
 
   return (

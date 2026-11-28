@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { Pencere } from "../../ds";
 import { useKomut, useYonetici } from "../../kancalar";
 import { resimAc, kareyiCiz, kareyiKodla, type AcilanResim } from "./fotoCanvas";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 const ONIZLEME = 224;
 
@@ -67,7 +68,7 @@ export function FotoPenceresi({ kisa, onKapat }: { kisa: string; onKapat: () => 
       return;
     }
     const y = await komut.calistir("ekipFoto", { kisaAd: kisa, foto, ...(yonetici ? { yonetici: true } : {}) });
-    if (y && y.yanit.durum !== "reddedildi") onKapat();
+    if (alindi(y)) onKapat();
   }
 
   return (

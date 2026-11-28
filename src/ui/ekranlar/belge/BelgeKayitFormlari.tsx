@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import type { BelgeSatiri } from "../../../oturum/belgeVeri";
 import { Pencere, TarihAlani } from "../../ds";
 import { useKomut } from "../../kancalar";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 /** What can be done to a saved document's row from a list. */
 export type BelgeEylem = "sunuldu" | "duzelt" | "kaldir";
@@ -31,7 +32,7 @@ function SunulduFormu({ satir, bugun, onKapat }: { satir: BelgeSatiri; bugun: st
   return (
     <Cerceve baslik="Sunuldu olarak işaretle" dugme="İşaretle" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeGonderildi", { kayitNo: satir.kayitNo ?? "", tarih, kanal });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <p className="small">{satir.ad}. Gmail yalnız taslak yapar; sunulduğunu siz işaretlersiniz.</p>
       <div className="pencere-2">
@@ -59,7 +60,7 @@ function DuzenleFormu({ satir, onKapat }: { satir: BelgeSatiri; onKapat: () => v
   return (
     <Cerceve baslik="Belge bilgisini düzelt" dugme="Bilgiyi kaydet" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeAlanDuzenle", { kayitNo: satir.kayitNo ?? "", alan, deger: alan === "dosya" && deger.trim() === "" ? null : deger });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <label className="small" htmlFor="bd-alan">Alan</label>
       <select id="bd-alan" className="select" value={alan} onChange={(e) => sec(e.target.value)}>
@@ -81,7 +82,7 @@ export function BelgeKayitPenceresi({ eylem, satir, bugun, onKapat }: { eylem: B
   return (
     <Cerceve baslik="Kaydı kaldır" dugme="Kaldır" mesgul={komut.calisiyor} onKapat={onKapat} onGonder={async () => {
       const y = await komut.calistir("belgeSil", { kayitNolar: [satir.kayitNo ?? ""] });
-      return !!y && y.yanit.durum !== "reddedildi";
+      return alindi(y);
     }}>
       <p className="small">{satir.ad}: kayıt listeden kaldırılır ve arşive taşınır. Drive’daki dosyaya dokunulmaz.</p>
     </Cerceve>

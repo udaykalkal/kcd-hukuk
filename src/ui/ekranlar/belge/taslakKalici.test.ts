@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Taslak } from "../../../alan/belge/sorgular";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
 import { SAKLAMA_ENFAZLA, taslakAnahtar, taslakDepodanSil, taslakOku, taslakSakla, type TaslakKaydi } from "./taslakKalici";
-import { taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakYaz } from "./taslakDurum";
+import { OTOMATIK_SAKLAMA_MS, taslakAc, taslakDeposu, taslakKisiKoy, taslakNotu, taslakSaklamayiSil, taslakYazmaBekle, taslakYuklemeBekle, taslaklarOku, taslaklariTemizle, taslakSil, taslakYaz } from "./taslakDurum";
 
 const GUN = 86_400_000;
 const SIMDI = new Date("2026-11-26T10:00:00Z");
@@ -274,3 +274,48 @@ describe("a shared computer keeps nothing (audit M-03)", () => {
     await taslakYuklemeBekle();
   });
 });
+
+describe("drafts are kept on the device while they are written (N-07)", () => {
+  afterEach(() => {
+    taslakKisiKoy("");
+    taslaklariTemizle();
+  });
+  const bekle = async () => {
+    await new Promise((r) => setTimeout(r, OTOMATIK_SAKLAMA_MS + 100));
+    await taslakYazmaBekle();
+  };
+  const metinler = async (d: Storage) => (await taslakOku(d, "a@k.com", new Date())).kayitlar.map((k) => k.taslak.paragraflar.map((p) => p.metin).join(" "));
+
+  it("typed text is on the device a moment later, with no Çıkış; deleting the draft takes it off", async () => {
+    const d = depo();
+    taslakKisiKoy("a@k.com", new Date(), d);
+    await taslakYuklemeBekle();
+    const t = taslakAc(KAGIT, "Şablonsuz", "", "2026-11-26", "A");
+    taslakYaz({ ...t, paragraflar: [{ id: "a", rol: "govde", metin: "Yarım kalan cümle" }] });
+    await bekle();
+    expect(await metinler(d)).toEqual(["Yarım kalan cümle"]);
+    taslakSil(t.id);
+    await bekle();
+    expect(await metinler(d)).toEqual([]);
+  });
+
+  it("a draft started before the stored ones arrived does not wipe them", async () => {
+    const d = depo();
+    await taslakSakla(d, "a@k.com", [kayit("eski", 1)], new Date(SIMDI));
+    taslakKisiKoy("a@k.com", SIMDI, d);
+    taslakAc(KAGIT, "Şablonsuz", "", "2026-11-26", "A");
+    await bekle();
+    expect((await taslakOku(d, "a@k.com", new Date())).kayitlar).toHaveLength(2);
+  });
+
+  it("Çıkış keeps what it wrote: a late automatic save does not replace it with nothing", async () => {
+    const d = depo();
+    taslakKisiKoy("a@k.com", new Date(), d);
+    await taslakYuklemeBekle();
+    taslakAc(KAGIT, "Şablonsuz", "", "2026-11-26", "A");
+    taslakDeposu.temizle();
+    await bekle();
+    expect((await taslakOku(d, "a@k.com", new Date())).kayitlar).toHaveLength(1);
+  });
+});
+

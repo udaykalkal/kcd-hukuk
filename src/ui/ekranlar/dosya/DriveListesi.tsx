@@ -11,6 +11,7 @@ import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { KlasoruSimdiAc } from "./KlasoruSimdiAc";
 import { googleAdresi } from "../../../cekirdek/adres";
 import { trKarsilastir } from "../../../cekirdek/sirala";
+import { alindi } from "../../../oturum/kayitSonucu";
 
 /** The address that opens a Drive folder in the browser: the cell's own link, or one built from a bare id. */
 export function klasorAdresi(deger: string): string {
@@ -95,7 +96,7 @@ export function DriveListesi({ klasor, dosya, ictihat }: { klasor: string; dosya
           baslangicDosya={eklenecek}
           onKapat={() => setEklenecek(null)}
           onEklendi={(k) => setBilgi(`Karar ofis kararlarına eklendi: ${k}.`)}
-          emsalaEkle={async (kunye) => (await komut.calistir("emsalEkle", { dosya, kunye, not: eklenecek.ad }))?.yanit.durum === "yazildi"}
+          emsalaEkle={async (kunye) => alindi(await komut.calistir("emsalEkle", { dosya, kunye, not: eklenecek.ad }))}
         />
       ) : null}
       {hata ? (

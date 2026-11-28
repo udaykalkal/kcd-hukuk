@@ -10,7 +10,7 @@ import { sablonEslemeYaz } from "./sablonEsleme";
 import { bekleyenKur, oturumSonuOzeti, type BekleyenOge, type OturumSonuOzeti } from "./bekleyen";
 import { bekleyenIslemleri } from "./bekleyenIslem";
 import { baglamKur } from "./komut";
-import { IYIMSER_KOMUTLAR, iyimserYama } from "./iyimser";
+import { boyaBekleyenler, IYIMSER_KOMUTLAR, iyimserGeriAl, iyimserYama } from "./iyimser";
 import { degisimleriBirlestir, pasifleriBirlestir, type Degisim } from "./degisim";
 import type { PasifKayit } from "../alan/dosya/depo";
 import { geriKur } from "./geri";
@@ -71,6 +71,8 @@ export interface AnahtarKasasi {
 /** What the session needs from the outside. Screens never build this: the page does, once. */
 export interface OturumKaynagi {
   depo: Depo;
+  /** Who is signed in right now: the e-mail, null when nobody is, undefined when that cannot be asked (offline). */
+  simdikiKisi?: () => Promise<string | null | undefined>;
   /** The Sheets source picked for this connect (proved against the connection file), or null when nobody can serve. */
   sheets: (baglantiDosyasi: string) => Promise<SheetsPlug | null>;
   simdi: () => Date;
@@ -127,6 +129,8 @@ export interface OturumDurumu {
   bekleyen: readonly BekleyenOge[];
   /** False when the list could not be stored in the app database: it is only in memory and closing the page must warn (D-65). */
   bekleyenKalici: boolean;
+  /** The sign-in ran out while the page was open: changes wait until the same person signs in again. */
+  girisGerekli: boolean;
   /** Set when Çıkış, a change of person or a disconnect was asked while changes wait: the end-of-session dialog (K-040). */
   oturumSonu: OturumSonuOzeti | null;
   /** Which operation the dialog is holding back, so "Vazgeç ve kapat" can ask for that one again. */
@@ -222,6 +226,13 @@ export interface Oturum {
   kapat(): void;
   /** "Şimdi yaz" (no id: every item whose time has come, never a conflict) or "Yeniden dene" (one item, now). */
   bekleyenDene(id?: string): Promise<void>;
+  /**
+   * Asks who is signed in, after the sign-in ran out. The same person: what waited for it is written. Another person:
+   * nothing is written; the page has to be opened again.
+   */
+  girisDenetle(): Promise<"tamam" | "giris_yok" | "baska_kisi" | "bilinmiyor">;
+  /** True when the command with this id was written and read back in this session (also through "Benimkini yaz"). */
+  yazildiMi(komutId: string): boolean;
   /** "Vazgeç": needs the second deliberate click (`onay`). Returns the refusal, or null when done. */
   bekleyenVazgec(idler: string[], onay: boolean): Promise<Red | null>;
   /** A conflict answered with my value: written over what the sheet holds now. */
@@ -236,7 +247,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, girisGerekli: false, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
@@ -317,7 +328,8 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const sheets = await sheetsAl();
       if (!sheets) return;
       const bp = komutPlug(sheets);
-      const yeni = await dokunulanlariYenile(m, plan, bp);
+      const okunan = await dokunulanlariYenile(m, plan, bp);
+      const yeni = okunan ? boya(okunan) : null;
       if (d.magaza !== m) return;
       if (yeni) {
         yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
@@ -349,7 +361,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
    * again whenever the list changes (a new item may be due sooner), and `kapat` clears it when the page goes.
    */
   const sonraDene = (): void => {
-    const sirada = bekleyen.liste().filter((o) => o.durum !== "cakisma");
+    const sirada = bekleyen.liste().filter((o) => o.durum !== "cakisma" && o.durum !== "reddedildi");
     if (sirada.length === 0) return;
     const simdi = simdiMs();
     // a wait the budget named is honoured; anything else (network) is tried every half minute
@@ -362,9 +374,15 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     denemeZamani = hedef;
     denemeSaati = setTimeout(() => {
       denemeSaati = null;
-      void oturumRef.bekleyenDene().then(sonraDene, sonraDene);
+      // after an ended sign-in nothing is replayed until it is known that the same person is back
+      const dene = d.girisGerekli ? oturumRef.girisDenetle().then((r) => (r === "tamam" ? oturumRef.bekleyenDene() : undefined)) : oturumRef.bekleyenDene();
+      void dene.then(sonraDene, sonraDene);
     }, hedef - simdi);
   };
+
+  const yazilanKomutlar = new Set<string>();
+  /** What was just read, with the changes that still wait (not a clash, not a refusal) shown on top (plan 2.5). */
+  const boya = (m: Magaza): Magaza => boyaBekleyenler(m, bekleyen.liste().filter((o) => o.durum === "bekliyor" || o.durum === "kismen").map((o) => o.plan));
 
   const calistir = async (plan: Plan, kaydet = true, tazeRoller: readonly string[] = []): Promise<Yanit> => {
     let m = d.magaza;
@@ -385,10 +403,15 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       } else m = iyimser;
     }
     if (kaydet) await bekleyen.kaydet(plan, y, simdiMs(), null);
+    // a waiting change refused now was not saved: its paint comes off
+    if (y.durum === "reddedildi" && d.magaza && bekleyen.liste().some((o) => o.id === plan.komutId)) yap({ magaza: iyimserGeriAl(d.magaza, plan) });
     // a write that has to wait is made again by itself when its wait has passed (found 24.11.2026: it used to sit in
     // the waiting list until somebody pressed "Şimdi yaz" or reloaded the page)
     if (y.durum === "bekliyor" || y.durum === "kismen") sonraDene();
-    if (y.durum === "yazildi") geri.koy(plan);
+    if (y.durum === "yazildi") {
+      geri.koy(plan);
+      yazilanKomutlar.add(plan.komutId.replace(/~benim$/, ""));
+    }
     // a settings row that was written and read back shows on the screens at once, whether or not the reload below is answered
     if ((y.durum === "yazildi" || y.durum === "kismen") && d.magaza === m) {
       const yama = ayarYamasi(m, plan, y.durum === "kismen" ? (y.yazilanDosyalar ?? []) : undefined);
@@ -399,17 +422,36 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     }
     let taze = true;
     if (y.durum === "yazildi" || y.durum === "kismen" || y.durum === "cakisma") {
-      const yeni = await dokunulanlariYenile(m, plan, bp, geriOkuma);
+      const okunan = await dokunulanlariYenile(m, plan, bp, geriOkuma);
+      const yeni = okunan ? boya(okunan) : null;
       taze = yeni !== null || d.magaza !== m;
       if (yeni && d.magaza === m) yap({ magaza: yeni, degisimler: degisimleriBirlestir(d.degisimler, m, yeni, plan), pasifler: pasifleriBirlestir(d.pasifler, m, yeni) });
       // the read was refused (network, daily limit): the store would stay behind the database, so it is read again later
       else if (!yeni) void yenileTekrar(m, plan);
     }
+    // a save that waits brings the paint of every waiting change back (a read before planning shows the bare records)
+    if ((y.durum === "bekliyor" || y.durum === "kismen") && d.magaza) yap({ magaza: boya(d.magaza) });
+    if ((y.durum === "bekliyor" || y.durum === "reddedildi") && y.kod === "giris_yok") yap({ girisGerekli: true });
     if (y.durum === "yazildi") await takipTetikle(plan, taze);
     return y;
   };
 
   const oturumRef = {} as Oturum;
+
+  /** Giving a waiting change up takes its paint off the screen too, with or without a connection. */
+  const vazgecince = (islemler: ReturnType<typeof bekleyenIslemleri>): ReturnType<typeof bekleyenIslemleri> => {
+    const birak = async (idler: readonly string[], is: () => Promise<Red | null>): Promise<Red | null> => {
+      const planlar = bekleyen.liste().filter((o) => idler.includes(o.id)).map((o) => o.plan).reverse();
+      const r = await is();
+      if (!r && d.magaza) yap({ magaza: boya(planlar.reduce(iyimserGeriAl, d.magaza)) });
+      return r;
+    };
+    return {
+      ...islemler,
+      bekleyenVazgec: (idler, onay) => birak(idler, () => islemler.bekleyenVazgec(idler, onay)),
+      tablodakiniKoru: (id) => birak([id], () => islemler.tablodakiniKoru(id)),
+    };
+  };
 
   /** The whole office read again, as at the start, without leaving the screen: only a read that got every record file is shown. */
   const tazeOku = async (): Promise<Sonuc<Magaza>> => {
@@ -426,7 +468,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const hata = !f ? ("baglanti_yok" as const) : (f.hata ?? f.tablolar.find((t) => t.hata !== null)?.hata);
       if (hata) return red(hata);
     }
-    yap({ magaza: m });
+    yap({ magaza: boya(m) });
     return tamam(m);
   };
   const takvimBagla = takvimBaglaKur({
@@ -657,6 +699,21 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       return calistir(ters);
     },
 
+    async girisDenetle() {
+      if (!k.simdikiKisi) return "bilinmiyor";
+      const simdiki = await k.simdikiKisi();
+      if (simdiki === undefined) return "bilinmiyor";
+      if (simdiki === null || (d.profil && simdiki.toLowerCase() !== d.profil.eposta.toLowerCase())) {
+        yap({ girisGerekli: true });
+        return simdiki === null ? "giris_yok" : "baska_kisi";
+      }
+      if (d.girisGerekli) {
+        yap({ girisGerekli: false });
+        for (const o of bekleyen.liste().filter((x) => x.neden === "giris_yok" && x.durum !== "reddedildi")) await oturumRef.bekleyenDene(o.id);
+      }
+      return "tamam";
+    },
+
     komut: (ad, girdi) =>
       kararKos(
         {
@@ -674,9 +731,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
         },
         ad,
         girdi,
-      ),
+      ).then((y) => {
+        // a read before planning can be what finds the sign-in ended: the form keeps its text, the banner says why
+        if (y.yanit.durum === "reddedildi" && y.yanit.kod === "giris_yok") yap({ girisGerekli: true });
+        return y;
+      }),
 
-    ...bekleyenIslemleri({ bekleyen, calistir: (p) => calistir(p), kim, cihaz, simdi: () => k.simdi(), magazaVar: () => d.magaza !== null }),
+    yazildiMi: (komutId: string) => yazilanKomutlar.has(komutId),
+    ...vazgecince(bekleyenIslemleri({ bekleyen, calistir: (p) => calistir(p), kim, cihaz, simdi: () => k.simdi(), magazaVar: () => d.magaza !== null })),
 
     oturumSonuIptal: () => yap({ oturumSonu: null, oturumSonuIslem: null }),
 

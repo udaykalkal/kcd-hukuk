@@ -3,6 +3,7 @@ import { Anahtar, Dugme, Pencere, TarihAlani } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { YonetimSatiri } from "./YonetimSatiri";
 import { BOS_SECIM, BUYUK_DOSYA_SATIRI, GRUPLAR, UYARI_METNI, dosyaYap, grubuIsaretle, grupDurumu, secilenToplam, tabloListesi, temizBaslangicOku, type TabloBilgi } from "../../../servis/veriDisaAktar";
+import { kendiYazilir } from "../../../oturum/kayitSonucu";
 
 const sayi = (n: number): string => n.toLocaleString("tr-TR");
 const XLSX_TURU = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -95,7 +96,7 @@ function DisaAktarPenceresi({ onKapat }: { onKapat: () => void }) {
     let denetimYazildi = true;
     try {
       const y = await o.islem.komut("disaAktarildi", { komutId: o.islem.komutNo(), tablo: sonuc.tablo, satir: sonuc.satir });
-      denetimYazildi = y.yanit.durum !== "reddedildi";
+      denetimYazildi = kendiYazilir(y);
     } catch {
       denetimYazildi = false;
     }

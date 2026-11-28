@@ -8,6 +8,7 @@ import { DosyayaKaydet } from "./DosyayaKaydet";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { YazdirDugmesi } from "./YazdirDugmesi";
 import { OnayIsareti } from "./OnayIsareti";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 /** The value a table row holds, as the lawyer would type it. A rate table is read by the day the form names (the row in force), or whole as lines when the value is "*". */
 function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, girilen: (ad: string) => string): string | undefined {
@@ -214,8 +215,8 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
-            const tamam = y !== null && y.yanit.durum !== "reddedildi";
-            if (tamam) setNot(`${dosya} dosyasına not olarak kaydedildi.`);
+            const tamam = alindi(y);
+            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
             return tamam;
           }}
         />

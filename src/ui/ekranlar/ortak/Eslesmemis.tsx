@@ -13,6 +13,7 @@ import { SatirKaynagi } from "./SatirKaynagi";
 import { kayitAdedi } from "./kayitAdedi";
 import { SatirTablosu } from "./SatirTablosu";
 import { OtomatikListe, type OtoGrupSatiri } from "./OtomatikListe";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 export { tutarMetni };
 
@@ -210,18 +211,18 @@ export function Eslesmemis({ yazabilir, tur: yalniz, ara = "", otomatikAc = fals
     const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(liste) });
     const anahtar = redAnahtari(x.g.etiket, x.g.muvekkilNo);
     const son0 = o.islem.al().magaza;
-    const yazildi = y !== null && y.yanit.durum !== "reddedildi" && son0 !== null && reddedilenler(son0).includes(anahtar);
+    const yazildi = alindi(y) && son0 !== null && reddedilenler(son0).includes(anahtar);
     if (yazildi) setAyrilan({ ad: x.g.etiket === "" ? "(adsız)" : gorunenTaraf(x.g.etiket), onceki, anahtar });
-    else if (y && y.yanit.durum !== "reddedildi") setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
+    else if (alindi(y)) setBilgi(`“${x.g.etiket}” ayrılması bekleme listesinde; yazılınca Eşleşmemiş listesine dönecek.`);
   }
 
   /** "Geri al" after "Yanlış — ayır": the pair is taken out of the rejected list again, so the program may tie it by itself. */
   async function ayirmayiGeriAl(): Promise<void> {
     if (!ayrilan) return;
     const y = await komut.calistir("ayarYaz", { anahtar: REDDEDILEN_AYARI, deger: JSON.stringify(ayrilan.onceki), cikar: [ayrilan.anahtar] });
-    if (y && y.yanit.durum !== "reddedildi") {
+    if (alindi(y)) {
       setAyrilan(null);
-      setBilgi(y.yanit.durum === "yazildi" || y.yanit.durum === "kismen" ? "Geri alındı: kayıtlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
+      setBilgi(kaydedildi(y) ? "Geri alındı: kayıtlar yine otomatik bağlananlar arasında." : "Geri alma bekleme listesinde.");
     }
   }
 

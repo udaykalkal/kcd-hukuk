@@ -23,6 +23,7 @@ import { belgeOku, kayitOku, YER_ADI, yerOku, type Yer } from "./rota";
 import { KisiAvatar } from "./KisiAvatar";
 import { Sayfa } from "./Sayfalar";
 import { YeniMenu } from "./YeniMenu";
+import { GirisBandi } from "./GirisBandi";
 import { UstSerit } from "./UstSerit";
 import { YeniBaglam, type YeniBaglami } from "./yeniBaglam";
 import { okunduMetni, profilGorunumu, ustCipler } from "./kabukDurum";
@@ -260,6 +261,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
               </button>
             </div>
           </header>
+          <GirisBandi />
           <UstSerit />
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (

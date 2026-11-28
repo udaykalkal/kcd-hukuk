@@ -81,3 +81,25 @@ describe("the notice closes itself", () => {
     expect(gorunuyor()).toBe(true);
   });
 });
+
+describe("a notice about a wait that has ended", () => {
+  it("says it is saved once the command is written, and then goes", () => {
+    const t = sahteOturum();
+    let yazildi = false;
+    const oturum = { ...t.oturum, yazildiMi: () => yazildi };
+    const agac = () => (
+      <OturumSaglayici oturum={oturum}>
+        <Koy yanit={{ durum: "bekliyor", komutId: "k1", kod: "baglanti_yok" }} geriAlinabilir={false} />
+        <KomutBildirimi />
+      </OturumSaglayici>
+    );
+    const g = render(agac());
+    fireEvent.click(screen.getByText("goster"));
+    expect(screen.getByLabelText("Komut sonucu").textContent).toContain("Yazılamadı, listeye alındı");
+    yazildi = true;
+    g.rerender(agac());
+    expect(screen.getByLabelText("Komut sonucu").textContent).toContain("Kaydedildi");
+    act(() => void vi.advanceTimersByTime(8100));
+    expect(gorunuyor()).toBe(false);
+  });
+});

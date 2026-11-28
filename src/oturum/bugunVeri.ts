@@ -80,7 +80,7 @@ export function bugunVeriKur(m: Magaza, durum: { kim: string; bekleyen: readonly
     etkinlikler: satirlar(m, "uygulama", TUR.etkinlik).map((k) => ({ dosya: ham(k, "kayit"), tarih: trGun(ham(k, "tarihSaat")) })).filter((e) => /^D-/i.test(e.dosya) && e.tarih !== ""),
     sonGiden,
     bildirimGerekmiyor,
-    bekleyenler: durum.bekleyen.map((b) => ({ id: b.id, kayitNo: b.plan.adimlar.map((a) => (a.tur === "ekle" ? a.kayitNo : a.tur === "yaz" ? a.ref.kayitNo : "")).find(Boolean) ?? "", alan: b.plan.adimlar.flatMap((a) => (a.tur === "yaz" ? a.hucreler.map((h) => h.alan) : []))[0] ?? "", durum: b.durum === "cakisma" ? ("cakisma" as const) : TAKILAN.has(b.neden) ? ("takildi" as const) : ("bekliyor" as const) })),
+    bekleyenler: durum.bekleyen.map((b) => ({ id: b.id, kayitNo: b.plan.adimlar.map((a) => (a.tur === "ekle" ? a.kayitNo : a.tur === "yaz" ? a.ref.kayitNo : "")).find(Boolean) ?? "", alan: b.plan.adimlar.flatMap((a) => (a.tur === "yaz" ? a.hucreler.map((h) => h.alan) : []))[0] ?? "", durum: b.durum === "cakisma" ? ("cakisma" as const) : b.durum === "reddedildi" || TAKILAN.has(b.neden) ? ("takildi" as const) : ("bekliyor" as const) })),
     sorunlar,
     pasifler: durum.pasifler.map((p) => ({ kayitNo: p.kayitNo, tur: p.tur })),
   };

@@ -155,7 +155,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   function bitti(b: YeniBitti) {
     const no = yeniNo(b.etkinlik);
     const sonuc: Sonuc = {
-      metin: `${kalem}${no ? ` ${no}` : ""} eklendi.`,
+      metin: b.bekliyor ? `${kalem} henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.` : `${kalem}${no ? ` ${no}` : ""} eklendi.`,
       baglanti: sonucAdresi(kalem, no, dosyaNo, secim?.tur === "muvekkil" ? secim.no : ""),
       kalem,
       baglam: { ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(secim?.tur === "muvekkil" ? { muvekkil: secim.no } : {}) },

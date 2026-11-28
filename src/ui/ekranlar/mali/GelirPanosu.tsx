@@ -8,6 +8,7 @@ import { PanoKartlari, type PanoKartiTanimi } from "./MaliKartlar";
 import { SatirMenusu, SatirlarPenceresi, muvAdresi } from "./MaliOrtak";
 import { ayAdi, gunMetni, kurusMetni, paraMetni, type DonemId } from "./maliDurum";
 import { ayDan, ayUc, ayYalin, degisimMetni, donemAdi, payMetni, sayiIyelik } from "./maliMetin";
+import { BeklemeIsareti } from "../ortak/BeklemeIsareti";
 
 interface Acik {
   baslik: string;
@@ -153,6 +154,7 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil }: { girdi: Mal
                           <td>
                             {s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : s.ad}
                             {s.otomatik ? <button type="button" className="mpk-oto" title={s.otomatik} onClick={() => esAc(true)}>otomatik</button> : null}
+                            <BeklemeIsareti kayitNo={s.kayitNo} />
                           </td>
                           {dosyaVar ? <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : null}</td> : null}
                           {tablo.turVar ? <td>{s.tur}</td> : null}

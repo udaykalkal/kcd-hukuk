@@ -94,6 +94,16 @@ describe("undo", () => {
     expect(f.hucreler(A, "DAVALAR")).toEqual(satirlar());
   });
 
+  it("empties again a cell that held nothing before (V-3: the database skips a null)", async () => {
+    const f = kur();
+    // `once: null` is how a planner names an empty cell; the inverse then asks for null
+    const p = plan([yaz(A, "D-0003", ["davaDegeri", null, "500,00"], ["durum", "Kapandı", "Derdest"])]);
+    expect((await yurut({ plan: p, sheets: f, baglam })).durum).toBe("yazildi");
+    expect((await yurut({ plan: geriPlan(p, "2026-11-23T11:00") as Plan, sheets: f, baglam })).durum).toBe("yazildi");
+    expect(hucreAl(f, A, "DAVALAR", 4, 4)).toBe("");
+    expect(hucreAl(f, A, "DAVALAR", 4, 3)).toBe("Kapandı");
+  });
+
   it("conflicts when the cells changed since", async () => {
     const f = kur();
     const p = plan([yaz(A, "D-0001", ["durum", "Derdest", "İstinaf"])]);

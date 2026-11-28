@@ -15,6 +15,7 @@ import { ModulSayfasi } from "./ModulSayfasi";
 import { OnayIsareti } from "./OnayIsareti";
 import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
 const BOS: Record<HesapAraci, Record<string, string>> = {
   bilirkisi: { saat: "" },
@@ -152,8 +153,8 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
           onKapat={() => setKayitAcik(false)}
           kaydet={async (dosya) => {
             const y = await komut.calistir("notEkle", { dosya, metin });
-            const tamam = y !== null && y.yanit.durum !== "reddedildi";
-            if (tamam) setNot(`${dosya} dosyasına not olarak kaydedildi.`);
+            const tamam = alindi(y);
+            if (tamam) setNot(kaydedildi(y) ? `${dosya} dosyasına not olarak kaydedildi.` : `${dosya} dosyasına henüz kaydedilmedi: Yazılmayı bekleyenler listesinde.`);
             return tamam;
           }}
         />

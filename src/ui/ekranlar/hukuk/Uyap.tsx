@@ -7,7 +7,7 @@ import { EVRAK_AZAMI, evrakOku } from "../../../servis/uyapOku";
 import { Ikon } from "../../app/Ikon";
 import { Kapsul, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useOturum } from "../../kancalar";
-import { evrakBasligi, evrakEkle, useUyapEvraklari, type UyapEvraki } from "./uyapDepo";
+import { evrakBasligi, evrakEkle, useUyapEvraklari, type UyapEvraki, evrakSimdi } from "./uyapDepo";
 import { UyapPencere } from "./UyapPencere";
 
 type Gorunum = "gelen" | "tebligat" | "fark";
@@ -17,7 +17,7 @@ const GORUNUMLER: { id: Gorunum; ad: string }[] = [
   { id: "fark", ad: "Duruşma farkları" },
 ];
 
-const TON: Record<EvrakDurumu, ListeTon> = { Tanındı: "deniz", Eşleşmedi: "kum", Onaylandı: "yaprak", Okunamadı: "kiremit" };
+const TON: Record<EvrakDurumu, ListeTon> = { Tanındı: "deniz", Eşleşmedi: "kum", Onaylandı: "yaprak", Bekliyor: "kum", Okunamadı: "kiremit" };
 
 const altSatir = (e: UyapEvraki): string => [e.tani.esasNo.deger ? `${e.tani.esasNo.deger} Esas` : "", e.tani.tarih.deger ? gunMetni(e.tani.tarih.deger) : ""].filter(Boolean).join(" · ") || e.ad;
 
@@ -28,7 +28,7 @@ const altSatir = (e: UyapEvraki): string => [e.tani.esasNo.deger ? `${e.tani.esa
 export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {
   const o = useOturum();
   const ben = o.profil?.kisa ?? "";
-  const evraklar = useUyapEvraklari(o.islem, ben);
+  const evraklar = useUyapEvraklari(o.islem, ben).map((e) => evrakSimdi(e, o.bekleyen, o.islem.yazildiMi));
   const [gorunum, setGorunum] = useState<Gorunum>("gelen");
   const [acik, setAcik] = useState<string | null>(null);
   const [okunuyor, setOkunuyor] = useState(false);
@@ -64,7 +64,7 @@ export function Uyap({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }
 
   const tebligatlar = evraklar.filter((e) => e.tani.tur.deger === "tebligat");
   const farklar = evraklar.flatMap((e) => {
-    if (!e.dosya || e.onaylandi) return [];
+    if (!e.dosya || e.onaylandi || e.bekliyor) return [];
     const d = oneriler({ tur: e.tani.tur.deger, mahkeme: e.tani.mahkeme.deger, tarih: e.tani.tarih.deger, durusmaTarihi: e.tani.durusmaTarihi.deger, durusmaSaati: e.tani.durusmaSaati, dosya: dosyalar.find((x) => x.kayit === e.dosya) ?? null, durusmalar: dosyaDurusmalari(okuma, e.dosya, bugunIso), bugun: bugunIso }).durusma;
     return d.durum === "farkli" ? [{ e, neden: d.neden }] : [];
   });

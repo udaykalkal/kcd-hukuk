@@ -19,6 +19,26 @@ interface Sekme {
   grid: Deger[][];
 }
 
+/** Opens a tab of the store once, with its own copy of the cells; null when it cannot be changed here. */
+const acici = (m: Magaza, sekmeler: Map<string, Sekme>) => (dosyaId: string, sekmeId: number): Sekme | null => {
+  const anahtar = `${dosyaId}#${sekmeId}`;
+  const eski = sekmeler.get(anahtar);
+  if (eski) return eski;
+  const dosya = Object.values(m.dosyalar).find((d) => d.id === dosyaId);
+  const tablo = dosya?.tablolar.find((t) => t.sekme.sheetId === sekmeId);
+  if (!dosya || !tablo || tablo.ham === null || tablo.baslik === null || tablo.okuma === null || tablo.okuma.tabloSaltOkunur) return null;
+  const yeni: Sekme = { rol: dosya.rol, dosya, tablo, grid: tablo.ham.map((s) => [...s]) };
+  sekmeler.set(anahtar, yeni);
+  return yeni;
+};
+
+const sutunlar = (s: Sekme): Map<string, number> | null => {
+  const tanim = turTanimiAl(s.rol, s.tablo.sekme.tur);
+  if (!tanim) return null;
+  const baslik = (s.grid[s.tablo.sekme.baslikSatiri - 1] ?? []).map(metin);
+  return new Map(baslikEsleGevsek(baslik, tanim.alanlar).eslesen.map((e) => [e.alan, e.sutun]));
+};
+
 /**
  * The store as it will be once `plan` is written: the cells of the plan's `yaz` and `ekle` steps put into the tabs'
  * cells and the tabs read again. Pure. All or nothing: a plan with any other step, or a step whose tab, row or column is
@@ -26,24 +46,7 @@ interface Sekme {
  */
 export function iyimserYama(m: Magaza, plan: Plan): Magaza | null {
   const sekmeler = new Map<string, Sekme>();
-  const al = (dosyaId: string, sekmeId: number): Sekme | null => {
-    const anahtar = `${dosyaId}#${sekmeId}`;
-    const eski = sekmeler.get(anahtar);
-    if (eski) return eski;
-    const dosya = Object.values(m.dosyalar).find((d) => d.id === dosyaId);
-    const tablo = dosya?.tablolar.find((t) => t.sekme.sheetId === sekmeId);
-    if (!dosya || !tablo || tablo.ham === null || tablo.baslik === null || tablo.okuma === null || tablo.okuma.tabloSaltOkunur) return null;
-    const yeni: Sekme = { rol: dosya.rol, dosya, tablo, grid: tablo.ham.map((s) => [...s]) };
-    sekmeler.set(anahtar, yeni);
-    return yeni;
-  };
-  const sutunlar = (s: Sekme): Map<string, number> | null => {
-    const tanim = turTanimiAl(s.rol, s.tablo.sekme.tur);
-    if (!tanim) return null;
-    const baslik = (s.grid[s.tablo.sekme.baslikSatiri - 1] ?? []).map(metin);
-    return new Map(baslikEsleGevsek(baslik, tanim.alanlar).eslesen.map((e) => [e.alan, e.sutun]));
-  };
-
+  const al = acici(m, sekmeler);
   for (const a of plan.adimlar) {
     if (a.tur === "yaz") {
       const s = al(a.ref.dosya, a.ref.sekmeId);
@@ -76,10 +79,17 @@ export function iyimserYama(m: Magaza, plan: Plan): Magaza | null {
       for (const [alan, v] of Object.entries(a.degerler)) if (!koy(alan, v)) return null;
       if (kayitAlani && !(kayitAlani in a.degerler) && !koy(kayitAlani, a.kayitNo)) return null;
       while (s.grid.length < s.tablo.sekme.veriBaslangici - 1) s.grid.push([]);
-      s.grid.push(yeni);
+      // painted before (the same plan runs again from the waiting list): the row is filled again, never added twice
+      const var_ = s.tablo.okuma?.kayitlar.find((k) => k.kayitNo === a.kayitNo);
+      if (var_) s.grid[var_.satir - 1] = yeni;
+      else s.grid.push(yeni);
     } else return null;
   }
-  if (sekmeler.size === 0) return null;
+  return sekmeler.size === 0 ? null : kur(m, sekmeler);
+}
+
+/** The store with the changed tabs read again; null when a file went missing. */
+function kur(m: Magaza, sekmeler: ReadonlyMap<string, Sekme>): Magaza | null {
   const dosyalar = { ...m.dosyalar };
   for (const s of sekmeler.values()) {
     const f = dosyalar[s.rol];
@@ -87,4 +97,38 @@ export function iyimserYama(m: Magaza, plan: Plan): Magaza | null {
     dosyalar[s.rol] = { ...f, tablolar: f.tablolar.map((t) => (t === s.tablo ? tabloKur(s.rol, t.sekme, s.tablo.baslik ?? t.sekme.ad, s.grid) : t)) };
   }
   return { ...m, dosyalar };
+}
+
+/**
+ * Takes a plan's paint off again, when the change was given up or refused: cells that still show the painted value go
+ * back to what they held, and a painted new row goes. Pure, so it works without a connection.
+ */
+export function iyimserGeriAl(m: Magaza, plan: Plan): Magaza {
+  if (!IYIMSER_KOMUTLAR.has(plan.ad)) return m;
+  const sekmeler = new Map<string, Sekme>();
+  const al = acici(m, sekmeler);
+  for (const a of [...plan.adimlar].reverse()) {
+    if (a.tur !== "yaz" && !(a.tur === "ekle" && !a.gunluk)) continue;
+    const s = a.tur === "yaz" ? al(a.ref.dosya, a.ref.sekmeId) : al(a.sekme.dosya, a.sekme.sekmeId);
+    const no = a.tur === "yaz" ? a.ref.kayitNo : a.kayitNo;
+    const kayit = s?.tablo.okuma?.kayitlar.find((k) => k.kayitNo === no);
+    const kol = s ? sutunlar(s) : null;
+    if (!s || !kayit || !kol) continue;
+    if (a.tur === "ekle") {
+      if (kayit.satir === s.grid.length) s.grid.pop();
+      else s.grid[kayit.satir - 1] = [];
+      continue;
+    }
+    const satir = s.grid[kayit.satir - 1];
+    for (const h of a.hucreler) {
+      const c = kol.get(h.alan);
+      if (satir && c !== undefined && metin(satir[c]) === metin(h.sonra)) satir[c] = h.once;
+    }
+  }
+  return sekmeler.size === 0 ? m : (kur(m, sekmeler) ?? m);
+}
+
+/** The records as read, with every change that still waits shown on top, so a fresh read never hides what is pending. */
+export function boyaBekleyenler(m: Magaza, planlar: readonly Plan[]): Magaza {
+  return planlar.reduce((x, p) => (IYIMSER_KOMUTLAR.has(p.ad) ? (iyimserYama(x, p) ?? x) : x), m);
 }

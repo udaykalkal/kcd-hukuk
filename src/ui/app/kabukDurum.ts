@@ -26,7 +26,7 @@ export function ustCipler(g: UstCipGirdisi): UstCip[] {
   const cikti: UstCip[] = [];
   const cip = bekleyenCip(g.bekleyen, g.cihaz, g.simdi);
   if (cip) {
-    const sorunlu = cip.bant || g.bekleyen.some((o) => o.cihaz === g.cihaz && o.durum === "cakisma");
+    const sorunlu = cip.bant || g.bekleyen.some((o) => o.cihaz === g.cihaz && (o.durum === "cakisma" || o.durum === "reddedildi"));
     cikti.push({ metin: sorunlu ? cip.metin : `${cip.bekleyen} değişiklik yazılmayı bekliyor`, uyari: true, ikon: "cloudOff" });
   }
   if (g.asama === "okunuyor") cikti.push({ metin: `Okunuyor · ${g.ilerleme?.okunan ?? 0} / ${g.ilerleme?.toplam || "—"}`, uyari: false, ikon: "cloudOff" });
