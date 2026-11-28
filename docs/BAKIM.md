@@ -121,7 +121,7 @@ year and after any change to the backup code.
 ## 5. Maintenance switch
 
 Ayarlar › Veri ve bakım › Bakım. While on, the page's table writes, document saves and calendar writes are refused,
-and a strip at the top says **Bakım**. Reading works. The trial import (`db/aktar`) is not stopped by it.
+and a strip at the top says **Bakım**. Reading works.
 
 ## 6. The case-law machine
 
@@ -169,6 +169,9 @@ Environment of the Cloud Run service:
 - If the key store cannot be read, the program refuses to save a key rather than write over the others.
 - The office approval asks Google for Drive and calendar-event access only. An approval given earlier still carries
   the old spreadsheet permission until a yönetici approves again.
+
+**Adding a field has no screen.** The layout tool was removed on 28.11.2026: a change that needs a new column or section
+in the database brings its own step.
 
 **Folders have no screen.** Apart from the template folder, the folder bindings (KLASÖRLER, including the backup
 folder) cannot be changed from the program, and the service refuses such a write. They arrive with the first load. Check

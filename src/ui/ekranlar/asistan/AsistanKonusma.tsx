@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Keyboa
 import { bugun } from "../../../cekirdek/tarih";
 import { hataMetni } from "../../../cekirdek/hata";
 import { asistanIste, type AsistanIs, type AsistanIstegi } from "../../../servis/asistanIste";
-import { denemeSor } from "../../../servis/deneme";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
@@ -10,7 +9,6 @@ import { useOturum, useYonetici } from "../../kancalar";
 import { grupAdresi } from "../ayarlar/gruplar";
 import { ModelSecici } from "../ayarlar/ModelSecici";
 import { YanitMetni } from "./YanitMetni";
-import { anahtarOku, type Giris } from "../ayarlar/tercih";
 import { BelgeSecici, type SeciliBelge } from "../belge/BelgeSecici";
 import { dosyaMesajiEkle, dosyaSohbetiniTemizle, dosyaSohbetiOku, mesajEkle, sohbetDeposu, sohbetDinle, sohbetOku, type Mesaj, type MesajEk } from "../belge/sohbetDurum";
 import { IctihatPenceresi } from "../hukuk/IctihatArama";
@@ -77,7 +75,6 @@ export interface KonusmaDosyasi {
  * its messages stay in this component (so the page keeps it mounted while the dosya is open).
  */
 export function AsistanKonusma({
-  giris,
   simdi,
   dosya,
   onBelgeAc,
@@ -85,7 +82,6 @@ export function AsistanKonusma({
   istem,
   ictihat,
 }: {
-  giris: Giris;
   simdi: Date;
   dosya?: KonusmaDosyasi;
   /** "Belge olarak aç": the page decides where the draft opens. */
@@ -116,10 +112,9 @@ export function AsistanKonusma({
   }, [gonderiliyor]);
   const oturum = useOturum();
   const yonetici = useYonetici();
-  const deneme = giris === "deneme";
   const modelli = oturum.modelli;
   const belgeli = oturum.belgeli;
-  const acik = dosya ? modelli : deneme || modelli;
+  const acik = modelli;
   const ictihatPlug = useMemo(() => ictihat ?? (oturum.kimlikli ? ictihatAktarici((u, i) => fetch(u, i)) : null), [ictihat, oturum.kimlikli]);
   const [is, setIs] = useState<AsistanIs>("cevap");
   const [rapor, setRapor] = useState<Rapor>("Durum");
@@ -135,15 +130,7 @@ export function AsistanKonusma({
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
   const [odak, setOdak] = useState(0);
-  const not = modelli
-    ? "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur."
-    : giris === "agentsiz"
-    ? "Bu oturumda model yok. Soru gönderilmez."
-    : giris === "deneme"
-      ? "Deneme hattı. Dosya, esas, belge, müvekkil adı ve kimlik numarası gitmez."
-      : giris === "claude"
-        ? "Model, Claude sayfasının hesabı. Dosya sorusu gizlilik kapısından geçince gider."
-        : "Anahtar bu bilgisayarda. Dosya ve belge, gizlilik kapısı kurulunca gider.";
+  const not = modelli ? "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur." : "Bu oturumda model yok. Soru gönderilmez.";
 
   // "Asistan'a ver" from another screen: the document joins the ticked ones, once
   useEffect(() => {
@@ -237,9 +224,6 @@ export function AsistanKonusma({
         } else {
           yanitEkle(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));
         }
-      } else {
-        const sonuc = await denemeSor(soru, anahtarOku(), bugun(simdi));
-        ekle("model", sonuc.ok ? sonuc.deger : hataMetni(sonuc.kod, sonuc.p), Date.now());
       }
     } finally {
       durdurucu.current = null;
@@ -478,7 +462,7 @@ export function AsistanKonusma({
         {cipler}
         <div className="composer big">
           <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
-          <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : deneme ? "Deneme sorusu" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
+          <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
           <div className="composer-b">
             {modelli && belgeli ? (
               <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button>

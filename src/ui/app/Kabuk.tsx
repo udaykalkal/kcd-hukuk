@@ -12,10 +12,10 @@ import { sohbetDeposu } from "../ekranlar/belge/sohbetDurum";
 import { taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { Ayirici, useBolme, useYogunluk, type AracDepo } from "../ds";
 import { useIctihatNabzi, useOturum, useSorgu } from "../kancalar";
-import { sayfaOrtami } from "../../servis/ortam";
 import { Ayarlar } from "../ekranlar/ayarlar/Ayarlar";
-import { anahtarVarMi, tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
-import { GirisEkrani } from "./Giris";
+import { tercihKaydet, tercihYukle, type Tercih } from "../ekranlar/ayarlar/tercih";
+import { UlasilamadiEkrani } from "./Ulasilamadi";
+import { SAHTE_YAPI } from "../../cekirdek/yapi";
 import { AraPenceresi, type AraKomut } from "./AraPenceresi";
 import { EYLEM_IKONU, KAYIT_IKONU, YER_IKONU } from "../ikonHaritasi";
 import { Ikon, type IkonAd } from "./Ikon";
@@ -40,7 +40,6 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [yer, setYer] = useState<Yer>(() => yerOku(location.hash));
   const [adres, setAdres] = useState(() => location.hash);
   const [tercih, setTercih] = useState<Tercih>(() => tercihYukle());
-  const [anahtarVar, setAnahtarVar] = useState(() => anahtarVarMi());
   // the last run of each Ayarlar tool, kept in memory for as long as this page is open
   const aracDepo = useRef<AracDepo>(new Map());
   const rayBolme = useBolme("ray", RAY_AYARI);
@@ -199,11 +198,8 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     ],
     [yeniAc],
   );
-  const claude = sayfaOrtami() === "claude";
-  // signed in at the host: the person is already known, so the old chooser ("Nasıl açalım?") is never shown
-  if (!oturum.kimlikli && (tercih.giris === "sor" || (tercih.giris === "claude" && !claude))) {
-    return <GirisEkrani tercih={tercih} claude={claude} onTercih={setTercih} onAnahtar={setAnahtarVar} />;
-  }
+  // the published page knows the person from the Google sign-in; without that there is no other way in
+  if (!oturum.kimlikli && !SAHTE_YAPI) return <UlasilamadiEkrani />;
 
   return (
     <YeniBaglam.Provider value={yeniErisimi}>
@@ -267,9 +263,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
           <UstSerit />
           <main className={yer === "asistan" ? "view fill" : "view"}>
             {yer === "ayarlar" ? (
-              <Ayarlar tercih={tercih} anahtarVar={anahtarVar} claude={claude} onTercih={setTercih} onAnahtar={setAnahtarVar} aracDepo={aracDepo.current} />
+              <Ayarlar tercih={tercih} onTercih={setTercih} aracDepo={aracDepo.current} />
             ) : (
-              <Sayfa key={tercih.kisi} yer={yer} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} giris={tercih.giris} />
+              <Sayfa key={tercih.kisi} yer={yer} simdi={simdi} okuma={okuma} kayit={kayitOku(adres)} belge={belgeOku(adres)} />
             )}
           </main>
         </div>

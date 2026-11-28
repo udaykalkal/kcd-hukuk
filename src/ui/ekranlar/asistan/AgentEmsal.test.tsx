@@ -80,7 +80,7 @@ async function ac(secenek: { anahtarsiz?: boolean } = {}) {
   const s = sahteSunucu();
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <AsistanKonusma giris="sor" simdi={AN} dosya={DOSYA} onBelgeAc={() => undefined} ictihat={s.plug} />
+      <AsistanKonusma simdi={AN} dosya={DOSYA} onBelgeAc={() => undefined} ictihat={s.plug} />
     </OturumSaglayici>,
   );
   await act(async () => {
@@ -135,7 +135,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
     const atiflar: string[] = [];
     render(
       <OturumSaglayici oturum={t.oturum}>
-        <AsistanKonusma giris="sor" simdi={AN} dosya={DOSYA} onBelgeAc={() => undefined} ictihat={s.plug} taslak={{ uygula: () => true, geriAl: () => undefined, atifEkle: (k) => (atiflar.push(k.kimlik), true) }} />
+        <AsistanKonusma simdi={AN} dosya={DOSYA} onBelgeAc={() => undefined} ictihat={s.plug} taslak={{ uygula: () => true, geriAl: () => undefined, atifEkle: (k) => (atiflar.push(k.kimlik), true) }} />
       </OturumSaglayici>,
     );
     await act(async () => {

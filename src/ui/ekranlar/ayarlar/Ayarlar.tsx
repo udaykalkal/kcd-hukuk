@@ -14,17 +14,11 @@ import type { AyarSayfa, Tercih } from "./tercih";
  */
 export function Ayarlar({
   tercih,
-  anahtarVar,
-  claude = false,
   onTercih,
-  onAnahtar,
   aracDepo,
 }: {
   tercih: Tercih;
-  anahtarVar: boolean;
-  claude?: boolean;
   onTercih: (sonraki: Tercih) => void;
-  onAnahtar: (varMi: boolean) => void;
   aracDepo?: AracDepo;
 }) {
   const [istenen, setIstenen] = useState<AyarSayfa>(() => grupOku(location.hash) ?? tercih.sayfa);
@@ -75,7 +69,7 @@ export function Ayarlar({
         <div className="set-body">
           <button type="button" className="set-geri" onClick={() => { setListede(true); location.hash = "#ayarlar"; }}><Ikon ad="chevL" />Ayarlar</button>
           <h2 className="page-title">{grup?.ad}</h2>
-          <GrupGovdesi grup={secili} tercih={tercih} anahtarVar={anahtarVar} claude={claude} onTercih={onTercih} onAnahtar={onAnahtar} />
+          <GrupGovdesi grup={secili} tercih={tercih} onTercih={onTercih} />
         </div>
       </div>
     </AracDepoBaglami.Provider>

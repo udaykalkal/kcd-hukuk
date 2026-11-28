@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { takvimBaglantisi } from "../../../alan/kayit/sorguTakvim";
 import type { ListeDurumu } from "../../../alan/dosya/sorgular";
 import { cakismaMetinleri, cakismalar, sonucsuzDurusmalar } from "../../../alan/takvim/sorgular";
 import { ayIzgarasi, ayKaydir, ayMetni, durusmaBasligi, gunAdi, gunEkle, gunMetni, haftaIzgarasi, haftaKisaMetni, haftaMetni, haftaNo, taraflarMetni } from "../../../alan/takvim/sorgular";
@@ -49,7 +50,7 @@ function useDar(): boolean {
 
 const yazIsleyen = (hedef: EventTarget | null): boolean => hedef instanceof HTMLElement && (hedef.isContentEditable || ["input", "textarea", "select"].includes(hedef.localName));
 
-export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusmalar: Record<string, string>[]; durum: ListeDurumu }) {
+export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu }) {
   const o = useOturum();
   const okuma = useSorgu(ofisIzgara);
   const bugunIso = bugun(simdi);
@@ -238,10 +239,14 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
     </>
   );
   const suzgecPaneli = <FiltrePaneli gruplar={liste ? [] : gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} ek={sheetEk} />;
-  // "not connected" is a state, not something to press: only a yönetici sees it, as a line of the ⋯ menu; "equal" shows nothing; only trouble is a line
-  const takvimBagsiz = o.takvim.durum === "bos";
-  const bagsizSatiri = takvimBagsiz && yonetici;
-  const takvimUyarisi = takvimBagsiz || o.takvim.durum === "esit" ? null : (
+  // what the office's calendars are bound to is a state, not something to press: only a yönetici sees it, as a line of the ⋯ menu,
+  // and only when nothing would be written. A fresh page has synced nothing yet, which says nothing about the binding.
+  const baglanti = takvimBaglantisi(o.magaza?.baglanti).durum;
+  const baglantiSatiri =
+    !yonetici || baglanti === "yazilir" ? null : baglanti === "okunur"
+      ? { baslik: "Google Takvim yalnız okunur", ipucu: "Takvime bir şey yazılmaz" }
+      : { baslik: bosMetin(durum, "Google Takvim bağlı değil"), ipucu: "Kayıtlar yalnız programda görünür" };
+  const takvimUyarisi = o.takvim.durum !== "bekliyor" ? null : (
     <button type="button" className="tkv-bildirim tkv-takvim-uyari" onClick={() => void o.islem.takvimiOnar()} title="Takvimi kayıtlara göre yeniden eşitle">
       <span>Takvim'e ulaşılamıyor</span><span className="tkv-takvim-eylem">Yeniden eşitle</span>
     </button>
@@ -249,13 +254,12 @@ export function TakvimSayfa({ simdi, durusmalar, durum }: { simdi: Date; durusma
   // trouble is not repeated here: the warning line above says it
   const esitlemeMetni =
     esitleme === "calisiyor" ? "Takvim eşitleniyor…" : esitleme !== "bitti" ? "" : o.takvim.durum === "esit" ? "Takvim kayıtlarla eşitlendi." : o.takvim.durum === "bos" ? "Google Takvim bağlı değil; takvime bir şey yazılmadı." : "";
-  const menu = durusmalar.length > 0 || bagsizSatiri || yazabilir ? (
+  const menu = baglantiSatiri || yazabilir ? (
     <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
       {(kapat) => (
         <>
-          {bagsizSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar büro kayıtlarından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{bosMetin(durum, "Google Takvim bağlı değil")}</span><span className="hint">Kayıtlar tablodan gösterilir</span></button> : null}
+          {baglantiSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar büro kayıtlarından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{baglantiSatiri.baslik}</span><span className="hint">{baglantiSatiri.ipucu}</span></button> : null}
           {yazabilir ? <button type="button" role="menuitem" className="mi" disabled={esitleme === "calisiyor"} title="Takvimi kayıtlara göre yeniden eşitle" onClick={() => { kapat(); void esitle(); }}>Takvimi yeniden eşitle</button> : null}
-          {durusmalar.length > 0 ? <a role="menuitem" className="mi" href="#ayarlar?g=veri" onClick={kapat}>Eski duruşma listesini içe al</a> : null}
         </>
       )}
     </AcilirMenu>

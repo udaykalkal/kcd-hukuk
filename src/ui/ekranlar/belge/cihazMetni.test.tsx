@@ -55,7 +55,7 @@ describe("draft store", () => {
 });
 
 describe("Çıkış in the shell", () => {
-  it("clears the chat, forgets the person on this device and starts the gate again", async () => {
+  it("clears the chat and forgets the person on this device", async () => {
     const t = sahteOturum();
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
@@ -74,6 +74,5 @@ describe("Çıkış in the shell", () => {
     expect(sohbetOku()).toEqual([]);
     expect(t.oturum.al()).toMatchObject({ magaza: null, asama: "bos" });
     expect(await t.depo.oku("profil")).toEqual({ ok: true, deger: null });
-    expect(await screen.findByText("Nasıl açalım?")).toBeTruthy();
   });
 });

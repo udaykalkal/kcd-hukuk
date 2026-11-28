@@ -6,9 +6,7 @@ import { describe, expect, it } from "vitest";
 const YASAKLI = [/bu okumada/i, /yazma kapalı/i, /hücre yazmaz/i, /iskelet/i, /codex/i, /PIN sorulmaz/i];
 
 /** Files that may still carry a banned phrase, each with the reason. Remove the entry when the text is changed. */
-const IZIN: Record<string, string> = {
-  "src/ui/app/Giris.tsx": "the e-posta/şifre gate is obsolete (fake build only) and is not styled or edited",
-};
+const IZIN: Record<string, string> = {};
 
 /**
  * "satır" is a sheet word: a lawyer's records are tahsilat, masraf, dosya, kayıt. Where a screen is for the yönetici's own import /

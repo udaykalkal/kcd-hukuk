@@ -1,9 +1,7 @@
 // The office database's door (docs/VERITABANI.md §1 rule 8: only the relay reads and writes). Firestore over REST with
-// the service's own identity (no key file). This file holds the import side: typed records are written in batches
-// into one "ortam" (environment). Until the cut-over only the trial environment may be written.
+// the service's own identity (no key file): the identity, the day's write ceiling and the one place a commit leaves.
 //
-// SAFETY: there is no delete here and none may be added without the owner's word: a second import overwrites a record
-// by its id, nothing is removed. A daily ceiling on writes keeps the database inside Google's free allowance
+// SAFETY: there is no delete here and none may be added without the owner's word. A daily ceiling on writes keeps the database inside Google's free allowance
 // (owner, 24.11.2026: nothing that can produce a bill is switched on by the program on its own).
 
 const META = "http://metadata.google.internal/computeMetadata/v1";
@@ -12,23 +10,8 @@ const TABAN = "https://firestore.googleapis.com/v1";
 /** Environments the program knows. `canli` is refused until the configuration opens it at the cut-over. */
 export const ORTAMLAR = ["deneme", "canli"];
 
-/** Every collection of docs/VERITABANI.md §2. A name outside this list is refused: a typing slip cannot create a new place. */
-export const KOLEKSIYONLAR = [
-  "dosyalar", "muvekkiller", "durusmalar", "sureler", "tebligatlar", "gorevler", "notlar", "etkinlikler", "ozetler", "emsaller",
-  "belgeKayitlari", "yazismalar", "hatalar", "anlasmalar", "taksitler", "tahsilatlar", "masraflar", "resmiTablolar", "silinenler",
-  "burolar", "kisiler", "ayarlar", "sayaclar", "aktarim", "muvekkilOzetleri",
-];
-
 /** Google's free allowance is 20,000 writes a day; the program stops well before it. */
 export const GUNLUK_YAZMA_SINIRI = 18_000;
-/** Firestore takes at most 500 writes in one commit; smaller batches keep one request small. */
-export const PARTI = 400;
-
-// A record's id is the office's own number or short name: letters of any alphabet ("ŞK", "ayar.büro"), digits and
-// "_ . - @ :". Never a slash (it would name another place), never a leading dot or Firestore's reserved "__x__" form.
-const KIMLIK = /^[\p{L}\p{N}][\p{L}\p{N}_.\-@:]{0,199}$/u;
-const kimlikUygun = (id) => typeof id === "string" && KIMLIK.test(id) && !/^__.*__$/.test(id);
-
 /** A JavaScript value as a Firestore value. Dates stay text (`YYYY-MM-DD`), money is whole kuruş (an integer). */
 export function degerYaz(v) {
   if (v === null || v === undefined) return { nullValue: null };
@@ -63,28 +46,10 @@ export function degerOku(d) {
   return null;
 }
 
-/** What is wrong with an import request, or null. Checked before anything is sent to Google. */
-export function aktarimHatasi({ ortam, koleksiyon, kayitlar }, canliAcik = false) {
-  if (!ORTAMLAR.includes(ortam)) return "ortam_yok";
-  if (ortam === "canli" && !canliAcik) return "canli_kapali";
-  if (!KOLEKSIYONLAR.includes(koleksiyon)) return "koleksiyon_yok";
-  if (!Array.isArray(kayitlar) || kayitlar.length === 0) return "kayit_yok";
-  if (kayitlar.length > PARTI) return "parti_buyuk";
-  const gorulen = new Set();
-  for (const k of kayitlar) {
-    if (!k || typeof k !== "object" || Array.isArray(k)) return "kayit_bozuk";
-    if (!kimlikUygun(k.id)) return "kimlik_bozuk";
-    if (gorulen.has(k.id)) return "kimlik_cift";
-    gorulen.add(k.id);
-  }
-  return null;
-}
-
 /**
  * The door. `getir` is injected for tests; `saat` gives today's date so the daily ceiling can be tested.
- * `canliAcik()` answers whether the real environment may be written (false until the cut-over).
  */
-export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canliAcik = () => false, sinir = GUNLUK_YAZMA_SINIRI } = {}) {
+export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), sinir = GUNLUK_YAZMA_SINIRI } = {}) {
   let gun = "";
   let yazilan = 0;
   let okundu = false; // whether today's count was read from the database since this process started
@@ -145,14 +110,6 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
       return this.kota();
     },
 
-    /** Writes one batch of records of one collection into an environment. A record with the same id is replaced whole. */
-    async aktar(istek) {
-      const hata = aktarimHatasi(istek, canliAcik());
-      if (hata) return { ok: false, kod: hata };
-      const s = await this.yazdir((kok) => istek.kayitlar.map(({ id, ...alanlar }) => ({ update: { name: `${kok}/ortam/${istek.ortam}/${istek.koleksiyon}/${id}`, fields: alanlarYaz({ ...alanlar, _aktarim: saat().toISOString() }) } })));
-      return s.ok ? { ok: true, yazilan: istek.kayitlar.length, kalan: s.kalan } : s;
-    },
-
     /**
      * The one place a commit leaves for Firestore (shared with the tab store): `yap(kok)` returns the writes without the
      * day's counter; the counter goes up in the same commit by the number of writes (itself one more). A commit refused
@@ -210,50 +167,6 @@ export function veritabaniKapisi({ getir = fetch, saat = () => new Date(), canli
       if (y.status === 404) return { ok: true, yok: true };
       if (y.status !== 200) return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : "db_hata", durum: y.status };
       return { ok: true, belge: await y.json() };
-    },
-
-    /** How many records each collection of an environment holds (one cheap counting query per collection). */
-    async say(ortam, koleksiyonlar = KOLEKSIYONLAR) {
-      if (!ORTAMLAR.includes(ortam)) return { ok: false, kod: "ortam_yok" };
-      let k;
-      try {
-        k = await kimlik();
-      } catch {
-        return { ok: false, kod: "db_yok" };
-      }
-      const sayilar = {};
-      for (const ad of koleksiyonlar) {
-        if (!KOLEKSIYONLAR.includes(ad)) continue;
-        let y;
-        try {
-          y = await getir(`${TABAN}/${k.kok}/ortam/${ortam}:runAggregationQuery`, {
-            method: "POST",
-            headers: { authorization: `Bearer ${k.t}`, "content-type": "application/json" },
-            body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: ad }] }, aggregations: [{ alias: "n", count: {} }] } }),
-          });
-        } catch {
-          return { ok: false, kod: "baglanti_yok" };
-        }
-        if (y.status !== 200) return { ok: false, kod: y.status === 403 ? "db_yetki_yok" : "db_hata", durum: y.status };
-        const g = await y.json();
-        sayilar[ad] = Number(g?.[0]?.result?.aggregateFields?.n?.integerValue ?? 0);
-      }
-      return { ok: true, sayilar };
-    },
-
-    /** One record, as the import wrote it; null when there is none. */
-    async oku(ortam, koleksiyon, id) {
-      if (!ORTAMLAR.includes(ortam) || !KOLEKSIYONLAR.includes(koleksiyon) || !kimlikUygun(String(id))) return { ok: false, kod: "kimlik_bozuk" };
-      let k;
-      try {
-        k = await kimlik();
-      } catch {
-        return { ok: false, kod: "db_yok" };
-      }
-      const y = await getir(`${TABAN}/${k.kok}/ortam/${ortam}/${koleksiyon}/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${k.t}` } });
-      if (y.status === 404) return { ok: true, kayit: null };
-      if (y.status !== 200) return { ok: false, kod: "db_hata", durum: y.status };
-      return { ok: true, kayit: { id, ...degerOku({ mapValue: { fields: (await y.json()).fields ?? {} } }) } };
     },
   };
 }

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { SAHTE_YAPI } from "../../../cekirdek/yapi";
 import type { DosyaIcerik } from "../../../oturum/baglan";
 import { baglantiDurumu, raporMetni, SORUN_METNI, type Rapor } from "../../../oturum/durum";
 import { Kart, Pencere } from "../../ds";
@@ -37,7 +36,7 @@ function DosyaSatiri({ d, onYeniden }: { d: DosyaIcerik; onYeniden: () => void }
           <button type="button" className="btn ghost sm" onClick={onYeniden}>Yeniden dene</button>
         </>
       ) : (
-        <span className="set-status">{satirSayisi(d)} satır · {d.tablolar.length} tablo</span>
+        <span className="set-status">{satirSayisi(d)} kayıt · {d.tablolar.length} bölüm</span>
       )}
     </li>
   );
@@ -64,9 +63,9 @@ export function KuruRapor({ r, baslik = "Veri bulguları" }: { r: Rapor; /** The
   return (
     <Kart
       baslik={baslik}
-      etiket="Kuru bağlantı raporu"
-      aciklama="Okunurken bulunan sorunların türü ve sayısı. Hücre değeri içermez; olduğu gibi destek ekibine gönderilebilir."
-      durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} tablo · ${r.toplam.satir} satır · ${r.toplam.sorun} bulgu`}
+      etiket="Veri raporu"
+      aciklama="Okunurken bulunan sorunların türü ve sayısı. Kayıtların içeriğini taşımaz; olduğu gibi destek ekibine gönderilebilir."
+      durum={`${r.toplam.dosya} dosya · ${r.toplam.tablo} bölüm · ${r.toplam.satir} kayıt · ${r.toplam.sorun} bulgu`}
       dugmeler={<button type="button" className="btn ghost" onClick={() => void kopyala()}>Raporu kopyala</button>}
     >
       {r.sorunTurleri.length === 0 ? <p className="small muted">Okumada sorun bulunmadı.</p> : (
@@ -88,9 +87,9 @@ export function KuruRapor({ r, baslik = "Veri bulguları" }: { r: Rapor; /** The
           ))}
         </ul>
       ) : null}
-      {fazla > 0 ? <p className="small muted">{fazla} satır daha var; tamamı “Raporu kopyala” ile alınır.</p> : null}
+      {fazla > 0 ? <p className="small muted">{fazla} bulgu daha var; tamamı “Raporu kopyala” ile alınır.</p> : null}
       {r.taninmayan.length > 0 ? <p className="small">Tanınmayan ayar anahtarı: {r.taninmayan.join(", ")}</p> : null}
-      {r.masrafRaporu ? <p className="small">Masraf defteri: {r.masrafRaporu.okunan} satır · {r.masrafRaporu.emekli} emekli · {r.masrafRaporu.numarasiz} numarasız</p> : null}
+      {r.masrafRaporu ? <p className="small">Masraf defteri: {r.masrafRaporu.okunan} kayıt · {r.masrafRaporu.emekli} emekli · {r.masrafRaporu.numarasiz} numarasız</p> : null}
       {kopyalandi === true ? <span role="status" className="small">Kopyalandı.</span> : null}
       {kopyalandi === false ? <span role="alert" className="small bad">Kopyalanamadı; rapor ekranda.</span> : null}
     </Kart>
@@ -98,13 +97,11 @@ export function KuruRapor({ r, baslik = "Veri bulguları" }: { r: Rapor; /** The
 }
 
 /**
- * The connect cards: the relay names the office, so there is nothing to type; press «Bağlan», watch the strip tick,
- * then (fake build only) say who is at the keyboard. E-mail and password select the person; they do not authenticate.
+ * The connect cards: the relay names the office and the sign-in names the person, so there is nothing to type; press
+ * «Bağlan» and watch the strip tick.
  */
 export function BaglanPaneli() {
   const o = useOturum();
-  const [eposta, setEposta] = useState("");
-  const [sifre, setSifre] = useState("");
   const [tumu, setTumu] = useState(false);
   const okunuyor = o.asama === "okunuyor";
   const m = o.magaza;
@@ -147,7 +144,7 @@ export function BaglanPaneli() {
         {m ? (
           <>
             <p role="status" className="small">Kayıtlara bağlı.</p>
-            <p className="small muted">{dosyalar.length} bölüm · {toplamSatir} satır</p>
+            <p className="small muted">{dosyalar.length} bölüm · {toplamSatir} kayıt</p>
             <ul className="set-list">
               {gorunen.map((d) => (
                 <DosyaSatiri key={d.rol} d={d} onYeniden={yeniden} />
@@ -157,23 +154,6 @@ export function BaglanPaneli() {
         ) : null}
       </Kart>
       {m ? <KuruRapor r={rapor} /> : null}
-      {SAHTE_YAPI && m && !o.profil ? (
-        <Kart baslik="Kim çalışıyor?" etiket="Kim çalışıyor" aciklama="E-posta ve şifre yalnız kişiyi seçer; giriş sayılmaz.">
-          <form
-            aria-label="Kim çalışıyor"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void o.islem.kisiSec(eposta, sifre);
-              setSifre("");
-            }}
-          >
-            <input className="input" type="email" autoComplete="off" aria-label="E-posta" placeholder="E-posta" value={eposta} onChange={(e) => setEposta(e.target.value)} />
-            <input className="input" type="password" autoComplete="off" aria-label="Şifre" placeholder="Şifre" value={sifre} onChange={(e) => setSifre(e.target.value)} />
-            <button type="submit" className="btn primary">Seç</button>
-            {o.red ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
-          </form>
-        </Kart>
-      ) : null}
       {o.profil ? (
         <Kart baslik="Çalışan" aciklama="Bu bilgisayarda kimin adına yazıldığı." dugmeler={<button type="button" className="btn ghost" onClick={() => void o.islem.profiliDegistir()}>Profili değiştir</button>}>
           <p className="small">Çalışan: <b>{o.profil.kisa}</b></p>

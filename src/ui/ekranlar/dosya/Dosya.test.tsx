@@ -79,7 +79,7 @@ async function kur(sayfa: ReactElement, secenek: Secenek = {}) {
 
 const sekmeAc = (ad: string) => fireEvent.click(screen.getByRole("tab", { name: ad }));
 
-const sayfa = (okuma: OfisIzgara) => <DosyaSayfa no="D-0001" okuma={okuma} simdi={AN} giris="sor" />;
+const sayfa = (okuma: OfisIzgara) => <DosyaSayfa no="D-0001" okuma={okuma} simdi={AN} />;
 
 describe("Dosya page: a merged dosya", () => {
   it("opens a page that says where it went, with a link to it, and no dosya page", () => {
@@ -112,7 +112,7 @@ describe("Dosya page: header and dead controls", () => {
   it("at 15:00 a 10:35 hearing reads 'Duruşmanın sonucu bekleniyor · bugün 10:35' with Sonucu gir, and is not the next date", () => {
     const okuma = ofis();
     okuma.durusmalar = [["KCD NO", "DOSYA KCD NO", "TARİH", "SAAT", "MAHKEME"], ["E-0700-ab", "D-0001", "23.11.2026", "10:35", "İstanbul 23. İş Mahkemesi"], ["E-0701-cd", "D-0001", "30.11.2026", "10:00", "İstanbul 23. İş Mahkemesi"]];
-    render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} giris="sor" /></OturumSaglayici>);
+    render(<OturumSaglayici oturum={sahteOturum().oturum}><DosyaSayfa no="D-0001" okuma={okuma} simdi={new Date("2026-11-23T12:00:00Z")} /></OturumSaglayici>);
     const bekleyen = screen.getByText("Duruşmanın sonucu bekleniyor").closest(".dyh-bekliyor");
     expect(bekleyen?.textContent).toContain("Bugün 10:35");
     expect(screen.queryByText(/^Sıradaki:/)).toBeNull();

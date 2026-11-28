@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Satir } from "../../../alan/dosya/sahteDepo";
 import { kur } from "../../../oturum/sahteKur";
 import { sahteOturum } from "../../../oturum/sahteOturum";
-import { dbKapisiSahte } from "../../../oturum/sahteVeritabani";
 import { yedekSahte, type SahteYedek } from "../../../oturum/sahteYedek";
 import { OturumSaglayici } from "../../kancalar";
 import { anahtarDeposuKoy, bellekAnahtarDeposu } from "../../../cekirdek/sifreli";
@@ -27,11 +26,11 @@ const kirli: Satir[] = [{ kayit: "D-0201", buro: "KCD", durum: "DERDEST", soruml
 async function ac(ek: { yonetici?: boolean; tercih?: Partial<Tercih>; yedek?: SahteYedek } = {}) {
   const yonetici = ek.yonetici ?? true;
   const yedek = ek.yedek ?? (yonetici ? yedekSahte({ saat: () => new Date("2026-11-23T07:00:00Z") }) : undefined);
-  const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici, dava: kirli, ...(yedek ? { yedek } : {}) });
+  const k = await kur({}, undefined, { yonetici, dava: kirli, ...(yedek ? { yedek } : {}) });
   const tercih: Tercih = { ...VARSAYILAN, ...(ek.tercih ?? {}) };
   render(
     <OturumSaglayici oturum={k.o}>
-      <Ayarlar tercih={tercih} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
+      <Ayarlar tercih={tercih} onTercih={() => undefined} />
     </OturumSaglayici>,
   );
   return k;
@@ -116,17 +115,20 @@ describe("Ayarlar: the four pages", () => {
     expect(screen.queryByText("Toplu içe aktar")).toBeNull();
   });
 
-  it("Asistan ve İçtihat outside an office sign-in: this computer's model and keys", async () => {
+  // no Claude-page choice and no keys kept in the browser: model keys live with the office, behind the Google sign-in
+  it("Asistan ve İçtihat outside an office sign-in: one line, no model choice and no key box", async () => {
     await ac();
     git(/Asistan ve İçtihat/);
-    expect(kartlar()).toEqual(["Çalışan model", "Yeni anahtar", "Yapay zeka", "İçtihat"]);
+    expect(kartlar()).toEqual(["Model ve içtihat"]);
+    expect(screen.queryByText(/Claude sayfası/)).toBeNull();
+    expect(screen.queryByLabelText("Anahtar")).toBeNull();
   });
 
   it("Veri ve bakım: the records, the backup, the correction tools, maintenance and Hakkında", async () => {
     await ac();
     git(/Veri ve bakım/);
     await waitFor(() => expect(kartlar()).toEqual(VERI_KARTLARI));
-    await waitFor(() => expect(satirAdlari("Düzeltme araçları")).toEqual(["Veri bulguları", "Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle", "İçe aktarım raporu", "Tablo düzeni"]));
+    await waitFor(() => expect(satirAdlari("Düzeltme araçları")).toEqual(["Veri bulguları", "Yazım düzeltme", "Müvekkil birleştir", "İçe aktarılan görevleri düzenle"]));
     expect(satirAdlari("Bakım")).toEqual(["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Denetim kaydı"]);
     expect(isaretliKartlar()).toEqual(["Yedekleme", "Düzeltme araçları", "Bakım"]);
     expect(screen.queryByRole("button", { name: "Aç" })).toBeNull();
@@ -139,7 +141,7 @@ describe("Ayarlar: the four pages", () => {
     expect(kartlar()).toEqual(["Kayıtların durumu", "Hakkında"]);
     expect(screen.getByRole("button", { name: "Yeniden oku" })).toBeTruthy();
     for (const ad of ["Şimdi yedekle", "Yedekler"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
-    for (const ad of ["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Satır sayıları", "Veri bulguları"]) expect(screen.queryByText(ad)).toBeNull();
+    for (const ad of ["Bakım anahtarı", "Temiz başlangıç", "Verileri dışa aktar", "Kayıt sayıları", "Veri bulguları"]) expect(screen.queryByText(ad)).toBeNull();
     expect(document.querySelector(".yonetici-isareti")).toBeNull();
   });
 
@@ -227,25 +229,12 @@ describe("Ayarlar: the tools open in their own window", () => {
     expect((await satir("Düzeltme araçları", "Yazım düzeltme")).textContent).toMatch(/Son denetim: \d+ düzeltme · \d+ olduğu gibi bırakılan/);
   });
 
-  it("İçe aktarım raporu: the window has the day, Önizle and the tabs; the preview stays after another page", async () => {
-    await veri();
-    fireEvent.click(await satir("Düzeltme araçları", "İçe aktarım raporu"));
-    const pencere = within(await screen.findByRole("dialog", { name: "İçe aktarım raporu" }));
-    fireEvent.click(pencere.getByRole("button", { name: "Önizle" }));
-    await pencere.findByRole("table", { name: "Türe göre kayıt sayısı" });
-    expect(pencere.getAllByRole("tab")).toHaveLength(10);
-    fireEvent.click(pencere.getByRole("button", { name: "Pencereyi kapat" }));
-    git(/Ben/);
-    git(/Veri ve bakım/);
-    expect((await satir("Düzeltme araçları", "İçe aktarım raporu")).textContent).toMatch(/Son önizleme: \d+ kayıt/);
-  });
-
   it("Veri bulguları: the findings of the last read open in their own window", async () => {
     await veri();
-    expect(screen.queryByRole("region", { name: "Kuru bağlantı raporu" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Veri raporu" })).toBeNull();
     fireEvent.click(await satir("Düzeltme araçları", "Veri bulguları"));
     const pencere = within(await screen.findByRole("dialog", { name: "Veri bulguları" }));
-    expect(pencere.getByRole("region", { name: "Kuru bağlantı raporu" })).toBeTruthy();
+    expect(pencere.getByRole("region", { name: "Veri raporu" })).toBeTruthy();
     expect(pencere.getByRole("button", { name: "Raporu kopyala" })).toBeTruthy();
   });
 
@@ -265,7 +254,7 @@ describe("Veri ve bakım before the records are connected", () => {
       location.hash = "#ayarlar?g=veri";
       render(
         <OturumSaglayici oturum={t.oturum}>
-          <Ayarlar tercih={VARSAYILAN} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
+          <Ayarlar tercih={VARSAYILAN} onTercih={() => undefined} />
         </OturumSaglayici>,
       );
       await new Promise((r) => setTimeout(r, 30));
@@ -294,8 +283,8 @@ describe("Veri ve bakım: the state of the records", () => {
     git(/Veri ve bakım/);
     const durum = within(screen.getByRole("region", { name: "Kayıtların durumu" }));
     expect(await durum.findByText("Son kayıt: 22.11.2026 18:30")).toBeTruthy();
-    fireEvent.click(durum.getByRole("button", { name: "Satır sayıları" }));
-    const p = within(screen.getByRole("dialog", { name: "Satır sayıları" }));
+    fireEvent.click(durum.getByRole("button", { name: "Kayıt sayıları" }));
+    const p = within(screen.getByRole("dialog", { name: "Kayıt sayıları" }));
     expect(within(p.getByRole("region", { name: "Dosya listesi" })).getByText("DAVALAR").closest("li")?.textContent).toContain("12 satır");
     expect(within(p.getByRole("region", { name: "Uygulama kayıtları" })).getByText("SÜRELER").closest("li")?.textContent).toContain("3 satır");
   });
@@ -307,17 +296,17 @@ describe("Veri ve bakım: the state of the records", () => {
     git(/Veri ve bakım/);
     expect(await within(await screen.findByRole("region", { name: "Yedekleme" })).findByRole("button", { name: "Yeniden dene" })).toBeTruthy();
     expect(screen.queryByText(/Son kayıt:/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Satır sayıları" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Kayıt sayıları" })).toBeNull();
   });
 });
 
 describe("Ayarlar: Görünüm", () => {
   it("offers the four looks, marks the chosen one and hands the new choice up", async () => {
     const secilen: Tercih[] = [];
-    const k = await kur({}, undefined, { veritabani: dbKapisiSahte(), yonetici: true, dava: kirli });
+    const k = await kur({}, undefined, { yonetici: true, dava: kirli });
     render(
       <OturumSaglayici oturum={k.o}>
-        <Ayarlar tercih={{ ...VARSAYILAN, palet: "lagun" }} anahtarVar={false} onTercih={(t) => secilen.push(t)} onAnahtar={() => undefined} />
+        <Ayarlar tercih={{ ...VARSAYILAN, palet: "lagun" }} onTercih={(t) => secilen.push(t)} />
       </OturumSaglayici>,
     );
     const grup = await screen.findByRole("group", { name: "Görünüm" });

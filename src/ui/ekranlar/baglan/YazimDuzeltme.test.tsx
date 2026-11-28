@@ -96,6 +96,8 @@ describe("Yazım düzeltme", () => {
     expect(liste.every((li) => (li.textContent ?? "").includes("D-0305"))).toBe(true);
     expect(screen.queryByText(/Sayfa \d+ \//)).toBeNull();
     // "Tümünü seç" counts what the search left
+    fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "dosya" } });
+    fireEvent.change(screen.getByLabelText("Düzeltmeler: ara"), { target: { value: "D-0305" } });
     expect(screen.getByLabelText(/Tümünü seç \(\d+\)/).parentElement?.textContent).toContain(`(${liste.length})`);
     fireEvent.change(screen.getByLabelText("Düzeltmeler: ara"), { target: { value: "böyle bir şey yok" } });
     expect(screen.getByText("Aramaya uyan kayıt yok.")).toBeTruthy();
@@ -135,22 +137,17 @@ describe("Yazım düzeltme", () => {
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
   });
 
-  it("Tümünü uygula is for the yönetici only, says how many cells in how many records, and writes them all", async () => {
-    const yok = await kur({}, undefined, { dava: cok });
-    ac(yok.o);
-    await denetle();
-    expect(screen.queryByRole("button", { name: "Tümünü uygula" })).toBeNull();
-    cleanup();
-    const { o, sheets } = await kur({}, undefined, { dava: cok, yonetici: true });
+  // thousands of corrections must not be written by one press, whoever presses
+  it("there is no apply-everything button, for a yönetici either; select-all comes with a chosen kind", async () => {
+    const { o } = await kur({}, undefined, { dava: cok, yonetici: true });
     ac(o);
     await denetle();
-    fireEvent.click(await screen.findByRole("button", { name: "Tümünü uygula" }));
-    const onay = within(screen.getByRole("group", { name: "Tümünü uygulamayı onayla" }));
-    expect(onay.getByText(/\d+ kayıtta \d+ alan değişecek\. Her değişiklik geçmişte yazılır/)).toBeTruthy();
-    fireEvent.click(onay.getByRole("button", { name: "Evet, hepsini uygula" }));
-    await waitFor(() => expect(screen.getByText("düzeltme yazıldı")).toBeTruthy(), { timeout: 5000 });
-    const dava = satirlar(sheets.hucreler(SAHTE_DOSYA.dosya as string, DAVALAR) as unknown[][]);
-    expect(dava.filter((x) => x.MAHKEME === "İstanbul 5. İş Mahkemesi").length).toBe(60);
+    await screen.findByRole("table", { name: "Önerilen düzeltmeler" });
+    expect(screen.queryByRole("button", { name: "Tümünü uygula" })).toBeNull();
+    expect(screen.queryByLabelText(/Tümünü seç/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Tür"), { target: { value: "dosya" } });
+    fireEvent.click(screen.getByLabelText(/Tümünü seç \(\d+\)/));
+    expect(screen.getByRole("button", { name: /^Seçilenleri düzelt \([1-9]\d*\)$/ })).toBeTruthy();
   });
 
   it("closing the window and opening it again shows the same list without running it again", async () => {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { degerOku } from "../../veri/deger";
-import { gunEkle } from "../../alan/aktarim/devir";
 import { bagTipla, damgaCoz, driveKimligi, listeBol, mantikTipla, paraBirimiTipla, paraTipla, saatTipla, sayiTipla, secimTipla, tarihSaatTipla, tarihTipla } from "../../alan/aktarim/hucre";
 import { etiketliKimlik, hedefKoleksiyonlari, kimlikCoz } from "../../alan/aktarim/kimlik";
 
@@ -109,9 +108,5 @@ describe("cells typed", () => {
   });
   it("labels are split and de-duplicated", () => {
     expect(listeBol("a; b, a")).toEqual(["a", "b"]);
-  });
-  it("day arithmetic has no clock", () => {
-    expect(gunEkle("2026-11-25", -14)).toBe("2026-11-11");
-    expect(gunEkle("2026-03-01", -1)).toBe("2026-02-28");
   });
 });

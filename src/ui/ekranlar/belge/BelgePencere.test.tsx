@@ -32,7 +32,7 @@ function Bagli({ id, mode = "page" }: { id: string; mode?: "page" | "dock" }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
   if (!taslak) return <p>silindi</p>;
-  return <BelgePencere taslak={taslak} mode={mode} deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo }} />;
+  return <BelgePencere taslak={taslak} mode={mode} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo }} />;
 }
 
 /** A two-paragraph draft of the dosya, shown from the store. */
@@ -62,7 +62,7 @@ afterEach(() => {
 
 describe("belge penceresi başlık ve durum", () => {
   it("shows one status chip, no old sentence, a real Yazdır, and a Drive button that needs a connection", () => {
-    render(<BelgePencere taslak={TASLAK} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} />);
+    render(<BelgePencere taslak={TASLAK} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} />);
     expect(govde()).toContain("Taslak · kaydedilmedi");
     for (const eski of ["Yazma kapalı", "Kaydedilmedi", "yalnız bellekte", "revizyon kontrolü", "Model çağrılmadı", "Karar arşivi", "Dosya yüklenmedi"]) expect(govde()).not.toContain(eski);
     expect(screen.queryByLabelText("Klasör")).toBeNull();
@@ -76,9 +76,9 @@ describe("belge penceresi başlık ve durum", () => {
   });
 
   it("the dosya no is a link, except inside its own dosya", () => {
-    const { rerender } = render(<BelgePencere taslak={TASLAK} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" />);
+    const { rerender } = render(<BelgePencere taslak={TASLAK} mode="page" simdi="2026-11-22" kim="oturum" />);
     expect(screen.getByRole("link", { name: "D-0118" }).getAttribute("href")).toBe("#dosyalar?k=D-0118");
-    rerender(<BelgePencere taslak={TASLAK} mode="dock" deneme={false} simdi="2026-11-22" kim="oturum" dosyadayiz />);
+    rerender(<BelgePencere taslak={TASLAK} mode="dock" simdi="2026-11-22" kim="oturum" dosyadayiz />);
     expect(screen.queryByRole("link", { name: "D-0118" })).toBeNull();
     expect(screen.getByText("D-0118")).toBeTruthy();
   });
@@ -119,7 +119,7 @@ describe("kâğıdı düzenlemek", () => {
 
   it("the paper is one editable page; a draft without the new fields renders and is saved unchanged", () => {
     const eski = TASLAK.paragraflar;
-    const { container } = render(<BelgePencere taslak={TASLAK} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" />);
+    const { container } = render(<BelgePencere taslak={TASLAK} mode="page" simdi="2026-11-22" kim="oturum" />);
     expect(container.querySelectorAll("[contenteditable='true']")).toHaveLength(1);
     expect(screen.getByLabelText("Belge metni").getAttribute("contenteditable")).toBe("true");
     expect(bloklar().map((b) => b.textContent)).toEqual(["Metin"]);
@@ -209,7 +209,7 @@ describe("biçim araçları", () => {
     expect(screen.getByRole("combobox", { name: "Stil" }).getAttribute("title")).toBeTruthy();
     cleanup();
     const sunuldu: Taslak = { ...TASLAK, gonderim: { kanal: "UYAP", tarih: "2026-11-21" } };
-    render(<BelgePencere taslak={sunuldu} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" />);
+    render(<BelgePencere taslak={sunuldu} mode="page" simdi="2026-11-22" kim="oturum" />);
     expect(screen.queryByRole("toolbar", { name: "Biçim araçları" })).toBeNull();
     expect(screen.getByLabelText("Belge metni").getAttribute("contenteditable")).toBe("false");
     expect(girdiOlayi("insertText", "x")).toBe(false);

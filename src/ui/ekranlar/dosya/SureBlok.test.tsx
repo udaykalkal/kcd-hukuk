@@ -39,7 +39,7 @@ describe("süre block on the case page", () => {
   it("says the süre list was not read when the cache has no süre tab", () => {
     render(
       <OturumSaglayici oturum={sahteOturum().oturum}>
-        <DosyaSayfa no="D-0118" okuma={ofis("")} simdi={SAAT} giris="sor" />
+        <DosyaSayfa no="D-0118" okuma={ofis("")} simdi={SAAT} />
       </OturumSaglayici>,
     );
     const blok = screen.getByRole("region", { name: "Süre" });

@@ -2,7 +2,6 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import { bugun } from "../../../cekirdek/tarih";
 import { Ayirici, useBolme } from "../../ds";
 import { useOturum } from "../../kancalar";
-import type { Giris } from "../ayarlar/tercih";
 import { BelgePencere } from "../belge/BelgePencere";
 import { taslakMetinden, taslaklariDinle, taslaklarOku } from "../belge/taslakDurum";
 import { AsistanKonusma } from "./AsistanKonusma";
@@ -15,10 +14,9 @@ const BELGE_AYARI = { varsayilan: 50, min: 35, max: 70 } as const;
  * "Belge olarak aç" on an answer; then the page splits, and closing the window returns to the single column (the draft
  * stays in the draft store).
  */
-export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
+export function Asistan({ simdi }: { simdi: Date }) {
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const oturum = useOturum();
-  const deneme = giris === "deneme";
   // the draft opened on request; only this page's own state, so a reload or a return starts without the pane
   const [acikId, setAcikId] = useState<string | null>(null);
   const belgeBolme = useBolme("asistan-belge", BELGE_AYARI);
@@ -29,7 +27,6 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
     <div ref={kap} className={belge ? "as3-sayfa bolunmus" : "as3-sayfa"}>
       <div className="as3-konusma">
         <AsistanKonusma
-          giris={giris}
           simdi={simdi}
           onBelgeAc={(baslik, metin) => setAcikId(taslakMetinden(baslik, metin, new Date().toISOString(), oturum.profil?.kisa ?? "oturum").id)}
         />
@@ -43,7 +40,7 @@ export function Asistan({ giris, simdi }: { giris: Giris; simdi: Date }) {
               <button type="button" className="btn sm as3-kapat" onClick={() => setAcikId(null)}>Belgeyi kapat</button>
             </div>
             <div className="as3-belge-ic">
-              <BelgePencere taslak={belge} mode="dock" deneme={deneme} simdi={bugun(simdi)} kim="oturum" />
+              <BelgePencere taslak={belge} mode="dock" simdi={bugun(simdi)} kim="oturum" />
             </div>
           </aside>
         </>

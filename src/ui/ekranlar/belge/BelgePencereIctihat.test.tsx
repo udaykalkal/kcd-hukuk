@@ -13,7 +13,7 @@ function Bagli({ id, ictihat }: { id: string; ictihat: ReturnType<typeof ictihat
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
   if (!taslak) return <p>silindi</p>;
-  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo }} ictihat={ictihat} />;
+  return <BelgePencere taslak={taslak} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo }} ictihat={ictihat} />;
 }
 
 const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);

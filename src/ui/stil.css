@@ -56,13 +56,7 @@
 .gate-in { width: min(920px, 100%); display: grid; gap: 16px; justify-items: center; text-align: center; }
 .gate-in h1 { margin: 0; font-family: var(--font-ui); font-size: var(--fs-figure); font-weight: var(--w-700); letter-spacing: var(--ls-title); }
 .gate-in > p { margin: 0; max-width: 560px; font-size: var(--fs-sub); }
-.gate-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; width: 100%; text-align: left; margin-top: 8px; }
-.gate-card { display: grid; gap: 10px; align-content: start; padding: var(--s-4); }
-.gate-card h2 { margin: 0; font-size: var(--fs-16); font-weight: var(--w-600); }
-.gate-card p { margin: 0; font-size: var(--fs-13); color: var(--ink-2); }
-.gate-card .btn { justify-self: stretch; }
-.gate .warn { color: var(--bad); margin: 0; }
-@media (max-width: 599px) { .gate-grid { grid-template-columns: 1fr; } }
+.gate-eylem { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 8px; }
 
 /* "Şöyle kaydedilecek": the corrected form under a field, and the rules' question in the warn tone */
 .yazim-not { margin: 2px 0 8px; white-space: pre-line; }

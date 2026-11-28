@@ -35,20 +35,15 @@ async function main() {
     const cdp = await baglam.newCDPSession(sayfa);
     await cdp.send("Performance.enable");
     await sayfa.goto(`${adres}?sahte=vitrin,buyuk`);
-    await sayfa.getByRole("button", { name: "Büroyu aç" }).waitFor();
+    await sayfa.getByRole("navigation").first().waitFor();
     // the page file is read and run: script time and the first screen on a cold start
     const metrikler = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((m) => [m.name, m.value]));
     cikti("Sayfa betik süresi (açılış)", metrikler.ScriptDuration * 1000, "ms");
     cikti("Sayfa ilk ekran", await sayfa.evaluate(() => performance.getEntriesByType("paint").find((p) => p.name === "first-contentful-paint")?.startTime ?? 0), "ms");
     cikti("Sayfa boyutu", sayfaMetni.length, "bayt");
-    await sayfa.getByRole("button", { name: "Büroyu aç" }).click();
     await sayfa.goto(`${adres}?sahte=vitrin,buyuk#ayarlar`);
     await sayfa.getByRole("button", { name: /Veri ve bakım/ }).click();
     await sayfa.getByRole("button", { name: "Bağlan", exact: true }).click();
-    await sayfa.getByText("Kayıtlara bağlı.").waitFor();
-    await sayfa.getByLabel("E-posta").fill("ayse@example.test");
-    await sayfa.getByLabel("Şifre").fill("gizli1");
-    await sayfa.getByRole("button", { name: "Seç", exact: true }).click();
     await sayfa.getByText("Çalışan:").waitFor();
 
     // Dosyalar with 400+ rows: from the hash change to the first row of the list on screen

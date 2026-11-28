@@ -64,9 +64,9 @@ export function useYazim() {
     });
   }
 
-  async function uygula(hepsi = false): Promise<void> {
+  async function uygula(): Promise<void> {
     if (!tarama || kosuyor) return;
-    const liste = tarama.duzeltmeler.filter((d) => hepsi || secilen.has(anahtar(d)));
+    const liste = tarama.duzeltmeler.filter((d) => secilen.has(anahtar(d)));
     if (liste.length === 0) return;
     durdurIstendi.current = false;
     setKosuyor(true);
@@ -93,7 +93,6 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
   const gorunen = (tarama?.duzeltmeler ?? []).filter((x) => tur === "hepsi" || x.tur === tur);
   const secilenSayi = (tarama?.duzeltmeler ?? []).filter((x) => secilen.has(anahtar(x))).length;
   const sorular: KararSatiri[] = (tarama?.birakilanlar ?? []).map((q) => ({ tur: BIRAKILDI_ADI[q.birakildi] ?? q.birakildi, deger: q.deger, metin: `${q.kayitNo} · ${yazimAlanAdi(q.alan)}: ${q.deger}` }));
-  const [onay, setOnay] = useState(false);
   const sutunlar: TabloSutun<Duzeltme>[] = [
     { id: "sec", baslik: "Seç", hucre: (x) => <input type="checkbox" checked={secilen.has(anahtar(x))} disabled={kosuyor || !yazabilir} onChange={() => d.degistir(x)} aria-label={`${x.kayitNo} ${yazimAlanAdi(x.alan)}`} /> },
     { id: "kayit", baslik: "Kayıt", hucre: (x) => <strong>{x.kayitNo}</strong>, satirBasi: true },
@@ -101,8 +100,6 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
     { id: "eski", baslik: "Şimdi", hucre: (x) => <span className="muted">{x.eski}</span> },
     { id: "yeni", baslik: "Düzeltilmiş", hucre: (x) => x.yeni },
   ];
-  const tumDuzeltme = tarama?.duzeltmeler.length ?? 0;
-  const tumKayit = new Set((tarama?.duzeltmeler ?? []).map((x) => `${x.tur}|${x.kayitNo}`)).size;
 
   return (
     <Pencere baslik="Yazımı denetle" boyut="L" onKapat={onKapat}>
@@ -136,7 +133,7 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                         const hepsiSecili = suzulen.length > 0 && suzulen.every((x) => secilen.has(anahtar(x)));
                         return (
                           <>
-                            <label className="small"><input type="checkbox" checked={hepsiSecili} disabled={kosuyor || !yazabilir} onChange={() => d.tumunuSec(suzulen, hepsiSecili)} /> Tümünü seç ({suzulen.length})</label>
+                            {tur === "hepsi" ? <p className="small muted">Hepsini birden seçmek için önce bir tür seçin.</p> : <label className="small"><input type="checkbox" checked={hepsiSecili} disabled={kosuyor || !yazabilir} onChange={() => d.tumunuSec(suzulen, hepsiSecili)} /> Tümünü seç ({suzulen.length})</label>}
                             <Tablo ad="yazim-duzeltme" etiket="Önerilen düzeltmeler" sutunlar={sutunlar} satirlar={sayfa} anahtar={anahtar} />
                           </>
                         );
@@ -145,22 +142,12 @@ export function YazimPenceresi({ d, onKapat }: { d: YazimDurumu; onKapat: () => 
                     {yazabilir ? (
                       <div className="btn-row">
                         <button type="button" className="btn primary" disabled={kosuyor || secilenSayi === 0} onClick={() => void d.uygula()}>Seçilenleri düzelt ({secilenSayi})</button>
-                        {d.yonetici ? <button type="button" className="btn ghost" disabled={kosuyor || tumDuzeltme === 0} onClick={() => setOnay(true)}>Tümünü uygula</button> : null}
                         {kosuyor ? <button type="button" className="btn" onClick={() => { d.durdurIstendi.current = true; }}>Durdur</button> : null}
                       </div>
                     ) : (
                       <p className="small muted">Düzeltmeleri yazmak için önce kimin çalıştığını seçin.</p>
                     )}
                   </>
-                ) : null}
-                {onay ? (
-                  <div role="group" aria-label="Tümünü uygulamayı onayla">
-                    <p className="small">{tumKayit} kayıtta {tumDuzeltme} alan değişecek. Her değişiklik geçmişte yazılır ve “Geri al” ile geri alınabilir.</p>
-                    <div className="btn-row">
-                      <button type="button" className="btn primary" onClick={() => { setOnay(false); void d.uygula(true); }}>Evet, hepsini uygula</button>
-                      <button type="button" className="btn ghost" onClick={() => setOnay(false)}>Vazgeç</button>
-                    </div>
-                  </div>
                 ) : null}
                 {kosuyor ? <p role="status" className="small">{ilerleme[0]} / {ilerleme[1]}</p> : null}
                 {sonuc ? <Sonuc s={sonuc} /> : null}

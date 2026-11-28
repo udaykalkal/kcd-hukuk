@@ -27,7 +27,7 @@ historical and it is the office's real data. `canli` exists in the code and is r
 | `tabloDurum/yedek` | what is known about backups, restores and downloads |
 | `gecmis/<id>` | one line per write: who, when, which file and tabs, which action, how many cells. No cell values |
 | `kota/<day>` | the day's write count |
-| `dosyalar`, `muvekkiller`, … | typed collections written by the trial import (`db/aktar`). **No screen reads them.** They are not in the backup |
+| `dosyalar`, `muvekkiller`, … | typed collections left by the trial import, which was removed on 28.11.2026. **No code reads or writes them** and they are not in the backup. They stay until the owner has them deleted |
 
 ### Table files and their tabs
 

@@ -281,31 +281,52 @@ describe("Takvim: overlapping entries", () => {
   });
 });
 
-describe("Takvim: Google Takvim not connected", () => {
-  const yonetici = async (evet: boolean) => {
+describe("Takvim: the calendar line of the ⋯ menu", () => {
+  /** `sutun`/`deger`: what every row of TAKVİMLER gets in that column (3 = TAKVİM ID, 4 = YAZMA) before the office is read. */
+  const yonetici = async (evet: boolean, degistir?: { sutun: 3 | 4; deger: string }) => {
     const t = sahteOturum({ anahtarlar: { yonetici: evet } });
     tohumla(t);
+    const satirSayisi = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "TAKVİMLER")?.length ?? 0;
+    if (degistir) for (let satir = 2; satir <= satirSayisi; satir++) t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "TAKVİMLER", satir, degistir.sutun, degistir.deger);
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await t.oturum.baglan();
     await t.oturum.kisiSec("ayse@example.test", "gizli1");
     return t;
   };
-  it("is no button of the header: a yönetici finds it as a disabled line of the ⋯ menu", async () => {
+  const menu = async () => {
+    await screen.findByRole("grid", { name: "Hafta" });
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    await screen.findByRole("menuitem", { name: "Takvimi yeniden eşitle" });
+  };
+
+  it("says nothing on a fresh page when a calendar is bound and written: nothing was synced yet, that is not “not connected”", async () => {
     ac(await yonetici(true));
+    await menu();
+    expect(screen.queryByText(/Google Takvim bağlı değil/)).toBeNull();
+    expect(screen.queryByText(/yalnız okunur/)).toBeNull();
+  });
+  it("with no calendar bound: no button of the header, a yönetici finds a disabled line of the ⋯ menu", async () => {
+    ac(await yonetici(true, { sutun: 3, deger: "" }));
     await screen.findByRole("grid", { name: "Hafta" });
     expect(screen.queryByRole("button", { name: /Google Takvim bağlı değil/ })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
-    const satir = await screen.findByRole("menuitem", { name: /Google Takvim bağlı değil/ });
+    await menu();
+    const satir = screen.getByRole("menuitem", { name: /Google Takvim bağlı değil/ });
     expect(satir.hasAttribute("disabled")).toBe(true);
-    expect(satir.textContent).toContain("Kayıtlar tablodan gösterilir");
+    expect(satir.textContent).toContain("Kayıtlar yalnız programda görünür");
+  });
+  it("with calendars bound for reading only it says that", async () => {
+    ac(await yonetici(true, { sutun: 4, deger: "YOK" }));
+    await menu();
+    const satir = screen.getByRole("menuitem", { name: /Google Takvim yalnız okunur/ });
+    expect(satir.hasAttribute("disabled")).toBe(true);
+    expect(satir.textContent).toContain("Takvime bir şey yazılmaz");
+    expect(screen.queryByText(/Google Takvim bağlı değil/)).toBeNull();
   });
   it("a lawyer sees nothing of it", async () => {
-    ac(await yonetici(false));
-    await screen.findByRole("grid", { name: "Hafta" });
+    ac(await yonetici(false, { sutun: 3, deger: "" }));
+    await menu();
     expect(screen.queryByText(/Google Takvim bağlı değil/)).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
     expect(screen.queryByRole("menuitem", { name: /Google Takvim/ })).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Eski duruşma listesini/ })).toBeTruthy();
   });
 });
 
@@ -542,14 +563,14 @@ describe("Takvim: Bugün", () => {
 });
 
 describe("Takvim: the ⋯ menu and the list", () => {
-  it("'Eski duruşma listesini içe al' lives in the ⋯ menu, not on the page", async () => {
+  // the import of the old hearing list went with the spreadsheets; the menu line led to a page that has no such tool
+  it("the ⋯ menu offers the re-sync and no import of an old list", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
-    expect(screen.queryByText("Duruşma listesinden")).toBeNull();
     expect(screen.queryByRole("menuitem")).toBeNull();
     fireEvent.click(arac().getByRole("button", { name: "Diğer işlemler" }));
-    const madde = await screen.findByRole("menuitem", { name: "Eski duruşma listesini içe al" });
-    expect(madde.getAttribute("href")).toBe("#ayarlar?g=veri");
+    await screen.findByRole("menuitem", { name: "Takvimi yeniden eşitle" });
+    expect(screen.queryByText(/Eski duruşma listesi/)).toBeNull();
   });
 
   it("a list row reads 'day hour · court · dosya', never a record number", async () => {

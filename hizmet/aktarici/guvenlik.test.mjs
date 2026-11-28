@@ -480,7 +480,6 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     ["model stream", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a", akis: true }) }, 200],
     ["quota refusal", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a".repeat(500_000) }) }, 413],
     ["gzip tab store", "/aktarici/db/tablo/ofis", { method: "POST", headers: { ...h, "content-type": "application/json", "accept-encoding": "gzip" }, body: "{}" }, null],
-    ["db refusal", "/aktarici/db/durum", { headers: h }, 403],
     ["calendar", "/aktarici/takvim", { headers: h }, 200],
     ["502 handler failure", "/aktarici/takvim/v3/calendars/boom%40example.test/events", { headers: h }, 502],
   ];

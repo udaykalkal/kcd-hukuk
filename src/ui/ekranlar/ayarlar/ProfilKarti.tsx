@@ -12,7 +12,7 @@ import type { Tercih } from "./tercih";
 /** "Profil" (Ayarlar › Ben): who is at the keyboard, the photo, and Çıkış. */
 export function ProfilKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih) => void }) {
   const oturum = useOturum();
-  const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : tercih.kisi ? `${tercih.kisi} e-posta ve şifre ile açık.` : "Giriş e-posta ve şifredir.";
+  const hesap = oturum.kimlikli ? `${oturum.profil?.eposta ?? "Google hesabı"} · Google ile giriş` : "Deneme kopyası: Google girişi yok.";
   const [cikisNotu, cikisNotuKoy] = useState("");
   /** Çıkış: the session lets go, the drafts are written (encrypted) or, on a shared computer, everything the page stored is wiped. */
   async function cikis() {
@@ -26,7 +26,7 @@ export function ProfilKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (t
         await anahtarDeposu()?.hepsiniSil();
       } else cikisTemizligi(localStorage);
     }
-    onTercih({ ...tercih, giris: "sor", kisi: "" });
+    onTercih({ ...tercih, kisi: "" });
     const adres = oturum.cikisAdresi;
     const not = taslakNotu();
     if (not) cikisNotuKoy(not);

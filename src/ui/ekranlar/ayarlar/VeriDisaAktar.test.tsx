@@ -54,7 +54,7 @@ describe("Verileri dışa aktar", () => {
     const t = await hazir(false);
     render(
       <OturumSaglayici oturum={t.oturum}>
-        <GrupGovdesi grup="veri" tercih={VARSAYILAN} anahtarVar={false} claude={false} onTercih={() => undefined} onAnahtar={() => undefined} />
+        <GrupGovdesi grup="veri" tercih={VARSAYILAN} onTercih={() => undefined} />
       </OturumSaglayici>,
     );
     await screen.findByRole("region", { name: "Kayıtların durumu" });

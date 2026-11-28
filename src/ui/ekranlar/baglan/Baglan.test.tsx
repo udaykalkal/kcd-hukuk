@@ -33,7 +33,7 @@ describe("connect panel", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("connects on the button only, ticks, lists each file, then asks who is at the keyboard", async () => {
+  it("connects on the button only, ticks, lists each file, with nothing to type", async () => {
     const { o, f } = kur();
     await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await ac(o);
@@ -45,8 +45,8 @@ describe("connect panel", () => {
     });
     await screen.findByText("Kayıtlara bağlı.");
     expect(screen.getByText("Müvekkiller")).toBeTruthy();
-    expect(screen.getByText(/1 satır · 2 tablo/)).toBeTruthy();
-    expect(screen.getByRole("form", { name: "Kim çalışıyor" })).toBeTruthy();
+    expect(screen.getByText(/1 kayıt · 2 bölüm/)).toBeTruthy();
+    expect(screen.queryByLabelText("Şifre")).toBeNull();
     expect((document.body.textContent ?? "").includes("gizli1")).toBe(false);
   });
 
@@ -55,11 +55,11 @@ describe("connect panel", () => {
     await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
     await o.baglan();
     await ac(o);
-    const r = screen.getByRole("region", { name: "Kuru bağlantı raporu" });
+    const r = screen.getByRole("region", { name: "Veri raporu" });
     expect(r.textContent).toContain("6 dosya");
     expect(r.textContent).toContain("0 bulgu");
     expect(r.textContent).toContain("Okumada sorun bulunmadı.");
-    expect(r.textContent).toContain("Masraf defteri: 1 satır · 0 emekli · 0 numarasız");
+    expect(r.textContent).toContain("Masraf defteri: 1 kayıt · 0 emekli · 0 numarasız");
     expect(r.textContent).not.toContain("Kurgu Ltd");
     expect(screen.getByRole("button", { name: "Raporu kopyala" })).toBeTruthy();
   });
@@ -79,19 +79,18 @@ describe("connect panel", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Kopyalanamadı");
   });
 
-  it("selects the person with e-mail and password and then shows who works", async () => {
-    const { o } = kur();
-    await o.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
-    await o.baglan();
-    await ac(o);
-    fireEvent.change(screen.getByLabelText("E-posta"), { target: { value: "ayse@example.test" } });
-    fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: "yanlis1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Seç" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("Şifre bu hesapla eşleşmiyor");
-    fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: "gizli1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Seç" }));
+  // there is no e-mail/password box anywhere: the published page knows the person from the Google sign-in, and the
+  // test copy chooses its made-up person by itself
+  it("the test copy chooses its made-up person on connect and shows who works", async () => {
+    const t = sahteOturum({ denemeKisisi: true });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await ac(t.oturum);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Bağlan" }));
+    });
     await screen.findByText("AY");
-    expect(screen.queryByRole("form", { name: "Kim çalışıyor" })).toBeNull();
+    expect(screen.queryByRole("form")).toBeNull();
+    expect(screen.queryByLabelText("E-posta")).toBeNull();
     expect(screen.queryByLabelText("Şifre")).toBeNull();
   });
 
@@ -113,6 +112,6 @@ describe("connect panel", () => {
     await ac(o);
     const satir = screen.getByText("Gelir").closest("li");
     expect(satir?.textContent).toContain("Yeniden dene");
-    expect(screen.getByText("Dosya listesi").closest("li")?.textContent).toContain("satır");
+    expect(screen.getByText("Dosya listesi").closest("li")?.textContent).toContain("kayıt");
   });
 });

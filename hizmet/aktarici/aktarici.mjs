@@ -786,7 +786,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (oran.sonKontrol && Date.now() - Date.parse(oran.sonKontrol) < ORAN_ARASI_MS) return;
     void oranKontrol();
   };
-  const db = veritabaniKapisi({ getir, canliAcik: () => ayar().dbCanli === true });
+  const db = veritabaniKapisi({ getir });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
@@ -1769,36 +1769,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         return void res.end(gzipSync(JSON.stringify(s.govde)));
       }
       return yanit(res, s.durum, s.govde);
-    }
-    // The database door. Import and counts are the owner's business: a member cannot write the office's data wholesale.
-    if (yol === `${KOK}/db/aktar` || yol === `${KOK}/db/durum` || yol === `${KOK}/db/kayit`) {
-      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
-      const yontem = req.method ?? "GET";
-      if (yol === `${KOK}/db/durum`) {
-        if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
-        const s = await db.say(u.searchParams.get("ortam") ?? "deneme");
-        if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "ortam_yok" ? 400 : 502, { kod: s.kod });
-        return yanit(res, 200, { sayilar: s.sayilar, kota: await db.kotaTazele() });
-      }
-      // one record as it lies in the database, to check an import against its source
-      if (yol === `${KOK}/db/kayit`) {
-        if (yontem !== "GET") return yanit(res, 405, { kod: "yontem_yok" });
-        const s = await db.oku(u.searchParams.get("ortam") ?? "deneme", u.searchParams.get("koleksiyon") ?? "", u.searchParams.get("id") ?? "");
-        if (!s.ok) return yanit(res, s.kod === "db_yok" ? 503 : s.kod === "kimlik_bozuk" ? 400 : 502, { kod: s.kod });
-        return s.kayit ? yanit(res, 200, { kayit: s.kayit }) : yanit(res, 404, { kod: "kayit_yok" });
-      }
-      if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
-      let istek;
-      try {
-        istek = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
-      } catch {
-        return yanit(res, 400, { kod: "kayit_bozuk" });
-      }
-      const s = await db.aktar({ ortam: istek.ortam, koleksiyon: istek.koleksiyon, kayitlar: istek.kayitlar });
-      if (s.ok) return yanit(res, 200, { yazilan: s.yazilan, kalan: s.kalan });
-      const durum = s.kod === "gunluk_sinir" ? 429 : s.kod === "db_yok" ? 503 : ["db_hata", "db_yetki_yok", "db_kota", "baglanti_yok"].includes(s.kod) ? 502 : 400;
-      return yanit(res, durum, { kod: s.kod, ...(s.kalan !== undefined ? { kalan: s.kalan } : {}) });
     }
 
     if (yol === `${KOK}/takvim` || yol.startsWith(`${KOK}/takvim/`)) {

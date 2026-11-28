@@ -34,7 +34,7 @@ async function kur(durum?: string) {
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <DosyaSayfa no="D-0001" okuma={ofis(durum)} simdi={AN} giris="sor" />
+      <DosyaSayfa no="D-0001" okuma={ofis(durum)} simdi={AN} />
     </OturumSaglayici>,
   );
   await act(async () => {

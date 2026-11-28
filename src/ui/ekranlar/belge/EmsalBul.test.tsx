@@ -79,7 +79,7 @@ function Bagli({ id, plug }: { id: string; plug: IctihatPlug }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
   if (!taslak) return <p>silindi</p>;
-  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo, konu: "Kira", muvekkil: "Ayşe Yılmaz", karsi: "Mavi Gıda" }} ictihat={plug} />;
+  return <BelgePencere taslak={taslak} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: taslak.dosyaNo, konu: "Kira", muvekkil: "Ayşe Yılmaz", karsi: "Mavi Gıda" }} ictihat={plug} />;
 }
 
 async function ac(modelli = true) {

@@ -49,7 +49,7 @@ export function veriCumlesi(a: { asama: string; bagli: boolean; sorun: number; g
 function SatirSayilari({ tablolar, onKapat }: { tablolar: YedekDurumu["tablolar"]; onKapat: () => void }) {
   const kitaplar = [...new Set(tablolar.map((t) => t.kitap))];
   return (
-    <Pencere baslik="Satır sayıları" boyut="M" onKapat={onKapat}>
+    <Pencere baslik="Kayıt sayıları" boyut="M" onKapat={onKapat}>
       <div className="ayar-pencere">
         {kitaplar.map((k) => (
           <ListeKarti key={k} baslik={k} etiket={k}>
@@ -96,7 +96,7 @@ export function VeriDurumu({ yedek }: { /** The database's own state, read for t
       ) : null}
       {o.red && (o.asama === "ulasilamadi" || o.asama === "baglanti_hatali") ? <p role="alert" className="small bad">{hataMetni(o.red.kod, o.red.p)}</p> : null}
       {yedek?.sonYazma ? <p className="small ayar-durum-alt">Son kayıt: {anMetni(yedek.sonYazma)}</p> : null}
-      {yedek && yedek.tablolar.length > 0 ? <div className="btn-row"><button type="button" className="btn ghost sm" onClick={() => setSayilar(true)}>Satır sayıları</button></div> : null}
+      {yedek && yedek.tablolar.length > 0 ? <div className="btn-row"><button type="button" className="btn ghost sm" onClick={() => setSayilar(true)}>Kayıt sayıları</button></div> : null}
       {sayilar && yedek ? <SatirSayilari tablolar={yedek.tablolar} onKapat={() => setSayilar(false)} /> : null}
     </section>
   );

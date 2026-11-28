@@ -240,22 +240,6 @@ test("günlük yazma sınırı dolunca yazma reddedilir (kapının sayacı)", as
   assert.equal(f.commitler().length, commitler);
 });
 
-test("tek yazma sınırı: tabloların yazdığı kadar tipli içe aktarma da aynı günlük sayaçtan düşer", async () => {
-  // a small workbook is written in one commit (6 writes with the counter), so the ceiling is set to fit the loop below
-  const { d, kapi } = await kur({ sinir: 29 });
-  const once = kapi.kota().kalan;
-  const kayit = { id: "d1", kimlik: "D-0001", ad: "x" };
-  const a = await kapi.aktar({ ortam: "deneme", koleksiyon: "dosyalar", kayitlar: [kayit] });
-  assert.equal(a.ok, true, JSON.stringify(a));
-  assert.equal(kapi.kota().kalan, once - 2);
-  // what the typed import used is no longer available to the tables
-  let son;
-  for (let i = 0; i < 12; i++) son = await d.yaz("deneme", DOSYA, "a", "'liste'!A1", [[`v${i}`]]);
-  assert.equal(son.kod, "gunluk_sinir");
-  const b = await kapi.aktar({ ortam: "deneme", koleksiyon: "dosyalar", kayitlar: [kayit] });
-  assert.equal(b.kod, "gunluk_sinir");
-});
-
 test("gerçek ortam kapalıyken reddedilir; olmayan ortam da", async () => {
   const { d } = await kur();
   assert.equal((await d.oku("canli", DOSYA, "'liste'!A1")).kod, "canli_kapali");

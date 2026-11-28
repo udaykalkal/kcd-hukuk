@@ -25,13 +25,14 @@ describe("a browser that has never opened the program (found on the hosted copy,
     expect(screen.queryByPlaceholderText("Şifre")).toBeNull();
   });
 
-  it("no host sign-in: the chooser is still the first screen", async () => {
+  it("the test copy has no chooser either: it opens straight into the program", async () => {
     const t = sahteOturum();
     render(
       <OturumSaglayici oturum={t.oturum}>
         <Kabuk simdi={new Date("2026-11-23T07:00:00Z")} />
       </OturumSaglayici>,
     );
-    expect(await screen.findByText("Nasıl açalım?")).toBeTruthy();
+    expect(await screen.findAllByRole("navigation")).not.toHaveLength(0);
+    expect(screen.queryByText("Nasıl açalım?")).toBeNull();
   });
 });

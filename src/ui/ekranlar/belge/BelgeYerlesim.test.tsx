@@ -20,7 +20,7 @@ const kural = (secici: string) => {
 function Bagli({ id }: { id: string }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const t = liste.find((x) => x.id === id);
-  return t ? <BelgePencere taslak={t} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: t.dosyaNo }} /> : null;
+  return t ? <BelgePencere taslak={t} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: t.dosyaNo }} /> : null;
 }
 
 async function ac() {

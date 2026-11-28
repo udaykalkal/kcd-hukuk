@@ -17,7 +17,7 @@ function Bagli({ id }: { id: string }) {
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const taslak = liste.find((t) => t.id === id);
   if (!taslak) return <p>silindi</p>;
-  return <BelgePencere taslak={taslak} mode="page" deneme={false} simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} agent={{ giris: "sor", simdi: AN, dosya: { kayitNo: "D-0118", baslik: "Alacak davası", klasor: "" } }} />;
+  return <BelgePencere taslak={taslak} mode="page" simdi="2026-11-22" kim="oturum" dosya={{ kayitNo: "D-0118" }} agent={{ simdi: AN, dosya: { kayitNo: "D-0118", baslik: "Alacak davası", klasor: "" } }} />;
 }
 
 async function ac() {

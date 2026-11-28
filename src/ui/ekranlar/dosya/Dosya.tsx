@@ -14,7 +14,6 @@ import { agentDosyasi, kagitDosyasi } from "../belge/kagitDosya";
 import { sahteIctihatKur } from "../belge/sahteIctihat";
 import { taslakMetinden, taslaklariDinle, taslaklarDosya, taslaklarOku } from "../belge/taslakDurum";
 import { YeniBelge } from "../belge/YeniBelge";
-import type { Giris } from "../ayarlar/tercih";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 import { DosyaBasligi } from "./DosyaBasligi";
@@ -35,7 +34,7 @@ function hucre(satir: Record<string, string>, alan: string): string {
   return satir[alan] ?? "";
 }
 
-export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: OfisIzgara | null; simdi: Date; giris: Giris }) {
+export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara | null; simdi: Date }) {
   const bulunan = dosyaBul(okuma, no);
   const [sekme, setSekme] = useState<Sekme>("ozet");
   // the right panel is the Agent's; a draft opened from it takes the panel until it is closed
@@ -226,7 +225,6 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
             key={kayit}
             {...(taslakKol ? { taslak: taslakKol } : {})}
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
-            giris={giris}
             simdi={simdi}
             dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma }}
             onBelgeAc={(baslik, metin) => {
@@ -240,7 +238,7 @@ export function DosyaSayfa({ no, okuma, simdi, giris }: { no: string; okuma: Ofi
         {taslak ? (
           // kept open behind the Agent view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
           <div className="ag-sar" hidden={panel !== "belge"}>
-            <BelgePencere taslak={taslak} mode="dock" deneme={giris === "deneme"} simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
+            <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
           </div>
         ) : null}
       </YanPanel>

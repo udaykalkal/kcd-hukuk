@@ -19,14 +19,11 @@ import { takvimBaglaKur, type TakvimBaglamaDurumu, type TakvimOnizlemesi, type T
 import type { BaglamaSecimi } from "../alan/takvim/sorguBaglama";
 import type { DrivePlug } from "../google/drive";
 import type { YedekKapisi } from "../google/yedek";
-import type { VeritabaniKapisi } from "../google/aktariciDb";
 import type { TakvimPlug } from "../google/takvim";
 import { bilgiOnbellekli, type BilgiDeposu } from "../google/bilgiOnbellek";
 import { kararKos } from "./karar";
 import { ayarYamasi, dokunulanlariYenile, type KomutYaniti } from "./komutKos";
 import type { KomutAdi, KomutGirdi } from "./komutlar";
-import { duzenGirdileri } from "./duzenGirdi";
-import { duzenPlanla, duzenUygula, type BirimSonuc, type DosyaPlani } from "../veri/duzen";
 import { bugun as bugunIstanbul } from "../cekirdek/tarih";
 import { cihazMetniKur, type CihazMetni } from "./cihazMetni";
 import { acilisDurumu, isaretciOku, isaretciSec, profilOku, profilSil, profilYaz, type AcilisDurumu, type Isaretci, type Profil } from "./isaretci";
@@ -92,6 +89,8 @@ export interface OturumKaynagi {
   kirliFormlar?: () => string[];
   /** The e-mail the host has proved for whoever is at the keyboard (the relay's Google sign-in, Y-49), or null. */
   kimlik?: () => Promise<string | null>;
+  /** The made-up person of the test copy, chosen as soon as the office is read. The published page never sets it. */
+  denemeKisisi?: { eposta: string; sifre: string };
   /** The host already knows the file and the person: connect at open, so nobody presses "Tablolara bağlan" (Y-49). */
   otomatikBaglan?: boolean;
   /** The model source of this host (the relay adds the key), or null when there is none now. */
@@ -102,8 +101,6 @@ export interface OturumKaynagi {
   cikisAdresi?: string;
   /** The office's Drive folders for browsing, searching and reading documents, when the host can reach them. */
   belgeler?: BelgeKaynagi;
-  /** The relay's door to the office database, when the host has one (the transfer of docs/VERITABANI.md writes through it). */
-  veritabani?: VeritabaniKapisi;
   /** Backup, restore and maintenance, when the host can do them (the relay, for the yönetici). */
   yedek?: YedekKapisi;
 }
@@ -132,8 +129,6 @@ export interface OturumDurumu {
   bekleyenKalici: boolean;
   /** Set when Çıkış, a change of person or a disconnect was asked while changes wait: the end-of-session dialog (K-040). */
   oturumSonu: OturumSonuOzeti | null;
-  /** The format run: what it would do (read only), then what it did. Never started by opening the app (K-097). */
-  duzen: { plan: DosyaPlani[] | null; sonuc: { dosya: string; sonuclar: BirimSonuc[] }[] | null; calisiyor: boolean };
   /** Which operation the dialog is holding back, so "Vazgeç ve kapat" can ask for that one again. */
   oturumSonuIslem: "cikis" | "kes" | "profil" | null;
   /** This device's name in the app database. */
@@ -198,8 +193,6 @@ export interface Oturum {
    * with `null`. Drive files are never touched. The mapping is then read back so the screens show it at once.
    */
   sablonKlasoruYaz(klasor: { id: string; ad: string } | null): Promise<Sonuc<void>>;
-  /** The relay's door to the office database, or null where the host has none. */
-  veritabaniKapisi(): VeritabaniKapisi | null;
   /** Backup, restore and maintenance, or null where the host has none. */
   yedekKapisi(): YedekKapisi | null;
   anahtarDurumu(): Promise<Sonuc<AnahtarDurumu>>;
@@ -237,17 +230,13 @@ export interface Oturum {
   tablodakiniKoru(id: string): Promise<Red | null>;
   /** "Forma dön": closes the end-of-session dialog. */
   oturumSonuIptal(): void;
-  /** "Tablo düzenini denetle": plans the format steps of every bound office file. Reads, never writes. */
-  duzenPlani(): Promise<void>;
-  /** Applies the plan. Needs a chosen person who types their own short name as the one confirm (K-097). */
-  duzenUygula(onaylayan: string): Promise<void>;
   /** Where screens register their in-memory chats and drafts. The session clears them on the rules of B-31. */
   cihazMetni: CihazMetni;
   /** The clock: drops chats and drafts older than 30 days. The page calls it now and then. */
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false, duzen: { plan: null, sonuc: null, calisiyor: false } };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
@@ -520,6 +509,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       aktifSheets = m.durum === "bagli" ? sheets : null;
       yap({ asama: m.durum === "bagli" ? "bagli" : m.durum, ilerleme: null, magaza: m.durum === "bagli" ? m : null, red: m.hatalar[0] ?? null });
       if (m.durum === "bagli" && k.kimlik && m.baglanti) await kimliktenSec(m.baglanti.ekip);
+      if (SAHTE_YAPI && m.durum === "bagli" && k.denemeKisisi && !d.profil) await oturumRef.kisiSec(k.denemeKisisi.eposta, k.denemeKisisi.sifre);
       // the waiting list is replayed only now that the store is connected
       if (m.durum === "bagli") await oturumRef.bekleyenDene();
     },
@@ -598,7 +588,6 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       if (yeni && d.magaza) yap({ magaza: { ...d.magaza, baglanti: yeni.baglanti, baglantiSorunlari: yeni.baglantiSorunlari, ...(yeni.baglantiDosyasi ? { baglantiDosyasi: yeni.baglantiDosyasi } : {}) } });
       return tamam(undefined);
     },
-    veritabaniKapisi: () => k.veritabani ?? null,
     yedekKapisi: () => k.yedek ?? null,
     anahtarDurumu: async () => (k.anahtarKasasi ? k.anahtarKasasi.durum() : red("anahtar_yok")),
     anahtarKoy: async (anahtar, kapsam, secenek) => (k.anahtarKasasi ? k.anahtarKasasi.koy(anahtar.trim(), kapsam, secenek) : red("anahtar_yok")),
@@ -688,36 +677,6 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       ),
 
     ...bekleyenIslemleri({ bekleyen, calistir: (p) => calistir(p), kim, cihaz, simdi: () => k.simdi(), magazaVar: () => d.magaza !== null }),
-
-    async duzenPlani() {
-      const m = d.magaza;
-      const sheets = await sheetsAl();
-      if (!m || !sheets) return yap({ red: { kod: m ? "giris_yok" : "bagli_degil" } });
-      yap({ duzen: { plan: null, sonuc: null, calisiyor: true }, red: null });
-      const planlar: DosyaPlani[] = [];
-      for (const g of duzenGirdileri(m)) {
-        const p = await duzenPlanla(sheets, g);
-        if (!p.ok) return yap({ duzen: { plan: null, sonuc: null, calisiyor: false }, red: { kod: p.kod } });
-        planlar.push(p.deger);
-      }
-      yap({ duzen: { plan: planlar, sonuc: null, calisiyor: false } });
-    },
-
-    async duzenUygula(onaylayan) {
-      const plan = d.duzen.plan;
-      const sheets = await sheetsAl();
-      if (!plan || !sheets || !d.profil) return yap({ red: { kod: !d.profil ? "kayit_yok" : "bagli_degil" } });
-      if (onaylayan.trim().toLowerCase() !== d.profil.kisa.toLowerCase()) return yap({ red: { kod: "onay_gerekli" } });
-      yap({ duzen: { plan, sonuc: null, calisiyor: true }, red: null });
-      const sonuc: { dosya: string; sonuclar: BirimSonuc[] }[] = [];
-      let kimlik = 2_000_000 + (k.simdi().getTime() % 1_000_000);
-      for (const p of plan) {
-        const r = await duzenUygula(sheets, p, () => ++kimlik);
-        sonuc.push({ dosya: p.girdi.dosya, sonuclar: r.sonuclar });
-        if (r.red) return yap({ duzen: { plan, sonuc, calisiyor: false }, red: { kod: r.red } });
-      }
-      yap({ duzen: { plan: null, sonuc, calisiyor: false } });
-    },
 
     oturumSonuIptal: () => yap({ oturumSonu: null, oturumSonuIslem: null }),
 

@@ -40,7 +40,7 @@ async function ac(kimlik: boolean, yonetici = true) {
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <Ayarlar tercih={VARSAYILAN} anahtarVar={false} onTercih={() => undefined} onAnahtar={() => undefined} />
+      <Ayarlar tercih={VARSAYILAN} onTercih={() => undefined} />
     </OturumSaglayici>,
   );
   await act(async () => {
@@ -116,12 +116,13 @@ describe("Ayarlar in a relay session: the status cards say what is true", () => 
   });
 });
 
-describe("Ayarlar outside a relay session keeps the old cards", () => {
-  it("shows Yapay zeka and İçtihat as before, with no E-posta", async () => {
+describe("Ayarlar outside a relay session", () => {
+  it("shows none of the old browser-key cards, and no E-posta", async () => {
     await ac(false);
     git(/Asistan ve İçtihat/);
-    expect(screen.getByRole("region", { name: "Yapay zeka" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "İçtihat" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Model ve içtihat" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Yapay zeka" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Yeni anahtar" })).toBeNull();
     git(/Ofis/);
     expect(screen.queryByRole("region", { name: "E-posta" })).toBeNull();
   });

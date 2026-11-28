@@ -47,7 +47,6 @@ import { emsalDosyayaKaydet } from "./emsalKaydet";
 import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
-import type { Giris } from "../ayarlar/tercih";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
@@ -74,7 +73,6 @@ const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat: "ictih
 
 /** The Agent that works on this draft with the lawyer: the dosya's own conversation, the same one the dosya page shows. */
 export interface BelgeAgent {
-  giris: Giris;
   simdi: Date;
   dosya: KonusmaDosyasi;
 }
@@ -98,7 +96,6 @@ export function BelgePencere({
 }: {
   taslak: Taslak;
   mode: "dock" | "page";
-  deneme: boolean;
   simdi: string;
   kim: string;
   dosya?: { kayitNo?: string; muvekkil?: string; tur?: string; karsi?: string; mahkeme?: string; esas?: string; konu?: string };
@@ -592,7 +589,7 @@ export function BelgePencere({
           ) : null}
           {agentAyar ? (
             <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
-              <AsistanKonusma giris={agentAyar.giris} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={() => undefined} taslak={acikTaslak} {...(istem ? { istem } : {})} />
+              <AsistanKonusma simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={() => undefined} taslak={acikTaslak} {...(istem ? { istem } : {})} />
             </div>
           ) : null}
           <div className="dw-panel-b" role="tabpanel" hidden={panel === "agent"}>

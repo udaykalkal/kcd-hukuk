@@ -25,7 +25,7 @@ describe("görev ve not on the case page", () => {
   it("shows no invented row and keeps the save closed", () => {
     render(
       <OturumSaglayici oturum={sahteOturum().oturum}>
-        <DosyaSayfa no="D-0118" okuma={ofis()} simdi={SAAT} giris="agentsiz" />
+        <DosyaSayfa no="D-0118" okuma={ofis()} simdi={SAAT} />
       </OturumSaglayici>,
     );
     fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));

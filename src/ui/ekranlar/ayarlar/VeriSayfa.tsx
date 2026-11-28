@@ -2,8 +2,6 @@ import { ListeKarti } from "../../ds";
 import { useOturum, useYonetici } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { BekleyenPaneli } from "../baglan/Bekleyen";
-import { DuzenPaneli } from "../baglan/Duzen";
-import { VeritabaniAktarimPaneli } from "../baglan/VeritabaniAktarim";
 import { YazimDuzeltmePaneli } from "../baglan/YazimDuzeltme";
 import { BakimSatiri } from "./BakimSatiri";
 import { Denetim } from "./Denetim";
@@ -48,8 +46,6 @@ export function VeriSayfa() {
             <YazimDuzeltmePaneli />
             <MuvekkilBirlestirKarti />
             <GorevTemizleKarti />
-            <VeritabaniAktarimPaneli />
-            <DuzenPaneli />
           </ListeKarti>
           <ListeKarti baslik="Bakım" etiket="Bakım" yalnizYonetici>
             <BakimSatiri d={d} />

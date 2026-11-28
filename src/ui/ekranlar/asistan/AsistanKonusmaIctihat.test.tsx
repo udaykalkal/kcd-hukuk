@@ -29,7 +29,7 @@ async function kur(secenek: Secenek, ictihat?: Awaited<ReturnType<typeof hazirSe
   await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <AsistanKonusma giris="sor" simdi={AN} onBelgeAc={() => undefined} {...(ictihat ? { ictihat } : {})} />
+      <AsistanKonusma simdi={AN} onBelgeAc={() => undefined} {...(ictihat ? { ictihat } : {})} />
     </OturumSaglayici>,
   );
   if (secenek.kimlik) {

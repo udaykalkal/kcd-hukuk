@@ -113,17 +113,6 @@ export function driveBaglayici(cagir: AracCagir): DrivePlug {
   };
 }
 
-/** The Claude artifact host: absent here, so every call answers `baglanti_yok`. */
-export function driveClaude(): DrivePlug {
-  const cagir: AracCagir = async (arac, girdi) => {
-    const k = (globalThis as { claude?: { use?: (ad: string) => { callTool?: (s: string, a: string, g: unknown) => Promise<unknown> } } }).claude;
-    const f = k?.use?.("mcp")?.callTool;
-    if (typeof f !== "function") throw new Error("claude_yok");
-    return f("Google Drive", arac, girdi);
-  };
-  return driveBaglayici(cagir);
-}
-
 type Jetonlu = () => Promise<Sonuc<string>>;
 const TABAN = "https://www.googleapis.com/drive/v3/files";
 const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";

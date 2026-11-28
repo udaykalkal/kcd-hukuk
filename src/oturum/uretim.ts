@@ -1,11 +1,8 @@
 import { AKTARICI_YOLU, aktariciDurumu, anahtarDene, anahtarDurumu, anahtarKoy, anahtarSil, belgeAktarici, driveAktarici, modelAktarici, modelSecenekleri, takvimAktarici } from "../google/aktarici";
-import { dbAktarici } from "../google/aktariciDb";
 import { eskiSirlariSil } from "./eskiKalinti";
 import type { TarayiciDepo } from "../google/depo";
 import { uretimDeposu } from "./uretimDepo";
 import type { Getir } from "../google/oauth";
-import { ortam } from "../google/ortam";
-import { driveClaude } from "../google/drive";
 import { sheetsDb } from "../google/sheetsDb";
 import { yedekAktarici } from "../google/yedek";
 import { isaretciOku, isaretciSec } from "./isaretci";
@@ -42,7 +39,7 @@ const getir: Getir = (url, init) => fetch(url, init);
 export async function uretimKaynagi(): Promise<OturumKaynagi> {
   const depo = uretimDeposu(tarayici, cihazIdAl());
   const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
-  const aktarici = ortam() === "claude" ? null : await aktariciDurumu(getir);
+  const aktarici = await aktariciDurumu(getir);
   // the office's tables live in its database and nowhere else (the relay is the only door to it)
   const veritabaniPlug = aktarici ? sheetsDb(getir) : null;
   // behind the relay nobody types a password or a key into the page: what an older version left in this browser goes
@@ -58,7 +55,7 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
     uuid,
     async drive() {
       if (aktarici) return aktarici.giris ? driveAktarici(getir) : null;
-      return ortam() === "claude" ? driveClaude() : null;
+      return null;
     },
     ...(aktarici
       ? {
@@ -75,7 +72,6 @@ export async function uretimKaynagi(): Promise<OturumKaynagi> {
           cikisAdresi: `${AKTARICI_YOLU}/oturum/cikis`,
           ...(aktarici.giris && veritabaniPlug ? { numaraAyir: veritabaniPlug.numaraAyir } : {}),
           belgeler: belgeAktarici(getir),
-          veritabani: dbAktarici(getir),
           yedek: yedekAktarici(getir),
           // hearings reach the office's calendars through the relay; a calendar bound read-only refuses the write there
           takvim: async () => (aktarici.giris ? takvimAktarici(getir) : null),

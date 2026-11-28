@@ -48,7 +48,7 @@ async function kur(secenek: Secenek = {}, drive = "klasor12345") {
   await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
   render(
     <OturumSaglayici oturum={t.oturum}>
-      <DosyaSayfa no="D-0001" okuma={ofis(drive)} simdi={AN} giris="sor" />
+      <DosyaSayfa no="D-0001" okuma={ofis(drive)} simdi={AN} />
     </OturumSaglayici>,
   );
   await act(async () => {
@@ -78,7 +78,7 @@ describe("Agent panel: the office's two model names", () => {
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 1, "asistanModelleri");
     t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "AYARLAR", satirNo, 2, JSON.stringify(modeller));
     await isaretciSec(t.depo, BAGLANTI, () => "u0", AN);
-    render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} giris="sor" /></OturumSaglayici>);
+    render(<OturumSaglayici oturum={t.oturum}><DosyaSayfa no="D-0001" okuma={ofis()} simdi={AN} /></OturumSaglayici>);
     await act(async () => {
       await t.oturum.ac();
     });

@@ -6,10 +6,7 @@ import { VeriSayfa } from "./VeriSayfa";
 
 interface Ortak {
   tercih: Tercih;
-  anahtarVar: boolean;
-  claude: boolean;
   onTercih: (t: Tercih) => void;
-  onAnahtar: (varMi: boolean) => void;
 }
 
 /** The body of the chosen page of Ayarlar. */
@@ -20,7 +17,7 @@ export function GrupGovdesi({ grup, ...o }: Ortak & { grup: AyarSayfa }) {
     case "ofis":
       return <OfisSayfa />;
     case "asistan":
-      return <AsistanSayfa {...o} />;
+      return <AsistanSayfa />;
     case "veri":
       return <VeriSayfa />;
   }

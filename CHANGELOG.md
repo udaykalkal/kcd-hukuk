@@ -5,6 +5,11 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Ayarlar › Veri ve bakım’dan “İçe aktarım raporu” ve “Tablo düzeni” kaldırıldı; eski deneme aktarımının sunucudaki adresleri de kapandı. “Yazım düzeltme”de “Tümünü uygula” yok: önce tür seçilir, sonra o türün düzeltmeleri seçilip yazılır. “Satır sayıları” artık “Kayıt sayıları”, “Kuru bağlantı raporu” artık “Veri raporu”.
+- Eski dönemden kalan ekranlar kaldırıldı: e-posta ve şifre kutusu, “Claude sayfası” seçeneği, tarayıcıda saklanan model anahtarları ve ekranlarda hiç görünmeyen deneme anahtarı. Takvim menüsündeki “Kayıtlar tablodan gösterilir” sözü “Kayıtlar yalnız programda görünür” oldu.
+- Takvim ekranının ⋯ menüsündeki “Eski duruşma listesini içe al” satırı kaldırıldı: eski tablolar döneminden kalmıştı ve açtığı sayfada böyle bir araç yoktu.
+- Eski “Nasıl açalım?” giriş ekranı programdan kaldırıldı. Program kimin girdiğini öğrenemezse (bağlantı yoksa ya da oturum dolduysa) “Büroya ulaşılamıyor” der; “Yeniden dene” ve “Google ile giriş yap” sunar.
+- Düzeltme: Takvim ekranının ⋯ menüsü, takvim bağlıyken sayfa yeni açıldığında artık “Google Takvim bağlı değil” demez. Bu satır yalnız takvim gerçekten bağlı değilse (ya da yalnız okunuyorsa) yöneticiye görünür.
 - Düzeltme: ekranlarda gizli olan deneme kayıtları (D-9000 ve üstü) için takvime artık yeni giriş açılmaz; “Takvimleri değiştir” listesinde de görünmezler. Programın daha önce açtığı giriş kayıtla birlikte güncellenir ya da kaldırılır.
 - Düzeltme: sunucu takvim, klasör ve ekip ayarlarını artık sayfanın yazdığı veritabanından okur ve yedeği oradan alır. Daha önce eski bir kopyadan okuyordu: takvim değişikliği etkisiz kalıyor, “(canli)” adlı yedekler güncel veriyi içermiyordu. Yayından sonra bir yedek alın.
 - Yönetici takvimleri Ayarlar › Ofis › Takvim’de **Takvimleri değiştir** ile seçer: onaydan önce eksik günler listelenir, takvime elle girilmiş kayıtlara dokunulmaz; AYH günleri AYH takvimine yazılabilir (AYH klasörleri yalnız okunur).
