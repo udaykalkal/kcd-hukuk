@@ -8,7 +8,7 @@ import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { AsamaCubugu } from "./AsamaCubugu";
-import { secilirAsamalar } from "../../../alan/dosya/durum";
+import { secilirAsamalar } from "../../../alan/dosya/sorguSecim";
 import { klasorAdresi } from "./DriveListesi";
 import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
 import { LISTE_SEKME, TUR_AD } from "./dosyaTur";

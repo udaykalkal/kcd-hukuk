@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { DAVA_TURLERI, SIFATLAR } from "../../../alan/dosya/komut";
+import { DAVA_TURLERI, SIFATLAR } from "../../../alan/dosya/sorguSecim";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { kurusOku } from "../../../cekirdek/para";
 import { hataMetni } from "../../../cekirdek/hata";
