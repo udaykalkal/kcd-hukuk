@@ -148,3 +148,22 @@ describe("Takvim: yeniden eşitle", () => {
     expect(screen.queryByText("Takvim kayıtlarla eşitlendi.")).toBeNull();
   });
 });
+
+describe("Takvim: a calendar the program may not write", () => {
+  it("says that, not that Calendar can not be reached", async () => {
+    const t = sahteOturum();
+    const n = t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "TAKVİMLER")?.length ?? 0;
+    for (let satir = 2; satir <= n; satir++) t.sheets.elleYaz(SAHTE_BAGLANTI_DOSYASI, "TAKVİMLER", satir, 4, "YOK");
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    ac(t);
+    await screen.findByRole("button", { name: /Yeni kayıt/ });
+    // a hearing made without a calendar choice of its own (the form switches the line off for such a calendar)
+    await act(async () => {
+      await t.oturum.komut("durusmaEkle", { komutId: "d1", dosya: "D-0001", tarih: "2026-11-26", saat: "10:30" });
+    });
+    expect(await screen.findByText(/1 kayıt takvime yazılmıyor: takvimi seçilmemiş ya da yazmaya kapalı/)).toBeTruthy();
+    expect(screen.queryByText(/Takvim'e ulaşılamıyor/)).toBeNull();
+  });
+});

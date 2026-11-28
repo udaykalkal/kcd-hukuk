@@ -1,3 +1,4 @@
+import { OFIS_ORTAMI } from "./ortamAdi";
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { araligiOku, type Aralik } from "./a1";
@@ -13,7 +14,7 @@ import type { DosyaBilgi, DosyaYapisi, SheetsPlug } from "./sheets";
  */
 const DB_TABLO = "/aktarici/db/tablo";
 
-export type TabloOrtami = "deneme";
+export type TabloOrtami = typeof OFIS_ORTAMI;
 
 export interface OfisSekmesi {
   sekmeId: number;
@@ -85,6 +86,8 @@ export function hataCevir(durum: number, g: { kod?: unknown; sekme?: unknown; ar
       return red("kota");
     case "bakimda":
       return red("bakimda");
+    case "sayfa_eski":
+      return red("sayfa_eski");
     default:
       return red("baglanti_yok");
   }
@@ -160,7 +163,7 @@ function gorunum(plug: SheetsDb, dosyalar: ReadonlyMap<string, OfisDosyasi>): Sh
   };
 }
 
-export function sheetsDb(getir: Getir, ortam: TabloOrtami = "deneme", kok = ""): SheetsDb {
+export function sheetsDb(getir: Getir, ortam: TabloOrtami = OFIS_ORTAMI, kok = ""): SheetsDb {
   /** Answers of earlier reads by what was asked, each with the counter it was read at; sent back to the relay to ask "unchanged?". */
   const onbellek = new Map<string, { surum: number; degerler: Deger[][][] }>();
   let anlik: { anahtar: string; deger: OfisAnlik } | null = null;

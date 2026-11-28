@@ -4,6 +4,8 @@
 /* the tiles of a group are equal and stay in one row from 900 px; below that they are two to a row (see the 899 rule) */
 .mali-grup .rk-kutular { grid-template-columns: repeat(var(--adet, 1), minmax(0, 1fr)); }
 .mali-grup .rk-ad { white-space: normal; overflow: visible; text-overflow: clip; }
+.mali-grup .rk-deger { white-space: normal; }
+.mali-para { white-space: nowrap; }
 .mali-grup > .lk, .mali-grup > section { margin: 0; height: 100%; }
 .mali-ozet, .mali-tabloyer { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
 .mali-grup { display: flex; flex-direction: column; gap: var(--s-2); }

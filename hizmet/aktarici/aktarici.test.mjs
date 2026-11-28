@@ -991,6 +991,50 @@ test("gerçek ortam: KCD_DB_CANLI=1 olmadan tablo yollarında kapalı, ile açı
   }
 });
 
+test("taşıma sayfası: yalnız yönetici; GET yalnız gösterir; POST bakım açıkken kopyalar; sunucu yalnız kendi ortamını verir", async () => {
+  const f = firestoreSahte();
+  await tohumla(f, "dosya-1", [[5, "liste", [["no", "AD"], ["D-0001", "Ali"]]]]);
+  const getir = async (adres, init = {}) => {
+    const s = String(adres);
+    if (s.startsWith("https://oauth2.googleapis.com/token")) return new Response(JSON.stringify({ access_token: "google-jetonu", expires_in: 3600 }));
+    const y = await f.getir(adres, init);
+    return new Response(await y.text(), { status: y.status });
+  };
+  process.env.KCD_DB_ORTAM = "deneme";
+  process.env.KCD_DB_CANLI = "1";
+  let a;
+  try {
+    a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+    const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/x-www-form-urlencoded" });
+    const adres = `${a.taban}/aktarici/tasima`;
+    assert.equal((await fetch(adres)).status, 401);
+    assert.equal((await fetch(adres, { method: "POST", headers: h("uye@example.test") })).status, 403);
+    assert.equal((await fetch(adres, { method: "POST", headers: { ...h("sahip@example.test"), origin: "https://kotu.example" } })).status, 403);
+    const once = f.commitler().length;
+    const sayfa = await fetch(adres, { headers: h("sahip@example.test") });
+    assert.equal(sayfa.status, 200);
+    assert.match(await sayfa.text(), /<form method="post" action="\/aktarici\/tasima">/);
+    assert.equal(f.commitler().length, once);
+    // maintenance still off: said, nothing written
+    assert.match(await (await fetch(adres, { method: "POST", headers: h("sahip@example.test") })).text(), /Bakım/);
+    assert.equal(f.koleksiyon("canli", "tablo").length, 0);
+    // an old or foreign page asking for another folder is turned away
+    const json = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
+    const baska = await fetch(`${a.taban}/aktarici/db/tablo/oku`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "canli", dosya: "dosya-1", araliklar: ["'liste'!A1"] }) });
+    assert.deepEqual([baska.status, (await baska.json()).kod], [409, "sayfa_eski"]);
+    assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=dosya-1`, { headers: json })).status, 409);
+    assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bakim`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "deneme", acik: true, neden: "taşıma" }) })).status, 200);
+    const sonuc = await fetch(adres, { method: "POST", headers: h("sahip@example.test") });
+    assert.equal(sonuc.status, 200);
+    assert.match(await sonuc.text(), /Kopyalandı ve denetlendi/);
+    assert.equal(f.koleksiyon("canli", "tablo").length, f.koleksiyon("deneme", "tablo").length);
+  } finally {
+    await a?.kapat();
+    delete process.env.KCD_DB_ORTAM;
+    delete process.env.KCD_DB_CANLI;
+  }
+});
+
 test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve yazar, silme istekleri reddedilir, ofis gzip", async () => {
   const f = firestoreSahte();
   const giden = [];

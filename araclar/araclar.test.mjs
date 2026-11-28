@@ -194,9 +194,11 @@ describe("CI and image (audit M-02)", () => {
   // the live server once read its settings and took its backups from a database the page never writes
   it("every way of publishing puts the server in the same database the page works in", () => {
     const oku = (yol) => readFileSync(new URL(yol, import.meta.url), "utf8");
-    const sayfa = oku("../src/google/sheetsDb.ts").match(/function sheetsDb\([^)]*ortam: TabloOrtami = "(\w+)"/)?.[1];
+    // the page names its database in one place; the tables and the backups both take it from there
+    const sayfa = oku("../src/google/ortamAdi.ts").match(/export const OFIS_ORTAMI = "(\w+)"/)?.[1];
     expect(sayfa).toBeTruthy();
-    expect(oku("../src/google/yedek.ts").match(/const ORTAM = "(\w+)"/)?.[1]).toBe(sayfa);
+    expect(oku("../src/google/sheetsDb.ts")).toMatch(/ortam: TabloOrtami = OFIS_ORTAMI/);
+    expect(oku("../src/google/yedek.ts")).toMatch(/const ORTAM = OFIS_ORTAMI;/);
     const komutlar = { yayin: blok(blok(yml, "jobs", 0), "yayin", 2), yayinla: JSON.parse(oku("../package.json")).scripts.yayinla };
     for (const [ad, komut] of Object.entries(komutlar)) {
       const degiskenler = komut.match(/--update-env-vars[ =](\S+)/)?.[1] ?? "";

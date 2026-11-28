@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
 import { veritabaniKapisi } from "./veritabani.mjs";
+import { ortamTasima } from "./tasima.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 
@@ -282,6 +283,17 @@ const SAYFA_KABUGU = (ileti, dugme) =>
 <p class="not">${ileti}</p>${dugme}
 <div class="alt"><form method="post" action="/aktarici/oturum/cikis"><button type="submit">Başka hesapla giriş yap</button></form> · <a href="/gizlilik">Gizlilik</a></div></main></body></html>`;
 const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
+
+/** The one-time move of the records to the folder `canli` (tasima.mjs): what it does, and the button that does it. */
+const TASIMA_ILETISI = "Büro kayıtlarını, geçmişiyle birlikte, veritabanındaki “deneme” klasöründen “canli” klasörüne kopyalar. Önce Ayarlar › Veri ve bakım’da yedek alın ve Bakım’ı açın. Hiçbir şey silinmez.";
+const TASIMA_DUGMESI = (metin) => `<form method="post" action="${KOK}/tasima"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">${metin}</button></form>`;
+const TASIMA_NEDENI = {
+  bakim_gerekli: "Kopyalanmadı: önce Ayarlar › Veri ve bakım’dan Bakım’ı açın.",
+  hedef_dolu: "Durdu: “canli” klasöründe kaynakla aynı olmayan kayıt var. Üzerine yazılmadı.",
+  kaynak_bos: "Durdu: kaynak klasörde kayıt bulunamadı.",
+  gunluk_sinir: "Durdu: bugünkü yazma hakkı yetmiyor. Yarın yeniden deneyin.",
+  dogrulanamadi: "Kopya doğrulanamadı. Yeniden deneyin; eksik kalanlar tamamlanır.",
+};
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
 const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk · Gizlilik</title>
@@ -787,6 +799,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     void oranKontrol();
   };
   const db = veritabaniKapisi({ getir });
+  let tasiniyor = false; // one move at a time
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
@@ -1200,6 +1213,26 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    if (yol === `${KOK}/tasima`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      if (a.dbOrtam === "canli" || a.dbCanli !== true) return yanit(res, 200, SAYFA_KABUGU(a.dbOrtam === "canli" ? "Program zaten “canli” klasöründe çalışıyor." : "“canli” klasörü bu sunucuda yazmaya kapalı.", DUGME("/", "Programa dön")));
+      if ((req.method ?? "GET") === "GET") return yanit(res, 200, SAYFA_KABUGU(TASIMA_ILETISI, TASIMA_DUGMESI("Kopyala")));
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      if (tasiniyor) return yanit(res, 200, SAYFA_KABUGU("Kopyalama sürüyor. Birkaç dakika sonra yeniden bakın.", DUGME(`${KOK}/tasima`, "Yenile")));
+      tasiniyor = true;
+      try {
+        const s = await ortamTasima({ kapi: db }).kopyala();
+        olay("tasima", kisi, { sonuc: s.ok ? "tamam" : s.kod, ...(s.ok ? { yazilan: s.yazilan } : {}) });
+        if (s.ok) {
+          const sayilar = Object.entries(s.sayilar).map(([ad, n]) => `${ad} ${n}`).join(", ");
+          return yanit(res, 200, SAYFA_KABUGU(`Kopyalandı ve denetlendi (belge sayıları: ${sayilar}). “deneme” klasörü olduğu gibi duruyor. Bakım açık kalsın.`, DUGME("/", "Programa dön")));
+        }
+        return yanit(res, 200, SAYFA_KABUGU(TASIMA_NEDENI[s.kod] ?? `Kopyalanamadı (${s.kod}). Yeniden deneyin.`, TASIMA_DUGMESI("Yeniden dene")));
+      } finally {
+        tasiniyor = false;
+      }
+    }
     // Signing out changes state, so it is a POST from the page itself (the Origin check above): a link, a prefetch or an image on
     // another site cannot sign anybody out. A GET only shows the button. The session is ended on the server too, not only in the browser.
     if (yol === `${KOK}/oturum/cikis`) {
@@ -1733,6 +1766,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         }
       }
       const alt = yol.slice(`${KOK}/db/tablo/`.length);
+      const istenen = yontem === "GET" ? u.searchParams.get("ortam") : govde?.ortam;
+      // the relay serves the folder it is set up for and no other: a page left open across a move can not write the old one
+      if (a.dbOrtam && istenen && istenen !== a.dbOrtam) return yanit(res, 409, { kod: "sayfa_eski" });
       // audit R-01: the connection file's control tabs are not for a member to write
       let takvimYazimi = null; // the ranges of an allowed calendar switch, for the log and the list
       const baglantiDenetle = async ({ tur, ortam, dosya, yazimlar, istekler, yonetici }) => {

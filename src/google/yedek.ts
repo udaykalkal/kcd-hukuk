@@ -1,3 +1,4 @@
+import { OFIS_ORTAMI } from "./ortamAdi";
 import { red, tamam, type Sonuc } from "../cekirdek/yanit";
 import { bakimYaz } from "../cekirdek/bakim";
 import type { Getir, GetirYanit } from "./oauth";
@@ -8,7 +9,7 @@ import { hataCevir } from "./sheetsDb";
  * the relay does the work, the page asks and shows what it answered.
  */
 const DB_TABLO = "/aktarici/db/tablo";
-const ORTAM = "deneme";
+const ORTAM = OFIS_ORTAMI;
 
 export interface YedekKaydi {
   gun: string;

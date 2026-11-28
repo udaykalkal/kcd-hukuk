@@ -13,7 +13,7 @@
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   text-decoration: none;
 }
-.btn:hover { background: var(--tint-hover); text-decoration: none; }
+.btn:hover { background: var(--tint-hover); text-decoration: none; opacity: 1; }   /* a button that is a link does not dim like one */
 .btn:active { background: var(--press); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 /* ONE primary button: the accent filled, with the text colour that keeps 4.5:1 on it (dark theme: dark text). */

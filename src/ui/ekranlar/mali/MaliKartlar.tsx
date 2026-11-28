@@ -7,7 +7,9 @@ import { ayKisa, kurusMetni, lira, paraMetni } from "./maliDurum";
 /** One figure of a dashboard: a grey tile that opens the rows behind it. Zero reads "—", only an owed balance (`borc`) takes the danger tone. */
 export function Sayi({ ad, deger, acik, alt, borc }: { ad: string; deger: Para | number; acik: () => void; alt?: { metin: string; ac: () => void }; borc?: boolean }) {
   const metin = typeof deger === "number" ? kurusMetni(deger) : paraMetni(deger);
-  const kutu = <RakamKutusu ad={ad} deger={metin} ton={borc ? "bad" : undefined} baslik="Kayıtları aç" onClick={acik} />;
+  // amounts in two currencies may take two lines, but an amount is never parted from its currency
+  const parcalar = metin.split(" · ").flatMap((p, i) => [...(i ? [" · "] : []), <span key={i} className="mali-para">{p}</span>]);
+  const kutu = <RakamKutusu ad={ad} deger={parcalar} ton={borc ? "bad" : undefined} baslik="Kayıtları aç" onClick={acik} />;
   if (!alt) return kutu;
   return (
     <div className="mali-kart-kut">

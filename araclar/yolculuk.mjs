@@ -483,7 +483,6 @@ YOLCULUKLAR.push({
     await baglanVeKisi(sayfa);
     const ihlaller = [];
     // the pages are judged at rest: otherwise whatever the last click left the pointer over is judged in its hover colours
-    // (known and open: the "eşleşmemiş masraf" link on Mali is too faint while the pointer is on it)
     await sayfa.mouse.move(0, 0);
     for (const [hash, kelime] of AXE_SAYFALARI) {
       await sayfa.evaluate((h) => { location.hash = h; }, hash);
@@ -491,12 +490,46 @@ YOLCULUKLAR.push({
       await sayfa.waitForTimeout(300);
       try {
         await axeDenetle(sayfa, hash);
+        // a button that is a link must stay readable while the pointer is on it
+        if (hash === "#mali") {
+          await sayfa.locator('a.btn[href*="p=eslesmemis"]').last().hover();
+          await sayfa.waitForTimeout(300);
+          await axeDenetle(sayfa, hash);
+          await sayfa.mouse.move(0, 0);
+        }
       } catch (e) {
         ihlaller.push(e instanceof Error ? e.message : String(e));
       }
     }
     await baglam.close();
     if (ihlaller.length) throw new Error(ihlaller.join(" || "));
+    return sorunlar;
+  },
+});
+
+// an amount must never be cut off: found as “1.000,00 U” on the wide Mali summary, two currencies in one tile
+YOLCULUKLAR.push({
+  ad: "Mali özet: tutarlar kutularına sığar (geniş ve dar)",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=vitrin");
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#mali"; });
+    await sayfa.locator(".mali-ozet .rk-deger").first().waitFor();
+    for (const genislik of [1280, 1024, 375]) {
+      await sayfa.setViewportSize({ width: genislik, height: 800 });
+      await sayfa.waitForTimeout(300);
+      const tasan = await sayfa.evaluate(() =>
+        [...document.querySelectorAll(".mali-ozet .rk-kutu .rk-deger")]
+          .filter((el) => {
+            const kutu = el.closest(".rk-kutu").getBoundingClientRect();
+            const yazi = document.createRange();
+            yazi.selectNodeContents(el);
+            return yazi.getBoundingClientRect().right > kutu.right + 0.5;
+          })
+          .map((el) => el.textContent));
+      bekle(tasan.length === 0, `${genislik} genişlikte kutudan taşan tutar: ${tasan.join(" | ")}`);
+    }
+    await baglam.close();
     return sorunlar;
   },
 });

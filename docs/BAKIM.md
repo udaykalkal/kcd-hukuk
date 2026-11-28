@@ -201,6 +201,22 @@ The database was loaded once (26.11.2026) from the cleaned office tables with a 
 (`araclar/ice-aktar.mjs`, removed from the tree). After any big change: check counts and money totals, check the folder and
 calendar bindings, take a backup and rehearse a restore.
 
+## 9a. Moving the records to the folder `canli` (once)
+
+Firestore can not rename a folder, so the records are copied and the program is then pointed at the copy.
+
+1. Publish the version that has the copy step. The program still works in `deneme`.
+2. Nobody works. Take a backup (Ayarlar › Veri ve bakım), then switch **Bakım** on.
+3. As a yönetici open `/aktarici/tasima` and press **Kopyala**. It copies `tablo`, `tabloDosya`, `gecmis` and
+   `tabloDurum` into `ortam/canli`, reads the copy back and says whether it is equal. It removes nothing and never
+   overwrites; pressing it again completes a copy that stopped half way.
+4. Publish the version that works in `canli` (`src/google/ortamAdi.ts` and `KCD_DB_ORTAM` in both publish commands;
+   remove the copy step). `canli` starts with maintenance off. A page left open from before is told to reload.
+5. Check sign-in, record counts, a dosya, Takvim and Mali; take a backup.
+6. Only then is `deneme` deleted, by hand in Google Cloud, with the owner's word.
+
+If step 3 fails, switch **Bakım** off and carry on in `deneme`: nothing has changed.
+
 ## 10. People
 
 - Add or remove a person in Ayarlar › Ofis › Ekip. A removed or passive person is signed out within about a minute.

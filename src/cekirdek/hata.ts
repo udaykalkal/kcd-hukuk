@@ -57,6 +57,7 @@ export const HATA_METNI = {
   takvim_kimligi_bos: "Takvim etkinlik kimliği boş.",
   davetli_eposta_yok: "{ad} davetli olarak eklenemedi: EKİP'te e-postası yok.",
   dosya_durumu_onerisi: "Karar girildi: dosya durumu 'Karara çıktı' olsun mu?",
+  sayfa_eski: "Program güncellendi. Sayfayı yenileyip yeniden deneyin.",
   takvim_yok: "Duruşma takvimi seçilmemiş (Ayarlar › Ofis › Takvim).",
   muvekkil_uyusmuyor: "Bu dosya seçilen müvekkile ait değil.",
   cok_uzun: "Metin çok uzun (en fazla {sinir} karakter).",

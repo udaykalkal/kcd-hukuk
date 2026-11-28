@@ -5,6 +5,11 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Hazırlık: veritabanındaki klasörün adı “canli” olacak. Yönetici için bir kerelik kopyalama adımı eklendi (Bakım açıkken çalışır, hiçbir şey silmez). Sunucu artık yalnız kendi klasörünü verir; eski açık kalmış sayfa yenilemesini ister.
+- Düzeltme: Mali özetinde iki para birimli tutar artık kutusundan taşıp kesilmez; ikinci para birimi alt satıra geçer.
+- Düzeltme: takvim yazmaya kapalıysa ya da seçilmemişse artık “Takvim’e ulaşılamıyor” denmez; kaç kaydın yazılmadığı söylenir.
+- Düzeltme: iptal edilen görev ya da sürenin takvimde kalan kaydı, sayfa yenilense de “Takvimi yeniden eşitle” ile kaldırılır. Elle yazılan kayıtlara dokunulmaz.
+- Düzeltme: düğme biçimindeki bağlantılar (ör. Mali’de “eşleşmemiş”) imleç üzerindeyken soluklaşmaz.
 - Ayarlar › Veri ve bakım’dan “İçe aktarım raporu” ve “Tablo düzeni” kaldırıldı; eski deneme aktarımının sunucudaki adresleri de kapandı. “Yazım düzeltme”de “Tümünü uygula” yok: önce tür seçilir, sonra o türün düzeltmeleri seçilip yazılır. “Satır sayıları” artık “Kayıt sayıları”, “Kuru bağlantı raporu” artık “Veri raporu”.
 - Eski dönemden kalan ekranlar kaldırıldı: e-posta ve şifre kutusu, “Claude sayfası” seçeneği, tarayıcıda saklanan model anahtarları ve ekranlarda hiç görünmeyen deneme anahtarı. Takvim menüsündeki “Kayıtlar tablodan gösterilir” sözü “Kayıtlar yalnız programda görünür” oldu.
 - Takvim ekranının ⋯ menüsündeki “Eski duruşma listesini içe al” satırı kaldırıldı: eski tablolar döneminden kalmıştı ve açtığı sayfada böyle bir araç yoktu.

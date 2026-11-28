@@ -6,9 +6,11 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 - Live: the latest publish from `main` (GitHub › the publish run names the Cloud Run revision), Belgium (europe-west1). The office's
   real data is the Firestore environment `deneme` (despite the name): the page reads and writes it, and since 27.11.2026 the server
   reads its settings from it and backs it up. The old spreadsheets are no longer updated.
-- The environment `canli` is a stale copy (last written 26.11.2026 21:39); nothing uses it. Until the publish of 27.11.2026
-  night the server was set to it: calendar, folder and team settings came from it, and the backups named `(canli)` hold that copy,
-  not the office's later work. Do not restore from them expecting current data.
+- One database, one folder: `ortam/deneme` holds `tablo`, `tabloDosya`, `tabloDurum` and `gecmis`, nothing else. On
+  28.11.2026, after a verified backup, the owner had the stale `canli` copy and the 16 collections of the old trial import
+  deleted. The Drive backups named `(canli)` hold that old copy: do not restore from them. Checked the same day: delete
+  protection on, rules deny every browser or phone client, the server's account has only the database role, one server
+  instance. Point-in-time recovery and scheduled backups are off (both cost money: needs the owner's yes).
 - 166 official figures and 75 office approvals are loaded (Ayarlar › Ofis › Ofis onayları: all approved). Records of how each was
   checked: `docs/hesap-onay/`. Security audit and its fixes: `docs/guvenlik/`.
 - Office models: Hızlı = Nemotron 3.5 Lightning, Ayrıntılı = Nemotron 3 Ultra (a person with no own choice uses Hızlı).
@@ -17,11 +19,11 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 
 ## Going back
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
+- `kcd-hukuk-00121-gxj`: the version before the copy step and the two calendar and two Mali fixes.
 - `kcd-hukuk-00120-kwr`: the version before the old sign-in screen and the spreadsheet-era tools were removed.
 - `kcd-hukuk-00119-2zx`: the version before hidden test records were kept off the calendar (settings and backups correct).
-- `kcd-hukuk-00118-ljp`: the version before the database setting was corrected; `kcd-hukuk-00111-dvp`: older still. Both read
-  settings and take backups from the stale copy, so publish a fix instead of going back where possible.
-  `kcd-hukuk-00107-rsg`: the old spreadsheets version (loses every edit made in the database since the switch).
+- `kcd-hukuk-00118-ljp` and older must not be used any more: they read from the deleted `canli` copy (and `00107` and older
+  work with the old spreadsheets). Publish a fix instead of going back where possible.
 
 ## Open items (later)
 Cloud: (1) test that the app reaches the case-law machine with the new token through the narrow firewall, then disable token

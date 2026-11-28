@@ -208,6 +208,10 @@ function onarAdaylari(m: Magaza, d: DosyaDeposu, bugun: string): string[] {
       if ((typeof tarih === "string" && tarih >= bugun) || takvimHucresiOku(metin(x, "takvim")).durum === "kimlik") cikti.push(kirliAnahtari("durusma", x.kayitNo));
     }
   }
+  // so do records cancelled by their status whose cell still holds an entry: that cancel may have failed before a reload
+  const girisli = (ham: string | null | undefined) => takvimHucresiOku(ham).durum === "kimlik";
+  if (k.ok) for (const g of k.deger.gorevler) if (durumKat(g.durum) === "iptal" && girisli(g.takvimKimligi)) cikti.push(kirliAnahtari("gorev", g.kayitNo));
+  if (s.ok) for (const x of s.deger.sureler) if (x.durum.trim() === "İptal" && girisli(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
   if (k.ok) for (const g of k.deger.gorevler) if (emekliMi(k.deger, g.kayitNo) && istemisti(g.takvimKimligi ?? "")) cikti.push(kirliAnahtari("gorev", g.kayitNo));
   if (s.ok) for (const x of s.deger.geriAlinan ?? []) if (istemisti(x.takvim)) cikti.push(kirliAnahtari("sure", x.kayitNo));
   return cikti;
@@ -336,7 +340,8 @@ export function takipKur(b: TakipBaglami) {
       if (!dp) break;
       const s = await bir(plug, dp, n);
       if (SONUCLAR.includes(s)) kirli.delete(n);
-      else sonHata = s as HataKodu;
+      // a calendar that is only switched off for writing never hides a real failure
+      else if (!sonHata || s !== "takvim_yok") sonHata = s as HataKodu;
     }
     return (son = sonHata ? bekliyor(sonHata) : { durum: "esit" });
   }

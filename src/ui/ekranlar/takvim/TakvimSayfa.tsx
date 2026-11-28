@@ -246,7 +246,10 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     !yonetici || baglanti === "yazilir" ? null : baglanti === "okunur"
       ? { baslik: "Google Takvim yalnız okunur", ipucu: "Takvime bir şey yazılmaz" }
       : { baslik: bosMetin(durum, "Google Takvim bağlı değil"), ipucu: "Kayıtlar yalnız programda görünür" };
-  const takvimUyarisi = o.takvim.durum !== "bekliyor" ? null : (
+  const takvimUyarisi = o.takvim.durum !== "bekliyor" ? null : o.takvim.kod === "takvim_yok" ? (
+    // nothing is wrong with the connection and pressing again changes nothing: it is said, not offered
+    <p role="status" aria-label="Takvime yazılmayanlar" className="small muted tkv-yukleniyor">{o.takvim.sayi} kayıt takvime yazılmıyor: takvimi seçilmemiş ya da yazmaya kapalı.</p>
+  ) : (
     <button type="button" className="tkv-bildirim tkv-takvim-uyari" onClick={() => void o.islem.takvimiOnar()} title="Takvimi kayıtlara göre yeniden eşitle">
       <span>Takvim'e ulaşılamıyor</span><span className="tkv-takvim-eylem">Yeniden eşitle</span>
     </button>

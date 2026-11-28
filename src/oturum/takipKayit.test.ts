@@ -342,3 +342,42 @@ describe("Calendar and the hidden test records", () => {
     expect(t.takvim.olaylar(KCD_DURUSMA)).toEqual([]);
   });
 });
+
+// a cancel whose Calendar call failed used to be forgotten at the next reload: the re-sync skipped records marked İptal
+describe("Onar and records cancelled by their status", () => {
+  /** The row's DURUM is written behind the program's back and the office read again: nothing is queued, as after a reload. */
+  async function iptalGibi(t: SahteOturum, sekme: "GÖREVLER" | "SÜRELER") {
+    const g = t.sheets.hucreler(UYG, sekme) as string[][];
+    const b = g.findIndex((r) => r.includes("KCD NO"));
+    t.sheets.elleYaz(UYG, sekme, b + 2, (g[b] ?? []).indexOf("DURUM") + 1, "İptal");
+    t.ileri(90_000);
+    await t.oturum.baglan();
+    await t.oturum.takvimiOnar();
+  }
+
+  it("the entry of a cancelled görev and of a cancelled süre is cancelled; a person's own entry stays", async () => {
+    const t = await hazir();
+    await t.oturum.komut("gorevEkle", EKLE);
+    t.ileri(90_000);
+    await t.oturum.komut("sureBelirle", { komutId: "s1", kaynak: "elle", dosya: "D-0001", baslik: "Cevap", sonGun: "2026-12-11", neden: "Elle", takvim: "ekle" });
+    for (let i = 0; i < 50 && t.takvim.olaylar(KCD_GOREV).length < 2; i++) await bekle();
+    expect(t.takvim.olaylar(KCD_GOREV)).toHaveLength(2);
+    const kendi = await t.takvim.olustur(KCD_GOREV, { takvim: KCD_GOREV, baslik: "Elle yazılan", yer: "", baslangic: "2026-12-11", bitis: "2026-12-12", tumGun: true, aciklama: "", katilimcilar: [], renk: "" });
+    expect(kendi.ok).toBe(true);
+    await iptalGibi(t, "GÖREVLER");
+    await iptalGibi(t, "SÜRELER");
+    expect(t.takvim.olaylar(KCD_GOREV).map((o) => o.baslik)).toEqual(["Elle yazılan"]);
+    expect(t.oturum.al().takvim).toEqual({ durum: "esit" });
+  });
+
+  it("a real connection failure is not hidden behind a calendar that is only switched off for writing", async () => {
+    const t = await hazir(ayhDosyasi);
+    // first the record whose calendar can not be reached (no dosya: the main büro), then the one that is not written at all
+    t.takvim.hataVer("baglanti_yok", 100);
+    expect((await t.oturum.komut("gorevEkle", { komutId: "g9", is: "Büro işi", son: "2026-12-10", takvim: "ekle" })).yanit.durum).toBe("yazildi");
+    t.ileri(90_000);
+    await t.oturum.komut("gorevEkle", EKLE);
+    await t.oturum.takvimiOnar();
+    expect(t.oturum.al().takvim).toMatchObject({ durum: "bekliyor", kod: "baglanti_yok" });
+  });
+});
