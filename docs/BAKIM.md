@@ -32,6 +32,10 @@ gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk
 nothing. The workflow may be switched off on GitHub (it was, on 27.11.2026): switch it on first with
 `gh workflow enable yayin.yml`.
 
+The run deploys the new version with no traffic (tag `aday`), checks it at its own address, moves traffic to it, checks
+again and goes back to the previous version by itself if that check fails; then it tags the commit
+`yayin-<date>-<revision>`.
+
 **The owner does not do this on GitHub:** after their yes in chat, the assistant switches the workflow on, runs
 `gh workflow run yayin.yml --ref main`, watches the run to its end, reports it, and switches the workflow off again. One
 yes covers one publish.

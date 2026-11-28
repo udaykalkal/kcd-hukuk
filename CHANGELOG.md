@@ -3,7 +3,15 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.0 — henüz yayında değil (26.11.2026)
+## 2.3 (28.11.2026)
+
+- Yeni: Dosyalar’da **Toplu değiştir** (sorumlu avukat ve durum); Büroyu değiştir; yanlış açılan dosya ya da müvekkil kaldırılır.
+- Yeni: duruşma sonucu tek pencerede, birden çok katılımcı; belge dosyaya eklenir ve taşınır; asistana bilgisayardan belge.
+- Yeni: kira farkı hesabı, asıl belgeden sözleşme kopyası, Rakamları güncelle, emsal sonucunda Kararı aç; makbuzdan masraf.
+- Düzeltme: kısmi tahsilat, aynı gün taksitleri, iptal ve iade tutarları, mirasçı kuruşu, TBK 315 on günlük süre.
+- Teknik: telefon ve T.C. numarası hem sayfada hem sunucuda denetlenir; yayın önce trafiksiz aday sürüme yapılır.
+
+## 2.0–2.2 (26–28.11.2026)
 
 - Yeni (28.11.2026): Ayarlar › Ben › Görünüm’de **Pudra** (pembe) renk ailesi.
 - Yeni (28.11.2026): dosya bilgileri Bilgiler sekmesinde **Düzenle** ile düzeltilir; dosya ve müvekkilde **Sorumluyu değiştir** (açık işlerle birlikte); yeni kayıtta sorumlu seçilir; süre ve duruşmada sorumlu/katılan değişir. Kişi pasif yapılınca açık dosyaları, müvekkilleri, görevleri ve süreleri geçer.

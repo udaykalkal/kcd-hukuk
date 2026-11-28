@@ -35,7 +35,10 @@ Günün işi. Özet sayıları, geciken işler, bugünkü ve sıradaki duruşmal
 **Benim** kendi işlerinizi, **Herkes** büronun işlerini gösterir. Saati geçen duruşma sonuç bekler.
 
 ### Dosyalar
-Büronun dosyaları; arama ve süzgeçler. Bir dosyanın sekmeleri:
+Büronun dosyaları; arama ve süzgeçler. **Toplu değiştir** süzülen açık dosyalara bir seferde sorumlu avukat ve durum
+verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). Dosya kapatılırken açık işler,
+ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir. Bir dosyanın
+sekmeleri:
 - **Özet:** sıradaki iş ve dosyanın durumu.
 - **Belgeler:** Drive klasörü ve dosyada yazılanlar.
 - **İş:** görevler, notlar, süreler.
@@ -55,10 +58,13 @@ takvime yazılıp yazılmayacağı seçilir. Takvimde eksik ya da kalmış kayı
 
 ### Belgeler
 Taslaklar, Drive'daki belgeler, sunulanlar ve büronun şablonları. Belge penceresinde yazı, Agent, İçtihat ve kontrol
-yan yanadır. Belge Word, UYAP (.udf) ya da PDF olarak indirilir, Drive'a kaydedilir ve "Sunuldu" olarak işaretlenir.
+yan yanadır. **Asıl belgeden kopya**, büronun Word ya da UDF belgesinin biçimini koruyarak {{alan}} yerlerini
+doldurur. Belge Word, UYAP (.udf) ya da PDF olarak indirilir, Drive'a kaydedilir ve "Sunuldu" olarak işaretlenir.
 
 ### Mali
 Özet, Gelir, Masraf, Anlaşmalar ve Müvekkile göre. Bir müvekkile bağlanamamış satırlar ayrıca gösterilir.
+Masraf eklerken makbuz (PDF, Word, UDF) okunup tutar ve gün doldurulabilir; dosya yüklenmez. Kısmi tahsilat taksiti
+böler; iptal ve iade edilen tutar hiçbir toplamda sayılmaz.
 Canlı masraf defterine yazma ayrıca açılır; kapalıyken masraf kaydedilmez (bakım sorumlusuna sorun).
 
 ### Hukuk
@@ -68,11 +74,14 @@ Canlı masraf defterine yazma ayrıca açılır; kapalıyken masraf kaydedilmez 
 - **Hesapla:** iş, ceza, icra, usul, aile, kira, tazminat, ticaret ve vergi hesapları; adımları ve dayanağı görünür.
 - **İçtihat:** büronun karar arşivinde arama.
 - **Emsal:** dosyalara kaydedilen kararlar.
-- **Resmî tablolar:** hesapların kullandığı tutar ve oranlar.
+- **Resmî tablolar:** hesapların kullandığı tutar ve oranlar. **Rakamları güncelle** önerileri önce gösterir (uygula, elle
+  düzelt, yoksay); kendiliğinden yalnız ticari faiz ve fiyat endeksleri okunabilir (TCMB anahtarı gerekir), diğerleri
+  kaynağıyla listelenir.
 - **Gündem:** Resmî Gazete başlıkları.
 
 ### Asistan
-Soru sorulan, metin hazırlatılan bölüm. Model herkesin kendi seçimidir.
+Soru sorulan, metin hazırlatılan bölüm. Model herkesin kendi seçimidir. Bilgisayardan belge sürüklenir (yalnız yazısı
+okunur, dosya yüklenmez). Telefon ve T.C. kimlik numaraları yapay zekâya gitmeden gizlenir.
 
 ### Ayarlar
 Dört sayfa:
