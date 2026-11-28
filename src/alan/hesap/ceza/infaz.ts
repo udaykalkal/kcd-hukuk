@@ -1,3 +1,4 @@
+import { sonucYok } from "../gizli";
 import { tarihOku } from "../../../cekirdek/tarih";
 import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, cezaBol, cikti, gunEkle, gunFarki, oku, red, sureMetni, tlMetni, trTarih, yilEkle, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
@@ -197,6 +198,8 @@ export const infazTarihleriTanim: HesapTanim = {
     const d = o.d;
     const tur = d.sec("tur") as InfazTuru;
     if (tur === "sureli" && !d.var("ceza")) return red("Hapis cezası girilmedi.");
+    // F23: before 7550 art. 108/3 stood differently; which regime applies to an older offence is not settled here
+    if (d.sec("grup") === "tekerrur2" && !((d.tarihO("sucTarihi") ?? "") >= TEKERRUR2_BASLANGIC)) return sonucYok("İkinci defa tekerrürde 04.06.2025 öncesi (ya da tarihi yazılmayan) suçlara hangi rejimin uygulanacağı bu hesapta çözülmüş değil.");
     return infazTarihleri({ tur, ceza: d.sureO("ceza"), baslangic: d.tarih("baslangic"), mahsup: d.tamO("mahsup") ?? 0, grup: d.sec("grup") as InfazGrubu, sucTarihi: d.tarihO("sucTarihi"), dsYil: Number(d.sec("ds")) as 1 | 2 | 3 });
   },
 };
@@ -248,6 +251,7 @@ export const mahsupTanim: HesapTanim = {
     { ad: "donemler", etiket: "Tutuklu ve gözaltında geçen dönemler", tur: "liste", not: "Her satıra bir dönem: 12.03.2024 - 20.09.2024" },
     { ad: "hapis", etiket: "Hükmedilen hapis cezası", tur: "sure", istege: true, not: "Örnek 3 yıl 4 ay" },
     { ad: "adliPara", etiket: "Hükmedilen adli para cezası", tur: "para", istege: true, not: "Adli para cezası için bu alanı doldurun" },
+    { ad: "evHapsi", etiket: "Bu dönemlerde ev hapsi (konutu terk etmeme) var mı", tur: "secim", varsayilan: "sec", secenekler: [{ deger: "sec", etiket: "Seçin" }, { deger: "yok", etiket: "Yok" }, { deger: "var", etiket: "Var" }] },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -263,6 +267,9 @@ export const mahsupTanim: HesapTanim = {
       donemler.push({ bas: bas.deger, bit: bit.deger });
     }
     if (!donemler.length) return red("En az bir dönem yazın.");
+    // F01: a day under house arrest does not simply count as a day
+    if (d.sec("evHapsi") === "sec") return red("Ev hapsi (konutu terk etmeme) dönemi olup olmadığını seçin.");
+    if (d.sec("evHapsi") === "var") return sonucYok("Ev hapsi günleri bire bir sayılmayabilir (CMK m.109/6) ve bu hesap bunu ayırmıyor. Yalnız gözaltı ve tutukluluk dönemlerini hesaplamak için ev hapsini listeden çıkarıp “Yok” seçin.");
     if (d.var("adliPara")) return mahsup({ donemler, adliPara: d.para("adliPara") });
     if (!d.var("hapis")) return red("Hapis cezası ya da adli para cezası girilmedi.");
     const s = d.sure("hapis");
@@ -349,6 +356,8 @@ export const tekerrurTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
+    // F03: whether a foreign judgment founds tekerrür depends on facts the form does not ask
+    if (d.evet("yabanci")) return sonucYok("Yabancı mahkeme hükmünün tekerrüre esas olup olmadığı suçun türüne ve burada sorulmayan koşullara bağlıdır (TCK m.58/4).");
     const s = d.sureO("oncekiCeza");
     return tekerrur({ oncekiKesinlesme: d.tarih("kesinlesme"), oncekiInfaz: d.tarihO("infaz"), oncekiGun: s ? s.yil * 360 + s.ay * 30 + s.gun : null, yeniSuc: d.tarih("yeniSuc"), ayniTur: d.evet("ayniTur"), yeniSucYas: d.tam("yas"), yabanci: d.evet("yabanci") });
   },

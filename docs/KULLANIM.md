@@ -16,7 +16,7 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır.
 - Kaydedilmemiş taslaklarınız bu bilgisayarda yalnız sizin için saklanır (en çok 25 taslak, 30 gün).
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
-- Ekran kendiliğinden kilitlenmez (kilit süresi ayarı şu sürümde çalışmıyor). Kalkarken bilgisayarı kilitleyin.
+- Ekran kendiliğinden kilitlenmez. Kalkarken bilgisayarı kilitleyin.
 
 ## 2. Güne Bugün'den başlamak
 

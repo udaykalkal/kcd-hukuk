@@ -103,3 +103,16 @@ jobs:
         run: |
           test "$(curl -s -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
           curl -s https://kcd-hukuk-17788212540.europe-west1.run.app/aktarici/durum | grep -q '"aktarici":true'
+      - name: Eski sürümleri temizle
+        # the owner's rule (28.11.2026): the newest five versions are kept and older ones removed. The version serving the
+        # office can not be removed. A failure here never fails the publish.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          gcloud run revisions list --service kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 \
+            --sort-by='~metadata.creationTimestamp' --format='value(metadata.name)' > surumler.txt
+          tail -n +6 surumler.txt | while read -r surum; do
+            gcloud run revisions delete "$surum" --region europe-west1 --project kcd-hukuk-515707 --quiet < /dev/null || echo "kaldırılamadı: $surum"
+          done
+          echo "bulunan: $(wc -l < surumler.txt)"
+          echo "kalan: $(gcloud run revisions list --service kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(metadata.name)' | wc -l)"

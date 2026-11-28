@@ -191,6 +191,19 @@ describe("CI and image (audit M-02)", () => {
     for (const ad of ["birim", "derleme"]) expect(blok(isler, ad, 2), ad).not.toMatch(/id-token/);
   });
 
+  it("after publishing, only the newest five versions are kept, and a failed tidy-up never fails the publish", () => {
+    const yayin = blok(blok(yml, "jobs", 0), "yayin", 2);
+    const bas = yayin.indexOf("Eski sürümleri temizle");
+    expect(bas).toBeGreaterThan(yayin.indexOf("Yayını yokla"));
+    const adim = yayin.slice(bas);
+    expect(adim).toMatch(/continue-on-error: true/);
+    expect(adim).toMatch(/--sort-by='~metadata\.creationTimestamp'/);
+    expect(adim).toMatch(/tail -n \+6 /);
+    expect(adim).toMatch(/gcloud run revisions delete "\$surum"/);
+    // versions only: never the service, the images, the database, the secrets or any stored file
+    expect(adim).not.toMatch(/services delete|artifacts|secrets|firestore|storage/);
+  });
+
   // the live server once read its settings and took its backups from a database the page never writes
   it("every way of publishing puts the server in the same database the page works in", () => {
     const oku = (yol) => readFileSync(new URL(yol, import.meta.url), "utf8");

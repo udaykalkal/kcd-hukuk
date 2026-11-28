@@ -76,7 +76,9 @@ describe("Ayarlar: the four pages", () => {
     expect(kartlar()).toEqual(["Profil", "Tema", "Görünüm", "Satır yüksekliği", "Bu cihaz"]);
     expect(screen.getByRole("button", { name: "Çıkış" })).toBeTruthy();
     expect(screen.getByRole("group", { name: "Tema" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Kilit süresi" })).toBeTruthy();
+    // the program has no screen lock: nothing may say or offer that it has one
+    expect(screen.queryByRole("group", { name: "Kilit süresi" })).toBeNull();
+    expect(screen.queryByText(/dakika sonra kapanır|Ekran bir süre kullanılmayınca/)).toBeNull();
   });
 
   it("Ben: 'Taslaklarımı bu cihazdan sil' asks first, then clears only the device copies", async () => {

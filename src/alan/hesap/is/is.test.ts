@@ -319,7 +319,7 @@ describe("hesap tanımları: form alanlarıyla uçtan uca", () => {
     expect(h).toEqual({ ok: false, metin: "Kıdem tazminatı tavanı 28.02.2026 girilmedi · yönetici girer", eksikTablo: "Kıdem tazminatı tavanı" });
   });
   it("kıdem formu: değerler yazılınca sonuç verir; okunamayan değer adıyla bildirilir", () => {
-    const tam = { giris: "2015-03-01", cikis: "2026-02-28", aylik: "30.000,00", tavan: "53.919,68", damga: "0,759" };
+    const tam = { giris: "2015-03-01", cikis: "2026-02-28", aylik: "30.000,00", tavan: "53.919,68", damga: "0,759", tavanOnay: "evet" };
     const h = ok(isCezaHesabi("kidem")?.hesapla(tam) as Hesap);
     expect(h.deger.brut).toBe(k(330000));
     const kotu = isCezaHesabi("kidem")?.hesapla({ ...tam, aylik: "otuz" });

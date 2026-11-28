@@ -1,3 +1,4 @@
+import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, cikti, gunEkle, gunFarki, oku, red, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 import { ORAN, PARA, SECIM, TABLO_ORAN, TARIH } from "../ortakDiger";
@@ -67,11 +68,19 @@ export const kiraArtisiTanim: HesapTanim = {
     TARIH("yenileme", "Yenileme tarihi (yeni kira yılının başı)"),
     TABLO_ORAN("tufe", "TÜFE on iki aylık ortalama değişimi (%)", "tufe-ortalama", "TÜFE on iki aylık ortalama değişimi", "Oran", { tablo: { ad: "tufe-ortalama", baslik: "TÜFE on iki aylık ortalama değişimi", deger: "Oran", donem: "yenileme" } }),
     ORAN("sozlesme", "Sözleşmedeki artış oranı (%)", { istege: true, not: "Sözleşmede oran varsa girin; TÜFE sınırını aşamaz" }),
+    SECIM("kiraTuru", "Kiralananın türü (yalnız 11.06.2022 – 01.07.2024 yenilemelerinde)", [["sec", "Seçin"], ["konut", "Konut"], ["diger", "İşyeri ya da diğer"]], { varsayilan: "sec" }),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
+    // F07: in this window a home's increase was capped at 25 %, which the calculation does not apply
+    const yenileme = d.tarih("yenileme");
+    const oran = Math.min(d.sayi("tufe"), d.sayiO("sozlesme") ?? d.sayi("tufe"));
+    if (yenileme >= "2022-06-11" && yenileme <= "2024-07-01" && oran > 25_000 && d.sec("kiraTuru") !== "diger") {
+      if (d.sec("kiraTuru") !== "konut") return red("Bu yenileme tarihi için kiralananın türünü seçin: konutlarda artış %25 ile sınırlıydı.");
+      return sonucYok("Bu yenileme tarihinde konut kiralarında artış %25 ile sınırlıydı; bu hesap o sınırı uygulamıyor.");
+    }
     return kiraArtisi({ mevcut: d.para("mevcut"), yenileme: d.tarih("yenileme"), tufe: d.sayi("tufe"), sozlesme: d.sayiO("sozlesme") });
   },
 };

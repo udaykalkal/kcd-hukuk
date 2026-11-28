@@ -23,14 +23,15 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 
 ## Going back
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
-- `kcd-hukuk-00124-fjh` and `kcd-hukuk-00123-5rr`: the earlier versions that work in `canli` (00124 also has the one-time
-  clean-up page; it refuses to run while the folder holds records).
-- `kcd-hukuk-00122-dzg` and older must not be used any more: they work in the deleted folder `deneme` or in older copies
-  (`00107` and older work with the old spreadsheets). Publish a fix instead of going back where possible.
+Only the newest five versions are kept (the publish removes older ones; the image store keeps the newest ten images). Take the
+revision name from Google Cloud › Cloud Run › kcd-hukuk. Do not go back to a version from before 28.11.2026 13:30: it would
+write backups without checking that their folder is alive. Publish a fix instead of going back where possible.
 
 ## Open items (later)
-Records (office, 28.11.2026): choose a real Drive folder for work without a dosya (it is set to a folder named “DENEME”);
-AYH dosyas without a status (60 enforcement, 12 investigation); investigation files D-1097, 1098, 1100, 1102, 1104, 1105,
+Calculators (lawyer): the cases the tools now refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before
+they answer again; still unblocked from the audit: TBK 315 days, traffic limits by vehicle group, support loss split, two
+inflation rows, heirs' kuruş, one-tenth rounding, 360/365-day custody year.
+Records (office, 28.11.2026): AYH dosyas without a status (60 enforcement, 12 investigation); investigation files D-1097, 1098, 1100, 1102, 1104, 1105,
 1106, 1108 without a client; most income entries not linked to a client record (and none has a day); hearings without a dosya;
 expense dates X-0016, 0034, 0264, 0629, 0651, 0735; clients M-0081 and M-0249 share a name; hearings awaiting a result;
 spelling suggestions (Yazım düzeltme); document draft BK-0001-5z (no dosya: keep or withdraw).

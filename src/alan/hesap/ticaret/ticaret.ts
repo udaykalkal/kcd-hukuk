@@ -1,3 +1,4 @@
+import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, cikti, gunEkle, oku, red, tabloYok, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 import { donemFaizi, kes, kesMetni, oranSatirlari, PARA, SECIM, TABLO_PARA, TARIH, type Kes } from "../ortakDiger";
@@ -279,7 +280,10 @@ export const sermayeGiderTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    return sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: d.sayi("damga"), rekabet: d.sayi("rekabet"), sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
+    const sonuc = sermayeArtirimiGiderleri({ artirim: d.para("artirim"), damga: d.sayi("damga"), rekabet: d.sayi("rekabet"), sicil: d.para("sicil"), ilan: d.para("ilan"), diger: d.para("diger") });
+    // F34: papers of a capital increase may be exempt from stamp duty; the form does not ask
+    if (sonuc.ok && d.sayi("damga") > 0) return sonucYok("Sermaye artırımı kâğıtları damga vergisinden istisna olabilir ve bu hesap bunu sormuyor. İstisna olduğunu doğruladıysanız damga vergisi oranına 0 yazın.");
+    return sonuc;
   },
 };
 

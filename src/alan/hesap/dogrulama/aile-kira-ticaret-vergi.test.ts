@@ -400,7 +400,8 @@ describe("sermaye artırımı giderleri (çarpma; oranlar ofis tablosundan)", ()
     expect(yanlis.ok).toBe(false);
     expect(!yanlis.ok && yanlis.metin).toContain("0,04");
     expect(sermayeGiderTanim.hesapla({ artirim: "10.000.000,00", damga: "0,948", rekabet: "0,4", sicil: "0", ilan: "0", diger: "0" }).ok).toBe(false);
-    expect(d(sermayeGiderTanim.hesapla({ artirim: "10.000.000,00", damga: "0,948", rekabet: "0,04", sicil: "0", ilan: "0", diger: "0" }), "toplam")).toBe(k(98_800));
+    // with a stamp duty rate the form shows no result (F34); with the exemption entered as 0 it does
+    expect(d(sermayeGiderTanim.hesapla({ artirim: "10.000.000,00", damga: "0", rekabet: "0,04", sicil: "0", ilan: "0", diger: "0" }), "toplam")).toBe(k(4_000));
   });
 });
 

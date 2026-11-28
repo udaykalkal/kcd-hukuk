@@ -5,6 +5,8 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Bakım: her yayından sonra sunucunun en yeni beş sürümü saklanır, eskileri kaldırılır.
+- Hesap araçları: denetimde yanlış kesin sonuç verdiği görülen durumlarda artık sonuç gösterilmez, nedeni yazılır (ikinci defa tekerrürde 04.06.2025 öncesi suç; ev hapsi içeren mahsup; yabancı mahkeme hükmünde tekerrür; çocukta erteleme/HAGB; dolmuş zamanaşımını kesen işlem; amca-hala-dayı-teyze olabilecek miras payı; %25 sınırı döneminde konut kira artışı; güncel dönem dışı kıdem tavanı onaylanmadan; damga vergili sermaye artırımı gideri). Ekranda olmayan ekran kilidi ayarı kaldırıldı.
 - Düzeltme: yedek klasörü Drive’ın çöp kutusundaysa artık yedek “alındı” denmez; yazılmaz ve nedeni söylenir. Yönetici programın dört Drive klasörünü yeniden bağlayabilir.
 - Canlıya hazırlık (28.11.2026): deneme kayıtları çıkarıldı, biten duruşmalar tek duruşma listesinde toplandı, tablo döneminden kalan sayfalar ve kullanılmayan eski kayıt dosyaları geride bırakıldı. Diğer bütün satırlar olduğu gibi kaldı.
 - Düzeltme: tahsilat kaydından sonra artık olmayan bir “ay tablosu”na elle işlemeniz istenmez.

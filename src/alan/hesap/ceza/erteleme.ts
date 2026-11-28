@@ -1,3 +1,4 @@
+import { sonucYok } from "../gizli";
 import { cezaBol, cezaGun, cikti, oku, red, sureMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 
 export interface ErtelemeGirdi {
@@ -93,6 +94,8 @@ export const ertelemeTanim: HesapTanim = {
     if (!o.ok) return o;
     const d = o.d;
     if (!d.var("ceza") && !d.evet("adliPara")) return red("Hükmedilen hapis cezası girilmedi.");
+    // F22: a child's supervision period is shorter and compensation may be paid in instalments; neither is handled here
+    if (d.tam("yas") < 18) return sonucYok("Çocuklarda denetim süresi farklıdır (Çocuk Koruma Kanunu m.23) ve zararın taksitle giderilmesi bu hesapta sorulmuyor.");
     return ertelemeKosullari({
       ceza: d.var("ceza") ? cezaGun(d.sure("ceza")) : 0,
       adliPara: d.evet("adliPara"),

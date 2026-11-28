@@ -76,7 +76,7 @@ describe("is-a kıdem (1475 m.14)", () => {
     if (!h2.ok) expect(h2.metin).toContain("Damga vergisi oranı girilmedi");
   });
   it("form yolu: 0,759 yüzde = binde 7,59", () => {
-    const h = kidemTanim.hesapla({ giris: "2015-03-01", cikis: "2026-02-28", aylik: "100.000,00", tavan: "64.948,77", damga: "0,759" });
+    const h = kidemTanim.hesapla({ giris: "2015-03-01", cikis: "2026-02-28", aylik: "100.000,00", tavan: "64.948,77", damga: "0,759", tavanOnay: "evet" });
     expect(dv(h, "net")).toBe(70_901_390);
   });
 });

@@ -248,7 +248,7 @@ describe("mahsup ve tekerrür", () => {
     expect(mahsup({ donemler: [{ bas: "2024-02-01", bit: "2024-01-10" }], hapisGun: 360 }).ok).toBe(false);
   });
   it("form: dönem satırı yazımı", () => {
-    const h = isCezaHesabi("mahsup")?.hesapla({ donemler: "12.03.2024 - 20.09.2024", hapis: "3 yıl 4 ay" }) as Hesap;
+    const h = isCezaHesabi("mahsup")?.hesapla({ donemler: "12.03.2024 - 20.09.2024", hapis: "3 yıl 4 ay", evHapsi: "yok" }) as Hesap;
     expect(d(h, "gun")).toBe(193);
   });
   const t = { oncekiKesinlesme: "2018-01-01", oncekiInfaz: "2020-01-01", oncekiGun: 2 * 360, yeniSuc: "2022-06-01", ayniTur: true, yeniSucYas: 30, yabanci: false };

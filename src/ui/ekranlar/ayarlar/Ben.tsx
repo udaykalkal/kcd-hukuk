@@ -13,7 +13,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
       <TemaKarti tercih={tercih} onTercih={onTercih} />
       <GorunumKarti tercih={tercih} onTercih={onTercih} />
       <SatirYuksekligiKarti />
-      <BuCihazKarti tercih={tercih} onTercih={onTercih} />
+      <BuCihazKarti />
     </>
   );
 }

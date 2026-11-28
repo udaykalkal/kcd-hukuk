@@ -1,3 +1,4 @@
+import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { cikti, oku, oranlaK, red, tlMetni, type Degerler, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 import { kes, kesCarp, kesMetni, kesTopla, PARA, SECIM, type Kes } from "../ortakDiger";
@@ -147,6 +148,12 @@ function miras(d: Degerler): MirasGirdi | string {
   };
 }
 
+/** F04: with no descendant and no parent line, uncles and aunts may inherit; the form can not name them. */
+function ucuncuZumreBelirsiz(g: MirasGirdi): boolean {
+  return g.altsoy === 0 && !ebeveynKisi(g.anne, g.anneAltsoy) && !ebeveynKisi(g.baba, g.babaAltsoy) && !(g.buyukAnne === 2 && g.buyukBaba === 2);
+}
+const UCUNCU_ZUMRE = "Altsoy ve ana-baba zümresi yoksa büyük ana-babanın altsoyu (amca, hala, dayı, teyze ve çocukları) mirasçı olabilir; bu hesap onları sormuyor (TMK m.497, m.499).";
+
 export const mirasTanim: HesapTanim = {
   id: "miras",
   grup: "Aile ve miras",
@@ -158,6 +165,7 @@ export const mirasTanim: HesapTanim = {
     if (!o.ok) return o;
     const m = miras(o.d);
     if (typeof m === "string") return red(m);
+    if (ucuncuZumreBelirsiz(m)) return sonucYok(UCUNCU_ZUMRE);
     return mirasPaylari(m, o.d.paraO("tereke"));
   },
 };
@@ -228,6 +236,7 @@ export const sakliPayTanim: HesapTanim = {
     if (!o.ok) return o;
     const m = miras(o.d);
     if (typeof m === "string") return red(m);
+    if (ucuncuZumreBelirsiz(m)) return sonucYok(UCUNCU_ZUMRE);
     return sakliPayTenkis({ miras: m, tereke: o.d.para("tereke"), tasarruf: o.d.para("tasarruf") });
   },
 };

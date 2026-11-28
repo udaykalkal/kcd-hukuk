@@ -101,7 +101,6 @@ Dört sayfa:
 
 ## Bilinen eksikler
 
-Ayarlar › Ben › Bu cihaz'daki kilit süresi (5, 15, 60 dakika) şu sürümde **ekranı kilitlemez**. Masadan kalkarken
-bilgisayarınızı kendiniz kilitleyin.
+Program **ekranı kilitlemez** ve böyle bir ayar yoktur. Masadan kalkarken bilgisayarı kilitleyin.
 
 Yönetici olmayan bir üye kendi fotoğrafını değiştiremez: ekran izin verir, sunucu kaydı geri çevirir.
