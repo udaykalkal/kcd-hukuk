@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { OFIS_ORTAMI, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
+import { klasorBagla } from "./klasorBagla.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
@@ -282,6 +283,20 @@ const SAYFA_KABUGU = (ileti, dugme) =>
 <p class="not">${ileti}</p>${dugme}
 <div class="alt"><form method="post" action="/aktarici/oturum/cikis"><button type="submit">Başka hesapla giriş yap</button></form> · <a href="/gizlilik">Gizlilik</a></div></main></body></html>`;
 const DUGME = (adres, metin) => `<a class="dugme" href="${adres}">${metin}</a>`;
+
+/** The yönetici's page for linking the program's own Drive folders again (klasorBagla.mjs). */
+const KACIS = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const KLASOR_DURUMU = { tamam: "yerinde", copte: "ÇÖP KUTUSUNDA", yok: "BULUNAMADI", bagli_degil: "bağlı değil" };
+const KLASOR_NEDENI = {
+  rol_gecersiz: "Bu klasör buradan bağlanmaz.",
+  adres_gecersiz: "Drive klasör bağlantısı anlaşılamadı.",
+  klasor_yok: "Klasör bulunamadı.",
+  klasor_degil: "Bu bir klasör değil.",
+  klasor_copte: "Bu klasör çöp kutusunda.",
+  klasor_disarida: "Klasör programın kendi klasörünün (KCDAI) içinde olmalı.",
+  uygulama_klasoru_yok: "Programın kendi klasörü tanımlı değil.",
+};
+const KLASOR_SATIRI = (k) => `<form method="post" action="/aktarici/klasorler" style="margin:14px 0;text-align:left"><p style="margin:0 0 6px"><strong>${KACIS(k.rol)}</strong>: ${KLASOR_DURUMU[k.durum] ?? k.durum}${k.ad ? ` · ${KACIS(k.ad)}` : ""}</p><input type="hidden" name="rol" value="${KACIS(k.rol)}"><input name="klasor" aria-label="${KACIS(k.rol)} için Drive klasör bağlantısı" placeholder="Drive klasör bağlantısı" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;margin-bottom:6px"><button class="dugme" type="submit" style="width:100%;border:0;font:inherit;font-weight:600;cursor:pointer">Bağla</button></form>`;
 
 /** Public: what the program is and what it does with data. Google asks for this page before the sign-in can be opened to the team. */
 const GIZLILIK_SAYFASI = `<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KCD Hukuk · Gizlilik</title>
@@ -1200,6 +1215,22 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     if (!a.istemciId || !a.istemciSirri) return yanit(res, 503, "<p>Aktarıcı kurulmadı: istemci kimliği ve sırrı yok.</p>");
     // A member signs in: identity only (no access to their Drive, mail or calendar is asked).
     if (yol === `${KOK}/oturum/giris`) return googleaGit("kisi", "openid email", { prompt: "select_account" });
+    if (yol === `${KOK}/klasorler`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      const is = klasorBagla({ depo: tabloDepo, iste: driveIste, ortam: a.dbOrtam ?? OFIS_ORTAMI, baglanti: a.baglanti });
+      if ((req.method ?? "GET") === "GET") {
+        const s = await is.liste();
+        if (!s.ok) return yanit(res, 200, SAYFA_KABUGU(KLASOR_NEDENI[s.kod] ?? `Okunamadı (${s.kod}).`, DUGME("/", "Programa dön")));
+        return yanit(res, 200, SAYFA_KABUGU("Programın Drive klasörleri. Yeni klasörün bağlantısını yapıştırıp Bağla’ya basın. Drive’da hiçbir şey değişmez.", `${s.klasorler.map(KLASOR_SATIRI).join("")}${DUGME("/", "Programa dön")}`));
+      }
+      if (req.method !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      const form = new URLSearchParams((await govdeOku(req)).toString("utf8"));
+      const s = await is.bagla(kisi, form.get("rol") ?? "", form.get("klasor") ?? "");
+      if (s.ok) kokler = null; // the next request reads the new folders
+      olay("klasor_bagla", kisi, { sonuc: s.ok ? "tamam" : s.kod });
+      return yanit(res, 200, SAYFA_KABUGU(s.ok ? `Bağlandı: ${KACIS(form.get("rol"))} → ${KACIS(s.ad)}` : (KLASOR_NEDENI[s.kod] ?? `Bağlanamadı (${s.kod}).`), DUGME(`${KOK}/klasorler`, "Klasörlere dön")));
+    }
     // Signing out changes state, so it is a POST from the page itself (the Origin check above): a link, a prefetch or an image on
     // another site cannot sign anybody out. A GET only shows the button. The session is ended on the server too, not only in the browser.
     if (yol === `${KOK}/oturum/cikis`) {

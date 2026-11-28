@@ -90,6 +90,7 @@ function hata(durum: number, g: Govde | null): Sonuc<never> {
   switch (kod) {
     case "yedek_yazilamadi":
     case "yedek_klasoru_yok":
+    case "yedek_klasoru_copte":
     case "yedek_yok":
     case "yedek_bos":
     case "yedek_ortam":

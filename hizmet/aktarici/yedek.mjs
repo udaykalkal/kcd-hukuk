@@ -261,6 +261,9 @@ export function yedekDrive({ iste, bekle = uyku }) {
   return {
     /** Our backup files in the folder: { id, ad, bayt }. Anything else in the folder is not even returned. */
     async listele(klasor) {
+      // a folder in the trash still takes new files, and loses them all when the trash is emptied
+      const bilgi = await (await cagir(`${DRIVE}/${encodeURIComponent(klasor)}?fields=trashed&supportsAllDrives=true`)).json();
+      if (bilgi.trashed) throw at("yedek_klasoru_copte");
       const cikti = [];
       let sayfa = "";
       do {

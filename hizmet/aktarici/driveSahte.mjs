@@ -8,7 +8,7 @@ export function driveSahte() {
   const dosyalar = new Map(); // id → { id, name, parents, icerik }
   const cagrilar = [];
   /** `durum.liste|yukle|indir` = a status to answer instead; `durum.degistir(buffer)` alters what a download returns. */
-  const durum = { liste: 200, yukle: 200, indir: 200, degistir: null };
+  const durum = { liste: 200, yukle: 200, indir: 200, degistir: null, klasor: "tamam" };
   let n = 0;
   const cevap = (status, govde) => new Response(govde instanceof Uint8Array ? govde : JSON.stringify(govde), { status });
   const ekle = (name, icerik, klasor = YEDEK_KLASORU) => {
@@ -37,6 +37,10 @@ export function driveSahte() {
       if (durum.liste !== 200) return cevap(durum.liste, {});
       const klasor = /^'([^']+)' in parents/.exec(u.searchParams.get("q"))[1];
       return cevap(200, { files: [...dosyalar.values()].filter((f) => f.parents.includes(klasor)).map((f) => ({ id: f.id, name: f.name, size: String(f.icerik.length) })) });
+    }
+    // the folder's own details (is it there, is it in the trash)
+    if (!u.searchParams.has("alt") && (u.searchParams.get("fields") ?? "").includes("trashed")) {
+      return durum.klasor === "yok" ? cevap(404, {}) : cevap(200, { trashed: durum.klasor === "copte" });
     }
     const f = dosyalar.get(u.pathname.split("/").at(-1));
     if (durum.indir !== 200) return cevap(durum.indir, {});

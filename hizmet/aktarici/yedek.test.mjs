@@ -465,6 +465,18 @@ test("after the move to canli, the backups made as deneme stay this office's own
   assert.equal((await o.hizmet.geriYukle("deneme", "a", yeni, "KCD Yedek 2026-11-28 (canli).zip")).kod, "yedek_ortam");
 });
 
+// the office's backups once went into a folder that sat in the Drive trash: reported as verified, then gone with the trash
+test("no backup goes into a folder that is in the trash or gone, and the list says so instead of looking empty", async () => {
+  for (const [klasor, kod] of [["copte", "yedek_klasoru_copte"], ["yok", "yedek_klasoru_yok"]]) {
+    const o = await kur();
+    o.drive.durum.klasor = klasor;
+    const r = await al(o);
+    assert.deepEqual([r.son?.durum ?? r.durum, r.son?.hata ?? r.kod ?? r.hata], ["basarisiz", kod], JSON.stringify(r));
+    assert.equal(o.drive.cagrilar.some((c) => c.yontem === "POST"), false);
+    assert.equal((await o.hizmet.liste("deneme")).kod, kod);
+  }
+});
+
 test("restore of a clean backup of the permitted files works and says nothing was skipped", async () => {
   const o = await kur({ izinli: [BAG, VERI] });
   const yedek = (await al(o)).son;

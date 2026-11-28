@@ -811,6 +811,7 @@ const DURUM = {
   tablo_izinli_degil: 403,
   yedek_yazilamadi: 403,
   yedek_klasoru_yok: 404,
+  yedek_klasoru_copte: 409,
   yedek_yok: 404,
   yedek_bos: 409,
   yedek_ortam: 409,

@@ -217,6 +217,13 @@ the monthly income tables, the unused older files and two empty calendar lines, 
 and compared, and checked row by row. `deneme` was then deleted by hand (owner's yes). The tool is in git history
 (`hizmet/aktarici/temizlik.mjs`, removed from the tree).
 
+## 9c. The program's Drive folders
+
+Backups, templates, UYAP incoming and work without a file each live in a folder inside the program's own folder (KCDAI).
+If one is moved to the trash or removed, a yönetici opens `/aktarici/klasorler`, which shows how each stands, and pastes the
+link of the replacement folder. Backups are refused while their folder is in the trash or gone. Emptying the Drive trash
+destroys whatever is in it, backups included.
+
 ## 10. People
 
 - Add or remove a person in Ayarlar › Ofis › Ekip. A removed or passive person is signed out within about a minute.
