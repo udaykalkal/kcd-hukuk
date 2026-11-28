@@ -55,6 +55,7 @@ export interface DosyaBasligiGirdi {
   onGecmis: () => void;
   onYazdir?: () => void;
   onDevam?: () => void;
+  onRapor?: () => void;
   onYeniBelge: () => void;
   /** The right panel's show/hide control; absent when the page has no panel. */
   yan: YanKontrol | undefined;
@@ -129,6 +130,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
                 <MenuOgesi ikon="saat" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</MenuOgesi>
                 {g.onDevam ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(); }}>Devam dosyası aç</MenuOgesi> : null}
+                {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
                 {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 <MenuAyirac />
                 {g.kapali ? (

@@ -9,6 +9,11 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.7",
+    tarih: "2026-11-28",
+    maddeler: ["Dosyada “Müvekkil raporu”: büro antetli, her bölümü düzenlenebilen rapor; yazdırılır ya da PDF kaydedilir."],
+  },
+  {
     surum: "2.6",
     tarih: "2026-11-28",
     maddeler: ["Düzeltme: Yazdır boş sayfa veriyordu (hesaplar, belge, takvim ve dosya özeti)."],

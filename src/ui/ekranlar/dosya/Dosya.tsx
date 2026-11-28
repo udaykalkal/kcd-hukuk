@@ -34,8 +34,12 @@ import { sureTablosu } from "./SureBlok";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
+import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
 import { devamBilgisi } from "./devam";
+import { MuvekkilRaporu } from "./MuvekkilRaporu";
+import { raporTaslagi } from "./raporTaslagi";
+import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { AsamaGorevleri } from "./AsamaGorevleri";
 import { useYeni } from "../../app/yeniBaglam";
 
@@ -52,6 +56,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
+  const [rapor, setRapor] = useState(false);
   const yeniKayit = useYeni();
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
@@ -162,6 +167,25 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           onKapat={() => setForm(null)}
         />
       ) : null}
+      {rapor && o.magaza ? (() => {
+        const { burolar, ekip } = buroEkipGorunumu(o.magaza);
+        const b = burolar.find((x) => x.kod === hucre(satir, "buro")) ?? burolar.find((x) => x.ana);
+        const bakiye = muvNo ? (muvekkilMalisi(o.magaza, muvNo, gun)?.masraf?.bakiye ?? 0) : 0;
+        const t = raporTaslagi({ tur, satir, durusmalar: tumDurusmalar, sureler: sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, masrafAcigi: bakiye < 0 ? kurusMetni(-bakiye) : "", gun });
+        const sorumlu = hucre(satir, "sorumlu");
+        const kisi = ekip.find((x) => x.kisa === sorumlu)?.ad ?? "";
+        return (
+          <MuvekkilRaporu
+            antet={{ satirlar: [b?.tamAd, b?.vekil, b?.antet].filter((x): x is string => !!x?.trim()), logo: b?.logo ?? "" }}
+            konu={t.konu}
+            bolumler={t.bolumler}
+            muvekkil={hucre(satir, "muvekkil")}
+            avukat={kisi ? `Av. ${kisi.replace(/^Av\.?\s*/i, "")}` : ""}
+            bugunMetni={gunMetni(gun)}
+            onKapat={() => setRapor(false)}
+          />
+        );
+      })() : null}
       {cikti ? (
         <DosyaCikti
           tur={tur}
@@ -221,6 +245,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),
                 onYazdir: () => setCikti(true),
+                onRapor: () => setRapor(true),
                 onDevam: () => yeniKayit.ac("Dosya", { on: devamBilgisi(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo")) }),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),

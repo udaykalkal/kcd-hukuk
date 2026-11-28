@@ -3,6 +3,10 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.7 — henüz yayında değil
+
+- Yeni: dosyada **Müvekkil raporu** (antetli; bölümler düzenlenir ve kapatılır; iç not, görev ve dava özeti girmez).
+
 ## 2.6 (28.11.2026)
 
 - Düzeltme: her **Yazdır** boş sayfa veriyordu (iki baskı kuralı birbirini gizliyordu; Safari’de sayfa erken kaldırılıyordu).
