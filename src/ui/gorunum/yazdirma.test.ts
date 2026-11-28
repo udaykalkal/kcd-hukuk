@@ -9,3 +9,15 @@ describe("print styles", () => {
     expect(css).toContain(`body:has(> .${kok}) > *:not(.${kok})`);
   });
 });
+
+// the browser writes the date and the web address into the page margin: with no margin it has nowhere to write them
+describe("printed paper carries no date or address", () => {
+  const oku = (d: string) => readFileSync(new URL(d, import.meta.url), "utf8");
+  it("sets the page margin to nothing and keeps the margin inside each sheet, on every page", () => {
+    expect(oku("./hesapYazdir.css")).toContain("@page { size: A4; margin: 0; }");
+    for (const [d, sinif] of [["./hesapYazdir.css", ".hk-yazdir"], ["./screens.css", ".bw-yazdir"]] as const) {
+      expect(oku(d)).toMatch(new RegExp(`\\${sinif} \\{[^}]*padding: 16mm 18mm;[^}]*box-decoration-break: clone`));
+    }
+  });
+});
+

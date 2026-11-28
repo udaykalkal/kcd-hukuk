@@ -1,10 +1,13 @@
 /* Yazdır of a calculator result card: only the card's sheet, on A4, no program around it */
 .hk-yazdir-kok { display: none; }
 @media print {
-  @page { size: A4; margin: 18mm; }
+  /* no page margin: the browser writes the date and the web address there. Each sheet keeps its own, on every page. */
+  @page { size: A4; margin: 0; }
+  body:not(:has(> .hk-yazdir-kok, > .bw-yazdir-kok)) { padding: 12mm; }
   body:has(> .hk-yazdir-kok) > *:not(.hk-yazdir-kok) { display: none !important; }
   .hk-yazdir-kok { display: block; }
-  .hk-yazdir { font-size: 12pt; line-height: 1.5; }
+  html, body { background: none !important; }
+  .hk-yazdir { padding: 16mm 18mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; font-size: 12pt; line-height: 1.5; }
   .hk-yazdir h1 { font-size: 18pt; margin: 0 0 4pt; }
   .hk-yazdir-tarih { margin: 0 0 12pt; }
   .hk-yazdir-girdi { list-style: none; margin: 0 0 12pt; padding: 0; }
@@ -22,7 +25,7 @@
   .hk-antet p { margin: 0; font-size: 9.5pt; white-space: pre-line; }
   .hk-antet p.hk-antet-ad { font-size: 16pt; font-weight: 700; letter-spacing: 0.02em; }
   /* the letterhead's footer stands at the foot of a one-page report */
-  .hk-rapor { display: flex; flex-direction: column; min-height: 250mm; }
+  .hk-rapor { display: flex; flex-direction: column; min-height: 292mm; }
   .hk-antet-alt { margin-top: auto; padding-top: 8pt; border-top: 1pt solid var(--antet-cizgi); text-align: center; font-size: 8.5pt; color: var(--antet-yazi); break-inside: avoid; }
   .hk-antet-alt p { margin: 0; }
   .hk-antet-alt p:last-child { font-weight: 700; color: var(--antet-vurgu); }
