@@ -240,7 +240,7 @@
   --ton-kum: light-dark(#C93400, #FFB340);  --ton-kum-fill: light-dark(#FF9500, #FF9F0A);
   --ton-gok: light-dark(#207C37, #30DB5B);  --ton-gok-fill: light-dark(#34C759, #30D158);
   --ton-gul: light-dark(#8944AB, #DA8FFF);  --ton-gul-fill: light-dark(#AF52DE, #BF5AF2);
-  --grafik-onceki: light-dark(#C93400, #409CFF);
+  --grafik-onceki: light-dark(#2E8BD6, #409CFF);
   --rail-bg: light-dark(#FBE4EC, #000000);  --rail-bg-2: light-dark(#F8DAE5, #000000);
   --rail-ink: light-dark(#6B1B3B, #AEAEB2);  --rail-ink-strong: light-dark(#5A1230, #EBEBF5);
   --rail-chosen: light-dark(#FFFFFF, color-mix(in srgb, var(--accent-fill) 50%, #1C1C1E));

@@ -109,6 +109,11 @@ describe.each(PALETLER)("the month chart in palette %s", (ad) => {
         expect(karsit(bu, cift(ORTAK, sayfa)[k])).toBeGreaterThanOrEqual(3);
       }
     });
+    it("gives the two years clearly different hues, not two shades of one", () => {
+      const aci = (h: string): number => { const [, x, y] = lab(rgb(h).map(dogrusal) as V3); return (Math.atan2(y, x) * 180) / Math.PI; };
+      const fark = Math.abs(((aci(bu) - aci(onceki) + 540) % 360) - 180);
+      expect(fark).toBeGreaterThanOrEqual(60);
+    });
     it("keeps the two series apart for colour blindness", () => {
       for (const tur of Object.keys(MACHADO)) {
         const [p, q] = [lab(goruntu(bu, tur)), lab(goruntu(onceki, tur))];
