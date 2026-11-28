@@ -198,3 +198,26 @@ describe("an enforcement file's letter-delivery cell (N-03)", () => {
     expect((k.sheets.hucreler(DOSYA, "İCRA")[1] as string[])[sutun]).toBe("12.10.2026 kâtip teslim aldı");
   });
 });
+
+describe("correcting an amount keeps its column (M-02)", () => {
+  it("an income line that is not called Avans stays income", async () => {
+    const k = await kur();
+    await k.o.komut("masrafEkle", { komutId: "p1", muvekkil: "M-0007", tarih: "2026-11-20", nevi: "Avans", tutar: 10_000 });
+    const ham = () => Object.values(k.o.al().magaza?.dosyalar ?? {}).find((d) => d.rol.startsWith("masraf:"));
+    const f = ham();
+    const tablo = f?.tablolar.find((t) => (t.okuma?.kayitlar.length ?? 0) > 0);
+    const satirKaydi = tablo?.okuma?.kayitlar.at(-1);
+    expect(satirKaydi).toBeTruthy();
+    const ad = tablo?.sekme.ad ?? "";
+    const g = () => k.sheets.hucreler(f?.id ?? "", ad) as string[][];
+    const bas = g().findIndex((r) => r.includes("NEVİ"));
+    const kol = (x: string) => (g()[bas] ?? []).indexOf(x);
+    const satirNo = g().findIndex((r) => r.includes(satirKaydi?.kayitNo ?? "?"));
+    // an imported line: income, with the office's own word for it
+    k.sheets.elleYaz(f?.id ?? "", ad, satirNo + 1, kol("NEVİ") + 1, "İade geldi");
+    await k.o.baglan();
+    expect((await k.o.komut("masrafDuzenle", { komutId: "p2", kayitNo: satirKaydi?.kayitNo ?? "", alanlar: { tutar: 20_000 } })).yanit.durum).toBe("yazildi");
+    expect(String(g()[satirNo]?.[kol("GELİR")])).toContain("200");
+    expect(String(g()[satirNo]?.[kol("GİDER")] ?? "")).toBe("");
+  });
+});

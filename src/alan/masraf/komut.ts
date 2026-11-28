@@ -138,7 +138,9 @@ export function masrafDuzenle(ctx: Baglam, g: MasrafDuzenleGirdi): KomutSonuc {
   if (a.nevi !== undefined) h.nevi = a.nevi;
   if (a.tutar !== undefined || (a.nevi !== undefined && a.nevi !== eskiNevi)) {
     const metinTutar = a.tutar !== undefined ? paraHucre(a.tutar) : metin(satir, "gelir") || metin(satir, "gider");
-    const hedef = yeniNevi === "Avans" ? "gelir" : "gider";
+    // only a change of kind moves the amount; a corrected figure stays where it stands, whatever the office calls the line (M-02)
+    const durdugu = metin(satir, "gelir") !== "" && metin(satir, "gider") === "" ? "gelir" : metin(satir, "gider") !== "" ? "gider" : null;
+    const hedef = yeniNevi === eskiNevi && durdugu ? durdugu : yeniNevi === "Avans" ? "gelir" : "gider";
     h[hedef] = metinTutar;
     h[hedef === "gelir" ? "gider" : "gelir"] = "";
   }

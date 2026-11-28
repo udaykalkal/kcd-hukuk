@@ -15,7 +15,8 @@ export function MaliDuzenle({ tur, kayitNo, girdi, onKapat }: { tur: "tahsilat" 
   const m = tur === "masraf" ? girdi.masraflar.find((x) => x.kayitNo === kayitNo) : undefined;
   const ilk = {
     tarih: t?.tarih ?? m?.tarih ?? "",
-    tutar: tl(t ? t.net : (m?.nevi === "Avans" ? m.gelir : m?.gider) ?? null),
+    // an expense row holds its figure in one of two columns: the one that has it
+    tutar: tl(t ? t.net : (m?.gelir || m?.gider) ?? null),
     aciklama: t?.aciklama ?? m?.aciklama ?? "",
     nevi: m?.nevi ?? "",
   };
