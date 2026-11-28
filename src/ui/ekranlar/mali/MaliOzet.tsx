@@ -85,6 +85,7 @@ export function MaliOzet({ girdi, secenek, bos, durum }: { girdi: MaliGirdi; sec
         </p>
       ) : null}
 
+      {ozet.esmmKesilmemis.adet > 0 ? <p className="small"><button type="button" className="btn link" onClick={ac("e-SMM kesilmemiş", { hedef: "esmmKesilmemis" })}>Makbuz takibi: {ozet.esmmKesilmemis.adet} tahsilatta e-SMM işaretlenmemiş</button></p> : null}
       <div className="mali-grafikler">
         <AylikTahsilat girdi={girdi} secenek={secenek} onSec={(ay) => setAcik({ baslik: `Tahsilat · ${ayAdi(ay)}`, secim: { hedef: "tahsilat", ay } })} />
         <Kart baslik="Sorumluya göre" aciklama="Kaydın kendi sorumlusu, yoksa müvekkilinin sorumlusu." etiket="Sorumluya göre">

@@ -1,4 +1,5 @@
 import { trKarsilastir } from "../../../cekirdek/sirala";
+import { MakbuzKesildi } from "./MakbuzKesildi";
 import { TarihGir } from "./TarihGir";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { satirlar as maliSatirlari, SORUMLUSUZ } from "../../../alan/mali/sorgular";
@@ -150,7 +151,7 @@ export function SatirlarPenceresi({ baslik, secim, girdi, secenek, onKapat }: { 
                 {sayfa.map((s) => (
                   <tr key={s.id} className={s.sayilmaz ? "mali-sayilmaz" : ""}>
                     <td className="num">{secim.hedef === "tarihsiz" && !s.sayilmaz ? <TarihGir tur={s.tur} kayitNo={s.kayitNo} ad={`${s.ad || s.tur} ${s.kayitNo}`} /> : gunMetni(s.tarih, s.ay) || "Tarih yok"}</td>
-                    <td>{s.tur}{s.sayilmaz ? " (sayılmaz)" : ""}</td>
+                    <td>{s.tur}{s.sayilmaz ? " (sayılmaz)" : ""}{secim.hedef === "esmmKesilmemis" && s.tur === "Tahsilat" && !s.sayilmaz ? <> <MakbuzKesildi kayitNo={s.kayitNo} ad={`${s.ad || s.tur} ${s.kayitNo}`} /></> : null}</td>
                     <td>{s.muvekkilNo ? <a href={muvAdresi(s.muvekkilNo)}>{s.ad || "Müvekkil"}</a> : <a href="#mali?s=eslesmemis">{s.ad || "Eşleşmemiş"}</a>}</td>
                     <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : ""}</td>
                     <td>{s.aciklama}</td>

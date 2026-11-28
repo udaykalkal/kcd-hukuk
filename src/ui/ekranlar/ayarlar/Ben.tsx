@@ -1,4 +1,5 @@
 import { BuCihazKarti } from "./BuCihazKarti";
+import { KilitKarti } from "./KilitKarti";
 import { GorunumKarti } from "./GorunumKarti";
 import { ProfilKarti } from "./ProfilKarti";
 import { SatirYuksekligiKarti } from "./SatirYuksekligiKarti";
@@ -10,6 +11,7 @@ export function Ben({ tercih, onTercih }: { tercih: Tercih; onTercih: (t: Tercih
   return (
     <>
       <ProfilKarti tercih={tercih} onTercih={onTercih} />
+      <KilitKarti />
       <TemaKarti tercih={tercih} onTercih={onTercih} />
       <GorunumKarti tercih={tercih} onTercih={onTercih} />
       <SatirYuksekligiKarti />

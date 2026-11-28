@@ -1,4 +1,6 @@
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
+import { EkranKilidi } from "./EkranKilidi";
+import { cikisYapVeGit } from "../../oturum/cikisIstegi";
 import { Fragment, type CSSProperties, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "./Logo";
 import { bugun } from "../../cekirdek/tarih";
@@ -50,6 +52,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const [daha, setDaha] = useState(false);
   const [okunduAn, setOkunduAn] = useState<Date | null>(null);
   const oturum = useOturum();
+  // the lock signs out where there is a session to end (the hosted program)
+  const cikisAdresi = oturum.cikisAdresi;
+  const cikis = useMemo(() => (cikisAdresi ? () => void cikisYapVeGit(cikisAdresi, (x) => location.assign(x)) : null), [cikisAdresi]);
   const okuma = useSorgu(ofisIzgara);
   const [yeni, setYeni] = useState(false);
   const [yeniKalem, setYeniKalem] = useState("");
@@ -309,6 +314,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       ) : null}
       {ara ? <AraPenceresi simdi={simdi} komutlar={araKomutlari} onKapat={araKapat} /> : null}
       <OturumSonuDialog />
+      {cikis ? <EkranKilidi cik={cikis} /> : null}
       <KomutBildirimi />
       <YeniMenu acik={yeni} baslangic={yeniKalem} baglam={yeniBaglami} simdi={simdi} onKapat={() => setYeni(false)} />
     </YeniBaglam.Provider>
