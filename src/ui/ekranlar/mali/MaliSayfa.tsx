@@ -17,8 +17,9 @@ import { donemAdi } from "./maliMetin";
 import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { MaliDuzenle } from "./MaliDuzenle";
 
-type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | null;
+type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
@@ -81,7 +82,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : sekme === "Müvekkile göre" && veri.girdi ? (
         <MaliTablo girdi={veri.girdi} secenek={veri.secenek} durum={durum} guncelle={guncelle} bugun={veri.bugun} />
       ) : sekme === "Gelir" && veri.girdi ? (
-        <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
+        <GelirPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} esAc={(oto) => esAc(true, oto === true)} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "tahsilat", no })} onSil={(no) => setAcik({ tur: "tahsilatSil", no })} />
       ) : sekme === "Anlaşmalar" && anlasmalar.length === 0 ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Anlaşma yok</h3><p>Taksitli ya da sabit ücretli bir anlaşma eklediğinizde burada görünür.</p></div>
       ) : sekme === "Anlaşmalar" ? (
@@ -117,12 +118,13 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
-        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
+        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
       ) : null}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}
       {acik?.tur === "anlasma" ? <AnlasmaFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "masraf" ? <MasrafFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
+      {acik?.tur === "duzenle" && veri.girdi ? <MaliDuzenle tur={acik.ne} kayitNo={acik.no} girdi={veri.girdi} onKapat={kapat} /> : null}
       {acik?.tur === "tahsilatSil" ? (
         <NedenFormu baslik="Tahsilatı sil" dugme="Sil" mesgul={komut.calisiyor} onKapat={kapat} onGonder={async (neden) => {
           const y = await komut.calistir("tahsilatSil", { kayitNo: acik.no, neden });

@@ -23,7 +23,7 @@ const aySecenegi = (s: MaliSecenek, ay: string): MaliSecenek => ({ ...s, bas: `$
  * the clients who paid), the months of this year beside last year, the ten clients who paid most, the payments by month and what
  * waits to be checked. A block is drawn only when it has something to say: nothing is drawn empty or as "—".
  */
-export function GelirPanosu({ girdi, secenek, donem, esAc, onSil }: { girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; esAc: (otomatik?: boolean) => void; onSil: (kayitNo: string) => void }) {
+export function GelirPanosu({ girdi, secenek, donem, esAc, onSil, onDuzenle }: { girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; esAc: (otomatik?: boolean) => void; onSil: (kayitNo: string) => void; onDuzenle?: (kayitNo: string) => void }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const kartlar = useMemo(() => gelirKartlari(girdi, secenek), [girdi, secenek]);
   const aylik = useMemo(() => aylikKarsilastirma(girdi, secenek), [girdi, secenek]);
@@ -159,7 +159,7 @@ export function GelirPanosu({ girdi, secenek, donem, esAc, onSil }: { girdi: Mal
                           {dosyaVar ? <td className="num">{s.dosyaNo ? <a href={`#dosyalar?k=${encodeURIComponent(s.dosyaNo)}`}>{s.dosyaNo}</a> : null}</td> : null}
                           {tablo.turVar ? <td>{s.tur}</td> : null}
                           <td className="num r"><span className="num">{paraMetni({ [s.kod]: s.tutar })}</span></td>
-                          <td><SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} /></td>
+                          <td><SatirMenusu ad={`${s.ad || "Tahsilat"} tahsilatı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} /></td>
                         </tr>
                       );
                       if (!aySonu(suzulen, i)) return [satir];

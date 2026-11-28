@@ -11,6 +11,7 @@ import { useOturum } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { FiltrePaneli, type FiltreGrubu } from "../ortak/FiltrePaneli";
 import { DONEMLER, donemAraligi, durumAdresi, durumOku, gunMetni, kurusMetni, paraMetni, type DonemId, type MaliDurum } from "./maliDurum";
+import { EYLEM_IKONU } from "../../ikonHaritasi";
 
 /** The page's state, kept in the address (`#mali?s=…&d=…`): tab, period, filters, view, sort, search. */
 export function useMaliDurum(): [MaliDurum, (k: Partial<MaliDurum>) => void] {
@@ -91,10 +92,15 @@ export function Tutar({ p }: { p: Para | number }) {
 }
 
 /** The ⋯ of a ledger row: the one place a row can be removed; the answer carries "Geri al". */
-export function SatirMenusu({ ad, onSil }: { ad: string; onSil: () => void }) {
+export function SatirMenusu({ ad, onSil, onDuzenle }: { ad: string; onSil: () => void; onDuzenle?: () => void }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
-      {(kapat) => <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>}
+      {(kapat) => (
+        <>
+          {onDuzenle ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); onDuzenle(); }}>Düzenle</MenuOgesi> : null}
+          <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>
+        </>
+      )}
     </AcilirMenu>
   );
 }
