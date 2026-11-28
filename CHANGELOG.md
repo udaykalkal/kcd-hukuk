@@ -3,6 +3,10 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.6 (28.11.2026)
+
+- Düzeltme: her **Yazdır** boş sayfa veriyordu (iki baskı kuralı birbirini gizliyordu; Safari’de sayfa erken kaldırılıyordu).
+
 ## 2.5 (28.11.2026)
 
 - Yeni: dosyada **Devam dosyası aç**; belgeden açılan dosya ve müvekkil dolu gelir; İş sekmesinde aşamanın görev listesi.

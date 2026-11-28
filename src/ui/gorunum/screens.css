@@ -675,7 +675,7 @@
 .bw-kt:hover { background: var(--hover); }
 .bw-yazdir-kok { display: none; }
 @media print {
-  body > *:not(.bw-yazdir-kok) { display: none !important; }
+  body:has(> .bw-yazdir-kok) > *:not(.bw-yazdir-kok) { display: none !important; }
   .bw-yazdir-kok { display: block; }
   .bw-yazdir { box-shadow: none; border: 0; padding: 0; margin: 0; max-width: none; min-height: 0; }
 }

@@ -24,4 +24,16 @@ describe("printing the calendar (publish 2.5)", () => {
     render(<TakvimCikti baslik="Boş hafta" bugunMetni="28.11.2026" ogeler={[]} onBitti={() => undefined} />);
     expect(document.querySelector(".hk-yazdir")?.textContent).toContain("Kayıt yok");
   });
+  it("keeps the sheet while the print window may still be reading it (Safari), and drops it at the next touch", () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    const bitti = vi.fn();
+    render(<TakvimCikti baslik="x" bugunMetni="28.11.2026" ogeler={[]} onBitti={bitti} />);
+    window.dispatchEvent(new Event("afterprint"));
+    vi.advanceTimersByTime(60_000);
+    expect(bitti).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("pointerdown"));
+    expect(bitti).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });

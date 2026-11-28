@@ -2,7 +2,7 @@
 .hk-yazdir-kok { display: none; }
 @media print {
   @page { size: A4; margin: 18mm; }
-  body > *:not(.hk-yazdir-kok) { display: none !important; }
+  body:has(> .hk-yazdir-kok) > *:not(.hk-yazdir-kok) { display: none !important; }
   .hk-yazdir-kok { display: block; }
   .hk-yazdir { font-size: 12pt; line-height: 1.5; }
   .hk-yazdir h1 { font-size: 18pt; margin: 0 0 4pt; }

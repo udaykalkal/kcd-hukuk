@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useKagitKaldir } from "../ortak/KagitYazdir";
 import { createPortal } from "react-dom";
 import { bugun, gunMetni } from "../../../cekirdek/tarih";
 
@@ -32,17 +33,10 @@ export function YazdirDugmesi({ baslik, buyuk, alt, adimlar, dayanak, formAdi = 
 }) {
   const [girdiler, setGirdiler] = useState<{ ad: string; deger: string }[] | null>(null);
   useEffect(() => {
-    if (girdiler === null) return;
-    window.print();
-    const kapat = () => setGirdiler(null);
-    window.addEventListener("afterprint", kapat, { once: true });
-    // a browser that never reports the end of printing: the sheet is taken away after a moment
-    const t = setTimeout(kapat, 2000);
-    return () => {
-      window.removeEventListener("afterprint", kapat);
-      clearTimeout(t);
-    };
+    if (girdiler !== null) window.print();
   }, [girdiler]);
+  const kaldir = useCallback(() => setGirdiler(null), []);
+  useKagitKaldir(girdiler !== null, kaldir);
   return (
     <>
       <button type="button" className="btn" onClick={(e) => setGirdiler(girdileriOku(e.currentTarget.closest(".hk-sayfa")?.querySelector(`[aria-label="${formAdi}"]`) ?? null))}>Yazdır</button>
