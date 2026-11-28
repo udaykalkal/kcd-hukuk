@@ -1004,3 +1004,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .bw-sc { position: fixed; top: auto !important; left: 12px !important; right: 12px; bottom: 132px; width: auto; }
   .bw-sk { bottom: 132px; }
 }
+
+/* files dragged over a chat (BilgisayardanEk.tsx) */
+.ag-kok, .as-main { position: relative; }
+.ek-ortu { position: absolute; inset: 8px; z-index: 20; display: grid; place-items: center; pointer-events: none; border: 2px dashed var(--accent); border-radius: var(--r-card); background: var(--accent-wash); color: var(--accent); font-weight: var(--w-600); }

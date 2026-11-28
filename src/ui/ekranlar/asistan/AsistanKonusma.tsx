@@ -18,6 +18,7 @@ import { AgentEmsal } from "./AgentEmsal";
 import type { HukukiSoru, Yon } from "../../../alan/belge/sorgular";
 import type { EmsalEki, SecilenKarar } from "../belge/BelgeIctihat";
 import { OkunanSatiri } from "./OkunanSatiri";
+import { EkDugmesi, EkListesi, useBilgisayardanEk } from "./BilgisayardanEk";
 
 type Rapor = NonNullable<AsistanIstegi["rapor"]>;
 
@@ -125,6 +126,7 @@ export function AsistanKonusma({
   // court decisions added to the request as sources (named by their künye), and the side window that finds them
   const [kararlar, setKararlar] = useState<readonly { ad: string; metin: string }[]>([]);
   const [ictihatAcik, setIctihatAcik] = useState(false);
+  const ek = useBilgisayardanEk(modelli && !gonderiliyor);
   const [belgeAcik, setBelgeAcik] = useState<boolean | null>(null);
   // "Emsal bul" of a dosya's Agent takes the panel, with a way back to the conversation
   const [emsalAcik, setEmsalAcik] = useState(false);
@@ -173,6 +175,7 @@ export function AsistanKonusma({
     setUygulanan(null);
     setKararlar([]);
     setBelgeler([]);
+    ek.temizle();
     setSablon(null);
     setYazi("");
     setAkan("");
@@ -207,7 +210,7 @@ export function AsistanKonusma({
           ...(dosya ? { dosya: dosya.kayitNo } : {}),
           ...(is === "rapor" ? { rapor } : {}),
           ...(is === "yaz" && sablon ? { sablon } : {}),
-          ...(kararlar.length ? { ekKaynaklar: kararlar } : {}),
+          ...(kararlar.length || ek.ekler.length ? { ekKaynaklar: [...ek.ekler.map((e) => ({ ...e, belge: true as const })), ...kararlar] } : {}),
         };
         const kes = new AbortController();
         durdurucu.current = kes;
@@ -375,7 +378,8 @@ export function AsistanKonusma({
     }
     return (
       <>
-      <div className="ag-kok">
+      <div className="ag-kok" {...ek.birakma}>
+        {ek.ortu}
         <div className={basladi ? "ag-ust" : "ag-ust ag-ust-genis"}>
           <div className="ag-arac">{modelli ? <ModelSecici satir /> : null}<span className="as3-ust-bos" />{yeniDugme}</div>
           {belgeli ? (
@@ -402,11 +406,13 @@ export function AsistanKonusma({
           </div>
           {secenekler}
           {cipler}
+          <EkListesi ek={ek} />
           <div className="composer">
             <label className="sr-only" htmlFor="ag-in">Agent’a yazın</label>
             <textarea id="ag-in" ref={kutu} className="textarea" rows={3} placeholder="Ne yapalım? Bir hızlı iş seçin ya da yazın" value={yazi} disabled={gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
             <div className="composer-b">
               {belgeli ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button> : null}
+              {modelli ? <EkDugmesi ek={ek} /> : null}
               {ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
               <span className="small faint">Yalnız işaretlediğiniz belgeler okunur.</span>
               <span className="grow" />
@@ -422,7 +428,8 @@ export function AsistanKonusma({
 
   return (
     <>
-    <div className="pane grow as-main">
+    <div className="pane grow as-main" {...ek.birakma}>
+      {ek.ortu}
       <div className="as-ctx">
         <button type="button" className="chip lg" disabled><Ikon ad="folder" />Bağlam: tüm büro</button>
         <span className="as3-ust-bos" />
@@ -461,6 +468,7 @@ export function AsistanKonusma({
         ) : null}
         {secenekler}
         {cipler}
+        <EkListesi ek={ek} />
         <div className="composer big">
           <label className="sr-only" htmlFor="as-in">Asistana yazın</label>
           <textarea id="as-in" className="textarea" rows={2} placeholder={modelli ? "Sorunuzu yazın" : "Bu açılışta soru gitmez"} value={yazi} disabled={!acik || gonderiliyor} onChange={(e) => setYazi(e.target.value)} onKeyDown={enterGonder} />
@@ -470,6 +478,7 @@ export function AsistanKonusma({
             ) : (
               <button type="button" className="btn ghost icon sm" disabled title="Belge, gizlilik kapısından geçmeden gitmez." aria-label="Dosya ekle"><Ikon ad="paperclip" sm /></button>
             )}
+            {modelli ? <EkDugmesi ek={ek} /> : null}
             {modelli && ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
             <span className="grow" />
             <button type="button" className="btn icon send" disabled={!acik || gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>

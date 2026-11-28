@@ -114,6 +114,12 @@ function wordParcasi(ad: string, xml: string, degisiklikler: readonly Degisiklik
   return xml;
 }
 
+/** The words of a Word file as they stand after its tracked changes are accepted, a line per paragraph. */
+export async function wordMetni(dosya: Uint8Array): Promise<string> {
+  const veri = await zipGirdisi(dosya, "word/document.xml");
+  return veri ? wordTemizle(coz(veri)).split("</w:p>").map(paragrafMetni).filter((p) => p.trim() !== "").join("\n") : "";
+}
+
 const ALAN = /\{\{([^{}\n]{1,80})\}\}/g;
 
 /** The fields a model marks as `{{name}}`, each once, in the order they stand; empty when it marks none or cannot be read. */

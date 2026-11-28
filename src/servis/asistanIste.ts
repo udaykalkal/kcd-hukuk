@@ -17,7 +17,8 @@ export interface AsistanIstegi {
   /** The documents the lawyer ticked. Only these are read. */
   belgeler: readonly { id: string; ad: string }[];
   /** Sources that are not Drive documents (a court decision the lawyer added); named by `ad`, read as given. */
-  ekKaynaklar?: readonly { ad: string; metin: string }[];
+  /** Sources besides the office's documents: added decisions, and files from the lawyer's computer (`belge`). */
+  ekKaynaklar?: readonly { ad: string; metin: string; belge?: true }[];
   /** The template chosen for "write with a template". */
   sablon?: { id: string; ad: string };
   /** The document open in the editor, for "edit". */
@@ -50,7 +51,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   // an extra source is cut to the same per-document limit the gate applies to a document, and says so when it was
   const ekKesik = ekler.map((e, i) => {
     const b = belgeButcesi([{ id: `ek${i}`, metin: e.metin }], Number.MAX_SAFE_INTEGER).alinan[0];
-    return { id: `ek${i}`, ad: e.ad, metin: b?.metin ?? "", kisaltildi: b?.kisaltildi ?? false };
+    return { id: `ek${i}`, ad: e.ad, metin: b?.metin ?? "", kisaltildi: b?.kisaltildi ?? false, belge: e.belge === true };
   });
   const sablonMetni = g.sablon ? (metinler.get(g.sablon.id)?.metin ?? "") : "";
 
@@ -64,7 +65,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const butce = belgeButcesi(tumBelgeler);
   const giden = new Map(butce.alinan.map((b) => [b.id, b.kisaltildi || (metinler.get(b.id)?.kisaltildi ?? false) || (ekKesik.find((e) => e.id === b.id)?.kisaltildi ?? false)] as const));
   const satir = (b: { id: string; ad: string }) => ({ ad: b.ad, ...(giden.get(b.id) ? { kisaltildi: true } : {}) });
-  const sigan = g.belgeler.filter((b) => giden.has(b.id));
+  const sigan = [...g.belgeler, ...ekKesik.filter((e) => e.belge)].filter((b) => giden.has(b.id));
   const sigmayan = tumBelgeler.filter((b) => !giden.has(b.id)).map((b) => b.ad);
 
   const y = await oturum.modelSor({
@@ -83,7 +84,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     metin: y.deger.metin,
     model: y.deger.model,
     iz: y.deger.iz,
-    kapsam: kapsamSatiri({ okunan: sigan.map(satir), ...(ekKesik.length ? { karar: ekKesik.filter((e) => giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
+    kapsam: kapsamSatiri({ okunan: sigan.map(satir), ...(ekKesik.some((e) => !e.belge) ? { karar: ekKesik.filter((e) => !e.belge && giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
     okunan: sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
     sigmayan,
   };
