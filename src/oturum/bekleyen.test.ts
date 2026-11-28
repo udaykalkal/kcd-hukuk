@@ -84,7 +84,7 @@ describe("reasons in plain Turkish", () => {
     expect(nedenMetni(o, SIMDI)).toBe("Dakikalık sınır — 40 sn sonra denenecek");
     expect(nedenMetni(o, SIMDI + 39_500)).toBe("Dakikalık sınır — 1 sn sonra denenecek");
     expect(nedenMetni(oge(cakisma()), SIMDI)).toBe("Bu bilgi siz açtıktan sonra değişti.");
-    expect(nedenMetni(oge(bekliyor()), SIMDI)).toBe("Google'a ulaşılamıyor.");
+    expect(nedenMetni(oge(bekliyor()), SIMDI)).toBe("Sunucuya ulaşılamıyor; internet bağlantınızı kontrol edin.");
     expect(nedenMetni(oge({ durum: "kismen", komutId: "k1", kod: "cakisma" }), SIMDI)).toContain("Kısmen yazıldı");
   });
 });

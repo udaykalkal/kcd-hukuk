@@ -52,7 +52,7 @@ describe("waiting list panel", () => {
     panel(t);
     const r = await screen.findByRole("region", { name: "Yazılmayı bekleyenler" });
     expect(r.textContent).toContain("D-0001 · durum → İstinaf");
-    expect(r.textContent).toContain("Google'a ulaşılamıyor.");
+    expect(r.textContent).toContain("Sunucuya ulaşılamıyor; internet bağlantınızı kontrol edin.");
   });
 
   it("the card lists five lines at most, the ones with buttons first; the rest is in a window", async () => {

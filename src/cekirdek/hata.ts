@@ -9,7 +9,7 @@ export const HATA_METNI = {
   canli_defter: "2026 masraf defteri yazılmaz.",
   okuma_uyusmaz: "Kaydedilen bilgi yeniden okununca uyuşmadı.",
   kota: "Google istek sınırına ulaşıldı; biraz sonra yeniden denenecek.",
-  baglanti_yok: "Google'a ulaşılamıyor.",
+  baglanti_yok: "Sunucuya ulaşılamıyor; internet bağlantınızı kontrol edin.",
   baglanti_sema: "Büro ayarlarının düzeni bu sürümün okuyabildiği değil.",
   baglanti_buro_yok: "Büro ayarlarında büro yok.",
   baglanti_rol_taninmiyor: "TABLOLAR'da tanınmayan rol: {rol}.",

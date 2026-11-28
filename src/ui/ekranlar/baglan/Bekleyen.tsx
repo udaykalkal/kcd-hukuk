@@ -46,7 +46,7 @@ export function BekleyenPaneli({ simdi }: { simdi: () => number }) {
   return (
     <Kart
       baslik="Yazılmayı bekleyenler"
-      aciklama="Tabloya ulaşmayan değişiklikler; her birinin nedeni ve yapılabilecek işlem yanında."
+      aciklama="Henüz kaydedilmeyen değişiklikler; her birinin nedeni ve yapılabilecek işlem yanında."
       durum={`${b.sayi} değişiklik bekliyor`}
       dugmeler={
         <>
