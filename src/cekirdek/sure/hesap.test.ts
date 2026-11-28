@@ -307,7 +307,7 @@ describe("kural tablosu", () => {
       "iik_istinaf", "iik_temyiz", "iik_itirazin_kaldirilmasi", "iik_menfi_tespit",
       "iyuk_45_2", "iyuk_20a_ivedi", "iyuk_dava", "iyuk_vergi", "iyuk_istinaf", "iyuk_temyiz",
       "cmk_istinaf", "cmk_temyiz", "cmk_itiraz",
-      "aym_bireysel", "ise_iade", "ise_iade_dava", "ise_baslatma", "tbk315",
+      "aym_bireysel", "ise_iade", "ise_iade_dava", "ise_baslatma", "tbk315", "tbk315_diger",
     ]);
     expect(SURE_KURALLARI.every((k) => k.avukatOnayi === "hayir")).toBe(true);
     expect(kuralBul("cmk_itiraz")?.dayanak).toMatch(/268\/1/);
@@ -315,6 +315,7 @@ describe("kural tablosu", () => {
     expect(kuralBul("ise_baslatma")?.cumartesiIsGunu).toBe(true);
     expect(kuralBul("iik_istinaf")?.guvenliN).toBe(10);
     expect(kuralBul("tbk315")?.karsi).toBe(true);
+    expect(kuralBul("tbk315_diger")).toMatchObject({ n: 10, karsi: true });
     expect(kuralBul("hmk_istinaf")?.dayanak.startsWith("HMK m. 345")).toBe(true);
     expect(JSON.stringify(SURE_KURALLARI).toLowerCase()).not.toContain("soorgla");
   });

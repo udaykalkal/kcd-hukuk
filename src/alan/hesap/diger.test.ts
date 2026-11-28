@@ -222,6 +222,10 @@ describe("kira artışı, tespiti, ecrimisil", () => {
 
 describe("tahliye süreleri (TBK 315, 347–352)", () => {
   const son = (h: Hesap): string => ok(h).sonuc.buyuk;
+  it("temerrüt: konut ve çatılı işyerinde otuz, diğer kiralarda on gün (TBK 315/2)", () => {
+    expect(son(tahliyeSureleri({ tur: "temerrut", tarih: "2026-11-02" }))).toBe("02.12.2026");
+    expect(son(tahliyeSureleri({ tur: "temerrut", tarih: "2026-11-02", kiraTuru: "diger" }))).toBe("12.11.2026");
+  });
   it("gereksinim, iki ihtar ve taahhüt bir ay içinde", () => {
     expect(son(tahliyeSureleri({ tur: "gereksinim", tarih: "2024-08-31" }))).toBe("30.09.2024");
     expect(son(tahliyeSureleri({ tur: "iki-ihtar", tarih: "2023-12-31" }))).toBe("31.01.2024");

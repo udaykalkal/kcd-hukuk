@@ -263,6 +263,8 @@ export interface TahliyeGirdi {
   ilkSure?: number | undefined;
   /** Bildirimin ya da ihtarın tarihi (yeni malik, on yıl, temerrüt). */
   bildirim?: string | undefined;
+  /** Ödeme ihtarının süresi kira türüne bağlıdır (temerrüt, TBK m.315/2). Boşsa konut sayılır. */
+  kiraTuru?: "konut" | "diger" | undefined;
 }
 
 /** Dates of the termination rules of TBK m.347–352 and m.315. */
@@ -335,14 +337,15 @@ export function tahliyeSureleri(g: TahliyeGirdi): Hesap {
       break;
     }
     default: {
-      const sure = 30;
+      const diger = g.kiraTuru === "diger";
+      const sure = diger ? 10 : 30;
       const son = gunEkle(g.tarih, sure);
-      satirlar.push({ ne: `Yazılı ödeme ihtarı ${trTarih(g.tarih)}; süre bildirimi izleyen günden başlar ve konut ile çatılı işyerinde en az ${sure} gündür → ${trTarih(son)}`, kural: "TBK m.315/2" });
+      satirlar.push({ ne: `Yazılı ödeme ihtarı ${trTarih(g.tarih)}; süre bildirimi izleyen günden başlar ve ${diger ? "konut ile çatılı işyeri dışındaki kiralarda" : "konut ile çatılı işyerinde"} en az ${sure} gündür → ${trTarih(son)}`, kural: "TBK m.315/2" });
       buyuk = trTarih(son);
       alt = "Kiracının borcu ödemesi için süre sonu";
       kalemler.push({ ad: "Ödeme süresinin sonu", deger: trTarih(son) });
       dayanak = "TBK m.315 (kiracının temerrüdü)";
-      uyarilar.push("Konut ve çatılı işyeri dışında süre en az on gündür; bu araç otuz günü uygular.", "Sürenin sonunda ödeme yoksa fesih ve tahliye için icra takibi ya da dava yolu ayrıca işletilir.");
+      uyarilar.push("Sürenin sonunda ödeme yoksa fesih ve tahliye için icra takibi ya da dava yolu ayrıca işletilir.");
     }
   }
   return cikti({ sonuc: { baslik: "Tahliye süresi", buyuk, alt, kalemler }, satirlar, dayanak: [`6098 sayılı ${dayanak}`], uyarilar, deger: {} });
@@ -362,6 +365,10 @@ export const tahliyeTanim: HesapTanim = {
       ["on-yil", "On yıllık uzama sonrası fesih (TBK 347)"],
       ["temerrut", "Kira ödememe, ödeme süresi (TBK 315)"],
     ]),
+    SECIM("kiraTuru", "Kira türü (yalnız ödeme süresi için)", [
+      ["konut", "Konut ya da çatılı işyeri (30 gün)"],
+      ["diger", "Diğer kira (10 gün)"],
+    ]),
     TARIH("tarih", "Esas tarih", { not: "Gereksinim: sözleşme bitişi · yeni malik: edinme · iki ihtar: ihtarların yapıldığı kira yılının sonu · taahhüt: boşaltma tarihi · temerrüt: ihtar tarihi" }),
     TARIH("bildirim", "Bildirim tarihi", { istege: true, not: "Yeni malik: kiracıya bildirim · on yıl: fesih bildirimi" }),
     TARIH("kiraBaslangic", "Kira başlangıcı", { istege: true, not: "Yalnız on yıllık uzama için" }),
@@ -371,7 +378,7 @@ export const tahliyeTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    return tahliyeSureleri({ tur: d.sec("tur") as TahliyeTuru, tarih: d.tarih("tarih"), bildirim: d.tarihO("bildirim"), kiraBaslangic: d.tarihO("kiraBaslangic"), ilkSure: d.tamO("ilkSure") });
+    return tahliyeSureleri({ tur: d.sec("tur") as TahliyeTuru, tarih: d.tarih("tarih"), bildirim: d.tarihO("bildirim"), kiraBaslangic: d.tarihO("kiraBaslangic"), ilkSure: d.tamO("ilkSure"), kiraTuru: d.sec("kiraTuru") as "konut" | "diger" });
   },
 };
 

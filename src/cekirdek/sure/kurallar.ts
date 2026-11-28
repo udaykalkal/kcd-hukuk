@@ -364,7 +364,7 @@ export const SURE_KURALLARI: readonly Kural[] = [
   }),
   kural({
     id: "tbk315",
-    ad: "TBK m. 315 ödeme süresi",
+    ad: "TBK m. 315 ödeme süresi (konut ve çatılı işyeri)",
     n: 30,
     birim: "gun",
     tatil: false,
@@ -372,6 +372,17 @@ export const SURE_KURALLARI: readonly Kural[] = [
     baslar: "teblig",
     olay: "İhtarın tebliğ günü",
     dayanak: "TBK m. 315; son gün tatile denk gelirse bir sonraki iş günü",
+  }),
+  kural({
+    id: "tbk315_diger",
+    ad: "TBK m. 315 ödeme süresi (diğer kiralar)",
+    n: 10,
+    birim: "gun",
+    tatil: false,
+    karsi: true,
+    baslar: "teblig",
+    olay: "İhtarın tebliğ günü",
+    dayanak: "TBK m. 315/2 (konut ve çatılı işyeri dışında en az 10 gün); son gün tatile denk gelirse bir sonraki iş günü",
   }),
 ];
 

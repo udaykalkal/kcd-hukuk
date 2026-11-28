@@ -27,7 +27,7 @@ describe("the event a period starts with", () => {
     for (const k of SURE_KURALLARI) expect(k.olay, k.id).toMatch(/gün/);
     expect(SURE_KURALLARI.filter((k) => k.baslar === "baska").map((k) => k.id)).toEqual(BASKA);
     expect(SURE_KURALLARI.filter((k) => k.baslar === "ikisi").map((k) => k.id)).toEqual(IKISI);
-    expect(SURE_KURALLARI.filter((k) => k.baslar === "teblig")).toHaveLength(21);
+    expect(SURE_KURALLARI.filter((k) => k.baslar === "teblig")).toHaveLength(22);
   });
 
   it("a period that starts with another event never takes the UETS days", () => {
