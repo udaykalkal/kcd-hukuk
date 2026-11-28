@@ -176,6 +176,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         const t = raporTaslagi({ tur, satir, durusmalar: tumDurusmalar, sureler: sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, masrafAcigi: bakiye < 0 ? kurusMetni(-bakiye) : "", gun });
         const sorumlu = hucre(satir, "sorumlu");
         const kisi = ekip.find((x) => x.kisa === sorumlu)?.ad ?? "";
+        const avukatAdi = (ad: string) => `Av. ${ad.replace(/^Av\.?\s*/i, "")}`;
         return (
           <MuvekkilRaporu
             antet={{ satirlar: [b?.tamAd, b?.vekil, b?.antet].filter((x): x is string => !!x?.trim()), logo: b?.logo ?? "" }}
@@ -183,7 +184,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             bolumler={t.bolumler}
             muvekkil={hucre(satir, "muvekkil")}
             yetkili={muvekkil?.yetkili ?? ""}
-            avukat={kisi ? `Av. ${kisi.replace(/^Av\.?\s*/i, "")}` : ""}
+            avukat={kisi ? avukatAdi(kisi) : ""}
+            avukatlar={ekip.filter((x) => x.aktif && x.ad && x.rol !== "Sekreter" && x.rol !== "Stajyer").map((x) => avukatAdi(x.ad))}
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
             {...(o.modelli ? { yazdirt: async (soru: string) => {

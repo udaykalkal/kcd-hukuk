@@ -19,9 +19,11 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili }: { /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [] }: { /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
+  // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
+  const [imza, setImza] = useState(avukat);
   // a company is addressed through a person: the contact of the record first, and the line can always be rewritten
   const secenekler = [...(yetkili?.trim() ? [`Sayın ${yetkili.trim()},`] : []), `Sayın ${muvekkil},`, "Sayın Yetkili,"];
   const [hitap, setHitap] = useState(secenekler[0] as string);
@@ -76,6 +78,13 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
             {b.acik ? <textarea className="textarea" aria-label={b.baslik} rows={Math.min(8, Math.max(3, b.metin.split("\n").length + 1))} value={b.metin} onChange={(e) => degis(b.id, { metin: e.target.value })} /> : null}
           </div>
         ))}
+        <label className="small" htmlFor="mr-imza">İmza (“Saygılarımızla” altına; boş bırakılabilir)</label>
+        <textarea id="mr-imza" className="textarea" rows={2} value={imza} onChange={(e) => setImza(e.target.value)} />
+        {avukatlar.length > 0 ? (
+          <div className="btn-row" role="group" aria-label="İmza seçenekleri">
+            {avukatlar.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={imza === x} onClick={() => setImza(x)}>{x}</button>)}
+          </div>
+        ) : null}
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={giden.length === 0}>Yazdır / PDF</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Kapat</button>
@@ -107,7 +116,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
           ))}
           <div className="hk-imza">
             <p>Saygılarımızla,</p>
-            {avukat ? <p><strong>{avukat}</strong></p> : null}
+            {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
           </div>
           <p className="hk-gizlilik">Bu rapor yalnız muhatabı içindir; avukat–müvekkil gizliliği kapsamındadır. Rapor tarihindeki bilgileri yansıtır; sonuç taahhüdü değildir.</p>
           {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
