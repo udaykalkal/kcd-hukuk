@@ -2,6 +2,7 @@ import { useState } from "react";
 import { listeDurumu, type OfisIzgara } from "../../alan/dosya/sorgular";
 import { bugun } from "../../cekirdek/tarih";
 import { BelgeSayfa } from "../ekranlar/belge/BelgeSayfa";
+import { AsilKopyaPenceresi } from "../ekranlar/belge/AsilKopyaPenceresi";
 import { Asistan } from "../ekranlar/asistan/AsistanSayfa";
 import { HukukSayfa } from "../ekranlar/hukuk/HukukSayfa";
 import { BelgeListesi } from "../ekranlar/belge/BelgeListesi";
@@ -47,6 +48,7 @@ function SayfaIci({ yer, simdi, okuma, kayit, belge }: { yer: Exclude<Yer, "ayar
 function Belgeler({ simdi }: { simdi: Date }) {
   const [sekme, setSekme] = useState<"Belgeler" | "Şablonlar">("Belgeler");
   const yeni = useYeni();
+  const [kopya, setKopya] = useState(false);
   return (
     <div className="page dl2">
       <div className="tabs-row">
@@ -56,7 +58,9 @@ function Belgeler({ simdi }: { simdi: Date }) {
           ))}
         </div>
         <button type="button" className="btn" onClick={() => yeni.ac("Belge")}><Ikon ad="plus" />Yeni belge</button>
+        <button type="button" className="btn" onClick={() => setKopya(true)}>Asıl belgeden kopya</button>
       </div>
+      {kopya ? <AsilKopyaPenceresi onKapat={() => setKopya(false)} /> : null}
       {sekme === "Belgeler" ? <BelgeListesi bugun={bugun(simdi)} /> : <SablonSayfasi />}
     </div>
   );
