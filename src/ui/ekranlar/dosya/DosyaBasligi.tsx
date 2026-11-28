@@ -8,6 +8,7 @@ import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { AsamaCubugu } from "./AsamaCubugu";
+import { asamaNotu } from "./asamaNotu";
 import { secilirAsamalar } from "../../../alan/dosya/sorguSecim";
 import { klasorAdresi } from "./DriveListesi";
 import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
@@ -180,7 +181,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
       ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
-      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(g.kapali ? { kapanis: ["Dosya kapandı", h("kapanisNedeni")].filter(Boolean).join(" · ") } : {})} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
+      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(() => { const not = asamaNotu({ kapali: g.kapali, alanVar: "asama" in g.satir, neden: h("kapanisNedeni") }); return not ? { kapanis: not } : {}; })()} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
     </div>
   );
 }
