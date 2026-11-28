@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.4",
+    tarih: "2026-11-28",
+    maddeler: [
+      "Dosyalar süzgecinde “Durumu yok” ve “Atanmamış”: eksik dosyalar bir dokunuşla listelenir.",
+      "Süzgeçte Sorumlu ve Büro üste alındı; Aşama kısa, aranabilir bir kutuda. Telefonda panel yana kaymaz.",
+      "“Toplu değiştir” yalnız gerçekten değişecek dosyaları sayar ve kaydeder.",
+      "“Rakamları güncelle” TCMB anahtarı yoksa bunu söyler; tablonun son değerini ve yürürlük gününü gösterir.",
+    ],
+  },
+  {
     surum: "2.3",
     tarih: "2026-11-28",
     maddeler: [

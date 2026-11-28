@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.4 — henüz yayında değil
+## 2.4 (28.11.2026)
 
 - Düzeltme: Dosyalar’da **Durumu yok** ve **Atanmamış** süzgeçleri; Aşama süzgeci aranır kısa bir kutuda, Sorumlu ve Büro üstte.
 - Düzeltme: Toplu değiştir yalnız gerçekten değişecek dosyaları sayar ve kaydeder.
