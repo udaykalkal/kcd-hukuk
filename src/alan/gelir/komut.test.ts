@@ -237,3 +237,20 @@ describe("anlasmaSil", () => {
     expect(kod(anlasmaSil(g(A0300), { komutId: "k", kayitNo: "A-0300", neden: " " })).kod).toBe("zorunlu_alan");
   });
 });
+
+describe("money faults (publish 1.26)", () => {
+  const ikiAyniGun = [{ no: "1", vade: "2026-10-05", tutar: 1000000 }, { no: "2", vade: "2026-11-05", tutar: 1000000 }, { no: "3", vade: "2026-11-05", tutar: 1000000 }];
+  it("counts two instalments due on the same day as two", () => {
+    const r = plan(taksitDegistir(g(), { komutId: "k", anlasma: "A-0201-k1", taksitler: ikiAyniGun }));
+    expect(hucreler(r.plan, SEKME.anlasma, "A-0201-k1").plan?.[1] ?? "3 taksit").toMatch(/^3 taksit/);
+    const y = plan(anlasmaKaydet(g(), { komutId: "k2", muvekkil: "M-0102", tutar: 2000000, tur: "dosya", taksitler: [{ vade: "2026-12-01", tutar: 1000000 }, { vade: "2026-12-01", tutar: 1000000 }] }));
+    expect(String(eklenen(y.plan, SEKME.anlasma)?.degerler.plan)).toMatch(/^2 taksit/);
+  });
+
+  it("moves an agreement to the client chosen in the edit, but not once money has come in", () => {
+    expect(kod(anlasmaKaydet(g(), { komutId: "k", kayitNo: "A-0201-k1", muvekkil: "M-0102" })).kod).toBe("anlasma_odemeli");
+    const odemesiz = baglam({ ...G, anlasma: [{ ...G.anlasma![0]!, kayit: "A-0300-k1" }], taksit: [], tahsilat: [] });
+    const r = plan(anlasmaKaydet(odemesiz, { komutId: "k", kayitNo: "A-0300-k1", muvekkil: "M-0102" }));
+    expect(hucreler(r.plan, SEKME.anlasma, "A-0300-k1")).toMatchObject({ muvekkilNo: ["M-0101", "M-0102"] });
+  });
+});

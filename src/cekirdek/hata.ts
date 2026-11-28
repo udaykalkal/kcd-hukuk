@@ -227,6 +227,7 @@ export const HATA_METNI = {
   yonetici_degil: "Bu işlemi yalnız yönetici yapabilir.",
   saglayici_sec: "Anahtarın hangi sağlayıcıya ait olduğu anlaşılamadı. Listeden sağlayıcıyı seçin.",
   adres_gecersiz: "Adres geçersiz. https ile başlayan, herkese açık bir adres yazın.",
+  anlasma_odemeli: "Bu anlaşmada tahsilat var; müvekkili değiştirilemez.",
   model_sec: "Önce bir model seçin.",
   gizlenmemis_numara: "Metinde gizlenmemiş bir telefon ya da T.C. kimlik numarası kaldığı için yapay zekâya gönderilmedi.",
   model_yok: "Bu model bu anahtarla kullanılamıyor. Başka bir model seçin.",

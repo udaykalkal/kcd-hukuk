@@ -233,13 +233,9 @@ function taksitAdimlari(ctx: Baglam, anlasma: string, liste: readonly TaksitGird
 }
 
 /** ÖDEME PLANI after the plan: the instalments that will be there. */
-function planMetni(ctx: Baglam, anlasma: string, liste: readonly TaksitGirdi[]): string {
-  const ta = gelir(ctx).taksit as Tablo;
-  const odenmis = ta.kayitlar.filter((x) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(anlasma) && odendi(metin(x, "durum"), metin(x, "tahsilat"))).map((x) => ({ vade: String(x.alanlar.vade?.deger ?? "") }));
-  const yeniNolar = new Set(liste.map((t) => (t.no ?? "").replace(/^t/i, "")));
-  const sade = [...odenmis.filter((_, i) => !yeniNolar.has(String(i + 1)) || true), ...liste.filter((t) => !odenmis.some((o) => o.vade === t.vade)).map((t) => ({ vade: t.vade }))];
-  const tekil = new Map(sade.map((s) => [s.vade, s] as const));
-  return odemePlaniOzeti([...tekil.values()]);
+function planMetni(liste: readonly TaksitGirdi[]): string {
+  // the list is the whole plan after the change (a paid instalment cannot be left out of it); two due the same day are two
+  return odemePlaniOzeti(liste.map((t) => ({ vade: t.vade })));
 }
 
 export interface AnlasmaGirdi {
@@ -298,6 +294,13 @@ export function anlasmaKaydet(ctx: Baglam, g: AnlasmaGirdi): KomutSonuc {
     const koy = (alan: string, sonra: string | undefined) => {
       if (sonra !== undefined && metin(mevcut, alan) !== sonra) h.push({ alan, once: metin(mevcut, alan), sonra });
     };
+    // another client: only while no money has come in under the agreement, or the income would stay with the old one
+    if (g.muvekkil !== undefined && kayitAnahtari(g.muvekkil) !== kayitAnahtari(baglantilar(mevcut, "muvekkilNo")[0] ?? "")) {
+      const bu = (x: Tablo["kayitlar"][number]) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(no);
+      if (ta?.kayitlar.some((x) => bu(x) && odendi(metin(x, "durum"), metin(x, "tahsilat"))) || gelir(ctx).tahsilat?.kayitlar.some(bu)) return reddet("anlasma_odemeli", ["muvekkil"]);
+      koy("muvekkilNo", m.kayitNo);
+      koy("muvekkil", metin(m, "ad"));
+    }
     koy("tutar", g.tutar === undefined ? undefined : paraHucre(g.tutar));
     koy("tur", g.tur ? ANLASMA_TURU[g.tur] : undefined);
     koy("aciklama", g.aciklama?.trim());
@@ -323,7 +326,7 @@ export function anlasmaKaydet(ctx: Baglam, g: AnlasmaGirdi): KomutSonuc {
     if (t.kod) return reddet(t.kod);
     adimlar.push(...t.adimlar);
     if (mevcut) {
-      const ozet = planMetni(ctx, no, g.taksitler);
+      const ozet = planMetni(g.taksitler);
       if (ozet !== metin(mevcut, "plan")) adimlar.push({ tur: "yaz", ref: refOf(a, mevcut.kayitNo), hucreler: [{ alan: "plan", once: metin(mevcut, "plan"), sonra: ozet }] });
     }
   }
@@ -343,7 +346,7 @@ export function taksitDegistir(ctx: Baglam, g: { komutId: string; anlasma: strin
   const t = taksitAdimlari(ctx, mevcut.kayitNo, g.taksitler);
   if (t.kod) return reddet(t.kod);
   const adimlar = [...t.adimlar];
-  const ozet = planMetni(ctx, mevcut.kayitNo, g.taksitler);
+  const ozet = planMetni(g.taksitler);
   if (ozet !== metin(mevcut, "plan")) adimlar.push({ tur: "yaz", ref: refOf(a, mevcut.kayitNo), hucreler: [{ alan: "plan", once: metin(mevcut, "plan"), sonra: ozet }] });
   if (adimlar.length === 0) return reddet("degisiklik_yok");
   return plan(ctx, g.komutId, "Taksit planı değişti", adimlar, [a, ta], `Taksit planı değişti · ${mevcut.kayitNo}`);
