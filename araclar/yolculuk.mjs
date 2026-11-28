@@ -1,5 +1,6 @@
 // Browser journeys on the FAKE build (docs/MIMARI.md §11): `dist-sahte/index.html` served from a local port, run in
 // WebKit and Chromium one after the other. Never two browser suites at once. Run after `vite build --mode sahte --outDir dist-sahte`.
+import { availableParallelism } from "node:os";
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -546,22 +547,26 @@ async function main() {
   }
   const { s, adres } = await sunucu();
   let hata = 0;
-  for (const [ad, motor] of TARAYICILAR) {
+  // both browsers at once, a few journeys at a time in each (every journey has its own context, so they do not meet)
+  const es = Math.max(1, Number(process.env.YOLCULUK_ES) || Math.min(3, Math.floor(availableParallelism() / 3)));
+  await Promise.all(TARAYICILAR.map(async ([ad, motor]) => {
     const tarayici = await motor.launch();
-    for (const y of YOLCULUKLAR) {
-      if (process.env.YOLCULUK_AD && !y.ad.includes(process.env.YOLCULUK_AD)) continue;
-      const basla = Date.now();
-      try {
-        const sorunlar = await y.calis(tarayici, adres);
-        if (sorunlar.length) throw new Error(sorunlar.join(" | "));
-        console.log(`  ✓ ${ad} · ${y.ad} (${Date.now() - basla} ms)`);
-      } catch (e) {
-        hata++;
-        console.error(`  ✗ ${ad} · ${y.ad}: ${e instanceof Error ? (process.env.YOLCULUK_AYRINTI ? e.message : e.message.split("\n")[0]) : e}`);
+    const sira = YOLCULUKLAR.filter((y) => !process.env.YOLCULUK_AD || y.ad.includes(process.env.YOLCULUK_AD));
+    await Promise.all(Array.from({ length: es }, async () => {
+      for (let y = sira.shift(); y; y = sira.shift()) {
+        const basla = Date.now();
+        try {
+          const sorunlar = await y.calis(tarayici, adres);
+          if (sorunlar.length) throw new Error(sorunlar.join(" | "));
+          console.log(`  ✓ ${ad} · ${y.ad} (${Date.now() - basla} ms)`);
+        } catch (e) {
+          hata++;
+          console.error(`  ✗ ${ad} · ${y.ad}: ${e instanceof Error ? (process.env.YOLCULUK_AYRINTI ? e.message : e.message.split("\n")[0]) : e}`);
+        }
       }
-    }
+    }));
     await tarayici.close();
-  }
+  }));
   s.close();
   console.log(hata ? `YOLCULUK: ${hata} başarısız` : `YOLCULUK: ${YOLCULUKLAR.length * TARAYICILAR.length} yolculuk geçti`);
   process.exit(hata ? 1 : 0);
