@@ -62,6 +62,11 @@ export function benimMi(sorumlu: string, dosyaSorumlu: string, kim: string, rehb
   return a === k || b === k || (a === "" && b === "");
 }
 
+/** A hearing is under "Benim" by its file as before, and also when I am named to attend it on a colleague's file. */
+export function durusmaBenim(katilan: string, dosyaSorumlu: string, kim: string, rehber?: Rehber): boolean {
+  return benimMi("", dosyaSorumlu, kim, rehber) || katilan.split(/[,;]/).some((k) => k.trim() !== "" && benimMi(k, k, kim, rehber));
+}
+
 const dosyaSorumlusu = (v: BugunVeri, no: string): string => v.dosyalar.find((d) => d.kayitNo === no)?.sorumlu ?? "";
 const gorunur = (v: BugunVeri, p: Parametre, sorumlu: string, dosya: string): boolean => p.filtre === "herkes" || benimMi(sorumlu, dosyaSorumlusu(v, dosya), v.kim, p.rehber);
 
@@ -117,7 +122,7 @@ export function ikiHafta(v: BugunVeri, p: Parametre): IkiHafta {
   const hepsi: { gun: string; satir: Satir; gecmis?: boolean }[] = [];
 
   for (const d of v.durusmalar) {
-    if (d.tarih === "" || !gorunur(v, p, "", d.dosya)) continue;
+    if (d.tarih === "" || !(p.filtre === "herkes" || durusmaBenim(d.katilan ?? "", dosyaSorumlusu(v, d.dosya), v.kim, p.rehber))) continue;
     hepsi.push({ gun: d.tarih, satir: { tur: arabuluculuk.has(d.dosya) ? "arabuluculuk" : "durusma", saat: d.saat, baslik: d.mahkeme ? gorunenMahkeme(d.mahkeme) : d.dosya, alt: dosyaAlt(d.dosya, d.esas), ...(d.dosya ? { dosya: d.dosya } : {}), sorumlu: kimin("", d.dosya), acil: "", kayitNo: d.kayitNo, sonucGirilmeli: d.tarih <= bugun && !d.sonuclu && yeniKayit(p, d.tarih) } });
   }
   for (const s of v.sureler) {

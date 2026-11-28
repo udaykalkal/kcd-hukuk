@@ -22,7 +22,7 @@ function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], kirli: 
 
 const dosyaBulucu = (ctx: Baglam) => (n: string) => {
   const b = dosyaBul(ctx.depo, n);
-  return b ? { kayit: b.kayit, tablo: b.tablo } : null;
+  return b ? { kayit: b.kayit, tablo: b.tablo, tur: b.tur } : null;
 };
 
 /** The mirror step for the dosyas a command touched, from the hearings as they will stand after it. */

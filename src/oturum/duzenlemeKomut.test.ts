@@ -184,3 +184,17 @@ describe("mistakes put right (D9, D10, D11)", () => {
     expect(hucre(k, UYG, "SÜRELER", 1, "TAMAMLANMA TARİHİ")).toBe("");
   });
 });
+
+describe("an enforcement file's letter-delivery cell (N-03)", () => {
+  it("is not overwritten by the day of a hearing", async () => {
+    const k = await kur();
+    await k.o.komut("dosyaDurumSec", { komutId: "x0", dosya: "D-0118", durum: "Derdest" });
+    await k.o.komut("dosyaYenidenAc", { komutId: "x1", dosya: "D-0120", neden: "deneme" });
+    const basliklar = k.sheets.hucreler(DOSYA, "İCRA")[0] as string[];
+    const sutun = basliklar.indexOf("MEKTUP TESLİM TARİHİ / TESLİM ALAN");
+    k.sheets.elleYaz(DOSYA, "İCRA", 2, sutun + 1, "12.10.2026 kâtip teslim aldı");
+    await k.o.baglan();
+    expect((await k.o.komut("durusmaEkle", { komutId: "x2", dosya: "D-0120", tarih: "2026-12-15", saat: "09:30" })).yanit.durum).toBe("yazildi");
+    expect((k.sheets.hucreler(DOSYA, "İCRA")[1] as string[])[sutun]).toBe("12.10.2026 kâtip teslim aldı");
+  });
+});

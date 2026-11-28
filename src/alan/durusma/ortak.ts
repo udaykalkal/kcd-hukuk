@@ -87,9 +87,10 @@ export function gorunumler(d: DosyaDeposu): Gorunum[] {
 }
 
 /** The mirror step: the dosya row's DURUŞMA TARİHİ follows the hearings, written only when it changes. */
-export function yansiAdimi(ctx: Baglam, dosyaNo: string, sonra: readonly Gorunum[], dosyaBulucu: (n: string) => { kayit: OkunanKayit; tablo: Tablo } | null): Adim | null {
+export function yansiAdimi(ctx: Baglam, dosyaNo: string, sonra: readonly Gorunum[], dosyaBulucu: (n: string) => { kayit: OkunanKayit; tablo: Tablo; tur?: string } | null): Adim | null {
   const b = dosyaBulucu(dosyaNo);
-  if (!b) return null;
+  // an enforcement list keeps its letter-delivery notes in that column: the hearing day is never written over them (N-03)
+  if (!b || b.tur === "icra") return null;
   return yazAdimi(b.tablo, b.kayit, { sonraki: sonrakiDurusmaMetni(sonra, dosyaNo, ctx.bugun) });
 }
 

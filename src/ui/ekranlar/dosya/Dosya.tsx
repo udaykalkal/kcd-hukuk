@@ -95,7 +95,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const tumDurusmalar = durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit);
   const durusmalar = durusmaSonra(tumDurusmalar, gun);
   const sureler = sureTablosu(okuma);
-  const sira = siradakiler(durusmalar, hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), zamanIso(simdi));
+  const sira = siradakiler(durusmalar, tur === "icra" ? "" : hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), zamanIso(simdi));
   // a hearing whose hour has passed waits for its result; the next thing is the first one that is still ahead
   const bekleyen = sira.find((r) => r.bekliyor);
   const ilk = sira.find((r) => !r.bekliyor);
