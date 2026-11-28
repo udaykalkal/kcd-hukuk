@@ -399,6 +399,14 @@ describe("dosyaTuruDegistir (publish 1.39)", () => {
     expect([no(k, "DAVALAR"), no(k, "ARABULUCULUK")]).toEqual([1, 0]);
     expect(satir(k, DOSYA, "DAVALAR", "D-0118")["MÜVEKKİL"]).toBe(once["MÜVEKKİL"]);
   });
+  it("where the new kind's list has no note column, asks for the carried words to be noted first and loses nothing silently (found on screen)", async () => {
+    const k = await kur({ icra: ["not"] });
+    await k.o.komut("dosyaAsamaSec", { komutId: "as1", dosya: "D-0118", asama: "Tahkikat" });
+    const dene = async (komutId: string, aktarildi?: boolean) => (await k.o.komut("dosyaTuruDegistir", { komutId, dosya: "D-0118", tur: "icra", ...(aktarildi ? { aktarildi } : {}) })).yanit;
+    expect(await dene("tur6")).toMatchObject({ durum: "reddedildi", kod: "not_sutunu_yok" });
+    expect((await dene("tur7", true)).durum).toBe("yazildi");
+    expect([no(k, "DAVALAR"), no(k, "İCRA")]).toEqual([0, 1]);
+  });
   it("refuses a closed file and an unknown one", async () => {
     const k = await kur();
     expect((await k.o.komut("dosyaTuruDegistir", { komutId: "tur4", dosya: "D-0120", tur: "dava" })).yanit).toMatchObject({ durum: "reddedildi", kod: "dosya_kapali" });

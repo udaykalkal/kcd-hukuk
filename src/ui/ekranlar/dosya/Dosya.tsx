@@ -199,7 +199,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           />
         );
       })() : null}
-      {turFormu ? <TurPenceresi no={kayit} tur={tur} satir={satir} onKapat={() => setTurFormu(false)} /> : null}
+      {turFormu ? <TurPenceresi no={kayit} tur={tur} onKapat={() => setTurFormu(false)} /> : null}
       {cikti ? (
         <DosyaCikti
           tur={tur}

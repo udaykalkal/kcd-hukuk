@@ -41,6 +41,7 @@ export function turAktarimi(satir: Readonly<Record<string, string>>, kaynak: Dos
   const eskiNot = (satir.not ?? "").trim();
   const ek = nota.length ? `Tür değişikliğinden aktarılan: ${nota.map((x) => `${x.ad}: ${x.deger}`).join("; ")}` : "";
   const not = [eskiNot, ek].filter(Boolean).join("\n");
+  if (eksik.has("not")) return { hucreler, nota: eskiNot ? [...nota, { ad: ad("not"), deger: eskiNot }] : nota };
   if (not) hucreler.not = not;
   return { hucreler, nota };
 }

@@ -1,28 +1,33 @@
 import { useState } from "react";
-import { turAktarimi } from "../../../alan/dosya/sorguTur";
-import { SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { turOnizle } from "../../../oturum/turOnizle";
 import { Pencere } from "../../ds";
-import { useKomut } from "../../kancalar";
+import { useKomut, useOturum } from "../../kancalar";
 import { TUR_AD } from "./dosyaTur";
 
 const TURLER = Object.keys(TUR_AD) as DosyaTur[];
 
 /** "Türünü değiştir" (publish 1.39): the new kind is chosen and what will move into the note is shown before saving. */
-export function TurPenceresi({ no, tur, satir, onKapat }: { no: string; tur: DosyaTur; satir: Readonly<Record<string, string>>; onKapat: () => void }) {
+export function TurPenceresi({ no, tur, onKapat }: { no: string; tur: DosyaTur; onKapat: () => void }) {
   const komut = useKomut();
   const [yeni, setYeni] = useState<DosyaTur>(TURLER.find((t) => t !== tur) as DosyaTur);
-  const { nota } = turAktarimi(satir, tur, yeni, SECILIR_DURUMLAR[yeni]);
+  const o = useOturum();
+  const { nota, notYok } = o.magaza ? turOnizle(o.magaza, no, yeni) : { nota: [], notYok: false };
+
+  async function degistir() {
+    // the new list has no note field: the carried words are noted on the file first, then the file moves
+    const ayri = notYok && nota.length > 0;
+    if (ayri && !alindi(await komut.calistir("notEkle", { dosya: no, metin: `Tür değişikliğinden aktarılan: ${nota.map((x) => `${x.ad}: ${x.deger}`).join("; ")}` }))) return;
+    if (alindi(await komut.calistir("dosyaTuruDegistir", { dosya: no, tur: yeni, ...(ayri ? { aktarildi: true } : {}) }))) onKapat();
+  }
   return (
     <Pencere baslik="Dosyanın türünü değiştir" onKapat={onKapat} boyut="S" disKapatir={false}>
       <form
         aria-label="Dosyanın türünü değiştir"
         onSubmit={(e) => {
           e.preventDefault();
-          void komut.calistir("dosyaTuruDegistir", { dosya: no, tur: yeni }).then((y) => {
-            if (alindi(y)) onKapat();
-          });
+          void degistir();
         }}
       >
         <p className="small">Şimdiki tür: <strong>{TUR_AD[tur]}</strong>. Dosya numarası ({no}), duruşmaları, süreleri, görevleri ve notları aynı kalır.</p>
