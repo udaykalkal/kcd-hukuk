@@ -9,6 +9,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 - Yeni: dosya durumu ve aşaması elle seçilir (aşama çubuğuna dokunarak; ofisin eski aşama notu Not’a taşınır); karardan sonra süre eklemek önerilir. Müvekkil **Aday** olabilir.
 - Yeni: duruşma dosyaya bağlanır, yanlış girilen sonuç düzeltilir, yanlışlıkla “yapıldı” denen süre yeniden açılır; tahsilat ve masraf düzeltilir, silinen masraf geri getirilir, ödemesiz anlaşma iptal edilir.
 - Yeni: Dosyalar’da **İşi planlanmamış** süzgeci (gelecek duruşması, açık süresi ve görevi olmayan açık dosyalar); dosya kapatılırken açık kalan duruşma, süre ve görev yazılır.
+- Düzeltme: müvekkile henüz bağlanmamış tahsilatın tarihi ve tutarı düzeltilebilir; “iade” durumundaki masraf ve taksit hiçbir toplamda sayılmaz.
 - Düzeltme: tutarı düzeltilen masraf satırı sütununda kalır; “Derdest”e dönen dosyada eski “Kesinleşti” aşaması kalmaz.
 - Bakım: yayın tek sunucuyla yapılır; yeni sürüm yanıt vermezse önceki sürüme kendiliğinden dönülür.
 - Düzeltme: başka avukatın dosyasında katılacağınız duruşma **Benim**’de görünür; icra dosyasının mektup teslim notu duruşma gününün üstüne yazılmaz; UYAP penceresi duruşmayı kendiliğinden taşımaz; Türkçe harfli e-posta adresleri yapay zekâya bütünüyle gizlenerek gider.

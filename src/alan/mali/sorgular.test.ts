@@ -454,3 +454,13 @@ describe("neviMetni", () => {
     expect(adlar.some((a) => /^Tavsan Tavukçuluk/.test(a))).toBe(true);
   });
 });
+
+describe("refunded rows are not counted anywhere (plan 6.3)", () => {
+  it("a refunded expense and a refunded instalment change no figure", () => {
+    const g = ofis();
+    const ek = { ...g, masraflar: [...g.masraflar, ms({ kayitNo: "X-8", gider: 123456, durum: "İade" })], taksitler: [...g.taksitler, tk({ no: "9", vade: "2026-10-05", tutar: 654321, durum: "İade" })] };
+    const once = maliOzet(g, S);
+    // the refunded expense is listed among the rows not counted, and nothing else moves
+    expect(maliOzet(ek, S)).toEqual({ ...once, sayilmayan: once.sayilmayan + 1 });
+  });
+});

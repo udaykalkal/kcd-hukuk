@@ -186,7 +186,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
     if (!filtreOk(muv, sorumlu)) continue;
     const gider = sayi(m.gider);
     const k: MK = { g: m, muv, ad: adDe(muv, m.muvekkil, m.muvekkilNo), dosya: m.dosyaNo.trim(), sorumlu, tarih: tarihi(m.tarih), ay: tarihi(m.tarih).slice(0, 7), gider, gelir: sayi(m.gelir), yansitilan: YANSITILMAZ.test(kucuk(m.tahsil)) ? 0 : gider };
-    if (/^(silindi|iptal)/.test(kucuk(m.durum))) {
+    if (durumGecersiz(m.durum)) {
       if (donemde(k, d)) e.gecersizMs.push(k);
       continue;
     }
@@ -196,7 +196,7 @@ function evren(g: MaliGirdi, s: MaliSecenek, d: Donem): Evren {
   for (const t of g.taksitler) {
     const a = anlasmalar.get(kayitAnahtari(t.anlasma));
     if (a && durumGecersiz(a.durum)) continue;
-    if (ODENDI.test(kucuk(t.durum)) || t.tahsilat.trim() !== "" || /^(silindi|iptal)/.test(kucuk(t.durum))) continue;
+    if (ODENDI.test(kucuk(t.durum)) || t.tahsilat.trim() !== "" || durumGecersiz(t.durum)) continue;
     const muv = a ? muvDe(a.muvekkilNo, a.dosyaNo) : "";
     const sorumlu = sorumluDe(a?.sorumlu ?? "", muv);
     if (!filtreOk(muv, sorumlu)) continue;
