@@ -297,3 +297,17 @@ describe("a hearing typed with a past day (publish 1.18)", () => {
     expect((await k.o.komut("durusmaEkle", { komutId: "p2", ...g, kuskuOnay: true })).yanit.durum).toBe("yazildi");
   });
 });
+
+describe("several attendees (publish 1.18)", () => {
+  it("writes both people on the hearing", async () => {
+    const k = await kur();
+    const yeni = baskasi(k);
+    await k.o.komut("durusmaEkle", { komutId: "k1", dosya: "D-0118", tarih: "2026-12-07", saat: "10:00" });
+    const g = k.sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR") as string[][];
+    const sutun = (ad: string) => (g[0] ?? []).findIndex((x) => String(x).toLocaleUpperCase("tr").includes(ad));
+    const no = String(g[g.length - 1]?.[sutun("KCD NO")] ?? "");
+    expect((await k.o.komut("durusmaAlanDuzenle", { komutId: "k2", kayitNo: no, alanlar: { katilan: ["AY", yeni] } })).yanit).toMatchObject({ durum: "yazildi" });
+    const son = k.sheets.hucreler(SAHTE_DOSYA.durusma as string, "DURUŞMALAR") as string[][];
+    expect(son[son.length - 1]?.[sutun("KATILAN")]).toBe(`AY, ${yeni}`);
+  });
+});

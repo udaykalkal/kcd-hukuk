@@ -106,6 +106,33 @@ describe("Takvim: writing", () => {
     });
   });
 
+  it("after an interim ruling the window offers the deadline or task that usually follows (publish 1.14)", async () => {
+    const t = await hazir();
+    ac(t);
+    await yeniDurusma("2026-11-26", "10:30");
+    t.ileri(120_000);
+    cleanup();
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <Kabuk simdi={new Date("2026-11-26T20:00:00Z")} />
+      </OturumSaglayici>,
+    );
+    const bildirim = await screen.findByRole("status", { name: "Sonuç bekleyen duruşmalar" });
+    fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
+    const liste = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
+    await act(async () => {
+      fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
+    });
+    const d = await screen.findByRole("dialog", { name: "Duruşma sonucu" });
+    fireEvent.click(within(d).getByRole("radio", { name: "Ara karar" }));
+    fireEvent.change(within(d).getByLabelText("Kısa özet"), { target: { value: "Gider avansı için süre" } });
+    await act(async () => {
+      fireEvent.click(within(d).getByRole("button", { name: "Kaydet" }));
+    });
+    expect(await screen.findByRole("button", { name: "Süre ekle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görev ekle" })).toBeTruthy();
+  });
+
   it("the buttons stay shut until a person is chosen", async () => {
     const t = sahteOturum();
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);

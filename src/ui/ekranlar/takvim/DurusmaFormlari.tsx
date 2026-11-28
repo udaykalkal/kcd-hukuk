@@ -8,7 +8,8 @@ import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from 
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { alindi } from "../../../oturum/kayitSonucu";
-import { KisiSecimi } from "../ortak/KisiSecimi";
+import { KisilerSecimi } from "../ortak/KisilerSecimi";
+import { useYeni } from "../../app/yeniBaglam";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -61,7 +62,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
     if (duzenle) {
       const y = duzenle.mod === "tarih"
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
-        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, ...(katilan && katilan !== (ilk?.katilan ?? "") ? { katilan } : {}), takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
+        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, ...(katilan && katilan !== (ilk?.katilan ?? "") ? { katilan: katilan.split(", ") } : {}), takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
       if (!y) return;
       if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
       else if (alindi(y)) onBitti(formSonucu(y));
@@ -117,7 +118,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       ) : null}
       {duzenle?.mod === "alan" ? (
         <>
-          <KisiSecimi id="dk-katilan" etiket="Katılan" deger={katilan} onDegis={setKatilan} />
+          <KisilerSecimi etiket="Katılan" deger={katilan} onDegis={setKatilan} />
           <label className="small" htmlFor="dk-not">Not</label>
           <input id="dk-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
           <YazimNotu tur="durusma" alan="not" deger={not} mevcut={ilk?.not ?? ""} />
@@ -173,11 +174,30 @@ export function SonucFormu({ kayitNo, onKapat }: { kayitNo: string; onKapat: () 
   const [sekil, setSekil] = useState(() => eski?.sekil || "Fiziki");
   const [durumOnay, setDurumOnay] = useState(false);
   const [sor, setSor] = useState(false);
+  // after an interim ruling or a judgment: what usually has to be written down next is offered
+  const [sonrasi, setSonrasi] = useState(false);
+  const yeni = useYeni();
 
   async function kaydet(onayli: boolean) {
     const y = await komut.calistir("durusmaSonucGir", { kayitNo, tur, ozet, ...(tur === "Karar" && lehe ? { leheAleyhe: lehe } : {}), ...(sonraki ? { sonrakiTarih: sonraki, sonrakiSaat: saat, sonrakiSekil: sekil } : {}), ...(tur === "Karar" && durumOnay ? { durumOnay: true } : {}), ...(onayli ? { kuskuOnay: true } : {}) });
-    if (alindi(y)) onKapat();
-    else if (y?.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+    if (alindi(y)) {
+      if (tur === "Karar" || tur === "Ara karar") setSonrasi(true);
+      else onKapat();
+    } else if (y?.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
+  }
+
+  if (sonrasi) {
+    const dosya = eski?.dosyaNo ? { dosya: eski.dosyaNo } : {};
+    return (
+      <div className="pencere-form" role="group" aria-label="Sonraki adım">
+        <p className="small" role="status">Sonuç kaydedildi. {tur === "Karar" ? "Kanun yolu süresini yazmayı unutmayın." : "Ara karar bir iş ya da kesin süre veriyorsa şimdi yazın."}</p>
+        <div className="btn-row">
+          <button type="button" className="btn primary" onClick={() => { onKapat(); yeni.ac("Süre", dosya); }}>Süre ekle</button>
+          <button type="button" className="btn" onClick={() => { onKapat(); yeni.ac("Görev", dosya); }}>Görev ekle</button>
+          <button type="button" className="btn ghost" onClick={onKapat}>Gerekmiyor</button>
+        </div>
+      </div>
+    );
   }
 
   return (
