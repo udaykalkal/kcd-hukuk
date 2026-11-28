@@ -3,6 +3,7 @@ import { mirasTanim, sakliPayTanim } from "./aile/miras";
 import { nafakaTanim } from "./aile/nafaka";
 import { verasetTanim } from "./aile/veraset";
 import type { HesapTanim } from "./isCezaKit";
+import { kiraFarkiTanim } from "./kira/fark";
 import { ecrimisilTanim, kiraArtisiTanim, kiraTespitiTanim, tahliyeTanim } from "./kira/kira";
 import { degerArtisKazanciTanim, kamulastirmaTanim, tapuHarciTanim } from "./kira/tasinmaz";
 import { degerKaybiTanim, kusurTanim, mahrumiyetTanim, sigortaLimitiTanim } from "./tazminat/trafik";
@@ -20,6 +21,7 @@ export const DIGER_HESAPLAR: readonly HesapTanim[] = [
   verasetTanim,
   kiraArtisiTanim,
   kiraTespitiTanim,
+  kiraFarkiTanim,
   ecrimisilTanim,
   tahliyeTanim,
   tapuHarciTanim,
