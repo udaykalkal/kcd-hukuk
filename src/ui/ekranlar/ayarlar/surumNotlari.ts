@@ -9,6 +9,14 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.2",
+    tarih: "2026-11-28",
+    maddeler: [
+      "Yeni renk ailesi: Pudra (pembe). Ayarlar › Ben › Görünüm’den seçilir; herkes kendi rengini seçer.",
+      "Bir önceki sürümde gelen yenilikler “Sürüm notları”ndadır.",
+    ],
+  },
+  {
     surum: "2.1",
     tarih: "2026-11-28",
     maddeler: [
