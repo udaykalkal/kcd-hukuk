@@ -35,6 +35,8 @@ import { alindi } from "../../../oturum/kayitSonucu";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
 import { DosyaCikti } from "./DosyaCikti";
+import { devamBilgisi } from "./devam";
+import { useYeni } from "../../app/yeniBaglam";
 
 type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
 
@@ -49,6 +51,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
+  const yeniKayit = useYeni();
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
   const [duzenleFormu, setDuzenleFormu] = useState(false);
@@ -217,6 +220,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),
                 onYazdir: () => setCikti(true),
+                onDevam: () => yeniKayit.ac("Dosya", { on: devamBilgisi(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo")) }),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
               }}
