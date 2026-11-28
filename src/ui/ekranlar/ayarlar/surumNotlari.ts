@@ -11,7 +11,7 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
     surum: "2.7",
     tarih: "2026-11-28",
-    maddeler: ["Dosyada “Müvekkil raporu”: antetli, her bölümü düzenlenebilen rapor; yazdırılır ya da PDF kaydedilir.", "Raporda “Yapay zekâ ile yaz”: taslağı yazar, siz okuyup düzeltirsiniz."],
+    maddeler: ["Dosyada “Müvekkil raporu”: antetli, her bölümü düzenlenebilen rapor; yazdırılır ya da PDF kaydedilir.", "Raporda “Yapay zekâ ile yaz”: taslağı yazar, siz okuyup düzeltirsiniz.", "Rapor yeni düzende: gizlilik ibaresi, referans, sıradaki önemli tarih, sizden beklenenler; hitap ve imza seçilir."],
   },
   {
     surum: "2.6",
