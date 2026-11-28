@@ -1,0 +1,110 @@
+import { useState } from "react";
+import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { mevcutSatirlar, oneriSatirlari, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { Pencere } from "../../ds";
+import { useKomut } from "../../kancalar";
+
+const SAYFA_GETIR: OranGetir = (u, i) => fetch(u, i);
+
+/** Where each table's figure is published. A table not named here is looked up in the Official Gazette. */
+const KAYNAK: Record<string, string> = {
+  "yasal-faiz": "https://www.tcmb.gov.tr",
+  "ticari-avans": "https://www.tcmb.gov.tr",
+  "ttk-1530": "https://www.tcmb.gov.tr",
+  "tufe": "https://data.tuik.gov.tr",
+  "yi-ufe": "https://data.tuik.gov.tr",
+  "tufe-yillik": "https://data.tuik.gov.tr",
+  "ufe-yillik": "https://data.tuik.gov.tr",
+  "tufe-ortalama": "https://data.tuik.gov.tr",
+  "asgari-ucret": "https://www.csgb.gov.tr",
+  "kidem-tavani": "https://www.csgb.gov.tr",
+  "gelir-vergisi": "https://www.gib.gov.tr",
+  "gelir-vergisi-ucret-disi": "https://www.gib.gov.tr",
+};
+const GAZETE = "https://www.resmigazete.gov.tr";
+const NOT: Record<string, string> = { "yasal-faiz": "31.07.2026’dan itibaren TCMB reeskont oranının %80’i (3095 s. Kanun m.1)." };
+
+/**
+ * "Rakamları güncelle" (publish 1.38): one click asks the official data service, shows every change before anything is
+ * saved (Uygula · Elle düzelt · Yoksay), and lists the figures it cannot read itself, each with where to look.
+ * `tablolar` narrows it to the figures one calculator uses.
+ */
+export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { gorunum: readonly TabloGorunumu[]; tablolar?: readonly string[]; getir?: OranGetir }) {
+  const komut = useKomut();
+  const [acik, setAcik] = useState(false);
+  const [durum, setDurum] = useState<OranDurumu | null>(null);
+  const [bakiyor, setBakiyor] = useState(false);
+  const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
+  const [duzelt, setDuzelt] = useState<{ anahtar: string; b: string } | null>(null);
+  const ilgili = tablolar ? gorunum.filter((t) => tablolar.includes(t.tanim.ad)) : gorunum;
+  const satirlar = durum ? oneriSatirlari(durum.oneriler, ilgili, yoksayilan) : [];
+  const okunan = new Set(durum?.acik && !durum.hata ? ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"] : []);
+  const elle = ilgili.filter((t) => !okunan.has(t.tanim.ad));
+
+  async function ac() {
+    setAcik(true);
+    setBakiyor(true);
+    setDurum(await oranKontrolEt(getir, mevcutSatirlar(gorunum)));
+    setBakiyor(false);
+  }
+  const uygula = (s: OneriSatiri, b?: string) => komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
+  async function hepsi() {
+    for (const s of satirlar) await uygula(s);
+  }
+
+  return (
+    <>
+      <button type="button" className="btn" onClick={() => void ac()}>Rakamları güncelle</button>
+      {acik ? (
+        <Pencere baslik="Rakamları güncelle" onKapat={() => setAcik(false)}>
+          {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
+          {!bakiyor && !durum ? <p role="status" className="small">Kendiliğinden kontrol bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
+          {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş.</p> : null}
+          {durum?.hata ? <p role="alert" className="small">TCMB şu an yanıt vermiyor ya da anahtar kabul edilmedi.</p> : null}
+          {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
+          {satirlar.length > 0 ? (
+            <>
+              <ul className="set-list">
+                {satirlar.map((s) => (
+                  <li key={s.anahtar} className="set-row">
+                    <span className="set-n">{s.baslik}</span>
+                    <span className="set-status">{s.alt}</span>
+                    {duzelt?.anahtar === s.anahtar ? (
+                      <>
+                        <input className="input" aria-label="Yeni değer" inputMode="decimal" value={duzelt.b} onChange={(e) => setDuzelt({ anahtar: s.anahtar, b: e.target.value })} />
+                        <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={() => void uygula(s, duzelt.b).then(() => setDuzelt(null))}>Kaydet</button>
+                        <button type="button" className="btn ghost sm" onClick={() => setDuzelt(null)}>Vazgeç</button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className="btn sm" disabled={komut.calisiyor} aria-label={`Uygula: ${s.baslik}`} onClick={() => void uygula(s)}>Uygula</button>
+                        <button type="button" className="btn ghost sm" aria-label={`Elle düzelt: ${s.baslik}`} onClick={() => setDuzelt({ anahtar: s.anahtar, b: s.girdi.b })}>Elle düzelt</button>
+                        <button type="button" className="btn ghost sm" aria-label={`Yoksay: ${s.baslik}`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <div className="btn-row"><button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void hepsi()}>Tümünü uygula</button></div>
+            </>
+          ) : null}
+          {elle.length > 0 ? (
+            <>
+              <h3 className="small">Elle kontrol edin</h3>
+              <ul className="set-list">
+                {elle.map((t) => (
+                  <li key={t.tanim.ad} className="set-row">
+                    <span className="set-n">{t.tanim.baslik}</span>
+                    <span className="set-status">{t.durum === "Değer yok" ? "Değer yok" : `Son: ${t.son ?? "kayıtlı"}`}{NOT[t.tanim.ad] ? ` · ${NOT[t.tanim.ad]}` : ""}</span>
+                    <a className="btn ghost sm" href={KAYNAK[t.tanim.ad] ?? GAZETE} target="_blank" rel="noopener noreferrer" aria-label={`${t.tanim.baslik} kaynağı`}>Kaynak</a>
+                  </li>
+                ))}
+              </ul>
+              <p className="small muted">Değeri Resmî tablolar sayfasından girin; hiçbir değer kendiliğinden yazılmaz.</p>
+            </>
+          ) : null}
+        </Pencere>
+      ) : null}
+    </>
+  );
+}

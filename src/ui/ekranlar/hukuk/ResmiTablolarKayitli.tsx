@@ -6,6 +6,7 @@ import { Kapsul, ListeKarti, ListeSatiri, Pencere, Tablo, type ListeTon } from "
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { GuncelOranlar } from "./GuncelOranlar";
+import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { tabloSatirlari, type TabloSatiri } from "./tabloSatiri";
 import { TABLO_GRUPLARI, tabloGrubu } from "./tabloGrubu";
@@ -155,6 +156,7 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
         {eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : null}
       </div>
       <p className="small muted rt-bilgi">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
+      {g ? <div className="btn-row"><RakamlariGuncelle gorunum={g} /></div> : null}
       {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} /> : null}
       {TABLO_GRUPLARI.map((grup) => {
         const grubunkiler = satirlar.filter((s) => tabloGrubu(s.ad) === grup);

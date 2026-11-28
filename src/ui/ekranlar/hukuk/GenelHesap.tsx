@@ -1,3 +1,4 @@
+import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
@@ -131,6 +132,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
       </div>
       {tablolar.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
+          {gorunum && tablolar.length > 0 ? <RakamlariGuncelle gorunum={gorunum} tablolar={tablolar.map((x) => x.ad)} /> : null}
           {tablolar.map((t) =>
             t.var ? (
               <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
