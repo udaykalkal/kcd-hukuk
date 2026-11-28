@@ -1,13 +1,14 @@
 /** Device preferences: looks and the last settings page. */
 
 export type Tema = "acik" | "koyu" | "sistem";
-/** The colour family of the whole app, built only from Apple's system colours. Gökyüzü is the base look. */
-export type Palet = "gokyuzu" | "lagun" | "zumrut" | "alacakaranlik";
+/** The colour family of the whole app: Apple's system colours, and Pudra (a blush pink). Gökyüzü is the base look. */
+export type Palet = "gokyuzu" | "lagun" | "zumrut" | "alacakaranlik" | "pudra";
 export const PALETLER: readonly { id: Palet; ad: string }[] = [
   { id: "gokyuzu", ad: "Gökyüzü" },
   { id: "lagun", ad: "Lagün" },
   { id: "zumrut", ad: "Zümrüt" },
   { id: "alacakaranlik", ad: "Alacakaranlık" },
+  { id: "pudra", ad: "Pudra" },
 ];
 export type AyarSayfa = "ben" | "ofis" | "asistan" | "veri";
 export interface Tercih {

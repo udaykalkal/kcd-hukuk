@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
- * The four Apple palettes in tokens.css, resolved for the light and for the dark scheme: every text colour keeps 4.5:1 on the
+ * The palettes in tokens.css (four of Apple's colours, and Pudra), resolved for the light and for the dark scheme: every text colour keeps 4.5:1 on the
  * canvas, the surface and (for the tones) its own wash; the filled-button text keeps 4.5:1 on the accent; the chart's second
  * series keeps 3:1 and stays apart from the accent for a person with red-green or blue-yellow colour blindness.
  */
@@ -14,7 +14,7 @@ const blok = (baslangic: string): string => {
   return css.slice(i, css.indexOf("\n}", i));
 };
 const ORTAK = blok(":root {");
-const PALETLER = ["gokyuzu", "lagun", "zumrut", "alacakaranlik"] as const;
+const PALETLER = ["gokyuzu", "lagun", "zumrut", "alacakaranlik", "pudra"] as const;
 const baslik = (ad: string): string => (ad === "gokyuzu" ? ':root, [data-palet="gokyuzu"]:not(:root) {' : `:root[data-palet="${ad}"], [data-palet="${ad}"]:not(:root) {`);
 
 type V3 = [number, number, number];
@@ -117,3 +117,26 @@ describe.each(PALETLER)("the month chart in palette %s", (ad) => {
     });
   });
 });
+
+describe("Pudra's blush rail (light)", () => {
+  const blk = blok(baslik("pudra"));
+  const acik = (n: string): string => cift(blk, n)[0];
+
+  it("keeps every word on the rail at 4.5:1, from its top to its foot, and on the chosen place", () => {
+    for (const zemin of ["--rail-bg", "--rail-bg-2"]) {
+      for (const yazi of ["--rail-ink", "--rail-ink-strong"]) expect(karsit(acik(yazi), acik(zemin)), `${yazi} on ${zemin}`).toBeGreaterThanOrEqual(4.5);
+    }
+    // the chosen place is a white tile in light (its dark value is a mix, not a plain colour)
+    expect(blk).toMatch(/--rail-chosen: light-dark\(#FFFFFF,/);
+    expect(karsit(acik("--rail-chosen-ink"), "#FFFFFF")).toBeGreaterThanOrEqual(4.5);
+    expect(karsit(acik("--rail-logo-fg"), acik("--rail-logo-bg"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("keeps the pink apart from the red that means overdue", () => {
+    for (const k of [0, 1] as const) {
+      const [p, q] = [lab(goruntu(cift(blk, "--accent")[k], "deutan")), lab(goruntu(cift(ORTAK, "--bad")[k], "deutan"))];
+      expect(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])).toBeGreaterThanOrEqual(15);
+    }
+  });
+});
+

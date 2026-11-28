@@ -30,8 +30,8 @@ describe("tercihOkuMetin", () => {
 describe("palet", () => {
   it("starts on Gökyüzü and knows the four Apple themes", () => {
     expect(tercihOkuMetin(null).palet).toBe("gokyuzu");
-    expect(PALETLER.map((p) => p.id)).toEqual(["gokyuzu", "lagun", "zumrut", "alacakaranlik"]);
-    expect(PALETLER.map((p) => p.ad)).toEqual(["Gökyüzü", "Lagün", "Zümrüt", "Alacakaranlık"]);
+    expect(PALETLER.map((p) => p.id)).toEqual(["gokyuzu", "lagun", "zumrut", "alacakaranlik", "pudra"]);
+    expect(PALETLER.map((p) => p.ad)).toEqual(["Gökyüzü", "Lagün", "Zümrüt", "Alacakaranlık", "Pudra"]);
   });
 
   it("keeps a valid choice, drops an unknown one", () => {

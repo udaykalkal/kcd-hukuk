@@ -5,6 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Yeni (henüz yayımlanmadı): Ayarlar › Ben › Görünüm’de **Pudra** (pembe) renk ailesi.
 - Yeni (28.11.2026): dosya bilgileri Bilgiler sekmesinde **Düzenle** ile düzeltilir; dosya ve müvekkilde **Sorumluyu değiştir** (açık işlerle birlikte); yeni kayıtta sorumlu seçilir; süre ve duruşmada sorumlu/katılan değişir. Kişi pasif yapılınca açık dosyaları, müvekkilleri, görevleri ve süreleri geçer.
 - Yeni: dosya durumu ve aşaması elle seçilir (aşama çubuğuna dokunarak; ofisin eski aşama notu Not’a taşınır); karardan sonra süre eklemek önerilir. Müvekkil **Aday** olabilir.
 - Yeni: duruşma dosyaya bağlanır, yanlış girilen sonuç düzeltilir, yanlışlıkla “yapıldı” denen süre yeniden açılır; tahsilat ve masraf düzeltilir, silinen masraf geri getirilir, ödemesiz anlaşma iptal edilir.
