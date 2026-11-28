@@ -164,13 +164,16 @@ describe("CI and image (audit M-02)", () => {
 
   it("the type check runs as its own job, every test part keeps the two-minute limit, and the build waits for both", () => {
     const isler = blok(yml, "jobs", 0);
-    expect(blok(isler, "tip", 2)).toMatch(/sureli\.mjs 120 "tsc --noEmit && node araclar\/katman\.mjs"/);
+    expect(blok(isler, "tip", 2)).toMatch(/sureli\.mjs 120 "tsc --noEmit && node araclar\/katman\.mjs && node araclar\/renk\.mjs"/);
     const birim = blok(isler, "birim", 2);
     const parcalar = birim.match(/parca: \[([\d, ]+)\]/)?.[1]?.split(",").map((x) => Number(x.trim())) ?? [];
     expect(parcalar).toEqual(Array.from({ length: parcalar.length }, (_, i) => i + 1));
     expect(birim).toContain(`--shard=\${{ matrix.parca }}/${parcalar.length}`);
     expect(birim).toMatch(/sureli\.mjs 120 "vitest run/);
-    expect(blok(isler, "derleme", 2)).toMatch(/needs: \[tip, birim\]/);
+    expect(blok(isler, "derleme", 2)).toMatch(/needs: \[tip, birim, arama\]/);
+    expect(blok(isler, "arama", 2)).toMatch(/pip"? install [^\n]*--only-binary=:all: -r hizmet\/ictihat\/requirements\.txt/);
+    expect(blok(isler, "arama", 2)).toMatch(/-m unittest [^\n]*test_ictihat test_guvenlik/);
+    expect(blok(isler, "arama", 2)).not.toMatch(/id-token|write/);
     expect(blok(isler, "tip", 2)).not.toMatch(/id-token/);
   });
 
@@ -253,6 +256,24 @@ describe("yayın güvenliği (8.3, 8.2)", () => {
   it("publishes exactly one server instance, from GitHub and by hand", () => {
     expect(yml).toMatch(/gcloud run deploy kcd-hukuk [^\n]*--max-instances 1\b/);
     expect(paket).toMatch(/gcloud run deploy kcd-hukuk [^&]*--max-instances 1\b/);
+  });
+
+  it("tries the new version at its own address before the office gets it", () => {
+    const sira = ["--no-traffic --tag aday", "Açmadan yokla", "update-traffic kcd-hukuk --to-latest", "Yayını yokla", "--remove-tags aday"].map((x) => yml.indexOf(x));
+    expect(sira.every((n) => n > 0)).toBe(true);
+    expect([...sira].sort((a, b) => a - b)).toEqual(sira);
+    const aday = yml.slice(yml.indexOf("Açmadan yokla"), yml.indexOf("Yayına al"));
+    expect(aday).toContain('"$ADAY/aktarici/durum"');
+    expect(aday).not.toMatch(/continue-on-error/);
+  });
+
+  it("labels a published version by itself, in a job that can write tags and nothing else", () => {
+    const etiket = yml.slice(yml.indexOf("\n  etiket:"));
+    expect(etiket).toMatch(/needs: yayin\b/);
+    expect(etiket).toMatch(/permissions:\n {6}contents: write\n/);
+    expect(etiket).not.toMatch(/id-token|uses:|npm|gcloud/);
+    expect(etiket).toMatch(/refs\/tags\/\$ad/);
+    expect(yml.match(/: write/g)).toHaveLength(2);
   });
 
   it("goes back to the version that was serving when the check after publishing fails", () => {

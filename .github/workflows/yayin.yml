@@ -32,7 +32,7 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Tip ve katman denetimi
-        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs"
+        run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "tsc --noEmit && node araclar/katman.mjs && node araclar/renk.mjs"
 
   # The unit tests in eight parts on eight machines at once: these machines are several times slower than the office's
   # computer, and six parts no longer finished inside the two-minute limit of docs/MIMARI.md §11. The limit stays.
@@ -54,10 +54,24 @@ jobs:
       - name: Birim testleri (${{ matrix.parca }}/8)
         run: PATH="$PWD/node_modules/.bin:$PATH" node araclar/sureli.mjs 120 "vitest run --shard=${{ matrix.parca }}/8"
 
+  # The case-law machine's own tests. Ready-made packages only (nothing is built or run while installing); no identity token.
+  arama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Istanbul
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Arama makinesi testleri
+        run: |
+          python3 -m venv "$RUNNER_TEMP/arama"
+          "$RUNNER_TEMP/arama/bin/pip" install --quiet --only-binary=:all: -r hizmet/ictihat/requirements.txt
+          cd hizmet/ictihat && "$RUNNER_TEMP/arama/bin/python" -B -m unittest -q test_ictihat test_guvenlik
+
   # Build, size and address check, browser journeys, relay tests. No identity token here: whatever a package does while it
   # installs or runs, it cannot become the Google account that publishes.
   derleme:
-    needs: [tip, birim]
+    needs: [tip, birim, arama]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -84,6 +98,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      surum: ${{ steps.al.outputs.surum }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2.1.13
@@ -99,9 +115,23 @@ jobs:
         run: |
           # the version serving the office now, to go back to if the new one does not answer
           echo "onceki=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(status.traffic[0].revisionName)')" >> "$GITHUB_OUTPUT"
-          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances 1 \
+          # no visitor reaches the new version yet: it gets its own address (tag `aday`) and is tried there first
+          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances 1 --no-traffic --tag aday \
             --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=canli,KCD_DB_CANLI=1
+          aday=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format=json | jq -r '.status.traffic[] | select(.tag=="aday") | .url')
+          test -n "$aday"
+          echo "aday=$aday" >> "$GITHUB_OUTPUT"
+      - name: Açmadan yokla
+        env:
+          ADAY: ${{ steps.yayinla.outputs.aday }}
+        run: |
+          test "$(curl -s --retry 4 --retry-delay 5 --retry-all-errors -o /dev/null -w '%{http_code}' "$ADAY/")" = 200
+          curl -s --retry 4 --retry-delay 5 --retry-all-errors "$ADAY/aktarici/durum" | grep -q '"aktarici":true'
+      - name: Yayına al
+        id: al
+        run: |
           gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet
+          echo "surum=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(status.latestReadyRevisionName)')" >> "$GITHUB_OUTPUT"
       - name: Yayını yokla
         run: |
           test "$(curl -s --retry 4 --retry-delay 5 --retry-all-errors -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
@@ -113,6 +143,10 @@ jobs:
         run: |
           gcloud run services update-traffic kcd-hukuk --to-revisions "$ONCEKI=100" --region europe-west1 --project kcd-hukuk-515707 --quiet
           echo "Yeni sürüm yoklamayı geçemedi; ofis $ONCEKI sürümüne döndürüldü."
+      - name: Aday adresini kapat
+        if: always() && steps.yayinla.outputs.aday != ''
+        continue-on-error: true
+        run: gcloud run services update-traffic kcd-hukuk --remove-tags aday --region europe-west1 --project kcd-hukuk-515707 --quiet
       - name: Eski sürümleri temizle
         # the owner's rule (28.11.2026): the newest five versions are kept and older ones removed. The version serving the
         # office can not be removed. A failure here never fails the publish.
@@ -126,3 +160,20 @@ jobs:
           done
           echo "bulunan: $(wc -l < surumler.txt)"
           echo "kalan: $(gcloud run revisions list --service kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(metadata.name)' | wc -l)"
+
+  # The published commit gets its label (yayin-<date>-<version>). This job can write a tag; it checks nothing out and runs
+  # no project code.
+  etiket:
+    needs: yayin
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Yayını etiketle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SURUM: ${{ needs.yayin.outputs.surum }}
+        run: |
+          ad="yayin-$(TZ=Europe/Istanbul date +%F)-$(echo "$SURUM" | cut -d- -f3)"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$ad" -f sha="$GITHUB_SHA"
