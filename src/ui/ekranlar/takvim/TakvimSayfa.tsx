@@ -23,6 +23,7 @@ import { HaftaGorunumu, HaftaGundemi, haftaSonu } from "./HaftaGorunumu";
 import { haftaSonuGizliOku, haftaSonuGizliYaz } from "./haftaSonuTercihi";
 import { SonucsuzBildirimi, SonucsuzPenceresi } from "./SonucsuzDurusmalar";
 import { OgeSatiri } from "./TakvimOge";
+import { TakvimCikti } from "./TakvimCikti";
 import { OgePenceresi } from "./OgePenceresi";
 import { adresOku, adresYaz, type TakvimDurumu, type TakvimGorunumu } from "./takvimAdres";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
@@ -60,6 +61,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   const [form, setForm] = useState<{ tur: "ekle"; tarih?: string } | { tur: "sonuc"; kayitNo: string } | null>(null);
   const [acikOge, setAcikOge] = useState<TakvimOgesi | null>(null);
   const [gunPen, setGunPen] = useState<{ gun: string; ogeler: TakvimOgesi[] } | null>(null);
+  const [cikti, setCikti] = useState(false);
   const [cakismaAcik, setCakismaAcik] = useState(false);
   const [sonucsuzAcik, setSonucsuzAcik] = useState(false);
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -257,16 +259,17 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
   // trouble is not repeated here: the warning line above says it
   const esitlemeMetni =
     esitleme === "calisiyor" ? "Takvim eşitleniyor…" : esitleme !== "bitti" ? "" : o.takvim.durum === "esit" ? "Takvim kayıtlarla eşitlendi." : o.takvim.durum === "bos" ? "Google Takvim bağlı değil; takvime bir şey yazılmadı." : "";
-  const menu = baglantiSatiri || yazabilir ? (
+  const menu = (
     <AcilirMenu etiket="⋯" ad="Diğer işlemler" sinif="btn icon">
       {(kapat) => (
         <>
+          <button type="button" role="menuitem" className="mi" onClick={() => { kapat(); setCikti(true); }}>Görünen kayıtları yazdır</button>
           {baglantiSatiri ? <button type="button" role="menuitem" className="mi tkv-mi-durum" disabled title="Kayıtlar büro kayıtlarından gösterilir; Google Takvim'e bir şey yazılmaz."><span>{baglantiSatiri.baslik}</span><span className="hint">{baglantiSatiri.ipucu}</span></button> : null}
           {yazabilir ? <button type="button" role="menuitem" className="mi" disabled={esitleme === "calisiyor"} title="Takvimi kayıtlara göre yeniden eşitle" onClick={() => { kapat(); void esitle(); }}>Takvimi yeniden eşitle</button> : null}
         </>
       )}
     </AcilirMenu>
-  ) : null;
+  );
   const yeniDugme = (
     <button type="button" className="btn icon tkv-arti" aria-label="Yeni kayıt" disabled={!yazabilir} title={yazabilir ? "Yeni kayıt" : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" /></button>
   );
@@ -284,6 +287,7 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
         </div>
       </div>
       {takvimUyarisi}
+      {cikti ? <TakvimCikti baslik={liste ? "Yaklaşan duruşmalar" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
 

@@ -12,4 +12,9 @@
   .hk-yazdir-buyuk { font-size: 20pt; font-weight: 600; margin: 8pt 0; }
   .hk-yazdir-adim { padding-left: 18pt; }
   .hk-yazdir-dayanak { margin-top: 12pt; font-size: 10pt; }
+  .hk-yazdir h2 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
+  .hk-yazdir-tablo { width: 100%; border-collapse: collapse; }
+  .hk-yazdir-tablo tr { break-inside: avoid; }
+  .hk-yazdir-tablo td { border-bottom: 0.5pt solid; padding: 3pt 6pt 3pt 0; vertical-align: top; }
+  .hk-yazdir-saat { width: 40pt; white-space: nowrap; }
 }
