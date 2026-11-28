@@ -1,4 +1,4 @@
-import { GERI_GETIRILDI } from "../../veri/oku";
+import { GERI_GETIRILDI } from "../../sema/silinen";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { arabulucuMu, kapandiMi } from "../../sema/durumlar";
 import type { Adim } from "../../veri/plan";

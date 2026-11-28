@@ -2,6 +2,8 @@ import type { AlanBaslik } from "./baslik";
 
 /** The title of every file's removal log. */
 export const SILINEN_SEKME_AD = "SİLİNENLER";
+/** The reason of the log line that brings a removed record back. */
+export const GERI_GETIRILDI = "Geri getirildi";
 
 /** One archive layout, shared by every SİLİNENLER tab that still has these seven headings. */
 export const SILINEN_ALAN: readonly AlanBaslik[] = [

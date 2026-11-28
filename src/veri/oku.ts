@@ -1,3 +1,4 @@
+import { GERI_GETIRILDI } from "../sema/silinen";
 import type { Deger } from "../cekirdek/kayit";
 import { kayitAnahtari } from "../cekirdek/kayit";
 import { hucreBos } from "../cekirdek/metin";
@@ -161,9 +162,6 @@ export function kayitlariOku(hucreler: readonly (readonly Deger[])[], alanlar: r
   }
   return cikti;
 }
-
-/** The reason of the log line that brings a removed record back. */
-export const GERI_GETIRILDI = "Geri getirildi";
 
 /** The numbers a SİLİNENLER log has retired. A retired number is never issued again, even if its source row is gone. */
 export function emekliNumaralar(silinenler: TabloOkuma, kayitAlani = "kayit"): Set<string> {
