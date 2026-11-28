@@ -54,6 +54,28 @@ async function ac(veri: Uint8Array, bicim: "deflate" | "deflate-raw"): Promise<U
   }
 }
 
+/** The names of a zip archive's entries, in the order its directory lists them; empty when it is not a zip. */
+export function zipAdlari(b: Uint8Array): string[] {
+  let son = -1;
+  for (let i = b.length - 22; i >= 0 && i >= b.length - 66_000; i--) {
+    if (u32(b, i) === 0x06054b50) {
+      son = i;
+      break;
+    }
+  }
+  if (son < 0) return [];
+  const adlar: string[] = [];
+  const coz = new TextDecoder();
+  let k = u32(b, son + 16);
+  for (let n = 0; n < Math.min(u16(b, son + 10), GIRDI_AZAMI) && k + 46 <= b.length; n++) {
+    if (u32(b, k) !== 0x02014b50) return [];
+    const adUz = u16(b, k + 28);
+    adlar.push(coz.decode(b.subarray(k + 46, k + 46 + adUz)));
+    k += 46 + adUz + u16(b, k + 30) + u16(b, k + 32);
+  }
+  return adlar;
+}
+
 /** One named entry of a zip archive, or null. Stored and deflated entries only (what UYAP writes). */
 export async function zipGirdisi(b: Uint8Array, ad: string): Promise<Uint8Array | null> {
   let son = -1;
