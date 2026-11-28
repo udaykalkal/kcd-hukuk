@@ -266,6 +266,7 @@ export const HATA_METNI = {
   evrak_kontrol_yok: "'Evraktan kontrol ettim' işaretlenmeden tebligat kaydedilmez.",
   avukat_degil: "Kuralı yalnız bir avukat onaylar.",
   degisiklik_yok: "Değişen bir şey yok.",
+  toplu_cok: "Bir seferde bu kadar dosya kaydedilemiyor. Daha az dosya seçin.",
   uets_ulasma_gunu: "UETS'de açılma günü değil, adrese ulaşma günü esas alınır; tebliğ 5. günün sonunda sayılır.",
   tefhim_gerekceli: "Süreyi gerekçeli kararın tebliği başlatıyorsa tebliğ gününü girin.",
   belgedeki_sure_esas: "Belgede yazan süre esas alındı; doğru kuralı seçtiğinizi kontrol edin.",

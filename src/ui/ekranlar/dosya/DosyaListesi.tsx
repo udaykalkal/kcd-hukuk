@@ -9,6 +9,7 @@ import { useOturum } from "../../kancalar";
 import { ListeKarti } from "../../ds";
 import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
+import { TopluPenceresi } from "./TopluPenceresi";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
 import { isiPlanliDosyalar } from "../../../alan/kayit/sorguPlan";
@@ -79,6 +80,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const { sekme, f, sira } = d;
   const [bicim, setBicim] = useState<Bicim>(bicimOku);
   const [esAcik, setEsAcik] = useState(false);
+  const [topluAcik, setTopluAcik] = useState(false);
   const [gosterilen, setGosterilen] = useState<{ imza: string; adet: number }>({ imza: "", adet: SAYFA });
   // rows know the hour too: a hearing that has passed reads "Sonuç bekleniyor", not "Bugün" in red
   const zaman = zamanIso(simdi);
@@ -168,11 +170,13 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
           </>
         }
         say={`${kayitlar.length} dosya`}
+        yaninda={kayitlar.length > 1 ? <button type="button" className="btn ghost small" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
         gorunumler={GORUNUMLER.map((g) => ({ id: g.deger, ad: g.ad }))}
         gorunum={f.gorunum}
         onGorunum={(id) => { gorunumYaz(id as Gorunum); suzguc({ ...f, gorunum: id as Gorunum }); }}
       />
       <SuzgecCipleri f={f} onF={suzguc} />
+      {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
         {kayitlar.length === 0 ? (
           <div className="empty kartta">

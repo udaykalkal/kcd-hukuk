@@ -325,3 +325,46 @@ describe("reopening a file (publish 1.22)", () => {
     expect(durum()).toBe("Derdest");
   });
 });
+
+describe("topluDosyaDegistir", () => {
+  const ikisi = async () => {
+    const k = await kur();
+    const yeni = baskasi(k);
+    await k.o.komut("gorevEkle", { komutId: "g1", is: "Açık iş", dosya: "D-0118", son: "2026-12-01", sorumlu: "AY" });
+    return { k, yeni };
+  };
+  const d = (k: K) => satir(k, DOSYA, "DAVALAR", "D-0118");
+  const i = (k: K) => satir(k, DOSYA, "DAVALAR", "D-0119");
+
+  it("sets the lawyer and the status of several files in one save, moves their open work, and undoes as one", async () => {
+    const { k, yeni } = await ikisi();
+    const once = [d(k)["SORUMLU AVUKAT"], d(k)["DURUM"], i(k)["SORUMLU AVUKAT"], i(k)["DURUM"]];
+    const y = await k.o.komut("topluDosyaDegistir", { komutId: "t1", dosyalar: ["D-0118", "D-0119"], sorumlu: yeni, durum: "İstinaf", acikIsler: true });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect([d(k)["SORUMLU AVUKAT"], d(k)["DURUM"], i(k)["SORUMLU AVUKAT"], i(k)["DURUM"]]).toEqual([yeni, "İstinaf", yeni, "İstinaf"]);
+    const g = k.sheets.hucreler(UYG, "GÖREVLER") as string[][];
+    expect(g[1]?.[(g[0] ?? []).indexOf("SORUMLU")]).toBe(yeni);
+    await k.o.geriAl("t1");
+    expect([d(k)["SORUMLU AVUKAT"], d(k)["DURUM"], i(k)["SORUMLU AVUKAT"], i(k)["DURUM"]]).toEqual(once);
+  });
+
+  it("passes over a file that already has the value, and refuses when nothing at all would change", async () => {
+    const { k, yeni } = await ikisi();
+    await k.o.komut("sorumluDegistir", { komutId: "s1", tur: "dosya", no: "D-0118", sorumlu: yeni });
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t2", dosyalar: ["D-0118", "D-0119"], sorumlu: yeni })).yanit.durum).toBe("yazildi");
+    expect(i(k)["SORUMLU AVUKAT"]).toBe(yeni);
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t3", dosyalar: ["D-0118", "D-0119"], sorumlu: yeni })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+  });
+
+  it("writes nothing when one of them cannot be changed, and refuses an empty choice", async () => {
+    const { k, yeni } = await ikisi();
+    const once = d(k)["SORUMLU AVUKAT"];
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t4", dosyalar: ["D-0118", "D-9999"], sorumlu: yeni })).yanit).toMatchObject({ durum: "reddedildi", kod: "kayit_yok" });
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t5", dosyalar: ["D-0118"] })).yanit).toMatchObject({ durum: "reddedildi", kod: "zorunlu_alan" });
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t6", dosyalar: [], sorumlu: yeni })).yanit).toMatchObject({ durum: "reddedildi", kod: "zorunlu_alan" });
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t7", dosyalar: ["D-0118"], durum: "Kapandı" })).yanit).toMatchObject({ durum: "reddedildi", kod: "gecersiz_secim" });
+    expect((await k.o.komut("topluDosyaDegistir", { komutId: "t8", dosyalar: ["D-0118", "D-0120"], durum: "İstinaf" })).yanit).toMatchObject({ durum: "reddedildi", kod: "dosya_kapali" });
+    expect(d(k)["SORUMLU AVUKAT"]).toBe(once);
+    expect(d(k)["DURUM"]).toBe("Derdest");
+  });
+});

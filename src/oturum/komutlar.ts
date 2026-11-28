@@ -6,6 +6,7 @@ import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type 
 import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle, dosyaBilgiDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
+import { topluDosyaDegistir } from "../alan/dosya/toplu";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
 import { kayitMuvekkileBagla } from "../alan/eslesmemis/komut";
 import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
@@ -85,6 +86,7 @@ export const KOMUTLAR = {
   ekipPasifYap,
   sorumluDegistir,
   buroDegistir,
+  topluDosyaDegistir,
   buroProfiliKaydet,
   disaAktarildi,
   topluIceAktarildi,
