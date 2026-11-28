@@ -15,7 +15,8 @@ export const SURUM_NOTLARI: readonly SurumNotu[] = [
       "Yapay zekâ kullanılan her yerde model seçilir: varsayılan, büronun iki modeli ve yıldızladıklarınız (bütün anahtarlardan).",
       "Müvekkil raporu: dosyanın iç notları rapora girmez; yazılırken metin görünür, Durdur ile kesilir.",
       "Yazdırılan kâğıtta tarih ve web adresi için kenar boşluğu bırakılmaz.",
-      "Mali: tarihi okunamayan kayda tarih aynı pencerede girilir; ay tablosu kartından taşmaz.",
+      "Mali: eksik tarih aynı pencerede girilir; taksitler düzenlenir, iptal edilen anlaşma geri getirilir.",
+      "Dosyanın türü değiştirilir; kaldırılan kayıt Ayarlar › Veri ve bakım’dan geri getirilir.",
     ],
   },
   {

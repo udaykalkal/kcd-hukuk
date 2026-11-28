@@ -39,7 +39,8 @@ Büronun dosyaları; arama ve süzgeçler. **Durumu yok** ve **Atanmamış** sü
 verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). **⋯ › Özeti yazdır** dosyanın bir sayfalık özetini verir; **Müvekkil raporu** müvekkile verilecek antetli raporu
 hazırlar (her bölüm düzenlenir). **⋯ › Devam dosyası aç** sonraki dosyayı dolu açar ve ikisini
 notla bağlar. Dosya kapatılırken açık işler,
-ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir. Bir dosyanın
+ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir ve Ayarlar › Veri ve bakım’dan geri getirilir. **⋯ › Türünü
+değiştir** dosyayı aynı numarayla başka türe taşır. Bir dosyanın
 sekmeleri:
 - **Özet:** sıradaki iş ve dosyanın durumu.
 - **Belgeler:** Drive klasörü ve dosyada yazılanlar.

@@ -5,6 +5,10 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.8 — henüz yayında değil
 
+- Yeni: dosyada **Türünü değiştir** (numara ve bağlı kayıtlar aynı; yeri olmayan bilgi nota); Ayarlar › Veri ve bakım’da
+  **Kaldırılan kayıtlar** geri getirilir; müvekkil Mali sekmesinde taksit düzenleme ve iptal edilen anlaşmayı geri getirme.
+- Yeni: İçtihat’ta karar açılınca arama sözlerinin geçtiği paragraflar işaretlenir.
+- Düzeltme: taksit planından çıkarılan taksit artık listede kalmaz, numarası bir daha kullanılmaz.
 - Yeni: yapay zekâ kullanılan her ekranda model seçimi (açılışta varsayılan; **Varsayılan yap**); yıldızlar kişiyle her cihaza gider.
 - Düzeltme: müvekkil raporuna dosyanın aşama notu girmez ve yapay zekâya dosya alanları gönderilmez; pencere düzeni; yazarken **Durdur**.
 - Düzeltme: baskıda tarayıcının tarih ve adresi için sayfa boşluğu yok; Mali’de eksik tarih girilir, sayım düzeldi, tablo taşmaz.
