@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import type { YeniOn } from "../../app/yeniBaglam";
 import { muvekkilBul, muvekkilSatirlari, pasifMi } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Sonuc } from "../../../cekirdek/yanit";
@@ -43,17 +44,17 @@ function klasorBildir(bildirim: ReturnType<typeof useBildirim>, s: Sonuc<KlasorS
 const secili = (v: string): string | undefined => (v.trim() ? v.trim() : undefined);
 
 /** "Yeni dosya": the four kinds, the client, the court; the rest of the columns are filled later on the dosya page. */
-export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKapat: () => void } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
+export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik, on }: { onKapat: () => void; /** What the form starts filled in with. */ on?: YeniOn } & Partial<Pick<YeniFormOz, "onBitti" | "ardisik" | "onArdisik">>) {
   const komut = useKomut();
   const okuma = useSorgu(ofisIzgara);
   const muvekkiller = muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).filter((m) => !pasifMi(m.durum ?? ""));
-  const [tur, setTur] = useState<(typeof TURLER)[number][0]>("dava");
-  const [m, setM] = useState("");
+  const [tur, setTur] = useState<(typeof TURLER)[number][0]>(TURLER.find((t) => t[0] === on?.tur)?.[0] ?? "dava");
+  const [m, setM] = useState(on?.muvekkil ?? "");
   const adayMi = muvekkiller.find((x) => x.kayit === (m || (muvekkiller[0]?.kayit ?? "")))?.durum?.trim() === "Aday";
-  const [mahkeme, setMahkeme] = useState("");
-  const [esas, setEsas] = useState("");
-  const [karsi, setKarsi] = useState("");
-  const [sorumlu, setSorumlu] = useState("");
+  const [mahkeme, setMahkeme] = useState(on?.mahkeme ?? "");
+  const [esas, setEsas] = useState(on?.esas ?? "");
+  const [karsi, setKarsi] = useState(on?.karsi ?? "");
+  const [sorumlu, setSorumlu] = useState(on?.sorumlu ?? "");
   const [aktifYap, setAktifYap] = useState(true);
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
@@ -71,6 +72,11 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
     setOnayli(false);
     if (y.yanit.durum === "reddedildi") return;
     const no = yeniNo(y.etkinlik);
+    // a follow-on file (publish 1.33): each of the two says where the other is
+    if (no && on?.devam) {
+      await komut.calistir("notEkle", { dosya: no, metin: `Önceki dosya: ${on.devam}` });
+      await komut.calistir("notEkle", { dosya: on.devam, metin: `Devam dosyası: ${no}` });
+    }
     const kisi = muvekkiller.find((x) => x.kayit === girdi.m);
     if (o.belgeli && no && kisi) {
       setKlasorde(true);

@@ -8,6 +8,8 @@ import { useYeni } from "../../app/yeniBaglam";
 import { Pencere } from "../../ds";
 import { useKomut, useSorgu } from "../../kancalar";
 import { sureTablosu } from "../dosya/SureBlok";
+import { taslaktanBilgi } from "./taslakBilgi";
+import { muvekkilSatirlari } from "../../../alan/dosya/sorgular";
 import { taslakBul, taslaklariDinle, taslaklarOku, taslakYaz } from "./taslakDurum";
 
 const TURLER = ["dava", "icra", "sorusturma", "arabuluculuk"] as const;
@@ -26,6 +28,8 @@ export function DosyayaEklePenceresi({ taslakId, onKapat }: { taslakId: string; 
     .map((d) => ({ no: d.kayit ?? "", ad: [d.kayit, d.muvekkil, d.konu].filter(Boolean).join(" · ") }))
     .filter((d) => kucuk(d.ad).includes(kucuk(ara.trim())));
   if (!taslak) return null;
+  // what the draft itself says fills the new record; the person checks it before saving
+  const bilgi = () => taslaktanBilgi(taslak.paragraflar, muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli));
   return (
     <Pencere baslik="Dosyaya ekle" boyut="S" onKapat={onKapat}>
       <form aria-label="Dosyaya ekle" onSubmit={(e) => { e.preventDefault(); if (!secilen) return; taslakYaz({ ...taslak, dosyaNo: secilen }); onKapat(); }}>
@@ -36,10 +40,10 @@ export function DosyayaEklePenceresi({ taslakId, onKapat }: { taslakId: string; 
           <option value="">Seçin ({dosyalar.length})</option>
           {dosyalar.map((d) => <option key={d.no} value={d.no}>{d.ad}</option>)}
         </select>
-        <p className="small muted">Dosya yoksa önce açın; sonra bu pencereden seçin. Belge, Drive’a kaydedince o dosyanın klasörüne gider.</p>
+        <p className="small muted">Dosya yoksa önce açın (belgeden okunan bilgiler doldurulur, kontrol edin); sonra bu pencereden seçin. Belge, Drive’a kaydedince o dosyanın klasörüne gider.</p>
         <div className="btn-row">
-          <button type="button" className="btn" onClick={() => yeni.ac("Dosya")}>Yeni dosya aç</button>
-          <button type="button" className="btn" onClick={() => yeni.ac("Müvekkil")}>Yeni müvekkil aç</button>
+          <button type="button" className="btn" onClick={() => yeni.ac("Dosya", { on: bilgi() })}>Yeni dosya aç</button>
+          <button type="button" className="btn" onClick={() => yeni.ac("Müvekkil", { on: bilgi() })}>Yeni müvekkil aç</button>
         </div>
         <div className="btn-row">
           <button type="submit" className="btn primary" disabled={!secilen}>Bu dosyaya ekle</button>
