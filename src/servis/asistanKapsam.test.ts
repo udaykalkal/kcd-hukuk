@@ -16,6 +16,7 @@ describe("coverage of an answer", () => {
     expect(s.kapsam).toContain("Okunan: 5 belge");
     expect(s.kapsam).toContain("Kısaltıldı: A, B, C, D, E");
     expect(s.kapsam).toContain("Sığmadığı için okunmadı: F");
+    expect(s.sigmayan).toEqual(["F"]);
     expect(s.okunan.map((b) => [b.id, b.kisaltildi])).toEqual(["A", "B", "C", "D", "E"].map((x) => [x, true]));
   });
 

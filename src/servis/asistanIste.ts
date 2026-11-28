@@ -25,7 +25,7 @@ export interface AsistanIstegi {
 }
 
 export type AsistanSonucu =
-  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[] }
+  | { durum: "yanit"; metin: string; model: string; iz: string; kapsam: string; okunan: { id: string; ad: string; kisaltildi: boolean }[]; sigmayan: string[] }
   /** A ticked document or the template could not be read: nothing was sent (a job never runs on half of what was chosen). */
   | { durum: "okunamadi"; okunamayan: { id: string; ad: string; kod: HataKodu }[] }
   | { durum: "red"; kod: HataKodu; p?: Record<string, string> };
@@ -85,5 +85,6 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     iz: y.deger.iz,
     kapsam: kapsamSatiri({ okunan: sigan.map(satir), ...(ekKesik.length ? { karar: ekKesik.filter((e) => giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
     okunan: sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
+    sigmayan,
   };
 }

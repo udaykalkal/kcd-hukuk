@@ -3,6 +3,9 @@ import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
 export interface MesajEk {
   okunan: string[];
+  /** Of those, the ones only partly sent; and the ones the size limit left out. */
+  kesik?: string[];
+  sigmayan?: string[];
   acilabilir: boolean;
   baslik: string;
 }
