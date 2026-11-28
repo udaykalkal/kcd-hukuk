@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { secilirAsamalar, SECILIR_DURUMLAR } from "../../../alan/dosya/durum";
+import { kanunYoluAsamasi, secilirAsamalar, SECILIR_DURUMLAR } from "../../../alan/dosya/sorguSecim";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { DURUM } from "../../../sema/durumlar";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { useYeni } from "../../app/yeniBaglam";
 
-const KANUN_YOLU: readonly string[] = [DURUM.karar, DURUM.istinaf, "Karar", "Kanun yolu"];
 
 /**
  * "Durumu değiştir" (plan D6), or with `asama` the confirmation of a tapped step (D5). After a decision the window stays
@@ -25,7 +23,7 @@ export function DurumPenceresi({ tur, no, simdiki, asama, onKapat }: { tur: Dosy
   async function kaydet() {
     const y = adimMi ? await komut.calistir("dosyaAsamaSec", { dosya: no, asama }) : await komut.calistir("dosyaDurumSec", { dosya: no, durum });
     if (!alindi(y)) return;
-    if (tur !== "arabuluculuk" && tur !== "sorusturma" && KANUN_YOLU.includes(adimMi ? asama : durum)) setSureOner(true);
+    if (tur !== "arabuluculuk" && tur !== "sorusturma" && kanunYoluAsamasi(adimMi ? asama : durum)) setSureOner(true);
     else onKapat();
   }
 
