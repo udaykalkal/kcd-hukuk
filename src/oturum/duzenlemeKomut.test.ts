@@ -379,3 +379,29 @@ describe("asamaGorevleri (publish 2.2): the office's task list per stage", () =>
     expect((await yaz("a3", { "dava|Karar": "yazı" })).yanit).toMatchObject({ durum: "reddedildi", kod: "deger_gecersiz" });
   });
 });
+
+describe("dosyaTuruDegistir (publish 1.39)", () => {
+  const no = (k: K, sekme: string) => (k.sheets.hucreler(DOSYA, sekme) as string[][]).filter((r) => r[0] === "D-0118").length;
+  it("moves a file to another kind under the same number, keeps what has no place in the note, and can be moved back", async () => {
+    const k = await kur();
+    await k.o.komut("gorevEkle", { komutId: "g1", is: "Bağlı görev", dosya: "D-0118", son: "2026-12-01" });
+    const once = satir(k, DOSYA, "DAVALAR", "D-0118");
+    const y = await k.o.komut("dosyaTuruDegistir", { komutId: "tur1", dosya: "D-0118", tur: "arabuluculuk" });
+    expect(y.yanit.durum).toBe("yazildi");
+    expect([no(k, "DAVALAR"), no(k, "ARABULUCULUK")]).toEqual([0, 1]);
+    const yeni = satir(k, DOSYA, "ARABULUCULUK", "D-0118");
+    expect(Object.values(yeni)).toContain(once["SORUMLU AVUKAT"]);
+    expect(Object.values(yeni).join(" ")).toContain("Deneme Ltd");
+    // the linked task still finds its file
+    expect(JSON.stringify(k.sheets.hucreler(UYG, "GÖREVLER"))).toContain("D-0118");
+    expect((await k.o.komut("dosyaTuruDegistir", { komutId: "tur2", dosya: "D-0118", tur: "arabuluculuk" })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+    expect((await k.o.komut("dosyaTuruDegistir", { komutId: "tur3", dosya: "D-0118", tur: "dava" })).yanit.durum).toBe("yazildi");
+    expect([no(k, "DAVALAR"), no(k, "ARABULUCULUK")]).toEqual([1, 0]);
+    expect(satir(k, DOSYA, "DAVALAR", "D-0118")["MÜVEKKİL"]).toBe(once["MÜVEKKİL"]);
+  });
+  it("refuses a closed file and an unknown one", async () => {
+    const k = await kur();
+    expect((await k.o.komut("dosyaTuruDegistir", { komutId: "tur4", dosya: "D-0120", tur: "dava" })).yanit).toMatchObject({ durum: "reddedildi", kod: "dosya_kapali" });
+    expect((await k.o.komut("dosyaTuruDegistir", { komutId: "tur5", dosya: "D-9999", tur: "dava" })).yanit).toMatchObject({ durum: "reddedildi", kod: "kayit_yok" });
+  });
+});

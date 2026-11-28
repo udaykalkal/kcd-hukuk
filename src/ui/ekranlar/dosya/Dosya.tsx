@@ -37,6 +37,7 @@ import { kapanisParasi } from "./kapanisParasi";
 import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
 import { devamBilgisi } from "./devam";
+import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -59,6 +60,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [cikti, setCikti] = useState(false);
   const [rapor, setRapor] = useState(false);
+  const [turFormu, setTurFormu] = useState(false);
   const yeniKayit = useYeni();
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
@@ -197,6 +199,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           />
         );
       })() : null}
+      {turFormu ? <TurPenceresi no={kayit} tur={tur} satir={satir} onKapat={() => setTurFormu(false)} /> : null}
       {cikti ? (
         <DosyaCikti
           tur={tur}
@@ -257,6 +260,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onGecmis: () => setSekme("gecmis"),
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
+                onTur: () => setTurFormu(true),
                 onDevam: () => yeniKayit.ac("Dosya", { on: devamBilgisi(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo")) }),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),

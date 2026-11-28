@@ -55,6 +55,7 @@ export interface DosyaBasligiGirdi {
   onGecmis: () => void;
   onYazdir?: () => void;
   onDevam?: () => void;
+  onTur?: () => void;
   onRapor?: () => void;
   onYeniBelge: () => void;
   /** The right panel's show/hide control; absent when the page has no panel. */
@@ -129,6 +130,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
                 <MenuOgesi ikon="saat" onClick={() => { kapat(); g.onGecmis(); }}>Geçmişi gör</MenuOgesi>
+                {g.onTur ? <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir || g.kapali} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onTur?.(); }}>Türünü değiştir</MenuOgesi> : null}
                 {g.onDevam ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(); }}>Devam dosyası aç</MenuOgesi> : null}
                 {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
                 {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
