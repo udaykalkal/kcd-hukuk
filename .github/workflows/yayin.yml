@@ -92,17 +92,27 @@ jobs:
           service_account: kcd-yayinci@kcd-hukuk-515707.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
       - name: Yayınla
+        id: yayinla
         # the live address is set on every publish (a hidden test version may have left its own address in the template),
         # and so is the database the server reads settings from and backs up: the page's own (`canli`, the office's real
         # data); traffic goes to the newest version (a hidden test deploy pins it otherwise)
         run: |
-          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet \
+          # the version serving the office now, to go back to if the new one does not answer
+          echo "onceki=$(gcloud run services describe kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --format='value(status.traffic[0].revisionName)')" >> "$GITHUB_OUTPUT"
+          gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances 1 \
             --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=canli,KCD_DB_CANLI=1
           gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet
       - name: Yayını yokla
         run: |
-          test "$(curl -s -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
-          curl -s https://kcd-hukuk-17788212540.europe-west1.run.app/aktarici/durum | grep -q '"aktarici":true'
+          test "$(curl -s --retry 4 --retry-delay 5 --retry-all-errors -o /dev/null -w '%{http_code}' https://kcd-hukuk-17788212540.europe-west1.run.app/)" = 200
+          curl -s --retry 4 --retry-delay 5 --retry-all-errors https://kcd-hukuk-17788212540.europe-west1.run.app/aktarici/durum | grep -q '"aktarici":true'
+      - name: Yoklama geçmezse önceki sürüme dön
+        if: failure() && steps.yayinla.outputs.onceki != ''
+        env:
+          ONCEKI: ${{ steps.yayinla.outputs.onceki }}
+        run: |
+          gcloud run services update-traffic kcd-hukuk --to-revisions "$ONCEKI=100" --region europe-west1 --project kcd-hukuk-515707 --quiet
+          echo "Yeni sürüm yoklamayı geçemedi; ofis $ONCEKI sürümüne döndürüldü."
       - name: Eski sürümleri temizle
         # the owner's rule (28.11.2026): the newest five versions are kept and older ones removed. The version serving the
         # office can not be removed. A failure here never fails the publish.

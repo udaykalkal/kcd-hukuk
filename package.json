@@ -12,7 +12,7 @@
     "tam": "node araclar/sureli.mjs 600 \"npm run kontrol && vite build && node araclar/boyut.mjs && npm run sahte && node araclar/yolculuk.mjs\"",
     "sahte": "vite build --mode sahte --outDir dist-sahte",
     "yolculuk": "node araclar/sureli.mjs 180 \"npm run sahte && node araclar/yolculuk.mjs\"",
-    "yayinla": "npm run tam && node --test hizmet/aktarici/*.test.mjs && gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=canli,KCD_DB_CANLI=1 &&gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet"
+    "yayinla": "npm run tam && node --test hizmet/aktarici/*.test.mjs && gcloud run deploy kcd-hukuk --source . --region europe-west1 --project kcd-hukuk-515707 --timeout=900 --quiet --max-instances 1 --update-env-vars KCD_ADRES=https://kcd-hukuk-17788212540.europe-west1.run.app,KCD_DB_ORTAM=canli,KCD_DB_CANLI=1 &&gcloud run services update-traffic kcd-hukuk --to-latest --region europe-west1 --project kcd-hukuk-515707 --quiet"
   },
   "devDependencies": {
     "@fontsource/source-serif-4": "5.3.1",

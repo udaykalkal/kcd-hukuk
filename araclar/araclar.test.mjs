@@ -245,3 +245,21 @@ describe("CI and image (audit M-02)", () => {
     expect(dockerfile).not.toMatch(/COPY \. /);
   });
 });
+
+describe("yayın güvenliği (8.3, 8.2)", () => {
+  const yml = readFileSync(new URL("../.github/workflows/yayin.yml", import.meta.url), "utf8");
+  const paket = readFileSync(new URL("../package.json", import.meta.url), "utf8");
+
+  it("publishes exactly one server instance, from GitHub and by hand", () => {
+    expect(yml).toMatch(/gcloud run deploy kcd-hukuk [^\n]*--max-instances 1\b/);
+    expect(paket).toMatch(/gcloud run deploy kcd-hukuk [^&]*--max-instances 1\b/);
+  });
+
+  it("goes back to the version that was serving when the check after publishing fails", () => {
+    expect(yml.indexOf("onceki=$(")).toBeGreaterThan(0);
+    expect(yml.indexOf("onceki=$(")).toBeLessThan(yml.indexOf("gcloud run deploy kcd-hukuk"));
+    const donus = yml.slice(yml.indexOf("önceki sürüme dön"));
+    expect(donus).toMatch(/if: failure\(\) && steps\.yayinla\.outputs\.onceki != ''/);
+    expect(donus).toMatch(/update-traffic kcd-hukuk --to-revisions "\$ONCEKI=100"/);
+  });
+});
