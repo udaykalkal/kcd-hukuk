@@ -19,9 +19,12 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt }: { /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili }: { /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
+  // a company is addressed through a person: the contact of the record first, and the line can always be rewritten
+  const secenekler = [...(yetkili?.trim() ? [`Sayın ${yetkili.trim()},`] : []), `Sayın ${muvekkil},`, "Sayın Yetkili,"];
+  const [hitap, setHitap] = useState(secenekler[0] as string);
   const [antetTuru, setAntetTuru] = useState<"buro" | "profil">("buro");
   const [yaziyor, setYaziyor] = useState(false);
   const [onceki, setOnceki] = useState<RaporBolumu[] | null>(null);
@@ -46,6 +49,11 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   return (
     <Pencere baslik="Müvekkil raporu" onKapat={onKapat} boyut="M" disKapatir={false}>
       <form aria-label="Müvekkil raporu" onSubmit={(e) => { e.preventDefault(); setYazdir(true); }}>
+        <label className="small" htmlFor="mr-hitap">Kime (hitap)</label>
+        <input id="mr-hitap" className="input" value={hitap} onChange={(e) => setHitap(e.target.value)} />
+        <div className="btn-row" role="group" aria-label="Hitap seçenekleri">
+          {secenekler.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={hitap === x} onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
+        </div>
         <label className="small" htmlFor="mr-antet">Antet</label>
         <select id="mr-antet" className="select" value={antetTuru} onChange={(e) => setAntetTuru(e.target.value as "buro" | "profil")}>
           <option value="buro">Kolan Coşkuner Hukuk</option>
@@ -86,7 +94,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
             </header>
           )}
           <p className="hk-antet-tarih">{bugunMetni}</p>
-          <p><strong>Sayın {muvekkil},</strong></p>
+          {hitap.trim() ? <p><strong>{hitap.trim()}</strong></p> : null}
           <ul className="hk-yazdir-girdi">
             {konu.map(([ad, d]) => <li key={ad}><span>{ad}</span> <strong>{d}</strong></li>)}
           </ul>

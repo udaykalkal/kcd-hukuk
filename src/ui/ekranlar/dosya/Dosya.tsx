@@ -182,6 +182,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             konu={t.konu}
             bolumler={t.bolumler}
             muvekkil={hucre(satir, "muvekkil")}
+            yetkili={muvekkil?.yetkili ?? ""}
             avukat={kisi ? `Av. ${kisi.replace(/^Av\.?\s*/i, "")}` : ""}
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
