@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.5",
+    tarih: "2026-11-28",
+    maddeler: [
+      "Takvim’de “Görünen kayıtları yazdır”, dosyada “Özeti yazdır”.",
+      "“Rakamları güncelle” anahtarsız çalışır: ticari avans faizi ve yıllık TÜFE, Yİ-ÜFE TCMB sayfalarından, onayınızla.",
+      "Belgeden “Yeni dosya aç” ya da “Yeni müvekkil aç” dediğinizde bilgiler dolu gelir; kontrol edip kaydedin.",
+      "Dosyada “Devam dosyası aç”: arabuluculuktan davaya, davadan icraya; iki dosya notla bağlanır.",
+      "İş sekmesinde aşamanın görev listesi: büro yazar, siz seçip eklersiniz.",
+    ],
+  },
+  {
     surum: "2.4",
     tarih: "2026-11-28",
     maddeler: [

@@ -3,8 +3,9 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.5 — henüz yayında değil
+## 2.5 (28.11.2026)
 
+- Yeni: dosyada **Devam dosyası aç**; belgeden açılan dosya ve müvekkil dolu gelir; İş sekmesinde aşamanın görev listesi.
 - Yeni: Takvim’de **Görünen kayıtları yazdır**; dosyada **Özeti yazdır** (taraflar, mahkeme, duruşma, süre, görev, not, para).
 - Yeni: **Rakamları güncelle** anahtarsız çalışır: ticari avans faizi ile yıllık TÜFE ve Yİ-ÜFE TCMB’nin açık sayfalarından okunur, onayla yazılır.
 - Teknik: TCMB sayfası değişirse değer alınmaz; veri servisi anahtarı eklenirse o kullanılır.

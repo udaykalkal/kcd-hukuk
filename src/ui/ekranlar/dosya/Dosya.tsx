@@ -36,6 +36,7 @@ import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
 import { DosyaCikti } from "./DosyaCikti";
 import { devamBilgisi } from "./devam";
+import { AsamaGorevleri } from "./AsamaGorevleri";
 import { useYeni } from "../../app/yeniBaglam";
 
 type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
@@ -268,6 +269,16 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               </div>
             ) : null}
             {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
+            {sekme === "is" && !kapali ? (
+              <AsamaGorevleri
+                key={`${kayit}|${asama}`}
+                tur={tur}
+                asama={gercekAsama(tur, { durum: hucre(satir, "durum"), asama, gecmisDurusma: gecmisDurusmaVarMi(tumDurusmalar, gun) })}
+                dosyaNo={kayit}
+                sorumlu={hucre(satir, "sorumlu")}
+                acik={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr"))).map((x) => x.gorev)}
+              />
+            ) : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
             {sekme === "gecmis" ? <div className="empty compact kartta"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
             {sekme === "bilgiler" ? (

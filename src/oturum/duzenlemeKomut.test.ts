@@ -368,3 +368,14 @@ describe("topluDosyaDegistir", () => {
     expect(d(k)["DURUM"]).toBe("Derdest");
   });
 });
+
+describe("asamaGorevleri (publish 2.2): the office's task list per stage", () => {
+  it("is saved per stage, keeping the other stages, and read back with the connection", async () => {
+    const k = await kur();
+    const yaz = (komutId: string, v: unknown) => k.o.komut("ayarYaz", { komutId, anahtar: "asamaGorevleri", deger: JSON.stringify(v) });
+    expect((await yaz("a1", { "dava|Tahkikat": ["Tanık listesi"] })).yanit.durum).toBe("yazildi");
+    expect((await yaz("a2", { "dava|Karar": ["Kararı müvekkile bildir"] })).yanit.durum).toBe("yazildi");
+    expect(k.o.al().magaza?.baglanti?.ayarlar.asamaGorevleri).toEqual({ "dava|Tahkikat": ["Tanık listesi"], "dava|Karar": ["Kararı müvekkile bildir"] });
+    expect((await yaz("a3", { "dava|Karar": "yazı" })).yanit).toMatchObject({ durum: "reddedildi", kod: "deger_gecersiz" });
+  });
+});

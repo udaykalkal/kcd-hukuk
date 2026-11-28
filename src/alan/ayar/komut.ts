@@ -43,6 +43,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
   if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
+  if (anahtar === "asamaGorevleri") return nesne(d) && Object.values(d).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"));
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
   if (anahtar === "ofisOnayGecmis") return Array.isArray(d) && d.every((x) => nesne(x) && typeof x.id === "string" && x.id !== "" && (x.ne === "onay" || x.ne === "geri") && typeof x.kim === "string" && typeof x.zaman === "string" && (x.not === undefined || typeof x.not === "string"));
@@ -109,6 +110,11 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
     const birlesik: Record<string, unknown> = { ...(nesne(mevcut) ? mevcut : {}), ...d };
     for (const id of g.cikar ?? []) delete birlesik[id];
     d = birlesik;
+  }
+  // each stage's list is saved by itself: the other stages stay as the office has them
+  if (hedef === "asamaGorevleri" && nesne(d)) {
+    const mevcut = ayarDegeri(ctx, hedef);
+    d = { ...(nesne(mevcut) ? mevcut : {}), ...d };
   }
   if (hedef === "ofisOnayGecmis" && Array.isArray(d)) {
     const mevcut = ayarDegeri(ctx, hedef);

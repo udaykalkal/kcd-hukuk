@@ -36,12 +36,13 @@ Günün işi. Özet sayıları, geciken işler, bugünkü ve sıradaki duruşmal
 
 ### Dosyalar
 Büronun dosyaları; arama ve süzgeçler. **Durumu yok** ve **Atanmamış** süzgeçleri eksik dosyaları listeler. **Toplu değiştir** süzülen açık dosyalara bir seferde sorumlu avukat ve durum
-verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). **⋯ › Özeti yazdır** dosyanın bir sayfalık özetini verir. Dosya kapatılırken açık işler,
+verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). **⋯ › Özeti yazdır** dosyanın bir sayfalık özetini verir. **⋯ › Devam dosyası aç** sonraki dosyayı dolu açar ve ikisini
+notla bağlar. Dosya kapatılırken açık işler,
 ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir. Bir dosyanın
 sekmeleri:
 - **Özet:** sıradaki iş ve dosyanın durumu.
 - **Belgeler:** Drive klasörü ve dosyada yazılanlar.
-- **İş:** görevler, notlar, süreler.
+- **İş:** görevler, notlar, süreler; büronun o aşama için yazdığı görev listesi (seçilenler eklenir, kendiliğinden eklenmez).
 - **Mali:** anlaşma, tahsilat, masraf.
 - **Geçmiş:** dosyada yapılanlar.
 - **Bilgiler:** dosyanın alanları.
