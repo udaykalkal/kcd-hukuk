@@ -152,7 +152,8 @@ Environment of the Cloud Run service:
 | `KCD_YONETICILER` | e-mails of the yöneticiler, comma separated |
 | `KCD_OFIS_HESABI` | the office Google account whose approval is accepted |
 | `KCD_BAGLANTI` | id of the office settings file inside the database |
-| `KCD_DB_ORTAM` | database environment; set to `deneme` on every publish. The page always works in `deneme`, despite the name; any other value makes the server read settings and take backups elsewhere |
+| `KCD_DB_ORTAM` | the database folder the program works in; set to `canli` on every publish, the same name the page uses (`src/google/ortamAdi.ts`); any other value makes the server refuse the page |
+| `KCD_DB_CANLI` | `1` on every publish; without it the server keeps the folder `canli` shut |
 | `KCD_TABLOLAR` | if set, the only table files the service will read or write (ids, comma separated) |
 | `KCD_YEDEK_KLASORU` | backup folder, only for an empty database |
 | `KCD_OFIS_ALANLARI` | e-mail domains treated as the office's own in calendar entries |
@@ -201,21 +202,12 @@ The database was loaded once (26.11.2026) from the cleaned office tables with a 
 (`araclar/ice-aktar.mjs`, removed from the tree). After any big change: check counts and money totals, check the folder and
 calendar bindings, take a backup and rehearse a restore.
 
-## 9a. Moving the records to the folder `canli` (once)
+## 9a. The folder `canli` (moved once, 28.11.2026)
 
-Firestore can not rename a folder, so the records are copied and the program is then pointed at the copy.
-
-1. Publish the version that has the copy step. The program still works in `deneme`.
-2. Nobody works. Take a backup (Ayarlar › Veri ve bakım), then switch **Bakım** on.
-3. As a yönetici open `/aktarici/tasima` and press **Kopyala**. It copies `tablo`, `tabloDosya`, `gecmis` and
-   `tabloDurum` into `ortam/canli`, reads the copy back and says whether it is equal. It removes nothing and never
-   overwrites; pressing it again completes a copy that stopped half way.
-4. Publish the version that works in `canli` (`src/google/ortamAdi.ts` and `KCD_DB_ORTAM` in both publish commands;
-   remove the copy step). `canli` starts with maintenance off. A page left open from before is told to reload.
-5. Check sign-in, record counts, a dosya, Takvim and Mali; take a backup.
-6. Only then is `deneme` deleted, by hand in Google Cloud, with the owner's word.
-
-If step 3 fails, switch **Bakım** off and carry on in `deneme`: nothing has changed.
+The records used to be in `ortam/deneme`. Firestore can not rename a folder, so with Bakım on they were copied into
+`ortam/canli` (`tablo`, `tabloDosya`, `gecmis`, `tabloDurum`), read back and compared; then the program was pointed at
+`canli`. The copy step is in git history (`hizmet/aktarici/tasima.mjs`, removed from the tree). Nothing was removed by the
+program. A page left open from before is told to reload. `deneme` is deleted by hand in Google Cloud, only with the owner's word.
 
 ## 10. People
 

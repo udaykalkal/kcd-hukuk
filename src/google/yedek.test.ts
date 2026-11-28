@@ -28,7 +28,7 @@ describe("the backup calls of the page", () => {
     expect(await k.al(true)).toEqual({ ok: true, deger: { zaten: true } });
     await k.al();
     expect(await k.liste()).toEqual({ ok: true, deger: [] });
-    expect(r.giden.map((g) => g.govde)).toEqual([{ ortam: "deneme" }, { ortam: "deneme", otomatik: true }, { ortam: "deneme" }, { ortam: "deneme" }]);
+    expect(r.giden.map((g) => g.govde)).toEqual([{ ortam: "canli" }, { ortam: "canli", otomatik: true }, { ortam: "canli" }, { ortam: "canli" }]);
   });
 
   it("a failed backup, a refused restore and a member are said by their own codes", async () => {
@@ -36,7 +36,7 @@ describe("the backup calls of the page", () => {
     const k = yedekAktarici(r.getir);
     expect(await k.al()).toEqual({ ok: false, kod: "yedek_dogrulanamadi" });
     expect(await k.geriYukle("f1", "KCD Yedek 2026-11-22.zip")).toEqual({ ok: false, kod: "geri_yukleme_yarim", p: { yarim: "1", once: "KCD Yedek 2026-11-23 10.00.00 geri yükleme öncesi.zip" } });
-    expect(r.giden.at(-1)?.govde).toEqual({ ortam: "deneme", dosyaId: "f1", onay: "KCD Yedek 2026-11-22.zip" });
+    expect(r.giden.at(-1)?.govde).toEqual({ ortam: "canli", dosyaId: "f1", onay: "KCD Yedek 2026-11-22.zip" });
     expect(await k.liste()).toEqual({ ok: false, kod: "db_yonetici_degil" });
   });
 

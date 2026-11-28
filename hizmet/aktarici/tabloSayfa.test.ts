@@ -52,7 +52,7 @@ function googleKaynak(f: SahteSheets) {
 /** One workbook of the fake sheets written whole into the store, as the one-time import does. */
 async function tohumla(depo: { dosyaYaz: (...a: unknown[]) => Promise<{ ok: boolean; kod?: string }> }, f: SahteSheets, dosya: string): Promise<void> {
   const o = (await sheetsKitabiOku({ getir: googleKaynak(f), jeton: "j", dosya })) as { ok: boolean; kod?: string; kitap?: unknown };
-  const y = o.ok ? await depo.dosyaYaz("deneme", dosya, "yonetici", o.kitap) : o;
+  const y = o.ok ? await depo.dosyaYaz("canli", dosya, "yonetici", o.kitap) : o;
   if (!y.ok) throw new Error(`tohum ${dosya}: ${y.kod}`);
 }
 
@@ -60,7 +60,7 @@ async function tohumla(depo: { dosyaYaz: (...a: unknown[]) => Promise<{ ok: bool
 function aktarici() {
   const fs = firestoreSahte();
   const an = () => new Date("2026-11-25T10:00:00Z");
-  const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), saat: an });
+  const depoKur = () => tabloDeposu({ kapi: veritabaniKapisi({ getir: fs.getir, saat: an }), saat: an, canliAcik: () => true });
   const depo = depoKur();
   let hata: "kota" | "ag" | null = null;
   let istek = 0;

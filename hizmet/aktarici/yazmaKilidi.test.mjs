@@ -18,11 +18,11 @@ async function kur(sekmeler, ayar = {}) {
   const o = await ofisli(google, sekmeler);
   const getir = async (adres, init) => (await bekle(5), o.getir(adres, init));
   const veri = mkdtempSync(join(tmpdir(), "kilit-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", ...ayar }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", ...ayar }));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
-  const gonder = (yol, govde, h = baslik) => fetch(`${taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h, body: JSON.stringify({ ortam: "deneme", ...govde }) });
+  const gonder = (yol, govde, h = baslik) => fetch(`${taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h, body: JSON.stringify({ ortam: "canli", ...govde }) });
   const hucre = async (aralik) => (await (await gonder("oku", { dosya: "bag", araliklar: [aralik] })).json()).degerler[0];
   return { taban, gonder, hucre, kapat: () => new Promise((r) => sunucu.close(r)) };
 }

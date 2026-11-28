@@ -28,7 +28,7 @@ describe("sheetsDb: the seven calls against the relay", () => {
     const p = sheetsDb(r.getir);
     expect(await p.oku("d1", "'liste'!A1")).toEqual({ ok: true, deger: [["'liste'!A1"]] });
     expect(await p.okuCok("d1", ["'a'!A1", "'b'!B2"])).toEqual({ ok: true, deger: [[["'a'!A1"]], [["'b'!B2"]]] });
-    expect(r.giden[0]).toEqual({ yontem: "post", adres: "/aktarici/db/tablo/oku", govde: { ortam: "deneme", dosya: "d1", araliklar: ["'liste'!A1"] } });
+    expect(r.giden[0]).toEqual({ yontem: "post", adres: "/aktarici/db/tablo/oku", govde: { ortam: "canli", dosya: "d1", araliklar: ["'liste'!A1"] } });
     const sayi = r.giden.length;
     expect(await p.okuCok("d1", [])).toEqual({ ok: true, deger: [] });
     expect(r.giden.length).toBe(sayi);
@@ -59,15 +59,15 @@ describe("sheetsDb: the seven calls against the relay", () => {
 
   it("writes: yaz and yazCok are one request each, duzenle another; every one names the environment and the file", async () => {
     const r = sahteAktarici(() => ({ status: 200, govde: { surum: 2 } }));
-    const p = sheetsDb(r.getir, "deneme", "/kok");
+    const p = sheetsDb(r.getir, "canli", "/kok");
     expect(await p.yaz("d1", "'a'!B2", [["x"]])).toEqual({ ok: true, deger: undefined });
     expect(await p.yazCok("d1", [{ aralik: "'a'!A1", degerler: [["1"]] }, { aralik: "'b'!A1", degerler: [["2"]] }])).toEqual({ ok: true, deger: undefined });
     expect(await p.yazCok("d1", [])).toEqual({ ok: true, deger: undefined });
     expect(await p.duzenle("d1", [{ addSheet: { properties: { title: "yeni" } } }])).toEqual({ ok: true, deger: undefined });
     expect(r.giden).toEqual([
-      { yontem: "post", adres: "/kok/aktarici/db/tablo/yaz", govde: { ortam: "deneme", dosya: "d1", yazimlar: [{ aralik: "'a'!B2", degerler: [["x"]] }] } },
-      { yontem: "post", adres: "/kok/aktarici/db/tablo/yaz", govde: { ortam: "deneme", dosya: "d1", yazimlar: [{ aralik: "'a'!A1", degerler: [["1"]] }, { aralik: "'b'!A1", degerler: [["2"]] }] } },
-      { yontem: "post", adres: "/kok/aktarici/db/tablo/duzenle", govde: { ortam: "deneme", dosya: "d1", istekler: [{ addSheet: { properties: { title: "yeni" } } }] } },
+      { yontem: "post", adres: "/kok/aktarici/db/tablo/yaz", govde: { ortam: "canli", dosya: "d1", yazimlar: [{ aralik: "'a'!B2", degerler: [["x"]] }] } },
+      { yontem: "post", adres: "/kok/aktarici/db/tablo/yaz", govde: { ortam: "canli", dosya: "d1", yazimlar: [{ aralik: "'a'!A1", degerler: [["1"]] }, { aralik: "'b'!A1", degerler: [["2"]] }] } },
+      { yontem: "post", adres: "/kok/aktarici/db/tablo/duzenle", govde: { ortam: "canli", dosya: "d1", istekler: [{ addSheet: { properties: { title: "yeni" } } }] } },
     ]);
   });
 
@@ -79,7 +79,7 @@ describe("sheetsDb: the seven calls against the relay", () => {
     const b = await p.bilgi("d 1");
     expect(b.ok && b.deger.sekmeler[0]?.sekmeId).toBe(3);
     expect(await p.yapi("d 1")).toEqual({ ok: true, deger: { meta: {}, sekmeler: [] } });
-    expect(r.giden.map((g) => [g.yontem, g.adres])).toEqual([["get", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=d%201"], ["get", "/aktarici/db/tablo/yapi?ortam=deneme&dosya=d%201"]]);
+    expect(r.giden.map((g) => [g.yontem, g.adres])).toEqual([["get", "/aktarici/db/tablo/bilgi?ortam=canli&dosya=d%201"], ["get", "/aktarici/db/tablo/yapi?ortam=canli&dosya=d%201"]]);
   });
 
   it("the start-up read keeps the last answer and hands it out again when the relay says nothing changed", async () => {
@@ -147,7 +147,7 @@ describe("sheetsDb: the seven calls against the relay", () => {
       return y;
     });
     expect(await p.numaraAyir("bag", "G", "kk", 2, 9)).toBe(12);
-    expect(giden[0]).toBe('/aktarici/db/tablo/numara {"ortam":"deneme","dosya":"bag","onek":"G","adet":2,"en":9}');
+    expect(giden[0]).toBe('/aktarici/db/tablo/numara {"ortam":"canli","dosya":"bag","onek":"G","adet":2,"en":9}');
     y = { status: 502, json: async () => ({ kod: "numara_sekmesi_yok" }) };
     expect(await p.numaraAyir("bag", "G", "kk", 1, 0)).toBeNull();
   });

@@ -3,14 +3,14 @@
 import assert from "node:assert/strict";
 import { firestoreSahte } from "./firestoreSahte.mjs";
 import { tabloDeposu } from "./tabloDeposu.mjs";
-import { veritabaniKapisi } from "./veritabani.mjs";
+import { OFIS_ORTAMI, veritabaniKapisi } from "./veritabani.mjs";
 
 const tabloKitabi = (dosya, sekmeler) => ({ ad: dosya, locale: "tr_TR", saatDilimi: "Europe/Istanbul", meta: {}, sekmeler: sekmeler.map(([sekmeId, ad, hucre], sira) => ({ sekmeId, ad, sira, satir: 100, sutun: 26, hucre, yapi: { donuk: 0, korumalar: [], dogrulama: {}, bicim: {}, meta: {} } })) });
 
 /** A workbook written whole into the fake database, as the one-time import does (araclar/ice-aktar.mjs). */
 export async function tohumla(f, dosya, sekmeler) {
-  const depo = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir }) });
-  const y = await depo.dosyaYaz("deneme", dosya, "tohum", tabloKitabi(dosya, sekmeler));
+  const depo = tabloDeposu({ kapi: veritabaniKapisi({ getir: f.getir }), canliAcik: () => true });
+  const y = await depo.dosyaYaz(OFIS_ORTAMI, dosya, "tohum", tabloKitabi(dosya, sekmeler));
   assert.equal(y.ok, true, JSON.stringify(y));
 }
 

@@ -17,7 +17,7 @@
 // before/after comes with stage 3b.
 
 import { createHash, randomUUID } from "node:crypto";
-import { ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
+import { OFIS_ORTAMI, ORTAMLAR, alanlarYaz, degerOku } from "./veritabani.mjs";
 import { gizliSekmeMi } from "./yedek.mjs";
 
 export const PARCA_SATIR = 250;
@@ -852,7 +852,7 @@ export async function tabloIstegi(deposu, { alt, yontem, kisi, yonetici, sorgu =
     return { durum: ok ? 200 : yanitDurumu(s.kod), govde: gerisi };
   };
   const g = govde && typeof govde === "object" && !Array.isArray(govde) ? govde : {};
-  const ortam = yontem === "GET" ? (sorgu.get("ortam") ?? "deneme") : (g.ortam ?? "deneme");
+  const ortam = yontem === "GET" ? (sorgu.get("ortam") ?? OFIS_ORTAMI) : (g.ortam ?? OFIS_ORTAMI);
   const dosya = yontem === "GET" ? (sorgu.get("dosya") ?? "") : g.dosya;
   const surum = Number.isInteger(g.surum) ? g.surum : undefined;
   if (yontem === "GET") {

@@ -34,7 +34,7 @@ async function kur({ sekmeler = AYAR, ayar = {} } = {}) {
   const o = await ofisli(google, sekmeler);
   if (sekmeler) await tohumla(o.f, "veriDosyasi000001", [[7, "DAVALAR", [["KCD NO"], ["D-0001"]]]]);
   const veri = mkdtempSync(join(tmpdir(), "yedek-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI], ...ayar }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI], ...ayar }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: o.getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));

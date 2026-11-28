@@ -19,7 +19,7 @@ after(() => { for (const s of acik) { s.closeAllConnections?.(); s.close(); } })
 
 export async function kur(ayar, jeton, getir, secenek = {}) {
   const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
-  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, ...ayar }));
+  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, ...ayar }));
   if (jeton) writeFileSync(join(veri, "jeton.json"), JSON.stringify(jeton));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, ...secenek });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -35,16 +35,16 @@ test("R-03: tablo yollarından silme ve yapı silme istekleri kimseden kabul edi
   const gonder = (kim, yol, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
   for (const kim of ["uye@example.test", "sahip@example.test"]) {
     for (const tur of ["deleteSheet", "deleteDimension", "deleteRange", "deleteNamedRange", "deleteProtectedRange", "cutPaste", "trimWhitespace", "addNamedRange"]) {
-      const y = await gonder(kim, "duzenle", { ortam: "deneme", dosya: "dosya1", istekler: [{ [tur]: {} }] });
+      const y = await gonder(kim, "duzenle", { ortam: "canli", dosya: "dosya1", istekler: [{ [tur]: {} }] });
       assert.equal(y.status < 400, false, `${kim} ${tur}`);
       if (/^delete/.test(tur)) assert.equal((await y.json()).kod, "silme_yasak", `${kim} ${tur}`);
     }
-    for (const yol of ["sil", "temizle", "clear"]) assert.equal((await gonder(kim, yol, { ortam: "deneme", dosya: "dosya1" })).status, 404);
+    for (const yol of ["sil", "temizle", "clear"]) assert.equal((await gonder(kim, yol, { ortam: "canli", dosya: "dosya1" })).status, 404);
   }
-  const kalan = await (await gonder("uye@example.test", "oku", { ortam: "deneme", dosya: "dosya1", araliklar: ["'Sayfa1'!A1:A2"] })).json();
+  const kalan = await (await gonder("uye@example.test", "oku", { ortam: "canli", dosya: "dosya1", araliklar: ["'Sayfa1'!A1:A2"] })).json();
   assert.deepEqual(kalan.degerler[0], [["AD"], ["kalır"]]);
   // what the page really sends passes
-  assert.equal((await gonder("uye@example.test", "duzenle", { ortam: "deneme", dosya: "dosya1", istekler: [{ appendDimension: { sheetId: 1, dimension: "ROWS", length: 5 } }] })).status, 200);
+  assert.equal((await gonder("uye@example.test", "duzenle", { ortam: "canli", dosya: "dosya1", istekler: [{ appendDimension: { sheetId: 1, dimension: "ROWS", length: 5 } }] })).status, 200);
   await a.kapat();
 });
 
@@ -60,24 +60,24 @@ test("R-01: tablo deposunda (db/tablo/yaz, duzenle) bağlantı dosyasının dene
   const h = (kim) => ({ ...cerez(kim), origin: ORIGIN, "content-type": "application/json" });
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde) });
   await tohumla(f, "bag", [[5, "KLASÖRLER", KLASORLER], [6, "AYARLAR", [["AD"], ["a"]]]]);
-  const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "deneme", dosya: "bag", araliklar: ["'KLASÖRLER'!A1:E3"] })).json()).degerler[0];
+  const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "canli", dosya: "bag", araliklar: ["'KLASÖRLER'!A1:E3"] })).json()).degerler[0];
   const once = JSON.stringify(await oku());
-  const sald = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] });
+  const sald = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] });
   assert.deepEqual([sald.status, (await sald.json()).kod], [403, "baglanti_yazma_yasak"]);
   assert.equal(JSON.stringify(await oku()), once);
   // structural change of the connection file: yönetici only
-  const yapi = { ortam: "deneme", dosya: "bag", istekler: [{ updateSheetProperties: { properties: { sheetId: 5, title: "x" }, fields: "title" } }] };
+  const yapi = { ortam: "canli", dosya: "bag", istekler: [{ updateSheetProperties: { properties: { sheetId: 5, title: "x" }, fields: "title" } }] };
   assert.equal((await gonder("duzenle", "uye@example.test", yapi)).status, 403);
   // the settings tab stays writable by members; yönetici writes the template row
-  assert.equal((await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'AYARLAR'!A2", degerler: [["x"]] }] })).status, 200);
-  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C3", degerler: [["1YeniSablonKlasor01"]] }] })).status, 200);
-  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] })).status, 403);
+  assert.equal((await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik: "'AYARLAR'!A2", degerler: [["x"]] }] })).status, 200);
+  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C3", degerler: [["1YeniSablonKlasor01"]] }] })).status, 200);
+  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik: "'KLASÖRLER'!C2", degerler: [["1SaldiriKlasoru0001"]] }] })).status, 403);
   // a member never writes the team or the calendars; the yönetici writes the team, never the calendars
   for (const aralik of ["'EKİP'!A9:C9", "'TAKVİMLER'!A2:D2", "'NUMARALAR'!B2"]) {
-    const y = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik, degerler: [["x"]] }] });
+    const y = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik, degerler: [["x"]] }] });
     assert.deepEqual([y.status, (await y.json()).kod], [403, "baglanti_yazma_yasak"], aralik);
   }
-  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "deneme", dosya: "bag", yazimlar: [{ aralik: "'TAKVİMLER'!A2", degerler: [["x"]] }] })).status, 403);
+  assert.equal((await gonder("yaz", "sahip@example.test", { ortam: "canli", dosya: "bag", yazimlar: [{ aralik: "'TAKVİMLER'!A2", degerler: [["x"]] }] })).status, 403);
   await a.kapat();
 });
 
@@ -87,8 +87,8 @@ test("FOTO: ofiste üye kendi fotoğrafını kaydeder ve görür; başkasınınk
   const o = await ofisli(async () => new Response(JSON.stringify({ access_token: "g", expires_in: 3600 })), [[1, "EKİP", ekip]]);
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, o.getir);
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
-  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "deneme", dosya: "bag", yazimlar });
-  const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "deneme", dosya: "bag", araliklar: ["'EKİP'!A1:E3"] })).json()).degerler[0];
+  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar });
+  const oku = async () => (await (await gonder("oku", "uye@example.test", { ortam: "canli", dosya: "bag", araliklar: ["'EKİP'!A1:E3"] })).json()).degerler[0];
   // the page writes the cell as E2:F2
   assert.equal((await yaz("uye@example.test", [{ aralik: "'EKİP'!E2:F2", degerler: [[foto]] }])).status, 200);
   assert.equal((await oku())[1][4], foto);
@@ -183,7 +183,7 @@ test("R-02: sıkıştırma bombası (UDF/zip) okunmaz: çıktı sınırı, giri�
 async function modelKur(simdi) {
   const cagrilar = [];
   const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-ABCD", model: "claude-sonnet-5-5", tarih: "2026-11-24" }] } }));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), simdi, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } }) });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -281,7 +281,7 @@ async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, 
   const o = await ofisli(getir, [[1, "EKİP", [EKIP_BASLIK, AYSE, BURAK]]]);
   const ekipYaz = (...kisiler) => tohumla(o.f, "bag", [[1, "EKİP", [EKIP_BASLIK, ...kisiler]]]);
   const dizin = veri ?? mkdtempSync(join(tmpdir(), "guvenlik-"));
-  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ...ayar }));
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ...ayar }));
   writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   const { sunucu } = aktariciKur({ veri: dizin, sayfa: join(dizin, "yok.html"), port: 0, getir: o.getir, simdi: () => saat.t });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -449,7 +449,7 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     if (s.includes("/boom")) throw new Error("ag");
     return new Response(JSON.stringify({ values: [["x"]] }), { headers: { "content-type": "application/json" } });
   };
-  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag"], yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", tablolar: ["bag"], yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   writeFileSync(join(dizin, "anahtarlar.json"), JSON.stringify({ ofis: { anahtarlar: [{ id: "o1", saglayici: "anthropic", anahtar: "sk-ant-ofis-anahtari-0001-ABCD", model: "claude-sonnet-5-5", tarih: "2026-11-24" }] } }));
   const o = await ofisli(getir, [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["UY", "uye@example.test", "E"]]], [2, "TAKVİMLER", [["BÜRO", "ROL", "TAKVİM ID", "YAZMA"], ["KCD", "duruşma", "boom@example.test", "VAR"]]]]);
@@ -467,12 +467,12 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     ["icon 404 or 200", "/simge-192.png", {}, null],
     ["status json", "/aktarici/durum", {}, 200],
     ["401 data route", "/aktarici/gazete?gun=2026-11-25", {}, 401],
-    ["401 tables", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=bag", {}, 401],
+    ["401 tables", "/aktarici/db/tablo/bilgi?ortam=canli&dosya=bag", {}, 401],
     ["403 other site", "/aktarici/db/tablo/yaz", { method: "POST", headers: { ...h, origin: "https://kotu.example" }, body: "{}" }, 403],
-    ["403 workbook not allowed", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=baska", { headers: h }, 403],
+    ["403 workbook not allowed", "/aktarici/db/tablo/bilgi?ortam=canli&dosya=baska", { headers: h }, 403],
     ["404 unknown", "/aktarici/yok/yok", { headers: h }, 404],
     ["404 unknown top", "/baska", { headers: h }, null],
-    ["200 tables", "/aktarici/db/tablo/bilgi?ortam=deneme&dosya=bag", { headers: h }, 200],
+    ["200 tables", "/aktarici/db/tablo/bilgi?ortam=canli&dosya=bag", { headers: h }, 200],
     ["302 login", "/aktarici/oturum/giris", { redirect: "manual" }, 302],
     ["303 logout", "/aktarici/oturum/cikis", { method: "POST", redirect: "manual", headers: h }, 303],
     ["logout page", "/aktarici/oturum/cikis", {}, 200],
@@ -509,7 +509,7 @@ test("R-08: derlenmiş sayfa röle üzerinden gelir; her satır içi betik ilked
   const dizin = mkdtempSync(join(tmpdir(), "guvenlik-"));
   const sayfa = kaynak ?? join(dizin, "index.html");
   if (!kaynak) writeFileSync(sayfa, '<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>T</title><script type="module" crossorigin>var a="<script>"</script><style>a{}</style></head><body><div id="kok"></div></body></html>');
-  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
   writeFileSync(join(dizin, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   const { sunucu } = aktariciKur({ veri: dizin, sayfa, port: 0, getir: async () => new Response("{}") });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -681,7 +681,7 @@ test("R-12: 'başka sağlayıcı' adresi: ad çözümü özel adres verirse kay�
     return new Response(JSON.stringify({ model: "m1", choices: [{ message: { content: "Yanıt" } }], usage: {} }));
   };
   const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, cozucu });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   acik.push(sunucu);

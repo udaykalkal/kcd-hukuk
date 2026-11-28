@@ -7,8 +7,11 @@
 const META = "http://metadata.google.internal/computeMetadata/v1";
 const TABAN = "https://firestore.googleapis.com/v1";
 
-/** Environments the program knows. `canli` is refused until the configuration opens it at the cut-over. */
+/** Environments the program knows. `canli` is refused unless the configuration opens it (`KCD_DB_CANLI=1`). */
 export const ORTAMLAR = ["deneme", "canli"];
+
+/** The office's folder, used where no variable says otherwise; the same name as the page's (src/google/ortamAdi.ts). */
+export const OFIS_ORTAMI = "canli";
 
 /** Google's free allowance is 20,000 writes a day; the program stops well before it. */
 export const GUNLUK_YAZMA_SINIRI = 18_000;

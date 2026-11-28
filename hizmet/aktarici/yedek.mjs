@@ -18,6 +18,12 @@ const YUKLE = "https://www.googleapis.com/upload/drive/v3/files";
 export const ZIP_SINIRI = 5_000_000;
 /** `KCD Yedek 2026-11-26 10.00.00 (canli) geri yükleme öncesi.zip`: day, time (not on the day's first), environment (not on old names), pre-restore mark. */
 export const YEDEK_DESENI = /^KCD Yedek (\d{4}-\d{2}-\d{2})(?: (\d{2}\.\d{2}\.\d{2}))?(?: \(([a-z0-9_-]+)\))?( geri yükleme öncesi)?\.zip$/;
+/**
+ * Until 28.11.2026 the office's records lived in the folder `deneme`: its backups are this office's own history. The
+ * `canli` files dated before that day come from an unused trial copy and never come back over the records.
+ */
+const TASINMA_GUNU = "2026-11-28";
+const buKlasorun = (ortam, yedegin, gun) => ortam === "canli" ? yedegin === "deneme" || (yedegin === "canli" && gun >= TASINMA_GUNU) : yedegin === ortam;
 const GIZLI_SEKMELER = ["ANAHTARLAR", "HESAPLAR"];
 /** These tabs of the settings workbook decide who may sign in and what the relay opens: a restore never turns them back. */
 const KORUNAN = ["EKIP", "KLASORLER", "TAKVIMLER"];
@@ -397,9 +403,9 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         const k = await klasor();
         if (!k) throw at("yedek_klasoru_yok");
         const bilinen = new Map(((await durumOku(ortam)).veri.gecmis ?? []).map((g) => [g.dosyaId, g]));
-        // a backup of another environment is not shown; an old name (no environment in it) only when this environment's history knows it
+        // another folder's backup is not shown (see buKlasorun); an old name (no environment in it) only when this environment's history knows it
         const dosyalar = (await drive.listele(k))
-          .filter((f) => { const o = YEDEK_DESENI.exec(f.ad)?.[3]; return o ? o === ortam : bilinen.has(f.id); })
+          .filter((f) => { const [, gun, , o] = YEDEK_DESENI.exec(f.ad); return o ? buKlasorun(ortam, o, gun) : bilinen.has(f.id); })
           .map((f) => ({ ...f, durum: bilinen.get(f.id)?.durum ?? null, zaman: bilinen.get(f.id)?.zaman ?? null }));
         const fazla = fazlaYedekler(dosyalar, istanbulAn(saat()).gun);
         return { ok: true, yedekler: dosyalar.map((d) => ({ ...d, fazla: fazla.has(d.id) })).sort((a, b) => b.ad.localeCompare(a.ad)) };
@@ -428,7 +434,7 @@ export function yedekHizmeti({ depo, drive, klasor, baglanti, izinli = () => und
         if (!f) throw at("yedek_yok");
         if (onay !== f.ad) throw at("onay_gerekli");
         const paket = paketAc(await drive.indir(f.id));
-        if (paket.not.ortam !== ortam) throw at("yedek_ortam");
+        if (!buKlasorun(ortam, paket.not.ortam, YEDEK_DESENI.exec(f.ad)[1])) throw at("yedek_ortam");
         // only the workbooks this relay may open come back; any other one in the file is skipped and counted, never a reason to refuse
         const izinliListe = izinli();
         const geriDosyalar = izinliOlanlar(paket.dosyalar, izinliListe);

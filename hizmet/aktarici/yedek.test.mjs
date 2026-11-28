@@ -30,7 +30,7 @@ async function kur({ izinli, sinir, parti, kitaplar = [[BAG, AYAR()], [VERI, BUY
   const saat = { t: an.getTime() };
   const simdi = () => new Date(saat.t);
   const kapi = veritabaniKapisi({ getir: f.getir, saat: simdi, ...(sinir ? { sinir } : {}) });
-  const yeniDepo = () => tabloDeposu({ kapi, saat: simdi, ...(parti ? { parti } : {}) });
+  const yeniDepo = () => tabloDeposu({ kapi, saat: simdi, canliAcik: () => true, ...(parti ? { parti } : {}) });
   const depo = yeniDepo();
   for (const [id, k] of kitaplar) assert.equal((await depo.dosyaYaz("deneme", id, "tohum", k)).ok, true);
   const yeniHizmet = (d = depo) => yedekHizmeti({ depo: d, drive: yedekDrive({ iste: drive.iste, bekle: async () => {} }), klasor: async () => klasor, baglanti: () => BAG, ...(izinli ? { izinli: () => izinli } : {}), surum: "kcd-hukuk-00110", saat: simdi });
@@ -444,6 +444,25 @@ test("the list shows this environment's backups only; an old name only when this
   o.drive.ekle("KCD Yedek 2026-11-19.zip", paketKur(dosyalar, { zaman: AN, surum: "x", ortam: "deneme" }).zip); // old name, unknown to the history
   const l = await o.hizmet.liste("deneme");
   assert.deepEqual(l.yedekler.map((y) => y.id), [r.son.dosyaId]);
+});
+
+test("after the move to canli, the backups made as deneme stay this office's own; the old trial copy's canli files never do", async () => {
+  const o = await kur({ izinli: [BAG, VERI] });
+  const once = (await al(o)).son; // made while the office worked in deneme
+  const { dosyalar } = paketAc(sonDosya(o).icerik);
+  const ekle = (ad, ortam) => o.drive.ekle(ad, paketKur(dosyalar, { zaman: AN, surum: "x", ortam }).zip);
+  const eskiKopya = ekle("KCD Yedek 2026-11-27 (canli).zip", "canli"); // the unused copy: stale records
+  const yeni = ekle("KCD Yedek 2026-11-28 (canli).zip", "canli");
+  const l = await o.hizmet.liste("canli");
+  assert.deepEqual(l.yedekler.map((y) => y.id).sort(), [once.dosyaId, yeni].sort());
+  const commit = o.f.commitler().length;
+  assert.equal((await o.hizmet.geriYukle("canli", "a", eskiKopya, "KCD Yedek 2026-11-27 (canli).zip")).kod, "yedek_ortam");
+  assert.equal(o.f.commitler().length, commit);
+  const r = await o.hizmet.geriYukle("canli", "a", once.dosyaId, once.ad);
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal((await o.depo.oku("canli", VERI, "'DAVALAR'!B2")).degerler[0][0][0], "Alacak");
+  // and the other way round stays shut: a canli backup never comes back into deneme
+  assert.equal((await o.hizmet.geriYukle("deneme", "a", yeni, "KCD Yedek 2026-11-28 (canli).zip")).kod, "yedek_ortam");
 });
 
 test("restore of a clean backup of the permitted files works and says nothing was skipped", async () => {

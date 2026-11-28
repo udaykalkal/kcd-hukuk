@@ -15,8 +15,8 @@ How the records are stored today. Section numbers are cited by comments in the c
 
 ## 2. Collections
 
-Firestore `(default)`, europe-west1. Everything is under `ortam/<ortam>/`. The page always uses `deneme`; the name is
-historical and it is the office's real data. `canli` exists in the code and is refused unless switched on.
+Firestore `(default)`, europe-west1. Everything is under `ortam/<ortam>/`. The office works in `canli`; the server opens it
+only with `KCD_DB_CANLI=1`. The code still knows the name `deneme`, which the tests use.
 
 | Path | What |
 |---|---|

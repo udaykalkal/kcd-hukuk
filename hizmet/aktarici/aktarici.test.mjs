@@ -47,7 +47,7 @@ const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now
 
 async function kur(ayar, jeton, getir) {
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, ...ayar }));
+  if (ayar) writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, ...ayar }));
   if (jeton) writeFileSync(join(veri, "jeton.json"), JSON.stringify(jeton));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -82,7 +82,7 @@ test("Drive'a ofis jetonuyla gidilir; sayfanın yetki başlığı kullanılmaz; 
   assert.ok(gorulen.length > 0);
   assert.deepEqual([...new Set(gorulen.map((g) => g.yetki))], ["Bearer ofis-erisim"]);
   assert.equal(gorulen.some((g) => g.adres.includes("sheets.googleapis.com")), false);
-  const red = await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=deneme&dosya=baska`, { headers: cerez("uye@example.test") });
+  const red = await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=baska`, { headers: cerez("uye@example.test") });
   assert.deepEqual([red.status, (await red.json()).kod], [403, "tablo_izinli_degil"]);
   // the stored sign-in is never sent back to the page
   assert.equal(JSON.stringify(await (await fetch(`${a.taban}/aktarici/durum`)).json()).includes("yenileme"), false);
@@ -122,7 +122,7 @@ test("girişsiz: program sayfası verilmez, tablo isteği 401, ofis onayı başl
   });
   const sayfa = await (await fetch(`${a.taban}/`)).text();
   assert.match(sayfa, /Google ile giriş yap/);
-  assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=deneme&dosya=abc`)).status, 401);
+  assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=abc`)).status, 401);
   assert.equal((await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual" })).status, 403);
   assert.equal((await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("uye@example.test") })).status, 403);
   const sahip = await fetch(`${a.taban}/aktarici/giris`, { redirect: "manual", headers: cerez("sahip@example.test") });
@@ -195,7 +195,7 @@ test("bulutta ofis onayı gizli kasada durur: hizmetin kendi kimliğiyle okunur 
 
 test("bulut adresi verilince dönüş adresi ve çerez o adrese göredir", async () => {
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
   const { sunucu, yonlendirme } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, adres: "https://kcd.example.test/", getir: async () => new Response("{}") });
   assert.equal(yonlendirme, "https://kcd.example.test/aktarici/geri");
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -226,13 +226,13 @@ test("gizlilik sayfası herkese açıktır ve giriş sayfasından bağlanır; ba
   assert.match(metin, /veritabanı/);
   assert.doesNotMatch(metin, /E-Tablo|Sheets|kopyasını kendi tarafında saklamaz|istekler buradan geçer ve saklanmaz/);
   assert.match(await (await fetch(`${a.taban}/`)).text(), /href="\/gizlilik"/);
-  assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=deneme&dosya=abc`)).status, 401);
+  assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=abc`)).status, 401);
   await a.kapat();
 });
 
 test("kurulabilir: bildirim ve simgeler herkese açık, giriş sayfası ve program sayfası onlara bağlanır", async () => {
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   writeFileSync(join(veri, "sayfa.html"), "<!doctype html><html><head><title>KCD Hukuk</title></head><body>program</body></html>");
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "sayfa.html"), port: 0, getir: async () => new Response("{}") });
@@ -261,7 +261,7 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   const cagrilar = [];
   const disari = [];
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   const getir = async (adres, init = {}) => {
     disari.push({ adres, yetki: init.headers?.authorization, govde: init.body ? JSON.parse(init.body) : null });
@@ -352,7 +352,7 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
 test("sağlayıcı sonradan eklendi: eski kayıt anahtarından tanınır", async () => {
   const disari = [];
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
   writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtar: "nvapi-eski-kayit-000000000000-QQQQ", tarih: "2026-11-24" } }));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async (adres) => (disari.push(adres), new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }))), model: async () => { throw new Error("Anthropic çağrılmamalı"); } });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -367,7 +367,7 @@ test("sağlayıcı sonradan eklendi: eski kayıt anahtarından tanınır", async
 test("model hataları sayfaya düz kodla döner", async () => {
   for (const [kod, durum] of [["anahtar_red", 401], ["limit", 429], ["model_reddetti", 422], ["ulasilamadi", 502]]) {
     const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-    writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s" }));
+    writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
     writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { saglayici: "anthropic", anahtar: "sk-ant-deneme-anahtari-0001-ABCD", tarih: "2026-11-24" } }));
     const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async () => new Response("{}"), model: async () => { throw { kod }; } });
     await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -780,7 +780,7 @@ test("birden çok anahtar: yan yana eklenir, tek tek kaldırılır, soru hangi a
   const cagrilar = [];
   const disari = [];
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   // a key saved before lists existed: one record, no id
   writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ "uye@example.test": { saglayici: "nvidia", anahtar: "nvapi-eski-tek-anahtar-0000000001-EEEE", model: "a-model", tarih: "2026-11-01" } }));
@@ -838,7 +838,7 @@ test("birden çok anahtar: yan yana eklenir, tek tek kaldırılır, soru hangi a
 
 test("Resmî Gazete: günün sayfası bir kez alınır; hafta sonu bir önceki sayıya gider; giriş ister", async () => {
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, istemciId: "i", istemciSirri: "s", yoneticiler: [] }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: [] }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify({ yenileme: "r" }));
   const istenen = [];
   const getir = async (adres) => {
@@ -961,7 +961,7 @@ test("eski içe aktarım kapıları yoktur: yönetici de olsa adres bulunmaz ve 
   const getir = async (adres) => (giden.push(String(adres)), new Response("{}"));
   const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
-  const govde = JSON.stringify({ ortam: "deneme", koleksiyon: "dosyalar", kayitlar: [{ id: "D-0001" }] });
+  const govde = JSON.stringify({ ortam: "canli", koleksiyon: "dosyalar", kayitlar: [{ id: "D-0001" }] });
   for (const [yol, init] of [["db/aktar", { method: "POST", headers: h, body: govde }], ["db/durum?ortam=deneme", { headers: h }], ["db/kayit?koleksiyon=dosyalar&id=D-0001", { headers: h }]]) {
     assert.equal((await fetch(`${a.taban}/aktarici/${yol}`, init)).status, 404, yol);
   }
@@ -975,7 +975,7 @@ test("gerçek ortam: KCD_DB_CANLI=1 olmadan tablo yollarında kapalı, ile açı
     return new Response("{}", { status: 404 });
   };
   const oku = async () => {
-    const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
+    const a = await kur({ dbCanli: false, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
     const r = await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=x`, { headers: cerez("sahip@example.test") });
     const kod = (await r.json()).kod;
     await a.kapat();
@@ -991,7 +991,7 @@ test("gerçek ortam: KCD_DB_CANLI=1 olmadan tablo yollarında kapalı, ile açı
   }
 });
 
-test("taşıma sayfası: yalnız yönetici; GET yalnız gösterir; POST bakım açıkken kopyalar; sunucu yalnız kendi ortamını verir", async () => {
+test("the relay works in its own folder only: a page left open from before the move is told to reload, and the copy step is gone", async () => {
   const f = firestoreSahte();
   await tohumla(f, "dosya-1", [[5, "liste", [["no", "AD"], ["D-0001", "Ali"]]]]);
   const getir = async (adres, init = {}) => {
@@ -1000,34 +1000,22 @@ test("taşıma sayfası: yalnız yönetici; GET yalnız gösterir; POST bakım a
     const y = await f.getir(adres, init);
     return new Response(await y.text(), { status: y.status });
   };
-  process.env.KCD_DB_ORTAM = "deneme";
+  process.env.KCD_DB_ORTAM = "canli";
   process.env.KCD_DB_CANLI = "1";
   let a;
   try {
     a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
-    const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/x-www-form-urlencoded" });
-    const adres = `${a.taban}/aktarici/tasima`;
-    assert.equal((await fetch(adres)).status, 401);
-    assert.equal((await fetch(adres, { method: "POST", headers: h("uye@example.test") })).status, 403);
-    assert.equal((await fetch(adres, { method: "POST", headers: { ...h("sahip@example.test"), origin: "https://kotu.example" } })).status, 403);
-    const once = f.commitler().length;
-    const sayfa = await fetch(adres, { headers: h("sahip@example.test") });
-    assert.equal(sayfa.status, 200);
-    assert.match(await sayfa.text(), /<form method="post" action="\/aktarici\/tasima">/);
-    assert.equal(f.commitler().length, once);
-    // maintenance still off: said, nothing written
-    assert.match(await (await fetch(adres, { method: "POST", headers: h("sahip@example.test") })).text(), /Bakım/);
-    assert.equal(f.koleksiyon("canli", "tablo").length, 0);
-    // an old or foreign page asking for another folder is turned away
     const json = { ...cerez("sahip@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
-    const baska = await fetch(`${a.taban}/aktarici/db/tablo/oku`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "canli", dosya: "dosya-1", araliklar: ["'liste'!A1"] }) });
-    assert.deepEqual([baska.status, (await baska.json()).kod], [409, "sayfa_eski"]);
-    assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=dosya-1`, { headers: json })).status, 409);
-    assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bakim`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "deneme", acik: true, neden: "taşıma" }) })).status, 200);
-    const sonuc = await fetch(adres, { method: "POST", headers: h("sahip@example.test") });
-    assert.equal(sonuc.status, 200);
-    assert.match(await sonuc.text(), /Kopyalandı ve denetlendi/);
-    assert.equal(f.koleksiyon("canli", "tablo").length, f.koleksiyon("deneme", "tablo").length);
+    const once = f.commitler().length;
+    const eski = await fetch(`${a.taban}/aktarici/db/tablo/oku`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "deneme", dosya: "dosya-1", araliklar: ["'liste'!A1"] }) });
+    assert.deepEqual([eski.status, (await eski.json()).kod], [409, "sayfa_eski"]);
+    const yaz = await fetch(`${a.taban}/aktarici/db/tablo/yaz`, { method: "POST", headers: json, body: JSON.stringify({ ortam: "deneme", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] }) });
+    assert.equal(yaz.status, 409);
+    assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=deneme&dosya=dosya-1`, { headers: json })).status, 409);
+    assert.equal(f.commitler().length, once);
+    const tasima = await fetch(`${a.taban}/aktarici/tasima`, { method: "POST", headers: { ...json, "content-type": "application/x-www-form-urlencoded" } });
+    assert.equal(tasima.status, 404);
+    assert.equal(f.commitler().length, once);
   } finally {
     await a?.kapat();
     delete process.env.KCD_DB_ORTAM;
@@ -1048,35 +1036,34 @@ test("tablo deposu yolları: girişsiz 401, kitap yazma yolu yok, üye okur ve y
   const a = await kur({ istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }, { yenileme: "r" }, getir);
   const h = (kim) => ({ ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" });
   const gonder = (yol, kim, govde, ek = {}) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...(kim ? h(kim) : { origin: "http://localhost:0", "content-type": "application/json" }), ...ek }, body: JSON.stringify(govde) });
-  const oku = { ortam: "deneme", dosya: "dosya-1", araliklar: ["'liste'!A1:B2"] };
+  const oku = { ortam: "canli", dosya: "dosya-1", araliklar: ["'liste'!A1:B2"] };
   assert.equal((await gonder("oku", null, oku)).status, 401);
   assert.equal((await fetch(`${a.taban}/aktarici/db/tablo/bilgi?dosya=dosya-1`)).status, 401);
   // a whole workbook cannot be written over the web, not even by a yönetici: the old copy route is gone
-  const kopya = await gonder("kopyala", "sahip@example.test", { ortam: "deneme", dosya: "dosya-1" });
+  const kopya = await gonder("kopyala", "sahip@example.test", { ortam: "canli", dosya: "dosya-1" });
   assert.equal(kopya.status, 404);
   assert.equal(giden.some((g) => g.adres.includes("firestore") || g.adres.includes("sheets.googleapis.com")), false);
   await tohumla(f, "dosya-1", [[5, "liste", [["no", "AD"], ["D-0001", "Ali"]]]]);
   const okunan = await gonder("oku", "uye@example.test", oku);
   assert.deepEqual([okunan.status, (await okunan.json()).degerler], [200, [[["no", "AD"], ["D-0001", "Ali"]]]]);
-  const yazilan = await gonder("yaz", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
+  const yazilan = await gonder("yaz", "uye@example.test", { ortam: "canli", dosya: "dosya-1", yazimlar: [{ aralik: "'liste'!B2", degerler: [["Veli"]] }] });
   assert.equal(yazilan.status, 200);
   assert.deepEqual((await (await gonder("oku", "uye@example.test", { ...oku, araliklar: ["'liste'!B2"] })).json()).degerler, [[["Veli"]]]);
   // record numbers: only from the connection file this relay is set up for (here none is set)
-  const numara = await gonder("numara", "uye@example.test", { ortam: "deneme", dosya: "dosya-1", onek: "G", adet: 1 });
+  const numara = await gonder("numara", "uye@example.test", { ortam: "canli", dosya: "dosya-1", onek: "G", adet: 1 });
   assert.deepEqual([numara.status, (await numara.json()).kod], [400, "numara_istegi_gecersiz"]);
   // a request from another site is refused like every other write
   assert.equal((await gonder("yaz", "uye@example.test", {}, { origin: "https://kotu.example" })).status, 403);
-  // the gerçek ortam stays shut, and nothing that removes is passed
-  assert.equal((await (await gonder("oku", "uye@example.test", { ...oku, ortam: "canli" })).json()).kod, "canli_kapali");
-  const sil = await gonder("duzenle", "sahip@example.test", { ortam: "deneme", dosya: "dosya-1", istekler: [{ deleteDimension: { range: { sheetId: 5 } } }] });
+  // nothing that removes is passed
+  const sil = await gonder("duzenle", "sahip@example.test", { ortam: "canli", dosya: "dosya-1", istekler: [{ deleteDimension: { range: { sheetId: 5 } } }] });
   assert.deepEqual([sil.status, (await sil.json()).kod], [403, "silme_yasak"]);
   assert.equal(giden.some((g) => g.yontem === "DELETE"), false);
   // the start-up read: one answer, compressed when the client accepts it
-  const ofis = await fetch(`${a.taban}/aktarici/db/tablo/ofis`, { method: "POST", headers: { ...h("uye@example.test"), "accept-encoding": "gzip" }, body: JSON.stringify({ ortam: "deneme", dosyalar: ["dosya-1"] }) });
+  const ofis = await fetch(`${a.taban}/aktarici/db/tablo/ofis`, { method: "POST", headers: { ...h("uye@example.test"), "accept-encoding": "gzip" }, body: JSON.stringify({ ortam: "canli", dosyalar: ["dosya-1"] }) });
   assert.equal(ofis.status, 200);
   const o = await ofis.json();
   assert.deepEqual(o.dosyalar["dosya-1"].sekmeler[0].degerler, [["no", "AD"], ["D-0001", "Veli"]]);
-  const ayni = await gonder("ofis", "uye@example.test", { ortam: "deneme", dosyalar: ["dosya-1"], surum: o.surum });
+  const ayni = await gonder("ofis", "uye@example.test", { ortam: "canli", dosyalar: ["dosya-1"], surum: o.surum });
   assert.deepEqual(await ayni.json(), { degismedi: true, surum: o.surum });
   await a.kapat();
 });
@@ -1086,7 +1073,7 @@ test("ekipListesi: who may sign in is read from the database only; a database th
   const cagrilar = [];
   const depo = (r) => ({ okuCok: async (...a) => (cagrilar.push(a), r) });
   assert.deepEqual(await ekipListesi({ baglanti: "bag-1", depo: depo({ ok: true, degerler: [EKIP] }) }), ["ayse@example.test"]);
-  assert.deepEqual(cagrilar[0], ["deneme", "bag-1", ["'EKİP'!A1:Z300"]]);
+  assert.deepEqual(cagrilar[0], ["canli", "bag-1", ["'EKİP'!A1:Z300"]]);
   assert.equal(await ekipListesi({ baglanti: "bag-1", depo: depo({ ok: false, kod: "dosya_yok" }) }), null);
   assert.equal(await ekipListesi({ baglanti: "bag-1", depo: { okuCok: async () => { throw new Error("x"); } } }), null);
 });
@@ -1154,7 +1141,7 @@ test("içtihat makinesi: elle açılır ve kapanır; durum gerçek; arama kapal�
 test("ekipten çıkarılan kişi açık oturumuyla da giremez (en geç bir dakika); liste okunamazsa kimse dışarı atılmaz", async () => {
   const o = await ofisli(async () => new Response(JSON.stringify({ access_token: "ofis", expires_in: 3600 })), [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["AY", "ayse@example.test", "Evet"]]]]);
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag" }, { yenileme: "r" }, o.getir);
-  const iste = () => fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=deneme&dosya=bag`, { headers: cerez("ayse@example.test") });
+  const iste = () => fetch(`${a.taban}/aktarici/db/tablo/bilgi?ortam=canli&dosya=bag`, { headers: cerez("ayse@example.test") });
   assert.equal((await iste()).status, 200);
   // another device takes her off the team; the list cannot be read just now: a passing database error never signs the team out
   await tohumla(o.f, "bag", [[1, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["BK", "burak@example.test", "Evet"]]]]);

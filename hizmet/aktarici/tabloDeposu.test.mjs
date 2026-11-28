@@ -337,8 +337,8 @@ test("yollar: giriş yoksa 401, dosya yazma yolu yoktur; okuma ve yazma üyeye a
   assert.equal((await istek({ alt: "duzenle", govde: { ortam: "deneme", dosya: DOSYA, istekler: [{ deleteSheet: { sheetId: 10 } }] } })).durum, 403);
   const gb = await tabloIstegi(d, { alt: "bilgi", yontem: "GET", kisi: "uye@ofis.test", sorgu: new URLSearchParams({ ortam: "deneme", dosya: DOSYA }) });
   assert.equal(gb.govde.bilgi.ad, "Deneme");
-  assert.equal((await tabloIstegi(d, { alt: "yapi", yontem: "GET", kisi: "u", sorgu: new URLSearchParams({ dosya: DOSYA }) })).durum, 200);
-  assert.equal((await tabloIstegi(d, { alt: "bilgi", yontem: "GET", kisi: "u", sorgu: new URLSearchParams({ dosya: "yok" }) })).durum, 404);
+  assert.equal((await tabloIstegi(d, { alt: "yapi", yontem: "GET", kisi: "u", sorgu: new URLSearchParams({ ortam: "deneme", dosya: DOSYA }) })).durum, 200);
+  assert.equal((await tabloIstegi(d, { alt: "bilgi", yontem: "GET", kisi: "u", sorgu: new URLSearchParams({ ortam: "deneme", dosya: "yok" }) })).durum, 404);
   assert.equal((await istek({ alt: "bilinmez" })).durum, 404);
   assert.equal((await tabloIstegi(d, { alt: "oku", yontem: "PUT", kisi: "u" })).durum, 405);
 });
@@ -348,7 +348,7 @@ test("tablolar izin listesi: listede olmayan dosya 403 alır (Sheets yolundaki k
   const kapi = veritabaniKapisi({ getir: f.getir });
   const d = tabloDeposu({ kapi, tablolar: () => ["baska"] });
   assert.equal((await d.oku("deneme", DOSYA, "'liste'!A1")).kod, "tablo_izinli_degil");
-  assert.equal((await tabloIstegi(d, { alt: "oku", yontem: "POST", kisi: "u", govde: { dosya: DOSYA, araliklar: [] } })).durum, 403);
+  assert.equal((await tabloIstegi(d, { alt: "oku", yontem: "POST", kisi: "u", govde: { ortam: "deneme", dosya: DOSYA, araliklar: [] } })).durum, 403);
 });
 
 test("GÜVENLİK: tablo deposunda silme yoktur", async () => {
@@ -446,7 +446,7 @@ test("bakım: açıkken sayfanın hiçbir yazımı kabul edilmez, okumalar bunu 
     assert.equal((await depo.ofis("deneme", [DOSYA])).bakim, true);
     assert.equal((await depo.ofis("deneme", [DOSYA], o.surum)).bakim, true);
   }
-  const istek = await tabloIstegi(d, { alt: "yaz", yontem: "POST", kisi: "u", govde: { dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A2", degerler: [["x"]] }] } });
+  const istek = await tabloIstegi(d, { alt: "yaz", yontem: "POST", kisi: "u", govde: { ortam: "deneme", dosya: DOSYA, yazimlar: [{ aralik: "'liste'!A2", degerler: [["x"]] }] } });
   assert.deepEqual([istek.durum, istek.govde.kod], [423, "bakimda"]);
   assert.equal((await d.bakimAyarla("deneme", "ayse@ofis.test", false)).ok, true);
   assert.equal((await diger.yaz("deneme", DOSYA, "a", "'liste'!A2", [["x"]])).ok, true);

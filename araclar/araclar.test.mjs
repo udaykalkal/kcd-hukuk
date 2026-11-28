@@ -196,13 +196,17 @@ describe("CI and image (audit M-02)", () => {
     const oku = (yol) => readFileSync(new URL(yol, import.meta.url), "utf8");
     // the page names its database in one place; the tables and the backups both take it from there
     const sayfa = oku("../src/google/ortamAdi.ts").match(/export const OFIS_ORTAMI = "(\w+)"/)?.[1];
-    expect(sayfa).toBeTruthy();
+    expect(sayfa).toBe("canli");
+    // and the server's own word, used only where no variable is set, is the same folder
+    expect(oku("../hizmet/aktarici/veritabani.mjs")).toContain(`export const OFIS_ORTAMI = "${sayfa}";`);
+    for (const dosya of ["aktarici.mjs", "tabloDeposu.mjs"]) expect(oku(`../hizmet/aktarici/${dosya}`), dosya).not.toMatch(/(\?\?|=)\s*"deneme"/);
     expect(oku("../src/google/sheetsDb.ts")).toMatch(/ortam: TabloOrtami = OFIS_ORTAMI/);
     expect(oku("../src/google/yedek.ts")).toMatch(/const ORTAM = OFIS_ORTAMI;/);
     const komutlar = { yayin: blok(blok(yml, "jobs", 0), "yayin", 2), yayinla: JSON.parse(oku("../package.json")).scripts.yayinla };
     for (const [ad, komut] of Object.entries(komutlar)) {
       const degiskenler = komut.match(/--update-env-vars[ =](\S+)/)?.[1] ?? "";
       expect(degiskenler.split(","), ad).toContain(`KCD_DB_ORTAM=${sayfa}`);
+      expect(degiskenler.split(","), ad).toContain("KCD_DB_CANLI=1"); // without it the server keeps that folder shut
     }
   });
 

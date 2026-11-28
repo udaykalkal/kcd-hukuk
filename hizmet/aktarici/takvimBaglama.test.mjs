@@ -28,7 +28,7 @@ after(() => { for (const s of acik) { s.closeAllConnections?.(); s.close(); } })
 
 async function kur(ayar, jeton, getir) {
   const veri = mkdtempSync(join(tmpdir(), "takvim-"));
-  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, ...ayar }));
+  writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, ...ayar }));
   writeFileSync(join(veri, "jeton.json"), JSON.stringify(jeton));
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
@@ -47,8 +47,8 @@ async function ofis({ takvimler = TAKVIMLER() } = {}) {
   const o = await ofisli(google, [[1, "TAKVİMLER", takvimler], [2, "AYARLAR", [["ANAHTAR", "DEĞER"], ["a", "b"]]], [3, "EKİP", [["KISA AD", "E-POSTA", "AKTİF"], ["UY", UYE, "E"]]]]);
   const a = await kur({ istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: [YONETICI] }, { yenileme: "r" }, o.getir);
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/db/tablo/${yol}`, { method: "POST", headers: { ...cerez(kim), origin: ORIGIN, "content-type": "application/json" }, body: JSON.stringify(govde) });
-  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "deneme", dosya: "bag", yazimlar });
-  const oku = async () => (await (await gonder("oku", YONETICI, { ortam: "deneme", dosya: "bag", araliklar: ["'TAKVİMLER'!A1:Z50", "'AYARLAR'!A1:B5"] })).json()).degerler;
+  const yaz = (kim, yazimlar) => gonder("yaz", kim, { ortam: "canli", dosya: "bag", yazimlar });
+  const oku = async () => (await (await gonder("oku", YONETICI, { ortam: "canli", dosya: "bag", araliklar: ["'TAKVİMLER'!A1:Z50", "'AYARLAR'!A1:B5"] })).json()).degerler;
   const takvimIste = (id, yontem = "GET") => fetch(`${a.taban}/aktarici/takvim/v3/calendars/${encodeURIComponent(id)}/events`, { method: yontem, headers: { ...cerez(UYE), origin: ORIGIN, "content-type": "application/json" }, ...(yontem === "POST" ? { body: JSON.stringify({ summary: "x" }) } : {}) });
   return { a, gonder, yaz, oku, takvimIste, giden };
 }
@@ -158,13 +158,13 @@ test("TAKVİMLER: yapı isteği (batchUpdate) ile ne üye ne yönetici dokunabil
   ];
   for (const kim of [UYE, YONETICI]) {
     for (const i of istekler) {
-      const y = await o.gonder("duzenle", kim, { ortam: "deneme", dosya: "bag", istekler: i });
+      const y = await o.gonder("duzenle", kim, { ortam: "canli", dosya: "bag", istekler: i });
       assert.deepEqual([y.status, (await y.json()).kod], [403, "baglanti_yazma_yasak"], `${kim} ${JSON.stringify(i)}`);
     }
   }
   assert.equal(JSON.stringify(await o.oku()), once);
   // what the program does need: a yönetici grows the team or settings tab
-  assert.equal((await o.gonder("duzenle", YONETICI, { ortam: "deneme", dosya: "bag", istekler: [{ appendDimension: { sheetId: 3, dimension: "ROWS", length: 5 } }] })).status, 200);
+  assert.equal((await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: [{ appendDimension: { sheetId: 3, dimension: "ROWS", length: 5 } }] })).status, 200);
 });
 
 test("ayar dosyasının düzen güncellemesi sürer: yönetici EKİP'e sütun ve yeni AYARLAR sekmesi ekler; TAKVİMLER'e dokunan her parça isteği düşürür", async () => {
@@ -178,12 +178,12 @@ test("ayar dosyasının düzen güncellemesi sürer: yönetici EKİP'e sütun ve
     meta({ spreadsheet: true }),
   ];
   const o = await ofis();
-  const uye = await o.gonder("duzenle", UYE, { ortam: "deneme", dosya: "bag", istekler: sutunEkle });
+  const uye = await o.gonder("duzenle", UYE, { ortam: "canli", dosya: "bag", istekler: sutunEkle });
   assert.equal(uye.status, 403);
-  assert.equal((await o.gonder("duzenle", YONETICI, { ortam: "deneme", dosya: "bag", istekler: sutunEkle })).status, 200);
+  assert.equal((await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: sutunEkle })).status, 200);
   // a request that also touches TAKVİMLER is refused whole
   for (const kotu of [yaz(1, "x"), meta({ sheetId: 1 }), { addProtectedRange: { protectedRange: { range: { sheetId: 1 } } } }, { setDataValidation: { range: { sheetId: 1 } } }]) {
-    const y = await o.gonder("duzenle", YONETICI, { ortam: "deneme", dosya: "bag", istekler: [yaz(3, "y"), kotu] });
+    const y = await o.gonder("duzenle", YONETICI, { ortam: "canli", dosya: "bag", istekler: [yaz(3, "y"), kotu] });
     assert.equal(y.status, 403, JSON.stringify(kotu));
   }
 });
@@ -244,7 +244,7 @@ test("TAKVİMLER: yönetici bağlı takvimleri tek istekte değiştirir; takvim 
 test("TAKVİMLER: sayfanın gördüğü tablo değiştiyse yazılmaz (beklenen), aynıysa yazılır", async () => {
   const o = await ofis();
   const gorulen = (await o.oku())[0];
-  const gonder = (h) => o.gonder("yaz", YONETICI, { ortam: "deneme", dosya: "bag", yazimlar: TAM, beklenen: { r: ["'TAKVİMLER'!A1:Z50"], h } });
+  const gonder = (h) => o.gonder("yaz", YONETICI, { ortam: "canli", dosya: "bag", yazimlar: TAM, beklenen: { r: ["'TAKVİMLER'!A1:Z50"], h } });
   assert.equal((await o.yaz(YONETICI, [h("'TAKVİMLER'!D3", "YOK")])).status, 200);
   const eski = await gonder(beklenenOzeti([gorulen]));
   assert.equal((await eski.json()).kod, "cakisma");
