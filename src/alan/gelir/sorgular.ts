@@ -39,6 +39,11 @@ export function anlasmaListesi(v: GelirVeri, p: { muvekkil?: string }, bugun: st
     });
 }
 
+/** The cancelled agreements of a client: "Geri getir" brings one back (publish 1.25). */
+export function iptalAnlasmalar(v: GelirVeri, muvekkil: string): { kayitNo: string; tur: string; tutar: Kurus }[] {
+  return v.anlasmalar.filter((a) => silindi(a.durum) && a.muvekkilNo === muvekkil).map((a) => ({ kayitNo: a.kayitNo, tur: a.tur, tutar: a.tutar }));
+}
+
 /** The earliest unpaid instalment of a client: the hint on the card and the pre-fill of "Kalanı gir". */
 export function siradakiTaksit(v: GelirVeri, muvekkil: string, bugun: string): { anlasma: string; no: string; vade: string; tutar: Kurus } | null {
   const adaylar = anlasmaListesi(v, { muvekkil }, bugun).flatMap((a) => a.taksitler.filter((t) => t.durum !== "Ödendi").map((t) => ({ anlasma: a.kayitNo, no: t.no, vade: t.vade, tutar: t.tutar })));

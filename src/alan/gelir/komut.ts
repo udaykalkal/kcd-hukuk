@@ -1,3 +1,4 @@
+import { GERI_GETIRILDI } from "../../sema/silinen";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import type { Kurus } from "../../cekirdek/para";
 import type { Adim, Hucre } from "../../veri/plan";
@@ -31,6 +32,7 @@ function tutarKontrol(alan: string, v: number | undefined): KomutSonuc | null {
   return null;
 }
 
+const PLAN_DEGISTI = "Taksit planı değişti";
 const gelir = (ctx: Baglam) => ctx.depo.gelirTablolari;
 const yok = (ad: string): KomutSonuc => reddet("sekme_yok", undefined, { sekme: ad });
 
@@ -222,7 +224,9 @@ function taksitAdimlari(ctx: Baglam, anlasma: string, liste: readonly TaksitGird
   const ta = gelir(ctx).taksit as Tablo;
   const mevcut = ta.kayitlar.filter((x) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(anlasma));
   const noOf = (x: Tablo["kayitlar"][number]): string => metin(x, "taksit").replace(/^t/i, "");
-  let en = Math.max(0, ...mevcut.map((x) => Number(noOf(x)) || 0));
+  // a removed instalment's number is never used again
+  const eskiler = (ctx.depo.taksitKaldirilan ?? []).map((x) => x.kayit).filter((x) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(anlasma));
+  let en = Math.max(0, ...[...mevcut, ...eskiler].map((x) => Number(noOf(x)) || 0));
   const adimlar: Adim[] = [];
   const istenen = new Set<string>();
   for (const t of liste) {
@@ -246,7 +250,7 @@ function taksitAdimlari(ctx: Baglam, anlasma: string, liste: readonly TaksitGird
   for (const x of mevcut) {
     if (istenen.has(noOf(x))) continue;
     if (odendi(metin(x, "durum"), metin(x, "tahsilat"))) return { adimlar, kod: "odenmis_taksit_cikarilamaz" };
-    adimlar.push({ tur: "sil", ref: refOf(ta, x.kayitNo), mod: "silinenler", neden: "Taksit planı değişti" });
+    adimlar.push({ tur: "sil", ref: refOf(ta, x.kayitNo), mod: "silinenler", neden: PLAN_DEGISTI });
   }
   return { adimlar };
 }
@@ -384,4 +388,24 @@ export function anlasmaSil(ctx: Baglam, g: { komutId: string; kayitNo: string; n
   const adimlar: Adim[] = [{ tur: "sil", ref: refOf(a, mevcut.kayitNo), mod: "durum", neden: g.neden.trim() }];
   if (ta) for (const x of taksitler) adimlar.push({ tur: "sil", ref: refOf(ta, x.kayitNo), mod: "silinenler", neden: g.neden.trim() });
   return plan(ctx, g.komutId, "Anlaşma silindi", adimlar, [a, ...(ta ? [ta] : [])], `Anlaşma silindi · ${mevcut.kayitNo} · ${g.neden.trim()}`);
+}
+
+/**
+ * "Geri getir" on a cancelled agreement (publish 1.25): it is Aktif again, with the instalments that left with it (those a
+ * plan change had taken out earlier stay out).
+ */
+export function anlasmaGeriGetir(ctx: Baglam, g: { komutId: string; kayitNo: string }): KomutSonuc {
+  const a = gelir(ctx).anlasma;
+  const ta = gelir(ctx).taksit;
+  const mevcut = a?.kayitlar.find((k) => kayitAnahtari(k.kayitNo) === kayitAnahtari(g.kayitNo));
+  if (!a || !mevcut) return reddet("anlasma_yok");
+  if (!silindi(metin(mevcut, "durum"))) return reddet("pasif_degil");
+  const adimlar: Adim[] = [{ tur: "yaz", ref: refOf(a, mevcut.kayitNo), hucreler: [{ alan: "durum", once: metin(mevcut, "durum"), sonra: "Aktif" }] }];
+  if (ta) {
+    for (const x of ctx.depo.taksitKaldirilan ?? []) {
+      if (kayitAnahtari(metin(x.kayit, "anlasma")) !== kayitAnahtari(mevcut.kayitNo) || x.neden === PLAN_DEGISTI) continue;
+      adimlar.push({ tur: "sil", ref: refOf(ta, x.kayit.kayitNo), mod: "silinenler", neden: GERI_GETIRILDI });
+    }
+  }
+  return plan(ctx, g.komutId, "Anlaşma geri getirildi", adimlar, [a, ...(ta ? [ta] : [])], `Anlaşma geri getirildi · ${mevcut.kayitNo}`);
 }

@@ -10,7 +10,7 @@ import { topluDosyaDegistir } from "../alan/dosya/toplu";
 import { dosyaTuruDegistir } from "../alan/dosya/tur";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
 import { kayitMuvekkileBagla } from "../alan/eslesmemis/komut";
-import { anlasmaKaydet, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
+import { anlasmaKaydet, anlasmaGeriGetir, anlasmaSil, tahsilatDuzenle, tahsilatKaydet, tahsilatSil, taksitDegistir } from "../alan/gelir/komut";
 import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncelendi, masrafSil, masrafSilmeyiKaldir } from "../alan/masraf/komut";
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
@@ -117,6 +117,7 @@ export const KOMUTLAR = {
   anlasmaKaydet,
   taksitDegistir,
   anlasmaSil,
+  anlasmaGeriGetir,
   hataKaydet,
 } as const;
 
@@ -235,6 +236,16 @@ function emekliKume(d: DosyaIcerik | undefined): Set<string> {
  * What the planners read, built from the files as this session holds them. A file or tab that is not readable stops
  * the command with the reason; nothing is planned on a store that is only partly there.
  */
+function kaldirilanTaksitler(m: Magaza): NonNullable<DosyaDeposu["taksitKaldirilan"]> {
+  const d = m.dosyalar.gelir;
+  const emekli = emekliKume(d);
+  const log = d?.tablolar.find((x) => x.sekme.tur === TUR.silinen)?.okuma?.kayitlar ?? [];
+  const neden = new Map(log.map((k) => [kayitAnahtari(String(k.alanlar.kayit?.ham ?? "")), String(k.alanlar.neden?.ham ?? "")]));
+  return (d?.tablolar.find((x) => x.sekme.tur === TUR.taksit)?.okuma?.kayitlar ?? [])
+    .filter((k) => emekli.has(kayitAnahtari(k.kayitNo)))
+    .map((kayit) => ({ kayit, neden: neden.get(kayitAnahtari(kayit.kayitNo)) ?? "" }));
+}
+
 function gelirTablolari(m: Magaza): DosyaDeposu["gelirTablolari"] {
   const d = m.dosyalar.gelir;
   const cikti: { -readonly [K in keyof DosyaDeposu["gelirTablolari"]]: Tablo } = {};
@@ -245,7 +256,9 @@ function gelirTablolari(m: Magaza): DosyaDeposu["gelirTablolari"] {
     const eksik = new Set(t.okuma.eksikAlanlar);
     // a schema with no stamp column (TAKSİTLER) is not stamped
     if (!tanim.alanlar.some((a) => a.alan === "guncelleme")) eksik.add("guncelleme");
-    cikti[ad] = { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik };
+    // a removed instalment's row stays in the tab: no plan sees it
+    const emekli = ad === "taksit" ? emekliKume(d) : null;
+    cikti[ad] = { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: emekli ? t.okuma.kayitlar.filter((k) => !emekli.has(kayitAnahtari(k.kayitNo))) : t.okuma.kayitlar, eksik };
   }
   return cikti;
 }
@@ -378,6 +391,7 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     ],
     kayitTablolari: kayitTablolari(m),
     gelirTablolari: gelirTablolari(m),
+    taksitKaldirilan: kaldirilanTaksitler(m),
     yabanciKlasorler: new Set(b.klasorler.filter((k) => k.buro !== b.anaBuro).map((k) => k.id)),
     ...(m.baglantiDosyasi ? { baglantiTablolari: baglantiTablolariKur(m) as NonNullable<DosyaDeposu["baglantiTablolari"]> } : {}),
     ...(masrafDeposu(m) ? { masraf: masrafDeposu(m) as NonNullable<DosyaDeposu["masraf"]> } : {}),

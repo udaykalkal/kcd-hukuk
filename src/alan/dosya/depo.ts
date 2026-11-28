@@ -50,6 +50,8 @@ export interface DosyaDeposu {
   referanslar: readonly Referans[];
   /** Clients that have an old per-client masraf tab: they cannot be merged (K-094). */
   eskiMasraf: ReadonlySet<string>;
+  /** Instalments taken out (their rows stay in the tab), each with why: kept out of every plan, brought back with their agreement. */
+  taksitKaldirilan?: readonly { kayit: OkunanKayit; neden: string }[];
   /** Removed records whose row still stands in its tab: "Kaldırılanlar" can bring them back. */
   kaldirilan?: readonly { tur: "dosya" | "muvekkil"; tablo: Tablo; kayit: OkunanKayit }[];
   /** Records whose row vanished from the sheet since this session read it (K-069): they can be brought back. */

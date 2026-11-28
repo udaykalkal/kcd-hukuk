@@ -10,6 +10,7 @@ import { AnlasmaFormu, MasrafFormu, TahsilatFormu } from "../mali/MaliFormlari";
 import { csvIndir } from "../mali/MaliOrtak";
 import { gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
+import { TaksitPenceresi } from "../mali/TaksitPenceresi";
 import { alinacakMasraf, bakiyeSeyri, MUV_DONEMLER, muvekkilEkstresi, type MuvDonem, type MuvMasraf, type MuvTahsilat } from "./MuvekkilMaliVeri";
 import { ParaYazi } from "./MuvekkilParca";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
@@ -180,6 +181,8 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
   const [not, setNot] = useState("");
   const [form, setForm] = useState<"tahsilat" | "masraf" | "anlasma" | null>(null);
   const [iptal, setIptal] = useState<string | null>(null);
+  const [taksitNo, setTaksitNo] = useState<string | null>(null);
+  const taksitlenen = mali.anlasmalar.find((a) => a.kayitNo === taksitNo);
   const komut = useKomut();
   const [detay, setDetay] = useState<{ tahsilat?: MuvTahsilat; masraf?: MuvMasraf } | null>(null);
   const e = useMemo(() => muvekkilEkstresi(mali.girdi, no, donem, bugun), [mali.girdi, no, donem, bugun]);
@@ -290,6 +293,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
             </section>
           ) : null}
 
+          {taksitlenen ? <TaksitPenceresi anlasma={taksitlenen} onKapat={() => setTaksitNo(null)} /> : null}
           {iptal ? (
             <NedenFormu baslik={`Anlaşmayı iptal et · ${iptal}`} dugme="İptal et" mesgul={komut.calisiyor} onKapat={() => setIptal(null)} onGonder={async (neden) => alindi(await komut.calistir("anlasmaSil", { kayitNo: iptal, neden }))} />
           ) : null}
@@ -307,7 +311,7 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
               bos="Anlaşma yok."
               satirlar={mali.anlasmalar.map((a) => ({ ...a, id: a.kayitNo }))}
               kolonlar={[
-                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: iptal et`} onClick={() => setIptal(a.kayitNo)}>İptal et</button> : null}</span> },
+                { id: "tur", baslik: "Anlaşma", yer: "ana", goster: (a) => <span className="muv-aciklama">{a.tur || "Anlaşma"}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: taksitleri düzenle`} onClick={() => setTaksitNo(a.kayitNo)}>taksitler</button> : null}{yazabilir ? <button type="button" className="btn link" aria-label={`Anlaşma ${a.kayitNo}: iptal et`} onClick={() => setIptal(a.kayitNo)}>İptal et</button> : null}</span> },
                 { id: "dosya", baslik: "Dosya", yer: "meta", goster: (a) => <span className="num"><DosyaBaglantisi no={a.dosya} /></span> },
                 {
                   id: "ilerleme",
@@ -339,6 +343,17 @@ export function MaliSekmesi({ mali, no, ad = "", donem, onDonem, yazabilir, bugu
                 { id: "tutar", baslik: "Tutar", yer: "tutar", sag: true, goster: (a) => <span className="muv-tutar num"><ParaYazi metin={kurusMetni(a.tutar)} /></span> },
               ]}
             />
+            {yazabilir && (mali.iptal ?? []).length > 0 ? (
+              <ul className="set-list" aria-label="İptal edilen anlaşmalar">
+                {(mali.iptal ?? []).map((a) => (
+                  <li key={a.kayitNo} className="set-row">
+                    <span className="set-n">{a.kayitNo} · {a.tur || "Anlaşma"}</span>
+                    <span className="set-status">İptal edildi · <ParaYazi metin={kurusMetni(a.tutar)} /></span>
+                    <button type="button" className="btn sm" disabled={komut.calisiyor} aria-label={`Anlaşma ${a.kayitNo}: geri getir`} onClick={() => void komut.calistir("anlasmaGeriGetir", { kayitNo: a.kayitNo })}>Geri getir</button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </section>
         </>
       )}

@@ -1,6 +1,7 @@
+import { emekliNumaralar } from "../veri/oku";
 import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Kurus } from "../cekirdek/para";
-import { anlasmaListesi, gelirDefteri, type GelirVeri } from "../alan/gelir/sorgular";
+import { anlasmaListesi, iptalAnlasmalar, gelirDefteri, type GelirVeri } from "../alan/gelir/sorgular";
 import { masrafDefteri, muvekkilBakiyeleri, type MasrafVeri } from "../alan/masraf/defter";
 import { grupla, satirlar as maliSatirlari } from "../alan/mali/sorgular";
 import type { GrupSatiri, MaliGirdi, MaliSatir } from "../alan/mali/tip";
@@ -25,6 +26,11 @@ const bag = (k: OkunanKayit, alan: string): string => {
   return Array.isArray(d) ? String(d[0] ?? "") : ham(k, alan);
 };
 const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => t.sekme.tur === tur && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
+/** The instalments still standing: a removed one keeps its row and is retired in SİLİNENLER. */
+const canliTaksit = (m: Magaza): OkunanKayit[] => {
+  const emekli = new Set(m.dosyalar.gelir?.tablolar.flatMap((t) => (t.sekme.tur === TUR.silinen && t.okuma ? [...emekliNumaralar(t.okuma)] : [])) ?? []);
+  return tablo(m, "gelir", TUR.taksit).filter((k) => !emekli.has(kayitAnahtari(k.kayitNo)));
+};
 
 /** What the gelir queries read, from the Gelir file as this session holds it. A tab that is not read gives no rows. */
 export function gelirVeriKur(m: Magaza): GelirVeri {
@@ -32,7 +38,7 @@ export function gelirVeriKur(m: Magaza): GelirVeri {
   const no = (tur: "tahsilat" | "anlasma", k: OkunanKayit): string => coz(bag(k, "muvekkilNo") || (otomatikMuvekkil(m, tur, k.kayitNo)?.muvekkilNo ?? ""));
   return {
     anlasmalar: tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: no("anlasma", k), muvekkil: ham(k, "muvekkil"), dosya: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: para(k, "tutar"), durum: ham(k, "durum") })),
-    taksitler: tablo(m, "gelir", TUR.taksit).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: para(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") })),
+    taksitler: canliTaksit(m).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: para(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") })),
     tahsilatlar: tablo(m, "gelir", TUR.tahsilat).map((k) => ({ kayitNo: k.kayitNo, tarih: gun(k, "tarih"), ay: ham(k, "ay"), muvekkilNo: no("tahsilat", k), muvekkil: ham(k, "muvekkil"), net: para(k, "net"), durum: ham(k, "durum"), aciklama: ham(k, "aciklama") })),
   };
 }
@@ -84,6 +90,8 @@ export interface MuvekkilMalisi {
   /** The unpaid instalments of the client's agreements, late ones included. */
   bekleyen: Kurus;
   anlasmalar: (ReturnType<typeof anlasmaListesi>[number] & { dosya: string })[];
+  /** Cancelled agreements: "Geri getir" brings one back. */
+  iptal?: ReturnType<typeof iptalAnlasmalar>;
   tahsilatlar: ReturnType<typeof gelirDefteri>["satirlar"];
   /** The client's rows of the masraf ledger and its balance; null when the ledger is not in the read. */
   masraf: { satirlar: ReturnType<typeof masrafDefteri>["satirlar"]; bakiye: Kurus; avans: Kurus; gider: Kurus } | null;
@@ -120,6 +128,7 @@ export function muvekkilMalisi(m: Magaza, muvekkilNo: string, bugun: string): Mu
     tahsilEdilen: tahsilatlar.toplam,
     bekleyen: bekleyen as Kurus,
     anlasmalar,
+    iptal: iptalAnlasmalar(gelir, muvekkilNo),
     tahsilatlar: tahsilatlar.satirlar,
     masraf: defter ? { satirlar: defter.satirlar, avans: defter.gelir, gider: defter.gider, bakiye: (defter.gelir - defter.gider) as Kurus } : null,
   };

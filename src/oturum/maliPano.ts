@@ -1,3 +1,5 @@
+import { kayitAnahtari } from "../cekirdek/kayit";
+import { emekliNumaralar } from "../veri/oku";
 import { paraBirimiTipla } from "../alan/aktarim/hucre";
 import { rehberKur } from "../alan/kisi";
 import { kapaliMi } from "../alan/dosya/depo";
@@ -28,6 +30,11 @@ const liste = (k: OkunanKayit, alan: string): string[] => {
   return l.map((x) => x.trim()).filter(Boolean);
 };
 const tablo = (m: Magaza, rol: string, tur: string): OkunanKayit[] => m.dosyalar[rol]?.tablolar.filter((t) => t.sekme.tur === tur && t.okuma && t.hata === null).flatMap((t) => t.okuma?.kayitlar ?? []) ?? [];
+/** The instalments still standing: a removed one keeps its row and is retired in SİLİNENLER. */
+const canliTaksit = (m: Magaza): OkunanKayit[] => {
+  const emekli = new Set(m.dosyalar.gelir?.tablolar.flatMap((t) => (t.sekme.tur === TUR.silinen && t.okuma ? [...emekliNumaralar(t.okuma)] : [])) ?? []);
+  return tablo(m, "gelir", TUR.taksit).filter((k) => !emekli.has(kayitAnahtari(k.kayitNo)));
+};
 const DOSYA_TURLERI = [TUR.dava, TUR.icra, TUR.sorusturma, TUR.arabuluculuk];
 
 /** The currency code of a PARA BİRİMİ cell; a text the program cannot place stays as typed (upper case) and so stays apart from the lira. */
@@ -77,7 +84,7 @@ export function maliGirdisi(m: Magaza): MaliGirdi {
     ...isaretli("makbuz", ham(k, "makbuz")),
   }));
   const anlasmalar = tablo(m, "gelir", TUR.anlasma).map((k) => ({ kayitNo: k.kayitNo, muvekkilNo: coz(bag(k, "muvekkilNo") || (oto("anlasma", k)?.muvekkilNo ?? "")), ...(oto("anlasma", k)?.eslesme ? { eslesme: oto("anlasma", k)?.eslesme } : {}), muvekkil: ham(k, "muvekkil"), dosyaNo: bag(k, "dosyaNo"), tur: ham(k, "tur"), tutar: kurus(k, "tutar"), paraBirimi: birim(k), durum: ham(k, "durum"), sorumlu: sorumlu(k) }));
-  const taksitler = tablo(m, "gelir", TUR.taksit).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: kurus(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") }));
+  const taksitler = canliTaksit(m).map((k) => ({ anlasma: bag(k, "anlasma"), no: ham(k, "taksit").replace(/^t/i, ""), vade: gun(k, "vade"), tutar: kurus(k, "tutar"), durum: ham(k, "durum"), tahsilat: bag(k, "tahsilat") }));
   const masraflar: MasrafGirdi[] = Object.keys(m.dosyalar)
     .filter((r) => r.startsWith("masraf:"))
     .sort()
