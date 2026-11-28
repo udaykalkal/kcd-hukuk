@@ -8,8 +8,8 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
   backs it up. The old spreadsheets are no longer updated.
 - The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
   finished hearings in the one DURUŞMALAR list, the old client expense pages, monthly income tables and unused older files
-  left behind. `canli` holds the 7 files the program uses. `deneme` holds the records as they were before the clean-up and is
-  no longer written; it is deleted by hand once the owner says so. The unused older files exist only there (no backup has them).
+  left behind. `canli` holds the 7 files the program uses and is the only folder: `deneme` was deleted by hand the same day
+  (owner's yes), and with it the unused older files, which no backup holds.
 - Backups made before the clean-up (named `(deneme)`, and the `(canli)` ones of 28.11.2026 up to 11:27) hold the old shape:
   restoring one brings the test records and old pages back. `(canli)` files dated before 28.11.2026 hold an unused trial
   copy: the program hides and refuses them.
@@ -25,9 +25,8 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
 - `kcd-hukuk-00124-fjh` and `kcd-hukuk-00123-5rr`: the earlier versions that work in `canli` (00124 also has the one-time
   clean-up page; it refuses to run while the folder holds records).
-- `kcd-hukuk-00122-dzg` and older must not be used any more: they work in `deneme`, a copy that is no longer written (`00118`
-  and older read from a copy that no longer exists, `00107` and older work with the old spreadsheets). Publish a fix instead
-  of going back where possible.
+- `kcd-hukuk-00122-dzg` and older must not be used any more: they work in the deleted folder `deneme` or in older copies
+  (`00107` and older work with the old spreadsheets). Publish a fix instead of going back where possible.
 
 ## Open items (later)
 Records (office, 28.11.2026): choose a real Drive folder for work without a dosya (it is set to a folder named “DENEME”);

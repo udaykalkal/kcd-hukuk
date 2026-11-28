@@ -207,14 +207,15 @@ calendar bindings, take a backup and rehearse a restore.
 The records used to be in `ortam/deneme`. Firestore can not rename a folder, so with Bakım on they were copied into
 `ortam/canli` (`tablo`, `tabloDosya`, `gecmis`, `tabloDurum`), read back and compared; then the program was pointed at
 `canli`. The copy step is in git history (`hizmet/aktarici/tasima.mjs`, removed from the tree). Nothing was removed by the
-program. A page left open from before is told to reload. `deneme` is deleted by hand in Google Cloud, only with the owner's word.
+program. A page left open from before is told to reload.
 
 ## 9b. The clean-up before production use (done once, 28.11.2026)
 
 With Bakım on, `canli` was emptied by hand in Google Cloud and written again from `deneme` by a one-time page: without 45
 agreed test records, with the 218 finished hearings moved into DURUŞMALAR, without the old client and helper expense pages,
 the monthly income tables, the unused older files and two empty calendar lines, and with plain file names. It was read back
-and compared, and checked row by row. The tool is in git history (`hizmet/aktarici/temizlik.mjs`, removed from the tree).
+and compared, and checked row by row. `deneme` was then deleted by hand (owner's yes). The tool is in git history
+(`hizmet/aktarici/temizlik.mjs`, removed from the tree).
 
 ## 10. People
 
