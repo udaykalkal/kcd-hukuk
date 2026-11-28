@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.10 — henüz yayında değil
+## 2.10 (29.11.2026)
 
 - Yeni: ekran kilidi (kullanılmayınca oturum kapanır); vekaletname kaydı ve Bugün uyarısı; Mali’de makbuz takibi.
 
