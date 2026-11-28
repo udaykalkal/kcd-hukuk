@@ -1,4 +1,5 @@
 import { KisiEtiketi } from "../../app/KisiAvatar";
+import { VekaletKarti } from "./VekaletKarti";
 import { Ikon } from "../../app/Ikon";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
@@ -254,7 +255,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
             {acik === "takvim" ? <TakvimSekmesi ozet={ozet} simdi={simdi} /> : null}
             {acik === "belgeler" ? <BelgelerSekmesi ozet={ozet} muvekkil={kayit} drive={m.drive ?? ""} simdi={simdi} /> : null}
             {acik === "mali" && mali ? <MaliSekmesi mali={mali} no={kayit} ad={m.ad ?? ""} donem={donem} onDonem={donemSec} yazabilir={yazabilir} bugun={gun} /> : null}
-            {acik === "bilgiler" ? <BilgilerSekmesi m={m} no={kayit} /> : null}
+            {acik === "bilgiler" ? <><VekaletKarti no={kayit} /><BilgilerSekmesi m={m} no={kayit} /></> : null}
           </div>
         </div>
       </div>

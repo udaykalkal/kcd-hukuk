@@ -1,4 +1,5 @@
 import { selam } from "../../../cekirdek/selam";
+import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
 import { ayAdi, bugunKartlari, bugunuBol, gelenKutusu, gunAdi, gunNo, gunOzeti, haftaGunu, ikiHafta, type Satir } from "../../../alan/bugun/sorgular";
@@ -212,6 +213,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
           <button type="button" aria-pressed={filtre === "herkes"} onClick={() => secimDegis("herkes")}>Herkes</button>
         </div>
       </div>
+      <VekaletUyarisi bugun={simdi.toISOString().slice(0, 10)} />
       <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">

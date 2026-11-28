@@ -346,6 +346,7 @@
 .mr-akan { white-space: pre-wrap; max-height: 30vh; overflow: auto; }
 /* the screen lock covers everything while the sign-in page loads */
 .kilit-ortu { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: var(--s-5); background: var(--canvas); color: var(--ink); text-align: center; }
+.vekalet-uyari { padding: 0 var(--s-5); }
 /* "Toplu değiştir": the chosen files in a short scrolling list, one per line */
 .tp-liste { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-1) var(--s-3); margin: var(--s-2) 0; }
 .tp-liste label { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; }
