@@ -5,7 +5,9 @@ import type { RaporBolumu } from "./raporTaslagi";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
 // the office's letterhead, as its contract template carries it
 import antetUst from "./antet/ust.jpg?inline";
-import antetAlt from "./antet/alt.png?inline";
+
+/** The foot of the letterhead (owner, 28.11.2026). */
+const ALT_BILGI = ["Vişnezade Mah. Süleyman Seba Cad. Abacı Latif Sok. No: 20/4, 34357 Beşiktaş / İstanbul", "+90 212 269 24 71 · info@kolancoskuner.av.tr", "www.kolancoskuner.av.tr"];
 
 export interface Antet {
   /** The office's name, then its representative and contact lines, as the office profile holds them. */
@@ -100,7 +102,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
             {avukat ? <p><strong>{avukat}</strong></p> : null}
           </div>
           <p className="hk-gizlilik">Bu rapor yalnız muhatabı içindir; avukat–müvekkil gizliliği kapsamındadır. Rapor tarihindeki bilgileri yansıtır; sonuç taahhüdü değildir.</p>
-          {antetTuru === "buro" ? <img className="hk-antet-gorsel hk-antet-alt" src={antetAlt} alt="" /> : null}
+          {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
         </KagitYazdir>
       ) : null}
     </Pencere>

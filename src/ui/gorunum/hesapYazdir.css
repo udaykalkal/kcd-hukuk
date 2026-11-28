@@ -24,7 +24,9 @@
   /* the letterhead's footer stands at the foot of a one-page report */
   .hk-rapor { display: flex; flex-direction: column; min-height: 250mm; }
   .hk-antet-gorsel { display: block; width: 100%; height: auto; margin-bottom: 12pt; break-inside: avoid; }
-  .hk-antet-alt { margin: auto 0 0; padding-top: 8pt; }
+  .hk-antet-alt { margin-top: auto; padding-top: 8pt; border-top: 1pt solid var(--antet-cizgi); text-align: center; font-size: 8.5pt; color: var(--antet-yazi); break-inside: avoid; }
+  .hk-antet-alt p { margin: 0; }
+  .hk-antet-alt p:last-child { font-weight: 700; color: var(--antet-vurgu); }
   .hk-antet-tarih { text-align: right; }
   .hk-imza { margin-top: 24pt; text-align: right; break-inside: avoid; }
   .hk-gizlilik { margin-top: 24pt; border-top: 0.5pt solid; padding-top: 4pt; font-size: 8.5pt; }
