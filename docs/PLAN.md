@@ -6,9 +6,13 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 - Live: the latest publish from `main` (GitHub › the publish run names the Cloud Run revision), Belgium (europe-west1). The office's
   records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings from it and
   backs it up. The old spreadsheets are no longer updated.
-- The records were moved from `ortam/deneme` on 28.11.2026 by copy (BAKIM §9a). `deneme` holds them as they were at the move and
-  is no longer written; it is deleted by hand once the owner says so. Backups named `(deneme)` are this office's own history
-  and can be restored. `(canli)` files dated before 28.11.2026 hold an unused trial copy: the program hides and refuses them.
+- The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
+  finished hearings in the one DURUŞMALAR list, the old client expense pages, monthly income tables and unused older files
+  left behind. `canli` holds the 7 files the program uses. `deneme` holds the records as they were before the clean-up and is
+  no longer written; it is deleted by hand once the owner says so. The unused older files exist only there (no backup has them).
+- Backups made before the clean-up (named `(deneme)`, and the `(canli)` ones of 28.11.2026 up to 11:27) hold the old shape:
+  restoring one brings the test records and old pages back. `(canli)` files dated before 28.11.2026 hold an unused trial
+  copy: the program hides and refuses them.
 - Checked 28.11.2026: delete protection on, rules deny every browser or phone client, the server's account has only the database
   role, one server instance. Point-in-time recovery and scheduled backups are off (both cost money: needs the owner's yes).
 - 166 official figures and 75 office approvals are loaded (Ayarlar › Ofis › Ofis onayları: all approved). Records of how each was
@@ -19,12 +23,18 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 
 ## Going back
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
-- `kcd-hukuk-00122-dzg`: the last version that works in `deneme`. Only while `deneme` still exists; it shows the records as they
-  were at the move, so anything saved after the move is not seen there. Switch Bakım off there before working.
-- `kcd-hukuk-00121-gxj` and older must not be used any more: they know nothing of the move (and `00118` and older read from a
-  copy that no longer exists, `00107` and older work with the old spreadsheets). Publish a fix instead of going back where possible.
+- `kcd-hukuk-00124-fjh` and `kcd-hukuk-00123-5rr`: the earlier versions that work in `canli` (00124 also has the one-time
+  clean-up page; it refuses to run while the folder holds records).
+- `kcd-hukuk-00122-dzg` and older must not be used any more: they work in `deneme`, a copy that is no longer written (`00118`
+  and older read from a copy that no longer exists, `00107` and older work with the old spreadsheets). Publish a fix instead
+  of going back where possible.
 
 ## Open items (later)
+Records (office, 28.11.2026): choose a real Drive folder for work without a dosya (it is set to a folder named “DENEME”);
+AYH dosyas without a status (60 enforcement, 12 investigation); investigation files D-1097, 1098, 1100, 1102, 1104, 1105,
+1106, 1108 without a client; most income entries not linked to a client record (and none has a day); hearings without a dosya;
+expense dates X-0016, 0034, 0264, 0629, 0651, 0735; clients M-0081 and M-0249 share a name; hearings awaiting a result;
+spelling suggestions (Yazım düzeltme); document draft BK-0001-5z (no dosya: keep or withdraw).
 Cloud: (1) test that the app reaches the case-law machine with the new token through the narrow firewall, then disable token
 version 1 (`kcd-ictihat-anahtari-be`); (2) remove the Editor role of the default compute account (replace by the few roles a
 deploy needs, then test a deploy); (3) Data Access audit logs and alerts (small cost: needs the owner's yes); (4) GitHub branch

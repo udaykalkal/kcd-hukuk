@@ -209,23 +209,12 @@ The records used to be in `ortam/deneme`. Firestore can not rename a folder, so 
 `canli`. The copy step is in git history (`hizmet/aktarici/tasima.mjs`, removed from the tree). Nothing was removed by the
 program. A page left open from before is told to reload. `deneme` is deleted by hand in Google Cloud, only with the owner's word.
 
-## 9b. Clean-up before production use (once)
+## 9b. The clean-up before production use (done once, 28.11.2026)
 
-`hizmet/aktarici/temizlik.mjs`, page `/aktarici/temizlik` (yönetici). It reads the untouched `ortam/deneme` (Bakım still on
-there) and writes into an **emptied** `canli`: without the agreed test records (listed in the file), with the finished-hearing
-years moved into DURUŞMALAR, without the old client and helper expense pages, the monthly income tables, the unused older
-files and empty calendar lines, and with plain file names. History comes along. It removes nothing itself.
-
-1. Publish this version.
-2. Open the page: it only reports. It must say `canli` equals what was moved (nothing saved since).
-3. Take a backup, switch **Bakım** on.
-4. By hand in Google Cloud, with the owner's word, delete the collections under `ortam/canli`.
-5. Open the page again and press the button. It leaves Bakım on.
-6. Check counts and money totals, a dosya, Takvim and Mali; in Ayarlar choose a real folder for work without a dosya;
-   take a backup; switch Bakım off.
-7. Publish a version without the tool.
-
-If step 5 fails, press again. The records stay complete in `deneme` and in the backup of step 3 until `deneme` is deleted.
+With Bakım on, `canli` was emptied by hand in Google Cloud and written again from `deneme` by a one-time page: without 45
+agreed test records, with the 218 finished hearings moved into DURUŞMALAR, without the old client and helper expense pages,
+the monthly income tables, the unused older files and two empty calendar lines, and with plain file names. It was read back
+and compared, and checked row by row. The tool is in git history (`hizmet/aktarici/temizlik.mjs`, removed from the tree).
 
 ## 10. People
 

@@ -20,7 +20,6 @@ COPY hizmet/aktarici/aktarici.mjs ./aktarici.mjs
 COPY hizmet/aktarici/veritabani.mjs ./veritabani.mjs
 COPY hizmet/aktarici/tabloDeposu.mjs ./tabloDeposu.mjs
 COPY hizmet/aktarici/yedek.mjs ./yedek.mjs
-COPY hizmet/aktarici/temizlik.mjs ./temizlik.mjs
 COPY hizmet/aktarici/zip.mjs ./zip.mjs
 COPY hizmet/aktarici/ictihatUyku.mjs ./ictihatUyku.mjs
 COPY hizmet/aktarici/resmiOran.mjs ./resmiOran.mjs
