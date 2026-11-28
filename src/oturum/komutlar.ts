@@ -16,12 +16,12 @@ import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } 
 import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, sorumluDegistir, topluIceAktarildi, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { dosyalariBirlestir } from "../alan/dosya/birlestirKomut";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
-import { durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
+import { durusmaAlanDuzenle, durusmaDosyaBagla, durusmaEkle, durusmaSonucDuzelt, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
 import { farkliKisiler, muvekkilAdayYap, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
 import { MASRAF_YARDIMCI, TUR, turTanimiAl } from "../sema/tur";
-import { sureBelirle, sureIptal, sureTakvimKimligiYaz, sureTakvimSecimiYaz, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
+import { sureBelirle, sureGeriAc, sureIptal, sureTakvimKimligiYaz, sureTakvimSecimiYaz, sureTamamla, tebligatKaydet, type SureBelirleGirdi, type SureIptalGirdi, type SureTamamlaGirdi, type TebligatGirdi } from "../alan/sure/komut";
 import type { Reddet } from "../cekirdek/sure";
 import type { SureDeposu } from "../alan/sure/depo";
 import type { SurePlan } from "../alan/sure/plan";
@@ -69,6 +69,8 @@ export const KOMUTLAR = {
   durusmaTasi,
   durusmaAlanDuzenle,
   durusmaSonucGir,
+  durusmaSonucDuzelt,
+  durusmaDosyaBagla,
   durusmaIptal,
   durusmaTakvimKimligiYaz,
   durusmaTakvimSecimiYaz,
@@ -193,6 +195,7 @@ export const MAGAZALI = {
   notKaldir: kayitMagazali<Parameters<typeof notKaldir>[1]>(notKaldir),
   sureBelirle: magazali<SureBelirleGirdi>(sureBelirle),
   sureTamamla: magazali<SureTamamlaGirdi>(sureTamamla),
+  sureGeriAc: magazali<Parameters<typeof sureGeriAc>[1]>(sureGeriAc),
   sureIptal: magazali<SureIptalGirdi>(sureIptal),
   tebligatKaydet: magazali<TebligatGirdi>(tebligatKaydet),
   uyapEvrakIsle: ((ctx, m, g) => uyapEvrakIsle(ctx, m, g, komutPlanla)) as MagazaliKomut<UyapIsleGirdi>,

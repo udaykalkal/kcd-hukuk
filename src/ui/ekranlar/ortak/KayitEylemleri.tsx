@@ -18,6 +18,7 @@ import { AcilirMenu, MenuAyirac, MenuOgesi } from "./AcilirMenu";
 import { KayitKunyesi } from "./KayitKunyesi";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { BeklemeIsareti } from "./BeklemeIsareti";
+import { DosyayaBaglaFormu, SonucDuzeltFormu } from "../takvim/DuzeltmeFormlari";
 
 export type EylemTuru = "gorev" | "toplanti" | "not" | "sure" | "durusma";
 
@@ -33,7 +34,7 @@ const SOZ: Record<EylemTuru, { duzenle: string; kaldir: string; soru: string; no
 /** A reason is needed for a süre and a duruşma (three letters at least); for the rest it may stay empty. */
 const NEDEN_ZORUNLU: ReadonlySet<EylemTuru> = new Set(["sure", "durusma"]);
 
-type Pen = "duzenle" | "kaldir" | "tasi" | "sonuc" | "yapildi" | null;
+type Pen = "duzenle" | "kaldir" | "tasi" | "sonuc" | "yapildi" | "bagla" | "duzelt" | null;
 
 /** A record the page may have shown as done in this visit: a tick that should stay on screen, struck through, until the page is left. */
 export type EylemSonucu = "tamam" | "acik" | "kaldirildi";
@@ -185,6 +186,9 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
             {takvimli && (takvimde || !gunYok) ? (
               <MenuOgesi ikon={KAYIT_IKONU.takvim} onClick={() => { menuKapat(); void takvimSec(takvimde ? "yok" : "ekle"); }}>{takvimde ? "Takvimden çıkar" : "Takvime ekle"}</MenuOgesi>
             ) : null}
+            {tur === "durusma" && sonucluMu ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { menuKapat(); ac("duzelt")(); }}>Sonucu düzelt</MenuOgesi> : null}
+            {tur === "durusma" ? <MenuOgesi ikon={EYLEM_IKONU.bagla} onClick={() => { menuKapat(); ac("bagla")(); }}>Dosyaya bağla</MenuOgesi> : null}
+            {tur === "sure" && /^(yapıldı|tamamland)/i.test((sure?.durum ?? "").trim().toLocaleLowerCase("tr")) ? <MenuOgesi ikon={EYLEM_IKONU.yenile} onClick={() => { menuKapat(); void komut.calistir("sureGeriAc", { kayitNo }); }}>Yeniden aç</MenuOgesi> : null}
             <MenuAyirac />
             <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli onClick={() => { menuKapat(); ac("kaldir")(); }}>{tur === "durusma" ? "İptal et" : "Kaldır"}</MenuOgesi>
           </>
@@ -212,6 +216,18 @@ export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = 
         <Pencere baslik="Duruşma sonucu" ikon={KAYIT_IKONU.durusma} onKapat={kapat} disKapatir={false}>
           {kunye}
           <SonucFormu kayitNo={kayitNo} onKapat={kapat} />
+        </Pencere>
+      ) : null}
+      {pen === "bagla" ? (
+        <Pencere baslik="Dosyaya bağla" ikon={KAYIT_IKONU.durusma} onKapat={kapat} disKapatir={false}>
+          {kunye}
+          <DosyayaBaglaFormu kayitNo={kayitNo} simdiki={hearing?.dosya ?? ""} onKapat={kapat} />
+        </Pencere>
+      ) : null}
+      {pen === "duzelt" ? (
+        <Pencere baslik="Sonucu düzelt" ikon={KAYIT_IKONU.durusma} onKapat={kapat} disKapatir={false}>
+          {kunye}
+          <SonucDuzeltFormu kayitNo={kayitNo} ilk={{ sonuc: hearing?.sonuc ?? "", sonucTur: hearing?.sonucTur ?? "", lehe: hearing?.lehe ?? "" }} onKapat={kapat} />
         </Pencere>
       ) : null}
       {pen === "yapildi" ? (

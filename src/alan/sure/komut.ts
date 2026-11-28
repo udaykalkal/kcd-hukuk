@@ -293,6 +293,23 @@ export function sureBelirle(
   return planYap("sureBelirle", kim, simdi, adimlar, kirli, hesapUyarilari);
 }
 
+/** "Yeniden aç" on a deadline marked done by mistake (plan D11). A cancelled one is not reopened here. */
+export function sureGeriAc(depo: SureDeposu, girdi: { komutId: string; kayitNo: string }, simdi: Date, kim: string): SurePlan | Reddet {
+  const mevcut = sureBul(depo, girdi.kayitNo.trim());
+  if (!mevcut) return red("sure_yok");
+  if (!/^(yapıldı|tamamland)/i.test(mevcut.durum.trim().toLocaleLowerCase("tr"))) return red("degisiklik_yok");
+  const hucreler: Hucre[] = [
+    { alan: H.durum, once: mevcut.durum, sonra: "Onaylandı" },
+    { alan: H.tamamlayan, once: mevcut.tamamlayan, sonra: "" },
+    { alan: H.tamamlanma, once: mevcut.tamamlanma, sonra: "" },
+  ];
+  const gorunum: SureGorunum = { kayitNo: mevcut.kayitNo, dosya: mevcut.dosya, baslik: mevcut.baslik, sonGun: mevcut.sonGun, durum: "Onaylandı" };
+  const adimlar: Adim[] = [{ tur: "yaz", ref: refSure(depo, mevcut.kayitNo), hucreler }];
+  const isAdimi = sureliAdim(depo, mevcut.dosya, enErkenMetin(projeksiyon(depo, gorunum, null), mevcut.dosya));
+  if (isAdimi) adimlar.push(isAdimi);
+  return planYap("sureGeriAc", kim, simdi, adimlar, [refSure(depo, mevcut.kayitNo)], []);
+}
+
 export function sureTamamla(depo: SureDeposu, girdi: SureTamamlaGirdi, simdi: Date, kim: string): SurePlan | Reddet {
   const mevcut = sureBul(depo, girdi.kayitNo.trim());
   if (!mevcut) return red("sure_yok");

@@ -143,3 +143,44 @@ describe("a client's status (D1)", () => {
     expect(muv(k, no).DURUM).toBe("Aktif");
   });
 });
+
+describe("mistakes put right (D9, D10, D11)", () => {
+  const DUR = SAHTE_DOSYA.durusma as string;
+  const hucre = (k: K, dosya: string, sekme: string, satirNo: number, baslik: string) => {
+    const g = k.sheets.hucreler(dosya, sekme) as string[][];
+    return g[satirNo]?.[(g[0] ?? []).indexOf(baslik)] ?? "";
+  };
+
+  it("a hearing is linked to its file: empty details come from the file, typed ones stay", async () => {
+    const k = await kur();
+    const b = (x: string) => (k.sheets.hucreler(DUR, "DURUŞMALAR")[0] as string[]).indexOf(x);
+    k.sheets.elleYaz(DUR, "DURUŞMALAR", 2, b("DOSYA KCD NO") + 1, "");
+    k.sheets.elleYaz(DUR, "DURUŞMALAR", 2, b("DAVA KONUSU") + 1, "Elle yazılan konu");
+    await k.o.baglan();
+    expect((await k.o.komut("durusmaDosyaBagla", { komutId: "h1", kayitNo: "E-0501-k2", dosya: "D-0119" })).yanit.durum).toBe("yazildi");
+    expect(hucre(k, DUR, "DURUŞMALAR", 1, "DOSYA KCD NO")).toBe("D-0119");
+    expect(hucre(k, DUR, "DURUŞMALAR", 1, "DAVA KONUSU")).toBe("Elle yazılan konu");
+    expect((await k.o.komut("durusmaDosyaBagla", { komutId: "h2", kayitNo: "E-0501-k2", dosya: "D-9999" })).yanit).toMatchObject({ durum: "reddedildi", kod: "dosya_yok" });
+  });
+
+  it("a result entered wrongly is corrected; one without a result cannot be", async () => {
+    const k = await kur({}, undefined, { simdi: "2026-12-04T07:00:00Z" });
+    expect((await k.o.komut("durusmaSonucDuzelt", { komutId: "r0", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "x" })).yanit).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
+    await k.o.komut("durusmaSonucGir", { komutId: "r1", kayitNo: "E-0501-k2", tur: "Ertelendi", ozet: "Yanlış özet" });
+    expect((await k.o.komut("durusmaSonucDuzelt", { komutId: "r2", kayitNo: "E-0501-k2", tur: "Ara karar", ozet: "Doğru özet" })).yanit.durum).toBe("yazildi");
+    const tum = JSON.stringify(k.sheets.hucreler(DUR, "DURUŞMALAR"));
+    expect(tum).toContain("Ara karar — Doğru özet");
+    expect(tum).not.toContain("Yanlış özet");
+  });
+
+  it("a deadline marked done by mistake is opened again", async () => {
+    const k = await kur();
+    await k.o.komut("sureBelirle", { komutId: "e1", kaynak: "elle", dosya: "D-0118", baslik: "Deneme süresi", sonGun: "2026-12-10", neden: "deneme" });
+    const no = hucre(k, UYG, "SÜRELER", 1, "KCD NO");
+    expect((await k.o.komut("sureGeriAc", { komutId: "e2", kayitNo: no })).yanit).toMatchObject({ durum: "reddedildi" });
+    await k.o.komut("sureTamamla", { komutId: "e3", kayitNo: no });
+    expect((await k.o.komut("sureGeriAc", { komutId: "e4", kayitNo: no })).yanit.durum).toBe("yazildi");
+    expect(hucre(k, UYG, "SÜRELER", 1, "DURUM")).toBe("Onaylandı");
+    expect(hucre(k, UYG, "SÜRELER", 1, "TAMAMLANMA TARİHİ")).toBe("");
+  });
+});

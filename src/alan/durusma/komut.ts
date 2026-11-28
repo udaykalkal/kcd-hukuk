@@ -310,3 +310,43 @@ export function durusmaSonucGir(ctx: Baglam, g: SonucGirdi): KomutSonuc {
   adimlar.push(...yansilar(ctx, [dosya], sonra));
   return plan(ctx, g.komutId, "Duruşma sonucu girildi", adimlar, kirli, uyarilar, `Duruşma sonucu girildi · ${h.kayit.kayitNo} · ${g.tur}`);
 }
+
+/**
+ * "Dosyaya bağla" (plan D9): ties a hearing to its file, or moves it to the right one. Cells the hearing does not have
+ * are taken from the file; what was typed on the hearing stays. Both files' next-hearing day follows.
+ */
+export function durusmaDosyaBagla(ctx: Baglam, g: { komutId: string; kayitNo: string; dosya: string }): KomutSonuc {
+  const d = ctx.depo;
+  const h = durusmaBul(d, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  const b = dosyaBul(d, g.dosya);
+  if (!b) return reddet("dosya_yok");
+  const eski = baglantilar(h.kayit, "dosya")[0] ?? "";
+  if (kayitAnahtari(eski) === kayitAnahtari(g.dosya)) return reddet("degisiklik_yok");
+  const taslak = yeniDegerler(ctx, { komutId: g.komutId, dosya: g.dosya, tarih: h.tarih }, h.kayit.kayitNo);
+  if ("durum" in taslak) return taslak as KomutSonuc;
+  const hucreler: Hucreler = { dosya: b.kayit.kayitNo };
+  for (const a of ["mahkeme", "esas", "davaci", "davali", "konu", "ofis", "katilan"]) {
+    const yeni = (taslak as Hucreler)[a];
+    if (yeni && metin(h.kayit, a) === "") hucreler[a] = yeni;
+  }
+  const y = yazAdimi(h.tablo, h.kayit, hucreler as Record<string, string>);
+  if (!y) return reddet("degisiklik_yok");
+  const sonra: Gorunum[] = gorunumler(d).map((x) => (kayitAnahtari(x.kayitNo) === kayitAnahtari(g.kayitNo) ? { ...x, dosya: b.kayit.kayitNo } : x));
+  return plan(ctx, g.komutId, "Duruşma dosyaya bağlandı", [y, ...yansilar(ctx, [eski, b.kayit.kayitNo].filter(Boolean), sonra)], [refOf(h.tablo, h.kayit.kayitNo)], [], `Duruşma dosyaya bağlandı · ${h.kayit.kayitNo} · ${g.dosya}`);
+}
+
+/** "Sonucu düzelt" (plan D10): the words and kind of an entered result. The next hearing and the file are not touched. */
+export function durusmaSonucDuzelt(ctx: Baglam, g: { komutId: string; kayitNo: string; tur: string; ozet: string; leheAleyhe?: string }): KomutSonuc {
+  const h = durusmaBul(ctx.depo, g.kayitNo);
+  if (!h) return reddet("durusma_yok");
+  if (!sonucluMu(h.kayit)) return reddet("degisiklik_yok");
+  if (!SONUC_TURLERI.includes(g.tur)) return reddet("sonuc_turu_gecersiz", ["tur"]);
+  const ozet = g.ozet.trim();
+  if (!ozet) return reddet("ozet_bos", ["ozet"]);
+  if (g.leheAleyhe && g.tur !== "Karar") return reddet("lehe_yalniz_karar", ["leheAleyhe"]);
+  if (g.leheAleyhe && !LEHE.includes(g.leheAleyhe)) return reddet("lehe_gecersiz", ["leheAleyhe"]);
+  const y = yazAdimi(h.tablo, h.kayit, { sonucTur: g.tur, sonuc: `${g.tur} — ${ozet}`, lehe: g.tur === "Karar" ? (g.leheAleyhe ?? metin(h.kayit, "lehe")) : "" });
+  if (!y) return reddet("degisiklik_yok");
+  return plan(ctx, g.komutId, "Duruşma sonucu düzeltildi", [y], [refOf(h.tablo, h.kayit.kayitNo)], [], `Duruşma sonucu düzeltildi · ${h.kayit.kayitNo} · ${g.tur}`);
+}
