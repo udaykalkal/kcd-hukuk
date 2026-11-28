@@ -42,7 +42,7 @@ describe("Hukuk › Hesapla › iş hukuku ve ceza", () => {
   it("a calculator without tables works line by line and carries the office-approval mark", async () => {
     await hesapla(/^Fazla mesai/);
     expect(screen.getByText("Ofis onayı bekliyor")).toBeTruthy();
-    expect(screen.getByText("Soldaki bilgileri doldurun; sonuç adım adım burada görünür.")).toBeTruthy();
+    expect(screen.getByText("Bilgileri doldurun; sonuç adım adım burada görünür.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Aylık brüt ücret"), { target: { value: "30000" } });
     fireEvent.change(screen.getByLabelText("Haftalık fazla çalışma (saat)"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Hafta sayısı"), { target: { value: "52" } });

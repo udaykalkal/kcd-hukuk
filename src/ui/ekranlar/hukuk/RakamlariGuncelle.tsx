@@ -67,7 +67,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
           {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
           {satirlar.length > 0 ? (
             <>
-              <ul className="set-list">
+              <ul className="set-list rg-liste">
                 {satirlar.map((s) => (
                   <li key={s.anahtar} className="set-row">
                     <span className="set-n">{s.baslik}</span>
@@ -88,13 +88,13 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                   </li>
                 ))}
               </ul>
-              <div className="btn-row"><button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void hepsi()}>Tümünü uygula</button></div>
+              <div className="btn-row rg-liste"><button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void hepsi()}>Tümünü uygula</button></div>
             </>
           ) : null}
           {elle.length > 0 ? (
             <>
-              <h3 className="small">Elle kontrol edin</h3>
-              <ul className="set-list">
+              <h3 className="small rg-liste">Elle kontrol edin</h3>
+              <ul className="set-list rg-liste">
                 {elle.map((t) => (
                   <li key={t.tanim.ad} className="set-row">
                     <span className="set-n">{t.tanim.baslik}</span>

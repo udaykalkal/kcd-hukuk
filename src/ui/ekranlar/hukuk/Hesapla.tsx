@@ -140,7 +140,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
               <>
                 {!durum.hazir ? <p className="hk-bos" role="status">Bu hesap için {durum.eksik.join(" ve ")} girilmemiş; yönetici Resmî tablolar'a girince burada sonuç görünür.</p> : null}
                 {sonuc.metin ? <p className="err" role="status">{sonuc.metin}</p> : null}
-                {durum.hazir && !sonuc.metin ? <p className="hk-bos muted">Soldaki bilgileri doldurun; sonuç adım adım burada görünür.</p> : null}
+                {durum.hazir && !sonuc.metin ? <p className="hk-bos muted">Bilgileri doldurun; sonuç adım adım burada görünür.</p> : null}
               </>
             )}
           </div>

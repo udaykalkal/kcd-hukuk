@@ -320,6 +320,7 @@
 .dl2.page { display: flex; flex-direction: column; gap: var(--s-4); }
 .dl2-n { color: var(--ink-3); font-weight: var(--w-500); font-variant-numeric: tabular-nums; }
 .dl2-liste { min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.dl2-toplu { align-self: flex-end; margin-bottom: calc(-1 * var(--s-2)); }
 /* "Toplu değiştir": the chosen files in a short scrolling list, one per line */
 .tp-liste { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-1) var(--s-3); margin: var(--s-2) 0; }
 .tp-liste label { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-2) 0; }
@@ -759,6 +760,8 @@
 .ayar-kart .input, .ayar-kart select, .ayar-kart .anahtar { width: 100%; }
 .ayar-kart .btn-row { margin-top: var(--s-1); }
 .set-list { list-style: none; margin: 0; padding: 0; width: 100%; }
+/* a list standing straight in a window keeps the window's side margin, like its sentences */
+.pencere-g > .rg-liste { box-sizing: border-box; padding-inline: 20px; }
 .set-n { font-weight: var(--w-500); min-width: 0; overflow-wrap: anywhere; }
 /* the kit table, Apple's: header 11 semibold grey on no fill, hairline row separators, no vertical lines, numbers right and tabular */
 .ayar-tablo { width: 100%; border-collapse: collapse; font-size: var(--fs-14); font-variant-numeric: tabular-nums; }

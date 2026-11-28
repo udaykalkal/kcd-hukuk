@@ -205,7 +205,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
             ) : dokunuldu ? (
               <p className="err" role="status">{sonuc.metin}</p>
             ) : (
-              <p className="hk-bos muted">Soldaki bilgileri doldurun; sonuç adım adım burada görünür.</p>
+              <p className="hk-bos muted">Bilgileri doldurun; sonuç adım adım burada görünür.</p>
             )}
           </div>
         </Bolum>

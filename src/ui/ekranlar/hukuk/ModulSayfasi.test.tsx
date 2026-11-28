@@ -67,7 +67,7 @@ describe("Hukuk › Hesapla › Usul ve genel, İcra ve iflas", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Damga vergisi/ }));
     const sonuc = (await screen.findByText("Sonuç")).closest(".lk") as HTMLElement;
-    expect(within(sonuc).getByText(/Soldaki bilgileri doldurun/)).toBeTruthy();
+    expect(within(sonuc).getByText(/Bilgileri doldurun/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Tutar"), { target: { value: "1.000.000" } });
     await waitFor(() => expect(sonuc.querySelector(".hk-buyuk")?.textContent).toBe("9.480,00 TL"));
     expect(sonuc.querySelectorAll("ol li").length).toBeGreaterThan(1);

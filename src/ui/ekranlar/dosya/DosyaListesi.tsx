@@ -170,7 +170,6 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
           </>
         }
         say={`${kayitlar.length} dosya`}
-        yaninda={kayitlar.length > 1 ? <button type="button" className="btn ghost small" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
         gorunumler={GORUNUMLER.map((g) => ({ id: g.deger, ad: g.ad }))}
         gorunum={f.gorunum}
         onGorunum={(id) => { gorunumYaz(id as Gorunum); suzguc({ ...f, gorunum: id as Gorunum }); }}
@@ -178,6 +177,7 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
       <SuzgecCipleri f={f} onF={suzguc} />
       {topluAcik ? <TopluPenceresi kayitlar={kayitlar} sekme={sekme} onKapat={() => setTopluAcik(false)} /> : null}
       <div className="dl2-liste">
+        {kayitlar.length > 1 ? <button type="button" className="btn ghost sm dl2-toplu" onClick={() => setTopluAcik(true)}>Toplu değiştir</button> : null}
         {kayitlar.length === 0 ? (
           <div className="empty kartta">
             <div className="art neutral"><Ikon ad="folder" /></div>
