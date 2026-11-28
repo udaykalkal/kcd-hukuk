@@ -221,3 +221,17 @@ describe("correcting an amount keeps its column (M-02)", () => {
     expect(String(g()[satirNo]?.[kol("GİDER")] ?? "")).toBe("");
   });
 });
+
+describe("status set back does not leave a contradicting stage", () => {
+  it("Derdest after Kesinleşti or Kanun yolu clears that stage; an earlier stage stays", async () => {
+    const k = await kur();
+    const dava = () => satir(k, DOSYA, "DAVALAR", "D-0118");
+    await k.o.komut("dosyaAsamaSec", { komutId: "c1", dosya: "D-0118", asama: "Kesinleşti" });
+    await k.o.komut("dosyaDurumSec", { komutId: "c2", dosya: "D-0118", durum: "Derdest" });
+    expect(dava()["HANGİ AŞAMADA"]).toBe("");
+    await k.o.komut("dosyaAsamaSec", { komutId: "c3", dosya: "D-0118", asama: "Tahkikat" });
+    await k.o.komut("dosyaDurumSec", { komutId: "c4", dosya: "D-0118", durum: "Karara çıktı" });
+    await k.o.komut("dosyaDurumSec", { komutId: "c5", dosya: "D-0118", durum: "Derdest" });
+    expect(dava()["HANGİ AŞAMADA"]).toBe("Tahkikat");
+  });
+});

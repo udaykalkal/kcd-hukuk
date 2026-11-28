@@ -95,7 +95,10 @@ export function dosyaDurumSec(ctx: Baglam, g: { komutId: string; dosya: string; 
   if (!b) return reddet("kayit_yok");
   if (!SECILIR_DURUMLAR[b.tur].includes(g.durum)) return reddet("gecersiz_secim", ["durum"]);
   if (kapaliMi(b.kayit)) return reddet("dosya_kapali");
-  const adim = yazAdimi(b.tablo, b.kayit, { durum: g.durum });
+  // a stage name that only fits another status would contradict the new one on screen: it is cleared
+  const asama = katla(metin(b.kayit, "asama"));
+  const uymaz = (asama === katla("Kesinleşti") && g.durum !== DURUM.karar) || (asama === katla("Karar") && g.durum === DURUM.derdest) || (asama === katla("Kanun yolu") && g.durum !== DURUM.istinaf && g.durum !== DURUM.temyiz);
+  const adim = yazAdimi(b.tablo, b.kayit, { durum: g.durum, ...(b.tur === "dava" && uymaz ? { asama: "" } : {}) });
   if (!adim) return reddet("degisiklik_yok");
   return planla(ctx, g.komutId, "Durum değişti", b, [adim], `Durum değişti · ${g.dosya} · ${g.durum}`);
 }
