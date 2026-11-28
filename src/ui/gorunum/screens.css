@@ -339,6 +339,9 @@
   border-radius: var(--r-menu); box-shadow: var(--shadow-overlay); overflow: hidden;
 }
 .dl2-panel-ic { overflow-y: auto; padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-5); min-height: 0; }
+/* the quick views scroll in their own line: the sheet itself never moves sideways on a phone */
+.dl2-panel-ic > * { flex: none; min-width: 0; }
+.dl2-panel-ic .lc-gor-sayfa { max-width: 100%; overflow-x: auto; }
 .dl2-panel-alt { display: flex; justify-content: flex-end; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-top: var(--hair) solid var(--line); }
 .dl2-ek { display: flex; flex-direction: column; gap: var(--s-4); }
 .dl2-ek .seg { display: flex; }
