@@ -48,6 +48,7 @@ export interface DosyaBasligiGirdi {
   onBirlestir: () => void;
   onSorumlu: () => void;
   onBuro: () => void;
+  onKaldir: () => void;
   onDurum: () => void;
   onAsama: (adim: string) => void;
   onGecmis: () => void;
@@ -130,6 +131,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
                 ) : (
                   <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Kapat</MenuOgesi>
                 )}
+                <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKaldir(); }}>Yanlış açılan dosyayı kaldır</MenuOgesi>
               </>
             )}
           </AcilirMenu>

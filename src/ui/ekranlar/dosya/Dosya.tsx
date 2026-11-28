@@ -50,6 +50,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [duzenleFormu, setDuzenleFormu] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
   const [buroFormu, setBuroFormu] = useState(false);
+  const [kaldirFormu, setKaldirFormu] = useState(false);
   const [durumFormu, setDurumFormu] = useState<{ asama?: string } | null>(null);
   const o = useOturum();
   const komut = useKomut();
@@ -142,8 +143,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           // nothing is left behind unseen when a file closes (plan D8)
           {...(form === "kapat" && kapanisUyarisi ? { uyari: kapanisUyarisi } : {})}
           mesgul={komut.calisiyor}
-          onGonder={async (neden) => {
-            const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden }));
+          {...(form === "kapat" ? {} : { secim: { etiket: "Hangi durumla açılsın", secenekler: ["Derdest", "Karara çıktı", "İstinaf", "Yargıtay"] } })}
+          onGonder={async (neden, durum) => {
+            const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden, ...(durum ? { durum } : {}) }));
             return alindi(y);
           }}
           onKapat={() => setForm(null)}
@@ -152,6 +154,21 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
       {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
       {durumFormu ? <DurumPenceresi tur={tur} no={kayit} simdiki={hucre(satir, "durum")} {...(durumFormu.asama ? { asama: durumFormu.asama } : {})} onKapat={() => setDurumFormu(null)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
+      {kaldirFormu ? (
+        <NedenFormu
+          baslik="Yanlış açılan dosyayı kaldır"
+          dugme="Kaldır"
+          kelime="SİL"
+          uyari="Yalnız hiçbir kaydı olmayan (duruşma, süre, görev, tahsilat…) bir dosya kaldırılabilir; gerçek bir dosyayı kapatın."
+          mesgul={komut.calisiyor}
+          onGonder={async (neden) => {
+            const y = await komut.calistir("dosyaSil", { kayitNo: kayit, neden, onayKelimesi: "SİL" });
+            if (alindi(y)) location.hash = "#dosyalar";
+            return alindi(y);
+          }}
+          onKapat={() => setKaldirFormu(false)}
+        />
+      ) : null}
       {buroFormu ? <BuroPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "buro")} onKapat={() => setBuroFormu(false)} /> : null}
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
@@ -174,6 +191,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onBirlestir: () => setBirlestirFormu(true),
                 onSorumlu: () => setSorumluFormu(true),
                 onBuro: () => setBuroFormu(true),
+                onKaldir: () => setKaldirFormu(true),
                 onDurum: () => setDurumFormu({}),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),

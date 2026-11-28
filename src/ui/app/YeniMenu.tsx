@@ -221,6 +221,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
       {yazabilir && kalem === "Belge" ? (
         <YeniBelgeFormu {...(baglam?.sablon ? { sablon: baglam.sablon } : {})} dosya={dosyaSatiri ? kagitDosyasi(dosyaSatiri.tur, dosyaSatiri.satir) : null} zaman={bugun(gun)} kim={o.profil?.kisa ?? "oturum"} onAc={belgeAc} onBitti={() => onKapat()} onKapat={onKapat} />
       ) : null}
+      {dosyaSatiri?.satir.durum === "Kapandı" && ["Görev", "Toplantı", "Süre", "Not", "Duruşma", "Tebligat"].includes(kalem) ? <p className="small bad" role="note">Bu dosya kapalı. Yine de eklemek istediğinizden emin olun.</p> : null}
       {yazabilir && kalem === "" ? <p className="small">Ne eklemek istediğinizi yukarıdan seçin.</p> : null}
     </Pencere>
   );

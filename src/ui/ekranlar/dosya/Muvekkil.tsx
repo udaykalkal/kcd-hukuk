@@ -64,6 +64,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [birlestir, setBirlestir] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
   const [buroFormu, setBuroFormu] = useState(false);
+  const [kaldirFormu, setKaldirFormu] = useState(false);
   const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
@@ -168,6 +169,21 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
       ) : null}
       {birlestir ? <BirlestirPenceresi ilk={kayit} onKapat={() => setBirlestir(false)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="muvekkil" no={kayit} simdiki={m.sorumlu ?? ""} onKapat={() => setSorumluFormu(false)} /> : null}
+      {kaldirFormu ? (
+        <NedenFormu
+          baslik="Yanlış açılan müvekkili kaldır"
+          dugme="Kaldır"
+          kelime="SİL"
+          uyari="Yalnız hiçbir dosyası ve kaydı olmayan bir müvekkil kaldırılabilir; çalışmadığınız birini Pasif yapın."
+          mesgul={komut.calisiyor}
+          onGonder={async (neden) => {
+            const y = await komut.calistir("muvekkilSil", { kayitNo: kayit, neden, onayKelimesi: "SİL" });
+            if (alindi(y)) location.hash = "#muvekkiller";
+            return alindi(y);
+          }}
+          onKapat={() => setKaldirFormu(false)}
+        />
+      ) : null}
       {buroFormu ? <BuroPenceresi tur="muvekkil" no={kayit} simdiki={m.buro ?? ""} onKapat={() => setBuroFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
@@ -189,6 +205,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBuroFormu(true); }}>Büroyu değiştir</MenuOgesi>
+                    <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setKaldirFormu(true); }}>Yanlış açılan müvekkili kaldır</MenuOgesi>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
                     {yonetici || m.drive ? <MenuAyirac /> : null}
                     {(m.durum ?? "").trim() === "Aday" || pasif ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir || komut.calisiyor} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); void komut.calistir("muvekkilAdayYap", { m: kayit }); }}>Aday yap</MenuOgesi>}

@@ -311,3 +311,17 @@ describe("several attendees (publish 1.18)", () => {
     expect(son[son.length - 1]?.[sutun("KATILAN")]).toBe(`AY, ${yeni}`);
   });
 });
+
+describe("reopening a file (publish 1.22)", () => {
+  it("puts back the status the lawyer chooses, Derdest when none is said", async () => {
+    const k = await kur();
+    const durum = () => satir(k, DOSYA, "DAVALAR", "D-0118")["DURUM"];
+    await k.o.komut("dosyaKapat", { komutId: "y1", dosya: "D-0118", neden: "deneme" });
+    expect((await k.o.komut("dosyaYenidenAc", { komutId: "y2", dosya: "D-0118", neden: "yanlış kapandı", durum: "İstinaf" })).yanit.durum).toBe("yazildi");
+    expect(durum()).toBe("İstinaf");
+    await k.o.komut("dosyaKapat", { komutId: "y3", dosya: "D-0118", neden: "deneme" });
+    expect((await k.o.komut("dosyaYenidenAc", { komutId: "y4", dosya: "D-0118", neden: "x", durum: "Kapandı" })).yanit).toMatchObject({ durum: "reddedildi", kod: "gecersiz_secim" });
+    await k.o.komut("dosyaYenidenAc", { komutId: "y5", dosya: "D-0118", neden: "x" });
+    expect(durum()).toBe("Derdest");
+  });
+});

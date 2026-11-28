@@ -152,10 +152,15 @@ export function dosyaKapat(ctx: Baglam, g: KapatGirdi): KomutSonuc {
   return planla(ctx, g.komutId, "Dosya kapandı", b, [adim, ...sayimAdimlari(ctx, b, -1)], `Dosya kapandı · ${g.dosya} · ${neden}`, uyar);
 }
 
+/** What a file can be reopened as. */
+const ACIK_DURUMLAR = ["Derdest", "Karara çıktı", "İstinaf", "Yargıtay"] as const;
+
 export interface YenidenAcGirdi {
   komutId: string;
   dosya: string;
   neden: string;
+  /** The status the file comes back with; Derdest when not said. */
+  durum?: string;
 }
 
 /** Reopen: the reason goes into the activity line only; a soruşturma closed by KYOK keeps AŞAMA (the next event moves it). */
@@ -165,7 +170,9 @@ export function dosyaYenidenAc(ctx: Baglam, g: YenidenAcGirdi): KomutSonuc {
   const neden = g.neden.trim();
   if (!neden) return reddet("zorunlu_alan", ["neden"]);
   if (!kapaliMi(b.kayit)) return reddet("kapali_degil");
-  const adim = yazAdimi(b.tablo, b.kayit, { durum: DURUM.derdest, kapanis: "", kapanisNedeni: "" });
+  const durum = g.durum ?? DURUM.derdest;
+  if (!(ACIK_DURUMLAR as readonly string[]).includes(durum)) return reddet("gecersiz_secim", ["durum"]);
+  const adim = yazAdimi(b.tablo, b.kayit, { durum, kapanis: "", kapanisNedeni: "" });
   if (!adim) return reddet("degisiklik_yok");
   return planla(ctx, g.komutId, "Dosya yeniden açıldı", b, [adim, ...sayimAdimlari(ctx, b, +1)], `Dosya yeniden açıldı · ${g.dosya} · ${neden}`);
 }
