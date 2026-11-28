@@ -49,6 +49,9 @@ Var olan bir dosyayı bulmak için ⌘K'ya basın ya da Dosyalar'da arayın.
 - **Sorumluyu değiştir** (⋯): yeni avukatı seçin; isterseniz öncekinin açık görev ve süreleri de geçer.
 - Müvekkil sayfasının ⋯ menüsünden **Aday yap**, **Aktif yap** ya da **Pasif yap**.
 
+Unutulan dosya kalmasın: Dosyalar › **İşi planlanmamış** süzgeci, gelecek duruşması, açık süresi ve görevi olmayan açık
+dosyaları gösterir.
+
 **Yanlış girilenler**
 - Duruşma satırının ⋯ menüsü: **Dosyaya bağla**, sonuç girildiyse **Sonucu düzelt**.
 - Yapıldı denen süre: ⋯ › **Yeniden aç**.

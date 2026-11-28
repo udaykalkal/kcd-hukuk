@@ -116,6 +116,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
     }),
     adlar: [hucre(satir, "muvekkil"), hucre(satir, "karsi")].filter(Boolean),
   };
+  const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
+  const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
+  const kapanisUyarisi = kalanlar.length ? `Bu dosyada ${kalanlar.join(", ")} var. Kapatmadan önce bakın; kapatmak bunları kaldırmaz.` : "";
   const sekmeler = [
     { id: "ozet", ad: "Özet" },
     { id: "belgeler", ad: "Belgeler" },
@@ -134,6 +137,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         <NedenFormu
           baslik={form === "kapat" ? "Dosyayı kapat" : "Dosyayı yeniden aç"}
           dugme={form === "kapat" ? "Kapat" : "Yeniden aç"}
+          // nothing is left behind unseen when a file closes (plan D8)
+          {...(form === "kapat" && kapanisUyarisi ? { uyari: kapanisUyarisi } : {})}
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
             const y = await (form === "kapat" ? komut.calistir("dosyaKapat", { dosya: kayit, neden }) : komut.calistir("dosyaYenidenAc", { dosya: kayit, neden }));
