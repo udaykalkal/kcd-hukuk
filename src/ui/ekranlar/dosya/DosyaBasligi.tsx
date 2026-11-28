@@ -8,6 +8,7 @@ import { EYLEM_IKONU, KAYIT_IKONU } from "../../ikonHaritasi";
 import { AcilirMenu, MenuAyirac, MenuOgesi } from "../ortak/AcilirMenu";
 import { KayitEylemleri } from "../ortak/KayitEylemleri";
 import { AsamaCubugu } from "./AsamaCubugu";
+import { secilirAsamalar } from "../../../alan/dosya/durum";
 import { klasorAdresi } from "./DriveListesi";
 import { ASAMA_ADIMLARI } from "../../../alan/dosya/sorguAsama";
 import { LISTE_SEKME, TUR_AD } from "./dosyaTur";
@@ -46,6 +47,8 @@ export interface DosyaBasligiGirdi {
   onMuvekkilDegistir: () => void;
   onBirlestir: () => void;
   onSorumlu: () => void;
+  onDurum: () => void;
+  onAsama: (adim: string) => void;
   onGecmis: () => void;
   onYeniBelge: () => void;
   /** The right panel's show/hide control; absent when the page has no panel. */
@@ -111,6 +114,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
                 <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
+                {g.kapali ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDurum(); }}>Durumu değiştir</MenuOgesi>}
                 {drive ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi>
                 ) : klasor.uygun ? (
@@ -172,7 +176,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
       ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
-      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} />
+      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(g.yazabilir && !g.kapali ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
     </div>
   );
 }

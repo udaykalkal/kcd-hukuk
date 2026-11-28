@@ -80,7 +80,7 @@ export function DosyaDuzenle({ tur, no, satir, onKapat }: { tur: DosyaTur; no: s
                   {a.secenek.map((s) => <option key={s}>{s}</option>)}
                 </select>
               ) : a.uzun ? (
-                <textarea id={id} className="input" rows={3} value={v} onChange={(e) => koy(e.target.value)} />
+                <textarea id={id} className="textarea" rows={3} value={v} onChange={(e) => koy(e.target.value)} />
               ) : (
                 <input id={id} className="input" inputMode={a.para ? "decimal" : undefined} value={v} onChange={(e) => koy(e.target.value)} />
               )}

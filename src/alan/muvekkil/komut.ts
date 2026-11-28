@@ -14,6 +14,8 @@ export interface MuvekkilEkleGirdi {
   tur?: string;
   buro?: string;
   sorumlu?: string;
+  /** Not yet a client: saved as "Aday". */
+  aday?: boolean;
   tel?: string;
   eposta?: string;
   adres?: string;
@@ -52,7 +54,7 @@ export function muvekkilEkle(ctx: Baglam, girilen: MuvekkilEkleGirdi): KomutSonu
   if (ayni && !g.kuskuOnay) return reddet("mukerrer_onay_gerekli", undefined, { kayitNo: ayni.kayitNo });
 
   const no = sonrakiNo("M", d);
-  const degerler: Record<string, string> = { kayit: no, ad: g.ad.trim(), tur, buro, durum: "Aktif", sorumlu, derdest: "0", toplam: "0", kaynak: "uygulama" };
+  const degerler: Record<string, string> = { kayit: no, ad: g.ad.trim(), tur, buro, durum: g.aday ? "Aday" : "Aktif", sorumlu, derdest: "0", toplam: "0", kaynak: "uygulama" };
   if (g.tel) degerler.telefon = g.tel;
   if (g.eposta) degerler.eposta = g.eposta.trim();
   if (g.adres) degerler.adres = g.adres;
@@ -212,7 +214,7 @@ export function muvekkilAktifYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
   const m = muvekkilBul(ctx.depo, g.m);
   if (!m) return reddet("kayit_yok");
   if (birlestirildiMi(metin(m, "durum"))) return reddet("birlestirildi_aktif_olmaz", undefined, { kayitNo: g.m });
-  if (!pasifMi(metin(m, "durum"))) return reddet("pasif_degil");
+  if (!pasifMi(metin(m, "durum")) && katla(metin(m, "durum")) !== katla("Aday")) return reddet("pasif_degil");
   const adim = yazAdimi(ctx.depo.muvekkil, m, { durum: "Aktif", pasifNedeni: "" });
   if (!adim) return reddet("degisiklik_yok");
   return {
@@ -220,6 +222,22 @@ export function muvekkilAktifYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
     plan: { komutId: g.komutId, ad: "Müvekkil etkin yapıldı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala([adim], [ctx.depo.muvekkil], ctx), kirli: [] },
     uyarilar: [],
     etkinlik: `Müvekkil etkin yapıldı · ${g.m}`,
+  };
+}
+
+/** "Aday yap": not (yet) a client. A client with open files is not turned into an enquiry. */
+export function muvekkilAdayYap(ctx: Baglam, g: PasifGirdi): KomutSonuc {
+  const m = muvekkilBul(ctx.depo, g.m);
+  if (!m) return reddet("kayit_yok");
+  if (birlestirildiMi(metin(m, "durum"))) return reddet("birlestirildi_aktif_olmaz", undefined, { kayitNo: g.m });
+  const adim = yazAdimi(ctx.depo.muvekkil, m, { durum: "Aday", pasifNedeni: "" });
+  if (!adim) return reddet("degisiklik_yok");
+  const acik = sayilar(ctx.depo, g.m).derdest;
+  return {
+    durum: "plan",
+    plan: { komutId: g.komutId, ad: "Müvekkil aday yapıldı", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala([adim], [ctx.depo.muvekkil], ctx), kirli: [] },
+    uyarilar: acik > 0 ? [{ kod: "acik_dosya_var", p: { sayi: String(acik) } }] : [],
+    etkinlik: `Müvekkil aday yapıldı · ${g.m}`,
   };
 }
 

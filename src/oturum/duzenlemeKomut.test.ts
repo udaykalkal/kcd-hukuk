@@ -96,3 +96,50 @@ describe("who is responsible for a deadline (D16, D17)", () => {
     expect(kim()).toBe("AY");
   });
 });
+
+describe("status and stage set by the lawyer (D5, D6)", () => {
+  const dava = (k: K, no = "D-0118") => satir(k, DOSYA, "DAVALAR", no);
+
+  it("status moves between Derdest, Karara çıktı, İstinaf and Yargıtay; a closed file is reopened first", async () => {
+    const k = await kur();
+    for (const durum of ["İstinaf", "Yargıtay", "Karara çıktı", "Derdest"]) {
+      expect((await k.o.komut("dosyaDurumSec", { komutId: `d-${durum}`, dosya: "D-0118", durum })).yanit.durum).toBe("yazildi");
+      expect(dava(k).DURUM).toBe(durum);
+    }
+    expect((await k.o.komut("dosyaDurumSec", { komutId: "dk", dosya: "D-0118", durum: "Kapandı" })).yanit).toMatchObject({ durum: "reddedildi", kod: "gecersiz_secim" });
+    expect((await k.o.komut("dosyaDurumSec", { komutId: "di", dosya: "D-0120", durum: "Derdest" })).yanit).toMatchObject({ durum: "reddedildi", kod: "dosya_kapali" });
+  });
+
+  it("a stage sets its status too; the office's own stage note is kept in Not", async () => {
+    const k = await kur();
+    const asama = (a: string, id: string) => k.o.komut("dosyaAsamaSec", { komutId: id, dosya: "D-0118", asama: a });
+    await k.o.komut("dosyaBilgiDuzenle", { komutId: "n1", dosya: "D-0118", alanlar: { not: "Eski not" } });
+    k.sheets.elleYaz(DOSYA, "DAVALAR", 2, (k.sheets.hucreler(DOSYA, "DAVALAR")[0] as string[]).indexOf("HANGİ AŞAMADA") + 1, "C3 YAPILACAK");
+    await k.o.baglan();
+    expect((await asama("Tahkikat", "a1")).yanit.durum).toBe("yazildi");
+    expect(dava(k)["HANGİ AŞAMADA"]).toBe("Tahkikat");
+    expect(dava(k).NOTLAR).toContain("Eski not");
+    expect(dava(k).NOTLAR).toContain("C3 YAPILACAK");
+    await asama("Karar", "a2");
+    expect(dava(k).DURUM).toBe("Karara çıktı");
+    await asama("Kesinleşti", "a3");
+    expect(dava(k)["HANGİ AŞAMADA"]).toBe("Kesinleşti");
+    expect((await asama("Uydurma", "a4")).yanit).toMatchObject({ durum: "reddedildi", kod: "gecersiz_secim" });
+  });
+});
+
+describe("a client's status (D1)", () => {
+  const muv = (k: K, no: string) => satir(k, SAHTE_DOSYA.muvekkil as string, "MÜVEKKİLLER", no);
+  it("goes Aktif → Aday → Aktif, a new client can be saved as Aday, and opening a file can make them Aktif", async () => {
+    const k = await kur();
+    expect((await k.o.komut("muvekkilAdayYap", { komutId: "m1", m: "M-0009" })).yanit.durum).toBe("yazildi");
+    expect(muv(k, "M-0009").DURUM).toBe("Aday");
+    expect((await k.o.komut("muvekkilAktifYap", { komutId: "m2", m: "M-0009" })).yanit.durum).toBe("yazildi");
+    expect(muv(k, "M-0009").DURUM).toBe("Aktif");
+    const y = await k.o.komut("muvekkilEkle", { komutId: "m3", ad: "Deneme Aday Kişi", aday: true });
+    const no = /M-[\w-]+/.exec(y.etkinlik ?? "")?.[0] ?? "";
+    expect(muv(k, no).DURUM).toBe("Aday");
+    await k.o.komut("dosyaAc", { komutId: "m4", tur: "dava", m: no, mahkeme: "Ankara 2. İş", aktifYap: true });
+    expect(muv(k, no).DURUM).toBe("Aktif");
+  });
+});

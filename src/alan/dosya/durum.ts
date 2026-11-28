@@ -1,6 +1,7 @@
 import { kayitAnahtari } from "../../cekirdek/kayit";
 import type { Adim } from "../../veri/plan";
 import { ASAMA, DURUM } from "../../sema/durumlar";
+import { ASAMA_ADIMLARI } from "./sorguAsama";
 import { katla, reddet, tarihGecerli, trTarih, type KomutSonuc } from "../ortak";
 import { baglantilar, damgala, dosyaBul, kapaliMi, metin, muvekkilBul, sayilar, yazAdimi, type Baglam, type Bulunan, type DosyaTuru } from "./depo";
 
@@ -78,6 +79,51 @@ export function dosyaDurumIlerlet(ctx: Baglam, g: DurumGirdi): KomutSonuc {
   const kapaniyor = hucreler.durum === DURUM.kapandi;
   const adimlar: Adim[] = [adim, ...sayimAdimlari(ctx, b, kapaniyor ? -1 : 0)];
   return planla(ctx, g.komutId, "Durum ilerledi", b, adimlar, `Durum ilerledi · ${g.dosya} · ${g.olay}`);
+}
+
+/** The statuses a lawyer may set on an open file by hand; "Kapandı" has its own command, with a reason. */
+export const SECILIR_DURUMLAR: Readonly<Record<DosyaTuru, readonly string[]>> = {
+  dava: [DURUM.derdest, DURUM.karar, DURUM.istinaf, DURUM.temyiz],
+  icra: [DURUM.derdest, DURUM.karar, DURUM.istinaf, DURUM.temyiz],
+  sorusturma: [DURUM.derdest],
+  arabuluculuk: [DURUM.derdest],
+};
+
+/** "Durumu değiştir" (plan D6): also gives a status to a file that has none. */
+export function dosyaDurumSec(ctx: Baglam, g: { komutId: string; dosya: string; durum: string }): KomutSonuc {
+  const b = dosyaBul(ctx.depo, g.dosya);
+  if (!b) return reddet("kayit_yok");
+  if (!SECILIR_DURUMLAR[b.tur].includes(g.durum)) return reddet("gecersiz_secim", ["durum"]);
+  if (kapaliMi(b.kayit)) return reddet("dosya_kapali");
+  const adim = yazAdimi(b.tablo, b.kayit, { durum: g.durum });
+  if (!adim) return reddet("degisiklik_yok");
+  return planla(ctx, g.komutId, "Durum değişti", b, [adim], `Durum değişti · ${g.dosya} · ${g.durum}`);
+}
+
+/** The stages a lawyer may set by tapping the step bar; the last step of a kind that closes the file is set by "Kapat". */
+export const secilirAsamalar = (tur: DosyaTuru): readonly string[] => ASAMA_ADIMLARI[tur].filter((a) => a !== "Kapandı");
+
+/**
+ * The step bar tapped (plan D5). The stage is written as its name, with the status that goes with it. A note the office
+ * had typed in the stage cell is not lost: it moves to the file's notes.
+ */
+export function dosyaAsamaSec(ctx: Baglam, g: { komutId: string; dosya: string; asama: string }): KomutSonuc {
+  const b = dosyaBul(ctx.depo, g.dosya);
+  if (!b) return reddet("kayit_yok");
+  if (!secilirAsamalar(b.tur).includes(g.asama)) return reddet("gecersiz_secim", ["asama"]);
+  if (kapaliMi(b.kayit)) return reddet("dosya_kapali");
+  const simdiki = metin(b.kayit, "durum");
+  const kanunYolunda = [DURUM.istinaf, DURUM.temyiz].some((d) => katla(d) === katla(simdiki));
+  const durum = b.tur !== "dava" ? DURUM.derdest : g.asama === "Karar" ? DURUM.karar : g.asama === "Kanun yolu" ? (kanunYolunda ? simdiki : DURUM.istinaf) : g.asama === "Kesinleşti" ? DURUM.karar : DURUM.derdest;
+  const hucreler: Record<string, string> = { asama: g.asama, durum };
+  const eski = metin(b.kayit, "asama").trim();
+  if (eski && !ASAMA_ADIMLARI[b.tur].some((a) => katla(a) === katla(eski))) {
+    const not = metin(b.kayit, "not").trim();
+    hucreler.not = [not, `Önceki aşama notu: ${eski}`].filter(Boolean).join("\n");
+  }
+  const adim = yazAdimi(b.tablo, b.kayit, hucreler);
+  if (!adim) return reddet("degisiklik_yok");
+  return planla(ctx, g.komutId, "Aşama değişti", b, [adim], `Aşama değişti · ${g.dosya} · ${g.asama}`);
 }
 
 export interface KapatGirdi {

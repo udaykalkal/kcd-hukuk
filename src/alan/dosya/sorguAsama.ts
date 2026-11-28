@@ -76,6 +76,8 @@ export function adlandirilanAsama(tur: DosyaTur, p: { durum: string; asama: stri
   if (kapandiMi(p.durum)) return son;
   const durum = baslikNorm(p.durum).toLowerCase();
   if (tur === "dava") {
+    // set by hand on the step bar: a final judgment keeps its status and says so in the stage cell
+    if (durum === "karara cikti" && baslikNorm(p.asama).toLowerCase() === "kesinlesti") return "Kesinleşti";
     if (durum === "karara cikti") return "Karar";
     if (durum === "istinaf" || durum === "yargitay") return "Kanun yolu";
   }

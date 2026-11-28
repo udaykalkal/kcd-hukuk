@@ -35,6 +35,8 @@ function varsayilanBuro(ctx: Baglam, m: ReturnType<typeof muvekkilBul>): string 
 }
 
 export interface DosyaAcGirdi {
+  /** The client is still "Aday": opening the file makes them "Aktif". */
+  aktifYap?: boolean;
   komutId: string;
   tur: string;
   m: string;
@@ -129,7 +131,7 @@ export function dosyaAc(ctx: Baglam, girilen: DosyaAcGirdi): KomutSonuc {
   const tablo = d.dosyalar[tur];
   const adimlar: Adim[] = [{ tur: "ekle", sekme: { dosya: tablo.dosya, sekmeId: tablo.sekmeId }, kayitNo: no as KayitNo, degerler }];
   const sayi = sayilar(d, m.kayitNo);
-  const say = yazAdimi(d.muvekkil, m, { derdest: String(sayi.derdest + 1), toplam: String(sayi.toplam + 1) });
+  const say = yazAdimi(d.muvekkil, m, { derdest: String(sayi.derdest + 1), toplam: String(sayi.toplam + 1), ...(g.aktifYap && katla(metin(m, "durum")) === katla("Aday") ? { durum: "Aktif" } : {}) });
   if (say) adimlar.push(say);
   return {
     durum: "plan",

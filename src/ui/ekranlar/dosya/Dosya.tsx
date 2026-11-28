@@ -19,6 +19,7 @@ import { bilgiBolumleri } from "./bilgiBolumleri";
 import { DosyaBasligi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
 import { DosyaDuzenle } from "./DosyaDuzenle";
+import { DurumPenceresi } from "./DurumPenceresi";
 import { SorumluPenceresi } from "./SorumluPenceresi";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
@@ -47,6 +48,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [birlestirFormu, setBirlestirFormu] = useState(false);
   const [duzenleFormu, setDuzenleFormu] = useState(false);
   const [sorumluFormu, setSorumluFormu] = useState(false);
+  const [durumFormu, setDurumFormu] = useState<{ asama?: string } | null>(null);
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
@@ -141,6 +143,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         />
       ) : null}
       {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
+      {durumFormu ? <DurumPenceresi tur={tur} no={kayit} simdiki={hucre(satir, "durum")} {...(durumFormu.asama ? { asama: durumFormu.asama } : {})} onKapat={() => setDurumFormu(null)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
@@ -162,6 +165,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
                 onSorumlu: () => setSorumluFormu(true),
+                onDurum: () => setDurumFormu({}),
+                onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),

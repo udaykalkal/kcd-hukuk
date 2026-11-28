@@ -1,7 +1,7 @@
 import { kayitAnahtari } from "../cekirdek/kayit";
 import type { Red, Sonuc } from "../cekirdek/yanit";
 import { red, tamam } from "../cekirdek/yanit";
-import { bildirimGerekmiyor, dosyaBuroTasi, dosyaDurumIlerlet, dosyaKapat, dosyaYenidenAc } from "../alan/dosya/durum";
+import { bildirimGerekmiyor, dosyaAsamaSec, dosyaBuroTasi, dosyaDurumIlerlet, dosyaDurumSec, dosyaKapat, dosyaYenidenAc } from "../alan/dosya/durum";
 import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type Referans, type Tablo } from "../alan/dosya/depo";
 import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle, dosyaBilgiDuzenle } from "../alan/dosya/komut";
@@ -17,7 +17,7 @@ import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzen
 import { dosyalariBirlestir } from "../alan/dosya/birlestirKomut";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
 import { durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
-import { farkliKisiler, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
+import { farkliKisiler, muvekkilAdayYap, muvekkilAktifYap, muvekkilAlanDuzenle, muvekkilEkle, muvekkilKlasorBagla, muvekkilPasifYap } from "../alan/muvekkil/komut";
 import type { Baglam } from "../alan/dosya/depo";
 import type { KomutSonuc } from "../alan/ortak";
 import { MASRAF_YARDIMCI, TUR, turTanimiAl } from "../sema/tur";
@@ -47,6 +47,8 @@ export const KOMUTLAR = {
   dosyaAlanDuzenle,
   dosyaBilgiDuzenle,
   dosyaDurumIlerlet,
+  dosyaDurumSec,
+  dosyaAsamaSec,
   dosyaKapat,
   dosyaYenidenAc,
   dosyaBuroTasi,
@@ -56,6 +58,7 @@ export const KOMUTLAR = {
   muvekkilPasifYap,
   muvekkilKlasorBagla,
   muvekkilAktifYap,
+  muvekkilAdayYap,
   farkliKisiler,
   dosyaSil,
   muvekkilSil,
