@@ -53,7 +53,7 @@
 .cb-anahtar { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
 span.cb-anahtar.cb-bu { background: var(--accent); }
 span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
-.cb-tablo { max-height: 320px; }
+.cb-tablo { max-height: 320px; overflow: auto; }
 
 .mali-ekstra { display: contents; }
 @media (max-width: 599px) {

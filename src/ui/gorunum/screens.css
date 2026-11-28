@@ -324,6 +324,7 @@
 /* the model choice beside an AI button: it wraps on a narrow screen instead of pushing the page */
 .mm-ekran { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; max-width: 100%; }
 .mm-ekran .select { max-width: min(100%, 320px); }
+.mali-tarih { width: auto; min-width: 9.5em; }
 /* rows of small choices inside a window: unlike .btn-row they scroll with the page, they are not its pinned foot */
 .mr-sira { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; }
 .mr-akan { white-space: pre-wrap; max-height: 30vh; overflow: auto; }

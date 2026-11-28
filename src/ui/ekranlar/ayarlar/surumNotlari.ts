@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.8",
+    tarih: "2026-11-29",
+    maddeler: [
+      "Yapay zekâ kullanılan her yerde model seçilir: varsayılan, büronun iki modeli ve yıldızladıklarınız (bütün anahtarlardan).",
+      "Müvekkil raporu: dosyanın iç notları rapora girmez; yazılırken metin görünür, Durdur ile kesilir.",
+      "Yazdırılan kâğıtta tarih ve web adresi için kenar boşluğu bırakılmaz.",
+      "Mali: tarihi okunamayan kayda tarih aynı pencerede girilir; ay tablosu kartından taşmaz.",
+    ],
+  },
+  {
     surum: "2.7",
     tarih: "2026-11-28",
     maddeler: ["Dosyada “Müvekkil raporu”: antetli, her bölümü düzenlenebilen rapor; yazdırılır ya da PDF kaydedilir.", "Raporda “Yapay zekâ ile yaz”: taslağı yazar, siz okuyup düzeltirsiniz.", "Rapor yeni düzende: gizlilik ibaresi, referans, sıradaki önemli tarih, sizden beklenenler; hitap ve imza seçilir."],

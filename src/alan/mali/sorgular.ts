@@ -229,7 +229,7 @@ export function maliOzet(g: MaliGirdi, s: MaliSecenek): MaliOzet {
     esmmKesilen: e.th.filter((t) => t.kesildi).length,
     esmmKesilmemis: { adet: e.th.filter((t) => !t.kesildi).length, tutar: topla(e.th.filter((t) => !t.kesildi), (t) => t.kod, (t) => t.net) },
     eslesmemis: { adet: yok.length, tutar: topla(yok, (t) => t.kod, (t) => t.net), masrafAdet: yokMs.length, masrafGider: toplaSayi(yokMs, (m) => m.gider) },
-    tarihsiz: { tahsilatAdet: e.tsTh.length, tahsilat: topla(e.tsTh, (t) => t.kod, (t) => t.net), masrafAdet: e.tsMs.length, masrafGider: toplaSayi(e.tsMs, (m) => m.gider) },
+    tarihsiz: { tahsilatAdet: e.tsTh.length, tahsilat: topla(e.tsTh, (t) => t.kod, (t) => t.net), masrafAdet: e.tsMs.filter((m) => m.gider !== 0 || m.gelir !== 0).length, masrafGider: toplaSayi(e.tsMs, (m) => m.gider) },
     sayilmayan: e.gecersizTh.length + e.gecersizMs.length,
   };
 }
@@ -409,7 +409,8 @@ export function satirlar(g: MaliGirdi, s: MaliSecenek, secim: Secim): MaliSatir[
     case "taksitAcik": l = taksit(e.tk); break;
     case "esmmKesilmemis": l = tahsilat(e.th.filter((t) => !t.kesildi), "net"); break;
     case "eslesmemis": l = [...tahsilat(e.th.filter((t) => t.muv === ""), "net"), ...masraf(e.ms.filter((m) => m.muv === ""), "gider")]; break;
-    case "tarihsiz": l = [...tahsilat(e.tsTh, "net"), ...masraf(e.tsMs, "gider")]; break;
+    // advances too: the window lists what the warning counts
+    case "tarihsiz": l = [...tahsilat(e.tsTh, "net"), ...masraf(e.tsMs, "gider"), ...masraf(e.tsMs.filter((m) => m.gider === 0), "gelir")]; break;
     default: l = [...tahsilat(e.gecersizTh, "net", true), ...masraf(e.gecersizMs, "gider", true)];
   }
   // the cuts read the kalem a row came from, so the row is looked up by its id's source list

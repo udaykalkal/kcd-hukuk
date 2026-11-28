@@ -464,3 +464,12 @@ describe("refunded rows are not counted anywhere (plan 6.3)", () => {
     expect(maliOzet(ek, S)).toEqual({ ...once, sayilmayan: once.sayilmayan + 1 });
   });
 });
+
+describe("undated records (found on live: the warning said 5, the window listed 3)", () => {
+  const g: MaliGirdi = { ...ofis(), tahsilatlar: [], taksitler: [], masraflar: [ms({ kayitNo: "X-1", tarih: "", gider: 25000 }), ms({ kayitNo: "X-2", tarih: "", gider: 0, gelir: 50000, nevi: "Avans" }), ms({ kayitNo: "X-3", tarih: "", gider: 0, gelir: 0 })] };
+  it("lists every record the warning counts, advances too", () => {
+    const l = satirlar(g, S, { hedef: "tarihsiz" }).map((x) => x.kayitNo);
+    expect(l.sort()).toEqual(["X-1", "X-2"]);
+    expect(maliOzet(g, S).tarihsiz.masrafAdet).toBe(l.length);
+  });
+});

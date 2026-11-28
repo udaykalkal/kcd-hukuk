@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.8 — henüz yayında değil
+
+- Yeni: yapay zekâ kullanılan her ekranda model seçimi (açılışta varsayılan; **Varsayılan yap**); yıldızlar kişiyle her cihaza gider.
+- Düzeltme: müvekkil raporuna dosyanın aşama notu girmez ve yapay zekâya dosya alanları gönderilmez; pencere düzeni; yazarken **Durdur**.
+- Düzeltme: baskıda tarayıcının tarih ve adresi için sayfa boşluğu yok; Mali’de eksik tarih girilir, sayım düzeldi, tablo taşmaz.
+
 ## 2.7 (28.11.2026)
 
 - Yeni: rapor resmî büro düzeninde (gizlilik ibaresi, referans, dosya künyesi, sıradaki tarih, numaralı bölümler, Sizden Beklenenler); imza adı seçilir ya da yazılır.

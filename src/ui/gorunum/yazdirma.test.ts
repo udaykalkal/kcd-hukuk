@@ -21,3 +21,10 @@ describe("printed paper carries no date or address", () => {
   });
 });
 
+
+// the month table of Mali spilled over the cards below it: a box with a height limit scrolls what does not fit
+describe("the chart's table view", () => {
+  it("scrolls inside its card", () => {
+    expect(readFileSync(new URL("./mali.css", import.meta.url), "utf8")).toMatch(/\.cb-tablo \{[^}]*max-height: 320px;[^}]*overflow: auto;/);
+  });
+});
