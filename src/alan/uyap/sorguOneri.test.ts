@@ -80,3 +80,17 @@ describe("small helpers", () => {
     expect(farkMetni("2027-03-12", "2027-03-05")).toBe("UYAP'ta 12.03.2027, listede 05.03.2027");
   });
 });
+
+describe("no deadline that may not exist is ticked beforehand (publish 1.30)", () => {
+  const girdi = (tur: "cevap" | "gerekceli" | "bilirkisi", mahkeme: string) => ({ tur, mahkeme, tarih: "", durusmaTarihi: "", durusmaSaati: "", dosya: null, durusmalar: [], bugun: "2027-01-01" });
+  it("a reply paper and a higher court's decision are offered but left off", () => {
+    for (const g of [girdi("cevap", "İZMİR 2. İŞ MAHKEMESİ"), girdi("gerekceli", "İSTANBUL BÖLGE ADLİYE MAHKEMESİ 12. HUKUK DAİRESİ")]) {
+      const o = oneriler(g);
+      expect(o.sure?.kapali).toBe(true);
+      expect(varsayilanSecim(o).sure).toBe(false);
+    }
+  });
+  it("a first-instance decision and an expert report stay ticked", () => {
+    for (const g of [girdi("gerekceli", "İZMİR 2. İŞ MAHKEMESİ"), girdi("bilirkisi", "İZMİR 2. İŞ MAHKEMESİ")]) expect(varsayilanSecim(oneriler(g)).sure).toBe(true);
+  });
+});

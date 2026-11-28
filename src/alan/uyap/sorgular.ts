@@ -114,22 +114,30 @@ function turBul(k: string): TaniAlani<EvrakTuru> {
   return { deger: en.tur, emin: en.yer < 600 };
 }
 
+/** True when the matched sentence speaks of cancelling that day, or of moving away from it. */
+function birakilan(m: RegExpExecArray): boolean {
+  const sonrasi = m[0].slice(m[0].search(/\d{4}/) + 4);
+  return /iptal|^\s*(?:tarihinden|gününden)/iu.test(sonrasi);
+}
+
 /** The next hearing: "duruşmanın 12/03/2027 günü saat 10:30'a bırakılmasına", "ön inceleme duruşmasının … yapılmasına". */
 function durusmaBul(metin: string, tur: EvrakTuru): { tarih: TaniAlani; saat: string } {
   // between "duruşma" and the day no other date (a zaptın "DURUŞMA TARİHİ" line above is not the next hearing); between the
   // day (and its hour) and the verb no figure at all
   const arada = String.raw`(?:(?!\d{1,2}\s*[./]\s*\d{1,2}\s*[./]\s*\d{4})[^.]){0,80}?`;
-  const cumle = new RegExp(String.raw`duruşma(?:sı|sının|nın|nin)?${arada}${TARIH}(?:\s*(?:günü|tarihinde|tarihine))?(?:\s*saat\s*(\d{1,2})[:.](\d{2}))?[^.\d]{0,60}?(?:bırakılmas|ertelenmes|yapılmas|belirlenmes|ertelen)`, "iu").exec(metin);
-  if (cumle) {
+  const cumleler = new RegExp(String.raw`duruşma(?:sı|sının|nın|nin)?${arada}${TARIH}(?:\s*(?:günü|tarihinde|tarihine))?(?:\s*saat\s*(\d{1,2})[:.](\d{2}))?[^.\d]{0,60}?(?:bırakılmas|ertelenmes|yapılmas|belirlenmes|ertelen)`, "giu");
+  // a day that is being cancelled or left ("… tarihinden ertelenmesine") is not the next one: the search goes on after it
+  for (let cumle = cumleler.exec(metin); cumle; cumle = cumleler.exec(metin)) {
     const t = iso(cumle[1] ?? "", cumle[2] ?? "", cumle[3] ?? "");
-    if (t) return { tarih: { deger: t, emin: true }, saat: cumle[4] ? `${cumle[4].padStart(2, "0")}:${cumle[5]}` : "" };
+    if (t && !birakilan(cumle)) return { tarih: { deger: t, emin: true }, saat: cumle[4] ? `${cumle[4].padStart(2, "0")}:${cumle[5]}` : "" };
+    cumleler.lastIndex = cumle.index + 1;
   }
   // a zabıt's "DURUŞMA TARİHİ" is the day of that session, not the next one
   if (tur === "zabit") return { tarih: BOS, saat: "" };
   const etiket = new RegExp(String.raw`duruşma\s+(?:tarihi|günü)\s*:?\s*${TARIH}(?:\s*(?:saat)?\s*(\d{1,2})[:.](\d{2}))?`, "iu").exec(metin);
   if (etiket) {
     const t = iso(etiket[1] ?? "", etiket[2] ?? "", etiket[3] ?? "");
-    if (t) return { tarih: { deger: t, emin: false }, saat: etiket[4] ? `${etiket[4].padStart(2, "0")}:${etiket[5]}` : "" };
+    if (t && !/^[^.\n]{0,40}iptal/iu.test(metin.slice(etiket.index + etiket[0].length))) return { tarih: { deger: t, emin: false }, saat: etiket[4] ? `${etiket[4].padStart(2, "0")}:${etiket[5]}` : "" };
   }
   return { tarih: BOS, saat: "" };
 }

@@ -87,6 +87,14 @@ function durusmaOnerisi(g: OneriGirdisi): DurusmaOnerisi {
   return { durum: "yeni", tarih: g.durusmaTarihi, saat, neden: `${gunMetni(g.durusmaTarihi)}${saat ? ` ${saat}` : ""} duruşma listesine ve takvime eklenir.` };
 }
 
+/** Why a süre is left off until the lawyer opens it: it may not exist at all (publish 1.30). */
+function acikMi(tur: EvrakTuru, kuralId: string, dayanak: string): { neden: string; kapali?: boolean } {
+  if (tur === "tensip") return { neden: `${dayanak} · davalı vekiliyseniz açın`, kapali: true };
+  if (tur === "cevap") return { neden: `${dayanak} · yalnız karşı tarafın ilk cevap dilekçesiyse açın`, kapali: true };
+  if (tur === "gerekceli" && kuralId.endsWith("temyiz")) return { neden: `${dayanak} · üst derece kararı: kanun yolu açıksa açın`, kapali: true };
+  return { neden: dayanak };
+}
+
 /** The proposals for one paper matched to a dosya. */
 export function oneriler(g: OneriGirdisi): Oneriler {
   const ad = EVRAK_TURU_ADI[g.tur];
@@ -97,7 +105,7 @@ export function oneriler(g: OneriGirdisi): Oneriler {
   const tarih = g.tarih ? ` (${gunMetni(g.tarih)})` : "";
   return {
     belge: { mumkun: klasor, neden: klasor ? "Dosyanın Drive klasörüne büronun adlandırmasıyla eklenir; var olan dosyalara dokunulmaz." : "Dosyanın Drive klasörü yok; önce dosyaya klasör bağlayın." },
-    sure: kural && kuralId ? (g.tur === "tensip" ? { kuralId, ad: kural.ad, neden: `${kural.dayanak} · davalı vekiliyseniz açın`, kapali: true } : { kuralId, ad: kural.ad, neden: kural.dayanak }) : null,
+    sure: kural && kuralId ? { kuralId, ad: kural.ad, ...acikMi(g.tur, kuralId, kural.dayanak) } : null,
     durusma: durusmaOnerisi(g),
     gorev: { is: IS[g.tur], neden: sorumlu ? `Dosyanın sorumlusu ${sorumlu} için açılır.` : "Dosyanın sorumlusu yazılı değil; sizin adınıza açılır." },
     not: { metin: `UYAP: ${ad} geldi${tarih}`, neden: "Dosyanın geçmişine tek satır not düşülür." },

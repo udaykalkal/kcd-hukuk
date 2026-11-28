@@ -203,3 +203,11 @@ Talebin reddine karar verilmesini saygıyla arz ve talep ederim. 02/11/2026`);
   });
 });
 
+
+describe("a cancelled or left hearing day is not taken for the next one (publish 1.30)", () => {
+  it("skips the day that is cancelled or being left", () => {
+    expect(tani("Duruşmanın 05/03/2027 günlü celsesinin iptal edilmesine, duruşmanın 12/03/2027 günü saat 10:00'a bırakılmasına").durusmaTarihi.deger).toBe("2027-03-12");
+    expect(tani("Duruşmanın 05/03/2027 tarihinden ertelenmesine, duruşmanın 12/03/2027 günü saat 10:00'a bırakılmasına").durusmaTarihi.deger).toBe("2027-03-12");
+    expect(tani("Duruşma tarihi: 05.03.2027 (iptal edildi)").durusmaTarihi.deger).toBe("");
+  });
+});
