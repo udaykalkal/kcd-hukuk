@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.7 — henüz yayında değil
+## 2.7 (28.11.2026)
 
 - Yeni: rapor resmî büro düzeninde (gizlilik ibaresi, referans, dosya künyesi, sıradaki tarih, numaralı bölümler, Sizden Beklenenler); imza adı seçilir ya da yazılır.
 - Yeni: dosyada **Müvekkil raporu** (Kolan Coşkuner Doğan antetli; **Yapay zekâ ile yaz**, geri dönülebilir; bölümler düzenlenir ve kapatılır; hitap satırı düzenlenir (yetkili önerilir); iç not, görev ve dava özeti girmez).
