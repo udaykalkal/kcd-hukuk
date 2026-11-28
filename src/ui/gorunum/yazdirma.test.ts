@@ -35,6 +35,8 @@ describe("the model choice on a screen", () => {
     const css = readFileSync(new URL("./screens.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.mm-ekran \{[^}]*flex-wrap: nowrap;/);
     expect(css).toMatch(/\.mm-ekran \.select \{[^}]*width: auto;[^}]*max-width: 220px;/);
+    // the office's look: a capsule in the soft accent, like the buttons beside it
+    expect(css).toMatch(/\.mm-ekran \.select \{[^}]*border-radius: var\(--r-pill\);[^}]*background-color: var\(--tint\);[^}]*color: var\(--accent\);/);
     expect(css).toMatch(/@media \(max-width: 599px\) \{[^@]*\.as-ctx \.mm-ekran \{[^}]*flex-basis: 100%;/);
   });
 });

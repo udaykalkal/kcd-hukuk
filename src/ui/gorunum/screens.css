@@ -131,7 +131,7 @@
 .as3-ozel { margin: var(--s-2) auto 0; text-align: center; font-size: var(--fs-13); color: var(--ink-3); max-width: 720px; }
 .as3-ust-bos { flex: 1; }
 .as3-yeni { flex: none; white-space: nowrap; }
-.ag-arac { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.ag-arac { display: flex; align-items: center; gap: var(--s-2); flex-wrap: nowrap; }
 .ag-arac .select, .ag-arac .input { min-width: 0; max-width: 100%; }
 @media (max-width: 1199px) { .as3-kartlar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) {
@@ -323,8 +323,17 @@
 .dl2-toplu { align-self: flex-end; margin-bottom: calc(-1 * var(--s-2)); }
 /* the model choice beside an AI button: it wraps on a narrow screen instead of pushing the page */
 .mm-ekran { display: inline-flex; flex-wrap: nowrap; gap: var(--s-2); align-items: center; min-width: 0; max-width: 100%; }
-.mm-ekran .select { width: auto; min-width: 0; max-width: 220px; min-height: 36px; flex: 0 1 auto; text-overflow: ellipsis; }
-.mm-ekran .btn { white-space: nowrap; }
+.mm-ekran .select {
+  width: auto; min-width: 0; max-width: 220px; height: 32px; min-height: 32px; flex: 0 1 auto; padding: 0 28px 0 12px; text-overflow: ellipsis;
+  border-radius: var(--r-pill); background-color: var(--tint); color: var(--accent); font-size: var(--fs-13); font-weight: var(--w-500);
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
+}
+.mm-ekran .select:hover { background-color: color-mix(in srgb, var(--tint) 82%, var(--accent) 18%); }
+/* the Agent panel: the choice and "Yeni sohbet" share one line */
+.ag-arac .mm-ekran { flex: 0 1 auto; }
+/* under a card's text: a quiet line that says what the list is */
+.mm-alt { display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); min-width: 0; }
 .as-ctx { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 @media (max-width: 599px) {
   /* a phone gives the choice its own line under the context and "Yeni sohbet" */

@@ -19,6 +19,7 @@ const degerOku = (d: string): { anahtar: string; model: string } => {
   return { anahtar: d.slice(0, i), model: d.slice(i + 1) };
 };
 const TUM = "__tum__";
+const VARSAYILAN = "__varsayilan__";
 
 /** The keys' lists as the relay gave them; an old relay's one list stands as one group without a key reference. */
 function gruplariAl(sec: ModelSecenekleriOturum): ModelGrubu[] {
@@ -29,7 +30,8 @@ function gruplariAl(sec: ModelSecenekleriOturum): ModelGrubu[] {
 function secenekMetni(f: ModelFavorisi | undefined, g: ModelGrubu, model: string): string {
   const e = modelEtiketi(model);
   if (f?.ad) return f.ad;
-  return [e.ad, e.saglayici || g.saglayici].filter(Boolean).join(" · ");
+  const yapimci = e.saglayici || g.saglayici;
+  return [e.ad, /^(diger|diğer|other)$/i.test(yapimci) ? "" : yapimci].filter(Boolean).join(" · ");
 }
 
 /**
@@ -112,6 +114,10 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
           setTumAcik(true);
           return;
         }
+        if (e.target.value === VARSAYILAN) {
+          void oturum.islem.modelSecimiYaz({ model: etkinModel, anahtar: etkinGrup?.anahtar ?? "" });
+          return;
+        }
         const o = degerOku(e.target.value);
         secimYaz(o.anahtar, o.model);
       }}
@@ -132,6 +138,7 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
           <option value={etkinDeger}>{isaret(etkinDeger, secenekMetni(undefined, etkinGrup, etkinModel))}</option>
         </optgroup>
       ) : null}
+      {ekranda && etkinModel && etkinDeger !== asilDeger ? <option value={VARSAYILAN}>✓ Bunu varsayılan yap</option> : null}
       <option value={TUM}>Tüm modeller ve yıldızlar…</option>
     </select>
   ) : (
@@ -154,7 +161,6 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
       <span className="model-sec mm-ekran">
         {model}
         {dar ? efor : null}
-        {etkinDeger !== asilDeger ? <button type="button" className="btn ghost sm" onClick={() => void oturum.islem.modelSecimiYaz({ model: etkinModel, anahtar: etkinGrup?.anahtar ?? "" })}>Varsayılan yap</button> : null}
         {tum}
       </span>
     );

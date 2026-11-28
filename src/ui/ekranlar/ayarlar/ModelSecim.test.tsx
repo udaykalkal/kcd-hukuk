@@ -33,7 +33,9 @@ describe("choosing the model wherever AI is used (publish 2.8)", () => {
     expect(sec.value).toBe("kendi:2|m-yildiz");
     // not stored: the default is what comes back after a reload
     expect(k.o.al().modelVarsayilan.model).toBe("");
-    fireEvent.click(screen.getByRole("button", { name: "Varsayılan yap" }));
+    // one control: making it the default is a line of the same list, not a button beside it
+    expect(screen.queryByRole("button", { name: "Varsayılan yap" })).toBeNull();
+    fireEvent.change(sec, { target: { value: "__varsayilan__" } });
     await waitFor(() => expect(k.o.al().modelVarsayilan).toMatchObject({ anahtar: "kendi:2", model: "m-yildiz" }));
   });
 });

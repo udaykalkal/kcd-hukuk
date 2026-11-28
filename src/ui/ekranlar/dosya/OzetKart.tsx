@@ -109,7 +109,6 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
       etiket="Dava özeti"
       eylemler={
         <>
-          {!duzen && !yaziyor && agentVar ? <ModelSecici satir /> : null}
           {!duzen && !yaziyor && agentVar ? (
             <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
           ) : null}
@@ -151,6 +150,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
         ) : (
           <BolumBos>Bu dosya için özet yazılmadı.</BolumBos>
         )}
+        {!duzen && !yaziyor && agentVar ? <div className="mm-alt"><span className="small muted">Yapay zekâ modeli</span><ModelSecici satir /></div> : null}
         {!duzen && !yaziyor ? notlar.map((n) => <p key={n} className="small dy-not">{n}</p>) : null}
         {red ? <p role="alert" className="small dy-hata">{hataMetni(red.kod, red.p)}</p> : null}
     </Bolum>
