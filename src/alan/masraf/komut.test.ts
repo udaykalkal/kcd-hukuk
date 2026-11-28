@@ -174,6 +174,11 @@ describe("queries", () => {
     expect(d.gider).toBe(98050 + 2500);
     expect(masrafDefteri(veri(), { ara: "KESIF" }).satirlar.map((s) => s.kayitNo)).toEqual(["X-0803-k1"]);
   });
+  it("a cancelled or refunded line is listed but not added (publish 1.26)", () => {
+    const v = veri({ masraf: M.masraf!.map((x) => (x.kayit === "X-0801-k1" ? { ...x, durum: "İptal" } : x.kayit === "X-0802-k1" ? { ...x, durum: "İade" } : x)) });
+    const d = masrafDefteri(v, {});
+    expect([d.sayi, d.gelir, d.gider]).toEqual([5, 0, 98050 + 2500]);
+  });
   it("Q5: a balance cell a person edited is a difference; a client mid-conversion is not compared", () => {
     expect(bakiyeKontrol(veri(), [{ muvekkil: "M-0101", bakiye: 251950 }])).toEqual([]);
     expect(bakiyeKontrol(veri(), [{ muvekkil: "M-0101", bakiye: 250000 }])).toEqual([{ muvekkil: "M-0101", uygulama: 251950, tablo: 250000 }]);

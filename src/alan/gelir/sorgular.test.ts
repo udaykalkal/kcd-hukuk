@@ -74,3 +74,18 @@ describe("plans", () => {
     expect(taksitPlaniKontrol(liste, K(tutar))).toBe(beklenen);
   });
 });
+
+describe("cancelled money is counted nowhere (publish 1.26)", () => {
+  const T = G.tahsilatlar[0] as GelirVeri["tahsilatlar"][number];
+  it("a cancelled or refunded collection is shown but not added", () => {
+    const d = gelirDefteri({ ...G, tahsilatlar: [T, { ...T, kayitNo: "T-2", durum: "İptal" }, { ...T, kayitNo: "T-3", durum: "İade" }] }, {});
+    expect([d.toplam, d.sayi, d.satirlar.length]).toEqual([1000000, 1, 3]);
+  });
+  it("a cancelled agreement and a cancelled instalment are not awaited", () => {
+    const iptal = { ...G, anlasmalar: [{ ...(G.anlasmalar[0] as GelirVeri["anlasmalar"][number]), durum: "İptal" }] };
+    expect(anlasmaListesi(iptal, {}, "2026-11-20")).toEqual([]);
+    const biri = { ...G, taksitler: G.taksitler.map((t) => (t.no === "2" ? { ...t, durum: "İptal" } : t)) };
+    expect(anlasmaListesi(biri, {}, "2026-11-20")[0]?.taksitler.map((t) => t.no)).toEqual(["1", "3"]);
+    expect(siradakiTaksit(biri, "M-0101", "2026-11-20")?.no).toBe("3");
+  });
+});

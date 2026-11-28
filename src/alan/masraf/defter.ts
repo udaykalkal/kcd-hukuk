@@ -12,6 +12,8 @@ export interface MasrafVeri {
 }
 
 const silindi = (k: OkunanKayit): boolean => /^silindi$/i.test(metin(k, "durum").trim());
+/** Removed, cancelled or refunded: listed in the ledger, never added to a sum (the same words as the Mali queries). */
+const sayilmaz = (k: OkunanKayit): boolean => /^(silindi|iptal|iade)/.test(metin(k, "durum").trim().toLocaleLowerCase("tr"));
 /** A money cell counts only when it was read as a number: text amounts count nowhere (as SUMIFS). */
 const para = (k: OkunanKayit, alan: "gelir" | "gider"): number => {
   const d = k.alanlar[alan]?.deger;
@@ -55,7 +57,7 @@ export function masrafDefteri(v: MasrafVeri, p: { ara?: string; muvekkil?: strin
     const g = k.alanlar.gelir?.deger;
     const d = k.alanlar.gider?.deger;
     satirlar.push({ kayitNo: k.kayitNo, tarih: tarihi(k), muvekkilNo: no, muvekkil: v.adlar.get(kayitAnahtari(no)) ?? metin(k, "muvekkil"), dosyaNo: dosya, nevi: metin(k, "nevi"), aciklama: metin(k, "aciklama"), gelir: typeof g === "number" ? (g as Kurus) : null, gider: typeof d === "number" ? (d as Kurus) : null, durum: metin(k, "durum"), silindi: s });
-    if (!s) {
+    if (!sayilmaz(k)) {
       gelir += para(k, "gelir");
       gider += para(k, "gider");
     }
@@ -85,7 +87,7 @@ export function muvekkilBakiyeleri(v: MasrafVeri): BakiyeSonuc {
   const harita = new Map<string, { no: string; avans: number; gider: number; satir: number; son: string }>();
   const numarasiz = { avans: 0, gider: 0, satir: 0 };
   for (const k of v.defter.kayitlar) {
-    if (silindi(k)) continue;
+    if (sayilmaz(k)) continue;
     const no = noOf(k);
     if (no === "") {
       numarasiz.avans += para(k, "gelir");
@@ -126,7 +128,7 @@ export function muvekkilEkstresi(v: MasrafVeri, muvekkil: string, p: { yil?: num
   let bakiye = 0;
   const satirlar: EkstreSatiri[] = [];
   for (const k of v.defter.kayitlar) {
-    if (silindi(k) || kayitAnahtari(noOf(k)) !== kayitAnahtari(muvekkil)) continue;
+    if (sayilmaz(k) || kayitAnahtari(noOf(k)) !== kayitAnahtari(muvekkil)) continue;
     const t = tarihi(k);
     const yil = t ? Number(t.slice(0, 4)) : null;
     const avans = para(k, "gelir");

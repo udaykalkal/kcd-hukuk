@@ -8,6 +8,8 @@ export interface GelirVeri {
 }
 
 const silindi = (durum: string): boolean => /^silindi$/i.test(durum.trim());
+/** Removed, cancelled or refunded: never added to a total and never awaited (the same words as the Mali queries). */
+const gecersiz = (durum: string): boolean => /^(silindi|iptal|iade)/.test(durum.trim().toLocaleLowerCase("tr"));
 const odendi = (t: GelirVeri["taksitler"][number]): boolean => /^(ödendi|odendi)$/i.test(t.durum.trim()) || t.tahsilat.trim() !== "";
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 
@@ -26,10 +28,10 @@ export interface AnlasmaSatiri {
 /** Agreements with their instalments: late means unpaid and past its day; a removed agreement is hidden. */
 export function anlasmaListesi(v: GelirVeri, p: { muvekkil?: string }, bugun: string): AnlasmaSatiri[] {
   return v.anlasmalar
-    .filter((a) => !silindi(a.durum) && (!p.muvekkil || a.muvekkilNo === p.muvekkil))
+    .filter((a) => !gecersiz(a.durum) && (!p.muvekkil || a.muvekkilNo === p.muvekkil))
     .map((a) => {
       const taksitler = v.taksitler
-        .filter((t) => t.anlasma === a.kayitNo)
+        .filter((t) => t.anlasma === a.kayitNo && !gecersiz(t.durum))
         .sort((x, y) => Number(x.no) - Number(y.no))
         .map((t) => ({ no: t.no, vade: t.vade, tutar: t.tutar, tahsilat: t.tahsilat, durum: (odendi(t) ? "Ödendi" : t.vade !== "" && t.vade < bugun ? "Gecikti" : "Bekliyor") as TaksitDurumu }));
       const odenen = taksitler.filter((t) => t.durum === "Ödendi").reduce((s, t) => s + t.tutar, 0);
@@ -44,14 +46,14 @@ export function siradakiTaksit(v: GelirVeri, muvekkil: string, bugun: string): {
   return adaylar[0] ?? null;
 }
 
-/** The ledger: removed rows are shown but never counted. */
+/** The ledger: removed, cancelled and refunded rows are shown but never counted. */
 export function gelirDefteri(v: GelirVeri, p: { ara?: string; ay?: string; baglanmamis?: boolean }): { satirlar: (GelirVeri["tahsilatlar"][number] & { silindi: boolean })[]; sayi: number; toplam: Kurus } {
   const ara = (p.ara ?? "").trim().toLocaleLowerCase("tr");
   const satirlar = v.tahsilatlar
     .filter((t) => (!p.ay || t.tarih.startsWith(p.ay)) && (!p.baglanmamis || t.muvekkilNo === "") && (!ara || `${t.muvekkil} ${t.aciklama} ${t.kayitNo}`.toLocaleLowerCase("tr").includes(ara)))
     .sort((a, b) => b.tarih.localeCompare(a.tarih))
     .map((t) => ({ ...t, silindi: silindi(t.durum) }));
-  const sayilan = satirlar.filter((t) => !t.silindi);
+  const sayilan = satirlar.filter((t) => !gecersiz(t.durum));
   return { satirlar, sayi: sayilan.length, toplam: sayilan.reduce((s, t) => s + t.net, 0) as Kurus };
 }
 
