@@ -9,6 +9,15 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.10",
+    tarih: "2026-11-29",
+    maddeler: [
+      "Ekran kilidi: kullanılmayınca (varsayılan 15 dk) oturum kapanır; süre Ayarlar › Ben’den seçilir.",
+      "Vekaletname kaydı müvekkil › Bilgiler’de; süresi 30 gün içinde dolacaklar Bugün’de uyarılır.",
+      "Mali › Makbuz takibi: e-SMM işaretlenmemiş tahsilatlar listelenir, “Kesildi” ile işaretlenir.",
+    ],
+  },
+  {
     surum: "2.9",
     tarih: "2026-11-29",
     maddeler: ["Model seçimi her yerde küçük tek bir düğme oldu; “Bunu varsayılan yap” listenin içinde."],

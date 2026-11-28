@@ -114,6 +114,7 @@ Dört sayfa:
 
 ## Bilinen eksikler
 
-Program **ekranı kilitlemez** ve böyle bir ayar yoktur. Masadan kalkarken bilgisayarı kilitleyin.
+Program kullanılmayınca (varsayılan 15 dakika, Ayarlar › Ben) oturumu kapatır. Yine de masadan kalkarken bilgisayarı
+kilitleyin.
 
 Yönetici olmayan bir üye kendi fotoğrafını değiştiremez: ekran izin verir, sunucu kaydı geri çevirir.
