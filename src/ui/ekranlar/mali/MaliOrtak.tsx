@@ -92,12 +92,13 @@ export function Tutar({ p }: { p: Para | number }) {
 }
 
 /** The ⋯ of a ledger row: the one place a row can be removed; the answer carries "Geri al". */
-export function SatirMenusu({ ad, onSil, onDuzenle }: { ad: string; onSil: () => void; onDuzenle?: () => void }) {
+export function SatirMenusu({ ad, onSil, onDuzenle, ekler = [] }: { ad: string; onSil: () => void; onDuzenle?: () => void; ekler?: readonly { ad: string; calis: () => void }[] }) {
   return (
     <AcilirMenu etiket="⋯" ad={`${ad} işlemleri`} sinif="btn ghost sm">
       {(kapat) => (
         <>
           {onDuzenle ? <MenuOgesi ikon={EYLEM_IKONU.duzenle} onClick={() => { kapat(); onDuzenle(); }}>Düzenle</MenuOgesi> : null}
+          {ekler.map((e) => <MenuOgesi key={e.ad} ikon={EYLEM_IKONU.tamamla} onClick={() => { kapat(); e.calis(); }}>{e.ad}</MenuOgesi>)}
           <MenuOgesi ikon="arsiv" tehlikeli onClick={() => { kapat(); onSil(); }}>Sil…</MenuOgesi>
         </>
       )}
