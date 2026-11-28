@@ -19,7 +19,7 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [] }: { /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -48,6 +48,10 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const bitti = useCallback(() => setYazdir(false), []);
   const degis = (id: string, y: Partial<RaporBolumu>) => setListe((l) => l.map((b) => (b.id === id ? { ...b, ...y } : b)));
   const giden = liste.filter((b) => b.acik && b.metin.trim() !== "");
+  const deger = (ad: string) => konu.find((x) => x[0] === ad)?.[1] ?? "";
+  const konuSatiri = [konu[0]?.[0] !== "Müvekkil" ? konu[0]?.[1] : "", deger("Dosya no") ? `${deger("Dosya no")} sayılı dosya` : ""].filter(Boolean).join(", ");
+  // what the client looks for first: the next date, taken from the section the lawyer approved
+  const siradakiIlk = giden.find((b) => b.id === "siradaki")?.metin.trim().split("\n")[0] ?? "";
   return (
     <Pencere baslik="Müvekkil raporu" onKapat={onKapat} boyut="M" disKapatir={false}>
       <form aria-label="Müvekkil raporu" onSubmit={(e) => { e.preventDefault(); setYazdir(true); }}>
@@ -102,23 +106,40 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
               </div>
             </header>
           )}
-          <p className="hk-antet-tarih">{bugunMetni}</p>
-          {hitap.trim() ? <p><strong>{hitap.trim()}</strong></p> : null}
-          <ul className="hk-yazdir-girdi">
-            {konu.map(([ad, d]) => <li key={ad}><span>{ad}</span> <strong>{d}</strong></li>)}
-          </ul>
-          <p>Dosyanızla ilgili güncel bilgileri aşağıda sunarız.</p>
+          <div className="hk-r-ust">
+            <p className="hk-r-gizli">Gizli · Avukat–Müvekkil Gizliliğine Tabidir</p>
+            <p>İstanbul, {bugunMetni}{referans ? <><br />Referansımız: {referans}</> : null}</p>
+          </div>
+          <div className="hk-r-alici">
+            <p><strong>{muvekkil}</strong></p>
+          </div>
+          <h1 className="hk-r-baslik">Dosya Durum Raporu</h1>
+          {konuSatiri ? <p className="hk-r-konu">Konu: {konuSatiri} hakkında bilgilendirme</p> : null}
+          <dl className="hk-r-kunye">
+            {konu.map(([ad, d]) => <div key={ad}><dt>{ad}</dt><dd>{d}</dd></div>)}
+          </dl>
+          {hitap.trim() ? <p>{hitap.trim()}</p> : null}
+          <p className="hk-r-metin">Büromuz tarafından takip edilen yukarıda bilgileri yazılı dosyanızın bugün itibarıyla ulaştığı aşamayı bilgilerinize sunarız.</p>
+          {siradakiIlk ? <div className="hk-r-one"><span>Sıradaki önemli tarih</span><strong>{siradakiIlk}</strong></div> : null}
           {giden.map((b, i) => (
-            <section key={b.id}>
-              <h2>{i + 1}. {b.baslik}</h2>
-              <p className="hk-yazdir-metin">{b.metin.trim()}</p>
+            <section key={b.id} className="hk-r-bolum">
+              <h2><span>{i + 1}.</span> {b.baslik}</h2>
+              {b.id === "yapilan" || b.id === "siradaki" || b.id === "beklenen" ? (
+                <ul className="hk-r-liste">{b.metin.trim().split("\n").filter(Boolean).map((x, n) => <li key={`${n}-${x}`}>{x}</li>)}</ul>
+              ) : (
+                <p className="hk-r-metin hk-yazdir-metin">{b.metin.trim()}</p>
+              )}
             </section>
           ))}
-          <div className="hk-imza">
-            <p>Saygılarımızla,</p>
-            {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
+          <div className="hk-r-kapanis">
+            <p className="hk-r-metin">Gelişmeler oldukça sizi bilgilendirmeye devam edeceğiz. Her türlü sorunuz için bizimle iletişime geçebilirsiniz.</p>
+            <div className="hk-imza">
+              <p>Saygılarımızla,</p>
+              {imza.trim() ? <p className="hk-yazdir-metin"><strong>{imza.trim()}</strong></p> : null}
+              {antetTuru === "buro" ? <p>Kolan Coşkuner Hukuk</p> : null}
+            </div>
           </div>
-          <p className="hk-gizlilik">Bu rapor yalnız muhatabı içindir; avukat–müvekkil gizliliği kapsamındadır. Rapor tarihindeki bilgileri yansıtır; sonuç taahhüdü değildir.</p>
+          <p className="hk-gizlilik">Bu rapor yalnız muhatabının bilgisi içindir; yazılı onayımız olmaksızın üçüncü kişilerle paylaşılamaz. Rapor, düzenlendiği tarihteki bilgi ve belgelere dayanır; yargılamanın sonucuna ilişkin bir taahhüt içermez.</p>
           {antetTuru === "buro" ? <footer className="hk-antet-alt">{ALT_BILGI.map((s) => <p key={s}>{s}</p>)}</footer> : null}
         </KagitYazdir>
       ) : null}

@@ -5,7 +5,7 @@ import type { DosyaTur } from "../../../alan/dosya/sorgular";
 
 type Satir = Readonly<Record<string, string>>;
 export interface RaporBolumu {
-  id: "durum" | "yapilan" | "siradaki" | "degerlendirme" | "para";
+  id: "durum" | "yapilan" | "siradaki" | "degerlendirme" | "beklenen" | "para";
   baslik: string;
   metin: string;
   acik: boolean;
@@ -36,11 +36,12 @@ export function raporTaslagi(g: { tur: DosyaTur; satir: Satir; durusmalar: reado
   return {
     konu,
     bolumler: [
-      b("durum", "Dosyanın durumu", durum),
-      b("yapilan", "Yapılan işlemler", yapilan.join("\n")),
-      b("siradaki", "Sıradaki adımlar", siradaki.join("\n")),
-      b("degerlendirme", "Değerlendirme", ""),
-      b("para", "Masraf durumu", g.masrafAcigi ? `Masraf hesabınızda ${g.masrafAcigi} açık bulunmaktadır.` : "", false),
+      b("durum", "Dosyanın Güncel Durumu", durum),
+      b("yapilan", "Bugüne Kadar Yapılan İşlemler", yapilan.join("\n")),
+      b("siradaki", "Önümüzdeki Aşamalar ve Tarihler", siradaki.join("\n")),
+      b("degerlendirme", "Hukuki Değerlendirmemiz", ""),
+      b("beklenen", "Sizden Beklenenler", ""),
+      b("para", "Masraf Durumu", g.masrafAcigi ? `Masraf hesabınızda ${g.masrafAcigi} açık bulunmaktadır.` : "", false),
     ],
   };
 }

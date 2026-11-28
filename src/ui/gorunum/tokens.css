@@ -3,7 +3,7 @@
 
 :root {
   /* the printed letterhead's own colours (paper, not a theme) */
-  --antet-cizgi: #BFB894; --antet-yazi: #55555A; --antet-vurgu: #8C8460;
+  --antet-cizgi: #BFB894; --antet-yazi: #55555A; --antet-vurgu: #8C8460; --antet-koyu: #26262B; --antet-zemin: #F6F4EC;
   /* type */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-paper: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;

@@ -184,6 +184,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             bolumler={t.bolumler}
             muvekkil={hucre(satir, "muvekkil")}
             yetkili={muvekkil?.yetkili ?? ""}
+            referans={kayit}
             avukat={kisi ? avukatAdi(kisi) : ""}
             avukatlar={ekip.filter((x) => x.aktif && x.ad && x.rol !== "Sekreter" && x.rol !== "Stajyer").map((x) => avukatAdi(x.ad))}
             bugunMetni={gunMetni(gun)}
