@@ -228,6 +228,7 @@ export const HATA_METNI = {
   saglayici_sec: "Anahtarın hangi sağlayıcıya ait olduğu anlaşılamadı. Listeden sağlayıcıyı seçin.",
   adres_gecersiz: "Adres geçersiz. https ile başlayan, herkese açık bir adres yazın.",
   model_sec: "Önce bir model seçin.",
+  gizlenmemis_numara: "Metinde gizlenmemiş bir telefon ya da T.C. kimlik numarası kaldığı için yapay zekâya gönderilmedi.",
   model_yok: "Bu model bu anahtarla kullanılamıyor. Başka bir model seçin.",
   model_reddetti: "Model bu isteği yanıtlamadı.",
   kimlik_bicimi: "E-posta yazın.",

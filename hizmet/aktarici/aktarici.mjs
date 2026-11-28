@@ -16,6 +16,7 @@ import { klasorBagla } from "./klasorBagla.mjs";
 
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
+import { acikNumara } from "./numaraDenetimi.mjs";
 import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
@@ -1461,6 +1462,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       const g = await govdeJson();
       if (!g || typeof g.istem !== "string" || !g.istem.trim()) return yanit(res, 400, { kod: "istem_yok" });
+      const acik = acikNumara(g.istem);
+      if (acik) {
+        olay("numara_red", kisi, { kod: acik });
+        return yanit(res, 400, { kod: "gizlenmemis_numara" });
+      }
       const kayit = await anahtarBul(g.anahtar);
       if (!kayit) return yanit(res, 409, { kod: "anahtar_yok" });
       // audit R-05: per-person limits (calls a minute and a day, size of the question, at the same time) and the effort a member may use

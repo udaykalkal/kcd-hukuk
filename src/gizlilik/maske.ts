@@ -40,10 +40,12 @@ const IBAN = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/giu;
 // letters of any alphabet: Turkish names and domains are masked whole (N-14)
 const EPOSTA = /(?<![\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}/gu;
 const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
-const TELEFON_ONEKLI = /(?<![\d])(?:\+90|0090|0)[\s.-]*\(?[2-5]\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)/g;
-const TELEFON_BOSLUKLU = /(?<![\d.,-])5\d{2}[\s.-]\d{3}[\s.-]\d{2}[\s.-]\d{2}(?!\d)/g;
+// a phone with its 0 or +90 in front, however it is spaced; and one written without it (ten digits starting 2 to 5, publish 1.1)
+const TELEFON_ONEKLI = /(?<![\d])(?:\+\s?90|0090|90|\(?0)[\s.\-–/]*\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–]*\d{2}[\s.\-–]*\d{2}(?!\d)/g;
+const TELEFON_ONEKSIZ = /(?<!\d)(?<!\d[.,])\(?[2-5]\d{2}\)?[\s.\-–/]*\d{3}[\s.\-–]*\d{2}[\s.\-–]*\d{2}(?!\d)(?![.,]\d)/g;
 const TCKN_ETIKETLI = /((?:T\.?\s?C\.?(?:\s+Kimlik)?(?:\s+(?:No|Numaras[ıi]))?|TCKN)\s*[:.]?\s*)(\d(?:[\s.-]?\d){10})(?!\d)/giu;
-const TCKN_AYRIK = /(?<![\d])(?:\d{3}[ .-]\d{3}[ .-]\d{3}[ .-]\d{2}|\d{5}[ -]\d{6})(?!\d)/g;
+// eleven digits with a right checksum, together or spaced in any way
+const TCKN_SERBEST = /(?<!\d)(?<!\d[.,])[1-9](?:[\s.\-–]?\d){10}(?!\d)(?![.,]\d)/g;
 const VKN = /((?:vergi(?:\s+(?:kimlik|sicil))?(?:\s+(?:no|numaras[ıi]))?|VKN|V\.K\.N\.?)\s*[:.,-]?\s*(?:no\s*[:.]?\s*)?)(\d{10}|\d{3} \d{3} \d{4})(?!\d)/giu;
 const PLAKA = /(?<![\p{L}\d])(?:0[1-9]|[1-7]\d|8[01])\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}(?![\p{L}\d])/gu;
 
@@ -70,10 +72,12 @@ export class MaskeTablosu {
     let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
     m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
     m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
-    m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)).replace(TELEFON_BOSLUKLU, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
+    m = m.replace(TELEFON_ONEKLI, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     m = m.replace(TCKN_ETIKETLI, (_t, onek: string, sayi: string) => (/^\d{11}$/.test(sayi.replace(/\D/g, "")) ? `${onek}${this.yer("TCKN", sayi)}` : _t)); // katman: baslik-degil
-    m = m.replace(TCKN_AYRIK, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
+    // a labelled tax number is taken before the ten-digit phone, which would otherwise claim it
     m = m.replace(VKN, (_t, onek: string, sayi: string) => `${onek}${this.yer("VKN", sayi)}`); // katman: baslik-degil
+    m = m.replace(TCKN_SERBEST, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
+    m = m.replace(TELEFON_ONEKSIZ, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
     return m;
   }

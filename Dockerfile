@@ -26,6 +26,7 @@ COPY hizmet/aktarici/ictihatUyku.mjs ./ictihatUyku.mjs
 COPY hizmet/aktarici/resmiOran.mjs ./resmiOran.mjs
 COPY hizmet/aktarici/sayfaOnbellek.mjs ./sayfaOnbellek.mjs
 COPY hizmet/aktarici/koruma.mjs ./koruma.mjs
+COPY hizmet/aktarici/numaraDenetimi.mjs ./numaraDenetimi.mjs
 COPY hizmet/aktarici/simge ./simge
 COPY --from=derleme /is/dist/index.html ./dist/index.html
 USER node

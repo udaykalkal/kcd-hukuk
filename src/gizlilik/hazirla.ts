@@ -180,8 +180,8 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
     gelir += adG.tutar;
     return { id: b.id, ad: adG.metin, metin: g.metin };
   });
-  const acik = istek.acikBelge ? veriBlok(istek.acikBelge.ad, parca(istek.acikBelge.metin), kapi) : "";
-  const sablon = istek.sablon ? veriBlok(istek.sablon.ad, parca(istek.sablon.metin), kapi) : "";
+  const acik = istek.acikBelge ? veriBlok(parca(istek.acikBelge.ad), parca(istek.acikBelge.metin), kapi) : "";
+  const sablon = istek.sablon ? veriBlok(parca(istek.sablon.ad), parca(istek.sablon.metin), kapi) : "";
   const talimat = istek.talimat ? parca(istek.talimat) : "";
   const soru = parca(istek.soru.trim(), true);
 

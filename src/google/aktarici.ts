@@ -243,7 +243,7 @@ export async function anahtarDene(getir: Getir, secim: { anahtar?: string; model
     if (y.status === 409) return red("anahtar_yok");
     if (y.status === 429) return red("claude_limit");
     const k = await kodu(y);
-    return red(k === "anahtar_red" ? "anahtar_red" : k === "model_sec" ? "model_sec" : k === "model_yok" ? "model_yok" : k === "model_reddetti" ? "model_reddetti" : "claude_ulasilamadi");
+    return red(k === "anahtar_red" ? "anahtar_red" : k === "model_sec" ? "model_sec" : k === "gizlenmemis_numara" ? "gizlenmemis_numara" : k === "model_yok" ? "model_yok" : k === "model_reddetti" ? "model_reddetti" : "claude_ulasilamadi");
   } catch {
     return red("baglanti_yok");
   }
