@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.4 — henüz yayında değil
+
+- Düzeltme: Dosyalar’da **Durumu yok** ve **Atanmamış** süzgeçleri; Aşama süzgeci aranır kısa bir kutuda, Sorumlu ve Büro üstte.
+- Düzeltme: Toplu değiştir yalnız gerçekten değişecek dosyaları sayar ve kaydeder.
+- Düzeltme: Rakamları güncelle, TCMB anahtarı yokken bunu söyler; her tablonun son değerini ve yürürlük gününü gösterir.
+
 ## 2.3 (28.11.2026)
 
 - Yeni: Dosyalar’da **Toplu değiştir** (sorumlu avukat ve durum); Büroyu değiştir; yanlış açılan dosya ya da müvekkil kaldırılır.

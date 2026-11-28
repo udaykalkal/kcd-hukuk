@@ -35,7 +35,7 @@ Günün işi. Özet sayıları, geciken işler, bugünkü ve sıradaki duruşmal
 **Benim** kendi işlerinizi, **Herkes** büronun işlerini gösterir. Saati geçen duruşma sonuç bekler.
 
 ### Dosyalar
-Büronun dosyaları; arama ve süzgeçler. **Toplu değiştir** süzülen açık dosyalara bir seferde sorumlu avukat ve durum
+Büronun dosyaları; arama ve süzgeçler. **Durumu yok** ve **Atanmamış** süzgeçleri eksik dosyaları listeler. **Toplu değiştir** süzülen açık dosyalara bir seferde sorumlu avukat ve durum
 verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). Dosya kapatılırken açık işler,
 ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir. Bir dosyanın
 sekmeleri:

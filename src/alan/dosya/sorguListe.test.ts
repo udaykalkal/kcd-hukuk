@@ -201,3 +201,18 @@ describe("sirala by client name", () => {
     expect(sirali.map((x) => x.kayit)).toEqual(["M-2", "M-5", "M-3", "M-1", "M-4"]);
   });
 });
+
+describe("files with no status or no responsible lawyer can be filtered (found on live: 72 such files)", () => {
+  const R: Satir[] = [{ kayit: "D-1", durum: "Derdest", sorumlu: "AY", sorumluGrup: "AY" }, { kayit: "D-2", durum: "", sorumlu: "" }, { kayit: "D-3" }];
+  it("offers the blank as a choice with its count, only when there is one", () => {
+    expect(secenekSayimi(R, BOS_SUZGEC, "durum", "2026-11-28", "")).toEqual([{ deger: "Derdest", adet: 1 }, { deger: "Durumu yok", adet: 2 }]);
+    expect(secenekSayimi(R, BOS_SUZGEC, "sorumlu", "2026-11-28", "")).toEqual([{ deger: "AY", adet: 1 }, { deger: "Atanmamış", adet: 2 }]);
+    expect(secenekSayimi(R.slice(0, 1), BOS_SUZGEC, "durum", "2026-11-28", "")).toEqual([{ deger: "Derdest", adet: 1 }]);
+  });
+  it("choosing it lists exactly those files, alone or beside a value", () => {
+    const sec = (f: Partial<typeof BOS_SUZGEC>) => suz(R, { ...BOS_SUZGEC, ...f }, "2026-11-28", "").map((r) => r.kayit);
+    expect(sec({ durumlar: ["Durumu yok"] })).toEqual(["D-2", "D-3"]);
+    expect(sec({ sorumlular: ["Atanmamış"] })).toEqual(["D-2", "D-3"]);
+    expect(sec({ durumlar: ["Durumu yok", "Derdest"] })).toEqual(["D-1", "D-2", "D-3"]);
+  });
+});

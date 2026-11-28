@@ -18,12 +18,13 @@ export interface SuzgecSecenekleri {
 type Alan = "durumlar" | "sorumlular" | "burolar" | "mahkemeler" | "turler" | "asamalar" | "sonrakiler";
 const ALANLAR: readonly { alan: Alan; secenek: keyof SuzgecSecenekleri; ad: string; tonlu?: boolean; aranabilir?: boolean }[] = [
   { alan: "durumlar", secenek: "durum", ad: "Durum", tonlu: true },
-  { alan: "asamalar", secenek: "asama", ad: "Aşama" },
-  { alan: "sonrakiler", secenek: "sonraki", ad: "Sonraki tarih" },
   { alan: "sorumlular", secenek: "sorumlu", ad: "Sorumlu" },
+  { alan: "burolar", secenek: "buro", ad: "Büro" },
+  { alan: "sonrakiler", secenek: "sonraki", ad: "Sonraki tarih" },
+  // the stage cell holds the office's own notes too: a long list, so it is searched in its own short box
+  { alan: "asamalar", secenek: "asama", ad: "Aşama", aranabilir: true },
   { alan: "mahkemeler", secenek: "mahkeme", ad: "Mahkeme", aranabilir: true },
   { alan: "turler", secenek: "tur", ad: "Dava türü" },
-  { alan: "burolar", secenek: "buro", ad: "Büro" },
 ];
 
 const BOSALT = { durumlar: [], sorumlular: [], burolar: [], mahkemeler: [], turler: [], asamalar: [], sonrakiler: [] };

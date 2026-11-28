@@ -102,7 +102,11 @@ export interface Suzgec {
 
 export const BOS_SUZGEC: Suzgec = { sorgu: "", gorunum: "hepsi", durumlar: [], sorumlular: [], burolar: [], mahkemeler: [], turler: [], asamalar: [], sonrakiler: [] };
 
-const icinde = (liste: readonly string[], deger: string | undefined): boolean => liste.length === 0 || liste.includes((deger ?? "").trim());
+/** The filter choices that stand for an empty cell, so such files can be listed and put right. */
+const BOS_ADI: Readonly<Record<string, string>> = { durum: "Durumu yok", sorumluGrup: "Atanmamış" };
+
+/** `bos`: the choice that matches an empty value. */
+const icinde = (liste: readonly string[], deger: string | undefined, bos = ""): boolean => liste.length === 0 || liste.includes((deger ?? "").trim() || bos);
 
 /** Does the next dated thing of a row fall in one of the chosen "Sonraki tarih" windows? */
 function sonrakiUyar(s: Satir, secili: readonly string[], zaman: string): boolean {
@@ -120,7 +124,7 @@ function sonrakiUyar(s: Satir, secili: readonly string[], zaman: string): boolea
 export function suz(satirlar: readonly Satir[], f: Suzgec, bugun: string, ben: string, planli?: ReadonlySet<string>): Satir[] {
   const benN = baslikNorm(ben);
   return satirlar.filter((s) => {
-    if (!icinde(f.durumlar, s.durum) || !icinde(f.sorumlular, s.sorumluGrup ?? s.sorumlu) || !icinde(f.burolar, s.buro)) return false;
+    if (!icinde(f.durumlar, s.durum, BOS_ADI.durum) || !icinde(f.sorumlular, s.sorumluGrup ?? s.sorumlu, BOS_ADI.sorumluGrup) || !icinde(f.burolar, s.buro)) return false;
     if (!icinde(f.mahkemeler, s.merciAd) || !icinde(f.turler, s.davaTuru) || !icinde(f.asamalar, s.asama)) return false;
     if (!sonrakiUyar(s, f.sonrakiler, bugun)) return false;
     if (f.gorunum === "benim" && (!benN || baslikNorm(s.sorumlu ?? "") !== benN)) return false;
@@ -170,8 +174,14 @@ export type SuzgecGrubu = keyof typeof GRUP_ALAN | "sonraki";
  */
 export function secenekSayimi(satirlar: readonly Satir[], f: Suzgec, grup: SuzgecGrubu, bugun: string, ben: string): { deger: string; adet: number }[] {
   if (grup === "sonraki") return SONRAKI_SECENEKLERI.map((deger) => ({ deger, adet: suz(satirlar, { ...f, sonrakiler: [deger] }, bugun, ben).length }));
-  const gecen = new Map(sayim(suz(satirlar, { ...f, [GRUP_SUZGEC[grup]]: [] }, bugun, ben), GRUP_ALAN[grup]).map((x) => [x.deger, x.adet]));
-  return sayim(satirlar, GRUP_ALAN[grup]).map((x) => ({ deger: x.deger, adet: gecen.get(x.deger) ?? 0 }));
+  const alan = GRUP_ALAN[grup];
+  const kalan = suz(satirlar, { ...f, [GRUP_SUZGEC[grup]]: [] }, bugun, ben);
+  const gecen = new Map(sayim(kalan, alan).map((x) => [x.deger, x.adet]));
+  const cikti = sayim(satirlar, alan).map((x) => ({ deger: x.deger, adet: gecen.get(x.deger) ?? 0 }));
+  const bosMu = (s: Satir) => !(s[alan] ?? "").trim();
+  const ad = BOS_ADI[alan];
+  // a tab without the column at all gets no blank choice
+  return ad && cikti.length > 0 && satirlar.some(bosMu) ? [...cikti, { deger: ad, adet: kalan.filter(bosMu).length }] : cikti;
 }
 
 /** The value a row's sorumlu groups under when the person directory cannot place it. */

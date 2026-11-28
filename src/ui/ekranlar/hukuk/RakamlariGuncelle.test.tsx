@@ -25,4 +25,22 @@ describe("Rakamları güncelle (publish 1.38)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Yoksay: Ticari/ }));
     expect(screen.queryByRole("button", { name: /^Uygula: Ticari/ })).toBeNull();
   });
+
+  it("without a TCMB key it says the key is missing, not that an administrator or a connection is (found on live)", async () => {
+    const t = sahteOturum({});
+    const anahtarsiz = (async (u: string) => (u.endsWith("/durum") ? { status: 200, json: async () => ({ acik: false }) } : { status: 409, json: async () => ({ kod: "anahtar_yok" }) })) as unknown as OranGetir;
+    render(<OturumSaglayici oturum={t.oturum}><RakamlariGuncelle gorunum={[tablo("ticari-avans", "Ticari avans faizi")]} getir={anahtarsiz} /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("button", { name: "Rakamları güncelle" }));
+    expect(await screen.findByText(/TCMB veri servisi anahtarı eklenmemiş.*Güncel oranlar/)).toBeTruthy();
+    expect(screen.queryByText(/yönetici ve bağlantı/)).toBeNull();
+  });
+
+  it("names the latest figure of a table and the day it is in force from", async () => {
+    const t = sahteOturum({});
+    const yasal: TabloGorunumu = { ...tablo("yasal-faiz", "Yasal faiz"), durum: "Kayıtlı", son: "26.11.2026 22:05", satirlar: [{ a: "2026-07-31", goster: "31.07.2026", b: "31" }, { a: "2020-01-01", goster: "01.01.2020", b: "9" }] };
+    render(<OturumSaglayici oturum={t.oturum}><RakamlariGuncelle gorunum={[yasal]} getir={getir} /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("button", { name: "Rakamları güncelle" }));
+    expect(await screen.findByText(/^Son değer: 31 · 31\.07\.2026/)).toBeTruthy();
+    expect(screen.queryByText(/22:05/)).toBeNull();
+  });
 });

@@ -7,6 +7,7 @@ import { useKomut } from "../../kancalar";
 import { KisiSecimi } from "../ortak/KisiSecimi";
 import type { Sekme } from "./listeAdres";
 import { LISTE_SEKME } from "./dosyaTur";
+import { degisecekler } from "./topluSecim";
 
 /** Files saved together: one save carries a limited number of changes, so a long selection goes in groups. */
 const PARTI = 15;
@@ -32,10 +33,12 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
     setSecili(y);
   };
 
+  const yazilacak = degisecekler(liste, secili, sorumlu, durum);
+
   async function kaydet() {
     setKaydediliyor(true);
     setSonuc("");
-    const sira = liste.map((r) => r.kayit as string).filter((no) => secili.has(no));
+    const sira = [...yazilacak];
     const partiler: string[][] = [];
     for (let i = 0; i < sira.length; i += PARTI) partiler.push(sira.slice(i, i + PARTI));
     const biten = new Set<string>();
@@ -60,6 +63,7 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
   }
 
   const hepsi = liste.length > 0 && secili.size === liste.length;
+  const secildi = sorumlu !== "" || durum !== "";
   return (
     <Pencere baslik="Toplu değiştir" onKapat={onKapat} boyut="M" disKapatir={false}>
       <form aria-label="Toplu değiştir" onSubmit={(e) => { e.preventDefault(); void kaydet(); }}>
@@ -90,10 +94,11 @@ export function TopluPenceresi({ kayitlar, sekme, onKapat }: { kayitlar: readonl
         </div>
         {kapali > 0 ? <p className="small muted">Kapalı {kapali} dosya listede yok.</p> : null}
         <p className="small muted">Liste, süzdüğünüz dosyalardır. Kalabalık seçim {PARTI} dosyalık gruplar halinde kaydedilir; her grup ayrı geri alınır.</p>
+        {secildi && secili.size > yazilacak.length ? <p className="small muted">Seçili {secili.size - yazilacak.length} dosyada bu değer zaten var; yazılmaz.</p> : null}
         {sonuc ? <p className="small" role="status">{sonuc}</p> : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={kaydediliyor || secili.size === 0 || (!sorumlu && !durum)}>
-            {kaydediliyor ? "Kaydediliyor…" : `Kaydet (${secili.size} dosya)`}
+          <button type="submit" className="btn primary" disabled={kaydediliyor || yazilacak.length === 0 || (!sorumlu && !durum)}>
+            {kaydediliyor ? "Kaydediliyor…" : `Kaydet (${yazilacak.length} dosya)`}
           </button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>

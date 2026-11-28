@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { mevcutSatirlar, oneriSatirlari, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
@@ -27,6 +27,13 @@ const KAYNAK: Record<string, string> = {
 const GAZETE = "https://www.resmigazete.gov.tr";
 const NOT: Record<string, string> = { "yasal-faiz": "31.07.2026’dan itibaren TCMB reeskont oranının %80’i (3095 s. Kanun m.1)." };
 
+/** The latest figure of a table of dated rates, with the day it is in force from; other tables only say when they were saved. */
+function sonDeger(t: TabloGorunumu): string {
+  if (t.durum === "Değer yok") return "Değer yok";
+  const son = t.tanim.tur === "oran" ? [...t.satirlar].sort((a, b) => b.a.localeCompare(a.a))[0] : undefined;
+  return son ? `Son değer: ${son.b} · ${son.goster}` : t.son ? `Son güncelleme: ${t.son}` : "Kayıtlı";
+}
+
 /**
  * "Rakamları güncelle" (publish 1.38): one click asks the official data service, shows every change before anything is
  * saved (Uygula · Elle düzelt · Yoksay), and lists the figures it cannot read itself, each with where to look.
@@ -47,7 +54,9 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   async function ac() {
     setAcik(true);
     setBakiyor(true);
-    setDurum(await oranKontrolEt(getir, mevcutSatirlar(gorunum)));
+    // asked first: without a key the check itself is refused, and the refusal would read as "no connection"
+    const once = await oranDurumuOku(getir);
+    setDurum(once?.acik ? ((await oranKontrolEt(getir, mevcutSatirlar(gorunum))) ?? { ...once, hata: "kontrol" }) : once);
     setBakiyor(false);
   }
   const uygula = (s: OneriSatiri, b?: string) => komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
@@ -62,7 +71,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
         <Pencere baslik="Rakamları güncelle" onKapat={() => setAcik(false)}>
           {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
           {!bakiyor && !durum ? <p role="status" className="small">Kendiliğinden kontrol bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
-          {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş.</p> : null}
+          {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
           {durum?.hata ? <p role="alert" className="small">TCMB şu an yanıt vermiyor ya da anahtar kabul edilmedi.</p> : null}
           {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
           {satirlar.length > 0 ? (
@@ -98,7 +107,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                 {elle.map((t) => (
                   <li key={t.tanim.ad} className="set-row">
                     <span className="set-n">{t.tanim.baslik}</span>
-                    <span className="set-status">{t.durum === "Değer yok" ? "Değer yok" : `Son: ${t.son ?? "kayıtlı"}`}{NOT[t.tanim.ad] ? ` · ${NOT[t.tanim.ad]}` : ""}</span>
+                    <span className="set-status">{sonDeger(t)}{NOT[t.tanim.ad] ? ` · ${NOT[t.tanim.ad]}` : ""}</span>
                     {KAYNAK[t.tanim.ad] ? <span className="small muted">Kaynak: {KAYNAK[t.tanim.ad]}</span> : <a className="btn ghost sm" href={GAZETE} target="_blank" rel="noopener noreferrer" aria-label={`${t.tanim.baslik} kaynağı`}>Resmî Gazete</a>}
                   </li>
                 ))}
