@@ -8,6 +8,7 @@ import { Anahtar, ParaAlani, Pencere, TarihAlani } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
 import { FormAlt, type YeniBitti, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { MakbuzOku } from "./MakbuzOku";
 
 export interface Secenek {
   kayit: string;
@@ -278,6 +279,7 @@ export function MasrafFormuGovde({ muvekkil, dosya, bugun, ust, onBitti, onKapat
   return (
     <FormKabi baslik="Masraf ekle" onGonder={gonder} onBasari={onBitti} mesgul={komut.calisiyor} dugme="Masrafı kaydet" hata={hata} devre={!muvekkil} ipucu="Önce müvekkili veya dosyayı seçin." onKapat={onKapat} ardisik={ardisik} onArdisik={onArdisik}>
       {ust}
+      <MakbuzOku bugun={bugun} onTarih={setTarih} onTutar={(t) => { setTutar(t); setBelge("Var"); }} />
       <label className="small" htmlFor="mh-nevi">Nevi</label>
       <select id="mh-nevi" className="select" value={nevi} onChange={(e) => setNevi(e.target.value)}>
         <option value="Masraf">Masraf</option>

@@ -32,6 +32,8 @@ import { OzetSekmesi } from "./OzetSekmesi";
 import { siradakiler } from "./siradaki";
 import { sureTablosu } from "./SureBlok";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { muvekkilMalisi } from "../../../oturum/maliVeri";
+import { kapanisParasi } from "./kapanisParasi";
 
 type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
 
@@ -121,6 +123,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   };
   const acikSure = sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit).length;
   const kalanlar = [durusmalar.length ? `${durusmalar.length} gelecek duruşma` : "", acikSure ? `${acikSure} açık süre` : "", acikIs ? `${acikIs} açık görev` : ""].filter(Boolean);
+  // the money is read only while the closing window is open
+  const muvNo = muvekkil?.kayit ?? hucre(satir, "muvekkilNo");
+  if (form === "kapat" && o.magaza && muvNo) kalanlar.push(...kapanisParasi(muvekkilMalisi(o.magaza, muvNo, gun), kayit));
   const kapanisUyarisi = kalanlar.length ? `Bu dosyada ${kalanlar.join(", ")} var. Kapatmadan önce bakın; kapatmak bunları kaldırmaz.` : "";
   const sekmeler = [
     { id: "ozet", ad: "Özet" },

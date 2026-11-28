@@ -18,8 +18,9 @@ import { SEKMELER } from "./maliDurum";
 import { AnlasmaFormu, MasrafFormu, TahsilatFormu, type TahsilatOn } from "./MaliFormlari";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { MaliDuzenle } from "./MaliDuzenle";
+import { OdendiPenceresi } from "./OdendiPenceresi";
 
-type Acik = { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
+type Acik = { tur: "odendi"; no: string } | { tur: "tahsilat"; on?: TahsilatOn } | { tur: "anlasma" } | { tur: "masraf" } | { tur: "tahsilatSil"; no: string } | { tur: "masrafSil"; no: string } | { tur: "duzenle"; ne: "tahsilat" | "masraf"; no: string } | null;
 
 const trGun = (iso: string): string => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 const para = (k: number | null): string => (k === null ? "" : `${liraMetni(k as never)} TL`);
@@ -118,11 +119,12 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
-        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onOdendi={(no) => void komut.calistir("avukataOdendi", { kayitNo: no, tarih: bugun })} onIncelendi={(no) => void komut.calistir("masrafIncelendi", { kayitNo: no })} onGeriGetir={(no) => void komut.calistir("masrafSilmeyiKaldir", { kayitNo: no })} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
+        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onOdendi={(no) => void komut.calistir("avukataOdendi", { kayitNo: no, tarih: bugun })} onOdendiTarih={(no) => setAcik({ tur: "odendi", no })} onIncelendi={(no) => void komut.calistir("masrafIncelendi", { kayitNo: no })} onGeriGetir={(no) => void komut.calistir("masrafSilmeyiKaldir", { kayitNo: no })} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
       ) : null}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}
       {acik?.tur === "anlasma" ? <AnlasmaFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
+      {acik?.tur === "odendi" ? <OdendiPenceresi no={acik.no} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "masraf" ? <MasrafFormu muvekkiller={muvekkiller} bugun={bugun} onKapat={kapat} /> : null}
       {acik?.tur === "duzenle" && veri.girdi ? <MaliDuzenle tur={acik.ne} kayitNo={acik.no} girdi={veri.girdi} onKapat={kapat} /> : null}
       {acik?.tur === "tahsilatSil" ? (

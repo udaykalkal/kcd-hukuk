@@ -40,7 +40,7 @@ const bakiyeMetni = (b: number): string => `${liraMetni(Math.abs(b) as Kurus)} T
  * link to each statement, masraf by KATEGORİ once the column has values, and the ledger. A block is drawn only when it has something
  * to say: nothing is drawn empty or as "—".
  */
-export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, onGeriGetir, onOdendi, onIncelendi }: { onOdendi?: (kayitNo: string) => void; onIncelendi?: (kayitNo: string) => void; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; defter: readonly DefterSatiri[]; onSil: (kayitNo: string) => void; onDuzenle?: (kayitNo: string) => void; onGeriGetir?: (kayitNo: string) => void }) {
+export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, onGeriGetir, onOdendi, onOdendiTarih, onIncelendi }: { onOdendiTarih?: (kayitNo: string) => void; onOdendi?: (kayitNo: string) => void; onIncelendi?: (kayitNo: string) => void; girdi: MaliGirdi; secenek: MaliSecenek; donem: DonemId; defter: readonly DefterSatiri[]; onSil: (kayitNo: string) => void; onDuzenle?: (kayitNo: string) => void; onGeriGetir?: (kayitNo: string) => void }) {
   const [acik, setAcik] = useState<Acik | null>(null);
   const k = useMemo(() => masrafKartlari(girdi, secenek), [girdi, secenek]);
   const kategori = useMemo(() => kategoriyeGore(girdi, secenek), [girdi, secenek]);
@@ -120,7 +120,7 @@ export function MasrafPanosu({ girdi, secenek, donem, defter, onSil, onDuzenle, 
                         <td>{s.aciklama || neviMetni(s.nevi)}</td>
                         <td className="num r">{s.gelir ? kurusMetni(s.gelir) : ""}</td>
                         <td className="num r">{s.gider ? kurusMetni(s.gider) : ""}</td>
-                        <td>{s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : null) : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />}</td>
+                        <td>{s.silindi ? (onGeriGetir ? <button type="button" className="btn ghost sm" onClick={() => onGeriGetir(s.kayitNo)}>Geri getir</button> : null) : <SatirMenusu ad={`${gorunenTaraf(s.muvekkil) || neviMetni(s.nevi) || "Masraf"} masrafı`} onSil={() => onSil(s.kayitNo)} {...(onDuzenle ? { onDuzenle: () => onDuzenle(s.kayitNo) } : {})} ekler={[...(onOdendi && s.gider ? [{ ad: "Avukata ödendi (bugün)", calis: () => onOdendi(s.kayitNo) }] : []), ...(onOdendiTarih && s.gider ? [{ ad: "Avukata ödendi (tarih seç)", calis: () => onOdendiTarih(s.kayitNo) }] : []), ...(onIncelendi && s.durum.trim().toLocaleLowerCase("tr") === "incelenecek" ? [{ ad: "İncelendi", calis: () => onIncelendi(s.kayitNo) }] : [])]} />}</td>
                       </tr>
                     ))}
                   </tbody>
