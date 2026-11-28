@@ -18,14 +18,14 @@ export function useKagitKaldir(acik: boolean, onBitti: () => void): void {
 }
 
 /** A sheet drawn only while printing, on A4, with the program around it hidden (hesapYazdir.css). It prints as it appears. */
-export function KagitYazdir({ onBitti, children }: { onBitti: () => void; children: ReactNode }) {
+export function KagitYazdir({ onBitti, children, sinif }: { onBitti: () => void; children: ReactNode; /** A sheet with its own layout. */ sinif?: string }) {
   useEffect(() => {
     window.print();
   }, []);
   useKagitKaldir(true, onBitti);
   return createPortal(
     <div className="hk-yazdir-kok" aria-hidden="true">
-      <article className="hk-yazdir">{children}</article>
+      <article className={sinif ? `hk-yazdir ${sinif}` : "hk-yazdir"}>{children}</article>
     </div>,
     document.body,
   );

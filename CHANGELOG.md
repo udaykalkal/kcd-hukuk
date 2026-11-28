@@ -5,7 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.7 — henüz yayında değil
 
-- Yeni: dosyada **Müvekkil raporu** (antetli; bölümler düzenlenir ve kapatılır; iç not, görev ve dava özeti girmez).
+- Yeni: dosyada **Müvekkil raporu** (Kolan Coşkuner antetli; **Yapay zekâ ile yaz**, geri dönülebilir; bölümler düzenlenir ve kapatılır; iç not, görev ve dava özeti girmez).
 
 ## 2.6 (28.11.2026)
 

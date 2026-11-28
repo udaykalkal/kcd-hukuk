@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import { raporSorusu, raporYanitiCoz } from "./raporYazim";
+
+const B = [{ id: "durum" as const, baslik: "Dosyanın durumu", metin: "Derdest.", acik: true }, { id: "para" as const, baslik: "Masraf durumu", metin: "320 TL açık", acik: false }];
+
+describe("the report written by the AI", () => {
+  it("asks with the facts of the open parts only and asks for no promises", () => {
+    const s = raporSorusu(B);
+    expect(s).toContain("Derdest.");
+    expect(s).not.toContain("320 TL");
+    expect(s).toContain("sonuç taahhüdü verme");
+  });
+  it("reads the answer back part by part and leaves out what is missing", () => {
+    expect(raporYanitiCoz("[DURUM]\nDosya sürüyor.\n\n**[DEGERLENDIRME]**\nSüreç olağan.")).toEqual({ durum: "Dosya sürüyor.", degerlendirme: "Süreç olağan." });
+    expect(raporYanitiCoz("başlıksız metin")).toEqual({});
+  });
+});

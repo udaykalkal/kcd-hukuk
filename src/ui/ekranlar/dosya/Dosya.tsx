@@ -39,6 +39,8 @@ import { DosyaCikti } from "./DosyaCikti";
 import { devamBilgisi } from "./devam";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
+import { asistanIste } from "../../../servis/asistanIste";
+import { hataMetni } from "../../../cekirdek/hata";
 import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { AsamaGorevleri } from "./AsamaGorevleri";
 import { useYeni } from "../../app/yeniBaglam";
@@ -183,6 +185,10 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             avukat={kisi ? `Av. ${kisi.replace(/^Av\.?\s*/i, "")}` : ""}
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
+            {...(o.modelli ? { yazdirt: async (soru: string) => {
+              const s = await asistanIste(o.islem, { is: "cevap", soru, dosya: kayit, belgeler: [] }, gun);
+              return s.durum === "yanit" ? { metin: s.metin } : { hata: s.durum === "red" ? hataMetni(s.kod, s.p) : "Belge okunamadı." };
+            } } : {})}
           />
         );
       })() : null}
