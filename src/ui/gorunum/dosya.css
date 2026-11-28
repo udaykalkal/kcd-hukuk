@@ -87,7 +87,8 @@
   /* the Drive link is also in the ⋯ menu; the header keeps one short row of buttons */
   .dyh-drive { display: none; }
   .dyh-araclar { margin-left: 0; justify-content: flex-start; }
-  .dyh .dy-adim { font-size: 11px; }
+  .dyh .dy-adim { font-size: 10.5px; letter-spacing: -0.01em; }
+  .dyh .dy-adim .dy-ad { overflow-wrap: normal; padding: 0; }
   .bl .ls-a { white-space: normal; overflow-wrap: anywhere; }
 }
 
