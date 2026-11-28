@@ -3,6 +3,12 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.5 — henüz yayında değil
+
+- Yeni: Takvim’de **Görünen kayıtları yazdır**; dosyada **Özeti yazdır** (taraflar, mahkeme, duruşma, süre, görev, not, para).
+- Yeni: **Rakamları güncelle** anahtarsız çalışır: ticari avans faizi ile yıllık TÜFE ve Yİ-ÜFE TCMB’nin açık sayfalarından okunur, onayla yazılır.
+- Teknik: TCMB sayfası değişirse değer alınmaz; veri servisi anahtarı eklenirse o kullanılır.
+
 ## 2.4 (28.11.2026)
 
 - Düzeltme: Dosyalar’da **Durumu yok** ve **Atanmamış** süzgeçleri; Aşama süzgeci aranır kısa bir kutuda, Sorumlu ve Büro üstte.

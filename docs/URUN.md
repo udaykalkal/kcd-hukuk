@@ -36,7 +36,7 @@ Günün işi. Özet sayıları, geciken işler, bugünkü ve sıradaki duruşmal
 
 ### Dosyalar
 Büronun dosyaları; arama ve süzgeçler. **Durumu yok** ve **Atanmamış** süzgeçleri eksik dosyaları listeler. **Toplu değiştir** süzülen açık dosyalara bir seferde sorumlu avukat ve durum
-verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). Dosya kapatılırken açık işler,
+verir (kalabalık seçim 15 dosyalık gruplarla kaydedilir; her grup ayrı geri alınır). **⋯ › Özeti yazdır** dosyanın bir sayfalık özetini verir. Dosya kapatılırken açık işler,
 ödenmemiş ücret taksiti ve masraf açığı yazılır. Hiç kaydı olmayan, yanlış açılmış bir dosya kaldırılabilir. Bir dosyanın
 sekmeleri:
 - **Özet:** sıradaki iş ve dosyanın durumu.
@@ -54,7 +54,7 @@ açılmışsa birleştirilebilir.
 
 ### Takvim
 Duruşma, toplantı, süre ve görevler; hafta, ay ve liste görünümü. Aynı saate düşen kayıtlar uyarılır. Kayıt eklerken
-takvime yazılıp yazılmayacağı seçilir. Takvimde eksik ya da kalmış kayıt varsa **⋯ › Takvimi yeniden eşitle**.
+takvime yazılıp yazılmayacağı seçilir. **⋯ › Görünen kayıtları yazdır** haftayı ya da ayı kâğıda döker. Takvimde eksik ya da kalmış kayıt varsa **⋯ › Takvimi yeniden eşitle**.
 
 ### Belgeler
 Taslaklar, Drive'daki belgeler, sunulanlar ve büronun şablonları. Belge penceresinde yazı, Agent, İçtihat ve kontrol
@@ -75,7 +75,7 @@ Canlı masraf defterine yazma ayrıca açılır; kapalıyken masraf kaydedilmez 
 - **İçtihat:** büronun karar arşivinde arama.
 - **Emsal:** dosyalara kaydedilen kararlar.
 - **Resmî tablolar:** hesapların kullandığı tutar ve oranlar. **Rakamları güncelle** önerileri önce gösterir (uygula, elle
-  düzelt, yoksay); kendiliğinden yalnız ticari faiz ve fiyat endeksleri okunabilir (TCMB anahtarı gerekir), diğerleri
+  düzelt, yoksay); anahtarsız, ticari avans faizi ile yıllık TÜFE ve Yİ-ÜFE TCMB’nin açık sayfalarından okunur (anahtar eklenirse endeksler de), diğerleri
   kaynağıyla listelenir.
 - **Gündem:** Resmî Gazete başlıkları.
 

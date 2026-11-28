@@ -13,21 +13,19 @@ export function TakvimCikti({ baslik, bugunMetni, ogeler, onBitti }: { baslik: s
       {[...gunler].map(([gun, liste]) => (
         <section key={gun}>
           <h2>{gunMetni(gun)} · {gunAdi(gun)}</h2>
-          <table className="hk-yazdir-tablo">
-            <tbody>
-              {liste.map((x) => (
-                <tr key={x.id}>
-                  <td className="hk-yazdir-saat">{x.saat ?? ""}</td>
-                  <td>
-                    <strong>{TUR_ADI[x.tur]}</strong> · {x.baslik}
-                    <br />
-                    {[[x.muvekkil, x.karsi].filter(Boolean).join(" – "), x.esas, x.dosyaNo, x.yer !== x.baslik ? x.yer : ""].filter(Boolean).join(" · ")}
-                  </td>
-                  <td>{x.kisiler.join(", ")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="hk-yazdir-liste">
+            {liste.map((x) => (
+              <li key={x.id}>
+                <span className="hk-yazdir-saat">{x.saat ?? ""}</span>
+                <span>
+                  <strong>{TUR_ADI[x.tur]}</strong> · {x.baslik}
+                  <br />
+                  {[[x.muvekkil, x.karsi].filter(Boolean).join(" – "), x.esas, x.dosyaNo, x.yer !== x.baslik ? x.yer : ""].filter(Boolean).join(" · ")}
+                </span>
+                <span>{x.kisiler.join(", ")}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       ))}
     </KagitYazdir>

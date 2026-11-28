@@ -13,8 +13,8 @@
   .hk-yazdir-adim { padding-left: 18pt; }
   .hk-yazdir-dayanak { margin-top: 12pt; font-size: 10pt; }
   .hk-yazdir h2 { font-size: 13pt; margin: 12pt 0 4pt; break-after: avoid; }
-  .hk-yazdir-tablo { width: 100%; border-collapse: collapse; }
-  .hk-yazdir-tablo tr { break-inside: avoid; }
-  .hk-yazdir-tablo td { border-bottom: 0.5pt solid; padding: 3pt 6pt 3pt 0; vertical-align: top; }
-  .hk-yazdir-saat { width: 40pt; white-space: nowrap; }
+  .hk-yazdir-liste { list-style: none; margin: 0; padding: 0; }
+  .hk-yazdir-liste li { display: grid; grid-template-columns: 40pt 1fr auto; gap: 8pt; border-bottom: 0.5pt solid; padding: 3pt 0; break-inside: avoid; }
+  .hk-yazdir-saat { white-space: nowrap; }
+  .hk-yazdir-metin { white-space: pre-wrap; }
 }

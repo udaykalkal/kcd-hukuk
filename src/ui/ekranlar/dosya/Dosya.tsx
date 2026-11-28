@@ -5,7 +5,7 @@ import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
 import { dosyaGorevleri, dosyaNotlari, sureNolulari } from "../../../alan/kayit/sorgular";
 import { dosyaOzeti } from "../../../alan/kayit/sorguOzet";
 import { zamanIso } from "../../../alan/takvim/sorgular";
-import { bugun } from "../../../cekirdek/tarih";
+import { bugun, gunMetni } from "../../../cekirdek/tarih";
 import { sureGorunum } from "../../../servis/sureGorunum";
 import { Bolum, BolumBos, ListeSatiri, Sekmeler, useYanKontrol, YanPanel } from "../../ds";
 import { AsistanKonusma, type AcikTaslak } from "../asistan/AsistanKonusma";
@@ -34,6 +34,7 @@ import { sureTablosu } from "./SureBlok";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
+import { DosyaCikti } from "./DosyaCikti";
 
 type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
 
@@ -47,6 +48,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // the right panel is the Agent's; a draft opened from it takes the panel until it is closed
   const [panel, setPanel] = useState<"agent" | "belge">("agent");
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
+  const [cikti, setCikti] = useState(false);
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
   const [duzenleFormu, setDuzenleFormu] = useState(false);
@@ -156,6 +158,20 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           onKapat={() => setForm(null)}
         />
       ) : null}
+      {cikti ? (
+        <DosyaCikti
+          tur={tur}
+          satir={satir}
+          durusmalar={durusmalar}
+          sureler={sureGorunum(sureler, kayit, gun, sureli, null, tur).acik}
+          gorevler={dosyaGorevleri(okuma?.gorevler, kayit, okuma?.emekli).filter((x) => !KAPALI_DURUM.test(x.durum.trim().toLocaleLowerCase("tr")))}
+          notlar={dosyaNotlari(okuma?.notlar, kayit, okuma?.emekli).slice(-3)}
+          para={o.magaza && muvNo ? kapanisParasi(muvekkilMalisi(o.magaza, muvNo, gun), kayit) : []}
+          ozet={dosyaOzeti(okuma?.ozetler, kayit, okuma?.emekli)?.metin ?? ""}
+          bugunMetni={gunMetni(gun)}
+          onBitti={() => setCikti(false)}
+        />
+      ) : null}
       {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
       {durumFormu ? <DurumPenceresi tur={tur} no={kayit} simdiki={hucre(satir, "durum")} {...(durumFormu.asama ? { asama: durumFormu.asama } : {})} onKapat={() => setDurumFormu(null)} /> : null}
       {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
@@ -200,6 +216,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onDurum: () => setDurumFormu({}),
                 onAsama: (adim: string) => setDurumFormu({ asama: adim }),
                 onGecmis: () => setSekme("gecmis"),
+                onYazdir: () => setCikti(true),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
               }}
