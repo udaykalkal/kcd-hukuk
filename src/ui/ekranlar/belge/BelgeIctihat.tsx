@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ilgiliParagraflar } from "./ilgiliParagraf";
 import type { AtifGirdisi, HukukiSoru, Yon } from "../../../alan/belge/sorgular";
 import { atifMetni } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
@@ -168,13 +169,13 @@ export function BelgeIctihat({
           onOzet={(cumle) => emsalEkle({ ozet: cumle })}
         />
       ) : null}
-      {alinti ? <AlintiPenceresi plug={plug} karar={alinti} onKapat={() => setAlinti(null)} onEkle={(secilen) => { onAlinti(alinti, secilen); setAlinti(null); }} /> : null}
+      {alinti ? <AlintiPenceresi plug={plug} sorgu={q} karar={alinti} onKapat={() => setAlinti(null)} onEkle={(secilen) => { onAlinti(alinti, secilen); setAlinti(null); }} /> : null}
     </div>
   );
 }
 
 /** The decision's text in a sheet: the lawyer selects a passage and adds it. */
-function AlintiPenceresi({ plug, karar, onKapat, onEkle }: { plug: IctihatPlug; karar: SecilenKarar; onKapat: () => void; onEkle: (secilen: string) => void }) {
+function AlintiPenceresi({ plug, karar, onKapat, onEkle, sorgu = "" }: { /** The search words: their paragraphs are set apart. */ sorgu?: string; plug: IctihatPlug; karar: SecilenKarar; onKapat: () => void; onEkle: (secilen: string) => void }) {
   const [metin, setMetin] = useState<string | null>(null);
   const [hata, setHata] = useState("");
   const [secilen, setSecilen] = useState("");
@@ -208,12 +209,16 @@ function AlintiPenceresi({ plug, karar, onKapat, onEkle }: { plug: IctihatPlug; 
       onKapat={onKapat}
       alt={
         <>
-          <span className="small muted">Karardan eklemek istediğiniz kısmı seçin.</span>
+          <span className="small muted">Karardan eklemek istediğiniz kısmı seçin. Arama sözlerinizin geçtiği paragraflar işaretlidir.</span>
           <button type="button" className="btn primary" disabled={!secilen.trim()} onClick={() => onEkle(secilen)}>Seçili kısmı ekle</button>
         </>
       }
     >
-      {hata ? <p className="err" role="alert">{hata}</p> : metin === null ? <p className="small muted" role="status">Karar açılıyor…</p> : <div ref={govde} className="ic-metin" data-karar-metni="">{metin}</div>}
+      {hata ? <p className="err" role="alert">{hata}</p> : metin === null ? <p className="small muted" role="status">Karar açılıyor…</p> : <div ref={govde} className="ic-metin" data-karar-metni="">
+        {ilgiliParagraflar(metin, sorgu).map((x, i) => (
+          <Fragment key={i}>{i > 0 ? "\n" : ""}{x.ilgili ? <mark>{x.metin}</mark> : x.metin}</Fragment>
+        ))}
+      </div>}
     </Pencere>
   );
 }
