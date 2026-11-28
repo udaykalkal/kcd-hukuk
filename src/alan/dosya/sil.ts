@@ -1,3 +1,4 @@
+import { GERI_GETIRILDI } from "../../veri/oku";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { arabulucuMu, kapandiMi } from "../../sema/durumlar";
 import type { Adim } from "../../veri/plan";
@@ -100,3 +101,27 @@ export function kayitGeriGetir(ctx: Baglam, g: GeriGetirGirdi): KomutSonuc {
   return { durum: "plan", plan: { komutId: g.komutId, ad: "Kayıt geri getirildi", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] }, uyarilar: [], etkinlik: `Kayıt geri getirildi · ${p.kayitNo}` };
 }
 
+
+/**
+ * "Geri getir" in Kaldırılanlar (publish 1.23): the removed record's row still stands in its tab, so a log line saying it
+ * is back lifts the retirement of its number; the client's counts are worked out again.
+ */
+export function kayitGeriYukle(ctx: Baglam, g: GeriGetirGirdi): KomutSonuc {
+  const d = ctx.depo;
+  const a = kayitAnahtari(g.kayitNo);
+  const x = (d.kaldirilan ?? []).find((y) => y.tur === g.tur && kayitAnahtari(y.kayit.kayitNo) === a);
+  if (!x) return reddet((g.tur === "dosya" ? dosyaBul(d, g.kayitNo) : muvekkilBul(d, g.kayitNo)) ? "pasif_degil" : "kayit_yok");
+  const adimlar: Adim[] = [{ tur: "sil", ref: refOf(x.tablo, x.kayit.kayitNo), mod: "silinenler", neden: GERI_GETIRILDI }];
+  if (g.tur === "dosya") {
+    const durum = String(x.kayit.alanlar.durum?.ham ?? "");
+    const arabulucu = arabulucuMu(String(x.kayit.alanlar.sifat?.ham ?? ""));
+    for (const no of baglantilar(x.kayit, "muvekkilNo")) {
+      const m = muvekkilBul(d, no);
+      if (!m) continue;
+      const s = sayilar(d, no);
+      const yaz = yazAdimi(d.muvekkil, m, { derdest: String(s.derdest + (kapandiMi(durum) || arabulucu ? 0 : 1)), toplam: String(s.toplam + (arabulucu ? 0 : 1)) });
+      if (yaz) adimlar.push(yaz);
+    }
+  }
+  return { durum: "plan", plan: { komutId: g.komutId, ad: "Kayıt geri getirildi", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, [d.muvekkil], ctx), kirli: [] }, uyarilar: [], etkinlik: `Kayıt geri getirildi · ${x.kayit.kayitNo}` };
+}

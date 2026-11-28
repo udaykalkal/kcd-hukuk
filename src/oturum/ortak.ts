@@ -1,5 +1,5 @@
+import { emekliNumaralar } from "../veri/oku";
 import type { Deger } from "../cekirdek/kayit";
-import { kayitAnahtari } from "../cekirdek/kayit";
 import { TUR } from "../sema/tur";
 import type { OfisIzgara } from "../alan/dosya/sorgular";
 import type { Magaza, TabloIcerik } from "./baglan";
@@ -20,19 +20,9 @@ function bul(m: Magaza, rol: string, tur: string): string[][] | undefined {
   return t ? izgara(t) : undefined;
 }
 
-/** Every kayıt no a SİLİNENLER tab holds, in any bound file: those numbers are retired (docs/MIMARI.md §4). */
+/** Every kayıt no a SİLİNENLER tab has retired (and not brought back), in any bound file (docs/MIMARI.md §4). */
 function emekliler(m: Magaza): string[] {
-  const s = new Set<string>();
-  for (const d of Object.values(m.dosyalar)) {
-    for (const t of d.tablolar) {
-      if (t.sekme.tur !== TUR.silinen || !t.okuma) continue;
-      for (const k of t.okuma.kayitlar) {
-        const no = k.alanlar.kayit?.ham ?? "";
-        if (no) s.add(kayitAnahtari(no));
-      }
-    }
-  }
-  return [...s];
+  return [...new Set(Object.values(m.dosyalar).flatMap((d) => d.tablolar.flatMap((t) => (t.sekme.tur === TUR.silinen && t.okuma ? [...emekliNumaralar(t.okuma)] : []))))];
 }
 
 /** The süre grid as the screens see it: live rows only. The retired rows travel apart, under the same heading row. */

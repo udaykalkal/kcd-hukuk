@@ -5,7 +5,7 @@ import { bildirimGerekmiyor, dosyaAsamaSec, dosyaBuroTasi, dosyaDurumIlerlet, do
 import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type Referans, type Tablo } from "../alan/dosya/depo";
 import { referansCikar } from "../alan/dosya/referans";
 import { dosyaAc, dosyaAlanDuzenle, dosyaBilgiDuzenle } from "../alan/dosya/komut";
-import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
+import { dosyaSil, kayitGeriGetir, kayitGeriYukle, muvekkilSil } from "../alan/dosya/sil";
 import { topluDosyaDegistir } from "../alan/dosya/toplu";
 import { dosyaTuruDegistir } from "../alan/dosya/tur";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
@@ -65,6 +65,7 @@ export const KOMUTLAR = {
   dosyaSil,
   muvekkilSil,
   kayitGeriGetir,
+  kayitGeriYukle,
   muvekkilleriBirlestir,
   dosyalariBirlestir,
   durusmaEkle,
@@ -368,6 +369,13 @@ export function depoKur(m: Magaza, pasif: readonly PasifKayit[] = [], cihazEki =
     referanslar: referanslariTopla(m),
     eskiMasraf: new Set(Object.values(b.sekmeler).flatMap((l) => l.flatMap((x) => x.muvekkil.map(kayitAnahtari)))),
     pasif,
+    kaldirilan: [
+      ...DOSYA_TURLERI.flatMap((tur) => {
+        const s = tabloAl(dosya, TUR[tur]);
+        return s.ok ? s.deger.tablo.kayitlar.filter((k) => emekli.dosya.has(kayitAnahtari(k.kayitNo))).map((kayit) => ({ tur: "dosya" as const, tablo: s.deger.tablo, kayit })) : [];
+      }),
+      ...muv.deger.tablo.kayitlar.filter((k) => emekli.muvekkil.has(kayitAnahtari(k.kayitNo))).map((kayit) => ({ tur: "muvekkil" as const, tablo: muv.deger.tablo, kayit })),
+    ],
     kayitTablolari: kayitTablolari(m),
     gelirTablolari: gelirTablolari(m),
     yabanciKlasorler: new Set(b.klasorler.filter((k) => k.buro !== b.anaBuro).map((k) => k.id)),

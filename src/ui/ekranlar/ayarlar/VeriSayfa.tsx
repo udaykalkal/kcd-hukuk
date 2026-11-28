@@ -1,4 +1,5 @@
 import { ListeKarti } from "../../ds";
+import { KaldirilanlarKarti } from "./KaldirilanlarKarti";
 import { useOturum, useYonetici } from "../../kancalar";
 import { BaglanPaneli } from "../baglan/Baglan";
 import { BekleyenPaneli } from "../baglan/Bekleyen";
@@ -55,6 +56,7 @@ export function VeriSayfa() {
           </ListeKarti>
         </>
       ) : null}
+      <KaldirilanlarKarti />
       <HakkindaKarti />
     </>
   );

@@ -162,12 +162,17 @@ export function kayitlariOku(hucreler: readonly (readonly Deger[])[], alanlar: r
   return cikti;
 }
 
+/** The reason of the log line that brings a removed record back. */
+export const GERI_GETIRILDI = "Geri getirildi";
+
 /** The numbers a SİLİNENLER log has retired. A retired number is never issued again, even if its source row is gone. */
 export function emekliNumaralar(silinenler: TabloOkuma, kayitAlani = "kayit"): Set<string> {
   const s = new Set<string>();
   for (const k of silinenler.kayitlar) {
     const n = k.alanlar[kayitAlani]?.ham ?? "";
-    if (n) s.add(kayitAnahtari(n));
+    // the log is in the order things happened: a later "Geri getirildi" lifts the retirement, a later removal sets it again
+    if (n && String(k.alanlar.neden?.ham ?? "") === GERI_GETIRILDI) s.delete(kayitAnahtari(n));
+    else if (n) s.add(kayitAnahtari(n));
   }
   return s;
 }

@@ -263,7 +263,9 @@ async function siniflandir(sheets: SheetsPlug, baglam: YurutucuBaglami, plan: Pl
     const yedi = [...baslangic, ozet(src, satir), ...kopya];
     // already applied: a log row of this number, this source row, this reason and this day
     const eski = silinen.satirlar.get(kayitAnahtari(a.ref.kayitNo)) ?? [];
-    const var_ = eski.some((r) => baslangic.every((b, i) => kanonik(undefined, hucre(silinen, r, i)) === kanonik(undefined, b)));
+    // only the latest line of this number counts: removed, brought back and removed again is logged each time
+    const sonSatir = eski.length ? Math.max(...eski) : null;
+    const var_ = sonSatir !== null && baslangic.every((b, i) => kanonik(undefined, hucre(silinen, sonSatir, i)) === kanonik(undefined, b));
     if (var_) continue;
     const satirNo = silinenSatir + 1;
     silinenSatir = satirNo;

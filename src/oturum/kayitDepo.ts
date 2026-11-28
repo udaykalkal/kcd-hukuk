@@ -1,3 +1,4 @@
+import { emekliNumaralar } from "../veri/oku";
 import type { KayitNo } from "../cekirdek/kayit";
 import type { Sonuc } from "../cekirdek/yanit";
 import { red, tamam } from "../cekirdek/yanit";
@@ -73,7 +74,7 @@ export function kayitDeposuKur(m: Magaza, kim: string, cihazEki: string): Sonuc<
   const notlar: NotKaydi[] = notT.okuma.kayitlar.map((k) => ({ kayitNo: k.kayitNo as KayitNo, tarih: ham(k, "tarih"), kim: ham(k, "kim"), kayit: ham(k, "kayit") as KayitNo, kayitAdi: ham(k, "kayitAdi"), metin: ham(k, "not"), tur: ham(k, "tur") }));
   const etkinlik = (etkT?.okuma?.kayitlar ?? []).map((k) => ({ kayitNo: k.kayitNo as KayitNo, zaman: ham(k, "tarihSaat"), kim: ham(k, "kim"), cihaz: ham(k, "cihaz"), kayit: ham(k, "kayit"), olay: ham(k, "olay") }));
   const emekli: string[] = [];
-  for (const d of Object.values(m.dosyalar)) for (const t of d.tablolar) if (t.sekme.tur === TUR.silinen) for (const k of t.okuma?.kayitlar ?? []) emekli.push(ham(k, "kayit"));
+  for (const d of Object.values(m.dosyalar)) for (const t of d.tablolar) if (t.sekme.tur === TUR.silinen && t.okuma) emekli.push(...emekliNumaralar(t.okuma));
   return tamam({
     kim,
     cihaz: cihazEki,
