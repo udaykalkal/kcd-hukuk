@@ -121,7 +121,8 @@ function OneriFormu({ evrak, dosya, oneri, simdi, onKapat }: { evrak: UyapEvraki
   const [ivedi, setIvedi] = useState(false);
   const [evrakKontrol, setEvrakKontrol] = useState(false);
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
-  const [hangi, setHangi] = useState<"uyap" | "liste">("uyap");
+  // nothing moves by accident (N-06): the day in the list stays until the lawyer picks the paper's day
+  const [hangi, setHangi] = useState<"uyap" | "liste">("liste");
   const [hata, setHata] = useState("");
   const [mesgul, setMesgul] = useState(false);
   const koy = (k: keyof typeof secim) => (v: boolean) => setSecim((s) => ({ ...s, [k]: v }));

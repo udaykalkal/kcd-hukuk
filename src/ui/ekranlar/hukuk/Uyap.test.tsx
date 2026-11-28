@@ -188,8 +188,9 @@ describe("Hukuk › UYAP", () => {
     const oneri = within(p).getByRole("region", { name: "Öneriler" });
     expect((within(oneri).getByRole("switch", { name: /Duruşma gününü düzelt/ }) as HTMLInputElement).checked).toBe(true);
     const secim = within(oneri).getByRole("group", { name: "Hangi duruşma günü doğru" });
-    expect(within(secim).getByRole("button", { name: "UYAP'taki 12.03.2027" }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(secim).getByRole("button", { name: "Listedeki 05.03.2027" })).toBeTruthy();
+    // N-06: nothing moves unless the lawyer picks the paper's day
+    expect(within(secim).getByRole("button", { name: "Listedeki 05.03.2027" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(within(secim).getByRole("button", { name: "UYAP'taki 12.03.2027" }));
     // a zabıt starts no süre: no süre switch and no tebliğ day asked
     expect(within(oneri).queryByRole("switch", { name: /Süre:/ })).toBeNull();
     await act(async () => {

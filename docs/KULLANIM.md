@@ -39,10 +39,20 @@ durur; **Yeniden dene** ya da **Vazgeç** deyin.
 1. Müvekkil yoksa önce **Yeni › Müvekkil**.
 2. **Yeni › Dosya**. Türü seçin (dava, icra, soruşturma, arabuluculuk), müvekkili, mahkemeyi ve esas numarasını yazın.
 3. Kaydedin. Dosya numarasını program verir.
-4. Dosya sayfasındaki **Bilgiler** sekmesinde diğer alanları tamamlayın.
+4. Dosya sayfasındaki **Bilgiler** sekmesinde **Düzenle** ile diğer alanları tamamlayın ya da düzeltin.
 5. Drive klasörü dosya sayfasından açılır.
 
 Var olan bir dosyayı bulmak için ⌘K'ya basın ya da Dosyalar'da arayın.
+
+**Durum, aşama ve sorumlu**
+- Aşama çubuğunda bir adıma dokunun, onaylayın. Durum için dosyanın ⋯ menüsünde **Durumu değiştir**; kapatmak için **Kapat**.
+- **Sorumluyu değiştir** (⋯): yeni avukatı seçin; isterseniz öncekinin açık görev ve süreleri de geçer.
+- Müvekkil sayfasının ⋯ menüsünden **Aday yap**, **Aktif yap** ya da **Pasif yap**.
+
+**Yanlış girilenler**
+- Duruşma satırının ⋯ menüsü: **Dosyaya bağla**, sonuç girildiyse **Sonucu düzelt**.
+- Yapıldı denen süre: ⋯ › **Yeniden aç**.
+- Mali'de tahsilat ve masraf satırının ⋯ menüsü: **Düzenle**; silinen masrafta **Geri getir**; müvekkil sayfasında anlaşma için **İptal et**.
 
 ## 4. Şablondan belge yazmak
 

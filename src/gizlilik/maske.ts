@@ -37,7 +37,8 @@ export function luhnGecerli(s: string): boolean {
 }
 
 const IBAN = /(?<![\p{L}\d])TR\s?\d{2}(?:[\s.-]?\d{4}){5}[\s.-]?\d{2}(?!\d)/giu;
-const EPOSTA = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+// letters of any alphabet: Turkish names and domains are masked whole (N-14)
+const EPOSTA = /[\p{L}\p{M}\p{N}._%+-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}/gu;
 const KART = /(?<![\d])\d(?:[ -]?\d){12,18}(?![\d])/g;
 const TELEFON_ONEKLI = /(?<![\d])(?:\+90|0090|0)[\s.-]*\(?[2-5]\d{2}\)?[\s.-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}(?!\d)/g;
 const TELEFON_BOSLUKLU = /(?<![\d.,-])5\d{2}[\s.-]\d{3}[\s.-]\d{2}[\s.-]\d{2}(?!\d)/g;

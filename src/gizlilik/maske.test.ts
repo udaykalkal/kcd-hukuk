@@ -120,3 +120,11 @@ describe("privacy gate: pattern masks", () => {
     expect(aldim.join("")).toBe("Hesap TR330006100519786457841326 tamam [bozuk");
   });
 });
+
+describe("privacy gate: addresses with Turkish letters (N-14)", () => {
+  it("masks the whole address, Turkish letters and domains included", () => {
+    const d = git({ belgeler: belge("Yazışma ayşe.öztürk@örnek-şirket.com.tr ve info@ışık.av.tr adreslerinden yürür.") });
+    const istem = String(d.govde.istem);
+    expect(istem).not.toMatch(/ayşe|öztürk|örnek-şirket|ışık/);
+  });
+});
