@@ -60,6 +60,13 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const depo = m && g.dosya ? depoKur(m) : null;
   const dosya = depo?.ok ? asistanBaglami(depo.deger, undefined, bugun, g.dosya).dosya : undefined;
 
+  // the same limit the gate applies, so the coverage line can say what was cut and what did not fit
+  const butce = belgeButcesi(tumBelgeler);
+  const giden = new Map(butce.alinan.map((b) => [b.id, b.kisaltildi || (metinler.get(b.id)?.kisaltildi ?? false) || (ekKesik.find((e) => e.id === b.id)?.kisaltildi ?? false)] as const));
+  const satir = (b: { id: string; ad: string }) => ({ ad: b.ad, ...(giden.get(b.id) ? { kisaltildi: true } : {}) });
+  const sigan = g.belgeler.filter((b) => giden.has(b.id));
+  const sigmayan = tumBelgeler.filter((b) => !giden.has(b.id)).map((b) => b.ad);
+
   const y = await oturum.modelSor({
     is: g.is,
     soru: g.soru,
@@ -76,7 +83,7 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     metin: y.deger.metin,
     model: y.deger.model,
     iz: y.deger.iz,
-    kapsam: kapsamSatiri({ okunan: g.belgeler.map((b) => ({ ad: b.ad })), ...(ekKesik.length ? { karar: ekKesik.map((e) => ({ ad: e.ad, ...(e.kisaltildi ? { kisaltildi: true } : {}) })) } : {}), secilmeyen: 0, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
-    okunan: g.belgeler.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: metinler.get(b.id)?.kisaltildi ?? false })),
+    kapsam: kapsamSatiri({ okunan: sigan.map(satir), ...(ekKesik.length ? { karar: ekKesik.filter((e) => giden.has(e.id)).map(satir) } : {}), secilmeyen: 0, sigmayan, gizlenenTutar, maskeli: maskeSayilari(y.deger.iz) }),
+    okunan: sigan.map((b) => ({ id: b.id, ad: b.ad, kisaltildi: giden.get(b.id) ?? false })),
   };
 }

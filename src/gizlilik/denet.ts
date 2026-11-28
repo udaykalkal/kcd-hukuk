@@ -20,7 +20,7 @@ export function maskeSayilari(iz: string): MaskeSayilari {
   return cikti;
 }
 
-export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number; maskeli?: MaskeSayilari }): string {
+export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonly Okunan[]; secilmeyen: number; gizlenenTutar: number; maskeli?: MaskeSayilari; /** Documents the size limit left out altogether. */ sigmayan?: readonly string[] }): string {
   const okunan = girdi.okunan.filter((b) => !b.okunamadi);
   const kararlar = girdi.karar ?? [];
   const kisaltildi = [...girdi.okunan, ...kararlar].filter((b) => b.kisaltildi).map((b) => b.ad);
@@ -28,6 +28,7 @@ export function kapsamSatiri(girdi: { okunan: readonly Okunan[]; karar?: readonl
   const parca = [`Okunan: ${okunan.length} belge${kararlar.length ? `, ${kararlar.length} karar` : ""}${okunan.length + kararlar.length > 0 ? " (siz seçtiniz)" : ""}`, `Seçilmeyen: ${girdi.secilmeyen}`];
   if (kisaltildi.length) parca.push(`Kısaltıldı: ${kisaltildi.join(", ")}`);
   if (okunamadi.length) parca.push(`Okunamadı: ${okunamadi.join(", ")}`);
+  if (girdi.sigmayan?.length) parca.push(`Sığmadığı için okunmadı: ${girdi.sigmayan.join(", ")}`);
   if (girdi.gizlenenTutar > 0) parca.push("Belgede Gelir tutarı vardı; gizlendi");
   const maskeli = maskeMetni(girdi.maskeli ?? {});
   if (maskeli) parca.push(`Gönderilmedi (yerine etiket kondu): ${maskeli}`);

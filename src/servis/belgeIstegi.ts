@@ -1,6 +1,6 @@
 import type { HataKodu } from "../cekirdek/hata";
 import { alintiDogrula, kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
-import { hazirla, type IstekDosya, type RaporTuru } from "../gizlilik/hazirla";
+import { belgeButcesi, hazirla, type IstekDosya, type RaporTuru } from "../gizlilik/hazirla";
 
 export type BelgeIs = "cevap" | "rapor" | "yaz";
 
@@ -61,8 +61,11 @@ export function belgeIstegi(girdi: BelgeIstegiGirdi): BelgeIstegiSonuc {
   if (!hazir.ok) return hazir.p ? { durum: "red", kod: hazir.kod, p: hazir.p } : { durum: "red", kod: hazir.kod };
 
   const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(hazir.deger.iz)?.[1] ?? 0);
+  const butce = belgeButcesi(okunan);
+  const giden = new Map(butce.alinan.map((b) => [b.id, b.kisaltildi] as const));
   const kapsam = kapsamSatiri({
-    okunan: girdi.belgeler.filter((b) => b.isaretli).map((b) => (b.okunamadi ? { ad: b.ad, okunamadi: true as const } : { ad: b.ad })),
+    okunan: girdi.belgeler.filter((b) => b.isaretli && (b.okunamadi || giden.has(b.id))).map((b) => (b.okunamadi ? { ad: b.ad, okunamadi: true as const } : { ad: b.ad, ...(giden.get(b.id) ? { kisaltildi: true } : {}) })),
+    sigmayan: okunan.filter((b) => !giden.has(b.id)).map((b) => b.ad),
     secilmeyen: girdi.belgeler.filter((b) => !b.isaretli).length,
     gizlenenTutar,
     maskeli: maskeSayilari(hazir.deger.iz),

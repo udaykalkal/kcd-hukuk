@@ -91,7 +91,8 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     expect(istem).not.toContain("x".repeat(25_001));
     if (s.durum === "yanit") {
       expect(s.kapsam).toContain("Okunan: 2 belge, 2 karar");
-      expect(s.kapsam).toContain("Kısaltıldı: Uzun karar");
+      // a document the reading already cut is named too (publish 1.1: the line is truthful)
+      expect(s.kapsam).toContain("Kısaltıldı: Tanık.udf, Uzun karar");
     }
   });
 
