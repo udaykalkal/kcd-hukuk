@@ -59,21 +59,23 @@ const SOZLER: Record<DosyaTur, readonly (readonly [string, string])[]> = {
 };
 
 /**
- * The step a dosya is at, or "" when nothing says. A closed dosya is at its last step; a dava follows its DURUM (Karara
+ * The step a dosya is at, or "" when nothing says. A closed dosya is at its last step (a lawsuit only when its stage says
+ * it is final); a dava follows its DURUM (Karara
  * çıktı → Karar, İstinaf / Yargıtay → Kanun yolu); otherwise the office's own text is read; an open dava with no usable
  * text is at Tahkikat once a hearing has been held and at Dilekçeler before.
  */
 export function gercekAsama(tur: DosyaTur, p: { durum: string; asama: string; gecmisDurusma: boolean }): string {
   const bulunan = adlandirilanAsama(tur, p);
   if (bulunan) return bulunan;
-  return tur === "dava" && baslikNorm(p.durum) !== "" ? (p.gecmisDurusma ? "Tahkikat" : "Dilekçeler") : "";
+  return tur === "dava" && baslikNorm(p.durum) !== "" && !kapandiMi(p.durum) ? (p.gecmisDurusma ? "Tahkikat" : "Dilekçeler") : "";
 }
 
 /** The step the sheet itself names ("" when it names none); the Dosyalar list shows this one, and no chip when it is empty. */
 export function adlandirilanAsama(tur: DosyaTur, p: { durum: string; asama: string }): string {
   const adimlar = ASAMA_ADIMLARI[tur];
   const son = adimlar[adimlar.length - 1] ?? "";
-  if (kapandiMi(p.durum)) return son;
+  // the last step of a lawsuit is a finding ("Kesinleşti"), not "closed": a closed one shows it only when the stage says so
+  if (kapandiMi(p.durum)) return tur === "dava" ? (baslikNorm(p.asama).toLowerCase().includes("kesinles") ? son : "") : son;
   const durum = baslikNorm(p.durum).toLowerCase();
   if (tur === "dava") {
     // set by hand on the step bar: a final judgment keeps its status and says so in the stage cell

@@ -5,10 +5,10 @@ import { Ikon } from "../../app/Ikon";
  * are plain. The stage shown is mapped by `gercekAsama`. A step the lawyer may set (`secilir`) is a button that asks
  * before it writes (plan D5). With no known stage every step is plain and a short note says so.
  */
-export function AsamaCubugu({ adimlar, gecerli, girilmis, secilir, onSec }: { secilir?: readonly string[]; onSec?: (adim: string) => void; adimlar: readonly string[]; gecerli: string; /** The sheet holds some stage text, even if no step can be read from it. */ girilmis: boolean }) {
+export function AsamaCubugu({ adimlar, gecerli, girilmis, kapanis, secilir, onSec }: { /** Set for a closed file: what to say of it. */ kapanis?: string; secilir?: readonly string[]; onSec?: (adim: string) => void; adimlar: readonly string[]; gecerli: string; /** The sheet holds some stage text, even if no step can be read from it. */ girilmis: boolean }) {
   const sira = adimlar.indexOf(gecerli);
   const bilinmiyor = sira < 0;
-  const not = girilmis ? "Aşama belli değil" : "Aşama girilmemiş";
+  const not = kapanis ?? (girilmis ? "Aşama belli değil" : "Aşama girilmemiş");
   return (
     <div className={bilinmiyor ? "dy-asama dy-asama-bos" : "dy-asama"}>
       <ol className="dy-adimlar" aria-label={bilinmiyor ? not : `Aşama: ${gecerli}`}>
@@ -23,7 +23,7 @@ export function AsamaCubugu({ adimlar, gecerli, girilmis, secilir, onSec }: { se
           </li>
         ))}
       </ol>
-      {bilinmiyor ? <span className="dy-asama-not small">{not}</span> : null}
+      {bilinmiyor || kapanis ? <span className="dy-asama-not small">{not}</span> : null}
     </div>
   );
 }

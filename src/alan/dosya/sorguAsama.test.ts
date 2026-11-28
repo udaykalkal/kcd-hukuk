@@ -6,7 +6,7 @@ const dava = (durum: string, asama = "", gecmisDurusma = false) => gercekAsama("
 describe("gercekAsama: the stage the stepper shows", () => {
   it("every step it can answer is one of the kind's steps", () => {
     expect(ASAMA_ADIMLARI.dava).toEqual(["Dilekçeler", "Ön inceleme", "Tahkikat", "Karar", "Kanun yolu", "Kesinleşti"]);
-    for (const [durum, asama] of [["Derdest", "C3 YAPILACAK"], ["Karara çıktı", ""], ["İstinaf", ""], ["Yargıtay", ""], ["Kapandı", ""]] as const) {
+    for (const [durum, asama] of [["Derdest", "C3 YAPILACAK"], ["Karara çıktı", ""], ["İstinaf", ""], ["Yargıtay", ""], ["Kapandı", "Kesinleşti"]] as const) {
       expect(ASAMA_ADIMLARI.dava).toContain(dava(durum, asama));
     }
   });
@@ -15,7 +15,9 @@ describe("gercekAsama: the stage the stepper shows", () => {
     expect(dava("Karara çıktı")).toBe("Karar");
     expect(dava("İstinaf")).toBe("Kanun yolu");
     expect(dava("Yargıtay")).toBe("Kanun yolu");
-    expect(dava("Kapandı")).toBe("Kesinleşti");
+    // publish 1.22: a closed lawsuit is not "Kesinleşti" unless its stage text says so
+    expect(dava("Kapandı")).toBe("");
+    expect(gercekAsama("dava", { durum: "Kapandı", asama: "Kesinleşti", gecmisDurusma: true })).toBe("Kesinleşti");
   });
 
   it("an open dava is at Dilekçeler before a hearing and at Tahkikat after one; the raw office code never decides", () => {
