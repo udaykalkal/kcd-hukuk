@@ -39,6 +39,8 @@ export interface TahsilatGirdi {
   muvekkil: string;
   tarih: string;
   net: number;
+  /** Less than the instalment was paid and the rest stays owed: the instalment is split (publish 1.31). */
+  kismi?: "kalan";
   dosya?: string;
   aciklama?: string;
   anlasma?: string;
@@ -110,10 +112,27 @@ export function tahsilatKaydet(ctx: Baglam, g: TahsilatGirdi): KomutSonuc {
   const adimlar: Adim[] = [{ tur: "ekle", sekme: { dosya: t.dosya, sekmeId: t.sekmeId }, kayitNo: no as KayitNo, degerler }];
   const uyarilar: Uyari[] = [];
   if (taksitSatiri && ta) {
-    adimlar.push({ tur: "yaz", ref: refOf(ta, taksitSatiri.kayitNo), hucreler: [{ alan: "durum", once: metin(taksitSatiri, "durum"), sonra: "Ödendi" }, { alan: "tahsilat", once: metin(taksitSatiri, "tahsilat"), sonra: no }] });
-    if (kurus(taksitSatiri.alanlar.tutar?.deger) !== g.net) uyarilar.push({ kod: "taksit_tutari_farkli" });
+    const hucreler: Hucre[] = [{ alan: "durum", once: metin(taksitSatiri, "durum"), sonra: "Ödendi" }, { alan: "tahsilat", once: metin(taksitSatiri, "tahsilat"), sonra: no }];
+    const borc = kurus(taksitSatiri.alanlar.tutar?.deger);
+    if (g.kismi === "kalan" && g.net < borc) {
+      const anlasmaNo = metin(taksitSatiri, "anlasma");
+      const anlasma = gelir(ctx).anlasma?.kayitlar.find((x) => kayitAnahtari(x.kayitNo) === kayitAnahtari(anlasmaNo));
+      // another currency can never be netted against the instalment
+      if ((g.para ?? "TL") !== (anlasma ? metin(anlasma, "paraBirimi") || "TL" : "TL")) return reddet("para_birimi_farkli", ["para"]);
+      const kardesler = ta.kayitlar.filter((x) => kayitAnahtari(metin(x, "anlasma")) === kayitAnahtari(anlasmaNo));
+      const yeniNo = String(Math.max(0, ...kardesler.map((x) => Number(metin(x, "taksit").replace(/^t/i, "")) || 0)) + 1);
+      const vade = String(taksitSatiri.alanlar.vade?.deger ?? "");
+      hucreler.push({ alan: "tutar", once: metin(taksitSatiri, "tutar"), sonra: paraHucre(g.net as Kurus) });
+      adimlar.push({ tur: "ekle", sekme: { dosya: ta.dosya, sekmeId: ta.sekmeId }, kayitNo: `${anlasmaNo}/${yeniNo}` as KayitNo, degerler: { anlasma: anlasmaNo, taksit: yeniNo, vade: trTarih(vade), tutar: paraHucre((borc - g.net) as Kurus), durum: "Bekliyor" } });
+      const aTablo = gelir(ctx).anlasma;
+      if (anlasma && aTablo) {
+        const ozet = odemePlaniOzeti([...kardesler.map((x) => ({ vade: String(x.alanlar.vade?.deger ?? "") })), { vade }]);
+        if (ozet !== metin(anlasma, "plan")) adimlar.push({ tur: "yaz", ref: refOf(aTablo, anlasma.kayitNo), hucreler: [{ alan: "plan", once: metin(anlasma, "plan"), sonra: ozet }] });
+      }
+    } else if (borc !== g.net) uyarilar.push({ kod: "taksit_tutari_farkli" });
+    adimlar.push({ tur: "yaz", ref: refOf(ta, taksitSatiri.kayitNo), hucreler });
   }
-  return plan(ctx, g.komutId, "Tahsilat kaydedildi", adimlar, [t, ...(ta ? [ta] : [])], `Tahsilat kaydedildi · ${no} · ${m.kayitNo}`, uyarilar);
+  return plan(ctx, g.komutId, "Tahsilat kaydedildi", adimlar, [t, ...(ta ? [ta] : []), ...(g.kismi && gelir(ctx).anlasma ? [gelir(ctx).anlasma as Tablo] : [])], `Tahsilat kaydedildi · ${no} · ${m.kayitNo}`, uyarilar);
 }
 
 export interface TahsilatDuzenleGirdi {

@@ -83,6 +83,14 @@ describe("tahsilatKaydet", () => {
     expect(uyari(r)).toEqual(["taksit_tutari_farkli"]);
     expect(eklenen(r.plan, SEKME.tahsilat)?.degerler.net).toBe("9.000,00");
   });
+  it("publish 1.31: a part payment can leave the rest owed, as a new instalment of the same day", () => {
+    const r = plan(tahsilatKaydet(g(), { ...K1, net: 600000, kismi: "kalan" }));
+    expect(uyari(r)).toEqual([]);
+    expect(hucreler(r.plan, SEKME.taksit, "A-0201-k1/2")).toMatchObject({ tutar: ["10.000,00", "6.000,00"], durum: ["Bekliyor", "Ödendi"] });
+    expect(eklenen(r.plan, SEKME.taksit)).toMatchObject({ kayitNo: "A-0201-k1/4", degerler: { vade: "05.11.2026", tutar: "4.000,00", durum: "Bekliyor" } });
+    expect(hucreler(r.plan, SEKME.anlasma, "A-0201-k1").plan?.[1]).toMatch(/^4 taksit/);
+    expect(kod(tahsilatKaydet(g(), { ...K1, net: 600000, kismi: "kalan", para: "USD" })).kod).toBe("para_birimi_farkli");
+  });
   it("a deleted agreement takes no payment", () => {
     const d = g({ anlasma: [{ ...G.anlasma![0]!, durum: "Silindi" }] });
     expect(kod(tahsilatKaydet(d, K1)).kod).toBe("anlasma_silinmis");

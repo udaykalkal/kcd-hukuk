@@ -112,6 +112,12 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
     return (muvekkilMalisi(o.magaza, muvekkil, bugun)?.anlasmalar ?? []).flatMap((a) => a.taksitler.filter((x) => x.durum !== "Ödendi").map((x) => ({ anahtar: `${a.kayitNo}|${x.no}`, anlasma: a.kayitNo, no: x.no, vade: x.vade, tutar: x.tutar })));
   }, [on?.anlasma, muvekkil, o.magaza, bugun]);
   const secilenTaksit = bekleyen.find((x) => x.anahtar === taksit);
+  // less than the chosen instalment (publish 1.31): does the rest stay owed, or was it withheld as tax (stopaj, 20 %)?
+  const [kalanSecim, setKalanSecim] = useState<boolean | null>(null);
+  const odenen = kurusOku(tutar);
+  const eksik = secilenTaksit && odenen.ok && odenen.deger > 0 && odenen.deger < secilenTaksit.tutar ? secilenTaksit.tutar - odenen.deger : 0;
+  const stopajGibi = eksik > 0 && Math.abs(eksik - Math.round((secilenTaksit?.tutar ?? 0) * 0.2)) <= 1;
+  const kalanBorc = eksik > 0 && (kalanSecim ?? !stopajGibi);
   function taksitSec(anahtar: string) {
     setTaksit(anahtar);
     const x = bekleyen.find((y) => y.anahtar === anahtar);
@@ -124,7 +130,7 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
       return null;
     }
     const dosyaNo = on?.dosya ?? dosya;
-    const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(makbuz.trim() ? { makbuz: makbuz.trim() } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}), ...(secilenTaksit ? { anlasma: secilenTaksit.anlasma, taksit: secilenTaksit.no } : {}) });
+    const y = await komut.calistir("tahsilatKaydet", { muvekkil, tarih, net: t.kurus, ...(yontem ? { yontem } : {}), ...(aciklama.trim() ? { aciklama: aciklama.trim() } : {}), ...(dosyaNo ? { dosya: dosyaNo } : {}), ...(makbuz.trim() ? { makbuz: makbuz.trim() } : {}), ...(on?.anlasma ? { anlasma: on.anlasma } : {}), ...(on?.taksit ? { taksit: on.taksit } : {}), ...(secilenTaksit ? { anlasma: secilenTaksit.anlasma, taksit: secilenTaksit.no } : {}), ...(kalanBorc ? { kismi: "kalan" } : {}) });
     setHata("");
     if (!y || y.yanit.durum === "reddedildi") return null;
     if (ardisik) {
@@ -147,6 +153,14 @@ export function TahsilatFormuGovde({ muvekkil, dosya, bugun, on, ust, onBitti, o
             {bekleyen.map((x) => <option key={x.anahtar} value={x.anahtar}>{x.anlasma} · {x.no}. taksit · {x.vade ? x.vade.split("-").reverse().join(".") : "vadesiz"} · {liraMetni(x.tutar)} TL</option>)}
           </select>
         </>
+      ) : null}
+      {eksik > 0 ? (
+        <fieldset>
+          <legend className="small">Taksitten {liraMetni(eksik as Kurus)} TL eksik</legend>
+          <label className="small"><input type="radio" name="th-eksik" checked={kalanBorc} onChange={() => setKalanSecim(true)} /> Kalan borç olarak kalsın (taksit bölünür)</label>
+          <label className="small"><input type="radio" name="th-eksik" checked={!kalanBorc} onChange={() => setKalanSecim(false)} /> Stopaj kesintisi: taksit kapansın{stopajGibi ? " (eksik tutar %20’ye eşit)" : ""}</label>
+          <p className="small muted">Her tahsilat için serbest meslek makbuzu düzenlenir (VUK m.236).</p>
+        </fieldset>
       ) : null}
       <div className="pencere-2">
         <div>
