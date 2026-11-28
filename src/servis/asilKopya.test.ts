@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asilKopya } from "./asilKopya";
+import { asilAlanlar, asilKopya } from "./asilKopya";
 import { zipYap } from "./disaAktar";
 import { zipAdlari, zipGirdisi } from "./uyapOku";
 
@@ -65,5 +65,15 @@ describe("asilKopya · Word", () => {
 
   it("says so when the file cannot be read", async () => {
     expect(await asilKopya(b("zip değil"), "docx", [])).toEqual({ ok: false, neden: "okunamadi" });
+  });
+});
+
+describe("asilAlanlar: the fields a model marks", () => {
+  it("lists each {{field}} once, wherever runs split it, in Word and in UDF", async () => {
+    const d = zipYap([["word/document.xml", b(`<w:document ${W}><w:body><w:p><w:r><w:t>Ad: {{Müvekkil </w:t></w:r><w:r><w:t>adı}} ve {{Tarih}}</w:t></w:r></w:p><w:p><w:r><w:t>{{Tarih}} {{Ücret:tutar}}</w:t></w:r></w:p></w:body></w:document>`)]]);
+    expect(await asilAlanlar(d, "docx")).toEqual(["Müvekkil adı", "Tarih", "Ücret:tutar"]);
+    const u = zipYap([["content.xml", b('<template><content><![CDATA[{{Adres}}\n]]></content><elements></elements></template>')]]);
+    expect(await asilAlanlar(u, "udf")).toEqual(["Adres"]);
+    expect(await asilAlanlar(b("x"), "udf")).toEqual([]);
   });
 });

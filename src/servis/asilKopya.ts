@@ -114,6 +114,22 @@ function wordParcasi(ad: string, xml: string, degisiklikler: readonly Degisiklik
   return xml;
 }
 
+const ALAN = /\{\{([^{}\n]{1,80})\}\}/g;
+
+/** The fields a model marks as `{{name}}`, each once, in the order they stand; empty when it marks none or cannot be read. */
+export async function asilAlanlar(dosya: Uint8Array, tur: "docx" | "udf"): Promise<string[]> {
+  const adlar = zipAdlari(dosya).filter((ad) => (tur === "udf" ? ad === "content.xml" : METIN_PARCASI.test(ad)));
+  const bulunan: string[] = [];
+  for (const ad of adlar) {
+    const veri = await zipGirdisi(dosya, ad);
+    if (!veri) continue;
+    const x = coz(veri);
+    const yazi = tur === "udf" ? (/<content><!\[CDATA\[([\s\S]*?)\]\]><\/content>/.exec(x)?.[1] ?? "") : wordTemizle(x).split("</w:p>").map(paragrafMetni).join("\n");
+    for (const m of yazi.matchAll(ALAN)) if (!bulunan.includes(m[1] as string)) bulunan.push(m[1] as string);
+  }
+  return bulunan;
+}
+
 export async function asilKopya(dosya: Uint8Array, tur: "docx" | "udf", degisiklikler: readonly Degisiklik[]): Promise<KopyaSonucu> {
   const adlar = zipAdlari(dosya);
   if (!adlar.includes(tur === "udf" ? "content.xml" : "word/document.xml")) return { ok: false, neden: "okunamadi" };

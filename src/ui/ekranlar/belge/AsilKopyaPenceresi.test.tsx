@@ -50,3 +50,24 @@ describe("Asıl belgeden kopya", () => {
     expect(screen.getByRole("alert").textContent).toContain(".docx");
   });
 });
+
+describe("a model with marked fields", () => {
+  const model = zipYap([["content.xml", b('<template><content><![CDATA[{{Müvekkil adı}} {{Ücret:tutar}}\n]]></content><elements><paragraph><content startOffset="0" length="31" /></paragraph></elements></template>')]]);
+
+  it("asks for every field, writes an amount in figures and words, and downloads", async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() });
+    const tik = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    render(<AsilKopyaPenceresi onKapat={() => undefined} />);
+    sec("model.udf", model);
+    const ad = await screen.findByLabelText("Müvekkil adı");
+    expect(screen.queryByLabelText("1. eski yazı")).toBeNull();
+    const dugme = screen.getByRole("button", { name: "Belgeyi indir" }) as HTMLButtonElement;
+    fireEvent.change(ad, { target: { value: "Örnek Kişi" } });
+    expect(dugme.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Ücret"), { target: { value: "25000" } });
+    expect(screen.getByText("25.000,00 TL (yirmi beş bin Türk Lirası)")).toBeTruthy();
+    expect(dugme.disabled).toBe(false);
+    fireEvent.click(dugme);
+    await waitFor(() => expect(tik).toHaveBeenCalled());
+  });
+});
