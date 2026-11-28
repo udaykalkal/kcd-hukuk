@@ -3,7 +3,7 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today (28.11.2026)
-- Live: version 2.7 (commit `3df7e98`, publishing 28.11.2026 evening); before it 2.6. Belgium (europe-west1). Last
+- Live: version 2.7 `kcd-hukuk-00158-suv` (commit `3df7e98`), published 28.11.2026; before it 2.6. Belgium (europe-west1). Last
   backup: 28.11.2026 21:24, verified. Open work and the next publish: `docs/denetim/` on the owner's computer. Last backup: 28.11.2026 21:24, verified. The office's
   records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings from it and
   backs it up. The old spreadsheets are no longer updated.
