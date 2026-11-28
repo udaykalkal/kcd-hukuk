@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { hataMetni } from "../../../cekirdek/hata";
-import { asistanSecenekleri } from "../../../oturum/asistanModeller";
+import { asistanSecenekleri, varsayilanModel } from "../../../oturum/asistanModeller";
 import { favoriGecerli, type ModelFavorisi } from "../../../oturum/modelFavori";
 import type { ModelGrubu, ModelSecenekleriOturum } from "../../../oturum/oturum";
 import { ListeKarti, ListeSatiri } from "../../ds";
@@ -65,15 +65,14 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
   }, [tazele]);
 
   const gruplar = useMemo(() => (sec ? gruplariAl(sec) : []), [sec]);
-  const secimYaz = (anahtar: string, model: string) => void oturum.islem.modelSecimiYaz({ model, ...(anahtar ? { anahtar } : {}) });
+  // on a screen the choice is for now; in Ayarlar it is the person's default
+  const ekranda = dar || satir;
+  const secimYaz = (anahtar: string, model: string) => {
+    const y = { model, ...(anahtar ? { anahtar } : { anahtar: "" }) };
+    if (ekranda) oturum.islem.modelGecici(y);
+    else void oturum.islem.modelSecimiYaz(y);
+  };
   const ofisSec = asistanSecenekleri(oturum.magaza);
-  const ofisSecili = ofisSec.find((x) => x.model === secim.model && x.anahtar === (secim.anahtar ?? ""));
-  const ilkOfis = ofisSec[0];
-  // the office named its models: a stored choice that is none of them is replaced by the first, so the words on screen are the model asked
-  useEffect(() => {
-    if ((dar || satir) && ilkOfis && !ofisSecili) secimYaz(ilkOfis.anahtar, ilkOfis.model);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dar, satir, ilkOfis?.model, ilkOfis?.anahtar, ofisSecili]);
 
   async function dene() {
     if (mesgul) return;
@@ -84,29 +83,30 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
     setIleti(s.ok ? `Çalışıyor${s.deger.model ? ` · ${modelAdi(undefined, s.deger.model)}` : ""}` : `Çalışmadı. ${hataMetni(s.kod, s.p)}`);
   }
 
-  if ((dar || satir) && ofisSec.length > 0) {
-    if (satir) return <p className="ag-model small muted">Model: {(ofisSecili ?? ilkOfis)?.ad} · <a href={grupAdresi("asistan")}>değiştir</a></p>;
-    if (ofisSec.length === 1) return <span className="chip">{ofisSec[0]?.ad}</span>;
-    return (
-      <div className="seg" role="group" aria-label="Model">
-        {ofisSec.map((x) => <button key={x.id} type="button" aria-pressed={ofisSecili?.id === x.id} onClick={() => secimYaz(x.anahtar, x.model)}>{x.ad}</button>)}
-      </div>
-    );
-  }
   if (!sec) return dar || satir ? null : <p role="status" className="small muted ay-not">{ileti || "Modeller okunuyor…"}</p>;
-  const etkinGrup = gruplar.find((g) => g.anahtar === (secim.anahtar ?? "")) ?? gruplar[0];
-  const etkinModel = secim.model || etkinGrup?.varsayilan || "";
+  const kisisel = ekranda ? secim : oturum.modelVarsayilan;
+  const asil = varsayilanModel(oturum.modelVarsayilan, oturum.magaza);
+  const simdiki = varsayilanModel(kisisel, oturum.magaza);
+  const etkinGrup = gruplar.find((g) => g.anahtar === simdiki.anahtar) ?? gruplar[0];
+  const etkinModel = simdiki.model || etkinGrup?.varsayilan || "";
   const favoriler = favoriGecerli(fav.liste, gruplar.map((g) => g.anahtar)).flatMap((f) => {
     const g = gruplar.find((x) => x.anahtar === f.anahtar);
     return g && g.modeller.includes(f.model) ? [{ f, g }] : [];
   });
-  const etkinFavori = etkinGrup ? favoriler.some(({ f }) => f.anahtar === etkinGrup.anahtar && f.model === etkinModel) : false;
+  // the office's own two are named by what the office wrote, whether or not that key lists them
+  const buroMu = (x: { anahtar: string; model: string }) => ofisSec.some((o) => o.anahtar === x.anahtar && o.model === x.model);
+  const etkinDeger = buroMu(simdiki) ? degerYaz(simdiki.anahtar, simdiki.model) : etkinGrup ? degerYaz(etkinGrup.anahtar, etkinModel) : "";
+  const asilDeger = buroMu(asil) ? degerYaz(asil.anahtar, asil.model) : degerYaz(asil.anahtar || etkinGrup?.anahtar || "", asil.model || etkinGrup?.varsayilan || "");
+  const isaret = (deger: string, metin: string) => (deger === asilDeger ? `${metin} (varsayılan)` : metin);
+  // the starred models say which key they are read from, when the person has more than one
+  const yildizli = favoriler.filter(({ f }) => !ofisSec.some((x) => x.anahtar === f.anahtar && x.model === f.model));
+  const gorunen = new Set([...ofisSec.map((x) => degerYaz(x.anahtar, x.model)), ...yildizli.map(({ f }) => degerYaz(f.anahtar, f.model))]);
 
   const model = gruplar.length ? (
     <select
       className="select mm-sec"
       aria-label="Model"
-      value={etkinGrup ? degerYaz(etkinGrup.anahtar, etkinModel) : ""}
+      value={etkinDeger}
       onChange={(e) => {
         if (e.target.value === TUM) {
           setTumAcik(true);
@@ -117,17 +117,22 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
       }}
     >
       {etkinModel ? null : <option value="">Model seçin</option>}
-      {favoriler.length ? (
-        <optgroup label="Sık kullanılanlar">
-          {favoriler.map(({ f, g }) => <option key={degerYaz(f.anahtar, f.model)} value={degerYaz(f.anahtar, f.model)}>{secenekMetni(f, g, f.model)}</option>)}
+      {ofisSec.length ? (
+        <optgroup label="Büro">
+          {ofisSec.map((x) => <option key={x.id} value={degerYaz(x.anahtar, x.model)}>{isaret(degerYaz(x.anahtar, x.model), x.ad)}</option>)}
         </optgroup>
       ) : null}
-      {etkinModel && etkinGrup && !etkinFavori ? (
-        <optgroup label={favoriler.length ? "Seçili" : "Varsayılan"}>
-          <option value={degerYaz(etkinGrup.anahtar, etkinModel)}>{secenekMetni(undefined, etkinGrup, etkinModel)}</option>
+      {yildizli.length ? (
+        <optgroup label="Yıldızlı">
+          {yildizli.map(({ f, g }) => <option key={degerYaz(f.anahtar, f.model)} value={degerYaz(f.anahtar, f.model)}>{isaret(degerYaz(f.anahtar, f.model), `${secenekMetni(f, g, f.model)}${gruplar.length > 1 && g.ad ? ` · ${g.ad}` : ""}`)}</option>)}
         </optgroup>
       ) : null}
-      <option value={TUM}>Tüm modeller…</option>
+      {etkinModel && etkinGrup && !gorunen.has(etkinDeger) ? (
+        <optgroup label={etkinDeger === asilDeger ? "Varsayılan" : "Seçili"}>
+          <option value={etkinDeger}>{isaret(etkinDeger, secenekMetni(undefined, etkinGrup, etkinModel))}</option>
+        </optgroup>
+      ) : null}
+      <option value={TUM}>Tüm modeller ve yıldızlar…</option>
     </select>
   ) : (
     <input className="input" aria-label="Model" placeholder="Model adını yazın" value={secim.model} onChange={(e) => void oturum.islem.modelSecimiYaz({ model: e.target.value })} />
@@ -142,18 +147,18 @@ export function ModelSecici({ dar = false, satir = false, tazele = 0, ofisAdland
   ) : null;
   const tum = tumAcik ? <ModelPenceresi baslik="Model seç" gruplar={gruplar} secili={{ anahtar: etkinGrup?.anahtar ?? "", model: etkinModel }} onSec={secimYaz} onKapat={() => setTumAcik(false)} yildiz /> : null;
 
-  if (satir) {
+  if (ekranda) {
     // no model chosen: a yönetici gets one calm line to the setting, everyone else nothing technical
-    if (!etkinModel) return yonetici ? <p className="ag-model small muted">Asistan için <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a>’dan model seçin</p> : null;
-    const ad = favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f.ad || modelAdi(undefined, etkinModel);
-    const seviye = eforVarMi(etkinModel, eforlar) ? EFOR_SEVIYELERI.find((x) => x.id === eforSeviyesi(secim.efor, eforlar))?.ad : undefined;
+    if (!etkinModel) return satir && yonetici ? <p className="ag-model small muted">Asistan için <a href={grupAdresi("asistan")}>Ayarlar › Asistan</a>’dan model seçin</p> : null;
     return (
-      <p className="ag-model small muted">
-        Model: {ad}{seviye ? ` · ${seviye}` : ""} · <a href={grupAdresi("asistan")}>değiştir</a>
-      </p>
+      <span className="model-sec mm-ekran">
+        {model}
+        {dar ? efor : null}
+        {etkinDeger !== asilDeger ? <button type="button" className="btn ghost sm" onClick={() => void oturum.islem.modelSecimiYaz({ model: etkinModel, anahtar: etkinGrup?.anahtar ?? "" })}>Varsayılan yap</button> : null}
+        {tum}
+      </span>
     );
   }
-  if (dar) return <span className="model-sec" style={{ display: "inline-flex", gap: 6 }}>{model}{efor}{tum}</span>;
   const adGoster = etkinModel ? modelAdi(favoriler.find(({ f }) => f.anahtar === etkinGrup?.anahtar && f.model === etkinModel)?.f, etkinModel) : "Seçilmedi";
   const seviye = eforSeviyesi(secim.efor, eforlar);
   return (

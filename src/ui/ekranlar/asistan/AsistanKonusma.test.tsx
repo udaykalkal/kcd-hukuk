@@ -71,7 +71,7 @@ async function gonder() {
 }
 
 describe("Agent panel: the office's two model names", () => {
-  it("shows 'Model: Hızlı' (or Ayrıntılı) instead of a model id once the office named its models", async () => {
+  it("offers the office's two models by name, on Hızlı, and Ayrıntılı can be chosen (publish 2.8)", async () => {
     const modeller = { hizli: { anahtar: "ofis:1", model: "claude-haiku-4-5" }, ayrintili: { anahtar: "ofis:1", model: "claude-sonnet-4-5" } };
     const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async () => ({ text: "Cevap", model: "claude-sonnet-4-5" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
     const satirNo = (t.sheets.hucreler(SAHTE_BAGLANTI_DOSYASI, "AYARLAR").length || 1) + 1;
@@ -85,21 +85,20 @@ describe("Agent panel: the office's two model names", () => {
     await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
     await agentAc();
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    const satir = await within(panel).findByText(/^Model:/);
-    expect(satir.textContent).toMatch(/^Model: Hızlı · değiştir$/);
+    const sec = (await within(panel).findByRole("combobox", { name: "Model" })) as HTMLSelectElement;
+    expect(sec.selectedOptions[0]?.textContent).toBe("Hızlı (varsayılan)");
     expect(panel.textContent).not.toContain("claude-");
+    fireEvent.change(sec, { target: { value: "ofis:1|claude-sonnet-4-5" } });
+    await waitFor(() => expect(sec.selectedOptions[0]?.textContent).toBe("Ayrıntılı"));
   });
 });
 
 describe("Agent panel of a dosya", () => {
-  it("shows the model as one small line with a link to Ayarlar, no pickers, and the quick actions as the composer's first line", async () => {
+  it("lets the model be chosen in the panel, without effort levels, and keeps the quick actions as the composer's first line", async () => {
     await kur({ model: { sample: async () => ({ text: "x", model: "sahte" }) }, belgeler: kaynak(), anahtarlar: { kendi: [{ anahtar: "kendi-anahtar-123456789012" }], modeller: ["claude-sonnet-4-5"] } });
     await agentAc();
     const panel = screen.getByRole("complementary", { name: "Dosya paneli" });
-    const satir = await within(panel).findByText(/^Model:/);
-    expect(satir.textContent).toMatch(/^Model: .+/);
-    expect(within(satir).getByRole("link", { name: "değiştir" }).getAttribute("href")).toBe("#ayarlar?g=asistan");
-    expect(within(panel).queryByRole("combobox", { name: "Model" })).toBeNull();
+    expect(await within(panel).findByRole("combobox", { name: "Model" })).toBeTruthy();
     expect(within(panel).queryByRole("combobox", { name: "Efor" })).toBeNull();
     expect(within(panel).queryByRole("button", { name: "Hızlı işler" })).toBeNull();
     const alt = kutu().closest(".ag-alt") as HTMLElement;

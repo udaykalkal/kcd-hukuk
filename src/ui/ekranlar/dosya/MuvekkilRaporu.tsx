@@ -3,6 +3,7 @@ import { Pencere } from "../../ds";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
 import { raporSorusu, raporYanitiCoz } from "./raporYazim";
+import { ModelSecici } from "../ayarlar/ModelSecici";
 /** The office's name on the letterhead and under the signature. */
 const BURO_ADI = "Kolan Coşkuner Doğan Hukuk";
 /** The foot of the letterhead (owner, 28.11.2026). */
@@ -76,6 +77,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         <p className="small muted">Göndermeden önce her bölümü okuyun. Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez.</p>
         {yazdirt ? (
           <div className="mr-sira">
+            <ModelSecici satir />
             <button type="button" className="btn" disabled={yaziyor} onClick={() => void yapayZekaIleYaz()}>{yaziyor ? "Yazılıyor…" : "Yapay zekâ ile yaz"}</button>
             {yaziyor ? <button type="button" className="btn ghost" onClick={() => durdurucu.current?.abort()}>Durdur</button> : null}
             {onceki ? <button type="button" className="btn ghost" onClick={() => { setListe(onceki); setOnceki(null); setNot(""); }}>Önceki metne dön</button> : null}

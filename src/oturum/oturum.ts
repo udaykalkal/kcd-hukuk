@@ -143,8 +143,10 @@ export interface OturumDurumu {
   modelli: boolean;
   /** Where the browser goes after "Çıkış" on this host, or null. */
   cikisAdresi: string | null;
-  /** The model and effort this person chose on this device. */
+  /** The model and effort the next request uses: the person's default until they pick another on a screen. */
   modelSecimi: ModelSecimi;
+  /** The person's default on this device: what a reload comes back to. */
+  modelVarsayilan: ModelSecimi;
   /** This host can browse and read the office's Drive documents. */
   belgeli: boolean;
 }
@@ -205,7 +207,10 @@ export interface Oturum {
   modelSecenekleri(): Promise<Sonuc<ModelSecenekleriOturum>>;
   anahtarDene(secim?: Partial<ModelSecimi>): Promise<Sonuc<{ model: string }>>;
   /** The dropdowns: the choice is kept on this device and used from the next question on. */
+  /** Stores the person's default (and uses it at once). */
   modelSecimiYaz(secim: Partial<ModelSecimi>): Promise<void>;
+  /** A choice made on a screen: used from the next request, not stored. */
+  modelGecici(secim: Partial<ModelSecimi>): void;
   /** "Tamam" on a mark: the person has seen that the cell was changed by someone else. */
   degisimiKapat(anahtar: string): void;
   /** "Google Takvim'e yaz" / "Onar": every upcoming hearing is made equal in Calendar again (D-23). */
@@ -247,7 +252,7 @@ export interface Oturum {
   zamanKontrolu(): number;
 }
 
-const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, girisGerekli: false, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, belgeli: false };
+const ILK: OturumDurumu = { acilis: null, isaretci: null, profil: null, asama: "bos", ilerleme: null, magaza: null, degisimler: [], pasifler: [], takvim: { durum: "bos" }, red: null, bekleyen: [], bekleyenKalici: true, girisGerekli: false, oturumSonu: null, oturumSonuIslem: null, cihaz: "yerel", kimlikli: false, modelli: false, cikisAdresi: null, modelSecimi: { model: "", efor: "" }, modelVarsayilan: { model: "", efor: "" }, belgeli: false };
 
 /** `c-ab12cd34` → `ab`: two characters of the device id, the tag that keeps two devices from making the same number. */
 const cihazEki = (id: string): string => id.replace(/[^a-z0-9]/gi, "").slice(-2).toLowerCase() || "k1";
@@ -510,7 +515,7 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       const onceki = bekleyen.liste().filter((o) => o.oncekiOturum && o.cihaz === cihaz).length;
       cihazMetni.olay("acilis", k.simdi());
       const msd = (ms.ok ? ms.deger : null) as Partial<ModelSecimi> | null;
-      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) } });
+      yap({ acilis: acilisDurumu(i, p, onceki), isaretci: i.ok ? i.deger : null, profil: p.ok ? p.deger : null, modelSecimi: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) }, modelVarsayilan: { model: typeof msd?.model === "string" ? msd.model : "", efor: typeof msd?.efor === "string" ? msd.efor : "", ...(typeof msd?.anahtar === "string" && msd.anahtar ? { anahtar: msd.anahtar } : {}) } });
       if (k.otomatikBaglan && d.isaretci) await oturumRef.baglan();
     },
 
@@ -648,9 +653,12 @@ export function oturumKur(k: OturumKaynagi): Oturum {
     },
     anahtarDene: async (secim) => (k.anahtarKasasi ? k.anahtarKasasi.dene({ ...d.modelSecimi, ...secim }) : red("anahtar_yok")),
     async modelSecimiYaz(secim) {
-      const yeni = { ...d.modelSecimi, ...secim };
-      yap({ modelSecimi: yeni });
+      const yeni = { ...d.modelVarsayilan, ...secim };
+      yap({ modelSecimi: yeni, modelVarsayilan: yeni });
       await k.depo.yaz("modelSecimi", yeni);
+    },
+    modelGecici(secim) {
+      yap({ modelSecimi: { ...d.modelSecimi, ...secim } });
     },
 
     baglantiyiKes(secenek) {

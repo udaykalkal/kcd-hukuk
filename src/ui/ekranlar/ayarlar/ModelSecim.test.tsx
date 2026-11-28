@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { tamam } from "../../../cekirdek/yanit";
+import { kur } from "../../../oturum/sahteKur";
+import { OturumSaglayici } from "../../kancalar";
+import { ModelSecici } from "./ModelSecici";
+
+afterEach(cleanup);
+const grup = (anahtar: string, ad: string, modeller: string[]) => ({ anahtar, kapsam: anahtar.startsWith("ofis") ? "ofis" as const : "kendi" as const, ad, saglayici: "x", son4: "1111", varsayilan: modeller[0] as string, modeller });
+
+async function hazirla() {
+  const k = await kur();
+  const kisi = k.o.al().profil?.eposta || k.o.al().profil?.kisa || "";
+  await k.o.komut("ayarYaz", { komutId: "m1", anahtar: "asistanModelleri", deger: JSON.stringify({ hizli: { anahtar: "ofis:1", model: "m-hizli" }, ayrintili: { anahtar: "ofis:1", model: "m-ayrinti" } }) });
+  await k.o.komut("ayarYaz", { komutId: "m2", anahtar: `modelYildizlari.${kisi.toLowerCase()}`, deger: JSON.stringify([{ anahtar: "kendi:2", model: "m-yildiz" }]) });
+  k.o.modelSecenekleri = async () => tamam({ saglayici: "x", modeller: [], varsayilan: "", eforlar: [], gruplar: [grup("ofis:1", "Ofis anahtarı", ["m-hizli", "m-ayrinti"]), grup("kendi:2", "İkinci anahtar", ["m-yildiz", "m-diger"])] });
+  render(<OturumSaglayici oturum={k.o}><ModelSecici dar /></OturumSaglayici>);
+  const sec = (await screen.findByRole("combobox", { name: "Model" })) as HTMLSelectElement;
+  return { k, sec };
+}
+
+describe("choosing the model wherever AI is used (publish 2.8)", () => {
+  it("lists the office's two and the starred model of another key, opens on the default and keeps what is chosen", async () => {
+    const { k, sec } = await hazirla();
+    const metinler = [...sec.options].map((o) => o.textContent);
+    expect(metinler.join("|")).toMatch(/Hızlı \(varsayılan\).*Ayrıntılı.*İkinci anahtar/);
+    expect(metinler.join("|")).not.toContain("m-diger");
+    fireEvent.change(sec, { target: { value: "ofis:1|m-ayrinti" } });
+    await waitFor(() => expect(k.o.al().modelSecimi).toMatchObject({ anahtar: "ofis:1", model: "m-ayrinti" }));
+    fireEvent.change(sec, { target: { value: "kendi:2|m-yildiz" } });
+    await waitFor(() => expect(k.o.al().modelSecimi).toMatchObject({ anahtar: "kendi:2", model: "m-yildiz" }));
+    expect(sec.value).toBe("kendi:2|m-yildiz");
+    // not stored: the default is what comes back after a reload
+    expect(k.o.al().modelVarsayilan.model).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Varsayılan yap" }));
+    await waitFor(() => expect(k.o.al().modelVarsayilan).toMatchObject({ anahtar: "kendi:2", model: "m-yildiz" }));
+  });
+});

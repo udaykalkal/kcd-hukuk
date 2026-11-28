@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { sahteOturum } from "../../../oturum/sahteOturum";
+import { OturumSaglayici } from "../../kancalar";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 
 afterEach(cleanup);
@@ -14,7 +16,7 @@ describe("the client report window", () => {
       akis.parca("[DURUM]\nYazılan ilk cümle");
       return new Promise<{ metin: string }>(() => undefined);
     };
-    render(<MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil="Ada" yetkili="Can" avukatlar={["Av. A"]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} />);
+    render(<OturumSaglayici oturum={sahteOturum({}).oturum}><MuvekkilRaporu antet={{ satirlar: [], logo: "" }} konu={[]} bolumler={B} muvekkil="Ada" yetkili="Can" avukatlar={["Av. A"]} avukat="" bugunMetni="29.11.2026" onKapat={() => undefined} yazdirt={yazdirt} /></OturumSaglayici>);
     expect(document.querySelectorAll(".btn-row")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Yapay zekâ ile yaz" }));
     expect(await screen.findByText(/Yazılan ilk cümle/)).toBeTruthy();

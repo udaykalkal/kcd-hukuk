@@ -43,6 +43,7 @@ function sekilKontrol(anahtar: string, d: unknown): boolean {
   if (anahtar === "uslupOrnekleri") return Array.isArray(d);
   if (anahtar === "birlesmeyenCiftler") return Array.isArray(d) && d.every((x) => typeof x === "string" && /^M-\d+\|M-\d+$/i.test(x));
   if (anahtar === "temizBaslangic") return typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && gunuCoz(d) !== "";
+  if (/^modelYildizlari\./.test(anahtar)) return Array.isArray(d) && d.length <= 40 && d.every((x) => nesne(x) && typeof x.anahtar === "string" && typeof x.model === "string" && x.model !== "");
   if (anahtar === "asamaGorevleri") return nesne(d) && Object.values(d).every((v) => Array.isArray(v) && v.every((x) => typeof x === "string"));
   if (anahtar === "sablonGizli") return Array.isArray(d) && d.every((x) => typeof x === "string" && x !== "");
   if (anahtar === "ofisOnay") return nesne(d) && Object.values(d).every((v) => nesne(v) && typeof v.kim === "string" && v.kim !== "" && typeof v.zaman === "string" && v.zaman !== "" && (v.not === undefined || typeof v.not === "string"));
@@ -124,7 +125,7 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
   }
   const json = JSON.stringify(d);
   if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");
-  return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef === "asamaGorevleri" ? "aşama görevleri" : hedef}`);
+  return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef === "asamaGorevleri" ? "aşama görevleri" : hedef.startsWith("modelYildizlari.") ? "yıldızlı modeller" : hedef}`);
 }
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];

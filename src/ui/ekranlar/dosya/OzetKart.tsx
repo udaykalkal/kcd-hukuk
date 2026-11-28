@@ -4,6 +4,7 @@ import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { gunYaz } from "../../../cekirdek/sure";
 import { bugun } from "../../../cekirdek/tarih";
 import { dosyaOzetiIste, ozetSinirla, OZET_SINIRI } from "../../../servis/dosyaOzeti";
+import { ModelSecici } from "../ayarlar/ModelSecici";
 import { useKomut, useOturum } from "../../kancalar";
 import { Bolum, BolumBos } from "../../ds";
 
@@ -108,6 +109,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi }: { dosyaNo: string; 
       etiket="Dava özeti"
       eylemler={
         <>
+          {!duzen && !yaziyor && agentVar ? <ModelSecici satir /> : null}
           {!duzen && !yaziyor && agentVar ? (
             <button type="button" className="btn sm" onClick={() => void agentYaz()}>{mevcut ? "Güncelle" : "Özeti yaz"}</button>
           ) : null}

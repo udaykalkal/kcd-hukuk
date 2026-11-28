@@ -32,15 +32,25 @@ function dinle(fn: () => void): () => void {
   };
 }
 
-/** The signed-in person's favourite models on this device, and how to star, unstar and name them. */
+/**
+ * The signed-in person's starred models, and how to star, unstar and name them. Kept with the office records, so they are
+ * the same on every device; stars made on this device before that are carried over at the first change.
+ */
 export function useModelFavorileri() {
-  const kisi = useOturum().profil?.eposta ?? "";
-  const liste = useSyncExternalStore(dinle, () => anlik(kisi), () => BOS);
+  const o = useOturum();
+  const kisi = (o.profil?.eposta || o.profil?.kisa || "").toLowerCase();
+  const cihaz = useSyncExternalStore(dinle, () => anlik(kisi), () => BOS);
+  const anahtar = `modelYildizlari.${kisi}`;
+  const ofiste = o.magaza?.baglanti?.ayarlar[anahtar];
+  const liste = Array.isArray(ofiste) ? (ofiste as ModelFavorisi[]) : cihaz;
   function yaz(yeni: readonly ModelFavorisi[]) {
     const d = depo();
-    if (!d || !kisi) return;
-    favorileriYaz(d, kisi, yeni);
-    for (const fn of dinleyiciler) fn();
+    if (!kisi) return;
+    if (d) {
+      favorileriYaz(d, kisi, yeni);
+      for (const fn of dinleyiciler) fn();
+    }
+    if (o.magaza) void o.islem.komut("ayarYaz", { komutId: o.islem.komutNo(), anahtar, deger: JSON.stringify(yeni) });
   }
   return {
     liste,
