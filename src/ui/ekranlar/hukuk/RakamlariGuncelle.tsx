@@ -48,7 +48,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   const [duzelt, setDuzelt] = useState<{ anahtar: string; b: string } | null>(null);
   const ilgili = tablolar ? gorunum.filter((t) => tablolar.includes(t.tanim.ad)) : gorunum;
   const satirlar = durum ? oneriSatirlari(durum.oneriler, ilgili, yoksayilan) : [];
-  const okunan = new Set(durum?.acik && !durum.hata ? ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"] : []);
+  const okunan = new Set(durum?.acik && !durum.hata ? (durum.okunan ?? ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"]) : []);
   const elle = ilgili.filter((t) => !okunan.has(t.tanim.ad));
 
   async function ac() {
@@ -72,7 +72,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
           {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
           {!bakiyor && !durum ? <p role="status" className="small">Kendiliğinden kontrol bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
-          {durum?.hata ? <p role="alert" className="small">TCMB şu an yanıt vermiyor ya da anahtar kabul edilmedi.</p> : null}
+          {durum?.hata ? <p role="alert" className="small">TCMB’den şu an okunamadı. Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
           {satirlar.length > 0 ? (
             <>

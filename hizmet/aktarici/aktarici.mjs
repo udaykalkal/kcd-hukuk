@@ -17,7 +17,7 @@ import { klasorBagla } from "./klasorBagla.mjs";
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { acikNumara } from "./numaraDenetimi.mjs";
-import { oranlariGetir, yeniOneriler } from "./resmiOran.mjs";
+import { SAYFADAN_OKUNAN, oranlariGetir, sayfalariGetir, yeniOneriler, SERILER } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
 
@@ -783,8 +783,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     oran.calisiyor ??= (async () => {
       try {
         const k = await anahtarlar.al(ORAN_ANAHTARI);
-        if (!k) return;
-        const s = await oranlariGetir({ anahtar: k.anahtar, getir });
+        const s = k ? await oranlariGetir({ anahtar: k.anahtar, getir }) : await sayfalariGetir({ getir });
         oran.sonKontrol = new Date().toISOString();
         oran.hata = s.hata ?? null;
         if (!s.hata) oran.oneriler = mevcut ? yeniOneriler(mevcut, s.oranlar) : s.oranlar;
@@ -1330,7 +1329,9 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       const yontem = req.method ?? "GET";
       const durum = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
-        return { acik: Boolean(o), son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+        // `okunan`: the tables this check can read: the data service with a key, the public pages without one
+        const okunan = o ? [...SERILER.map((s) => s.tablo), "tufe-yillik", "ufe-yillik", "tufe-ortalama"] : SAYFADAN_OKUNAN;
+        return { acik: true, anahtarli: Boolean(o), okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
       };
       if (yol === `${KOK}/oran/durum`) return yontem === "GET" ? yanit(res, 200, await durum()) : yanit(res, 405, { kod: "yontem_yok" });
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -1349,7 +1350,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         oran.oneriler = [];
         return yanit(res, 200, await durum());
       }
-      if (!(await anahtarlar.ozet(ORAN_ANAHTARI))) return yanit(res, 409, { kod: "anahtar_yok" });
       const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
       await oranKontrol(mevcut);
       return yanit(res, 200, await durum());

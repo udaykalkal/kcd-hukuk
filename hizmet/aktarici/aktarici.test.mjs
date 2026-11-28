@@ -1209,7 +1209,10 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   const gonder = (yol, kim, govde) => fetch(`${a.taban}/aktarici/oran/${yol}`, { method: "POST", headers: h(kim), body: JSON.stringify(govde ?? {}) });
   assert.equal((await fetch(`${a.taban}/aktarici/oran/durum`, { headers: h("uye@example.test") })).status, 403);
   assert.equal((await gonder("anahtar", "uye@example.test", { anahtar: "ABCDEFGH1234" })).status, 403);
-  assert.equal((await gonder("kontrol", "sahip@example.test")).status, 409);
+  // without a key the central bank's public pages are read
+  const acik = await (await gonder("kontrol", "sahip@example.test")).json();
+  assert.deepEqual([acik.acik, acik.anahtarli, acik.okunan], [true, false, ["ticari-avans", "tufe-yillik", "ufe-yillik"]]);
+  assert.ok(giden.some((g) => g.adres.startsWith("https://www.tcmb.gov.tr/") && !g.anahtar));
   assert.equal((await gonder("anahtar", "sahip@example.test", { anahtar: "kisa" })).status, 400);
   const k = await (await gonder("anahtar", "sahip@example.test", { anahtar: "ABCDEFGH1234" })).json();
   assert.deepEqual([k.acik, k.son4, k.oneriler], [true, "1234", []]);

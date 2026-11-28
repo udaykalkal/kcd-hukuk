@@ -15,6 +15,10 @@ export interface OranOnerisi {
 }
 export interface OranDurumu {
   acik: boolean;
+  /** False: read from the public pages, which carry fewer tables. */
+  anahtarli?: boolean;
+  /** The tables this check can read. */
+  okunan?: string[];
   son4: string;
   sonKontrol: string | null;
   hata: string | null;
@@ -31,7 +35,7 @@ async function iste(getir: Getir, yol: string, yontem: "GET" | "POST", govde?: u
     const y = await getir(`${KOK}/${yol}`, { method: yontem, headers: govde === undefined ? {} : { "content-type": "application/json" }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
     if (y.status !== 200) return null;
     const g = (await y.json()) as Partial<OranDurumu>;
-    return { acik: g.acik === true, son4: g.son4 ?? "", sonKontrol: g.sonKontrol ?? null, hata: g.hata ?? null, oneriler: Array.isArray(g.oneriler) ? g.oneriler : [] };
+    return { acik: g.acik === true, ...(typeof g.anahtarli === "boolean" ? { anahtarli: g.anahtarli } : {}), ...(Array.isArray(g.okunan) ? { okunan: g.okunan } : {}), son4: g.son4 ?? "", sonKontrol: g.sonKontrol ?? null, hata: g.hata ?? null, oneriler: Array.isArray(g.oneriler) ? g.oneriler : [] };
   } catch {
     return null;
   }

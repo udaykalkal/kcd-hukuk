@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { degisimHesapla, oranlariGetir, yeniOneriler, SERILER, tarihCoz } from "./resmiOran.mjs";
+import { degisimHesapla, oranlariGetir, sayfalariGetir, yeniOneriler, SERILER, tarihCoz } from "./resmiOran.mjs";
 
 const simdi = new Date("2026-11-26T09:00:00Z");
 const yanit = (durum, govde) => ({ status: durum, json: async () => govde });
@@ -105,4 +105,33 @@ test("the feed also proposes the calculated change tables, sourced 'hesaplandı'
   assert.deepEqual(al("tufe-ortalama"), [{ tablo: "tufe-ortalama", a: "2026-11-01", b: 11.37, kaynak: "TCMB EVDS · hesaplandı" }]);
   assert.equal(al("tufe-yillik").at(-1).b, 10.81);
   assert.equal(al("ufe-yillik").at(-1).kaynak, "TCMB EVDS · hesaplandı");
+});
+
+const tablo = (satirlar) => `<html><table>${satirlar.map((r) => `<tr>${r.map((c) => `<td> ${c} </td>`).join("")}</tr>`).join("")}</table></html>`;
+const SAYFALAR = {
+  Reeskont: tablo([["Yürürlük Tarihi", "Reeskont İşlemlerinde Uygulanan İskonto Oranı (%)", "Avans İşlemlerinde Uygulanan Faiz Oranı (%)"], ["17.09.2025", "41,25", "42,25"], ["20.12.2025", "38,75", "&nbsp;&nbsp;39,75"]]),
+  Tuketici: tablo([["Ay-Yıl", "TÜFE (Yıllık % Değişim)", "TÜFE (Aylık % Değişim)"], ...["10-2026", "09-2026", "08-2026", "07-2026", "06-2026", "05-2026", "04-2026", "12-2025"].map((a, i) => [a, `${30 + i}.5`, "1.00"])]),
+  Uretici: tablo([["Ay-Yıl", "Yıllık Değişim", "Aylık Değişim"], [" ", "ÜFE", "Yİ-ÜFE", "ÜFE", "Yİ-ÜFE"], ["10-2026", "&nbsp;", "27.41", "&nbsp;", "1.65"], ["04-2003", "", "", "-0.82", ""]]),
+};
+const sayfaGetir = (sayfalar) => async (adres) => {
+  const ad = Object.keys(sayfalar).find((k) => String(adres).includes(k));
+  return ad ? { status: 200, text: async () => sayfalar[ad] } : { status: 404, text: async () => "" };
+};
+
+test("anahtarsız: TCMB'nin açık sayfalarından avans faizi ile yıllık TÜFE ve Yİ-ÜFE okunur", async () => {
+  const s = await sayfalariGetir({ getir: sayfaGetir(SAYFALAR) });
+  assert.equal(s.hata, undefined);
+  const al = (t) => s.oranlar.filter((o) => o.tablo === t).map((o) => [o.a, o.b]);
+  assert.deepEqual(al("ticari-avans"), [["2025-12-20", 39.75]]);
+  // the last six index months, each dated the first of the month after
+  assert.deepEqual(al("tufe-yillik"), [["2026-06-01", 35.5], ["2026-07-01", 34.5], ["2026-08-01", 33.5], ["2026-09-01", 32.5], ["2026-10-01", 31.5], ["2026-11-01", 30.5]]);
+  assert.deepEqual(al("ufe-yillik"), [["2026-11-01", 27.41]]);
+  assert.ok(s.oranlar.every((o) => o.kaynak.startsWith("TCMB internet sayfası")));
+});
+
+test("anahtarsız: değişmiş ya da okunamayan sayfadan değer alınmaz", async () => {
+  const bozuk = { ...SAYFALAR, Reeskont: tablo([["Tarih", "Başka"], ["20.12.2025", "1", "2"]]), Tuketici: "<html>bakım</html>" };
+  const s = await sayfalariGetir({ getir: sayfaGetir(bozuk) });
+  assert.deepEqual([...new Set(s.oranlar.map((o) => o.tablo))], ["ufe-yillik"]);
+  assert.equal((await sayfalariGetir({ getir: sayfaGetir({}) })).hata, "ulasilamadi");
 });

@@ -1,6 +1,6 @@
-// Official rates from the central bank's free data service (TCMB EVDS), docs/PLAN.md 5.9d.
-// The relay only FETCHES and PROPOSES. Nothing here writes a table: a person approves a proposal on the page, and only
-// then the office's own table command writes the row. Without a key from a person the feature is off.
+// Official rates of the central bank (TCMB), docs/PLAN.md 5.9d: from its free data service when a person added a key,
+// else from its public web pages, which need none. The relay only FETCHES and PROPOSES. Nothing here writes a table: a
+// person approves a proposal on the page, and only then the office's own table command writes the row.
 const ADRES = "https://evds2.tcmb.gov.tr/service/evds/";
 const ZAMAN_ASIMI_MS = 10_000;
 const GUN_MS = 86_400_000;
@@ -118,6 +118,52 @@ export async function oranlariGetir({ anahtar, getir = (...a) => fetch(...a), si
   }
   if (hata === "anahtar_red") return { oranlar: [], hata };
   return oranlar.length === 0 && hata ? { oranlar, hata } : { oranlar };
+}
+
+const SAYFA_KOK = "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/";
+/** `baslik`: words the header row must hold, so a redesigned page is refused instead of read from the wrong column. */
+const SAYFALAR = [
+  { tablo: "ticari-avans", yol: "Temel+Faaliyetler/Para+Politikasi/Reeskont+ve+Avans+Faiz+Oranlari", baslik: [/^Yürürlük/, /^Reeskont/, /^Avans/], sutun: 2, ay: false, son: 1 },
+  { tablo: "tufe-yillik", yol: "Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari", baslik: [/^Ay-Yıl/, /^TÜFE \(Yıllık/], sutun: 1, ay: true, son: 6 },
+  { tablo: "ufe-yillik", yol: "Istatistikler/Enflasyon+Verileri/Uretici+Fiyatlari", baslik: [/^Ay-Yıl/, /^Yıllık/], altBaslik: "Yİ-ÜFE", sutun: 2, ay: true, son: 6 },
+];
+export const SAYFADAN_OKUNAN = SAYFALAR.map((s) => s.tablo);
+
+/** The cells of the first table of a page, as plain text. */
+const hucreler = (html) =>
+  [...(/<table[\s\S]*?<\/table>/i.exec(html)?.[0] ?? "").matchAll(/<tr[\s\S]*?<\/tr>/gi)].map((tr) =>
+    [...tr[0].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((h) => h[1].replace(/<[^>]*>|&nbsp;/g, " ").replace(/\s+/g, " ").trim()));
+
+/** The rows of one page as { a, b } sorted by day; null when the page does not look as expected. */
+export function sayfaCoz(html, s) {
+  const [bas, ...govde] = hucreler(String(html));
+  if (!bas || !s.baslik.every((r, i) => r.test(bas[i] ?? ""))) return null;
+  if (s.altBaslik && govde[0]?.[s.sutun] !== s.altBaslik) return null;
+  const satirlar = [];
+  for (const r of govde) {
+    const t = s.ay ? /^(\d{2})-(\d{4})$/.exec(r[0] ?? "") : /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(r[0] ?? "");
+    const ham = (r[s.sutun] ?? "").replace(",", ".");
+    if (!t || !/^-?\d{1,3}(\.\d{1,2})?$/.test(ham)) continue;
+    // a monthly change is in force, as the office dates it, from the first day of the month after
+    const a = s.ay ? `${aySurgu(`${t[2]}-${t[1]}`, -1)}-01` : `${t[3]}-${t[2]}-${t[1]}`;
+    satirlar.push({ a, b: Number(ham) });
+  }
+  return satirlar.length ? satirlar.sort((x, y) => x.a.localeCompare(y.a)) : null;
+}
+
+/** Reads the public pages. Never throws; `hata` is set only when nothing at all could be read. */
+export async function sayfalariGetir({ getir = (...a) => fetch(...a) } = {}) {
+  const oranlar = [];
+  for (const s of SAYFALAR) {
+    try {
+      const y = await getir(`${SAYFA_KOK}${s.yol}`, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(ZAMAN_ASIMI_MS) });
+      const satirlar = y.status === 200 ? sayfaCoz(await y.text(), s) : null;
+      for (const x of satirlar?.slice(-s.son) ?? []) oranlar.push({ tablo: s.tablo, a: x.a, b: x.b, kaynak: "TCMB internet sayfası" });
+    } catch {
+      /* this page could not be read; the others still are */
+    }
+  }
+  return oranlar.length ? { oranlar } : { oranlar, hata: "ulasilamadi" };
 }
 
 /**

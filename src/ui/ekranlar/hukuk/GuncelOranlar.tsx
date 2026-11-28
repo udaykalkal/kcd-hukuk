@@ -80,7 +80,7 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR }: { gorunum: reado
     <>
       <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar">
         {durum.acik ? (
-          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Yeni oran yok" : undefined} eylemler={<button type="button" className="btn sm" disabled={bekliyor} onClick={() => void kontrol()}>Şimdi kontrol et</button>} />
+          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Yeni oran yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<button type="button" className="btn sm" disabled={bekliyor} onClick={() => void kontrol()}>Şimdi kontrol et</button></>} />
         ) : (
           <ListeSatiri ton="tas" baslik="Otomatik kontrol kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}

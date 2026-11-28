@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
@@ -42,5 +42,15 @@ describe("Rakamları güncelle (publish 1.38)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rakamları güncelle" }));
     expect(await screen.findByText(/^Son değer: 31 · 31\.07\.2026/)).toBeTruthy();
     expect(screen.queryByText(/22:05/)).toBeNull();
+  });
+
+  it("without a key, lists by hand every table the public pages do not carry", async () => {
+    const t = sahteOturum({});
+    const sayfadan = (async () => ({ status: 200, json: async () => ({ acik: true, anahtarli: false, okunan: ["ticari-avans"], oneriler: [] }) })) as unknown as OranGetir;
+    render(<OturumSaglayici oturum={t.oturum}><RakamlariGuncelle gorunum={[tablo("ticari-avans", "Ticari avans faizi"), tablo("tufe-ortalama", "TÜFE on iki aylık ortalama")]} getir={sayfadan} /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("button", { name: "Rakamları güncelle" }));
+    // both are listed until the answer arrives; then only the one the pages do not carry
+    await waitFor(() => expect(screen.queryByText("Ticari avans faizi")).toBeNull());
+    expect(screen.getByText("TÜFE on iki aylık ortalama")).toBeTruthy();
   });
 });
