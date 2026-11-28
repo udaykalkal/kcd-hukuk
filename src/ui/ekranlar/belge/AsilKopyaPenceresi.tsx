@@ -55,7 +55,7 @@ export function AsilKopyaPenceresi({ onKapat }: { onKapat: () => void }) {
             <input className="input" aria-label={`${i + 1}. yeni yazı`} placeholder="Yerine gelecek" value={s.yeni} onChange={(e) => yaz(i, "yeni", e.target.value)} />
           </div>
         ))}
-        <button type="button" className="btn link" onClick={() => setSatirlar([...satirlar, { eski: "", yeni: "" }])}>Satır ekle</button>
+        <button type="button" className="btn link" onClick={() => setSatirlar([...satirlar, { eski: "", yeni: "" }])}>Bir yazı daha ekle</button>
         {hata ? <p role="alert" className="small">{hata}</p> : null}
         {oldu ? <p role="status" className="small">{oldu}</p> : null}
         <div className="btn-row">
