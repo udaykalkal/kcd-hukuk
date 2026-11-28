@@ -288,3 +288,12 @@ describe("buroDegistir (publish 1.16)", () => {
     expect(await dene(muvekkil(k)["BÜRO"] ?? "")).toMatchObject({ durum: "reddedildi", kod: "degisiklik_yok" });
   });
 });
+
+describe("a hearing typed with a past day (publish 1.18)", () => {
+  it("is asked about when the form says so, and accepted once confirmed", async () => {
+    const k = await kur();
+    const g = { dosya: "D-0118", tarih: "2026-11-20", saat: "10:00", gecmisSor: true };
+    expect((await k.o.komut("durusmaEkle", { komutId: "p1", ...g })).yanit).toMatchObject({ durum: "reddedildi", kod: "durusma_olagan_disi", p: { neden: "tarih geçmişte" } });
+    expect((await k.o.komut("durusmaEkle", { komutId: "p2", ...g, kuskuOnay: true })).yanit.durum).toBe("yazildi");
+  });
+});

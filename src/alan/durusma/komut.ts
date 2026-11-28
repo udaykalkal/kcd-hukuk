@@ -60,6 +60,8 @@ export interface DurusmaEkleGirdi {
   /** The calendar choice: `ekle`, `ekle|AB,GCB` (extra invited teammates) or `yok`; absent keeps the default (an entry is made). */
   takvim?: string;
   kuskuOnay?: boolean;
+  /** Set by the typed form: a day before today is asked about like any other unusual one. */
+  gecmisSor?: boolean;
 }
 
 /** The cells of a new hearing: what was typed, else what the dosya says (K-095 mirrors keep them in step later). */
@@ -105,7 +107,7 @@ export function durusmaEkle(ctx: Baglam, girilen: DurusmaEkleGirdi): KomutSonuc 
   const b = dosyaBul(d, g.dosya);
   if (!b) return reddet("dosya_yok");
   if (b.tur === "arabuluculuk") return reddet("arabuluculuk_durusmasi_olmaz");
-  const t = tarihKontrol(g.tarih, g.saat, g.kuskuOnay, ctx.bugun);
+  const t = tarihKontrol(g.tarih, g.saat, g.kuskuOnay, ctx.bugun, g.gecmisSor && g.tarih < ctx.bugun ? ["tarih geçmişte"] : []);
   if (t) return t;
   if (cakisiyor(d, g.dosya, g.tarih, g.saat ?? "")) return reddet("durusma_cakisiyor", undefined, { kayitNo: durusmalar(d).find((x) => x.tarih === g.tarih && x.saat === (g.saat ?? ""))?.kayit.kayitNo ?? "" });
   if (g.sekil !== undefined && !SEKILLER.includes(g.sekil)) return reddet("sekil_gecersiz", ["sekil"]);

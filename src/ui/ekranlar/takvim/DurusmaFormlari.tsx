@@ -67,7 +67,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       else if (alindi(y)) onBitti(formSonucu(y));
       return;
     }
-    const y = await komut.calistir("durusmaEkle", { dosya, tarih, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
+    const y = await komut.calistir("durusmaEkle", { dosya, tarih, gecmisSor: true, ...(saat ? { saat } : {}), sekil, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string, ...(onayla ? { kuskuOnay: true } : {}) });
     if (!y) return;
     if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
     else if (alindi(y)) {
