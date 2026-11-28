@@ -169,6 +169,7 @@ function SoruSonucu({ s, taslakId, onAc, eylem }: { s: EmsalSonucu; taslakId: st
             }
             ek={
               <div className="em-eylem">
+                <button type="button" className="btn sm" onClick={() => onAc(a)}>Kararı aç</button>
                 {eylem ? eylem(a) : null}
                 {a.durum !== "aday" ? <span className="small muted">{DURUM_AD[a.durum]}{a.neden ? ` · ${a.neden}` : ""}</span> : null}
                 {a.durum === "elendi" ? (

@@ -90,7 +90,6 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
             eylem={(a, soru) => (
               <>
                 {a.durum !== "eklendi" ? <button type="button" className="btn sm" onClick={() => void dosyayaEkle(a, soru)}>Dosyanın emsallerine ekle</button> : null}
-                <button type="button" className="btn sm ghost" onClick={() => kararAc(a, soru)}>Kararı aç</button>
                 {taslak?.atifEkle ? <button type="button" className="btn sm ghost" onClick={() => taslagaEkle(a)}>Taslağa ekle</button> : null}
               </>
             )}

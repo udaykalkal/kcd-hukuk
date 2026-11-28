@@ -103,7 +103,18 @@ export function BelgeIctihat({
 
   return (
     <div className="bic">
-      {calisma ? <EmsalBul plug={plug} baglam={calisma} onAc={kararAc} onAnahtarYok={() => setAnahtarYok(true)} /> : <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>}
+      {calisma ? <EmsalBul
+          plug={plug}
+          baglam={calisma}
+          onAc={kararAc}
+          onAnahtarYok={() => setAnahtarYok(true)}
+          eylem={(a) => (
+            <>
+              <button type="button" className="btn sm ghost" onClick={() => onAtif(girdi(a.k))}>Atıf ekle</button>
+              <button type="button" className="btn sm ghost" onClick={() => setAlinti(girdi(a.k))}>Alıntıyla ekle</button>
+            </>
+          )}
+        /> : <p className="small muted">Emsal bul için bir model anahtarı gerekir (Ayarlar › Asistan). Sözcükle arama çalışır.</p>}
       {ust}
       {calisma ? <h3 className="em-ara-b">Sözcükle ara</h3> : null}
       <form className="bic-ara" onSubmit={(e: FormEvent) => { e.preventDefault(); void ara(q); }}>

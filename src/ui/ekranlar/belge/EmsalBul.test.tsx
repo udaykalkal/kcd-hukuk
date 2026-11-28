@@ -182,6 +182,8 @@ describe("Emsal bul in the document window", () => {
   it("a candidate is set aside with one word, and comes back with Geri al", async () => {
     await ac();
     const kart = await puanla();
+    // publish 1.11: a result can be opened and added from its own row, not only set aside
+    for (const ad of ["Kararı aç", "Atıf ekle", "Alıntıyla ekle"]) expect(within(kart).getAllByRole("button", { name: ad }).length, ad).toBeGreaterThan(0);
     fireEvent.click(within(kart).getByRole("button", { name: "Ele: Danıştay 4. Daire, 05.05.2020, E. 2019/7, K. 2020/8" }));
     fireEvent.click(within(kart).getByRole("button", { name: "Eski" }));
     expect(within(kart).getByText("Elendi · Eski")).toBeTruthy();
