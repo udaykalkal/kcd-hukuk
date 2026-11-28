@@ -322,8 +322,15 @@
 .dl2-liste { min-width: 0; display: flex; flex-direction: column; gap: var(--s-3); }
 .dl2-toplu { align-self: flex-end; margin-bottom: calc(-1 * var(--s-2)); }
 /* the model choice beside an AI button: it wraps on a narrow screen instead of pushing the page */
-.mm-ekran { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; max-width: 100%; }
-.mm-ekran .select { max-width: min(100%, 320px); }
+.mm-ekran { display: inline-flex; flex-wrap: nowrap; gap: var(--s-2); align-items: center; min-width: 0; max-width: 100%; }
+.mm-ekran .select { width: auto; min-width: 0; max-width: 220px; min-height: 36px; flex: 0 1 auto; text-overflow: ellipsis; }
+.mm-ekran .btn { white-space: nowrap; }
+.as-ctx { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+@media (max-width: 599px) {
+  /* a phone gives the choice its own line under the context and "Yeni sohbet" */
+  .as-ctx .mm-ekran { order: 3; flex-basis: 100%; flex-wrap: wrap; }
+  .as-ctx .mm-ekran .select { flex: 1 1 140px; max-width: 100%; }
+}
 .mali-tarih { width: auto; min-width: 9.5em; }
 /* rows of small choices inside a window: unlike .btn-row they scroll with the page, they are not its pinned foot */
 .mr-sira { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-2) 0; }

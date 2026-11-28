@@ -28,3 +28,13 @@ describe("the chart's table view", () => {
     expect(readFileSync(new URL("./mali.css", import.meta.url), "utf8")).toMatch(/\.cb-tablo \{[^}]*max-height: 320px;[^}]*overflow: auto;/);
   });
 });
+
+// found on live: the model list took the whole header and the effort list fell under it
+describe("the model choice on a screen", () => {
+  it("keeps its lists compact on one line, and takes its own line only on a phone", () => {
+    const css = readFileSync(new URL("./screens.css", import.meta.url), "utf8");
+    expect(css).toMatch(/\.mm-ekran \{[^}]*flex-wrap: nowrap;/);
+    expect(css).toMatch(/\.mm-ekran \.select \{[^}]*width: auto;[^}]*max-width: 220px;/);
+    expect(css).toMatch(/@media \(max-width: 599px\) \{[^@]*\.as-ctx \.mm-ekran \{[^}]*flex-basis: 100%;/);
+  });
+});
