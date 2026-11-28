@@ -3,6 +3,10 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.9 (29.11.2026)
+
+- Düzeltme: model seçimi her ekranda tek, küçük ve temaya uyan bir düğme; varsayılan yapma listenin içinde.
+
 ## 2.8 (29.11.2026)
 
 - Yeni: dosyada **Türünü değiştir** (numara ve bağlı kayıtlar aynı; yeri olmayan bilgi nota); Ayarlar › Veri ve bakım’da

@@ -9,6 +9,11 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.9",
+    tarih: "2026-11-29",
+    maddeler: ["Model seçimi her yerde küçük tek bir düğme oldu; “Bunu varsayılan yap” listenin içinde."],
+  },
+  {
     surum: "2.8",
     tarih: "2026-11-29",
     maddeler: [
