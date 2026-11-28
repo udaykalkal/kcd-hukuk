@@ -160,8 +160,12 @@ export function tahsilatDuzenle(ctx: Baglam, g: TahsilatDuzenleGirdi): KomutSonu
   const yeniM = typeof g.alanlar.muvekkil === "string" ? g.alanlar.muvekkil : (baglantilar(satir, "muvekkilNo")[0] ?? "");
   const yeniDosya = "dosya" in g.alanlar ? String(g.alanlar.dosya ?? "") : (baglantilar(satir, "dosyaNo")[0] ?? "");
   const anlasma = baglantilar(satir, "anlasma")[0];
-  const k = baglantiKontrol(ctx, { muvekkil: yeniM, ...(yeniDosya ? { dosya: yeniDosya } : {}), ...(anlasma ? { anlasma } : {}) });
-  if (k) return k;
+  // a row that is not tied to a client yet (most imported incomes) can still be corrected; the links are checked when
+  // there is a client, or when a link is being changed
+  if (yeniM || "muvekkil" in g.alanlar || "dosya" in g.alanlar) {
+    const k = baglantiKontrol(ctx, { muvekkil: yeniM, ...(yeniDosya ? { dosya: yeniDosya } : {}), ...(anlasma ? { anlasma } : {}) });
+    if (k) return k;
+  }
   if (typeof g.alanlar.muvekkil === "string") {
     const m = muvekkilBul(ctx.depo, g.alanlar.muvekkil);
     hucreler.muvekkilNo = m?.kayitNo ?? "";

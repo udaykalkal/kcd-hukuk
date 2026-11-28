@@ -235,3 +235,22 @@ describe("status set back does not leave a contradicting stage", () => {
     expect(dava()["HANGİ AŞAMADA"]).toBe("Tahkikat");
   });
 });
+
+describe("an income that is not linked to a client yet (D12)", () => {
+  it("can still get its day and amount corrected; its link stays empty", async () => {
+    const k = await kur();
+    const y = await k.o.komut("tahsilatKaydet", { komutId: "t1", muvekkil: "M-0007", tarih: "2026-11-20", net: 10_000 });
+    const no = /T-[\w-]+/.exec(y.etkinlik ?? "")?.[0] ?? "";
+    expect(no).not.toBe("");
+    const dosya = Object.values(k.o.al().magaza?.dosyalar ?? {}).find((d) => d.tablolar.some((t) => t.okuma?.kayitlar.some((r) => r.kayitNo === no)));
+    const ad = dosya?.tablolar.find((t) => t.okuma?.kayitlar.some((r) => r.kayitNo === no))?.sekme.ad ?? "";
+    const g = () => k.sheets.hucreler(dosya?.id ?? "", ad) as string[][];
+    const satirNo = g().findIndex((r) => r.includes(no));
+    const kolonlar = g().find((r) => r.includes("MÜVEKKİL NO")) ?? [];
+    k.sheets.elleYaz(dosya?.id ?? "", ad, satirNo + 1, kolonlar.indexOf("MÜVEKKİL NO") + 1, "");
+    await k.o.baglan();
+    expect((await k.o.komut("tahsilatDuzenle", { komutId: "t2", kayitNo: no, alanlar: { tarih: "2026-11-21", net: 20_000 } })).yanit.durum).toBe("yazildi");
+    expect(String(g()[satirNo]?.[kolonlar.indexOf("MÜVEKKİL NO")] ?? "")).toBe("");
+    expect(g()[satirNo]?.join("|")).toContain("21.11.2026");
+  });
+});
