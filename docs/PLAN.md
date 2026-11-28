@@ -3,8 +3,8 @@
 Short on purpose: what runs today, how to go back, and what is still to do. The history of how it was built is in git.
 
 ## What runs today (28.11.2026)
-- Live: version 2.3, `kcd-hukuk-00146-xeb` (commit `230cbff`, label `yayin-2026-11-28-00146`), published 28.11.2026;
-  before it `kcd-hukuk-00130-jzg`. Belgium (europe-west1). The office's
+- Live: version 2.5, `kcd-hukuk-00152-cat` (commit `f58de13`), published 28.11.2026; before it `kcd-hukuk-00149-pez`.
+  Belgium (europe-west1). Last backup: 28.11.2026 21:24, verified. The office's
   records are in the Firestore folder `ortam/canli`: the page reads and writes it, the server reads its settings from it and
   backs it up. The old spreadsheets are no longer updated.
 - The records were moved from `ortam/deneme` on 28.11.2026 and cleaned the same day (BAKIM §9a, §9b): test records out,
@@ -31,8 +31,7 @@ write backups without checking that their folder is alive. Publish a fix instead
 ## Open items (later)
 Calculators (lawyer): the cases the tools now refuse (`src/alan/hesap/gizli.ts` and its callers) need the signed rule before
 they answer again; still unblocked from the audit: traffic limits by vehicle group, support loss split, one-tenth rounding, 360/365-day
-custody year. Check against the TÜİK bulletin the annual TÜFE rows dated 01.06.2026 (32,62) and 01.09.2026 (31,50): the
-index series gives these, the audit read 32,61 and 31,51. The new rent-difference calculator waits for a lawyer.
+custody year. The two annual TÜFE rows were corrected on 28.11.2026 to the TCMB page's 32,61 and 31,51. The new rent-difference calculator waits for a lawyer.
 Records (office, 28.11.2026): AYH dosyas without a status (60 enforcement, 12 investigation); investigation files D-1097, 1098, 1100, 1102, 1104, 1105,
 1106, 1108 without a client; most income entries not linked to a client record (and none has a day); hearings without a dosya;
 expense dates X-0016, 0034, 0264, 0629, 0651, 0735; clients M-0081 and M-0249 share a name; hearings awaiting a result;
