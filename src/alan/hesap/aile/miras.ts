@@ -92,14 +92,30 @@ export function yasalPaylar(g: MirasGirdi): MirasSonuc {
 
 const topla = (l: Kes[]): Kes => l.reduce((a, b) => kesTopla(a, b), kes(0, 1));
 
+/**
+ * Each share's amount. When the shares make up the whole, the kuruş the divisions leave over go one each to the shares that
+ * lost the most (the earlier first), so the amounts add up to the estate exactly.
+ */
+export function kurusuDagit(tutar: number, paylar: readonly { p: number; q: number }[]): Kurus[] {
+  const T = BigInt(tutar);
+  const parca = paylar.map((x, i) => ({ i, taban: (T * BigInt(x.p)) / BigInt(x.q), artik: Number((T * BigInt(x.p)) % BigInt(x.q)) / x.q }));
+  const butun = paylar.reduce((a, x) => a + x.p / x.q, 0);
+  if (Math.abs(butun - 1) > 1e-9) return paylar.map((x) => oranlaK(tutar, x.p, x.q));
+  let kalan = Number(T - parca.reduce((a, x) => a + x.taban, 0n));
+  const ek = new Set<number>();
+  for (const x of [...parca].sort((a, b) => b.artik - a.artik || a.i - b.i)) if (kalan > 0) { ek.add(x.i); kalan--; }
+  return parca.map((x) => (Number(x.taban) + (ek.has(x.i) ? 1 : 0)) as Kurus);
+}
+
 export function mirasPaylari(g: MirasGirdi, tereke?: Kurus): Hesap {
   const s = yasalPaylar(g);
   if (s.paylar.length === 0) return red("Yasal mirasçı bulunmuyor; miras Devlete geçer (TMK m.501).");
   const toplam = topla(s.paylar.map((p) => p.pay));
-  const kalemler = s.paylar.map((p) => ({ ad: p.ad, deger: tereke !== undefined ? `${kesMetni(p.pay)} · ${tlMetni(oranlaK(tereke, p.pay.p, p.pay.q))}` : kesMetni(p.pay) }));
+  const tutarlar = tereke !== undefined ? kurusuDagit(tereke, s.paylar.map((p) => p.pay)) : [];
+  const kalemler = s.paylar.map((p, i) => ({ ad: p.ad, deger: tereke !== undefined ? `${kesMetni(p.pay)} · ${tlMetni(tutarlar[i] as Kurus)}` : kesMetni(p.pay) }));
   const satirlar: Satir[] = [
     ...s.satirlar,
-    ...s.paylar.map((p) => ({ ne: `${p.ad}: ${kesMetni(p.pay)}${tereke !== undefined ? ` × ${tlMetni(tereke)} = ${tlMetni(oranlaK(tereke, p.pay.p, p.pay.q))}` : ""}`, kural: p.kural })),
+    ...s.paylar.map((p, i) => ({ ne: `${p.ad}: ${kesMetni(p.pay)}${tereke !== undefined ? ` × ${tlMetni(tereke)} = ${tlMetni(tutarlar[i] as Kurus)}` : ""}`, kural: p.kural })),
     { ne: `Payların toplamı ${kesMetni(toplam)}` },
   ];
   return cikti({
