@@ -43,7 +43,7 @@ export function AsamaGorevleri({ tur, asama, dosyaNo, sorumlu, acik }: { tur: st
       {yazi !== null ? (
         <>
           <label className="small" htmlFor="ag-liste">Görevleri alt alta yazın (büronun tüm dosyalarında bu aşamada önerilir)</label>
-          <textarea id="ag-liste" className="input" rows={6} value={yazi} onChange={(e) => setYazi(e.target.value)} />
+          <textarea id="ag-liste" className="textarea" rows={6} value={yazi} onChange={(e) => setYazi(e.target.value)} />
           <div className="btn-row">
             <button type="button" className="btn primary sm" disabled={komut.calisiyor} onClick={() => void kaydet()}>Listeyi kaydet</button>
             <button type="button" className="btn ghost sm" onClick={() => setYazi(null)}>Vazgeç</button>
