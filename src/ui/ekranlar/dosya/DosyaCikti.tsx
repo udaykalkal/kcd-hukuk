@@ -30,7 +30,7 @@ export function DosyaCikti({ tur, satir, durusmalar, sureler, gorevler, notlar, 
   const bolumler: { ad: string; maddeler: string[] }[] = [
     { ad: "Yaklaşan duruşmalar", maddeler: durusmalar.map((d) => [d.tarih, d.saat].filter(Boolean).join(" ")) },
     { ad: "Açık süreler", maddeler: sureler.map((s) => `${gunMetni(s.sonGun)} · ${s.baslik}`) },
-    { ad: "Açık görevler", maddeler: gorevler.map((g) => [g.son, g.gorev, g.sorumlu].filter(Boolean).join(" · ")) },
+    { ad: "Açık görevler", maddeler: gorevler.map((g) => [/^\d{4}-\d{2}-\d{2}$/.test(g.son) ? gunMetni(g.son) : g.son, g.gorev, g.sorumlu].filter(Boolean).join(" · ")) },
   ];
   const acikIsYok = bolumler.every((b) => b.maddeler.length === 0);
   bolumler.push({ ad: "Para", maddeler: [...para] }, { ad: "Notlar", maddeler: notlar.map((n) => [n.tarih, n.metin, n.kim].filter(Boolean).join(" · ")) });

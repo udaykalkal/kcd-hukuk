@@ -124,7 +124,7 @@ export function ayarYaz(ctx: Baglam, g: { komutId: string; anahtar: string; dege
   }
   const json = JSON.stringify(d);
   if (k && metin(k, "deger").trim() !== "" && JSON.stringify(jsonOku(metin(k, "deger").trim())) === json) return reddet("degisiklik_yok");
-  return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef}`);
+  return ayarPlani(ctx, g.komutId, "Ayar kaydedildi", hedef, json, `Ayar kaydedildi · ${hedef === "asamaGorevleri" ? "aşama görevleri" : hedef}`);
 }
 
 const ROLLER = ["Avukat", "Ortak", "Stajyer", "Sekreter"];
