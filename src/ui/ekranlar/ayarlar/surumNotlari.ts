@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.1",
+    tarih: "2026-11-28",
+    maddeler: [
+      "“Kaydedildi” yalnız kayıt gerçekten yazılınca görünür; bekleyen değişiklik “Bekliyor” diye durur, taslaklar kendiliğinden saklanır.",
+      "Dosya bilgileri düzenlenir; durum seçilir, aşama çubuğuna dokunularak değiştirilir; sorumlu avukat değiştirilir.",
+      "Duruşma dosyaya bağlanır, sonucu düzeltilir; yapıldı denen süre yeniden açılır; tahsilat ve masraf düzeltilir.",
+      "Dosyalar’da “İşi planlanmamış” süzgeci; kapatırken açık kalan işler gösterilir.",
+      "Yeni dosya müvekkilin, yeni süre dosyanın avukatına yazılır; UYAP penceresi duruşmayı kendiliğinden taşımaz.",
+    ],
+  },
+  {
     surum: "2.0",
     tarih: "2026-11-26",
     maddeler: [

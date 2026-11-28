@@ -5,7 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
-- Yeni (henüz yayımlanmadı): dosya bilgileri Bilgiler sekmesinde **Düzenle** ile düzeltilir; dosya ve müvekkilde **Sorumluyu değiştir** (açık işlerle birlikte); yeni kayıtta sorumlu seçilir; süre ve duruşmada sorumlu/katılan değişir. Kişi pasif yapılınca açık dosyaları, müvekkilleri, görevleri ve süreleri geçer.
+- Yeni (28.11.2026): dosya bilgileri Bilgiler sekmesinde **Düzenle** ile düzeltilir; dosya ve müvekkilde **Sorumluyu değiştir** (açık işlerle birlikte); yeni kayıtta sorumlu seçilir; süre ve duruşmada sorumlu/katılan değişir. Kişi pasif yapılınca açık dosyaları, müvekkilleri, görevleri ve süreleri geçer.
 - Yeni: dosya durumu ve aşaması elle seçilir (aşama çubuğuna dokunarak; ofisin eski aşama notu Not’a taşınır); karardan sonra süre eklemek önerilir. Müvekkil **Aday** olabilir.
 - Yeni: duruşma dosyaya bağlanır, yanlış girilen sonuç düzeltilir, yanlışlıkla “yapıldı” denen süre yeniden açılır; tahsilat ve masraf düzeltilir, silinen masraf geri getirilir, ödemesiz anlaşma iptal edilir.
 - Yeni: Dosyalar’da **İşi planlanmamış** süzgeci (gelecek duruşması, açık süresi ve görevi olmayan açık dosyalar); dosya kapatılırken açık kalan duruşma, süre ve görev yazılır.
@@ -13,7 +13,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 - Düzeltme: tutarı düzeltilen masraf satırı sütununda kalır; “Derdest”e dönen dosyada eski “Kesinleşti” aşaması kalmaz.
 - Bakım: yayın tek sunucuyla yapılır; yeni sürüm yanıt vermezse önceki sürüme kendiliğinden dönülür.
 - Düzeltme: başka avukatın dosyasında katılacağınız duruşma **Benim**’de görünür; icra dosyasının mektup teslim notu duruşma gününün üstüne yazılmaz; UYAP penceresi duruşmayı kendiliğinden taşımaz; Türkçe harfli e-posta adresleri yapay zekâya bütünüyle gizlenerek gider.
-- Düzeltme (henüz yayımlanmadı): “kaydedildi” yalnız kayıt gerçekten yazıldıysa söylenir (yeni kayıt, hesap notu, süre, emsal ve UYAP evrakı); bekleyen evrak “Bekliyor” görünür.
+- Düzeltme (28.11.2026): “kaydedildi” yalnız kayıt gerçekten yazıldıysa söylenir (yeni kayıt, hesap notu, süre, emsal ve UYAP evrakı); bekleyen evrak “Bekliyor” görünür.
 - Düzeltme: sonradan geri çevrilen bekleyen değişiklik artık sessizce silinmez; “Kaydedilmedi” diye listede kalır. İkinci denemede yazılan kayıt için çakışma uyarısı çıkmaz. “Görev tamam” geri alınabilir. Bağlantı yokken eklenen görev ekranda iki kez görünmez, vazgeçilince kalkar; bekleyen satırlar işaretlidir.
 - Taslaklar yazarken bu cihazda kendiliğinden saklanır. Oturum sayfa açıkken biterse sayfa kapanmadan yeni sekmede yeniden girilir.
 - Bakım: her yayından sonra sunucunun en yeni beş sürümü saklanır, eskileri kaldırılır.
