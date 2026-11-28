@@ -16,3 +16,11 @@ describe("raporTaslagi: the client's case report", () => {
     expect(JSON.stringify(r)).not.toContain("iç not");
   });
 });
+describe("the stage cell holds office notes: they never reach the client (found on live)", () => {
+  const t = (asama: string) => raporTaslagi({ tur: "dava", satir: { durum: "Karara çıktı", asama }, durusmalar: [], sureler: [], masrafAcigi: "", gun: "2026-11-28" }).bolumler[0]?.metin;
+  it("writes only a known stage name, never the note, and one full stop", () => {
+    expect(t("KARŞI TARAF İSTİNAF DİLEKÇESİ SUNDU.")).not.toMatch(/KARŞI TARAF|SUNDU|\.\./);
+    expect(t("müvekkil ödeme yapmadı, aranacak")).toBe("Dosyanın durumu: Karara çıktı. Aşama: Karar.");
+  });
+});
+

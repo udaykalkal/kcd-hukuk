@@ -189,8 +189,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             avukatlar={ekip.filter((x) => x.aktif && x.ad && x.rol !== "Sekreter" && x.rol !== "Stajyer").map((x) => avukatAdi(x.ad))}
             bugunMetni={gunMetni(gun)}
             onKapat={() => setRapor(false)}
-            {...(o.modelli ? { yazdirt: async (soru: string) => {
-              const s = await asistanIste(o.islem, { is: "cevap", soru, dosya: kayit, belgeler: [] }, gun);
+            {...(o.modelli ? { yazdirt: async (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => {
+              // the question carries the report's own facts only: the file's fields (with the office's notes) are not sent
+              const s = await asistanIste(o.islem, { is: "cevap", soru, belgeler: [] }, gun, akis);
               return s.durum === "yanit" ? { metin: s.metin } : { hata: s.durum === "red" ? hataMetni(s.kod, s.p) : "Belge okunamadı." };
             } } : {})}
           />

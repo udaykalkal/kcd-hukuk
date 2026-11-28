@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Pencere } from "../../ds";
 import { KagitYazdir } from "../ortak/KagitYazdir";
 import type { RaporBolumu } from "./raporTaslagi";
@@ -18,7 +18,7 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string } | { hata: string }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -30,13 +30,21 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const [yaziyor, setYaziyor] = useState(false);
   const [onceki, setOnceki] = useState<RaporBolumu[] | null>(null);
   const [not, setNot] = useState("");
+  const [akan, setAkan] = useState("");
+  const durdurucu = useRef<AbortController | null>(null);
 
   async function yapayZekaIleYaz() {
     if (!yazdirt) return;
     setYaziyor(true);
     setNot("");
-    const y = await yazdirt(raporSorusu(liste));
+    setAkan("");
+    const kes = new AbortController();
+    durdurucu.current = kes;
+    const y = await yazdirt(raporSorusu(liste, konu), { parca: (p) => setAkan((a) => a + p), sinyal: kes.signal });
+    durdurucu.current = null;
+    setAkan("");
     setYaziyor(false);
+    if (kes.signal.aborted) return setNot("Durduruldu. Metin değişmedi.");
     if ("hata" in y) return setNot(y.hata);
     const yeni = raporYanitiCoz(y.metin);
     if (Object.keys(yeni).length === 0) return setNot("Yanıt bölümlere ayrılamadı. Yeniden deneyin.");
@@ -56,7 +64,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
       <form aria-label="Müvekkil raporu" onSubmit={(e) => { e.preventDefault(); setYazdir(true); }}>
         <label className="small" htmlFor="mr-hitap">Kime (hitap)</label>
         <input id="mr-hitap" className="input" value={hitap} onChange={(e) => setHitap(e.target.value)} />
-        <div className="btn-row" role="group" aria-label="Hitap seçenekleri">
+        <div className="mr-sira" role="group" aria-label="Hitap seçenekleri">
           {secenekler.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={hitap === x} onClick={() => setHitap(x)}>{x.replace(/,$/, "")}</button>)}
         </div>
         <label className="small" htmlFor="mr-antet">Antet</label>
@@ -67,11 +75,13 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         {antetTuru === "profil" && antet.satirlar.length === 0 ? <p className="small bad">Antet boş: Ayarlar › Ofis’te büro profiline ad ve adres yazın.</p> : null}
         <p className="small muted">Göndermeden önce her bölümü okuyun. Kapalı ya da boş bölüm kâğıda yazılmaz. İç notlar, görevler ve dava özeti rapora girmez.</p>
         {yazdirt ? (
-          <div className="btn-row">
+          <div className="mr-sira">
             <button type="button" className="btn" disabled={yaziyor} onClick={() => void yapayZekaIleYaz()}>{yaziyor ? "Yazılıyor…" : "Yapay zekâ ile yaz"}</button>
+            {yaziyor ? <button type="button" className="btn ghost" onClick={() => durdurucu.current?.abort()}>Durdur</button> : null}
             {onceki ? <button type="button" className="btn ghost" onClick={() => { setListe(onceki); setOnceki(null); setNot(""); }}>Önceki metne dön</button> : null}
           </div>
         ) : null}
+        {akan ? <p className="small mr-akan" role="status">{akan}</p> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
         {liste.map((b) => (
           <div key={b.id}>
@@ -84,7 +94,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         <label className="small" htmlFor="mr-imza">İmza (“Saygılarımızla” altına; boş bırakılabilir)</label>
         <textarea id="mr-imza" className="textarea" rows={2} value={imza} onChange={(e) => setImza(e.target.value)} />
         {avukatlar.length > 0 ? (
-          <div className="btn-row" role="group" aria-label="İmza seçenekleri">
+          <div className="mr-sira" role="group" aria-label="İmza seçenekleri">
             {avukatlar.map((x) => <button key={x} type="button" className="btn ghost sm" aria-pressed={imza === x} onClick={() => setImza(x)}>{x}</button>)}
           </div>
         ) : null}

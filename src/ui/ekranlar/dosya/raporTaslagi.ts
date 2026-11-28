@@ -2,6 +2,7 @@ import type { AcikSure } from "../../../alan/sure/sorgular";
 import { gunMetni, tarihOku } from "../../../cekirdek/tarih";
 import { KARSI, MERCI } from "./dosyaTur";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
+import { gercekAsama } from "../../../alan/dosya/sorguAsama";
 
 type Satir = Readonly<Record<string, string>>;
 export interface RaporBolumu {
@@ -31,7 +32,9 @@ export function raporTaslagi(g: { tur: DosyaTur; satir: Satir; durusmalar: reado
     ...gecerli.filter((d) => iso(d.tarih) >= g.gun).sort((a, b) => iso(a.tarih).localeCompare(iso(b.tarih))).map((d) => `Duruşma: ${gunSaat(d)}.`),
     ...g.sureler.filter((x) => !x.karsi).map((x) => `${x.baslik}: son gün ${gunMetni(x.sonGun)}.`),
   ];
-  const durum = [s.durum?.trim() ? `Dosyanın durumu: ${s.durum.trim()}.` : "", s.asama?.trim() ? `Aşama: ${s.asama.trim()}.` : ""].filter(Boolean).join(" ");
+  // the stage cell also holds the office's own notes: only the name of a known step may reach the client
+  const asama = gercekAsama(g.tur, { durum: s.durum ?? "", asama: s.asama ?? "", gecmisDurusma: yapilan.length > 0 });
+  const durum = [s.durum?.trim() ? `Dosyanın durumu: ${s.durum.trim()}.` : "", asama ? `Aşama: ${asama}.` : ""].filter(Boolean).join(" ");
   const b = (id: RaporBolumu["id"], baslik: string, metin: string, acik = true): RaporBolumu => ({ id, baslik, metin, acik });
   return {
     konu,
