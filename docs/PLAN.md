@@ -17,6 +17,7 @@ Short on purpose: what runs today, how to go back, and what is still to do. The 
 
 ## Going back
 `gcloud run services update-traffic kcd-hukuk --region europe-west1 --project kcd-hukuk-515707 --to-revisions <revision>=100`
+- `kcd-hukuk-00119-2zx`: the version before hidden test records were kept off the calendar (settings and backups correct).
 - `kcd-hukuk-00118-ljp`: the version before the database setting was corrected; `kcd-hukuk-00111-dvp`: older still. Both read
   settings and take backups from the stale copy, so publish a fix instead of going back where possible.
   `kcd-hukuk-00107-rsg`: the old spreadsheets version (loses every edit made in the database since the switch).

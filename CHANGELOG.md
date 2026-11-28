@@ -5,6 +5,7 @@ Daha eski ayrıntılı notlar git geçmişindedir.
 
 ## 2.0 — henüz yayında değil (26.11.2026)
 
+- Düzeltme: ekranlarda gizli olan deneme kayıtları (D-9000 ve üstü) için takvime artık yeni giriş açılmaz; “Takvimleri değiştir” listesinde de görünmezler. Programın daha önce açtığı giriş kayıtla birlikte güncellenir ya da kaldırılır.
 - Düzeltme: sunucu takvim, klasör ve ekip ayarlarını artık sayfanın yazdığı veritabanından okur ve yedeği oradan alır. Daha önce eski bir kopyadan okuyordu: takvim değişikliği etkisiz kalıyor, “(canli)” adlı yedekler güncel veriyi içermiyordu. Yayından sonra bir yedek alın.
 - Yönetici takvimleri Ayarlar › Ofis › Takvim’de **Takvimleri değiştir** ile seçer: onaydan önce eksik günler listelenir, takvime elle girilmiş kayıtlara dokunulmaz; AYH günleri AYH takvimine yazılabilir (AYH klasörleri yalnız okunur).
 - Süre hesabında UETS’in 5 günü artık tebliğle başlamayan sürelere (ör. işe iade davası: son tutanak günü) eklenmez; bu sürelerde tebliğ türü sorulmaz, günün adı yazar. İki türlü de başlayabilen sürelerde (ör. CMK itiraz, idari dava, vergi davası) tebliğ türü “Fiziki” gelir.

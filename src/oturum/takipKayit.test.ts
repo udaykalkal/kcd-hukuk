@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI, SAHTE_DOSYA } from "./sahteOfis";
+import { takvimAdaylari } from "./takip";
 import { sahteOturum, type SahteOturum } from "./sahteOturum";
 
 const UYG = SAHTE_DOSYA.uygulama as string;
@@ -297,5 +298,47 @@ describe("Calendar follows a duruşma's choice", () => {
     expect([...(t.takvim.olaylar(KCD_DURUSMA)[0]?.katilimcilar ?? [])].sort()).toEqual(["ayse@example.test", "selim@example.test"]);
     const hucre = satirlar(t, SAHTE_DOSYA.durusma as string, "DURUŞMALAR")[0]?.["TAKVİM KİMLİĞİ"];
     expect(hucre).toBe(`${t.takvim.olaylar(KCD_DURUSMA)[0]?.id}|SK`);
+  });
+});
+
+// test records are hidden from every screen, so nobody can see or switch off an entry made for one
+describe("Calendar and the hidden test records", () => {
+  const DENEME = { komutId: "d1", dosya: "D-9001", tarih: "2026-12-10", saat: "10:30" };
+  const no = (t: SahteOturum) => satirlar(t, SAHTE_DOSYA.durusma as string, "DURUŞMALAR")[0]?.["KCD NO"] ?? "";
+  /** The fake office's first dava dosya becomes a test dosya (row 2, first column: KCD NO). */
+  const denemeDosyasi = () => hazir((t) => t.sheets.elleYaz(DOSYA, "DAVALAR", 2, 1, "D-9001"));
+  const goster = (t: SahteOturum, komutId: string, deger: "true" | "false") => t.oturum.komut("ayarYaz", { komutId, anahtar: "denemeKayitlariGoster", deger });
+
+  it("no entry is made for a test hearing or görev while they are hidden; re-sync and the preview leave them out", async () => {
+    const t = await denemeDosyasi();
+    expect((await t.oturum.komut("durusmaEkle", DENEME)).yanit.durum).toBe("yazildi");
+    expect((await t.oturum.komut("gorevEkle", { ...EKLE, dosya: "D-9001" })).yanit.durum).toBe("yazildi");
+    await t.oturum.takvimiOnar();
+    expect(t.takvim.olaylar(KCD_DURUSMA)).toEqual([]);
+    expect(t.takvim.olaylar(KCD_GOREV)).toEqual([]);
+    expect(t.oturum.al().takvim).toEqual({ durum: "esit" });
+    const a = takvimAdaylari(t.oturum.al().magaza!, "2026-11-20");
+    expect(a.ok && a.deger.adaylar.filter((x) => x.kayitNo === no(t) || x.kayitNo === gorevNo(t))).toEqual([]);
+  });
+
+  it("with the test records shown they follow the calendar like any other", async () => {
+    const t = await denemeDosyasi();
+    await goster(t, "a1", "true");
+    await t.oturum.komut("durusmaEkle", DENEME);
+    for (let i = 0; i < 50 && !t.takvim.olaylar(KCD_DURUSMA)[0]; i++) await bekle();
+    expect(t.takvim.olaylar(KCD_DURUSMA)).toHaveLength(1);
+  });
+
+  it("an entry the program already made for one is still cancelled when it is switched off", async () => {
+    const t = await denemeDosyasi();
+    await goster(t, "a1", "true");
+    await t.oturum.komut("durusmaEkle", DENEME);
+    for (let i = 0; i < 50 && !t.takvim.olaylar(KCD_DURUSMA)[0]; i++) await bekle();
+    t.ileri(90_000);
+    await goster(t, "a2", "false");
+    t.ileri(90_000);
+    await t.oturum.komut("takvimSecimiYaz", { komutId: "s1", tur: "durusma", kayitNo: no(t), durum: "yok" });
+    for (let i = 0; i < 50 && t.takvim.olaylar(KCD_DURUSMA)[0]; i++) await bekle();
+    expect(t.takvim.olaylar(KCD_DURUSMA)).toEqual([]);
   });
 });

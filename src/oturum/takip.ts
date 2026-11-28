@@ -12,8 +12,10 @@ import { istenenSure } from "../alan/sure/etkinlik";
 import type { SureDeposu } from "../alan/sure/depo";
 import { buroAdi, isaretSatiri, takvimSec, yazilabilirTakvimler, type Istenen, type IstenenSonuc, type TakvimTuru } from "../alan/takvimOrtak";
 import type { TakvimGirdi, TakvimOlay, TakvimPlug } from "../google/takvim";
+import { denemeMi } from "../alan/deneme/kural";
 import { TUR } from "../sema/tur";
 import type { Magaza } from "./baglan";
+import { denemeGosteriliyor } from "./deneme";
 import { depoKur } from "./komutlar";
 import { kayitDeposuKur } from "./kayitDepo";
 import { sureDeposuKur } from "./sureDepo";
@@ -36,16 +38,18 @@ export interface TakipBaglami {
 export type KirliTuru = "durusma" | "gorev" | "sure";
 export const kirliAnahtari = (tur: KirliTuru, kayitNo: string): string => `${tur}:${kayitNo}`;
 
+/** Where the records of each kind live: the file's role and the tab kinds. */
+const KAYIT_SEKMELERI: readonly [KirliTuru, string, readonly string[]][] = [
+  ["durusma", "durusma", [TUR.durusma, TUR.biten]],
+  ["gorev", "uygulama", [TUR.gorev]],
+  ["sure", "uygulama", [TUR.sure]],
+];
+
 /** The records a plan marked dirty, by key: refs into the hearing file's tabs, the görev tab and the süre tab. */
 export function kirliKayitlar(m: Magaza, kirli: readonly RowRef[]): string[] {
   const cikti = new Set<string>();
   const sekmeler = (rol: string, turler: readonly string[]): Set<number> => new Set((m.dosyalar[rol]?.tablolar ?? []).filter((t) => turler.includes(t.sekme.tur)).map((t) => t.sekme.sheetId));
-  const turler: [KirliTuru, string, readonly string[]][] = [
-    ["durusma", "durusma", [TUR.durusma, TUR.biten]],
-    ["gorev", "uygulama", [TUR.gorev]],
-    ["sure", "uygulama", [TUR.sure]],
-  ];
-  for (const [tur, rol, adlar] of turler) {
+  for (const [tur, rol, adlar] of KAYIT_SEKMELERI) {
     const d = m.dosyalar[rol];
     if (!d) continue;
     const s = sekmeler(rol, adlar);
@@ -56,6 +60,25 @@ export function kirliKayitlar(m: Magaza, kirli: readonly RowRef[]): string[] {
 
 /** The hearing kayıt nos a plan marked dirty. */
 export const kirliDurusmalar = (m: Magaza, kirli: readonly RowRef[]): string[] => kirliKayitlar(m, kirli).filter((k) => k.startsWith("durusma:")).map((k) => k.slice(8));
+
+/** The test records the screens leave out (none while the setting shows them), by key. */
+function gizliAnahtarlar(m: Magaza): Set<string> {
+  const cikti = new Set<string>();
+  if (denemeGosteriliyor(m)) return cikti;
+  for (const [tur, rol, adlar] of KAYIT_SEKMELERI)
+    for (const t of m.dosyalar[rol]?.tablolar ?? []) if (adlar.includes(t.sekme.tur)) for (const k of t.okuma?.kayitlar ?? []) if (denemeMi(k)) cikti.add(kirliAnahtari(tur, k.kayitNo));
+  return cikti;
+}
+
+/**
+ * Nobody sees a hidden record, so no entry is made for it; one the program already made is still kept in step and
+ * cancelled with it.
+ */
+function yalnizVarOlan(h: Hedef): Hedef {
+  const i = h.istenen;
+  if (i === "takvim_yok") return { ...h, istenen: "dokunma" };
+  return typeof i === "object" ? { ...h, istenen: { ...i, yalnizVarsa: true } } : h;
+}
 
 const ayniMi = (o: TakvimOlay, i: Istenen): boolean =>
   o.baslik === i.baslik &&
@@ -88,6 +111,7 @@ interface Depolar {
   kayit(): KayitDeposu | null;
   sure(): SureDeposu | null;
   bugun: string;
+  gizli: ReadonlySet<string>;
 }
 
 /** Where a record's calendar entry goes: the büro of its dosya (else the main büro) and the kind. */
@@ -142,6 +166,7 @@ function depolar(m: Magaza, d: DosyaDeposu, bugun: string): Depolar {
     m,
     d,
     bugun,
+    gizli: gizliAnahtarlar(m),
     kayit: () => (k === undefined ? (k = (() => { const r = kayitDeposuKur(m, "", ""); return r.ok ? r.deger : null; })()) : k),
     sure: () => (s === undefined ? (s = (() => { const r = sureDeposuKur(m, ""); return r.ok ? r.deger : null; })()) : s),
   };
@@ -151,7 +176,8 @@ const hedefHesapla = (dp: Depolar, anahtar: string): { kayitNo: string; hedef: H
   const i = anahtar.indexOf(":");
   const kirliTur = anahtar.slice(0, i) as KirliTuru;
   const kayitNo = anahtar.slice(i + 1);
-  return { kayitNo, hedef: kirliTur === "durusma" ? durusmaHedefi(dp, kayitNo) : kirliTur === "gorev" ? gorevHedefi(dp, kayitNo) : sureHedefi(dp, kayitNo) };
+  const hedef = kirliTur === "durusma" ? durusmaHedefi(dp, kayitNo) : kirliTur === "gorev" ? gorevHedefi(dp, kayitNo) : sureHedefi(dp, kayitNo);
+  return { kayitNo, hedef: typeof hedef !== "string" && dp.gizli.has(anahtar) ? yalnizVarOlan(hedef) : hedef };
 };
 
 /**
