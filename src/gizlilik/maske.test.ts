@@ -128,3 +128,12 @@ describe("privacy gate: addresses with Turkish letters (N-14)", () => {
     expect(istem).not.toMatch(/ayşe|öztürk|örnek-şirket|ışık/);
   });
 });
+
+describe("privacy gate: long unbroken text", () => {
+  it("does not slow to a crawl on a long run of letters (a scanned page without spaces)", () => {
+    const bas = performance.now();
+    const d = git({ belgeler: belge(`${"ş".repeat(60_000)} a@örnek.com.tr`) });
+    expect(String(d.govde.istem)).not.toContain("a@örnek.com.tr");
+    expect(performance.now() - bas).toBeLessThan(1500);
+  });
+});
