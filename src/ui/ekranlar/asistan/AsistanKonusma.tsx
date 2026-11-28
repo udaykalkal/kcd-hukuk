@@ -133,7 +133,7 @@ export function AsistanKonusma({
   const [kopyalanan, setKopyalanan] = useState<number | null>(null);
   const kutu = useRef<HTMLTextAreaElement>(null);
   const [odak, setOdak] = useState(0);
-  const not = modelli ? "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur." : "Bu oturumda model yok. Soru gönderilmez.";
+  const not = modelli ? "Gelir tutarları, telefon ve T.C. numaraları modele gitmez; yalnız seçtiğiniz ya da eklediğiniz belgeler okunur." : "Bu oturumda model yok. Soru gönderilmez.";
 
   // "Asistan'a ver" from another screen: the document joins the ticked ones, once
   useEffect(() => {
@@ -414,7 +414,7 @@ export function AsistanKonusma({
               {belgeli ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setSecici("belge")}><Ikon ad="paperclip" sm />Belge seç</button> : null}
               {modelli ? <EkDugmesi ek={ek} /> : null}
               {ictihatPlug ? <button type="button" className="btn ghost sm" disabled={gonderiliyor} onClick={() => setIctihatAcik(true)}>İçtihat</button> : null}
-              <span className="small faint">Yalnız işaretlediğiniz belgeler okunur.</span>
+              <span className="small faint">Yalnız işaretlediğiniz ve eklediğiniz belgeler okunur.</span>
               <span className="grow" />
               <button type="button" className="btn icon send" disabled={gonderiliyor || !yazi.trim()} aria-label="Gönder" onClick={() => void gonder()}><Ikon ad="send" /></button>
             </div>

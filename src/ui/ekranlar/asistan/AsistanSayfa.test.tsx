@@ -173,7 +173,7 @@ describe("Asistan page layout", () => {
     await kur(sahte, kaynak());
     expect(screen.queryByLabelText("Sohbetler")).toBeNull();
     expect(screen.queryByText("Sohbetler")).toBeNull();
-    const cumle = "Gelir tutarları ve 11 haneli numaralar modele gitmez; yalnız seçtiğiniz belgeler okunur.";
+    const cumle = "Gelir tutarları, telefon ve T.C. numaraları modele gitmez; yalnız seçtiğiniz ya da eklediğiniz belgeler okunur.";
     expect(document.body.textContent?.split(cumle).length).toBe(2);
   });
 
