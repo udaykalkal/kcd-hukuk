@@ -22,8 +22,8 @@
 .mali-uzun { max-height: 70vh; }
 .mali-tablo .grid { table-layout: auto; }
 .mali-tablo .grid th, .mali-tablo .grid td { max-width: 280px; }
-/* two currencies in one cell go on two lines; an amount is never cut off */
-.mali-tablo .grid td.num { white-space: normal; text-overflow: clip; }
+/* "Sorumluya göre": two currencies in one cell may take two lines, never cut off; other tables keep an amount on one line */
+.mali-tablo .grid[aria-label="Sorumluya göre"] td.num { white-space: normal; text-overflow: clip; }
 .mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
 .mali-ilk { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .mali-tablo .grid th.mali-ilk { z-index: 3; }
