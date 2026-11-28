@@ -176,7 +176,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
       ) : null}
       {klasor.calisiyor ? <p role="status" className="small muted dyh-not">Drive klasörü açılıyor…</p> : null}
       {klasor.hata ? <p role="alert" className="small dyh-not">{klasor.hata}</p> : null}
-      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(g.yazabilir && !g.kapali ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
+      <AsamaCubugu adimlar={ASAMA_ADIMLARI[g.tur]} gecerli={g.asama.gecerli} girilmis={g.asama.girilmis} {...(g.yazabilir && !g.kapali && "asama" in g.satir ? { secilir: secilirAsamalar(g.tur), onSec: g.onAsama } : {})} />
     </div>
   );
 }

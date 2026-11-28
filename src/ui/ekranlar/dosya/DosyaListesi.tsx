@@ -11,6 +11,8 @@ import { KartGorunum, SatirGorunum } from "./DosyaSatiri";
 import { SuzgecCipleri, SuzgecPaneli, type Secenek } from "./DosyaSuzgec";
 import { SEKMELER, adresOku, adresYaz, bosDurum, gorunumYaz, type ListeDurumu, type Sekme } from "./listeAdres";
 import { YINELENEN } from "../../app/bosMetin";
+import { isiPlanliDosyalar } from "../../../alan/kayit/sorguPlan";
+import { durusmaSatirlari } from "../../../alan/dosya/sorgular";
 
 /** Cards drawn at first and per "Daha fazla göster" (the row list is windowed instead). */
 const SAYFA = 100;
@@ -21,6 +23,7 @@ const GORUNUMLER: { deger: Gorunum; ad: string }[] = [
   { deger: "benim", ad: "Benim" },
   { deger: "hafta", ad: "Bu hafta duruşmalı" },
   { deger: "sureli", ad: "Süresi yaklaşan" },
+  { deger: "bos", ad: "İşi planlanmamış" },
 ];
 
 const SIRALAR = [
@@ -86,7 +89,8 @@ export function DosyaListesi({ okuma, simdi }: { okuma: OfisIzgara | null; simdi
   const ham = useMemo(() => satirlariHazirla(satirlar(sekme, okuma), ekip), [sekme, okuma, ekip]);
   const kisa = oturum.profil?.kisa;
   const ben = kisa && ekip.some((e) => e.kisa === kisa) ? kisa : "";
-  const kayitlar = useMemo(() => sirala(suz(ham, f, zaman, ben), sira, zaman), [ham, f, zaman, ben, sira]);
+  const planli = useMemo(() => isiPlanliDosyalar({ gorevler: okuma?.gorevler, sureler: okuma?.sureler, durusmalar: durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), bugun: zaman.slice(0, 10) }), [okuma, zaman]);
+  const kayitlar = useMemo(() => sirala(suz(ham, f, zaman, ben, planli), sira, zaman), [ham, f, zaman, ben, sira, planli]);
   const secenekler = useMemo(() => {
     const adlar = new Map(ekip.map((e) => [e.kisa, e.ad]));
     const say = (grup: Parameters<typeof secenekSayimi>[2]): Secenek[] => secenekSayimi(ham, f, grup, zaman, ben);

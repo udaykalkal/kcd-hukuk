@@ -5,6 +5,8 @@ import { gorunenEsas, gorunenMahkeme, gorunenTaraf, tarafKisa } from "../yazim";
 import { rehberKur, type EkipKaydi } from "../kisi";
 import { durusmaZamani, zamanOku } from "../takvim/zaman";
 import { trKarsilastir } from "../../cekirdek/sirala";
+import { kapandiMi } from "../../sema/durumlar";
+import { kayitAnahtari } from "../../cekirdek/kayit";
 
 /**
  * What the Dosyalar list needs to look and filter the way the office looks for a case (owner, 24.11.2026): a tone for a
@@ -79,7 +81,7 @@ export function eslesir(s: Satir, sorgu: string): boolean {
   return !q || ARANAN.some((k) => baslikNorm(s[k] ?? "").includes(q));
 }
 
-export type Gorunum = "hepsi" | "benim" | "hafta" | "sureli";
+export type Gorunum = "hepsi" | "benim" | "hafta" | "sureli" | "bos";
 
 /** The choices of "Sonraki tarih": nothing coming, within a week, within this month. */
 export const SONRAKI_SECENEKLERI = ["Yok", "Bu hafta", "Bu ay"] as const;
@@ -115,7 +117,7 @@ function sonrakiUyar(s: Satir, secili: readonly string[], zaman: string): boolea
 }
 
 /** `ben`: the short name of the person at the keyboard, as the rows' sorumlu holds it. */
-export function suz(satirlar: readonly Satir[], f: Suzgec, bugun: string, ben: string): Satir[] {
+export function suz(satirlar: readonly Satir[], f: Suzgec, bugun: string, ben: string, planli?: ReadonlySet<string>): Satir[] {
   const benN = baslikNorm(ben);
   return satirlar.filter((s) => {
     if (!icinde(f.durumlar, s.durum) || !icinde(f.sorumlular, s.sorumluGrup ?? s.sorumlu) || !icinde(f.burolar, s.buro)) return false;
@@ -127,6 +129,8 @@ export function suz(satirlar: readonly Satir[], f: Suzgec, bugun: string, ben: s
       if (g === null || g < 0 || g > 7) return false;
     }
     if (f.gorunum === "sureli" && !(s.sureli ?? "").trim()) return false;
+    // open files with no coming hearing, open deadline or open task (plan D21)
+    if (f.gorunum === "bos" && (kapandiMi(s.durum ?? "") || planli?.has(kayitAnahtari(s.kayit ?? "")))) return false;
     return eslesir(s, f.sorgu);
   });
 }

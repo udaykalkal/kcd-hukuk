@@ -37,7 +37,8 @@ function alanlar(tur: DosyaTur): Alan[] {
 /** "Düzenle" on the Bilgiler tab (plan D2): the file's details corrected where they are read, saved and undone as one. */
 export function DosyaDuzenle({ tur, no, satir, onKapat }: { tur: DosyaTur; no: string; satir: Record<string, string>; onKapat: () => void }) {
   const komut = useKomut();
-  const liste = alanlar(tur);
+  // a field whose column the records do not have is not offered: saving it could only be refused
+  const liste = alanlar(tur).filter((a) => (a.satir ?? a.ad) in satir);
   const ilk = (a: Alan): string => {
     const v = (satir[a.satir ?? a.ad] ?? "").trim();
     return a.para && v ? paraBicimle(v) : v;

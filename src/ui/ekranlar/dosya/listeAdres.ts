@@ -15,7 +15,7 @@ export interface ListeDurumu {
 }
 
 export const GORUNUM_ANAHTAR = "kcd2:dosyalar:gorunum";
-const GORUNUMLER: readonly Gorunum[] = ["hepsi", "benim", "hafta", "sureli"];
+const GORUNUMLER: readonly Gorunum[] = ["hepsi", "benim", "hafta", "sureli", "bos"];
 const SIRALAR: readonly Sira[] = ["sonraki", "muvekkil", "kayit"];
 
 export function gorunumOku(): Gorunum {
