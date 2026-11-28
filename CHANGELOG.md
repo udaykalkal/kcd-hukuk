@@ -3,7 +3,7 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
-## 2.8 — henüz yayında değil
+## 2.8 (29.11.2026)
 
 - Yeni: dosyada **Türünü değiştir** (numara ve bağlı kayıtlar aynı; yeri olmayan bilgi nota); Ayarlar › Veri ve bakım’da
   **Kaldırılan kayıtlar** geri getirilir; müvekkil Mali sekmesinde taksit düzenleme ve iptal edilen anlaşmayı geri getirme.
