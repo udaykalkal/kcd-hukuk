@@ -20,6 +20,8 @@ export interface DosyaSatiri {
   davaTuru: string;
   konu: string;
   sifat: string;
+  /** The file's responsible lawyer: a new deadline goes to them unless another is picked. */
+  sorumlu?: string;
 }
 
 export interface SureSatiri {

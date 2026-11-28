@@ -4,7 +4,7 @@ import { red, tamam } from "../cekirdek/yanit";
 import { bildirimGerekmiyor, dosyaBuroTasi, dosyaDurumIlerlet, dosyaKapat, dosyaYenidenAc } from "../alan/dosya/durum";
 import { DOSYA_TURLERI, type DosyaDeposu, type DosyaTuru, type PasifKayit, type Referans, type Tablo } from "../alan/dosya/depo";
 import { referansCikar } from "../alan/dosya/referans";
-import { dosyaAc, dosyaAlanDuzenle } from "../alan/dosya/komut";
+import { dosyaAc, dosyaAlanDuzenle, dosyaBilgiDuzenle } from "../alan/dosya/komut";
 import { dosyaSil, kayitGeriGetir, muvekkilSil } from "../alan/dosya/sil";
 import { emsalCikar, emsalEkle, hataKaydet, ozetKaydet, yazismaKaydet } from "../alan/kayit/kayitlar";
 import { kayitMuvekkileBagla } from "../alan/eslesmemis/komut";
@@ -13,7 +13,7 @@ import { avukataOdendi, makbuzdanMasraf, masrafDuzenle, masrafEkle, masrafIncele
 import { CANLI_MASRAF_DEFTERI } from "../sema/masraf";
 import { belgeAlanDuzenle, belgeGonderildi, belgeKaydet, belgeSil } from "../alan/belge/komut";
 import { resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle } from "../alan/hukuk/tablolar";
-import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, topluIceAktarildi, uslupOrnegiEkle } from "../alan/ayar/komut";
+import { ayarYaz, buroProfiliKaydet, disaAktarildi, driveYeriDegistir, ekipDuzenle, ekipEkle, ekipFoto, ekipPasifYap, ofisTalimatiKaydet, sorumluDegistir, topluIceAktarildi, uslupOrnegiEkle } from "../alan/ayar/komut";
 import { dosyalariBirlestir } from "../alan/dosya/birlestirKomut";
 import { muvekkilleriBirlestir } from "../alan/muvekkil/birlestirKomut";
 import { durusmaAlanDuzenle, durusmaEkle, durusmaIptal, durusmaSonucGir, durusmaTakvimKimligiYaz, durusmaTakvimSecimiYaz, durusmaTasi } from "../alan/durusma/komut";
@@ -45,6 +45,7 @@ import type { DosyaIcerik, Magaza, TabloIcerik } from "./baglan";
 export const KOMUTLAR = {
   dosyaAc,
   dosyaAlanDuzenle,
+  dosyaBilgiDuzenle,
   dosyaDurumIlerlet,
   dosyaKapat,
   dosyaYenidenAc,
@@ -77,6 +78,7 @@ export const KOMUTLAR = {
   ekipDuzenle,
   ekipFoto,
   ekipPasifYap,
+  sorumluDegistir,
   buroProfiliKaydet,
   disaAktarildi,
   topluIceAktarildi,
@@ -282,7 +284,7 @@ function kayitTablolari(m: Magaza): DosyaDeposu["kayitTablolari"] {
     return d && t?.okuma ? { dosya: d.id, sekmeId: t.sekme.sheetId, kayitlar: t.okuma.kayitlar, eksik: new Set(t.okuma.eksikAlanlar) } : undefined;
   };
   const cikti: { -readonly [K in keyof DosyaDeposu["kayitTablolari"]]: Tablo } = {};
-  for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata], ["belge", TUR.belge], ["gorev", TUR.gorev]] as const) {
+  for (const [ad, tur] of [["yazisma", TUR.yazisma], ["ozet", TUR.ozet], ["emsal", TUR.emsal], ["hata", TUR.hata], ["belge", TUR.belge], ["gorev", TUR.gorev], ["sure", TUR.sure]] as const) {
     const t = al(tur);
     if (t) cikti[ad] = t;
   }

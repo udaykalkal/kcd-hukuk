@@ -8,6 +8,7 @@ import { TakvimSecimi, takvimBaslangici, takvimIstegi, type TakvimDegeri } from 
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { KisiSecimi } from "../ortak/KisiSecimi";
 
 /** What the edit forms of a duruşma start from. */
 export interface DurusmaIlk {
@@ -16,6 +17,8 @@ export interface DurusmaIlk {
   sekil: string;
   yer: string;
   not: string;
+  /** Who is recorded as attending, when the hearing is edited. */
+  katilan?: string;
   /** The record's calendar cell, when it is edited. */
   takvim?: string;
 }
@@ -37,6 +40,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
   const [tarih, setTarih] = useState(ilk?.tarih ?? "");
   const [saat, setSaat] = useState(ilk?.saat ?? "");
   const [sekil, setSekil] = useState(ilk?.sekil || "Fiziki");
+  const [katilan, setKatilan] = useState(ilk?.katilan ?? "");
   const [yer, setYer] = useState(ilk?.yer ?? "");
   const [not, setNot] = useState(ilk?.not ?? "");
   const [onayla, setOnayla] = useState(false);
@@ -57,7 +61,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
     if (duzenle) {
       const y = duzenle.mod === "tarih"
         ? await komut.calistir("durusmaTasi", { kayitNo: duzenle.kayitNo, tarih, saat, ...(onayla ? { kuskuOnay: true } : {}) })
-        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
+        : await komut.calistir("durusmaAlanDuzenle", { kayitNo: duzenle.kayitNo, alanlar: { yer, sekil, not, ...(katilan && katilan !== (ilk?.katilan ?? "") ? { katilan } : {}), takvim: takvimIstegi("durusma", kendimEkle(takvim, o.profil?.kisa ?? ""), true) as string } });
       if (!y) return;
       if (y.yanit.durum === "reddedildi" && y.yanit.kod === OLAGAN_DISI) setSor(true);
       else if (alindi(y)) onBitti(formSonucu(y));
@@ -113,6 +117,7 @@ export function DurusmaFormu({ dosya, simdi, ust, ilk, duzenle, onTarih, onBitti
       ) : null}
       {duzenle?.mod === "alan" ? (
         <>
+          <KisiSecimi id="dk-katilan" etiket="Katılan" deger={katilan} onDegis={setKatilan} />
           <label className="small" htmlFor="dk-not">Not</label>
           <input id="dk-not" className="input" value={not} onChange={(e) => setNot(e.target.value)} />
           <YazimNotu tur="durusma" alan="not" deger={not} mevcut={ilk?.not ?? ""} />

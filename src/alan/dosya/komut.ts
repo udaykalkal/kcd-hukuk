@@ -17,8 +17,8 @@ const KONU: Record<DosyaTuru, string> = { dava: "konu", icra: "konuMetni", sorus
 const TURETILMIS = ["sonraki", "catisma", "kaynak", "acilis", "guncelleme", "kayit", "muvekkil"];
 const DURUM_ALANLARI = ["durum", "kapanis", "kapanisNedeni", "asama"];
 const PARA_ALANLARI = ["alacak", "davaDegeri", "teminat", "kesinlesen", "vekalet"];
-const SIFATLAR = ["Müşteki", "Mağdur", "Suçtan zarar gören", "Şüpheli"];
-const DAVA_TURLERI = ["Hukuk davası", "İş davası", "Kira / tahliye", "Ticari dava", "Aile davası", "Tüketici davası", "Ceza", "İdari dava", "İcra hukuk davası", "Değişik iş"];
+export const SIFATLAR = ["Müşteki", "Mağdur", "Suçtan zarar gören", "Şüpheli"];
+export const DAVA_TURLERI = ["Hukuk davası", "İş davası", "Kira / tahliye", "Ticari dava", "Aile davası", "Tüketici davası", "Ceza", "İdari dava", "İcra hukuk davası", "Değişik iş"];
 const LISTELER: Record<string, readonly string[]> = { sifat: SIFATLAR, davaTuru: DAVA_TURLERI };
 
 const alanVarMi = (tur: DosyaTuru, alan: string): boolean => SEMA[tur].some((a) => a.alan === alan);
@@ -87,7 +87,9 @@ export function dosyaAc(ctx: Baglam, girilen: DosyaAcGirdi): KomutSonuc {
   if (g.sifat !== undefined && tur === "sorusturma" && !SIFATLAR.includes(g.sifat)) return reddet("gecersiz_secim", ["sifat"]);
   const buro = g.buro ?? varsayilanBuro(ctx, m);
   if (!d.burolar.some((b) => katla(b) === katla(buro))) return reddet("gecersiz_secim", ["buro"]);
-  const sorumlu = g.sorumlu ?? ctx.kim;
+  // nobody picked: the client's lawyer, not whoever types (plan D16)
+  const muvekkilinki = metin(m, "sorumlu");
+  const sorumlu = g.sorumlu ?? (d.ekip.some((e) => katla(e) === katla(muvekkilinki)) ? muvekkilinki : ctx.kim);
   const tc = tcAlan({ mahkeme: g.mahkeme, esas: g.esas, karsi: g.karsi, karsiVekil: g.karsiVekil, konu: g.konu, yer: g.yer, etiket: g.etiket, ...(g.ek ?? {}) });
   if (tc) return reddet("tc_kimlik_yasak", [tc]);
 
@@ -250,6 +252,42 @@ export function dosyaAlanDuzenle(ctx: Baglam, g: DosyaDuzenleGirdi): KomutSonuc 
     plan: { komutId: g.komutId, ad: "Dosya bilgisi değişti", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli },
     uyarilar: [],
     etkinlik: `Dosya bilgisi değişti · ${g.dosya} · ${g.alan}`,
+  };
+}
+
+export interface DosyaBilgiGirdi {
+  komutId: string;
+  dosya: string;
+  /** Field → text as typed (money in kuruş as a number). Only the fields given are touched. */
+  alanlar: Record<string, string | number>;
+}
+
+/**
+ * "Düzenle" on a file (plan D2): every changed field in ONE plan, so it is saved, listed and undone as one. Each field
+ * is checked and mirrored by the single-field command; a field that did not change is left alone.
+ */
+export function dosyaBilgiDuzenle(ctx: Baglam, g: DosyaBilgiGirdi): KomutSonuc {
+  const adimlar: Adim[] = [];
+  const kirli: ReturnType<typeof refOf>[] = [];
+  const degisen: string[] = [];
+  for (const [alan, deger] of Object.entries(g.alanlar)) {
+    // the client is changed by its own button: the counts of two clients move with it
+    if (alan === "m") return reddet("alan_salt_okunur", [alan], { alan });
+    const s = dosyaAlanDuzenle(ctx, { komutId: g.komutId, dosya: g.dosya, alan, deger });
+    if (s.durum === "reddedildi") {
+      if (s.kod === "degisiklik_yok") continue;
+      return s;
+    }
+    adimlar.push(...s.plan.adimlar);
+    kirli.push(...s.plan.kirli);
+    degisen.push(alan);
+  }
+  if (adimlar.length === 0) return reddet("degisiklik_yok");
+  return {
+    durum: "plan",
+    plan: { komutId: g.komutId, ad: "Dosya bilgisi değişti", kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar, kirli },
+    uyarilar: [],
+    etkinlik: `Dosya bilgisi değişti · ${g.dosya} · ${degisen.join(", ")}`,
   };
 }
 

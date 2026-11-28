@@ -54,7 +54,7 @@ export function sureDeposuKur(m: Magaza, cihazEki: string): Sonuc<SureDeposu> {
   const dosyalar: DosyaSatiri[] = [];
   for (const [tur, ad] of TURLER) {
     for (const k of tablo(m, "dosya", tur)?.okuma?.kayitlar ?? []) {
-      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, muvekkil: metin(k, "muvekkil"), ad: metin(k, "konu") || k.kayitNo, sureliIs: metin(k, "sureli"), davaTuru: metin(k, "davaTuru"), konu: metin(k, "konu"), sifat: metin(k, "sifat") });
+      dosyalar.push({ kayitNo: k.kayitNo, tur: ad, muvekkil: metin(k, "muvekkil"), ad: metin(k, "konu") || k.kayitNo, sureliIs: metin(k, "sureli"), davaTuru: metin(k, "davaTuru"), konu: metin(k, "konu"), sifat: metin(k, "sifat"), sorumlu: metin(k, "sorumlu") });
     }
   }
 

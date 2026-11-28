@@ -7,6 +7,7 @@ import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc, type KlasorSonucu } f
 import { useBildirim, useKomut, useOturum, useSorgu } from "../../kancalar";
 import { FormAlt, type YeniFormOz, formSonucu } from "../ortak/FormAlt";
 import { YazimNotu } from "../ortak/YazimNotu";
+import { KisiSecimi } from "../ortak/KisiSecimi";
 
 const TURLER = [
   ["dava", "Dava", "Mahkeme"],
@@ -51,6 +52,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
   const [mahkeme, setMahkeme] = useState("");
   const [esas, setEsas] = useState("");
   const [karsi, setKarsi] = useState("");
+  const [sorumlu, setSorumlu] = useState("");
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
   const [klasorde, setKlasorde] = useState(false);
@@ -60,7 +62,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const girdi = { tur, m: m || (muvekkiller[0]?.kayit ?? ""), mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
+    const girdi = { ...(sorumlu ? { sorumlu } : {}), tur, m: m || (muvekkiller[0]?.kayit ?? ""), mahkeme, ...(secili(esas) ? { esas: esas.trim() } : {}), ...(secili(karsi) ? { karsi: karsi.trim() } : {}), ...(onayli && onay?.kod === "mukerrer_onay_gerekli" ? { kuskuOnay: true } : {}), ...(onayli && onay?.kod === "catisma_onay_gerekli" ? { catismaOnay: true } : {}) };
     const y = await komut.calistir("dosyaAc", girdi);
     if (!y) return;
     setOnay(onayIste(y.yanit));
@@ -103,6 +105,7 @@ export function YeniDosyaFormu({ onKapat, onBitti, ardisik, onArdisik }: { onKap
       <label className="small" htmlFor="yd-esas">Esas no</label>
       <input id="yd-esas" className="input" value={esas} onChange={(e) => setEsas(e.target.value)} />
       <YazimNotu tur="dosya" alan="esas" deger={esas} />
+      <KisiSecimi id="yd-sorumlu" etiket="Sorumlu avukat" deger={sorumlu} onDegis={setSorumlu} bos="Müvekkilin avukatı" />
       <label className="small" htmlFor="yd-karsi">Karşı taraf</label>
       <input id="yd-karsi" className="input" value={karsi} onChange={(e) => setKarsi(e.target.value)} />
       <YazimNotu tur="dosya" alan="karsi" deger={karsi} />
@@ -123,6 +126,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
   const [tel, setTel] = useState("");
   const [eposta, setEposta] = useState("");
   const [vkn, setVkn] = useState("");
+  const [sorumlu, setSorumlu] = useState("");
   const [onay, setOnay] = useState<Onay>(null);
   const [onayli, setOnayli] = useState(false);
   const [klasorde, setKlasorde] = useState(false);
@@ -131,7 +135,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
 
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const girdi = { ad, tur, ...(secili(tel) ? { tel: tel.trim() } : {}), ...(secili(eposta) ? { eposta: eposta.trim() } : {}), ...(tur === "Tüzel kişi" && secili(vkn) ? { vkn: vkn.trim() } : {}), ...(onayli ? { kuskuOnay: true } : {}) };
+    const girdi = { ...(sorumlu ? { sorumlu } : {}), ad, tur, ...(secili(tel) ? { tel: tel.trim() } : {}), ...(secili(eposta) ? { eposta: eposta.trim() } : {}), ...(tur === "Tüzel kişi" && secili(vkn) ? { vkn: vkn.trim() } : {}), ...(onayli ? { kuskuOnay: true } : {}) };
     const y = await komut.calistir("muvekkilEkle", girdi);
     if (!y) return;
     setOnay(onayIste(y.yanit));
@@ -180,6 +184,7 @@ export function YeniMuvekkilFormu({ onKapat, onBitti, ardisik, onArdisik, adOn =
           <input id="ym-vkn" className="input" value={vkn} onChange={(e) => setVkn(e.target.value)} />
         </>
       ) : null}
+      <KisiSecimi id="ym-sorumlu" etiket="Sorumlu avukat" deger={sorumlu} onDegis={setSorumlu} bos="Ben" />
       {onay ? (
         <label className="small"><input type="checkbox" checked={onayli} onChange={(e) => setOnayli(e.target.checked)} /> {onay.metin.replace("Bunun aynısı zaten var", "Aynı adlı müvekkil var")}</label>
       ) : null}

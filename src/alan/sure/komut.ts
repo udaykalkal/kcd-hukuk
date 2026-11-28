@@ -247,7 +247,7 @@ export function sureBelirle(
         [H.guvenli]: guvenli,
         [H.dayanak]: dayanak,
         [H.durum]: "Onaylandı",
-        [H.sorumlu]: (girdi.sorumlu ?? "").trim() || kim,
+        [H.sorumlu]: (girdi.sorumlu ?? "").trim() || depo.dosyalar.find((d) => d.kayitNo === dosyaNo)?.sorumlu || kim,
         [H.onaylayan]: kim,
         [H.onayTarihi]: damga.gun,
         [H.kaynak]: secenek.tebligatNo ?? "",
@@ -277,6 +277,9 @@ export function sureBelirle(
       { alan: H.neden, once: mevcut.neden, sonra: (girdi.neden ?? "").trim() },
     ];
     if (kuralId) hucreler.push({ alan: H.kural, once: mevcut.kural, sonra: kuralId });
+    // another lawyer takes the deadline over (plan D17)
+    const yeniSorumlu = (girdi.sorumlu ?? "").trim();
+    if (yeniSorumlu && yeniSorumlu !== mevcut.sorumlu) hucreler.push({ alan: H.sorumlu, once: mevcut.sorumlu || null, sonra: yeniSorumlu });
     if (girdi.takvim !== undefined) {
       const ham = mevcut.ayrintiHam ?? "";
       const yeni = ayrintiAnahtariYaz(ham, "takvimKimligi", takvimHucresiIstek(mevcut.takvim, girdi.takvim, (k) => kisaAd(depo, k)));

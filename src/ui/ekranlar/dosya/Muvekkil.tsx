@@ -26,6 +26,7 @@ import { muvekkilOzeti } from "./MuvekkilVeri";
 import { YAZMA_YOK_NEDENI } from "../../kayitDurumu";
 import { Kapsul, ListeKarti, ListeSatiri } from "../../ds";
 import { alindi } from "../../../oturum/kayitSonucu";
+import { SorumluPenceresi } from "./SorumluPenceresi";
 
 const YAZMA_KAPALI = YAZMA_YOK_NEDENI;
 
@@ -60,6 +61,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const [form, setForm] = useState(false);
   const yonetici = useYonetici();
   const [birlestir, setBirlestir] = useState(false);
+  const [sorumluFormu, setSorumluFormu] = useState(false);
   const sekmeKutusu = useRef<HTMLDivElement>(null);
   const gun = bugun(simdi);
   const kayit = m?.kayit ?? no;
@@ -163,6 +165,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         />
       ) : null}
       {birlestir ? <BirlestirPenceresi ilk={kayit} onKapat={() => setBirlestir(false)} /> : null}
+      {sorumluFormu ? <SorumluPenceresi tur="muvekkil" no={kayit} simdiki={m.sorumlu ?? ""} onKapat={() => setSorumluFormu(false)} /> : null}
       <div className="pane grow dosya-main">
         <div className="dosya-in">
           <div className="dyh">
@@ -181,6 +184,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                 {(kapat) => (
                   <>
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}
+                    <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
                     {yonetici || m.drive ? <MenuAyirac /> : null}
                     {pasif ? (

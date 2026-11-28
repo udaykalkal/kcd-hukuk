@@ -1,16 +1,18 @@
 import { gunuCoz } from "../temiz/baslangic";
 import { fotoDegeriGecerli } from "../kisi/foto";
 import { baslikNorm } from "../../cekirdek/metin";
-import type { KayitNo } from "../../cekirdek/kayit";
+import { kayitAnahtari, type KayitNo, type RowRef } from "../../cekirdek/kayit";
+import { pasifMi } from "../../sema/durumlar";
+import { kapaliDurum } from "../sure/is";
 import { TUR } from "../../sema/tur";
 import type { Adim } from "../../veri/plan";
-import { damgala, kapaliMi, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
+import { baglantilar, damgala, kapaliMi, metin, refOf, yazAdimi, type Baglam, type Tablo } from "../dosya/depo";
 import { damga, reddet, tcVarMi, type KomutSonuc } from "../ortak";
 
 const yok = (ad: string): KomutSonuc => reddet("sekme_yok", undefined, { sekme: ad });
 
-function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], tablolar: Tablo[], etkinlik: string): KomutSonuc {
-  return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli: [] }, uyarilar: [], etkinlik };
+function plan(ctx: Baglam, komutId: string, ad: string, adimlar: Adim[], tablolar: Tablo[], etkinlik: string, kirli: RowRef[] = []): KomutSonuc {
+  return { durum: "plan", plan: { komutId, ad, kim: ctx.kim, at: ctx.simdi.toISOString(), adimlar: damgala(adimlar, tablolar, ctx), kirli }, uyarilar: [], etkinlik };
 }
 
 const ayarTablosu = (ctx: Baglam): Tablo | undefined => ctx.depo.baglantiTablolari?.ayar;
@@ -197,6 +199,28 @@ export function ekipFoto(ctx: Baglam, g: { komutId: string; kisaAd: string; foto
  * A person leaves the team: the open dosyalar and the open görevler they carry go to the successor, then AKTİF becomes H,
  * all in one plan. Closed dosyalar and completed görevler are not rewritten.
  */
+/**
+ * Open work that passes from one lawyer to another (plan D15, D19): the open tasks and deadlines `eski` holds, of the
+ * files `dosyaMi` names. Finished and cancelled ones stay with whoever did them. The rows are marked for the calendar,
+ * so the entries the program made follow the new person; entries typed by hand are never touched.
+ */
+function isleriDevret(ctx: Baglam, eski: (v: string) => boolean, yeni: string, dosyaMi: (no: string) => boolean): { adimlar: Adim[]; tablolar: Tablo[]; kirli: RowRef[] } {
+  const adimlar: Adim[] = [];
+  const tablolar: Tablo[] = [];
+  const kirli: RowRef[] = [];
+  const bitmis: Record<"gorev" | "sure", (durum: string) => boolean> = { gorev: (d) => /^(tamamland|iptal|i̇ptal|İptal)/i.test(d), sure: kapaliDurum };
+  for (const tur of ["gorev", "sure"] as const) {
+    const t = ctx.depo.kayitTablolari[tur];
+    for (const satir of t?.kayitlar ?? []) {
+      if (!t || bitmis[tur](metin(satir, "durum").trim()) || !eski(metin(satir, "sorumlu")) || !dosyaMi(baglantilar(satir, "dosyaNo")[0] ?? metin(satir, "dosyaNo"))) continue;
+      adimlar.push({ tur: "yaz", ref: refOf(t, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: yeni }] });
+      kirli.push(refOf(t, satir.kayitNo));
+      if (!tablolar.includes(t)) tablolar.push(t);
+    }
+  }
+  return { adimlar, tablolar, kirli };
+}
+
 export function ekipPasifYap(ctx: Baglam, g: { komutId: string; kisaAd: string; halef: string }): KomutSonuc {
   const t = ekipTablosu(ctx);
   const k = t?.kayitlar.find((x) => baslikNorm(x.kayitNo) === baslikNorm(g.kisaAd));
@@ -209,23 +233,65 @@ export function ekipPasifYap(ctx: Baglam, g: { komutId: string; kisaAd: string; 
   const adimlar: Adim[] = [];
   const tablolar: Tablo[] = [t];
   const ayni = (v: string) => baslikNorm(v) === baslikNorm(k.kayitNo);
-  for (const d of Object.values(ctx.depo.dosyalar)) {
-    for (const satir of d.kayitlar) {
-      if (kapaliMi(satir) || !ayni(metin(satir, "sorumlu"))) continue;
-      adimlar.push({ tur: "yaz", ref: refOf(d, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: h.kayitNo }] });
-      if (!tablolar.includes(d)) tablolar.push(d);
+  const devret = (tablo: Tablo, satirlar: Tablo["kayitlar"]) => {
+    for (const satir of satirlar) {
+      adimlar.push({ tur: "yaz", ref: refOf(tablo, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: h.kayitNo }] });
+      if (!tablolar.includes(tablo)) tablolar.push(tablo);
     }
-  }
-  const gorev = ctx.depo.kayitTablolari.gorev;
-  if (gorev) {
-    for (const satir of gorev.kayitlar) {
-      if (/^tamamland/i.test(metin(satir, "durum").trim()) || !ayni(metin(satir, "sorumlu"))) continue;
-      adimlar.push({ tur: "yaz", ref: refOf(gorev, satir.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(satir, "sorumlu"), sonra: h.kayitNo }] });
-      if (!tablolar.includes(gorev)) tablolar.push(gorev);
-    }
-  }
+  };
+  for (const d of Object.values(ctx.depo.dosyalar)) devret(d, d.kayitlar.filter((x) => !kapaliMi(x) && ayni(metin(x, "sorumlu"))));
+  const m = ctx.depo.muvekkil;
+  devret(m, m.kayitlar.filter((x) => !pasifMi(metin(x, "durum")) && ayni(metin(x, "sorumlu"))));
+  const isler = isleriDevret(ctx, ayni, h.kayitNo, () => true);
+  adimlar.push(...isler.adimlar);
+  tablolar.push(...isler.tablolar.filter((x) => !tablolar.includes(x)));
   adimlar.push({ tur: "yaz", ref: refOf(t, k.kayitNo), hucreler: [{ alan: "aktif", once: metin(k, "aktif"), sonra: "H" }] });
-  return plan(ctx, g.komutId, "Kişi pasif yapıldı", adimlar, tablolar, `Kişi pasif yapıldı · ${k.kayitNo} → ${h.kayitNo}`);
+  return plan(ctx, g.komutId, "Kişi pasif yapıldı", adimlar, tablolar, `Kişi pasif yapıldı · ${k.kayitNo} → ${h.kayitNo}`, isler.kirli);
+}
+
+export interface SorumluGirdi {
+  komutId: string;
+  tur: "dosya" | "muvekkil";
+  no: string;
+  sorumlu: string;
+  /** Also move the open work the previous lawyer holds: for a file its tasks and deadlines, for a client also the files. */
+  acikIsler?: boolean;
+}
+
+/** "Sorumluyu değiştir" on a file or a client (plan D15), in one plan, undone as one. */
+export function sorumluDegistir(ctx: Baglam, g: SorumluGirdi): KomutSonuc {
+  const yeni = ekipTablosu(ctx)?.kayitlar.find((x) => aktifMi(x) && baslikNorm(x.kayitNo) === baslikNorm(g.sorumlu))?.kayitNo;
+  if (!yeni) return reddet("gecersiz_secim", ["sorumlu"]);
+  const ayniNo = (a: string, b: string) => kayitAnahtari(a) === kayitAnahtari(b);
+  const dosyaTablolari = Object.values(ctx.depo.dosyalar);
+  const hedefTablo = g.tur === "muvekkil" ? ctx.depo.muvekkil : dosyaTablolari.find((t) => t.kayitlar.some((x) => ayniNo(x.kayitNo, g.no)));
+  const hedef = hedefTablo?.kayitlar.find((x) => ayniNo(x.kayitNo, g.no));
+  if (!hedefTablo || !hedef) return reddet("kayit_yok");
+  const once = metin(hedef, "sorumlu");
+  if (baslikNorm(once) === baslikNorm(yeni)) return reddet("degisiklik_yok");
+  const eski = (v: string) => baslikNorm(v) === baslikNorm(once);
+  const adimlar: Adim[] = [{ tur: "yaz", ref: refOf(hedefTablo, hedef.kayitNo), hucreler: [{ alan: "sorumlu", once, sonra: yeni }] }];
+  const tablolar: Tablo[] = [hedefTablo];
+  let kirli: RowRef[] = [];
+  if (g.acikIsler) {
+    const dosyalar = new Set<string>(g.tur === "dosya" ? [kayitAnahtari(g.no)] : []);
+    if (g.tur === "muvekkil") {
+      for (const t of dosyaTablolari) {
+        for (const x of t.kayitlar) {
+          if (kapaliMi(x) || !baglantilar(x, "muvekkilNo").some((n) => ayniNo(n, g.no))) continue;
+          dosyalar.add(kayitAnahtari(x.kayitNo));
+          if (!eski(metin(x, "sorumlu"))) continue;
+          adimlar.push({ tur: "yaz", ref: refOf(t, x.kayitNo), hucreler: [{ alan: "sorumlu", once: metin(x, "sorumlu"), sonra: yeni }] });
+          if (!tablolar.includes(t)) tablolar.push(t);
+        }
+      }
+    }
+    const isler = isleriDevret(ctx, eski, yeni, (no) => no !== "" && dosyalar.has(kayitAnahtari(no)));
+    adimlar.push(...isler.adimlar);
+    tablolar.push(...isler.tablolar);
+    kirli = isler.kirli;
+  }
+  return plan(ctx, g.komutId, "Sorumlu değişti", adimlar, tablolar, `Sorumlu değişti · ${hedef.kayitNo} · ${once || "—"} → ${yeni}`, kirli);
 }
 
 const DRIVE_ID = /^[\w-]{6,}$/;

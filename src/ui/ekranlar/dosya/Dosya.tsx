@@ -18,6 +18,8 @@ import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { bilgiBolumleri } from "./bilgiBolumleri";
 import { DosyaBasligi } from "./DosyaBasligi";
 import { DosyaBilgiler } from "./DosyaBilgiler";
+import { DosyaDuzenle } from "./DosyaDuzenle";
+import { SorumluPenceresi } from "./SorumluPenceresi";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
@@ -43,6 +45,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const [form, setForm] = useState<"kapat" | "ac" | null>(null);
   const [muvekkilFormu, setMuvekkilFormu] = useState(false);
   const [birlestirFormu, setBirlestirFormu] = useState(false);
+  const [duzenleFormu, setDuzenleFormu] = useState(false);
+  const [sorumluFormu, setSorumluFormu] = useState(false);
   const o = useOturum();
   const komut = useKomut();
   const [yeni, setYeni] = useState(false);
@@ -136,6 +140,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           onKapat={() => setForm(null)}
         />
       ) : null}
+      {duzenleFormu ? <DosyaDuzenle tur={tur} no={kayit} satir={satir} onKapat={() => setDuzenleFormu(false)} /> : null}
+      {sorumluFormu ? <SorumluPenceresi tur="dosya" no={kayit} simdiki={hucre(satir, "sorumlu")} onKapat={() => setSorumluFormu(false)} /> : null}
       {muvekkilFormu ? <MuvekkilDegistir dosya={kayit} simdikiNo={muvekkil?.kayit ?? hucre(satir, "muvekkilNo")} okuma={okuma} onKapat={() => setMuvekkilFormu(false)} /> : null}
       {birlestirFormu ? <DosyaBirlestir dosya={kayit} okuma={okuma} onKapat={() => setBirlestirFormu(false)} /> : null}
       <div className="pane grow dosya-main">
@@ -155,6 +161,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onKapatAc: () => setForm(kapali ? "ac" : "kapat"),
                 onMuvekkilDegistir: () => setMuvekkilFormu(true),
                 onBirlestir: () => setBirlestirFormu(true),
+                onSorumlu: () => setSorumluFormu(true),
                 onGecmis: () => setSekme("gecmis"),
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
@@ -205,7 +212,12 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {sekme === "is" ? <IsBlok dosyaNo={kayit} okuma={okuma} simdi={simdi} /> : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
             {sekme === "gecmis" ? <div className="empty compact kartta"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
-            {sekme === "bilgiler" ? <div className="dy-bilgi-sekme"><DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir)} /></div> : null}
+            {sekme === "bilgiler" ? (
+              <div className="dy-bilgi-sekme">
+                <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>
+                <DosyaBilgiler no={kayit} bolumler={bilgiBolumleri(tur, satir)} />
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

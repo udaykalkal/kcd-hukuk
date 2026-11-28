@@ -45,6 +45,7 @@ export interface DosyaBasligiGirdi {
   onKapatAc: () => void;
   onMuvekkilDegistir: () => void;
   onBirlestir: () => void;
+  onSorumlu: () => void;
   onGecmis: () => void;
   onYeniBelge: () => void;
   /** The right panel's show/hide control; absent when the page has no panel. */
@@ -109,6 +110,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             {(kapat) => (
               <>
                 <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
+                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
                 {drive ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi>
                 ) : klasor.uygun ? (
