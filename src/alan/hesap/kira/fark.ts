@@ -21,6 +21,7 @@ export interface KiraFarkiGirdi {
   vadeli: boolean;
   oranlar: readonly { a: string; b: number }[];
   tablo: string;
+  yasalOranlar?: readonly { a: string; b: number }[];
 }
 
 const AY_AZAMI = 120;
@@ -61,7 +62,7 @@ export function kiraFarki(g: KiraFarkiGirdi): Hesap {
   let faiz = 0;
   for (const p of parcalar) {
     if (p.bas >= g.faizBitis) continue;
-    const f = donemFaizi(p.ana, p.bas, g.faizBitis, g.oranlar, g.tablo);
+    const f = donemFaizi(p.ana, p.bas, g.faizBitis, g.oranlar, g.tablo, g.yasalOranlar);
     if (!f.ok) return f.eksikTablo ? tabloYok(f.eksikTablo) : red(f.metin);
     faiz += f.faiz;
     satirlar.push({ ne: `${p.ne}: ${tlMetni(p.ana)} için ${trTarih(p.bas)} – ${trTarih(g.faizBitis)} arası ${f.gun} gün, faiz ${tlMetni(f.faiz)}` });
@@ -135,7 +136,10 @@ export const kiraFarkiTanim: HesapTanim = {
     if (gerekli && !metin.trim()) return tabloYok(tablo);
     const oranlar = metin.trim() ? oranSatirlari(metin) : [];
     if (!oranlar) return red("Oran satırları okunamadı; her satır GG.AA.YYYY ve oran olmalı.");
+    const yasalOranlar = avans ? oranSatirlari(d.metin("yasal")) : [];
+    if (!yasalOranlar) return red("Yasal faiz oranı satırlarını kontrol edin.");
     return kiraFarki({
+      yasalOranlar,
       donemBasi: d.tarih("donemBasi"),
       davaTarihi: d.tarih("davaTarihi"),
       ...(g.bildirim ? { bildirim: d.tarih("bildirim") } : {}),

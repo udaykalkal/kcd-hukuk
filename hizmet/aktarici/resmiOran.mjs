@@ -125,7 +125,7 @@ const SAYFALAR = [
   { tablo: "tufe-yillik", yol: "Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari", baslik: [/^Ay-Yıl/, /^TÜFE \(Yıllık/], sutun: 1, ay: true, son: 6 },
   { tablo: "ufe-yillik", yol: "Istatistikler/Enflasyon+Verileri/Uretici+Fiyatlari", baslik: [/^Ay-Yıl/, /^Yıllık/], altBaslik: "Yİ-ÜFE", sutun: 2, ay: true, son: 6 },
 ];
-export const SAYFADAN_OKUNAN = SAYFALAR.map((s) => s.tablo);
+export const SAYFADAN_OKUNAN = [...SAYFALAR.map((s) => s.tablo), "yasal-faiz"];
 
 /** The cells of the first table of a page, as plain text. */
 const hucreler = (html) =>
@@ -141,21 +141,58 @@ export function sayfaCoz(html, s) {
   for (const r of govde) {
     const t = s.ay ? /^(\d{2})-(\d{4})$/.exec(r[0] ?? "") : /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(r[0] ?? "");
     const ham = (r[s.sutun] ?? "").replace(",", ".");
+    if (!s.ay && r.some(Boolean) && (!t || !/^\d{1,3}(\.\d{1,2})?$/.test(ham))) return null;
     if (!t || !/^-?\d{1,3}(\.\d{1,2})?$/.test(ham)) continue;
     // a monthly change is in force, as the office dates it, from the first day of the month after
     const a = s.ay ? `${aySurgu(`${t[2]}-${t[1]}`, -1)}-01` : `${t[3]}-${t[2]}-${t[1]}`;
+    if (!s.ay && !tarihCoz(t.slice(1).join("-"))) return null;
     satirlar.push({ a, b: Number(ham) });
   }
   return satirlar.length ? satirlar.sort((x, y) => x.a.localeCompare(y.a)) : null;
 }
 
+/** 4489 arts. 2, 4. Keep the observation date distinct from the legal period.
+ * Each half-year is proposed independently, including a carried December rate.
+ */
+export function referansDonemleri(rows, today, tur = "ticari-avans") {
+  const periods = [];
+  if (!rows.length || rows.some((r, i) => !(r.b > 0) || (i > 0 && r.a <= rows[i-1].a))) return periods;
+  const at = day => rows.findLast(r => r.a <= day);
+  const yasal = tur === "yasal-faiz";
+  const period = (day, rate, details) => {
+    if (yasal && day < "2026-07-01") return;
+    const a = yasal && day === "2026-07-01" ? "2026-07-31" : day;
+    if (a > today) return;
+    const b = yasal ? Math.round(rate * 100) * 8 / 1000 : rate;
+    periods.push({ tablo: tur, a, b, kaynak: "TCMB internet sayfası · " + (yasal ? "3095 m.1 · reeskont × %80" : "3095 m.2/2") + " · " + details });
+  };
+  for (let year = Math.max(yasal ? 2026 : 2000, Number(rows[0].a.slice(0,4))); year <= Number(today.slice(0,4)); year++) {
+    const december = at((year - 1) + "-12-31");
+    if (!december) continue;
+    period(year+"-01-01", december.b, "31.12."+(year-1)+": %"+december.b+" ("+december.a+")");
+    if (year+"-07-01" > today) continue;
+    const june = at(year + "-06-30");
+    const changes = Math.abs(Math.round(june.b * 100) - Math.round(december.b * 100)) >= 500;
+    period(year+"-07-01", changes ? june.b : december.b, "31.12: %"+december.b+" ("+december.a+"), 30.06: %"+june.b+" ("+june.a+")");
+  }
+  return periods;
+}
+
 /** Reads the public pages. Never throws; `hata` is set only when nothing at all could be read. */
-export async function sayfalariGetir({ getir = (...a) => fetch(...a) } = {}) {
+export async function sayfalariGetir({ getir = (...a) => fetch(...a), simdi = new Date() } = {}) {
   const oranlar = [];
   for (const s of SAYFALAR) {
     try {
       const y = await getir(`${SAYFA_KOK}${s.yol}`, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(ZAMAN_ASIMI_MS) });
-      const satirlar = y.status === 200 ? sayfaCoz(await y.text(), s) : null;
+      const html = y.status === 200 ? await y.text() : "";
+      const satirlar = sayfaCoz(html, s);
+      if (s.tablo === "ticari-avans") {
+        const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(simdi);
+        oranlar.push(...referansDonemleri(satirlar ?? [], today));
+        const discount = sayfaCoz(html, { ...s, sutun: 1 });
+        oranlar.push(...referansDonemleri(discount ?? [], today, "yasal-faiz"));
+        continue;
+      }
       for (const x of satirlar?.slice(-s.son) ?? []) oranlar.push({ tablo: s.tablo, a: x.a, b: x.b, kaynak: "TCMB internet sayfası" });
     } catch {
       /* this page could not be read; the others still are */
@@ -175,6 +212,6 @@ export function yeniOneriler(mevcutTablolar, gelen) {
     const son = satirlar.reduce((m, s) => (s.a > m ? s.a : m), "");
     if (g.a > son) return true;
     const ayni = satirlar.find((s) => s.a === g.a);
-    return ayni !== undefined && Number(ayni.b) !== g.b;
+    return ayni ? Number(ayni.b) !== g.b : ["ticari-avans","yasal-faiz"].includes(g.tablo);
   });
 }

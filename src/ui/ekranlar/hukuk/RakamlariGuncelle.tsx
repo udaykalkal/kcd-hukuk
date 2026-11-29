@@ -1,6 +1,10 @@
 import { useState } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { yayinIncelendi, oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir, type YayinFarki } from "../../../servis/resmiOran";
+import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
+import { DIGER_HESAPLAR, IS_CEZA_HESAPLARI } from "../../../servis/hesapIsCeza";
+import { HESAP_MODULLERI } from "../../../servis/hesapModul";
+import { YayinIncelemesi } from "./YayinIncelemesi";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
@@ -46,18 +50,28 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   const [uyari, setUyari] = useState("");
   const [bakiyor, setBakiyor] = useState(false);
   const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
+  const [limit,setLimit] = useState(8);
   const [duzelt, setDuzelt] = useState<{ anahtar: string; b: string } | null>(null);
   const ilgili = tablolar ? gorunum.filter((t) => tablolar.includes(t.tanim.ad)) : gorunum;
-  const satirlar = durum ? oneriSatirlari(durum.oneriler, ilgili, yoksayilan) : [];
+  const satirlar = durum ? oneriSatirlari([...durum.oneriler].sort((a,b) => b.a.localeCompare(a.a)), ilgili, yoksayilan) : [];
+  const publications = (durum?.yayinlar ?? []).filter(y => y.hata || y.acikIs || y.pasaj !== y.kabul);
+  const first = (y: YayinFarki) => !y.hata && !y.kabul && (y.tablo.startsWith("kanun-") || y.tablo.startsWith("belge-") || y.tablo.startsWith("gib-tarife-"));
+  const references = publications.filter(first);
+  const issues = (durum?.yayinlar ?? []).filter(y => /^rg-/.test(y.tablo)).map(y => y.tablo.slice(3)).sort();
+  const missing = issues.length ? 1 + Math.round((Date.parse(issues.at(-1)!) - Date.parse(issues[0]!)) / 86400000) - issues.length : 0;
   const okunan = new Set(durum?.acik && !durum.hata ? (durum.okunan ?? ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"]) : []);
   const elle = ilgili.filter((t) => !okunan.has(t.tanim.ad));
 
   async function ac() {
     setAcik(true);
+    setLimit(8);
+    setUyari("");
+    setDuzelt(null);
+    setDurum(null);
     setBakiyor(true);
-    // asked first: without a key the check itself is refused, and the refusal would read as "no connection"
+    // The status read is local. Only the explicit POST checks sources.
     const once = await oranDurumuOku(getir);
-    setDurum(once?.acik ? ((await oranKontrolEt(getir, mevcutSatirlar(gorunum))) ?? { ...once, hata: "kontrol" }) : once);
+    setDurum(once?.acik ? ((await oranKontrolEt(getir, mevcutSatirlar(gorunum))) ?? { ...once, hata: "kontrol", oneriler: [] }) : once);
     setBakiyor(false);
   }
   async function uygula(s: OneriSatiri, b?: string) {
@@ -67,29 +81,48 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
       if (kontrol.durum) setDurum(kontrol.durum);
       setUyari(kontrol.uyari);
       if (kontrol.uyari) return;
-      await komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
+      const sonuc = await komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
+      setUyari(alindi(sonuc) ? (kaydedildi(sonuc) ? "Onaylanan değer kaydedildi." : "Kayıt yazılmayı bekliyor.") : "Değer kaydedilemedi. Kayıt değişmiş olabilir. Yeniden kontrol edin.");
       setDuzelt(null);
     } finally { setBakiyor(false); }
   }
+  const renderPublication = (y: YayinFarki) => (
+    <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t => t.tanim.ad === y.tablo)?.tanim.baslik}
+              incele={async (eylem,not) => {
+                const yeni = await yayinIncelendi(getir, y.tablo, y.surum!, eylem, not);
+                if (yeni) setDurum(yeni);
+                else setUyari("Yayın değişmiş olabilir. Yeniden kontrol edin.");
+              }} />
+  );
   return (
     <>
-      <button type="button" className="btn" onClick={() => void ac()}>Rakamları güncelle</button>
+      <button type="button" className="btn" disabled={bakiyor} onClick={() => void ac()}>Güncellemeleri kontrol et</button>
       {acik ? (
-        <Pencere baslik="Rakamları güncelle" onKapat={() => setAcik(false)}>
+        <Pencere baslik="Hesap güncellemeleri" onKapat={() => setAcik(false)}>
           {uyari ? <p role="alert" className="small">{uyari}</p> : null}
           {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
-          {!bakiyor && !durum ? <p role="status" className="small">Kendiliğinden kontrol bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
-          {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
+          {!bakiyor && !durum ? <p role="status" className="small">Resmî kaynak kontrolü bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
+          {durum && !durum.acik ? <p role="status" className="small">Kaynak bağlantısı kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
           {durum?.hata ? <p role="alert" className="small">TCMB’den şu an okunamadı. Aşağıdakileri kaynağından bakıp girin.</p> : null}
-          {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
+          {durum?.acik && !missing && !durum.hata && !durum.asgariHata && !durum.eksikKaynaklar?.length && satirlar.length === 0 && !durum.yayinlar?.some(y => y.hata || y.acikIs || y.pasaj !== y.kabul) ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
+          {issues.length ? <p className="small">Resmî Gazete kapsamı · {issues[0]} — {issues.at(-1)}{missing > 0 ? " · " + missing + " gün bekliyor. Kalan günler için yeniden kontrol edin." : ""}</p> : null}
           {durum?.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
+          {durum?.eksikKaynaklar?.length ? <p role="alert" className="small">Kısmi kontrol · Okunamayan kaynaklar: {durum.eksikKaynaklar.join(", ")}</p> : null}
+          {publications.filter(y => !first(y)).map(renderPublication)}
+          {references.length ? <details><summary>İlk kez okunan resmî kaynaklar ({references.length})</summary>{references.map(renderPublication)}</details> : null}
           {satirlar.length > 0 ? (
             <>
+              <h3 className="small">{satirlar.length} tutar veya oran önerisi</h3>
               <ul className="set-list rg-liste">
-                {satirlar.map((s) => (
+                {satirlar.slice(0, limit).map((s) => (
                   <li key={s.anahtar} className="set-row">
                     <span className="set-n">{s.baslik}</span>
                     <span className="set-status">{s.fark} · {s.alt}</span>
+                    <details><summary>İlgili hesaplar</summary><p>{[
+                      ...HESAP_MODULLERI.filter(m => m.tablolar.includes(s.girdi.tablo)).map(m => m.ad),
+                      ...[...DIGER_HESAPLAR, ...IS_CEZA_HESAPLARI].filter(m => m.alanlar.some(a => a.tablo?.ad === s.girdi.tablo)).map(m => m.ad),
+                      ...(s.girdi.tablo === "asgari-ucret" ? ["Asgari ücret"] : [])
+                    ].join(", ") || "Resmî tablo"}</p></details>
                     {duzelt?.anahtar === s.anahtar ? (
                       <>
                         <input className="input" aria-label="Yeni değer" inputMode="decimal" value={duzelt.b} onChange={(e) => setDuzelt({ anahtar: s.anahtar, b: e.target.value })} />
@@ -107,6 +140,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                   </li>
                 ))}
               </ul>
+              {satirlar.length > limit ? <button type="button" className="btn sm" onClick={() => setLimit(n => n+20)}>Daha fazla göster</button> : null}
             </>
           ) : null}
           {elle.length > 0 ? (

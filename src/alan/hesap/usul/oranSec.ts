@@ -1,3 +1,4 @@
+import { ticariTemerrutDonemleri, yasalFaizDonemleri } from "../../hukuk/ticariFaiz";
 import { type FaizSatiri } from "../../hukuk/faiz";
 import { dayanakSatiri, yuzdeMetni, type HesapDonus, type TabloOkuma } from "../ortak";
 
@@ -27,7 +28,7 @@ export interface SecilenOran {
  * The yearly rate rows a faiz is worked with: the office's dated table for yasal, ticari avans and TTK 1530, or one
  * typed rate (yüzde binde) for a contract rate that starts on `baslangic`. A missing table is the plain sentence.
  */
-export function oranSec(tur: FaizTuru, elle: number | null, baslangic: string, okuma: TabloOkuma, yil: string): SecilenOran | HesapDonus {
+export function oranSec(tur: FaizTuru, elle: number | null, baslangic: string, okuma: TabloOkuma, yil: string, bitis = baslangic): SecilenOran | HesapDonus {
   if (tur === "sozlesme") {
     if (elle === null) return { ok: false, metin: "Sözleşmedeki yıllık faiz oranını yazın.", bekle: false };
     return { oranlar: [{ a: baslangic, b: elle }], ad: "Sözleşme faizi", kural: `Sözleşme · yıllık ${yuzdeMetni(elle)}`, dayanak: `Sözleşme faizi yıllık ${yuzdeMetni(elle)}` };
@@ -35,6 +36,16 @@ export function oranSec(tur: FaizTuru, elle: number | null, baslangic: string, o
   const t = TABLO[tur];
   const satirlar = okuma.oranlar(t.tablo);
   if (satirlar.length === 0) return { ok: false, metin: `${t.baslik} ${yil} girilmedi · yönetici girer`, eksikTablo: true };
+  if (tur === "ticari") {
+    const sonuc = ticariTemerrutDonemleri(baslangic, bitis, satirlar, okuma.oranlar("yasal-faiz"));
+    if ("hata" in sonuc) return { ok: false, metin: sonuc.hata, eksikTablo: true };
+    return { ...sonuc, ad: t.baslik, kural: t.kural, dayanak: [dayanakSatiri(okuma, t.tablo, t.baslik), dayanakSatiri(okuma, "yasal-faiz", "Yasal faiz")].join(" · ") };
+  }
+  if (tur === "yasal") {
+    const sonuc = yasalFaizDonemleri(baslangic, bitis, satirlar);
+    if ("hata" in sonuc) return { ok: false, metin: sonuc.hata, eksikTablo: true };
+    return { ...sonuc, ad: t.baslik, kural: t.kural, dayanak: dayanakSatiri(okuma, t.tablo, t.baslik) };
+  }
   return { oranlar: satirlar.map((s) => ({ a: s.a, b: s.b })), ad: t.baslik, kural: t.kural, dayanak: dayanakSatiri(okuma, t.tablo, t.baslik) };
 }
 

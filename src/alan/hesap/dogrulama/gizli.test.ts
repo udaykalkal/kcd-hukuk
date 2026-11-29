@@ -32,10 +32,20 @@ describe("sonuç gösterilmeyen durumlar", () => {
     olur(mahsupTanim.hesapla({ ...g, evHapsi: "yok" }));
   });
 
-  it("F22: on sekiz yaşından küçük için erteleme ve HAGB sonucu yok", () => {
-    const g = { ceza: "1 yıl", kanaat: "evet", zarar: "evet" };
-    red(ertelemeTanim.hesapla({ ...g, yas: "17" }), /Çocuk/);
-    olur(ertelemeTanim.hesapla({ ...g, yas: "18" }));
+  it("HAGB: çocukta üç yıl, yetişkinde beş yıl ve taksitli giderimde koşullu değerlendirme", () => {
+    const g = { ceza: "1 yıl", kanaat: "evet", zarar: "evet", tarih: "2026-07-31" };
+    for (const [yas, denetim] of [["17", 3], ["18", 5]] as const) {
+      const sonuc = ertelemeTanim.hesapla({ ...g, yas });
+      expect(sonuc.ok && sonuc.deger).toMatchObject({ hagb: 1, hagbDenetimYili: denetim });
+    }
+    const taksit = ertelemeTanim.hesapla({ ...g, yas: "17", zarar: "", taksit: "evet" });
+    expect(taksit.ok && taksit.deger).toMatchObject({ hagb: 0, hagbKosullu: 1, hagbDenetimYili: 3 });
+    red(ertelemeTanim.hesapla({ ...g, yas: "11" }), /sorumluluğu/);
+    red(ertelemeTanim.hesapla({ ...g, yas: "12" }), /sorumluluğu/);
+    olur(ertelemeTanim.hesapla({ ...g, yas: "12", sorumluluk: "evet" }));
+    red(ertelemeTanim.hesapla({ ...g, yas: "30", tarih: "2026-07-30" }), /31.07.2026/);
+    const engel = ertelemeTanim.hesapla({ ...g, yas: "17", denetimEngeli: "evet", taksit: "evet" });
+    expect(engel.ok && engel.deger).toMatchObject({ hagb: 0, hagbKosullu: 0 });
   });
 
   it("F03: yabancı mahkeme hükmünde tekerrür sonucu yok", () => {
@@ -67,7 +77,7 @@ describe("sonuç gösterilmeyen durumlar", () => {
   it("F07: %25 sınırı döneminde sınırı aşan artış, konutta sonuç yok", () => {
     const g = { mevcut: "10.000,00", yenileme: "2023-03-01", tufe: "54" };
     red(kiraArtisiTanim.hesapla(g), /türünü seçin/);
-    red(kiraArtisiTanim.hesapla({ ...g, kiraTuru: "konut" }), /%25/);
+    expect(kiraArtisiTanim.hesapla({ ...g, kiraTuru: "konut" })).toMatchObject({ ok: true, deger: { yeni: 1_250_000 } });
     olur(kiraArtisiTanim.hesapla({ ...g, kiraTuru: "diger" }));
     olur(kiraArtisiTanim.hesapla({ ...g, sozlesme: "20" }));
     olur(kiraArtisiTanim.hesapla({ ...g, yenileme: "2025-03-01" }));

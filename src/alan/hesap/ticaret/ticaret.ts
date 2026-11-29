@@ -185,18 +185,19 @@ export function yedekAkceKarPayi(g: YedekGirdi): Hesap {
   const besKarPayi = yuzdeAl(g.sermaye, 5_000) ?? (0 as Kurus);
   const fazla = Math.max(0, g.dagitim - besKarPayi) as Kurus;
   const ikinci = yuzdeAl(fazla, 10_000) ?? (0 as Kurus);
-  const pay = (g.dagitim - ikinci) as Kurus;
-  const olaganustu = (kalan - g.dagitim) as Kurus;
+  const pay = g.dagitim;
+  const olaganustu = (kalan - pay - ikinci) as Kurus;
+  if (olaganustu < 0) return red(`Brüt nakit kâr payı (${tlMetni(pay)}) ve ayrıca ayrılacak ikinci yedek akçe (${tlMetni(ikinci)}) için kalan kâr (${tlMetni(kalan)}) yetersiz.`);
   const satirlar: Satir[] = [
     { ne: `Dönem kârı ${tlMetni(g.kar)} − geçmiş yıl zararı ${tlMetni(g.gecmisZarar)} = ${tlMetni(net)}`, kural: "TTK m.519/1" },
     { ne: `Birinci tertip yedek akçe: kârın %5'i ${tlMetni(bes)}; sınır ödenmiş sermayenin %20'si ${tlMetni(yirmi)} − mevcut yedek ${tlMetni(g.mevcutYedek)} = kalan yer ${tlMetni(tavan)} → ayrılan ${tlMetni(birinci)}`, kural: "TTK m.519/1" },
     { ne: `Kalan kâr ${tlMetni(net)} − ${tlMetni(birinci)} = ${tlMetni(kalan)}` },
     { ne: `Pay sahiplerine dağıtılacak toplam ${tlMetni(g.dagitim)}; ödenmiş sermayenin %5'i ${tlMetni(besKarPayi)}'nı aşan kısım ${tlMetni(fazla)}`, kural: "TTK m.519/2-c" },
     { ne: `İkinci tertip yedek akçe: aşan kısmın %10'u = ${tlMetni(ikinci)}`, kural: "TTK m.519/2-c" },
-    { ne: `Pay sahiplerine net ödenecek ${tlMetni(g.dagitim)} − ${tlMetni(ikinci)} = ${tlMetni(pay)}; olağanüstü yedeğe ya da dağıtılmayan kâra ${tlMetni(olaganustu)}` },
+    { ne: `Dağıtılmayan kâr = ${tlMetni(kalan)} − brüt nakit kâr payı ${tlMetni(pay)} − ikinci yedek akçe ${tlMetni(ikinci)} = ${tlMetni(olaganustu)}` },
   ];
   return cikti({
-    sonuc: { baslik: "Yedek akçe ve kâr payı", buyuk: tlMetni(pay), alt: `Birinci tertip ${tlMetni(birinci)} · ikinci tertip ${tlMetni(ikinci)}`, kalemler: [{ ad: "Birinci tertip yedek akçe", deger: tlMetni(birinci) }, { ad: "İkinci tertip yedek akçe", deger: tlMetni(ikinci) }, { ad: "Pay sahiplerine", deger: tlMetni(pay) }, { ad: "Kalan kâr", deger: tlMetni(olaganustu) }] },
+    sonuc: { baslik: "Pay sahiplerine brüt nakit kâr payı", buyuk: tlMetni(pay), alt: `Birinci tertip ${tlMetni(birinci)} · ikinci tertip ${tlMetni(ikinci)}`, kalemler: [{ ad: "Birinci tertip yedek akçe", deger: tlMetni(birinci) }, { ad: "İkinci tertip yedek akçe", deger: tlMetni(ikinci) }, { ad: "Pay sahiplerine brüt nakit kâr payı", deger: tlMetni(pay) }, { ad: "Kalan kâr", deger: tlMetni(olaganustu) }] },
     satirlar,
     dayanak: ["6102 sayılı TTK m.519 (genel kanuni yedek akçe); kâr dağıtımı için m.507 vd."],
     uyarilar: ["Esas sözleşmenin öngördüğü birinci kâr payı ve kurucu intifa senetleri ile yönetim kurulu payı gibi kalemler dikkate alınmamıştır.", "Yedek akçe ve kâr payı genel kurul kararıyla kesinleşir; stopaj ve vergi hesabı dışındadır."],
@@ -208,13 +209,13 @@ export const yedekAkceTanim: HesapTanim = {
   id: "yedekakce",
   grup: "Ticaret",
   ad: "Yedek akçe ve kâr payı",
-  ne: "Birinci ve ikinci tertip yedek akçe ile pay sahiplerine kalan kâr payı.",
+  ne: "Dönem kârından pay sahiplerine yapılacak nakit dağıtım ve ayrılacak kanuni yedekler. TTK m.519/4 kapsamındaki holdingler kapsam dışıdır.",
   alanlar: [
-    PARA("kar", "Dönem kârı"),
+    PARA("kar", "Vergi sonrası net dönem kârı"),
     PARA("zarar", "Geçmiş yıl zararı", { istege: true }),
     PARA("sermaye", "Ödenmiş sermaye"),
     PARA("yedek", "Mevcut genel kanuni yedek akçe", { istege: true }),
-    PARA("dagitim", "Dağıtılacak kâr payı toplamı"),
+    PARA("dagitim", "Pay sahiplerine önerilen brüt nakit kâr payı (stopaj öncesi, yedek akçe hariç)"),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
@@ -307,6 +308,7 @@ export interface CekSenetGirdi {
   bitis?: string | undefined;
   oranlar?: readonly { a: string; b: number }[] | undefined;
   oranTablo?: string | undefined;
+  yasalOranlar?: readonly { a: string; b: number }[];
 }
 
 export function cekSenet(g: CekSenetGirdi): Hesap {
@@ -319,7 +321,7 @@ export function cekSenet(g: CekSenetGirdi): Hesap {
   const deger: Record<string, number> = {};
   if (g.ana !== undefined) {
     if (!g.baslangic || !g.bitis || !g.oranlar || !g.oranTablo) return red("Faiz için başlangıç, bitiş tarihi ve oran tablosu gerekir.");
-    const f = donemFaizi(g.ana, g.baslangic, g.bitis, g.oranlar, g.oranTablo);
+    const f = donemFaizi(g.ana, g.baslangic, g.bitis, g.oranlar, g.oranTablo, g.yasalOranlar);
     if (!f.ok) return f.eksikTablo ? tabloYok(f.eksikTablo) : red(f.metin);
     for (const d of f.donemler) satirlar.push({ ne: `${trTarih(d.baslangic)} – ${trTarih(d.bitis)}: ${tlMetni(g.ana)} × ${d.gun} gün × ${yuzdeMetni(d.oran)} ÷ 365 = ${tlMetni(d.faiz)}` });
     const toplam = (g.ana + f.faiz) as Kurus;
@@ -366,7 +368,9 @@ export const cekSenetTanim: HesapTanim = {
     const oranlar = oranSatirlari(metin);
     if (!oranlar) return red("Oran satırları okunamadı; her satır GG.AA.YYYY ve oran olmalı.");
     if (!d.var("baslangic") || !d.var("bitis")) return red("Faiz başlangıcı ve sonu girilmedi.");
-    return cekSenet({ tur, tarih: d.tarih("tarih"), ana: d.para("ana"), baslangic: d.tarih("baslangic"), bitis: d.tarih("bitis"), oranlar, oranTablo: ad });
+    const yasalOranlar = avans ? oranSatirlari(d.metin("yasal")) : [];
+    if (!yasalOranlar) return red("Yasal faiz oranı satırlarını kontrol edin.");
+    return cekSenet({ tur, tarih: d.tarih("tarih"), ana: d.para("ana"), baslangic: d.tarih("baslangic"), bitis: d.tarih("bitis"), oranlar, yasalOranlar, oranTablo: ad });
   },
 };
 

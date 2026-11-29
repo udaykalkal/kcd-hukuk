@@ -8,6 +8,7 @@ import type { TabloGorunumu } from "./resmiGirdi";
 
 /** What the relay keeps of the official rate service: never the key, only its last four characters. */
 export interface OranOnerisi {
+  alan?: string;
   tablo: string;
   /** The day it is in force from (YYYY-MM-DD); for an index, the first day of its month. */
   a: string;
@@ -17,7 +18,8 @@ export interface OranOnerisi {
   /** "TCMB EVDS · <seri>" */
   kaynak: string;
 }
-export interface YayinFarki { gruplar?:string[]; tablo:string; adres:string; kabul?:string; pasaj?:string; surum?:string; hata:boolean }
+export type IncelemeEylemi = "incele" | "kural" | "coz";
+export interface YayinFarki { acikIs?:{not:string;kim:string;tarih:string;surum:string}; ad?:string; gruplar?:string[]; tablo:string; adres:string; kabul?:string; pasaj?:string; surum?:string; hata:boolean }
 export interface OranDurumu {
   eksikKaynaklar?:string[];
   yayinlar?:YayinFarki[];
@@ -34,7 +36,7 @@ export interface OranDurumu {
 }
 
 /** The tables the service feeds. */
-const BESLENEN = ["ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"];
+const BESLENEN = ["yasal-faiz", "ticari-avans", "tufe", "yi-ufe", "tufe-yillik", "ufe-yillik", "tufe-ortalama"];
 
 const KOK = "/aktarici/oran";
 
@@ -55,7 +57,12 @@ export const oranAnahtariKoy = (getir: Getir, anahtar: string) => iste(getir, "a
 /** Asks the relay to fetch now; `mevcut` lets it leave out what the tables already hold. */
 export const oranKontrolEt = (getir: Getir, mevcut: Record<string, { a: string; b: number }[]>) => iste(getir, "kontrol", "POST", { mevcut }); // katman: baslik-degil
 
-export const yayinIncelendi = (getir:Getir,tablo:string,surum:string) => iste(getir,"yayin-incele","POST",{tablo,surum}); // katman: baslik-degil
+export async function yayinIncelendi(getir:Getir,tablo:string,surum:string,eylem:IncelemeEylemi = "incele",not = "") {
+  const durum = await iste(getir,"yayin-incele","POST",{tablo,surum,eylem,not}); // katman: baslik-degil
+  if (durum && eylem !== "incele") window.dispatchEvent(new Event("kcd-kural-incelemesi"));
+  return durum;
+}
+
 
 const sayi = (metin: string): number => Number(metin.replace(",", "."));
 const gg = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
@@ -88,6 +95,22 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
   for (const o of oneriler) {
     const t = gorunum.find((x) => x.tanim.ad === o.tablo);
     if (!t || t.bozuk || !Number.isFinite(o.b) || yoksayilan.has(oneriAnahtari(o))) continue;
+    if (o.alan && ["gelir-vergisi", "gelir-vergisi-ucret-disi"].includes(o.tablo)) {
+      const field = t.tanim.degerler?.find(v => v.ad === o.alan);
+      if (!field || !/^\d{4}-01-01$/.test(o.a)) continue;
+      const year = o.a.slice(0,4), key = year + " · " + field.ad;
+      const existing = t.satirlar.find(row => row.a === key);
+      const money = field.tur === "tl";
+      const amount = kurusOku(o.b);
+      if (!amount.ok || o.b <= 0) continue;
+      const value = money ? liraMetni(amount.deger) : yazi(o.b,false);
+      if (existing?.b === value) continue;
+      satirlar.push({anahtar:oneriAnahtari(o), baslik:t.tanim.baslik+" · "+key,
+        alt:"GİB · GVK m.103 · "+year, fark:(existing?.b ?? "Kayıt yok")+" → "+value+(money ? " TL" : " %"),
+        komut:existing ? "resmiTabloSatirDuzelt" : "resmiTabloSatirEkle",
+        girdi:{tablo:o.tablo,a:key,b:value,kaynak:o.kaynak,...(existing ? {eskiA:key,beklenenB:existing.b} : {})}});
+      continue;
+    }
     if (o.tablo === "asgari-ucret") {
       const ad = o.a + " – " + (o.bitis ?? "");
       const para = kurusOku(o.b);
@@ -107,9 +130,9 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
     const son = t.satirlar.reduce((m, s) => (s.a > m ? s.a : m), "");
     const ayni = t.satirlar.find((s) => s.a === o.a);
     const endeks = t.tanim.birim === "endeks";
-    if (!(o.a > son || (ayni && sayi(ayni.b) !== o.b))) continue;
+    if (ayni ? sayi(ayni.b) === o.b : o.a <= son && !["ticari-avans", "yasal-faiz"].includes(o.tablo)) continue;
     const deger = yazi(o.b, endeks);
-    const kaynak = o.kaynak.endsWith(" · hesaplandı") ? o.kaynak : (o.kaynak.split(" · ")[0] ?? o.kaynak);
+    const kaynak = (o.kaynak.endsWith(" · hesaplandı") || o.kaynak.includes("3095 m.")) ? o.kaynak : (o.kaynak.split(" · ")[0] ?? o.kaynak);
     satirlar.push({
       anahtar: oneriAnahtari(o),
       baslik: `${t.tanim.baslik} · ${endeks ? deger : `%${deger}`}`,
@@ -123,16 +146,17 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
 }
 
 /** One proposal's identity: a newer day or another value is a different proposal, so a set-aside one comes back then. */
-export const oneriAnahtari = (o: OranOnerisi): string => `${o.tablo}|${o.a}|${o.b}` + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");
+export const oneriAnahtari = (o: OranOnerisi): string => `${o.tablo}|${o.a}|${o.b}` + (o.alan ? "|"+o.alan+"|"+o.kaynak : "") + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");
 
 /** Compare against the latest relay snapshot before applying the figure a lawyer saw. */
 export async function oneriDogrula(getir: Getir, satir: OneriSatiri) {
   const durum = await iste(getir, "durum?kesin=1", "GET");
-  if (!durum) return { durum, uyari: "Kaynak kontrol edilemedi. Tekrar deneyin." };
+  if (!durum) return { durum, uyari: "Hesaplar sayfasında güncellemeleri yeniden kontrol edin." };
   const varMi = durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar && o.kaynak === satir.girdi.kaynak) ||
     (satir.girdi.tablo === "asgari-ucret" && durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar));
-  const hata = satir.girdi.tablo === "asgari-ucret" ? durum.asgariHata : durum.hata;
-  return { durum, uyari: varMi && !hata ? "" : "Öneri değişti veya kaynağı doğrulanamadı. Güncel kaydı inceleyin." };
+  const hata = satir.girdi.tablo === "asgari-ucret" ? durum.asgariHata :
+    satir.girdi.kaynak.startsWith("GİB · ") ? durum.yayinlar?.find(y => y.tablo === "gib-tarife-" + satir.girdi.a.slice(0,4))?.hata !== false : durum.hata;
+  return { durum, uyari: varMi && !hata && !durum.eksikKaynaklar?.includes(satir.girdi.tablo) ? "" : "Öneri değişti veya kaynağı doğrulanamadı. Güncel kaydı inceleyin." };
 }
 
 const YOKSAY = "kcd.oran.yoksay";

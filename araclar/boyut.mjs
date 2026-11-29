@@ -13,6 +13,7 @@ const IZINLI_SUNUCU = [
   /^(?:www\.)?w3\.org$/,
   /^schemas\.openxmlformats\.org$/,
   /^react\.dev$/,
+  /^rayp\.adalet\.gov\.tr$/, // Official expert tariff cited in calculation reports.
   /^(?:[a-z0-9-]+\.)?(?:resmigazete|anayasa|mevzuat|yargitay|danistay)\.gov\.tr$/,
   /^(?:127\.0\.0\.1|localhost)$/,
 ];

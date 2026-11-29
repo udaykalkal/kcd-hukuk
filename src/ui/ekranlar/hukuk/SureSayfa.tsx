@@ -1,3 +1,4 @@
+import { useKuralNotu } from "./KuralIncelemeleri";
 import { useMemo, useState } from "react";
 import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
 import { gunEkle } from "../../../cekirdek/sure";
@@ -48,7 +49,8 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
   const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, "uets");
   const h = sureHesabi({ kuralId, tebligat: teblig, gun, n, birim, ivedi, tutuklu }, bugunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const paragraf = h.durum === "tamam" && kural ? [`${kural.ad} süresi`, `Son gün: ${h.son}`, `Kanuni son gün: ${h.kanuni}`, ...h.adimlar, `Dayanak: ${kural.dayanak}`].join("\n") : "";
+  const kuralNotu = useKuralNotu("Usul ve genel");
+  const paragraf = h.durum === "tamam" && kural ? [`${kural.ad} süresi`, `Ofis içi güvenli gün: ${h.son}`, `Kanuni son gün: ${h.kanuni}`, ...h.adimlar, `Dayanak: ${kural.dayanak}` , ...(kuralNotu ? [kuralNotu] : [])].join("\n") : "";
 
   const degis = (f: () => void) => {
     f();
@@ -71,6 +73,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
         <h3 className="hk-baslik">Süre hesabı</h3>
         <span className="small muted">Usul ve genel</span>
       </div>
+      {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
           <FormSatiri etiket="Kural ara" htmlFor="sh-ara">
@@ -126,7 +129,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
           <div className="hk-son" aria-live="polite">
             {h.durum === "tamam" && kural ? (
               <>
-                <span className="eyebrow">Son gün</span>
+                <span className="eyebrow">{h.kanuni === h.son ? "Kanuni son gün" : "Ofis içi güvenli gün"}</span>
                 <p className="hk-buyuk num">{h.son}</p>
                 <p className="small muted">{h.kanuni === h.son ? "Kanuni son gün aynı" : `Kanuni son gün ${h.kanuni}`}{h.tartismali ? ` · tartışmalı okuma ${h.tartismali}` : ""}</p>
                 <ol className="hk-adimlar">

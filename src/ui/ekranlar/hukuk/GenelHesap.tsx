@@ -1,6 +1,7 @@
+import { useKuralNotu } from "./KuralIncelemeleri";
+import { yillikVergiTablosu, tarifeDegeri } from "../../../servis/resmiGirdi";
 import { aylikUcretler, ucretDonemi } from "../../../servis/resmiGirdi";
 import { kurusOku, type Kurus } from "../../../cekirdek/para";
-import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
 import { useState } from "react";
@@ -65,27 +66,44 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   const tarihli = bordro && ucretler.some(r => ucretDonemi(r.a));
   const aylik = tarihli ? aylikUcretler(ucretler, yil) : null;
   const ayKurus = aylik?.map(v => kurusOku(v)).flatMap(k => k.ok ? [k.deger] : []) as Kurus[] | undefined;
+  const vergiYili = bordro ? yil : girdi.yil ?? (girdi.satisGun ?? girdi.satis ?? "").slice(0,4);
   function deger(a: Alan): string {
     if (tarihli && a.ad === "asgari") return aylik?.[Number(girdi.ilkAy ?? 1) - 1] ?? "";
     if (Object.prototype.hasOwnProperty.call(girdi, a.ad)) return girdi[a.ad] ?? "";
+    if (a.tablo && yillikVergiTablosu(a.tablo.ad)) {
+      const rows = gorunum?.find(t => t.tanim.ad === a.tablo!.ad)?.satirlar ?? [];
+      return tarifeDegeri(rows, vergiYili, a.tablo.deger) ?? "";
+    }
     const donemi = (ad: string): string => {
       const f = tanim.alanlar.find((x) => x.ad === ad);
       return f ? deger(f) : "";
     };
     return tabloDegeri(gorunum, a, donemi) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
   }
+  function vergiAlanlariniTemizle(once: Record<string,string>) {
+    const fields = tanim.alanlar.filter(a => a.tablo && yillikVergiTablosu(a.tablo.ad));
+    return Object.fromEntries(Object.entries(once).filter(([key]) => !fields.some(f => f.ad === key)));
+  }
   function yaz(ad: string, v: string) {
     setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
     setNot("");
     setDokunuldu(true);
-    setGirdi((once) => ({ ...once, [ad]: v }));
+    const yılDegisti = ["yil","satis","satisGun"].includes(ad) && v.slice(0,4) !== girdi[ad]?.slice(0,4);
+    if (yılDegisti) setKaynaklar(vergiAlanlariniTemizle);
+    setGirdi((once) => ({ ...(yılDegisti ? vergiAlanlariniTemizle(once) : once), [ad]: v }));
   }
 
   const ham: Record<string, string> = {};
   for (const a of tanim.alanlar) ham[a.ad] = deger(a);
   const gorunenAlanlar=tanim.alanlar.filter(a=>!a.gorunur || a.gorunur(ham));
   const sonuc = tarihli && (!ayKurus || ayKurus.length !== 12) ? {ok:false as const, metin:"Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli."} : tanim.hesapla(ham, ayKurus);
-  const tablolar = tabloSatirlari(tanim, gorunum, deger, gunIso);
+  const tablolar = tabloSatirlari({ ...tanim, alanlar: gorunenAlanlar }, gorunum, deger, gunIso).map(t => {
+    const overrides = gorunenAlanlar.filter(a => a.tablo?.ad === t.ad && Object.hasOwn(girdi, a.ad) && deger(a) !== "");
+    if (!overrides.length && yillikVergiTablosu(t.ad)) {
+      return { ...t, satir: t.var ? vergiYili + " yılı gelir vergisi tarifesi" : (vergiYili || "Seçilen yıl") + " için onaylı gelir vergisi tarifesi eksik", not: "" };
+    }
+    return overrides.length ? { ...t, satir: t.ad + " · Dosyaya özel girdi: " + overrides.map(a => a.etiket).join(", "), not: "" } : t;
+  });
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
@@ -103,7 +121,8 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
       ].join("\n")
     : "";
 
-  const metin=esasMetin+kaynakMetni;
+  const kuralNotu = useKuralNotu(tanim.grup);
+  const metin=esasMetin+kaynakMetni + (kuralNotu ? "\n" + kuralNotu : "");
 
   async function kopyala() {
     try {
@@ -153,7 +172,6 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
       </div>
       {tablolar.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
-          {gorunum && tablolar.length > 0 ? <RakamlariGuncelle gorunum={gorunum} tablolar={tablolar.map((x) => x.ad)} /> : null}
           {tablolar.map((t) =>
             t.var ? (
               <p key={t.ad} className="hk-tablo small muted">{t.satir}{t.not ? ` · ${t.not}` : ""}</p>
@@ -165,10 +183,11 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
           )}
         </div>
       ) : null}
+      {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
             <HesapGirdileri alanlar={gorunenAlanlar} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />
-          {bordro ? <FormSatiri etiket="Bordro yılı" htmlFor="bordro-yil"><input id="bordro-yil" className="input" value={yil} onChange={e=>setYil(e.target.value)} inputMode="numeric" maxLength={4} /></FormSatiri> : null}
+          {bordro ? <FormSatiri etiket="Bordro yılı" htmlFor="bordro-yil"><input id="bordro-yil" className="input" value={yil} onChange={e=>{setYil(e.target.value);setGirdi(vergiAlanlariniTemizle);setKaynaklar(vergiAlanlariniTemizle);}} inputMode="numeric" maxLength={4} /></FormSatiri> : null}
           {gorunenAlanlar.map((a) => (
             <FormSatiri key={a.ad} etiket={a.etiket} htmlFor={`hg-${tanim.id}-${a.ad}`} not={a.not}>
               {alanCiz(a)}

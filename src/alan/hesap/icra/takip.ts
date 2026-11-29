@@ -27,7 +27,8 @@ export function nafakaKiraTakibi(g: TakipGirdisi, okuma: TabloOkuma, yil: string
   if (g.ay < 1 || g.ay > 240) return hata("Ödenmeyen ay sayısı 1 ile 240 arasında olmalı.");
   const hesap = g.hesapGunu ?? g.takipGunu;
   if (hesap < g.takipGunu) return hata("Hesap günü, takip gününden önce olamaz.");
-  const sec = oranSec(g.faizTuru, g.elleOran, g.ilkVade, okuma, yil);
+  if (ayEkle(g.ilkVade, g.ay - 1) > hesap) return hata("Hesap gününde henüz vadesi gelmeyen ayları ödenmeyen ay sayısından çıkarın.");
+  const sec = oranSec(g.faizTuru, g.elleOran, g.ilkVade, okuma, yil, hesap);
   if (!oranSecimiMi(sec)) return sec;
   const ad = g.tur === "nafaka" ? "Nafaka" : "Kira";
   const satirlar: CiktiSatiri[] = [];
@@ -37,22 +38,25 @@ export function nafakaKiraTakibi(g: TakipGirdisi, okuma: TabloOkuma, yil: string
   for (let i = 0; i < g.ay; i++) {
     const vade = ayEkle(g.ilkVade, i);
     anaToplam += g.aylik;
-    if (vade >= g.takipGunu) {
-      satirlar.push({ metin: `${i + 1}. ay, vade ${trGun(vade)}: ${tlMetni(g.aylik)}; vade takip gününden sonra, faiz yok`, kural: `${ad} alacağı` });
-      continue;
+    let once = 0;
+    let gun = 0;
+    if (vade < g.takipGunu) {
+      const a = faizHesapla(g.aylik, vade, g.takipGunu, sec.oranlar, sec.ad);
+      if (!a.ok) return hata(a.kod === "oran_oncesi" ? `Oran tablosunda ${trGun(a.p?.tarih ?? vade)} öncesi için satır yok.` : "Faiz hesaplanamadı.");
+      once = a.deger.faiz;
+      gun = a.deger.gun;
     }
-    const a = faizHesapla(g.aylik, vade, g.takipGunu, sec.oranlar, sec.ad);
-    if (!a.ok) return hata(a.kod === "oran_oncesi" ? `Oran tablosunda ${trGun(a.p?.tarih ?? vade)} öncesi için satır yok.` : "Faiz hesaplanamadı.");
     let ek = 0;
-    if (hesap > g.takipGunu) {
-      const b = faizHesapla(g.aylik, g.takipGunu, hesap, sec.oranlar, sec.ad);
+    const ekBas = vade > g.takipGunu ? vade : g.takipGunu;
+    if (hesap > ekBas) {
+      const b = faizHesapla(g.aylik, ekBas, hesap, sec.oranlar, sec.ad);
       if (!b.ok) return hata("Faiz hesaplanamadı.");
       ek = b.deger.faiz;
     }
-    oncesi += a.deger.faiz;
+    oncesi += once;
     sonrasi += ek;
     satirlar.push({
-      metin: `${i + 1}. ay, vade ${trGun(vade)}: ${tlMetni(g.aylik)}; takibe kadar ${a.deger.gun} gün faiz ${tlMetni(a.deger.faiz)}${hesap > g.takipGunu ? `; takipten sonra ${tlMetni(ek as Kurus)}` : ""}`,
+      metin: `${i + 1}. ay, vade ${trGun(vade)}: ${tlMetni(g.aylik)}; takibe kadar ${gun} gün faiz ${tlMetni(once as Kurus)}${hesap > g.takipGunu ? `; takipten sonra ${tlMetni(ek as Kurus)}` : ""}`,
       kural: `${sec.kural} · ${ad} alacağı`,
     });
   }
@@ -65,6 +69,7 @@ export function nafakaKiraTakibi(g: TakipGirdisi, okuma: TabloOkuma, yil: string
     g.tur === "kira"
       ? ["Kira bedelinin ödenmemesi nedeniyle tahliye isteniyorsa kiracıya en az otuz gün süre verilen yazılı ihtar gerekir (TBK 315)."]
       : ["Nafaka alacağında her ay ayrı bir borçtur; takibe sonradan eklenen aylar ayrıca hesaplanır."];
+  if (ayEkle(g.ilkVade, g.ay - 1) > g.takipGunu) uyarilar.push("Takipten sonra muaccel olan taksitler hesap günündeki borca dahildir. Bu taksitlerin mevcut takipte tahsil edilebilmesini ayrıca değerlendirin.");
   const artik = artikYilUyarisi(g.ilkVade, hesap);
   if (artik) uyarilar.push(artik);
   if (g.faizTuru === "sozlesme") uyarilar.push("Sözleşme faizinin azami sınırı ayrıca kontrol edilmelidir.");

@@ -1,3 +1,4 @@
+import { gecikmeAyGun, gunlukZamKatsayisi } from "./gecikmeDonemi";
 import type { Kurus } from "../../../cekirdek/para";
 import { hataMetni } from "../../../cekirdek/hata";
 import { hesapMi, sureHesapla, adimMetni } from "../../../cekirdek/sure";
@@ -31,17 +32,21 @@ export function ayVeGun(bas: string, bit: string): { ay: number; gun: number } {
  * `zam-yari`: the rate is halved for penalty-type claims imposed by courts (6183 m.51/1); VUK 213 tax penalties take the full rate.
  */
 export function vergiGecikme(g: VergiGecikmeGirdi): Hesap {
+  if (!Number.isSafeInteger(g.oran) || g.oran < 0) return red("Aylık oran geçersiz.");
   if (g.ana <= 0) return red("Vergi ya da amme alacağı sıfırdan büyük olmalıdır.");
   if (g.odeme <= g.vade) return red("Ödeme tarihi vadeden sonra olmalıdır.");
-  const { ay: tamAy, gun: kesir } = ayVeGun(g.vade, g.odeme);
+  if (g.tur !== "faiz" && g.vade < "2004-01-02") return red("02.01.2004 öncesinde başlayan gecikmeler için dönem mevzuatını inceleyin.");
+  const { ay: tamAy, gun: kesir } = g.tur === "faiz" ? ayVeGun(g.vade, g.odeme) : gecikmeAyGun(g.vade, g.odeme);
   const ay = g.tur !== "faiz" && kesir >= 30 ? tamAy + 1 : tamAy;
   const gun = kesir >= 30 && g.tur !== "faiz" ? 0 : kesir;
   const oran = g.tur === "zam-yari" ? g.oran / 2 : g.oran;
   const bolen = g.tur === "zam-yari" ? 2n : 1n;
-  const gunluk = (BigInt(g.oran) + 3n * bolen - 1n) / (3n * bolen);
-  const aylikK = (yarimUzak(BigInt(g.ana) * BigInt(g.oran) * BigInt(ay), 100_000n * bolen) ?? 0) as Kurus;
-  const gunlukK = g.tur === "faiz" ? (0 as Kurus) : ((yarimUzak(BigInt(g.ana) * gunluk * BigInt(gun), 1_000_000n) ?? 0) as Kurus);
-  const tutar = (aylikK + gunlukK) as Kurus;
+  const gunluk = gunlukZamKatsayisi(g.oran, g.tur === "zam-yari");
+  const aylikK = yarimUzak(BigInt(g.ana) * BigInt(g.oran) * BigInt(ay), 100_000n * bolen) as Kurus | null;
+  const gunlukK = g.tur === "faiz" ? (0 as Kurus) : (yarimUzak(BigInt(g.ana) * gunluk * BigInt(gun), 1_000_000n) as Kurus | null);
+  if (aylikK === null || gunlukK === null || !Number.isSafeInteger(g.ana + aylikK + gunlukK)) return red("Toplam tutar hesap sınırını aşıyor.");
+  const hesaplanan = aylikK + gunlukK;
+  const tutar = (g.tur === "faiz" ? hesaplanan : Math.max(100, hesaplanan)) as Kurus;
   const toplam = (g.ana + tutar) as Kurus;
   const ad = g.tur === "faiz" ? "Gecikme faizi" : "Gecikme zammı";
   const kural = g.tur === "faiz" ? "VUK m.112/3" : "6183 sayılı Kanun m.51";
@@ -49,7 +54,8 @@ export function vergiGecikme(g: VergiGecikmeGirdi): Hesap {
   const satirlar: Satir[] = [
     { ne: `Vade ${trTarih(g.vade)}, ödeme ${trTarih(g.odeme)}: ${tamAy} tam ay${kesir ? ` ve ${kesir} gün` : ""} (ödeme günü dahil, vade günü hariç)`, kural },
     g.tur === "faiz" ? { ne: `Ay kesirleri nazara alınmaz: yalnız ${ay} ay hesaplanır; aylık oran ${yuzdeMetni(g.oran)}`, kural: "VUK m.112/3" } : { ne: `Tam aylar aylık oranla, ay kesri günlük oranla (aylık oran ÷ 30, altı basamak, yukarı yuvarlanmış = ${gunlukMetin}); otuz günlük kesir tam aydır; aylık oran ${yuzdeMetni(oran)}${g.tur === "zam-yari" ? " (mahkemece verilen ceza mahiyetindeki alacakta oranın yarısı)" : ""}`, kural: "6183 m.51; Tahsilat Genel Tebliği Seri No: 430" },
-    g.tur === "faiz" ? { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} = ${tlMetni(tutar)}` } : { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} ay = ${tlMetni(aylikK)}${gun ? `; ${tlMetni(g.ana)} × ${gunlukMetin} × ${gun} gün = ${tlMetni(gunlukK)}` : ""}; toplam ${tlMetni(tutar)}` },
+    g.tur === "faiz" ? { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} = ${tlMetni(tutar)}` } : { ne: `${tlMetni(g.ana)} × ${yuzdeMetni(oran)} × ${ay} ay = ${tlMetni(aylikK)}${gun ? `; ${tlMetni(g.ana)} × ${gunlukMetin} × ${gun} gün = ${tlMetni(gunlukK)}` : ""}; hesaplanan ${tlMetni(hesaplanan as Kurus)}` },
+    ...(hesaplanan !== tutar ? [{ ne: "Asgari gecikme zammı 1,00 TL uygulandı.", kural: "6183 m.51/2" }] : []),
     { ne: `Alacak ve ${ad.toLowerCase()} toplamı ${tlMetni(toplam)}` },
   ];
   return cikti({
@@ -58,8 +64,8 @@ export function vergiGecikme(g: VergiGecikmeGirdi): Hesap {
     dayanak: [g.tur === "faiz" ? "213 sayılı VUK m.112/3 (6183 sayılı Kanuna göre gecikme zammı oranında gecikme faizi)" : "6183 sayılı Kanun m.51 (gecikme zammı)", "Gecikme zammı oranları tablosu"],
     uyarilar: [
       "Vergi ziyaı cezası gibi VUK cezalarına tam oran uygulanır; yarı oran yalnız mahkemelerin verdiği ceza mahiyetindeki amme alacakları içindir (6183 m.51/1).",
-      "Aylık oran dönem içinde değiştiyse her dönemi ayrı hesaplayıp toplayın; araç tek bir aylık oran uygular.",
-      "Bileşik faiz usulü uygulanan dönemler ve asgari tutar bu hesaba katılmamıştır.",
+      "Tek oranlı hesap. Dönem içinde oran değişiyorsa tam oranlı gecikme zammı için dönemli Kamu alacağında gecikme zammı hesabını kullanın. Yarı oranlı alacakta veya VUK gecikme faizinde birden fazla oran bu formda hesaplanmaz.",
+      "Bileşik faiz usulü uygulanan dönemler kapsama girmez.",
     ],
     deger: { ay: tamAy, gun: kesir, tutar, toplam },
   });
@@ -79,12 +85,14 @@ export const gecikmeTanim: HesapTanim = {
     PARA("ana", "Vergi ya da amme alacağı"),
     TARIH("vade", "Vade tarihi"),
     TARIH("odeme", "Ödeme tarihi"),
+    { ad: "oranDegisti", etiket: "Vadeden ödemeye aylık oran değişti", tur: "evet" },
     TABLO_ORAN("oran", "Aylık gecikme zammı oranı (%)", "gecikme-zammi", "Gecikme zammı", "6183 aylık oran"),
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
+    if (d.evet("oranDegisti")) return red(d.sec("tur") === "zam" ? "Kamu alacağında gecikme zammı hesabını açın; oran değişiklikleri dönem tablosundan uygulanır." : "Bu form tek oranlıdır. Yarı oranlı zam ve VUK faizi için değişen dönem oranları ayrıca hesaplanmalıdır.");
     return vergiGecikme({ tur: d.sec("tur") as GecikmeTuru, ana: d.para("ana"), vade: d.tarih("vade"), odeme: d.tarih("odeme"), oran: d.sayi("oran") });
   },
 };

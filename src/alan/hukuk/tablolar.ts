@@ -1,3 +1,5 @@
+import { vergiSatirAdi } from "./vergiTarifeYili";
+import { bilirkisiDonemi } from "./bilirkisiTarife";
 import { kayitAnahtari, type KayitNo } from "../../cekirdek/kayit";
 import { kurusOku, liraMetni, type Kurus } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
@@ -270,22 +272,23 @@ export function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; 
     return { a: d.deger, b: yb, goster: `${trTarih(d.deger)} · ${oranGoster(t, yb)}` };
   }
   const donem = t.ad === "asgari-ucret" && ucretDonemi(g.a.trim());
-  const v = donem ? { ad: g.a.trim(), tur: "tl" } : t.degerler?.find((x) => x.ad === g.a.trim());
+  const uzman = t.ad === "bilirkisi" && bilirkisiDonemi(g.a.trim());
+  const v = donem || uzman ? { ad: g.a.trim(), tur: "tl" } : t.degerler?.find((x) => x.ad === vergiSatirAdi(t.ad, g.a.trim()));
   if (!v) return reddet("deger_adi_yok", ["a"]);
   if (v.tur === "yuzde") {
     const yb = oranOku(g.b);
     if (yb === null) return reddet("oran_gecersiz", ["b"]);
-    return { a: v.ad, b: yb, goster: `${v.ad} · ${oranMetni(yb)}` };
+    return { a: g.a.trim(), b: yb, goster: `${g.a.trim()} · ${oranMetni(yb)}` };
   }
   const k = kurusOku(g.b.trim());
   if (!k.ok || k.deger <= 0) return reddet("tutar_gecersiz", ["b"]);
-  return { a: v.ad, b: k.deger, goster: `${v.ad} · ${degerMetni("tl", k.deger)}` };
+  return { a: g.a.trim(), b: k.deger, goster: `${g.a.trim()} · ${degerMetni("tl", k.deger)}` };
 }
 const hata = (x: ReturnType<typeof satirKontrol>): x is KomutSonuc => "durum" in x;
 
 /** A stored figure as the Resmî tablolar page shows it (`%0,948`, `335,20 ₺`, `3150,10`); used by the bulk import preview. */
 export function satirGoster(t: TabloTanimi, s: ResmiSatir): string {
-  return t.tur === "oran" ? oranGoster(t, Number(s.b)) : degerMetni(t.degerler?.find((v) => v.ad === s.a)?.tur ?? "tl", s.b);
+  return t.tur === "oran" ? oranGoster(t, Number(s.b)) : degerMetni(t.degerler?.find((v) => v.ad === vergiSatirAdi(t.ad, s.a))?.tur ?? "tl", s.b);
 }
 
 function yaz(ctx: Baglam, komutId: string, ad: string, t: TabloTanimi, yeni: { satirlar: ResmiSatir[]; elle: ResmiTablo["elle"]; gecmis: ResmiTablo["gecmis"] }, etkinlik: string): KomutSonuc {
@@ -319,6 +322,8 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
   const s = satirKontrol(x.t, g);
   if (hata(s)) return s;
   if (x.r.bozuk && g.kaynak) return reddet("okuma_uyusmaz");
+  const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
+  if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
   const d = x.t.ad === "asgari-ucret" && ucretDonemi(s.a);
   if (d && x.r.satirlar.some(r => { const k = ucretDonemi(r.a); return k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
@@ -338,6 +343,8 @@ export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: 
     const beklenen = satirKontrol(x.t, { a: g.eskiA, b: g.beklenenB });
     if (hata(beklenen) || beklenen.b !== eski.b) return reddet("cakisma");
   }
+  const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
+  if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return r !== eski && d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
   if (x.t.ad === "asgari-ucret" && g.eskiA !== s.a && (ucretDonemi(g.eskiA) || ucretDonemi(s.a))) {
     const d = ucretDonemi(s.a);
     if (!d || d.bas !== ucretDonemi(g.eskiA)?.bas || !g.beklenenB) return reddet("gecersiz_tarih");
@@ -345,7 +352,7 @@ export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: 
   }
   if (s.a !== g.eskiA && x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
   if (s.a === eski.a && s.b === eski.b) return reddet("degisiklik_yok");
-  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranGoster(x.t, Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === eski.a)?.tur ?? "tl", eski.b)}`;
+  const eskiGoster = x.t.tur === "oran" ? `${trTarih(eski.a)} · ${oranGoster(x.t, Number(eski.b))}` : `${eski.a} · ${degerMetni(x.t.degerler?.find((v) => v.ad === vergiSatirAdi(x.t.ad, eski.a))?.tur ?? "tl", eski.b)}`;
   const satirlar = x.r.satirlar.map((r) => (r.a === g.eskiA ? { a: s.a, b: s.b } : r));
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
   return yaz(ctx, g.komutId, "Resmî tablo satırı düzeltildi", x.t, { satirlar, elle: x.r.elle, gecmis: [{ z: simdiMetni(ctx), kim: ctx.kim, ne: kaynakli(ctx, `Düzeltildi: ${eskiGoster} → ${s.goster}`, g.kaynak) }, ...x.r.gecmis] }, `Resmî tablo satırı düzeltildi · ${x.t.baslik}`);

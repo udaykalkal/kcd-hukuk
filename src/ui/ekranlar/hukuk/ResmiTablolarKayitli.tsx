@@ -1,3 +1,5 @@
+import { vergiSatirAdi, yillikVergiTablosu } from "../../../servis/resmiGirdi";
+import { BILIRKISI_MERCILERI, bilirkisiDonemi } from "../../../servis/hesapla";
 import { ucretDonemi } from "../../../servis/resmiGirdi";
 import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
@@ -7,7 +9,6 @@ import { Kapsul, ListeKarti, ListeSatiri, Pencere, Tablo, type ListeTon } from "
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { AcilirMenu, MenuOgesi } from "../ortak/AcilirMenu";
 import { GuncelOranlar } from "./GuncelOranlar";
-import { RakamlariGuncelle } from "./RakamlariGuncelle";
 import { yenilemeNotu } from "./yenilemeNotu";
 import { tabloSatirlari, type TabloSatiri } from "./tabloSatiri";
 import { TABLO_GRUPLARI, tabloGrubu } from "./tabloGrubu";
@@ -21,29 +22,42 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   const duzelt = acik.tur === "duzelt";
   const parametre = tablo.tanim.tur === "parametre";
   const eski = duzelt ? tablo.satirlar.find((s) => s.a === acik.a) : undefined;
-  const [a, setA] = useState(duzelt ? (eski?.goster ?? "") : parametre ? (tablo.tanim.degerler?.[0]?.ad ?? "") : "");
+  const vergi = yillikVergiTablosu(tablo.tanim.ad);
+  const yillik = vergi && (!duzelt || /^\d{4} · /.test(eski?.a ?? ""));
+  const [tarifeYili, setTarifeYili] = useState(duzelt ? eski?.a.slice(0,4) ?? "" : "");
+  const [a, setA] = useState(duzelt ? vergiSatirAdi(tablo.tanim.ad, eski?.goster ?? "") : parametre ? (tablo.tanim.degerler?.[0]?.ad ?? "") : "");
   const ucret = tablo.tanim.ad === "asgari-ucret";
-  const eskiDonem = eski && ucretDonemi(eski.a);
-  const tarihli = ucret && (!duzelt || !!eskiDonem);
+  const uzmanEski = eski && bilirkisiDonemi(eski.a);
+  const [uzman, setUzman] = useState(tablo.tanim.ad === "bilirkisi" && (!duzelt || Boolean(uzmanEski)));
+  const [kategori, setKategori] = useState(uzmanEski?.tur ?? BILIRKISI_MERCILERI[0][1]);
+  const eskiDonem = uzmanEski || (eski && ucretDonemi(eski.a));
+  const tarihli = uzman || (ucret && (!duzelt || !!eskiDonem));
   const [bas,setBas]=useState(eskiDonem?.bas ?? "");
   const [son,setSon]=useState(eskiDonem?.son ?? "");
-  const [dayanak,setDayanak]=useState("");
+  const [dayanak,setDayanak]=useState(uzmanEski?.kaynak ?? "");
+  const uzmanAdi = [kategori, bas+" – "+son, dayanak.trim()].join(" | ");
   const [b, setB] = useState(duzelt ? acik.b : "");
   async function gonder(e: FormEvent) {
     e.preventDefault();
-    const deger = {tablo:tablo.tanim.ad,a:tarihli?bas+" – "+son:a,b,...(tarihli?{kaynak:dayanak.trim()}:{})};
+    const deger = {tablo:tablo.tanim.ad,a:yillik?tarifeYili+" · "+a:uzman?uzmanAdi:tarihli?bas+" – "+son:a,b,...((tarihli || yillik)?{kaynak:dayanak.trim()}:{})};
     const y = duzelt ? await komut.calistir("resmiTabloSatirDuzelt", { ...deger, eskiA: acik.a, ...(eski ? {beklenenB:eski.b} : {}) }) : await komut.calistir("resmiTabloSatirEkle", deger);
     if (alindi(y)) onKapat();
   }
   return (
     <Pencere baslik={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onKapat={onKapat} disKapatir={false}>
       <form aria-label={`${tablo.tanim.baslik} · ${duzelt ? "düzelt" : "satır ekle"}`} onSubmit={(e) => void gonder(e)}>
+        {tablo.tanim.ad === "bilirkisi" && !duzelt && <label className="field">Ücret türü<select className="select" value={uzman ? "resmi" : "ozel"} onChange={e=>setUzman(e.target.value==="resmi")}><option value="resmi">Yayımlanan resmî tarife</option><option value="ozel">Özel saatlik tahmin</option></select></label>}
+        {uzman && <label className="field">Tarife kategorisi<select className="select" value={kategori} disabled={duzelt} onChange={e=>setKategori(e.target.value)}>{[...BILIRKISI_MERCILERI.map(([,ad])=>ad),"Özel hukuk tüzel kişisi"].map(ad=><option key={ad}>{ad}</option>)}</select></label>}
         {tarihli ? <>
           <label className="field">Yürürlük başlangıcı<input className="input" type="date" value={bas} onChange={e=>setBas(e.target.value)} required disabled={duzelt}/></label>
           <label className="field">Yürürlük sonu<input className="input" type="date" min={bas} value={son} onChange={e=>setSon(e.target.value)} required/></label>
           <label className="field">Karar veya yayın dayanağı<input className="input" value={dayanak} onChange={e=>setDayanak(e.target.value)} required/></label>
         </> : parametre ? (
           <>
+            {yillik ? <>
+              <label className="field">Vergi yılı<input className="input" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} required disabled={duzelt} value={tarifeYili} onChange={e => setTarifeYili(e.target.value)} /></label>
+              <label className="field">Tarife dayanağı<input className="input" required value={dayanak} onChange={e => setDayanak(e.target.value)} /></label>
+            </> : null}
             <label className="small" htmlFor="rt-a">Değer</label>
             <select id="rt-a" className="select" value={a} disabled={duzelt} onChange={(e) => setA(e.target.value)}>
               {(tablo.tanim.degerler ?? []).map((v) => <option key={v.ad} value={v.ad}>{v.ad}</option>)}
@@ -55,11 +69,11 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
             <input id="rt-a" className="input" placeholder="01.01.2026" value={a} onChange={(e) => setA(e.target.value)} />
           </>
         )}
-        <label className="small" htmlFor="rt-b">{(ucret || (parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.tur === "tl")) ? "Tutar (TL)" : tablo.tanim.birim === "endeks" ? "Endeks" : "Oran (%)"}</label>
+        <label className="small" htmlFor="rt-b">{(uzman || ucret || (parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.tur === "tl")) ? "Tutar (TL)" : tablo.tanim.birim === "endeks" ? "Endeks" : "Oran (%)"}</label>
         <input id="rt-b" className="input" inputMode="decimal" value={b} onChange={(e) => setB(e.target.value)} />
         {parametre && tablo.tanim.degerler?.find((v) => v.ad === a)?.ipucu ? <p className="small muted">{tablo.tanim.degerler.find((v) => v.ad === a)?.ipucu}</p> : null}
         <div className="btn-row">
-          <button type="submit" className="btn primary" disabled={komut.calisiyor || (tarihli && (!ucretDonemi(bas+" – "+son)||!dayanak.trim()))}>Kaydet</button>
+          <button type="submit" className="btn primary" disabled={komut.calisiyor || (yillik && (!/^\d{4}$/.test(tarifeYili) || !dayanak.trim())) || (uzman && !bilirkisiDonemi(uzmanAdi)) || (tarihli && (!ucretDonemi(bas+" – "+son)||!dayanak.trim()))}>Kaydet</button>
           <button type="button" className="btn ghost" onClick={onKapat}>Vazgeç</button>
         </div>
       </form>
@@ -67,7 +81,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   );
 }
 
-const tlMi = (t: TabloGorunumu, ad: string): boolean => t.tanim.ad==="asgari-ucret" || t.tanim.degerler?.find((v) => v.ad === ad)?.tur === "tl";
+const tlMi = (t: TabloGorunumu, ad: string): boolean => t.tanim.ad==="asgari-ucret" || (t.tanim.ad==="bilirkisi" && !!bilirkisiDonemi(ad)) || t.tanim.degerler?.find((v) => v.ad === vergiSatirAdi(t.tanim.ad, ad))?.tur === "tl";
 
 /** The line under a table's name: its current value, or that nothing was entered. */
 function degerSatiri(s: TabloSatiri, t: TabloGorunumu): string {
@@ -168,7 +182,6 @@ export function ResmiTablolarKayitli({ simdi = new Date() }: { simdi?: Date }) {
         {eksik > 0 ? <Kapsul ton="kum">{eksik} tablo girilmedi</Kapsul> : null}
       </div>
       <p className="small muted rt-bilgi">Değerleri ofis girer; örnek tarife yoktur. Girilmeyen tabloya bağlı hesap sonuç vermez.</p>
-      {g ? <div className="btn-row"><RakamlariGuncelle gorunum={g} /></div> : null}
       {yonetici && o.kimlikli ? <GuncelOranlar gorunum={g} onTablo={setPencere} /> : null}
       {TABLO_GRUPLARI.map((grup) => {
         const grubunkiler = satirlar.filter((s) => tabloGrubu(s.ad) === grup);

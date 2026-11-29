@@ -350,8 +350,8 @@ describe("ticaret ve şirketler", () => {
     const h = yedekAkceKarPayi({ kar: k(1_000_000), gecmisZarar: sifir, sermaye: k(2_000_000), mevcutYedek: sifir, dagitim: k(400_000) });
     expect(d(h, "birinci")).toBe(k(50_000));
     expect(d(h, "ikinci")).toBe(k((400_000 - 2_000_000 * 0.05) * 0.1));
-    expect(d(h, "pay")).toBe(k(370_000));
-    expect(d(h, "olaganustu")).toBe(k(550_000));
+    expect(d(h, "pay")).toBe(k(400_000));
+    expect(d(h, "olaganustu")).toBe(k(520_000));
   });
   it("yedek akçe: sermayenin beşte biri sınırı; zarar kârı yutarsa ve dağıtım aşarsa durur", () => {
     expect(d(yedekAkceKarPayi({ kar: k(1_000_000), gecmisZarar: sifir, sermaye: k(1_000_000), mevcutYedek: k(190_000), dagitim: sifir }), "birinci")).toBe(k(10_000));
@@ -371,7 +371,7 @@ describe("ticaret ve şirketler", () => {
     expect(ok(cekSenet({ tur: "bono-ciranta", tarih: "2024-01-31" })).sonuc.buyuk).toBe("31.01.2025");
   });
   it("çek ve senet faizi formdan: ticari avans oranıyla", () => {
-    const h = cekSenetTanim.hesapla({ tur: "bono-borclu", tarih: "2023-02-28", ana: "100.000,00", baslangic: "2024-01-01", bitis: "2024-12-31", faiz: "avans", avans: "01.01.2024 24" });
+    const h = cekSenetTanim.hesapla({ tur: "bono-borclu", tarih: "2023-02-28", ana: "100.000,00", baslangic: "2024-01-01", bitis: "2024-12-31", faiz: "avans", avans: "01.01.2024 24\n01.07.2024 24", yasal: "01.01.2024 9" });
     expect(ok(h).deger.faiz).toBe(k(24_000));
     expect(cekSenetTanim.hesapla({ tur: "bono-borclu", tarih: "2023-02-28", ana: "100.000,00", baslangic: "2024-01-01", bitis: "2024-12-31", faiz: "avans" })).toMatchObject({ ok: false, eksikTablo: "Ticari avans faizi" });
   });

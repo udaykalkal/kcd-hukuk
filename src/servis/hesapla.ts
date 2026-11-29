@@ -1,3 +1,5 @@
+import { bilirkisiTarifesi } from "../alan/hukuk/bilirkisiTarife";
+export { BILIRKISI_2026_KAYNAK, BILIRKISI_MERCILERI, bilirkisiDonemi } from "../alan/hukuk/bilirkisiTarife";
 import { kurusOku, type Kurus } from "../cekirdek/para";
 export { AAUT } from "../sema/yazi";
 import {
@@ -118,8 +120,10 @@ export function hesaplaGoster(
   arac: HesapAraci,
   alan: Record<string, string>,
   tablo: ResmiGirdi = {},
+  tarifeSatirlari: readonly { a: string; b: string }[] = [],
 ): HesapGorunum {
   if (arac === "bilirkisi") {
+    if (alan.mod === "resmi") return bilirkisiTarifesi(alan, tarifeSatirlari);
     const sure = saat(hucre(alan, "saat", undefined));
     if (sure === undefined) return SUS;
     if (sure === null || sure <= 0) return ret("Çalışma saatini rakamla yazın, örnek 6 ya da 1,5");
@@ -135,7 +139,7 @@ export function hesaplaGoster(
     if (taban.bos || ucret.bos) return SUS;
     const sonuc = bilirkisi(sure, taban.deger, ucret.deger);
     if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
-    return goster(tlMetni(sonuc.deger), "Taban ve saat ücreti", sonuc.adimlar);
+    return goster(tlMetni(sonuc.deger), "Taban ve saat ücreti", [...sonuc.adimlar, "Özel çalışma tahmini."]);
   }
   if (arac === "asgari") {
     const brut = para(hucre(alan, "brut", undefined), "Aylık brüt ücreti");
@@ -150,7 +154,7 @@ export function hesaplaGoster(
     const sonuc = asgariUcret(brut.deger, asgari.deger, tavan.bos ? undefined : tavan.deger);
     if (!sonuc.ok) return ret(hataMetni(sonuc.kod));
     const fark = sonuc.deger.fark;
-    return goster(tlMetni(fark), fark >= 0 ? "Asgari ücretin üzerinde" : "Asgari ücretin altında", sonuc.adimlar);
+    return goster(tlMetni(fark), fark === 0 ? "Asgari ücrete eşit" : fark > 0 ? "Asgari ücretin üzerinde" : "Asgari ücretin altında", sonuc.adimlar);
   }
   return SUS;
 }

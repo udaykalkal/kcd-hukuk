@@ -209,10 +209,13 @@ describe("kira artışı (TBK m.344)", () => {
     expect(kiraArtisi({ mevcut: sifir, yenileme: "2025-03-01", tufe: 40_000 }).ok).toBe(false);
     expect(d(kiraArtisi({ mevcut: 1 as Kurus, yenileme: "2025-03-01", tufe: 50_000 }), "yeni")).toBe(2);
   });
-  it("geçici %25 sınırı (TBK geçici m.1: 7409 sayılı Kanun, RG 08.06.2022, yürürlük 11.06.2022; 7456 ile 01.07.2024'e uzatıldı): bu dönemdeki yenilemede ekran uyarır", () => {
-    for (const gun of ["2022-06-11", "2023-02-01", "2023-09-01", "2024-06-30"]) {
-      const u = ok(kiraArtisi({ mevcut: k(10_000), yenileme: gun, tufe: 60_000 })).uyarilar.join(" ");
-      expect(u, gun).toContain("%25");
+  it("geçici konut sınırını iki dönemin başlangıç ve bitiş günleri dahil uygular", () => {
+    for (const gun of ["2022-06-11", "2023-07-01", "2023-07-02", "2024-07-01"]) {
+      const g = { mevcut: k(10_000), yenileme: gun, tufe: 60_000, kiraTuru: "konut" };
+      expect(d(kiraArtisi(g), "yeni")).toBe(k(12_500));
+      expect(d(kiraArtisi({ ...g, sozlesme: 15_000 }), "yeni")).toBe(k(11_500));
+      expect(d(kiraArtisi({ ...g, tufe: 10_000 }), "yeni")).toBe(k(11_000));
+      expect(d(kiraArtisi({ ...g, kiraTuru: "diger" }), "yeni")).toBe(k(16_000));
     }
   });
   it("sınırın dışındaki yenilemede %25 uyarısı çıkmaz (01.07.2024 sonrası genel kural; 10.06.2022 öncesi sınır yok)", () => {
@@ -368,9 +371,11 @@ describe("genel kurul çağrı süreleri (TTK m.414, m.409, m.445)", () => {
 });
 
 describe("yedek akçe ve kâr payı (TTK m.519)", () => {
-  it("sermaye 1.000.000, kâr 400.000, dağıtım 380.000: 1. tertip 20.000; kalan 380.000; %5 kâr payı 50.000; fazla 330.000 × %10 = 33.000; pay sahibine 347.000", () => {
-    const h = yedekAkceKarPayi({ kar: k(400_000), gecmisZarar: sifir, sermaye: k(1e6), mevcutYedek: sifir, dagitim: k(380_000) });
-    expect([d(h, "birinci"), d(h, "ikinci"), d(h, "pay"), d(h, "olaganustu")]).toEqual([k(20_000), k(33_000), k(347_000), 0]);
+  it("SPK Kâr Payı Rehberi, ABC AŞ, satır 11: 1.140 TL kaynaktan 1.059,09 TL dağıtılabilir", () => {
+    const g = { kar: k(1200), gecmisZarar: sifir, sermaye: k(5000), mevcutYedek: k(200) };
+    const h = yedekAkceKarPayi({ ...g, dagitim: k(1059.09) });
+    expect([d(h, "birinci"), d(h, "ikinci"), d(h, "pay"), d(h, "olaganustu")]).toEqual([k(60), k(80.91), k(1059.09), 0]);
+    for (const tutar of [1059.10, 1140, 1500]) expect(yedekAkceKarPayi({ ...g, dagitim: k(tutar) }).ok).toBe(false);
   });
   it("yedek akçe sermayenin %20'sine tamamlanınca durur: mevcut 190.000 → ayrılabilecek 10.000", () => {
     expect(d(yedekAkceKarPayi({ kar: k(400_000), gecmisZarar: sifir, sermaye: k(1e6), mevcutYedek: k(190_000), dagitim: k(100_000) }), "birinci")).toBe(k(10_000));
@@ -417,7 +422,7 @@ describe("çek ve senet zamanaşımı (TTK m.749, m.814)", () => {
     expect(son("cek-borclu", "2024-02-29")).toBe("28.02.2027");
   });
   it("faiz: 100.000, 01.01-11.04.2025 (100 gün) %36 ticari avans → 100.000 × 0,36 × 100/365 = 9.863,01", () => {
-    const h = cekSenet({ tur: "cek-hamil", tarih: "2025-01-01", ana: k(100_000), baslangic: "2025-01-01", bitis: "2025-04-11", oranlar: [{ a: "2025-01-01", b: 36_000 }], oranTablo: "Ticari avans faizi" });
+    const h = cekSenet({ tur: "cek-hamil", tarih: "2025-01-01", ana: k(100_000), baslangic: "2025-01-01", bitis: "2025-04-11", oranlar: [{ a: "2025-01-01", b: 36_000 }], yasalOranlar: [{ a: "2024-06-01", b: 24_000 }], oranTablo: "Ticari avans faizi" });
     expect(d(h, "faiz")).toBe(986_301);
   });
 });

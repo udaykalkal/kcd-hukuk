@@ -1,3 +1,4 @@
+import { KuralIncelemeleri } from "./KuralIncelemeleri";
 import { useEffect, useState } from "react";
 import { Ikon, type IkonAd } from "../../app/Ikon";
 import { KAYIT_IKONU } from "../../ikonHaritasi";
@@ -43,7 +44,7 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
   const kayitli = gorunum !== null;
   const tablo = kayitli && o.magaza ? resmiGirdiKur(o.magaza) : yerel;
   return (
-    <div className="page hukuk">
+    <KuralIncelemeleri><div className="page hukuk">
       <div className="tabs-row">
         <div className="tabs" role="tablist">
           {HUKUK.map((ad) => (
@@ -54,6 +55,6 @@ export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: 
       {/* kept mounted so what was typed in a calculator survives a look at Resmî tablolar */}
       <div hidden={sekme !== "Hesapla"}><HesaplaKart tablo={tablo} gorunum={gorunum} simdi={simdi} onTablolar={() => setSekme("Resmî tablolar")} /></div>
       {sekme === "Süre hesabı" ? <SureSayfa simdi={simdi} /> : sekme === UYAP ? <Uyap okuma={okuma} simdi={simdi} /> : sekme === "Hesapla" ? null : sekme === "Emsal" ? <Emsal okuma={okuma} simdi={simdi} /> : sekme === "Resmî tablolar" ? (kayitli ? <ResmiTablolarKayitli simdi={simdi} /> : <ResmiTablolar tablo={yerel} onTablo={setTablo} />) : sekme === "Gündem" ? <Gundem okuma={okuma} simdi={simdi} /> : <Ictihat />}
-    </div>
+    </div></KuralIncelemeleri>
   );
 }

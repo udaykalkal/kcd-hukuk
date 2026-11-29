@@ -1,5 +1,8 @@
 # Hesap onay kaydı (26.11.2026)
 
+**29.11.2026 güncellemesi.** Aşağıdaki kayıt 26 Kasım sürümünde değerlendirilen örnekleri belgeler. Güncel sürümde hesap yöntemleri ve yürürlük dönemleri değişmiştir. Eski toplu onayları yeni sürümün doğrulaması olarak kullanmadan önce ilgili dosya, dönem ve örnek sonucu yeniden inceleyin. Hukuk → Hesapla → **Güncellemeleri kontrol et** ile kaynakları elle sorgulayabilirsiniz. Resmî değerler ayrı ayrı onaylanır. 2026 GİB dilimlerinde vergi yılı seçilir. 3095 m.1 ve m.2 dönemleri, 6183 günlük katsayısı, bilirkişi tarifesi ve HAGB için güncel sınır örnekleri kaynak kodundaki testlerde bulunur.
+
+
 Altı doğrulama raporundan (bu klasördeki `*.md`) üretildi. İki veri dosyası var: `rakamlar.json` (166 rakam) ve `onaylar.json` (75 onay).
 Kullanım: Ayarlar › Yönetim › Toplu içe aktar (yönetici). Önce `rakamlar.json`, sonra `onaylar.json` yapıştırılır; her seferinde önce Önizle, hata yoksa Uygula.
 `onaylar.json`, rakamı henüz girilmemiş bir hesabı reddeder (rakamlar önce gelmeli). Aynı dosyayı ikinci kez uygulamak hiçbir şeyi değiştirmez.

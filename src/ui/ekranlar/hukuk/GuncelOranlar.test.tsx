@@ -43,13 +43,13 @@ describe("Güncel oranlar", () => {
       return yanit(200, { acik: url.endsWith("anahtar"), son4: url.endsWith("anahtar") ? "1234" : "", sonKontrol: null, oneriler: [] });
     };
     ac(await hazir(), getir);
-    expect(await screen.findByText("Otomatik kontrol kapalı")).toBeTruthy();
+    expect(await screen.findByText("Kaynak bağlantısı kapalı")).toBeTruthy();
     expect(screen.getByText("TCMB veri servisinden anahtar ekleyin")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Anahtar ekle" }));
     const f = await screen.findByRole("dialog", { name: "Anahtar ekle" });
     fireEvent.change(within(f).getByLabelText("TCMB veri servisi anahtarı"), { target: { value: "ABCDEFGH1234" } });
     fireEvent.click(within(f).getByRole("button", { name: "Kaydet" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Şimdi kontrol et" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("link", { name: "Hesaplara git" })).toBeTruthy());
     expect(JSON.parse(cagrilar.find((c) => c.url.endsWith("/oran/anahtar"))?.body ?? "{}")).toEqual({ anahtar: "ABCDEFGH1234" });
   });
 
@@ -57,7 +57,7 @@ describe("Güncel oranlar", () => {
     ac(await hazir(), async () => yanit(403, { kod: "yonetici_degil" }));
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByText("Güncel oranlar")).toBeNull();
-    expect(screen.queryByText("Otomatik kontrol kapalı")).toBeNull();
+    expect(screen.queryByText("Kaynak bağlantısı kapalı")).toBeNull();
   });
 
   it("refuses an approval when the publisher replaces the displayed proposal", async () => {

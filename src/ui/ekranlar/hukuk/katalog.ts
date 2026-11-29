@@ -22,7 +22,7 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
   {
     ad: "Usul ve genel",
     var: [
-      { id: "bilirkisi", ad: "Bilirkişi ücreti", ne: "Çalışma saatine göre taban ve saat ücreti." },
+      { id: "bilirkisi", ad: "Bilirkişi ücreti", ne: "Görevlendirme tarihindeki tarife, belgeli gider veya özel saatlik tahmin." },
     ],
   },
   {

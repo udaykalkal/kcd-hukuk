@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { YayinIncelemesi } from "./YayinIncelemesi";
-import { oneriDogrula, yayinIncelendi, mevcutSatirlar, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { oneriDogrula, yayinIncelendi, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
 import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
@@ -64,15 +64,6 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
   const satirlar = useMemo(() => (durum ? oneriSatirlari(durum.oneriler, gorunum, yoksayilan) : []), [durum, gorunum, yoksayilan]);
   if (!durum) return null;
 
-  async function kontrol() {
-    setBekliyor(true);
-    setIleti("");
-    const d = await oranKontrolEt(getir, mevcutSatirlar(gorunum));
-    setBekliyor(false);
-    if (!d) return setIleti("Kontrol şu an yapılamadı.");
-    setDurum(d);
-    setIleti(d.hata === "anahtar_red" ? "TCMB anahtarı kabul etmedi." : d.hata ? "TCMB şu an yanıt vermiyor." : "");
-  }
   async function onayla(s: OneriSatiri) {
     setBekliyor(true);
     try {
@@ -87,9 +78,9 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
     <>
       <ListeKarti baslik="Güncel oranlar" etiket="Güncel oranlar">
         {durum.acik ? (
-          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Yeni oran yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<button type="button" className="btn sm" disabled={bekliyor} onClick={() => void kontrol()}>Şimdi kontrol et</button></>} />
+          <ListeSatiri ton="deniz" baslik={`TCMB · son kontrol ${durum.sonKontrol ? sonKontrolMetni(durum.sonKontrol) : "henüz yapılmadı"}`} alt={satirlar.length === 0 ? "Bekleyen tutar önerisi yok" : undefined} eylemler={<>{durum.anahtarli === false ? <button type="button" className="btn sm ghost" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button> : null}<a className="btn sm" href="#hukuk?s=hesap">Hesaplara git</a></>} />
         ) : (
-          <ListeSatiri ton="tas" baslik="Otomatik kontrol kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
+          <ListeSatiri ton="tas" baslik="Kaynak bağlantısı kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}
         {durum.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {durum.eksikKaynaklar.map(id=>gorunum.find(t=>t.tanim.ad===id)?.tanim.baslik??id).join(", ")}</p> : null}
         {durum.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
@@ -108,10 +99,10 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTab
           />
         ))}
       </ListeKarti>
-      {(durum.yayinlar ?? []).filter(y => y.hata || y.pasaj !== y.kabul).map(y =>
+      {(durum.yayinlar ?? []).filter(y => y.hata || y.acikIs || y.pasaj !== y.kabul).map(y =>
         <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t=>t.tanim.ad===y.tablo)?.tanim.baslik}
-          onTablo={onTablo} incele={async () => {
-            const d = await yayinIncelendi(getir, y.tablo, y.surum!);
+          onTablo={onTablo} incele={async (eylem,not) => {
+            const d = await yayinIncelendi(getir, y.tablo, y.surum!, eylem, not);
             if (d) setDurum(d); else setIleti("Yayın değişmiş olabilir. Yeniden kontrol edin.");
           }} />
       )}

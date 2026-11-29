@@ -18,6 +18,10 @@ export interface ErtelemeGirdi {
   zararGiderildi: boolean;
   /** Offences HAGB cannot cover (işkence, eziyet, kötü muamele by an official). */
   haricSuc: boolean;
+  taksit?: boolean;
+  denetimEngeli?: boolean;
+  sorumluluk?: boolean;
+  tarih?: string;
 }
 
 const YIL = 360;
@@ -26,6 +30,9 @@ const ev = (b: boolean): string => (b ? "Var" : "Yok");
 
 /** TCK m.51 and CMK m.231: the conditions, one by one. */
 export function ertelemeKosullari(g: ErtelemeGirdi): Hesap {
+  if (g.tarih && g.tarih < "2026-07-31") return sonucYok("31.07.2026 öncesi kararlar için o tarihteki CMK m.231 metni ve geçiş hükümleri ayrıca incelenmelidir.");
+  if (g.yas < 12) return sonucYok("Suç tarihinde 12 yaşından küçük çocuğun ceza sorumluluğu yoktur (TCK m.31/1).");
+  if (g.yas < 15 && !g.sorumluluk) return sonucYok("12–14 yaş grubunda ceza sorumluluğu mahkemece belirlenmeden bu değerlendirme yapılamaz (TCK m.31/2).");
   const s = cezaBol(g.ceza);
   const cezaYaz = g.adliPara ? "adli para cezası" : sureMetni(s.yil, s.ay, s.gun);
   const sinirYil = g.yas < 18 || g.yas >= 65 ? 3 : 2;
@@ -38,21 +45,27 @@ export function ertelemeKosullari(g: ErtelemeGirdi): Hesap {
   const ertelenir = sureTamam && !g.oncekiMahkumiyet && g.kanaat;
   const dm = cezaBol(Math.max(YIL, g.ceza));
   const hagbSureTamam = g.ceza <= 2 * YIL;
+  const oncekiKasitli = g.oncekiKasitli || g.oncekiMahkumiyet;
   const hagbSatir: Satir[] = [
     { ne: `Ceza ${cezaYaz}; iki yıl veya daha az olmalı → ${g.adliPara || hagbSureTamam ? "uygun" : "aşıyor"}`, kural: "CMK m.231/5" },
-    { ne: `Daha önce kasıtlı suçtan mahkûmiyet: ${ev(g.oncekiKasitli)} → ${g.oncekiKasitli ? "engel" : "uygun"}`, kural: "CMK m.231/6-a" },
+    { ne: `Daha önce kasıtlı suçtan mahkûmiyet: ${ev(oncekiKasitli)} → ${oncekiKasitli ? "engel" : "uygun"}`, kural: "CMK m.231/6-a" },
     { ne: `Yeniden suç işlemeyeceği kanaati: ${ev(g.kanaat)} → ${g.kanaat ? "uygun" : "eksik"}`, kural: "CMK m.231/6-b" },
-    { ne: `Zararın aynen iade, eski hale getirme veya tazminle tamamen giderilmesi: ${ev(g.zararGiderildi)} → ${g.zararGiderildi ? "uygun" : "eksik"}`, kural: "CMK m.231/6-c, 231/9" },
-    { ne: `İşkence, eziyet ve kötü muamele suçları: ${g.haricSuc ? "var → uygulanmaz" : "yok → uygun"}`, kural: "CMK m.231/14" },
+    { ne: g.zararGiderildi ? "Giderilecek zarar yok veya zarar tamamen karşılandı." : g.taksit ? "Zarar derhal giderilemiyor. Denetim süresinde aylık ödemelerle tamamının giderilmesi koşulunu mahkeme değerlendirebilir." : "Zararın giderilmesi veya aylık taksit koşulu sağlanmadı.", kural: "CMK m.231/6-c, 231/9" },
+    { ne: `Önceki HAGB denetim süresinde kasıtlı suç nedeniyle yeniden HAGB engeli: ${ev(Boolean(g.denetimEngeli))}`, kural: "CMK m.231/8" },
+    { ne: `İşkence, eziyet veya kamu görevlisinin görevi sebebiyle işlediği Anayasa m.17 kapsamında kötü muamele: ${g.haricSuc ? "var → uygulanmaz" : "yok"}`, kural: "CMK m.231/14" },
   ];
-  const hagb = (g.adliPara || hagbSureTamam) && !g.oncekiKasitli && g.kanaat && g.zararGiderildi && !g.haricSuc;
+  const digerKosullar = (g.adliPara || hagbSureTamam) && !oncekiKasitli && g.kanaat && !g.haricSuc && !g.denetimEngeli;
+  const hagb = digerKosullar && g.zararGiderildi;
+  const kosullu = digerKosullar && !g.zararGiderildi && Boolean(g.taksit);
+  const denetim = g.yas < 18 ? 3 : 5;
+  const hagbMetni = hagb ? "Koşullar var" : kosullu ? "Taksitle tam giderim koşuluna bağlı" : "Koşullar eksik";
   return cikti({
     sonuc: {
       baslik: "Erteleme ve HAGB koşulları", // katman: baslik-degil
-      buyuk: `Erteleme: ${ertelenir ? "koşullar var" : "koşullar eksik"} · HAGB: ${hagb ? "koşullar var" : "koşullar eksik"}`, // katman: baslik-degil
+      buyuk: `Erteleme: ${ertelenir ? "koşullar var" : "koşullar eksik"} · HAGB: ${hagbMetni.toLocaleLowerCase("tr")}`, // katman: baslik-degil
       kalemler: [
         { ad: "Hapis cezasının ertelenmesi", deger: ertelenir ? "Koşullar var" : "Koşullar eksik" },
-        { ad: "Hükmün açıklanmasının geri bırakılması", deger: hagb ? "Koşullar var" : "Koşullar eksik" },
+        { ad: "Hükmün açıklanmasının geri bırakılması", deger: hagbMetni },
       ],
     },
     satirlar: [
@@ -61,16 +74,16 @@ export function ertelemeKosullari(g: ErtelemeGirdi): Hesap {
       ...(ertelenir ? [{ ne: `Denetim süresi en az ${sureMetni(dm.yil, dm.ay, dm.gun)} (ceza süresinden ve bir yıldan az olamaz), en çok üç yıl`, kural: "TCK m.51/3" }] : []),
       { ne: "Hükmün açıklanmasının geri bırakılması" },
       ...hagbSatir,
-      ...(hagb ? [{ ne: "Denetim süresi beş yıldır; bu sürede dava zamanaşımı durur", kural: "CMK m.231/8" }] : []),
+      ...(hagb || kosullu ? [{ ne: `HAGB kararı verilirse denetim süresi ${denetim === 3 ? "üç" : "beş"} yıldır; bu sürede dava zamanaşımı durur`, kural: denetim === 3 ? "ÇKK m.23, CMK m.231/8" : "CMK m.231/8" }] : []),
       { ne: "İkisi birlikte uygulanmaz: hükmün açıklanması geri bırakılan hükümde hapis cezası ertelenemez ve seçenek yaptırıma çevrilemez", kural: "CMK m.231/7" },
     ],
     dayanak: ["TCK m.51 (hapis cezasının ertelenmesi)", "CMK m.231/5-14 (hükmün açıklanmasının geri bırakılması)"],
     uyarilar: [
       "Koşulların varlığı yetmez; erteleme ve geri bırakma mahkemenin takdirindedir.",
       "Karar (olgulara göre; avukat sonradan değiştirebilir): “65 yaşını bitirmiş” ifadesi 65 yaşını tamamlamış (65 ve üstü) olarak okundu; bu daha erken ve güvenli tarihtir. Daha dar okuma 66 ve üstüdür; 65. ile 66. doğum günü arasındaki kişide mahkemenin yorumunu kontrol edin.",
-      "CMK m.231 metni 7589 sayılı Kanunla (16.07.2026) değiştirilmiş görünüyor; iki yıl sınırı ve zararın giderilmesi şartı yürürlük tarihine göre doğrulanmalıdır.",
+      "31.07.2026 tarihinde yürürlüğe giren 7589 sayılı Kanun m.15 esas alınmıştır. Özel kanun engelleri, uzlaşma ve zaman bakımından uygulama dosyada ayrıca incelenmelidir.",
     ],
-    deger: { erteleme: ertelenir ? 1 : 0, hagb: hagb ? 1 : 0 },
+    deger: { erteleme: ertelenir ? 1 : 0, hagb: hagb ? 1 : 0, hagbKosullu: kosullu ? 1 : 0, hagbDenetimYili: hagb || kosullu ? denetim : 0 },
   });
 }
 
@@ -82,21 +95,27 @@ export const ertelemeTanim: HesapTanim = {
   alanlar: [
     { ad: "ceza", etiket: "Hükmedilen hapis cezası", tur: "sure", istege: true, not: "Adli para cezasında boş bırakın. Örnek 1 yıl 8 ay" },
     { ad: "adliPara", etiket: "Ceza adli para cezası", tur: "evet" },
+    { ad: "tarih", etiket: "Karar tarihi (önceki kararı inceliyorsanız)", tur: "tarih", istege: true, not: "Boş bırakılırsa 31.07.2026 sürümü esas alınır." },
     { ad: "yas", etiket: "Suç tarihindeki yaş", tur: "tam" },
+    { ad: "sorumluluk", etiket: "12–14 yaş için ceza sorumluluğu belirlendi", tur: "evet" },
     { ad: "oncekiMahkumiyet", etiket: "Daha önce kasıtlı suçtan üç aydan fazla hapis", tur: "evet" },
     { ad: "oncekiKasitli", etiket: "Daha önce kasıtlı suçtan mahkûmiyet", tur: "evet" },
     { ad: "kanaat", etiket: "Mahkemede tekrar suç işlemeyeceği kanaati oluştu", tur: "evet" },
-    { ad: "zarar", etiket: "Zarar tamamen giderildi", tur: "evet" },
-    { ad: "haric", etiket: "İşkence, eziyet ya da kötü muamele suçu", tur: "evet" },
+    { ad: "zarar", etiket: "Giderilecek zarar yok veya tamamen giderildi", tur: "evet" },
+    { ad: "taksit", etiket: "Derhal giderilemeyen zararın denetim süresinde aylık taksitlerle tamamen ödenmesi değerlendiriliyor", tur: "evet" },
+    { ad: "denetimEngeli", etiket: "Önceki HAGB denetiminde kasıtlı suç nedeniyle yeniden HAGB engeli var", tur: "evet" },
+    { ad: "haric", etiket: "İşkence, eziyet veya kamu görevlisinin görevi nedeniyle kötü muamelesi (CMK m.231/14)", tur: "evet" },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
     if (!d.var("ceza") && !d.evet("adliPara")) return red("Hükmedilen hapis cezası girilmedi.");
-    // F22: a child's supervision period is shorter and compensation may be paid in instalments; neither is handled here
-    if (d.tam("yas") < 18) return sonucYok("Çocuklarda denetim süresi farklıdır (Çocuk Koruma Kanunu m.23) ve zararın taksitle giderilmesi bu hesapta sorulmuyor.");
     return ertelemeKosullari({
+      ...(d.var("tarih") ? { tarih: d.tarih("tarih") } : {}),
+      sorumluluk: d.evet("sorumluluk"),
+      taksit: d.evet("taksit"),
+      denetimEngeli: d.evet("denetimEngeli"),
       ceza: d.var("ceza") ? cezaGun(d.sure("ceza")) : 0,
       adliPara: d.evet("adliPara"),
       yas: d.tam("yas"),

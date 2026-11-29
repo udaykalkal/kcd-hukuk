@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asgariOnerisi } from "./asgariKaynak.mjs";
+import { asgariOnerileri } from "./asgariKaynak.mjs";
 const kaynak = (tutar = "12.345,67", donem = "01/07/2030 - 31/12/2030") =>
   "<p>" +
   donem +
@@ -8,7 +8,7 @@ const kaynak = (tutar = "12.345,67", donem = "01/07/2030 - 31/12/2030") =>
   tutar +
   "</td></tr><tr><td>NET ASGARİ ÜCRET</td><td>9.000,00</td></tr></table>";
 test("gross monthly amount with an explicit valid interval and unambiguous cells", () => {
-  const o = asgariOnerisi(kaynak());
+  const [o] = asgariOnerileri(kaynak());
   assert.equal(o.b, 12345.67);
   assert.equal(o.a, "2030-07-01");
   assert.equal(o.bitis, "2030-12-31");
@@ -18,5 +18,12 @@ test("gross monthly amount with an explicit valid interval and unambiguous cells
     kaynak().replace("<td>ASGARİ ÜCRET", "<td>GÜNLÜK ÜCRET"),
     kaynak() + kaynak("22.222,22"),
   ])
-    assert.equal(asgariOnerisi(x), null);
+    assert.equal(asgariOnerileri(x), null);
+});
+
+test("adjacent published wage periods remain independent approval proposals", () => {
+  const first = kaynak("12.000,00", "01/01/2030 - 30/06/2030");
+  const next = kaynak();
+  assert.deepEqual(asgariOnerileri(first + first + next).map(row => row.b), [12000, 12345.67]);
+  assert.equal(asgariOnerileri(first + kaynak("12.000,00", "30/06/2030 - 31/12/2030")), null);
 });

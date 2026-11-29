@@ -96,7 +96,7 @@ export function icraDosyaHesabi(g: DosyaGirdisi, okuma: TabloOkuma, yil: string)
   if (g.hesapGunu < g.takipGunu) return hata("Hesap günü, takip gününden önce olamaz.");
   if (g.faizBaslangic !== null && g.faizBaslangic > g.takipGunu) return hata("Faiz başlangıcı takip gününden sonra olamaz.");
 
-  const sec = oranSec(g.faizTuru, g.elleOran, g.faizBaslangic ?? g.takipGunu, okuma, yil);
+  const sec = oranSec(g.faizTuru, g.elleOran, g.faizBaslangic ?? g.takipGunu, okuma, yil, g.hesapGunu);
   if (!oranSecimiMi(sec)) return sec;
   const satirlar: CiktiSatiri[] = [{ metin: `Asıl alacak ${tlMetni(g.ana)}`, kural: "Takip talebi" }];
   const dayanak = [sec.dayanak, dayanakSatiri(okuma, ICRA_HARC, "İcra harçları")];

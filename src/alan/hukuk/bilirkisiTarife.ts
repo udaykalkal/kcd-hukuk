@@ -1,0 +1,66 @@
+import { kurusOku, type Kurus } from "../../cekirdek/para";
+import { tarihOku } from "../../cekirdek/tarih";
+import { tlMetni } from "./hesap";
+import { ucretDonemi } from "./ucretDonemi";
+
+export const BILIRKISI_2026_KAYNAK = "https://rayp.adalet.gov.tr/resimler/109/dosya/2026-yili-bilirkisilik-asgari-ucret-tarifesi06-01-20268-15-am.pdf";
+export const BILIRKISI_MERCILERI = [
+  ["icra-dairesi", "İcra ve iflas daireleri ve satış memurlukları", 2200],
+  ["sulh-hukuk", "Sulh hukuk ve tüketici mahkemeleri", 2200],
+  ["icra-mahkemesi", "İcra hukuk ve icra ceza mahkemeleri", 2200],
+  ["asliye-hukuk", "Asliye hukuk mahkemeleri", 3600],
+  ["aile", "Aile, iş ve kadastro mahkemeleri", 2800],
+  ["ticaret", "Asliye ticaret ve fikri ve sınai haklar mahkemeleri", 4100],
+  ["idare", "İdare ve vergi mahkemeleri", 3600],
+  ["savcilik", "Cumhuriyet başsavcılığı soruşturmaları", 2200],
+  ["sulh-ceza", "Sulh ceza hâkimlikleri", 2200],
+  ["asliye-ceza", "Asliye ceza mahkemeleri", 3600],
+  ["agir-ceza", "Ağır ceza mahkemeleri", 4100],
+  ["bolge", "Bölge adliye ve bölge idare mahkemeleri", 4200],
+  ["ilk-derece", "Yargıtay ve Danıştay (ilk derece sıfatıyla)", 5100],
+] as const;
+
+export function bilirkisiDonemi(ad: string) {
+  const [tur, aralik, kaynak, fazla] = ad.split(" | ");
+  const donem = aralik && ucretDonemi(aralik);
+  if (!donem || !kaynak?.trim() || fazla !== undefined || donem.bas.slice(0, 4) !== donem.son.slice(0, 4)) return null;
+  if (tur !== "Özel hukuk tüzel kişisi" && !BILIRKISI_MERCILERI.some(([, isim]) => isim === tur)) return null;
+  return { tur, ...donem, kaynak };
+}
+
+export function bilirkisiTarifesi(a: Record<string, string>, rows: readonly { a: string; b: string }[]) {
+  const red = (metin: string) => ({ ok: false as const, metin, adimlar: [] as string[] });
+  const gun = tarihOku(a.tarih ?? "");
+  if (!gun.ok) return red("Bilirkişinin görevlendirildiği tarihi girin.");
+  const merci = BILIRKISI_MERCILERI.find(([id]) => id === a.merci);
+  if (!merci || !["gercek", "tuzel"].includes(a.kisi ?? "")) return red("Görevlendiren merci ve bilirkişi türünü seçin.");
+  const tur = a.kisi === "tuzel" ? "Özel hukuk tüzel kişisi" : merci[1];
+  const eslesen = rows.flatMap((r) => {
+    const d = bilirkisiDonemi(r.a);
+    return d && d.tur === tur && d.bas <= gun.deger && gun.deger <= d.son ? [{ d, tutar: kurusOku(r.b) }] : [];
+  });
+  if (eslesen.length > 1) return red("Bu tarih ve kategori için birden fazla tarife var. Resmî tablolardaki tarih aralıklarını düzeltin.");
+  const kayit = eslesen[0];
+  if (kayit && (!kayit.tutar.ok || kayit.tutar.deger <= 0)) return red("Kayıtlı tarife tutarını kontrol edin.");
+  if (!kayit && gun.deger.slice(0, 4) !== "2026") return red("Görevlendirme tarihinde geçerli tarife kaydı bulunamadı. Resmî tablolar bölümünde yayımlanan tarifenin dönemini, kategorisini ve dayanağını kaydedin.");
+  const taban = kayit?.tutar.ok ? kayit.tutar.deger : ((a.kisi === "tuzel" ? 5900 : merci[2]) * 100) as Kurus;
+  const kaynak = kayit ? kayit.d.kaynak : "RG 26.12.2025 / 33119 · " + BILIRKISI_2026_KAYNAK;
+  if (a.rapor === "yeni-soru" && a.odeme !== "yok" && !a.takdir?.trim()) return red("Yeni sorular için ek ücret takdir edilmişse karardaki tutarı girin. Ek ücret verilmemişse 0 yazın.");
+  const odemeYok = a.odeme === "yok";
+  if (odemeYok && !a.karar?.trim()) return red("Ücret ve gider ödenmemesi için merci kararının tarih veya numarasını girin.");
+  const takdir = a.takdir?.trim() ? kurusOku(a.takdir) : { ok: true, deger: odemeYok || a.rapor === "tamamlama" ? 0 as Kurus : taban } as const;
+  const gider = a.gider?.trim() ? kurusOku(a.gider) : { ok: true, deger: 0 as Kurus } as const;
+  if (!takdir.ok || takdir.deger < 0 || !gider.ok || gider.deger < 0) return red("Ücret ve gider geçerli, negatif olmayan TL tutarları olmalıdır.");
+  if (odemeYok && (takdir.deger || gider.deger)) return red("Ödeme yapılmaması kararında ücret ve gider sıfır olmalıdır.");
+  if (a.rapor === "tamamlama" && takdir.deger !== 0) return red("Eksiklik, belirsizlik veya cevapsız soru için ek rapora ayrıca ücret verilmez.");
+  if (a.takdir?.trim() && !a.karar?.trim()) return red("Takdir edilen ücret için merci kararının tarih veya numarasını girin.");
+  if (gider.deger > 0 && !a.belge?.trim()) return red("Belgeli gider için makbuz veya gider belgesinin numarasını girin.");
+  const toplam = takdir.deger + gider.deger;
+  if (!Number.isSafeInteger(toplam)) return red("Toplam tutar hesap sınırını aşıyor.");
+  return { ok: true as const, metin: "", buyuk: tlMetni(toplam as Kurus), alt: "Brüt ücret ve belgeli gider toplamı", adimlar: [
+    `Görevlendirme ${gun.deger} · ${merci[1]} · ${tur === merci[1] ? "Gerçek kişi" : tur}.`,
+    `Tarife ücreti ${tlMetni(taban)} · ${kaynak}`,
+    `Brüt ücret ${tlMetni(takdir.deger)}${odemeYok || a.takdir?.trim() ? " · Merci kararı " + a.karar : ""}. Ücretten yapılacak vergi kesintisi hesaplanmadı.`,
+    `Belgeli gider ${tlMetni(gider.deger)}${gider.deger ? " · " + a.belge : ""}. Ayrı sarf kararıyla ödenir; varsa önceki gider avansı ayrıca mahsup edilir.`,
+  ] };
+}

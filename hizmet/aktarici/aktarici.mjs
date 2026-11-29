@@ -21,6 +21,7 @@ import { acikNumara } from "./numaraDenetimi.mjs";
 import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
 import { oranDeposu } from "./oranDeposu.mjs";
 import { hesapGazeteleri } from "./hesapGazete.mjs";
+import { hesapDayanaklariniKontrol, gibTarifeOnerileri } from "./hesapDayanaklari.mjs";
 import { asgariGetir } from "./asgariKaynak.mjs";
 import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
@@ -800,8 +801,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // official rates: the key of the free TCMB data service is the office's, set by a yönetici; the relay only
   // fetches and keeps PROPOSALS (memory and veri/oran.json), a person approves them on the page and the page writes the table
   const ORAN_ANAHTARI = "tcmb-evds";
-  const kontrolGunu = (tarih) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date(tarih));
-  const bugunBakildi = () => oran.sonKontrol && kontrolGunu(oran.sonKontrol) === kontrolGunu(Date.now());
+
   const oranYolu = join(veri, "oran.json");
   const db = veritabaniKapisi({ getir });
   const oranOrtam = process.env.KCD_DB_ORTAM;
@@ -809,7 +809,7 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   let oranZamani = null, oranOkundu = 0, oranOkuma = null;
   const oranKayit = jsonOku(oranYolu) ?? {};
   const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
-  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonKontrol: oranKayit.surum === 2 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 2 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
   const oranYukle = async () => {
     if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
     oranOkuma ??= (async () => {
@@ -817,13 +817,13 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       oranZamani = k.zaman;
       const veri = k.veri ?? {};
       Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null,
-        sonKontrol: veri.sonKontrol ?? null, hata: veri.hata ?? null, oneriler: veri.oneriler ?? [] });
+        sonKontrol: veri.surum === 3 ? veri.sonKontrol : null, hata: veri.hata ?? null, oneriler: veri.surum === 3 ? (veri.oneriler ?? []) : [] });
       oranOkundu = Date.now();
     })().finally(() => { oranOkuma = null; });
     await oranOkuma;
   };
   const oranKaydet = async () => {
-    const veri = { surum: 2, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
     if (kaliciOran) {
       try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
       catch (e) { oranOkundu = 0; throw e; }
@@ -846,14 +846,16 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         oran.eksikKaynaklar = [...SAYFADAN_OKUNAN.filter(id=>!sayfa.oranlar.some(o=>o.tablo===id)),
           ...(k ? endeksSerileri().filter(s=>!evds.oranlar.some(o=>o.tablo===s.tablo)).map(s=>s.tablo) : [])];
         oran.asgariHata = ucret ? null : "ÇSGB dönem ve tutarı doğrulanamadı.";
-        const [izlenen, gazeteler] = await Promise.all([
+        const [izlenen, gazeteler, dayanaklar] = await Promise.all([
+
           yayinlariKontrol(yayinlar, oran.yayinlar, getir),
           hesapGazeteleri(oran.yayinlar, getir),
+          hesapDayanaklariniKontrol(oran.yayinlar, getir, Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date()))),
         ]);
-        oran.yayinlar = { ...izlenen, ...gazeteler };
+        oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar };
         oran.sonKontrol = new Date().toISOString();
         oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
-        oran.oneriler = [...oranlar.values(), ...(ucret ? [ucret] : [])];
+        oran.oneriler = [...oranlar.values(), ...(ucret ?? []), ...gibTarifeOnerileri(dayanaklar["gib-tarife-2026"])];
         await oranKaydet();
       } catch {
         oran.hata = "ulasilamadi";
@@ -862,12 +864,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       }
     })();
     return oran.calisiyor;
-  };
-  const oranGunluk = async () => {
-    if (oran.calisiyor) return;
-    await oranYukle();
-    if (bugunBakildi()) return;
-    void oranKontrol();
   };
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
@@ -1215,17 +1211,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
     const yol = u.pathname;
-    // A scheduler can wake a scaled-to-zero instance. This credential only checks fixed public sources.
-    if (yol === KOK + "/oran/zamanli") {
-      const sir = process.env.KCD_ORAN_ZAMANLAYICI_SIRRI ?? "";
-      const auth = req.headers["x-kcd-oran-anahtari"] ? "Bearer " + req.headers["x-kcd-oran-anahtari"] : req.headers.authorization ?? "";
-      if (req.method !== "POST") return yanit(res,405,{kod:"yontem_yok"});
-      if (sir.length < 32 || !timingSafeEqual(createHash("sha256").update(auth).digest(), createHash("sha256").update("Bearer " + sir).digest())) return yanit(res,403,{kod:"yetki_yok"});
-      try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
-      const yayinHatasi = () => oran.eksikKaynaklar.length > 0 || Object.values(oran.yayinlar).some(y => y.hata);
-      if (!oran.sonKontrol || oran.hata || oran.asgariHata || yayinHatasi() || !bugunBakildi()) await oranKontrol();
-      return yanit(res, oran.hata || oran.asgariHata || yayinHatasi() ? 503 : 200, {sonKontrol:oran.sonKontrol, tcmb:oran.hata, asgari:oran.asgariHata, yayinHatasi:yayinHatasi(), eksikKaynaklar:oran.eksikKaynaklar});
-    }
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
     const a = ayar();
     const simdiMs = simdi();
@@ -1400,6 +1385,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
       return res.end();
     }
 
+    if (yol === KOK + "/oran/kural-durumu") {
+      if (!kisi) return yanit(res,401,{kod:"giris_yok"});
+      if (req.method !== "GET") return yanit(res,405,{kod:"yontem_yok"});
+      try { await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      const incelemeler = Object.values(oran.yayinlar).filter(y => y.acikIs).map(y =>
+        ({gruplar:y.gruplar ?? [], not:y.acikIs.not}));
+      return yanit(res,200,{incelemeler});
+    }
     // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
     if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
@@ -1415,9 +1408,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (yontem !== "GET") return yanit(res,405,{kod:"yontem_yok"});
         if (u.searchParams.get("kesin") === "1") {
           if (oran.calisiyor) await oran.calisiyor;
-          if (!bugunBakildi()) await oranKontrol();
           if (kaliciOran) { oranOkundu = 0; try { await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); } }
-        } else void oranGunluk().catch(() => undefined);
+          const officeDay = new Intl.DateTimeFormat("sv-SE", { timeZone:"Europe/Istanbul" });
+          if (!oran.sonKontrol || officeDay.format(new Date(oran.sonKontrol)) !== officeDay.format(Date.now()))
+            return yanit(res,409,{kod:"yeniden_kontrol"});
+        }
         return yanit(res,200,await durum());
       }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
@@ -1440,8 +1435,24 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         if (oran.calisiyor) await oran.calisiyor;
         const kayit=Object.hasOwn(oran.yayinlar,g?.tablo) ? oran.yayinlar[g.tablo] : null;
         if (!kayit || kayit.hata || !kayit.surum || kayit.surum!==g?.surum) return yanit(res,409,{kod:"cakisma"});
-        kayit.kabul=kayit.pasaj; kayit.inceleyen=kisi; kayit.inceleme=new Date().toISOString();
-        try { await oranKaydet(); } catch { return yanit(res,409,{kod:"oran_kayit_cakismasi"}); }
+        const eylem = g?.eylem ?? "incele";
+        const not = typeof g?.not === "string" ? g.not.trim() : "";
+        if (!["incele","kural","coz"].includes(eylem) || (eylem !== "incele" && (!not || not.length > 500)))
+          return yanit(res,400,{kod:"inceleme_bilgisi"});
+        if (kayit.acikIs ? eylem !== "coz" : eylem === "coz")
+          return yanit(res,409,{kod:"bekleyen_yontem"});
+        const oncekiKayit = { ...kayit };
+        const tarih = new Date().toISOString();
+        if (eylem === "kural") kayit.acikIs = {not,kim:kisi,tarih,surum:kayit.surum};
+        if (eylem === "coz") {
+          kayit.sonCozum = {istek:kayit.acikIs, not, kim:kisi, tarih, surum:kayit.surum};
+          delete kayit.acikIs;
+        }
+        kayit.kabul=kayit.pasaj; kayit.inceleyen=kisi; kayit.inceleme=tarih;
+        try { await oranKaydet(); } catch {
+          oran.yayinlar[g.tablo] = oncekiKayit;
+          return yanit(res,409,{kod:"oran_kayit_cakismasi"});
+        }
         return yanit(res,200,await durum());
       }
       const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
@@ -1643,8 +1654,6 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     // ---- case-law search: one machine of the office holds the decisions; this is its only door ----
     if (yol.startsWith(`${KOK}/ictihat/`)) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
-      // the page's heartbeat also starts the daily rate check (at most once in 24 h, never waited for)
-      if (yol === `${KOK}/ictihat/uyan`) void oranGunluk().catch(() => undefined);
       const taban = (process.env.KCD_ICTIHAT_ADRES ?? a.ictihatAdres ?? "").replace(/\/$/, "");
       const anahtar = process.env.KCD_ICTIHAT_ANAHTARI ?? a.ictihatAnahtari ?? "";
       if (!taban || !anahtar) return yanit(res, 503, { kod: "ictihat_yok" });

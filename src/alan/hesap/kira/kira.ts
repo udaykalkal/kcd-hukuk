@@ -1,4 +1,3 @@
-import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { ayEkle, cikti, gunEkle, gunFarki, oku, red, tlMetni, trTarih, yilEkle, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim, type Satir } from "../isCezaKit";
 import { ORAN, PARA, SECIM, TABLO_ORAN, TARIH } from "../ortakDiger";
@@ -12,6 +11,7 @@ export interface KiraArtisiGirdi {
   tufe: number;
   /** Sözleşmedeki artış oranı, yüzde binde. */
   sozlesme?: number | undefined;
+  kiraTuru?: string | undefined;
 }
 
 /** TBK m.344: the new rent may not rise more than the twelve-month TÜFE average change. */
@@ -20,13 +20,9 @@ export function kiraArtisi(g: KiraArtisiGirdi): Hesap {
   const satirlar: Satir[] = [{ ne: `Yenileme tarihi ${trTarih(g.yenileme)}; önceki kira yılının TÜFE on iki aylık ortalamalara göre değişimi ${yuzdeMetni(g.tufe)}`, kural: "TBK m.344/1" }];
   let oran = g.tufe;
   const uyarilar = [
-    "Üst sınır yalnız TÜFE oranıdır; hâkim hakkaniyete göre daha düşük bir artış belirleyebilir (TBK m.344/2).",
+    "Hâkim hakkaniyete göre daha düşük bir artış belirleyebilir (TBK m.344/2).",
     "Yabancı para ile kararlaştırılan kira beş yıl geçmedikçe değiştirilemez (TBK m.344/4).",
   ];
-  // TBK geçici m.1 (7409 sayılı Kanun, RG 08.06.2022; 7456 sayılı Kanunla uzatıldı): konut kiralarında yenileme tarihi 11.06.2022 ile 01.07.2024 arasındaysa artış %25'i de aşamaz.
-  if (g.yenileme >= "2022-06-11" && g.yenileme <= "2024-07-01") {
-    uyarilar.push("Bu yenileme tarihi için konut kiralarında geçici %25 sınırı vardı (TBK geçici madde 1, 7409 ve 7456 sayılı Kanunlar; 11.06.2022 – 01.07.2024): konut ise artış TÜFE oranını ve %25'i aşamaz. Bu hesap yalnız TÜFE sınırını uygular; konutsa sonucu %25 ile karşılaştırın. Sınırın son gününe rastlayan yenilemeyi ayrıca denetleyin.");
-  }
   if (g.sozlesme !== undefined) {
     if (g.sozlesme > g.tufe) {
       satirlar.push({ ne: `Sözleşmedeki artış oranı ${yuzdeMetni(g.sozlesme)} TÜFE oranından yüksek: geçerli olan üst sınır ${yuzdeMetni(g.tufe)}`, kural: "TBK m.344/1" });
@@ -35,6 +31,15 @@ export function kiraArtisi(g: KiraArtisiGirdi): Hesap {
       oran = g.sozlesme;
       satirlar.push({ ne: `Sözleşmedeki artış oranı ${yuzdeMetni(g.sozlesme)} TÜFE sınırının altında: sözleşme oranı uygulanır`, kural: "TBK m.344/1" });
     }
+  }
+  const geciciDonem = g.yenileme >= "2022-06-11" && g.yenileme <= "2024-07-01";
+  if (geciciDonem && oran > 25_000 && g.kiraTuru !== "diger" && g.kiraTuru !== "konut") {
+    return red("Bu yenileme tarihi için kiralananın türünü seçin: konutlarda artış %25 ile sınırlıydı.");
+  }
+  const konutSiniri = geciciDonem && g.kiraTuru === "konut";
+  if (konutSiniri) {
+    oran = Math.min(oran, 25_000);
+    satirlar.push({ ne: `Konut yenilemesinde geçici %25 tavanı, TÜFE ve varsa sözleşme oranı karşılaştırıldı. Uygulanan artış: ${yuzdeMetni(oran)}.`, kural: "TBK geçici m.1–2" });
   }
   const artis = yuzdeAl(g.mevcut, oran) ?? (0 as Kurus);
   const yeni = (g.mevcut + artis) as Kurus;
@@ -52,7 +57,7 @@ export function kiraArtisi(g: KiraArtisiGirdi): Hesap {
       ],
     },
     satirlar,
-    dayanak: ["6098 sayılı TBK m.344 (kira bedelinin belirlenmesi)", "TÜFE on iki aylık ortalama değişimi tablosu"],
+    dayanak: ["6098 sayılı TBK m.344 (kira bedelinin belirlenmesi)", "TÜFE on iki aylık ortalama değişimi tablosu", ...(konutSiniri ? ["TBK geçici m.1–2 (7409 m.4 ve 7456 m.23)"] : [])],
     uyarilar,
     deger: { mevcut: g.mevcut, artis, yeni, oran },
   });
@@ -74,14 +79,7 @@ export const kiraArtisiTanim: HesapTanim = {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    // F07: in this window a home's increase was capped at 25 %, which the calculation does not apply
-    const yenileme = d.tarih("yenileme");
-    const oran = Math.min(d.sayi("tufe"), d.sayiO("sozlesme") ?? d.sayi("tufe"));
-    if (yenileme >= "2022-06-11" && yenileme <= "2024-07-01" && oran > 25_000 && d.sec("kiraTuru") !== "diger") {
-      if (d.sec("kiraTuru") !== "konut") return red("Bu yenileme tarihi için kiralananın türünü seçin: konutlarda artış %25 ile sınırlıydı.");
-      return sonucYok("Bu yenileme tarihinde konut kiralarında artış %25 ile sınırlıydı; bu hesap o sınırı uygulamıyor.");
-    }
-    return kiraArtisi({ mevcut: d.para("mevcut"), yenileme: d.tarih("yenileme"), tufe: d.sayi("tufe"), sozlesme: d.sayiO("sozlesme") });
+    return kiraArtisi({ mevcut: d.para("mevcut"), yenileme: d.tarih("yenileme"), tufe: d.sayi("tufe"), sozlesme: d.sayiO("sozlesme"), kiraTuru: d.sec("kiraTuru") });
   },
 };
 

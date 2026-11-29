@@ -42,6 +42,6 @@ describe("kiraFarki", () => {
     expect(ok({ davaTarihi: "2024-12-15" }).uyarilar.join(" ")).toContain("TBK m.345");
     expect(ok({ davaTarihi: "2024-12-15", artisSarti: true }).uyarilar.join(" ")).not.toContain("şartı görünmüyor");
     expect(ok({ davaTarihi: "2024-12-15", bildirim: "2024-11-20" }).uyarilar.join(" ")).not.toContain("şartı görünmüyor");
-    expect(ok({ faizBitis: "2030-07-01" }).uyarilar.join(" ")).toContain("zamanaşımı");
+    expect(ok({ faizBitis: "2030-07-01", temerrut: "", vadeli: false }).uyarilar.join(" ")).toContain("zamanaşımı");
   });
 });

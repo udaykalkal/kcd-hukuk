@@ -49,7 +49,7 @@ const faizKismi: HesapModulu = {
     if (h) return h;
     if (ana === null || bas === null || bit === null) return bekle();
     const tur = faizTuru(o.metin("tur"));
-    const r = oranSec(tur, elle, bas, okuma, yilDe(bugun));
+    const r = oranSec(tur, elle, bas, okuma, yilDe(bugun), bit);
     if (!oranSecimiMi(r)) return r;
     if (odemeler.some((p) => p.gun === null || p.tutar === null)) return hata("Her ödemenin tarihini ve tutarını yazın.");
     const k = kismiOdemeliFaiz({

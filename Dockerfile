@@ -25,6 +25,7 @@ COPY hizmet/aktarici/klasorBagla.mjs ./klasorBagla.mjs
 COPY hizmet/aktarici/zip.mjs ./zip.mjs
 COPY hizmet/aktarici/ictihatUyku.mjs ./ictihatUyku.mjs
 COPY hizmet/aktarici/oranDeposu.mjs ./oranDeposu.mjs
+COPY hizmet/aktarici/hesapDayanaklari.mjs ./hesapDayanaklari.mjs
 COPY hizmet/aktarici/hesapGazete.mjs ./hesapGazete.mjs
 COPY hizmet/aktarici/yayinIzleme.mjs ./yayinIzleme.mjs
 COPY hizmet/aktarici/asgariKaynak.mjs ./asgariKaynak.mjs

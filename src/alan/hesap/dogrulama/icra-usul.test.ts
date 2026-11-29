@@ -130,7 +130,7 @@ describe("oranSec: tablo yoksa 'girilmedi', sözleşme faizi elle", () => {
   it("yasal faiz tablosu boşsa 'Yasal faiz 2026 girilmedi · yönetici girer'; tahsisli tablo satırları döner", () => {
     const bos = oranSec("yasal", null, "2025-01-01", okumaYap(), "2026");
     expect(bos).toMatchObject({ ok: false, metin: "Yasal faiz 2026 girilmedi · yönetici girer", eksikTablo: true });
-    const dolu = oranSec("ticari", null, "2025-01-01", okumaYap({}, { "ticari-avans": [{ a: "2025-01-01", b: 36_000 }] }), "2026");
+    const dolu = oranSec("ticari", null, "2025-01-01", okumaYap({}, { "yasal-faiz": [{ a: "2024-06-01", b: 24_000 }], "ticari-avans": [{ a: "2025-01-01", b: 36_000 }] }), "2026");
     expect(oranSecimiMi(dolu) && dolu.oranlar).toEqual([{ a: "2025-01-01", b: 36_000 }]);
     expect(oranSec("sozlesme", null, "2025-01-01", okumaYap(), "2026")).toMatchObject({ ok: false });
     const s = oranSec("sozlesme", 30_000, "2025-01-01", okumaYap(), "2026");
@@ -154,13 +154,13 @@ describe("gecikme zammı 6183 m.51: aylık oran; ay vadeden sayılır; ay içind
   it("örnek 3 (ay içinde oran değişimi): 01.10.2025 - 01.12.2025; 13.11.2025 ay ortasında -> iki ayın tamamı eski %4,5: 9.000,00 TL", () => {
     expect(ok(kamuGecikmeZammi(A, "2025-10-01", "2025-12-01", O, "2026")).buyuk).toBe("9.000,00 TL");
   });
-  it("örnek 4 (tam ay + yeni oranlı ay kesri): 20.10.2025 - 05.12.2025 -> 1 ay %4,5 (20.10-20.11; ayın ilk günü eski oran) + 15 gün %3,7 = 4.500 + 1.850 = 6.350,00 TL", () => {
-    expect(ok(kamuGecikmeZammi(A, "2025-10-20", "2025-12-05", O, "2026")).buyuk).toBe("6.350,00 TL");
+  it("örnek 4 (tam ay + yeni oranlı ay kesri): 20.10.2025 - 05.12.2025 -> 1 ay %4,5 (20.10-20.11; ayın ilk günü eski oran) + 15 gün %3,7 = 4.500 + 1.851 = 6.351,00 TL", () => {
+    expect(ok(kamuGecikmeZammi(A, "2025-10-20", "2025-12-05", O, "2026")).buyuk).toBe("6.351,00 TL");
   });
-  it("örnek 5 (ay kesrinde oran günü): 01.11.2025 - 20.11.2025: 02-12.11 = 11 gün %4,5 + 13-20.11 = 8 gün %3,7 (13. gün yeni oran) = 1.650,00 + 986,67 = 2.636,67 TL", () => {
+  it("örnek 5 (ay kesrinde oran günü): 01.11.2025 - 20.11.2025: 02-12.11 = 11 gün %4,5 + 13-20.11 = 8 gün %3,7 (13. gün yeni oran) = 1.650,00 + 987,20 = 2.637,20 TL", () => {
     // 100000 × 4,5 % × 11/30 = 1 650,00 ; 100000 × 3,7 % × 8/30 = 986,666... -> 986,67
     const c = ok(kamuGecikmeZammi(A, "2025-11-01", "2025-11-20", O, "2026"));
-    expect(c.buyuk).toBe("2.636,67 TL");
+    expect(c.buyuk).toBe("2.637,20 TL");
     expect(c.alt).toBe("19 gün");
   });
   it("örnek 6 (ayın 31'i): vade 31.01.2025, 28.02.2025 bir tam aydır (ay sonuna sıkıştırılır) -> 4.500,00 TL; 01.03.2025'te +1 gün = 4.650,00 TL", () => {
@@ -292,9 +292,9 @@ describe("arabuluculuk ücreti (tarife 2026, RG 26.12.2025 sayı 33119): anlaşm
     expect(c.ikinci).toBeDefined();
     expect(ok(arabuluculukDilimli(false, "diger", null, 3, R, "2026")).buyuk).toBe("4.000,00 TL");
   });
-  it("asgari tablo girilmemişse uyarı çıkar; sıfır taraf ve tutarsız giriş reddedilir", () => {
+  it("asgari tablo girilmemişse hesap durur; sıfır taraf ve tutarsız giriş reddedilir", () => {
     const eski = okumaYap({ [ARB_DILIM]: Object.fromEntries(Object.entries(ARB).filter(([a]) => a !== ARB_ADLARI.asgariAnlasma)) });
-    expect(ok(arabuluculukDilimli(true, "diger", TL(100_000), 2, eski, "2026")).uyarilar.join(" ")).toContain("girilmedi");
+    expect(arabuluculukDilimli(true, "diger", TL(100_000), 2, eski, "2026")).toMatchObject({ ok: false, eksikTablo: true });
     expect(arabuluculukDilimli(true, "diger", TL(100_000), 0, R, "2026")).toMatchObject({ ok: false });
     expect(arabuluculukDilimli(true, "diger", null, 2, R, "2026")).toMatchObject({ ok: false, bekle: true });
     expect(arabuluculukDilimli(true, "diger", TL(1), 2, okumaYap(), "2026")).toMatchObject({ ok: false, eksikTablo: true });
@@ -450,5 +450,37 @@ describe("ihale hesabı (İİK 114/115/129/134) ve sıra cetveli (İİK 206)", (
     expect(siraCetveli(TL(10), null, [{ ad: "A", sira: 5, alacak: TL(1) }])).toMatchObject({ ok: false });
     expect(siraCetveli(TL(10), null, [{ ad: "A", sira: 0, alacak: TL(1) }])).toMatchObject({ ok: false });
     expect(siraCetveli(TL(10), null, [])).toMatchObject({ ok: false, bekle: true });
+  });
+});
+
+describe("ticari temerrüt faizi ortak hesap yolları", () => {
+  const yasal = [{ a: "2024-06-01", b: 24_000 }];
+  const avans = [{ a: "2025-01-01", b: 45_000 }, { a: "2025-04-15", b: 60_000 }, { a: "2025-07-01", b: 20_000 }];
+  const okuma = okumaYap({}, { "ticari-avans": avans, "yasal-faiz": yasal });
+  it("kısmi ödeme ve icra tabloları ile çek, senet ve kira farkı aynı yarıyılları kullanır", () => {
+    const r = oranSec("ticari", null, "2025-06-30", okuma, "2025", "2025-07-02");
+    expect(r).toMatchObject({ oranlar: [{ a: "2025-06-30", b: 45_000 }, { a: "2025-07-01", b: 24_000 }] });
+    const f = donemFaizi(TL(36_500), "2025-06-30", "2025-07-02", avans, "Ticari avans faizi", yasal);
+    expect(f).toMatchObject({ ok: true, faiz: TL(69) });
+  });
+});
+
+describe("3095 m.1 dönem onayı", () => {
+  const eski = { a: "2024-06-01", b: 24000 };
+  const yeni = { a: "2026-07-31", b: 39500 };
+  const sonraki = { a: "2027-07-01", b: 40000 };
+  const tablo = okumaYap({}, { "yasal-faiz": [eski], "ticari-avans": [{ a: "2026-07-01", b: 50000 }] });
+  it("m.1 ve m.2 tabanında eski oranı yeni döneme taşımaz", () => {
+    for (const tur of ["yasal", "ticari"] as const) {
+      expect(oranSec(tur, null, "2026-07-30", tablo, "2026", "2026-07-31")).toHaveProperty("oranlar");
+      expect(oranSec(tur, null, "2026-07-30", tablo, "2026", "2026-08-01")).toMatchObject({ ok: false, metin: expect.stringContaining("2026-07-31") });
+    }
+  });
+  it("aralığa giren dönemleri arar, sonraki bağımsız dönemde geçmiş satırları aramaz", () => {
+    const faiz = (bas: string, bit: string) => donemFaizi(TL(1000), bas, bit, [eski, yeni, sonraki], "Yasal faiz");
+    expect(faiz("2026-07-31", "2027-01-01").ok).toBe(true);
+    expect(faiz("2026-12-31", "2027-01-02")).toMatchObject({ ok: false, metin: expect.stringContaining("2027-01-01") });
+    expect(faiz("2027-07-15", "2027-07-20").ok).toBe(true);
+    expect(donemFaizi(TL(1000), "2027-01-02", "2027-01-03", [eski], "Mevduat").ok).toBe(true);
   });
 });

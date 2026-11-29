@@ -121,7 +121,7 @@ describe("nafaka ve kira takibi", () => {
   it("a month that falls due after the takip day carries no interest; interest after the takip is added to the hesap day", () => {
     const c = ok(nafakaKiraTakibi({ ...g, tur: "kira", ilkVade: "2026-03-15", ay: 2, takipGunu: "2026-04-01", hesapGunu: "2026-05-01" }, DENEME, "2026"));
     const f = gunGun(TL(5_000), 17, 24_000) + gunGun(TL(5_000), 30, 24_000); // 15.03-01.04, then 01.04-01.05
-    expect(c.buyuk).toBe(tlMetni(k(TL(10_000) + f))); // the second month falls due on 15.04, after the takip: no interest
+    expect(c.buyuk).toBe(tlMetni(k(TL(10_000) + f + gunGun(TL(5_000), 16, 24_000)))); // second installment accrues only from 15 April
     expect(c.uyarilar.join(" ")).toContain("TBK 315");
   });
   it("waits while blank and refuses an impossible number of months", () => {

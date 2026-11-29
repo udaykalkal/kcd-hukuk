@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { YayinFarki } from "../../../servis/resmiOran";
+import type { IncelemeEylemi, YayinFarki } from "../../../servis/resmiOran";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { HESAP_GRUPLARI } from "./katalog";
 
@@ -12,17 +12,24 @@ export function YayinIncelemesi({
   yayin: YayinFarki;
   baslik?: string | undefined;
   onTablo?: ((id: string) => void) | undefined;
-  incele: () => Promise<void>;
+  incele: (eylem?:IncelemeEylemi,not?:string) => Promise<void>;
 }) {
   const [bekliyor, setBekliyor] = useState(false);
+  const [not,setNot] = useState("");
+  const [takip,setTakip] = useState(false);
+  async function kaydet(eylem:IncelemeEylemi) {
+    setBekliyor(true);
+    try { await incele(eylem,not.trim()); } finally { setBekliyor(false); }
+  }
   const gazete = y.tablo.startsWith("rg-");
+  const belge = y.tablo.startsWith("kanun-") || y.tablo.startsWith("belge-") || y.tablo.startsWith("gib-tarife-");
   const once = (y.kabul ?? "").split("\n").filter(Boolean),
     sonra = (y.pasaj ?? "").split("\n").filter(Boolean);
   return (
     <details className="card">
       <summary>
-        {gazete ? "Resmî Gazete · " + y.tablo.slice(3) : (baslik ?? y.tablo)} ·{" "}
-        {y.hata ? "Kaynak okunamadı" : "Yayın incelemesi"}
+        {gazete ? "Resmî Gazete · " + y.tablo.slice(3) : (baslik ?? y.ad ?? y.tablo)} ·{" "}
+        {y.hata ? "Kaynak okunamadı" : y.acikIs ? "Hesap kuralı incelemede" : belge && !y.kabul ? "İlk kaynak kaydı" : "Yayın incelemesi"}
       </summary>
       <div className="card-b">
         <a href={y.adres} target="_blank" rel="noreferrer">
@@ -47,14 +54,15 @@ export function YayinIncelemesi({
             {sonra.map((l) => (
               <p key={l}>{once.includes(l) ? l : <ins>{l}</ins>}</p>
             ))}
-            {gazete ? (
+            {belge ? <p className="small">{y.kabul ? "Yayımlanan PDF değişti. Hangi hükmün ve yürürlük tarihinin hesabı etkilediğini metinde kontrol edin." : "Karşılaştırma için ilk kaynak sürümü. Sonraki kontroller bu sürümdeki değişiklikleri gösterir."}</p> : null}
+            {gazete || belge ? (
               <details>
                 <summary>İlgili olabilecek hesaplar</summary>
                 {y.gruplar?.length ? (
                   HESAP_GRUPLARI.filter((g) => y.gruplar!.includes(g.ad)).map((g) => (
                     <p key={g.ad}>
                       <strong>{g.ad}</strong> ·{" "}
-                      {[...g.var, ...HESAP_MODULLERI.filter((m) => m.grup === g.ad)].map((h) => h.ad).join(", ")}
+                      {[...g.var, ...HESAP_MODULLERI.filter((m) => m.grup === g.ad)].map((h) => h.ad).concat(g.ad === "Usul ve genel" ? ["Süre hesabı"] : []).join(", ")}
                     </p>
                   ))
                 ) : (
@@ -63,26 +71,20 @@ export function YayinIncelemesi({
               </details>
             ) : null}
             <div className="btn-row">
-              {!gazete && onTablo ? (
+              {!gazete && !belge && onTablo ? (
                 <button className="btn" type="button" onClick={() => onTablo(y.tablo)}>
                   Tabloyu aç
                 </button>
               ) : null}
-              <button
-                className="btn"
-                type="button"
-                disabled={bekliyor}
-                onClick={async () => {
-                  setBekliyor(true);
-                  try {
-                    await incele();
-                  } finally {
-                    setBekliyor(false);
-                  }
-                }}
-              >
-                Yayını inceledim
-              </button>
+              {y.acikIs ? <p className="small" role="status">Bekleyen yöntem değişikliği · {y.acikIs.not}</p> :
+                <button className="btn" type="button" disabled={bekliyor} onClick={() => void kaydet("incele")}>Yayını inceledim</button>}
+              {y.acikIs || takip ? <>
+                <label className="field">{y.acikIs ? "Uygulanan kural ve doğrulama kaydı" : "Etkilenen hesap, hüküm ve yürürlük tarihi"}
+                  <input className="input" maxLength={500} value={not} onChange={e => setNot(e.target.value)} /></label>
+                <button type="button" className="btn" disabled={bekliyor || !not.trim()} onClick={() => void kaydet(y.acikIs ? "coz" : "kural")}>
+                  {y.acikIs ? "Çözümü kaydet" : "İncelemeye al"}
+                </button>
+              </> : <button type="button" className="btn ghost" onClick={() => setTakip(true)}>Hesap yöntemi değişti</button>}
             </div>
             <p className="small muted">
               İnceleme kaydı tutulur. Değişen tutarı resmî tablosunda ayrıca onaylayın. Hesap yöntemi değiştiyse yeni

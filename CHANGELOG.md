@@ -3,6 +3,11 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.12 (29.11.2026)
+
+- Düzeltme: 75 hesapta dönem, yıl ve sınır kontrolleri; 7589 sonrası yasal faiz ve yarıyıllık ticari faiz; yıllı gelir vergisi tarifesi; bilirkişi tarifesi.
+- Teknik: günlük otomatik kontrol ve zamanlayıcı kaldırıldı; resmî rakamlar yalnız elle kontrol edilir.
+
 ## 2.11 (29.11.2026)
 
 - Yeni: belge iş akışı (alanlar, sürümler, korunan şablon, karşılaştırma); SGK rücu ve pay devri hesapları; hesap raporu; dönemli asgari ücret ve resmî yayın incelemesi.

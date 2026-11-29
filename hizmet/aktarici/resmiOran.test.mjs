@@ -124,10 +124,10 @@ const sayfaGetir = (sayfalar) => async (adres) => {
 };
 
 test("anahtarsız: TCMB'nin açık sayfalarından avans faizi ile yıllık TÜFE ve Yİ-ÜFE okunur", async () => {
-  const s = await sayfalariGetir({ getir: sayfaGetir(SAYFALAR) });
+  const s = await sayfalariGetir({ getir: sayfaGetir(SAYFALAR), simdi: new Date("2026-03-31T12:00:00Z") });
   assert.equal(s.hata, undefined);
   const al = (t) => s.oranlar.filter((o) => o.tablo === t).map((o) => [o.a, o.b]);
-  assert.deepEqual(al("ticari-avans"), [["2025-12-20", 39.75]]);
+  assert.deepEqual(al("ticari-avans"), [["2026-01-01", 39.75]]);
   // the last six index months, each dated the first of the month after
   assert.deepEqual(al("tufe-yillik"), [["2026-06-01", 35.5], ["2026-07-01", 34.5], ["2026-08-01", 33.5], ["2026-09-01", 32.5], ["2026-10-01", 31.5], ["2026-11-01", 30.5]]);
   assert.deepEqual(al("ufe-yillik"), [["2026-11-01", 27.41]]);
@@ -139,4 +139,25 @@ test("anahtarsız: değişmiş ya da okunamayan sayfadan değer alınmaz", async
   const s = await sayfalariGetir({ getir: sayfaGetir(bozuk) });
   assert.deepEqual([...new Set(s.oranlar.map((o) => o.tablo))], ["ufe-yillik"]);
   assert.equal((await sayfalariGetir({ getir: sayfaGetir({}) })).hata, "ulasilamadi");
+});
+
+
+test("3095 commercial advances change on legal reference dates, including exactly five points", async () => {
+  const { referansDonemleri } = await import("./resmiOran.mjs");
+  const proposals = referansDonemleri([
+    { a: "2024-12-28", b: 49.25 }, { a: "2025-03-08", b: 44.25 },
+    { a: "2025-12-20", b: 39.75 }, { a: "2026-03-01", b: 43.5 },
+  ], "2026-07-01");
+  assert.deepEqual(proposals.map(p => [p.a,p.b]), [
+    ["2025-01-01",49.25], ["2025-07-01",44.25], ["2026-01-01",39.75], ["2026-07-01",39.75]
+  ]);
+  assert.equal(yeniOneriler({"ticari-avans":[{a:"2025-03-08",b:44.25}]},proposals)[0].a, "2025-01-01");
+});
+
+test("published discount rate becomes statutory interest only from 31 July 2026", async () => {
+  const { referansDonemleri } = await import("./resmiOran.mjs");
+  const rows = [{a:"2025-12-20",b:38.75}, {a:"2026-05-05",b:40}];
+  assert.deepEqual(referansDonemleri(rows, "2026-07-30", "yasal-faiz"), []);
+  const [rate] = referansDonemleri(rows, "2026-07-31", "yasal-faiz");
+  assert.deepEqual([rate.a,rate.b],["2026-07-31",31]);
 });

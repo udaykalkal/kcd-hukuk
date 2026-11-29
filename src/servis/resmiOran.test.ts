@@ -29,3 +29,12 @@ describe("resmî oran önerileri", () => {
     expect(mevcutSatirlar([...g, tablo("aaut", [])])).toEqual({ "ticari-avans": [{ a: "2026-06-03", b: 48.25 }], tufe: [{ a: "2026-09-01", b: 3100 }], "yi-ufe": [] });
   });
 });
+
+it("shows the GİB bracket's tax year and removes only the matching approved row", () => {
+  const candidate = {tablo:"gelir-vergisi",alan:"1. dilim üst sınırı",a:"2026-01-01",b:190000,kaynak:"GİB · 2026"};
+  const previous = {a:"2025 · 1. dilim üst sınırı",goster:"2025",b:"158.000,00"};
+  const suggestions = (rows:TabloGorunumu["satirlar"]) => oneriSatirlari([candidate], [tablo(candidate.tablo,rows)],new Set());
+  const row = suggestions([previous])[0]!;
+  expect(row.girdi.a).toBe("2026 · 1. dilim üst sınırı");
+  expect(suggestions([previous,{a:row.girdi.a,b:row.girdi.b,goster:"2026"}])).toHaveLength(0);
+});

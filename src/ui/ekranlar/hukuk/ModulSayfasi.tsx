@@ -1,3 +1,4 @@
+import { useKuralNotu } from "./KuralIncelemeleri";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
 import { useState } from "react";
@@ -93,7 +94,8 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
       kullanilan.push(liste.etiket + " · " + row.map((v,i)=>(liste.sutunlar[i]?.etiket??"") + " " + v).join(" · "));
     }
   }
-  const metin=[esasMetin,...kullanilan,...(sonuc.ok?sonuc.cikti.uyarilar:[])].join("\n")+kaynakMetni;
+  const kuralNotu = useKuralNotu(modul.grup);
+  const metin=[esasMetin,...kullanilan,...(sonuc.ok?sonuc.cikti.uyarilar:[])].join("\n")+kaynakMetni + (kuralNotu ? "\n" + kuralNotu : "");
 
   async function kopyala() {
     try {
@@ -117,6 +119,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
           {sonuc.metin} <button type="button" className="btn link" onClick={onTablolar}>Resmî tablolar'ı aç</button>
         </p>
       ) : null}
+      {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
         <div className="hk-yigin">
           <FormKarti baslik="Bilgiler" etiket="Bilgiler">

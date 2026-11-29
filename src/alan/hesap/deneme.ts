@@ -55,7 +55,7 @@ export const DENEME_DEGER: Record<string, Record<string, number>> = {
 };
 
 export const DENEME_ORAN: Record<string, { a: string; b: number }[]> = {
-  "yasal-faiz": [{ a: "2025-01-01", b: 24_000 }],
+  "yasal-faiz": [{ a: "2025-01-01", b: 24_000 }, { a: "2026-07-31", b: 24_000 }],
   "ticari-avans": [{ a: "2025-01-01", b: 36_000 }],
   [KAMU_GECIKME]: [{ a: "2025-11-13", b: 3_700 }],
 };

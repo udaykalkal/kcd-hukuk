@@ -1,6 +1,6 @@
+import { gecikmeAyGun, gecikmeAySonu, gunlukZamKatsayisi } from "../vergi/gecikmeDonemi";
 import { type Kurus } from "../../../cekirdek/para";
 import {
-  ayEkle,
   bekle,
   dayanakSatiri,
   eksikSonuc,
@@ -118,13 +118,6 @@ export function damgaVergisi(tur: DamgaTuru, tutar: Kurus | null, okuma: TabloOk
 function gunEkle(iso: string, n: number): string {
   return new Date(Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10)) + n)).toISOString().slice(0, 10);
 }
-/** Whole months from `bas` and the days left over (a month is counted from the same day of the month). */
-function ayGun(bas: string, bit: string): { ay: number; gun: number } {
-  let ay = (Number(bit.slice(0, 4)) - Number(bas.slice(0, 4))) * 12 + Number(bit.slice(5, 7)) - Number(bas.slice(5, 7));
-  while (ay > 0 && ayEkle(bas, ay) > bit) ay--;
-  return { ay, gun: gunFarki(ayEkle(bas, ay), bit) };
-}
-
 const GZ_TABLO = "Gecikme zammı (aylık, dönemli)";
 
 /**
@@ -137,6 +130,8 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
   const oranlar = okuma.oranlar(KAMU_GECIKME);
   if (oranlar.length === 0) return { ok: false, metin: `${GZ_TABLO} ${yil} girilmedi · yönetici girer`, eksikTablo: true };
   if (ana === null || vade === null || odeme === null) return bekle();
+  if (ana <= 0) return hata("Asıl alacak sıfırdan büyük olmalıdır.");
+  if (vade < "2004-01-02") return hata("02.01.2004 öncesinde başlayan gecikmeler için dönem mevzuatı ayrıca değerlendirilmelidir.");
   if (odeme <= vade) return hata("Ödeme günü, vade gününden sonra olmalı.");
   const ilk = oranlar[0];
   if (!ilk || gunEkle(vade, 1) < ilk.a) return hata(`Oran, vadenin bulunduğu günde yürürlükte değil; tablonun ilk günü ${trGun(ilk?.a ?? vade)}.`);
@@ -151,10 +146,10 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
   // rate day by day, the new rate from its effective day on (that day included).
   interface Kosu { a: string; b: number; ay: number; gun: number; bas: string; bit: string }
   const kosular: Kosu[] = [];
-  const { ay: tamAy, gun: artanGun } = ayGun(vade, odeme);
+  const { ay: tamAy, gun: artanGun } = gecikmeAyGun(vade, odeme);
   for (let m = 0; m < tamAy; m++) {
-    const bas = ayEkle(vade, m);
-    const bit = ayEkle(vade, m + 1);
+    const bas = gecikmeAySonu(vade, m);
+    const bit = gecikmeAySonu(vade, m + 1);
     const o = oranGunu(gunEkle(bas, 1));
     if (!o) return hata("Oran bulunamadı.");
     const son = kosular[kosular.length - 1];
@@ -163,8 +158,13 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
       son.bit = bit;
     } else kosular.push({ a: o.a, b: o.b, ay: 1, gun: 0, bas, bit });
   }
-  if (artanGun > 0) {
-    const bas = ayEkle(vade, tamAy);
+  if (artanGun === 30) {
+    const bas = gecikmeAySonu(vade, tamAy);
+    const o = oranGunu(gunEkle(bas, 1));
+    if (!o) return hata("Oran bulunamadı.");
+    kosular.push({ a: o.a, b: o.b, ay: 1, gun: 0, bas, bit: odeme });
+  } else if (artanGun > 0) {
+    const bas = gecikmeAySonu(vade, tamAy);
     const ilkGun = gunEkle(bas, 1);
     const kesim = oranlar.filter((o) => o.a > ilkGun && o.a <= odeme).map((o) => o.a);
     let bit0 = ilkGun;
@@ -177,15 +177,21 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
     }
   }
   for (const k of kosular) {
-    // zam = ana × oran × (ay + gun/30)
-    const z = oranlaKurus(ana, k.b * (k.ay * 30 + k.gun), 100_000 * 30);
+    if (!Number.isSafeInteger(k.b) || k.b < 0) return hata("Aylık oran geçersiz.");
+    const katsayi = Number(gunlukZamKatsayisi(k.b));
+    const z = k.ay ? oranlaKurus(ana, k.b * k.ay, 100_000) : oranlaKurus(ana, katsayi * k.gun, 1_000_000);
     if (z === null) return hata("Tutar okunamadı.");
     toplam += z;
     satirlar.push({
-      metin: `${trGun(k.bas)} - ${trGun(k.bit)}: ${k.ay > 0 ? `${k.ay} ay` : `${k.gun} gün`} × aylık ${yuzdeMetni(k.b)} = ${tlMetni(z)}`,
+      metin: `${trGun(k.bas)} - ${trGun(k.bit)}: ${k.ay > 0 ? `${k.ay} ay × aylık ${yuzdeMetni(k.b)}` : `${k.gun} gün × günlük katsayı ${(katsayi / 1_000_000).toFixed(6).replace(".", ",")} (aylık ${yuzdeMetni(k.b)})`} = ${tlMetni(z)}`,
       kural: `6183 s. Kanun m. 51 · ${GZ_TABLO} (${trGun(k.a)} günü yürürlük)`,
     });
   }
+  if (toplam < 100) {
+    toplam = 100;
+    satirlar.push({ metin: "Asgari gecikme zammı 1,00 TL uygulandı.", kural: "6183 m.51/2" });
+  }
+  if (!Number.isSafeInteger(ana + toplam)) return hata("Toplam tutar hesap sınırını aşıyor.");
   satirlar.push({ metin: `Gecikme zammı ${tlMetni(toplam as Kurus)}; ödenecek toplam ${tlMetni((ana + toplam) as Kurus)}`, kural: "Toplam" });
   return {
     ok: true,
@@ -198,7 +204,7 @@ export function kamuGecikmeZammi(ana: Kurus | null, vade: string | null, odeme: 
       dayanak: [dayanakSatiri(okuma, KAMU_GECIKME, GZ_TABLO)],
       uyarilar: [
         "Her ay için ayrı oran uygulanır; ay kesri günlük hesaplanır (6183 m. 51). Ay, vade gününden itibaren sayıldı. Oran ay içinde değişirse o ay eski oranla hesaplanır; yeni oran, ay kesrindeki günlere yürürlük gününden başlayarak uygulanır.",
-        "Günlük oran (aylık oran / 30) tam olarak kullanıldı; vergi dairesi uygulamasında altı ondalığa yuvarlanıyorsa küçük kuruş farkları olabilir; tahsilat makbuzuyla karşılaştırın.",
+        "Günlük katsayı altı ondalığa yukarı tamamlanır. Otuz günlük ay kesrinde aylık oran esas alınır (Tahsilat Genel Tebliği Seri A Sıra No. 1).",
       ],
     },
   };

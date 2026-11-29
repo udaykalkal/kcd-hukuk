@@ -181,21 +181,33 @@ describe("kısmi ödemeli faiz (TBK 100)", () => {
 });
 
 describe("kamu alacağında gecikme zammı (6183 m. 51)", () => {
-  it("whole months and a fraction by days: 2 ay 15 gün × %3,7 on 100.000 TL = 9.250,00 TL", () => {
+  it("whole months and a fraction by days: 2 ay 15 gün × %3,7 on 100.000 TL = 9.251,00 TL", () => {
     const c = ok(kamuGecikmeZammi(TL(100_000), "2026-01-31", "2026-04-15", DENEME, "2026"));
-    expect(c.buyuk).toBe("9.250,00 TL"); // 100000 × 0,037 × 2,5
-    expect(c.ikinci).toBe("109.250,00 TL");
+    expect(c.buyuk).toBe("9.251,00 TL"); // 100000 × (0,037 × 2 + 0,001234 × 15)
+    expect(c.ikinci).toBe("109.251,00 TL");
   });
   it("months keep the rate of their first day; the leftover days follow the rate by day (new rate from its day on)", () => {
     const o = okumaYap({}, { "gecikme-zammi-donem": [{ a: "2025-11-13", b: 3_700 }, { a: "2026-03-01", b: 4_000 }] });
     const c = ok(kamuGecikmeZammi(TL(100_000), "2026-01-31", "2026-04-15", o, "2026"));
     // months from 31.01: 31.01-28.02 (first day 01.02: 3,7 %), 28.02-31.03 (first day 01.03: 4 %); 15 leftover days 01.04-15.04 at 4 %
     const bir = Math.round(100_000 * 0.037 * 100);
-    const iki = Math.round(100_000 * 0.04 * (1 + 15 / 30) * 100);
+    const iki = Math.round(100_000 * (0.04 + 0.001334 * 15) * 100);
     expect(c.buyuk).toBe(tlMetni(k(bir + iki)));
   });
   it("refuses a vade before the first row, and names a missing table", () => {
     expect(kamuGecikmeZammi(TL(1), "2025-01-01", "2026-01-01", DENEME, "2026")).toMatchObject({ ok: false });
     expect(kamuGecikmeZammi(TL(1), "2026-01-01", "2026-02-01", okumaYap(), "2026")).toMatchObject({ eksikTablo: true });
+  });
+});
+
+describe("GİB Tahsilat Genel Tebliği A/1", () => {
+  const oranlar = okumaYap({}, { "gecikme-zammi-donem": [{ a: "2006-01-01", b: 2_500 }] });
+  it("matches official examples 4, 6, 7 and the statutory one-lira minimum", () => {
+    const tutar = (ana: number, vade: string, odeme: string) => ok(kamuGecikmeZammi(TL(ana), vade, odeme, oranlar, "2007")).buyuk;
+    expect(tutar(5000, "2006-11-30", "2007-01-15")).toBe("187,55 TL");
+    expect(tutar(1000, "2006-12-31", "2007-01-30")).toBe("25,00 TL");
+    expect(tutar(5000, "2007-04-30", "2007-05-31")).toBe("125,00 TL");
+    expect(tutar(5000, "2007-04-30", "2007-05-30")).toBe("125,00 TL");
+    expect(tutar(10, "2006-12-25", "2007-02-25")).toBe("1,00 TL");
   });
 });

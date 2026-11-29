@@ -175,8 +175,9 @@ export function arabuluculukDilimli(anlasma: boolean, uyusmazlik: string, tutar:
     if (taraf < 2) return hata("Anlaşma olmadığında tarife en az iki taraf için ücret verir.");
     if (taraf > 5) return hata("Tarifenin Birinci Kısım tablosu en çok beş taraf için ücret verir; daha fazla tarafta tarifeyi okuyup elle hesaplayın.");
   }
+  const asgariAd = ticariMi ? ARB_ADLARI.asgariTicari : ARB_ADLARI.asgariAnlasma;
   const satirAdi = taraf === 2 ? arbIkiTaraf(tur.id) : arbTopla(taraf);
-  const eksik = eksikSonuc(okuma, [{ tablo: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", adlar: anlasma ? [SON_DILIM] : [satirAdi] }], yil);
+  const eksik = eksikSonuc(okuma, [{ tablo: ARB_DILIM, baslik: "Arabuluculuk ücreti dilimleri", adlar: anlasma ? [SON_DILIM, asgariAd] : [satirAdi] }], yil);
   if (eksik) return eksik;
   const dayanak = [dayanakSatiri(okuma, ARB_DILIM, "Arabuluculuk ücreti dilimleri")];
   const satirlar: CiktiSatiri[] = [];
@@ -191,11 +192,8 @@ export function arabuluculukDilimli(anlasma: boolean, uyusmazlik: string, tutar:
     satirlar.push({ metin: `${tur.ad}; anlaşma tutarı ${tlMetni(tutar)}`, kural: `${ARB} · nispi ücret` }, ...dilimSatirlari(d.satirlar, ARB));
     ucret = d.toplam;
     // m. 7/7: after a settlement the fee cannot be below 9.000 TL; m. 7/6: 13.000 TL for ticari uyuşmazlık and ortaklığın giderilmesi.
-    const asgariAd = ticariMi ? ARB_ADLARI.asgariTicari : ARB_ADLARI.asgariAnlasma;
-    const asgari = okuma.deger(ARB_DILIM, asgariAd);
-    if (asgari === undefined) {
-      uyarilar.push(`"${asgariAd}" tabloda girilmedi; anlaşma bedeli küçükse ücret tarifedeki asgari tutarın altına inemez (${ARB} m. 7) · yönetici girer.`);
-    } else if (ucret < asgari) {
+    const asgari = okuma.deger(ARB_DILIM, asgariAd) as Kurus;
+    if (ucret < asgari) {
       satirlar.push({ metin: `Nispi toplam ${tlMetni(ucret)} asgari ücretten (${tlMetni(asgari as Kurus)}) küçük; ${tlMetni(asgari as Kurus)} alınır`, kural: `${ARB} · "${asgariAd}"` });
       ucret = asgari as Kurus;
     }

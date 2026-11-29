@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.12",
+    tarih: "2026-11-29",
+    maddeler: [
+      "Yasal ve ticari faiz yeni dönem oranını ister: Hukuk › Resmî tablolar’dan güncellemeyi kontrol edip onaylayın.",
+      "Gelir vergisi tarifesi artık yılıyla kaydedilir; yılsız eski tutarlar hesapta kullanılmaz.",
+      "Bilirkişi ücreti 2026 tarifesinden de hesaplanır; birçok hesapta tarih ve sınır kontrolleri düzeltildi.",
+      "Resmî rakamlar yalnız siz kontrol edince okunur; onaylamadan hiçbir tutar değişmez.",
+    ],
+  },
+  {
     surum: "2.11",
     tarih: "2026-11-29",
     maddeler: [

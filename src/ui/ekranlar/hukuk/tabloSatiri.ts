@@ -1,3 +1,4 @@
+import { vergiSatirAdi } from "../../../servis/resmiGirdi";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
 import { gecerliSatir } from "./tabloDurumu";
 
@@ -30,7 +31,7 @@ export function tabloSatiri(t: TabloGorunumu, bugunIso: string): TabloSatiri {
     const isaret = t.tanim.birim === "endeks" ? "" : "%";
     return { ...temel, var: true, deger: `${isaret}${s?.b ?? ""}`, parcalar: [{ ad: "", b: `${isaret}${s?.b ?? ""}` }], tarih: `yürürlük ${s?.goster ?? ""}`, isaretsiz: false };
   }
-  const parcalar = t.satirlar.map((s) => ({ ad: s.a, b: `${t.tanim.degerler?.find((v) => v.ad === s.a)?.tur === "yuzde" ? "%" : ""}${s.b}` }));
+  const parcalar = t.satirlar.map((s) => ({ ad: s.a, b: `${t.tanim.degerler?.find((v) => v.ad === vergiSatirAdi(t.tanim.ad, s.a))?.tur === "yuzde" ? "%" : ""}${s.b}` }));
   const deger = parcalar.map((p) => `${p.ad} ${p.b}`).join(" · ");
   const gun = gunOku(t.elle?.z ?? "");
   return { ...temel, var: true, deger, parcalar, tarih: gun ? `güncel olarak işaretli ${gun}` : "güncel olarak işaretlenmedi", isaretsiz: !gun };

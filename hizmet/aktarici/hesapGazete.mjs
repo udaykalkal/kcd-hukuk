@@ -132,7 +132,7 @@ export async function hesapGazeteleri(
   if (!gaps)
     for (const k of Object.keys(sonuc).sort()) {
       const v = sonuc[k];
-      if (k.slice(3) >= sinir || v.hata || v.kabul !== v.pasaj) break;
+      if (k.slice(3) >= sinir || v.hata || v.acikIs || v.kabul !== v.pasaj) break;
       delete sonuc[k];
     }
   return sonuc;

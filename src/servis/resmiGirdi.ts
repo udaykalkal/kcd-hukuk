@@ -1,3 +1,5 @@
+import { vergiSatirAdi } from "../alan/hukuk/vergiTarifeYili";
+export { vergiSatirAdi, yillikVergiTablosu, tarifeDegeri } from "../alan/hukuk/vergiTarifeYili";
 import { liraMetni, type Kurus } from "../cekirdek/para";
 import type { ResmiGirdi } from "./hesapla";
 import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloListesi, type ResmiSatir, type TabloTanimi } from "../alan/hukuk/tablolar";
@@ -34,7 +36,7 @@ export function resmiTabloGorunumu(m: Magaza): TabloGorunumu[] | null {
     const l = liste.find((x) => x.ad === t.ad);
     if (!r || !l) return [];
     const satirlar = r.satirlar.map((s: ResmiSatir) => {
-      const yuzde = t.tur === "oran" || t.degerler?.find((v) => v.ad === s.a)?.tur === "yuzde";
+      const yuzde = t.tur === "oran" || t.degerler?.find((v) => v.ad === vergiSatirAdi(t.ad, s.a))?.tur === "yuzde";
       const b = typeof s.b === "number" ? (t.birim === "endeks" ? endeksMetni(s.b) : yuzde ? oranMetni(s.b) : liraMetni(s.b as Kurus)) : String(s.b);
       return { a: s.a, goster: t.tur === "oran" ? trGun(s.a) : s.a, b };
     });

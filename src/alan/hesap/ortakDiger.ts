@@ -1,3 +1,4 @@
+import { ticariTemerrutDonemleri, yasalFaizDonemleri } from "../hukuk/ticariFaiz";
 import type { Kurus } from "../../cekirdek/para";
 import { tarihOku } from "../../cekirdek/tarih";
 import { faizHesapla, type FaizDonemi } from "../hukuk/faiz";
@@ -68,8 +69,10 @@ const FAIZ_HATASI: Record<string, string> = {
 };
 
 /** Simple interest by rate periods (the one the faiz page uses). */
-export function donemFaizi(ana: Kurus, bas: string, bit: string, oranlar: readonly { a: string; b: number }[], tablo: string): { ok: true; faiz: Kurus; donemler: FaizDonemi[]; gun: number } | { ok: false; metin: string; eksikTablo?: string } {
-  const s = faizHesapla(ana, bas, bit, oranlar, tablo);
+export function donemFaizi(ana: Kurus, bas: string, bit: string, oranlar: readonly { a: string; b: number }[], tablo: string, yasal: readonly { a: string; b: number }[] = []): { ok: true; faiz: Kurus; donemler: FaizDonemi[]; gun: number } | { ok: false; metin: string; eksikTablo?: string } {
+  const secim = tablo === "Ticari avans faizi" ? ticariTemerrutDonemleri(bas, bit, oranlar, yasal) : tablo === "Yasal faiz" ? yasalFaizDonemleri(bas, bit, oranlar) : { oranlar };
+  if ("hata" in secim) return { ok: false, metin: secim.hata };
+  const s = faizHesapla(ana, bas, bit, secim.oranlar, tablo);
   if (s.ok) return { ok: true, faiz: s.deger.faiz, donemler: s.deger.donemler, gun: s.deger.gun };
   return { ok: false, metin: FAIZ_HATASI[s.kod] ?? "Faiz hesaplanamadı; tutarı ve tarihleri kontrol edin.", ...(s.kod === "resmi_deger_yok" ? { eksikTablo: tablo } : {}) };
 }

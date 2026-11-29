@@ -155,3 +155,20 @@ describe("dated gross wages",()=>{
     expect(kod(r).kod).toBe("cakisma");
   });
 });
+
+describe("manuel bilirkişilik tarifesi", () => {
+  const aa = "Asliye hukuk mahkemeleri | 2030-01-01 – 2030-06-30 | RG örneği";
+  const veri = { v: 1, satirlar: [{ a: aa, b: 123400 }], elle: null, gecmis: [] };
+  const ek = (a: string) => resmiTabloSatirEkle(g(ayar("bilirkisi", veri)), { komutId: "k", tablo: "bilirkisi", a, b: "2.000", kaynak: "RG örneği" });
+  it("retains the previous tariff and blocks concurrent date coverage for the same court", () => {
+    expect(kod(ek("Asliye hukuk mahkemeleri | 2030-06-30 – 2030-12-31 | RG ek")).kod).toBe("satir_var");
+    expect(yazilan(ek("Asliye hukuk mahkemeleri | 2030-07-01 – 2030-12-31 | RG ek")).satirlar).toHaveLength(2);
+    expect(yazilan(ek("Ağır ceza mahkemeleri | 2030-01-01 – 2030-06-30 | RG örneği")).satirlar).toHaveLength(2);
+  });
+});
+
+it("stores the GİB year and preserves distinct money and percentage units", () => {
+  const field = (a:string,b:string) => yazilan(resmiTabloSatirEkle(g(),{komutId:"k",tablo:"gelir-vergisi",a,b,kaynak:"2026 GİB, GVK m.103"})).satirlar[0];
+  expect(field("2026 · 1. dilim oranı","15")).toEqual({a:"2026 · 1. dilim oranı",b:15000});
+  expect(field("2026 · 1. dilim üst sınırı","190000")).toEqual({a:"2026 · 1. dilim üst sınırı",b:19000000});
+});

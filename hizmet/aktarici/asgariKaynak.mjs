@@ -13,16 +13,18 @@ function gun(s) {
   return Number.isFinite(+parsed) && parsed.toISOString().startsWith(iso) ? iso : null;
 }
 /** The Ministry repeats the same table for desktop and mobile. Agree on period, exact label, amount and unit or withhold the candidate. */
-export function asgariOnerisi(html) {
+export function asgariOnerileri(html) {
   const baslik = /<h4\b[^>]*>([\s\S]*?)<\/h4>/gi;
   const adaylar = [];
+  let previousHeadingEnd = 0;
   for (const h of html.matchAll(baslik)) {
     if (sade(h[1]) !== "ASGARİ ÜCRETİN NETİNİN HESABI (TL / AY)") continue;
     const tarihler = [
-      ...sade(html.slice(Math.max(0, h.index - 2200), h.index)).matchAll(
+      ...sade(html.slice(Math.max(previousHeadingEnd, h.index - 2200), h.index)).matchAll(
         /\b(\d{2}\/\d{2}\/\d{4})\s*[-–]\s*(\d{2}\/\d{2}\/\d{4})\b/g,
       ),
     ];
+    previousHeadingEnd = h.index + h[0].length;
     if (tarihler.length !== 1) return null;
     const a = gun(tarihler[0][1]),
       bitis = gun(tarihler[0][2]);
@@ -47,14 +49,20 @@ export function asgariOnerisi(html) {
     }
     if (!found) return null;
   }
-  return adaylar.length && adaylar.every((o) => o.a === adaylar[0].a && o.bitis === adaylar[0].bitis && o.b === adaylar[0].b)
-    ? adaylar[0]
-    : null;
+  const periods = new Map();
+  for (const row of adaylar) {
+    const prior = periods.get(row.a);
+    if (prior && (prior.b !== row.b || prior.bitis !== row.bitis)) return null;
+    periods.set(row.a, row);
+  }
+  const sorted = [...periods.values()].sort((x, y) => x.a.localeCompare(y.a));
+  if (!sorted.length || sorted.some((row, i) => i > 0 && sorted[i-1].bitis >= row.a)) return null;
+  return sorted;
 }
 export async function asgariGetir(getir) {
   try {
     const yanit = await getir(ASGARI_KAYNAK, { signal: AbortSignal.timeout(10000), redirect: "error" });
-    return yanit.status === 200 ? asgariOnerisi(await yanit.text()) : null;
+    return yanit.status === 200 ? asgariOnerileri(await yanit.text()) : null;
   } catch {
     return null;
   }

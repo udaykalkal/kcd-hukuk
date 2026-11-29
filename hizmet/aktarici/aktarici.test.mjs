@@ -1231,11 +1231,7 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   await a.kapat();
 });
 
-test("daily job reads official sources, publishes reviewable issues, and cannot acknowledge or activate a change", async (t) => {
-  const once=process.env.KCD_ORAN_ZAMANLAYICI_SIRRI;
-  const key="fictional-read-only-scheduler-credential";
-  process.env.KCD_ORAN_ZAMANLAYICI_SIRRI=key;
-  t.after(()=>{if(once===undefined)delete process.env.KCD_ORAN_ZAMANLAYICI_SIRRI;else process.env.KCD_ORAN_ZAMANLAYICI_SIRRI=once;});
+test("only the manual check fetches sources; status, heartbeat and publication review cannot activate figures", async (t) => {
   const calls=[];
   const getir=async url=>{
     const u=String(url);calls.push(u);
@@ -1248,15 +1244,16 @@ test("daily job reads official sources, publishes reviewable issues, and cannot 
   };
   const a=await kur({istemciId:"i",istemciSirri:"s",yoneticiler:["sahip@example.test"]},{yenileme:"r"},getir);
   t.after(a.kapat);
-  const kok=a.taban+"/aktarici/oran/", headers={"x-kcd-oran-anahtari":key};
-  assert.equal((await fetch(kok+"zamanli",{method:"POST"})).status,403);
-  assert.equal((await fetch(kok+"zamanli",{headers})).status,405);
-  assert.equal((await fetch(kok+"zamanli",{method:"POST",headers})).status,200);
-  const n=calls.length;
-  assert.equal((await fetch(kok+"zamanli",{method:"POST",headers})).status,200);
-  assert.equal(calls.length,n);
-  assert.equal((await fetch(kok+"yayin-incele",{method:"POST",headers:{...headers,origin:"http://localhost:0"}})).status,401);
+  const kok = a.taban + "/aktarici/oran/";
   const h={...cerez("sahip@example.test"),origin:"http://localhost:0","content-type":"application/json"};
+  for (const url of [kok+"durum", kok+"durum?kesin=1", a.taban+"/aktarici/ictihat/uyan"]) {
+    await fetch(url,{headers:h});
+  }
+  assert.notEqual((await fetch(kok+"zamanli",{method:"POST",headers:h})).status,200);
+  assert.equal(calls.length,0);
+  assert.equal((await fetch(kok+"kontrol",{method:"POST",headers:h,body:"{}"})).status,200);
+  const afterCheck = calls.length;
+  assert.ok(afterCheck>0);
   const durum=await (await fetch(kok+"durum",{headers:h})).json();
   assert.ok(durum.oneriler.some(s=>s.tablo==="asgari-ucret" && s.b===12345.67));
   const y=durum.yayinlar.find(x=>x.tablo.startsWith("rg-"));
@@ -1265,5 +1262,13 @@ test("daily job reads official sources, publishes reviewable issues, and cannot 
   assert.equal((await incele("eski")).status,409);
   const kayit=await (await incele(y.surum)).json();
   assert.equal(kayit.yayinlar.find(x=>x.tablo===y.tablo).kabul,y.pasaj);
+  const takip = (eylem,not) => fetch(kok+"yayin-incele",{method:"POST",headers:h,body:JSON.stringify({tablo:y.tablo,surum:y.surum,eylem,not})});
+  assert.equal((await takip("kural","")).status,400);
+  const opened = await (await takip("kural","Ücret hesaplama yöntemi değişti")).json();
+  assert.ok(opened.yayinlar.find(x=>x.tablo===y.tablo).acikIs);
+  assert.equal((await incele(y.surum)).status,409);
+  const closed = await (await takip("coz","Testli kural sürümü 2")).json();
+  assert.ok(closed.yayinlar.find(x=>x.tablo===y.tablo).sonCozum);
+  assert.equal(calls.length,afterCheck);
   assert.ok(!calls.some(url=>url.includes("sheets.googleapis")));
 });
