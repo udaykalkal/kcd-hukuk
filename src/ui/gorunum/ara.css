@@ -4,7 +4,9 @@
 .ara-giris { display: flex; align-items: center; gap: 12px; padding: 0 var(--s-4); height: 56px; border-bottom: var(--hair) solid var(--line); flex: none; color: var(--ink-3); }
 .ara-giris .ic { width: 20px; height: 20px; }
 .ara-giris input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: none; font-size: 17px; letter-spacing: var(--ls-body); color: var(--ink); }
-.ara-giris input:hover { background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ara-giris input:hover { background: none; }
+}
 .ara-giris input:focus { outline: none; box-shadow: none; background: none; }
 .ara-liste { flex: 1; min-height: 0; overflow: auto; padding: 6px; }
 .ara-grup { font-size: var(--fs-11); font-weight: var(--w-600); color: var(--ink-3); padding: 10px 10px 4px; }

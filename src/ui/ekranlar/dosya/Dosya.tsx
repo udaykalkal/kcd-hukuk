@@ -1,4 +1,5 @@
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { DurusmaHazirligi } from "./DurusmaHazirligi";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { birlesmisDosyaBul, dosyaBul, kapandiMi, durusmaDosya, durusmaSatirlari, durusmaSonra, muvekkilSatirlari, type OfisIzgara } from "../../../alan/dosya/sorgular";
 import { gecmisDurusmaVarMi, gercekAsama } from "../../../alan/dosya/sorguAsama";
 import { dosyaEmsalMetni } from "../../../alan/belge/sorgular";
@@ -46,7 +47,7 @@ import { buroEkipGorunumu } from "../../../oturum/ayarVeri";
 import { AsamaGorevleri } from "./AsamaGorevleri";
 import { useYeni } from "../../app/yeniBaglam";
 
-type Sekme = "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
+type Sekme = "hazirlik" | "ozet" | "belgeler" | "is" | "mali" | "gecmis" | "bilgiler";
 
 function hucre(satir: Record<string, string>, alan: string): string {
   return satir[alan] ?? "";
@@ -75,6 +76,8 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // the panel on the right: one header button shows and hides it (beside the page, or as a sheet on a narrow window)
   const yan = useYanKontrol("dosya-yan");
   const yonetici = useYonetici();
+  const [editorAcik,setEditorAcik]=useState(false);
+  const editorDugmesi=useRef<HTMLButtonElement>(null);
   const [taslakId, setTaslakId] = useState<string | null>(null);
   const [taslakKol, setTaslakKol] = useState<AcikTaslak | null>(null);
   // the fake build has no case-law server: its own made-up one stands in (the published page never builds it)
@@ -122,7 +125,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   // the header already says these two; the Özet tab lists what comes after them
   const kalan = sira.filter((r) => r !== bekleyen && r !== ilk);
   const kagit = kagitDosyasi(tur, satir);
-  const taslak = taslaklar.find((t) => t.id === taslakId) ?? taslaklarDosya(kayit)[0];
+  const taslak = taslaklar.find((t) => t.id === taslakId && t.dosyaNo===kayit) ?? taslaklarDosya(kayit)[0];
   const yazilanlar = taslaklarDosya(kayit);
   const drive = hucre(satir, "drive");
   const durum = hucre(satir, "durum");
@@ -144,18 +147,38 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const kapanisUyarisi = kalanlar.length ? `Bu dosyada ${kalanlar.join(", ")} var. Kapatmadan önce bakın; kapatmak bunları kaldırmaz.` : "";
   const sekmeler = [
     { id: "ozet", ad: "Özet" },
+    ...(tur==="dava"?[{id:"hazirlik",ad:"Hazırlık"}]:[]),
     { id: "belgeler", ad: "Belgeler" },
     { id: "is", ad: "İş", sayi: acikIs },
     { id: "mali", ad: "Mali" },
     { id: "gecmis", ad: "Geçmiş" },
     { id: "bilgiler", ad: "Bilgiler" },
   ];
-  const panelBelge = panel === "belge" || taslak !== undefined;
+
   // with no model only a yönetici sees the panel (it points at the setting); everyone else has no assistant to show, unless a draft is open
   const panelVar = o.modelli || yonetici || taslak !== undefined;
 
-  return (
-    <div className="split dosya-split">
+  function editoruAc(id:string){
+    setTaslakId(id);
+    setEditorAcik(true);
+  }
+  function sohbeteDon(){
+    setEditorAcik(false);
+    setPanel("agent");
+    yan.ac();
+    requestAnimationFrame(()=>editorDugmesi.current?.focus());
+  }
+
+  const editoreGit=(<button type="button" className="btn ghost sm" aria-label="Belge düzenleyicisini aç" title={taslak?.ad ?? "Bu dosyada yeni belge aç"} ref={editorDugmesi} onClick={()=>{
+            if(taslak)editoruAc(taslak.id);
+            else editoruAc(taslakMetinden("Yeni belge","",simdi.toISOString(),o.profil?.kisa ?? "oturum",kayit).id);
+          }}>Düzenleyiciyi aç</button>);
+  return (<>
+    {editorAcik && taslak && <div className="page belge-page dosya-editor">
+      <nav aria-label="Belge konumu" className="dosya-editor-yol"><button type="button" autoFocus className="btn ghost" onClick={sohbeteDon}>‹ Dosya sohbetine dön</button><span>{kayit} · {taslak.ad}</span></nav>
+      <BelgePencere key={taslak.id} taslak={taslak} mode="page" simdi={gun} kim={o.profil?.kisa ?? "oturum"} dosya={agentDosyasi(kagit)} dosyadayiz agent={{simdi,dosya:{kayitNo:kayit,baslik:konu,klasor:drive}}} onKapat={sohbeteDon} onTaslakAc={editoruAc} {...(sahteIctihat?{ictihat:sahteIctihat}:{})}/>
+    </div>}
+    <div className="split dosya-split" hidden={editorAcik && !!taslak}>
       {form ? (
         <NedenFormu
           baslik={form === "kapat" ? "Dosyayı kapat" : "Dosyayı yeniden aç"}
@@ -270,6 +293,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             <Sekmeler etiket="Dosya sekmeleri" sekmeler={sekmeler} secili={sekme} onSec={(id) => setSekme(id as Sekme)} />
           </div>
           <div className="tab-body" role="tabpanel">
+            {sekme==="hazirlik" && <DurusmaHazirligi key={[o.profil?.kisa, kayit, sira.find(r => r.tur === "durusma" && !r.bekliyor)?.anahtar, sira.find(r => r.tur === "durusma" && r.bekliyor)?.anahtar].join("|")} kisi={o.profil?.kisa ?? ""} no={kayit} sira={sira} isSayisi={acikIs} belgeSayisi={yazilanlar.length} git={setSekme}/>}
             {sekme === "ozet" ? (
               <OzetSekmesi
                 kayit={kayit}
@@ -331,17 +355,13 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
         </div>
       </div>
       {panelVar ? (
-      <YanPanel etiket="Dosya paneli" baslik="Agent" sinif="dock insp panel" kontrol={yan}>
-        <div className="panel-h">
-          {panelBelge ? (
-            <span className="seg" role="tablist" aria-label="Panel">
-              <button type="button" role="tab" aria-selected={panel === "agent"} onClick={() => setPanel("agent")}>Agent</button>
-              <button type="button" role="tab" aria-selected={panel === "belge"} onClick={() => setPanel("belge")}>Belge</button>
-            </span>
-          ) : (
-            <h3 className="insp-t">Agent</h3>
-          )}
-        </div>
+      <YanPanel etiket="Dosya paneli" baslik={panel==="belge"?"Belge":"Dosya asistanı"} baslikEylemi={editoreGit} sinif="dock insp panel" kontrol={yan}>
+        {(yan.yanYana || panel==="belge") && <div className="panel-h ag-panel-baslik">
+          {panel==="belge"
+            ? <button type="button" className="btn ghost sm" onClick={()=>setPanel("agent")}>‹ Sohbete dön</button>
+            : <h3 className="insp-t">Dosya asistanı</h3>}
+          {yan.yanYana && editoreGit}
+        </div>}
         <div className="ag-sar" hidden={panel !== "agent"}>
           <AsistanKonusma
             key={kayit}
@@ -349,15 +369,15 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
             simdi={simdi}
             dosya={{ kayitNo: kayit, baslik: konu, klasor: drive, emsal: emsalOkuma }}
+            onTaslakAc={editoruAc}
             onBelgeAc={(baslik, metin) => {
               const t = taslakMetinden(baslik, metin, new Date().toISOString(), o.profil?.kisa ?? "oturum", kayit);
-              setTaslakId(t.id);
-              setPanel("belge");
-              yan.ac();
+              editoruAc(t.id);
+              return t.id;
             }}
           />
         </div>
-        {taslak ? (
+        {taslak && !editorAcik ? (
           // kept open behind the Agent view, so "Taslağa ekle" of "Emsal bul" can still write into the paper
           <div className="ag-sar" hidden={panel !== "belge"}>
             <BelgePencere taslak={taslak} mode="dock" simdi={gun} kim="oturum" dosya={agentDosyasi(kagit)} dosyadayiz onKapat={() => setPanel("agent")} onKol={setTaslakKol} />
@@ -378,6 +398,6 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
           }}
         />
       ) : null}
-    </div>
+    </div></>
   );
 }

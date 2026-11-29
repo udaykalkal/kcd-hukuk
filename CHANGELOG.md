@@ -3,6 +3,11 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.13 (29.11.2026)
+
+- Yeni: duruşma hazırlığı, hesap senaryosu karşılaştırma, özel vurgu rengi; sadeleşen takvim, Asistan ve belge panelleri.
+- Teknik: yeni paket, hizmet ya da veri değişikliği yok.
+
 ## 2.12 (29.11.2026)
 
 - Düzeltme: 75 hesapta dönem, yıl ve sınır kontrolleri; 7589 sonrası yasal faiz ve yarıyıllık ticari faiz; yıllı gelir vergisi tarifesi; bilirkişi tarifesi.

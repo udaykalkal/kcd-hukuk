@@ -1,3 +1,5 @@
+import { odagiSinirla } from "../ds/pencereOdagi";
+import { ozelRengiUygula } from "../gorunum/ozelRenk";
 import { useEslesmemisCalisiyor } from "../ekranlar/ortak/eslesmemisCalisma";
 import { EkranKilidi } from "./EkranKilidi";
 import { cikisYapVeGit } from "../../oturum/cikisIstegi";
@@ -49,7 +51,14 @@ export function Kabuk({ simdi }: { simdi: Date }) {
   const dar = rayBolme.kapali;
   useYogunluk();
   const [ara, setAra] = useState(false);
+  const dahaPanel = useRef<HTMLDivElement>(null);
   const [daha, setDaha] = useState(false);
+  useEffect(() => {
+    if (!daha) return;
+    const once = document.activeElement;
+    dahaPanel.current?.querySelector<HTMLElement>("a")?.focus();
+    return () => { if (once instanceof HTMLElement && once.isConnected) once.focus(); };
+  }, [daha]);
   const [okunduAn, setOkunduAn] = useState<Date | null>(null);
   const oturum = useOturum();
   // the lock signs out where there is a session to end (the hosted program)
@@ -174,8 +183,9 @@ export function Kabuk({ simdi }: { simdi: Date }) {
     if (tercih.tema === "acik") kok.dataset.theme = "light";
     else if (tercih.tema === "koyu") kok.dataset.theme = "dark";
     else delete kok.dataset.theme;
-    if (tercih.palet === "gokyuzu") delete kok.dataset.palet;
+    if (tercih.ozelRenk || tercih.palet === "gokyuzu") delete kok.dataset.palet;
     else kok.dataset.palet = tercih.palet;
+    ozelRengiUygula(kok, tercih.ozelRenk);
     tercihKaydet(tercih);
   }, [tercih]);
 
@@ -302,7 +312,7 @@ export function Kabuk({ simdi }: { simdi: Date }) {
       </nav>
       {daha ? (
         <div className="scrim daha-ortu" onClick={() => setDaha(false)}>
-          <div className="daha-sayfa" role="dialog" aria-label="Daha" onClick={(e) => e.stopPropagation()}>
+          <div className="daha-sayfa" ref={dahaPanel} onKeyDown={e => odagiSinirla(e.nativeEvent, e.currentTarget)} role="dialog" aria-modal="true" aria-label="Daha" onClick={(e) => e.stopPropagation()}>
             {DAHA.map((m) => (
               <a key={m.id} href={`#${m.id}`} className="mi" aria-current={yer === m.id ? "page" : undefined} onClick={() => { setYer(m.id); setDaha(false); }}>
                 <Ikon ad={m.ikon} />

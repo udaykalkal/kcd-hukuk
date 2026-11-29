@@ -1,3 +1,5 @@
+import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
+import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { BILIRKISI_2026_KAYNAK, BILIRKISI_MERCILERI } from "../../../servis/hesapla";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
@@ -22,6 +24,7 @@ import { paragraf } from "./paragraf";
 import { tabloDurumu } from "./tabloDurumu";
 import { alindi, kaydedildi } from "../../../oturum/kayitSonucu";
 
+const ALAN_ADLARI: Record<string,string> = {mod:"Hesap türü",kisi:"Kişi türü",saat:"Saat",merci:"Merci",gorev:"Görevlendirme tarihi",brut:"Brüt tutar",asgari:"Brüt asgari ücret",oran:"Oran",gider:"Belgeli gider",odeme:"Ödeme",takdir:"Takdir edilen tutar"};
 const BOS: Record<HesapAraci, Record<string, string>> = {
   bilirkisi: { mod: "resmi", kisi: "gercek", saat: "" },
   asgari: { brut: "" },
@@ -62,15 +65,24 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   );
 }
 
-function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, onGeri }: { arac: HesapAraci; tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
+type SenaryoGirdisi = { girdi: typeof BOS; donem: string; kaynaklar: Record<string,string> };
+type SayfaOzellikleri = { arac: HesapAraci; tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void };
+
+function HesapSayfasi(props: SayfaOzellikleri) {
+  return <SenaryoKiyasi<SenaryoGirdisi> key={props.arac}>{senaryo =>
+    <SenaryoFormu key={senaryo.ad} {...props} senaryo={senaryo} />
+  }</SenaryoKiyasi>;
+}
+
+function SenaryoFormu({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState(BOS);
+  const [girdi, setGirdi] = useState(() => senaryo.ilk?.girdi ?? BOS);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const alan = girdi[arac];
   const gunIso = bugunIsoYap(simdi);
-  const [donem, setDonem] = useState<string>(gunIso);
+  const [donem, setDonem] = useState<string>(() => senaryo.ilk?.donem ?? gunIso);
   const ucret = gorunum?.find(t=>t.tanim.ad==="asgari-ucret");
   const tablo = { ...kayitliTablo };
   if (arac==="asgari" && ucret) {
@@ -85,7 +97,7 @@ function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   const kart = hesapKarti(arac);
   const baslik = kart?.ad ?? "";
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
   const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
   const donemsiz = arac === "asgari" && ucret?.satirlar.some(r => r.a === "Brüt asgari ücret") && !ucret.satirlar.some(r => ucretDonemi(r.a));
   const donemNotu = "Eski ücret kaydında yürürlük dönemi yok. Bu tarih için tutarı kaynağından teyit edin.";
@@ -114,11 +126,15 @@ function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
   }
 
   return (
-    <section className="hk-sayfa" aria-label={baslik}>
+    <>
+    {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...Object.entries(alan).map(([ad,v])=>[ALAN_ADLARI[ad] ?? ad,v]), ...(arac==="asgari" ? [["Ücret tarihi",donem]] : [])])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.buyuk, sonuc.alt].filter(Boolean).join(" · ") : (sonuc.metin || (!durum.hazir ? durum.eksik.join(", ") + " eksik" : "Girdileri tamamlayın"))} dokum={metin} />}
+    {senaryo.etkin && (    <section className="hk-sayfa" aria-label={baslik}>
       <div className="hk-ust">
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
+      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,donem,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <HesapGecisi sonuca/>
       </div>
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
         {resmi ? <p className="small"><a href={BILIRKISI_2026_KAYNAK} target="_blank" rel="noopener">2026 Bilirkişilik Asgari Ücret Tarifesi</a> · <button type="button" className="btn link" onClick={onTablolar}>Resmî tabloları aç</button></p> : durum.tablolar.map((t) =>
@@ -174,6 +190,7 @@ function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
               </>
             )}
           </div>
+          <HesapGecisi/>
         </Bolum>
       </div>
       {kayitAcik ? (
@@ -189,7 +206,8 @@ function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, o
           }}
         />
       ) : null}
-    </section>
+    </section>)}
+    </>
   );
 }
 

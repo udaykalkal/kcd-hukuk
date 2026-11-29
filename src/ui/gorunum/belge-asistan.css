@@ -13,13 +13,13 @@
 .mm-gruplar { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-3); }
 .mm-yildiz { flex: none; width: 28px; height: 28px; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--ink-3); cursor: pointer; border-radius: var(--r-ctl); }
 .mm-yildiz.on { color: var(--accent); }
-.mm-yildiz:hover { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-yildiz:hover { background: var(--raised); }
+}
 .mm-kisa { width: 100%; min-width: 0; }
 .as3-diger { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); justify-content: center; margin-top: var(--s-3); font-size: var(--fs-12); }
 
 /* İçtihat tab of the document window: search line, switch, result rows with their buttons under them */
-.dw-panel .dw-tabs { padding-right: 40px; overflow-x: auto; scrollbar-width: none; flex-wrap: nowrap; }
-.dw-panel .dw-tabs .tab { padding-inline: 8px; flex: none; }
 .bic { display: grid; gap: var(--s-3); align-content: start; }
 .bic-ara { display: flex; gap: var(--s-2); }
 .bic-ara .input { flex: 1; min-width: 0; }
@@ -31,7 +31,6 @@
 /* the header button that shows and hides the right panel */
 .yan-dugme[aria-pressed="true"] { color: var(--accent); background: var(--accent-wash); }
 .dw-agent { min-height: 0; }
-.dw-panel .dw-tabs { flex-wrap: wrap; overflow: visible; height: auto; row-gap: 2px; }
 .belge-akisi, .korunan-belge { display: grid; align-content: start; gap: var(--s-3); min-width: 0; }
 .korunan-belge { max-width: 54rem; margin-inline: auto; padding: var(--s-4); }
 .belge-akisi details, .korunan-belge details { border-block-start: 1px solid var(--line); padding-block: var(--s-2); }
@@ -42,5 +41,6 @@
 .belge-akisi :is(p,li), .korunan-belge p { overflow-wrap: anywhere; }
 .belge-akisi ol { padding-inline-start: var(--s-4); }
 
-.bw-belge-araclari { display:flex; align-items:center; justify-content:flex-end; gap:var(--s-2); padding-inline:var(--s-3); border-bottom:1px solid var(--line); }
-.bw-belge-araclari button[aria-pressed="true"] { color:var(--accent); background:var(--accent-wash); }
+
+.dw-panel-sekmeleri { flex: none; min-width: 0; padding-inline-end: 40px; }
+.yan-sayfa .dw-panel-sekmeleri { padding-inline-end: 0; }

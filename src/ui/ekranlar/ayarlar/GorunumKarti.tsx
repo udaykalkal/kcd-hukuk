@@ -1,3 +1,5 @@
+import { paletRengi } from "../../gorunum/ozelRenk";
+import { OzelRenk } from "./OzelRenk";
 import { Kapsul, Kart } from "../../ds";
 import { PALETLER, type Tercih } from "./tercih";
 
@@ -7,14 +9,14 @@ export function GorunumKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (
     <Kart baslik="Görünüm" aciklama="Uygulamanın renk ailesi. Pudra pembe tonlarındadır; diğerleri Apple'ın sistem renklerinden kurulur. Açık, koyu ve sistem ayarı yukarıdaki Tema'dan gelir.">
       <div className="palet-sec" role="group" aria-label="Görünüm">
         {PALETLER.map((p) => (
-          <button key={p.id} type="button" data-palet={p.id} aria-pressed={tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id })}>
+          <button key={p.id} type="button" data-palet={p.id} aria-pressed={!tercih.ozelRenk && tercih.palet === p.id} onClick={() => onTercih({ ...tercih, palet: p.id, ozelRenk:"" })}>
             <span className="palet-onizle" aria-hidden="true">
               <span className="rayi" />
               <span className="cizgiler"><span /><span /><span /></span>
             </span>
             <span className="palet-ad">
               <span className="ad">{p.ad}</span>
-              {tercih.palet === p.id ? <Kapsul ton="accent">Seçili</Kapsul> : null}
+              {!tercih.ozelRenk && tercih.palet === p.id ? <Kapsul ton="accent">Seçili</Kapsul> : null}
             </span>
             <span className="noktalar" aria-hidden="true">
               {(["deniz", "kiremit", "kum", "gok", "gul"] as const).map((t) => (
@@ -24,6 +26,7 @@ export function GorunumKarti({ tercih, onTercih }: { tercih: Tercih; onTercih: (
           </button>
         ))}
       </div>
+      <OzelRenk key={tercih.palet} applied={!!tercih.ozelRenk} value={tercih.ozelRenk || paletRengi(tercih.palet)} save={ozelRenk=>onTercih({...tercih,ozelRenk})}/>
     </Kart>
   );
 }

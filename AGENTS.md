@@ -13,3 +13,11 @@ Rules that never bend:
 - Real office data is only touched with the owner's explicit yes.
 - A defect fix starts with a failing test. A task is done only when `npm run tam` exits 0. Check the exit code, not filtered output.
 - Look at a screen in a real browser (desktop and narrow) as a lawyer would before calling it done; say plainly what was not looked at.
+
+## Reviewing an existing screen
+
+- Inventory the current screen from its implementation and a running example. Include every tab, toolbar, menu, shortcut, field, result action and route back to the lawyer’s matter.
+- Map each existing action to the proposed screen. Record anything deliberately removed or combined and the reason. Keep one clear entry point to each workspace.
+- Exercise the lawyer’s main task on desktop and a narrow viewport with representative data. Check meaningful alternate states such as missing data, a stale version, no search results, an unavailable source and a change waiting for approval.
+- For a document, test direct editing, formatting, comparison and the transition after acceptance. For a calculator, use the current catalogue, trace the inputs to the engine output and show the applicable period and source when a published figure is involved.
+- Deliver an interactive path or view for each tab. Distinguish operations exercised in the browser, actions inventoried from source and external services simulated in the preview.

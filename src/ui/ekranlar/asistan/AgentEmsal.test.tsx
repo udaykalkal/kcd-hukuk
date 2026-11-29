@@ -100,6 +100,7 @@ afterEach(cleanup);
 describe("Emsal bul in the Agent panel of a dosya", () => {
   it("states the questions from the dosya, saves a candidate to the dosya's Emsal list with the question and side, and goes back to the conversation", async () => {
     const { m, emsaller } = await ac();
+    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     // no draft is open: the questions come from the dosya's fields, Dava özeti and notes
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
@@ -142,6 +143,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
       await t.oturum.ac();
     });
     await waitFor(() => expect(t.oturum.al().magaza).not.toBeNull());
+    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     await screen.findByLabelText("1. hukuki soru");
@@ -154,6 +156,7 @@ describe("Emsal bul in the Agent panel of a dosya", () => {
 
   it("without a model key it is the plain search with the dosya's subject already written in, and one line saying why", async () => {
     const { s } = await ac({ anahtarsiz: true });
+    fireEvent.click(await screen.findByRole("button", { name: "Araçlar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
     expect(await screen.findByText(/Emsal bul için bir model anahtarı gerekir/)).toBeTruthy();
     expect(await screen.findByDisplayValue("Kira bedelinin tespiti")).toBeTruthy();

@@ -1,3 +1,4 @@
+import { odagiSinirla } from "./pencereOdagi";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Ikon, type IkonAd } from "../app/Ikon";
 
@@ -15,21 +16,31 @@ const ACIK_PENCERELER: symbol[] = [];
  * stays at the bottom of the window (the buttons of a tool that belong to the whole window).
  */
 export function Pencere({ baslik, altBaslik, ikon, onKapat, children, boyut = "M", disKapatir = true, alt, sinif }: { baslik: string; altBaslik?: string; /** The kind the window is about (from `ikonHaritasi`), drawn before the title. */ ikon?: IkonAd; onKapat: () => void; children: ReactNode; boyut?: PencereBoyutu; disKapatir?: boolean; alt?: ReactNode; sinif?: string }) {
+  const kutu = useRef<HTMLDivElement>(null);
   const kapat = useRef(onKapat);
   kapat.current = onKapat;
   useEffect(() => {
+    const once = document.activeElement;
+    const panel = kutu.current;
+    if (panel && !panel.contains(once)) panel.focus({ preventScroll: true });
     const ben = Symbol("pencere");
     ACIK_PENCERELER.push(ben);
-    const tus = (e: KeyboardEvent) => { if (e.key === "Escape" && ACIK_PENCERELER[ACIK_PENCERELER.length - 1] === ben) kapat.current(); };
+    const tus = (e: KeyboardEvent) => {
+      if (ACIK_PENCERELER.at(-1) !== ben || !panel || e.defaultPrevented) return;
+      if (e.key === "Escape") kapat.current();
+      else odagiSinirla(e, panel);
+    };
     window.addEventListener("keydown", tus);
     return () => {
       window.removeEventListener("keydown", tus);
+      const ustte = ACIK_PENCERELER.at(-1) === ben;
       ACIK_PENCERELER.splice(ACIK_PENCERELER.indexOf(ben), 1);
+      if (ustte && once instanceof HTMLElement && once.isConnected) once.focus({ preventScroll: true });
     };
   }, []);
   return (
     <div className="scrim" onClick={disKapatir ? onKapat : undefined}>
-      <div className={`cmd pencere ${BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
+      <div ref={kutu} tabIndex={-1} className={`cmd pencere ${BOYUT_SINIFI[boyut]}${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={baslik} onClick={(e) => e.stopPropagation()}>
         <header className="pencere-h">
           {ikon ? <span className="pencere-ikon"><Ikon ad={ikon} /></span> : null}
           <h2>{baslik}{altBaslik ? <span className="sub">{altBaslik}</span> : null}</h2>

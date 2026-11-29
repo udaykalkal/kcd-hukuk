@@ -8,14 +8,18 @@
 
 /* the header: ‹ › Bugün and the actions, the range as a title, the views, then Benim/Herkes + Filtre + the count */
 .tkv-bar { display: flex; flex-direction: column; gap: var(--s-2); margin-bottom: var(--s-3); }
-.tkv-satir1 { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--h-ctl); }
+
 .tkv-nav, .tkv-sag { display: flex; align-items: center; gap: var(--s-2); }
 .tkv-yazi { border: 0; background: none; padding: 0 6px; min-height: var(--h-ctl); color: var(--accent); font-size: var(--fs-14); font-weight: var(--w-500); }
-.tkv-yazi:hover { opacity: .7; }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-yazi:hover { opacity: .7; }
+}
 .tkv-yazi:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-ctl); }
 .tkv-ok { font-size: var(--fs-28); line-height: 1; padding: 0 8px; font-weight: var(--w-400); }
 .tkv-arti { background: none; border: 0; color: var(--accent); box-shadow: none; }
-.tkv-arti:hover:not(:disabled) { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-arti:hover:not(:disabled) { background: var(--hover); }
+}
 .tkv-baslik { display: flex; align-items: baseline; gap: var(--s-3); min-width: 0; }
 .tkv-aralik { font-size: var(--fs-28); font-weight: var(--w-700); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
 .tkv-suzgec { display: flex; align-items: center; gap: var(--s-3); }
@@ -34,21 +38,27 @@
 .tkv-takvim-uyari { border: 0; width: 100%; text-align: left; }
 .tkv-takvim-eylem { margin-left: auto; text-decoration: underline; }
 .tkv-mi-durum:disabled { color: var(--ink-3); cursor: default; }
-.tkv-mi-durum:disabled:hover { background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-mi-durum:disabled:hover { background: none; }
+}
 .tkv-hafta-no { flex: none; white-space: nowrap; }
 .tkv-bildirim { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: var(--s-3); padding: 6px 12px; border-radius: var(--r-ctl); background: var(--warn-wash); color: var(--warn); font-size: var(--fs-14); font-weight: var(--w-500); }
 .tkv-bildirim .btn.link { color: inherit; text-decoration: underline; padding: 0; height: auto; margin-left: auto; flex: none; }
 .tkv-bos { padding: var(--s-3) 0; text-align: center; }
 .tkv-yukleniyor { margin-bottom: var(--s-2); }
 .tkv-cakisma-satiri { display: inline-flex; align-items: center; gap: 6px; margin-bottom: var(--s-3); border: 0; border-radius: var(--r-pill); padding: 4px 10px; background: var(--warn-wash); color: var(--warn); font-size: var(--fs-13); font-weight: var(--w-600); }
-.tkv-cakisma-satiri:hover { filter: brightness(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-cakisma-satiri:hover { filter: brightness(.97); }
+}
 .tkv-cakisma-liste { list-style: none; display: flex; flex-direction: column; gap: var(--s-4); padding: 0; margin: 0; }
 .tkv-cakisma-liste li { display: flex; flex-direction: column; gap: var(--s-2); }
 .tkv-uyari { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%; background: var(--warn); color: var(--surface); font-size: var(--fs-12); font-weight: 700; line-height: 1; flex: none; }
 
 /* an entry */
 .tkv-oge { position: relative; display: flex; flex-direction: column; gap: 1px; width: 100%; min-width: 0; text-align: left; padding: 4px 6px 4px 8px; border: 0; border-left: 3px solid var(--tkv-f); border-radius: var(--r-sm); background: var(--tkv-w); color: var(--ink); font-size: var(--fs-13); overflow: hidden; }
-.tkv-oge:hover { filter: brightness(.96); }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-oge:hover { filter: brightness(.96); }
+}
 .tkv-oge:focus-visible { outline: none; box-shadow: var(--focus); }
 .tkv-oge-ust { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tkv-oge-b { flex: 1; min-width: 0; font-weight: var(--w-600); line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -107,21 +117,29 @@
 .tkv-ay-hucre.tkv-disari .tkv-ay-no-dugme, .tkv-ay-hucre.tkv-disari .tkv-ay-no { color: var(--ink-3); }
 .tkv-ay-hucre.tkv-disari .tkv-oge { opacity: .6; }
 .tkv-ay-no-dugme { align-self: flex-start; border: 0; background: none; min-width: 24px; height: 24px; border-radius: 12px; padding: 0 4px; font-size: var(--fs-13); font-weight: var(--w-500); color: var(--ink); }
-.tkv-ay-no-dugme:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-ay-no-dugme:hover { background: var(--hover); }
+}
 .tkv-ay-no-dugme:focus-visible, .tkv-ay-dugme:focus-visible, .tkv-daha:focus-visible { outline: none; box-shadow: var(--focus); }
 .tkv-ay-hucre.tkv-bugun .tkv-ay-no-dugme { background: var(--bad); color: var(--on-accent); font-weight: var(--w-600); }
 .tkv-daha { align-self: flex-start; border: 0; background: none; padding: 1px 4px; font-size: var(--fs-12); font-weight: var(--w-500); color: var(--ink-3); border-radius: var(--r-sm); }
-.tkv-daha:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-daha:hover { background: var(--hover); }
+}
 .tkv-ay .tkv-oge { background: none; border-left: 0; border-radius: var(--r-sm); padding: 1px 4px; gap: 6px; font-size: var(--fs-12); }
 .tkv-ay .tkv-oge::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--tkv-f); flex: none; }
-.tkv-ay .tkv-oge:hover { background: var(--hover); filter: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-ay .tkv-oge:hover { background: var(--hover); filter: none; }
+}
 .tkv-ay .tkv-oge.tkv-cakisma { box-shadow: none; }
 .tkv-noktalar { display: flex; gap: 3px; min-height: 6px; }
 .tkv-nokta { width: 6px; height: 6px; border-radius: 50%; background: var(--tkv-f); flex: none; }
 .tkv-secili-gun { margin-top: var(--s-4); }
 .tkv-bos-satir { padding: 14px var(--pad-row-x) 14px 0; }
 .tkv-yeni-gun { display: block; margin: var(--s-3) 0 0 var(--s-2); border: 0; background: none; padding: 0; min-height: var(--h-ctl); color: var(--accent); font-size: var(--fs-14); font-weight: var(--w-500); }
-.tkv-yeni-gun:hover { opacity: .7; }
+@media (hover: hover) and (pointer: fine) {
+  .tkv-yeni-gun:hover { opacity: .7; }
+}
 .tkv-aciklama { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: var(--s-3) 0 0 var(--s-2); padding: 0; font-size: var(--fs-13); color: var(--ink-3); }
 .tkv-aciklama li { display: inline-flex; align-items: center; gap: 6px; }
 .tkv-aciklama .tkv-nokta { width: 8px; height: 8px; }

@@ -1,3 +1,5 @@
+import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
+import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { useMemo, useState } from "react";
 import { type Birim, gunEtiketi, kuralBul, SURE_KURALLARI, type TebligTuru } from "../../../cekirdek/sure";
@@ -27,16 +29,25 @@ const BIRIM: { id: Birim; ad: string }[] = [
 ];
 
 /** Hukuk › Süre hesabı: the rule picked from a list grouped by law, the day typed, the last day and its arithmetic. */
-export function SureSayfa({ simdi }: { simdi: Date }) {
+type SenaryoGirdisi = { ara: string; secili: string; gun: string; n: string; birim: Birim; ivedi: boolean; tutuklu: boolean; teblig: TebligTuru };
+type SayfaOzellikleri = { simdi: Date };
+
+export function SureSayfa(props: SayfaOzellikleri) {
+  return <SenaryoKiyasi<SenaryoGirdisi>>{senaryo =>
+    <SenaryoFormu key={senaryo.ad} {...props} senaryo={senaryo} />
+  }</SenaryoKiyasi>;
+}
+
+function SenaryoFormu({ simdi, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [ara, setAra] = useState("");
-  const [secili, setSecili] = useState(SURE_KURALLARI[0]?.id ?? "");
-  const [gun, setGun] = useState("");
-  const [n, setN] = useState("");
-  const [birim, setBirim] = useState<Birim>("gun");
-  const [ivedi, setIvedi] = useState(false);
-  const [tutuklu, setTutuklu] = useState(false);
+  const [ara, setAra] = useState(() => senaryo.ilk?.ara ?? "");
+  const [secili, setSecili] = useState(() => senaryo.ilk?.secili ?? SURE_KURALLARI[0]?.id ?? "");
+  const [gun, setGun] = useState(() => senaryo.ilk?.gun ?? "");
+  const [n, setN] = useState(() => senaryo.ilk?.n ?? "");
+  const [birim, setBirim] = useState<Birim>(() => senaryo.ilk?.birim ?? "gun");
+  const [ivedi, setIvedi] = useState(() => senaryo.ilk?.ivedi ?? false);
+  const [tutuklu, setTutuklu] = useState(() => senaryo.ilk?.tutuklu ?? false);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [takvim, setTakvim] = useState(() => takvimBaslangici("sure"));
   const [not, setNot] = useState("");
@@ -46,7 +57,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
   // a rule the search filtered out is not the one calculated
   const kuralId = gruplar.some((g) => g.kurallar.some((k) => k.id === secili)) ? secili : (gruplar[0]?.kurallar[0]?.id ?? "");
   const kural = kuralBul(kuralId);
-  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, "uets");
+  const { tur: teblig, sec: setTeblig } = useTebligTuru(kural, senaryo.ilk?.teblig ?? "uets", senaryo.ilk?.teblig);
   const h = sureHesabi({ kuralId, tebligat: teblig, gun, n, birim, ivedi, tutuklu }, bugunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
   const kuralNotu = useKuralNotu("Usul ve genel");
@@ -68,10 +79,14 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
   }
 
   return (
-    <section className="hk-sayfa" aria-label="Süre hesabı">
+    <>
+    {senaryo.acik && <SenaryoOzeti alanlar={{Kural:kural?.ad ?? "", Tebligat:teblig, Gün:gun, Miktar:n, Birim:birim, "Adli tatilde görülen iş":ivedi ? "Evet" : "Hayır", Tutuklu:tutuklu ? "Evet" : "Hayır"}} ad={senaryo.ad} sonuc={h.durum === "tamam" ? "Güvenli gün " + h.son + " · Kanuni gün " + h.kanuni : (h.durum === "hata" ? h.metin : "Günü girin")} dokum={paragraf} />}
+    {senaryo.etkin && (    <section className="hk-sayfa" aria-label="Süre hesabı">
       <div className="hk-ust">
         <h3 className="hk-baslik">Süre hesabı</h3>
         <span className="small muted">Usul ve genel</span>
+      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ ara,secili,gun,n,birim,ivedi,tutuklu,teblig })}>İki senaryoyu karşılaştır</button>}
+      <HesapGecisi sonuca/>
       </div>
       {kuralNotu ? <p className="hk-uyari small" role="status">{kuralNotu}</p> : null}
       <div className="hk-iki">
@@ -150,6 +165,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
               <p className="hk-bos muted">Günü yazın ya da Bugün'e basın; son gün ve hesabı burada görünür.</p>
             )}
           </div>
+          <HesapGecisi/>
         </Bolum>
       </div>
       {kayitAcik && h.girdi ? (
@@ -167,6 +183,7 @@ export function SureSayfa({ simdi }: { simdi: Date }) {
           }}
         />
       ) : null}
-    </section>
+    </section>)}
+    </>
   );
 }

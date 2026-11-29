@@ -13,22 +13,32 @@
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
   text-decoration: none;
 }
-.btn:hover { background: var(--tint-hover); text-decoration: none; opacity: 1; }   /* a button that is a link does not dim like one */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { background: var(--tint-hover); text-decoration: none; opacity: 1; }
+}   /* a button that is a link does not dim like one */
 .btn:active { background: var(--press); }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 /* ONE primary button: the accent filled, with the text colour that keeps 4.5:1 on it (dark theme: dark text). */
 .btn.primary { background: var(--accent-solid); color: var(--on-accent); font-weight: var(--w-600); }
-.btn.primary:hover { background: color-mix(in srgb, var(--accent-solid) 90%, var(--ink)); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover { background: color-mix(in srgb, var(--accent-solid) 90%, var(--ink)); color: var(--on-accent); }
+}
 .btn.ghost { background: transparent; color: var(--ink-3); }
-.btn.ghost:hover { background: var(--hover); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.ghost:hover { background: var(--hover); color: var(--ink); }
+}
 .btn.danger { background: var(--bad-wash); color: var(--bad); }
-.btn.danger:hover { background: var(--bad-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.danger:hover { background: var(--bad-wash); }
+}
 .btn.ghost.danger { color: var(--bad); }
 .btn.sm { height: calc(var(--h-btn) - 4px); padding: 0 10px; font-size: var(--fs-13); gap: 4px; }
 .btn.icon { width: var(--h-btn); padding: 0; }
 .btn.icon.sm { width: calc(var(--h-btn) - 4px); }
 .btn.link { border: 0; background: none; height: auto; padding: 0; color: var(--accent); font-weight: var(--w-500); }
-.btn.link:hover { opacity: .75; background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .btn.link:hover { opacity: .75; background: none; }
+}
 .btn .caret { margin-right: -4px; opacity: .7; }
 @media (max-width: 599px) { .btn { padding: 0 16px; } .btn.sm { padding: 0 12px; } .btn.link { padding: 0; } }
 .btn-row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; }
@@ -47,9 +57,13 @@
 .chip.bad { background: var(--bad-wash); border-color: transparent; color: var(--bad); }
 .chip.accent { background: var(--accent-wash); border-color: transparent; color: var(--accent); }
 button.chip { cursor: pointer; }
-button.chip:hover { background: var(--fill-hover); }
+@media (hover: hover) and (pointer: fine) {
+  button.chip:hover { background: var(--fill-hover); }
+}
 .chip.lg[aria-pressed="true"], .chip.toggle.accent[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
-button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.chip.accent:hover { filter: brightness(.97); }
+@media (hover: hover) and (pointer: fine) {
+  button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.chip.accent:hover { filter: brightness(.97); }
+}
 .chip.toggle[aria-pressed="false"] { background: transparent; color: var(--ink-3); }
 .chip.toggle[aria-pressed="false"] .dot { opacity: .4; }
 .chip.lg { min-height: 28px; padding: 0 10px; font-size: var(--fs-14); }
@@ -134,7 +148,9 @@ button.chip.good:hover, button.chip.warn:hover, button.chip.bad:hover, button.ch
 input[type="radio"], input[type="range"] { accent-color: var(--accent-fill); }
 /* a check box (a choice in a list) is Apple's round check: a hairline ring, the accent filled with a white tick when chosen */
 input[type="checkbox"]:not([role="switch"]) { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; flex: none; border-radius: 50%; border: 1.5px solid var(--line-strong); background: var(--surface); display: inline-grid; place-content: center; vertical-align: middle; cursor: pointer; transition: background var(--t-fast), border-color var(--t-fast); }
-input[type="checkbox"]:not([role="switch"]):hover { border-color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) {
+  input[type="checkbox"]:not([role="switch"]):hover { border-color: var(--ink-3); }
+}
 input[type="checkbox"]:not([role="switch"]):checked, input[type="checkbox"]:not([role="switch"]):indeterminate { background: var(--accent-solid); border-color: var(--accent-solid); }
 input[type="checkbox"]:not([role="switch"]):checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid var(--on-accent); border-bottom: 2px solid var(--on-accent); transform: rotate(-45deg) translate(1px, -1px); }
 input[type="checkbox"]:not([role="switch"]):indeterminate::after { content: ""; width: 9px; height: 2px; background: var(--on-accent); }
@@ -163,7 +179,9 @@ input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not
 /* segmented */
 .seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: var(--r-ctl); background: var(--fill); min-height: var(--h-ctl); }
 .seg button { flex: 1; min-height: 28px; padding: 0 14px; border: 0; border-radius: calc(var(--r-ctl) - 1px); background: transparent; color: var(--ink); font-size: var(--fs-13); font-weight: var(--w-500); justify-content: center; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.seg button:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .seg button:hover { color: var(--ink); }
+}
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
 
 /* tabs: the same rounded track as the segmented control; the chosen tab lifts */
@@ -175,7 +193,9 @@ input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not
 .sekme-ok.sol { left: 0; justify-content: flex-start; padding-left: 6px; background: linear-gradient(to right, var(--surface) 55%, transparent); }
 .sekme-ok.sag { right: 0; justify-content: flex-end; padding-right: 6px; background: linear-gradient(to left, var(--surface) 55%, transparent); }
 .tab { flex: 1 0 auto; justify-content: center; min-height: 28px; padding: 0 14px; border: 0; background: none; color: var(--ink); font-weight: var(--w-500); font-size: var(--fs-13); position: relative; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; border-radius: calc(var(--r-ctl) - 1px); }
-.tab:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .tab:hover { color: var(--ink); }
+}
 .tab[aria-selected="true"] { background: var(--surface); color: var(--ink); font-weight: var(--w-600); box-shadow: var(--lift); }
 .tab:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 
@@ -206,26 +226,38 @@ input[type="checkbox"]:not([role="switch"]):disabled { opacity: .45; cursor: not
 .grid th .th { display: flex; align-items: center; gap: 4px; width: 100%; min-height: 32px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; border-radius: 0; }
 /* money is never coloured as decoration (U10): names and amounts in a table are ink; only an owed balance uses --bad, with words beside it */
 .grid td a:not(.btn):not(.chip) { color: var(--ink); }
-.grid td a:not(.btn):not(.chip):hover { text-decoration: underline; text-underline-offset: 2px; }
-.grid th .th:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .grid td a:not(.btn):not(.chip):hover { text-decoration: underline; text-underline-offset: 2px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .grid th .th:hover { color: var(--ink); }
+}
 .grid th .th .ic { opacity: 0; width: 12px; height: 12px; }
 .grid th[aria-sort] .th .ic { opacity: 1; color: var(--ink); }
 .grid th .th:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .grid th.r .th, .grid td.r { justify-content: flex-end; text-align: right; }
 .grid tbody tr { cursor: pointer; }
-.grid tbody tr:hover td { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .grid tbody tr:hover td { background: var(--hover); }
+}
 .grid tbody tr[aria-selected="true"] td { background: var(--select); }
 .grid tbody tr:last-child td { border-bottom: 0; }
 .col-resize { position: absolute; top: 0; right: -3px; width: 6px; height: 100%; cursor: col-resize; z-index: 3; touch-action: none; }
 .col-resize::after { content: ""; position: absolute; left: 2.5px; top: 8px; bottom: 8px; width: 1px; background: var(--line-strong); transition: background var(--t-fast); }
-.col-resize:hover::after, .col-resize:focus-visible::after, .col-resize.drag::after { background: var(--accent); top: 0; bottom: 0; width: 2px; left: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .col-resize:hover::after { background: var(--accent); top: 0; bottom: 0; width: 2px; left: 2px; }
+}
+.col-resize:focus-visible::after, .col-resize.drag::after { background: var(--accent); top: 0; bottom: 0; width: 2px; left: 2px; }
 .col-resize:focus-visible { box-shadow: none; }
 .grid th { position: sticky; }
 
 /* ---------- splitter / resize handle ---------- */
 .splitter { position: relative; flex: none; width: 6px; margin: 0 -3px; cursor: col-resize; z-index: 4; touch-action: none; background: transparent; border: 0; padding: 0; border-radius: 0; }
 .splitter::after { content: ""; position: absolute; left: 2.5px; top: 0; bottom: 0; width: 1px; background: var(--line); transition: background var(--t-fast); }
-.splitter:hover::after, .splitter:focus-visible::after, .splitter.drag::after { background: var(--accent); width: 2px; left: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .splitter:hover::after { background: var(--accent); width: 2px; left: 2px; }
+}
+.splitter:focus-visible::after, .splitter.drag::after { background: var(--accent); width: 2px; left: 2px; }
 .splitter:focus-visible { box-shadow: none; }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
 
@@ -238,7 +270,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .sheet.open { transform: none; visibility: visible; }
 .sheet > .splitter { position: absolute; left: -3px; top: 0; bottom: 0; margin: 0; }
 .sheet > .splitter::after { background: transparent; }
-.sheet > .splitter:hover::after, .sheet > .splitter:focus-visible::after { background: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .sheet > .splitter:hover::after { background: var(--accent); }
+}
+.sheet > .splitter:focus-visible::after { background: var(--accent); }
 .sheet-h { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5); border-bottom: var(--hair) solid var(--line); min-height: 56px; }
 .sheet-h h2 { font-size: var(--fs-16); font-weight: var(--w-600); flex: 1; min-width: 0; }
 .sheet-h .sub { font-size: var(--fs-13); color: var(--ink-2); font-weight: var(--w-400); display: block; margin-top: 1px; }
@@ -251,7 +286,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .choices { display: grid; gap: var(--s-2); }
 .choices.two { grid-template-columns: 1fr 1fr; }
 .choice { display: flex; align-items: center; gap: var(--s-3); padding: 12px 14px; min-height: 56px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-card); background: var(--surface); text-align: left; width: 100%; transition: border-color var(--t-fast), background var(--t-fast); }
-.choice:hover { border-color: var(--ink-3); background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .choice:hover { border-color: var(--ink-3); background: var(--raised); }
+}
 .choice[aria-pressed="true"], .choice[aria-checked="true"] { border-color: var(--accent-line); box-shadow: inset 0 0 0 1px var(--accent-line); background: var(--accent-wash); color: var(--accent); }
 .choice .t { font-weight: var(--w-600); font-size: var(--fs-14); display: block; }
 .choice .s { font-size: var(--fs-13); color: var(--ink-2); display: block; }
@@ -271,13 +308,25 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 .menu { display: flex; flex-direction: column; }
 .mi { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 0 10px; border: 0; background: none; border-radius: 8px; color: var(--ink); font-size: var(--fs-14); text-align: left; width: 100%; white-space: nowrap; }
 @media (max-width: 599px) { .pop .mi { min-height: var(--h-touch); } }
-.mi:hover, .mi:focus-visible { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .mi:hover { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
+}
+.mi:focus-visible { background: var(--accent-solid); color: var(--on-accent); box-shadow: none; }
 .mi .ic { color: var(--ink-2); }
-.mi:hover .ic, .mi:focus-visible .ic, .mi:hover .hint, .mi:focus-visible .hint { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .mi:hover .ic, .mi:hover .hint { color: inherit; }
+}
+.mi:focus-visible .ic, .mi:focus-visible .hint { color: inherit; }
 .mi .hint { margin-left: auto; color: var(--ink-3); font-size: var(--fs-13); padding-left: var(--s-4); }
 .mi.danger, .mi.danger .ic { color: var(--bad); }
-.mi.danger:hover, .mi.danger:focus-visible { background: var(--bad); color: var(--on-accent); }
-.mi.danger:hover .ic, .mi.danger:focus-visible .ic { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .mi.danger:hover { background: var(--bad); color: var(--on-accent); }
+}
+.mi.danger:focus-visible { background: var(--bad); color: var(--on-accent); }
+@media (hover: hover) and (pointer: fine) {
+  .mi.danger:hover .ic { color: inherit; }
+}
+.mi.danger:focus-visible .ic { color: inherit; }
 .mi[aria-checked="true"]::after { content: ""; margin-left: auto; width: 8px; height: 4px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg) translateY(-2px); }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 6px; }
 
@@ -359,7 +408,9 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
 /* "Tabloya yazılacaklar" — one quiet line above a sheet's footer; same list in Geçmiş */
 .writes summary { list-style: none; display: flex; align-items: center; gap: 8px; min-height: 40px; cursor: pointer; color: var(--ink-2); font-size: var(--fs-13); font-weight: var(--w-500); }
 .writes summary::-webkit-details-marker { display: none; }
-.writes summary:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .writes summary:hover { color: var(--ink); }
+}
 
 /* ---------- consistency: one icon size per context, one control family ---------- */
 .btn .ic, .mi .ic, .row .ic, .tab .ic, .seg .ic { width: 16px; height: 16px; }
@@ -383,7 +434,9 @@ h2[tabindex="-1"]:focus-visible, h3[tabindex="-1"]:focus-visible, main[tabindex=
 .pencere-h h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-title3); font-weight: var(--w-600); letter-spacing: var(--ls-body); }
 .pencere-h .sub { display: block; font-size: var(--fs-13); font-weight: var(--w-400); color: var(--ink-2); margin-top: 1px; }
 .pencere-h > .btn.icon { width: 28px; height: 28px; border-radius: 50%; background: var(--fill); color: var(--ink-3); }
-.pencere-h > .btn.icon:hover { background: var(--fill-hover); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .pencere-h > .btn.icon:hover { background: var(--fill-hover); color: var(--ink); }
+}
 .pencere-h > .btn.icon .ic { width: 14px; height: 14px; }
 .pencere-g { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pencere-g > p { margin: 0; padding: var(--s-4) var(--s-5); }

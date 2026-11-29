@@ -1,3 +1,4 @@
+import { odagiSinirla } from "../ds/pencereOdagi";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ara, eslesenKomutlar, sonuclariCoz, type AraBelge, type AraSonuc } from "../../alan/ara/sorgular";
 import { bugun } from "../../cekirdek/tarih";
@@ -121,7 +122,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
   let onceki = "";
   return (
     <div className="scrim ara-scrim" onClick={onKapat}>
-      <div className="cmd ara-cmd" role="dialog" aria-modal="true" aria-label="Ara veya komut" onClick={(e) => e.stopPropagation()}>
+      <div className="cmd ara-cmd" role="dialog" aria-modal="true" onKeyDown={e => odagiSinirla(e.nativeEvent, e.currentTarget)} aria-label="Ara veya komut" onClick={(e) => e.stopPropagation()}>
         <div className="ara-giris">
           <Ikon ad="search" />
           <input

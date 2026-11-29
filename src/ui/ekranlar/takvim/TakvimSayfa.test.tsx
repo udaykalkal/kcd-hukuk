@@ -81,7 +81,7 @@ describe("Takvim: writing", () => {
     );
     const bildirim = await screen.findByRole("status", { name: "Sonuç bekleyen duruşmalar" });
     expect(bildirim.textContent).toContain("1 duruşmanın sonucu bekleniyor");
-    fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
+    fireEvent.click(within(bildirim).getByRole("button", { name: /Göster$/ }));
     const liste = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
     await act(async () => {
       fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));
@@ -118,7 +118,7 @@ describe("Takvim: writing", () => {
       </OturumSaglayici>,
     );
     const bildirim = await screen.findByRole("status", { name: "Sonuç bekleyen duruşmalar" });
-    fireEvent.click(within(bildirim).getByRole("button", { name: "Göster" }));
+    fireEvent.click(within(bildirim).getByRole("button", { name: /Göster$/ }));
     const liste = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
     await act(async () => {
       fireEvent.click(within(liste).getByRole("button", { name: /^Sonucu gir/ }));

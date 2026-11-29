@@ -1,3 +1,5 @@
+import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
+import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
@@ -63,16 +65,25 @@ function ListeBolumu({ liste, satirlar, onDegis, simdi }: { liste: ListeTanimi; 
 }
 
 /** A calculator of the Usul ve genel / İcra ve iflas groups: a form of its fields, and the worked result beside it. */
-export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { modul: HesapModulu; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
+type SenaryoGirdisi = { girdi: Girdi; kaynaklar: Record<string,string> };
+type SayfaOzellikleri = { modul: HesapModulu; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void };
+
+export function ModulSayfasi(props: SayfaOzellikleri) {
+  return <SenaryoKiyasi<SenaryoGirdisi> key={props.modul.id}>{senaryo =>
+    <SenaryoFormu key={senaryo.ad} {...props} senaryo={senaryo} />
+  }</SenaryoKiyasi>;
+}
+
+function SenaryoFormu({ modul, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState<Girdi>(() => ({ alanlar: baslangic(modul.alanlar), listeler: {} }));
+  const [girdi, setGirdi] = useState<Girdi>(() => senaryo.ilk?.girdi ?? ({ alanlar: baslangic(modul.alanlar), listeler: {} }));
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const gunIso = bugunIsoYap(simdi);
   const sonuc = modul.hesapla(girdi, tabloOkuma(gorunum), gunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
   const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
   const esasMetin = sonuc.ok
     ? paragraf(
@@ -107,12 +118,16 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
   }
 
   return (
-    <section className="hk-sayfa" aria-label={modul.ad}>
+    <>
+    {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...modul.alanlar.filter(a=>!a.gorunur || a.gorunur(girdi.alanlar)).map(a=>[a.etiket,girdi.alanlar[a.ad] ?? ""]), ...(modul.listeler ?? []).flatMap(l=>(girdi.listeler[l.ad] ?? []).flatMap((row,i)=>l.sutunlar.map((c,j)=>[l.etiket+" "+(i+1)+" · "+c.etiket,row[j] ?? ""])))])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.cikti.buyuk, sonuc.cikti.alt].filter(Boolean).join(" · ") : (sonuc.metin || (sonuc.eksikTablo ? "Resmî tablo eksik" : "Girdileri tamamlayın"))} dokum={metin} />}
+    {senaryo.etkin && (    <section className="hk-sayfa" aria-label={modul.ad}>
       <div className="hk-ust">
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <h3 className="hk-baslik">{modul.ad}</h3>
         <span className="small muted">{modul.grup}</span>
         <OnayIsareti id={modul.id} />
+      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <HesapGecisi sonuca/>
       </div>
       {!sonuc.ok && sonuc.eksikTablo ? (
         <p className="hk-tablo hk-tablo-eksik small" role="status">
@@ -180,6 +195,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
               <p className="hk-bos muted">Bilgileri doldurun; sonuç adım adım burada görünür.</p>
             )}
           </div>
+          <HesapGecisi/>
         </Bolum>
       </div>
       {kayitAcik ? (
@@ -195,6 +211,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
           }}
         />
       ) : null}
-    </section>
+    </section>)}
+    </>
   );
 }

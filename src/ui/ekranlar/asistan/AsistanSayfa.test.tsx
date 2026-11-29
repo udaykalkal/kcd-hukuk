@@ -177,10 +177,15 @@ describe("Asistan page layout", () => {
     expect(document.body.textContent?.split(cumle).length).toBe(2);
   });
 
-  it("shows six quick actions; clicking one fills the box and sends nothing", async () => {
+  it("groups writing and review actions; clicking one fills the box and sends nothing", async () => {
     const istemler: string[] = [];
     await kur({ sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) }, kaynak());
-    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Belgeleri özetle", "Süreleri çıkar", "Eksikleri bul", "Müvekkile yaz"]) {
+    fireEvent.click(screen.getByRole("button", { name: "Belgeleri incele" }));
+    for (const ad of ["Belgeleri özetle", "Süreleri çıkar", "Eksikleri bul", "Belgeleri karşılaştır"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Belge hazırla" }));
+    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Müvekkile yaz"]) {
       expect(screen.getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
     }
     fireEvent.click(screen.getByRole("button", { name: /^Müvekkile yaz/ }));
@@ -213,7 +218,7 @@ describe("Asistan page layout", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
     expect(await screen.findByRole("complementary", { name: "Belge penceresi" })).toBeTruthy();
     const sayi = taslaklarOku().length;
-    fireEvent.click(screen.getByRole("button", { name: "Belgeyi kapat" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sohbete dön" }));
     expect(screen.queryByRole("complementary", { name: "Belge penceresi" })).toBeNull();
     expect(taslaklarOku().length).toBe(sayi);
   });

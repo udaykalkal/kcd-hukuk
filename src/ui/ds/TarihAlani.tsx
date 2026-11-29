@@ -132,7 +132,14 @@ export function TarihAlani({ id, deger, onDegis, simdi, kisayol = true, takvim =
       </div>
       {hata ? <p id={uyari} role="alert" className="small bad tarih-hata">{hata}</p> : null}
       {acik && gorunen ? (
-        <div className="tarih-pencere" role="dialog" aria-label="Takvimden gün seç">
+        <div className="tarih-pencere" role="dialog" aria-label="Takvimden gün seç" onKeyDown={e => {
+          if(e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            setAcik(false);
+            e.currentTarget.parentElement?.querySelector<HTMLElement>('button[aria-expanded]')?.focus();
+          }
+        }}>
           <div className="tarih-baslik">
             <button type="button" className="btn ghost sm" aria-label="Önceki ay" onClick={() => kay(-1)}>‹</button>
             <span>{AYLAR[gorunen.ay]} {gorunen.yil}</span>

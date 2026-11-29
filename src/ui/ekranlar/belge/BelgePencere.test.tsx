@@ -522,7 +522,7 @@ describe("yan panel", () => {
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
     const id = ac();
     expect(screen.getByText("Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sürümler" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     const once = taslakBul(id)?.surumler.length ?? 0;
     fireEvent.click(screen.getByRole("button", { name: "Sürüm al" }));
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);

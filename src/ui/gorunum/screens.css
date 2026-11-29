@@ -41,7 +41,9 @@
 .dw-name h2 { font-size: var(--fs-16); font-weight: var(--w-600); }
 .dw-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .dw-meta a.chip { text-decoration: none; color: var(--ink-2); }
-.dw-meta a.chip:hover { border-color: var(--line-strong); color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .dw-meta a.chip:hover { border-color: var(--line-strong); color: var(--ink); }
+}
 .dw-acts { display: flex; gap: var(--s-2); flex-wrap: wrap; }
 .dw-ask { padding: 10px var(--s-4); background: var(--accent-wash); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .dw-ask .btn-row { gap: 6px; }
@@ -95,7 +97,9 @@
 /* ---------- MALİ ---------- */
 .strip { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; }
 .bar { display: flex; flex-direction: column; align-items: stretch; gap: 4px; border: 0; background: none; padding: 4px 2px; border-radius: var(--r-ctl); min-width: 0; }
-.bar:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .bar:hover { background: var(--hover); }
+}
 
 /* ---------- HUKUK ---------- */
 .sh-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
@@ -119,13 +123,14 @@
 .as3-belge { flex: none; width: 58%; min-width: 320px; display: flex; flex-direction: column; min-height: 0; position: relative; background: var(--surface); border-left: var(--hair) solid var(--line); }
 .as3-belge-ic { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
 .as3-belge-ust { flex: none; display: flex; align-items: center; justify-content: flex-end; gap: var(--s-2); padding: 6px var(--s-3); border-bottom: var(--hair) solid var(--line); }
-.as3-geri { display: none; margin-right: auto; }
 .as3-sayfa > .splitter { align-self: stretch; }
 .as3-hello { padding: 8vh var(--s-4) var(--s-4); }
 .as3-hello h2 { font-size: var(--fs-26); font-weight: 700; letter-spacing: -.02em; margin-bottom: var(--s-4); }
 .as3-kartlar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
 .as3-kart { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); text-align: left; }
-.as3-kart:hover:not(:disabled) { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .as3-kart:hover:not(:disabled) { background: var(--raised); }
+}
 .as3-kart .t { font-weight: var(--w-500); }
 .as3-kart .s { font-size: var(--fs-13); color: var(--ink-2); }
 .as3-ozel { margin: var(--s-2) auto 0; text-align: center; font-size: var(--fs-13); color: var(--ink-3); max-width: 720px; }
@@ -141,8 +146,6 @@
   .as3-hello { padding-top: var(--s-6); }
   .as3-sayfa > .splitter { display: none; }
   .as3-belge { position: fixed; inset: 0; z-index: 55; width: auto !important; min-width: 0; border-left: 0; }
-  .as3-geri { display: inline-flex; }
-  .as3-kapat { display: none; }
 }
 
 /* ---------- AYARLAR ---------- */
@@ -150,7 +153,9 @@
 /* the groups: one inset-grouped card, a coloured icon tile and the name; the chosen row is filled with the accent (macOS System Settings) */
 .set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; padding: 6px; background: var(--surface); border-radius: var(--r-card); box-shadow: var(--card-shadow); }
 .set-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 8px; border: 0; background: none; border-radius: var(--r-ctl); color: var(--ink); font-weight: var(--w-500); text-align: left; }
-.set-item:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .set-item:hover { background: var(--hover); }
+}
 .set-item[aria-current="page"] { background: var(--accent-solid); color: var(--on-accent); }
 .set-ik { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; background: var(--ton-f); color: var(--on-fill); }
 .set-ik .ic { width: 16px; height: 16px; }
@@ -329,7 +334,9 @@
   background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%), linear-gradient(135deg, var(--accent) 50%, transparent 50%);
   background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
 }
-.mm-ekran .select:hover { background-color: color-mix(in srgb, var(--tint) 82%, var(--accent) 18%); }
+@media (hover: hover) and (pointer: fine) {
+  .mm-ekran .select:hover { background-color: color-mix(in srgb, var(--tint) 82%, var(--accent) 18%); }
+}
 /* the Agent panel: the choice and "Yeni sohbet" share one line */
 .ag-arac .mm-ekran { flex: 0 1 auto; }
 /* under a card's text: a quiet line that says what the list is */
@@ -424,7 +431,9 @@
 .bs-satir { border-bottom: 1px solid var(--line); }
 .bs-satir:last-child { border-bottom: 0; }
 .bs-klasor, .bs-dosya { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
-.bs-klasor:hover, .bs-dosya:hover { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .bs-klasor:hover, .bs-dosya:hover { background: var(--raised); }
+}
 .bs-klasor > svg:first-child { color: var(--ton-kum); }
 .bs-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bs-not { display: inline-flex; gap: var(--s-2); color: var(--ink-3); font-size: var(--fs-13); white-space: nowrap; }
@@ -445,7 +454,9 @@
 .as2-kapsam { color: var(--ink-3); font-size: var(--fs-13); }
 .as2-eksik { flex-basis: 100%; margin: 0; color: var(--warn); font-size: var(--fs-13); overflow-wrap: anywhere; }
 .btn.link.as2-okunan { color: var(--ink-3); font-size: var(--fs-13); font-weight: var(--w-400); }
-.btn.link.as2-okunan:hover { color: var(--ink-2); text-decoration: underline; opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .btn.link.as2-okunan:hover { color: var(--ink-2); text-decoration: underline; opacity: 1; }
+}
 .as2-okunan-liste { flex-basis: 100%; margin: 0; padding-left: var(--s-4); color: var(--ink-3); font-size: var(--fs-13); }
 .as2-secenek, .as2-cipler { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); min-width: 0; margin-bottom: var(--s-2); }
 .as2-secenek .input { width: auto; flex: 0 1 220px; min-width: 0; max-width: 100%; }
@@ -465,7 +476,9 @@
 .ym code { font-size: 0.92em; padding: 0 3px; border-radius: 4px; background: var(--accent-wash); }
 .as2-cipler .chip { max-width: 100%; height: auto; min-height: 22px; white-space: normal; overflow-wrap: anywhere; }
 .as2-x { border: 0; background: none; color: var(--ink-3); font: inherit; cursor: pointer; padding: 0 2px; }
-.as2-x:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .as2-x:hover { color: var(--ink); }
+}
 
 /* ===================== içtihat screen: search first, sources folded at the bottom ===================== */
 .ic-ekran { display: flex; flex-direction: column; gap: var(--s-4); }
@@ -545,7 +558,9 @@
 .dy-bel-satir { border-top: var(--hair) solid var(--line); }
 .dy-bel-satir:first-child { border-top: 0; }
 .dy-bel-ac { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; text-decoration: none; }
-.dy-bel-ac:hover { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .dy-bel-ac:hover { background: var(--raised); }
+}
 .dy-bel-ikon { display: inline-flex; flex: none; color: var(--ink-3); }
 .dy-bel-klasor { color: var(--ton-kum); }
 .dy-bel-ad { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -578,8 +593,8 @@
 .ag-sar[hidden] { display: none; }
 .ag-kok { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ag-ust { flex: none; max-height: 50%; overflow: auto; padding: var(--s-2) var(--s-3); border-bottom: var(--hair) solid var(--line); display: flex; flex-direction: column; gap: var(--s-2); }
-.ag-tog { display: inline-flex; align-items: center; gap: var(--s-1); align-self: flex-start; border: 0; background: none; padding: 2px 0; color: var(--ink-2); font: inherit; font-size: var(--fs-13); font-weight: var(--w-600); cursor: pointer; }
-.ag-tog:hover { color: var(--ink); }
+
+
 .ag-ust-genis { flex: 1; max-height: none; }
 .ag-ust-genis .ag-belgeler { flex: 1; min-height: 0; }
 .ag-ust-genis .ag-belge-liste { max-height: none; flex: 1; min-height: 0; overflow: auto; }
@@ -594,14 +609,16 @@
 .ag-belge-satir { border-top: var(--hair) solid var(--line); }
 .ag-belge-satir:first-child { border-top: 0; }
 .ag-belge-ac { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-width: 0; padding: var(--s-1) var(--s-3); border: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-size: var(--fs-14); cursor: pointer; }
-.ag-belge-ac:hover { background: var(--raised); }
+@media (hover: hover) and (pointer: fine) {
+  .ag-belge-ac:hover { background: var(--raised); }
+}
 .ag-belge-bos { padding: var(--s-2) var(--s-3); }
 .ag-link { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: var(--fs-13); cursor: pointer; }
 .ag-link:disabled { color: var(--ink-3); cursor: default; }
 .ag-msgs { flex: 1; min-height: 0; overflow: auto; }
-.ag-alt { flex: none; padding: var(--s-2) var(--s-3) var(--s-3); border-top: var(--hair) solid var(--line); background: var(--surface); }
-.ag-alt .as2-cipler { max-height: 72px; overflow: auto; }
-.ag-alt .composer-b { flex-wrap: wrap; }
+
+
+
 .ag-yok { margin: 0; padding: var(--s-4); color: var(--ink-2); }
 .ag-yok a { text-decoration: underline; }
 
@@ -617,7 +634,9 @@
 .bw-acts { flex-wrap: nowrap; align-items: center; flex: none; }
 .bw-ad { margin: 0; min-width: 0; }
 .bw-ad-d { display: block; max-width: 100%; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; border-radius: var(--r-sm); }
-.bw-ad-d:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .bw-ad-d:hover { background: var(--hover); }
+}
 .bw-ad-in { height: 28px; font-size: var(--fs-14); font-weight: var(--w-600); }
 .bw-caret::after { content: ""; display: inline-block; margin-left: 6px; width: 5px; height: 5px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(-2px); }
 .bw-pop { min-width: 190px; }
@@ -660,7 +679,9 @@
 /* the tools in groups: style, text, lists, alignment, undo; each group a quiet grey capsule like a segmented control */
 .bw-grup { display: inline-flex; align-items: center; gap: 1px; padding: 2px; border-radius: var(--r-ctl); background: var(--fill); }
 .bw-grup .bw-ab { border: 0; background: none; border-radius: 6px; }
-.bw-grup .bw-ab:hover:not([disabled]) { background: var(--fill-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .bw-grup .bw-ab:hover:not([disabled]) { background: var(--fill-hover); }
+}
 .bw-grup .bw-ab[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--lift); }
 .bw-stil { width: 132px; height: 28px; margin: 0 2px; font-size: var(--fs-13); }
 .bw-ab { width: 28px; height: 28px; padding: 0; justify-content: center; }
@@ -698,7 +719,9 @@
 .bw-akis .diff-h .grow { flex: 1; }
 .bw-kontrol { display: flex; flex-direction: column; gap: 2px; }
 .bw-kt { display: flex; align-items: flex-start; gap: var(--s-2); width: 100%; border: 0; background: none; text-align: left; padding: 6px var(--s-2); border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-14); }
-.bw-kt:hover { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .bw-kt:hover { background: var(--hover); }
+}
 .bw-yazdir-kok { display: none; }
 @media print {
   body:has(> .bw-yazdir-kok) > *:not(.bw-yazdir-kok) { display: none !important; }
@@ -743,7 +766,10 @@
 .ks > label { margin: 0; font-size: var(--fs-13); font-weight: var(--w-500); color: var(--ink-2); }
 .ks-liste { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 2px; border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); }
 .ks-o { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; border-radius: var(--r-sm); cursor: pointer; min-width: 0; }
-.ks-o.on, .ks-o:hover { background: var(--accent-wash); }
+@media (hover: hover) and (pointer: fine) {
+  .ks-o:hover { background: var(--accent-wash); }
+}
+.ks-o.on { background: var(--accent-wash); }
 .ks-o-t { font-size: var(--fs-14); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-o-a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ks-kart { border: 0; border-radius: var(--r-card); background: var(--raised); padding: var(--s-3) var(--s-4); }
@@ -990,7 +1016,9 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 .sk-yol { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); background: var(--raised); min-width: 0; }
 .sk-yol-oge { display: inline-flex; align-items: center; gap: var(--s-1); min-width: 0; }
 .sk-yol-ad { border: 0; padding: 2px var(--s-2); border-radius: var(--r-sm); color: var(--ink-2); font: inherit; cursor: pointer; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sk-yol-ad:hover { background: var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+  .sk-yol-ad:hover { background: var(--surface); }
+}
 .sk-yol-ad.on { color: var(--ink); font-weight: var(--w-600); cursor: default; }
 .sk-satir { display: flex; align-items: center; min-width: 0; padding-left: var(--s-3); }
 .sk-satir > input { flex: none; }
@@ -1006,8 +1034,12 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
 /* Hukuki gündem: every row is one link to the document (opens in a new tab); 44 px tall on a phone, a focus ring on the keyboard */
 .bg-gl li { min-width: 0; }
 .bg-gba { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 4px 6px; margin: 0 -6px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
-.bg-gba:hover { background: var(--select); text-decoration: none; opacity: 1; }
-.bg-gba:hover .bg-gbas { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .bg-gba:hover { background: var(--select); text-decoration: none; opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .bg-gba:hover .bg-gbas { color: var(--accent); }
+}
 .bg-gba:focus-visible { outline: none; box-shadow: var(--focus); }
 .bg-gic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .bg-dis { flex: none; display: inline-flex; color: var(--ink-3); vertical-align: -2px; }

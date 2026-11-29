@@ -34,7 +34,7 @@ function SayfaIci({ yer, simdi, okuma, kayit, belge }: { yer: Exclude<Yer, "ayar
   if (belge && (yer === "belgeler" || yer === "dosyalar" || yer === "muvekkiller")) return <BelgeSayfa id={belge} okuma={okuma} simdi={simdi} />;
   if (yer === "bugun") return <Bugun simdi={simdi} />;
   const kayitYeri = yer === "dosyalar" || yer === "muvekkiller";
-  if (kayitYeri && kayit?.tur === "dosya") return <DosyaSayfa no={kayit.no} okuma={okuma} simdi={simdi} />;
+  if (kayitYeri && kayit?.tur === "dosya") return <DosyaSayfa key={kayit.no} no={kayit.no} okuma={okuma} simdi={simdi} />;
   if (kayitYeri && kayit?.tur === "muvekkil") return <MuvekkilSayfa no={kayit.no} okuma={okuma} simdi={simdi} />;
   if (yer === "dosyalar") return <DosyaListesi okuma={okuma} simdi={simdi} />;
   if (yer === "muvekkiller") return <MuvekkillerListesi okuma={okuma} simdi={simdi} />;

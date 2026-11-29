@@ -1,3 +1,4 @@
+import { odagiSinirla } from "./pencereOdagi";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Ikon } from "../app/Ikon";
 import { Ayirici, useBolme, type Bolme } from "./Ayirici";
@@ -75,7 +76,7 @@ export function YanDugme({ kontrol, ad = "Agent" }: { kontrol: YanKontrol; ad?: 
  * flex row. Narrow: it is not drawn beside the page; the header's `YanDugme` opens it as a right-side sheet (closed by
  * Kapat or Escape). Its state is the `kontrol` from `useYanKontrol`.
  */
-export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, children }: { kontrol: YanKontrol; etiket: string; /** The sheet's title when narrow. */ baslik?: string; serit?: ReactNode; sinif?: string; children: ReactNode }) {
+export function YanPanel({ kontrol, etiket, baslik = etiket, baslikEylemi, serit, sinif, children }: { kontrol: YanKontrol; etiket: string; /** The sheet's title when narrow. */ baslik?: string; baslikEylemi?: ReactNode; serit?: ReactNode; sinif?: string; children: ReactNode }) {
   const { bolme, yanYana } = kontrol;
   const sayfada = !yanYana && kontrol.acik;
   const kapatma = useRef<HTMLButtonElement>(null);
@@ -88,7 +89,10 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, child
   useEffect(() => {
     if (!sayfada) return undefined;
     const tus = (e: KeyboardEvent) => {
-      if (e.key === "Escape") kontrol.kapat();
+      const panel = kapatma.current?.closest<HTMLElement>('[role="dialog"]');
+      if (!panel || e.defaultPrevented || panel.closest("[hidden]") || panel.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (e.key === "Escape") { e.stopPropagation(); kontrol.kapat(); }
+      else odagiSinirla(e, panel);
     };
     document.addEventListener("keydown", tus);
     return () => document.removeEventListener("keydown", tus);
@@ -96,9 +100,10 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, child
   if (!yanYana) {
     if (!kontrol.acik) return null;
     return (
-      <div className={`sheet open yan-sayfa${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-label={etiket}>
+      <div className={`sheet open yan-sayfa${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-modal="true" aria-label={etiket}>
         <div className="sheet-h">
           <h2>{baslik}</h2>
+          {baslikEylemi}
           <button type="button" className="btn ghost" ref={kapatma} onClick={kontrol.kapat}>Kapat</button>
         </div>
         <div className="yan-icerik">{children}</div>

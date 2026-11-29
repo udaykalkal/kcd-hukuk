@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { gizliSablonlar, sablonKoku } from "./ofisSablonlari";
+import { sablonTuru } from "../../../alan/belge/sorgular";
+import { useEffect, useRef, useState } from "react";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import type { BelgeKlasoru, BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
 import { BELGE_AZAMI } from "../../../servis/asistanIste";
@@ -55,12 +57,17 @@ export function BelgeSecici({
   muvekkiller?: readonly { ad: string; klasor: string }[];
   azami?: number;
 }) {
-  const { islem } = useOturum();
+  const { islem,magaza } = useOturum();
+  const ofisSecimi=tekli && kokRolu==="uygulama şablonları";
+  const gizli=gizliSablonlar(magaza);
+  function kullanilabilir(o:BelgeOgesi){return o.tur==="dosya" && (!ofisSecimi || (!!sablonTuru(o.ad,o.mime) && !gizli.includes(o.id)));}
   const [klasorId, setKlasorId] = useState<string | null>(baslangic ? klasorKimligi(baslangic) : null);
   const [kokler, setKokler] = useState<BelgeKoku[] | null>(null);
   const [veri, setVeri] = useState<{ klasor: BelgeKlasoru; ogeler: BelgeOgesi[] } | null>(null);
   const [yukleniyor, setYukleniyor] = useState(true);
   const [hata, setHata] = useState<Hata | null>(null);
+  const aramaSirasi = useRef(0);
+  const [araniyor, setAraniyor] = useState(false);
   const [sorgu, setSorgu] = useState("");
   const [sonuclar, setSonuclar] = useState<BelgeOgesi[] | null>(null);
 
@@ -76,8 +83,9 @@ export function BelgeSecici({
         setYukleniyor(false);
         return;
       }
-      setKokler(s.deger);
-      const kok = kokRolu ? s.deger.find((k) => k.rol === kokRolu) : undefined;
+      const eslesen=kokRolu?s.deger.filter(k=>k.rol===kokRolu):s.deger;
+      setKokler(eslesen);
+      const kok=kokRolu ? eslesen.find(k=>k.id===sablonKoku(magaza)?.id) ?? eslesen[0] : undefined;
       if (kok) setKlasorId(kok.id);
       else setYukleniyor(false);
     });
@@ -105,6 +113,8 @@ export function BelgeSecici({
   }, [klasorId, islem]);
 
   function kokler_() {
+    aramaSirasi.current++;
+    setAraniyor(false);
     setVeri(null);
     setHata(null);
     setSonuclar(null);
@@ -116,7 +126,7 @@ export function BelgeSecici({
     }
     setYukleniyor(true);
     void islem.belgeKokleri().then((s) => {
-      if (s.ok) setKokler(s.deger);
+      if (s.ok) setKokler(kokRolu ? s.deger.filter(k => k.rol === kokRolu) : s.deger);
       else setHata({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
       setKlasorId(null);
       setYukleniyor(false);
@@ -124,33 +134,48 @@ export function BelgeSecici({
   }
 
   function gir(id: string) {
+    aramaSirasi.current++;
+    setAraniyor(false);
     setSonuclar(null);
     setSorgu("");
     setKlasorId(id);
   }
 
   function ust() {
-    if (veri?.klasor.ust) gir(veri.klasor.ust);
+    if (veri?.klasor.ust && !(ofisSecimi && kokler?.some(k => k.id === klasorId))) gir(veri.klasor.ust);
     else kokler_();
   }
 
   async function ara() {
+    const sira = ++aramaSirasi.current;
     const q = sorgu.trim();
     if (q.length < 2) {
+      setAraniyor(false);
       setSonuclar(null);
       return;
     }
-    setYukleniyor(true);
+    setAraniyor(true);
     setHata(null);
+    if(ofisSecimi){
+      setSonuclar((veri?.ogeler??[]).filter(o=>kullanilabilir(o) && o.ad.toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr"))));
+      setAraniyor(false);
+      return;
+    }
     const s = await islem.belgeAra(q);
+    if (sira !== aramaSirasi.current) return;
     if (s.ok) setSonuclar(s.deger.filter((o) => o.tur === "dosya"));
     else setHata({ kod: s.kod, ...(s.p ? { p: s.p } : {}) });
-    setYukleniyor(false);
+    setAraniyor(false);
   }
 
   function sorguDegisti(v: string) {
+    if (sorgu !== v) {
+      aramaSirasi.current++;
+      setAraniyor(false);
+      setSonuclar(null);
+    }
     setSorgu(v);
-    if (v.trim() === "") setSonuclar(null);
+
   }
 
   const doldu = !tekli && secili.length >= azami;
@@ -178,6 +203,10 @@ export function BelgeSecici({
   function dosyaSatiri(o: BelgeOgesi, klasorAdi: boolean) {
     const isaretli = secildi(o.id);
     const kapali = !isaretli && doldu;
+    if (ofisSecimi) {
+
+      return <li key={o.id} className="bs-satir"><button type="button" className="btn bs-sablon-sec" aria-label={o.ad} aria-pressed={isaretli} onClick={()=>isaretle(o,true)}><span>{o.ad}</span><span>{isaretli?"Seçili":"Seç"}</span></button></li>;
+    }
     return (
       <li key={o.id} className="bs-satir">
         <label className="bs-dosya">
@@ -194,7 +223,7 @@ export function BelgeSecici({
   }
 
   const klasorlerOge = (veri?.ogeler ?? []).filter((o) => o.tur === "klasor");
-  const dosyalarOge = (veri?.ogeler ?? []).filter((o) => o.tur === "dosya");
+  const dosyalarOge = (veri?.ogeler ?? []).filter(kullanilabilir);
   const klasordeyiz = klasorId !== null && veri !== null;
 
   return (
@@ -209,10 +238,10 @@ export function BelgeSecici({
               void ara();
             }}
           >
-            <input type="search" className="input" aria-label="Belge ara" placeholder="Bütün klasörlerde dosya adı ara" value={sorgu} onChange={(e) => sorguDegisti(e.target.value)} />
+            <input type="search" className="input" aria-label={tekli?"Şablon ara":"Belge ara"} placeholder={tekli?"Bu klasörde şablon ara":"Bütün klasörlerde dosya adı ara"} value={sorgu} onChange={(e) => sorguDegisti(e.target.value)} />
             <button type="submit" className="btn sm"><Ikon ad="search" sm />Ara</button>
           </form>
-          {muvekkiller && muvekkiller.length > 0 ? (
+          {!ofisSecimi && muvekkiller && muvekkiller.length > 0 ? (
             <select
               className="select bs-mv"
               aria-label="Müvekkil klasörü"
@@ -231,15 +260,15 @@ export function BelgeSecici({
 
         <div className="bs-liste">
           {hata ? <p role="alert" className="bs-hata">{hataMetni(hata.kod, hata.p)}</p> : null}
-          {yukleniyor ? <p role="status" className="bs-bos">Okunuyor…</p> : null}
-          {!yukleniyor && sonuclar ? (
+          {yukleniyor || araniyor ? <p role="status" className="bs-bos">Okunuyor…</p> : null}
+          {!yukleniyor && !araniyor && sonuclar ? (
             sonuclar.length === 0 ? (
               <p className="bs-bos">Bu aramada dosya yok.</p>
             ) : (
               <ul className="bs-ogeler">{sonuclar.map((o) => dosyaSatiri(o, true))}</ul>
             )
           ) : null}
-          {!yukleniyor && !sonuclar && klasorId === null && !hata ? (
+          {!yukleniyor && !araniyor && !sonuclar && klasorId === null && !hata ? (
             kokler && kokler.length > 0 ? (
               <ul className="bs-ogeler">
                 {kokler.map((k) => (
@@ -254,17 +283,17 @@ export function BelgeSecici({
                 ))}
               </ul>
             ) : (
-              <p className="bs-bos">Bağlı klasör yok.</p>
+              <p className="bs-bos">{ofisSecimi?"Ayarlar → Ofis bölümünde şablon klasörünü bağlayın.":"Bağlı klasör yok."}</p>
             )
           ) : null}
-          {!yukleniyor && !sonuclar && klasordeyiz && veri ? (
+          {!yukleniyor && !araniyor && !sonuclar && klasordeyiz && veri ? (
             <>
               <div className="bs-yol">
                 <button type="button" className="btn sm" onClick={ust}><Ikon ad="chevL" sm />Üst klasör</button>
                 <b className="bs-ad">{veri.klasor.ad}</b>
               </div>
-              {veri.ogeler.length === 0 ? (
-                <p className="bs-bos">Bu klasör boş.</p>
+              {klasorlerOge.length+dosyalarOge.length === 0 ? (
+                <p className="bs-bos">{ofisSecimi?"Bu klasörde kullanılabilir şablon yok.":"Bu klasör boş."}</p>
               ) : (
                 <ul className="bs-ogeler">
                   {klasorlerOge.map((o) => (
@@ -284,14 +313,14 @@ export function BelgeSecici({
         </div>
 
         <div className="bs-alt">
-          <span className="bs-say">{secili.length} belge seçildi</span>
+          <span className="bs-say">{ofisSecimi ? (sonuclar ?? dosyalarOge).length+" şablon" : secili.length+" belge seçildi"}</span>
           {doldu ? <span className="bs-not">En çok {azami} belge seçilebilir.</span> : null}
           <span className="bs-bosluk" />
-          <button type="button" className="btn sm" disabled={secili.length === 0} onClick={() => onDegis([])}>Temizle</button>
+          {!ofisSecimi && <button type="button" className="btn sm" disabled={secili.length === 0} onClick={() => onDegis([])}>Temizle</button>}
           {!tekli && klasordeyiz && !sonuclar ? (
             <button type="button" className="btn sm" disabled={doldu || dosyalarOge.length === 0} onClick={hepsiniSec}>Bu klasördekilerin tümünü seç</button>
           ) : null}
-          <button type="button" className="btn primary sm" onClick={onKapat}>Tamam</button>
+          <button type="button" className={ofisSecimi?"btn sm":"btn primary sm"} onClick={onKapat}>{ofisSecimi?"Vazgeç":"Tamam"}</button>
         </div>
       </div>
     </Pencere>

@@ -9,6 +9,16 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.13",
+    tarih: "2026-11-29",
+    maddeler: [
+      "Dosya › Hazırlık: duruşmaya hazırlık listesi; İçtihat, emsal ve model seçimi Dosya › Araçlar’da.",
+      "Hesaplar: İki senaryoyu karşılaştır.",
+      "Ayarlar › Ben › Görünüm: kendi vurgu renginizi seçin.",
+      "Takvim üstü iki sade sıraya indi; belge panelleri tek sekme şeridinde.",
+    ],
+  },
+  {
     surum: "2.12",
     tarih: "2026-11-29",
     maddeler: [

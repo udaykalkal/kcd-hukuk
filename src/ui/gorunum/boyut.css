@@ -5,7 +5,10 @@
 .splitter:focus-visible::after { background: var(--accent); width: 2px; left: 2px; }
 .app > .splitter { align-self: stretch; }
 .app > .splitter::after { background: transparent; }
-.app > .splitter:hover::after, .app > .splitter:focus-visible::after, .app > .splitter.drag::after { background: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .app > .splitter:hover::after { background: var(--accent); }
+}
+.app > .splitter:focus-visible::after, .app > .splitter.drag::after { background: var(--accent); }
 @media (max-width: 899px) { .app > .splitter { display: none; } }
 
 /* ---------- record side panel (YanPanel) ---------- */

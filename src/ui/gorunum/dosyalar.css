@@ -2,8 +2,12 @@
 .dd-kartlar { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s-3); }
 .dd-kart { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--pad-card) var(--pad-card) var(--pad-card) calc(var(--pad-card) + 8px); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink); text-decoration: none; overflow: hidden; }
 .dd-kart::before { content: ""; position: absolute; inset: 14px auto 14px 10px; width: 4px; border-radius: 2px; background: var(--ton-f); }
-a.dd-kart:hover { text-decoration: none; opacity: 1; }
-a.dd-kart:hover .ls-t { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  a.dd-kart:hover { text-decoration: none; opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  a.dd-kart:hover .ls-t { color: var(--accent); }
+}
 .dd-kart-sag:not(:empty) { margin-top: var(--s-2); }
 
 /* the court group of the filter panel is long: its own search box and a short scrolling list */

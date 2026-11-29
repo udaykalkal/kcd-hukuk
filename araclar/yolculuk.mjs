@@ -406,8 +406,9 @@ const YOLCULUKLAR = [
         await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
-        await sayfa.getByRole("button",{name:"İş akışı",exact:true}).click();
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
+        await sayfa.locator(".docwin .yan-dugme").click();
+        await panel.getByRole("tab",{name:"İş akışı",exact:true}).click();
         await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
         const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
@@ -418,7 +419,8 @@ const YOLCULUKLAR = [
         await panel.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
         await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
         await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
-        await sayfa.getByRole("button",{name:"Sürümler",exact:true}).click();
+        if (!await panel.isVisible()) await sayfa.locator(".docwin .yan-dugme").click();
+        await panel.getByRole("tab",{name:"Sürümler",exact:true}).click();
         await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
@@ -476,7 +478,8 @@ const YOLCULUKLAR = [
       u.hash = "#dosyalar?k=D-0001";
       await sayfa.goto(u.toString());
       const panel = sayfa.getByRole("complementary", { name: "Dosya paneli" });
-      await panel.getByRole("group", { name: "Hızlı işler" }).getByRole("button", { name: "Emsal bul" }).click();
+      await panel.getByRole("button", { name: "Araçlar" }).click();
+      await panel.getByRole("button", { name: "Emsal bul" }).click();
       await panel.getByRole("button", { name: "Emsal bul" }).click();
       await panel.getByLabel("1. hukuki soru").waitFor();
       await panel.getByRole("button", { name: "Ara ve puanla" }).click();

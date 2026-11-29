@@ -64,7 +64,7 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
     kap.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     olc();
   }, [secili, olc]);
-  const kaydir = (yon: -1 | 1) => kap.current?.scrollBy?.({ left: yon * Math.max(120, (kap.current?.clientWidth ?? 0) * 0.6), behavior: "smooth" });
+  const kaydir = (yon: -1 | 1) => kap.current?.scrollBy?.({ left: yon * Math.max(120, (kap.current?.clientWidth ?? 0) * 0.6), behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const tus = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = sekmeler.findIndex((s) => s.id === secili);
     const sonraki = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? sekmeler.length - 1 : null;
@@ -79,7 +79,7 @@ export function Sekmeler({ etiket, sekmeler, secili, onSec }: { etiket: string; 
       {tasma.sol ? <button type="button" className="sekme-ok sol" tabIndex={-1} aria-label="Önceki sekmeler" onClick={() => kaydir(-1)}>‹</button> : null}
       <div ref={kap} className="tabs ayar-sekmeler" role="tablist" aria-label={etiket} onScroll={olc} onKeyDown={tus}>
         {sekmeler.map((s) => (
-          <button key={s.id} type="button" className="tab" role="tab" aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
+          <button key={s.id} type="button" className="tab" role="tab" tabIndex={secili === s.id ? 0 : -1} aria-selected={secili === s.id} onClick={() => onSec(s.id)}>
             {s.ikon ? <Ikon ad={s.ikon} /> : null}
             {s.ad}
             {s.sayi !== undefined ? <span className="count">{s.sayi.toLocaleString("tr-TR")}</span> : null}

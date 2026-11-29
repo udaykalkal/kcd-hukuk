@@ -28,18 +28,39 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
     else setKonum({ top: (r?.bottom ?? 0) + 4, right: Math.max(8, window.innerWidth - (r?.right ?? 0)) });
   }
 
-  // once drawn, its real size decides whether it goes below, above, or further in from the left edge
+  // Re-anchor after a scroll, resize or menu content change. The dimensions
+  // come from the menu itself, including when a phone is turned sideways.
   useLayoutEffect(() => {
-    const r = dugme.current?.getBoundingClientRect();
-    const k = kutu.current;
-    if (!konum || konum.sayfa || !r || !k || !k.offsetHeight) return;
-    const yeni = menuYeri(r, { en: k.offsetWidth, boy: k.offsetHeight }, { en: window.innerWidth, boy: window.innerHeight });
-    if (yeni.top !== konum.top || yeni.right !== konum.right) setKonum(yeni);
-  }, [konum]);
+    if (!acik) return;
+    const menu = kutu.current;
+    const button = dugme.current;
+    if (!menu || !button) return;
+    function yerlestir() {
+      if (!menu || !button) return;
+      const ekran = { en: window.innerWidth, boy: window.innerHeight };
+      const yeni = ekran.en <= TELEFON ? { sayfa: true as const } :
+        menuYeri(button.getBoundingClientRect(), { en: menu.offsetWidth, boy: menu.offsetHeight }, ekran);
+      setKonum(once => {
+        if (!once) return null;
+        if ("sayfa" in yeni) return once.sayfa ? once : yeni;
+        return once.top === yeni.top && once.right === yeni.right ? once : yeni;
+      });
+    }
+    yerlestir();
+    const izle = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(yerlestir);
+    izle?.observe(menu);
+    window.addEventListener("resize", yerlestir);
+    window.addEventListener("scroll", yerlestir, true);
+    return () => {
+      izle?.disconnect();
+      window.removeEventListener("resize", yerlestir);
+      window.removeEventListener("scroll", yerlestir, true);
+    };
+  }, [acik]);
 
   useEffect(() => {
     if (!acik) return;
-    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    kutu.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
     const disTik = (e: MouseEvent) => {
       const h = e.target as Node;
       if (!kutu.current?.contains(h) && !dugme.current?.contains(h)) setKonum(null);
@@ -62,7 +83,10 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
   function oklar(e: React.KeyboardEvent) {
     const ogeler = [...(kutu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])') ?? [])];
     const i = ogeler.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "ArrowDown") {
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      (e.key === "Home" ? ogeler[0] : ogeler.at(-1))?.focus();
+    } else if (e.key === "ArrowDown") {
       e.preventDefault();
       ogeler[(i + 1) % ogeler.length]?.focus();
     } else if (e.key === "ArrowUp") {
@@ -78,7 +102,7 @@ export function AcilirMenu({ etiket, baslik, ad, ikon, sinif = "btn", devre = fa
       </button>
       {konum ? (
         <div ref={kutu} className={`pop open bw-pop${konum.sayfa ? " bw-sayfa" : ""}`} role="menu" aria-label={baslik ?? etiket} style={konum.sayfa ? {} : { top: konum.top, right: konum.right }} onKeyDown={oklar}>
-          <div className="menu">{children(() => kapat())}</div>
+          <div className="menu">{children(() => kapat(true))}</div>
         </div>
       ) : null}
     </>

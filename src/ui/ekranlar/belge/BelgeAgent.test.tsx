@@ -48,7 +48,7 @@ describe("the Agent in the document window", () => {
     await ac();
     expect(screen.queryByRole("button", { name: "Agent bölümünü aç" })).toBeNull();
     const sekmeler = within(screen.getByRole("tablist", { name: "Belge paneli" })).getAllByRole("tab");
-    expect(sekmeler.map((s) => s.textContent)).toEqual(["Agent", "İçtihat", "Kontrol"]);
+    expect(sekmeler.map((s) => s.textContent)).toEqual(["Agent", "İçtihat", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
     expect(sekmeler[0]?.getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("Agent’a yazın")).toBeTruthy();
   });
@@ -68,7 +68,7 @@ describe("the Agent in the document window", () => {
     fireEvent.click(screen.getByRole("button", { name: "Taslağa uygula" }));
     expect(metinler(id)).toEqual(["Yeni birinci paragraf", "İkinci paragraf"]);
     expect(bloklar()[0]?.textContent).toBe("Yeni birinci paragraf");
-    fireEvent.click(screen.getByRole("button", { name: "Sürümler" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
     expect(screen.getByText(/Agent yanıtı taslağa uygulandı/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Agent" }));
     fireEvent.click(within(screen.getByText("Taslağa uygulandı").parentElement as HTMLElement).getByRole("button", { name: "Geri al" }));

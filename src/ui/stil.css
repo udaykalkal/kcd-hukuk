@@ -30,6 +30,7 @@
 @import "./gorunum/ictihatKarar.css";
 @import "./gorunum/uyap.css";
 @import "./gorunum/emsal.css";
+@import "./gorunum/etkilesim.css";
 
 #kok { height: 100%; }
 .grid tbody tr.acilir { cursor: pointer; }

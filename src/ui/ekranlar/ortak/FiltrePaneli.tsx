@@ -1,3 +1,5 @@
+import { useDar } from "../../kancalar/useDar";
+import { odagiSinirla } from "../../ds/pencereOdagi";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { durumTonu } from "../../../alan/dosya/sorguListe";
 import { Ikon } from "../../app/Ikon";
@@ -64,6 +66,7 @@ export function FiltreCipleri({ gruplar, onDegis, onTemizle }: Ortak) {
  * Every list screen (Dosyalar, Belgeler, ...) draws its filters with this one panel.
  */
 export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** What the list bar hands the sheet: sort, view, the screen's own switches. */ ek?: ReactNode }) {
+  const dar = useDar();
   const [acik, setAcik] = useState(false);
   const dugme = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -80,7 +83,8 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
     if (!acik) return;
     panel.current?.focus();
     const tus = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key === "Tab" && panel.current && dar) odagiSinirla(e, panel.current);
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       e.stopPropagation();
       setAcik(false);
       dugme.current?.focus();
@@ -98,7 +102,7 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
       document.removeEventListener("keydown", tus);
       document.removeEventListener("mousedown", disTik);
     };
-  }, [acik]);
+  }, [acik, dar]);
 
   function secenekSatiri(s: Secenek, i: number, g: FiltreGrubu) {
     const id = `${kimlik}-${g.id}-${i}`;
@@ -114,14 +118,14 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
 
   return (
     <div className="dl2-suzgec">
-      <button ref={dugme} type="button" className="btn dl2-ac" aria-haspopup="dialog" aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
+      <button ref={dugme} type="button" className="btn dl2-ac" aria-haspopup="dialog" aria-controls={acik ? kimlik : undefined} aria-expanded={acik} onClick={() => setAcik((a) => !a)}>
         <Ikon ad="filtre" />
         {sayi > 0 ? `Filtre · ${sayi}` : "Filtre"}
       </button>
       {acik ? (
         <>
           <div className="dl2-perde" aria-hidden="true" />
-          <div ref={panel} className="dl2-panel" role="dialog" aria-label="Filtre" tabIndex={-1}>
+          <div id={kimlik} ref={panel} className="dl2-panel" role="dialog" aria-modal={dar || undefined} aria-label="Filtre" tabIndex={-1}>
             <div className="dl2-panel-ic">
               {ek ? <div className="dl2-ek">{ek}</div> : null}
               {gruplar.map((g) => {
@@ -134,6 +138,7 @@ export function FiltrePaneli({ gruplar, onDegis, onTemizle, ek }: Ortak & { /** 
                     <legend>{g.ad}</legend>
                     {g.aranabilir ? <input className="input dl2-grup-ara" type="search" placeholder={`${g.ad} ara`} aria-label={`${g.ad} ara`} value={arama[g.id] ?? ""} onChange={(e) => setArama({ ...arama, [g.id]: e.target.value })} /> : null}
                     <div className={g.aranabilir ? "dl2-grup-liste" : undefined}>
+                      {q && !g.secenekler.some(gorunur) && <p className="dl2-yok" role="status">Eşleşen seçenek yok.</p>}
                       {g.secenekler.map((s, i) => (gorunur(s) ? secenekSatiri(s, i, g) : null))}
                     </div>
                   </fieldset>

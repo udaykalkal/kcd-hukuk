@@ -1,3 +1,4 @@
+import {taslakMetinden} from "./taslakDurum";
 import { BelgeSurumleri } from "./BelgeSurumleri";
 import { KorunanBelge } from "./KorunanBelge";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -52,7 +53,7 @@ import { KagitEditor, type KagitIslemleri } from "./KagitEditor";
 import { useSecimAgent } from "./secimAgentKanca";
 import { AsistanKonusma, type AcikTaslak, type KonusmaDosyasi } from "../asistan/AsistanKonusma";
 import { Ikon, type IkonAd } from "../../app/Ikon";
-import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, useYanKontrol, YanDugme, YanPanel } from "../../ds";
+import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, Sekmeler, useYanKontrol, YanDugme, YanPanel } from "../../ds";
 import {
   agentTaslagiMi,
   adDegistir,
@@ -99,6 +100,7 @@ function SerbestBelge({
   dosya,
   dosyadayiz = false,
   onKapat,
+  onTaslakAc,
   ictihat,
   agent: agentAyar,
   onKol,
@@ -111,6 +113,7 @@ function SerbestBelge({
   /** True where the window sits inside its own dosya's page: the dosya no is then not a link. */
   dosyadayiz?: boolean;
   onKapat?: () => void;
+  onTaslakAc?: (id:string) => void;
   /** The İçtihat service to search from the window; by default the office relay's, when the session has it. */
   ictihat?: IctihatPlug;
   /** The window of a page: the Agent tab of the right panel (the conversation of this draft's dosya). */
@@ -363,7 +366,7 @@ function SerbestBelge({
     const t = guncel();
     const secim = kagit.current?.hedef();
     if (!secim) return undefined;
-    return { ad: t.ad, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
+    return { ad: t.ad, kayitliSurum: t.surumler[0]?.no ?? 0, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
   }
   function hedefGecerli(hedef: OneriHedefi) {
     const t = guncel();
@@ -627,17 +630,16 @@ function SerbestBelge({
   const panelIci = (
     <>
           {mode === "page" ? (
-            <div className="tabs dw-tabs" role="tablist" aria-label="Belge paneli">
-              {sekmeler.filter(id => id === "agent" || id === "ictihat" || id === "kontrol").map((id) => (
-                <button key={id} type="button" className="tab" role="tab" aria-selected={panel === id} onClick={() => setGorunum(id)}>{SEKME_AD[id]}</button>
-              ))}
+            <div className="dw-panel-sekmeleri">
+              <Sekmeler etiket="Belge paneli" secili={panel} sekmeler={sekmeler.map(id => ({ id, ad: SEKME_AD[id] }))}
+                onSec={id => setGorunum(id as PanelSekme)} />
             </div>
           ) : null}
           {agentAyar ? (
             <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
               <div ref={setAsistanAlani} />
               {senaryo}
-              <AsistanKonusma simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={() => undefined} taslak={acikTaslak} {...(istem ? { istem } : {})} />
+              <AsistanKonusma {...(onTaslakAc ? {onTaslakAc} : {})} simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={(ad,metin)=>{const yeni=taslakMetinden(ad,metin,simdi,kim,taslak.dosyaNo);if(onTaslakAc)onTaslakAc(yeni.id);else location.hash=(yeni.dosyaNo ? "#dosyalar?k="+encodeURIComponent(yeni.dosyaNo)+"&b=" : "#belgeler?b=")+encodeURIComponent(yeni.id);return yeni.id;}} taslak={acikTaslak} {...(istem ? { istem } : {})} />
             </div>
           ) : null}
           <div className="dw-panel-b" role="tabpanel" hidden={panel === "agent"}>
@@ -756,7 +758,6 @@ function SerbestBelge({
           </AcilirMenu>
         </div>
       </div>
-      {mode === "page" && <nav className="bw-belge-araclari" aria-label="Belge işlemleri">{(["alan","surum","isAkisi"] as const).map(id => <button className="btn ghost sm" key={id} aria-pressed={panel===id && yan.acik} onClick={()=>{yan.ac();setGorunum(id);}}>{SEKME_AD[id]}</button>)}</nav>}
       {silSor ? (
         <div className="dw-ask bw-sor">
           <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>

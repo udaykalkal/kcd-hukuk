@@ -13,7 +13,9 @@
 .muv-meta-kutu { display: inline-flex; align-items: baseline; gap: var(--s-2); min-width: 0; max-width: 100%; }
 .muv-ulas { font-size: var(--fs-13); flex-basis: 100%; }
 .muv-meta-oge { display: inline-flex; align-items: baseline; gap: var(--s-1); max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-13); color: var(--ink); cursor: pointer; text-align: left; }
-.muv-meta-oge:hover .muv-meta-deger { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .muv-meta-oge:hover .muv-meta-deger { text-decoration: underline; }
+}
 .muv-meta-oge:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
 .muv-meta-ad { color: var(--ink-3); font-size: var(--fs-12); flex: none; }
 .muv-meta-deger { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -29,7 +31,9 @@
 /* ---------- the strip: five equal cards ---------- */
 .muv-serit { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); }
 .muv-kart { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; padding: var(--s-3) var(--s-4); border: 0; box-shadow: var(--card-shadow); border-radius: var(--r-card); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.muv-kart:hover { border-color: var(--line-strong); background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .muv-kart:hover { border-color: var(--line-strong); background: var(--hover); }
+}
 .muv-kart:focus-visible { outline: none; box-shadow: var(--focus); }
 .muv-kart-ad { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .muv-kart-sayi { font-size: var(--fs-20); font-weight: var(--w-600); line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -80,7 +84,9 @@
 .muv-aciklama { display: inline-flex; align-items: center; gap: var(--s-2); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .muv-oto { flex: none; }
 .muv-tutar { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: var(--w-600); }
-.muv-tablo tbody tr.acilir:hover td { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .muv-tablo tbody tr.acilir:hover td { background: var(--hover); }
+}
 .muv-tablo tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .muv-toplam td { background: var(--raised); border-top: var(--hair) solid var(--line-strong); font-weight: var(--w-600); }
 .muv-toplam-ic { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }

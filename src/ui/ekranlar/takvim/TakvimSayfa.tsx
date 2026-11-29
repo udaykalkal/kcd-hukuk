@@ -274,24 +274,25 @@ export function TakvimSayfa({ simdi, durum }: { simdi: Date; durum: ListeDurumu 
     <button type="button" className="btn icon tkv-arti" aria-label="Yeni kayıt" disabled={!yazabilir} title={yazabilir ? "Yeni kayıt" : YAZMA_YOK_NEDENI} onClick={() => setForm({ tur: "ekle" })}><Ikon ad="plus" /></button>
   );
 
+  const kapsam=(<div className="tkv-suzgec">
+          {kimin}
+          {suzgecPaneli}
+          <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{liste ? listeOgeleri.length : ogeler.length} {liste ? "duruşma" : "kayıt"}</span>
+        </div>);
   return (
     <div className="page tk tkv">
       <div className="tkv-bar" role="toolbar" aria-label="Takvim araçları">
-        <div className="tkv-satir1">{gezinti}<div className="tkv-sag">{menu}{yeniDugme}</div></div>
-        {baslik}
-        {gorunumSecici}
-        <div className="tkv-suzgec">
-          {kimin}
-          {suzgecPaneli}
-          {liste || dar ? null : <span className="small faint num tkv-say" role="status" aria-label="Kayıt sayısı">{ogeler.length} kayıt</span>}
+        <div className="tkv-donem">{baslik}{gezinti}<div className="tkv-sag">{menu}{yeniDugme}</div></div>
+        <div className="tkv-secimler">{gorunumSecici}
+          {kapsam}
+
+          <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
         </div>
       </div>
       {takvimUyarisi}
       {cikti ? <TakvimCikti baslik={liste ? "Yaklaşan duruşmalar" : `Takvim · ${aralik}`} bugunMetni={gunMetni(bugunIso)} ogeler={liste ? listeOgeleri : ogeler} onBitti={() => setCikti(false)} /> : null}
       {esitlemeMetni ? <p role="status" aria-label="Takvim eşitleme" className="small muted tkv-yukleniyor">{esitlemeMetni}</p> : null}
       {liste ? null : <FiltreCipleri gruplar={gruplar} onDegis={suzguDegis} onTemizle={suzguTemizle} />}
-
-      <SonucsuzBildirimi sonuc={sonucsuz} onGoster={() => setSonucsuzAcik(true)} />
 
       {cak.length > 0 && !liste ? (
         <button type="button" className="tkv-cakisma-satiri" onClick={() => setCakismaAcik(true)}><span className="tkv-uyari" aria-hidden="true">!</span>{cak.length} çakışma</button>

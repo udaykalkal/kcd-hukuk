@@ -12,12 +12,15 @@ const baslikMetni = (x: SonucsuzDurusma, buYil: string): string => durusmaBaslig
 export function SonucsuzBildirimi({ sonuc, onGoster }: { sonuc: SonucsuzSonuc; onGoster: () => void }) {
   const n = sonuc.yeni.length;
   if (n === 0 && sonuc.eski.length === 0) return null;
+  const sayi = n || sonuc.eski.length;
+  const ad = (n ? "" : "Bir yıldan eski ") + sayi.toLocaleString("tr-TR") + " duruşmanın sonucu bekleniyor";
   return (
-    <div className="tkv-bildirim" role="status" aria-label="Sonuç bekleyen duruşmalar">
-      <span className="tkv-uyari" aria-hidden="true">!</span>
-      <span>{n > 0 ? `${n.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor` : `Bir yıldan eski ${sonuc.eski.length.toLocaleString("tr-TR")} duruşmanın sonucu bekleniyor`}</span>
-      <button type="button" className="btn link" onClick={onGoster}>Göster</button>
-    </div>
+    <span role="status" aria-label="Sonuç bekleyen duruşmalar" className="tkv-bekleme">
+      <span className="sr-only">{ad}</span>
+      <button type="button" className="btn sm tkv-bekleyen" title={ad} aria-label={ad + " · Göster"} onClick={onGoster}>
+        <span aria-hidden="true" className="tkv-uyari">!</span>{n ? "Sonuç bekleyen" : "Bir yıldan eski"} · {sayi}
+      </button>
+    </span>
   );
 }
 

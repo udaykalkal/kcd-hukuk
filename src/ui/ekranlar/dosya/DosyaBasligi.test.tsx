@@ -49,7 +49,7 @@ describe("Dosya page: header and tabs", () => {
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Kocabaş – Özer");
     expect(screen.getByText(/İstanbul 23\. İş Mahkemesi/).textContent).toContain("2025/385");
     expect(screen.getByText(/Alacak \(işçi–işveren ilişkisi\)/)).toBeTruthy();
-    expect(screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual(["Özet", "Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent?.replace(/\d+$/, ""))).toEqual(["Özet", "Hazırlık", "Belgeler", "İş", "Mali", "Geçmiş", "Bilgiler"]);
     expect(screen.getByRole("tab", { name: "Özet" }).getAttribute("aria-selected")).toBe("true");
     // Özet holds the three blocks the old page stacked above the tabs
     expect(screen.getByRole("region", { name: "Süre" })).toBeTruthy();

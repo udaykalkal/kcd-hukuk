@@ -11,15 +11,21 @@
 .rail-top { display: flex; align-items: center; gap: var(--s-2); height: 36px; padding: 0 2px 0 6px; margin-bottom: 8px; }
 .brand { font-weight: var(--w-600); font-size: var(--fs-16); letter-spacing: var(--ls-title); flex: 1; white-space: nowrap; overflow: hidden; color: var(--rail-ink-strong); display: flex; align-items: center; gap: 10px; }
 .rail .btn.ghost.icon { color: var(--rail-ink); }
-.rail .btn.ghost.icon:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .rail .btn.ghost.icon:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
+}
 .rail-search { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px 0 10px; font-size: 13px; border-radius: var(--r-ctl); border: 0; background: var(--rail-search); color: var(--rail-ink); width: 100%; text-align: left; margin-bottom: 10px; }
-.rail-search:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
+@media (hover: hover) and (pointer: fine) {
+  .rail-search:hover { background: var(--rail-hover); color: var(--rail-ink-strong); }
+}
 .rail-search .lbl { color: var(--rail-ink); }
 .rail-search .lbl { flex: 1; white-space: nowrap; overflow: hidden; }
 .rail-search .kbd { background: var(--rail-hover); color: var(--rail-ink); border: 0; }
 .nav { display: flex; flex-direction: column; gap: 2px; }
 .nav a { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; font-size: 13px; border-radius: var(--r-field); color: var(--rail-ink-strong); font-weight: var(--w-500); white-space: nowrap; text-decoration: none; position: relative; }
-.nav a:hover { background: var(--rail-hover); color: var(--rail-ink-strong); opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .nav a:hover { background: var(--rail-hover); color: var(--rail-ink-strong); opacity: 1; }
+}
 .nav a[aria-current="page"] { background: var(--rail-chosen); color: var(--rail-chosen-ink); font-weight: var(--w-600); }
 .nav a .lbl { flex: 1; overflow: hidden; }
 .nav a .ic, .rail-search .ic { color: inherit; width: 18px; height: 18px; }
@@ -27,7 +33,9 @@
 .nav-gap { height: 12px; }
 .rail-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
 .profile { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px; border-radius: var(--r-field); border: 0; background: none; text-align: left; width: 100%; color: var(--rail-ink-strong); }
-.profile:hover { background: var(--rail-hover); }
+@media (hover: hover) and (pointer: fine) {
+  .profile:hover { background: var(--rail-hover); }
+}
 .profile .av { background: var(--rail-search); color: var(--rail-ink-strong); }
 .profile .who { min-width: 0; flex: 1; display: grid; }
 .profile .who b { font-weight: var(--w-600); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -117,10 +125,14 @@
 .daha-ortu { align-items: end; padding: 0 0 88px; background: var(--scrim); z-index: 60; }
 .daha-sayfa { width: min(360px, calc(100% - 24px)); display: grid; padding: 6px; overflow: hidden; border-radius: var(--r-menu); background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); box-shadow: var(--shadow-overlay); margin-right: 12px; justify-self: end; }
 .daha-sayfa .mi { display: flex; align-items: center; gap: 12px; min-height: var(--h-touch); padding: 0 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
-.daha-sayfa .mi:hover { background: var(--accent-solid); color: var(--on-accent); text-decoration: none; opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .daha-sayfa .mi:hover { background: var(--accent-solid); color: var(--on-accent); text-decoration: none; opacity: 1; }
+}
 .daha-sayfa .mi[aria-current="page"] { color: var(--accent); }
 .daha-sayfa .mi .ic { color: var(--accent); }
-.daha-sayfa .mi:hover .ic { color: inherit; }
+@media (hover: hover) and (pointer: fine) {
+  .daha-sayfa .mi:hover .ic { color: inherit; }
+}
 @media (min-width: 600px) { .daha-ortu { display: none; } }
 
 /* Apple-style: the chosen place shows a filled glyph */

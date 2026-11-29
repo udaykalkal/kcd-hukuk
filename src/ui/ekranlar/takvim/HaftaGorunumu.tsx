@@ -109,7 +109,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
             </div>
           ))}
         </div>
-        <div className="tkv-satir tkv-gunboyu" role="row">
+        {cizilen.some(o=>o.saat===undefined) && <div className="tkv-satir tkv-gunboyu" role="row">
           <span className="tkv-kose small faint">Gün boyu</span>
           {gunler.map((g) => {
             const liste = gunOgeleri(g).filter((o) => o.saat === undefined);
@@ -123,7 +123,7 @@ export function HaftaGorunumu({ gunler: tumGunler, ogeler, uyarilar, bugunIso, s
               </div>
             );
           })}
-        </div>
+        </div>}
       </div>
       <div ref={saatAlani} className="tkv-satir tkv-saatler" role="row">
         <div className="tkv-kose tkv-saat-etiketleri" aria-hidden="true">

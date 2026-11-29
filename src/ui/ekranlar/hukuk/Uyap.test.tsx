@@ -81,7 +81,7 @@ describe("Hukuk › UYAP", () => {
     expect(screen.getByText("Gelen evrak arasında tebligat yok.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Duruşma farkları" }));
     expect(screen.getByText(/UYAP'taki duruşma günleri listedekilerle aynı/)).toBeTruthy();
-  });
+  }, 20_000); // slow only when the whole suite loads the computer (about 1 s alone)
 
   it("the window: fields for correction, Hangi dosya?, the proposals as switches; confirming writes the süre in one command", async () => {
     const t = await hazir();

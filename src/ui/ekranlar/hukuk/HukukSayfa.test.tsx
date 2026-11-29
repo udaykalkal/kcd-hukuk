@@ -148,7 +148,7 @@ describe("Hukuk › Süre hesabı", () => {
     expect(gun.value).toBe("23.11.2026");
     fireEvent.click(screen.getByRole("button", { name: "Dün" }));
     expect(gun.value).toBe("22.11.2026");
-  });
+  }, 20_000); // slow only when the whole suite loads the computer (about 1 s alone)
 
   it("the search narrows the list; the result shows the last day large with its arithmetic", async () => {
     ac(sahteOturum());

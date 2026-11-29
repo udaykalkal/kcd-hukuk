@@ -18,6 +18,7 @@ export function Asistan({ simdi }: { simdi: Date }) {
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const oturum = useOturum();
   // the draft opened on request; only this page's own state, so a reload or a return starts without the pane
+  const [sonId,setSonId]=useState<string|null>(null);
   const [acikId, setAcikId] = useState<string | null>(null);
   const belgeBolme = useBolme("asistan-belge", BELGE_AYARI);
   const kap = useRef<HTMLDivElement>(null);
@@ -26,9 +27,11 @@ export function Asistan({ simdi }: { simdi: Date }) {
   return (
     <div ref={kap} className={belge ? "as3-sayfa bolunmus" : "as3-sayfa"}>
       <div className="as3-konusma">
+        {!belge && sonId && taslaklar.some(x=>x.id===sonId) && <button type="button" className="btn sm" onClick={()=>setAcikId(sonId)}>Düzenleyiciye dön · {taslaklar.find(x=>x.id===sonId)?.ad}</button>}
         <AsistanKonusma
           simdi={simdi}
-          onBelgeAc={(baslik, metin) => setAcikId(taslakMetinden(baslik, metin, new Date().toISOString(), oturum.profil?.kisa ?? "oturum").id)}
+          onTaslakAc={setAcikId}
+          onBelgeAc={(baslik,metin)=>{const t=taslakMetinden(baslik,metin,new Date().toISOString(),oturum.profil?.kisa??"oturum");setAcikId(t.id);return t.id;}}
         />
       </div>
       {belge ? (
@@ -36,8 +39,7 @@ export function Asistan({ simdi }: { simdi: Date }) {
           <Ayirici bolme={belgeBolme} etiket="Belge genişliği" yon="sag" birimPx={() => (kap.current?.getBoundingClientRect().width ?? 100) / 100} />
           <aside className="as3-belge" aria-label="Belge penceresi" style={{ width: `${belgeBolme.durum.deger}%` }}>
             <div className="as3-belge-ust">
-              <button type="button" className="btn ghost sm as3-geri" onClick={() => setAcikId(null)}>‹ Sohbete dön</button>
-              <button type="button" className="btn sm as3-kapat" onClick={() => setAcikId(null)}>Belgeyi kapat</button>
+              <button type="button" className="btn ghost sm" onClick={() => { setSonId(acikId); setAcikId(null); }}>Sohbete dön</button>
             </div>
             <div className="as3-belge-ic">
               <BelgePencere taslak={belge} mode="dock" simdi={bugun(simdi)} kim="oturum" />

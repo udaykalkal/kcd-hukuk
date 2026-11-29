@@ -14,6 +14,7 @@ export type AyarSayfa = "ben" | "ofis" | "asistan" | "veri";
 export interface Tercih {
   tema: Tema;
   palet: Palet;
+  ozelRenk?: string;
   kilit: number;
   sayfa: AyarSayfa;
   /** The signed-in email. Empty until a profile opens the office. */
@@ -60,6 +61,7 @@ export function tercihOkuMetin(metin: string | null): Tercih {
     return {
       tema: biri(TEMALAR, o.tema, VARSAYILAN.tema),
       palet: biri(PALETLER.map((p) => p.id), o.palet, VARSAYILAN.palet),
+      ...(typeof o.ozelRenk === "string" && /^#[0-9a-f]{6}$/i.test(o.ozelRenk) ? { ozelRenk: o.ozelRenk } : {}),
       kilit: typeof kilit === "number" && Number.isInteger(kilit) && kilit >= 1 && kilit <= 240 ? kilit : VARSAYILAN.kilit,
       sayfa: sayfaOku(o.sayfa) ?? VARSAYILAN.sayfa,
       kisi: eposta(o.kisi) ?? "",

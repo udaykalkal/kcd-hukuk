@@ -20,6 +20,7 @@ export function icerikSurumu(paragraflar: object): number {
 
 export interface MesajEk {
   hedef?: OneriHedefi;
+  karsilastirma?: { ad: string; once: string; surum?: number };
   okunan: string[];
   /** Of those, the ones only partly sent; and the ones the size limit left out. */
   kesik?: string[];

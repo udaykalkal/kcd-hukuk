@@ -43,8 +43,12 @@
   flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: var(--h-row); padding: var(--pad-row-y) var(--pad-row-x) var(--pad-row-y) 0;
   color: var(--ink); text-decoration: none; background: none; border: 0; text-align: left; font: inherit;
 }
-a.ls-ana:hover, button.ls-ana:hover { text-decoration: none; opacity: 1; }
-a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  a.ls-ana:hover, button.ls-ana:hover { text-decoration: none; opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) {
+  a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
+}
 .ls-ana[aria-current="true"], .ls-ana[aria-pressed="true"] { background: var(--select); margin-left: calc(-1 * var(--pad-row-x)); padding-left: var(--pad-row-x); }
 .ls-ana:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-ctl); }
 .ls-cubuk { flex: none; align-self: stretch; width: 4px; min-height: 28px; border-radius: 2px; background: var(--ton-f); }
@@ -70,7 +74,9 @@ a.ls-ana:hover .ls-t, button.ls-ana:hover .ls-t { color: var(--accent); }
 .rk-b { color: var(--ink-3); font-size: var(--fs-sub); white-space: nowrap; }
 .rk-kutular { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-3); }
 .rk-kutu { container-type: inline-size; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 12px 14px; border-radius: var(--r-tile); background: var(--fill); border: 0; color: var(--ink); text-align: left; font: inherit; text-decoration: none; }
-button.rk-kutu:hover, a.rk-kutu:hover { background: var(--fill-hover); opacity: 1; text-decoration: none; }
+@media (hover: hover) and (pointer: fine) {
+  button.rk-kutu:hover, a.rk-kutu:hover { background: var(--fill-hover); opacity: 1; text-decoration: none; }
+}
 .rk-ad { font-size: var(--fs-sub); color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-deger { font-size: min(var(--fs-figure), 12cqw); font-weight: var(--w-600); letter-spacing: var(--ls-title); line-height: 1.2; white-space: nowrap; }
 .rk-deger.bad { color: var(--bad); }

@@ -287,3 +287,12 @@ img, svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+:root {
+  --renk-gokyuzu: #007AFF;
+  --renk-lagun: #30B0C7;
+  --renk-zumrut: #34C759;
+  --renk-alacakaranlik: #5856D6;
+  --renk-pudra: #C2507C;
+  --renk-siyah: #000000;
+}

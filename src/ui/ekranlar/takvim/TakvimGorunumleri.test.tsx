@@ -331,7 +331,7 @@ describe("Takvim: the calendar line of the ⋯ menu", () => {
 });
 
 describe("Takvim: phone", () => {
-  it("‹ › Bugün and the actions; the short range as the title; the views; Benim/Herkes with Filtre; the kinds are in the sheet; the + is the one new-record button; no count", async () => {
+  it("‹ › Bugün and the actions; the short range as the title; the views; Benim/Herkes with Filtre; the kinds are in the sheet; the + is the one new-record button; live count", async () => {
     telefon(true);
     ac(await hazir());
     await screen.findByLabelText("Hafta");
@@ -339,16 +339,16 @@ describe("Takvim: phone", () => {
     expect(screen.getByRole("status", { name: "Hafta numarası" }).textContent).toBe("· 48. hafta");
     const bar = arac();
     expect(bar.getByRole("button", { name: /Yeni kayıt/ }).className).not.toContain("primary");
-    expect(screen.queryByRole("status", { name: "Kayıt sayısı" })).toBeNull();
+    expect(screen.getByRole("status", { name: "Kayıt sayısı" }).textContent).toMatch(/kayıt/);
     const satirlar = screen.getByRole("toolbar", { name: "Takvim araçları" }).children;
-    expect(satirlar).toHaveLength(4);
+    expect(satirlar).toHaveLength(2);
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Önceki hafta" })).toBeTruthy();
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: "Bugün" })).toBeTruthy();
     expect(within(satirlar[0] as HTMLElement).getByRole("button", { name: /Yeni kayıt/ })).toBeTruthy();
-    expect(within(satirlar[2] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
-    expect(within(satirlar[3] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
-    expect(within(satirlar[3] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
-    expect(within(satirlar[3] as HTMLElement).queryByRole("button", { name: "Duruşma" })).toBeNull();
+    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Hafta" })).toBeTruthy();
+    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: "Herkes" })).toBeTruthy();
+    expect(within(satirlar[1] as HTMLElement).getByRole("button", { name: /^Filtre/ })).toBeTruthy();
+    expect(within(satirlar[1] as HTMLElement).queryByRole("button", { name: "Duruşma" })).toBeNull();
     expect(filtreAc().getByRole("button", { name: "Duruşma" })).toBeTruthy();
   });
 
@@ -413,7 +413,7 @@ describe("Takvim: hearings waiting for a result", () => {
   it("the window lists them newest first with human titles, 20 a page, searchable; a record number is never a title", async () => {
     ac(await hazir());
     await screen.findByRole("grid", { name: "Hafta" });
-    fireEvent.click(within(screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" })).getByRole("button", { name: "Göster" }));
+    fireEvent.click(within(screen.getByRole("status", { name: "Sonuç bekleyen duruşmalar" })).getByRole("button", { name: /Göster$/ }));
     const pen = await screen.findByRole("dialog", { name: "Sonuç bekleyen duruşmalar" });
     expect(within(pen).getAllByRole("button", { name: /^Sonucu gir/ })).toHaveLength(20);
     expect(within(pen).getByText("Sayfa 1 / 3")).toBeTruthy();

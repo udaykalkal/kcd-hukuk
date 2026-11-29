@@ -85,6 +85,7 @@ export function ListeCubugu({
       <div className="input-icon lc-q">
         <Ikon ad="search" />
         <input ref={ara} className="input" type="search" placeholder={yerTutucu} aria-label={aramaAdi} value={sorgu} onChange={(e) => onSorgu(e.target.value)} />
+      {sorgu && <button type="button" className="btn ghost sm lc-temizle" aria-label="Arama metnini temizle" onClick={()=>{onSorgu("");ara.current?.focus();}}>Temizle</button>}
       </div>
       {gorler("lc-gor")}
       {yaninda}

@@ -24,7 +24,9 @@
 .mali-tablo .grid th, .mali-tablo .grid td { max-width: 280px; }
 /* "Sorumluya göre": two currencies in one cell may take two lines, never cut off; other tables keep an amount on one line */
 .mali-tablo .grid[aria-label="Sorumluya göre"] td.num { white-space: normal; text-overflow: clip; }
-.mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  .mali-tablo .grid tbody tr.acilir:hover td { background: var(--hover); }
+}
 .mali-ilk { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 .mali-tablo .grid th.mali-ilk { z-index: 3; }
 .mali-es-satir td { background: var(--warn-wash); color: var(--warn); font-weight: var(--w-600); }
@@ -45,7 +47,10 @@
 .cb-bu { fill: var(--accent); }
 .cb-bu.cb-uyari { fill: var(--warn); }
 .cb-onceki { fill: var(--grafik-onceki); }
-.cb-cubuk:hover, .cb-cubuk:focus-visible { filter: brightness(0.9); outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .cb-cubuk:hover { filter: brightness(0.9); outline: none; }
+}
+.cb-cubuk:focus-visible { filter: brightness(0.9); outline: none; }
 .cb-eksen { stroke: var(--line-strong); stroke-width: 1; }
 .cb-izgi { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
 .cb-yazi { fill: var(--ink-2); font-size: var(--fs-12); font-variant-numeric: tabular-nums; }
@@ -77,7 +82,9 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 /* the line under the Eşleşmemiş card: rows the program tied by itself, for a person to look at */
 .mali-kart-kut { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
 .mali-oto-satir { all: unset; box-sizing: border-box; cursor: pointer; padding: 2px var(--s-2); font-size: var(--fs-12); color: var(--ink-3); text-decoration: underline; border-radius: var(--r-card); overflow-wrap: anywhere; }
-.mali-oto-satir:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .mali-oto-satir:hover { color: var(--ink); }
+}
 .mali-oto-satir:focus-visible { box-shadow: var(--focus); }
 .es-oto { display: flex; flex-direction: column; gap: var(--s-2); }
 .es-oto-ust { margin: 0; }
@@ -102,11 +109,20 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .es-ayrinti p { margin: var(--s-1, 4px) 0 0; overflow-wrap: anywhere; }
 
 /* the sticky first column is opaque in every row state and sits above the cells that scroll under it (a translucent hover wash let the amounts show through) */
-.mali-tablo .grid tbody tr:hover td.mali-ilk, .mali-tablo .grid tbody tr.acilir:hover td.mali-ilk { background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
+@media (hover: hover) and (pointer: fine) {
+  .mali-tablo .grid tbody tr:hover td.mali-ilk, .mali-tablo .grid tbody tr.acilir:hover td.mali-ilk { background: color-mix(in srgb, var(--surface) 95.5%, var(--ink)); }
+}
 .mali-tablo .grid tbody tr[aria-selected="true"] td.mali-ilk { background: var(--select); }
-.mali-tablo .grid tbody tr.mali-es-satir:hover td.mali-ilk { background: var(--warn-wash); }
-.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk, .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
-.mali-tablo .grid tbody tr:hover td.mali-ilk:focus-within { z-index: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .mali-tablo .grid tbody tr.mali-es-satir:hover td.mali-ilk { background: var(--warn-wash); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .mali-tablo .grid tbody tr.mali-toplam:hover td.mali-ilk { background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
+}
+.mali-tablo .grid tbody tr.mali-toplam td.mali-ilk { background: linear-gradient(var(--fill), var(--fill)), var(--surface); }
+@media (hover: hover) and (pointer: fine) {
+  .mali-tablo .grid tbody tr:hover td.mali-ilk:focus-within { z-index: 1; }
+}
 
 /* Gelir and Masraf dashboards: one row of equal cards, the chart beside the ten who paid most, tables, the age bar */
 .mpk-izgara { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--s-3); align-items: start; }
@@ -124,7 +140,9 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 .mpk-kontrol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .mpk-kontrol li + li { border-top: var(--hair) solid var(--line); }
 .mpk-kontrol-d { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; gap: var(--s-3); width: 100%; padding: var(--s-2) 0; }
-.mpk-kontrol-d:hover .mpk-kontrol-ad { text-decoration: underline; text-underline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .mpk-kontrol-d:hover .mpk-kontrol-ad { text-decoration: underline; text-underline-offset: 2px; }
+}
 .mpk-kontrol-d:focus-visible { box-shadow: var(--focus); border-radius: var(--r-ctl); }
 .mpk-kontrol-d .num { font-variant-numeric: tabular-nums; color: var(--ink); }
 .mpk-yas { display: flex; width: 100%; box-sizing: border-box; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; }
@@ -144,7 +162,10 @@ span.cb-anahtar.cb-onceki { background: var(--grafik-onceki); }
 /* the month chart: a column of the chart is a hover band, the tooltip sits above it */
 .cb-zemin { position: relative; width: 100%; }
 .cb-alan { fill: transparent; }
-g:hover > .cb-alan, g:focus-within > .cb-alan { fill: var(--hover); }
+@media (hover: hover) and (pointer: fine) {
+  g:hover > .cb-alan { fill: var(--hover); }
+}
+g:focus-within > .cb-alan { fill: var(--hover); }
 .cb-ipucu { position: absolute; top: 0; transform: translateX(-50%); z-index: 4; display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-3); border: var(--hair) solid var(--line-strong); border-radius: var(--r-ctl); background: var(--surface); box-shadow: var(--shadow-overlay); font-size: var(--fs-13); white-space: nowrap; pointer-events: none; }
 
 /* a phone: the figures of Mali are two to a row so an amount is shown whole, never cut */

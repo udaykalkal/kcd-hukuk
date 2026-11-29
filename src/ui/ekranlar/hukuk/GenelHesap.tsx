@@ -1,3 +1,5 @@
+import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
+import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { yillikVergiTablosu, tarifeDegeri } from "../../../servis/resmiGirdi";
 import { aylikUcretler, ucretDonemi } from "../../../servis/resmiGirdi";
@@ -51,17 +53,26 @@ function tabloSatirlari(tanim: HesapTanim, gorunum: readonly TabloGorunumu[] | n
 }
 
 /** The page of one calculator that is described by its fields (iş hukuku, ceza): form on the left, the working on the right. */
-export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }: { tanim: HesapTanim; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
+type SenaryoGirdisi = { girdi: Record<string,string>; dokunuldu: boolean; yil: string; kaynaklar: Record<string,string> };
+type SayfaOzellikleri = { tanim: HesapTanim; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void };
+
+export function GenelHesapSayfasi(props: SayfaOzellikleri) {
+  return <SenaryoKiyasi<SenaryoGirdisi> key={props.tanim.id}>{senaryo =>
+    <SenaryoFormu key={senaryo.ad} {...props} senaryo={senaryo} />
+  }</SenaryoKiyasi>;
+}
+
+function SenaryoFormu({ tanim, gorunum, onTablolar, simdi, onGeri, senaryo }: SayfaOzellikleri & { senaryo: Senaryo<SenaryoGirdisi> }) {
   const o = useOturum();
   const komut = useKomut();
-  const [girdi, setGirdi] = useState<Record<string, string>>({});
-  const [dokunuldu, setDokunuldu] = useState(false);
+  const [girdi, setGirdi] = useState<Record<string, string>>(() => senaryo.ilk?.girdi ?? {});
+  const [dokunuldu, setDokunuldu] = useState(() => senaryo.ilk?.dokunuldu ?? false);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const gunIso = bugunIsoYap(simdi);
 
   const bordro = tanim.id === "bruttennete" || tanim.id === "nettenbrute";
-  const [yil, setYil] = useState(gunIso.slice(0, 4));
+  const [yil, setYil] = useState(() => senaryo.ilk?.yil ?? gunIso.slice(0, 4));
   const ucretler = gorunum?.find(t => t.tanim.ad === "asgari-ucret")?.satirlar ?? [];
   const tarihli = bordro && ucretler.some(r => ucretDonemi(r.a));
   const aylik = tarihli ? aylikUcretler(ucretler, yil) : null;
@@ -107,7 +118,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>(() => senaryo.ilk?.kaynaklar ?? {});
   const kaynakMetni=gorunenAlanlar.flatMap(a=>kaynaklar[a.ad]?["\nKaynak · "+kaynaklar[a.ad]]:[]).join("");
   const esasMetin = sonuc.ok
     ? [
@@ -161,7 +172,9 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   }
 
   return (
-    <section className="hk-sayfa" aria-label={tanim.ad}>
+    <>
+    {senaryo.acik && <SenaryoOzeti alanlar={Object.fromEntries([...gorunenAlanlar.map(a=>[a.etiket,ham[a.ad] ?? ""]), ...(bordro ? [["Bordro yılı",yil]] : [])])} ad={senaryo.ad} sonuc={sonuc.ok ? [sonuc.sonuc.buyuk, sonuc.sonuc.alt].filter(Boolean).join(" · ") : (sonuc.metin || "Girdileri tamamlayın")} dokum={metin} />}
+    {senaryo.etkin && (    <section className="hk-sayfa" aria-label={tanim.ad}>
       <div className="hk-ust">
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
         <div className="hg-baslik">
@@ -169,6 +182,8 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
           <OnayIsareti id={tanim.id} baslik="Ofis, çalışılmış bir örnekle doğrulayana kadar bu işaret kalır" />
         </div>
         <span className="small muted">{tanim.grup}</span>
+      {!senaryo.acik && <button type="button" className="btn sm" onClick={() => senaryo.baslat({ girdi,dokunuldu,yil,kaynaklar })}>İki senaryoyu karşılaştır</button>}
+      <HesapGecisi sonuca/>
       </div>
       {tablolar.length > 0 ? (
         <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
@@ -251,6 +266,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
               <p className="hk-bos muted">Bilgileri doldurun; sonuç adım adım burada görünür.</p>
             )}
           </div>
+          <HesapGecisi/>
         </Bolum>
       </div>
       {kayitAcik ? (
@@ -266,6 +282,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
           }}
         />
       ) : null}
-    </section>
+    </section>)}
+    </>
   );
 }
