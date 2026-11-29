@@ -1,3 +1,4 @@
+import { tutumDegisiklikleri } from "./hukukiTutum";
 import { VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../../cekirdek/veriBlok";
 import { metinDegistirDuz } from "./bicim";
 import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
@@ -269,7 +270,7 @@ export function guvenilirKaynaklar(g: { dosya: string; taslak: string; ifade?: s
  */
 export function uydurmaBul(yeni: string, kaynaklar: readonly string[]): string[] {
   const tum = kaynaklar.join("\n");
-  const bulunanlar: string[] = [];
+  const bulunanlar = tutumDegisiklikleri(tum,yeni);
   const kaynakSayilari = new Set((tum.match(SAYI) ?? []).map((s) => s.replace(/[.,:-]+$/, "")));
   for (const s of yeni.match(SAYI) ?? []) {
     const t = s.replace(/[.,:-]+$/, "");
@@ -309,7 +310,8 @@ export function sablonaAykiri(kalip: readonly SablonPar[] | undefined, paragrafl
   const yer = eski ? p.metin.indexOf(eski) : -1;
   const metin = yer >= 0 ? p.metin.slice(0, yer) + yeni + p.metin.slice(yer + eski.length) : yeni;
   const sonra = paragraflar.map((x) => (x.id === id ? metinDegistirDuz(x, metin) : x));
-  return sablonaUygunMu(kalip, sonra).sapmalar.length > sablonaUygunMu(kalip, paragraflar).sapmalar.length;
+  const once = new Set(sablonaUygunMu(kalip, paragraflar).sapmalar.map(s => JSON.stringify(s)));
+  return sablonaUygunMu(kalip, sonra).sapmalar.some(s => !once.has(JSON.stringify(s)));
 }
 
 /** The model names the attached decisions "ek0", "ek1"…: show their own names (court, date, esas/karar) instead. An unknown label stays as written. */

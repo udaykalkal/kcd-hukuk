@@ -1,0 +1,304 @@
+import { SablonAlanlari } from "./SablonAlanlari";
+import { BelgeSurumleri } from "./BelgeSurumleri";
+import { useState } from "react";
+import { alanOnerisiOku, type Taslak } from "../../../alan/belge/sorgular";
+import { kurusOku } from "../../../cekirdek/para";
+import { tutarYazi } from "../../../cekirdek/sayiYazi";
+import { hataMetni } from "../../../cekirdek/hata";
+import { asistanIste } from "../../../servis/asistanIste";
+import { belgeyiDriveKaydet } from "../../../servis/belgeDrive";
+import { wordMetni } from "../../../servis/asilKopya";
+import { belgeOzu } from "../../../servis/belgeOzu";
+import { udfMetni } from "../../../servis/uyapOku";
+import { sablonuDoldur } from "../../../servis/korunanSablon";
+import { useOturumOpsiyonel } from "../../kancalar";
+import { BelgeSecici, type SeciliBelge } from "./BelgeSecici";
+import { BelgeIsAkisi } from "./BelgeIsAkisi";
+import { driveKaydiTamamla, surumEkle, taslakBul, taslakYaz } from "./taslakDurum";
+
+export function KorunanBelge({
+  taslak: t,
+  kim,
+  zaman,
+  onKapat,
+}: {
+  taslak: Taslak;
+  kim: string;
+  zaman: string;
+  onKapat?: (() => void) | undefined;
+}) {
+  const o = useOturumOpsiyonel();
+  const asil = t.asil!;
+  const [alan, setAlan] = useState(0);
+  const [talimat, setTalimat] = useState(t.talimat);
+  const [kaynaklar, setKaynaklar] = useState<SeciliBelge[]>(t.okunacaklar ?? []);
+  const [secici, setSecici] = useState(false);
+  const [yerel, setYerel] = useState<File | null>(null);
+  const [onizleme, setOnizleme] = useState("");
+  const [mesaj, setMesaj] = useState("");
+  const [mesgul, setMesgul] = useState(false);
+  const [oneri, setOneri] = useState<{
+    i: number;
+    taslak: Taslak;
+    yeni: string;
+    gerekce: string;
+    model: string;
+  } | null>(null);
+  const [isAkisi, setIsAkisi] = useState(false);
+  const degerler = t.paragraflar.map((p) => p.metin);
+  const kalan = degerler.filter((v) => !v.trim()).length;
+  const guncel = () => taslakBul(t.id);
+  function yaz(i: number, v: string, model?: string) {
+    const g = guncel();
+    if (!g) return;
+    const yeni = { ...g, degisti: zaman, paragraflar: g.paragraflar.map((p, n) => (n === i ? { ...p, metin: v } : p)) };
+    taslakYaz(model ? surumEkle(yeni, kim, asil.alanlar[i] + " · " + model, zaman) : yeni);
+  }
+  async function kaynak() {
+    const drive = await o?.islem.drive();
+    const okuma = yerel
+      ? { ok: true as const, deger: new Uint8Array(await yerel.arrayBuffer()) }
+      : await drive?.oku(asil.id);
+    if (!okuma?.ok) throw new Error("Asıl şablona erişilemedi. Başlangıçtaki dosyayı aşağıdan seçebilirsiniz.");
+    if ((await belgeOzu(okuma.deger)) !== asil.oz) throw new Error("Asıl dosya değişmiş. Başlangıçtaki şablonu seçin.");
+    return { bayt: okuma.deger, drive };
+  }
+  async function calistir(is: "oner" | "indir" | "kaydet" | "oku") {
+    if (mesgul || !o) return;
+    const once = guncel();
+    if (!once) return;
+    setMesgul(true);
+    setMesaj("");
+    setOneri(null);
+    try {
+      const { bayt, drive } = await kaynak();
+      if (is === "oku") {
+        setOnizleme(asil.tur === "udf" ? await udfMetni(bayt) : await wordMetni(bayt));
+        return;
+      }
+      if (is === "oner") {
+        const metin = asil.tur === "udf" ? await udfMetni(bayt) : await wordMetni(bayt);
+        const s = await asistanIste(
+          o.islem,
+          {
+            is: "cevap",
+            soru:
+              "Şablonda yalnız seçilen alan için, çevresindeki ifadelerle aynı dilde ve üslupta tek paragraf öner. Yalnız JSON döndür. Alanları durum, metin, gerekce olarak yaz. Kaynak yeterliyse durum=oner ve gerekçede dayanağı belirt. Eksik bilgi varsa durum=eksik, metin boş olsun ve gerekçede gereken bilgiyi sor. Talimat: " +
+              talimat,
+            belgeler: kaynaklar,
+            dosya: t.dosyaNo,
+            acikBelge: { ad: t.ad, metin },
+            ekKaynaklar: [
+              ...(t.ekler ?? []),
+              {
+                ad: "Seçilen alan ve mevcut değerler",
+                metin: JSON.stringify({
+                  alan: asil.alanlar[alan],
+                  degerler: asil.alanlar.map((ad, i) => ({ ad, deger: degerler[i] })),
+                }),
+              },
+            ],
+          },
+          zaman,
+        );
+        if (s.durum !== "yanit")
+          throw new Error(s.durum === "red" ? hataMetni(s.kod, s.p) : "Seçilen kaynak okunamadı.");
+        const sonuc = alanOnerisiOku(s.metin);
+        setOneri({ i: alan, taslak: once, yeni: sonuc.metin, gerekce: sonuc.gerekce, model: s.model });
+        return;
+      }
+      const veriler = once.paragraflar.map((p, i) => {
+        if (!asil.alanlar[i]?.endsWith(":tutar")) return p.metin;
+        const tutar = kurusOku(p.metin);
+        if (!tutar.ok || tutar.deger <= 0) throw new Error("Tutar alanına geçerli, pozitif bir tutar girin.");
+        return tutarYazi(tutar.deger);
+      });
+      const veri = await sablonuDoldur(bayt, asil, veriler);
+      if (is === "kaydet") {
+        if (!drive) throw new Error("Drive bağlı değil.");
+        const no = (once.drive?.no ?? 0) + 1;
+        const r = await belgeyiDriveKaydet({
+          drive,
+          oturum: o.islem,
+          paragraflar: [],
+          asilBayt: veri,
+          bicim: asil.tur,
+          baslik: t.ad,
+          surum: no,
+          tarih: zaman,
+          dosya: t.dosyaNo,
+        });
+        if (!r.ok) throw new Error(hataMetni(r.kod, r.p));
+        const g = guncel();
+        if (g)
+          taslakYaz(
+            driveKaydiTamamla(
+              once,
+              g,
+              { no, id: r.deger.id, oz: r.deger.oz, url: r.deger.url, ad: r.deger.ad },
+              kim,
+              zaman,
+            ),
+          );
+        setMesaj("Drive’a kaydedildi · v" + no);
+      } else {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([new Uint8Array(veri)]));
+        a.download = t.ad + "." + asil.tur;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        setMesaj("İndirildi. Sayfa sonlarını ve imza yerini asıl düzenleyicide kontrol edin.");
+      }
+    } catch (e) {
+      setMesaj(e instanceof Error ? e.message : "İşlem tamamlanamadı.");
+    } finally {
+      setMesgul(false);
+    }
+  }
+  return (
+    <section className="card bw-form korunan-belge" aria-label="Korunan şablon">
+      <header>
+        <h2>{t.ad}</h2>
+        <p>
+          {t.dosyaNo} · {asil.tur.toUpperCase()} · Korunan şablon ·{" "}
+          {!asil.alanlar.length ? "Sabit kopya" : kalan ? kalan + " açık alan" : "Alanlar dolu"}
+        </p>
+      </header>
+      <div className="btn-row">
+        <button className="btn" aria-pressed={!isAkisi} onClick={() => setIsAkisi(false)}>
+          Alanları düzenle
+        </button>
+        <button className="btn" aria-pressed={isAkisi} onClick={() => setIsAkisi(true)}>
+          İş akışı ve sürümler
+        </button>
+        {onKapat && (
+          <button className="btn ghost" onClick={onKapat}>
+            Kapat
+          </button>
+        )}
+      </div>
+      {!isAkisi && (
+        <details>
+          <summary>Şablon metnini alanlarla önizle</summary>
+          <p className="hint">Metin görünümü. Sayfa düzeni ve antet, indirilen asıl biçimde incelenebilir.</p>
+          {onizleme ? (
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {onizleme.replace(
+                /\{\{([^{}\n]{1,80})\}\}/g,
+                (m, ad: string) => degerler[asil.alanlar.indexOf(ad)]?.trim() || m,
+              )}
+            </p>
+          ) : (
+            <button className="btn" disabled={mesgul} onClick={() => void calistir("oku")}>
+              Şablon metnini göster
+            </button>
+          )}
+        </details>
+      )}
+      {!isAkisi && !asil.alanlar.length && <SablonAlanlari t={t} oku={async () => (await kaynak()).bayt} />}
+      {isAkisi ? (
+        <>
+          <BelgeIsAkisi taslak={t} kim={kim} zaman={zaman} />
+          <BelgeSurumleri taslak={t} kim={kim} zaman={zaman} />
+        </>
+      ) : (
+        <>
+          {!asil.alanlar.length && (
+            <p>
+              Bu ana nüshada işaretli alan yok. Kopya, şablondaki adları ve tüm metni aynen içerir. Dosyaya özel metin
+              için ana nüshada değişken yerleri {"{{alan adı}}"} ile işaretleyin.
+            </p>
+          )}
+          {asil.alanlar.map((a, i) => (
+            <label className="field" key={a}>
+              {a}
+              <input
+                className="input"
+                value={degerler[i] ?? ""}
+                onFocus={() => setAlan(i)}
+                onChange={(e) => yaz(i, e.target.value)}
+              />
+            </label>
+          ))}
+          {!!asil.alanlar.length && (
+            <details>
+              <summary>Alan için asistan önerisi</summary>
+              <label>
+                Alan
+                <select className="select" value={alan} onChange={(e) => setAlan(Number(e.target.value))}>
+                  {asil.alanlar.map((a, i) => (
+                    <option value={i} key={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Talimat
+                <textarea className="textarea" value={talimat} onChange={(e) => setTalimat(e.target.value)} />
+              </label>
+              <div className="btn-row">
+                <button className="btn" onClick={() => setSecici(true)}>
+                  Kaynak seç ({kaynaklar.length})
+                </button>
+                <button className="btn" disabled={mesgul || !o?.modelli} onClick={() => void calistir("oner")}>
+                  Öneri hazırla
+                </button>
+              </div>
+              {oneri && (
+                <div>
+                  <strong>
+                    {asil.alanlar[oneri.i]} · {oneri.model}
+                  </strong>
+                  <p>Mevcut metin: {oneri.taslak.paragraflar[oneri.i]?.metin || "Boş"}</p>
+                  <p>{oneri.yeni}</p>
+                  <p>Gerekçe · {oneri.gerekce}</p>
+                  <button
+                    className="btn"
+                    disabled={oneri.taslak !== t || /[\r\n]/.test(oneri.yeni)}
+                    onClick={() => {
+                      if (guncel() === oneri.taslak) yaz(oneri.i, oneri.yeni, oneri.model);
+                      setOneri(null);
+                    }}
+                  >
+                    Bu alana uygula
+                  </button>
+                  <button className="btn ghost" onClick={() => setOneri(null)}>
+                    Vazgeç
+                  </button>
+                </div>
+              )}
+            </details>
+          )}
+        </>
+      )}
+      <div className="btn-row">
+        <button className="btn primary" disabled={mesgul || kalan > 0} onClick={() => void calistir("kaydet")}>
+          Drive’a kaydet
+        </button>
+        <button className="btn" disabled={mesgul || kalan > 0} onClick={() => void calistir("indir")}>
+          {asil.tur.toUpperCase()} indir
+        </button>
+      </div>
+      <details>
+        <summary>Şablonun kaynağı</summary>
+        <p>
+          SHA-256 · <code style={{ overflowWrap: "anywhere" }}>{asil.oz}</code>
+        </p>
+        <label>
+          Asıl şablonu cihazdan seç
+          <input type="file" accept={"." + asil.tur} onChange={(e) => setYerel(e.target.files?.[0] ?? null)} />
+        </label>
+      </details>
+      <p role="status">{mesgul ? "İşlem sürüyor…" : mesaj}</p>
+      {secici && (
+        <BelgeSecici
+          baslik="Okunacak belgeler"
+          secili={kaynaklar}
+          onDegis={setKaynaklar}
+          onKapat={() => setSecici(false)}
+        />
+      )}
+    </section>
+  );
+}

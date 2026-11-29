@@ -56,6 +56,7 @@ export interface Alan {
   ad: string;
   etiket: string;
   tur: AlanTuru;
+  gorunur?: (g: Ham) => boolean;
   secenekler?: readonly { deger: string; etiket: string }[];
   not?: string;
   /** A value shown at first (a legal figure only when the law fixes it; never a table value). */
@@ -74,7 +75,7 @@ export interface HesapTanim {
   ad: string;
   ne: string;
   alanlar: readonly Alan[];
-  hesapla: (g: Ham) => Hesap;
+  hesapla: (g: Ham, aylikAsgari?: readonly Kurus[]) => Hesap;
 }
 
 /** milli-units: "7,5" → 7500, "15" → 15000 (up to three decimals). */
@@ -185,6 +186,7 @@ export function oku(girilen: Ham, alanlar: readonly Alan[]): { ok: true; d: Dege
   const g: Record<string, string | undefined> = { ...girilen };
   for (const a of alanlar) if ((g[a.ad] ?? "").trim() === "" && a.varsayilan !== undefined) g[a.ad] = a.varsayilan;
   for (const a of alanlar) {
+    if (a.gorunur && !a.gorunur(g)) { delete g[a.ad]; continue; }
     const v = (g[a.ad] ?? "").trim();
     if (v === "") {
       if (a.istege) continue;

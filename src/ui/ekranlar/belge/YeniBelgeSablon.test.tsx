@@ -8,6 +8,8 @@ import { belgeAgaciSahte, DOCX_MIME } from "../../../oturum/sahteBelgeAgaci";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
 import { YeniBelgeFormu } from "./YeniBelge";
+import { driveSahte } from "../../../oturum/sahteBelgeAgaci";
+import { zipYap } from "../../../servis/disaAktar";
 import { taslakBul, taslaklariTemizle } from "./taslakDurum";
 
 afterEach(() => {
@@ -32,7 +34,11 @@ async function kur(o: { esle?: boolean; metin?: string; kisaltildi?: boolean } =
       return s.ok ? { ok: true, deger: { ...s.deger, kisaltildi: true } } : s;
     };
   }
-  const t = sahteOturum({ belgeler: agac });
+  const drive=driveSahte();
+  const asil=zipYap([["word/document.xml",new TextEncoder().encode("<w:p><w:r><w:t>{{müvekkil}}</w:t></w:r></w:p>")]]);
+  const oku=drive.oku;
+  drive.oku=async id=>id==="dosyaCevap00001" ? {ok:true,deger:asil} : oku(id);
+  const t = sahteOturum({ belgeler: agac,drive });
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -42,6 +48,7 @@ async function kur(o: { esle?: boolean; metin?: string; kisaltildi?: boolean } =
     render(<OturumSaglayici oturum={t.oturum}><YeniBelgeFormu dosya={dosya} {...(sablon ? { sablon } : {})} zaman="2026-11-26" kim="AY" onAc={onAc} onBitti={() => undefined} onKapat={() => undefined} /></OturumSaglayici>);
   return { t, agac, onAc, ciz };
 }
+const serbestBaslat = () => { fireEvent.change(screen.getByLabelText("Şablon kullanımı"), {target:{value:"metin"}}); fireEvent.click(baslat()); };
 const baslat = () => screen.getByRole("button", { name: "Taslağı başlat" }) as HTMLButtonElement;
 
 describe("Yeni › Belge with the office's templates", () => {
@@ -59,6 +66,7 @@ describe("Yeni › Belge with the office's templates", () => {
     expect(baslat().disabled).toBe(true);
   });
 
+  it("a Word selection opens the protected native record by default without converting through plain text",async()=>{ const {ciz,onAc,agac}=await kur(); ciz(DAVA); fireEvent.click(await screen.findByRole("button",{name:/^Kira şablonu/})); fireEvent.click(baslat()); await waitFor(()=>expect(onAc).toHaveBeenCalled()); const t=taslakBul(onAc.mock.calls[0]![0]); expect(t?.asil?.oz).toHaveLength(64);expect(t?.paragraflar[0]?.metin).toBe("Ayşe Yılmaz");expect(agac.okunanlar).toEqual([]); });
   it("while no folder is mapped the line stays and there is no group", async () => {
     const { ciz } = await kur({ esle: false });
     ciz(DAVA);
@@ -71,7 +79,7 @@ describe("Yeni › Belge with the office's templates", () => {
     ciz(DAVA);
     fireEvent.click(await screen.findByRole("button", { name: /^Kira şablonu/ }));
     expect(baslat().disabled).toBe(false);
-    fireEvent.click(baslat());
+    serbestBaslat();
     await waitFor(() => expect(onAc).toHaveBeenCalled());
     expect(agac.okunanlar).toEqual(["dosyaCevap00001"]);
     const taslak = taslakBul(onAc.mock.calls[0]?.[0] as string);
@@ -94,7 +102,7 @@ describe("Yeni › Belge with the office's templates", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Kira şablonu/ }));
     expect(baslat().disabled).toBe(false);
     expect(screen.getByText(/seçmezseniz o alanlar işaretli kalır/)).toBeTruthy();
-    fireEvent.click(baslat());
+    serbestBaslat();
     await waitFor(() => expect(onAc).toHaveBeenCalled());
     expect(taslakBul(onAc.mock.calls[0]?.[0] as string)?.paragraflar[1]?.metin).toBe("DAVACI: [DOLDURULACAK: müvekkil]");
   });
@@ -119,7 +127,7 @@ describe("Yeni › Belge with the office's templates", () => {
     const { ciz, onAc } = await kur({ kisaltildi: true });
     ciz(DAVA);
     fireEvent.click(await screen.findByRole("button", { name: /^Kira şablonu/ }));
-    fireEvent.click(baslat());
+    serbestBaslat();
     expect((await screen.findByRole("alert")).textContent).toBe("Şablon çok uzun olduğu için tam okunamadı; bu şablonla yazılamaz.");
     expect(onAc).not.toHaveBeenCalled();
     expect(within(document.body).queryAllByRole("alert")).toHaveLength(1);

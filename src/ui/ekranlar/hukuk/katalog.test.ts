@@ -11,8 +11,8 @@ describe("hesap katalog", () => {
     expect(new Set(idler).size).toBe(idler.length);
     for (const id of ["asgari", "bilirkisi", "infaztarihleri"]) expect(idler).toContain(id);
   });
-  it("no group has an empty page: a built calculator or a Yakında line", () => {
-    for (const g of HESAP_GRUPLARI) expect(g.var.length + g.yakinda.length + HESAP_MODULLERI.filter((m) => m.grup === g.ad).length).toBeGreaterThan(0);
+  it("no group has an empty page: at least one working calculator", () => {
+    for (const g of HESAP_GRUPLARI) expect(g.var.length + HESAP_MODULLERI.filter((m) => m.grup === g.ad).length).toBeGreaterThan(0);
   });
   it("finds a calculator's card and field", () => {
     expect(hesapKarti("infaztarihleri")?.ad).toBe("Koşullu salıverilme tarihleri");

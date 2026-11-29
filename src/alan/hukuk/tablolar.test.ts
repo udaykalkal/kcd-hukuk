@@ -141,3 +141,17 @@ describe("index tables (TÜFE, Yİ-ÜFE) and rows approved from an official sour
     expect(yazilan(r).gecmis[0]?.ne).toBe("Düzeltildi: 01.10.2026 · 3100,00 → 01.10.2026 · 3150,10 · kaynak TCMB EVDS · onaylayan AY");
   });
 });
+
+describe("dated gross wages",()=>{
+  const ad="2030-01-01 – 2030-06-30";
+  const veri={v:1,satirlar:[{a:ad,b:10000}],elle:null,gecmis:[]};
+  it("prevents an overlapping approval, accepts an adjacent half-year and leaves the original intact",()=>{
+    const ek=(a:string)=>resmiTabloSatirEkle(g(ayar("asgari-ucret",veri)),{komutId:"k",tablo:"asgari-ucret",a,b:"200",kaynak:"Örnek yayın"});
+    expect(kod(ek("2030-06-30 – 2030-12-31")).kod).toBe("satir_var");
+    expect(yazilan(ek("2030-07-01 – 2030-12-31")).satirlar).toEqual([...veri.satirlar,{a:"2030-07-01 – 2030-12-31",b:20000}]);
+  });
+  it("rejects a correction if the value reviewed has changed",()=>{
+    const r=resmiTabloSatirDuzelt(g(ayar("asgari-ucret",veri)),{komutId:"k",tablo:"asgari-ucret",a:ad,eskiA:ad,b:"200",beklenenB:"90"});
+    expect(kod(r).kod).toBe("cakisma");
+  });
+});

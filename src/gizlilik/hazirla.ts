@@ -14,10 +14,12 @@ export interface IstekDosya {
   muvekkil?: string;
   tur?: string;
   karsi?: string;
+  sifat?: string;
   mahkeme?: string;
   esas?: string;
   konu?: string;
   durum?: string;
+  gecikmis?: {baslik:string;tarih:string}[];
   sureler?: { baslik: string; tarih: string }[];
   durusmalar?: { tarih: string; saat?: string; konu?: string }[];
 }
@@ -27,6 +29,7 @@ export interface IstekBelge {
   ad: string;
   metin: string;
   isaretli: boolean;
+  kisaltildi?: boolean;
 }
 
 export interface Istek {
@@ -44,6 +47,9 @@ export interface Istek {
   kim: string;
   /** Plate numbers are masked only when asked (default off). */
   maskePlaka?: boolean;
+  adlariGizle?: boolean;
+  konusma?:string;
+  secim?:string;
   /** The token of the fenced data blocks; drawn fresh for every request unless a test fixes it. */
   kapi?: string;
 }
@@ -64,15 +70,15 @@ export interface Hazir {
   geriAkis(ver: (parca: string) => void): { ver: (parca: string) => void; bitir: () => void };
 }
 
-const DOSYA_ANAHTAR = ["kayitNo", "muvekkil", "tur", "karsi", "mahkeme", "esas", "konu", "durum"] as const;
+const DOSYA_ANAHTAR = ["kayitNo", "muvekkil", "tur", "sifat", "karsi", "mahkeme", "esas", "konu", "durum"] as const;
 const ONBIR = /(?<!\d)\d{11}(?!\d)/g;
 const GELIR = "[Gelir tutarı gizlendi]";
 const HANELI = "[11 haneli no gizlendi]";
 
 export function belgeButcesi(
   belgeler: readonly { id: string; metin: string }[],
-  toplam = 110_000,
-  her = 25_000,
+  toplam = 400_000,
+  her = 200_000,
 ): { alinan: { id: string; metin: string; kisaltildi: boolean }[]; atlanan: string[] } {
   const alinan: { id: string; metin: string; kisaltildi: boolean }[] = [];
   const atlanan: string[] = [];
@@ -142,6 +148,7 @@ function dosyaBlok(dosya: IstekDosya | undefined, tutarlar: readonly number[], m
     const deger = ham[anahtar];
     if (typeof deger === "string" && deger) satirlar.push(`${anahtar}: ${deger}`);
   }
+  for (const sure of dosya.gecikmis ?? []) satirlar.push(`Süresi geçmiş açık kayıt: ${sure.baslik} ${sure.tarih}`);
   for (const sure of dosya.sureler ?? []) satirlar.push(`sure: ${sure.baslik} ${sure.tarih}`);
   for (const durusma of dosya.durusmalar ?? []) satirlar.push(`durusma: ${durusma.tarih} ${durusma.saat ?? ""} ${durusma.konu ?? ""}`.trim());
   return metinGizle(satirlar.join("\n") || "yok", tutarlar, false, maske);
@@ -157,7 +164,7 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
   const butce = belgeButcesi(istek.belgeler);
   const tutarlar = istek.gizlenecekTutarlar;
   const tablo = new MaskeTablosu();
-  const maske = (m: string) => tablo.maskele(m, { plaka: istek.maskePlaka === true });
+  const maske = (m: string) => tablo.maskele(m, { plaka: istek.maskePlaka === true, adlar:istek.adlariGizle ? [istek.dosya?.muvekkil ?? "",istek.dosya?.karsi ?? ""].filter(Boolean) : [] });
   const kapi = istek.kapi ?? yeniKapi();
   let hane = 0;
   let gelir = 0;
@@ -193,7 +200,10 @@ export function hazirla(istek: Istek): Sonuc<Hazir> {
     // the same directions for every model of every provider (yonerge.ts); the office's own instruction comes after the dosya
     "KURALLAR\n" + yonerge(istek.is, istek.rapor, { belgeVar: belgeler.length > 0, sablonVar: Boolean(istek.sablon), dosyaVar: Boolean(istek.dosya) }) + `\n- ${VERI_KURALI}`,
     "DOSYA BİLGİLERİ\n" + veriBlok("Dosya bilgileri", dosya.metin, kapi),
+    ...((butce.atlanan.length || butce.alinan.some(b => b.kisaltildi) || istek.belgeler.some(b => b.kisaltildi)) ? ["Kapsam sınırlı. Yalnız aktarılan bölümleri değerlendirebilirsin. Eksiksiz inceleme yaptığını söyleme."] : []),
     belgeBlok,
+    istek.konusma ? veriBlok("Önceki konuşma · doğrulanmamış bağlam",parca(istek.konusma),kapi) : "",
+    istek.secim ? veriBlok("Düzenlenecek seçim",parca(istek.secim),kapi) : "",
     acik ? "AÇIK BELGE\n" + acik : "",
     sablon ? "ŞABLON (düzeni korunacak)\n" + sablon : "",
     talimat ? "OFİS TALİMATI\n" + talimat : "",

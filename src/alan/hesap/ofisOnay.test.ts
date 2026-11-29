@@ -13,7 +13,8 @@ describe("onayKalemleri", () => {
     for (const h of hesaplar) expect(liste.find((k) => k.id === h.id)?.ad).toBe(h.ad);
     expect(new Set(liste.map((k) => k.id)).size).toBe(liste.length);
     expect(liste.filter((k) => k.id.startsWith("sure:")).length).toBeGreaterThanOrEqual(5);
-    expect(liste.length).toBe(hesaplar.length + liste.filter((k) => k.id.startsWith("sure:")).length);
+    for (const id of ["bilirkisi","asgari","sgkrucu","paydevri"]) expect(liste.some(k=>k.id===id)).toBe(true);
+    expect(liste.length).toBe(2 + hesaplar.length + liste.filter((k) => k.id.startsWith("sure:")).length);
   });
   it("every row says what to check and what the calculator works out", () => {
     for (const k of liste) {

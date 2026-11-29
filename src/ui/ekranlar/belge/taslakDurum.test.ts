@@ -12,6 +12,7 @@ import {
   paragrafTasi,
   rolDegistir,
   surumEkle,
+  driveKaydiTamamla,
   taslakMetinden,
   taslaklariTemizle,
   turkceDisiHarf,
@@ -166,5 +167,18 @@ describe("kararAlintisiEkle", () => {
     expect(metinler(kararAlintisiEkle(T, "K", "x", "a").taslak)).toEqual(["Başlık", "K: \u201cx\u201d", "İkinci", "Üçüncü"]);
     expect(metinler(kararAlintisiEkle(T, "K", "x", "yok").taslak).at(-1)).toBe("K: \u201cx\u201d");
     expect(kararAlintisiEkle(T, "K", " \n ")).toEqual({ taslak: T, id: null });
+  });
+});
+
+describe("Drive kayıt onayı", () => {
+  it("ties the saved snapshot to the uploaded revision and keeps later edits dirty", () => {
+    const a = { ...T, degisti: "10:00" };
+    const b = { ...metniDegistir(a, a.paragraflar[0]!.id, "Sonradan değişti"), degisti: "10:01" };
+    const file = { no: 12, url: "https://example.test/f", ad: "v12.docx" };
+    const result = driveKaydiTamamla(a, b, file, "Ayşe", "bugün");
+    expect(result.degisti).toBe("10:01");
+    expect(result.surumler[0]?.icerik?.paragraflar).toEqual(a.paragraflar);
+    expect(result.paragraflar).toEqual(b.paragraflar);
+    expect(driveKaydiTamamla(a, a, file, "Ayşe", "bugün").degisti).toBeUndefined();
   });
 });

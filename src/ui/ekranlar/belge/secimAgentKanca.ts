@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
-import { kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemi, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
+import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemi, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
@@ -76,6 +76,7 @@ export function useSecimAgent({
         },
       );
       if (s.durum === "yanit") {
+        if (s.metin.trim().startsWith("YETERSIZ_KAYNAK")) { setHata(s.metin.trim().replace("YETERSIZ_KAYNAK","Gerekli kaynak")); return; }
         const secenekler = secenekleriOku(s.metin, adet, eski);
         if (!secenekler.length) setHata("Agent bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
         else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: t.sablon !== "Şablonsuz" });
@@ -97,6 +98,13 @@ export function useSecimAgent({
       setOneri(null);
       setHata("Bu metin değişti. Seçimi yeniden yapıp Agent’a tekrar sorun.");
       return;
+    }
+    const t = guncel();
+    if (t.kalip) {
+      let n=0;
+      const denenmis=secimDegistirilmis(t.paragraflar,o.aralik,yeni,()=>"onerilen-"+(++n)).par;
+      const once=new Set(sablonaUygunMu(t.kalip,t.paragraflar).sapmalar.map(x=>JSON.stringify(x)));
+      if(sablonaUygunMu(t.kalip,denenmis).sapmalar.some(x=>!once.has(JSON.stringify(x)))) { setHata("Bu öneri şablonun sabit metnini değiştiriyor."); return; }
     }
     ic.current = true;
     const aralik = k.secimiDegistir(o.aralik, yeni);

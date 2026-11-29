@@ -154,7 +154,7 @@ describe("Belgeler", () => {
     await waitFor(() => expect(document.body.textContent).toContain("D-0001 · v1"));
     const grup = screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" });
     expect(within(grup).getByText("Cevap dilekçesi")).toBeTruthy();
-    expect(grup.textContent).toContain("Sayfa yenilenirse kaybolur");
+    expect(grup.textContent).toContain("Kişisel cihazda şifreli kurtarma");
     const hepsi = [...document.querySelectorAll("li.ls .ls-t")].map((x) => x.textContent);
     expect(hepsi[0]).toBe("Cevap dilekçesi");
     const baglanti = within(grup).getByText("Cevap dilekçesi").closest("a") as HTMLAnchorElement;
@@ -172,7 +172,7 @@ describe("Belgeler", () => {
     expect(screen.getByText("Yalnız taslak")).toBeTruthy();
     expect(screen.getByRole("region", { name: "Kaydedilmemiş taslaklar" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Yeni belge/ }));
-    expect(await screen.findByRole("dialog", { name: "Yeni" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Yeni belge" })).toBeTruthy();
   });
 
   it("a saved row opens the preview pane inside the program: title, meta, state and the buttons; a draft still opens the Belge window", async () => {

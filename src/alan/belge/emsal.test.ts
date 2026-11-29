@@ -131,9 +131,9 @@ describe("the Atıf kontrolü", () => {
     expect(s[0]).toMatchObject({ paragrafId: "p2", tamam: false });
   });
 
-  it("does not look for quotes next to a summary", () => {
+  it("requires a lawyer to verify the meaning of a summary", () => {
     const s = atifKontrolu([{ ...K, ozet: true }], [par(ozetliAtif(K, "Özet"))], new Map([[K.kimlik, karar]]));
-    expect(s[0]?.tamam).toBe(true);
+    expect(s[0]).toMatchObject({tamam:false,neden:"Özetin hukuki anlamı incelenmeli"});
   });
 });
 

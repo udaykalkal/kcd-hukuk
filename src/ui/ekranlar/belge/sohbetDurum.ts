@@ -1,7 +1,25 @@
+import type { Secim } from "../../../alan/belge/sorgular";
 import { yasliMi, type CihazMetniDeposu } from "../../../oturum/cihazMetni";
 
 /** What sits under an answer: the documents that were read (names, none = nothing is shown) and whether it may become a draft. */
+export interface OneriHedefi {
+  belge: string;
+  surum: number;
+  secim: Secim;
+}
+
+const belgeSurumleri = new WeakMap<object, number>();
+let sonrakiSurum = 0;
+export function icerikSurumu(paragraflar: object): number {
+  const varOlan = belgeSurumleri.get(paragraflar);
+  if (varOlan !== undefined) return varOlan;
+  const yeni = ++sonrakiSurum;
+  belgeSurumleri.set(paragraflar, yeni);
+  return yeni;
+}
+
 export interface MesajEk {
+  hedef?: OneriHedefi;
   okunan: string[];
   /** Of those, the ones only partly sent; and the ones the size limit left out. */
   kesik?: string[];
@@ -11,6 +29,7 @@ export interface MesajEk {
 }
 
 export interface Mesaj {
+  belge?: string;
   kim: "ben" | "model";
   metin: string;
   /** When it was said, on this computer's clock (epoch ms). */

@@ -187,7 +187,7 @@ describe("hazirla", () => {
 describe("belgeButcesi", () => {
   const metin = (n: number) => "a".repeat(n);
 
-  it("cuts three long documents to the per-document cap", () => {
+  it("uses the expanded budget for three medium documents", () => {
     const sonuc = belgeButcesi([
       { id: "a", metin: metin(30_000) },
       { id: "b", metin: metin(30_000) },
@@ -195,9 +195,9 @@ describe("belgeButcesi", () => {
     ]);
     expect(sonuc.atlanan).toEqual([]);
     expect(sonuc.alinan.map((b) => [b.id, b.metin.length, b.kisaltildi])).toEqual([
-      ["a", 25_000, true],
-      ["b", 25_000, true],
-      ["c", 25_000, true],
+      ["a", 30_000, false],
+      ["b", 30_000, false],
+      ["c", 60_000, false],
     ]);
   });
 

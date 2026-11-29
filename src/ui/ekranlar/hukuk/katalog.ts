@@ -10,8 +10,6 @@ export interface HesapKarti {
 export interface HesapGrubu {
   ad: string;
   var: readonly HesapKarti[];
-  /** Planned, not built: listed quietly, never as a card. */
-  yakinda: readonly string[];
 }
 
 /** The cards of the calculators described by their fields (src/alan/hesap). */
@@ -26,28 +24,24 @@ export const HESAP_GRUPLARI: readonly HesapGrubu[] = [
     var: [
       { id: "bilirkisi", ad: "Bilirkişi ücreti", ne: "Çalışma saatine göre taban ve saat ücreti." },
     ],
-    yakinda: [],
   },
   {
     ad: "İcra ve iflas",
     var: [],
-    yakinda: [],
   },
   {
     ad: "İş hukuku",
     var: [{ id: "asgari", ad: "Asgari ücret", ne: "Brüt ücretin asgari ücretle farkı; tavan girilmişse kıdem tavanı." }, ...isCezaKartlari("İş hukuku")],
-    yakinda: ["SGK rücu"],
   },
   {
     ad: "Ceza",
     var: isCezaKartlari("Ceza"),
-    yakinda: [],
   },
-  { ad: "Aile ve miras", var: isCezaKartlari("Aile ve miras"), yakinda: [] },
-  { ad: "Kira ve taşınmaz", var: isCezaKartlari("Kira ve taşınmaz"), yakinda: [] },
-  { ad: "Tazminat", var: isCezaKartlari("Tazminat"), yakinda: [] },
-  { ad: "Ticaret", var: isCezaKartlari("Ticaret"), yakinda: ["Pay devrinde vergi ve harç"] },
-  { ad: "Vergi ve idare", var: isCezaKartlari("Vergi ve idare"), yakinda: [] },
+  { ad: "Aile ve miras", var: isCezaKartlari("Aile ve miras") },
+  { ad: "Kira ve taşınmaz", var: isCezaKartlari("Kira ve taşınmaz") },
+  { ad: "Tazminat", var: isCezaKartlari("Tazminat") },
+  { ad: "Ticaret", var: isCezaKartlari("Ticaret") },
+  { ad: "Vergi ve idare", var: isCezaKartlari("Vergi ve idare") },
 ];
 
 export function hesapKarti(id: string): HesapKarti | undefined {

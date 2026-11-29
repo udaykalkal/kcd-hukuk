@@ -2,6 +2,7 @@
 // KCD aktarıcı (relay): serves the page, keeps the office records in the database (tabloDeposu.mjs) and reaches Drive and
 // Calendar with the office account's access. On disk: the office sign-in (veri/jeton.json) and settings (veri/ayar.json).
 // docs/KARARLAR.md Y-48. Run: node hizmet/aktarici/aktarici.mjs
+import { modelProfili } from "./modelProfili.mjs";
 import { createServer } from "node:http";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { gzipSync, inflateRawSync } from "node:zlib";
@@ -9,7 +10,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "n
 import { dirname, join } from "node:path";
 import { lookup as dnsAra } from "node:dns/promises";
 import { fileURLToPath } from "node:url";
-import { OFIS_ORTAMI, veritabaniKapisi } from "./veritabani.mjs";
+import { OFIS_ORTAMI, ORTAMLAR, veritabaniKapisi } from "./veritabani.mjs";
 import { beklenenOzeti, tabloDeposu, tabloIstegi, yanitDurumu } from "./tabloDeposu.mjs";
 import { yedekDrive, yedekHizmeti } from "./yedek.mjs";
 import { klasorBagla } from "./klasorBagla.mjs";
@@ -17,7 +18,11 @@ import { klasorBagla } from "./klasorBagla.mjs";
 export { beklenenOzeti };
 import { ictihatUyku } from "./ictihatUyku.mjs";
 import { acikNumara } from "./numaraDenetimi.mjs";
-import { SAYFADAN_OKUNAN, oranlariGetir, sayfalariGetir, yeniOneriler, SERILER } from "./resmiOran.mjs";
+import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
+import { oranDeposu } from "./oranDeposu.mjs";
+import { hesapGazeteleri } from "./hesapGazete.mjs";
+import { asgariGetir } from "./asgariKaynak.mjs";
+import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
 import { sayfaYaniti } from "./sayfaOnbellek.mjs";
 import { GUVENLIK_BASLIKLARI, baglantiDuzenlemesiDenetle, baglantiYazimlariDenetle, driveIstegiDenetle, kotaKur, silmeIstegiMi, tabanDogrula, takvimIstegiHazirla } from "./koruma.mjs";
 
@@ -163,7 +168,7 @@ export function udfMetni(tampon) {
   const x = zipOku(tampon, "content.xml")?.toString("utf8");
   if (!x) return "";
   const c = /<content>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/content>/.exec(x);
-  return (c ? c[1] : x.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
+  return (c ? c[1].replaceAll("]]><![CDATA[", "") : x.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
 }
 
 /**
@@ -533,7 +538,19 @@ const tabani = (kayit) => (kayit.saglayici === "diger" ? kayit.taban : SAGLAYICI
 /** How long one answer may take before the lawyer is told the model did not answer (a few large models stay silent). */
 export const MODEL_SURESI_MS = 180_000;
 
-export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = fetch, sure = MODEL_SURESI_MS }) {
+function bitisHatasi(neden, ret) {
+  if (ret || neden === "content_filter" || neden === "refusal") return "model_reddetti";
+  if (neden && !["stop", "end_turn", "stop_sequence"].includes(neden)) return "model_yarim";
+  return null;
+}
+
+async function baglamSiniriniKontrolEt(yanit) {
+  if (yanit.status !== 400 && yanit.status !== 413 && yanit.status !== 422) return;
+  const sorun = await yanit.clone().json().catch(() => null);
+  if (yanit.status === 413 || ["context_length_exceeded","prompt_too_long","input_too_long","request_too_large"].includes(sorun?.error?.code)) throw {kod:"istem_buyuk"};
+}
+
+export async function uyumluCagir({ taban, anahtar, model, istem, efor, profil = {}, getir = fetch, sure = MODEL_SURESI_MS }) {
   // effort exists only on some models of some providers: it is offered, and dropped when the service refuses it
   // unset means the highest this shape knows
   const eforu = efor === "low" || efor === "medium" ? efor : "high";
@@ -542,7 +559,7 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json" },
-      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 8000, ...ek }),
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 8000, ...ek }),
       // a redirect is never followed (audit R-12): the answer of a provider cannot send the key somewhere else
       redirect: "error",
       // every attempt shares one deadline: a retry never makes the lawyer wait longer than the limit
@@ -551,25 +568,29 @@ export async function uyumluCagir({ taban, anahtar, model, istem, efor, getir = 
   const metni = (g) => (typeof g?.choices?.[0]?.message?.content === "string" && g.choices[0].message.content.trim() ? g.choices[0].message.content : null);
   let y, g = null, text = null;
   try {
-    y = await gonder({ reasoning_effort: eforu });
-    if (y.status === 400 || y.status === 422) y = await gonder({});
+    y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    await baglamSiniriniKontrolEt(y);
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
     // one stumble of the provider is tried again, plainly
     if (y.status >= 500) y = await gonder({});
     if (y.status === 200) {
       g = await y.json().catch(() => null);
       text = metni(g);
       // a thinking model can spend its whole answer on thinking: ask once more without the effort setting
-      if (text === null) {
-        y = await gonder({ max_tokens: 16000 });
+      if (text === null && !g?.choices?.[0]?.message?.refusal && g?.choices?.[0]?.finish_reason !== "content_filter") {
+        y = await gonder({ [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 16000 });
         g = y.status === 200 ? await y.json().catch(() => null) : null;
         text = metni(g);
       }
     }
   } catch (e) {
-    const kod = e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
+    const kod = e?.kod === "istem_buyuk" ? e.kod : e?.name === "TimeoutError" || e?.name === "AbortError" ? "zaman_asimi" : "ulasilamadi";
     console.log(`model: ${kod} · ${model}`);
     throw { kod };
   }
+  const secim = g?.choices?.[0];
+  const terminal = bitisHatasi(secim?.finish_reason, secim?.message?.refusal) ?? (text && !secim?.finish_reason ? "model_yarim" : null);
+  if (terminal && (text || terminal === "model_reddetti")) throw { kod: terminal };
   const kod = y.status === 401 || y.status === 403 ? "anahtar_red" : y.status === 429 ? "limit" : y.status === 400 || y.status === 404 || y.status === 422 ? "model_yok" : y.status >= 500 ? "saglayici_hata" : y.status !== 200 ? "ulasilamadi" : text === null ? "bos_yanit" : null;
   if (kod) {
     // the reason is kept for whoever looks after the service; never the key, never the text
@@ -590,7 +611,7 @@ export const AKIS_ILK_METIN_MS = 240_000;
  * long draft is seen while it is written. The limit is silence (`bosluk`), not the length of the answer. `sinyal`
  * stops it from outside (the lawyer pressed Durdur or closed the page). Throws `{ kod }` like `uyumluCagir`.
  */
-export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusun, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS, ilkMetin = AKIS_ILK_METIN_MS }) {
+export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = {}, yaz, dusun, sinyal, getir = fetch, bosluk = AKIS_BOSLUK_MS, toplam = AKIS_TOPLAM_MS, ilkMetin = AKIS_ILK_METIN_MS }) {
   const eforu = efor === "low" || efor === "medium" ? efor : "high";
   const kes = new AbortController();
   let neden = "";
@@ -608,14 +629,17 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
     getir(`${taban.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { authorization: `Bearer ${anahtar}`, "content-type": "application/json", accept: "text/event-stream" },
-      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], max_tokens: 16000, stream: true, ...ek }),
+      body: JSON.stringify({ model, messages: [{ role: "user", content: istem }], [profil.tokenAlani ?? "max_tokens"]: profil.ciktiToken ?? 16000, stream: true, ...ek }),
       redirect: "error",
       signal: kes.signal,
     });
+  let tamamlandi = false;
+  let terminal = null;
   let text = "", gercekModel = model, kullanim = { girdi: 0, cikti: 0 }, durum = 0;
   try {
-    let y = await gonder({ reasoning_effort: eforu });
-    if (y.status === 400 || y.status === 422) y = await gonder({});
+    let y = await gonder(profil.eforDestegi === false ? {} : { reasoning_effort: eforu });
+    await baglamSiniriniKontrolEt(y);
+    if ((y.status === 400 || y.status === 422) && profil.eforDestegi !== false) y = await gonder({});
     if (y.status >= 500) y = await gonder({});
     durum = y.status;
     if (y.status === 200 && y.body) {
@@ -629,9 +653,14 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
           artan = artan.slice(i + 1);
           if (!satir.startsWith("data:")) continue;
           const veri = satir.slice(5).trim();
-          if (!veri || veri === "[DONE]") continue;
+          if (veri === "[DONE]") { tamamlandi = true; continue; }
+          if (!veri) continue;
           let g = null;
-          try { g = JSON.parse(veri); } catch { continue; }
+          try { g = JSON.parse(veri); } catch { terminal = "model_yarim"; continue; }
+          if (g?.error) terminal = "saglayici_hata";
+          const secim = g?.choices?.[0];
+          terminal ??= bitisHatasi(secim?.finish_reason, secim?.delta?.refusal);
+          if (secim?.finish_reason === "stop") tamamlandi = true;
           if (typeof g?.model === "string") gercekModel = g.model;
           if (g?.usage) kullanim = { girdi: g.usage.prompt_tokens ?? 0, cikti: g.usage.completion_tokens ?? 0 };
           const delta = g?.choices?.[0]?.delta;
@@ -642,8 +671,8 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
         }
       }
     }
-  } catch {
-    const kod = neden || "ulasilamadi";
+  } catch (e) {
+    const kod = e?.kod === "istem_buyuk" ? e.kod : neden || "ulasilamadi";
     console.log(`model akış: ${kod} · ${model} · ${text.length} karakter`);
     throw { kod };
   } finally {
@@ -652,6 +681,7 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, yaz, dusu
     clearTimeout(ilk);
     sinyal?.removeEventListener("abort", disaridan);
   }
+  if (durum === 200 && (terminal || !tamamlandi)) throw { kod: terminal ?? "model_yarim" };
   const kod = durum === 401 || durum === 403 ? "anahtar_red" : durum === 429 ? "limit" : durum === 400 || durum === 404 || durum === 422 ? "model_yok" : durum >= 500 ? "saglayici_hata" : durum !== 200 ? "ulasilamadi" : !text.trim() ? "bos_yanit" : null;
   if (kod) {
     console.log(`model akış: ${kod} · ${model} · durum ${durum}`);
@@ -687,7 +717,7 @@ export const EFORLAR = ["low", "medium", "high", "xhigh", "max"];
 /** Legal work: the highest effort unless the person lowers it in the dropdown (owner, 24.11.2026). */
 export const VARSAYILAN_EFOR = "max";
 
-export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
+export async function modelCagir({ anahtar, model, istem, profil = {}, efor = VARSAYILAN_EFOR, yaz, dusun, sinyal }) {
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const istemci = new Anthropic({ apiKey: anahtar });
   let ileti;
@@ -695,10 +725,9 @@ export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR
     const akis = istemci.beta.messages.stream(
       {
         model,
-        max_tokens: 32000,
+        max_tokens: profil.ciktiToken ?? 32000,
         output_config: { effort: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR },
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
+
         messages: [{ role: "user", content: istem }],
       },
       sinyal ? { signal: sinyal } : undefined,
@@ -713,8 +742,10 @@ export async function modelCagir({ anahtar, model, istem, efor = VARSAYILAN_EFOR
     if (e instanceof Anthropic.APIError && e.status === 529) throw { kod: "limit" };
     throw { kod: "ulasilamadi" };
   }
-  if (ileti.stop_reason === "refusal") throw { kod: "model_reddetti" };
+  const bitis = bitisHatasi(ileti.stop_reason) ?? (!ileti.stop_reason ? "model_yarim" : null);
+  if (bitis) throw { kod: bitis };
   const text = ileti.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  if (!text.trim()) throw { kod: "bos_yanit" };
   return { text, model: ileti.model, kullanim: { girdi: ileti.usage?.input_tokens ?? 0, cikti: ileti.usage?.output_tokens ?? 0 } };
 }
 
@@ -745,12 +776,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   const sorKayitla = (ham, istem, istenenModel, efor, akis = null) => {
     const kayit = tam(ham);
     const secilen = typeof istenenModel === "string" && istenenModel.trim() ? istenenModel.trim().slice(0, 200) : kayit.model;
-    if (kayit.saglayici === "anthropic") return model({ anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
+    if (kayit.saglayici === "anthropic" && secilen && !MODELLER.includes(secilen)) throw { kod: "model_yok" };
+    const profil = modelProfili(kayit.saglayici,secilen || MODELLER[0],istem);
+    if (kayit.saglayici === "anthropic") return model({ ...(profil.ciktiToken ? {profil} : {}), anahtar: kayit.anahtar, model: MODELLER.includes(secilen) ? secilen : MODELLER[0], istem, efor: EFORLAR.includes(efor) ? efor : VARSAYILAN_EFOR, ...(akis ?? {}) });
     if (!secilen) return Promise.reject({ kod: "model_sec" });
     return (async () => {
       // audit R-12: an address an owner typed is checked again before EVERY call (a name can be moved into the private network later)
       if (kayit.saglayici === "diger" && !(await tabanDogrula(tabani(kayit), cozucu)).ok) throw { kod: "ulasilamadi" };
-      return akis ? uyumluAkis({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
+      return akis ? uyumluAkis({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir, ...akis }) : uyumluCagir({ profil, taban: tabani(kayit), anahtar: kayit.anahtar, model: secilen, istem, efor, getir });
     })();
   };
   /** The model names of a key; an address that no longer resolves to a public one lists nothing. */
@@ -767,27 +800,61 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   // official rates: the key of the free TCMB data service is the office's, set by a yönetici; the relay only
   // fetches and keeps PROPOSALS (memory and veri/oran.json), a person approves them on the page and the page writes the table
   const ORAN_ANAHTARI = "tcmb-evds";
-  const ORAN_ARASI_MS = 24 * 3600 * 1000;
+  const kontrolGunu = (tarih) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date(tarih));
+  const bugunBakildi = () => oran.sonKontrol && kontrolGunu(oran.sonKontrol) === kontrolGunu(Date.now());
   const oranYolu = join(veri, "oran.json");
+  const db = veritabaniKapisi({ getir });
+  const oranOrtam = process.env.KCD_DB_ORTAM;
+  const kaliciOran = ORTAMLAR.includes(oranOrtam) && (oranOrtam !== "canli" || process.env.KCD_DB_CANLI === "1") ? oranDeposu(db, oranOrtam) : null;
+  let oranZamani = null, oranOkundu = 0, oranOkuma = null;
   const oranKayit = jsonOku(oranYolu) ?? {};
-  const oran = { sonKontrol: oranKayit.sonKontrol ?? null, hata: oranKayit.hata ?? null, oneriler: Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
-  const oranKaydet = () => {
-    try {
-      jsonYaz(oranYolu, { sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler });
-    } catch {
-      /* a read-only disk: the proposals live as long as this process and are fetched again */
-    }
+  const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonKontrol: oranKayit.surum === 2 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 2 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oranYukle = async () => {
+    if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
+    oranOkuma ??= (async () => {
+      const k = await kaliciOran.oku();
+      oranZamani = k.zaman;
+      const veri = k.veri ?? {};
+      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null,
+        sonKontrol: veri.sonKontrol ?? null, hata: veri.hata ?? null, oneriler: veri.oneriler ?? [] });
+      oranOkundu = Date.now();
+    })().finally(() => { oranOkuma = null; });
+    await oranOkuma;
   };
-  /** Fetches now (one at a time). `mevcut`: the rows the page has confirmed, to drop what is already in the tables. */
-  const oranKontrol = (mevcut) => {
+  const oranKaydet = async () => {
+    const veri = { surum: 2, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    if (kaliciOran) {
+      try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
+      catch (e) { oranOkundu = 0; throw e; }
+    } else jsonYaz(oranYolu, veri);
+  };
+  /** Keep one unfiltered source snapshot across simultaneous checks. Filter only the requesting client’s reply. */
+  const oranKontrol = () => {
     oran.calisiyor ??= (async () => {
       try {
+        await oranYukle();
         const k = await anahtarlar.al(ORAN_ANAHTARI);
-        const s = k ? await oranlariGetir({ anahtar: k.anahtar, getir }) : await sayfalariGetir({ getir });
+        const [sayfa, evds, ucret] = await Promise.all([
+          sayfalariGetir({ getir }),
+          k ? oranlariGetir({ anahtar: k.anahtar, getir }) : { oranlar: [] },
+          asgariGetir(getir),
+        ]);
+        // Published percentages take precedence over values derived from an index.
+        const oranlar = new Map();
+        for (const item of [...evds.oranlar, ...sayfa.oranlar]) oranlar.set(item.tablo + "|" + item.a, item);
+        oran.eksikKaynaklar = [...SAYFADAN_OKUNAN.filter(id=>!sayfa.oranlar.some(o=>o.tablo===id)),
+          ...(k ? endeksSerileri().filter(s=>!evds.oranlar.some(o=>o.tablo===s.tablo)).map(s=>s.tablo) : [])];
+        oran.asgariHata = ucret ? null : "ÇSGB dönem ve tutarı doğrulanamadı.";
+        const [izlenen, gazeteler] = await Promise.all([
+          yayinlariKontrol(yayinlar, oran.yayinlar, getir),
+          hesapGazeteleri(oran.yayinlar, getir),
+        ]);
+        oran.yayinlar = { ...izlenen, ...gazeteler };
         oran.sonKontrol = new Date().toISOString();
-        oran.hata = s.hata ?? null;
-        if (!s.hata) oran.oneriler = mevcut ? yeniOneriler(mevcut, s.oranlar) : s.oranlar;
-        oranKaydet();
+        oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
+        oran.oneriler = [...oranlar.values(), ...(ucret ? [ucret] : [])];
+        await oranKaydet();
       } catch {
         oran.hata = "ulasilamadi";
       } finally {
@@ -797,11 +864,11 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     return oran.calisiyor;
   };
   const oranGunluk = async () => {
-    if (oran.calisiyor || !(await anahtarlar.ozet(ORAN_ANAHTARI))) return;
-    if (oran.sonKontrol && Date.now() - Date.parse(oran.sonKontrol) < ORAN_ARASI_MS) return;
+    if (oran.calisiyor) return;
+    await oranYukle();
+    if (bugunBakildi()) return;
     void oranKontrol();
   };
-  const db = veritabaniKapisi({ getir });
   // the office's tables kept in the database as they are (docs/VERITABANI.md §8.6): same door, same ceiling; the copy-in
   // reads Google with the office access this relay already holds (`erisimAl`), and the allow-list of workbooks applies
   const tabloDepo = tabloDeposu({ kapi: db, tablolar: () => ayar().tablolar, canliAcik: () => ayar().dbCanli === true });
@@ -1148,6 +1215,17 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
   async function isle(req, res) {
     const u = new URL(req.url ?? "/", kendi);
     const yol = u.pathname;
+    // A scheduler can wake a scaled-to-zero instance. This credential only checks fixed public sources.
+    if (yol === KOK + "/oran/zamanli") {
+      const sir = process.env.KCD_ORAN_ZAMANLAYICI_SIRRI ?? "";
+      const auth = req.headers["x-kcd-oran-anahtari"] ? "Bearer " + req.headers["x-kcd-oran-anahtari"] : req.headers.authorization ?? "";
+      if (req.method !== "POST") return yanit(res,405,{kod:"yontem_yok"});
+      if (sir.length < 32 || !timingSafeEqual(createHash("sha256").update(auth).digest(), createHash("sha256").update("Bearer " + sir).digest())) return yanit(res,403,{kod:"yetki_yok"});
+      try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      const yayinHatasi = () => oran.eksikKaynaklar.length > 0 || Object.values(oran.yayinlar).some(y => y.hata);
+      if (!oran.sonKontrol || oran.hata || oran.asgariHata || yayinHatasi() || !bugunBakildi()) await oranKontrol();
+      return yanit(res, oran.hata || oran.asgariHata || yayinHatasi() ? 503 : 200, {sonKontrol:oran.sonKontrol, tcmb:oran.hata, asgari:oran.asgariHata, yayinHatasi:yayinHatasi(), eksikKaynaklar:oran.eksikKaynaklar});
+    }
     if (!kaynakUygun(req.method ?? "GET", req.headers.origin, kendi)) return yanit(res, 403, { kod: "kaynak_red" });
     const a = ayar();
     const simdiMs = simdi();
@@ -1323,17 +1401,25 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
     }
 
     // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
-    if (yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
+    if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
       if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
       if (!yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
       const yontem = req.method ?? "GET";
+      try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
       const durum = async () => {
         const o = await anahtarlar.ozet(ORAN_ANAHTARI);
-        // `okunan`: the tables this check can read: the data service with a key, the public pages without one
-        const okunan = o ? [...SERILER.map((s) => s.tablo), "tufe-yillik", "ufe-yillik", "tufe-ortalama"] : SAYFADAN_OKUNAN;
-        return { acik: true, anahtarli: Boolean(o), okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+        const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
+        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
       };
-      if (yol === `${KOK}/oran/durum`) return yontem === "GET" ? yanit(res, 200, await durum()) : yanit(res, 405, { kod: "yontem_yok" });
+      if (yol === `${KOK}/oran/durum`) {
+        if (yontem !== "GET") return yanit(res,405,{kod:"yontem_yok"});
+        if (u.searchParams.get("kesin") === "1") {
+          if (oran.calisiyor) await oran.calisiyor;
+          if (!bugunBakildi()) await oranKontrol();
+          if (kaliciOran) { oranOkundu = 0; try { await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); } }
+        } else void oranGunluk().catch(() => undefined);
+        return yanit(res,200,await durum());
+      }
       if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
       let g = null;
       try {
@@ -1350,9 +1436,19 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
         oran.oneriler = [];
         return yanit(res, 200, await durum());
       }
+      if (yol === KOK + "/oran/yayin-incele") {
+        if (oran.calisiyor) await oran.calisiyor;
+        const kayit=Object.hasOwn(oran.yayinlar,g?.tablo) ? oran.yayinlar[g.tablo] : null;
+        if (!kayit || kayit.hata || !kayit.surum || kayit.surum!==g?.surum) return yanit(res,409,{kod:"cakisma"});
+        kayit.kabul=kayit.pasaj; kayit.inceleyen=kisi; kayit.inceleme=new Date().toISOString();
+        try { await oranKaydet(); } catch { return yanit(res,409,{kod:"oran_kayit_cakismasi"}); }
+        return yanit(res,200,await durum());
+      }
       const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
-      await oranKontrol(mevcut);
-      return yanit(res, 200, await durum());
+      await oranKontrol();
+      const son = await durum();
+      if (mevcut) son.oneriler = yeniOneriler(mevcut, son.oneriler.filter(x => x.tablo !== "asgari-ucret")).concat(son.oneriler.filter(x => x.tablo === "asgari-ucret"));
+      return yanit(res, 200, son);
     }
 
     // ---- model keys and the model itself: signed-in members only ----

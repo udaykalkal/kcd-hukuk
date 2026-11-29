@@ -9,6 +9,17 @@ export interface SurumNotu {
 
 export const SURUM_NOTLARI: readonly SurumNotu[] = [
   {
+    surum: "2.11",
+    tarih: "2026-11-29",
+    maddeler: [
+      "Dosya › Yeni belge: şablondan ya da boş belge; alanlar, sürümler, karşılaştırma ve iş akışı.",
+      "Büronun Word/UDF şablonunda yalnız açık alanlar dolar; sabit metin ve görünüm korunur.",
+      "Hesaplar: arama, belgeden girdi önerisi, dosyaya hesap raporu; yeni SGK rücu ve pay devri.",
+      "Resmî rakamlar: dönemli asgari ücret ve yayın incelemesi; onaylamadan hiçbir rakam değişmez.",
+      "Yapay zekâ daha uzun belge okur; yarım kalan yanıt belgeye uygulanmaz.",
+    ],
+  },
+  {
     surum: "2.10",
     tarih: "2026-11-29",
     maddeler: [

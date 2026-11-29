@@ -16,6 +16,7 @@ WORKDIR /uygulama
 ENV NODE_ENV=production KCD_AKTARICI_SAYFA=/uygulama/dist/index.html KCD_AKTARICI_VERI=/tmp/kcd
 COPY hizmet/aktarici/package.json hizmet/aktarici/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+COPY hizmet/aktarici/modelProfili.mjs ./modelProfili.mjs
 COPY hizmet/aktarici/aktarici.mjs ./aktarici.mjs
 COPY hizmet/aktarici/veritabani.mjs ./veritabani.mjs
 COPY hizmet/aktarici/tabloDeposu.mjs ./tabloDeposu.mjs
@@ -23,6 +24,10 @@ COPY hizmet/aktarici/yedek.mjs ./yedek.mjs
 COPY hizmet/aktarici/klasorBagla.mjs ./klasorBagla.mjs
 COPY hizmet/aktarici/zip.mjs ./zip.mjs
 COPY hizmet/aktarici/ictihatUyku.mjs ./ictihatUyku.mjs
+COPY hizmet/aktarici/oranDeposu.mjs ./oranDeposu.mjs
+COPY hizmet/aktarici/hesapGazete.mjs ./hesapGazete.mjs
+COPY hizmet/aktarici/yayinIzleme.mjs ./yayinIzleme.mjs
+COPY hizmet/aktarici/asgariKaynak.mjs ./asgariKaynak.mjs
 COPY hizmet/aktarici/resmiOran.mjs ./resmiOran.mjs
 COPY hizmet/aktarici/sayfaOnbellek.mjs ./sayfaOnbellek.mjs
 COPY hizmet/aktarici/koruma.mjs ./koruma.mjs

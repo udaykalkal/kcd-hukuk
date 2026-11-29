@@ -1,3 +1,5 @@
+import { HesapRaporu } from "./HesapRaporu";
+import { HesapGirdileri } from "./HesapGirdileri";
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { tabloOkuma, type AlanTanimi, type Girdi, type HesapModulu, type ListeTanimi } from "../../../servis/hesapModul";
@@ -69,7 +71,9 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
   const gunIso = bugunIsoYap(simdi);
   const sonuc = modul.hesapla(girdi, tabloOkuma(gorunum), gunIso);
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const metin = sonuc.ok
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
+  const esasMetin = sonuc.ok
     ? paragraf(
         modul.ad,
         { ok: true, metin: "", buyuk: sonuc.cikti.buyuk, ...(sonuc.cikti.alt ? { alt: sonuc.cikti.alt } : {}), ...(sonuc.cikti.ikinci ? { ikinci: sonuc.cikti.ikinci } : {}), ...(sonuc.cikti.ikinciAlt ? { ikinciAlt: sonuc.cikti.ikinciAlt } : {}), adimlar: sonuc.cikti.satirlar.map((s) => `${s.metin} (${s.kural})`) },
@@ -78,9 +82,18 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
     : "";
 
   function yaz(ad: string, deger: string) {
+    setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
     setNot("");
     setGirdi((once) => ({ ...once, alanlar: { ...once.alanlar, [ad]: deger } }));
   }
+
+  const kullanilan = modul.alanlar.filter(a => (!a.gorunur || a.gorunur(girdi.alanlar)) && girdi.alanlar[a.ad]).map(a => a.etiket + " = " + girdi.alanlar[a.ad]);
+  for (const liste of modul.listeler ?? []) {
+    for (const row of girdi.listeler[liste.ad] ?? []) {
+      kullanilan.push(liste.etiket + " · " + row.map((v,i)=>(liste.sutunlar[i]?.etiket??"") + " " + v).join(" · "));
+    }
+  }
+  const metin=[esasMetin,...kullanilan,...(sonuc.ok?sonuc.cikti.uyarilar:[])].join("\n")+kaynakMetni;
 
   async function kopyala() {
     try {
@@ -107,6 +120,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
       <div className="hk-iki">
         <div className="hk-yigin">
           <FormKarti baslik="Bilgiler" etiket="Bilgiler">
+            <HesapGirdileri alanlar={modul.alanlar.filter(a=>!a.gorunur || a.gorunur(girdi.alanlar))} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />
             {modul.alanlar.filter((f) => !f.gorunur || f.gorunur(girdi.alanlar)).map((f) =>
               f.tur === "onay" ? (
                 <FormSatiri key={f.ad}>
@@ -150,6 +164,7 @@ export function ModulSayfasi({ modul, gorunum, onTablolar, simdi, onGeri }: { mo
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
                   <YazdirDugmesi baslik={`${modul.ad} hesabı`} buyuk={sonuc.cikti.buyuk} alt={sonuc.cikti.alt} adimlar={sonuc.cikti.satirlar.map((s) => (s.kural ? `${s.metin} (${s.kural})` : s.metin))} dayanak={sonuc.cikti.dayanak} simdi={simdi} />
+                  <HesapRaporu baslik={modul.ad} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}

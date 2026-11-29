@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Ikon } from "../app/Ikon";
 import { Ayirici, useBolme, type Bolme } from "./Ayirici";
 
@@ -78,6 +78,13 @@ export function YanDugme({ kontrol, ad = "Agent" }: { kontrol: YanKontrol; ad?: 
 export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, children }: { kontrol: YanKontrol; etiket: string; /** The sheet's title when narrow. */ baslik?: string; serit?: ReactNode; sinif?: string; children: ReactNode }) {
   const { bolme, yanYana } = kontrol;
   const sayfada = !yanYana && kontrol.acik;
+  const kapatma = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!sayfada) return;
+    const once = document.activeElement;
+    kapatma.current?.focus();
+    return () => { if (once instanceof HTMLElement && once.isConnected) once.focus(); };
+  }, [sayfada]);
   useEffect(() => {
     if (!sayfada) return undefined;
     const tus = (e: KeyboardEvent) => {
@@ -92,7 +99,7 @@ export function YanPanel({ kontrol, etiket, baslik = etiket, serit, sinif, child
       <div className={`sheet open yan-sayfa${sinif ? ` ${sinif}` : ""}`} role="dialog" aria-label={etiket}>
         <div className="sheet-h">
           <h2>{baslik}</h2>
-          <button type="button" className="btn ghost" onClick={kontrol.kapat}>Kapat</button>
+          <button type="button" className="btn ghost" ref={kapatma} onClick={kontrol.kapat}>Kapat</button>
         </div>
         <div className="yan-icerik">{children}</div>
       </div>

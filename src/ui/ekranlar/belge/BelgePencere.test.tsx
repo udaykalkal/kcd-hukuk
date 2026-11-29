@@ -521,8 +521,8 @@ describe("yan panel", () => {
 
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
     const id = ac();
-    expect(screen.getByText("Kontrol edilecek bir şey yok.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    expect(screen.getByText("Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Sürümler" }));
     const once = taslakBul(id)?.surumler.length ?? 0;
     fireEvent.click(screen.getByRole("button", { name: "Sürüm al" }));
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);
@@ -531,18 +531,20 @@ describe("yan panel", () => {
   it("the tabs are Kontrol, Alanlar and Sürümler; in the dock they sit above the paper", () => {
     ac("dock");
     const sekmeler = screen.getAllByRole("tab").map((s) => s.textContent);
-    expect(sekmeler).toEqual(["Belge", "Kontrol", "Alanlar", "Sürümler"]);
+    expect(sekmeler).toEqual(["Belge", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
   });
 });
 
 describe("işlemler", () => {
-  it("İndir lists the three formats; a format that fails shows its refusal", () => {
+  it("İndir lists the three formats and PDF opens the print renderer", () => {
     ac();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     expect(screen.getAllByRole("menuitem").map((m) => m.textContent).slice(0, 3)).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF"]);
+    const yazdir = vi.spyOn(window,"print").mockImplementation(()=>{});
     fireEvent.click(screen.getByRole("menuitem", { name: "İndir · PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
-    expect(screen.getByRole("status").textContent).toMatch(/dışa aktarılamıyor/);
+    expect(yazdir).toHaveBeenCalledOnce();
+    yazdir.mockRestore();
   });
 
   it("in the dock only Drive’a kaydet and ⋯ show; ⋯ holds İndir, Yazdır and the rest", () => {
@@ -689,7 +691,7 @@ describe("Drive’a kaydet", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Kaydet" }));
     });
-    const ileti = await screen.findByRole("status");
+    const ileti = await screen.findByText(/^Kaydedilmedi\./);
     expect(ileti.textContent).toMatch(/^Kaydedilmedi\. .*Belge bu cihazda duruyor, yeniden deneyin\./);
     expect(taslakBul(id)?.drive).toBeUndefined();
     expect(screen.getByRole("button", { name: "Drive’a kaydet" }).hasAttribute("disabled")).toBe(false);

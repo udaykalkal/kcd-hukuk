@@ -10,7 +10,7 @@ import { BELGE_TURLERI, belgeTuruBul } from "./belgeTurleri";
 /** The names of the kinds of paper (see belgeTurleri.ts). */
 export const SABLONLAR = BELGE_TURLERI.map((t) => t.ad);
 /** A kind's name; a draft saved before the kinds were separated may still carry one of the five old names. */
-export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz" | "Ofis şablonu";
+export type Sablon = "Dava dilekçesi" | "Cevap dilekçesi" | "Beyan dilekçesi" | "İtiraz dilekçesi" | "Soruşturma dilekçesi" | "İhtarname" | "Sözleşme" | "Boş sayfa" | "Dilekçe" | "Talep" | "Şablonsuz" | "Ofis şablonu" | "Rapor / görüş" | "Karşılaştırma" | "Delil incelemesi" | "Ek dosyası" | "Yazışma";
 
 export { KANALLAR };
 export type Kanal = (typeof KANALLAR)[number];
@@ -39,6 +39,7 @@ export interface Paragraf extends BicimAlanlari {
 }
 
 export interface Surum {
+  icerik?: Pick<Taslak, "ad" | "paragraflar" | "atiflar" | "antet" | "aile" | "karsilastirma" | "inceleme" | "okunacaklar" | "ekler"> & {v?:2};
   no: number;
   kim: string;
   ne: string;
@@ -62,6 +63,15 @@ export interface Oneri {
 }
 
 export interface Taslak {
+  oncekiBelge?: {id:string;ad:string;surum:number;driveId?:string};
+  okunacaklar?: {id:string; ad:string}[];
+  ekler?: {ad:string;metin:string;belge?:true}[];
+  karsilastirma?: { eskiAd:string; yeniAd:string; eskiOz:string; yeniOz:string; eski:string; yeni:string; kararlar:Record<string,string> };
+  inceleme?: { tur:string; tarih:string; kaynak:string; alinti:string; not:string }[];
+  aile?: import("./isAkisi").BelgeAilesi;
+  akis?: import("./isAkisi").AkisKaydi[];
+  antet?: { tamAd:string; antet?:string };
+  asil?: { id: string; tur: "docx" | "udf"; oz: string; alanlar: string[] };
   id: string;
   dosyaNo: string;
   ad: string;
@@ -72,7 +82,7 @@ export interface Taslak {
   gonderim?: Gonderim;
   oneri?: Oneri;
   /** The last file this draft was saved to in Drive. */
-  drive?: { no: number; url: string; ad: string };
+  drive?: { id?:string; oz?:string; no: number; url: string; ad: string };
   /** When the draft was last changed on this device and not yet saved to Drive (a clock text, for the status chip). */
   degisti?: string;
   /** The template this draft came from (fixed text with the open parts marked), for the "Şablona uygun" check. Absent for a draft without a şablon. */

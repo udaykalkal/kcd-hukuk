@@ -112,6 +112,8 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   const kararGrubu = useRef<HTMLDivElement | null>(null);
   const [hata, setHata] = useState("");
   const [model, setModel] = useState("");
+  const oneriTabani = useRef<Taslak["paragraflar"]|null>(null);
+  const uygulananTaban = useRef<Taslak["paragraflar"]|null>(null);
   const [sonUygulanan, setSonUygulanan] = useState<number | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
   const sira = useRef(0);
@@ -176,7 +178,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     durdurucu.current = kes;
     setDurum("soruyor");
     try {
-      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
+      const s = await asistanIste(b.oturum, { is: "emsal", soru: istem.soru, belgeler: [], dosya:b.taslak().dosyaNo, acikBelge:{ad:b.taslak().ad,metin:b.taslak().paragraflar.map(p=>p.metin).join("\n")}, ekKaynaklar: istem.ekKaynaklar }, b.simdi, { sinyal: kes.signal });
       if (bu !== sira.current) return null;
       if (s.durum === "yanit") return { metin: s.metin, model: s.model };
       setHata(s.durum === "okunamadi" ? "Belge okunamadı; istek gönderilmedi." : hataSatiri(s.kod, s.p));
@@ -233,7 +235,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
     const liste = r.deger.slice(0, KARAR_AZAMI).map((k, n) => {
       const metin = norm(k.parca);
       const eslesen = kelimeler.filter((t) => norm(t).split(" ").every((w) => metin.includes(w.slice(0, 5))));
-      const neden = [k.puan !== undefined ? `Uygunluk ${k.puan}/100` : "", eslesen.length ? `Eşleşen: ${eslesen.join(", ")}` : ""].filter(Boolean).join(" · ");
+      const neden = [k.puan !== undefined ? `Arama puanı ${k.puan}` : "", eslesen.length ? `Eşleşen: ${eslesen.join(", ")}` : ""].filter(Boolean).join(" · ");
       return { kimlik: k.kimlik, secili: n < KARAR_OKU_AZAMI, uzunluk: k.uzunluk ?? 0, neden, parca: { kunye: atifListeMetni(kunyeGirdisi(k)), ementa: k.parca } };
     });
     setKararlar(liste);
@@ -243,6 +245,8 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   }
 
   async function sonuclandir(istem: Istem, ek: readonly string[], bu: number, not = "") {
+    const taban=b.taslak().paragraflar;
+    oneriTabani.current=taban;
     const y = await sor(istem, bu);
     if (!y) {
       if (bu === sira.current) setDurum(kararlar.length ? "karar" : "bos");
@@ -358,6 +362,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
   function uygula(i: number) {
     const s = surumler[i];
     if (!s || is === null || is === "gozden") return;
+    if (oneriTabani.current!==b.taslak().paragraflar) { setHata("Belge değişti. Güncel metin için yeni öneri isteyin.");return; }
     const tur = is === "cevap" ? "ekle" : "degistir";
     const tamam = b.uygula({ tur, yeni: s.metin, secili: is === "guclendir" ? secili : "", paragrafId, ne: is === "cevap" ? "Agent: karşı tarafa cevap eklendi" : "Agent: iddia güçlendirildi" });
     if (!tamam) {
@@ -365,6 +370,7 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
       return;
     }
     setSurumler((l) => l.map((x, n) => ({ ...x, uygulandi: n === i })));
+    uygulananTaban.current=b.taslak().paragraflar;
     setSonUygulanan(i);
   }
 
@@ -500,12 +506,13 @@ export function BelgeSenaryo({ b }: { b: SenaryoBaglam }) {
           {surumler.map((s, i) => (
             <div key={i} className="diff">
               <div className="diff-h"><span>{`Öneri ${i + 1}${model ? ` · ${model}` : ""}`}</span></div>
+              {is === "guclendir" && <div className="diff-old">{secili || oneriTabani.current?.find(p=>p.id===paragrafId)?.metin}</div>}
               <div className="diff-new">{s.metin}</div>
               <div className="btn-row">
                 {s.uygulandi && sonUygulanan === i ? (
                   <>
                     <span className="small faint" role="status">Uygulandı</span>
-                    <button type="button" className="btn ghost sm" onClick={() => { b.geriAl(); setSurumler((l) => l.map((x) => ({ ...x, uygulandi: false }))); setSonUygulanan(null); }}>Geri al</button>
+                    <button type="button" className="btn ghost sm" onClick={() => { if (uygulananTaban.current!==b.taslak().paragraflar) {setHata("Belgede sonraki düzenlemeler var. Sürümlerden inceleyin.");return;} b.geriAl(); setSurumler((l) => l.map((x) => ({ ...x, uygulandi: false }))); setSonUygulanan(null); }}>Geri al</button>
                   </>
                 ) : (
                   <button type="button" className="btn sm" disabled={sonUygulanan !== null} onClick={() => uygula(i)}>Uygula</button>

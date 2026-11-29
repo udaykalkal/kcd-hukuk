@@ -27,6 +27,7 @@ export function yazdir(t: Taslak) {
   const kagit = document.createElement("article");
   kagit.className = "paper serif bw-yazdir bw-kagit";
   kagit.innerHTML = htmlOlustur(t.paragraflar, { kimlik: false, varsayilanHiza: true });
+  if (t.antet?.tamAd) { const antet=document.createElement("header"); antet.textContent=t.antet.tamAd; kagit.prepend(antet); }
   kok.append(kagit);
   document.body.append(kok);
   try {

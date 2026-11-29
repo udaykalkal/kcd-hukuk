@@ -59,14 +59,12 @@ describe("Hukuk › Hesapla", () => {
     fireEvent.click(await screen.findByRole("tab", { name: "Hesapla" }));
     const usul = await screen.findByRole("region", { name: "Usul ve genel" });
     expect(within(usul).getByRole("button", { name: /^Faiz(?! ·)/ })).toBeTruthy();
-    const yakinda = screen.getByRole("region", { name: "Yakında" });
-    expect(within(yakinda).queryAllByRole("button")).toHaveLength(0);
-    expect(within(yakinda).getByText("Ticaret")).toBeTruthy();
-    expect(within(yakinda).queryByText("Aile ve miras")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Yakında" })).toBeNull();
+    expect(screen.getByRole("button",{name:/^SGK rücu/})).toBeTruthy();
+    expect(screen.getByRole("button",{name:/^Pay devrinde vergi ve harç/})).toBeTruthy();
     const aile = screen.getByRole("region", { name: "Aile ve miras" });
     expect(within(aile).getByRole("button", { name: /Nafaka artışı/ })).toBeTruthy();
     expect(within(aile).getByRole("button", { name: /Veraset ve intikal vergisi/ })).toBeTruthy();
-    expect(within(yakinda).queryByText(/İcra dosya hesabı/)).toBeNull();
     const icra = screen.getByRole("region", { name: "İcra ve iflas" });
     expect(within(icra).getByRole("button", { name: /İcra dosya hesabı/ })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Hesap türü" })).toBeNull();

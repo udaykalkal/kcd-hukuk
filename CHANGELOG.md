@@ -3,6 +3,11 @@
 Büro için neyin değiştiği; en yenisi üstte. Her sürüm için sade bir anlatım ve kısa bir teknik satır.
 Daha eski ayrıntılı notlar git geçmişindedir.
 
+## 2.11 (29.11.2026)
+
+- Yeni: belge iş akışı (alanlar, sürümler, korunan şablon, karşılaştırma); SGK rücu ve pay devri hesapları; hesap raporu; dönemli asgari ücret ve resmî yayın incelemesi.
+- Teknik: soru sınırı 1.000.000 bayt, belge bütçesi 400.000 karakter; günlük zamanlayıcı kurulmadı.
+
 ## 2.10 (29.11.2026)
 
 - Yeni: ekran kilidi (kullanılmayınca oturum kapanır); vekaletname kaydı ve Bugün uyarısı; Mali’de makbuz takibi.

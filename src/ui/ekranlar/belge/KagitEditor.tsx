@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent as ReactClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type MutableRefObject, type ReactNode } from "react";
 import {
   bicimiTemizle,
@@ -59,10 +60,11 @@ export interface KagitIslemleri {
    * else (the paper was never touched) at its end. `nokta` is a drop point on the screen: the caret goes there first.
    * One undo step. False when the paper cannot be edited.
    */
-  ekle(par: readonly BicimliParagraf[], secenek?: { nokta?: { x: number; y: number }; /** A single inline piece gets a space before it when the caret follows a word. */ bosluk?: boolean; /** Selected words stay: the piece goes in after them instead of replacing them. */ secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] }): boolean;
+  ekle(par: readonly BicimliParagraf[], secenek?: { hedef?: Secim; nokta?: { x: number; y: number }; /** A single inline piece gets a space before it when the caret follows a word. */ bosluk?: boolean; /** Selected words stay: the piece goes in after them instead of replacing them. */ secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] }): boolean;
   geriAl(): void;
   /** The words selected in the paper now (or last), "" when none. */
   secilen(): string;
+  hedef(): Secim;
   /** Puts `yeni` over exactly these words (one undo step); the words' new place, null when the paper cannot be edited. */
   secimiDegistir(s: Secim, yeni: string): Secim | null;
   /** The text of the paragraph that holds the caret (or last held it). */
@@ -111,6 +113,8 @@ export function KagitEditor({
   talimatGecmisi,
   sablon,
   ek,
+  asistanAlani,
+  onAsistan,
   secimAgent,
 }: {
   taslakId: string;
@@ -139,6 +143,8 @@ export function KagitEditor({
   sablon?: { sapma: number; donuldu: boolean; notlar: { yer: string; mevcut: string }[]; onDuzelt(): void; onGeriAl(): void } | null;
   /** More of the Agent bar, drawn under the paragraph's own Agent card. */
   ek?: ReactNode;
+  asistanAlani?: HTMLElement | null | undefined;
+  onAsistan?(): void;
   /** The Agent over selected words: its state and commands (absent without a model). */
   secimAgent?: { durum: SecimDurum; islem: SecimIslemleri } | undefined;
 }) {
@@ -305,7 +311,7 @@ export function KagitEditor({
     anlikUygula(r.anlik);
   }
 
-  function disaridanEkle(gelen: readonly BicimliParagraf[], secenek: { nokta?: { x: number; y: number }; bosluk?: boolean; secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] } = {}): boolean {
+  function disaridanEkle(gelen: readonly BicimliParagraf[], secenek: { hedef?: Secim; nokta?: { x: number; y: number }; bosluk?: boolean; secimSonrasi?: boolean; sonra?: (par: Paragraf[], yeniId: () => string) => Paragraf[] } = {}): boolean {
     const nokta = secenek.nokta;
     const kok = kokRef.current;
     if (!kok || !son.current.duzenlenebilir || gelen.length === 0) return false;
@@ -328,7 +334,7 @@ export function KagitEditor({
     }
     const par = parRef.current;
     const sonP = par.length - 1;
-    let s = secimAl() ?? imlec(sonP, (par[sonP]?.metin ?? "").length);
+    let s = secenek.hedef ?? secimAl() ?? imlec(sonP, (par[sonP]?.metin ?? "").length);
     if (secenek.secimSonrasi) {
       const geride = s.bas.p > s.son.p || (s.bas.p === s.son.p && s.bas.o > s.son.o);
       const son = geride ? s.bas : s.son;
@@ -357,7 +363,7 @@ export function KagitEditor({
     if (!s || secimBosMu(secimDuzelt(parRef.current, s))) return "";
     return secimParagraflari(parRef.current, s).map((p) => p.metin).join(" ");
   }
-  if (islemRef) islemRef.current = { ekle: disaridanEkle, geriAl: geri, secilen: secilenMetin, secimiDegistir, imlecMetni: () => parRef.current[(secimAl() ?? imlec(0, 0)).son.p]?.metin ?? "" };
+  if (islemRef) islemRef.current = { ekle: disaridanEkle, geriAl: geri, hedef: () => secimAl() ?? imlec(parRef.current.length - 1, parRef.current.at(-1)?.metin.length ?? 0), secilen: secilenMetin, secimiDegistir, imlecMetni: () => parRef.current[(secimAl() ?? imlec(0, 0)).son.p]?.metin ?? "" };
 
   const isaretDegistir = (a: Isaret) => uygula((par, s) => ({ par: isaretUygula(par, s, a), secim: s }));
   const hizala = (h: Hiza) => uygula((par, s) => ({ par: hizaUygula(par, s, h), secim: s }));
@@ -507,6 +513,25 @@ export function KagitEditor({
     if (kartGorunur) setDockAcik(true);
   }, [kartGorunur, kartId]);
 
+  const kart = kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
+        <AgentKarti
+          key={`${taslakId}-${kartId}`}
+          id={kartId}
+          gecmis={talimatGecmisi ?? []}
+          ozet={`Paragraf ${kartSira + 1}: ${kartParagraf.metin.slice(0, 50)}${kartParagraf.metin.length > 50 ? "…" : ""}`}
+          soruAcik={soru === kartId}
+          akis={akisId === kartId ? akis : null}
+          hata={hata?.id === kartId ? hata.metin : ""}
+          oneri={hedef?.paragrafId === kartId ? hedef : null}
+          islem={islem}
+          onSoruKapat={() => setSoru(null)}
+        />
+      ) : null;
+  const secimKarti = secimAgent && (secimAgent.durum.akis || secimAgent.durum.hata || secimAgent.durum.oneri) ? <SecimKarti durum={secimAgent.durum} islem={secimAgent.islem} /> : null;
+  const panelGerekli = kartGorunur || Boolean(secimKarti);
+  useEffect(() => {
+    if (panelGerekli && asistanAlani !== undefined) onAsistan?.();
+  }, [panelGerekli, kartId]);
   return (
     <div className="bw-kab" onKeyDown={(e) => { if (e.key === "Escape" && secimAgent) { setCubukAcik(false); if (secimAgent.durum.oneri || secimAgent.durum.hata) secimAgent.islem.vazgec(); } }} data-dock={dockVar ? (dockAcik ? "acik" : "kapali") : "yok"} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) { setYanId(null); setCubukAcik(false); son.current.onOdak(null); } }}>
       {duzenlenebilir ? (
@@ -608,9 +633,10 @@ export function KagitEditor({
         ) : null}
       </div>
       {sablon ? <SablonSatiri sapma={sablon.sapma} donuldu={sablon.donuldu} notlar={sablon.notlar} onDuzelt={sablon.onDuzelt} onGeriAl={sablon.onGeriAl} /> : null}
-      {secimAgent && (secimAgent.durum.akis || secimAgent.durum.hata || secimAgent.durum.oneri) ? <SecimKarti durum={secimAgent.durum} islem={secimAgent.islem} /> : null}
+      {asistanAlani === undefined ? secimKarti : null}
       </div>
-      {dockVar ? (
+      {asistanAlani && (kart || secimKarti) ? createPortal(<>{kart}{secimKarti}</>, asistanAlani) : null}
+      {asistanAlani === undefined && dockVar ? (
         <div
           className="bw-dock"
           data-acik={dockAcik ? "acik" : "kapali"}
@@ -626,20 +652,7 @@ export function KagitEditor({
             {dockAcik ? <button type="button" className="btn ghost icon sm bw-dock-x" aria-label="Kapat" onClick={() => setDockAcik(false)}>×</button> : null}
           </div>
           <div className="bw-dock-ic">
-      {kartId !== null && kartParagraf && (soru !== null || akis || hata || hedef) ? (
-        <AgentKarti
-          key={`${taslakId}-${kartId}`}
-          id={kartId}
-          gecmis={talimatGecmisi ?? []}
-          ozet={`Paragraf ${kartSira + 1}: ${kartParagraf.metin.slice(0, 50)}${kartParagraf.metin.length > 50 ? "…" : ""}`}
-          soruAcik={soru === kartId}
-          akis={akisId === kartId ? akis : null}
-          hata={hata?.id === kartId ? hata.metin : ""}
-          oneri={hedef?.paragrafId === kartId ? hedef : null}
-          islem={islem}
-          onSoruKapat={() => setSoru(null)}
-        />
-      ) : null}
+            {kart}
       {ek}
           </div>
         </div>

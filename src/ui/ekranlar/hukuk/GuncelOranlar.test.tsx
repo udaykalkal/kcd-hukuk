@@ -60,13 +60,25 @@ describe("Güncel oranlar", () => {
     expect(screen.queryByText("Otomatik kontrol kapalı")).toBeNull();
   });
 
+  it("refuses an approval when the publisher replaces the displayed proposal", async () => {
+    const t = await hazir();
+    let b = 48.25;
+    const getir: OranGetir = async () => yanit(200, { acik: true, oneriler: [{ tablo: "ticari-avans", a: "2027-01-01", b, kaynak: "TCMB EVDS" }] });
+    ac(t, getir);
+    const onayla = await screen.findByRole("button", { name: /onayla$/i });
+    b = 49;
+    fireEvent.click(onayla);
+    expect(await screen.findByText(/Öneri değişti/)).toBeTruthy();
+    expect(JSON.stringify(ayarlar(t))).not.toContain("48.25");
+  });
+
   it("a proposal waits: Yoksay hides it, Onayla writes the row with its source and the approver", async () => {
     const getir: OranGetir = async () => yanit(200, { acik: true, son4: "1234", sonKontrol: "2026-11-26T06:12:00.000Z", oneriler: [{ tablo: "ticari-avans", a: "2027-01-01", b: 48.25, kaynak: "TCMB EVDS · TP.APIFON4" }, { tablo: "tufe", a: "2026-10-01", b: 3150.1, kaynak: "TCMB EVDS · TP.FG.J0" }] });
     const t = await hazir();
     ac(t, getir);
     expect(await screen.findByText("TCMB · son kontrol 26.11.2026 09:12")).toBeTruthy();
     expect(screen.getByText("Ticari avans faizi · %48,25")).toBeTruthy();
-    expect(screen.getByText("Yürürlük 01.01.2027 · Kaynak TCMB EVDS")).toBeTruthy();
+    expect(screen.getByText(/Kayıt yok → .*Yürürlük 01.01.2027 · Kaynak TCMB EVDS/)).toBeTruthy();
     // nothing is written before a person says yes
     expect(ayarlar(t).some((r) => String(r[0]).startsWith("resmiTablo."))).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "TÜFE (2003=100) · 3150,10 yoksay" }));

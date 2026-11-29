@@ -1,3 +1,4 @@
+import { tutumDegisiklikleri } from "./hukukiTutum";
 import { duzMetindenParagraflar, secimBosMu, secimDuzelt, secimParagraflari, yapistir } from "./bicim";
 import type { Secim } from "./bicim";
 import type { Paragraf } from "./kagit";
@@ -6,7 +7,7 @@ import type { Paragraf } from "./kagit";
 export const SECIM_EYLEMLERI: readonly { ad: string; talimat: string }[] = [
   { ad: "Yeniden yaz", talimat: "Anlamı değiştirmeden daha iyi bir anlatımla yeniden yaz." },
   { ad: "Kısalt", talimat: "Anlamı ve hukuki içeriği koruyarak daha kısa yaz." },
-  { ad: "Güçlendir", talimat: "Savunmayı daha ikna edici ve daha güçlü yaz; yeni olgu, tarih ya da kaynak ekleme." },
+  { ad: "Güçlendir", talimat: "Savın dayanağını, delil ile sonuç ilişkisini ve muhtemel karşı savı değerlendir. Seçili metni yalnız verilen olgularla güçlendir. Dayanak eksikse YETERSIZ_KAYNAK ve gereken delili yaz." },
   { ad: "Sadeleştir", talimat: "Daha sade ve anlaşılır bir Türkçeyle yaz; anlamı koru." },
   { ad: "Hukuki dili düzelt", talimat: "Hukuki terimleri ve dilekçe üslubunu düzelt; anlamı ve olguları değiştirme." },
 ];
@@ -70,7 +71,8 @@ export function korunanlar(metin: string): string[] {
 
 /** The facts of `eski` that `yeni` no longer carries: the Agent must not drop or change them without saying so. */
 export function kaybolanBilgi(eski: string, yeni: string): string[] {
-  return korunanlar(eski).filter((k) => !yeni.includes(k));
+  const mevcut = new Set(korunanlar(yeni));
+  return [...korunanlar(eski).filter(k => !mevcut.has(k)), ...tutumDegisiklikleri(eski,yeni)];
 }
 
 const SERBEST_ROLLER = new Set(["govde", "madde"]);

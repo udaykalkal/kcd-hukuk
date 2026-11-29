@@ -34,3 +34,8 @@ describe("tabloSatiri", () => {
     expect(l.map((s) => s.ad)).toEqual(["aaut", "gecikme-zammi", "yasal-faiz", "adli-tatil"]);
   });
 });
+
+it("a future-only rate is not shown as effective today", () => {
+  const t = g("ticari-avans", [{a:"2030-01-01",goster:"01.01.2030",b:"45"}]);
+  expect(tabloSatiri(t,"2029-12-31").var).toBe(false);
+});

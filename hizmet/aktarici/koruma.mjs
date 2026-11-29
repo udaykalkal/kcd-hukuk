@@ -395,8 +395,8 @@ export const KOTA = {
   /** model calls per person per minute and per day (UTC) */
   dakikaAzami: 8,
   gunAzami: 300,
-  /** the largest question, in bytes (about 400 KB: several long decisions together; the body cap alone is 30 MB) */
-  istemAzami: 400_000,
+  /** the largest question, in bytes (about 1 MB: 400.000 characters of documents with the rest of the request; the body cap alone is 30 MB) */
+  istemAzami: 1_000_000,
   /** calls running at the same time: one person, and all together */
   kisiEszamanli: 2,
   genelEszamanli: 6,

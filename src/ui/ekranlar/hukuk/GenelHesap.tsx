@@ -1,4 +1,8 @@
+import { aylikUcretler, ucretDonemi } from "../../../servis/resmiGirdi";
+import { kurusOku, type Kurus } from "../../../cekirdek/para";
 import { RakamlariGuncelle } from "./RakamlariGuncelle";
+import { HesapRaporu } from "./HesapRaporu";
+import { HesapGirdileri } from "./HesapGirdileri";
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { type Alan, type HesapTanim } from "../../../servis/hesapIsCeza";
@@ -55,7 +59,14 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   const [not, setNot] = useState("");
   const gunIso = bugunIsoYap(simdi);
 
+  const bordro = tanim.id === "bruttennete" || tanim.id === "nettenbrute";
+  const [yil, setYil] = useState(gunIso.slice(0, 4));
+  const ucretler = gorunum?.find(t => t.tanim.ad === "asgari-ucret")?.satirlar ?? [];
+  const tarihli = bordro && ucretler.some(r => ucretDonemi(r.a));
+  const aylik = tarihli ? aylikUcretler(ucretler, yil) : null;
+  const ayKurus = aylik?.map(v => kurusOku(v)).flatMap(k => k.ok ? [k.deger] : []) as Kurus[] | undefined;
   function deger(a: Alan): string {
+    if (tarihli && a.ad === "asgari") return aylik?.[Number(girdi.ilkAy ?? 1) - 1] ?? "";
     if (Object.prototype.hasOwnProperty.call(girdi, a.ad)) return girdi[a.ad] ?? "";
     const donemi = (ad: string): string => {
       const f = tanim.alanlar.find((x) => x.ad === ad);
@@ -64,6 +75,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
     return tabloDegeri(gorunum, a, donemi) ?? a.varsayilan ?? (a.tur === "evet" ? "hayir" : "");
   }
   function yaz(ad: string, v: string) {
+    setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
     setNot("");
     setDokunuldu(true);
     setGirdi((once) => ({ ...once, [ad]: v }));
@@ -71,19 +83,27 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
 
   const ham: Record<string, string> = {};
   for (const a of tanim.alanlar) ham[a.ad] = deger(a);
-  const sonuc = tanim.hesapla(ham);
+  const gorunenAlanlar=tanim.alanlar.filter(a=>!a.gorunur || a.gorunur(ham));
+  const sonuc = tarihli && (!ayKurus || ayKurus.length !== 12) ? {ok:false as const, metin:"Seçilen bordro yılı için tüm aylarda geçerli onaylı brüt tutar gerekli."} : tanim.hesapla(ham, ayKurus);
   const tablolar = tabloSatirlari(tanim, gorunum, deger, gunIso);
   // a line that only repeats the large figure is not drawn twice
   const kalemler = sonuc.ok ? (sonuc.sonuc.kalemler ?? []).filter((k) => k.deger !== sonuc.sonuc.buyuk) : [];
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const metin = sonuc.ok
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const kaynakMetni=gorunenAlanlar.flatMap(a=>kaynaklar[a.ad]?["\nKaynak · "+kaynaklar[a.ad]]:[]).join("");
+  const esasMetin = sonuc.ok
     ? [
         `${tanim.ad} hesabı`,
         `Sonuç: ${sonuc.sonuc.buyuk}${sonuc.sonuc.alt ? ` (${sonuc.sonuc.alt})` : ""}`,
+        ...(bordro ? ["Bordro yılı " + yil, ...(aylik ? aylik.map((v,i) => (i+1) + ". ay brüt asgari ücret " + v + " TL") : ["Asgari ücret elle girildi veya dönem etiketsiz eski tablodan alındı."])] : []),
+        ...gorunenAlanlar.filter(a=>ham[a.ad]?.trim()).map(a=>a.etiket + " = " + ham[a.ad]),
+        ...sonuc.uyarilar,
         ...sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne)),
         `Dayanak: ${[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)].join("; ")}`,
       ].join("\n")
     : "";
+
+  const metin=esasMetin+kaynakMetni;
 
   async function kopyala() {
     try {
@@ -97,6 +117,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
   function alanCiz(a: Alan) {
     const id = `hg-${tanim.id}-${a.ad}`;
     const v = deger(a);
+    if (tarihli && a.ad === "asgari") return <output id={id}>{v || "Dönem eksik"}</output>;
     if (a.tur === "para") return <ParaAlani id={id} deger={v} onDegis={(m) => yaz(a.ad, m)} />;
     if (a.tur === "tarih") return <TarihAlani id={id} deger={v} onDegis={(iso) => yaz(a.ad, iso)} simdi={simdi} />;
     if (a.tur === "secim") {
@@ -146,7 +167,9 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
       ) : null}
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
-          {tanim.alanlar.map((a) => (
+            <HesapGirdileri alanlar={gorunenAlanlar} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />
+          {bordro ? <FormSatiri etiket="Bordro yılı" htmlFor="bordro-yil"><input id="bordro-yil" className="input" value={yil} onChange={e=>setYil(e.target.value)} inputMode="numeric" maxLength={4} /></FormSatiri> : null}
+          {gorunenAlanlar.map((a) => (
             <FormSatiri key={a.ad} etiket={a.etiket} htmlFor={`hg-${tanim.id}-${a.ad}`} not={a.not}>
               {alanCiz(a)}
             </FormSatiri>
@@ -196,6 +219,7 @@ export function GenelHesapSayfasi({ tanim, gorunum, onTablolar, simdi, onGeri }:
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
                   <YazdirDugmesi baslik={`${tanim.ad} hesabı`} buyuk={sonuc.sonuc.buyuk} alt={sonuc.sonuc.alt} adimlar={sonuc.satirlar.map((s) => (s.kural ? `${s.ne} (${s.kural})` : s.ne))} dayanak={[...sonuc.dayanak, ...tablolar.filter((t) => t.var).map((t) => t.satir)]} simdi={simdi} />
+                  <HesapRaporu baslik={tanim.ad} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}

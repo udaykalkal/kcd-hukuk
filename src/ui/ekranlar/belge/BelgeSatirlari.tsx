@@ -16,7 +16,7 @@ const TON: Record<BelgeSatiri["durum"], Ton> = { Kaydedilmedi: "kum", Taslak: "d
 
 /** The session's draft a row stands for: an unsaved row is its draft; a saved row is the draft last saved under that file name. */
 function satirinTaslagi(s: BelgeSatiri, taslaklar: readonly Taslak[]): Taslak | undefined {
-  return s.taslakId ? taslaklar.find((t) => t.id === s.taslakId) : taslaklar.find((t) => t.drive?.ad === s.ad);
+  return s.taslakId ? taslaklar.find((t) => t.id === s.taslakId) : taslaklar.find((t) => t.drive && (t.drive.id ? t.drive.id === s.driveId : t.drive.ad === s.ad && t.dosyaNo === (s.dosya ?? "")));
 }
 
 export function satirDurumu(s: BelgeSatiri, t: Taslak | undefined): BelgeDurumu {

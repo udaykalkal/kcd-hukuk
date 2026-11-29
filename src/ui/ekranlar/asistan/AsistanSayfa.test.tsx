@@ -29,7 +29,7 @@ function kaynak(okunamayan: string[] = []): BelgeKaynagi & { okunan: string[] } 
     kokler: async () => ({ ok: true, deger: [KOK, SABLON_KOK] }),
     liste: async (id) =>
       id === "kok2"
-        ? { ok: true, deger: { klasor: { id, ad: "Şablonlar", ust: null, kok: SABLON_KOK }, ogeler: [dosya("s1", "Cevap şablonu.docx")] } }
+        ? { ok: true, deger: { klasor: { id, ad: "Şablonlar", ust: null, kok: SABLON_KOK }, ogeler: [dosya("s1", "Cevap şablonu.txt")] } }
         : { ok: true, deger: { klasor: { id, ad: "Büro Dosyaları", ust: null, kok: KOK }, ogeler: [dosya("b1", "Bilirkişi raporu.pdf")] } },
     ara: async () => ({ ok: true, deger: [] }),
     metin: async (id) => {
@@ -85,8 +85,8 @@ describe("Asistan with documents", () => {
     await belgeSec();
     expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Şablon seç" }));
-    fireEvent.click(await screen.findByLabelText("Cevap şablonu.docx"));
-    expect(await screen.findByText(/Şablon: Cevap şablonu\.docx/)).toBeTruthy();
+    fireEvent.click(await screen.findByLabelText("Cevap şablonu.txt"));
+    expect(await screen.findByText(/Şablon: Cevap şablonu\.txt/)).toBeTruthy();
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     expect(istemler).toHaveLength(1);

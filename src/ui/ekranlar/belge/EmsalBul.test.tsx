@@ -199,7 +199,7 @@ describe("Emsal bul in the document window", () => {
     await within(pencere).findByText("İlgili bölüm 1 / 2");
     fireEvent.click(within(pencere).getByRole("button", { name: "Dilekçeye ekle" }));
     fireEvent.click(await screen.findByRole("button", { name: "Atıf kontrolü" }));
-    await screen.findByText("1 atıfın hepsi tutuyor.");
+    await screen.findByText("1 atıf için künye ve alıntı kontrolü tamamlandı. Hukuki dayanağı avukat değerlendirir.");
     const t = taslakBul(id);
     if (!t) throw new Error("taslak yok");
     taslakYaz({ ...t, paragraflar: t.paragraflar.map((p) => (p.metin.startsWith(KUNYE1) ? { ...p, metin: p.metin.replace("yerindedir", "yerinde değildir") } : p)) });

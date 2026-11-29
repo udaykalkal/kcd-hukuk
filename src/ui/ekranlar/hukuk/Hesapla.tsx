@@ -1,9 +1,11 @@
+import { HesapRaporu } from "./HesapRaporu";
+import { HesapGirdileri } from "./HesapGirdileri";
 import { useState } from "react";
 import { bugun as bugunIsoYap } from "../../../cekirdek/tarih";
 import { digerHesap, isCezaHesabi } from "../../../servis/hesapIsCeza";
 import { HESAP_MODULLERI } from "../../../servis/hesapModul";
 import { hesaplaGoster, type HesapAraci, type ResmiGirdi } from "../../../servis/hesapla";
-import type { TabloGorunumu } from "../../../servis/resmiGirdi";
+import { donemUcreti, ucretDonemi, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { Ikon } from "../../app/Ikon";
 import { Bolum, FormKarti, FormSatiri, ListeKarti, ListeSatiri, type ListeTon } from "../../ds";
 import { useKomut, useOturum } from "../../kancalar";
@@ -27,6 +29,9 @@ const GRUP_TONU: Record<string, ListeTon> = { "Usul ve genel": "deniz", "İcra v
 
 /** Hesapla: an index by field of law; a card opens that calculator's own page. */
 export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date }) {
+  const [aranan,setAranan]=useState("");
+  const anahtar=(v:string)=>v.toLocaleLowerCase("tr").normalize("NFD").replace(/\p{M}/gu,"").replaceAll("ı","i");
+  const uyuyor=(k:{ad:string;ne:string},grup:string)=>anahtar(aranan).trim().split(/\s+/).every(x=>anahtar(k.ad+" "+k.ne+" "+grup).includes(x));
   const [acik, setAcik] = useState<string | null>(null);
   const [modul, setModul] = useState<string | null>(null);
   const secili = HESAP_MODULLERI.find((m) => m.id === modul);
@@ -36,41 +41,52 @@ export function HesaplaKart({ tablo, gorunum, onTablolar, simdi }: { tablo: Resm
   if (acik) return <HesapSayfasi arac={acik as HesapAraci} tablo={tablo} gorunum={gorunum} onTablolar={onTablolar} simdi={simdi} onGeri={() => setAcik(null)} />;
   return (
     <div className="hk-indeks">
-      {HESAP_GRUPLARI.filter((g) => g.var.length > 0 || HESAP_MODULLERI.some((m) => m.grup === g.ad)).map((g) => (
+      <label className="field">Hesap ara<input className="input" type="search" value={aranan} onChange={e=>setAranan(e.target.value)} placeholder="Örn. SGK rücu, pay devri, kira" /></label>
+      {aranan && !HESAP_GRUPLARI.some(g=>g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some(m=>m.grup===g.ad && uyuyor(m,g.ad))) ? <p role="status">Eşleşen hesap yok.</p> : null}
+      {HESAP_GRUPLARI.filter((g) => g.var.some(k=>uyuyor(k,g.ad)) || HESAP_MODULLERI.some((m) => m.grup === g.ad && uyuyor(m,g.ad))).map((g) => (
         <ListeKarti key={g.ad} baslik={g.ad} etiket={g.ad}>
-          {g.var.map((k) => (
+          {g.var.filter(k=>uyuyor(k,g.ad)).map((k) => (
             <ListeSatiri key={k.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={k.ad} alt={k.ne} sag={<Ikon ad="chevR" sm />} onClick={() => setAcik(k.id)} />
           ))}
-          {HESAP_MODULLERI.filter((m) => m.grup === g.ad).map((m) => (
+          {HESAP_MODULLERI.filter((m) => m.grup === g.ad && uyuyor(m,g.ad)).map((m) => (
             <ListeSatiri key={m.id} ton={GRUP_TONU[g.ad] ?? "deniz"} baslik={m.ad} alt={m.ne} sag={<><OnayIsareti id={m.id} /><Ikon ad="chevR" sm /></>} onClick={() => setModul(m.id)} />
           ))}
         </ListeKarti>
       ))}
-      <ListeKarti baslik="Yakında" etiket="Yakında" bilgi="Henüz hazır değil">
-        {HESAP_GRUPLARI.filter((g) => g.yakinda.length > 0).map((g) => (
-          <ListeSatiri key={g.ad} ton="tas" baslik={g.ad} alt={g.yakinda.join(" · ")} />
-        ))}
-      </ListeKarti>
+
     </div>
   );
 }
 
-function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { arac: HesapAraci; tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
+function HesapSayfasi({ arac, tablo: kayitliTablo, gorunum, onTablolar, simdi, onGeri }: { arac: HesapAraci; tablo: ResmiGirdi; gorunum: readonly TabloGorunumu[] | null; onTablolar: () => void; simdi: Date; onGeri: () => void }) {
   const o = useOturum();
   const komut = useKomut();
   const [girdi, setGirdi] = useState(BOS);
   const [kayitAcik, setKayitAcik] = useState(false);
   const [not, setNot] = useState("");
   const alan = girdi[arac];
-  const sonuc = hesaplaGoster(arac, alan, tablo);
   const gunIso = bugunIsoYap(simdi);
+  const [donem, setDonem] = useState<string>(gunIso);
+  const ucret = gorunum?.find(t=>t.tanim.ad==="asgari-ucret");
+  const tablo = { ...kayitliTablo };
+  if (arac==="asgari" && ucret) {
+    const tutar=donemUcreti(ucret.satirlar,donem);
+    if(tutar) tablo.asgariBrut=tutar;
+    else delete tablo.asgariBrut;
+  }
+  const sonuc = hesaplaGoster(arac, alan, tablo);
   const durum = tabloDurumu(arac, tablo, gorunum, gunIso);
   const kart = hesapKarti(arac);
   const baslik = kart?.ad ?? "";
   const yazabilir = o.magaza !== null && o.profil !== null;
-  const metin = paragraf(baslik, sonuc, durum.tablolar.filter((t) => t.var).map((t) => t.satir));
+  const [kaynaklar,setKaynaklar]=useState<Record<string,string>>({});
+  const kaynakMetni=Object.values(kaynaklar).map(s=>"\nKaynak · "+s).join("");
+  const donemsiz = arac === "asgari" && ucret?.satirlar.some(r => r.a === "Brüt asgari ücret") && !ucret.satirlar.some(r => ucretDonemi(r.a));
+  const donemNotu = "Eski ücret kaydında yürürlük dönemi yok. Bu tarih için tutarı kaynağından teyit edin.";
+  const esasMetin = paragraf(baslik, sonuc, durum.tablolar.filter((t) => t.var).map((t) => t.satir)) + (arac === "asgari" ? "\nHesap tarihi " + donem + " · Brüt asgari ücret " + (alan.asgari ?? tablo.asgariBrut ?? "—") + " TL" : "");
 
   function yaz(ad: string, deger: string) {
+    setKaynaklar(k=>Object.fromEntries(Object.entries(k).filter(([key])=>key!==ad)));
     setNot("");
     setGirdi((once) => ({ ...once, [arac]: { ...once[arac], [ad]: deger } }));
   }
@@ -78,6 +94,8 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
   function deger(ad: string, yedek?: string): string {
     return Object.prototype.hasOwnProperty.call(alan, ad) ? (alan[ad] ?? "") : (yedek ?? "");
   }
+
+  const metin=esasMetin+kaynakMetni+(donemsiz ? "\n"+donemNotu : "");
 
   async function kopyala() {
     try {
@@ -92,7 +110,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
     <section className="hk-sayfa" aria-label={baslik}>
       <div className="hk-ust">
         <button type="button" className="btn ghost sm" onClick={onGeri}>← Hesaplamalar</button>
-        <h3 className="hk-baslik">{baslik}</h3>
+        <div className="hg-baslik"><h3 className="hk-baslik">{baslik}</h3><OnayIsareti id={arac} /></div>
         <span className="small muted">{hesapGrubu(arac)}</span>
       </div>
       <div className="hk-tablolar" role="group" aria-label="Kullanılan tablolar">
@@ -108,6 +126,9 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
       </div>
       <div className="hk-iki">
         <FormKarti baslik="Bilgiler" etiket="Bilgiler">
+            <HesapGirdileri alanlar={arac==="asgari"?[{ad:"brut",etiket:"Aylık brüt ücret",tur:"para"}]:[{ad:"saat",etiket:"Çalışma saati",tur:"tam"}]} uygula={(ad,v,kaynak)=>{yaz(ad,v);setKaynaklar(k=>({...k,[ad]:kaynak}));}} />
+          {arac==="asgari" ? <FormSatiri etiket="Ücretin geçerli olduğu tarih" htmlFor="asgari-donem"><input id="asgari-donem" type="date" className="input" value={donem} onChange={e=>{setDonem(e.target.value);setGirdi(once=>{const {asgari: eski, ...kalan}=once.asgari;void eski;return {...once,asgari:kalan};});}} /></FormSatiri> : null}
+          {donemsiz ? <p className="small" role="status">{donemNotu}</p> : null}
           <Alanlar arac={arac} deger={deger} yaz={yaz} tablo={tablo} />
         </FormKarti>
         <Bolum baslik="Sonuç">
@@ -132,6 +153,7 @@ function HesapSayfasi({ arac, tablo, gorunum, onTablolar, simdi, onGeri }: { ara
                 <div className="btn-row hk-eylem">
                   <button type="button" className="btn" onClick={() => void kopyala()}>Paragraf olarak kopyala</button>
                   <YazdirDugmesi baslik={baslik} buyuk={sonuc.buyuk} alt={sonuc.alt} adimlar={sonuc.adimlar} dayanak={durum.tablolar.filter((t) => t.var).map((t) => t.satir)} simdi={simdi} />
+                  <HesapRaporu baslik={baslik} metin={metin} simdi={simdi} />
                   {yazabilir ? <button type="button" className="btn primary" onClick={() => setKayitAcik(true)}>Dosyaya kaydet</button> : null}
                 </div>
                 {not ? <p className="small muted" role="status">{not}</p> : null}

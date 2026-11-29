@@ -1,0 +1,40 @@
+# Document database handoff
+
+## Release boundary
+
+The updated application runs against the existing relay, existing BELGE KAYITLARI and EMSALLER tables, Drive folders and device storage. This source release adds **zero database migrations**. The encrypted device draft can hold field values, comparison decisions and recent revisions. A Drive file can outlive that device. Opening the file alone does not recover all that editing history. Do not offer cross-device review, immutable filing records or concurrent team editing until the work below is complete.
+
+The current storage contract is documented in docs/VERITABANI.md. The browser talks only to the authenticated relay. The active Firestore data is under ortam/<ortam>, using chunked tables. Old typed trial-import collections are explicitly outside backup. Use an additive, versioned namespace under the active environment. Include the new namespace in backup, restore, quota accounting and maintenance mode before enabling writes.
+
+## Proposed records for the database agent
+
+Use server-issued opaque IDs for shared objects. Scope every object to the office and the matter (or an explicit approved office template library). Derive actor, time and office permissions on the server. The proposed records and field names below are an implementation contract, not currently deployed collections.
+
+| Record | Minimum data and invariants |
+|---|---|
+| document | documentId, officeId, matterId, family, title, headRevisionId, latestApprovedRevisionId, createdAt, archivedAt, optional predecessor document and revision. A successor has its own identity. |
+| revision | revisionId, documentId, parentRevisionId, author, server time, canonical body hash, schema version, private content reference, templateVersionId, source-version references, reason. Immutable. Store the complete structured editor snapshot or strict field map, paragraph IDs, styles, citations, research selections, comparison and notes needed to reconstruct it. Large bodies, embedded files and extracted text belong in access-controlled file storage. |
+| templateVersion | templateId, versionId, owner, family, languages, native format, master file and SHA-256, editable slot map and constraints, approved branding, qualification evidence, superseded version. Archive the original file even if the live Drive master is replaced. |
+| proposal and checks | documentId, baseRevisionId, target node IDs/range and original text hash, proposed patch, source version and anchor, model and task version, result or rejection, reviewer, decision time. Store exact scope and status of each check. Mark superseded checks stale. Keep personal or privileged text out of diagnostic logs. |
+| artifact | artifactId, revisionId, file ID and immutable file-version reference, SHA-256 of actual bytes, mime, size, purpose, render profile, creator, server time. A canonical content hash and an exported file hash are different fields. |
+| workflowEvent | eventId, documentId, revisionId, event kind, actor and server time, optional artifactId, recipient/channel, external time, receipt reference, verification status. Prevent retrospective editing. A correction appends an event. Approval requires the current head. Filing/signature/dispatch records identify the exact file and supplied evidence. |
+| comparison and exhibit manifest | Both source artifact versions and hashes, mapping and both clause anchors, decisions with author/time. Exhibit entries have explicit order, source artifact, page range and numbering. Identify the parent revision or research matter. |
+| matter policies | Per-matter membership and access exceptions, permitted provider/endpoints/model versions, redaction and retention settings. Check on retrieval, upload, inference, restore and download. Keep provider credentials in the existing key store. |
+| operation | office, actor, operation ID, expected head, staged artifact hash, outcome and committed IDs. Unique per operation and scoped to the actor. Return the original result for a permitted retry. |
+
+## Relay and client integration
+
+1. Add matter-scoped reads for document list, head, named revision, revision history and permitted artifacts. Resolve acting user membership before looking up source file IDs. Enforce the same access rules for comparisons and linked predecessor documents. A user-selected Drive ID is not an authorization token.
+2. Commit a revision using an expected head and a client operation ID. Within one transaction verify the caller, current head and applicable policy, insert immutable revision, advance head, clear stale approval, account for quota and record the operation. Return a conflict with the actual head for explicit reconciliation. Replaying a completed operation returns the same revision. Restoring a past snapshot creates a new head with a reference to the restored revision.
+3. Stage exports in restricted storage, hash the bytes and pin the immutable file version. Finalize the record in a database transaction after verifying the staged object belongs to this operation. Reconcile pending uploads after a crash. Never claim that a Drive upload and a Firestore transaction are atomic. Deduplicate receipt recording as well as exports. Keep external events attached to the historical revision when newer work starts.
+4. Connect src/ui/ekranlar/belge/taslakDurum.ts and taslakKalici.ts to the shared IDs, conditional commit and recovery API. Replace browser session IDs in stored links. Make local save state distinct from server acknowledgement. Connect BelgeListesi.tsx reopening to the shared revision before consulting device recovery. Expose offline conflicts and preserve both sides.
+5. Connect BelgeIsAkisi.tsx and DosyaIncelemesi.tsx to the events and comparisons endpoints. Connect belgeDrive.ts, KorunanBelge.tsx, EmsalBul.tsx and research decisions to pinned artifacts, cited passages and immutable results. Restrict team approvals, sharing and finalization by role. A client-provided username or current local stage does not authorize those operations.
+6. Index office + matter + updatedAt for work lists, document + sequence for history, document + event time for workflow, and matter + source identity for citation and comparison lookup. Keep full text, large arrays and file bytes outside indexed fields. Load-test with two 200,000-character inputs and multiple revisions. Measure actual storage and writes against the office's quota.
+
+## Migration, fallback and acceptance
+
+- Introduce behind an office feature flag. Inventory the existing BELGE KAYITLARI rows and Drive IDs read-only, with a dry-run report of missing files, duplicates and unassigned matters. A matching filename is insufficient to join two revisions. Keep legacy row references and preserve every source file. Mark incomplete history as imported. Local draft migration needs the signed-in user's access to that device and explicit synchronization.
+- Use an idempotent ledger linking each imported row/artifact to its new ID. Verify file hashes and reconcile table and new-record counts before switching reads. Start with the test environment and a fictional office, then enroll a pilot matter. Preserve the previous read path and record post-cutover deltas for rollback/reconciliation.
+- Exercise two users independently editing one revision, the same operation delivered twice, crash after upload before commit, stale approval after a change, restore-as-new, access revoked during export and two offices using the same document name. Assert no cross-matter reads, lost edits, duplicated events or stale approved heads.
+- Restore a backup into an isolated environment. Reopen one approved template draft, one negotiated contract and one recorded submission from a second authorized device. Compare canonical contents, emitted bytes and receipt links by their respective hashes. Verify archives can still be opened after replacing the current template.
+- Production schema changes, access grants, migration, billing changes and deployment belong to the database implementation and release process. No production operations were run to prepare this package.

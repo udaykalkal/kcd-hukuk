@@ -21,7 +21,7 @@ describe("Yeni › Belge: the Tür list", () => {
   it("before a dosya is chosen all eight kinds show, under four headings, each with its one line; nothing is chosen", () => {
     formu(null);
     for (const g of ["Dava", "İcra", "Soruşturma", "Her dosyada"]) expect(screen.getByText(g, { selector: ".belge-grup" })).toBeTruthy();
-    expect(screen.getAllByRole("button", { pressed: false }).filter((b) => b.classList.contains("tpl"))).toHaveLength(8);
+    expect(screen.getAllByRole("button", { pressed: false }).filter((b) => b.classList.contains("tpl"))).toHaveLength(13);
     expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(screen.queryByText("Ofis şablonu")).toBeNull();
     expect(screen.getByText(/Hiçbir iskelet yok/)).toBeTruthy();

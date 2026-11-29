@@ -24,16 +24,19 @@ const xkapat = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").rep
 function udfMetniDegistir(xml: string, degisiklikler: readonly Degisiklik[], sayilar: number[]): string | null {
   const m = /(<content><!\[CDATA\[)([\s\S]*?)(\]\]><\/content>)/.exec(xml);
   if (!m) return null;
-  let metin = m[2] as string;
+  let metin = (m[2] as string).replaceAll("]]><![CDATA[", "");
   let govde = xml.slice(m.index + m[0].length);
   degisiklikler.forEach(({ eski, yeni }, n) => {
-    if (!eski || /\n|\]\]>/.test(eski + yeni)) return;
+    if (!eski || /\n/.test(eski + yeni)) return;
     for (let yer = metin.indexOf(eski); yer >= 0; yer = metin.indexOf(eski, yer + yeni.length)) {
       const son = yer + eski.length;
       const fark = yeni.length - eski.length;
-      govde = govde.replace(/startOffset="(\d+)" length="(\d+)"/g, (_t, a: string, u: string) => {
-        let bas = Number(a);
-        let boy = Number(u);
+      govde = govde.replace(/<[^<>]*\bstartOffset\s*=[^<>]*>/g, tag => {
+        const offset = /\bstartOffset\s*=\s*(["'])(\d+)\1/.exec(tag);
+        const len = /\blength\s*=\s*(["'])(\d+)\1/.exec(tag);
+        if (!offset || !len) return tag;
+        let bas = Number(offset[2]);
+        let boy = Number(len[2]);
         const bit = bas + boy;
         if (bit > yer) {
           if (bas >= son) bas += fark;
@@ -44,13 +47,13 @@ function udfMetniDegistir(xml: string, degisiklikler: readonly Degisiklik[], say
             bas = yer + yeni.length;
           }
         }
-        return `startOffset="${bas}" length="${boy}"`;
+        return tag.replace(offset[0], () => offset[0].replace(/\d+/, String(bas))).replace(len[0], () => len[0].replace(/\d+/, String(boy)));
       });
       metin = metin.slice(0, yer) + yeni + metin.slice(son);
       sayilar[n] = (sayilar[n] ?? 0) + 1;
     }
   });
-  return `${xml.slice(0, m.index)}${m[1]}${metin}${m[3]}${govde}`;
+  return `${xml.slice(0, m.index)}${m[1]}${metin.replaceAll("]]>", "]]]]><![CDATA[>")}${m[3]}${govde}`;
 }
 
 // ---------------------------------------------------------------- Word
@@ -76,7 +79,7 @@ const KOSU = /<w:r[ >](?:(?!<\/w:r>)[\s\S])*<\/w:r>/g;
 const paragrafMetni = (p: string) => [...p.matchAll(T)].map((m) => xac(m[2] as string)).join("");
 
 /** One paragraph's words changed, wherever its runs split them; a filled run loses its "to fill" highlighting. */
-function paragrafDegistir(p: string, degisiklikler: readonly Degisiklik[], sayilar: number[]): string {
+function paragrafDegistir(p: string, degisiklikler: readonly Degisiklik[], sayilar: number[], koru = false): string {
   let cikti = p;
   degisiklikler.forEach(({ eski, yeni }, n) => {
     if (!eski) return;
@@ -95,7 +98,7 @@ function paragrafDegistir(p: string, degisiklikler: readonly Degisiklik[], sayil
         const yazi = x.slice(0, Math.max(0, bas - i)) + (ilk ? yeni : "") + (son < j ? x.slice(son - i) : "");
         ilk = false;
         const ozellik = (oz ?? "").includes("xml:space") ? oz : `${oz ?? ""} xml:space="preserve"`;
-        return `<w:t${ozellik} ${DOLU}>${xkapat(yazi)}</w:t>`;
+        return `<w:t${ozellik} ${koru ? "" : DOLU}>${xkapat(yazi)}</w:t>`;
       });
       cikti = cikti.replace(KOSU, (r) => (r.includes(DOLU) ? r.replace(/<w:highlight\b[^>]*\/>/g, "").replaceAll(` ${DOLU}`, "") : r));
       sayilar[n] = (sayilar[n] ?? 0) + 1;
@@ -116,8 +119,16 @@ function wordParcasi(ad: string, xml: string, degisiklikler: readonly Degisiklik
 
 /** The words of a Word file as they stand after its tracked changes are accepted, a line per paragraph. */
 export async function wordMetni(dosya: Uint8Array): Promise<string> {
-  const veri = await zipGirdisi(dosya, "word/document.xml");
-  return veri ? wordTemizle(coz(veri)).split("</w:p>").map(paragrafMetni).filter((p) => p.trim() !== "").join("\n") : "";
+  const adlar = zipAdlari(dosya);
+  if (!adlar.includes("word/document.xml")) return "";
+  const bolumler: string[] = [];
+  for (const ad of ["word/document.xml", ...adlar.filter(a => a !== "word/document.xml" && METIN_PARCASI.test(a))]) {
+    const veri = await zipGirdisi(dosya, ad);
+    if (!veri) return "";
+    const yazi = wordTemizle(coz(veri)).split("</w:p>").map(paragrafMetni).filter(p => p.trim()).join("\n");
+    if (yazi) bolumler.push(ad === "word/document.xml" ? yazi : "[" + ad + "]\n" + yazi);
+  }
+  return bolumler.join("\n");
 }
 
 const ALAN = /\{\{([^{}\n]{1,80})\}\}/g;
@@ -157,4 +168,17 @@ export async function asilKopya(dosya: Uint8Array, tur: "docx" | "udf", degisikl
   const kalan = degisiklikler.filter((d) => d.eski && !d.yeni.includes(d.eski) && gorunen.some((x) => x.includes(d.eski))).map((d) => d.eski);
   if (kalan.length) return { ok: false, neden: "kalinti", kalan };
   return { ok: true, veri: zipYap(parcalar), sayilar };
+}
+
+/** Fill only explicit slots of an unsigned native master. Keep static package parts byte-for-byte. */
+export function korunanParca(ad: string, xml: string, d: Degisiklik[], adet: number[], udf:boolean): string {
+  if (udf) {
+    if (ad !== "content.xml") return xml;
+    if ([...xml.matchAll(/<[^<>]*\bstartOffset\s*=[^<>]*>/g)].some(m => !/\bstartOffset\s*=\s*(["'])\d+\1/.test(m[0]) || !/\blength\s*=\s*(["'])\d+\1/.test(m[0]))) throw new Error("UDF metin konumları bu biçimde desteklenmiyor.");
+    const sonuc = udfMetniDegistir(xml,d,adet);
+    if (sonuc === null) throw new Error("UDF içeriği okunamadı.");
+    return sonuc;
+  }
+  if (!METIN_PARCASI.test(ad)) return xml;
+  return xml.split("</w:p>").map(p => paragrafDegistir(p,d,adet,true)).join("</w:p>");
 }

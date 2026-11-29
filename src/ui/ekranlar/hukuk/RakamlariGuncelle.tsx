@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { oneriDogrula, mevcutSatirlar, oneriSatirlari, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
@@ -43,6 +43,7 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
   const komut = useKomut();
   const [acik, setAcik] = useState(false);
   const [durum, setDurum] = useState<OranDurumu | null>(null);
+  const [uyari, setUyari] = useState("");
   const [bakiyor, setBakiyor] = useState(false);
   const [yoksayilan, setYoksayilan] = useState<Set<string>>(() => yoksayilanlariOku());
   const [duzelt, setDuzelt] = useState<{ anahtar: string; b: string } | null>(null);
@@ -59,37 +60,46 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
     setDurum(once?.acik ? ((await oranKontrolEt(getir, mevcutSatirlar(gorunum))) ?? { ...once, hata: "kontrol" }) : once);
     setBakiyor(false);
   }
-  const uygula = (s: OneriSatiri, b?: string) => komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
-  async function hepsi() {
-    for (const s of satirlar) await uygula(s);
+  async function uygula(s: OneriSatiri, b?: string) {
+    setBakiyor(true);
+    try {
+      const kontrol = await oneriDogrula(getir, s);
+      if (kontrol.durum) setDurum(kontrol.durum);
+      setUyari(kontrol.uyari);
+      if (kontrol.uyari) return;
+      await komut.calistir(s.komut, b === undefined ? s.girdi : { ...s.girdi, b, kaynak: `${s.girdi.kaynak} · elle düzeltildi` });
+      setDuzelt(null);
+    } finally { setBakiyor(false); }
   }
-
   return (
     <>
       <button type="button" className="btn" onClick={() => void ac()}>Rakamları güncelle</button>
       {acik ? (
         <Pencere baslik="Rakamları güncelle" onKapat={() => setAcik(false)}>
+          {uyari ? <p role="alert" className="small">{uyari}</p> : null}
           {bakiyor ? <p role="status" className="small">Resmî kaynak soruluyor…</p> : null}
           {!bakiyor && !durum ? <p role="status" className="small">Kendiliğinden kontrol bu oturumda yapılamıyor (yönetici ve bağlantı gerekir). Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum && !durum.acik ? <p role="status" className="small">Kendiliğinden kontrol kapalı: TCMB veri servisi anahtarı eklenmemiş. Anahtarı yönetici, Resmî tablolar sayfasındaki “Güncel oranlar” bölümünden ekler.</p> : null}
           {durum?.hata ? <p role="alert" className="small">TCMB’den şu an okunamadı. Aşağıdakileri kaynağından bakıp girin.</p> : null}
           {durum?.acik && !durum.hata && satirlar.length === 0 ? <p role="status" className="small">Okunabilen tablolarda yeni değer yok.</p> : null}
+          {durum?.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
           {satirlar.length > 0 ? (
             <>
               <ul className="set-list rg-liste">
                 {satirlar.map((s) => (
                   <li key={s.anahtar} className="set-row">
                     <span className="set-n">{s.baslik}</span>
-                    <span className="set-status">{s.alt}</span>
+                    <span className="set-status">{s.fark} · {s.alt}</span>
                     {duzelt?.anahtar === s.anahtar ? (
                       <>
                         <input className="input" aria-label="Yeni değer" inputMode="decimal" value={duzelt.b} onChange={(e) => setDuzelt({ anahtar: s.anahtar, b: e.target.value })} />
-                        <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={() => void uygula(s, duzelt.b).then(() => setDuzelt(null))}>Kaydet</button>
+                        <span className="small">Öneri {s.girdi.b} → elle düzeltilen {duzelt.b}</span>
+                        <button type="button" className="btn sm" disabled={bakiyor || komut.calisiyor} onClick={() => void uygula(s, duzelt.b)}>Kaydet</button>
                         <button type="button" className="btn ghost sm" onClick={() => setDuzelt(null)}>Vazgeç</button>
                       </>
                     ) : (
                       <>
-                        <button type="button" className="btn sm" disabled={komut.calisiyor} aria-label={`Uygula: ${s.baslik}`} onClick={() => void uygula(s)}>Uygula</button>
+                        <button type="button" className="btn sm" disabled={bakiyor || komut.calisiyor} aria-label={`Uygula: ${s.baslik}`} onClick={() => void uygula(s)}>Uygula</button>
                         <button type="button" className="btn ghost sm" aria-label={`Elle düzelt: ${s.baslik}`} onClick={() => setDuzelt({ anahtar: s.anahtar, b: s.girdi.b })}>Elle düzelt</button>
                         <button type="button" className="btn ghost sm" aria-label={`Yoksay: ${s.baslik}`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
                       </>
@@ -97,7 +107,6 @@ export function RakamlariGuncelle({ gorunum, tablolar, getir = SAYFA_GETIR }: { 
                   </li>
                 ))}
               </ul>
-              <div className="btn-row rg-liste"><button type="button" className="btn primary" disabled={komut.calisiyor} onClick={() => void hepsi()}>Tümünü uygula</button></div>
             </>
           ) : null}
           {elle.length > 0 ? (

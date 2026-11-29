@@ -63,7 +63,7 @@ export function zipAdlari(b: Uint8Array): string[] {
       break;
     }
   }
-  if (son < 0) return [];
+  if (son < 0 || u16(b, son + 10) > GIRDI_AZAMI) return [];
   const adlar: string[] = [];
   const coz = new TextDecoder();
   let k = u32(b, son + 16);
@@ -117,7 +117,7 @@ export async function udfMetni(b: Uint8Array): Promise<string> {
   if (!x) return "";
   const xml = new TextDecoder().decode(x);
   const c = /<content>\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*<\/content>/.exec(xml);
-  return (c ? (c[1] ?? "") : xml.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
+  return (c ? (c[1] ?? "").replaceAll("]]><![CDATA[", "") : xml.replace(/<[^>]+>/g, " ")).replace(/\u0000/g, "").trim();
 }
 
 /** The characters of a PDF literal string `( … )`, its escapes read. */

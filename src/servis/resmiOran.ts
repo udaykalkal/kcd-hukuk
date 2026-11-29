@@ -1,3 +1,5 @@
+import { kurusOku, liraMetni } from "../cekirdek/para";
+import { ucretDonemi } from "../alan/hukuk/ucretDonemi";
 import type { Getir } from "../google/oauth";
 
 /** The page's way of asking the relay (the same shape the other services take). */
@@ -10,11 +12,17 @@ export interface OranOnerisi {
   /** The day it is in force from (YYYY-MM-DD); for an index, the first day of its month. */
   a: string;
   b: number;
+  bitis?: string;
+  alinti?: string;
   /** "TCMB EVDS · <seri>" */
   kaynak: string;
 }
+export interface YayinFarki { gruplar?:string[]; tablo:string; adres:string; kabul?:string; pasaj?:string; surum?:string; hata:boolean }
 export interface OranDurumu {
+  eksikKaynaklar?:string[];
+  yayinlar?:YayinFarki[];
   acik: boolean;
+  asgariHata?: string | null;
   /** False: read from the public pages, which carry fewer tables. */
   anahtarli?: boolean;
   /** The tables this check can read. */
@@ -35,7 +43,7 @@ async function iste(getir: Getir, yol: string, yontem: "GET" | "POST", govde?: u
     const y = await getir(`${KOK}/${yol}`, { method: yontem, headers: govde === undefined ? {} : { "content-type": "application/json" }, ...(govde === undefined ? {} : { body: JSON.stringify(govde) }) });
     if (y.status !== 200) return null;
     const g = (await y.json()) as Partial<OranDurumu>;
-    return { acik: g.acik === true, ...(typeof g.anahtarli === "boolean" ? { anahtarli: g.anahtarli } : {}), ...(Array.isArray(g.okunan) ? { okunan: g.okunan } : {}), son4: g.son4 ?? "", sonKontrol: g.sonKontrol ?? null, hata: g.hata ?? null, oneriler: Array.isArray(g.oneriler) ? g.oneriler : [] };
+    return { acik: g.acik === true, eksikKaynaklar:Array.isArray(g.eksikKaynaklar)?g.eksikKaynaklar:[], asgariHata: g.asgariHata ?? null, yayinlar:Array.isArray(g.yayinlar)?g.yayinlar:[], ...(typeof g.anahtarli === "boolean" ? { anahtarli: g.anahtarli } : {}), ...(Array.isArray(g.okunan) ? { okunan: g.okunan } : {}), son4: g.son4 ?? "", sonKontrol: g.sonKontrol ?? null, hata: g.hata ?? null, oneriler: Array.isArray(g.oneriler) ? g.oneriler : [] };
   } catch {
     return null;
   }
@@ -46,6 +54,8 @@ export const oranDurumuOku = (getir: Getir) => iste(getir, "durum", "GET");
 export const oranAnahtariKoy = (getir: Getir, anahtar: string) => iste(getir, "anahtar", "POST", { anahtar }); // katman: baslik-degil
 /** Asks the relay to fetch now; `mevcut` lets it leave out what the tables already hold. */
 export const oranKontrolEt = (getir: Getir, mevcut: Record<string, { a: string; b: number }[]>) => iste(getir, "kontrol", "POST", { mevcut }); // katman: baslik-degil
+
+export const yayinIncelendi = (getir:Getir,tablo:string,surum:string) => iste(getir,"yayin-incele","POST",{tablo,surum}); // katman: baslik-degil
 
 const sayi = (metin: string): number => Number(metin.replace(",", "."));
 const gg = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
@@ -62,8 +72,9 @@ export interface OneriSatiri {
   anahtar: string;
   baslik: string;
   alt: string;
+  fark: string;
   komut: "resmiTabloSatirEkle" | "resmiTabloSatirDuzelt";
-  girdi: { tablo: string; a: string; b: string; kaynak: string; eskiA?: string };
+  girdi: { tablo: string; a: string; b: string; kaynak: string; eskiA?: string; beklenenB?: string };
 }
 
 const yazi = (b: number, endeks: boolean): string => (endeks ? b.toFixed(2) : String(Number(b.toFixed(3)))).replace(".", ",");
@@ -76,7 +87,23 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
   const satirlar: OneriSatiri[] = [];
   for (const o of oneriler) {
     const t = gorunum.find((x) => x.tanim.ad === o.tablo);
-    if (!t || yoksayilan.has(oneriAnahtari(o))) continue;
+    if (!t || t.bozuk || !Number.isFinite(o.b) || yoksayilan.has(oneriAnahtari(o))) continue;
+    if (o.tablo === "asgari-ucret") {
+      const ad = o.a + " – " + (o.bitis ?? "");
+      const para = kurusOku(o.b);
+      if (!ucretDonemi(ad) || !para.ok || para.deger <= 0 || !o.alinti) continue;
+      const deger = liraMetni(para.deger);
+      const ayni = t.satirlar.find(r => ucretDonemi(r.a)?.bas === o.a);
+      if (ayni?.a === ad && ayni.b === deger) continue;
+      const onceki = ayni ?? [...t.satirlar].filter(r => (ucretDonemi(r.a)?.son ?? "9999") < o.a).sort((a,b) => b.a.localeCompare(a.a))[0] ?? t.satirlar.find(r => r.a === "Brüt asgari ücret");
+      satirlar.push({ anahtar: oneriAnahtari(o), baslik: t.tanim.baslik + " · " + deger + " TL",
+        fark: (onceki ? onceki.b + " TL (" + onceki.a + ")" : "Kayıt yok") + " → " + deger + " TL",
+        alt: gg(o.a) + " – " + gg(o.bitis!) + " · Aylık brüt · " + o.alinti + " · " + o.kaynak,
+        komut: ayni ? "resmiTabloSatirDuzelt" : "resmiTabloSatirEkle",
+        girdi: { tablo: o.tablo, a: ad, b: deger, kaynak: o.kaynak + " · " + o.alinti, ...(ayni ? { eskiA: ayni.a, beklenenB: ayni.b } : {}) }
+      });
+      continue;
+    }
     const son = t.satirlar.reduce((m, s) => (s.a > m ? s.a : m), "");
     const ayni = t.satirlar.find((s) => s.a === o.a);
     const endeks = t.tanim.birim === "endeks";
@@ -86,16 +113,27 @@ export function oneriSatirlari(oneriler: readonly OranOnerisi[], gorunum: readon
     satirlar.push({
       anahtar: oneriAnahtari(o),
       baslik: `${t.tanim.baslik} · ${endeks ? deger : `%${deger}`}`,
+      fark: (ayni?.b ?? [...t.satirlar].filter(r => r.a <= o.a).sort((a,b) => b.a.localeCompare(a.a))[0]?.b ?? "Kayıt yok") + " → " + deger + (endeks ? " endeks" : " %"),
       alt: `${endeks ? "Dönem" : "Yürürlük"} ${endeks ? gg(o.a).slice(3) : gg(o.a)} · Kaynak ${kaynak}`,
       komut: ayni && o.a <= son ? "resmiTabloSatirDuzelt" : "resmiTabloSatirEkle",
-      girdi: { tablo: o.tablo, a: gg(o.a), b: deger, kaynak: o.kaynak, ...(ayni && o.a <= son ? { eskiA: o.a } : {}) },
+      girdi: { tablo: o.tablo, a: gg(o.a), b: deger, kaynak: o.kaynak, ...(ayni && o.a <= son ? { eskiA: o.a, beklenenB: ayni.b } : {}) },
     });
   }
   return satirlar;
 }
 
 /** One proposal's identity: a newer day or another value is a different proposal, so a set-aside one comes back then. */
-export const oneriAnahtari = (o: OranOnerisi): string => `${o.tablo}|${o.a}|${o.b}`;
+export const oneriAnahtari = (o: OranOnerisi): string => `${o.tablo}|${o.a}|${o.b}` + (o.bitis ? "|" + o.bitis + "|" + o.kaynak + "|" + o.alinti : "");
+
+/** Compare against the latest relay snapshot before applying the figure a lawyer saw. */
+export async function oneriDogrula(getir: Getir, satir: OneriSatiri) {
+  const durum = await iste(getir, "durum?kesin=1", "GET");
+  if (!durum) return { durum, uyari: "Kaynak kontrol edilemedi. Tekrar deneyin." };
+  const varMi = durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar && o.kaynak === satir.girdi.kaynak) ||
+    (satir.girdi.tablo === "asgari-ucret" && durum.oneriler.some(o => oneriAnahtari(o) === satir.anahtar));
+  const hata = satir.girdi.tablo === "asgari-ucret" ? durum.asgariHata : durum.hata;
+  return { durum, uyari: varMi && !hata ? "" : "Öneri değişti veya kaynağı doğrulanamadı. Güncel kaydı inceleyin." };
+}
 
 const YOKSAY = "kcd.oran.yoksay";
 export function yoksayilanlariOku(): Set<string> {

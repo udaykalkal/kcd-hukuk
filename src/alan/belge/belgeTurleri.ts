@@ -15,7 +15,7 @@ export type BelgeTuruNo =
   | "sorusturma-dilekcesi"
   | "ihtarname"
   | "sozlesme"
-  | "bos-sayfa";
+  | "bos-sayfa" | "rapor" | "karsilastirma" | "delil" | "ek" | "yazisma";
 
 /** The heading a kind sits under in the dialog. */
 export type BelgeGrubu = "Dava" | "İcra" | "Soruşturma" | "Her dosyada";
@@ -73,6 +73,12 @@ function imza(b: IskeletBaglam): Paragraf {
   return p("imza", "imza", `${b.taraf.unvan}\n${b.dolu(b.dosya.sorumlu, "vekil")}`);
 }
 
+function incelemeTuru(id:BelgeTuruNo,ad:string,kisa:string,bolumler:string[]):BelgeTuru {
+  return {id,ad,kisa,grup:"Her dosyada",dosyaTurleri:TUM,dosyaGerekli:false,kalipVar:false,
+    iskelet:b=>[p("baslik","baslik",ad),...bolumler.flatMap((bolum,i)=>[
+      p("bolum-"+i,"bolum",bolum),p("icerik-"+i,"govde",b.bos(bolum.toLocaleLowerCase("tr"))),
+    ])]};
+}
 export const BELGE_TURLERI: readonly BelgeTuru[] = [
   {
     id: "dava-dilekcesi",
@@ -244,6 +250,11 @@ export const BELGE_TURLERI: readonly BelgeTuru[] = [
       p("imza2", "imza", `İkinci taraf\n${b.dolu(b.dosya.karsi, "ikinci taraf")}`),
     ],
   },
+  incelemeTuru("rapor","Rapor / görüş","Müvekkil veya iç inceleme için kaynaklı rapor.",["Muhatap ve inceleme tarihi","Soru ve kapsam","Bulgular ve kaynaklar","Değerlendirme","Sonuç"]),
+  incelemeTuru("karsilastirma","Karşılaştırma","İki sürümün farkları ve müzakere kararları.",["Karşılaştırılan sürümler","Önemli değişiklikler","Önerilen tutum"]),
+  incelemeTuru("delil","Delil incelemesi","Asıl belgeye bağlı kaynak ve inceleme notları.",["Kaynak ve tarih","İlgili bölüm","İnceleme notu"]),
+  incelemeTuru("ek","Ek dosyası","Sıralı ek listesi, kaynak ve sayfa kontrolü.",["Ek sırası ve kaynaklar","Sayfa aralıkları"]),
+  incelemeTuru("yazisma","Yazışma","Muhatap, konu ve ekleriyle yazı taslağı.",["Muhatap","Konu","Metin","Ekler"]),
   {
     id: "bos-sayfa",
     ad: "Boş sayfa",

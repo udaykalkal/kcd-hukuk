@@ -4,6 +4,8 @@ import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloListesi, type ResmiSatir,
 import type { Magaza } from "../oturum/baglan";
 import { depoKur } from "../oturum/komutlar";
 
+export { aylikUcretler, donemUcreti, ucretDonemi } from "../alan/hukuk/ucretDonemi";
+
 /** yüzde binde → the text a lawyer types: 36 500 → `36,5`, 24 000 → `24`. */
 function oranMetni(yb: number): string {
   const tam = Math.floor(yb / 1000);

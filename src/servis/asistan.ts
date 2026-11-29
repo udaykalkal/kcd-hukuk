@@ -16,7 +16,7 @@ const tarihi = (v: unknown): string => (typeof v === "string" && /^\d{4}-\d{2}-\
  * number is ever copied; open süreler dated today or later (nearest 8) and hearings dated today or later with no result
  * (nearest 5). An unknown dosya, or none, is the office-wide request `{}`.
  */
-export function asistanBaglami(depo: DosyaDeposu, sureler: Tablo | undefined, bugun: string, dosya?: string): { dosya?: IstekDosya } {
+export function asistanBaglami(depo: DosyaDeposu, sureler: Pick<Tablo, "kayitlar"> | undefined, bugun: string, dosya?: string): { dosya?: IstekDosya } {
   if (!dosya) return {};
   const b = dosyaBul(depo, dosya);
   if (!b) return {};
@@ -27,6 +27,7 @@ export function asistanBaglami(depo: DosyaDeposu, sureler: Tablo | undefined, bu
     .map((k) => ({ baslik: metin(k, "tur").trim(), tarih: tarihi(k.alanlar.son?.deger) }))
     .sort((x, y) => x.tarih.localeCompare(y.tarih))
     .slice(0, SURE_AZAMI);
+  const gecikmis = (sureler?.kayitlar ?? []).filter(k=>kayitAnahtari(metin(k,"dosyaNo"))===kayitAnahtari(no) && !kapaliDurum(metin(k,"durum")) && tarihi(k.alanlar.son?.deger) && tarihi(k.alanlar.son?.deger)<bugun).map(k=>({baslik:metin(k,"tur").trim(),tarih:tarihi(k.alanlar.son?.deger)})).sort((a,b)=>b.tarih.localeCompare(a.tarih));
   const d = (depo.durusma?.kayitlar ?? [])
     .filter((k) => kayitAnahtari(metin(k, "dosya")) === kayitAnahtari(no) && tarihi(k.alanlar.tarih?.deger) >= bugun && metin(k, "sonuc").trim() === "")
     .map((k) => {
@@ -36,8 +37,8 @@ export function asistanBaglami(depo: DosyaDeposu, sureler: Tablo | undefined, bu
     })
     .sort((x, y) => x.tarih.localeCompare(y.tarih))
     .slice(0, DURUSMA_AZAMI);
-  const alan: IstekDosya = { kayitNo: no, muvekkil: ad("muvekkil"), tur: b.tur, sureler: s, durusmalar: d };
-  for (const [anahtar, a] of [["karsi", "karsi"], ["mahkeme", "merci"], ["esas", "esas"], ["konu", "konu"], ["durum", "durum"]] as const) if (ad(a)) alan[anahtar] = ad(a);
+  const alan: IstekDosya = { kayitNo: no, muvekkil: ad("muvekkil"), tur: b.tur, sureler: s, durusmalar: d,...(gecikmis.length ? {gecikmis} : {}) };
+  for (const [anahtar, a] of [["sifat", "sifat"], ["karsi", "karsi"], ["mahkeme", "merci"], ["esas", "esas"], ["konu", "konu"], ["durum", "durum"]] as const) if (ad(a)) alan[anahtar] = ad(a);
   return { dosya: alan };
 }
 

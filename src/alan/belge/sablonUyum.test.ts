@@ -17,6 +17,7 @@ const SABLON: SablonPar[] = [
 const kopya = (): SablonPar[] => SABLON.map((p) => ({ ...p }));
 
 describe("sablonaUygunMu", () => {
+  it("flags alignment changes in a locked paragraph",()=>{const p={id:"x",rol:"govde",metin:"Sabit metin."};expect(sablonaUygunMu([p],[{...p,hiza:"sag"}]).uygun).toBe(false);});
   it("accepts the template as it is", () => {
     const r = sablonaUygunMu(SABLON, kopya());
     expect(r).toEqual({ uygun: true, sapmalar: [] });

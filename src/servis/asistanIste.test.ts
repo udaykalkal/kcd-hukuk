@@ -72,6 +72,7 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     expect(k.okunan).toEqual([]);
   });
 
+  it("refuses incomplete comparison sources before sending anything",async()=>{const {oturum,istemler}=await kur(kaynak());const r=await asistanIste(oturum,{is:"rapor",rapor:"Karşılaştır",soru:"İki sürümü incele",belgeler:[{id:"b1",ad:"Eski"},{id:"b2",ad:"Yeni"}]},BUGUN); expect(r).toMatchObject({durum:"red",kod:"kapsam_eksik"});expect(istemler).toHaveLength(0);});
   it("no model on the host is said plainly", async () => {
     const t = sahteOturum({ kimlik: "ayse@example.test", belgeler: kaynak() });
     await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
@@ -81,14 +82,14 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
 
   it("extra sources (a decision) go to the model after the documents, are cut to the document limit, and are counted in the scope line", async () => {
     const { oturum, istemler } = await kur(kaynak());
-    const uzun = `Karar başı. ${"x".repeat(30_000)}`;
+    const uzun = `Karar başı. ${"x".repeat(200_050)}`;
     const s = await asistanIste(oturum, { is: "cevap", soru: "Emsal göster.", belgeler: [{ id: "b1", ad: "Rapor.pdf" }, { id: "b2", ad: "Tanık.udf" }], ekKaynaklar: [{ ad: "Yargıtay 3. HD · 2025/10 E., 2026/5 K.", metin: "Kira bedelinin tespiti davasında kiracının itirazı yerindedir." }, { ad: "Uzun karar", metin: uzun }] }, BUGUN);
     expect(s.durum).toBe("yanit");
     const istem = istemler[0] ?? "";
     expect(istem).toContain("Yargıtay 3. HD · 2025/10 E., 2026/5 K.");
     expect(istem).toContain("kiracının itirazı yerindedir");
     expect(istem.indexOf("Bilirkişi raporuna göre")).toBeLessThan(istem.indexOf("kiracının itirazı yerindedir"));
-    expect(istem).not.toContain("x".repeat(25_001));
+    expect(istem).not.toContain("x".repeat(200_001));
     if (s.durum === "yanit") {
       expect(s.kapsam).toContain("Okunan: 2 belge, 2 karar");
       // a document the reading already cut is named too (publish 1.1: the line is truthful)

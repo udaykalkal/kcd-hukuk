@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { degisimHesapla, oranlariGetir, sayfalariGetir, yeniOneriler, SERILER, tarihCoz } from "./resmiOran.mjs";
+import { degisimHesapla, oranlariGetir, sayfalariGetir, yeniOneriler, endeksSerileri, tarihCoz } from "./resmiOran.mjs";
 
+process.env.KCD_EVDS_TUFE_SERISI = "TP.FG.J0";
+process.env.KCD_EVDS_YIUFE_SERISI = "TP.TUFE1YI";
 const simdi = new Date("2026-11-26T09:00:00Z");
 const yanit = (durum, govde) => ({ status: durum, json: async () => govde });
 const sahte = (f) => {
@@ -20,11 +22,12 @@ test("ok: values come back dated, the key goes in the header, dates are dd-mm-yy
   const { getir, cagrilar } = sahte(normal);
   const s = await oranlariGetir({ anahtar: "ABC", getir, simdi });
   assert.equal(s.hata, undefined);
-  assert.equal(cagrilar.length, SERILER.length);
+  assert.equal(cagrilar.length, endeksSerileri().length);
   assert.equal(cagrilar[0].init.headers.key, "ABC");
   assert.match(cagrilar[0].url, /type=json/);
   assert.match(cagrilar[0].url, /endDate=26-11-2026/);
-  assert.deepEqual(s.oranlar.filter((x) => x.tablo === "ticari-avans"), [{ tablo: "ticari-avans", a: "2026-06-03", b: 48.25, kaynak: "TCMB EVDS · TP.APIFON4" }]);
+  assert.deepEqual(s.oranlar.filter((x) => x.tablo === "ticari-avans"), []);
+  assert.ok(!cagrilar.some(x => x.url.includes("APIFON4")));
   assert.deepEqual(s.oranlar.filter((x) => x.tablo === "tufe").map((x) => [x.a, x.b]), [["2026-08-01", 3050], ["2026-09-01", 3100.25], ["2026-10-01", 3150.1]]);
   assert.deepEqual(s.oranlar.filter((x) => x.tablo === "yi-ufe").map((x) => x.a), ["2026-09-01", "2026-10-01"]);
 });
@@ -65,6 +68,8 @@ test("tarihCoz", () => {
   assert.equal(tarihCoz("26-11-2026"), "2026-11-26");
   assert.equal(tarihCoz("2026-9"), "2026-09-01");
   assert.equal(tarihCoz("2026-Q1"), null);
+  assert.equal(tarihCoz("31-02-2026"), null);
+  assert.equal(tarihCoz("2026-13"), null);
 });
 
 test("yeniOneriler: newer day, or a different value for the same day; nothing else", () => {

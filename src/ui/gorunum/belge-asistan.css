@@ -31,3 +31,16 @@
 /* the header button that shows and hides the right panel */
 .yan-dugme[aria-pressed="true"] { color: var(--accent); background: var(--accent-wash); }
 .dw-agent { min-height: 0; }
+.dw-panel .dw-tabs { flex-wrap: wrap; overflow: visible; height: auto; row-gap: 2px; }
+.belge-akisi, .korunan-belge { display: grid; align-content: start; gap: var(--s-3); min-width: 0; }
+.korunan-belge { max-width: 54rem; margin-inline: auto; padding: var(--s-4); }
+.belge-akisi details, .korunan-belge details { border-block-start: 1px solid var(--line); padding-block: var(--s-2); }
+.belge-akisi summary, .korunan-belge summary { cursor: pointer; padding-block: var(--s-2); font-weight: 600; }
+.belge-akisi label, .korunan-belge label { display: grid; gap: var(--s-1); margin-block: var(--s-2); min-width: 0; }
+.belge-akisi :is(input,textarea,select), .korunan-belge :is(input,textarea,select) { max-width: 100%; min-width: 0; }
+.belge-akisi textarea { width: 100%; }
+.belge-akisi :is(p,li), .korunan-belge p { overflow-wrap: anywhere; }
+.belge-akisi ol { padding-inline-start: var(--s-4); }
+
+.bw-belge-araclari { display:flex; align-items:center; justify-content:flex-end; gap:var(--s-2); padding-inline:var(--s-3); border-bottom:1px solid var(--line); }
+.bw-belge-araclari button[aria-pressed="true"] { color:var(--accent); background:var(--accent-wash); }

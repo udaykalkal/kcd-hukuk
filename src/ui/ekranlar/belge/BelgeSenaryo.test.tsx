@@ -399,7 +399,7 @@ describe("İddiayı güçlendir: search", () => {
     expect(await screen.findByText(/Sorgu genişletildi/)).toBeTruthy();
     const chips = screen.getByRole("group", { name: "Kullanılacak kararlar" });
     expect(within(chips).getAllByRole("button")).toHaveLength(4);
-    expect(within(chips).getAllByRole("button")[0]?.textContent).toMatch(/Uygunluk 90/);
+    expect(within(chips).getAllByRole("button")[0]?.textContent).toMatch(/Arama puanı 90/);
   });
 });
 

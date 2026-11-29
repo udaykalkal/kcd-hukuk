@@ -188,8 +188,8 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
   };
 
   return (
-    <Pencere baslik="Yeni" onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
-      <div className="seg yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
+    <Pencere baslik={baslangic === "Belge" ? "Yeni belge" : "Yeni"} onKapat={onKapat} disKapatir={false} boyut="M" sinif="yn-pencere">
+      {baslangic !== "Belge" && <><div className="seg yn-sekmeler" role="tablist" aria-label="Ne eklenecek">
         {GRUPLAR.map((g) => (
           <button key={g} type="button" role="tab" aria-selected={grup === g} onClick={() => grup !== g && kalemSec(KALEMLER.find((k) => k.grup === g)?.ad ?? "")}>{g}</button>
         ))}
@@ -198,7 +198,7 @@ export function YeniMenu({ acik, baslangic, baglam, simdi, onKapat }: { acik: bo
         {KALEMLER.filter((k) => k.grup === grup).map((k) => (
           <button key={k.ad} type="button" className={kalem === k.ad ? "yn-kutu on" : "yn-kutu"} aria-pressed={kalem === k.ad} onClick={() => kalemSec(k.ad)}><Ikon ad={k.ikon} /><span>{k.ad}</span></button>
         ))}
-      </div>
+      </div></>}
       {!yazabilir ? <p role="status" className="small">{YAZMA_YOK_NEDENI}</p> : null}
       {yazabilir && son ? (
         <p role="status" className="small muted yn-son">{son.metin}{son.baglanti ? <> <a href={son.baglanti.adres}>{son.baglanti.metin}</a></> : null}</p>

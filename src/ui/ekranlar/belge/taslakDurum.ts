@@ -88,6 +88,14 @@ export function taslakMetinden(baslik: string, metin: string, zaman: string, kim
   return taslak;
 }
 
+/** A negotiated counterdraft, amendment or follow-up is a linked working copy. */
+export function devamTaslagi(t:Taslak,ad:string,kim:string,zaman:string):Taslak {
+  sira+=1;
+  const yeni:Taslak={...t,id:"b"+sira,ad:ad.trim(),oncekiBelge:{id:t.id,ad:t.ad,surum:t.surumler[0]?.no ?? 1,...(t.drive?.id?{driveId:t.drive.id}:{})},surumler:[],degisti:zaman};
+  delete yeni.drive;delete yeni.gonderim;delete yeni.akis;delete yeni.oneri;
+  const dal=surumEkle(yeni,kim,"Önceki belgeden yeni çalışma",zaman);
+  acildi.set(dal.id,Date.now());degistir([dal,...liste]);return dal;
+}
 export function taslakYaz(taslak: Taslak) {
   degistir(liste.map((t) => (t.id === taslak.id ? taslak : t)));
 }
@@ -161,7 +169,7 @@ if (typeof window !== "undefined") {
 
 /** The drafts worth keeping on the device: unsaved or changed ones. A draft saved to Drive and unchanged lives in Drive. */
 function saklanacaklar() {
-  return liste.filter(kayitsizMi).map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
+  return liste.map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
 }
 
 /** The write that is running (or the last one): Çıkış waits for it before it reads the note or leaves the page. */
@@ -215,9 +223,14 @@ export function taslakKisiKoy(eposta: string, simdi: Date = new Date(), depo?: S
       const { kayitlar } = await taslakOku(depoSecili, yeni, simdi);
       // the person may have changed again while the keys were opened
       if (kayitlar.length === 0 || kisi !== yeni) return;
+      const kullanilan = new Set(liste.map(t => t.id));
+      for (const k of kayitlar) {
+        const n = /^b(\d+)$/.exec(k.taslak.id);
+        if (n) sira = Math.max(sira, Number(n[1]));
+      }
       const geri = kayitlar.map((k) => {
-        sira += 1;
-        const t = { ...k.taslak, id: `b${sira}` };
+        const t = kullanilan.has(k.taslak.id) ? { ...k.taslak, id: "b"+(++sira) } : k.taslak;
+        kullanilan.add(t.id);
         acildi.set(t.id, k.acildi);
         return t;
       });
@@ -364,14 +377,15 @@ export function adDegistir(t: Taslak, ad: string): Taslak {
 /** One more version, put in front of the list. */
 export function surumEkle(t: Taslak, kim: string, ne: string, zaman: string): Taslak {
   const no = (t.surumler[0]?.no ?? 0) + 1;
-  return { ...t, surumler: [{ no, kim, ne, zaman }, ...t.surumler] };
+  const icerik = { v:2 as const, ad: t.ad, paragraflar: t.paragraflar, ...(t.atiflar ? { atiflar: t.atiflar } : {}), ...(t.antet ? {antet:t.antet} : {}), ...(t.aile ? {aile:t.aile} : {}), ...(t.karsilastirma ? {karsilastirma:t.karsilastirma} : {}), ...(t.inceleme ? {inceleme:t.inceleme} : {}), ...(t.okunacaklar ? {okunacaklar:t.okunacaklar} : {}), ...(t.ekler ? {ekler:t.ekler} : {}) };
+  return { ...t, surumler: [{ no, kim, ne, zaman, icerik }, ...t.surumler] };
 }
 
 /** Every `[DOLDURULACAK: ...]` gap with the paragraph it sits in. */
 export function bosluklarYeri(t: Taslak): { etiket: string; paragrafId: string }[] {
   const sonuc: { etiket: string; paragrafId: string }[] = [];
   for (const p of t.paragraflar) {
-    for (const m of p.metin.matchAll(/\[DOLDURULACAK:\s*([^\]]+)\]/g)) sonuc.push({ etiket: (m[1] ?? "").trim(), paragrafId: p.id });
+    for (const m of p.metin.matchAll(/\[(?:DOLDURULACAK:\s*([^\]]+)|…|\.\.\.)\]/g)) sonuc.push({ etiket: (m[1] ?? "eksik bilgi").trim(), paragrafId: p.id });
   }
   return sonuc;
 }
@@ -385,5 +399,13 @@ export function turkceDisiHarf(t: Taslak): { paragrafId: string; kelime: string 
     const kelime = p.metin.split(/\s+/).find((k) => YABANCI.test(k));
     if (kelime) sonuc.push({ paragrafId: p.id, kelime: kelime.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "") });
   }
+  return sonuc;
+}
+
+/** Acknowledges the uploaded paper while retaining edits made during the upload. */
+export function driveKaydiTamamla(yuklenen: Taslak, simdiki: Taslak, drive: NonNullable<Taslak["drive"]>, kim: string, zaman: string): Taslak {
+  const kayit = surumEkle({ ...yuklenen, surumler: simdiki.surumler }, kim, `Drive'a kaydedildi · v${drive.no} · ${drive.ad.split(".").pop()}`, zaman);
+  const sonuc = { ...simdiki, surumler: kayit.surumler, drive };
+  if (simdiki === yuklenen) delete sonuc.degisti;
   return sonuc;
 }

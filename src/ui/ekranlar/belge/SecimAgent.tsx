@@ -112,14 +112,14 @@ export function SecimKarti({ durum, islem }: { durum: SecimDurum; islem: SecimIs
           {oneri.sablonlu ? (
             <p className="small faint">
               {oneri.sabit.length ? `Şablonun sabit bölümüne değiyor (${oneri.sabit.join(", ")}): biçimi ve sabit metni kontrol edin. ` : ""}
-              Şablonun sabit metni ve dili bu sürümde kendiliğinden denetlenmez; yalnız seçili sözcükler değişir, paragraf biçimi korunur.
+              Uygularken sabit metin kontrol edilir. Önerinin hukuki anlamını ve üslubunu gözden geçirin.
             </p>
           ) : null}
           {oneri.secenekler.map((s, i) => (
             <div key={i} className="bw-sk-sec">
               <div className="bw-sk-yan">
                 <div className="diff-new">{s}</div>
-                {oneri.kayip[i]?.length ? <p className="small err" role="alert">Eski metindeki bilgi yeni metinde yok: {oneri.kayip[i]?.join(", ")}. Uygulamadan önce kontrol edin.</p> : null}
+                {oneri.kayip[i]?.length ? <p className="small err" role="alert">Kontrol edilecek değişiklik: {oneri.kayip[i]?.join(", ")}. Uygulamadan önce kontrol edin.</p> : null}
               </div>
               {oneri.uygulanan === i ? (
                 <span className="small faint" role="status">Uygulandı</span>

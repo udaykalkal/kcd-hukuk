@@ -28,12 +28,16 @@ export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: Cl
   try {
     const yanit = await host.sample(temizMetin(govde), secenek, sinyal);
     if (sinyal?.aborted) return red("claude_durduruldu");
+    if (!yanit.text?.trim()) return red("model_bos_yanit");
     return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude" });
   } catch (e) {
     if (sinyal?.aborted) return red("claude_durduruldu");
     const ad = e instanceof Error ? e.message : "";
     if (/anahtar_red/.test(ad)) return red("anahtar_red");
     if (/model_sec/.test(ad)) return red("model_sec");
+    if (/model_politikasi/.test(ad)) return red("model_politikasi");
+    if (/model_yarim/.test(ad)) return red("model_yarim");
+    if (/istem_buyuk/.test(ad)) return red("istem_buyuk");
     if (/model_yok/.test(ad)) return red("model_yok");
     if (/model_reddetti/.test(ad)) return red("model_reddetti");
     if (/durduruldu/.test(ad)) return red("claude_durduruldu");

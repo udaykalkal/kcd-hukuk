@@ -3,6 +3,7 @@ import { kapsamSatiri, maskeSayilari } from "../gizlilik/denet";
 import { belgeButcesi, type RaporTuru } from "../gizlilik/hazirla";
 import { depoKur } from "../oturum/komutlar";
 import type { ModelAkisi, Oturum } from "../oturum/oturum";
+import { TUR } from "../sema/tur";
 import { asistanBaglami } from "./asistan";
 
 /** The jobs a lawyer may hand to the model from the Asistan screen or a dosya's Agent. */
@@ -12,6 +13,9 @@ export interface AsistanIstegi {
   is: AsistanIs;
   soru: string;
   rapor?: RaporTuru;
+  adlariGizle?: boolean;
+  konusma?:string;
+  secim?:string;
   /** The dosya's kayıt no: its whitelisted fields go with the request. */
   dosya?: string;
   /** The documents the lawyer ticked. Only these are read. */
@@ -42,12 +46,13 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   if (!g.soru.trim()) return { durum: "red", kod: "soru_bos" };
   const ekler = g.ekKaynaklar ?? [];
   if (g.belgeler.length + ekler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
+  if(g.rapor==="Karşılaştır" && g.belgeler.length+ekler.filter(e=>e.belge).length!==2) return {durum:"red",kod:"iki_belge_sec"};
   const istenen = [...g.belgeler, ...(g.sablon ? [g.sablon] : [])];
   const okumalar = await Promise.all(istenen.map(async (b) => ({ b, s: await oturum.belgeMetni(b.id) })));
   const okunamayan = okumalar.flatMap(({ b, s }) => (s.ok ? [] : [{ id: b.id, ad: b.ad, kod: s.kod }]));
   if (okunamayan.length > 0) return { durum: "okunamadi", okunamayan };
   const metinler = new Map(okumalar.map(({ b, s }) => [b.id, s.ok ? s.deger : null] as const));
-  const belgeler = g.belgeler.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true }));
+  const belgeler = g.belgeler.map((b) => ({ id: b.id, ad: b.ad, metin: metinler.get(b.id)?.metin ?? "", isaretli: true, kisaltildi: metinler.get(b.id)?.kisaltildi === true }));
   // an extra source is cut to the same per-document limit the gate applies to a document, and says so when it was
   const ekKesik = ekler.map((e, i) => {
     const b = belgeButcesi([{ id: `ek${i}`, metin: e.metin }], Number.MAX_SAFE_INTEGER).alinan[0];
@@ -55,11 +60,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   });
   const sablonMetni = g.sablon ? (metinler.get(g.sablon.id)?.metin ?? "") : "";
 
-  const tumBelgeler = [...belgeler, ...ekKesik.map((e) => ({ id: e.id, ad: e.ad, metin: e.metin, isaretli: true }))];
+  const tumBelgeler = [...belgeler, ...ekKesik.map((e) => ({ id: e.id, ad: e.ad, metin: e.metin, isaretli: true, kisaltildi: e.kisaltildi }))];
 
   const m = oturum.al().magaza;
   const depo = m && g.dosya ? depoKur(m) : null;
-  const dosya = depo?.ok ? asistanBaglami(depo.deger, undefined, bugun, g.dosya).dosya : undefined;
+  const sureler = m?.dosyalar.uygulama?.tablolar.find(t => t.sekme.tur === TUR.sure)?.okuma;
+  const dosya = depo?.ok ? asistanBaglami(depo.deger, sureler ?? undefined, bugun, g.dosya).dosya : undefined;
 
   // the same limit the gate applies, so the coverage line can say what was cut and what did not fit
   const butce = belgeButcesi(tumBelgeler);
@@ -68,10 +74,16 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const sigan = [...g.belgeler, ...ekKesik.filter((e) => e.belge)].filter((b) => giden.has(b.id));
   const sigmayan = tumBelgeler.filter((b) => !giden.has(b.id)).map((b) => b.ad);
 
+  if (g.sablon && metinler.get(g.sablon.id)?.kisaltildi) return { durum: "red", kod: "sablon_metin_kisa" };
+  const kesik = tumBelgeler.filter(b => !giden.has(b.id) || giden.get(b.id));
+  if (kesik.length && (g.is === "rapor" || g.is === "eksik" || g.is === "arastir")) return { durum: "red", kod: "kapsam_eksik", p: { ad: kesik.map(b => b.ad).join(", ") } };
   const y = await oturum.modelSor({
     is: g.is,
     soru: g.soru,
     belgeler: tumBelgeler,
+    ...(g.konusma ? {konusma:g.konusma} : {}),
+    ...(g.secim ? {secim:g.secim} : {}),
+    ...(g.adlariGizle ? {adlariGizle:true} : {}),
     ...(g.rapor ? { rapor: g.rapor } : {}),
     ...(dosya ? { dosya } : {}),
     ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),

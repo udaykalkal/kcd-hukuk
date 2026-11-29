@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { TabloGorunumu } from "../../../servis/resmiGirdi";
-import { mevcutSatirlar, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
+import { YayinIncelemesi } from "./YayinIncelemesi";
+import { oneriDogrula, yayinIncelendi, mevcutSatirlar, oneriSatirlari, oranAnahtariKoy, oranDurumuOku, oranKontrolEt, yoksayilanEkle, yoksayilanlariOku, type OneriSatiri, type OranDurumu, type OranGetir } from "../../../servis/resmiOran";
 import { ListeKarti, ListeSatiri, Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 
@@ -46,7 +47,7 @@ function AnahtarPenceresi({ onKapat, onKaydet }: { onKapat: () => void; onKaydet
  * The yönetici's card "Güncel oranlar": the official rate service's new values wait here for a person's yes. Nothing is
  * written until "Onayla"; the calculators read only what was confirmed. Shown only when the relay answers (a yönetici at the host).
  */
-export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR }: { gorunum: readonly TabloGorunumu[]; getir?: OranGetir }) {
+export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR, onTablo }: { onTablo?:(ad:string)=>void; gorunum: readonly TabloGorunumu[]; getir?: OranGetir }) {
   const komut = useKomut();
   const [durum, setDurum] = useState<OranDurumu | null>(null);
   const [anahtarAcik, setAnahtarAcik] = useState(false);
@@ -73,7 +74,13 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR }: { gorunum: reado
     setIleti(d.hata === "anahtar_red" ? "TCMB anahtarı kabul etmedi." : d.hata ? "TCMB şu an yanıt vermiyor." : "");
   }
   async function onayla(s: OneriSatiri) {
-    await komut.calistir(s.komut, s.girdi);
+    setBekliyor(true);
+    try {
+      const kontrol = await oneriDogrula(getir, s);
+      if (kontrol.durum) setDurum(kontrol.durum);
+      setIleti(kontrol.uyari);
+      if (!kontrol.uyari) await komut.calistir(s.komut, s.girdi);
+    } finally { setBekliyor(false); }
   }
 
   return (
@@ -84,21 +91,30 @@ export function GuncelOranlar({ gorunum, getir = SAYFA_GETIR }: { gorunum: reado
         ) : (
           <ListeSatiri ton="tas" baslik="Otomatik kontrol kapalı" alt="TCMB veri servisinden anahtar ekleyin" eylemler={<button type="button" className="btn sm" onClick={() => setAnahtarAcik(true)}>Anahtar ekle</button>} />
         )}
+        {durum.eksikKaynaklar?.length ? <p className="small" role="status">Okunamayan kaynaklar · {durum.eksikKaynaklar.map(id=>gorunum.find(t=>t.tanim.ad===id)?.tanim.baslik??id).join(", ")}</p> : null}
+        {durum.asgariHata ? <p className="small" role="status">{durum.asgariHata}</p> : null}
         {satirlar.map((s) => (
           <ListeSatiri
             key={s.anahtar}
             ton="kum"
             baslik={s.baslik}
-            alt={s.alt}
+            alt={s.fark + " · " + s.alt}
             eylemler={
               <>
-                <button type="button" className="btn sm" disabled={komut.calisiyor} aria-label={`${s.baslik} onayla`} onClick={() => void onayla(s)}>Onayla</button>
+                <button type="button" className="btn sm" disabled={bekliyor || komut.calisiyor} aria-label={`${s.baslik} onayla`} onClick={() => void onayla(s)}>Onayla</button>
                 <button type="button" className="btn sm ghost" aria-label={`${s.baslik} yoksay`} onClick={() => setYoksayilan(yoksayilanEkle(s.anahtar))}>Yoksay</button>
               </>
             }
           />
         ))}
       </ListeKarti>
+      {(durum.yayinlar ?? []).filter(y => y.hata || y.pasaj !== y.kabul).map(y =>
+        <YayinIncelemesi key={y.tablo} yayin={y} baslik={gorunum.find(t=>t.tanim.ad===y.tablo)?.tanim.baslik}
+          onTablo={onTablo} incele={async () => {
+            const d = await yayinIncelendi(getir, y.tablo, y.surum!);
+            if (d) setDurum(d); else setIleti("Yayın değişmiş olabilir. Yeniden kontrol edin.");
+          }} />
+      )}
       {ileti ? <p className="small hk-uyari" role="status">{ileti}</p> : null}
       {anahtarAcik ? (
         <AnahtarPenceresi

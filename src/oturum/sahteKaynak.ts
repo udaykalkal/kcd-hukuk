@@ -80,6 +80,7 @@ export function sahteKaynak(arama: string): OturumKaynagi {
     uuid: () => crypto.randomUUID(),
     sheets: async () => (secenek.includes("kaynakYok") ? null : plug),
     takvim: async () => (secenek.includes("kaynakYok") ? null : takvim),
+    ...(secenek.includes("kimlikli") ? { kimlik: async () => DENEME_KISISI.eposta } : {}),
     ...(secenek.includes("model") ? { model: () => sahteModel } : {}),
     ...(secenek.includes("yonetici") ? { anahtarKasasi: anahtarKasasiSahte({ yonetici: true }), yedek: yedekSahte() } : {}),
   };

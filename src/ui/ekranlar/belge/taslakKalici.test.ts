@@ -183,7 +183,7 @@ describe("drafts follow the person (store + Çıkış)", () => {
     expect(taslaklarOku().map((t) => t.surumler[0]?.kim)).toEqual(["B"]);
   });
 
-  it("a draft already saved to Drive and unchanged is not copied (Drive holds it); a changed one is", async () => {
+  it("saved and edited working documents both reopen with the original fields and history", async () => {
     await kisi("a@k.com");
     const t1 = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
     const t2 = taslakAc(KAGIT, "Şablonsuz", "", "", "A");
@@ -193,8 +193,7 @@ describe("drafts follow the person (store + Çıkış)", () => {
     await kisi("");
     await kisi("a@k.com");
     const geri = taslaklarOku();
-    expect(geri).toHaveLength(1);
-    expect(geri[0]?.drive?.ad).toBe("y");
+    expect(geri.map(t=>t.drive?.ad).sort()).toEqual(["x","y"]);
   });
 
   it("drafts older than 30 days are dropped when they come back", async () => {

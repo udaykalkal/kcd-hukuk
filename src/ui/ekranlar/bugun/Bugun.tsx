@@ -1,4 +1,5 @@
 import { selam } from "../../../cekirdek/selam";
+import { OranBildirimi } from "./OranBildirimi";
 import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
@@ -214,6 +215,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
         </div>
       </div>
       <VekaletUyarisi bugun={simdi.toISOString().slice(0, 10)} />
+      {yonetici && o.magaza ? <OranBildirimi /> : null}
       <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">

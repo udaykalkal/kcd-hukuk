@@ -197,7 +197,7 @@ test("R-05: /model: dakika sınırı, istem boyu, üye eforu sınırlanır; ofis
   let t = Date.UTC(2026, 10, 26, 10, 0, 0);
   const m = await modelKur(() => t);
   // the size limit refuses before any model call
-  const buyuk = await m.sor("uye@example.test", { istem: "a".repeat(450_000) });
+  const buyuk = await m.sor("uye@example.test", { istem: "a".repeat(2_000_002) });
   assert.deepEqual([buyuk.status, (await buyuk.json()).kod], [413, "istem_buyuk"]);
   assert.equal(m.cagrilar.length, 0);
   // a member asks for max: the model gets xhigh; the yönetici gets max
@@ -478,7 +478,7 @@ test("R-08: güvenlik başlıkları HER yanıtta: sayfa, 401, 403, 404, 503, 502
     ["logout page", "/aktarici/oturum/cikis", {}, 200],
     ["model json", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a" }) }, 200],
     ["model stream", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a", akis: true }) }, 200],
-    ["quota refusal", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a".repeat(500_000) }) }, 413],
+    ["quota refusal", "/aktarici/model", { method: "POST", headers: { ...h, "content-type": "application/json" }, body: JSON.stringify({ istem: "a".repeat(2_000_001) }) }, 413],
     ["gzip tab store", "/aktarici/db/tablo/ofis", { method: "POST", headers: { ...h, "content-type": "application/json", "accept-encoding": "gzip" }, body: "{}" }, null],
     ["calendar", "/aktarici/takvim", { headers: h }, 200],
     ["502 handler failure", "/aktarici/takvim/v3/calendars/boom%40example.test/events", { headers: h }, 502],
@@ -678,7 +678,7 @@ test("R-12: 'başka sağlayıcı' adresi: ad çözümü özel adres verirse kay�
   const getir = async (adres, init = {}) => {
     giden.push({ adres: String(adres), redirect: init.redirect });
     if (String(adres).endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "m1" }] }));
-    return new Response(JSON.stringify({ model: "m1", choices: [{ message: { content: "Yanıt" } }], usage: {} }));
+    return new Response(JSON.stringify({ model: "m1", choices: [{ message: { content: "Yanıt" }, finish_reason: "stop" }], usage: {} }));
   };
   const veri = mkdtempSync(join(tmpdir(), "guvenlik-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", yoneticiler: ["sahip@example.test"] }));

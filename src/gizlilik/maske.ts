@@ -4,7 +4,7 @@
  * as `[IBAN-1]`; the same value gets the same placeholder in the whole request. The model's answer gets the real values back
  * before it reaches the screen (`geri`). Names stay: they are needed to draft. Pure.
  */
-export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA"] as const; // katman: baslik-degil
+export const MASKE_TURLERI = ["IBAN", "EPOSTA", "KART", "TELEFON", "TCKN", "VKN", "PLAKA", "TARAF"] as const; // katman: baslik-degil
 export type MaskeTuru = (typeof MASKE_TURLERI)[number];
 export type MaskeSayilari = Partial<Record<MaskeTuru, number>>;
 
@@ -56,7 +56,7 @@ export class MaskeTablosu {
   private readonly adet: Record<string, number> = {};
 
   private yer(tur: MaskeTuru, deger: string): string {
-    const anahtar = `${tur}|${deger.replace(/[\s.-]+/g, "").toLocaleLowerCase("tr")}`;
+    const anahtar = `${tur}|${tur === "TARAF" ? deger : deger.replace(/[\s.-]+/g, "").toLocaleLowerCase("tr")}`; // katman: baslik-degil
     const var_ = this.ters.get(anahtar);
     if (var_) return var_;
     const n = (this.adet[tur] ?? 0) + 1;
@@ -68,7 +68,7 @@ export class MaskeTablosu {
   }
 
   /** The text with every kind masked, in the order that keeps the kinds apart (IBAN before the digit kinds, phones before 11-digit runs). */
-  maskele(metin: string, secenek: { plaka?: boolean } = {}): string {
+  maskele(metin: string, secenek: { plaka?: boolean; adlar?: readonly string[] } = {}): string {
     let m = metin.replace(IBAN, (d) => this.yer("IBAN", d)); // katman: baslik-degil
     m = m.replace(EPOSTA, (d) => this.yer("EPOSTA", d)); // katman: baslik-degil
     m = m.replace(KART, (d) => (luhnGecerli(d.replace(/\D/g, "")) ? this.yer("KART", d) : d)); // katman: baslik-degil
@@ -79,8 +79,12 @@ export class MaskeTablosu {
     m = m.replace(TCKN_SERBEST, (d) => (tcknGecerli(d.replace(/\D/g, "")) ? this.yer("TCKN", d) : d)); // katman: baslik-degil
     m = m.replace(TELEFON_ONEKSIZ, (d) => this.yer("TELEFON", d)); // katman: baslik-degil
     if (secenek.plaka) m = m.replace(PLAKA, (d) => this.yer("PLAKA", d)); // katman: baslik-degil
+    for(const ad of [...new Set(secenek.adlar ?? [])].filter(a=>a.trim()).sort((a,b)=>b.length-a.length)) {
+      if (m.includes(ad)) m = m.split(ad).join(this.yer("TARAF", ad)); // katman: baslik-degil
+    }
     return m;
   }
+
 
   sayilar(): MaskeSayilari {
     return { ...this.adet } as MaskeSayilari;

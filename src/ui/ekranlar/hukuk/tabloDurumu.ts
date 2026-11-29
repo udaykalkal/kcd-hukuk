@@ -46,10 +46,10 @@ export function gerekenTanimlar(arac: HesapAraci): Tanim[] {
 const trGun = (iso: string): string => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const yilOku = (gg: string): string => /^\d{2}\.\d{2}\.(\d{4})$/.exec(gg)?.[1] ?? "";
 
-/** The latest row of a rate table that is already in force on `bugunIso`; the first row when none is yet. */
+/** The latest row of a rate table that is already in force on `bugunIso`. */
 export function gecerliSatir(t: TabloGorunumu, bugunIso: string): { a: string; goster: string; b: string } | undefined {
   const gecerli = t.satirlar.filter((s) => s.a <= bugunIso);
-  return gecerli[gecerli.length - 1] ?? t.satirlar[0];
+  return gecerli.sort((a,b)=>b.a.localeCompare(a.a))[0];
 }
 
 function satirYaz(baslik: string, t: TabloGorunumu | undefined, bugunIso: string): { satir: string; tarihsiz: boolean } {

@@ -14,7 +14,7 @@ export interface Sapma {
   beklenen: string;
   /** What the draft has there ("" when the paragraph is missing). */
   bulunan: string;
-  tur: "degisti" | "rol" | "eksik" | "fazla";
+  tur: "degisti" | "rol" | "eksik" | "fazla" | "bicim";
 }
 
 /** A paragraph put back to the template where the open parts could not be told for certain: the lawyer looks at it by hand. */
@@ -249,7 +249,19 @@ function yuru<P extends SablonPar>(sablon: readonly SablonPar[], taslak: readonl
     if (d) {
       const t = durum(k, d);
       if (Math.abs(hucre(i + 1, j + 1) + bedel(k, d, t) - simdiki) < eps) {
-        if (t === "tam") cikti.push(d);
+        if (t === "tam") {
+          const sabitKosular = k.isaretler.length===0;
+          if ((d.hiza ?? "") !== (k.par.hiza ?? "") || (d.girinti ?? 0)!==(k.par.girinti ?? 0) || d.liste!==k.par.liste || (sabitKosular && JSON.stringify(d.parcalar ?? [])!==JSON.stringify(k.par.parcalar ?? []))) {
+            sapmalar.push({yer:yer(),beklenen:k.par.metin,bulunan:d.metin,tur:"bicim"});
+            const duzelmis={...d};
+            delete duzelmis.hiza;delete duzelmis.girinti;delete duzelmis.liste;
+            if(k.par.hiza)duzelmis.hiza=k.par.hiza;
+            if(k.par.girinti)duzelmis.girinti=k.par.girinti;
+            if(k.par.liste)duzelmis.liste=k.par.liste;
+            if(sabitKosular){delete duzelmis.parcalar;if(k.par.parcalar)duzelmis.parcalar=k.par.parcalar;}
+            cikti.push(duzelmis);
+          } else cikti.push(d);
+        }
         else {
           sapmalar.push({ yer: yer(), beklenen: k.par.metin, bulunan: d.metin, tur: t });
           const geri = t === "rol" ? null : metniGeriKur(k, d);

@@ -1,3 +1,5 @@
+import { sgkRucu } from "./is/sgkRucu";
+import { payDevri } from "./ticaret/payDevri";
 import { katilmaTanim, degerArtisPayiTanim } from "./aile/katilma";
 import { mirasTanim, sakliPayTanim } from "./aile/miras";
 import { nafakaTanim } from "./aile/nafaka";
@@ -13,6 +15,8 @@ import { gelirVergisiTanim, kdvTanim, serbestMeslekTanim } from "./vergi/vergiHe
 
 /** The aile, kira, tazminat, ticaret and vergi calculators, in the order of the index page. */
 export const DIGER_HESAPLAR: readonly HesapTanim[] = [
+  sgkRucu,
+  payDevri,
   nafakaTanim,
   katilmaTanim,
   degerArtisPayiTanim,

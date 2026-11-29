@@ -47,6 +47,10 @@ const AAUT_KONTROL = "Yeni AAÜT'nin maktu tutarlarını ve nispi dilimlerini Re
 
 /** What the office checks, by calculator; a calculator not listed here uses the general line. */
 const KONTROL: Record<string, string> = {
+  sgkrucu: "5510 m.21 kapsamındaki işveren ve üçüncü kişi için ayrı cetvel kurun. PSD tavanını, kusuru ve tahsilatı dosya belgeleriyle karşılaştırın.",
+  paydevri: "İki yılın dolduğu gün ve ertesi gün için ayrı örnek kurun. Ücret dışı tarife, endeks, kalan istisna ve giderleri devir yılına göre karşılaştırın.",
+  asgari: "Ücret değişiminden önceki ve sonraki günleri ayrı hesaplayın. Brüt tutarı ilgili dönemin ÇSGB yayınıyla karşılaştırın.",
+  bilirkisi: "Kullanılan taban ve saat ücretini dosyada geçerli tarife veya ücret kararıyla karşılaştırın.",
   vekalet: AAUT_KONTROL,
   "karsi-vekalet": AAUT_KONTROL,
   "icra-vekalet": AAUT_KONTROL,
@@ -77,6 +81,9 @@ const KONTROL: Record<string, string> = {
 
 /** The Resmî tablolar tables a calculator cannot be approved without. */
 const RAKAM: Record<string, readonly string[]> = {
+  asgari: ["asgari-ucret"],
+  bilirkisi: ["bilirkisi"],
+  paydevri: ["gelir-vergisi-ucret-disi", "deger-artis-istisna"],
   vekalet: [AAUT_MAKTU, AAUT_DILIM],
   "karsi-vekalet": [AAUT_MAKTU, AAUT_DILIM],
   "icra-vekalet": [AAUT_MAKTU, AAUT_DILIM],
@@ -106,11 +113,14 @@ const SURE_KONTROL: Record<string, string> = {
 
 /** One row per calculator and per deadline-rule family, grouped as in Hesapla. */
 export function onayKalemleri(): OnayKalemi[] {
-  const hesaplar: OnayKalemi[] = [...HESAP_MODULLERI, ...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR].map((h) => ({
+  const hesaplar: OnayKalemi[] = [...HESAP_MODULLERI, ...IS_CEZA_HESAPLARI, ...DIGER_HESAPLAR,
+    {id:"bilirkisi",grup:"Usul ve genel",ad:"Bilirkişi ücreti",ne:"Dosyada geçerli taban ve saat ücretinden çalışma bedeli."},
+    {id:"asgari",grup:"İş hukuku",ad:"Asgari ücret",ne:"Belirli tarihteki aylık brüt asgari ücretle karşılaştırma."}
+  ].map((h) => ({
     id: h.id,
     grup: h.grup,
     ad: h.ad,
-    ne: "ne" in h ? h.ne : "",
+    ne: h.ne,
     kontrol: KONTROL[h.id] ?? GENEL,
     rakam: RAKAM[h.id] ?? [],
   }));

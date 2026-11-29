@@ -20,18 +20,18 @@ const kur = (ad: string, d: KagitDosya = DOSYA("dava")) => kagitKur("t", d, ad a
 const yazi = (ad: string, d?: KagitDosya) => kur(ad, d).paragraflar.map((p) => p.metin).join("\n");
 
 describe("the list of kinds", () => {
-  it("has the eight kinds, each with a name, a one-line description and unique ids", () => {
-    expect(BELGE_TURLERI.map((t) => t.ad)).toEqual(["Dava dilekçesi", "Cevap dilekçesi", "Beyan dilekçesi", "İtiraz dilekçesi", "Soruşturma dilekçesi", "İhtarname", "Sözleşme", "Boş sayfa"]);
-    expect(new Set(BELGE_TURLERI.map((t) => t.id)).size).toBe(8);
+  it("has the supported kinds, each with a name, a one-line description and unique ids", () => {
+    expect(BELGE_TURLERI.map((t) => t.ad)).toEqual(["Dava dilekçesi", "Cevap dilekçesi", "Beyan dilekçesi", "İtiraz dilekçesi", "Soruşturma dilekçesi", "İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+    expect(new Set(BELGE_TURLERI.map((t) => t.id)).size).toBe(13);
     for (const t of BELGE_TURLERI) expect(t.kisa.length).toBeGreaterThan(10);
   });
 
   it("filters by dosya türü; before a dosya is chosen all show", () => {
-    expect(turlerDosyaIcin(null)).toHaveLength(8);
-    expect(turlerDosyaIcin("dava").map((t) => t.ad)).toEqual(["Dava dilekçesi", "Cevap dilekçesi", "Beyan dilekçesi", "İhtarname", "Sözleşme", "Boş sayfa"]);
-    expect(turlerDosyaIcin("icra").map((t) => t.ad)).toEqual(["Beyan dilekçesi", "İtiraz dilekçesi", "İhtarname", "Sözleşme", "Boş sayfa"]);
-    expect(turlerDosyaIcin("sorusturma").map((t) => t.ad)).toEqual(["Soruşturma dilekçesi", "İhtarname", "Sözleşme", "Boş sayfa"]);
-    expect(turlerDosyaIcin("arabuluculuk").map((t) => t.ad)).toEqual(["İhtarname", "Sözleşme", "Boş sayfa"]);
+    expect(turlerDosyaIcin(null)).toHaveLength(13);
+    expect(turlerDosyaIcin("dava").map((t) => t.ad)).toEqual(["Dava dilekçesi", "Cevap dilekçesi", "Beyan dilekçesi", "İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+    expect(turlerDosyaIcin("icra").map((t) => t.ad)).toEqual(["Beyan dilekçesi", "İtiraz dilekçesi", "İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+    expect(turlerDosyaIcin("sorusturma").map((t) => t.ad)).toEqual(["Soruşturma dilekçesi", "İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
+    expect(turlerDosyaIcin("arabuluculuk").map((t) => t.ad)).toEqual(["İhtarname", "Sözleşme", "Rapor / görüş", "Karşılaştırma", "Delil incelemesi", "Ek dosyası", "Yazışma", "Boş sayfa"]);
   });
 
   it("says what is missing before a draft can start", () => {

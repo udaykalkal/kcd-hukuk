@@ -3,11 +3,13 @@ import { dosyaBul } from "../../../alan/dosya/sorgular";
 import type { OfisIzgara } from "../../../alan/dosya/sorgular";
 import { bugun } from "../../../cekirdek/tarih";
 import { sahteIctihatKur } from "./sahteIctihat";
+import {useOturumOpsiyonel} from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { agentDosyasi, kagitDosyasi } from "./kagitDosya";
 import { taslakBul, taslaklariDinle, taslaklarOku } from "./taslakDurum";
 
 export function BelgeSayfa({ id, okuma, simdi }: { id: string; okuma: OfisIzgara | null; simdi: Date }) {
+  const o=useOturumOpsiyonel();
   const liste = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   // the fake build looks at the İçtihat tab with a made-up search; the published page never builds it
   const sahteIctihat = useMemo(() => (import.meta.env.MODE === "sahte" ? sahteIctihatKur() : undefined), []);
@@ -32,7 +34,7 @@ export function BelgeSayfa({ id, okuma, simdi }: { id: string; okuma: OfisIzgara
         mode="page"
         {...(sahteIctihat ? { ictihat: sahteIctihat } : {})}
         simdi={bugun(simdi)}
-        kim="oturum"
+        kim={o?.profil?.kisa ?? "oturum"}
         {...(kagit ? { dosya: agentDosyasi(kagit) } : { dosya: { kayitNo: taslak.dosyaNo } })}
         {...(taslak.dosyaNo && bulunan ? { agent: { simdi, dosya: { kayitNo: taslak.dosyaNo, baslik: bulunan.satir["konu"] || taslak.dosyaNo, klasor: bulunan.satir["drive"] ?? "" } } } : {})}
       />

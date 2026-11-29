@@ -28,7 +28,7 @@ const ILK_GORUNEN = 10;
 export const ELEME_NEDENI = ["İlgisiz", "Eski", "Zayıf", "Aynısı"] as const;
 const YON_AD = { lehe: "Lehe", aleyhe: "Aleyhe", notr: "Nötr" } as const;
 const YON_TON = { lehe: "yaprak", aleyhe: "kiremit", notr: "tas" } as const;
-const DURUM_AD = { aday: "", incelendi: "İncelendi", eklendi: "Eklendi", elendi: "Elendi" } as const;
+const DURUM_AD = { aday: "", incelendi: "Metin açıldı", eklendi: "Eklendi", elendi: "Elendi" } as const;
 
 /** The künye fields of a search result, for the citation forms. */
 export const kunyeGirdisi = (k: KararOzeti) => ({ kimlik: k.kimlik, mahkeme: k.mahkeme, kaynak: k.kaynak, esas: k.esas, karar: k.karar, tarih: k.tarih });
@@ -63,12 +63,14 @@ export function EmsalBul({ plug, baglam, onAc, onAnahtarYok, eylem }: { plug: Ic
   async function birSoru(soru: HukukiSoru, i: number) {
     const guncelle = (f: (s: EmsalSonucu) => EmsalSonucu) => yaz((x) => ({ ...x, sonuclar: x.sonuclar.map((s, j) => (j === i ? f(s) : s)) }));
     const q = aramaSozuTemizle(soru.sozler, baglam.adlar);
-    const [yargitay, hepsi] = await Promise.all([plug.ara({ q, kaynak: ["yargitay"], limit: ADAY_SAYISI }), plug.ara({ q, limit: ADAY_SAYISI })]);
+    const konu=(soru.soru+" "+q).toLocaleLowerCase("tr");
+    const oncelik=/anayasa mahkemesi|bireysel başvuru/.test(konu) ? "aym" : /idari|vergi|danıştay|kamulaştırma/.test(konu) ? "danistay" : "yargitay";
+    const [yargitay, hepsi] = await Promise.all([plug.ara({ q, kaynak: [oncelik], limit: ADAY_SAYISI }), plug.ara({ q, limit: ADAY_SAYISI })]);
     if (!hepsi.ok) {
       guncelle((s) => ({ ...s, asama: "hazir", hata: hepsi.kod === "ictihat_uyuyor" ? "Arama hazırlanıyor; birkaç saniye sonra yeniden deneyin." : hataMetni(hepsi.kod, hepsi.p ?? {}) }));
       return;
     }
-    const adaylar = adayBirlestir(yargitay.ok ? yargitay.deger : [], hepsi.deger, ADAY_SAYISI);
+    const adaylar = adayBirlestir(yargitay.ok ? yargitay.deger : [], hepsi.deger, ADAY_SAYISI,oncelik);
     guncelle((s) => ({ ...s, asama: adaylar.length ? "puanlaniyor" : "hazir", adaylar: adaylar.map((k) => ({ k, durum: "aday" })) }));
     if (!adaylar.length) return;
     const etiket = (n: number) => `A${n + 1}`;

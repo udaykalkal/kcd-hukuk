@@ -960,7 +960,7 @@ ul.ayar-sayilar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)
   .bw .bw-dock-tut { display: block; }
   .bw .bw-dock-bas { padding-top: 10px; }
 }
-@media (max-width: 599px) { .bw .bw-yandugme { display: none; } }
+.bw .bw-yandugme { display: inline-flex; }
 
 /* Belge türü listesi: iki eşit sütun, kart sütundan taşmaz, açıklama satır kırar (uzun nowrap sütunu genişletip kartı pencereden çıkarıyordu) */
 @media (min-width: 600px) { .choices.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

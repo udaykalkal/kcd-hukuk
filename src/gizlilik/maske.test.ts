@@ -1,7 +1,13 @@
+import { MaskeTablosu } from "./maske";
 import { describe, expect, it } from "vitest";
 import { hazirla, type Istek } from "./hazirla";
 import { maskeSayilari } from "./denet";
 
+it("masks only present party names and restores punctuation-distinct names exactly",()=>{
+ const t=new MaskeTablosu();
+ const v=t.maskele("AB ve A-B",{adlar:["AB","A-B","Yok"]});
+ expect(t.sayilar().TARAF).toBe(2);expect(t.geri(v)).toBe("AB ve A-B");
+});
 /** M-04: what leaves for a model has IBANs, phones, tax and ID numbers, cards and e-mails masked; the answer gets them back. */
 function istek(parca: Partial<Istek> = {}): Istek {
   return { is: "cevap", soru: "Özetle", belgeler: [], gizlenecekTutarlar: [], simdi: "26.11.2026 10:00", kim: "AY", kapi: "k1", ...parca };

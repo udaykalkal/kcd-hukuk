@@ -9,6 +9,7 @@ import { useOturum } from "../../kancalar";
 export interface SeciliBelge {
   id: string;
   ad: string;
+  mime?: string;
 }
 
 interface Hata {
@@ -157,7 +158,7 @@ export function BelgeSecici({
 
   function isaretle(o: BelgeOgesi, acik: boolean) {
     if (tekli) {
-      onDegis([{ id: o.id, ad: o.ad }]);
+      onDegis([{ id: o.id, ad: o.ad, ...(!/\.[\w]+$/.test(o.ad) && o.mime ? {mime:o.mime} : {}) }]);
       onKapat();
       return;
     }

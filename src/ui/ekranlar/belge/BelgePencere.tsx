@@ -1,4 +1,5 @@
-import { KisiAvatar } from "../../app/KisiAvatar";
+import { BelgeSurumleri } from "./BelgeSurumleri";
+import { KorunanBelge } from "./KorunanBelge";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   alanUygula,
@@ -41,6 +42,8 @@ import { BelgeDurum } from "./BelgeDurum";
 import { DriveFormu, SunulduFormu } from "./BelgeFormlari";
 import { AcikSureOnerisi, DosyayaEklePenceresi } from "./DosyalaPencereleri";
 import type { AgentAkisi, AgentIslemleri } from "./BelgeParagraf";
+import { icerikSurumu, type OneriHedefi } from "./sohbetDurum";
+import { BelgeIsAkisi } from "./BelgeIsAkisi";
 import { BelgeSenaryo } from "./BelgeSenaryo";
 import { BelgeIctihat, type EmsalEki, type SecilenKarar } from "./BelgeIctihat";
 import type { EmsalBaglami } from "./EmsalBul";
@@ -53,6 +56,7 @@ import { BekleSatiri, ListeKarti, ListeSatiri, NedenSatiri, useYanKontrol, YanDu
 import {
   agentTaslagiMi,
   adDegistir,
+  driveKaydiTamamla,
   bosluklarYeri,
   kararAlintisiEkle,
   metniDegistir,
@@ -66,11 +70,11 @@ import {
 
 /** How a save to Drive is written into the draft's history; the next file's version is counted from these lines. */
 const DRIVE_IZI = "Drive'a kaydedildi";
-const SEKME = ["kontrol", "alan", "surum"] as const;
+const SEKME = ["kontrol", "alan", "surum", "isAkisi"] as const;
 type PanelSekme = (typeof SEKME)[number] | "agent" | "ictihat";
 type Sekme = PanelSekme | "paper";
-const SEKME_AD: Record<PanelSekme, string> = { agent: "Agent", ictihat: "İçtihat", kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler" };
-const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat: "ictihat", kontrol: "check", alan: "note", surum: "file" };
+const SEKME_AD: Record<PanelSekme, string> = { agent: "Agent", ictihat: "İçtihat", kontrol: "Kontrol", alan: "Alanlar", surum: "Sürümler", isAkisi: "İş akışı" };
+const SEKME_IKON: Record<PanelSekme, IkonAd> = { agent: "spark", ictihat: "ictihat", kontrol: "check", alan: "note", surum: "file", isAkisi: "check" };
 
 /** The Agent that works on this draft with the lawyer: the dosya's own conversation, the same one the dosya page shows. */
 export interface BelgeAgent {
@@ -83,7 +87,11 @@ export interface BelgeAgent {
  * Every change of the paper goes to the draft store at once; a version is added when the paper is saved to Drive or
  * when the lawyer takes one.
  */
-export function BelgePencere({
+export function BelgePencere(p:Parameters<typeof SerbestBelge>[0]) {
+  return p.taslak.asil ? <KorunanBelge key={p.taslak.id} taslak={p.taslak} kim={p.kim} zaman={p.simdi} onKapat={p.onKapat}/> : <SerbestBelge key={p.taslak.id} {...p}/>;
+}
+
+function SerbestBelge({
   taslak,
   mode,
   simdi,
@@ -120,6 +128,7 @@ export function BelgePencere({
   const modelli = oturum?.modelli === true;
   const [gorunum, setGorunum] = useState<Sekme>(mode === "dock" ? "paper" : agentAyar && agentTaslagiMi(taslak) ? "agent" : "kontrol");
   const yan = useYanKontrol("belge-yan");
+  const [asistanAlani, setAsistanAlani] = useState<HTMLDivElement | null>(null);
   const kagit = useRef<KagitIslemleri | null>(null);
   const [alan, setAlan] = useState<Record<string, string>>({});
   const [adDuzeni, setAdDuzeni] = useState(false);
@@ -173,6 +182,7 @@ export function BelgePencere({
   }, [modelli]);
   const [atifSonuc, setAtifSonuc] = useState<AtifSonucu[] | null>(null);
   const [atifBakiliyor, setAtifBakiliyor] = useState(false);
+  const atifSira=useRef(0);
   const atifHatalari = (atifSonuc ?? []).filter((s) => !s.tamam);
 
   // on a phone an open draft takes the whole screen: the page title row and the tab bar step aside (CSS keys on this class)
@@ -233,7 +243,8 @@ export function BelgePencere({
   const paragraflar = () => guncel().paragraflar;
 
   function indir(b: Bicim) {
-    const r = disaAktar(paragraflar(), b);
+    if (b === "pdf") { yazdir(guncel()); return; }
+    const r = disaAktar(paragraflar(), b, guncel().antet);
     if (!r.ok) {
       setIleti({ hata: true, metin: hataMetni(r.kod, r.p ?? {}) });
       return;
@@ -257,12 +268,13 @@ export function BelgePencere({
       }
       const t = guncel();
       // the file's version counts the saves to Drive: the first file is v1, whatever happened to the draft before
-      const no = t.surumler.filter((x) => x.ne.startsWith(DRIVE_IZI)).length + 1;
+      const no = t.drive ? t.drive.no + 1 : t.surumler.filter((x) => x.ne.startsWith(DRIVE_IZI)).length + 1;
       const r = await belgeyiDriveKaydet({
         drive,
         oturum: oturum.islem,
         paragraflar: paragraflar(),
         bicim,
+        ...(t.antet ? {antet:t.antet} : {}),
         baslik: t.ad,
         surum: no,
         tarih: simdi,
@@ -274,10 +286,9 @@ export function BelgePencere({
         setIleti({ hata: true, metin: `Kaydedilmedi. ${hataMetni(r.kod, r.p ?? {})} Belge bu cihazda duruyor, yeniden deneyin.` });
         return;
       }
-      const { degisti, ...kalan } = surumEkle(guncel(), kim, `${DRIVE_IZI} · v${no} · ${bicim}`, simdi);
-      void degisti;
-      taslakYaz({ ...kalan, drive: { no, url: r.deger.url, ad: r.deger.ad } });
-      setIleti({ hata: false, metin: `Drive'a kaydedildi: ${r.deger.ad}` });
+      const sonuc = driveKaydiTamamla(t, guncel(), { no, id:r.deger.id, oz:r.deger.oz, url: r.deger.url, ad: r.deger.ad }, kim, simdi);
+      taslakYaz(sonuc);
+      setIleti({ hata: false, metin: `Drive'a kaydedildi: ${r.deger.ad}${sonuc.degisti ? ". Sonraki düzenlemeler henüz kaydedilmedi." : ""}` });
     } finally {
       setKaydediyor(false);
     }
@@ -335,6 +346,7 @@ export function BelgePencere({
       if (s.durum === "yanit") {
         const yeni = s.metin.trim();
         if (!yeni) setAgentHata({ id, metin: "Model boş yanıt verdi. Yeniden deneyin." });
+        else if (guncel().paragraflar.find(x => x.id === id) !== p || guncel().id !== t.id) setAgentHata({id,metin:"Paragraf değişti. Güncel metin için tekrar öneri isteyin."});
         else taslakYaz({ ...guncel(), oneri: { paragrafId: id, eski: p.metin, yeni, talimat, model: s.model } });
       } else if (s.durum === "okunamadi") setAgentHata({ id, metin: "Belge okunamadı; istek gönderilmedi." });
       else if (s.kod === "claude_durduruldu") setAgentHata({ id, metin: "Durduruldu." });
@@ -346,15 +358,38 @@ export function BelgePencere({
   }
 
   /** "Taslağa uygula": an answer of the Agent goes into the paper (over the selection, else at the caret) as one undo step and one line in Sürümler. */
+  const sonUygulama = useRef<Taslak["paragraflar"] | null>(null);
+  function belgeBaglami() {
+    const t = guncel();
+    const secim = kagit.current?.hedef();
+    if (!secim) return undefined;
+    return { ad: t.ad, metin: taslakMetni(t), secilen: kagit.current?.secilen() ?? "", hedef: { belge: t.id, surum: icerikSurumu(t.paragraflar), secim } };
+  }
+  function hedefGecerli(hedef: OneriHedefi) {
+    const t = guncel();
+    return !t.gonderim && hedef.belge === t.id && hedef.surum === icerikSurumu(t.paragraflar);
+  }
   const acikTaslak = {
-    uygula(metin: string): boolean {
-      if (!kagit.current?.ekle(duzMetindenParagraflar(metin))) return false;
+    baglam: belgeBaglami,
+    uygula(metin: string, hedef?: OneriHedefi): boolean {
+      if (!hedef || !hedefGecerli(hedef)) {
+        setIleti({ hata: true, metin: "Bu önerinin dayandığı belge değişti. Güncel metin için yeniden öneri isteyin." });
+        return false;
+      }
+      if (!kagit.current?.ekle(duzMetindenParagraflar(metin), { hedef: hedef.secim })) return false;
+      sonUygulama.current = guncel().paragraflar;
       taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı taslağa uygulandı", simdi));
       return true;
     },
     geriAl() {
+      if (sonUygulama.current !== guncel().paragraflar) {
+        setIleti({ hata: true, metin: "Öneriden sonra belge değişti. Önceki metni Sürümler bölümünden inceleyin." });
+        return false;
+      }
       kagit.current?.geriAl();
+      sonUygulama.current = null;
       taslakYaz(surumEkle(guncel(), kim, "Agent yanıtı geri alındı", simdi));
+      return true;
     },
     atifEkle: (k: SecilenKarar): boolean => atifEkle(k),
     emsalEkle: (k: SecilenKarar, ek: EmsalEki, soru: HukukiSoru | undefined, yon: Yon | undefined): boolean => emsalEkle(k, ek, soru, yon),
@@ -365,7 +400,8 @@ export function BelgePencere({
   kolRef.current = acikTaslak;
   const kol = useMemo<AcikTaslak>(
     () => ({
-      uygula: (m) => kolRef.current.uygula(m),
+      baglam: () => kolRef.current.baglam(),
+      uygula: (m, h) => kolRef.current.uygula(m, h),
       geriAl: () => kolRef.current.geriAl(),
       atifEkle: (k) => kolRef.current.atifEkle(k),
       emsalEkle: (k, ek, soru, yon) => kolRef.current.emsalEkle(k, ek, soru, yon),
@@ -378,7 +414,10 @@ export function BelgePencere({
   }, [onKol, kol]);
 
   /** The words the İçtihat tab opens searched with: what is selected in the paper, else the dosya's subject and the paragraph under the caret. */
-  const ictihatSorgusu = (): string => (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
+  const ictihatSorgusu = (): string => {
+    const sorgu = (kagit.current?.secilen().trim() || [dosya?.konu, kagit.current?.imlecMetni().split(/\s+/).slice(0, 10).join(" ")].filter(Boolean).join(" ")).replace(/\s+/g, " ").slice(0, 200);
+    return /^(sözleşme|dilekçe|taraflar|açıklamalar|konu)$/iu.test(sorgu.trim()) ? "" : sorgu;
+  };
 
   /** The decision goes to the dosya's Emsal list, which is also the office's Emsal library; the legal question is its tag. */
   async function emsalaKaydet(k: SecilenKarar, soru?: HukukiSoru, yon?: Yon) {
@@ -409,30 +448,33 @@ export function BelgePencere({
   /** "Atıf kontrolü": every decision the draft cites is read again from the case-law server. */
   async function atifKontroluYap(): Promise<AtifSonucu[]> {
     const atiflar = guncel().atiflar ?? [];
-    if (!ictihatPlug || !atiflar.length) return [];
+    const once=guncel();
+    const sira=++atifSira.current;
     setAtifBakiliyor(true);
     const kararlar = new Map<string, OkunanKarar | "yok" | "hata">();
     await Promise.all(
       [...new Set(atiflar.map((a) => a.kimlik))].map(async (id) => {
-        const r = await ictihatPlug.karar(id);
+        const r = await ictihatPlug?.karar(id);
+        if (!r) {kararlar.set(id,"hata");return;}
         kararlar.set(id, r.ok ? r.deger : r.kod === "kayit_yok" ? "yok" : "hata");
       }),
     );
-    const s = atifKontrolu(atiflar, guncel().paragraflar, kararlar);
-    setAtifSonuc(s);
-    setAtifBakiliyor(false);
+    const s = atifKontrolu(atiflar, once.paragraflar, kararlar);
+    if(sira===atifSira.current) {setAtifSonuc(once===guncel() ? s : null);setAtifBakiliyor(false);}
     return s;
   }
   /** Before a file leaves (to Drive or the computer) the citations are checked; when one fails the lawyer is told and may go on. */
   async function atifOnce(ad: string, devam: () => void) {
     // nothing cited: the file leaves at once
-    if (!ictihatPlug || !guncel().atiflar?.length) {
+    const once=guncel();
+    if (!once.atiflar?.length && !atifKontrolu([],once.paragraflar,new Map()).length) {
       devam();
       return;
     }
     const kotu = (await atifKontroluYap()).filter((s) => !s.tamam).length;
+    if (once !== guncel()) {setIleti({hata:true,metin:"Belge değişti. Güncel sürümde kontrolü yeniden çalıştırın."});return;}
     if (!kotu) devam();
-    else setIleti({ hata: true, metin: `${kotu} atıf kontrolden geçmedi; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: devam } });
+    else setIleti({ hata: true, metin: `${kotu} atıf kontrolden geçmedi; Kontrol sekmesinde işaretli.`, eylem: { ad, yap: () => {if(once===guncel()) devam();else setIleti({hata:true,metin:"Belge değişti. Kontrolü yenileyin."});} } });
   }
   const atifEkle = (k: SecilenKarar, nokta?: { x: number; y: number }) => karariYaz(k, [{ metin: atifMetni(k) }], "İçtihat atfı eklendi", { bosluk: true, ...(nokta ? { nokta } : {}) });
   const alintiEkle = (k: SecilenKarar, secilen: string) => {
@@ -516,6 +558,7 @@ export function BelgePencere({
     durdur: () => durdurucu.current?.abort(),
     uygula() {
       const o = guncel().oneri;
+      if (o && (guncel().gonderim || guncel().paragraflar.find(p => p.id === o.paragrafId)?.metin !== o.eski)) return setAgentHata({id:o.paragrafId,metin:"Paragraf değişti. Güncel metin için tekrar öneri isteyin."});
       if (o) degistir((t) => metniDegistir(t, o.paragrafId, o.yeni));
       if (o && guncel().kalip) {
         setSablonNotlari([]);
@@ -566,11 +609,12 @@ export function BelgePencere({
           oturum: oturum.islem,
         }
       : null;
-  const atifBolumu = taslak.atiflar?.length ? (
+  useEffect(()=>setAtifSonuc(null),[taslak.paragraflar,taslak.atiflar]);
+  const atifBolumu = (taslak.atiflar?.length || atifKontrolu([],taslak.paragraflar,new Map()).length) ? (
     <div className="em-atif">
       <div className="em-bas">
         <button type="button" className="btn sm" disabled={atifBakiliyor} onClick={() => void atifKontroluYap()}>{atifBakiliyor ? "Atıflar okunuyor…" : "Atıf kontrolü"}</button>
-        {atifSonuc && !atifBakiliyor ? <span className="small muted" role="status">{atifHatalari.length ? `${atifHatalari.length} atıf tutmuyor.` : `${atifSonuc.length} atıfın hepsi tutuyor.`}</span> : null}
+        {atifSonuc && !atifBakiliyor ? <span className="small muted" role="status">{atifHatalari.length ? `${atifHatalari.length} atıf tutmuyor.` : `${atifSonuc.length} atıf için künye ve alıntı kontrolü tamamlandı. Hukuki dayanağı avukat değerlendirir.`}</span> : null}
       </div>
       {atifHatalari.length ? (
         <ListeKarti etiket="Tutmayan atıflar">
@@ -584,13 +628,15 @@ export function BelgePencere({
     <>
           {mode === "page" ? (
             <div className="tabs dw-tabs" role="tablist" aria-label="Belge paneli">
-              {sekmeler.map((id) => (
+              {sekmeler.filter(id => id === "agent" || id === "ictihat" || id === "kontrol").map((id) => (
                 <button key={id} type="button" className="tab" role="tab" aria-selected={panel === id} onClick={() => setGorunum(id)}>{SEKME_AD[id]}</button>
               ))}
             </div>
           ) : null}
           {agentAyar ? (
             <div className="ag-sar dw-agent" hidden={panel !== "agent"}>
+              <div ref={setAsistanAlani} />
+              {senaryo}
               <AsistanKonusma simdi={agentAyar.simdi} dosya={agentAyar.dosya} onBelgeAc={() => undefined} taslak={acikTaslak} {...(istem ? { istem } : {})} />
             </div>
           ) : null}
@@ -609,6 +655,7 @@ export function BelgePencere({
                 onAgent={agenteVer}
               />
             ) : null}
+            {panel === "isAkisi" ? <BelgeIsAkisi taslak={taslak} kim={kim} zaman={simdi} /> : null}
             {panel === "kontrol" ? (
               bos.length || yabanci.length || atifHatalari.length ? (
                 <ul className="lk lk-l bw-kontrol">
@@ -628,7 +675,7 @@ export function BelgePencere({
                     </li>
                   ))}
                 </ul>
-              ) : <div className="empty compact"><p>Kontrol edilecek bir şey yok.</p></div>
+              ) : <div className="empty compact"><p>Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.</p></div>
             ) : null}
             {panel === "alan" ? (
               bosluklar.length ? (
@@ -643,12 +690,7 @@ export function BelgePencere({
                 </div>
               ) : <div className="empty compact"><p>Doldurulacak alan yok.</p></div>
             ) : null}
-            {panel === "surum" ? (
-              <div>
-                <ListeKarti etiket="Sürümler">{taslak.surumler.map((s) => <ListeSatiri key={s.no} ton="accent" baslik={`${s.no}. ${s.ne}`} alt={s.zaman} sag={s.kim ? <KisiAvatar kisi={s.kim} boyut="sm" /> : null} />)}</ListeKarti>
-                <button type="button" className="btn sm" onClick={() => taslakYaz(surumEkle(guncel(), kim, "Elle alınan sürüm", simdi))}>Sürüm al</button>
-              </div>
-            ) : null}
+            {panel === "surum" && <BelgeSurumleri taslak={taslak} kim={kim} zaman={simdi}/>}
           </div>
     </>
   );
@@ -691,12 +733,12 @@ export function BelgePencere({
             {kaydediyor ? "Kaydediliyor…" : "Drive’a kaydet"}
           </button>
           {baglandi ? null : <NedenSatiri neden="Önce büro kayıtlarına bağlanın." />}
-          {mode === "page" && agentAyar ? <span className="bw-yandugme"><YanDugme kontrol={yan} /></span> : null}
+          {mode === "page" ? <span className="bw-yandugme"><YanDugme kontrol={yan} /></span> : null}
           <AcilirMenu etiket="⋯" sinif="btn icon bw-diger" baslik="Diğer işlemler">
             {(kapat) => (
               <>
                 {bicimMenu("İndir · ", kapat)}
-                <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); yazdir(guncel()); }}>Yazdır</MenuOgesi>
+                <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); void atifOnce("Yine de yazdır", () => yazdir(guncel())); }}>Yazdır</MenuOgesi>
                 <MenuAyirac />
                 {ictihatPlug ? <MenuOgesi ikon="ictihat" onClick={() => { kapat(); setIctihatAcik(true); }}>İçtihat</MenuOgesi> : null}
                 {mode === "page" && agentAyar ? <MenuOgesi ikon="sidebarR" onClick={() => { kapat(); yan.degistir(); }}>{yan.acik ? "Belge panelini gizle" : "Belge panelini göster"}</MenuOgesi> : null}
@@ -714,6 +756,7 @@ export function BelgePencere({
           </AcilirMenu>
         </div>
       </div>
+      {mode === "page" && <nav className="bw-belge-araclari" aria-label="Belge işlemleri">{(["alan","surum","isAkisi"] as const).map(id => <button className="btn ghost sm" key={id} aria-pressed={panel===id && yan.acik} onClick={()=>{yan.ac();setGorunum(id);}}>{SEKME_AD[id]}</button>)}</nav>}
       {silSor ? (
         <div className="dw-ask bw-sor">
           <p>Bu taslak silinecek. Drive’a kaydedilmiş dosyalar silinmez.</p>
@@ -759,7 +802,9 @@ export function BelgePencere({
             islemRef={kagit}
             talimatGecmisi={talimatlar}
             sablon={sablonKarti}
-            ek={senaryo}
+            ek={agentAyar ? undefined : senaryo}
+            asistanAlani={agentAyar ? asistanAlani : undefined}
+            onAsistan={() => { yan.ac(); setGorunum("agent"); }}
             secimAgent={modelli ? secimAgent : undefined}
             onKararBirak={ictihatSekmesi ? kararBirakildi : undefined}
           />
@@ -768,6 +813,7 @@ export function BelgePencere({
           <YanPanel
             kontrol={yan}
             etiket="Belge paneli"
+            baslik={`${SEKME_AD[panel === "paper" ? "kontrol" : panel]} · ${taslak.ad}`}
             sinif="dw-panel"
             serit={sekmeler.map((id) => (
               <button key={id} type="button" className="btn ghost icon sm" aria-label={SEKME_AD[id]} title={SEKME_AD[id]} onClick={() => { yan.ac(); setGorunum(id); }}><Ikon ad={SEKME_IKON[id]} /></button>

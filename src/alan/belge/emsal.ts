@@ -238,11 +238,11 @@ export interface AtifSonucu {
   paragrafId: string;
   tamam: boolean;
   /** Why it failed, in the words the screen shows. */
-  neden?: "Karar bulunamadı" | "Künye tutmuyor" | "Alıntı kararda yok" | "Karar okunamadı";
+  neden?: "Karar bulunamadı" | "Künye tutmuyor" | "Alıntı kararda yok" | "Karar okunamadı" | "Kaynağa bağlanmamış atıf" | "Özetin hukuki anlamı incelenmeli";
 }
 
 /** The passages in quotation marks of a paragraph. */
-const tirnaklilar = (metin: string): string[] => [...metin.matchAll(/“([^”]+)”/g)].map((m) => (m[1] ?? "").trim()).filter(Boolean);
+const tirnaklilar = (metin: string): string[] => [...metin.matchAll(/“([^”]+)”|"([^"\n]+)"|«([^»]+)»/g)].map((m) => (m[1] ?? m[2] ?? m[3] ?? "").trim()).filter(Boolean);
 
 /**
  * The Atıf kontrolü: for every citation the draft remembers that still stands in it, the decision is read again — it must
@@ -272,15 +272,19 @@ export function atifKontrolu(atiflar: readonly Atif[], paragraflar: readonly Par
       continue;
     }
     // every place the decision is cited: the quotes in that paragraph and in a quoted paragraph just before it
-    const tutmayan = a.ozet
-      ? undefined
-      : yerler.find((i) => {
+    const tutmayan = yerler.find((i) => {
           const once = paragraflar[i - 1]?.metin.trim() ?? "";
-          const alintilar = [...tirnaklilar(paragraflar[i]?.metin ?? ""), ...(/^“[^”]+”$/.test(once) ? tirnaklilar(once) : [])];
+          const alintilar = [...tirnaklilar(paragraflar[i]?.metin ?? ""), ...(/^(?:“[^”]+”|"[^"]+"|«[^»]+»)$/.test(once) ? tirnaklilar(once) : [])];
           return alintilar.some((x) => birebirBul(k.metin, x) === null);
         });
     const yer = tutmayan === undefined ? undefined : paragraflar[tutmayan];
-    cikti.push(yer ? sonuc("Alıntı kararda yok", yer) : sonuc());
+    cikti.push(yer ? sonuc("Alıntı kararda yok", yer) : sonuc(a.ozet ? "Özetin hukuki anlamı incelenmeli" : undefined));
+  }
+  for (const p of paragraflar) {
+    let kalan=p.metin;
+    for(const a of atiflar) { const k=atifListeMetni(a); if(k) kalan=kalan.replaceAll(k,""); }
+    const k=/(?:\bE\.\s*\d{4}\/\d+.{0,65}?\bK\.\s*\d{4}\/\d+|\d{4}\/\d+\s*E\..{0,65}?\d{4}\/\d+\s*K\.|B\.\s*No\s*:\s*\d{4}\/\d+)/iu.exec(kalan);
+    if(k) cikti.push({atif:{kimlik:"elle-"+p.id,mahkeme:k[0],esas:"",karar:"",tarih:""},paragrafId:p.id,tamam:false,neden:"Kaynağa bağlanmamış atıf"});
   }
   return cikti;
 }
@@ -301,16 +305,17 @@ const kaynakSirasi = (k: string): number => {
  * About thirty candidates for one question: Yargıtay first (at most twenty, so the other sources keep room), then the
  * other sources in the order Emsal, Danıştay, AYM, the rest; a decision found by both searches is kept once.
  */
-export function adayBirlestir<T extends AdayOzeti>(yargitay: readonly T[], hepsi: readonly T[], azami = 30): T[] {
+export function adayBirlestir<T extends AdayOzeti>(yargitay: readonly T[], hepsi: readonly T[], azami = 30, oncelik="yargitay"): T[] {
+  const sira = (k:string) => k.toLocaleLowerCase("tr").startsWith(oncelik) ? -1 : kaynakSirasi(k);
   const ilk = yargitay.slice(0, Math.min(20, azami));
   const gorulen = new Set(ilk.map((k) => k.kimlik));
-  const diger = hepsi.filter((k) => !gorulen.has(k.kimlik) && kaynakSirasi(k.kaynak) > 0).map((k, i) => ({ k, i })).sort((a, b) => kaynakSirasi(a.k.kaynak) - kaynakSirasi(b.k.kaynak) || a.i - b.i).map((x) => x.k);
+  const diger = hepsi.filter((k) => !gorulen.has(k.kimlik) && sira(k.kaynak) >= 0).map((k, i) => ({ k, i })).sort((a, b) => sira(a.k.kaynak) - sira(b.k.kaynak) || a.i - b.i).map((x) => x.k);
   const secilen = [...ilk, ...diger.slice(0, azami - ilk.length)];
   for (const k of [...yargitay.slice(ilk.length), ...hepsi]) {
     if (secilen.length >= azami) break;
     if (!secilen.some((x) => x.kimlik === k.kimlik)) secilen.push(k);
   }
-  return secilen.map((k, i) => ({ k, i })).sort((a, b) => kaynakSirasi(a.k.kaynak) - kaynakSirasi(b.k.kaynak) || a.i - b.i).map((x) => x.k);
+  return secilen.map((k, i) => ({ k, i })).sort((a, b) => sira(a.k.kaynak) - sira(b.k.kaynak) || a.i - b.i).map((x) => x.k);
 }
 
 /**
@@ -328,7 +333,7 @@ export function gorunurAdaylar<T extends { puan?: Puan | undefined }>(liste: rea
 /** What the Agent is asked to read the legal questions of the draft (the draft and the dosya go with it through the gate). */
 export const SORU_ISTEMI = [
   "Açık belgedeki dilekçe taslağını ve dosya bilgilerini oku. Taslağın dayandığı hukuki soruları belirle: en az iki, en çok dört.",
-  "Her soru için Yargıtay kararlarında aramaya uygun üç ile sekiz arasında arama sözcüğü yaz. Arama sözcüklerinde kişi, şirket ya da kurum adı, kimlik numarası, adres, tarih ya da tutar olmasın; yalnız hukuki kavramlar ve kanun adı ya da madde numarası.",
+  "Her soru için uyuşmazlığa uygun yargı merciinin kararlarında aramaya uygun üç ile sekiz arasında arama sözcüğü yaz. Arama sözcüklerinde kişi, şirket ya da kurum adı, kimlik numarası, adres, tarih ya da tutar olmasın; yalnız hukuki kavramlar ve kanun adı ya da madde numarası.",
   'Yanıtı yalnız şu biçimde ver, başka hiçbir yazı ekleme: {"sorular":[{"soru":"…","sozler":"…"}]}',
 ].join("\n");
 

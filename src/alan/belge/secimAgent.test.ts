@@ -91,6 +91,8 @@ describe("the facts and the şablon are kept", () => {
   });
   it("names the ones the new text lost", () => {
     expect(kaybolanBilgi("TBK 344. madde ve 12.01.2026", "TBK 344. madde ve 13.01.2026")).toEqual(["12.01.2026"]);
+    expect(kaybolanBilgi("Kira 500 TL", "Kira 1500 TL")).toEqual(["500"]);
+    expect(kaybolanBilgi("Müvekkil borcun tamamını reddetmiştir.", "Müvekkil borcun tamamını kabul etmiştir.")).toEqual(["müvekkil · kabul/ret beyanı değişiyor"]);
     expect(kaybolanBilgi("Kira 5000 TL", "Kira bedeli 5000 TL")).toEqual([]);
   });
   it("names the fixed parts of a şablon the selection touches", () => {

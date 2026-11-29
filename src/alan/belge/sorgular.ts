@@ -77,6 +77,10 @@ export type { OkunanParagraf } from "./bicimHtml";
 export { GECMIS_SINIRI, geriAl, gecmisBos, gecmiseEkle, yinele } from "./gecmis";
 export type { Anlik, Gecmis } from "./gecmis";
 
+export { maddeFarklari } from "./maddeFarki";
+export { AKISLAR, belgeAilesi, akisIcerigi } from "./isAkisi";
+export type { BelgeAilesi } from "./isAkisi";
+export { alanOnerisiOku } from "./alanOnerisi";
 export { acikParcalar, sablonTuru, sablondanTaslakIcerigi, SABLON_TURLERI } from "./sablonBelge";
 export type { AcikParca, SablonIcerigi, SablonTuru } from "./sablonBelge";
 export { korunanlar, kaybolanBilgi, sabitBolumler, SECENEK_AZAMI, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimDegistirilmis, secimIstemi, secimMetni, talimatGecmisi } from "./secimAgent";

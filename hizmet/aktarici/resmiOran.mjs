@@ -5,13 +5,12 @@ const ADRES = "https://evds2.tcmb.gov.tr/service/evds/";
 const ZAMAN_ASIMI_MS = 10_000;
 const GUN_MS = 86_400_000;
 
-/** Table name → the EVDS series, how often it changes, and how many days back to look. */
-export const SERILER = [
-  // doğrulanacak: ilk gerçek anahtarla
-  { tablo: "ticari-avans", seri: "TP.APIFON4", siklik: "degisim", geri: 3 * 366 },
-  { tablo: "tufe", seri: "TP.FG.J0", siklik: "aylik", geri: 800 },
-  { tablo: "yi-ufe", seri: "TP.TUFE1YI", siklik: "aylik", geri: 800 },
-];
+/** The office selects the verified total CPI and domestic PPI monthly index series for its recorded base. */
+export function endeksSerileri(env = process.env) {
+  const list = [["tufe", env.KCD_EVDS_TUFE_SERISI], ["yi-ufe", env.KCD_EVDS_YIUFE_SERISI]];
+  if (list[0][1] && list[0][1] === list[1][1]) return [];
+  return list.flatMap(([tablo, seri]) => /^TP(?:\.[A-Z0-9]+)+$/.test(seri ?? "") && seri !== "TP.APIFON4" ? [{tablo, seri}] : []);
+}
 
 const iki = (n) => String(n).padStart(2, "0");
 const ggAaYyyy = (d) => `${iki(d.getUTCDate())}-${iki(d.getUTCMonth() + 1)}-${d.getUTCFullYear()}`;
@@ -19,9 +18,10 @@ const ggAaYyyy = (d) => `${iki(d.getUTCDate())}-${iki(d.getUTCMonth() + 1)}-${d.
 /** EVDS dates: `26-11-2026` (daily) or `2026-10` (monthly) → `YYYY-MM-DD`; null when it is neither. */
 export function tarihCoz(s) {
   const g = /^(\d{2})-(\d{2})-(\d{4})$/.exec(String(s));
-  if (g) return `${g[3]}-${g[2]}-${g[1]}`;
   const a = /^(\d{4})-(\d{1,2})$/.exec(String(s));
-  return a ? `${a[1]}-${iki(a[2])}-01` : null;
+  const iso = g ? `${g[3]}-${g[2]}-${g[1]}` : a ? `${a[1]}-${iki(a[2])}-01` : "";
+  const parsed = new Date(iso + "T00:00:00Z");
+  return Number.isFinite(+parsed) && parsed.toISOString().startsWith(iso) ? iso : null;
 }
 
 /** The rows of one series' answer as { a, b } sorted by day, empty values dropped. Null when the answer is not what EVDS sends. */
@@ -32,7 +32,7 @@ export function satirlarCoz(govde, seri) {
   for (const it of govde.items) {
     if (!it || typeof it !== "object") continue;
     const a = tarihCoz(it.Tarih);
-    const ham = it[anahtar] ?? Object.entries(it).find(([k]) => k !== "Tarih" && k !== "UNIXTIME")?.[1];
+    const ham = it[anahtar];
     const b = typeof ham === "number" ? ham : typeof ham === "string" && ham.trim() !== "" ? Number(ham.trim().replace(",", ".")) : NaN;
     if (a && Number.isFinite(b)) satirlar.push({ a, b });
   }
@@ -77,8 +77,6 @@ export function degisimHesapla(satirlar, hesap) {
   return sonuc.map((x) => ({ ...x, b: yuvarla(x.b) }));
 }
 
-/** A rate that is set on a day and stays: only the days its value changed. */
-const degisimler = (s) => s.filter((x, i) => i === 0 || x.b !== s[i - 1].b);
 
 /**
  * Fetches the latest values. Never throws. `oranlar`: { tablo, a, b, kaynak }[]; `hata` is set only when nothing
@@ -88,9 +86,9 @@ export async function oranlariGetir({ anahtar, getir = (...a) => fetch(...a), si
   const oranlar = [];
   const tum = {};
   let hata = null;
-  for (const s of SERILER) {
+  for (const s of endeksSerileri()) {
     try {
-      const bas = new Date(simdi.getTime() - s.geri * GUN_MS);
+      const bas = new Date(simdi.getTime() - 800 * GUN_MS);
       const url = `${ADRES}series=${s.seri}&startDate=${ggAaYyyy(bas)}&endDate=${ggAaYyyy(simdi)}&type=json`;
       const y = await getir(url, { headers: { key: anahtar }, signal: AbortSignal.timeout(ZAMAN_ASIMI_MS) });
       if (y.status === 403) {
@@ -102,12 +100,12 @@ export async function oranlariGetir({ anahtar, getir = (...a) => fetch(...a), si
         continue;
       }
       const satirlar = satirlarCoz(await y.json(), s.seri);
-      if (!satirlar) {
+      if (!satirlar?.length || satirlar.some(x => x.b <= 0)) {
         hata ??= "ulasilamadi";
         continue;
       }
       tum[s.tablo] = satirlar;
-      const secilen = s.siklik === "degisim" ? degisimler(satirlar).slice(-1) : satirlar.slice(-3);
+      const secilen = satirlar.slice(-3);
       for (const x of secilen) oranlar.push({ tablo: s.tablo, a: x.a, b: x.b, kaynak: `TCMB EVDS · ${s.seri}` });
     } catch {
       hata ??= "ulasilamadi";

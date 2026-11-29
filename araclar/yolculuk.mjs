@@ -391,6 +391,45 @@ const YOLCULUKLAR = [
     },
   },
   {
+    ad: "Belge iş akışı: telefonda karşılaştırma, müzakere kararı, bağlı rapor ve sürüm",
+    async calis(tarayici, adres) {
+      const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
+      try {
+        await baglanVeKisi(sayfa);
+        const u = new URL(sayfa.url());
+        u.hash = "#belgeler";
+        await sayfa.goto(u.toString());
+        await sayfa.getByRole("button",{name:"Yeni belge",exact:true}).click();
+        const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
+        const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
+        await dosya.fill("D-0001"); await dosya.press("Enter");
+        await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
+        await form.getByRole("button",{name:"Taslağı başlat"}).click();
+        await sayfa.setViewportSize({width:390,height:844});
+        await sayfa.getByRole("button",{name:"İş akışı",exact:true}).click();
+        const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
+        await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
+        const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
+        await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
+        await koy("Yeni sürüm","teklif.txt","2. Teslim Ankara.\n1. Bedel 60 gün.");
+        await panel.getByRole("button",{name:"Farkları göster"}).click();
+        await panel.getByText("2 metin farkı",{exact:true}).waitFor();
+        await panel.getByText(/Değişti ·/).click();
+        await panel.getByLabel("İnceleme kararı").first().selectOption("Müzakere gerekli");
+        await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
+        await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
+        await sayfa.getByRole("button",{name:"Sürümler",exact:true}).click();
+        await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
+        await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
+        await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
+        await panel.getByText("Paragraf metinleri aynı.").waitFor();
+        await panel.getByRole("button",{name:"v2 içeriğini yeni sürüm olarak geri yükle"}).click();
+        await panel.getByText(/v3 · Sürümden geri alındı/).waitFor();
+        return sorunlar;
+      } finally { await baglam.close(); }
+    },
+  },
+  {
     ad: "Emsal bul: sorular → puanlı adaylar → karar → Dilekçeye ekle → Atıf kontrolü",
     async calis(tarayici, adres) {
       const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres, "?sahte=model");
@@ -399,7 +438,7 @@ const YOLCULUKLAR = [
       u.hash = "#belgeler";
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni belge" }).first().click();
-      const yeni = sayfa.getByRole("dialog", { name: "Yeni" });
+      const yeni = sayfa.getByRole("dialog", { name: "Yeni belge" });
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
       await sayfa.keyboard.press("Enter");
@@ -423,7 +462,7 @@ const YOLCULUKLAR = [
       await sayfa.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5: “Kira bedelinin tespiti davasında kiracının itirazı yerindedir.”").first().waitFor();
       bekle((await kart.getByText("Eklendi", { exact: true }).count()) === 1, "aday eklendi durumunda");
       await sayfa.getByRole("button", { name: "Atıf kontrolü" }).click();
-      await sayfa.getByText("1 atıfın hepsi tutuyor.").waitFor();
+      await sayfa.getByText("1 atıf için künye ve alıntı kontrolü tamamlandı. Hukuki dayanağı avukat değerlendirir.").waitFor();
       await baglam.close();
       return sorunlar;
     },

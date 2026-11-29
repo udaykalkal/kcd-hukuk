@@ -12,6 +12,7 @@ export interface BordroTablo {
   damga: number;
   /** Monthly ceiling the SGK and işsizlik shares are taken on. */
   sgkTavan: Kurus;
+  aylikAsgari?: readonly Kurus[] | undefined;
   /** Brüt asgari ücret; its gelir vergisi and damga vergisi are exempt. */
   asgari: Kurus;
   istisna: boolean;
@@ -67,9 +68,11 @@ export function bordroAyi(brut: Kurus, ay: number, oncekiKum: Kurus, t: BordroTa
   let gvIstisna = 0 as Kurus;
   let damgaIstisna = 0 as Kurus;
   if (t.istisna) {
-    const am = asgariMatrah(t);
-    gvIstisna = (gelirVergisi(ay * am, t) - gelirVergisi((ay - 1) * am, t)) as Kurus;
-    damgaIstisna = yuzdeAl(t.asgari, t.damga) ?? (0 as Kurus);
+    const tutar = t.aylikAsgari?.[ay - 1] ?? t.asgari;
+    const am = asgariMatrah({ ...t, asgari: tutar });
+    const once = t.aylikAsgari ? t.aylikAsgari.slice(0, ay - 1).reduce((sum, asgari) => sum + asgariMatrah({ ...t, asgari }), 0) : (ay - 1) * am;
+    gvIstisna = (gelirVergisi(once + am, t) - gelirVergisi(once, t)) as Kurus;
+    damgaIstisna = yuzdeAl(tutar, t.damga) ?? (0 as Kurus);
   }
   const gv = Math.max(0, gvHam - gvIstisna) as Kurus;
   const damgaHam = yuzdeAl(brut, t.damga) ?? (0 as Kurus);
@@ -139,7 +142,7 @@ function bordroCikti(baslik: string, aylar: readonly BordroAy[], t: BordroTablo,
         kural: "193 sayılı Kanun m.103",
       })),
     ],
-    dayanak: ["193 sayılı Gelir Vergisi Kanunu m.103 (tarife) ve geçici 128 (asgari ücret istisnası)", "5510 sayılı Kanun m.81; 4447 sayılı Kanun m.51", "Gelir vergisi tarifesi (ücret), SGK ve damga oranları, asgari ücret tabloları"],
+    dayanak: ["193 sayılı Gelir Vergisi Kanunu m.103 (tarife) ve m.23/1-18 (asgari ücret istisnası)", "5510 sayılı Kanun m.81; 4447 sayılı Kanun m.51", "Gelir vergisi tarifesi (ücret), SGK ve damga oranları, asgari ücret tabloları"],
     uyarilar: [...notlar, "Engelli indirimi, özel sağlık sigortası ve diğer indirimler dikkate alınmadı."],
     deger: { brut, net, sgk, gv, damga },
   });
@@ -201,13 +204,14 @@ export const bruttenNeteTanim: HesapTanim = {
   ad: "Brütten nete bordro",
   ne: "Aylık brüt ücretten SGK, gelir vergisi (kümülatif), damga ve asgari ücret istisnasıyla net ücret.",
   alanlar: [{ ad: "brut", etiket: "Aylık brüt ücret", tur: "para" }, ...ORTAK_ALANLAR],
-  hesapla(g) {
+  hesapla(g, aylikAsgari) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
     const brut = d.para("brut");
     if (brut <= 0) return red("Brüt ücret sıfırdan büyük olmalı.");
-    const t = tabloOku(d);
+    if (aylikAsgari && (aylikAsgari.length !== 12 || aylikAsgari.some(v => !Number.isSafeInteger(v) || v <= 0))) return red("Aylık asgari ücret dönemi eksik.");
+    const t = { ...tabloOku(d), aylikAsgari };
     const ilk = d.tam("ilkAy");
     const onceki = d.paraO("onceki");
     const aylar = bruttenNete(Array.from({ length: 13 - ilk }, () => brut), ilk, onceki ?? (0 as Kurus), t);
@@ -222,13 +226,14 @@ export const nettenBruteTanim: HesapTanim = {
   ad: "Netten brüte bordro",
   ne: "İstenen aylık net ücreti verecek brüt ücret, ay ay.",
   alanlar: [{ ad: "net", etiket: "Aylık net ücret", tur: "para" }, ...ORTAK_ALANLAR],
-  hesapla(g) {
+  hesapla(g, aylikAsgari) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
     const net = d.para("net");
     if (net <= 0) return red("Net ücret sıfırdan büyük olmalı.");
-    const t = tabloOku(d);
+    if (aylikAsgari && (aylikAsgari.length !== 12 || aylikAsgari.some(v => !Number.isSafeInteger(v) || v <= 0))) return red("Aylık asgari ücret dönemi eksik.");
+    const t = { ...tabloOku(d), aylikAsgari };
     const ilk = d.tam("ilkAy");
     const onceki = d.paraO("onceki");
     const aylar = nettenBrute(net, ilk, onceki ?? (0 as Kurus), t);

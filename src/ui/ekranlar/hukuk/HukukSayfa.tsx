@@ -22,7 +22,8 @@ const HUKUK_IKONU: Record<(typeof HUKUK)[number], IkonAd> = { "Süre hesabı": K
 
 /** The tab an address names, `#hukuk?s=resmi` (the link to Resmî tablolar in Ayarlar › Ofis); null when it names none. */
 function adrestekiSekme(hash: string): (typeof HUKUK)[number] | null {
-  return new URLSearchParams(hash.split("?")[1] ?? "").get("s") === "resmi" ? "Resmî tablolar" : null;
+  const s = new URLSearchParams(hash.split("?")[1] ?? "").get("s");
+  return s === "resmi" ? "Resmî tablolar" : s === "hesap" ? "Hesapla" : null;
 }
 
 export function HukukSayfa({ okuma, simdi }: { okuma: OfisIzgara | null; simdi: Date }) {

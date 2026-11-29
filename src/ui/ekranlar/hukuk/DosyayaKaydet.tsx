@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { dosyaBul } from "../../../alan/dosya/sorgular";
+import { ofisIzgara } from "../../../oturum/ortak";
+import { useSorgu } from "../../kancalar";
 import { Pencere } from "../../ds";
 import { useKomut } from "../../kancalar";
 import { KayitSecici, type Secim } from "../ortak/KayitSecici";
@@ -17,7 +20,11 @@ export function DosyayaKaydet({ baslik, bugun, onKapat, kaydet, ek, dugme = "Kay
   dugme?: string;
 }) {
   const komut = useKomut();
-  const [secim, setSecim] = useState<Secim | null>(null);
+  const okuma=useSorgu(ofisIzgara);
+  const [secim, setSecim] = useState<Secim | null>(() => {
+    const no = new URLSearchParams(location.hash.split("?")[1]).get("dosya");
+    return no && dosyaBul(okuma,no) ? {tur:"dosya",no} : null;
+  });
   return (
     <Pencere baslik={baslik} onKapat={onKapat} disKapatir={false} boyut="M">
       <form

@@ -26,7 +26,7 @@ describe("kayıt", () => {
     const idler = DIGER_HESAPLAR.map((h) => h.id);
     expect(new Set(idler).size).toBe(idler.length);
     expect(digerHesap("nafaka")?.ad).toBe("Nafaka artışı");
-    expect(DIGER_HESAPLAR.length).toBe(31);
+    expect(DIGER_HESAPLAR.length).toBe(33);
   });
   it("dilimli vergi: dilim dilim döngüyle aynı", () => {
     const siniri = [1_000_000, 3_000_000, 6_000_000];

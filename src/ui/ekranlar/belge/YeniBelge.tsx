@@ -6,6 +6,7 @@ import { NedenSatiri } from "../../ds";
 import { FormAlt, type YeniFormOz } from "../ortak/FormAlt";
 import { tarihMetni } from "./BelgeSecici";
 import { useOfisSablonlari } from "./ofisSablonlari";
+import { korunanTaslakAc } from "./korunanTaslak";
 import { taslakAc, taslakSablondan } from "./taslakDurum";
 
 const BOS_DOSYA: KagitDosya = { tur: "dava", kayitNo: "", merci: "", esas: "", konu: "", muvekkil: "", sifat: "", karsi: "", sorumlu: "" };
@@ -17,6 +18,7 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
   const [turAd, setTurAd] = useState("");
   const [sablonId, setSablonId] = useState(sablonBaslangic);
   const [talimat, setTalimat] = useState("");
+  const [serbest,setSerbest] = useState(false);
   const [mesgul, setMesgul] = useState(false);
   const [hata, setHata] = useState("");
   const liste = turlerDosyaIcin(dosya?.tur ?? null);
@@ -30,6 +32,14 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
     if (sablon && o) {
       setMesgul(true);
       setHata("");
+      if (!serbest && (sablon.tur === "docx" || sablon.tur === "udf")) {
+        try {
+          const taslak = await korunanTaslakAc(o.islem,sablon,sablon.tur,dosya ?? BOS_DOSYA,zaman,kim,talimat);
+          onAc(taslak.id);
+        } catch (e) { setHata(e instanceof Error ? e.message : "Şablon açılamadı."); }
+        finally { setMesgul(false); }
+        return;
+      }
       const m = await o.islem.belgeMetni(sablon.id);
       setMesgul(false);
       if (!m.ok) return setHata(hataMetni(m.kod, m.p));
@@ -42,10 +52,10 @@ function useBelgeTaslagi(dosya: KagitDosya | null, zaman: string, kim: string, o
     onAc(taslak.id);
   }
   return {
-    tur, liste, talimat, setTalimat, eksik, yaz, mesgul, hata, sablon, sablonId,
+    tur, liste, talimat, setTalimat, serbest, setSerbest, eksik, yaz, mesgul, hata, sablon, sablonId,
     ofisSablonlari: ofis.kullanilabilir, klasorYok: ofis.kok === null,
     setTurAd: (ad: string) => { setSablonId(""); setHata(""); setTurAd(ad); },
-    setSablonId: (id: string) => { setTurAd(""); setHata(""); setSablonId(id); },
+    setSablonId: (id: string) => { setTurAd(""); setHata(""); setSerbest(false); setSablonId(id); },
   };
 }
 
@@ -53,15 +63,17 @@ type Taslagi = ReturnType<typeof useBelgeTaslagi>;
 
 /** The kind of paper and the optional short instruction: the same questions on the dosya page and in the Yeni window. */
 function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
+  const [arama,setArama]=useState("");
+  const eslesir=(ad:string)=>ad.toLocaleLowerCase("tr").includes(arama.trim().toLocaleLowerCase("tr"));
   return (
     <>
       <div>
-        <div className="section-t">Tür</div>
-        {t.ofisSablonlari.length > 0 ? (
+        <label className="field">Belge türü veya şablon ara<input className="input" type="search" value={arama} onChange={e=>setArama(e.target.value)} placeholder="Örn. sözleşme, rapor"/></label>
+        {t.ofisSablonlari.some(x=>eslesir(x.ad)) ? (
           <div>
             <div className="small muted belge-grup">Ofis şablonları</div>
             <div className="choices two">
-              {t.ofisSablonlari.map((x) => (
+              {t.ofisSablonlari.filter(x=>eslesir(x.ad)).map((x) => (
                 <button key={x.id} type="button" className="choice tpl" aria-pressed={t.sablonId === x.id} onClick={() => t.setSablonId(x.id)}>
                   <span className="grow"><span className="t">{x.ad}</span><span className="s">{[x.tur ? SABLON_TURLERI[x.tur] : "", tarihMetni(x.degisti)].filter(Boolean).join(" · ")}</span></span>
                 </button>
@@ -70,7 +82,7 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
           </div>
         ) : null}
         {BELGE_GRUPLARI.map((grup) => {
-          const turler = t.liste.filter((x) => x.grup === grup);
+          const turler = t.liste.filter((x) => x.grup === grup && eslesir(x.ad));
           if (!turler.length) return null;
           return (
             <div key={grup}>
@@ -85,7 +97,10 @@ function BelgeAlanlari({ t, dosyaVar }: { t: Taslagi; dosyaVar: boolean }) {
             </div>
           );
         })}
+        {arama && ![...t.ofisSablonlari,...t.liste].some(x=>eslesir(x.ad)) && <p role="status">Bu adla eşleşen belge türü veya şablon yok.</p>}
         {t.klasorYok ? <p className="hint">Ofis şablonlarınız Şablonlar sekmesinde; klasör seçilince burada görünür</p> : null}
+        {t.sablon && (t.sablon.tur === "docx" || t.sablon.tur === "udf") && <div className="field"><label htmlFor="sablon-yontem">Şablon kullanımı</label><select className="select" id="sablon-yontem" value={t.serbest ? "metin" : "asil"} onChange={e=>t.setSerbest(e.target.value === "metin")}><option value="asil">Asıl biçimi ve sabit dili koru</option><option value="metin">Metinden serbest taslak oluştur</option></select><p className="hint">{t.serbest ? "Sayfa düzeni, tablolar ve antet yeniden oluşturulmaz." : "Yalnız {{alan adı}} ile işaretli yerler değişir. Çıktı asıl şablonun dosya biçimindedir."}</p></div>}
+        {t.sablon && (t.sablon.tur === "txt" || t.sablon.tur === "gdoc") && <p className="hint">Metin şablonu. Antet ve sayfa düzenini korumak için DOCX veya UDF ana nüsha kullanın.</p>}
         {t.sablon && !dosyaVar ? <p className="hint">Dosya (isteğe bağlı): üstten bir dosya seçerseniz taraflar ve konu oradan gelir; seçmezseniz o alanlar işaretli kalır.</p> : null}
         {t.hata ? <p role="alert" className="hint">{t.hata}</p> : null}
         {t.tur && !t.tur.dosyaGerekli && !dosyaVar ? <p className="hint">Dosya (isteğe bağlı): üstten bir dosya seçerseniz taraflar ve konu oradan gelir.</p> : null}

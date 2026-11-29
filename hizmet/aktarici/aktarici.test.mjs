@@ -269,7 +269,7 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
     if (adres.endsWith("/chat/completions")) {
       const g = JSON.parse(init.body);
       if (g.reasoning_effort && g.model === "efor-sevmez") return new Response("{}", { status: 400 });
-      return new Response(JSON.stringify({ model: g.model, choices: [{ message: { content: "Uyumlu yanıt" } }], usage: { prompt_tokens: 7, completion_tokens: 3 } }));
+      return new Response(JSON.stringify({ model: g.model, choices: [{ message: { content: "Uyumlu yanıt" }, finish_reason: "stop" }], usage: { prompt_tokens: 7, completion_tokens: 3 } }));
     }
     return new Response("{}");
   };
@@ -297,8 +297,9 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
   assert.equal((await (await ist("/aktarici/anahtar", "GET", "baska@example.test")).json()).kendi, null); // nor to anyone else
 
   // the person chooses model and effort with each question; an unknown Claude name falls back to the default
-  await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" });
-  assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-opus-5-5", istem: "Merhaba", efor: "low" });
+  const once = cagrilar.length;
+  assert.equal((await (await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "uydurma-model", efor: "low" })).json()).kod,"model_yok");
+  assert.equal(cagrilar.length, once);
   await ist("/aktarici/model", "POST", "uye@example.test", { istem: "Merhaba", model: "claude-haiku-5-5", efor: "max" });
   // audit R-05: a member's effort is capped at xhigh (a yönetici may use max)
   assert.deepEqual(cagrilar.at(-1), { anahtar: A, model: "claude-haiku-5-5", istem: "Merhaba", efor: "xhigh" });
@@ -339,7 +340,7 @@ test("anahtar kasası: her sağlayıcının anahtarı; kişi kendi anahtarını 
 
   assert.equal((await ist("/aktarici/kullanim", "GET", "uye@example.test")).status, 403);
   const ku = (await (await ist("/aktarici/kullanim", "GET", "sahip@example.test")).json()).kullanim;
-  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri]), [["uye@example.test", 3], ["baska@example.test", 4]]);
+  assert.deepEqual(ku.map((x) => [x.kisi, x.cagri]), [["uye@example.test", 2], ["baska@example.test", 4]]);
   assert.equal(JSON.stringify(ku).includes("Merhaba"), false); // counts only
 
   assert.equal((await ist("/aktarici/anahtar", "DELETE", "uye@example.test")).status, 200);
@@ -354,7 +355,7 @@ test("sağlayıcı sonradan eklendi: eski kayıt anahtarından tanınır", async
   const veri = mkdtempSync(join(tmpdir(), "aktarici-"));
   writeFileSync(join(veri, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s" }));
   writeFileSync(join(veri, "anahtarlar.json"), JSON.stringify({ ofis: { anahtar: "nvapi-eski-kayit-000000000000-QQQQ", tarih: "2026-11-24" } }));
-  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async (adres) => (disari.push(adres), new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }))), model: async () => { throw new Error("Anthropic çağrılmamalı"); } });
+  const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir: async (adres) => (disari.push(adres), new Response(JSON.stringify({ choices: [{ message: { content: "ok" }, finish_reason: "stop" }] }))), model: async () => { throw new Error("Anthropic çağrılmamalı"); } });
   await new Promise((r) => sunucu.listen(0, "127.0.0.1", r));
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
   const h = { ...cerez("uye@example.test"), origin: "http://localhost:0", "content-type": "application/json" };
@@ -675,7 +676,7 @@ test("yanıt vermeyen model süre dolunca kesilir ve bunu söyler", async () => 
 test("düşünen model boş yanıt verirse efor olmadan bir kez daha sorulur; sağlayıcı hatası ve boş yanıt adıyla söylenir", async () => {
   const govdeler = [];
   const bos = { choices: [{ message: { content: null, reasoning_content: "…" }, finish_reason: "length" }] };
-  const dolu = { choices: [{ message: { content: "taslak" } }], model: "m" };
+  const dolu = { choices: [{ message: { content: "taslak" }, finish_reason: "stop" }], model: "m" };
   const sirayla = (...yanitlar) => async (_adres, init) => {
     govdeler.push(JSON.parse(init.body));
     const [durum, g] = yanitlar.shift();
@@ -745,7 +746,7 @@ test("düşünen model canlı sayılır ve bildirilir; hiç yazmaya başlamayan 
   const ortak = { taban: "https://api.example.test/v1", anahtar: "k", model: "m", istem: "x" };
   let dusundu = 0;
   const dusunce = veri({ choices: [{ delta: { reasoning_content: "…" } }] });
-  const r = await uyumluAkis({ ...ortak, dusun: () => (dusundu += 1), getir: sseAkisi([dusunce, dusunce, veri({ choices: [{ delta: { content: "tamam" } }] })]) });
+  const r = await uyumluAkis({ ...ortak, dusun: () => (dusundu += 1), getir: sseAkisi([dusunce, dusunce, veri({ choices: [{ delta: { content: "tamam" }, finish_reason: "stop" }] })]) });
   assert.deepEqual([r.text, dusundu], ["tamam", 2]);
   // thinking forever without a word: given up at the first-text limit, not kept alive by the thinking
   const surekli = (_adres, init) => {
@@ -787,7 +788,7 @@ test("birden çok anahtar: yan yana eklenir, tek tek kaldırılır, soru hangi a
   const getir = async (adres, init = {}) => {
     disari.push({ adres, yetki: init.headers?.authorization });
     if (adres.endsWith("/models")) return new Response(JSON.stringify({ data: [{ id: "a-model" }] }));
-    if (adres.endsWith("/chat/completions")) return new Response(JSON.stringify({ model: JSON.parse(init.body).model, choices: [{ message: { content: "Uyumlu yanıt" } }] }));
+    if (adres.endsWith("/chat/completions")) return new Response(JSON.stringify({ model: JSON.parse(init.body).model, choices: [{ message: { content: "Uyumlu yanıt" }, finish_reason: "stop" }] }));
     return new Response("{}");
   };
   const { sunucu } = aktariciKur({ veri, sayfa: join(veri, "yok.html"), port: 0, getir, model: async (g) => (cagrilar.push(g), { text: "Yanıt", model: g.model, kullanim: { girdi: 1, cikti: 1 } }) });
@@ -1197,7 +1198,10 @@ test("ekipten çıkarılan kişi açık oturumuyla da giremez (en geç bir dakik
   await a.kapat();
 });
 
-test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 haneyi görür, öneriler tabloya yazılmaz", async () => {
+test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 haneyi görür, öneriler tabloya yazılmaz", async (t) => {
+  const eskiSeri = process.env.KCD_EVDS_TUFE_SERISI;
+  process.env.KCD_EVDS_TUFE_SERISI = "TP.FG.J0";
+  t.after(() => { if (eskiSeri === undefined) delete process.env.KCD_EVDS_TUFE_SERISI; else process.env.KCD_EVDS_TUFE_SERISI = eskiSeri; });
   const giden = [];
   const getir = async (adres, init = {}) => {
     giden.push({ adres: String(adres), anahtar: init.headers?.key });
@@ -1211,7 +1215,7 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   assert.equal((await gonder("anahtar", "uye@example.test", { anahtar: "ABCDEFGH1234" })).status, 403);
   // without a key the central bank's public pages are read
   const acik = await (await gonder("kontrol", "sahip@example.test")).json();
-  assert.deepEqual([acik.acik, acik.anahtarli, acik.okunan], [true, false, ["ticari-avans", "tufe-yillik", "ufe-yillik"]]);
+  assert.deepEqual([acik.acik, acik.anahtarli, acik.okunan], [true, false, []]);
   assert.ok(giden.some((g) => g.adres.startsWith("https://www.tcmb.gov.tr/") && !g.anahtar));
   assert.equal((await gonder("anahtar", "sahip@example.test", { anahtar: "kisa" })).status, 400);
   const k = await (await gonder("anahtar", "sahip@example.test", { anahtar: "ABCDEFGH1234" })).json();
@@ -1225,4 +1229,41 @@ test("resmî oranlar: anahtarı yalnız yönetici koyar, sayfa yalnız son 4 han
   assert.deepEqual(c2.oneriler.filter((o) => o.tablo === "tufe"), []);
   assert.equal(giden.some((g) => g.adres.includes("sheets.googleapis")), false);
   await a.kapat();
+});
+
+test("daily job reads official sources, publishes reviewable issues, and cannot acknowledge or activate a change", async (t) => {
+  const once=process.env.KCD_ORAN_ZAMANLAYICI_SIRRI;
+  const key="fictional-read-only-scheduler-credential";
+  process.env.KCD_ORAN_ZAMANLAYICI_SIRRI=key;
+  t.after(()=>{if(once===undefined)delete process.env.KCD_ORAN_ZAMANLAYICI_SIRRI;else process.env.KCD_ORAN_ZAMANLAYICI_SIRRI=once;});
+  const calls=[];
+  const getir=async url=>{
+    const u=String(url);calls.push(u);
+    if(u.includes("resmigazete.gov.tr/eskiler/"))return new Response('<a href="'+u.slice(-12,-4)+'-1.pdf">Asgari Ücret Tespit Komisyonu Kararı</a>');
+    if(u.includes("csgb.gov.tr"))return new Response('<p>01/01/2030 - 31/12/2030</p><h4>ASGARİ ÜCRETİN NETİNİN HESABI (TL / AY)</h4><table><tr><td>ASGARİ ÜCRET</td><td>12.345,67</td></tr></table>');
+    if(u.includes("Tuketici"))return new Response('<table><tr><td>Ay-Yıl</td><td>TÜFE (Yıllık % Değişim)</td></tr><tr><td>10-2029</td><td>18,05</td></tr></table>');
+    if(u.includes("Uretici"))return new Response('<table><tr><td>Ay-Yıl</td><td>Yıllık Değişim</td></tr><tr><td></td><td>ÜFE</td><td>Yİ-ÜFE</td></tr><tr><td>10-2029</td><td></td><td>14,75</td></tr></table>');
+    if(u.includes("Reeskont"))return new Response('<table><tr><td>Yürürlük Tarihi</td><td>Reeskont Oranı</td><td>Avans Oranı</td></tr><tr><td>01.01.2030</td><td>15,0</td><td>17,0</td></tr></table>');
+    return new Response("{}",{status:404});
+  };
+  const a=await kur({istemciId:"i",istemciSirri:"s",yoneticiler:["sahip@example.test"]},{yenileme:"r"},getir);
+  t.after(a.kapat);
+  const kok=a.taban+"/aktarici/oran/", headers={"x-kcd-oran-anahtari":key};
+  assert.equal((await fetch(kok+"zamanli",{method:"POST"})).status,403);
+  assert.equal((await fetch(kok+"zamanli",{headers})).status,405);
+  assert.equal((await fetch(kok+"zamanli",{method:"POST",headers})).status,200);
+  const n=calls.length;
+  assert.equal((await fetch(kok+"zamanli",{method:"POST",headers})).status,200);
+  assert.equal(calls.length,n);
+  assert.equal((await fetch(kok+"yayin-incele",{method:"POST",headers:{...headers,origin:"http://localhost:0"}})).status,401);
+  const h={...cerez("sahip@example.test"),origin:"http://localhost:0","content-type":"application/json"};
+  const durum=await (await fetch(kok+"durum",{headers:h})).json();
+  assert.ok(durum.oneriler.some(s=>s.tablo==="asgari-ucret" && s.b===12345.67));
+  const y=durum.yayinlar.find(x=>x.tablo.startsWith("rg-"));
+  assert.ok(y.gruplar.includes("İş hukuku"));
+  const incele=surum=>fetch(kok+"yayin-incele",{method:"POST",headers:h,body:JSON.stringify({tablo:y.tablo,surum})});
+  assert.equal((await incele("eski")).status,409);
+  const kayit=await (await incele(y.surum)).json();
+  assert.equal(kayit.yayinlar.find(x=>x.tablo===y.tablo).kabul,y.pasaj);
+  assert.ok(!calls.some(url=>url.includes("sheets.googleapis")));
 });
