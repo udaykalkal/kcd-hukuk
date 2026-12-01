@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aktariciKur, oturumImzala, uyumluAkis, uyumluCagir } from "./aktarici.mjs";
+import { aktariciKur, modelListesi, oturumImzala, uyumluAkis, uyumluCagir } from "./aktarici.mjs";
 
 const SIR = "deneme-sirri";
 const cerez = (eposta) => ({ cookie: `kcd_o=${oturumImzala(SIR, eposta, Date.now() + 60_000)}` });
@@ -27,7 +27,7 @@ async function kur({ anahtar = ANTHROPIC, getir = async () => new Response("{}")
   acik.push(sunucu);
   const taban = `http://127.0.0.1:${sunucu.address().port}`;
   const sor = (kim, govde) => fetch(`${taban}/aktarici/model`, { method: "POST", headers: { ...cerez(kim), origin: "http://localhost:0", "content-type": "application/json" }, body: JSON.stringify(govde) });
-  return { cagrilar, sor };
+  return { cagrilar, sor, taban };
 }
 
 test("16-S-02: without a chosen effort the job decides: short edits medium, anything else or no job high; a chosen effort wins", async () => {
@@ -114,4 +114,20 @@ test("16-S-03: a 401 from the provider leaves both counters where they were; an 
   const durumlar = [];
   for (let i = 0; i < 10; i++) durumlar.push((await m.sor("uye@example.test", { istem: "x" })).status);
   assert.deepEqual(durumlar, [200, 200, 200, 200, 200, 200, 200, 200, 429, 429]);
+});
+
+test("16-S-04: the model list cannot hang: a provider that never answers gives an empty list within the limit", async () => {
+  const asili = (_adres, init) => new Promise((_, reddet) => init?.signal?.addEventListener("abort", () => reddet(init.signal.reason)));
+  const t0 = Date.now();
+  assert.deepEqual(await modelListesi({ saglayici: "nvidia", anahtar: "k" }, asili, 40), []);
+  assert.ok(Date.now() - t0 < 1000);
+  // through the route (the real limit): the answer comes, that key's list is empty
+  const m = await kur({ anahtar: NVIDIA, getir: async (adres, init) => String(adres).endsWith("/models") ? asili(adres, init) : new Response("{}") });
+  const t1 = Date.now();
+  const y = await fetch(`${m.taban}/aktarici/anahtar/modeller`, { headers: { ...cerez("uye@example.test"), origin: "http://localhost:0" } });
+  assert.equal(y.status, 200);
+  const g = await y.json();
+  assert.deepEqual(g.modeller, []);
+  assert.deepEqual(g.gruplar.map((x) => x.modeller), [[]]);
+  assert.ok(Date.now() - t1 < 12_000, "the list came within the 8-second limit");
 });

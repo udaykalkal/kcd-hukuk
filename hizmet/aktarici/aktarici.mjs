@@ -713,10 +713,13 @@ export async function uyumluAkis({ taban, anahtar, model, istem, efor, profil = 
 }
 
 /** The model names a key may use, asked from the provider itself, so nobody has to guess a name. */
-export async function modelListesi(kayit, getir = fetch) {
+/** One provider may not stall the list of every key (16-S-04). */
+export const MODEL_LISTESI_MS = 8_000;
+
+export async function modelListesi(kayit, getir = fetch, sure = MODEL_LISTESI_MS) {
   if (kayit.saglayici === "anthropic") return MODELLER;
   try {
-    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error" });
+    const y = await getir(`${tabani(kayit).replace(/\/$/, "")}/models`, { headers: { authorization: `Bearer ${kayit.anahtar}` }, redirect: "error", signal: AbortSignal.timeout(sure) });
     if (y.status === 401 || y.status === 403) throw { kod: "anahtar_red" };
     if (y.status !== 200) return [];
     const g = await y.json();
@@ -1597,8 +1600,14 @@ export function aktariciKur({ veri = VERI, sayfa = SAYFA, port = PORT, getir = f
               try { modeller = await modelListesiGuvenli(t); } catch { /* shown as a key without models */ }
               return { anahtar: `${kapsam}:${k.id}`, kapsam, ad: k.ad || SAGLAYICILAR[t.saglayici]?.ad || t.saglayici, saglayici: t.saglayici, son4: String(k.anahtar).slice(-4), varsayilan: t.model || SAGLAYICILAR[t.saglayici]?.model || "", modeller };
             };
-            const hepsiK = [...(await Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id))))), ...(await Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))];
-            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: await modelListesiGuvenli(kayit), gruplar: hepsiK });
+            // every list is asked at the same moment, so the whole answer waits at most one limit (16-S-04)
+            const [kendiG, ofisG, anaModeller] = await Promise.all([
+              (async () => Promise.all((await anahtarlar.ozetler(kisi)).map(async (o) => grup("kendi", await anahtarlar.al(kisi, o.id)))))(),
+              (async () => Promise.all((await anahtarlar.ozetler("ofis")).map(async (o) => grup("ofis", await anahtarlar.al("ofis", o.id)))))(),
+              modelListesiGuvenli(kayit),
+            ]);
+            const hepsiK = [...kendiG, ...ofisG];
+            return yanit(res, 200, { saglayici: kayit.saglayici, varsayilan: kayit.model || SAGLAYICILAR[kayit.saglayici]?.model || "", eforlar: EFORLAR, modeller: anaModeller, gruplar: hepsiK });
           }
           if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
           // a key test is a model call too: it counts against the same limits
