@@ -219,6 +219,16 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return cikti;
   }
 
+  /**
+   * 17-S-07: the name part of the version a tab's pointer names (`~v<n>`), or "" where it names none (today's names). The pointer
+   * was read with the counter this write is bound to, so a pointer that moved since is a conflict, never a mix. An ordinary write
+   * never creates a version and never moves the pointer.
+   */
+  const parcaSurumEki = (c, dosya, sekmeId) => {
+    const n = c.isaret?.get(`${dosya}~${sekmeId}`);
+    return n === undefined ? "" : `~v${n}`;
+  };
+
   /** The simplest correct reload: everything of the environment (about forty documents). */
   async function tamYukle(ortam, surum) {
     const [parcaBelgeleri, dosyaBelgeleri] = [await koleksiyon(ortam, "tablo"), await koleksiyon(ortam, "tabloDosya")];
@@ -261,7 +271,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
       d.damga = JSON.stringify(dosyaAlanlari(d));
       dosyalar.set(b.id, d);
     }
-    return { surum: surum.n, zaman: surum.zaman, dosyalar, bakim: (await bakimBelgesi(ortam)).acik, acilan: await acilanOku(ortam) };
+    return { surum: surum.n, zaman: surum.zaman, isaret, dosyalar, bakim: (await bakimBelgesi(ortam)).acik, acilan: await acilanOku(ortam) };
   }
 
   /** The ids of the workbooks this relay opened itself (a set; empty when none). An unreadable record counts as empty. */
@@ -587,7 +597,7 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
         const w = [];
         for (const s of t.sekmeler) {
           const parcaSayisi = Math.ceil(s.hucre.length / PARCA_SATIR);
-          for (const p of [...s.kirli].sort((x, z) => x - z)) if (p < parcaSayisi) w.push({ update: { name: `${kok}/ortam/${ortam}/tablo/${dosya}~${s.sekmeId}~${p}`, fields: alanlarYaz(parcaYaz(t, s, p)) } });
+          for (const p of [...s.kirli].sort((x, z) => x - z)) if (p < parcaSayisi) w.push({ update: { name: `${kok}/ortam/${ortam}/tablo/${dosya}~${s.sekmeId}${parcaSurumEki(c, dosya, s.sekmeId)}~${p}`, fields: alanlarYaz(parcaYaz(t, s, p)) } });
         }
         if (dosyaDegisti) w.push({ update: { name: `${kok}/ortam/${ortam}/tabloDosya/${dosya}`, fields: alanlarYaz(dosyaAlanlari(t)) } });
         w.push({ update: { name: `${kok}/ortam/${ortam}/gecmis/${randomUUID()}`, fields: alanlarYaz({ zaman: saat().toISOString(), kim: String(kim ?? ""), dosya, sekmeId: [...t.sekmeIdleri].join(","), islem, ...ozet, hucreSayisi: t.hucreSayisi }) } });
