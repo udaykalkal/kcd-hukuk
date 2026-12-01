@@ -152,6 +152,19 @@ describe("renk", () => {
   });
 });
 
+describe("one command proves everything (M8)", () => {
+  const paket = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  it("npm run tam also runs the relay tests, and keeps its ten-minute limit", () => {
+    expect(paket.scripts.sunucu_test ?? paket.scripts["sunucu-test"]).toBe("node --test hizmet/aktarici/*.test.mjs");
+    expect(paket.scripts.tam).toContain("node --test hizmet/aktarici/*.test.mjs");
+    expect(paket.scripts.tam).toMatch(/^node araclar\/sureli\.mjs 600 /);
+  });
+  it("publishing by hand does not run the relay tests a second time", () => {
+    expect(paket.scripts.yayinla).not.toMatch(/node --test hizmet/);
+    expect(paket.scripts.yayinla).toMatch(/^npm run tam && gcloud/);
+  });
+});
+
 describe("CI and image (audit M-02)", () => {
   const yml = readFileSync(new URL("../.github/workflows/yayin.yml", import.meta.url), "utf8");
   const dockerfile = readFileSync(new URL("../Dockerfile", import.meta.url), "utf8");

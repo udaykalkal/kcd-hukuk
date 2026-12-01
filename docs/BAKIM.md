@@ -49,7 +49,10 @@ npm run yayinla        # npm run tam, the service tests, gcloud run deploy, traf
 After publishing: open the address, sign in, and walk Bugün, one dosya, Takvim, Mali, Belgeler and Ayarlar.
 `/aktarici/durum` must answer with `"aktarici": true`.
 
-`npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`).
+`npm run tam` has a 10-minute limit and needs both browsers (`npx playwright install chromium webkit`). It also runs the
+relay tests (`node --test hizmet/aktarici/*.test.mjs`, alone as `npm run sunucu-test`), so one exit code covers the page and
+the server. The Python tests of the case-law service (`hizmet/ictihat`) are not part of `tam`: the GitHub workflow runs them
+in its own step (`arama`), which must pass before the build.
 
 ## 3. Rolling back
 
