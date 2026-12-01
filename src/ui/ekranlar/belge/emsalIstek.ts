@@ -9,7 +9,7 @@ export type EmsalYaniti = { ok: true; metin: string } | { ok: false; anahtarYok:
 
 /** One request of the emsal work, through the Asistan's own path and its privacy gate. */
 export async function emsalSor(oturum: EmsalOturumu, g: Omit<AsistanIstegi, "is" | "belgeler">, bugun: string): Promise<EmsalYaniti> {
-  const s = await asistanIste(oturum, { ...g, is: "emsal", belgeler: [] }, bugun);
+  const s = await asistanIste(oturum, { ...g, is: "emsal", kip: "yapili", belgeler: [] }, bugun);
   if (s.durum === "yanit") return { ok: true, metin: s.metin };
   if (s.durum === "okunamadi") return { ok: false, anahtarYok: false, metin: "Belge okunamadı; istek gönderilmedi." };
   const anahtarYok = s.kod === "anahtar_yok" || s.kod === "anahtar_red";

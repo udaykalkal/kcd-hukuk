@@ -1,5 +1,6 @@
 import { selam } from "../../../cekirdek/selam";
 import { OranBildirimi } from "./OranBildirimi";
+import { OranOzetiSatiri } from "../hukuk/oranOzeti";
 import { VekaletUyarisi } from "./VekaletUyarisi";
 import { useEffect, useMemo, useState } from "react";
 import { rehberKur } from "../../../alan/kisi/sorgu";
@@ -8,7 +9,8 @@ import { gundemSirala } from "../../../alan/hukuk/sorgular";
 import { kayitAnahtari } from "../../../cekirdek/kayit";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { bugunVeriKur } from "../../../oturum/bugunVeri";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { gazeteGetir, maddeBaglantisi, type GazeteMadde } from "../../../servis/gazete";
 import { temizBaslangic } from "../../../oturum/temizBaslangic";
 import { Ikon } from "../../app/Ikon";
@@ -62,7 +64,7 @@ const GECIKEN_ILK = 3;
 
 export function Bugun({ simdi }: { simdi: Date }) {
   const o = useOturum();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yonetici = useYonetici();
   const baslangic = useSorgu(temizBaslangic);
   const [filtre, setFiltre] = useState<"benim" | "herkes">(tercihOku);
@@ -217,6 +219,7 @@ export function Bugun({ simdi }: { simdi: Date }) {
       </div>
       <VekaletUyarisi bugun={gunIso} />
       {yonetici && o.magaza ? <OranBildirimi /> : null}
+      {!yonetici && o.magaza ? <OranOzetiSatiri /> : null}
       <MakineKarti yonetici={yonetici} />
       {kartlar.length > 0 ? (
         <RakamKarti etiket="Özet">

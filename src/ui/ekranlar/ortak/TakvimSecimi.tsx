@@ -2,7 +2,8 @@ import { useEffect, useId, useState } from "react";
 import { dosyaBul } from "../../../alan/dosya/sorgular";
 import { takvimHedefi, type TakvimTuru } from "../../../alan/kayit/sorguTakvim";
 import { takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { Anahtar } from "../../ds";
 import { useOturum, useSorgu } from "../../kancalar";
 
@@ -41,7 +42,7 @@ export function takvimIstegi(tur: TakvimTuru, d: TakvimDegeri, gunVar: boolean):
 /** The "Takvime ekle" line of an add or edit window: a checkbox, the guests, and one muted line saying where it goes. */
 export function TakvimSecimi({ tur, dosya, gun, sorumlu, deger, onDegis, yeni = false }: { tur: TakvimTuru; dosya: string; gun: string; sorumlu: string; deger: TakvimDegeri; onDegis: (d: TakvimDegeri) => void; yeni?: boolean }) {
   const o = useOturum();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const kimlik = useId();
   const [acik, setAcik] = useState(false);
   const b = o.magaza?.baglanti ?? null;

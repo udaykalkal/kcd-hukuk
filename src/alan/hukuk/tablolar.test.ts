@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SEKME, baglam, eklenen, sahteDepo, type SahteSecenek } from "../dosya/sahteDepo";
 import type { KomutSonuc } from "../ortak";
-import { aautKarsilastir, resmiTablo, resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, tabloListesi } from "./tablolar";
+import { aautKarsilastir, tabloDegeri, resmiTablo, resmiTabloGuncelIsaretle, resmiTabloSatirDuzelt, resmiTabloSatirEkle, tabloListesi } from "./tablolar";
 
 const FAIZ = { v: 1, satirlar: [{ a: "2026-01-01", b: 24000 }], elle: null, gecmis: [] };
 const ayar = (ad: string, j: unknown): SahteSecenek => ({ ayar: [{ anahtar: `resmiTablo.${ad}`, deger: typeof j === "string" ? j : JSON.stringify(j) }] });
@@ -171,4 +171,66 @@ it("stores the GİB year and preserves distinct money and percentage units", () 
   const field = (a:string,b:string) => yazilan(resmiTabloSatirEkle(g(),{komutId:"k",tablo:"gelir-vergisi",a,b,kaynak:"2026 GİB, GVK m.103"})).satirlar[0];
   expect(field("2026 · 1. dilim oranı","15")).toEqual({a:"2026 · 1. dilim oranı",b:15000});
   expect(field("2026 · 1. dilim üst sınırı","190000")).toEqual({a:"2026 · 1. dilim üst sınırı",b:19000000});
+});
+
+describe("tabloDegeri · the dated lookup (C-3.5)", () => {
+  const depo = (ad: string, satirlar: { a: string; b: number | string }[], gecmis: { z: string; kim: string; ne: string }[] = []) => g(ayar(ad, { v: 1, satirlar, elle: null, gecmis })).depo;
+
+  it("a rate row holds from its day until the day before the next row; the last row has no end and is not 'after'", () => {
+    const d = depo("yasal-faiz", [{ a: "2026-01-01", b: 24000 }, { a: "2026-04-01", b: 36500 }]);
+    expect(tabloDegeri(d, "yasal-faiz", "2026-02-10")).toMatchObject({ deger: 24000, donem: { bas: "2026-01-01", bit: "2026-03-31" }, sonrasi: false });
+    const son = tabloDegeri(d, "yasal-faiz", "2026-12-01");
+    expect(son).toMatchObject({ deger: 36500, donem: { bas: "2026-04-01" }, sonrasi: false });
+    expect(son?.donem.bit).toBeUndefined();
+    expect(tabloDegeri(d, "yasal-faiz", "2025-12-31")).toBeNull();
+  });
+
+  it("an index row is one month; a day after the last month gives the last row marked sonrasi, a gap or an earlier day gives nothing", () => {
+    const d = depo("tufe", [{ a: "2026-08-01", b: 3000000 }, { a: "2026-10-01", b: 3050000 }]);
+    expect(tabloDegeri(d, "tufe", "2026-08-15")).toMatchObject({ deger: 3000000, donem: { bas: "2026-08-01", bit: "2026-08-31" }, sonrasi: false });
+    expect(tabloDegeri(d, "tufe", "2026-12-01")).toMatchObject({ deger: 3050000, donem: { bas: "2026-10-01", bit: "2026-10-31" }, sonrasi: true });
+    expect(tabloDegeri(d, "tufe", "2026-09-10")).toBeNull();
+    expect(tabloDegeri(d, "tufe", "2026-07-15")).toBeNull();
+  });
+
+  it("a period-named row (severance ceiling, minimum wage) answers inside its period and says sonrasi after the last", () => {
+    const d = depo("kidem-tavani", [{ a: "2026-01-01 – 2026-06-30", b: 4000000 }, { a: "2026-07-01 – 2026-12-31", b: 5000000 }]);
+    expect(tabloDegeri(d, "kidem-tavani", "2026-03-01")).toMatchObject({ deger: 4000000, donem: { bas: "2026-01-01", bit: "2026-06-30" }, sonrasi: false });
+    expect(tabloDegeri(d, "kidem-tavani", "2026-12-31")).toMatchObject({ deger: 5000000, sonrasi: false });
+    expect(tabloDegeri(d, "kidem-tavani", "2027-02-01")).toMatchObject({ deger: 5000000, donem: { bas: "2026-07-01", bit: "2026-12-31" }, sonrasi: true });
+    expect(tabloDegeri(d, "kidem-tavani", "2025-06-01")).toBeNull();
+    expect(tabloDegeri(depo("asgari-ucret", [{ a: "2026-01-01 – 2026-12-31", b: 2000000 }]), "asgari-ucret", "2026-05-05")).toMatchObject({ deger: 2000000 });
+  });
+
+  it("the one undated severance row stored before the table was dated reads as its half-year", () => {
+    const d = depo("kidem-tavani", [{ a: "Kıdem tazminatı tavanı", b: 5000000 }]);
+    expect(tabloDegeri(d, "kidem-tavani", "2026-09-01")).toMatchObject({ deger: 5000000, donem: { bas: "2026-07-01", bit: "2026-12-31" }, sonrasi: false });
+  });
+
+  it("two rows holding the same day give nothing (never a guess)", () => {
+    const d = depo("asgari-ucret", [{ a: "2026-01-01 – 2026-12-31", b: 2000000 }, { a: "2026-07-01 – 2026-12-31", b: 2500000 }]);
+    expect(tabloDegeri(d, "asgari-ucret", "2026-08-01")).toBeNull();
+  });
+
+  it("a yearly tariff row is found by its year and the value's name", () => {
+    const d = depo("gelir-vergisi", [{ a: "2025 · 1. dilim oranı", b: 15000 }, { a: "2026 · 1. dilim oranı", b: 15000 }, { a: "2026 · 2. dilim oranı", b: 20000 }]);
+    expect(tabloDegeri(d, "gelir-vergisi", "2026-05-05", "2. dilim oranı")).toMatchObject({ deger: 20000, donem: { bas: "2026-01-01", bit: "2026-12-31" }, sonrasi: false });
+    expect(tabloDegeri(d, "gelir-vergisi", "2027-03-01", "2. dilim oranı")).toMatchObject({ deger: 20000, sonrasi: true });
+    expect(tabloDegeri(d, "gelir-vergisi", "2026-05-05")).toBeNull();
+    expect(tabloDegeri(d, "gelir-vergisi", "2024-05-05", "1. dilim oranı")).toBeNull();
+  });
+
+  it("the source comes from the approval line of the history, else the table's title", () => {
+    const d = depo("yasal-faiz", [{ a: "2026-01-01", b: 24000 }], [{ z: "01.12.2026 10:00", kim: "AY", ne: "Eklendi: 01.01.2026 · %24,00 · kaynak TCMB · onaylayan AY" }]);
+    expect(tabloDegeri(d, "yasal-faiz", "2026-02-01")?.kaynak).toBe("TCMB");
+    const e = depo("yasal-faiz", [{ a: "2026-01-01", b: 24000 }]);
+    expect(tabloDegeri(e, "yasal-faiz", "2026-02-01")?.kaynak).toBe("Yasal faiz");
+  });
+
+  it("gives nothing for an unknown table, an empty table, an undated table or a bad day", () => {
+    expect(tabloDegeri(g().depo, "yok", "2026-01-01")).toBeNull();
+    expect(tabloDegeri(g().depo, "yasal-faiz", "2026-01-01")).toBeNull();
+    expect(tabloDegeri(depo("kdv-oranlari", [{ a: "Genel KDV oranı", b: 20000 }]), "kdv-oranlari", "2026-01-01", "Genel KDV oranı")).toBeNull();
+    expect(tabloDegeri(depo("yasal-faiz", [{ a: "2026-01-01", b: 24000 }]), "yasal-faiz", "31.02.2026")).toBeNull();
+  });
 });

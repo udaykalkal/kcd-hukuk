@@ -15,4 +15,14 @@ describe("the report written by the AI", () => {
     expect(raporYanitiCoz("[DURUM]\nDosya sürüyor.\n\n**[DEGERLENDIRME]**\nSüreç olağan.")).toEqual({ durum: "Dosya sürüyor.", degerlendirme: "Süreç olağan." });
     expect(raporYanitiCoz("başlıksız metin")).toEqual({});
   });
+  it("16-U-07: reads the structured @@ form first (a part may go on over several lines), and the heading alone on its line", () => {
+    expect(raporYanitiCoz("@@DURUM: Dosya sürüyor.\nDuruşma yaklaşıyor.\n@@YAPILAN: Cevap verildi.\n@@SIRADAKI:\n@@DEGERLENDIRME: Süreç olağan.")).toEqual({ durum: "Dosya sürüyor.\nDuruşma yaklaşıyor.", yapilan: "Cevap verildi.", degerlendirme: "Süreç olağan." });
+    expect(raporYanitiCoz("```\n@@DURUM: Derdest.\n```")).toEqual({ durum: "Derdest." });
+    expect(raporYanitiCoz("@@DURUM\nDosya sürüyor.\n@@SIRADAKI\nDuruşma.")).toEqual({ durum: "Dosya sürüyor.", siradaki: "Duruşma." });
+  });
+  it("16-U-07: asks for the @@ lines, not for bracketed headings", () => {
+    const s = raporSorusu(B);
+    expect(s).toContain("@@DURUM:");
+    expect(s).not.toContain("[DURUM]");
+  });
 });

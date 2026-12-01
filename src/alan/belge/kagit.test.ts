@@ -21,7 +21,8 @@ function metin(dosya: KagitDosya, sablon: "Dava dilekçesi" | "Beyan dilekçesi"
 describe("kagitKur", () => {
   it("builds the petition skeleton from the case", () => {
     const yazi = metin(DAVA);
-    expect(yazi).toContain("İST. 3. ASLİYE HUKUK’NE");
+    // 16-K1-08 (D9): the suffix follows the last vowel of the name: "HUKUK" ends on a back vowel, so "’NA" (replaces "HUKUK’NE")
+    expect(yazi).toContain("İST. 3. ASLİYE HUKUK’NA");
     expect(yazi).toContain("DOSYA NO: 2026/41 E.");
     expect(yazi).toContain("DAVACI: Taraf Bir");
     expect(yazi).toContain("DAVALI: Taraf İki");

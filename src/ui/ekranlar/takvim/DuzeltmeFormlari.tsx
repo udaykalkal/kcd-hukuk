@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { gorunenMahkeme } from "../../../alan/yazim/sorgular";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { useKomut, useSorgu } from "../../kancalar";
@@ -11,7 +12,7 @@ const LEHE = ["", "Lehe", "Kısmen", "Aleyhe"] as const;
 /** "Dosyaya bağla" (plan D9): the file this hearing belongs to. */
 export function DosyayaBaglaFormu({ kayitNo, simdiki, onKapat }: { kayitNo: string; simdiki: string; onKapat: () => void }) {
   const komut = useKomut();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const dosyalar = okuma ? (["dava", "icra", "sorusturma", "arabuluculuk"] as const).flatMap((t) => dosyaSatirlari(okuma, t)) : [];
   const [ara, setAra] = useState("");
   const [dosya, setDosya] = useState(simdiki);

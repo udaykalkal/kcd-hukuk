@@ -6,7 +6,8 @@ import { kayitDetayi } from "../../../alan/kayit/sorgular";
 import { durusmaZamani } from "../../../alan/takvim/sorgular";
 import { bugun, tarihOku } from "../../../cekirdek/tarih";
 import { ayrintidenTakvim, takvimHucresiOku } from "../../../cekirdek/takvimHucresi";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { NedenSatiri, Pencere } from "../../ds";
 import { useKomut, useOturum, useSorgu } from "../../kancalar";
 import { GorevFormu, NotFormu, ToplantiFormu } from "../dosya/IsFormlari";
@@ -49,7 +50,7 @@ const kapaliMi = (d: string | undefined): boolean => /^(tamam|yapıld|iptal)/i.t
 export function KayitEylemleri({ tur, kayitNo, baslik = "", dosya = "", durum = "", yapildi = false, simdi, onDegisti }: { tur: EylemTuru; kayitNo: string; baslik?: string; dosya?: string; durum?: string; yapildi?: boolean; simdi?: Date | undefined; onDegisti?: (s: EylemSonucu) => void }) {
   const o = useOturum();
   const komut = useKomut();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yazabilir = o.magaza !== null && o.profil !== null;
   const [pen, setPen] = useState<Pen>(null);
   const [neden, setNeden] = useState("");

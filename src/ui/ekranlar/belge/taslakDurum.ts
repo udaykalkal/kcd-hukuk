@@ -3,6 +3,7 @@ import { yasliMi } from "../../../oturum/cihazMetni";
 import { kagitKur, metinDegistirDuz, type KagitDosya, type Sablon, type Taslak } from "../../../alan/belge/sorgular";
 import type { SablonIcerigi } from "../../../alan/belge/sablonBelge";
 import { ortakMi } from "../../../oturum/ortakBilgisayar";
+import { dogrulanacakSil, dogrulanacakTemizle } from "./dogrulanacak";
 import { taslakDepodanSil, taslakOku, taslakSakla } from "./taslakKalici";
 
 let liste: Taslak[] = [];
@@ -105,6 +106,7 @@ export function taslaklariTemizle(): void {
   saklamaPlaniniBirak();
   sira = 0;
   acildi.clear();
+  dogrulanacakTemizle();
   yayin([]);
 }
 
@@ -268,6 +270,7 @@ export const taslakDeposu: CihazMetniDeposu = {
 
 export function taslakSil(id: string): boolean {
   if (!liste.some((t) => t.id === id)) return false;
+  dogrulanacakSil(id);
   degistir(liste.filter((t) => t.id !== id));
   return true;
 }

@@ -76,11 +76,11 @@ async function akisOku(govde: ReadableStream<Uint8Array>, parcaGeldi: (parca: st
 
 export function modelAktarici(getir: Getir, kok = ""): ClaudeHost {
   return {
-    async sample(istem, secenek, sinyal) {
+    async sample(istem, secenek, sinyal, is) {
       const y = await getir(`${kok}${AKTARICI_YOLU}/model`, {
         method: "post",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ istem, ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
+        body: JSON.stringify({ istem, ...(is ? { is } : {}), ...(secenek.model ? { model: secenek.model } : {}), ...(secenek.effort ? { efor: secenek.effort } : {}), ...(secenek.anahtar ? { anahtar: secenek.anahtar } : {}), ...(secenek.akis ? { akis: true } : {}) }),
         ...(sinyal ? { signal: sinyal } : {}),
       });
       if (y.status === 401 || y.status === 409) throw new Error("anahtar_red");

@@ -1,3 +1,4 @@
+import { esnekJsonNesnesi, etiketliKayitlariOku } from "../../cekirdek/yapiliYanit";
 import { atifListeMetni, atifMetni, type AtifGirdisi } from "./atif";
 import type { Paragraf } from "./kagit";
 
@@ -43,30 +44,23 @@ export interface Atif extends AtifGirdisi {
   ozet?: true;
 }
 
-/** The first object in a model's answer (a fenced block or bare), or null. */
-function yanitNesnesi(metin: string): Record<string, unknown> | null {
-  const t = metin.replace(/```[a-z]*\s*/gi, "").replace(/```/g, "");
-  const bas = t.indexOf("{");
-  const son = t.lastIndexOf("}");
-  if (bas < 0 || son <= bas) return null;
-  try {
-    const o: unknown = JSON.parse(t.slice(bas, son + 1));
-    return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+/**
+ * What a model's answer holds, as plain records: the `@@` lines first (one record per `@@KAYIT`), else the first object of a
+ * bare or fenced JSON answer under `ad` (its list), else nothing.
+ */
+function yanitKayitlari(metin: string, ad: string): Record<string, unknown>[] {
+  const kayitlar = etiketliKayitlariOku(metin);
+  if (kayitlar.length > 0) return kayitlar;
+  const liste = esnekJsonNesnesi(metin)?.[ad];
+  return Array.isArray(liste) ? liste.filter((x): x is Record<string, unknown> => Boolean(x) && typeof x === "object") : [];
 }
 
 const yazi = (x: unknown): string => (typeof x === "string" ? x.replace(/\s+/g, " ").trim() : "");
 
 /** The questions of the model's answer: at most four, none empty, none twice. */
 export function sorulariOku(metin: string): HukukiSoru[] {
-  const o = yanitNesnesi(metin);
-  const ham = Array.isArray(o?.sorular) ? o.sorular : [];
   const cikti: HukukiSoru[] = [];
-  for (const s of ham) {
-    if (!s || typeof s !== "object") continue;
-    const r = s as Record<string, unknown>;
+  for (const r of yanitKayitlari(metin, "sorular")) {
     const soru = yazi(r.soru).slice(0, 300);
     const sozler = yazi(r.sozler).slice(0, 200);
     if (!soru || !sozler || cikti.some((c) => c.soru.toLocaleLowerCase("tr") === soru.toLocaleLowerCase("tr"))) continue;
@@ -104,12 +98,10 @@ export function puanDenetle(ham: unknown): Puan | null {
 
 /** The scores of one batched answer, by the candidates' labels (A1, A2 …) given in the request; anything else is dropped. */
 export function puanlariOku(metin: string, etiketler: readonly string[]): Map<string, Puan> {
-  const o = yanitNesnesi(metin);
-  const ham = Array.isArray(o?.puanlar) ? o.puanlar : [];
   const bilinen = new Set(etiketler);
   const cikti = new Map<string, Puan>();
-  for (const s of ham) {
-    const id = s && typeof s === "object" ? yazi((s as Record<string, unknown>).id) : "";
+  for (const s of yanitKayitlari(metin, "puanlar")) {
+    const id = yazi(s.id);
     if (!bilinen.has(id) || cikti.has(id)) continue;
     const p = puanDenetle(s);
     if (p) cikti.set(id, p);
@@ -334,7 +326,7 @@ export function gorunurAdaylar<T extends { puan?: Puan | undefined }>(liste: rea
 export const SORU_ISTEMI = [
   "Açık belgedeki dilekçe taslağını ve dosya bilgilerini oku. Taslağın dayandığı hukuki soruları belirle: en az iki, en çok dört.",
   "Her soru için uyuşmazlığa uygun yargı merciinin kararlarında aramaya uygun üç ile sekiz arasında arama sözcüğü yaz. Arama sözcüklerinde kişi, şirket ya da kurum adı, kimlik numarası, adres, tarih ya da tutar olmasın; yalnız hukuki kavramlar ve kanun adı ya da madde numarası.",
-  'Yanıtı yalnız şu biçimde ver, başka hiçbir yazı ekleme: {"sorular":[{"soru":"…","sozler":"…"}]}',
+  "Her soru için şu satırları yaz, başka hiçbir yazı ekleme:\n@@KAYIT\n@@SORU: <hukuki soru>\n@@SOZLER: <arama sözcükleri>",
 ].join("\n");
 
 /** The same request for a dosya with no draft open: the questions come from the dosya's own words. */
@@ -359,7 +351,7 @@ export function puanIstemi(soru: HukukiSoru, adaylar: readonly { etiket: string;
       `aynı hukuki soru en çok ${RUBRIK.soru} (soru), benzer olaylar en çok ${RUBRIK.olay} (olay), mahkemenin ağırlığı en çok ${RUBRIK.mahkeme} (mahkeme: İBK ve HGK daireden, daire BAM'dan, BAM yerel mahkemeden üstün; bu tür işe bakan doğru daire), ne kadar yeni en çok ${RUBRIK.guncel} (guncel), gerekçenin açıklığı ve alıntılanabilirliği en çok ${RUBRIK.gerekce} (gerekce).`,
       "Her aday için: parçaların puanı, toplam (parçaların toplamı), neden (tek cümle), yon (taslağı yazan taraf için lehe, aleyhe ya da notr) ve alinti (adayın metninden, harfi harfine kopyalanmış en ilgili tek cümle; yoksa boş).",
       "Aleyhe kararları da puanla; atlama.",
-      'Yanıtı yalnız şu biçimde ver, başka hiçbir yazı ekleme: {"puanlar":[{"id":"A1","soru":0,"olay":0,"mahkeme":0,"guncel":0,"gerekce":0,"toplam":0,"neden":"…","yon":"lehe","alinti":"…"}]}',
+      "Her aday için şu satırları yaz, başka hiçbir yazı ekleme (sayılar yalnız rakam):\n@@KAYIT\n@@ID: A1\n@@SORU: 0\n@@OLAY: 0\n@@MAHKEME: 0\n@@GUNCEL: 0\n@@GEREKCE: 0\n@@TOPLAM: 0\n@@NEDEN: <tek cümle>\n@@YON: lehe\n@@ALINTI: <harfi harfine cümle>",
     ].join("\n"),
     metin: adaylar.map((a) => `${a.etiket} | ${a.kunye}\n${a.parca}`).join("\n\n"),
   };
@@ -370,11 +362,12 @@ export function ozetIstemi(soru: string): string {
   return [
     `Açık belgedeki kararın ${soru ? `şu hukuki soruya ilişkin kısmını: ${soru}` : "özünü"} tek cümleyle, kendi sözlerinle özetle.`,
     "Tırnak işareti kullanma, karardan cümle aktarma, künye yazma.",
-    'Yanıtı yalnız şu biçimde ver, başka hiçbir yazı ekleme: {"ozet":"…"}',
+    "Yanıtı yalnız şu tek satır olarak ver, başka hiçbir yazı ekleme:\n@@OZET: <tek cümle>",
   ].join("\n");
 }
 
 /** The summary of the model's answer, with no quotation marks; "" when there is none. */
 export function ozetiOku(metin: string): string {
-  return yazi(yanitNesnesi(metin)?.ozet).replace(/[“”„«»"]/g, "");
+  const kayit = etiketliKayitlariOku(metin)[0];
+  return yazi(kayit?.ozet ?? esnekJsonNesnesi(metin)?.ozet).replace(/[“”„«»"]/g, "");
 }

@@ -39,6 +39,15 @@
     { "ad": "plus sign before an amount", "metin": "Faiz +1.250,00 TL ve +%5 artış, + 1.250.000 TL", "maske": [], "sunucu": null },
     { "ad": "dates", "metin": "Tarih 31/07/2026, 12.03.2024 ve 01-02-2025", "maske": [], "sunucu": null },
     { "ad": "page and article numbers", "metin": "TBK m. 117, md. 212, s. 000 00 01", "maske": [], "sunucu": null },
+    { "ad": "spaced 16-digit registry number", "metin": "MERSİS 0212 345 6789 0012 3456 kayıtlı", "maske": [], "sunucu": null },
+    { "ad": "spaced 16 digits in a phone-like grouping", "metin": "Sicil 0532 123 45 67 8901 2345 no", "maske": [], "sunucu": null },
+    { "ad": "16-digit run with dashes", "metin": "Sicil 0212-345-6789-0012-3456 no", "maske": [], "sunucu": null },
+    { "ad": "16-digit run with dots (the page still masks the first part; the relay does not refuse)", "metin": "Sicil 0212.345.6789.0012.3456 no", "maske": ["TELEFON"], "sunucu": null },
+    { "ad": "phone then full stop and a year", "metin": "Tel 0532 123 45 67. 2026 yılında", "maske": ["TELEFON"], "sunucu": "telefon" },
+    { "ad": "phone then comma", "metin": "Tel 0532 123 45 67, ankara", "maske": ["TELEFON"], "sunucu": "telefon" },
+    { "ad": "phone at the end of a sentence", "metin": "Bizi arayın: 0532 123 45 67.", "maske": ["TELEFON"], "sunucu": "telefon" },
+    { "ad": "phone then a short extension group", "metin": "Tel 0532 123 45 67 123 dahili", "maske": ["TELEFON"], "sunucu": "telefon" },
+    { "ad": "phone then a five-digit group", "metin": "Tel 0532 123 45 67 12345 dahili", "maske": [], "sunucu": null },
     { "ad": "already masked text", "metin": "[TELEFON-1] ve [IBAN-2], [TCKN-1], [VKN-1]", "maske": [], "sunucu": null }
   ]
 }

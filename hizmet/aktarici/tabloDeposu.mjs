@@ -244,14 +244,32 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
 
   const bakimIsareti = (c) => (c.bakim ? { bakim: true } : {});
 
-  /** One read of the counter; the memory is kept when it still holds, reloaded whole when it moved. */
+  /**
+   * One read of the counter; the memory is kept when it still holds, reloaded whole when it moved. A reload reads the
+   * collections page by page, so a commit of another writer can land in the middle of it. The counter is therefore read
+   * again afterwards: only a load during which it did not move is kept and served (16-S-05); otherwise it is read again,
+   * and after three tries the caller is told `yeniden_dene`. A load that failed (a part not yet there) counts the same way.
+   */
   async function yukle(ortam) {
-    const s = await surumOku(ortam);
-    const c = onbellek.get(ortam);
-    if (c && c.surum === s.n && c.zaman === s.zaman) return c;
-    const yeni = await tamYukle(ortam, s);
-    onbellek.set(ortam, yeni);
-    return yeni;
+    for (let deneme = 0; deneme < 3; deneme++) {
+      const s = await surumOku(ortam);
+      const c = onbellek.get(ortam);
+      if (c && c.surum === s.n && c.zaman === s.zaman) return c;
+      let yeni = null;
+      let hata = null;
+      try {
+        yeni = await tamYukle(ortam, s);
+      } catch (e) {
+        hata = e;
+      }
+      const son = await surumOku(ortam);
+      if (son.n === s.n && son.zaman === s.zaman) {
+        if (hata) throw hata;
+        onbellek.set(ortam, yeni);
+        return yeni;
+      }
+    }
+    throw at("yeniden_dene");
   }
 
   function dosyaAl(c, dosya) {

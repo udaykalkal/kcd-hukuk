@@ -2,7 +2,8 @@ import { odagiSinirla } from "../ds/pencereOdagi";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ara, eslesenKomutlar, sonuclariCoz, type AraBelge, type AraSonuc } from "../../alan/ara/sorgular";
 import { bugun } from "../../cekirdek/tarih";
-import { ofisIzgara } from "../../oturum/ortak";
+import { ofisFotografi } from "../../oturum/ortak";
+import { izgaraGorunumu } from "../kancalar/izgaraGorunumu";
 import { belgeGorunumu, taslakSatirlari } from "../../oturum/belgeVeri";
 import { kayitsizMi, taslaklariDinle, taslaklarOku } from "../ekranlar/belge/taslakDurum";
 import { useOturum, useSorgu } from "../kancalar";
@@ -36,7 +37,7 @@ export function AraPenceresi({ simdi, komutlar, onKapat }: { simdi: Date; komutl
   const listeRef = useRef<HTMLDivElement>(null);
   const kimlik = useId();
   const o = useOturum();
-  const izgara = useSorgu(ofisIzgara);
+  const izgara = izgaraGorunumu(useSorgu(ofisFotografi));
   const taslaklar = useSyncExternalStore(taslaklariDinle, taslaklarOku, taslaklarOku);
   const bellek = useMemo(() => taslaklar.filter(kayitsizMi).map((t) => ({ id: t.id, ad: t.ad, dosyaNo: t.dosyaNo, tur: t.sablon })), [taslaklar]);
   const belgeler: readonly AraBelge[] = useMemo(() => (o.magaza && o.profil ? belgeGorunumu(o.magaza, bellek, o.profil.kisa)?.satirlar : null) ?? taslakSatirlari(bellek, o.profil?.kisa ?? "oturum"), [o.magaza, o.profil, bellek]);

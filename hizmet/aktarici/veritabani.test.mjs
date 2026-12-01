@@ -64,13 +64,21 @@ test("günlük yazma sınırı aşılmaz; ertesi gün sayaç sıfırlanır", asy
   assert.equal(db.kota().yazilan, 4);
 });
 
-test("yanıtı gelmeyen yazma da sayılır (yazılmış olabilir); Google'ın reddi adıyla döner", async () => {
-  const red = sahteGoogle({ commitDurum: 403 });
-  const db = veritabaniKapisi({ getir: red.getir, sinir: 10 });
-  assert.deepEqual(await yazma(db, 1), { ok: false, kod: "db_yetki_yok", durum: 403 });
-  assert.equal(db.kota().yazilan, 2);
-  const kota = veritabaniKapisi({ getir: sahteGoogle({ commitDurum: 429 }).getir });
-  assert.equal((await yazma(kota, 1)).kod, "db_kota");
+test("yanıtı gelmeyen yazma da sayılır (yazılmış olabilir); Google'ın reddi adıyla döner ve yazmadığı için sayıyı geri verir (16-S-07)", async () => {
+  // a refusal wrote nothing: the in-memory count is given back (400, 401, 403, 409, 429); 503 and a lost answer stay counted
+  for (const [durum, kod] of [[400, "db_hata"], [401, "db_hata"], [403, "db_yetki_yok"], [409, "cakisma"], [429, "db_kota"]]) {
+    const db = veritabaniKapisi({ getir: sahteGoogle({ commitDurum: durum }).getir, sinir: 10 });
+    const s = await yazma(db, 1);
+    assert.equal(s.kod, kod, String(durum));
+    assert.equal(db.kota().yazilan, 0, `${durum} gives the count back`);
+  }
+  const kapali = veritabaniKapisi({ getir: sahteGoogle({ commitDurum: 503 }).getir, sinir: 10 });
+  assert.equal((await yazma(kapali, 1)).kod, "db_hata");
+  assert.equal(kapali.kota().yazilan, 2, "503: it may have been written");
+  const g = sahteGoogle();
+  const kopuk = veritabaniKapisi({ getir: async (a, i) => { if (String(a).endsWith(":commit")) throw new Error("ağ"); return g.getir(a, i); }, sinir: 10 });
+  assert.equal((await yazma(kopuk, 1)).kod, "baglanti_yok");
+  assert.equal(kopuk.kota().yazilan, 2, "a lost answer: it may have been written");
 });
 
 test("günün sayacı veritabanında durur: hizmet yeniden başlasa da kota baştan başlamaz; sayaç okunamazsa yazılmaz", async () => {

@@ -1,4 +1,4 @@
-import { MaskeTablosu } from "./maske";
+import { MaskeTablosu, adAdaylari } from "./maske";
 import { describe, expect, it } from "vitest";
 import { hazirla, type Istek } from "./hazirla";
 import { maskeSayilari } from "./denet";
@@ -179,5 +179,91 @@ describe("party names", () => {
     const t = new MaskeTablosu();
     const m = t.maskele("A.Ş. ve AxŞ, [TARAF-1]", { adlar: ["A.Ş."] });
     expect(m).toBe("[TARAF-1] ve AxŞ, [TARAF-1]");
+  });
+});
+
+// 16-K1-03: the placeholder written back with a suffix inside the brackets, safer name and phone patterns
+describe("tolerant restore (G10)", () => {
+  const kur = () => {
+    const t = new MaskeTablosu();
+    const m = t.maskele("Deniz Arslan hesap TR330006100519786457841326", { adlar: ["Deniz Arslan"] });
+    return { t, m };
+  };
+  it("restores a suffix written inside the brackets: [TARAF-1'in] becomes the name plus 'in", () => {
+    const { t } = kur();
+    expect(t.geri("Ödeme [IBAN-1]'e ve [TARAF-1'in] hesabına")).toBe("Ödeme TR330006100519786457841326'e ve Deniz Arslan'in hesabına");
+  });
+  it("tolerates the curly apostrophe, lower case, spaces and an underscore or no dash", () => {
+    const { t } = kur();
+    expect(t.geri("[taraf-1’ın]")).toBe("Deniz Arslan’ın");
+    expect(t.geri("[ TARAF - 1 ]")).toBe("Deniz Arslan");
+    expect(t.geri("[Taraf_1]")).toBe("Deniz Arslan");
+    expect(t.geri("[TARAF1]")).toBe("Deniz Arslan");
+  });
+  it("leaves an unknown or broken placeholder exactly as written", () => {
+    const { t } = kur();
+    expect(t.geri("[TARAF-9'in] [TARAF-]")).toBe("[TARAF-9'in] [TARAF-]");
+  });
+  it("the streamed restore does the same when the pieces arrive apart (X7)", () => {
+    const { t } = kur();
+    const aldim: string[] = [];
+    const akis = t.geriAkis((p) => aldim.push(p));
+    for (const p of ["Ödeme [IBAN-1]'e ve [TARAF-1'", "in] hesabına", " [taraf - 1 ", "'ın ] tamam"]) akis.ver(p);
+    akis.bitir();
+    expect(aldim.join("")).toBe("Ödeme TR330006100519786457841326'e ve Deniz Arslan'in hesabına Deniz Arslan'ın tamam");
+  });
+});
+
+describe("single words of a party name (D3)", () => {
+  it("masks 'Demir Bey' but not 'demir kapı' for the client Demir Kaya", () => {
+    const t = new MaskeTablosu();
+    const a = adAdaylari(["Demir Kaya"]);
+    const m = t.maskele("Demir Bey demir kapıyı kırdı.", { adlar: a.tam, tekAdlar: a.tek });
+    expect(m).toContain("demir kapıyı");
+    expect(m).not.toContain("Demir Bey");
+    expect(m.startsWith("[TARAF-1] Bey")).toBe(true);
+    expect(t.geri(m)).toBe("Demir Bey demir kapıyı kırdı.");
+  });
+  it("masks 'Zeynep Hanım' for the client Zeynep Aksoy", () => {
+    const t = new MaskeTablosu();
+    const a = adAdaylari(["Zeynep Aksoy"]);
+    const m = t.maskele("Zeynep Hanım dün geldi, Aksoy'un vekili de.", { adlar: a.tam, tekAdlar: a.tek });
+    expect(m).not.toMatch(/Zeynep|Aksoy/);
+    expect(t.geri(m)).toBe("Zeynep Hanım dün geldi, Aksoy'un vekili de.");
+  });
+  it("still masks the full name as before, wherever it is and however it is cased", () => {
+    const t = new MaskeTablosu();
+    const a = adAdaylari(["Demir Kaya"]);
+    const m = t.maskele("DEMİR KAYA ve demir kaya", { adlar: a.tam, tekAdlar: a.tek });
+    expect(m).not.toMatch(/demir|kaya/i);
+  });
+  it("an occurrence written in lower case is not taken for the name, and a longer word is not cut", () => {
+    const t = new MaskeTablosu();
+    const a = adAdaylari(["Ali Kaya"]);
+    const m = t.maskele("Kaya dedi. Büyük kaya düştü. Kayalık yer. Ali'nin kayası.", { adlar: a.tam, tekAdlar: a.tek });
+    expect(m).toBe("[TARAF-1] dedi. Büyük kaya düştü. Kayalık yer. [TARAF-2]'nin kayası.");
+    expect(t.geri(m)).toBe("Kaya dedi. Büyük kaya düştü. Kayalık yer. Ali'nin kayası.");
+  });
+  it("the single words stay out of reach when no tekAdlar is given (the toggle off, or a caller that never asked)", () => {
+    expect(new MaskeTablosu().maskele("Demir Bey geldi", { adlar: ["Demir Kaya"] })).toBe("Demir Bey geldi");
+  });
+  it("candidates: short words, company words and the full name itself are handled", () => {
+    const a = adAdaylari(["Kuzey Lojistik A.Ş.", "Al Veli", "  "]);
+    expect(a.tam).toEqual(["Kuzey Lojistik A.Ş.", "Al Veli"]);
+    expect(a.tek).toEqual(["Lojistik", "Kuzey", "Veli"]);
+  });
+});
+
+describe("phone pattern and long numbers", () => {
+  it("leaves a spaced 16-digit MERSİS number alone instead of cutting its first eleven digits", () => {
+    const t = new MaskeTablosu();
+    for (const s of ["MERSİS 0532 1234 5678 9012", "Mersis No: 0212-3456-7890-0015", "0212 345 6789 0012 3456"]) {
+      expect(t.maskele(s)).not.toContain("TELEFON");
+    }
+  });
+  it("still masks a phone followed by a full stop and a sentence", () => {
+    const t = new MaskeTablosu();
+    expect(t.maskele("Tel 0532 123 45 67. Sonra görüşürüz")).toContain("[TELEFON-1]");
+    expect(t.maskele("Tel 0532 123 45 67, 2026 yılında")).toContain("[TELEFON-1]");
   });
 });

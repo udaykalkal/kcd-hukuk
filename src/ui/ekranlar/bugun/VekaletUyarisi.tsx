@@ -1,13 +1,14 @@
 import { vekaletUyarilari } from "../../../alan/muvekkil/sorguVekalet";
 import { muvekkilSatirlari } from "../../../alan/dosya/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { gunMetni } from "../../../cekirdek/tarih";
 import { useOturum, useSorgu } from "../../kancalar";
 
 /** Powers of attorney that end within 30 days or have ended, at the top of Bugün. Draws nothing when there are none. */
 export function VekaletUyarisi({ bugun }: { bugun: string }) {
   const o = useOturum();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const liste = vekaletUyarilari(o.magaza?.baglanti?.ayarlar ?? {}, bugun);
   if (liste.length === 0) return null;
   const adlar = new Map(muvekkilSatirlari(okuma?.muvekkiller, okuma?.emekli).map((m) => [m.kayit ?? "", m.ad ?? ""]));

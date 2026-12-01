@@ -1,3 +1,4 @@
+import { etiketliBloklariOku, onTemizle } from "../../cekirdek/yapiliYanit";
 import { tutumDegisiklikleri } from "./hukukiTutum";
 import { duzMetindenParagraflar, secimBosMu, secimDuzelt, secimParagraflari, yapistir } from "./bicim";
 import type { Secim } from "./bicim";
@@ -28,19 +29,39 @@ export function secimMetni(par: readonly Paragraf[], s: Secim): string {
 /** True while the words at the selection are still the words the Agent was asked about. */
 export const secimAyniMi = (par: readonly Paragraf[], s: Secim, eski: string): boolean => secimMetni(par, s) === eski;
 
-/** The request: the instruction and the selected words, and what shape the answer must have. */
+/** The kept-text rule every rewrite request carries. */
+const SECIM_KURALI = "Metin bir hukuk bürosunun dilekçe taslağından seçilmiş bir parçadır. Olguları, isimleri, tarihleri ve tutarları değiştirme; kaynak ya da karar uydurma.";
+
+/**
+ * The request in two parts: the instruction (`soru`, trusted) and the selected words (`secim`, document text), which the
+ * request builder fences on its own. No document text is inside the question. Several versions are asked as `@@SECENEK n`.
+ */
+export function secimIstemiAyrik(talimat: string, metin: string, adet: number): { soru: string; secim: string } {
+  const n = Math.min(Math.max(adet, 1), SECENEK_AZAMI);
+  const ayrik = "Seçili metin ayrı blokta, düzenlenecek seçim olarak verilmiştir.";
+  if (n <= 1) return { soru: `Seçili metni şu talimata göre yeniden yaz: "${talimat}". ${SECIM_KURALI} ${ayrik} Yalnız yeni metni yaz; açıklama, başlık ya da tırnak ekleme.`, secim: metin };
+  const satirlar = Array.from({ length: n }, (_, i) => `"@@SECENEK ${i + 1}"`).join(", ");
+  return {
+    soru: `Seçili metni şu talimata göre ${n} farklı yolla yeniden yaz: "${talimat}". ${SECIM_KURALI} ${ayrik} Her sürüm birbirinden belirgin biçimde ayrı olsun. Yalnız sürümleri yaz; her sürümün önüne tek başına bir satırda ${satirlar} yaz. Açıklama ekleme.`,
+    secim: metin,
+  };
+}
+
+/**
+ * The old shape: ONE string with the selected words inside the question. Kept so the screens built before the split still work;
+ * new code calls `secimIstemiAyrik`, which keeps document text out of the question.
+ */
 export function secimIstemi(talimat: string, metin: string, adet: number): string {
-  const kural = "Metin bir hukuk bürosunun dilekçe taslağından seçilmiş bir parçadır. Olguları, isimleri, tarihleri ve tutarları değiştirme; kaynak ya da karar uydurma.";
-  if (adet <= 1) return `Aşağıdaki seçili metni şu talimata göre yeniden yaz: "${talimat}". ${kural} Yalnız yeni metni yaz; açıklama, başlık ya da tırnak ekleme.\n\nSeçili metin:\n${metin}`;
-  const n = Math.min(adet, SECENEK_AZAMI);
-  return `Aşağıdaki seçili metni şu talimata göre ${n} farklı yolla yeniden yaz: "${talimat}". ${kural} Her sürüm birbirinden belirgin biçimde ayrı olsun. Yalnız sürümleri yaz; her sürümün önüne tek başına bir satırda "### 1", "### 2"${n > 2 ? ", \"### 3\"" : ""} yaz. Açıklama ekleme.\n\nSeçili metin:\n${metin}`;
+  const { soru, secim } = secimIstemiAyrik(talimat, metin, adet);
+  return `${soru}\n\n${["Seçili metin", secim].join(":\n")}`;
 }
 
 const tirnakSoy = (m: string): string => m.trim().replace(/^[“"„”']([\s\S]*)[”"“']$/, "$1").trim();
 
-/** The alternatives in the model's answer: split on the numbered lines, empty / repeated / unchanged ones dropped. */
+/** The alternatives in the model's answer: `@@SECENEK n` blocks, else the old numbered lines (`### n`), else the whole answer; empty / repeated / unchanged ones dropped. */
 export function secenekleriOku(yanit: string, adet: number, eski: string): string[] {
-  const parcalar = /^#{3}\s*\d+\s*$/m.test(yanit) ? yanit.split(/^#{3}\s*\d+\s*$/m) : [yanit];
+  const bloklar = etiketliBloklariOku(yanit, "secenek");
+  const parcalar = bloklar.length > 0 ? bloklar : [onTemizle(yanit)];
   const gorulen = new Set<string>([eski.trim()]);
   const sonuc: string[] = [];
   for (const p of parcalar) {
@@ -50,6 +71,30 @@ export function secenekleriOku(yanit: string, adet: number, eski: string): strin
     sonuc.push(m);
   }
   return sonuc.slice(0, Math.max(1, Math.min(adet, SECENEK_AZAMI)));
+}
+
+/** A line of document text that would pass for one of the markers of `secimBaglami` loses its opening bracket. */
+const isaretSavun = (metin: string): string => metin.replace(/^\s*\[(?=\s*(?:Önceki paragraf|Sonraki paragraf|SEÇİLİ METİN))/gimu, "(");
+
+/**
+ * The text of a rewrite request: the selected paragraphs, marked, with the paragraph before and the paragraph after, so the model
+ * sees how the words sit in the paper without the whole paper. With `tumBelge` the whole paper is sent, the selected paragraphs
+ * marked. Paragraphs between the first and the last selected one belong to the selection. "" when no id matches.
+ */
+export function secimBaglami(paragraflar: readonly Paragraf[], seciliIdler: readonly string[], secenek: { tumBelge?: boolean } = {}): string {
+  const dizinler = paragraflar.map((p, i) => (seciliIdler.includes(p.id) ? i : -1)).filter((i) => i >= 0);
+  if (dizinler.length === 0) return "";
+  const bas = Math.min(...dizinler);
+  const son = Math.max(...dizinler);
+  const sec = paragraflar.slice(bas, son + 1).map((p) => isaretSavun(p.metin)).join("\n\n");
+  const oncesi = paragraflar[bas - 1];
+  const sonrasi = paragraflar[son + 1];
+  if (secenek.tumBelge) {
+    const once = paragraflar.slice(0, bas).map((p) => isaretSavun(p.metin));
+    const sonra = paragraflar.slice(son + 1).map((p) => isaretSavun(p.metin));
+    return [...once, `[SEÇİLİ METİN]\n${sec}\n[SEÇİLİ METİN SONU]`, ...sonra].join("\n\n");
+  }
+  return [oncesi ? `[Önceki paragraf]\n${isaretSavun(oncesi.metin)}` : "", `[SEÇİLİ METİN]\n${sec}`, sonrasi ? `[Sonraki paragraf]\n${isaretSavun(sonrasi.metin)}` : ""].filter(Boolean).join("\n\n");
 }
 
 /** The paragraphs with the selected words replaced by `yeni` (one paragraph per line); the rest of the paper stays. */

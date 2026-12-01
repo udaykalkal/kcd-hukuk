@@ -1,0 +1,76 @@
+/* bugun: moved unchanged from screens.css (2.16 P2). */
+/* ---------- BUGÜN ---------- */
+
+.vekalet-uyari { padding: 0 var(--s-5); }
+
+/* ---------- BUGÜN ---------- */
+
+.bg-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+
+.bg-sol { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+
+.bg-ajanda { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+
+.bg-gun-h { position: sticky; top: 0; z-index: 3; display: flex; align-items: baseline; gap: var(--s-2); padding: 8px 0; background: var(--surface); border-bottom: var(--hair) solid var(--line); font-size: var(--fs-14); font-weight: var(--w-600); }
+
+.bg-gun-h .count { margin-left: auto; font-weight: var(--w-400); color: var(--ink-2); font-size: var(--fs-13); }
+
+.bg-onay { position: relative; z-index: 1; }
+
+.bg-bos { padding: 0 var(--s-4); font-size: var(--fs-13); color: var(--ink-3); }
+
+.bg-bos-tum { padding: var(--s-6) 0; color: var(--ink-2); text-align: center; }
+
+.bg-not { display: flex; align-items: center; gap: var(--s-3); padding: 10px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
+
+.bg-not a { color: var(--ink-2); }
+
+/* İçtihat makinesi durum kartı: sessiz tek satır, Bugün'ün en üstünde */
+
+.mkk { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding: 8px var(--pad-card); border-radius: var(--r-card); background: var(--surface); box-shadow: var(--card-shadow); color: var(--ink-2); font-size: var(--fs-13); }
+
+.mkk-nokta { background: var(--ton, var(--ink-3)); }
+
+.mkk-sure { color: var(--ink-3); }
+
+.mkk .btn { margin-left: auto; }
+
+.bg-gl { list-style: none; display: flex; flex-direction: column; gap: var(--s-3); margin-top: var(--s-2); }
+
+.bg-gl li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+.bg-gtur { font-size: var(--fs-12); color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+
+.bg-gbas { font-size: var(--fs-14); color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+@media (min-width: 1200px) {
+  .bg-cols { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
+  .bg-gundem { position: sticky; top: var(--s-4); }
+}
+
+/* Hukuki gündem: every row is one link to the document (opens in a new tab); 44 px tall on a phone, a focus ring on the keyboard */
+
+.bg-gl li { min-width: 0; }
+
+.bg-gba { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: 4px 6px; margin: 0 -6px; border-radius: var(--r-ctl); color: var(--ink); text-decoration: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .bg-gba:hover { background: var(--select); text-decoration: none; opacity: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bg-gba:hover .bg-gbas { color: var(--accent); }
+}
+
+.bg-gba:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.bg-gic { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+
+.bg-dis { flex: none; display: inline-flex; color: var(--ink-3); vertical-align: -2px; }
+
+/* the notices of Bugün as one strip of chips (2.15) */
+
+.bg-serit { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-3); }
+
+.bg-serit .chip { cursor: pointer; text-decoration: none; }
+

@@ -5,6 +5,7 @@ import veri from "./sahteOfis.json";
 import maliKatman from "./sahteMali.json";
 import vitrinKatman from "./sahteVitrin.json";
 import { buyukKatman } from "./sahteBuyuk";
+import { VITRIN_AYARLAR, VITRIN_EK } from "./sahteVitrinEk";
 
 interface SahteDosyaTanimi {
   ad: string;
@@ -56,10 +57,12 @@ function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bu
   for (const [sekme, satirlar] of Object.entries(katman)) {
     const g = sekmeler[sekme];
     if (!g?.[0]) continue;
-    const baslik = [...g[0]];
+    // a tab may start with a notice line (NOTLAR): its heading row is the first one that holds "KCD NO"
+    const h = Math.max(0, g.findIndex((r) => r.includes("KCD NO"))); // katman: baslik-degil
+    const baslik = [...(g[h] ?? [])];
     for (const r of satirlar) for (const b of Object.keys(r)) if (!baslik.includes(b)) baslik.push(b);
-    const eski = g.slice(1).map((r) => baslik.map((_, i) => r[i] ?? ""));
-    cikti[sekme] = [baslik, ...eski, ...satirlar.map((r) => baslik.map((b) => vitrinTarihi(r[String(b)] ?? "", bugun)))];
+    const eski = g.slice(h + 1).map((r) => baslik.map((_, i) => r[i] ?? ""));
+    cikti[sekme] = [...g.slice(0, h), baslik, ...eski, ...satirlar.map((r) => baslik.map((b) => vitrinTarihi(r[String(b)] ?? "", bugun)))];
   }
   return cikti;
 }
@@ -67,11 +70,14 @@ function vitrinKatmaniUygula(id: string, sekmeler: Record<string, Deger[][]>, bu
 /** Fills a fake Sheets plug with the connection file, the six office workbooks and the login workbook. */
 /** `buyuk` adds the large office of sahteBuyuk.ts. `haric` leaves some files out, to test a file Google cannot find; `mali` adds the money layer (the browser build has it, the tests ask for it); `vitrin` (today) adds the show layer. */
 export function sahteOfisKur(f: SahteSheets, haric: readonly string[] = [], mali = false, vitrin?: Date, buyuk = false): void {
-  f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", baglanti as unknown as Record<string, Deger[][]>);
+  const baglantiSekmeleri = baglanti as unknown as Record<string, Deger[][]>;
+  // the show layer also stores a made-up severance-ceiling table (the settings tab holds ANAHTAR / DEĞER rows)
+  const ayarlar = baglantiSekmeleri["AYARLAR"]; // katman: baslik-degil
+  f.dosyaKur(SAHTE_BAGLANTI_DOSYASI, "Bağlantı", vitrin && ayarlar ? { ...baglantiSekmeleri, AYARLAR: [...ayarlar, ...VITRIN_AYARLAR.map(([k, v]) => [k, v])] } : baglantiSekmeleri);
   for (const [id, d] of Object.entries(veri as Record<string, SahteDosyaTanimi>)) {
     if (haric.includes(id)) continue;
     const sekmeler = mali ? maliKatmaniUygula(id, d.sekmeler) : d.sekmeler;
-    const vitrinli = vitrin ? vitrinKatmaniUygula(id, sekmeler, vitrin) : sekmeler;
+    const vitrinli = vitrin ? vitrinKatmaniUygula(id, vitrinKatmaniUygula(id, sekmeler, vitrin), vitrin, VITRIN_EK) : sekmeler;
     // `buyuk`: a large office (400 dosya, 250 müvekkil, 800 tahsilat) for timing the lists
     f.dosyaKur(id, d.ad, buyuk ? vitrinKatmaniUygula(id, vitrinli, vitrin ?? new Date(), buyukKatman()) : vitrinli, { sekmeIdleri: d.idler });
   }

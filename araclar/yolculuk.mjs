@@ -408,6 +408,7 @@ const YOLCULUKLAR = [
         const form = sayfa.getByRole("form",{name:"Yeni belge",exact:true});
         const dosya = sayfa.getByRole("combobox",{name:"Neyle ilgili?"});
         await dosya.fill("D-0001"); await dosya.press("Enter");
+        await form.getByRole("button",{name:"Davacı",exact:true}).click(); // 16-U-09b: a dava record does not say our side
         await form.getByRole("button",{name:/Sözleşme Taraflar/}).click();
         await form.getByRole("button",{name:"Taslağı başlat"}).click();
         await sayfa.setViewportSize({width:390,height:844});
@@ -449,6 +450,7 @@ const YOLCULUKLAR = [
       await yeni.getByPlaceholder(/Dosya: ad/).fill("D-0001");
       await sayfa.keyboard.press("ArrowDown");
       await sayfa.keyboard.press("Enter");
+      await yeni.getByRole("button", { name: "Davalı", exact: true }).click(); // 16-U-09b: a dava record does not say our side
       await yeni.getByRole("button", { name: /^Cevap dilekçesi/ }).click();
       await yeni.getByLabel("Kısa talimat").fill("Kira bedelinin tespiti davasında kiracının itirazına cevap");
       await yeni.getByRole("button", { name: "Taslağı başlat" }).click();
@@ -522,6 +524,51 @@ async function axeDenetle(sayfa, ad) {
   }, yoksay);
   if (sonuc.length) throw new Error(`${ad}: ${sonuc.map((v) => `${v.kural} (${v.etki}, ${v.say}): ${v.ornek.join(" ; ")}`).join(" | ")}`);
 }
+
+// 16-U-03: the Geçmiş tab of a file lists what the office recorded on it, newest first, with a filter
+YOLCULUKLAR.push({
+  ad: "Dosya sayfası: Geçmiş sekmesi dosyanın hareketlerini listeler, süzgeç çalışır",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("tab", { name: "Geçmiş" }).click();
+    const suzgec = sayfa.getByRole("group", { name: "Hareket türü" });
+    await suzgec.waitFor();
+    const adlar = (await suzgec.getByRole("button").allTextContents()).map((t) => t.trim());
+    bekle(adlar.join("|") === "Tümü|Duruşma|Süre|Görev|Belge|Not", `süzgeç düğmeleri: ${adlar.join("|")}`);
+    bekle((await sayfa.getByText("Bu dosyada henüz kayıtlı bir hareket yok.").count()) === 0, "D-0001 için hareketler görünmeli");
+    const tumu = await sayfa.locator(".dy-gecmis li.ls").count();
+    bekle(tumu > 0, "en az bir hareket satırı");
+    await suzgec.getByRole("button", { name: "Duruşma", exact: true }).click();
+    const durusma = await sayfa.locator(".dy-gecmis li.ls").count();
+    const bos = await sayfa.getByText("Bu dosyada duruşma kaydı yok.").count();
+    bekle(durusma <= tumu && (durusma > 0 || bos === 1), "Duruşma süzgeci hareketleri daraltır; hiç yoksa bunu söyler");
+    await baglam.close();
+    return sorunlar;
+  },
+});
+
+// 16-U-13: a calculator opens from the file's İşlemler menu, named in the address, with the file in it
+YOLCULUKLAR.push({
+  ad: "Dosya sayfası: İşlemler › Hesapla grubundan hesap aracı dosyayla açılır",
+  async calis(tarayici, adres) {
+    const { baglam, sayfa, sorunlar } = await yeniCihaz(tarayici, adres);
+    await baglanVeKisi(sayfa);
+    await sayfa.evaluate(() => { location.hash = "#dosyalar?k=D-0001"; });
+    await sayfa.getByRole("button", { name: "İşlemler" }).click();
+    const menu = sayfa.getByRole("menu");
+    await menu.getByRole("menuitem", { name: "Hesapla", exact: true }).click();
+    const baglantilar = await menu.locator("a[role=menuitem]").count();
+    bekle(baglantilar > 0 && baglantilar <= 8, `Hesapla listesinde en çok sekiz satır: ${baglantilar}`);
+    await menu.getByRole("menuitem", { name: "Harçlar" }).click();
+    await sayfa.getByRole("region", { name: "Harçlar" }).waitFor();
+    const hash = await sayfa.evaluate(() => location.hash);
+    bekle(hash.includes("modul=harc") && hash.includes("dosya=D-0001"), `adres hesabı ve dosyayı adlandırır: ${hash}`);
+    await baglam.close();
+    return sorunlar;
+  },
+});
 
 YOLCULUKLAR.push({
   ad: "erişilebilirlik (axe): Bugün, Dosyalar, dosya sayfası, Takvim, Mali, Ayarlar'da ciddi ya da kritik ihlal yok",

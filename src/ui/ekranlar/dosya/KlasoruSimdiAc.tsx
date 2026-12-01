@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { dosyaBul, muvekkilBul } from "../../../alan/dosya/sorgular";
 import { hataMetni } from "../../../cekirdek/hata";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { dosyaKlasoruAc, klasorBasligi, muvekkilKlasoruAc } from "../../../servis/kayitKlasoru";
 import { useOturum, useSorgu } from "../../kancalar";
 
@@ -13,7 +14,7 @@ const ilkBuro = (v: string | undefined): string => (v ?? "").split(/[;,]/)[0]?.t
  */
 export function useKlasoruAc({ dosya, muvekkil }: { dosya?: string; muvekkil?: string }) {
   const o = useOturum();
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const [calisiyor, setCalisiyor] = useState(false);
   const [hata, setHata] = useState("");
   const uygun = o.belgeli && o.magaza !== null && o.profil !== null;

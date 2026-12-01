@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from "react";
 import { dosyaSatirlari } from "../../../alan/dosya/sorgular";
 import { sureNolulari } from "../../../alan/kayit/sorgular";
-import { ofisIzgara } from "../../../oturum/ortak";
+import { ofisFotografi } from "../../../oturum/ortak";
+import { izgaraGorunumu } from "../../kancalar/izgaraGorunumu";
 import { alindi } from "../../../oturum/kayitSonucu";
 import { sureGorunum } from "../../../servis/sureGorunum";
 import { useYeni } from "../../app/yeniBaglam";
@@ -18,7 +19,7 @@ const kucuk = (s: string) => s.toLocaleLowerCase("tr");
 /** "Dosyaya ekle" (publish 1.8): which file a draft belongs to, or a new file or client first. Saving to Drive then goes there. */
 export function DosyayaEklePenceresi({ taslakId, onKapat }: { taslakId: string; onKapat: () => void }) {
   useSyncExternalStore(taslaklariDinle, taslaklarOku);
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const yeni = useYeni();
   const taslak = taslakBul(taslakId);
   const [ara, setAra] = useState("");
@@ -59,7 +60,7 @@ export function DosyayaEklePenceresi({ taslakId, onKapat }: { taslakId: string; 
  * Draws nothing (and says so to `onYok`) when the file has none.
  */
 export function AcikSureOnerisi({ dosyaNo, gun, onKapat }: { dosyaNo: string; /** Today, YYYY-MM-DD. */ gun: string; onKapat: () => void }) {
-  const okuma = useSorgu(ofisIzgara);
+  const okuma = izgaraGorunumu(useSorgu(ofisFotografi));
   const komut = useKomut();
   const bulunan = okuma ? TURLER.flatMap((tur) => dosyaSatirlari(okuma, tur).map((satir) => ({ tur, satir }))).find((x) => x.satir.kayit === dosyaNo) : undefined;
   const tablo = sureTablosu(okuma);

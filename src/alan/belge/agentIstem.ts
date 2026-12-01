@@ -1,5 +1,6 @@
-import { tutumDegisiklikleri } from "./hukukiTutum";
+import { belgeKontrolu } from "./belgeKontrolu";
 import { VERI_KURALI, veriBlok, veriTemizle, yeniKapi } from "../../cekirdek/veriBlok";
+import { esnekJsonNesnesi, etiketliBloklariOku, etiketliKayitlariOku } from "../../cekirdek/yapiliYanit";
 import { metinDegistirDuz } from "./bicim";
 import { sablonaUygunMu, type SablonPar } from "./sablonUyum";
 
@@ -25,13 +26,19 @@ export const SABLON_KURALI =
 export const YETERSIZ = "YETERSIZ_KAYNAK:";
 
 const ASAMA_CIKTI =
-  'Yanıtı yalnız şu JSON olarak ver, başka söz ekleme: {"surumler":["…","…"]} (en çok 3 sürüm, her biri yazılacak metnin kendisi; açıklama, başlık ya da tırnak yok). ' +
+  'Sürümleri yalnız şu biçimde ver, başka söz ekleme: her sürümün önüne tek başına bir satırda "@@SECENEK 1", "@@SECENEK 2", "@@SECENEK 3" yaz (en çok 3 sürüm; her biri yazılacak metnin kendisi; açıklama, başlık ya da tırnak yok). ' +
   `Verilen kaynaklar bu işi desteklemiyorsa ya da yetmiyorsa hiçbir sürüm yazma; yanıtın İLK satırı tam olarak "${YETERSIZ} <tek satırlık neden>" olsun ve başka hiçbir şey yazma. Açıklama, özür ya da ret cümlesini asla sürüm olarak yazma.`;
 
 /** What goes to the model for one scenario: the question and the sources named beside it. */
 export interface Istem {
   soru: string;
   ekKaynaklar: { ad: string; metin: string }[];
+}
+
+/** The same request with the document text apart from the question: `soru` holds only the instruction. */
+export interface AyrikIstem extends Istem {
+  /** The text the instruction is about (the selection, or the numbered draft), for the request builder to fence on its own. */
+  metin: string;
 }
 
 /** A decision as the prompt carries it: its citation exactly as the search returned it, and its short ementa. */
@@ -48,62 +55,57 @@ const PASAJ_ESIK = 1700;
 
 const tek = (t: string): string => t.replace(/\s+/g, " ").trim();
 
-/** "Bu iddiayı güçlendir": the selection and the few decisions found; the versions may cite only these. */
-export function guclendirIstemi(g: { secili: string; kararlar: readonly KararParca[]; sablonlu?: boolean | undefined; kapi?: string }): Istem {
+/** "Bu iddiayı güçlendir", in two parts: the instruction with the sources named, and the selection (`metin`) apart. */
+export function guclendirIstemiAyrik(g: { secili: string; kararlar: readonly KararParca[]; sablonlu?: boolean | undefined }): AyrikIstem {
   const kararlar = g.kararlar.slice(0, KARAR_AZAMI);
-  const kapi = g.kapi ?? yeniKapi();
   const liste = kararlar.map((k, i) => `${i + 1}. ${veriTemizle(k.kunye)}`).join("\n");
   const soru = [
-    "Aşağıdaki seçili metin bir dilekçedeki iddiadır. Onu, yalnız aşağıdaki kaynak kararlara dayanarak güçlendiren 1 ile 3 farklı sürüm yaz.",
+    "Açık belgeden ayrı verilen seçili metin bir dilekçedeki iddiadır. Onu, yalnız aşağıdaki kaynak kararlara dayanarak güçlendiren 1 ile 3 farklı sürüm yaz.",
     GUVENCE,
     "Atıf yaparken esas ve karar numarasını ve tarihi kaynak kararın künyesinde yazıldığı gibi, aynen kullan; listede olmayan hiçbir karara atıf yapma.",
     "Yalnız bu kararlardan verilen KULLANILAN KISIMLARDAN alıntı ve atıf yap; numarayı ve tarihi aynen yaz, hiçbir şeyi uydurma. Verilen kısımlar iddiayı desteklemiyorsa sürüm yazma ve YETERSIZ_KAYNAK yanıtını ver.",
     `Kaynak kararlar:\n${liste}`,
     g.sablonlu ? SABLON_KURALI : "",
-    VERI_KURALI,
     ASAMA_CIKTI,
-    `Seçili metin:\n${veriBlok("Seçili metin", g.secili, kapi)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
-  return { soru, ekKaynaklar: kararlar.map((k, i) => ({ ad: `Karar ${i + 1}: ${k.kunye}`, metin: k.pasaj ? tek(k.pasaj).slice(0, PASAJ_ESIK) : tek(k.ementa).slice(0, EMENTA_AZAMI) })) };
+  return { soru, metin: g.secili, ekKaynaklar: kararlar.map((k, i) => ({ ad: `Karar ${i + 1}: ${k.kunye}`, metin: k.pasaj ? tek(k.pasaj).slice(0, PASAJ_ESIK) : tek(k.ementa).slice(0, EMENTA_AZAMI) })) };
+}
+
+/** The old shape of `guclendirIstemiAyrik`: the selection fenced inside the question. Screens built before the split still call it. */
+export function guclendirIstemi(g: { secili: string; kararlar: readonly KararParca[]; sablonlu?: boolean | undefined; kapi?: string }): Istem {
+  const { soru, metin, ekKaynaklar } = guclendirIstemiAyrik(g);
+  const kapi = g.kapi ?? yeniKapi();
+  return { soru: [soru, VERI_KURALI, `Seçili metin:\n${veriBlok("Seçili metin", metin, kapi)}`].join("\n\n"), ekKaynaklar };
 }
 
 const GOZLEM_CIKTI =
-  'Yanıtı yalnız şu JSON olarak ver: {"gozlemler":[{"tur":"eksik|tutarsiz|dayanaksiz","metin":"tek kısa cümle","paragraf":3}]}. ' +
-  '"paragraf" 1\'den başlayan paragraf sırasıdır; bir paragrafa bağlanmıyorsa 0 yaz. En çok 10 gözlem. Metni değiştirme, yeniden yazma.';
+  'Her gözlem için şu satırları yaz, başka söz ekleme:\n@@GOZLEM\n@@TUR: eksik veya tutarsiz veya dayanaksiz\n@@METIN: tek kısa cümle\n@@PARAGRAF: 3\n' +
+  '"@@PARAGRAF" 1\'den başlayan paragraf sırasıdır; bir paragrafa bağlanmıyorsa 0 yaz. En çok 10 gözlem. Metni değiştirme, yeniden yazma.';
 
-/** "Taslağı gözden geçir": observations only, the text is never changed. */
-export function gozdenGecirIstemi(g: { taslak: readonly string[]; tur: string; kapi?: string }): Istem {
-  const kapi = g.kapi ?? yeniKapi();
-  const numarali = veriBlok("Taslak", g.taslak.map((m, i) => `[${i + 1}] ${m}`).join("\n\n"), kapi);
+/** "Taslağı gözden geçir", in two parts: the instruction, and the numbered draft (`metin`) apart. Observations only, the text is never changed. */
+export function gozdenGecirIstemiAyrik(g: { taslak: readonly string[]; tur: string }): AyrikIstem {
   const soru = [
-    `Aşağıdaki taslağı (${g.tur}) gözden geçir ve kısa gözlemler listesi ver: (1) bu belge türü için eksik görünen bölümler, (2) taslağın içinde birbirini tutmayan ad, tarih ya da tutarlar, (3) dayanağı gösterilmemiş iddialar.`,
+    `Açık belgedeki taslağı (${g.tur}) gözden geçir ve kısa gözlemler listesi ver: (1) bu belge türü için eksik görünen bölümler, (2) taslağın içinde birbirini tutmayan ad, tarih ya da tutarlar, (3) dayanağı gösterilmemiş iddialar. Paragraflar köşeli parantezle numaralıdır.`,
     GUVENCE,
-    VERI_KURALI,
     GOZLEM_CIKTI,
-    `Taslak:\n${numarali}`,
   ].join("\n\n");
-  return { soru, ekKaynaklar: [] };
+  return { soru, metin: g.taslak.map((m, i) => `[${i + 1}] ${m}`).join("\n\n"), ekKaynaklar: [] };
 }
 
-function jsonNesnesi(metin: string): Record<string, unknown> | null {
-  const t = metin.replace(/```[a-z]*\s*/gi, "").replace(/```/g, "");
-  const bas = t.indexOf("{");
-  const son = t.lastIndexOf("}");
-  if (bas < 0 || son <= bas) return null;
-  try {
-    const o: unknown = JSON.parse(t.slice(bas, son + 1));
-    return o && typeof o === "object" && !Array.isArray(o) ? (o as Record<string, unknown>) : null;
-  } catch {
-    return null;
-  }
+/** The old shape of `gozdenGecirIstemiAyrik`: the numbered draft fenced inside the question. */
+export function gozdenGecirIstemi(g: { taslak: readonly string[]; tur: string; kapi?: string }): Istem {
+  const { soru, metin } = gozdenGecirIstemiAyrik(g);
+  const kapi = g.kapi ?? yeniKapi();
+  return { soru: [soru, VERI_KURALI, `Taslak:\n${veriBlok("Taslak", metin, kapi)}`].join("\n\n"), ekKaynaklar: [] };
 }
 
-/** The versions of an answer: at most three, none empty, none twice. An answer that is not the JSON is taken as one version. */
+/** The versions of an answer: at most three, none empty, none twice. `@@SECENEK n` blocks first, then the old JSON form; an answer that is neither is taken as one version. */
 export function surumleriOku(metin: string): string[] {
-  const o = jsonNesnesi(metin);
-  const ham = Array.isArray(o?.surumler) ? o.surumler : o ? [] : [metin];
+  const bloklar = etiketliBloklariOku(metin, "secenek");
+  const o = bloklar.length ? null : esnekJsonNesnesi(metin);
+  const ham: unknown[] = bloklar.length ? bloklar : Array.isArray(o?.surumler) ? o.surumler : o ? [] : [metin];
   const cikti: string[] = [];
   for (const s of ham) {
     const t = typeof s === "string" ? s.trim() : "";
@@ -130,12 +132,19 @@ function adiGecenParagraf(metin: string): number {
 
 const SATIR_TUR: Record<string, Gozlem["tur"]> = { eksik: "eksik", "tutarsız": "tutarsiz", tutarsiz: "tutarsiz", "dayanaksız": "dayanaksiz", dayanaksiz: "dayanaksiz" };
 
-/** The observations of an answer: at most ten; a paragraph number outside the draft is dropped, the observation stays. Lines that start "Eksik:", "Tutarsız:" or "Dayanaksız:" are read too. */
+/** The observations of an answer: at most ten; a paragraph number outside the draft is dropped, the observation stays. `@@GOZLEM` records first, then the old JSON form, then lines that start "Eksik:", "Tutarsız:" or "Dayanaksız:". */
 export function gozlemleriOku(metin: string, paragrafIdleri: readonly string[]): Gozlem[] {
   const ham: { tur: Gozlem["tur"]; metin: string; sira: number }[] = [];
-  const j = jsonNesnesi(metin)?.gozlemler;
-  if (Array.isArray(j)) {
-    for (const x of j) {
+  const turOku = (x: unknown): Gozlem["tur"] => SATIR_TUR[String(x ?? "").trim().toLocaleLowerCase("tr")] ?? "dayanaksiz";
+  const kayitlar = etiketliKayitlariOku(metin, ["gozlem", "kayit"]);
+  const nesne = esnekJsonNesnesi(metin);
+  if (kayitlar.length > 0) {
+    for (const r of kayitlar) {
+      const m = tek(r.metin ?? "").slice(0, 300);
+      if (m) ham.push({ tur: turOku(r.tur), metin: m, sira: Math.trunc(Number(r.paragraf)) || 0 });
+    }
+  } else if (Array.isArray(nesne?.gozlemler)) {
+    for (const x of nesne.gozlemler) {
       if (!x || typeof x !== "object") continue;
       const r = x as Record<string, unknown>;
       const m = typeof r.metin === "string" ? tek(r.metin).slice(0, 300) : "";
@@ -143,7 +152,7 @@ export function gozlemleriOku(metin: string, paragrafIdleri: readonly string[]):
       const tur = typeof r.tur === "string" && TURLER.has(r.tur) ? (r.tur as Gozlem["tur"]) : "dayanaksiz";
       ham.push({ tur, metin: m, sira: typeof r.paragraf === "number" ? Math.trunc(r.paragraf) : 0 });
     }
-  } else if (!jsonNesnesi(metin)) {
+  } else if (!nesne) {
     for (const satir of metin.split(/\r?\n/)) {
       const m = /^\s*(?:[-*•]\s*)?(eksik|tutarsız|tutarsiz|dayanaksız|dayanaksiz)\s*:\s*(.+)$/i.exec(satir);
       const tur = m ? SATIR_TUR[(m[1] ?? "").toLocaleLowerCase("tr")] : undefined;
@@ -217,7 +226,6 @@ export function yanitiCoz(metin: string, secim?: string): { surumler: string[]; 
 
 // ── facts guard ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const SAYI = /\d+(?:[./,:-]\d+)*/g;
 const TR = "tr";
 /** Capitalised words that are ordinary legal vocabulary, not names of people or places. */
 const SERBEST = new Set(
@@ -247,25 +255,30 @@ export function guvenilirKaynaklar(g: { dosya: string; taslak: string; ifade?: s
 }
 
 /**
- * What a version says that none of its sources said: numbers, dates, amounts and decision numbers that occur in no source,
- * and capitalised names (not at the start of a sentence) that occur in no source. Empty list: nothing invented was found.
- * A heuristic: it refuses a version with a doubtful figure rather than let an invented one through.
+ * What a version says that none of its sources said: dates, amounts and decision numbers that occur in no source, a flipped admit
+ * or deny statement, and capitalised names (not at the start of a sentence) that occur in no source. Empty list: nothing invented
+ * was found. Facts come from the program's own checker (`belgeKontrolu`, one canonical form for dates and amounts); a statute
+ * citation or a paragraph number is never a finding and never blocks a version. The names are checked here: they are not a kind of
+ * the checker. A heuristic: it refuses a version with a doubtful figure rather than let an invented one through.
  */
 export function uydurmaBul(yeni: string, kaynaklar: readonly string[]): string[] {
   const tum = kaynaklar.join("\n");
-  const bulunanlar = tutumDegisiklikleri(tum,yeni);
-  const kaynakSayilari = new Set((tum.match(SAYI) ?? []).map((s) => s.replace(/[.,:-]+$/, "")));
-  for (const s of yeni.match(SAYI) ?? []) {
-    const t = s.replace(/[.,:-]+$/, "");
-    // a single digit is a list number or "1 kez"; anything longer or composed is a figure that must be in a source
-    if (t.length > 1 && !kaynakSayilari.has(t) && !bulunanlar.includes(t)) bulunanlar.push(t);
+  const r = belgeKontrolu(yeni, { kaynaklar: kaynaklar.length ? kaynaklar.map((metin, i) => ({ ad: `kaynak ${i + 1}`, metin })) : [{ ad: "", metin: "" }], verilenKararlar: kaynaklar });
+  const bulunanlar: string[] = [];
+  const ekle = (t: string): void => {
+    if (!bulunanlar.includes(t)) bulunanlar.push(t);
+  };
+  for (const b of r.bulgular) {
+    if (b.tur === "tutum") ekle(b.metin);
+    else if (b.tur === "olgu") ekle(b.metin.replace(/\s*(?:TL|₺|Türk\s*Lirası|USD|EUR|€|\$)$/iu, ""));
+    else if (b.tur === "atif" && b.seviye === "hata") for (const n of b.metin.match(/\d{4}\/\d+/g) ?? []) ekle(n);
   }
   const kaynakKelimeleri = new Set((tum.match(/[\p{L}]+/gu) ?? []).map(norm));
   const kelimeler = [...yeni.matchAll(/(?<=[^.!?:\s]\s+|[("“‘'])([A-ZÇĞİÖŞÜÂÎÛ][\p{L}]{2,})/gu)];
   for (const m of kelimeler) {
     const k = m[1];
     if (!k || SERBEST.has(norm(k)) || k === k.toLocaleUpperCase(TR)) continue;
-    if (!kaynaktaVar(k, kaynakKelimeleri) && !bulunanlar.includes(k)) bulunanlar.push(k);
+    if (!kaynaktaVar(k, kaynakKelimeleri)) ekle(k);
   }
   return bulunanlar;
 }

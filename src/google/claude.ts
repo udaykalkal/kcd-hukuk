@@ -20,14 +20,15 @@ export interface ModelYanit {
 
 /** What both the page host and the fake implement. The screen never calls this. */
 export interface ClaudeHost {
-  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal): Promise<{ text: string; model?: string }>;
+  /** `is` is the engine's job name (`cevap`, `yaz`, `eksik` …, contract C-3.7): the relay picks the reasoning effort by it when the person chose none. */
+  sample(istem: string, secenek: ModelSecenek, sinyal?: AbortSignal, is?: string): Promise<{ text: string; model?: string }>;
 }
 
-export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: ClaudeHost, sinyal?: AbortSignal): Promise<Sonuc<ModelYanit>> {
+export async function sor(govde: Temiz | string, secenek: ModelSecenek, host: ClaudeHost, sinyal?: AbortSignal, is?: string): Promise<Sonuc<ModelYanit>> {
   if (!temizMi(govde)) return red("temiz_degil");
   if (sinyal?.aborted) return red("claude_durduruldu");
   try {
-    const yanit = await host.sample(temizMetin(govde), secenek, sinyal);
+    const yanit = await host.sample(temizMetin(govde), secenek, sinyal, is);
     if (sinyal?.aborted) return red("claude_durduruldu");
     if (!yanit.text?.trim()) return red("model_bos_yanit");
     return tamam({ metin: yanit.text, model: yanit.model ?? secenek.model ?? "claude" });

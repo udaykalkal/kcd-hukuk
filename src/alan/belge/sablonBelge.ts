@@ -1,4 +1,4 @@
-import { gorunenEsas, gorunenTaraf } from "../yazim";
+import { bilinenAlanlar, etiketKatla, type EkSablonBaglami } from "./bilinenAlanlar";
 import type { KagitDosya, Paragraf } from "./kagit";
 import { paragrafRolleri, type Rol } from "./rol";
 
@@ -38,28 +38,16 @@ export function acikParcalar(metin: string): AcikParca[] {
   return cikti;
 }
 
-const KUCUK = (s: string) => s.toLocaleLowerCase("tr").replace(/[ıİ]/g, "i").replace(/[şŞ]/g, "s").replace(/[çÇ]/g, "c").replace(/[ğĞ]/g, "g").replace(/[öÖ]/g, "o").replace(/[üÜ]/g, "u").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
-
-type Bilinen = "muvekkil" | "karsi" | "mahkeme" | "esas" | "vekil" | "tarih" | "konu";
-const AD_HARITASI: Record<string, Bilinen> = {
-  muvekkil: "muvekkil", "muvekkil adi": "muvekkil",
-  "karsi taraf": "karsi", karsi: "karsi",
+// The names the editor shows for the open parts it fills itself (an unlisted name keeps the template's own wording).
+const ETIKET: Readonly<Record<string, string>> = {
+  muvekkil: "müvekkil", "muvekkil adi": "müvekkil",
+  "karsi taraf": "karşı taraf", karsi: "karşı taraf",
   mahkeme: "mahkeme",
-  "esas no": "esas", esas: "esas", "dosya no": "esas",
+  "esas no": "esas no", esas: "esas no", "dosya no": "esas no",
   vekil: "vekil",
   tarih: "tarih", bugun: "tarih",
   konu: "konu",
 };
-const ETIKET: Record<Bilinen, string> = { muvekkil: "müvekkil", karsi: "karşı taraf", mahkeme: "mahkeme", esas: "esas no", vekil: "vekil", tarih: "tarih", konu: "konu" };
-
-const gunMetni = (iso: string): string => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
-};
-
-function degerler(d: KagitDosya, bugun: string): Record<Bilinen, string> {
-  return { muvekkil: gorunenTaraf(d.muvekkil).trim(), karsi: gorunenTaraf(d.karsi).trim(), mahkeme: d.merci.trim(), esas: gorunenEsas(d.esas).trim(), vekil: d.sorumlu.trim(), tarih: gunMetni(bugun), konu: d.konu.trim() };
-}
 
 export interface SablonIcerigi {
   paragraflar: Paragraf[];
@@ -69,6 +57,8 @@ export interface SablonIcerigi {
   doldurulan: string[];
   /** The open parts left for the lawyer, by name. */
   acik: string[];
+  /** Where each open part left for the lawyer lies in `paragraflar[i].metin` (the offsets a later splice needs). */
+  acikYerler: { paragrafIndex: number; bas: number; son: number; etiket: string }[];
 }
 
 const ROL: Record<Rol, Paragraf["rol"]> = { baslik: "baslik", tarih: "govde", taraf: "taraf", bolum: "bolum", govde: "govde", madde: "madde", ek: "ek", imza: "imza", bos: "govde" };
@@ -79,11 +69,12 @@ const isaret = (etiket: string) => `[DOLDURULACAK: ${etiket}]`;
  * replaced by the dosya's fact when its name is a known one and the fact exists (exactly, no model), else it becomes a
  * `[DOLDURULACAK: ad]` mark. No wording is changed.
  */
-export function sablondanTaslakIcerigi(metin: string, dosya: KagitDosya, bugun: string): SablonIcerigi {
+export function sablondanTaslakIcerigi(metin: string, dosya: KagitDosya, bugun: string, ek: EkSablonBaglami = {}): SablonIcerigi {
   const satirlar = metin.replace(/\r/g, "").split("\n").map((s) => s.replace(/ /g, " ").trimEnd()).filter((s) => s.trim() !== "");
   const ham = satirlar.length ? satirlar : [""];
   const roller = paragrafRolleri(ham.map((m) => ({ metin: m })));
-  const v = degerler(dosya, bugun);
+  const sozluk = bilinenAlanlar(dosya, bugun, ek);
+  const acikYerler: SablonIcerigi["acikYerler"] = [];
   const doldurulan = new Set<string>();
   const acik = new Set<string>();
   const paragraflar: Paragraf[] = [];
@@ -95,13 +86,19 @@ export function sablondanTaslakIcerigi(metin: string, dosya: KagitDosya, bugun: 
     for (const p of acikParcalar(satir)) {
       const sabit = satir.slice(imlec, p.bas);
       imlec = p.son;
-      const bilinen = AD_HARITASI[KUCUK(p.etiket)];
-      const etiket = bilinen ? ETIKET[bilinen] : p.etiket;
-      const deger = bilinen ? v[bilinen] : "";
-      metinSon += sabit + (deger || isaret(etiket));
+      const ad = etiketKatla(p.etiket);
+      const etiket = ETIKET[ad] ?? p.etiket;
+      const deger = sozluk[ad] ?? "";
+      metinSon += sabit;
+      if (deger) {
+        metinSon += deger;
+        doldurulan.add(etiket);
+      } else {
+        acikYerler.push({ paragrafIndex: i, bas: metinSon.length, son: metinSon.length + isaret(etiket).length, etiket });
+        metinSon += isaret(etiket);
+        acik.add(etiket);
+      }
       kalipSon += sabit + isaret(etiket);
-      if (deger) doldurulan.add(etiket);
-      else acik.add(etiket);
     }
     metinSon += satir.slice(imlec);
     kalipSon += satir.slice(imlec);
@@ -109,5 +106,5 @@ export function sablondanTaslakIcerigi(metin: string, dosya: KagitDosya, bugun: 
     paragraflar.push({ id: `p${i + 1}`, rol, metin: metinSon });
     kalip.push({ id: `p${i + 1}`, rol, metin: kalipSon });
   });
-  return { paragraflar, kalip, doldurulan: [...doldurulan], acik: [...acik] };
+  return { paragraflar, kalip, doldurulan: [...doldurulan], acik: [...acik], acikYerler };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eforDegeri, eforSeviyesi, eforVarMi } from "./eforSeviye";
+import { EFOR_SEVIYELERI, eforDegeri, eforSeviyesi, eforVarMi } from "./eforSeviye";
 
 const ANTHROPIC = ["low", "medium", "high", "xhigh", "max"];
 const UYUMLU = ["low", "medium", "high"];
@@ -14,11 +14,17 @@ describe("effort levels", () => {
     expect(eforDegeri("dengeli", ["high"])).toBe("high");
     expect(eforDegeri("derin", [])).toBe("");
   });
+  it("İşe göre stands for no fixed value, and is the first choice with the plain name", () => {
+    expect(eforDegeri("ise", ANTHROPIC)).toBe("");
+    expect(EFOR_SEVIYELERI.map((x) => x.ad)).toEqual(["İşe göre", "Hızlı", "Dengeli", "Derin"]);
+    expect(EFOR_SEVIYELERI[0]?.id).toBe("ise");
+  });
   it("order of the offered list does not matter", () => {
     expect(eforDegeri("derin", ["max", "low", "high"])).toBe("max");
   });
-  it("a stored value shows as its level; nothing stored is Derin", () => {
-    expect(eforSeviyesi("", ANTHROPIC)).toBe("derin");
+  it("a stored value shows as its level; nothing stored is İşe göre (the job decides), not Derin", () => {
+    expect(eforSeviyesi("", ANTHROPIC)).toBe("ise");
+    expect(eforSeviyesi("", [])).toBe("ise");
     expect(eforSeviyesi("low", ANTHROPIC)).toBe("hizli");
     expect(eforSeviyesi("medium", ANTHROPIC)).toBe("dengeli");
     expect(eforSeviyesi("max", ANTHROPIC)).toBe("derin");

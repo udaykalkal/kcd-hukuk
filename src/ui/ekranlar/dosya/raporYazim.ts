@@ -1,3 +1,4 @@
+import { etiketliKayitlariOku } from "../../../cekirdek/yapiliYanit";
 import type { RaporBolumu } from "./raporTaslagi";
 
 const ETIKET: Record<string, RaporBolumu["id"]> = { DURUM: "durum", YAPILAN: "yapilan", SIRADAKI: "siradaki", DEGERLENDIRME: "degerlendirme" };
@@ -9,15 +10,27 @@ export function raporSorusu(bolumler: readonly RaporBolumu[], konu: readonly (re
   return [
     "Müvekkile gönderilecek dosya durum raporunun metnini yaz. Sade, saygılı ve anlaşılır Türkçe kullan; hukuki terimi kısaca açıkla.",
     "Yalnız verilen bilgileri kullan; olay, tarih ya da tutar uydurma. Kazanma ihtimali yazma, sonuç taahhüdü verme, büro içi değerlendirme ekleme.",
-    "Yanıtı tam olarak şu dört başlıkla ver, her başlığı tek başına yazarak: [DURUM] [YAPILAN] [SIRADAKI] [DEGERLENDIRME]. Bilgi olmayan başlığın altını boş bırak.",
+    "Yanıtı yalnız şu dört bölümle ver, her başlığı kendi bölümünün başına koy: @@DURUM: … @@YAPILAN: … @@SIRADAKI: … @@DEGERLENDIRME: … Metin başlıkla aynı yerde başlayabilir ve aşağıda sürebilir. Bilgi olmayan başlığın metnini boş bırak.",
     kunye ? `Dosya:\n${kunye}` : "",
     bilgiler ? `Bilgiler:\n\n${bilgiler}` : "",
   ].filter(Boolean).join("\n\n");
 }
 
-/** The answer cut at its headings; a part with no text is left as the person had it. */
+const ANAHTAR: Record<string, RaporBolumu["id"]> = { durum: "durum", yapilan: "yapilan", siradaki: "siradaki", degerlendirme: "degerlendirme" };
+
+/**
+ * The answer cut at its headings; a part with no text is left as the person had it. The `@@DURUM: …` lines of the one structured
+ * form are read first; the older `[DURUM]` headings (and a heading alone on its line) still work.
+ */
 export function raporYanitiCoz(metin: string): Partial<Record<RaporBolumu["id"], string>> {
-  const parcalar = metin.split(/^[ \t#*]*\[(DURUM|YAPILAN|SIRADAKI|DEGERLENDIRME)\][ \t*:]*$/m);
+  const yapili: Partial<Record<RaporBolumu["id"], string>> = {};
+  for (const [k, v] of Object.entries(etiketliKayitlariOku(metin, ["durum"])[0] ?? {})) {
+    const id = ANAHTAR[k];
+    const yazi = v.replace(/\*\*/g, "").trim();
+    if (id && yazi) yapili[id] = yazi;
+  }
+  if (Object.keys(yapili).length > 0) return yapili;
+  const parcalar = metin.split(/^[ \t#*]*(?:\[|@@\s*)(DURUM|YAPILAN|SIRADAKI|DEGERLENDIRME)\]?[ \t*:]*$/m);
   const cikti: Partial<Record<RaporBolumu["id"], string>> = {};
   for (let i = 1; i + 1 < parcalar.length; i += 2) {
     const id = ETIKET[parcalar[i] ?? ""];

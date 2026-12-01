@@ -200,11 +200,11 @@ test("R-05: /model: dakika sınırı, istem boyu, üye eforu sınırlanır; ofis
   const buyuk = await m.sor("uye@example.test", { istem: "a".repeat(2_000_002) });
   assert.deepEqual([buyuk.status, (await buyuk.json()).kod], [413, "istem_buyuk"]);
   assert.equal(m.cagrilar.length, 0);
-  // a member asks for max: the model gets xhigh; the yönetici gets max
+  // a member asks for max: the model gets xhigh; the yönetici gets max; nothing chosen is the job's default, high (16-S-02)
   assert.equal((await m.sor("uye@example.test", { istem: "merhaba", efor: "max" })).status, 200);
   assert.equal((await m.sor("uye@example.test", { istem: "merhaba" })).status, 200);
   assert.equal((await m.sor("sahip@example.test", { istem: "merhaba", efor: "max" })).status, 200);
-  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "xhigh", "max"]);
+  assert.deepEqual(m.cagrilar.map((c) => c.efor), ["xhigh", "high", "max"]);
   // a burst: the minute limit stops it with a plain code and a wait time
   let son;
   for (let i = 0; i < 12; i++) son = await m.sor("hizli@example.test", { istem: "x" });
@@ -267,7 +267,7 @@ const AYSE = ["AY", "ayse@example.test", "Evet"];
 const BURAK = ["BK", "burak@example.test", "Evet"];
 
 /** A relay with a fake Google where every sign-in is for `kim.deger`, the team is the EKİP tab in the database (`ekipYaz`), and the clock is `saat.t`. */
-async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, veri = null) {
+async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, veri = null, ortakOfis = null) {
   const saat = { t: baslangic };
   const kim = { deger: "ayse@example.test" };
   const getir = async (adres, init = {}) => {
@@ -278,7 +278,8 @@ async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, 
     }
     return new Response("{}");
   };
-  const o = await ofisli(getir, [[1, "EKİP", [EKIP_BASLIK, AYSE, BURAK]]]);
+  // `ortakOfis`: a second instance of the relay over the same database (a restart on a host whose disk is wiped)
+  const o = ortakOfis ?? await ofisli(getir, [[1, "EKİP", [EKIP_BASLIK, AYSE, BURAK]]]);
   const ekipYaz = (...kisiler) => tohumla(o.f, "bag", [[1, "EKİP", [EKIP_BASLIK, ...kisiler]]]);
   const dizin = veri ?? mkdtempSync(join(tmpdir(), "guvenlik-"));
   writeFileSync(join(dizin, "ayar.json"), JSON.stringify({ oturumSirri: SIR, dbCanli: true, istemciId: "i", istemciSirri: "s", baglanti: "bag", yoneticiler: ["sahip@example.test"], ...ayar }));
@@ -301,7 +302,7 @@ async function girisKur(baslangic = Date.UTC(2026, 10, 26, 8, 0, 0), ayar = {}, 
     return /(kcd_o=[^;]+)/.exec(y.headers.getSetCookie().join("|"))[1];
   };
   const iste = (cookie, yol = "/aktarici/durum", init = {}) => fetch(`${taban}${yol}`, { ...init, headers: { cookie, origin: ORIGIN, ...(init.headers ?? {}) } });
-  return { taban, saat, kim, ekipYaz, basla, don, girisYap, iste, dizin, cerezler };
+  return { taban, saat, kim, ekipYaz, basla, don, girisYap, iste, dizin, cerezler, ofis: o };
 }
 
 test("R-06: OAuth state: imzalı, 10 dakikalık, tarayıcıya çerezle bağlı, tek kullanımlık, sayısı sınırlı", async () => {
@@ -421,6 +422,42 @@ test("R-07: iptal listesi yeniden başlatmadan sonra da geçerlidir", async () =
   assert.equal((await g.iste(cs, "/aktarici/oturum/iptal", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ eposta: "ayse@example.test" }) })).status, 200);
   const g2 = await girisKur(g.saat.t, {}, g.dizin);
   assert.equal((await (await g2.iste(c)).json()).kisi, null);
+});
+
+test("16-S-06: sign-outs live in the database: a new instance on an empty disk still refuses the ended sessions", async () => {
+  const g = await girisKur();
+  const c1 = await g.girisYap();
+  const c2 = await g.girisYap();
+  const cb = await g.girisYap("burak@example.test");
+  const cs = await g.girisYap("sahip@example.test");
+  const post = (c, yol, govde) => g.iste(c, yol, { method: "POST", ...(govde ? { headers: { "content-type": "application/json" }, body: JSON.stringify(govde) } : {}), redirect: "manual" });
+  g.saat.t += 1000;
+  assert.equal((await post(c1, "/aktarici/oturum/cikis")).status, 303); // one session ended
+  assert.equal((await post(cs, "/aktarici/oturum/iptal", { eposta: "burak@example.test" })).status, 200); // somebody else's sessions ended
+  // the service restarts on a host whose disk was wiped: a new data folder, the same database
+  const g2 = await girisKur(g.saat.t + 1000, {}, null, g.ofis);
+  assert.equal((await (await g2.iste(c1)).json()).kisi, null, "the signed-out session stays dead");
+  assert.equal((await (await g2.iste(cb)).json()).kisi, null, "the ended sessions of a person stay dead");
+  assert.equal((await (await g2.iste(c2)).json()).kisi, "ayse@example.test", "another session of the same person is untouched");
+  // sign out everywhere, then restart again
+  g2.saat.t += 1000;
+  assert.equal((await post(c2, "/aktarici/oturum/hepsini-kapat")).status, 200);
+  const g3 = await girisKur(g2.saat.t + 1000, {}, null, g.ofis);
+  assert.equal((await (await g3.iste(c2)).json()).kisi, null);
+  // a new sign-in after the end is new and works
+  g3.saat.t += 1000;
+  g.kim.deger = "ayse@example.test"; // the stand-in for Google is the first instance's
+  const y = await g3.don(await g3.basla());
+  const yeni = /(kcd_o=[^;]+)/.exec(y.headers.getSetCookie().join("|"))[1];
+  assert.equal((await (await g3.iste(yeni)).json()).kisi, "ayse@example.test");
+});
+
+test("16-S-06: the database being unreachable never signs anybody out, and the disk copy still works", async () => {
+  const g = await girisKur();
+  const c = await g.girisYap();
+  g.ofis.durum.kapali = true;
+  g.saat.t += 40_000;
+  assert.equal((await (await g.iste(c)).json()).kisi, "ayse@example.test");
 });
 
 // ---------- R-08 / C-03 end to end ----------

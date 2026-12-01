@@ -1,4 +1,5 @@
 import { varsayilanModel } from "./asistanModeller";
+import { modelButcesi } from "./modelButcesi";
 import type { Deger } from "../cekirdek/kayit";
 import { red, tamam, type Red, type Sonuc, type Yanit } from "../cekirdek/yanit";
 import { cihazDeposu, type Depo } from "../google/depo";
@@ -43,7 +44,11 @@ export interface ModelAkisi {
   parca?: (parca: string) => void;
   sinyal?: AbortSignal;
 }
-export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Pick<Istek, "rapor" | "dosya" | "acikBelge" | "sablon">>;
+/** Every field of the gate's request that a caller may set; the session adds who, when, what to hide and the office instruction. */
+export type ModelIstegi = Pick<Istek, "is" | "soru" | "belgeler"> & Partial<Omit<Istek, "is" | "soru" | "belgeler" | "gizlenecekTutarlar" | "simdi" | "kim" | "talimat" | "kapi">> & {
+  /** The effort this call asks for when the person fixed none (a two-step draft: medium, then high). The person's own choice always wins. */
+  efor?: string;
+};
 
 /** The person's own choice for their questions, kept on this device. Empty = the key's default. */
 export interface ModelSecimi {
@@ -610,13 +615,14 @@ export function oturumKur(k: OturumKaynagi): Oturum {
       // the office's own instruction (Ayarlar › Asistan) goes with every request, after the built-in directions
       const t = d.magaza?.baglanti?.ayarlar.ofisTalimati as { guncel?: unknown } | undefined;
       const talimat = typeof t?.guncel === "string" ? t.guncel.trim() : "";
-      const h = hazirla({ ...istek, ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
-      if (!h.ok) return h;
       const s = d.modelSecimi;
       const vm = varsayilanModel(s, d.magaza ?? null);
+      // the budget of document text is the chosen model's own unless the caller already worked it out (the line under the answer uses the same one)
+      const h = hazirla({ ...istek, butce: istek.butce ?? modelButcesi(vm.model), ...(talimat ? { talimat } : {}), gizlenecekTutarlar: (d.magaza ? gizlenecekTutarlar(d.magaza) : []) as Kurus[], simdi: k.simdi().toISOString(), kim: d.profil.kisa });
+      if (!h.ok) return h;
       // what the gate masked comes back into the answer before any screen sees it (audit M-04), whole or piece by piece
       const parcaGeri = akis?.parca ? h.deger.geriAkis(akis.parca) : null;
-      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(vm.model ? { model: vm.model } : {}), ...(s.efor ? { effort: s.efor } : {}), ...(vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal);
+      const y = await sor(h.deger.govde.istem, { modelTier: "default", ...(vm.model ? { model: vm.model } : {}), ...(s.efor || istek.efor ? { effort: s.efor || istek.efor! } : {}), ...(vm.anahtar ? { anahtar: vm.anahtar } : {}), ...(parcaGeri ? { akis: parcaGeri.ver } : {}) }, host, akis?.sinyal, istek.is);
       parcaGeri?.bitir();
       return y.ok ? tamam({ ...y.deger, metin: h.deger.geri(y.deger.metin), iz: h.deger.iz }) : y;
     },

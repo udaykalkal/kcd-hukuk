@@ -9,7 +9,8 @@ function beyanlar(metin: string) {
       ),
     ];
     if (kisiler.length !== 1) continue;
-    const tutum = /reddet|redded|ink[âa]r et|kabul etme|kabul etmiyo/u.test(cumle)
+    // "kabul etmedi / etmez / etmiyor" is a denial; "kabul etti / etmiş / etmektedir" is an admission (the old pattern read "kabul etmektedir" as a denial)
+    const tutum = /reddet|redded|ink[âa]r et|kabul etm(?:em|ez|edi|iyo|eye)/u.test(cumle)
       ? "ret"
       : /kabul et(?:ti|miş|mektedir)|kabul edi(?:yor|lir)/u.test(cumle)
         ? "kabul"

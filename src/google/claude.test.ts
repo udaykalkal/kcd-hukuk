@@ -54,3 +54,15 @@ describe("claude sor", () => {
     expect(await sor(temizYap("soru"), { modelTier: "quick" }, bilinmeyen)).toEqual({ ok: false, kod: "claude_ulasilamadi" });
   });
 });
+
+describe("claude sor: the job name (C-3.7)", () => {
+  it("goes to the host as its own argument, and the options stay as they were", async () => {
+    const goren: unknown[][] = [];
+    const host: ClaudeHost = { sample: async (...a) => (goren.push(a), { text: "ok" }) };
+    await sor(temizYap("GÖREV\nsoru"), { modelTier: "default" }, host, undefined, "eksik");
+    expect(goren[0]?.[1]).toEqual({ modelTier: "default" });
+    expect(goren[0]?.[3]).toBe("eksik");
+    await sor(temizYap("GÖREV\nsoru"), { modelTier: "default" }, host);
+    expect(goren[1]?.[3]).toBeUndefined();
+  });
+});

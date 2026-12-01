@@ -23,6 +23,7 @@ import { DosyaDuzenle } from "./DosyaDuzenle";
 import { DurumPenceresi } from "./DurumPenceresi";
 import { SorumluPenceresi } from "./SorumluPenceresi";
 import { BuroPenceresi } from "./BuroPenceresi";
+import { DosyaGecmis } from "./DosyaGecmis";
 import { DosyaMali } from "./DosyaMali";
 import { DriveListesi } from "./DriveListesi";
 import { IsBlok, KAPALI_DURUM } from "./IsBlok";
@@ -38,7 +39,8 @@ import { muvekkilMalisi } from "../../../oturum/maliVeri";
 import { kapanisParasi } from "./kapanisParasi";
 import { kurusMetni } from "../mali/maliDurum";
 import { DosyaCikti } from "./DosyaCikti";
-import { devamBilgisi } from "./devam";
+import { devamYollari } from "./devam";
+import { hesapAdresi, hesapSecenekleri } from "./hesapSecenekleri";
 import { TurPenceresi } from "./TurPenceresi";
 import { MuvekkilRaporu } from "./MuvekkilRaporu";
 import { raporTaslagi } from "./raporTaslagi";
@@ -124,6 +126,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
   const tumDurusmalar = durusmaDosya(durusmaSatirlari(okuma?.durusmalar, okuma?.emekli), kayit);
   const durusmalar = durusmaSonra(tumDurusmalar, gun);
   const sureler = sureTablosu(okuma);
+  const devamlar = devamYollari(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo"));
   const sira = siradakiler(durusmalar, tur === "icra" ? "" : hucre(satir, "sonraki"), sureNolulari(sureGorunum(sureler, kayit, gun, sureli, null, tur).acik, sureler, kayit), zamanIso(simdi));
   // a hearing whose hour has passed waits for its result; the next thing is the first one that is still ahead
   const bekleyen = sira.find((r) => r.bekliyor);
@@ -222,7 +225,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             onKapat={() => setRapor(false)}
             {...(o.modelli ? { yazdirt: async (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => {
               // the question carries the report's own facts only: the file's fields (with the office's notes) are not sent
-              const s = await asistanIste(o.islem, { is: "cevap", soru, belgeler: [] }, gun, akis);
+              const s = await asistanIste(o.islem, { is: "cevap", soru, kip: "yapili", tekAtim: true, disMetin: true, belgeler: [] }, gun, akis);
               return s.durum === "yanit" ? { metin: s.metin } : s.durum === "red" ? { hata: hataMetni(s.kod, s.p), kod: s.kod, ...(s.p ? { p: s.p } : {}) } : { hata: "Belge okunamadı." };
             } } : {})}
           />
@@ -289,7 +292,9 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
                 onYazdir: () => setCikti(true),
                 onRapor: () => setRapor(true),
                 onTur: () => setTurFormu(true),
-                onDevam: () => yeniKayit.ac("Dosya", { on: devamBilgisi(tur, satir, muvekkil?.kayit ?? hucre(satir, "muvekkilNo")) }),
+                hesaplar: hesapSecenekleri(tur, { konu: hucre(satir, "konu") }).map((h) => ({ ...h, adres: hesapAdresi(h.id, kayit) })),
+                devamYollari: devamlar.map((y) => y.etiket),
+                onDevam: (i: number) => { const y = devamlar[i]; if (y) yeniKayit.ac("Dosya", { on: y.on }); },
                 yan: panelVar ? yan : undefined,
                 onYeniBelge: () => setYeni(true),
               }}
@@ -349,7 +354,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
               />
             ) : null}
             {sekme === "mali" ? <DosyaMali dosya={kayit} muvekkilNo={hucre(satir, "muvekkilNo")} gun={gun} /> : null}
-            {sekme === "gecmis" ? <div className="empty compact kartta"><p>Bu dosyada henüz kayıtlı bir hareket yok.</p></div> : null}
+            {sekme === "gecmis" ? <DosyaGecmis kayitNo={kayit} /> : null}
             {sekme === "bilgiler" ? (
               <div className="dy-bilgi-sekme">
                 <div className="btn-row"><button type="button" className="btn" disabled={!yazabilir} onClick={() => setDuzenleFormu(true)}>Düzenle</button></div>

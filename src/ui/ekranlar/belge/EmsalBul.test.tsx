@@ -221,3 +221,50 @@ describe("Emsal bul in the document window", () => {
     expect(screen.getByLabelText("İçtihatta ara")).toBeTruthy();
   });
 });
+
+describe("16-U-11: precedent scoring two at a time (E21)", () => {
+  const DORT = JSON.stringify({ sorular: ["Kira tespiti", "Kiracının itirazı", "Tahliye şartları", "Depozito iadesi"].map((soru, i) => ({ soru: `${soru} nasıl çözülür?`, sozler: `kira konu${i}` })) });
+  const PUAN = JSON.stringify({ puanlar: [{ id: "A1", soru: 40, olay: 20, mahkeme: 15, guncel: 9, gerekce: 9, toplam: 120, neden: "Doğrudan çözüyor.", yon: "lehe", alinti: "" }] });
+
+  /** A model that, like the relay, refuses a third call made while two are still running. */
+  async function dortSoru() {
+    const durum = { aktif: 0, en: 0, reddedilen: 0, istekler: [] as string[] };
+    const host = {
+      async sample(istem: string) {
+        durum.istekler.push(istem);
+        if (istem.includes("Taslağın dayandığı hukuki soruları")) return { text: DORT, model: "sahte" };
+        durum.aktif += 1;
+        durum.en = Math.max(durum.en, durum.aktif);
+        try {
+          if (durum.aktif > 2) {
+            durum.reddedilen += 1;
+            throw new Error("mesgul");
+          }
+          await new Promise((r) => setTimeout(r, 15));
+          return { text: PUAN, model: "sahte" };
+        } finally {
+          durum.aktif -= 1;
+        }
+      },
+    };
+    const t = sahteOturum({ model: host });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    const tk = taslakMetinden("Cevap dilekçesi", "Kira bedelinin tespiti\n\nDavacı Ayşe Yılmaz kiracıdır.", "2026-11-22T10:00:00Z", "oturum", "D-0001");
+    render(<OturumSaglayici oturum={t.oturum}><Bagli id={tk.id} plug={sahteSunucu().plug} /></OturumSaglayici>);
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    return durum;
+  }
+
+  it("four questions are all scored although the model refuses a third call at once; never more than two run together", async () => {
+    const durum = await dortSoru();
+    fireEvent.click(await screen.findByRole("button", { name: "Emsal bul" }));
+    await screen.findByLabelText("4. hukuki soru");
+    fireEvent.click(screen.getByRole("button", { name: "Ara ve puanla" }));
+    await waitFor(() => expect(screen.getAllByText("93")).toHaveLength(4), { timeout: 4000 });
+    expect(durum.reddedilen).toBe(0);
+    expect(durum.en).toBeLessThanOrEqual(2);
+    expect(screen.queryByText(/Puanlanamadı/)).toBeNull();
+  });
+});

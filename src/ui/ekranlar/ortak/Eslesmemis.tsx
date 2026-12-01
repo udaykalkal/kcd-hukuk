@@ -33,11 +33,11 @@ const toplamla = (a: Record<string, number>, b: Record<string, number>): Record<
 
 /** How many rows are not tied, for the badge of the Mali tab. */
 export function useEslesmemisSayisi(): number {
-  return useSorgu((m) => eslesmemisListesi(m)?.toplamSatir ?? 0);
+  return useSorgu((m) => eslesmemisListesi(m)?.toplamSatir ?? 0, []);
 }
 
 /** How many records the program tied by itself and a person has not yet looked at (the line "M kayıt otomatik bağlandı"), of one kind or of all. */
-export const useOtomatikSayisi = (tur?: Tur): number => useSorgu((m) => { const l = eslesmemisListesi(m); return tur ? (l?.otomatik[tur]?.satir ?? 0) : (l?.otomatikSatir ?? 0); });
+export const useOtomatikSayisi = (tur?: Tur): number => useSorgu((m) => { const l = eslesmemisListesi(m); return tur ? (l?.otomatik[tur]?.satir ?? 0) : (l?.otomatikSatir ?? 0); }, [tur]);
 
 /** What a window is about: the rows of one group (or one row), and what the program suggests for them. */
 interface Hedef {
