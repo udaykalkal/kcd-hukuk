@@ -138,6 +138,6 @@ describe("2.26 one + Yeni per screen", () => {
     location.hash = "#mali?s=masraf";
     ac(oturum());
     fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
-    expect(await screen.findByRole("form", { name: "Yeni masraf" })).toBeTruthy();
+    expect((await screen.findByRole("button", { name: "Masraf", pressed: true })).getAttribute("aria-pressed")).toBe("true");
   });
 });
