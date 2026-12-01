@@ -1,4 +1,3 @@
-import { sonucYok } from "../gizli";
 import type { Kurus } from "../../../cekirdek/para";
 import { oku, oranlaK, red, sureHesapla, sureMetni, tlMetni, trTarih, yuzdeAl, yuzdeMetni, type Hesap, type HesapTanim } from "../isCezaKit";
 import { CIKIS_ALANI, cikti, ucretSart, DAMGA_ALANI, GIRIS_ALANI, GIYDIRILMIS_ALANI } from "./ortak";
@@ -56,9 +55,6 @@ export function kidem(g: KidemGirdi): Hesap {
   });
 }
 
-/** The half-year of the stored severance ceiling (docs/hesap-onay: 01.07.2026 – 31.12.2026). */
-const TAVAN_DONEMI: readonly [string, string] = ["2026-07-01", "2026-12-31"];
-
 export const kidemTanim: HesapTanim = {
   id: "kidem",
   grup: "İş hukuku",
@@ -70,16 +66,12 @@ export const kidemTanim: HesapTanim = {
     GIYDIRILMIS_ALANI,
     { ad: "tavan", etiket: "Kıdem tazminatı tavanı", tur: "para", not: "Çıkış tarihinde geçerli tavan", tablo: { ad: "kidem-tavani", baslik: "Kıdem tazminatı tavanı", deger: "Kıdem tazminatı tavanı", donem: "cikis" } },
     DAMGA_ALANI,
-    { ad: "tavanOnay", etiket: "Yazdığım tavan, çıkış tarihinde geçerli tutardır (güncel dönem dışındaki çıkışlarda)", tur: "evet", istege: true },
   ],
   hesapla(g) {
     const o = oku(g, this.alanlar);
     if (!o.ok) return o;
     const d = o.d;
-    const cikis = d.tarih("cikis");
-    const sonuc = kidem({ giris: d.tarih("giris"), cikis, aylik: d.para("aylik"), tavan: d.para("tavan"), damga: d.sayi("damga") });
-    // F08: only the current ceiling is stored; for another half-year the lawyer has to type the one in force then
-    if (sonuc.ok && (cikis < TAVAN_DONEMI[0] || cikis > TAVAN_DONEMI[1]) && !d.evet("tavanOnay")) return sonucYok(`Kayıtlı tavan ${trTarih(TAVAN_DONEMI[0])} – ${trTarih(TAVAN_DONEMI[1])} dönemine aittir ve çıkış tarihi bu dönemin dışında. O tarihte geçerli tavanı yazıp onay kutusunu işaretlerseniz hesap yapılır.`);
-    return sonuc;
+    // the ceiling arrives from the dated table (the row in force on the termination date); no row means the date is named and no figure is shown
+    return kidem({ giris: d.tarih("giris"), cikis: d.tarih("cikis"), aylik: d.para("aylik"), tavan: d.para("tavan"), damga: d.sayi("damga") });
   },
 };

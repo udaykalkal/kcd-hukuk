@@ -1,6 +1,6 @@
 import { vergiSatirAdi, yillikVergiTablosu } from "../../../servis/resmiGirdi";
 import { BILIRKISI_MERCILERI, bilirkisiDonemi } from "../../../servis/hesapla";
-import { ucretDonemi } from "../../../servis/resmiGirdi";
+import { kidemDonemi, ucretDonemi } from "../../../servis/resmiGirdi";
 import { useMemo, useState, type FormEvent } from "react";
 import { resmiTabloGorunumu, type TabloGorunumu } from "../../../servis/resmiGirdi";
 import { bugun } from "../../../cekirdek/tarih";
@@ -26,11 +26,11 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   const yillik = vergi && (!duzelt || /^\d{4} · /.test(eski?.a ?? ""));
   const [tarifeYili, setTarifeYili] = useState(duzelt ? eski?.a.slice(0,4) ?? "" : "");
   const [a, setA] = useState(duzelt ? vergiSatirAdi(tablo.tanim.ad, eski?.goster ?? "") : parametre ? (tablo.tanim.degerler?.[0]?.ad ?? "") : "");
-  const ucret = tablo.tanim.ad === "asgari-ucret";
+  const ucret = tablo.tanim.ad === "asgari-ucret" || tablo.tanim.ad === "kidem-tavani";
   const uzmanEski = eski && bilirkisiDonemi(eski.a);
   const [uzman, setUzman] = useState(tablo.tanim.ad === "bilirkisi" && (!duzelt || Boolean(uzmanEski)));
   const [kategori, setKategori] = useState(uzmanEski?.tur ?? BILIRKISI_MERCILERI[0][1]);
-  const eskiDonem = uzmanEski || (eski && ucretDonemi(eski.a));
+  const eskiDonem = uzmanEski || (eski && (tablo.tanim.ad === "kidem-tavani" ? kidemDonemi(eski.a) : ucretDonemi(eski.a)));
   const tarihli = uzman || (ucret && (!duzelt || !!eskiDonem));
   const [bas,setBas]=useState(eskiDonem?.bas ?? "");
   const [son,setSon]=useState(eskiDonem?.son ?? "");
@@ -81,7 +81,7 @@ function SatirFormu({ tablo, acik, onKapat }: { tablo: TabloGorunumu; acik: NonN
   );
 }
 
-const tlMi = (t: TabloGorunumu, ad: string): boolean => t.tanim.ad==="asgari-ucret" || (t.tanim.ad==="bilirkisi" && !!bilirkisiDonemi(ad)) || t.tanim.degerler?.find((v) => v.ad === vergiSatirAdi(t.tanim.ad, ad))?.tur === "tl";
+const tlMi = (t: TabloGorunumu, ad: string): boolean => t.tanim.ad==="asgari-ucret" || t.tanim.ad==="kidem-tavani" || (t.tanim.ad==="bilirkisi" && !!bilirkisiDonemi(ad)) || t.tanim.degerler?.find((v) => v.ad === vergiSatirAdi(t.tanim.ad, ad))?.tur === "tl";
 
 /** The line under a table's name: its current value, or that nothing was entered. */
 function degerSatiri(s: TabloSatiri, t: TabloGorunumu): string {

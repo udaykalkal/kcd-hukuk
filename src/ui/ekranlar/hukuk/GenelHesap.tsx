@@ -2,7 +2,7 @@ import { SenaryoKiyasi, SenaryoOzeti, type Senaryo } from "./SenaryoKiyasi";
 import { HesapGecisi } from "./HesapGecisi";
 import { useKuralNotu } from "./KuralIncelemeleri";
 import { yillikVergiTablosu, tarifeDegeri } from "../../../servis/resmiGirdi";
-import { aylikUcretler, ucretDonemi } from "../../../servis/resmiGirdi";
+import { aylikUcretler, kidemTavaniGunde, ucretDonemi } from "../../../servis/resmiGirdi";
 import { kurusOku, type Kurus } from "../../../cekirdek/para";
 import { HesapRaporu } from "./HesapRaporu";
 import { HesapGirdileri } from "./HesapGirdileri";
@@ -23,10 +23,14 @@ function tabloDegeri(gorunum: readonly TabloGorunumu[] | null, alan: Alan, giril
   if (!alan.tablo) return undefined;
   const t = gorunum?.find((x) => x.tanim.ad === alan.tablo?.ad);
   if (!t) return undefined;
-  if (t.tanim.tur !== "oran") return t.satirlar.find((s) => s.a === alan.tablo?.deger)?.b;
+  if (t.tanim.ad !== "kidem-tavani" && t.tanim.tur !== "oran") return t.satirlar.find((s) => s.a === alan.tablo?.deger)?.b;
   if (alan.tablo.deger === "*") return t.satirlar.length ? t.satirlar.map((s) => `${s.goster} ${s.b}`).join("\n") : undefined;
   const gun = alan.tablo.donem ? girilen(alan.tablo.donem) : "";
   if (!gun) return undefined;
+  if (t.tanim.ad === "kidem-tavani") {
+    const r = kidemTavaniGunde(t.satirlar, gun);
+    return r.ok ? r.b : undefined;
+  }
   return [...t.satirlar].filter((s) => s.a <= gun).sort((x, y) => (x.a < y.a ? 1 : -1))[0]?.b;
 }
 

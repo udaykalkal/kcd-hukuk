@@ -14,7 +14,7 @@ const onizle = (metin: string, m: Parameters<typeof onizleSaatli>[1], simdi: Dat
 const R = (o: Record<string, unknown>) => ({ gecerliBas: "2026-01-01", kaynak: "https://example.test/rg", okunma: "2026-11-20", guven: "yüksek", ...o });
 const dosya = (rakamlar: unknown[], onaylar: unknown[] = []): string => JSON.stringify({ rakamlar, onaylar });
 const AAUT = R({ tablo: "aaut", alan: "Maktu asgari ücret", deger: "20.000,00" });
-const KIDEM = R({ tablo: "kidem-tavani", alan: "Kıdem tazminatı tavanı", deger: "64.948,77", gecerliBas: "2026-07-01" });
+const KIDEM = R({ tablo: "kidem-tavani", alan: "Kıdem tazminatı tavanı", deger: "64.948,77", gecerliBas: "2026-07-01", gecerliSon: "2026-12-31" });
 
 async function acik() {
   const k = await kur();
@@ -73,10 +73,14 @@ describe("Toplu içe aktar: kontrol (hiçbir şey yazılmaz)", () => {
   it("a single-value figure outside its validity is refused: it would replace the figure in force today", async () => {
     const t = await acik();
     const neden = (satir: unknown, simdi: string): string => onizle(dosya([satir]), t.m(), new Date(simdi)).satirlar[0]?.neden.join(" | ") ?? "";
-    const sureli = R({ ...KIDEM, gecerliSon: "2026-12-31" });
-    expect(neden(sureli, "2026-12-31T12:00:00Z")).toBe("");
-    expect(neden(sureli, "2027-01-02T12:00:00Z")).toMatch(/süresi 31\.12\.2026 günü bitmiş/);
-    expect(neden(R({ ...KIDEM, gecerliBas: "2027-01-01" }), "2026-12-30T12:00:00Z")).toMatch(/01\.01\.2027 gününde yürürlüğe girecek/);
+    const AAUT_SURELI = R({ ...AAUT, gecerliSon: "2026-12-31" });
+    expect(neden(AAUT_SURELI, "2026-12-31T12:00:00Z")).toBe("");
+    expect(neden(AAUT_SURELI, "2027-01-02T12:00:00Z")).toMatch(/süresi 31\.12\.2026 günü bitmiş/);
+    expect(neden(R({ ...AAUT, gecerliBas: "2027-01-01" }), "2026-12-30T12:00:00Z")).toMatch(/01\.01\.2027 gününde yürürlüğe girecek/);
+    // the severance ceiling is a dated table (2.14): its past and coming periods are rows, and a period needs its end
+    expect(neden(KIDEM, "2027-01-02T12:00:00Z")).toBe("");
+    expect(neden(R({ ...KIDEM, gecerliBas: "2027-01-01", gecerliSon: "2027-06-30" }), "2026-12-30T12:00:00Z")).toBe("");
+    expect(neden(R({ ...KIDEM, gecerliSon: undefined }), "2026-12-30T12:00:00Z")).toMatch(/geçerlilik sonu/);
     // a dated table keeps its past periods: they are history, not today's figure
     expect(neden(R({ tablo: "yasal-faiz", deger: "9", gecerliBas: "2020-01-01", gecerliSon: "2024-05-31" }), "2027-01-02T12:00:00Z")).toBe("");
   });
@@ -164,8 +168,18 @@ describe("Toplu içe aktar: uygulama", () => {
     const y = await uygula(t.o, ikisi, "AY", new Date());
     expect(y).toMatchObject({ rakam: 1, onay: 1 });
     const t2 = await acik();
-    await t2.o.komut("resmiTabloSatirEkle", { komutId: "k1", tablo: "kidem-tavani", a: "Kıdem tazminatı tavanı", b: "64.948,77" });
+    await t2.o.komut("resmiTabloSatirEkle", { komutId: "k1", tablo: "kidem-tavani", a: "2026-07-01 – 2026-12-31", b: "64.948,77" });
     expect(onizle(dosya([], [onay]), t2.m()).sayac).toMatchObject({ yeni: 1, hata: 0 });
+  });
+
+  it("the severance ceiling is stored by period: an undated or an overlapping row is refused, a second period is added", async () => {
+    const t = await acik();
+    const ekle = (a: string) => t.o.komut("resmiTabloSatirEkle", { komutId: `k-${a}`, tablo: "kidem-tavani", a, b: "70.000,00" });
+    expect((await ekle("Kıdem tazminatı tavanı")).yanit).toMatchObject({ durum: "reddedildi" });
+    expect((await ekle("2026-07-01 – 2026-12-31")).yanit.durum).not.toBe("reddedildi");
+    expect((await ekle("2026-12-01 – 2027-06-30")).yanit).toMatchObject({ durum: "reddedildi", kod: "satir_var" });
+    expect((await ekle("2027-01-01 – 2027-06-30")).yanit.durum).not.toBe("reddedildi");
+    expect(t.tablo("kidem-tavani")?.satirlar.map((x) => x.a)).toEqual(["2026-07-01 – 2026-12-31", "2027-01-01 – 2027-06-30"]);
   });
 
   it("checks the approvals: unknown calculator, missing or long or multi-line note, a calculator twice", async () => {

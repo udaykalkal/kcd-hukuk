@@ -1,4 +1,5 @@
 import { bugun as istanbulGunu, gunMetni, tarihOku, type IsoTarih } from "../cekirdek/tarih";
+import { kidemDonemi } from "../alan/hukuk/kidemTavani";
 import { onayKalemleri, onayHaritasi } from "../alan/hesap/ofisOnay";
 import { RESMI_TABLOLAR, resmiTablo, satirGoster, satirKontrol, type TabloTanimi } from "../alan/hukuk/tablolar";
 import type { Magaza } from "../oturum/baglan";
@@ -30,7 +31,7 @@ export interface RakamSatiri {
   yeni?: string;
   neden: string[];
   /** For the write. */
-  yazi?: { tablo: string; a: string; b: string; kaynak: string };
+  yazi?: { tablo: string; a: string; /** The stored name of the row this replaces, when it differs from `a` (the undated severance row). */ eskiA?: string; b: string; kaynak: string };
 }
 export interface OnaySatiri {
   tur: "onay";
@@ -122,7 +123,10 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
   if (!okunma || !okunma.ok) hatalar.push("okunma tarihi (okunma) yok ya da okunamadı");
   else if (okunma.deger > bugun) hatalar.push("okunma tarihi gelecekte");
   // a table with one value per field holds today's figure: an ended or a future period must not replace it
-  if (t.tur !== "oran") {
+  // the severance ceiling is a dated table: its period is its key, so an ended or a coming period is a normal row
+  const donemli = t.ad === "kidem-tavani";
+  if (donemli && son === null) hatalar.push("geçerlilik sonu (gecerliSon) yazılmalı: kıdem tavanı dönemiyle birlikte saklanır");
+  if (t.tur !== "oran" && !donemli) {
     if (son !== null && son < bugun) hatalar.push(`bu rakamın süresi ${trGun(son)} günü bitmiş; yeni dönemin rakamını yazın`);
     if (bas?.ok && bas.deger > bugun) hatalar.push(`bu rakam ${trGun(bas.deger)} gününde yürürlüğe girecek; o gün yazın`);
   }
@@ -133,7 +137,7 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
   else if (guven === "düşük") hatalar.push("düşük güvenli rakam içe aktarılmaz; ofis girecek");
   const deger = degerMetni(h.deger);
   if (deger === null) hatalar.push("değer (deger) yok");
-  const a = t.tur === "oran" ? (bas?.ok ? bas.deger : "") : alan;
+  const a = t.tur === "oran" ? (bas?.ok ? bas.deger : "") : donemli ? (bas?.ok && son ? `${bas.deger} – ${son}` : "") : alan;
   const etiket = t.tur === "oran" ? `${t.baslik} · ${bas?.ok ? trGun(bas.deger) : "?"}` : `${t.baslik} · ${alan || "?"}`;
   // the figure itself, with the app's own checks (the same ones a typed row meets)
   let yeniGoster: string | undefined;
@@ -155,11 +159,12 @@ function rakamKontrol(h: unknown, sira: number, depo: ReturnType<typeof depoKur>
           const anahtar = `${t.ad}\u0000${x.a}`;
           if (goruldu.has(anahtar)) hatalar.push("aynı rakam dosyada iki kez var");
           goruldu.add(anahtar);
-          const var_ = eski?.satirlar.find((s) => s.a === x.a);
+          // the one undated row stored before the table was dated stands for its half-year: the same period is the same row
+          const var_ = eski?.satirlar.find((s) => s.a === x.a) ?? (donemli ? eski?.satirlar.find((s) => { const d = kidemDonemi(s.a); return d !== null && `${d.bas} – ${d.son}` === x.a; }) : undefined);
           yeniGoster = satirGoster(t, { a: x.a, b: x.b });
           b = deger;
           if (hatalar.length === 0) {
-            const yazi = { tablo: t.ad, a: t.tur === "oran" ? trGun(x.a) : x.a, b, kaynak: `${kaynak} · geçerli ${trGun(bas?.ok ? bas.deger : "")}${son ? `–${trGun(son)}` : ""} · okunma ${trGun(okunma?.ok ? okunma.deger : "")} · güven ${guven}` };
+            const yazi = { tablo: t.ad, a: t.tur === "oran" ? trGun(x.a) : x.a, ...(var_ && var_.a !== x.a ? { eskiA: var_.a } : {}), b, kaynak: `${kaynak} · geçerli ${trGun(bas?.ok ? bas.deger : "")}${son ? `–${trGun(son)}` : ""} · okunma ${trGun(okunma?.ok ? okunma.deger : "")} · güven ${guven}` };
             if (!var_) return { tur: "rakam", sira, durum: "Yeni", ad: etiket, yeni: yeniGoster, neden: [], yazi };
             if (var_.b === x.b) return { tur: "rakam", sira, durum: "Aynı", ad: etiket, eski: satirGoster(t, var_), yeni: yeniGoster, neden: [] };
             return { tur: "rakam", sira, durum: "Değişecek", ad: etiket, eski: satirGoster(t, var_), yeni: yeniGoster, neden: [], yazi };
@@ -258,7 +263,7 @@ export async function uygula(islem: Oturum, o: Onizleme, kim: string, simdi: Dat
     if (x.tur !== "rakam" || !x.yazi || (x.durum !== "Yeni" && x.durum !== "Değişecek")) continue;
     const y = x.durum === "Yeni"
       ? await islem.komut("resmiTabloSatirEkle", { komutId: islem.komutNo(), tablo: x.yazi.tablo, a: x.yazi.a, b: x.yazi.b, kaynak: x.yazi.kaynak })
-      : await islem.komut("resmiTabloSatirDuzelt", { komutId: islem.komutNo(), tablo: x.yazi.tablo, eskiA: x.yazi.a, a: x.yazi.a, b: x.yazi.b, kaynak: x.yazi.kaynak });
+      : await islem.komut("resmiTabloSatirDuzelt", { komutId: islem.komutNo(), tablo: x.yazi.tablo, eskiA: x.yazi.eskiA ?? x.yazi.a, a: x.yazi.a, b: x.yazi.b, kaynak: x.yazi.kaynak });
     if (y.yanit.durum === "reddedildi") {
       s.hata = `${x.ad}: yazılamadı (${y.yanit.kod})`;
       return await denetle(islem, s);

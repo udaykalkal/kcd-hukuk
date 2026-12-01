@@ -10,6 +10,7 @@ import { HESAP_TABLOLARI } from "../hesap/usul/tablolar";
 import { damgala, metin, refOf, yazAdimi, type Baglam, type DosyaDeposu } from "../dosya/depo";
 
 import { ucretDonemi } from "./ucretDonemi";
+import { kidemDonemi } from "./kidemTavani";
 
 export type TabloTuru = "oran" | "parametre";
 export type DegerTuru = "tl" | "yuzde";
@@ -271,7 +272,7 @@ export function satirKontrol(t: TabloTanimi, g: Girdi): { a: string; b: number; 
     if (yb === null) return reddet("oran_gecersiz", ["b"]);
     return { a: d.deger, b: yb, goster: `${trTarih(d.deger)} · ${oranGoster(t, yb)}` };
   }
-  const donem = t.ad === "asgari-ucret" && ucretDonemi(g.a.trim());
+  const donem = (t.ad === "asgari-ucret" || t.ad === "kidem-tavani") && ucretDonemi(g.a.trim());
   const uzman = t.ad === "bilirkisi" && bilirkisiDonemi(g.a.trim());
   const v = donem || uzman ? { ad: g.a.trim(), tur: "tl" } : t.degerler?.find((x) => x.ad === vergiSatirAdi(t.ad, g.a.trim()));
   if (!v) return reddet("deger_adi_yok", ["a"]);
@@ -326,6 +327,12 @@ export function resmiTabloSatirEkle(ctx: Baglam, g: { komutId: string; tablo: st
   if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
   const d = x.t.ad === "asgari-ucret" && ucretDonemi(s.a);
   if (d && x.r.satirlar.some(r => { const k = ucretDonemi(r.a); return k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
+  if (x.t.ad === "kidem-tavani") {
+    // the severance ceiling is dated: a new row needs its period, and no period may overlap one already stored (the old undated row counts as its half-year)
+    const kd = ucretDonemi(s.a);
+    if (!kd) return reddet("gecersiz_tarih", ["a"]);
+    if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return k && k.bas <= kd.son && kd.bas <= k.son; })) return reddet("satir_var");
+  }
   if (x.r.satirlar.some((r) => r.a === s.a)) return reddet("satir_var");
   const satirlar = [...x.r.satirlar, { a: s.a, b: s.b }];
   if (x.t.tur === "oran") satirlar.sort((p, q) => p.a.localeCompare(q.a));
@@ -345,6 +352,13 @@ export function resmiTabloSatirDuzelt(ctx: Baglam, g: { komutId: string; tablo: 
   }
   const uzman = x.t.ad === "bilirkisi" && bilirkisiDonemi(s.a);
   if (uzman && x.r.satirlar.some(r => { const d = bilirkisiDonemi(r.a); return r !== eski && d && d.tur === uzman.tur && d.bas <= uzman.son && uzman.bas <= d.son; })) return reddet("satir_var");
+  if (x.t.ad === "kidem-tavani") {
+    // a row is only ever corrected to a dated row; the old undated row may be dated by correcting it, keeping its start
+    const d = ucretDonemi(s.a);
+    const o = kidemDonemi(g.eskiA);
+    if (!d || !o || d.bas !== o.bas) return reddet("gecersiz_tarih");
+    if (x.r.satirlar.some(r => { const k = kidemDonemi(r.a); return r !== eski && k && k.bas <= d.son && d.bas <= k.son; })) return reddet("satir_var");
+  }
   if (x.t.ad === "asgari-ucret" && g.eskiA !== s.a && (ucretDonemi(g.eskiA) || ucretDonemi(s.a))) {
     const d = ucretDonemi(s.a);
     if (!d || d.bas !== ucretDonemi(g.eskiA)?.bas || !g.beklenenB) return reddet("gecersiz_tarih");

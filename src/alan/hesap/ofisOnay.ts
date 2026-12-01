@@ -64,7 +64,7 @@ const KONTROL: Record<string, string> = {
   ihale: "Birinci ve ikinci artırmanın asgari bedelini İİK 114 (16.07.2026 değişikliği) metniyle karşılaştırın; ihale kararı damga oranını Resmî tablolar'a yazın.",
   "kamu-gecikme": "2026 gecikme zammı aylık oranını ve hangi tarihten geçerli olduğunu Resmî tablolar'a girin; bir tahsilat makbuzuyla kuruşu karşılaştırın.",
   vergigecikme: "2026 aylık oranı ve geçerlilik tarihini Resmî tablolar'a girin; günlük oranın 6 ondalığa yuvarlanıp yuvarlanmadığını gerçek bir makbuzla doğrulayın.",
-  kidem: "01.07.2026 - 31.12.2026 kıdem tazminatı tavanını Resmî tablolar'a girin (genelge ya da Resmî Gazete'den).",
+  kidem: "Kıdem tazminatı tavanını dönemiyle (başlangıç ve bitiş günü) Resmî tablolar'a girin (genelge ya da Resmî Gazete'den).",
   ihbar: "Tam 1,5 yıllık hizmette program 6 hafta alır (4857 m.17 düz okunuş); Bakanlık SSS 4 hafta diyor. Büro uygulamanız farklıysa not edin.",
   fazlamesai: "Saatlik ücret böleni 225 ve aylık gün sayısı 30'u Yargıtay uygulamasıyla doğrulayın.",
   haftatatili: "Hafta tatili ve UBGT ücretinde '+1 gün / 2 gün' ayrımını (İş Kanunu m.47) doğrulayın.",

@@ -5,8 +5,10 @@ import type { ResmiGirdi } from "./hesapla";
 import { RESMI_TABLOLAR, endeksMetni, resmiTablo, tabloListesi, type ResmiSatir, type TabloTanimi } from "../alan/hukuk/tablolar";
 import type { Magaza } from "../oturum/baglan";
 import { depoKur } from "../oturum/komutlar";
+import { kidemTavaniGunde, kidemTavaniSonu } from "../alan/hukuk/kidemTavani";
 
 export { aylikUcretler, donemUcreti, ucretDonemi } from "../alan/hukuk/ucretDonemi";
+export { kidemDonemi, kidemTavaniGunde, kidemTavaniSonu } from "../alan/hukuk/kidemTavani";
 
 /** yüzde binde → the text a lawyer types: 36 500 → `36,5`, 24 000 → `24`. */
 function oranMetni(yb: number): string {
@@ -45,7 +47,8 @@ export function resmiTabloGorunumu(m: Magaza): TabloGorunumu[] | null {
 }
 
 /** The tables the calculators read, from what the office saved: the typed forms they already take. */
-export function resmiGirdiKur(m: Magaza): ResmiGirdi {
+/** `gun`: the day the ceiling is wanted for; without it the newest period's ceiling is shown. */
+export function resmiGirdiKur(m: Magaza, gun?: string): ResmiGirdi {
   const g = resmiTabloGorunumu(m);
   if (!g) return {};
   const al = (ad: string, deger: string): string | undefined => g.find((t) => t.tanim.ad === ad)?.satirlar.find((s) => s.a === deger)?.b;
@@ -64,7 +67,8 @@ export function resmiGirdiKur(m: Magaza): ResmiGirdi {
   koy("gzVuk", al("gecikme-zammi", "VUK aylık oran"));
   koy("gz5510", al("gecikme-zammi", "5510 aylık oran"));
   koy("asgariBrut", al("asgari-ucret", "Brüt asgari ücret"));
-  koy("kidemTavan", al("kidem-tavani", "Kıdem tazminatı tavanı"));
+  const kidemSatirlari = g.find((t) => t.tanim.ad === "kidem-tavani")?.satirlar ?? [];
+  koy("kidemTavan", gun ? (() => { const r = kidemTavaniGunde(kidemSatirlari, gun); return r.ok ? r.b : undefined; })() : kidemTavaniSonu(kidemSatirlari));
   const y = faiz("yasal-faiz");
   const t = faiz("ticari-avans");
   const k = faiz("ttk-1530");

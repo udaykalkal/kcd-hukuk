@@ -83,12 +83,11 @@ describe("sonuç gösterilmeyen durumlar", () => {
     olur(kiraArtisiTanim.hesapla({ ...g, yenileme: "2025-03-01" }));
   });
 
-  it("F08: güncel tavan dönemi dışındaki çıkış, tavan onaylanmadan sonuç vermez", () => {
-    const g = { giris: "2020-01-01", cikis: "2025-10-01", aylik: "100.000,00", tavan: "73.729,87", damga: "0,759" };
-    red(kidemTanim.hesapla(g), /tavan/i);
-    olur(kidemTanim.hesapla({ ...g, tavanOnay: "evet" }));
-    olur(kidemTanim.hesapla({ ...g, cikis: "2026-07-01" }));
-    red(kidemTanim.hesapla({ ...g, cikis: "2027-01-01" }), /tavan/i);
+  it("F08: tavan tablodan çıkış tarihine göre gelir; satırı olmayan tarihte tarihi söyler, tahmin etmez", () => {
+    const g = { giris: "2020-01-01", cikis: "2025-10-01", aylik: "100.000,00", damga: "0,759" };
+    red(kidemTanim.hesapla(g), /01\.10\.2025 girilmedi/);
+    olur(kidemTanim.hesapla({ ...g, tavan: "73.729,87" }));
+    red(kidemTanim.hesapla({ ...g, cikis: "2027-01-01" }), /01\.01\.2027 girilmedi/);
   });
 
   it("F34: sermaye artırımında damga vergisi istisnası sorulmadan sonuç yok", () => {
