@@ -106,8 +106,8 @@ describe("Müvekkil page: header and numbers", () => {
     expect(within(chips).queryByText("Aktif")).toBeNull();
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
     expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
-    // not connected: "Yeni" and the "⋯" command stay closed with their reason
-    expect((screen.getByRole("button", { name: "Bu müvekkile yeni kayıt" }) as HTMLButtonElement).disabled).toBe(true);
+    // 19-UA-09: the page has no "Yeni ▾" of its own: the shell's one "+ Yeni" does it
+    expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeTruthy();
   });
 
@@ -403,11 +403,11 @@ describe("Müvekkil page on a connected session", () => {
   it("\"Yeni\" opens the Yeni window with this müvekkil already chosen", async () => {
     const t = await hazir();
     kabuk(t, "#dosyalar?m=M-0001&s=is");
-    fireEvent.click(await screen.findByRole("button", { name: "Bu müvekkile yeni kayıt" }));
-    // the button opens a menu of what can be added for this client: dosya, tahsilat, masraf, görev, not
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosya", "Tahsilat", "Masraf", "Görev", "Not"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not" }));
+    // 19-UA-09: the page's one "+ Yeni" (the shell's) knows the client; the kinds are in its window, none is chosen for the lawyer
+    expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
     const p = await screen.findByRole("dialog", { name: "Yeni" });
+    fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("M-0001");
     expect(within(p).getByRole("button", { name: "Değiştir" })).toBeTruthy();
   });

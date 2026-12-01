@@ -343,7 +343,7 @@ export function DosyaSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzgara
             ) : null}
             {sekme === "belgeler" ? (
               <div className="dy-yigin">
-                <Bolum baslik="Dosya klasörü" eylemler={<button type="button" className="btn sm" onClick={() => setYeni(true)}>Yeni belge</button>}>
+                <Bolum baslik="Dosya klasörü" eylemler={<button type="button" className="btn sm" aria-label="Belge ekle" onClick={() => setYeni(true)}>Ekle</button>}>
                   <DriveListesi klasor={drive} dosya={kayit} />
                 </Bolum>
                 <Bolum baslik="Bu dosyada yazılanlar">

@@ -171,7 +171,9 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
     sekmeAc("Belgeler");
     expect(screen.getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Yeni belge" })).toBeTruthy();
+    // 19-UA-09: inside a card only a small "Ekle"
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Belge ekle" }).textContent).toBe("Ekle");
     expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
     expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
