@@ -10,9 +10,11 @@ import type { YonergeKipi } from "../gizlilik/yonerge";
 import { depoKur } from "../oturum/komutlar";
 import { modelButcesi, type Butce } from "../oturum/modelButcesi";
 import { varsayilanModel } from "../oturum/asistanModeller";
-import type { ModelAkisi, Oturum } from "../oturum/oturum";
+import type { Oturum } from "../oturum/oturum";
 import { TUR } from "../sema/tur";
 import { asistanBaglami, type BaglamSecenek } from "./asistan";
+import { ikiAdimliBelgeYaz, type ZincirAkisi } from "./dilekceZinciri";
+import { zincirGerekliMi } from "../alan/asistan/zincirKurali";
 
 /** The jobs a lawyer may hand to the model from the Asistan screen or a dosya's Agent (the engine's own names, C-3.7). */
 export type AsistanIs = "cevap" | "ozet" | "rapor" | "yaz" | "duzenle" | "eksik" | "arastir" | "eposta" | "takvim" | "emsal" | "gozden";
@@ -44,6 +46,8 @@ export interface AsistanIstegi {
   klasor?: readonly { ad: string; tarih?: string }[];
   /** The latest notes of the office on this dosya, oldest first, when the caller has them. */
   notlar?: readonly string[];
+  /** Two calls (a plan with checked facts, then the paper): what `turKur` says. Absent = decided here by the same rule. Only for `yaz` without a template. */
+  zincir?: boolean;
   /** The documents the lawyer ticked. Only these are read. */
   belgeler: readonly { id: string; ad: string }[];
   /** Sources besides the office's documents: added decisions, and files from the lawyer's computer (`belge`). Named by `ad`, read as given. */
@@ -123,7 +127,7 @@ function kontrolDosyasi(d: IstekDosya | undefined): KontrolDosyasi | undefined {
  * paragraphs that matter (the question's words for "Belgelerde ara", every date for "Tarih ve süreleri çıkar"). A cut document is
  * never a refusal: the request carries a notice and the line under the answer names what was cut.
  */
-export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string, akis?: ModelAkisi): Promise<AsistanSonucu> {
+export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni">, g: AsistanIstegi, bugun: string, akis?: ZincirAkisi): Promise<AsistanSonucu> {
   if (!g.soru.trim()) return { durum: "red", kod: "soru_bos" };
   const ekler = g.ekKaynaklar ?? [];
   if (g.belgeler.length + ekler.length > BELGE_AZAMI) return { durum: "red", kod: "belge_cok", p: { azami: String(BELGE_AZAMI) } };
@@ -165,15 +169,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
   const sablonKilidi = g.sablonKilidi ?? (sablonMetni ? sablonUslubuCikar(sablonMetni) : "");
   const belgeNotlari = g.belgeNotlari ?? (g.is === "yaz" ? belgeNotlariSec(g.soru, g.sablon?.ad ?? "", { ...(dosya?.tur ? { dosyaTuru: dosya.tur } : {}), ...(dosya?.sifat ? { sifat: dosya.sifat } : {}) }) : []);
 
-  const y = await oturum.modelSor({
-    is: g.is,
+  const istek = {
     soru: g.soru,
     belgeler: tumBelgeler,
     butce,
     ...(g.konusma ? { konusma: g.konusma } : {}),
     ...(g.secim ? { secim: g.secim } : {}),
-    ...(g.kip ? { kip: g.kip } : {}),
-    ...(g.tekAtim ? { tekAtim: true } : {}),
     ...(g.disMetin !== undefined ? { disMetin: g.disMetin } : {}),
     ...(belgeNotlari.length ? { belgeNotlari } : {}),
     ...(sablonKilidi ? { sablonKilidi } : {}),
@@ -182,7 +183,12 @@ export async function asistanIste(oturum: Pick<Oturum, "al" | "modelSor" | "belg
     ...(dosya ? { dosya } : {}),
     ...(g.sablon ? { sablon: { ad: g.sablon.ad, metin: sablonMetni } } : {}),
     ...(g.acikBelge ? { acikBelge: g.acikBelge } : {}),
-  }, akis);
+  };
+  // two calls only when `turKur` said so (or, for a caller that did not ask it, when its own rule says so): never with a template
+  const zincir = !g.sablon && g.is === "yaz" && (g.zincir ?? zincirGerekliMi({ is: "dilekce", sablon: false, belgeSayisi: gercek.length, kaynakKarakter: gercek.reduce((t, b) => t + b.metin.length, 0), soru: g.soru }));
+  const y = zincir
+    ? await ikiAdimliBelgeYaz(oturum, istek, bugun, akis)
+    : await oturum.modelSor({ ...istek, is: g.is, ...(g.kip ? { kip: g.kip } : {}), ...(g.tekAtim ? { tekAtim: true } : {}) }, akis);
   if (!y.ok) return y.p ? { durum: "red", kod: y.kod, p: y.p } : { durum: "red", kod: y.kod };
   const gizlenenTutar = Number(/Gelir tutarı gizlendi: (\d+)/.exec(y.deger.iz)?.[1] ?? 0);
 

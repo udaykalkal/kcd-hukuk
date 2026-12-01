@@ -268,3 +268,49 @@ describe("the program's own check of the answer (contract note for the screens)"
     expect(s.kontrol?.kontrolNotlari).toEqual(["TBK m. 583 el yazısı"]);
   });
 });
+
+describe("drafting in two steps only where it pays (16-K1-13, §9)", () => {
+  const PLAN_YANIT = "@@PLAN\n@@BELGE_TURU: Dilekçe\n@@MUHATAP: Mahkeme\n@@TARAF_ROLU: Davacı\n@@BOLUMLER: Açıklamalar\n@@KORUYUCU_KAYITLAR: yok\n@@SEKIL_SARTLARI: yok\n@@OLGU\n@@TARIH: belirsiz\n@@OLGU: Teslim yapıldı\n@@KAYNAK: B1\n@@KARSI_IDDIA: hayır";
+  async function kurZincir(sira: string[]) {
+    const istemler: string[] = [];
+    const t = sahteOturum({ kimlik: "ayse@example.test", model: { sample: async (istem: string) => (istemler.push(istem), { text: sira[istemler.length - 1] ?? "Taslak metin", model: "sahte" }) }, belgeler: kaynakMetin({ b1: "Birinci belge.", b2: "İkinci belge." }) });
+    await isaretciSec(t.depo, "baglantiDosyasiId000001", () => "u0", new Date("2026-11-23T07:00:00Z"));
+    await t.oturum.ac();
+    return { oturum: t.oturum, istemler };
+  }
+
+  it("two documents and no template: two calls, the step named in the waiting line, the answer is the paper of step 2", async () => {
+    const { oturum, istemler } = await kurZincir([PLAN_YANIT, "DİLEKÇE METNİ"]);
+    const asamalar: string[] = [];
+    const s = await asistanIste(oturum, { is: "yaz", soru: "Dava dilekçesi yaz", belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }] }, BUGUN, { asama: (a) => asamalar.push(a) });
+    expect(s).toMatchObject({ durum: "yanit", metin: "DİLEKÇE METNİ" });
+    expect(istemler).toHaveLength(2);
+    expect(istemler[0]).toContain("@@PLAN");
+    expect(istemler[1]).toContain("Doğrulanmış Hukuki Plan ve Olgular");
+    expect(asamalar).toEqual(["1/2 Olgular çıkarılıyor…", "2/2 Taslak yazılıyor…"]);
+  });
+
+  it("one document, a short source, an ordinary paper: one call", async () => {
+    const { oturum, istemler } = await kurZincir(["Taslak"]);
+    await asistanIste(oturum, { is: "yaz", soru: "Cevap dilekçesi yaz", belgeler: [{ id: "b1", ad: "A.pdf" }] }, BUGUN);
+    expect(istemler).toHaveLength(1);
+  });
+
+  it("an unusual paper asks for two calls even with no document; a template never does", async () => {
+    const a = await kurZincir([PLAN_YANIT, "Mektup"]);
+    await asistanIste(a.oturum, { is: "yaz", soru: "Karşı tarafa sulh teklifi mektubu hazırla", belgeler: [] }, BUGUN);
+    expect(a.istemler).toHaveLength(2);
+    const b = await kurZincir(["Taslak"]);
+    await asistanIste(b.oturum, { is: "yaz", soru: "Sulh teklifi yaz", belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }], sablon: { id: "b1", ad: "Şablon" } }, BUGUN);
+    expect(b.istemler).toHaveLength(1);
+  });
+
+  it("what turKur said wins over the program's own guess, and no other job is ever chained", async () => {
+    const a = await kurZincir(["Taslak"]);
+    await asistanIste(a.oturum, { is: "yaz", soru: "Dilekçe yaz", zincir: false, belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }] }, BUGUN);
+    expect(a.istemler).toHaveLength(1);
+    const b = await kurZincir(["Yanıt"]);
+    await asistanIste(b.oturum, { is: "cevap", soru: "Özetle", zincir: true, belgeler: [{ id: "b1", ad: "A.pdf" }, { id: "b2", ad: "B.pdf" }] }, BUGUN);
+    expect(b.istemler).toHaveLength(1);
+  });
+});
