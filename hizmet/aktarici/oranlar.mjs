@@ -1,0 +1,210 @@
+// KCD aktarıcı: official rates and the Resmî Gazete. The yönetici adds the key of the free TCMB data service and may ask
+// the sources now; the relay only fetches and keeps PROPOSALS (memory and the database, `veri/oran.json` on a developer's
+// computer), a person approves them on the page and the page writes the table. The gazette's public issue page is fetched
+// once and kept. Moved out of aktarici.mjs unchanged (17-S-01).
+import { join } from "node:path";
+import { jsonOku, jsonYaz } from "./kasa.mjs";
+import { ORTAMLAR } from "./veritabani.mjs";
+import { oranDeposu } from "./oranDeposu.mjs";
+import { yayinKurallari, yayinlariKontrol } from "./yayinIzleme.mjs";
+import { hesapGazeteleri } from "./hesapGazete.mjs";
+import { hesapDayanaklariniKontrol, gibTarifeOnerileri } from "./hesapDayanaklari.mjs";
+import { asgariGetir } from "./asgariKaynak.mjs";
+import { SAYFADAN_OKUNAN, endeksSerileri, oranlariGetir, sayfalariGetir, yeniOneriler } from "./resmiOran.mjs";
+
+const KOK = "/aktarici";
+
+/** What the rates need from the relay: the way out, the clock, the database door, the key vault and the answer helpers. */
+export function oranlarKur({ veri, getir, simdi, db, anahtarlar, yanit, govdeOku, yoneticiMi }) {
+  /** The gazette pages already fetched, by the day that was asked for. */
+  const gazeteler = new Map();
+  const gazeteYok = new Map();
+  // official rates: the key of the free TCMB data service is the office's, set by a yönetici; the relay only
+  // fetches and keeps PROPOSALS (memory and veri/oran.json), a person approves them on the page and the page writes the table
+  const ORAN_ANAHTARI = "tcmb-evds";
+
+  const oranYolu = join(veri, "oran.json");
+  const oranOrtam = process.env.KCD_DB_ORTAM;
+  const kaliciOran = ORTAMLAR.includes(oranOrtam) && (oranOrtam !== "canli" || process.env.KCD_DB_CANLI === "1") ? oranDeposu(db, oranOrtam) : null;
+  let oranZamani = null, oranOkundu = 0, oranOkuma = null;
+  const oranKayit = jsonOku(oranYolu) ?? {};
+  const yayinlar = yayinKurallari(process.env.KCD_RESMI_YAYINLAR);
+  const oran = { eksikKaynaklar: oranKayit.eksikKaynaklar ?? [], yayinlar: oranKayit.yayinlar ?? {}, asgariHata: oranKayit.asgariHata ?? null, sonKontrol: oranKayit.surum === 3 ? oranKayit.sonKontrol : null, hata: oranKayit.hata ?? null, oneriler: oranKayit.surum === 3 && Array.isArray(oranKayit.oneriler) ? oranKayit.oneriler : [], calisiyor: null };
+  const oranYukle = async () => {
+    if (!kaliciOran || (oranOkundu && Date.now() - oranOkundu < 60000)) return;
+    oranOkuma ??= (async () => {
+      const k = await kaliciOran.oku();
+      oranZamani = k.zaman;
+      const veri = k.veri ?? {};
+      Object.assign(oran, { eksikKaynaklar: veri.eksikKaynaklar ?? [], yayinlar: veri.yayinlar ?? {}, asgariHata: veri.asgariHata ?? null,
+        sonKontrol: veri.surum === 3 ? veri.sonKontrol : null, hata: veri.hata ?? null, oneriler: veri.surum === 3 ? (veri.oneriler ?? []) : [] });
+      oranOkundu = Date.now();
+    })().finally(() => { oranOkuma = null; });
+    await oranOkuma;
+  };
+  const oranKaydet = async () => {
+    const veri = { surum: 3, eksikKaynaklar: oran.eksikKaynaklar, yayinlar: oran.yayinlar, asgariHata: oran.asgariHata, sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+    if (kaliciOran) {
+      try { oranZamani = await kaliciOran.yaz(veri, oranZamani); oranOkundu = Date.now(); }
+      catch (e) { oranOkundu = 0; throw e; }
+    } else jsonYaz(oranYolu, veri);
+  };
+  /** Keep one unfiltered source snapshot across simultaneous checks. Filter only the requesting client’s reply. */
+  const oranKontrol = () => {
+    oran.calisiyor ??= (async () => {
+      try {
+        await oranYukle();
+        const k = await anahtarlar.al(ORAN_ANAHTARI);
+        const [sayfa, evds, ucret] = await Promise.all([
+          sayfalariGetir({ getir }),
+          k ? oranlariGetir({ anahtar: k.anahtar, getir }) : { oranlar: [] },
+          asgariGetir(getir),
+        ]);
+        // Published percentages take precedence over values derived from an index.
+        const oranlar = new Map();
+        for (const item of [...evds.oranlar, ...sayfa.oranlar]) oranlar.set(item.tablo + "|" + item.a, item);
+        oran.eksikKaynaklar = [...SAYFADAN_OKUNAN.filter(id=>!sayfa.oranlar.some(o=>o.tablo===id)),
+          ...(k ? endeksSerileri().filter(s=>!evds.oranlar.some(o=>o.tablo===s.tablo)).map(s=>s.tablo) : [])];
+        oran.asgariHata = ucret ? null : "ÇSGB dönem ve tutarı doğrulanamadı.";
+        const bugunYili = Number(new Intl.DateTimeFormat("en", { year:"numeric", timeZone:"Europe/Istanbul" }).format(new Date()));
+        const [izlenen, gazeteler, dayanaklar] = await Promise.all([
+
+          yayinlariKontrol(yayinlar, oran.yayinlar, getir),
+          hesapGazeteleri(oran.yayinlar, getir),
+          hesapDayanaklariniKontrol(oran.yayinlar, getir, bugunYili),
+        ]);
+        oran.yayinlar = { ...izlenen, ...gazeteler, ...dayanaklar };
+        oran.sonKontrol = new Date().toISOString();
+        oran.hata = oranlar.size ? null : (evds.hata ?? sayfa.hata ?? "ulasilamadi");
+        oran.oneriler = [...oranlar.values(), ...(ucret ?? []), ...Object.values(dayanaklar).filter(d => /^gib-tarife-\d{4}$/.test(d.tablo) && Number(d.tablo.slice(-4)) >= bugunYili).flatMap(gibTarifeOnerileri)];
+        await oranKaydet();
+      } catch {
+        oran.hata = "ulasilamadi";
+      } finally {
+        oran.calisiyor = null;
+      }
+    })();
+    return oran.calisiyor;
+  };
+  /** One call: answers the rates and gazette routes, or `false` when the path is not theirs. */
+  async function oranIstegi({ req, res, u, yol, kisi }) {
+    if (yol === KOK + "/oran/kural-durumu") {
+      if (!kisi) return yanit(res,401,{kod:"giris_yok"});
+      if (req.method !== "GET") return yanit(res,405,{kod:"yontem_yok"});
+      try { await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      const incelemeler = Object.values(oran.yayinlar).filter(y => y.acikIs).map(y =>
+        ({gruplar:y.gruplar ?? [], not:y.acikIs.not}));
+      return yanit(res,200,{incelemeler});
+    }
+    // ---- official rates: the yönetici adds the key and may ask now; proposals are never written into a table here ----
+    if (yol === `${KOK}/oran/yayin-incele` || yol === `${KOK}/oran/anahtar` || yol === `${KOK}/oran/durum` || yol === `${KOK}/oran/kontrol`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const yontem = req.method ?? "GET";
+      // Contract C-3.6: a member may read a summary of the pending figures (table names and counts, last check), nothing else.
+      const sadeceOzet = !yoneticiMi(kisi) && yol === `${KOK}/oran/durum` && yontem === "GET";
+      if (!sadeceOzet && !yoneticiMi(kisi)) return yanit(res, 403, { kod: "yonetici_degil" });
+      try { if (!oran.calisiyor) await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); }
+      if (sadeceOzet) {
+        const sayac = new Map();
+        for (const x of oran.oneriler) sayac.set(x.tablo, (sayac.get(x.tablo) ?? 0) + 1);
+        return yanit(res, 200, { ozet: { tablolar: [...sayac].map(([ad, bekleyen]) => ({ ad, bekleyen })), sonKontrol: oran.sonKontrol ?? "" } });
+      }
+      const durum = async () => {
+        const o = await anahtarlar.ozet(ORAN_ANAHTARI);
+        const okunan = [...new Set(oran.oneriler.map(x => x.tablo))];
+        return { acik: true, eksikKaynaklar:oran.eksikKaynaklar, anahtarli: Boolean(o), yayinlar:Object.values(oran.yayinlar), asgariHata: oran.asgariHata, okunan, son4: o?.son4 ?? "", sonKontrol: oran.sonKontrol, hata: oran.hata, oneriler: oran.oneriler };
+      };
+      if (yol === `${KOK}/oran/durum`) {
+        if (yontem !== "GET") return yanit(res,405,{kod:"yontem_yok"});
+        if (u.searchParams.get("kesin") === "1") {
+          if (oran.calisiyor) await oran.calisiyor;
+          if (kaliciOran) { oranOkundu = 0; try { await oranYukle(); } catch { return yanit(res,503,{kod:"oran_deposu"}); } }
+          const officeDay = new Intl.DateTimeFormat("sv-SE", { timeZone:"Europe/Istanbul" });
+          if (!oran.sonKontrol || officeDay.format(new Date(oran.sonKontrol)) !== officeDay.format(Date.now()))
+            return yanit(res,409,{kod:"yeniden_kontrol"});
+        }
+        return yanit(res,200,await durum());
+      }
+      if (yontem !== "POST") return yanit(res, 405, { kod: "yontem_yok" });
+      let g = null;
+      try {
+        g = JSON.parse((await govdeOku(req)).toString("utf8") || "{}");
+      } catch {
+        /* handled below */
+      }
+      if (yol === `${KOK}/oran/anahtar`) {
+        const k = typeof g?.anahtar === "string" ? g.anahtar.trim() : "";
+        if (k.length < 8 || k.length > 200 || /\s/.test(k)) return yanit(res, 400, { kod: "anahtar_bicimi" });
+        await anahtarlar.koy(ORAN_ANAHTARI, { saglayici: "tcmb", anahtar: k, ad: "TCMB EVDS", model: "", tarih: new Date().toISOString().slice(0, 10) });
+        oran.sonKontrol = null;
+        oran.hata = null;
+        oran.oneriler = [];
+        return yanit(res, 200, await durum());
+      }
+      if (yol === KOK + "/oran/yayin-incele") {
+        if (oran.calisiyor) await oran.calisiyor;
+        const kayit=Object.hasOwn(oran.yayinlar,g?.tablo) ? oran.yayinlar[g.tablo] : null;
+        if (!kayit || kayit.hata || !kayit.surum || kayit.surum!==g?.surum) return yanit(res,409,{kod:"cakisma"});
+        const eylem = g?.eylem ?? "incele";
+        const not = typeof g?.not === "string" ? g.not.trim() : "";
+        if (!["incele","kural","coz"].includes(eylem) || (eylem !== "incele" && (!not || not.length > 500)))
+          return yanit(res,400,{kod:"inceleme_bilgisi"});
+        if (kayit.acikIs ? eylem !== "coz" : eylem === "coz")
+          return yanit(res,409,{kod:"bekleyen_yontem"});
+        const oncekiKayit = { ...kayit };
+        const tarih = new Date().toISOString();
+        if (eylem === "kural") kayit.acikIs = {not,kim:kisi,tarih,surum:kayit.surum};
+        if (eylem === "coz") {
+          kayit.sonCozum = {istek:kayit.acikIs, not, kim:kisi, tarih, surum:kayit.surum};
+          delete kayit.acikIs;
+        }
+        kayit.kabul=kayit.pasaj; kayit.inceleyen=kisi; kayit.inceleme=tarih;
+        try { await oranKaydet(); } catch {
+          oran.yayinlar[g.tablo] = oncekiKayit;
+          return yanit(res,409,{kod:"oran_kayit_cakismasi"});
+        }
+        return yanit(res,200,await durum());
+      }
+      const mevcut = g && typeof g.mevcut === "object" && g.mevcut !== null && !Array.isArray(g.mevcut) ? g.mevcut : undefined;
+      await oranKontrol();
+      const son = await durum();
+      if (mevcut) son.oneriler = yeniOneriler(mevcut, son.oneriler.filter(x => x.tablo !== "asgari-ucret")).concat(son.oneriler.filter(x => x.tablo === "asgari-ucret"));
+      return yanit(res, 200, son);
+    }
+
+    // ---- Resmî Gazete: the day's public issue page, fetched once and kept; the page itself picks the titles out ----
+    if (yol === `${KOK}/gazete`) {
+      if (!kisi) return yanit(res, 401, { kod: "giris_yok" });
+      const istenen = u.searchParams.get("gun") ?? "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(istenen)) return yanit(res, 400, { kod: "gazete_okunamadi" });
+      // an issue is kept under ITS OWN date. A day with no issue (not out yet, or a holiday) is remembered for ten minutes, so the
+      // page asks again later instead of showing yesterday's issue as today's until the service restarts
+      let gun = istenen;
+      for (let i = 0; i < 6; i++) {
+        if (gazeteler.has(gun)) return yanit(res, 200, gazeteler.get(gun));
+        const [yil, ay, no] = gun.split("-");
+        if (!((gazeteYok.get(gun) ?? 0) > simdi() - 600_000)) {
+          try {
+            const y = await getir(`https://www.resmigazete.gov.tr/eskiler/${yil}/${ay}/${yil}${ay}${no}.htm`, { signal: AbortSignal.timeout(20_000) });
+            if (y.status === 200) {
+              const bayt = Buffer.from(await y.arrayBuffer()).subarray(0, 2_000_000);
+              const sonuc = { tarih: gun, govde: bayt.toString("base64") };
+              gazeteler.set(gun, sonuc);
+              gazeteYok.delete(gun);
+              if (gazeteler.size > 12) gazeteler.delete(gazeteler.keys().next().value);
+              return yanit(res, 200, sonuc);
+            }
+            gazeteYok.set(gun, simdi());
+          } catch {
+            return yanit(res, 502, { kod: "gazete_okunamadi" });
+          }
+        }
+        gun = new Date(new Date(`${gun}T12:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10);
+      }
+      return yanit(res, 404, { kod: "gazete_yok" });
+    }
+
+    return false;
+  }
+  return { oranIstegi };
+}
