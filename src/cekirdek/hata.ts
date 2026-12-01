@@ -331,7 +331,7 @@ export const HATA_METNI = {
   yedek_cok_buyuk: "Yedek dosyası boyut sınırını aştı; yedek alınamadı. Bakım sorumlusuna bildirin.",
   yedek_bozuk: "Yedek dosyası bozuk ya da eksik; kullanılmadı.",
   yedek_dogrulanamadi: "Yedek yazıldı ama geri okunan içerik kayıtlarla uyuşmadı; başarılı sayılmadı.",
-  yedek_once_alinamadi: "Geri yüklemeden önce güvenlik kopyası alınamadı: mevcut kayıtlar çok büyük.",
+  yedek_once_alinamadi: "Geri yüklemeden önce güvenlik kopyası alınamadı.",
   geri_yukleme_dogrulanamadi: "Geri yükleme doğrulanamadı; kayıtlar yazmaya kapalı kaldı. Aynı ya da başka bir yedeği yeniden geri yükleyin.",
   geri_yukleme_yarim: "Geri yükleme yarım kaldı; kayıtlar yazmaya kapalı. Yeniden geri yükleyin.",
   yedek_izinli_yok: "Bu yedekte bu programın açabildiği hiçbir tablo yok; hiçbir şey değiştirilmedi.",
