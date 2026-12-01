@@ -5,12 +5,13 @@ import type { YedekDurumu } from "../../../oturum/yedekTipleri";
 import { Kart } from "../../ds";
 import { yedekUyarisiYaz } from "../../app/yedekUyari";
 import type { YedekHali } from "./useYedekDurumu";
-import { yedekNedeni } from "./yedekMetin";
+import { ikinciKopyaMetni, ikinciKopyaOku, yedekNedeni } from "./yedekMetin";
 import { YedekPenceresi } from "./YedekPenceresi";
 
 /** What happened to the backups, newest attempt first; a failure is never silent. */
 function Durum({ d }: { d: YedekDurumu }) {
   const { son, sonBasarili, sonIndirme, sonGeriYukleme } = d;
+  const ikinci = ikinciKopyaOku(son);
   return (
     <>
       {!son ? <p className="small">Henüz yedek yok.</p> : son.durum === "tamam" ? (
@@ -23,6 +24,7 @@ function Durum({ d }: { d: YedekDurumu }) {
           {sonBasarili ? <p className="small">Son sağlam yedek: {anMetni(sonBasarili.zaman)}</p> : <p className="small">Sağlam bir yedek yok.</p>}
         </>
       )}
+      {ikinci ? <p role={ikinci.durum === "alinamadi" ? "alert" : undefined} className={ikinci.durum === "alinamadi" ? "small bad" : "small muted"}>{ikinciKopyaMetni(ikinci)}</p> : null}
       {sonIndirme ? <p className="small muted">Bilgisayara son indirme: {gunMetni(bugun(new Date(sonIndirme.zaman)))}</p> : sonBasarili ? <p className="small muted">Henüz hiçbir yedek bilgisayara indirilmedi.</p> : null}
       {d.indirmeGerekli ? <p className="small ayar-uyari">Bu ay bir yedeği kendi bilgisayarınıza indirin: büro hesabı kaybolursa Drive’daki yedekler de gider.</p> : null}
       {sonGeriYukleme?.durum === "yarim" ? (
