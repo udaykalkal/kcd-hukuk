@@ -133,7 +133,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         </div>
         <div className="dyh-araclar">
           {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-          {g.yan ? <YanDugme kontrol={g.yan} /> : null}
+          {g.yan ? <YanDugme kontrol={g.yan} ad="Asistan" /> : null}
           <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha" onKapandi={() => setHesapAcik(false)}>
             {(kapat) => hesapAcik ? (
               // the second small list: the calculators that fit this file; the first line goes back

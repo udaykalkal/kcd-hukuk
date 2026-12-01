@@ -10,14 +10,14 @@ import { EmsalKarar } from "../belge/EmsalKarar";
 import { IctihatArama, useKaynaklar } from "../hukuk/IctihatArama";
 import type { AcikTaslak, KonusmaDosyasi } from "./AsistanKonusma";
 
-/** The plain search of the Agent panel: the words of the dosya's subject are searched at once. */
+/** The plain search of the Asistan panel: the words of the dosya's subject are searched at once. */
 function SozlePanel({ plug, ilkSoz }: { plug: IctihatPlug; ilkSoz: string }) {
   const { kaynaklar, hata } = useKaynaklar(plug);
   return <IctihatArama plug={plug} kaynaklar={kaynaklar} hata={hata} ilkSoz={ilkSoz} />;
 }
 
 /**
- * "Emsal bul" inside the Agent panel of a dosya (§4i A 1): the same flow as the document window's (`EmsalBul`), with the
+ * "Emsal bul" inside the Asistan panel of a dosya (§4i A 1): the same flow as the document window's (`EmsalBul`), with the
  * questions taken from the dosya itself (its fields, its saved Dava özeti, its latest notes) when no draft is open. A
  * candidate is kept in the dosya's Emsal list with the question as its note; with a draft of this dosya open it can also go
  * into the draft. With no model key it is the plain İçtihat search, the dosya's subject already written in.
@@ -41,11 +41,13 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // the words selected in the open paper start the search; with nothing selected the file's own text does. Said before anything runs.
+  const [secili] = useState(() => (taslak?.baglam?.()?.secilen ?? "").trim());
   const taslakId = `dosya:${dosya.kayitNo}`;
   const baglam: EmsalBaglami = useMemo(
     () => ({
       taslakId,
-      taslak: () => ({ ad: dosya.baslik || dosya.kayitNo, metin: dosya.emsal?.metin ?? "" }),
+      taslak: () => ({ ad: secili ? "Seçili metin" : dosya.baslik || dosya.kayitNo, metin: secili || (dosya.emsal?.metin ?? "") }),
       dosyaNo: dosya.kayitNo,
       ozet: "",
       adlar: dosya.emsal?.adlar ?? [],
@@ -53,7 +55,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       oturum: oturum.islem,
       soruIstemi: DOSYA_SORU_ISTEMI,
     }),
-    [taslakId, dosya.baslik, dosya.kayitNo, dosya.emsal, bugun, oturum.islem],
+    [taslakId, secili, dosya.baslik, dosya.kayitNo, dosya.emsal, bugun, oturum.islem],
   );
 
   function kararAc(a: EmsalAday, soru: HukukiSoru) {
@@ -80,6 +82,7 @@ export function AgentEmsal({ plug, dosya, bugun, taslak, onGeri }: { plug: Ictih
       <div className="ag-emsal-bas">
         <button type="button" className="btn ghost sm" onClick={onGeri}><Ikon ad="chevL" sm />Konuşmaya dön</button>
       </div>
+      {secili ? <p className="small muted" role="status">Arama seçtiğiniz sözlerden başlayacak: “{secili.length > 160 ? `${secili.slice(0, 157)}…` : secili}”</p> : null}
       {anahtarVar === null ? null : anahtarVar ? (
         <>
           <EmsalBul

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import { secimDegistirilmis, sablonaUygunMu, kaybolanBilgi, sabitBolumler, SECENEK_VARSAYILAN, SECIM_EYLEMLERI, secenekleriOku, secimAyniMi, secimIstemiAyrik, secimMetni, talimatGecmisi, type Secim, type Taslak } from "../../../alan/belge/sorgular";
-import { hataMetni } from "../../../cekirdek/hata";
+import { turKur } from "../../../alan/asistan/sorgular";
+import type { HataKodu } from "../../../cekirdek/hata";
+import { talimatlariOku, talimatlariYaz } from "../../../oturum/agentTalimat";
 import type { Oturum } from "../../../oturum/oturum";
 import { asistanIste } from "../../../servis/asistanIste";
 import type { KagitIslemleri } from "./KagitEditor";
@@ -12,7 +14,7 @@ import { surumEkle, taslakYaz } from "./taslakDurum";
 const GECMISLER = new Map<string, string[]>();
 
 /**
- * The Agent working on the words the lawyer selected: one request (1 or 3 alternatives), the answer kept as old / new, an
+ * The Asistan working on the words the lawyer selected: one request (1 or 3 alternatives), the answer kept as old / new, an
  * alternative put in as one undo step (and one line in Sürümler) over the very words it was asked about.
  */
 export function useSecimAgent({
@@ -22,6 +24,8 @@ export function useSecimAgent({
   kagit,
   simdi,
   kim,
+  kisi = "",
+  uygulandi,
 }: {
   taslakId: string;
   oturum: Pick<Oturum, "al" | "modelSor" | "belgeMetni"> | null;
@@ -29,12 +33,17 @@ export function useSecimAgent({
   kagit: MutableRefObject<KagitIslemleri | null>;
   simdi: string;
   kim: string;
+  /** The person at the keyboard: the instructions they gave are kept for them on this device. */
+  kisi?: string;
+  /** An alternative was put into the paper (a şablon check starts from the first one). */
+  uygulandi?: () => void;
 }): { durum: SecimDurum; islem: SecimIslemleri; paragraflarDegisti(par: Taslak["paragraflar"]): void } {
   const [akis, setAkis] = useState<{ akan: string; dusunuyor: boolean; coklu: boolean } | null>(null);
   const [gecen, setGecen] = useState(0);
   const [hata, setHata] = useState("");
+  const [red, setRed] = useState<{ kod: HataKodu; p?: Record<string, string> | undefined } | null>(null);
   const [oneri, setOneri] = useState<SecimOneri | null>(null);
-  const [gecmis, setGecmis] = useState<string[]>(() => GECMISLER.get(taslakId) ?? []);
+  const [gecmis, setGecmis] = useState<string[]>(() => GECMISLER.get(taslakId) ?? (typeof localStorage === "undefined" ? [] : talimatlariOku(localStorage, kisi)));
   const kes = useRef<AbortController | null>(null);
   const ic = useRef(false);
   const oneriRef = useRef(oneri);
@@ -50,10 +59,12 @@ export function useSecimAgent({
   async function iste(secim: Secim, eski: string, talimat: string, adet: number, tumBelge = false) {
     if (!oturum || akis || !eski.trim()) return;
     const t = guncel();
-    const liste = talimatGecmisi(GECMISLER.get(taslakId) ?? [], isEylem(talimat) || talimat === SECENEK_VARSAYILAN ? "" : talimat);
+    const liste = talimatGecmisi(GECMISLER.get(taslakId) ?? gecmis, isEylem(talimat) || talimat === SECENEK_VARSAYILAN ? "" : talimat);
     GECMISLER.set(taslakId, liste);
     setGecmis(liste);
+    if (typeof localStorage !== "undefined" && kisi) talimatlariYaz(localStorage, kisi, liste);
     setHata("");
+    setRed(null);
     setOneri(null);
     const denetim = new AbortController();
     kes.current = denetim;
@@ -62,9 +73,26 @@ export function useSecimAgent({
     try {
       // the question holds the instruction only; the selected words (with their neighbours, or the whole paper) go as `secim`
       const { soru } = secimIstemiAyrik(talimat, eski, adet);
+      // what kind of turn this is (mode, one shot, the question) is `turKur`'s decision, never made here
+      const karar = turKur({
+        yer: "secimBalonu",
+        dosya: t.dosyaNo ? { tur: "dosya", klasor: "bagli_degil", klasorBelgeSayisi: 0 } : null,
+        belge: { gorunur: true, sunuldu: Boolean(t.gonderim), korunan: false, sablonlu: t.sablon !== "Şablonsuz" },
+        secimVar: true,
+        is: "duzenle",
+        kaynak: { secilen: 0, ek: 0, kararlar: 0, kaynakKarakter: 0, kesikAdlar: [] },
+        sablon: null,
+        sabitEfor: "",
+        yazi: soru,
+        secenekSayisi: adet,
+      });
+      if (!karar.izinli) {
+        setHata(karar.eksik);
+        return;
+      }
       const s = await asistanIste(
         oturum,
-        { is: "duzenle", soru, secim: secimBaglamiKur(t.paragraflar, secim, eski, tumBelge), kip: adet > 1 ? "yapili" : "belge", tekAtim: true, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
+        { is: karar.motorIs, soru: karar.soru, secim: secimBaglamiKur(t.paragraflar, secim, eski, tumBelge), kip: karar.kip, tekAtim: karar.tekAtim, belgeler: [], ...(t.dosyaNo ? { dosya: t.dosyaNo } : {}) },
         simdi,
         {
           parca: (x) => {
@@ -81,11 +109,11 @@ export function useSecimAgent({
       if (s.durum === "yanit") {
         if (s.metin.trim().startsWith("YETERSIZ_KAYNAK")) { setHata(s.metin.trim().replace("YETERSIZ_KAYNAK","Gerekli kaynak")); return; }
         const secenekler = secenekleriOku(s.metin, adet, eski);
-        if (!secenekler.length) setHata("Agent bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
+        if (!secenekler.length) setHata("Asistan bu metin için yeni bir şey öneremedi. Talimatı değiştirip yeniden deneyin.");
         else setOneri({ aralik: secim, eski, mevcut: eski, secenekler, uygulanan: null, adimlar: [], model: s.model, kayip: secenekler.map((x) => kaybolanBilgi(eski, x)), sabit: sabitBolumler(guncel().paragraflar, secim), sablonlu: t.sablon !== "Şablonsuz" });
       } else if (s.durum === "okunamadi") setHata("Belge okunamadı; istek gönderilmedi.");
       else if (s.kod === "claude_durduruldu") setHata("Durduruldu.");
-      else setHata(s.kod === "anahtar_red" || s.kod === "anahtar_yok" ? "Model anahtarı yok ya da kabul edilmedi. Ayarlar › Asistan’dan anahtarınızı girin." : hataMetni(s.kod, s.p));
+      else setRed({ kod: s.kod, p: s.p });
     } finally {
       kes.current = null;
       setAkis(null);
@@ -99,7 +127,7 @@ export function useSecimAgent({
     if (!o || !k || yeni === undefined) return;
     if (!secimAyniMi(guncel().paragraflar, o.aralik, o.mevcut)) {
       setOneri(null);
-      setHata("Bu metin değişti. Seçimi yeniden yapıp Agent’a tekrar sorun.");
+      setHata("Bu metin değişti. Seçimi yeniden yapıp Asistana tekrar sorun.");
       return;
     }
     const t = guncel();
@@ -113,7 +141,8 @@ export function useSecimAgent({
     const aralik = k.secimiDegistir(o.aralik, yeni);
     ic.current = false;
     if (!aralik) return;
-    taslakYaz(surumEkle(guncel(), kim, "Agent önerisi uygulandı", simdi));
+    taslakYaz(surumEkle(guncel(), kim, "Asistan önerisi uygulandı", simdi));
+    uygulandi?.();
     setOneri({ ...o, aralik, mevcut: secimMetni(guncel().paragraflar, aralik), uygulanan: i, adimlar: [...o.adimlar, { aralik: o.aralik, mevcut: o.mevcut, uygulanan: o.uygulanan }] });
   }
 
@@ -124,7 +153,7 @@ export function useSecimAgent({
     ic.current = true;
     kagit.current?.geriAl();
     ic.current = false;
-    taslakYaz(surumEkle(guncel(), kim, "Agent önerisi geri alındı", simdi));
+    taslakYaz(surumEkle(guncel(), kim, "Asistan önerisi geri alındı", simdi));
     setOneri({ ...o, aralik: son.aralik, mevcut: son.mevcut, uygulanan: son.uygulanan, adimlar: o.adimlar.slice(0, -1) });
   }
 
@@ -137,7 +166,7 @@ export function useSecimAgent({
   }
 
   return {
-    durum: { akis: akis ? { ...akis, gecen } : null, hata, oneri, gecmis },
+    durum: { akis: akis ? { ...akis, gecen } : null, hata, red, oneri, gecmis },
     islem: {
       iste: (s, e, t, a, w) => void iste(s, e, t, a, w),
       durdur: () => kes.current?.abort(),
@@ -146,6 +175,7 @@ export function useSecimAgent({
       vazgec: () => {
         setOneri(null);
         setHata("");
+        setRed(null);
       },
     },
     paragraflarDegisti,

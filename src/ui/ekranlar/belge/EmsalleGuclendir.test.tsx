@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum } from "../../../oturum/sahteOturum";
 import type { IctihatPlug, KararOzeti } from "../../../servis/ictihat";
-import { secimBolumu, soruBolumu, acikBelgeBolumu } from "./istemTest";
+import { secimBolumu, soruBolumu } from "./istemTest";
 import { OturumSaglayici } from "../../kancalar";
 import { BelgePencere } from "./BelgePencere";
 import { odakla, sec } from "./kagitTest";
@@ -45,7 +45,15 @@ function ac(oturum: Awaited<ReturnType<typeof modelli>> | null, plug?: IctihatPl
 }
 
 const metinler = (id: string) => (taslakBul(id)?.paragraflar ?? []).map((p) => p.metin);
-const dugme = (ad: string) => screen.getByRole("button", { name: ad });
+const bolge = () => within(screen.getByLabelText("Emsalle güçlendir"));
+const dugme = (ad: string) => bolge().getByRole("button", { name: ad });
+/** Opens the İçtihat tab and presses "Emsalle güçlendir" for the selection (the tab's own opening search is not counted in `istekler`). */
+async function guclendirAc(istekler?: unknown[]) {
+  fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+  await act(async () => {});
+  if (istekler) istekler.length = 0;
+  fireEvent.click(screen.getByRole("button", { name: "Emsalle güçlendir" }));
+}
 const json = (surumler: string[]) => JSON.stringify({ surumler });
 
 beforeEach(() => {
@@ -58,33 +66,35 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("Agent bar: more actions", () => {
-  it("is not there without a model", () => {
-    ac(null);
+describe("18-B-03: Emsalle güçlendir lives in the İçtihat tab, not in a bar under the paper", () => {
+  it("is not there without a model, and no scenario bar is drawn with one", async () => {
+    ac(null, plugVeren([KARAR(1)]));
+    expect(screen.queryByLabelText("Emsalle güçlendir")).toBeNull();
+    cleanup();
+    const o = await modelli(async () => ({ text: json([]), model: "sahte-model" }));
+    ac(o, plugVeren([KARAR(1)]));
     expect(screen.queryByRole("group", { name: "Agent işi" })).toBeNull();
+    expect(screen.queryByLabelText("Agent işleri")).toBeNull();
+    for (const ad of ["İddiayı güçlendir", "Taslağı gözden geçir"]) expect(screen.queryByRole("button", { name: ad })).toBeNull();
   });
 
-  it("works on a draft that was never saved: the bar is there, and nothing is written to Drive or the draft's Drive link", async () => {
+  it("works on a draft that was never saved: the button is in the İçtihat tab, and nothing is written to Drive or the draft's Drive link", async () => {
     const o = await modelli(async () => ({ text: json([]), model: "sahte-model" }));
-    const id = ac(o);
+    const id = ac(o, plugVeren([KARAR(1)]));
     expect(taslakBul(id)?.drive).toBeUndefined();
-    const grup = screen.getByRole("group", { name: "Agent işi" });
-    expect(within(grup).getAllByRole("button").map((b) => b.textContent)).toEqual(["İddiayı güçlendir", "Taslağı gözden geçir"]);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
-    await act(async () => {
-      fireEvent.click(dugme("Gözden geçir"));
-    });
+    fireEvent.click(screen.getByRole("tab", { name: "İçtihat" }));
+    expect(screen.getByRole("button", { name: "Emsalle güçlendir" })).toBeTruthy();
     expect(taslakBul(id)?.drive).toBeUndefined();
   });
 });
 
-describe("İddiayı güçlendir", () => {
+describe("Emsalle güçlendir", () => {
   it("says 'İçtihat kapalı; önce açın.' and sends nothing when the search is not there", async () => {
     const sample = vi.fn(async () => ({ text: json(["x"]), model: "m" }));
     const o = await modelli(sample);
     ac(o, plugVeren("kapali"));
     sec(1, 0, 1, 20);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => {
       fireEvent.click(dugme("Ara"));
     });
@@ -100,7 +110,7 @@ describe("İddiayı güçlendir", () => {
     });
     const id = ac(o, plugVeren([KARAR(1), KARAR(2)]));
     sec(1, 0, 1, 32);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => {
       fireEvent.click(dugme("Ara"));
     });
@@ -127,8 +137,8 @@ describe("İddiayı güçlendir", () => {
       fireEvent.click(dugme("Uygula"));
     });
     expect(metinler(id)[1]).toContain("Yargıtay 9. HD, 12.03.2024, E. 2023/1, K. 2024/2");
-    expect(taslakBul(id)?.surumler[0]?.ne).toBe("Agent: iddia güçlendirildi");
-    fireEvent.click(within(screen.getByLabelText("Agent işleri")).getByRole("button", { name: "Geri al" }));
+    expect(taslakBul(id)?.surumler[0]?.ne).toBe("Asistan: iddia güçlendirildi");
+    fireEvent.click(dugme("Geri al"));
     expect(metinler(id)[1]).toBe("Davacı 12.500,00 TL ödedi.");
   });
 
@@ -136,7 +146,7 @@ describe("İddiayı güçlendir", () => {
     const o = await modelli(async () => ({ text: json(["Davacı 77.000,00 TL ödedi."]), model: "m" }));
     ac(o, plugVeren([KARAR(1)]));
     odakla("Davacı 12.500,00");
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => {
       fireEvent.click(dugme("Ara"));
     });
@@ -149,7 +159,7 @@ describe("İddiayı güçlendir", () => {
   });
 });
 
-describe("İddiayı güçlendir: aranacak ifade", () => {
+describe("Emsalle güçlendir: aranacak ifade", () => {
   const izleyen = (liste: KararOzeti[] = [KARAR(1)]) => {
     const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];
     const plug = { karar: kararVeren(liste), ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: i.mahkeme ? [] : liste }; } } as unknown as IctihatPlug;
@@ -166,7 +176,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
     const { o, t } = await acKidem();
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
     sec(1, 0, 1, 40);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
     expect(kutu.value).toContain("kıdem tazminatı");
     expect(kutu.value).toContain("ihbar tazminatı");
@@ -185,7 +195,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
     const { o, t } = await acKidem();
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
     sec(1, 0, 1, 40);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
     fireEvent.change(kutu, { target: { value: "işe iade geçerli neden" } });
     await act(async () => {
@@ -200,7 +210,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
     const { istekler, plug } = izleyen();
     const { o, t } = await acKidem();
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     const kutu = screen.getByLabelText("Aranacak ifade") as HTMLInputElement;
     fireEvent.change(kutu, { target: { value: "fazla çalışma ücreti ispat" } });
     await act(async () => {
@@ -217,7 +227,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
     const t = taslakMetinden("Not", "Not\n\nEvet.", "2026-11-22T10:00:00Z", "oturum", "D-0118");
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
     sec(1, 0, 1, 4);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     expect(screen.getByText("Aranacak ifade bulunamadı; yazın.")).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Aranacak ifade")));
     expect((dugme("Ara") as HTMLButtonElement).disabled).toBe(true);
@@ -230,7 +240,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
     const { o, t } = await acKidem();
     render(<OturumSaglayici oturum={o}><Bagli id={t.id} plug={plug} /></OturumSaglayici>);
     sec(1, 0, 1, 40);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     expect(within(screen.getByRole("group", { name: "Önerilen parçalar" })).getByRole("button", { name: /Yargıtay 9\. Hukuk Dairesi/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Kaynak"), { target: { value: "yargitay" } });
     await act(async () => {
@@ -244,53 +254,7 @@ describe("İddiayı güçlendir: aranacak ifade", () => {
   });
 });
 
-describe("Taslağı gözden geçir: the draft goes once (2.22)", () => {
-  it("the draft text is in the request one time, not in the question and again as an open document", async () => {
-    const istemler: string[] = [];
-    const o = await modelli(async (istem) => {
-      istemler.push(istem);
-      return { text: JSON.stringify({ gozlemler: [] }), model: "m" };
-    });
-    ac(o);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
-    await act(async () => {
-      fireEvent.click(dugme("Gözden geçir"));
-    });
-    await waitFor(() => expect(istemler).toHaveLength(1));
-    expect(istemler[0]!.split("Süre geçmiştir.").length - 1).toBe(1);
-    expect(istemler[0]!.split("Davacı 12.500,00 TL ödedi.").length - 1).toBe(1);
-  });
-});
 
-describe("Taslağı gözden geçir", () => {
-  it("sends the whole draft, lists observations without touching the text, and an observation jumps to its paragraph", async () => {
-    const istemler: string[] = [];
-    const o = await modelli(async (istem) => {
-      istemler.push(istem);
-      return { text: JSON.stringify({ gozlemler: [{ tur: "eksik", metin: "Sonuç ve istem bölümü yok.", paragraf: 0 }, { tur: "dayanaksiz", metin: "Süre iddiası dayanaksız.", paragraf: 3 }] }), model: "m" };
-    });
-    const id = ac(o);
-    const once = metinler(id);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
-    expect(screen.getByText("Taslağın tamamı gönderilir.")).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(dugme("Gözden geçir"));
-    });
-    const liste = await screen.findByRole("list", { name: "Gözlemler" });
-    expect(istemler[0]).toContain("[2] Davacı 12.500,00 TL ödedi.");
-    expect(istemler[0]).toContain("[3] Süre geçmiştir.");
-    expect(istemler[0]).toContain("KURAL:");
-    expect(within(liste).getAllByRole("listitem")).toHaveLength(2);
-    expect(within(liste).getAllByRole("button")).toHaveLength(1);
-    expect(within(liste).getByText("Eksik")).toBeTruthy();
-    expect(within(liste).getByText("Dayanaksız")).toBeTruthy();
-    // grouped by label: Eksik first
-    expect(within(liste).getAllByRole("listitem")[0]?.textContent).toContain("Eksik");
-    fireEvent.click(within(liste).getByRole("button", { name: /Git.*Süre iddiası dayanaksız/ }));
-    await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
-    expect(metinler(id)).toEqual(once);
-  });
-});
 
 const KIRA = "Davacının emsal kiralara göre kira fahişliği iddiası yerinde değildir.";
 const RED = "Verilen kararlar iddiayı desteklemediğinden güçlendirilmiş bir sürüm bu kaynaklardan üretilememektedir.";
@@ -309,11 +273,11 @@ const aramaIste = async () => {
   });
 };
 
-describe("İddiayı güçlendir: a refusal is not a version", () => {
+describe("Emsalle güçlendir: a refusal is not a version", () => {
   it("shows a quiet note with two actions and NO Uygula when the model says the sources do not support the claim (plain sentence)", async () => {
     const id = await acKira(async () => ({ text: RED, model: "m" }), plugVeren([KARAR(1)]));
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     const not = await screen.findByText(/Bu kararlar iddiayı desteklemiyor:/);
     expect(not.textContent).toContain("üretilememektedir");
@@ -331,7 +295,7 @@ describe("İddiayı güçlendir: a refusal is not a version", () => {
   it("the marker line gives its reason; 'Kararları değiştir' brings the removable decisions back", async () => {
     await acKira(async () => ({ text: "YETERSIZ_KAYNAK: Beş karardan hiçbiri kira fahişliğini ele almıyor.\nDiğer söz.", model: "m" }), plugVeren([KARAR(1), KARAR(2)]));
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     expect((await screen.findByText(/Bu kararlar iddiayı desteklemiyor:/)).textContent).toContain("Beş karardan hiçbiri kira fahişliğini ele almıyor.");
     expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
@@ -347,7 +311,7 @@ describe("İddiayı güçlendir: a refusal is not a version", () => {
     const iyi = `${KIRA} (Yargıtay 9. Hukuk Dairesi, E. 2023/1, K. 2024/2).`;
     await acKira(async () => ({ text: json([RED, iyi]), model: "m" }), plugVeren([KARAR(1)]));
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     await screen.findByText("Öneri 1 · m");
     expect(screen.queryByText("Öneri 2 · m")).toBeNull();
@@ -360,7 +324,7 @@ describe("16-U-10: a rewrite is not thrown away for citing a statute", () => {
     const surum = `${KIRA} Bu nedenle TBK m. 117 uyarınca temerrüt koşulları oluşmamıştır.`;
     await acKira(async () => ({ text: json([surum]), model: "m" }), plugVeren([KARAR(1)]));
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     await screen.findByText("Öneri 1 · m");
     expect(screen.getByText(/TBK m\. 117 uyarınca temerrüt/)).toBeTruthy();
@@ -374,14 +338,14 @@ describe("16-U-10: a rewrite is not thrown away for citing a statute", () => {
     const surum = `${KIRA} Davacı ayrıca 99.999,00 TL talep etmiştir.`;
     await acKira(async () => ({ text: json([surum]), model: "m" }), plugVeren([KARAR(1)]));
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     await screen.findByText(/uydurma olabilir/);
     expect(screen.queryByRole("button", { name: "Uygula" })).toBeNull();
   });
 });
 
-describe("İddiayı güçlendir: search", () => {
+describe("Emsalle güçlendir: search", () => {
   const izle = (donus: (i: { q: string; kaynak?: readonly string[] }) => KararOzeti[]) => {
     const istekler: { q: string; kaynak?: readonly string[]; mahkeme?: string }[] = [];
     const plug = { karar: kararVeren([KARAR(1), KARAR(2), KARAR(3), KARAR(4)]), ara: async (i: { q: string; kaynak?: readonly string[]; mahkeme?: string }) => { istekler.push(i); return { ok: true, deger: donus(i) }; } } as unknown as IctihatPlug;
@@ -392,7 +356,7 @@ describe("İddiayı güçlendir: search", () => {
     const { istekler, plug } = izle(() => [KARAR(1), KARAR(2), KARAR(3)]);
     await acKira(async () => ({ text: json([]), model: "m" }), plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     expect((screen.getByLabelText("Kaynak") as HTMLSelectElement).value).toBe("yargitay");
     expect((screen.getByLabelText("Aranacak ifade") as HTMLInputElement).value).toMatch(/emsal kira|kira bedeli/);
     await act(async () => {
@@ -406,7 +370,7 @@ describe("İddiayı güçlendir: search", () => {
     const { istekler, plug } = izle((i) => (i.q.split(" ").length > 4 ? [KARAR(1)] : [KARAR(1), KARAR(2), KARAR(3), KARAR(4)].map((k, n) => ({ ...k, puan: 90 - n * 10 }))));
     await acKira(async () => ({ text: json([]), model: "m" }), plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc(istekler);
     await act(async () => {
       fireEvent.click(dugme("Ara"));
     });
@@ -423,12 +387,17 @@ describe("Progress while the model works", () => {
   it("shows the elapsed seconds in the panel and a gentle note after a minute", async () => {
     let bitir: (v: { text: string; model: string }) => void = () => {};
     const o = await modelli(() => new Promise((coz) => { bitir = coz; }));
-    ac(o);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
+    ac(o, plugVeren([KARAR(1)]));
+    sec(1, 0, 1, 32);
+    await guclendirAc();
+    await act(async () => {
+      fireEvent.click(dugme("Ara"));
+    });
+    await screen.findByRole("group", { name: "Kullanılacak kararlar" });
     vi.useFakeTimers();
     try {
       await act(async () => {
-        fireEvent.click(dugme("Gözden geçir"));
+        fireEvent.click(dugme("Güçlendirilmiş sürümleri iste"));
       });
       expect(screen.getByText(/Model düşünüyor… 0 sn/)).toBeTruthy();
       await act(async () => {
@@ -447,22 +416,8 @@ describe("Progress while the model works", () => {
   });
 });
 
-describe("Taslağı gözden geçir: rows", () => {
-  it("renders label chips grouped by label, with Git only where a paragraph is named", async () => {
-    const o = await modelli(async () => ({ text: "Dayanaksız: [3] Süre iddiası belgesiz.\nEksik: Sonuç bölümü yok.\nTutarsız: 2. paragraftaki tutar uyuşmuyor.", model: "m" }));
-    ac(o);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
-    await act(async () => {
-      fireEvent.click(dugme("Gözden geçir"));
-    });
-    const liste = await screen.findByRole("list", { name: "Gözlemler" });
-    const satirlar = within(liste).getAllByRole("listitem");
-    expect(satirlar.map((x) => x.querySelector(".bw-sen-etiket")?.textContent)).toEqual(["Eksik", "Tutarsız", "Dayanaksız"]);
-    expect(within(liste).getAllByRole("button")).toHaveLength(2);
-  });
-});
 
-describe("İddiayı güçlendir: the full text of each decision", () => {
+describe("Emsalle güçlendir: the full text of each decision", () => {
   const UZUN = (n: number) =>
     `İçtihat Metni MAHKEMESİ: SULH HUKUK MAHKEMESİ ${"Taraflar arasındaki davada duruşma yapıldı. ".repeat(40)}Gerekçe: Emsal kiralara göre kira fahişliği bilirkişi raporuyla saptanmış, TBK 344 uyarınca hakkaniyet gereği ${n}. karar kabul edilmiştir. ${"Dosya incelendi. ".repeat(60)}`;
   const kur = (kararFn: (kimlik: string) => unknown, sirala?: string[]) => {
@@ -478,7 +433,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const { plug, okunan } = kur(tam);
     await acKira(async (i) => { istemler.push(i); return { text: json([]), model: "m" }; }, plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     expect(okunan).toEqual(["k1", "k2", "k3"]);
     expect(istemler[0]).toContain("kira fahişliği bilirkişi raporuyla");
@@ -496,7 +451,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const istemler: string[] = [];
     await acKira(async (i) => { istemler.push(i); return { text: json(["Kira fahişliği bilirkişi raporuyla saptanmıştır; davacı Zeynep Aksoy 9.999.999 TL alacaklıdır."]), model: "m" }; }, plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     await waitFor(() => expect(istemler.length).toBeGreaterThan(0));
     // the hostile passage was sent (as fenced data) ...
@@ -510,7 +465,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const { plug, okunan } = kur(tam);
     await acKira(async () => ({ text: json([]), model: "m" }), plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => { fireEvent.click(dugme("Ara")); });
     const chips = await screen.findByRole("group", { name: "Kullanılacak kararlar" });
     fireEvent.click(within(chips).getAllByRole("button")[0] as HTMLElement);
@@ -523,7 +478,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const { plug } = kur((k) => (k === "k2" ? { ok: false, kod: "ictihat_ulasilamiyor" } : tam(k)));
     await acKira(async (i) => { istemler.push(i); return { text: json([]), model: "m" }; }, plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     expect(await screen.findByText(/1 kararın metni okunamadı, çıkarıldı: .*K\. 2024\/4/)).toBeTruthy();
     expect(istemler[0]).toContain("K. 2024/2");
@@ -536,7 +491,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const { plug } = kur(() => ({ ok: false, kod: "ictihat_ulasilamiyor" }));
     await acKira(sample, plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await aramaIste();
     expect(await screen.findByText(/metni okunamadı/)).toBeTruthy();
     expect(sample).not.toHaveBeenCalled();
@@ -546,7 +501,7 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
     const { plug } = kur((k) => (k === "k1" ? new Promise(() => {}) : tam(k)));
     await acKira(async () => ({ text: json([]), model: "m" }), plug);
     sec(1, 0, 1, KIRA.length);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => { fireEvent.click(dugme("Ara")); });
     await screen.findByRole("button", { name: "Güçlendirilmiş sürümleri iste" });
     vi.useFakeTimers();
@@ -563,23 +518,6 @@ describe("İddiayı güçlendir: the full text of each decision", () => {
 
 
 describe("16-U-07 · no question holds the text of the paper", () => {
-  it("the review question is the instruction only: the numbered draft is the open document", async () => {
-    const istemler: string[] = [];
-    const o = await modelli(async (istem) => {
-      istemler.push(istem);
-      return { text: JSON.stringify({ gozlemler: [] }), model: "m" };
-    });
-    ac(o);
-    fireEvent.click(dugme("Taslağı gözden geçir"));
-    await act(async () => {
-      fireEvent.click(dugme("Gözden geçir"));
-    });
-    await waitFor(() => expect(istemler).toHaveLength(1));
-    expect(soruBolumu(istemler[0] ?? "")).not.toContain("Süre geçmiştir.");
-    expect(soruBolumu(istemler[0] ?? "")).not.toContain("12.500,00");
-    expect(acikBelgeBolumu(istemler[0] ?? "")).toContain("[3] Süre geçmiştir.");
-  });
-
   it("the strengthen question does not hold the selected claim: it is the fenced selection", async () => {
     const istemler: string[] = [];
     const o = await modelli(async (istem) => {
@@ -588,7 +526,7 @@ describe("16-U-07 · no question holds the text of the paper", () => {
     });
     ac(o, plugVeren([KARAR(1)]));
     sec(1, 0, 1, 32);
-    fireEvent.click(dugme("İddiayı güçlendir"));
+    await guclendirAc();
     await act(async () => {
       fireEvent.click(dugme("Ara"));
     });

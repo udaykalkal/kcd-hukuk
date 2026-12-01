@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isaretciSec } from "../../../oturum/isaretci";
 import type { BelgeKoku, BelgeOgesi } from "../../../oturum/oturum";
@@ -64,10 +64,18 @@ async function kur(model: { sample: (istem: string, secenek: { akis?: (parca: st
 }
 
 async function belgeSec() {
-  fireEvent.click(await screen.findByRole("button", { name: "Belge seç" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Kaynak ekle" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Dosyadan seç" }));
   fireEvent.click(await screen.findByText("Büro Dosyaları"));
   fireEvent.click(await screen.findByLabelText("Bilirkişi raporu.pdf"));
   fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+}
+
+/** Types a slash word and chooses the first line of the list with Enter. */
+function komut(ad: string) {
+  const kutu = screen.getByLabelText("Asistana yazın");
+  fireEvent.change(kutu, { target: { value: `/${ad}` } });
+  fireEvent.keyDown(kutu, { key: "Enter" });
 }
 
 async function gonder(soru: string) {
@@ -81,13 +89,12 @@ describe("Asistan with documents", () => {
   it("a dilekçe with a ticked document and a template: both texts reach the model, the answer offers 'Belge olarak aç'", async () => {
     const istemler: string[] = [];
     await kur({ sample: async (i) => (istemler.push(i), { text: "Cevap dilekçesi metni", model: "sahte-model" }) }, kaynak());
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
+    komut("dilekçe");
     await belgeSec();
     expect(screen.getByText("Bilirkişi raporu.pdf")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Şablon seç" }));
-    fireEvent.click(await screen.findByLabelText("Cevap şablonu.txt"));
-    expect(await screen.findByText(/Şablon: Cevap şablonu\.txt/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Şablondan başla" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cevap şablonu" }));
+    expect(await screen.findByText("Şablon: Cevap şablonu")).toBeTruthy();
     await gonder("Cevap dilekçesi yaz.");
     expect(await screen.findByText("Cevap dilekçesi metni")).toBeTruthy();
     expect(istemler).toHaveLength(1);
@@ -104,8 +111,7 @@ describe("Asistan with documents", () => {
 
   it("'Belge olarak aç' puts the answer text into the document pane", async () => {
     await kur({ sample: async () => ({ text: "Birinci paragraf metni.\n\nİkinci paragraf metni.", model: "sahte" }) }, kaynak());
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
+    komut("dilekçe");
     await gonder("Bir belge yaz.");
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
     const bolme = screen.getByRole("complementary", { name: "Belge penceresi" });
@@ -115,8 +121,7 @@ describe("Asistan with documents", () => {
 
   it("2.21 a document opened beside the Asistan is signed with the lawyer's short name and the injected clock", async () => {
     await kur({ sample: async () => ({ text: "Birinci paragraf metni.\n\nİkinci paragraf metni.", model: "sahte" }) }, kaynak());
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
+    komut("dilekçe");
     await gonder("Bir belge yaz.");
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
     await screen.findByRole("complementary", { name: "Belge penceresi" });
@@ -172,9 +177,12 @@ describe("Asistan with documents", () => {
     expect(screen.queryByRole("button", { name: "Durdur" })).toBeNull();
   });
 
-  it("without documents on the host there is no 'Belge seç' but a plain question works", async () => {
+  it("without documents on the host the + menu has no document line but a plain question works", async () => {
     await kur({ sample: async () => ({ text: "Düz yanıt.", model: "sahte" }) });
-    expect(screen.queryByRole("button", { name: "Belge seç" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
+    expect(screen.queryByRole("menuitem", { name: "Dosyadan seç" })).toBeNull();
+    expect(screen.getByRole("menuitem", { name: /Bilgisayardan ekle/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Kaynak ekle" }));
     await gonder("Düz soru?");
     expect(await screen.findByText("Düz yanıt.")).toBeTruthy();
   });
@@ -187,42 +195,32 @@ describe("Asistan page layout", () => {
     await kur(sahte, kaynak());
     expect(screen.queryByLabelText("Sohbetler")).toBeNull();
     expect(screen.queryByText("Sohbetler")).toBeNull();
-    const cumle = "Gelir tutarları, telefon ve T.C. numaraları modele gitmez; yalnız seçtiğiniz ya da eklediğiniz belgeler okunur.";
+    const cumle = "Belgelerdeki gelir tutarları ile telefon, T.C. ve banka numaraları modele gitmez. Soruya kendi yazdığınız tutar gider.";
     expect(document.body.textContent?.split(cumle).length).toBe(2);
   });
 
-  it("groups writing and review actions; clicking one fills the box and sends nothing", async () => {
+  it("a command shows one removable chip and writes nothing into the box; there are no cards and no Sor · Yaz · İncele switch", async () => {
     const istemler: string[] = [];
     await kur({ sample: async (i) => (istemler.push(i), { text: "x", model: "sahte" }) }, kaynak());
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
-    for (const ad of ["Süreleri çıkar", "Eksikleri bul", "Belgeleri karşılaştır"]) {
-      expect(screen.getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
-    }
-    fireEvent.click(screen.getByRole("button", { name: "Sor" }));
-    expect(screen.getByRole("button", { name: /^Belgeleri özetle/ })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    for (const ad of ["Dilekçe yaz", "Şablonla yaz", "Müvekkile yaz"]) {
-      expect(screen.getByRole("button", { name: new RegExp(`^${ad}`) })).toBeTruthy();
-    }
-    fireEvent.click(screen.getByRole("button", { name: /^Müvekkile yaz/ }));
-    expect((screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement).value).toContain("Müvekkile");
-    // the card sets the job and shows it as a removable chip; there is no "İş" drop-down any more
+    expect(screen.queryByRole("group", { name: "Çalışma türü" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Belgeleri özetle/ })).toBeNull();
+    komut("müvekkil");
+    expect((screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement).value).toBe("");
     expect(screen.queryByLabelText("İş")).toBeNull();
-    expect(screen.getByText("Müvekkile e-posta taslağı")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Müvekkile e-posta taslağı" }));
-    expect(screen.queryByText("Müvekkile e-posta taslağı")).toBeNull();
+    expect(screen.getByText("Müvekkile yazı", { selector: ".chip" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Müvekkile yazı" }));
+    expect(screen.queryByText("Müvekkile yazı")).toBeNull();
     expect(istemler).toHaveLength(0);
   });
 
-  it("free typing is Sor: no chip; Rapor and Belgelerde ara are two small buttons that set the job too", async () => {
+  it("free typing is Sor: no chip; /rapor and /ara set the job too, and Rapor has its kind", async () => {
     await kur(sahte, kaynak());
-    expect(document.querySelector(".as2-cipler")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
-    fireEvent.click(screen.getByRole("button", { name: "Rapor hazırla" }));
+    expect(document.querySelector(".bst-cipler")).toBeNull();
+    komut("rapor");
     expect(screen.getByText("Rapor", { selector: ".chip" })).toBeTruthy();
     expect(screen.getByLabelText("Rapor türü")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "İşi kaldır: Rapor" }));
-    fireEvent.click(screen.getByRole("button", { name: "Belgelerde ara" }));
+    komut("ara");
     expect(screen.getByRole("button", { name: "İşi kaldır: Belgelerde ara" })).toBeTruthy();
   });
 
@@ -230,8 +228,7 @@ describe("Asistan page layout", () => {
     taslakMetinden("Eski", "Başka bir taslak.", "2026-11-01T00:00:00Z", "AY");
     await kur(sahte, kaynak());
     expect(screen.queryByRole("complementary", { name: "Belge penceresi" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
+    komut("dilekçe");
     await gonder("Bir belge yaz.");
     fireEvent.click(await screen.findByRole("button", { name: "Belge olarak aç" }));
     expect(await screen.findByRole("complementary", { name: "Belge penceresi" })).toBeTruthy();
@@ -242,38 +239,72 @@ describe("Asistan page layout", () => {
   });
 });
 
-describe("2.13 the Asistan page: intent first, visible not-sent-yet, locked review cards", () => {
+describe("18-A-01 the Asistan page: commands, nothing filled in, nothing locked", () => {
   const sahte = { sample: async () => ({ text: "Yanıt.", model: "sahte" }) };
 
-  it("Sor, Yaz and İncele come above the box", async () => {
+  it("choosing a job never fills the box, so there is no 'Henüz gitmedi' notice", async () => {
     await kur(sahte, kaynak());
-    const grup = screen.getByRole("group", { name: "Çalışma türü" });
-    expect([...grup.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Sor", "Yaz", "İncele"]);
-    const kutu = screen.getByLabelText("Asistana yazın");
-    expect(grup.compareDocumentPosition(kutu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Sor" }).getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("a card that fills the box shows 'Henüz gitmedi' until the question is sent", async () => {
-    await kur(sahte, kaynak());
+    komut("dilekçe");
     expect(screen.queryByText("Henüz gitmedi")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Yaz" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Dilekçe yaz/ }));
-    expect(screen.getByText("Henüz gitmedi")).toBeTruthy();
+    expect((screen.getByLabelText("Asistana yazın") as HTMLTextAreaElement).value).toBe("");
     await gonder("Dilekçe yaz: kira alacağı");
     await screen.findByText("Yanıt.");
     expect(screen.queryByText("Henüz gitmedi")).toBeNull();
   });
 
-  it("review cards are locked while a ticked document is cut, and the lock names the document", async () => {
+  it("a cut document does not block a job: the send button stays on and the note beside it names the document", async () => {
     const k = kaynak();
     const metin = k.metin;
     k.metin = async (id) => { const y = await metin(id); return y.ok ? { ok: true, deger: { ...y.deger, kisaltildi: true } } : y; };
     await kur(sahte, k);
     await belgeSec();
-    fireEvent.click(screen.getByRole("button", { name: "İncele" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: /^Eksikleri bul/ }).hasAttribute("disabled")).toBe(true));
-    expect(screen.getByRole("button", { name: /^Belgeleri karşılaştır/ }).hasAttribute("disabled")).toBe(true);
-    expect(document.body.textContent).toContain("Bilirkişi raporu.pdf tam okunamıyor");
+    komut("eksik");
+    await waitFor(() => expect(document.body.textContent).toContain("Uzun belgenin orta bölümü kısaltılacak: Bilirkişi raporu.pdf"));
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a job that lacks something says what, beside the send button, and the button stays off", async () => {
+    await kur(sahte, kaynak());
+    komut("karşılaştır");
+    // the picker opens first (18-A-02); closing it leaves the need beside the send button
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /Vazgeç|Kapat|Tamam/ }));
+    expect(screen.getByRole("status").textContent).toContain("Karşılaştırmak için tam iki belge seçin.");
+    expect((screen.getByRole("button", { name: "Gönder" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(screen.getByRole("status")).getByRole("button", { name: "Seç" })).toBeTruthy();
+  });
+});
+
+describe("18-A-03 the answer's place follows the job", () => {
+  const uzun = "Birinci paragraf. ".repeat(20);
+  const komutYaz = (ad: string) => { const k = screen.getByLabelText("Asistana yazın"); fireEvent.change(k, { target: { value: `/${ad}` } }); fireEvent.keyDown(k, { key: "Enter" }); };
+
+  it("F9: a letter written under Sor (long answer) has Belge olarak aç and Kopyala on the Asistan page", async () => {
+    await kur({ sample: async () => ({ text: uzun, model: "sahte" }) }, kaynak());
+    await gonder("Müvekkile durumu anlat.");
+    expect(await screen.findByRole("button", { name: "Belge olarak aç" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+  });
+
+  it("a short plain answer has Kopyala but no Belge olarak aç", async () => {
+    await kur({ sample: async () => ({ text: "Beş yıl.", model: "sahte" }) }, kaynak());
+    await gonder("Zamanaşımı?");
+    await screen.findByText("Beş yıl.");
+    expect(screen.getByRole("button", { name: "Kopyala" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Belge olarak aç" })).toBeNull();
+  });
+
+  it("a paper job's answer is a document card: title, first lines, the lawyer's checks folded", async () => {
+    const cevap = "Kira Alacağı İhtarnamesi\n\nBirinci satır.\nİkinci satır.\nÜçüncü.\nDördüncü.\nBeşinci.\nAltıncı.\nYedinci.\nSekizinci.\n\n---\nKontrol edilecekler:\n- Tutarı doğrulayın";
+    await kur({ sample: async () => ({ text: cevap, model: "sahte" }) }, kaynak());
+    komutYaz("dilekçe");
+    await gonder("Kira ihtarnamesi yaz.");
+    const kart = (await screen.findByText("Kira Alacağı İhtarnamesi")).closest(".as-belgekart") as HTMLElement;
+    expect(kart).toBeTruthy();
+    expect(kart.textContent).not.toContain("Sekizinci");
+    expect(kart.textContent).toContain("Kontrol edilecekler · 1");
+    fireEvent.click(within(kart).getByRole("button", { name: "Tümünü göster" }));
+    expect(kart.textContent).toContain("Sekizinci");
+    expect(kart.querySelector("details")?.hasAttribute("open")).toBe(false);
+    expect(screen.queryByRole("button", { name: /İmlece ekle|Taslağa uygula/ })).toBeNull();
   });
 });

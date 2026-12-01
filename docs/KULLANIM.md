@@ -16,6 +16,7 @@ Oturum en fazla 12 saat sürer. 2 saat hiçbir şey yapılmazsa kapanır. Sayfa 
 - Ayarlar › Ben › Profil › **Çıkış**.
 - Kaydedilmemiş taslaklarınız yazarken kendiliğinden bu bilgisayarda yalnız sizin için saklanır (en çok 25 taslak,
   30 gün).
+- Asistan sohbetleriniz de aynı şekilde yalnız sizin için, şifreli, en çok 30 gün saklanır; **/yeni** o sohbeti siler.
 - Ortak bir bilgisayarda önce Ayarlar › Ben › Bu cihaz › **Ortak bilgisayar**'ı açın. O zaman bu bilgisayarda hiçbir
   şey saklanmaz.
 - Program kullanılmayınca oturumu kendisi kapatır (varsayılan 15 dakika; Ayarlar › Ben › Ekran kilidi: kapalı, 5, 15 ya da 60 dk). Yine de kalkarken bilgisayarı kilitleyin.
@@ -72,7 +73,67 @@ dosyaları gösterir.
 
 Şablon klasörü görünmüyorsa yöneticiye söyleyin (Ayarlar › Ofis › Şablon klasörü).
 
-## 5. İçtihat aramak
+## 5. Asistan
+
+Asistan'a üç yerden ulaşırsınız: soldaki **Asistan** sayfası, bir dosyanın sağ paneli ve belge penceresinin **Asistan** sekmesi.
+Her yerde aynı kutu vardır.
+
+**Kutu**
+1. Sorunuzu ya da isteğinizi olduğu gibi yazın ve **Gönder**'e basın (Enter gönderir; yeni satır için Shift+Enter).
+   Komut kullanmak şart değildir: düz yazı soru olarak gider.
+2. **＋** okunacakları ekler: **Dosyadan seç** (dosyada: **Dosya klasöründen seç**), **Bilgisayardan ekle** (belgeyi kutuya
+   sürükleyip bırakabilir ya da yapıştırabilirsiniz) ve **İçtihat ekle**. Eklenenler kutunun üstünde etiket olarak durur; **×** ile
+   kaldırırsınız.
+3. **/** görev listesini açar. Kutuya `/` yazıp birkaç harf de yazabilirsiniz; Türkçe harf şart değil. Görevi seçince üstte bir
+   etiket çıkar ve yazdığınız metin olduğu gibi kalır. Etiketin **×**'i görevi kaldırır. Gönderince görev yine düz soruya döner.
+4. Görevin bir eksiği varsa (örneğin iki belge gerekiyorsa) gönder düğmesinin yanında ne eksik olduğu yazar ve çoğu zaman bir **Seç**
+   düğmesi çıkar. Eksik giderilene kadar **Gönder** kapalıdır.
+
+**Görevler** (`/` listesindeki gibi)
+
+| Komut | Ne yapar |
+|---|---|
+| `/özetle` | Okunacak belgeleri özetler |
+| `/karşılaştır` | İki belgeyi madde madde karşılaştırır |
+| `/süreler` | Belgelerdeki tarihleri ve süreleri sıralar |
+| `/eksik` | Eksik görünen belge ve bilgileri bulur |
+| `/ara` | Belgelerde bir konuyu arar |
+| `/gözden` | Açık taslağı gözden geçirir |
+| `/emsal` | Emsal karar araştırır (yalnız dosyada, İçtihat açıksa) |
+| `/dilekçe` | Dilekçe ya da belge taslağı yazar; uygulamak size kalır |
+| `/müvekkil` | Müvekkile gidecek yazıyı hazırlar |
+| `/rapor` | Durum, inceleme ya da kronoloji raporu |
+| `/model` | Hangi modelin yanıtlayacağını seçer |
+| `/maskele` | Taraf adlarını maskelemeyi açar ya da kapatır |
+| `/yeni` | Konuşmayı kapatıp boş bir sohbet başlatır |
+
+Konuşma boşken üç öneri görürsünüz: dosyada yaklaşan duruşma, açık süre ya da dosya özeti gibi, genel sohbette örnek sorular. Birine basınca o soru hemen gider.
+
+**Yanıt**
+- Yanıtın altında kaç belgenin okunduğu, hangi rolün (**Hızlı** ya da **Ayrıntılı**) yanıtladığı ve kaç saniye sürdüğü yazar.
+  Belgenin yalnız bir bölümü okunduysa ya da sığmadıysa bu da açıkça yazar.
+- **Kopyala** her yanıtta vardır. Taslak gibi yanıtlarda **Belge olarak aç**; dosyada **Nota kaydet**; tarih çıkaran görevde her tarihin
+  yanında **Süre olarak ekle** (süre formunu doldurup açar; siz kaydedene kadar hiçbir şey yazılmaz).
+- Bir hata olursa konuşmada yanıt gibi görünmez; kutuda sorunuz kalır ve hatanın kartında nedeni ve bir düğme yazar.
+- Yanıt gelirken **Durdur** ile bırakabilirsiniz. O ana kadar yazılan kısım "Yanıt yarım" notuyla kalır.
+
+**Belge penceresinde**
+- **Asistan** sekmesi aynı kutudur; yanıtta **İmlece ekle** ya da **Taslağa uygula** çıkabilir, **Geri al** ile geri alırsınız.
+- Kağıtta bir metni seçin: seçimin altında bir balon çıkar. Hazır işler: **Sadeleştir**, **Güçlendir**, **Kısalt**, **Resmî dile çevir**;
+  ya da **Ne yapılsın?** satırına yazın. **3 seçenek** üç sürüm ister; **Tüm belgeyle** belgenin tamamını da modele gönderir
+  (kapalıyken yalnız seçim ve çevresi gider). Öneri kartı çıkar; **Uygula** ile alırsınız, **Geri al** ile geri çevirirsiniz.
+  Siz **Uygula**'ya basmadan kağıt değişmez.
+- **Emsalle güçlendir**: sağdaki **İçtihat** sekmesinde. Bir cümleyi seçin (ya da imleci paragrafa koyun), düğmeye basın; program
+  aranacak ifadeyi önerir; düzeltebilir ya da kendiniz yazabilirsiniz. Kaynağı seçip **Ara**'ya basın, kullanılacak kararlara bakın, **Güçlendirilmiş sürümleri iste**'ye basın.
+  Çıkan önerilerden istediğinizi **Uygula**'yla alın.
+
+**Eskiden olup artık olmayanlar**
+- Kutuda uzun bir menü ya da düğme sırası yok: yalnız **＋**, **/** ve **Gönder**. Görevlerin hepsi `/` listesindedir.
+- **Araçlar**, **Hesap aç**, **Ayrıca** ve ayrı **Şablonla yaz** düğmesi yok. Şablonla yazmak **/dilekçe** içindedir.
+- Belge penceresindeki senaryo çubuğu yok. **Taslağı gözden geçir** artık `/gözden`; emsalle güçlendirme **İçtihat** sekmesinde.
+- Her yerde adı **Asistan**'dır.
+
+## 6. İçtihat aramak
 
 1. Hukuk › **İçtihat**.
 2. Üstte makinenin durumu yazar. **Kapalı** ise **Aç**'a basın; hazır olması birkaç dakika sürebilir.
@@ -86,7 +147,7 @@ dosyaları gösterir.
 
 Her kararı kullanmadan önce kendiniz okuyun.
 
-## 6. Süreler
+## 7. Süreler
 
 **Hızlı hesap:** Hukuk › **Süre hesabı**. Kuralı seçin, tebliğ gününü ve tebliğ türünü girin (süre tebliğle
 başlamıyorsa tür sorulmaz; alanda yazan günü girin). Son günü ve adımları okuyun. **Dosyaya kaydet** ya da **Paragraf olarak kopyala**.
@@ -99,14 +160,14 @@ kaydet**.
 
 Takvime yazılacaksa takvim seçimini işaretleyin. Hesabı her zaman kendiniz de kontrol edin; uyarıları okuyun.
 
-## 7. Hesaplamalar
+## 8. Hesaplamalar
 
 1. Hukuk › **Hesapla**; aradığınız hesabı seçin.
 2. Bilgileri girin. Sonuç, adımlar ve dayanak görünür. **Yazdır** ile çıktı alın.
 3. Tutar ya da oran eksikse Hukuk › **Resmî tablolar**'a girin. Alanın altında nasıl yazılacağı yazar.
 4. **Ofis onayı bekliyor** yazan hesabın sonucunu büro henüz doğrulamamıştır.
 
-## 8. Yönetici: yedekleme
+## 9. Yönetici: yedekleme
 
 Yedek, bütün kayıtların tek bir ZIP dosyasıdır ve büronun Drive'ındaki yedek klasörüne yazılır.
 
@@ -130,12 +191,12 @@ ikisi birlikte gider. İndirilen dosyada müvekkil bilgisi vardır: güvenli yer
 **Eski yedekler:** program silmez. Fazla olanları listede gösterir; kaldırmak isterseniz Drive'da siz kaldırırsınız.
 Yalnız "KCD Yedek …" adlı, fazla olarak işaretlenen dosyalara dokunun.
 
-## 9. Yönetici: bakım
+## 10. Yönetici: bakım
 
 Ayarlar › Veri ve bakım › **Bakımı başlat**. Bakım açıkken kayıt, Drive ve takvim yazmaları durur; üstte **Bakım**
 yazısı görünür. İş bitince **Bakımı bitir**.
 
-## 10. Yardım isterken
+## 11. Yardım isterken
 
 Büronun WhatsApp grubuna şunları yazın: **hangi ekran**, **saat kaç**, **ne yaptınız**, ve **müvekkil adı
 görünmeyen** bir ekran görüntüsü.

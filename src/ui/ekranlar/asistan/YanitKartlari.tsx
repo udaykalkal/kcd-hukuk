@@ -1,0 +1,145 @@
+import { useState } from "react";
+import type { Mesaj } from "../belge/sohbetDurum";
+import { KontrolBilgisi } from "./KontrolBilgisi";
+import { OkunanSatiri } from "./OkunanSatiri";
+import { YanitMetni } from "./YanitMetni";
+import { kartOzeti } from "./yanitYeri";
+import { gozlemler } from "./gozlemAyikla";
+import { sureSatirlari, type SureSatiri } from "./sureAyikla";
+
+/** What an answer offers under its text. The parent decides which of these apply and does the work; the card only draws. */
+export interface YanitEylemleri {
+  kopyala: boolean;
+  kopyalandi: boolean;
+  onKopyala: () => void;
+  /** "Taslağa uygula" / "Geri al": only when a draft is open beside the conversation and the answer is meant for it. */
+  uygula?: { etiket: string; uygulandi: boolean; onUygula: () => void; onGeriAl: () => void };
+  /** "Belge olarak aç". */
+  onAc?: () => void;
+  /** "Süre olarak ekle" on a date of a takvim answer: opens the deadline form; nothing is written by the press. */
+  onSure?: (s: SureSatiri) => void;
+  /** "Git" beside an observation of a review: the open paper scrolls to that paragraph (1 is the first). */
+  onGit?: (sira: number) => void;
+  /** "Nota kaydet": the lawyer's press writes the answer as a note of the file. */
+  nota?: { kaydedildi: boolean; onKaydet: () => void };
+}
+
+/** One message of the conversation: the lawyer's words, or an answer with what was read and its buttons. */
+export function MesajKarti({ m, eylem }: { m: Mesaj; eylem: YanitEylemleri }) {
+  const burada = m.ek ?? null;
+  const altVar = eylem.kopyala || eylem.uygula !== undefined || eylem.onAc !== undefined || eylem.nota !== undefined;
+  return (
+    <div className={`as2-mesaj ${m.kim === "ben" ? "as2-ben" : "as2-model"}`}>
+      {m.kim === "ben" ? <p>{m.metin}</p> : m.ek?.karsilastirma ? (
+        <div className="as-oneri">
+          <strong>{m.ek.karsilastirma.ad} · {m.ek.karsilastirma.surum ? "v" + m.ek.karsilastirma.surum : "Çalışma taslağı"}</strong>
+          <p className="small muted">Mevcut metin</p>
+          <p className="as-once">{m.ek.karsilastirma.once || "İmleç konumuna eklenecek."}</p>
+          <p className="small muted">Önerilen metin</p>
+          <YanitMetni metin={m.metin} />
+        </div>
+      ) : m.ek?.kart ? <BelgeKarti metin={burada?.kontrol?.temizMetin ?? m.metin} notlar={burada?.kontrol?.kontrolNotlari ?? []} /> : <YanitMetni metin={m.metin} />}
+      {m.ek?.gozden && eylem.onGit ? <GozlemListesi metin={m.metin} onGit={eylem.onGit} /> : null}
+      {m.ek?.takvim && eylem.onSure ? <SureListesi metin={m.metin} onSure={eylem.onSure} /> : null}
+      {burada?.acilabilir && burada.kontrol ? <KontrolBilgisi bulgular={burada.kontrol.bulgular} /> : null}
+      {altVar ? (
+        <div className="as2-alt">
+          {eylem.uygula ? (
+            eylem.uygula.uygulandi ? (
+              <>
+                <span className="as2-kapsam" role="status">Taslağa uygulandı</span>
+                <button type="button" className="btn sm" onClick={eylem.uygula.onGeriAl}>Geri al</button>
+              </>
+            ) : (
+              <button type="button" className="btn sm primary" onClick={eylem.uygula.onUygula}>{eylem.uygula.etiket}</button>
+            )
+          ) : null}
+          {eylem.onAc ? <button type="button" className="btn sm" onClick={eylem.onAc}>Belge olarak aç</button> : null}
+          {eylem.nota ? <button type="button" className="btn ghost sm" disabled={eylem.nota.kaydedildi} onClick={eylem.nota.onKaydet}>{eylem.nota.kaydedildi ? "Nota kaydedildi" : "Nota kaydet"}</button> : null}
+          {eylem.kopyala ? <button type="button" className="btn ghost sm" onClick={eylem.onKopyala}>{eylem.kopyalandi ? "Kopyalandı" : "Kopyala"}</button> : null}
+        </div>
+      ) : null}
+      {burada ? (
+        <YanitSatiri okunan={burada.okunan} {...(burada.kesik ? { kesik: burada.kesik } : {})} {...(burada.sigmayan ? { sigmayan: burada.sigmayan } : {})} {...(burada.rol ? { rol: burada.rol } : {})} {...(burada.sn !== undefined ? { sn: burada.sn } : {})} />
+      ) : null}
+    </div>
+  );
+}
+
+/** The answer while it is being written, with the seconds waited and Durdur. */
+export function BekleyenYanit({ akan, dusunuyor, bekleme = "", gecen, onDurdur }: { akan: string; dusunuyor: boolean; bekleme?: string; gecen: number; onDurdur: () => void }) {
+  return (
+    <div className="as2-mesaj as2-model">
+      {akan ? <YanitMetni metin={akan} /> : null}
+      <div className="as2-alt">
+        <span className="as2-kapsam"><span role="status">{bekleme.includes("/2") ? bekleme : akan ? "Yazıyor…" : dusunuyor ? "Model düşünüyor…" : bekleme || "Yanıt bekleniyor…"}</span> {gecen} sn</span>
+        <button type="button" className="btn sm" onClick={onDurdur}>Durdur</button>
+      </div>
+    </div>
+  );
+}
+
+/** A paper the assistant wrote: its title, its first lines, the rest on demand, and the lawyer's checks as a folded list. */
+function BelgeKarti({ metin, notlar }: { metin: string; notlar: readonly string[] }) {
+  const [tam, setTam] = useState(false);
+  const k = kartOzeti(metin);
+  return (
+    <div className="as-belgekart">
+      <strong className="as-belgekart-baslik">{k.baslik}</strong>
+      {tam ? <YanitMetni metin={metin.split("\n").slice(1).join("\n")} /> : <YanitMetni metin={k.satirlar.join("\n")} />}
+      {k.kalan > 0 ? <button type="button" className="btn ghost sm" aria-expanded={tam} onClick={() => setTam(!tam)}>{tam ? "Daha az göster" : "Tümünü göster"}</button> : null}
+      {notlar.length > 0 ? (
+        <details className="as-belgekart-kontrol">
+          <summary>Kontrol edilecekler · {notlar.length}</summary>
+          <ul>{notlar.map((n, i) => <li key={i}>{n}</li>)}</ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+/** The same card as the model errors, for a refusal that is no model cause (a document that could not be read): the reason in words. */
+export function HataKarti({ metin }: { metin: string }) {
+  return <div role="alert" className="model-hata small dy-hata"><span>{metin}</span></div>;
+}
+
+/**
+ * The one quiet line under every answer, on every door: what was read (a tap lists the names; documents that were cut or left
+ * out are always in sight), the office role that answered, the seconds. `bos` is said when nothing was read ("Yalnız dosya
+ * bilgilerine bakıldı"). Never a provider or a model id.
+ */
+export function YanitSatiri({ okunan, kesik, sigmayan, rol, sn, bos }: { okunan: readonly string[]; kesik?: readonly string[]; sigmayan?: readonly string[]; rol?: string; sn?: number; bos?: string }) {
+  const metin = [...(okunan.length === 0 && bos ? [bos] : []), rol, sn !== undefined ? `${sn} sn` : ""].filter(Boolean).join(" · ");
+  return (
+    <div className="as2-alt as2-sessiz">
+      <OkunanSatiri adlar={okunan} {...(kesik ? { kesik } : {})} {...(sigmayan ? { sigmayan } : {})} />
+      {metin ? <span className="as2-kapsam">{metin}</span> : null}
+    </div>
+  );
+}
+
+/** The dates of a takvim answer, one line each, with the button that opens the deadline form. The legal last day is the form's own calculator's. */
+function SureListesi({ metin, onSure }: { metin: string; onSure: (s: SureSatiri) => void }) {
+  const satirlar = sureSatirlari(metin);
+  if (satirlar.length === 0) return null;
+  return (
+    <ul className="as-sureler" aria-label="Bulunan tarihler">
+      {satirlar.map((s, i) => (
+        <li key={i}><span>{s.satir}</span><button type="button" className="btn ghost sm" aria-label={`Süre olarak ekle: ${s.tarih}`} onClick={() => onSure(s)}>Süre olarak ekle</button></li>
+      ))}
+    </ul>
+  );
+}
+
+/** The observations of a review that name a paragraph, each with a quiet "Git" that takes the lawyer to it. */
+function GozlemListesi({ metin, onGit }: { metin: string; onGit: (sira: number) => void }) {
+  const liste = gozlemler(metin);
+  if (liste.length === 0) return null;
+  return (
+    <ul className="as-sureler" aria-label="Gözlemler">
+      {liste.map((g, i) => (
+        <li key={i}><span>{g.satir}</span><button type="button" className="btn ghost sm" aria-label={`Git: paragraf ${g.sira}`} onClick={() => g.sira && onGit(g.sira)}>Git</button></li>
+      ))}
+    </ul>
+  );
+}

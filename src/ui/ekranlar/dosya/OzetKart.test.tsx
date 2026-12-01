@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { SAHTE_BAGLANTI_DOSYASI } from "../../../oturum/sahteOfis";
 import { sahteOturum, type SahteOturum } from "../../../oturum/sahteOturum";
 import { OturumSaglayici } from "../../kancalar";
+type ClaudeHost = NonNullable<NonNullable<Parameters<typeof sahteOturum>[0]>["model"]>;
 import { OzetKart } from "./OzetKart";
 
 afterEach(() => {
@@ -11,8 +12,8 @@ afterEach(() => {
   localStorage.clear();
 });
 
-async function hazir(): Promise<SahteOturum> {
-  const t = sahteOturum();
+async function hazir(model?: ClaudeHost): Promise<SahteOturum> {
+  const t = sahteOturum(model ? { model } : {});
   await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
   await t.oturum.baglan();
   await t.oturum.kisiSec("ayse@example.test", "gizli1");
@@ -61,5 +62,90 @@ describe("the card is named after the kind of file (2.9)", () => {
       </OturumSaglayici>,
     );
     expect(screen.getByRole("region", { name: baslik })).toBeTruthy();
+  });
+});
+
+const AN = new Date("2026-11-24T07:00:00Z");
+
+async function ozetiYaz(model: ClaudeHost) {
+  const t = await hazir(model);
+  render(
+    <OturumSaglayici oturum={t.oturum}>
+      <OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={AN} />
+    </OturumSaglayici>,
+  );
+  await act(async () => {
+    fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" }));
+  });
+  return t;
+}
+
+describe("Özeti yaz uses the assistant's own door (18-C-01)", () => {
+  it("the card has no model picker of its own", async () => {
+    const t = await hazir({ sample: async () => ({ text: "x", model: "sahte" }) });
+    render(
+      <OturumSaglayici oturum={t.oturum}>
+        <OzetKart dosyaNo="D-0001" klasor="" okunan={null} simdi={AN} />
+      </OturumSaglayici>,
+    );
+    await screen.findByRole("button", { name: "Özeti yaz" });
+    expect(document.body.textContent).not.toContain("Yapay zekâ modeli");
+    expect(document.querySelector("select")).toBeNull();
+    expect(document.querySelector(".mm-alt")).toBeNull();
+  });
+
+  it("a refused key shows the shared error card, writes nothing and leaves the card as it was", async () => {
+    await ozetiYaz({ sample: async () => { throw new Error("anahtar_red"); } });
+    const kart = await screen.findByRole("alert");
+    expect(kart.textContent).toMatch(/Anahtar|model/i);
+    expect(screen.queryByRole("textbox", { name: "Dava özeti" })).toBeNull();
+    expect(screen.getByText("Bu dosya için özet yazılmadı.")).toBeTruthy();
+  });
+
+  it("a draft lands in the box only, with the shared answer line and no program word; nothing is saved by it", async () => {
+    const t = await ozetiYaz({ sample: async () => ({ text: "Uyuşmazlık kira alacağıdır.", model: "sahte" }) });
+    const kutu = (await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement;
+    expect(kutu.value).toBe("Uyuşmazlık kira alacağıdır.");
+    expect(document.body.textContent).toMatch(/Yalnız dosya bilgilerine bakıldı · \d+ sn/);
+    expect(document.querySelectorAll(".as2-alt.as2-sessiz")).toHaveLength(1); // the shared answer line (YanitSatiri)
+    expect(document.body.textContent).not.toMatch(/Agent/);
+    expect(t.oturum.al().bekleyen).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.getByText("Bu dosya için özet yazılmadı.")).toBeTruthy();
+  });
+});
+
+describe("the summary asks the folder once and sends the turn's effort (18-C-03)", () => {
+  const oge = (id: string): { id: string; ad: string; tur: "dosya"; mime: string; boyut: number; degisti: string } => ({ id, ad: `${id}.pdf`, tur: "dosya", mime: "application/pdf", boyut: 10, degisti: "2026-11-20T10:00:00Z" });
+  async function klasorlu() {
+    const listelenen: string[] = [];
+    const secenekler: { effort?: string }[] = [];
+    const t = sahteOturum({
+      model: { sample: async (_i: string, secenek: { effort?: string }) => (secenekler.push(secenek), { text: "Özet.", model: "sahte" }) },
+      belgeler: {
+        kokler: async () => ({ ok: true, deger: [] }),
+        liste: async (k: string) => (listelenen.push(k), { ok: true, deger: { klasor: { id: k, ad: "K", ust: null, kok: { id: k, ad: "Kök", rol: "dosya", buro: "", yazma: true } }, ogeler: [oge("a"), oge("b")] } }),
+        ara: async () => ({ ok: true, deger: [] }),
+        metin: async (id: string) => ({ ok: true, deger: { id, ad: id, metin: `metin ${id}`, kisaltildi: false } }),
+      },
+    });
+    await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
+    await t.oturum.baglan();
+    await t.oturum.kisiSec("ayse@example.test", "gizli1");
+    render(<OturumSaglayici oturum={t.oturum}><OzetKart dosyaNo="D-0001" klasor="klasor1" okunan={null} simdi={AN} /></OturumSaglayici>);
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Özeti yaz" })); });
+    await screen.findByRole("textbox", { name: "Dava özeti" });
+    return { listelenen, secenekler };
+  }
+
+  it("lists the folder once and the request carries the effort turKur chose for the summary", async () => {
+    const { listelenen, secenekler } = await klasorlu();
+    expect(listelenen).toEqual(["klasor1"]);
+    expect(secenekler[0]?.effort).toBe("high");
+  });
+
+  it("with no folder the card behaves as before: the question still goes", async () => {
+    await ozetiYaz({ sample: async () => ({ text: "Özet.", model: "sahte" }) });
+    expect(((await screen.findByRole("textbox", { name: "Dava özeti" })) as HTMLTextAreaElement).value).toBe("Özet.");
   });
 });

@@ -43,9 +43,9 @@ export type SureGirdisi = Omit<KomutGirdi<"sureBelirle">, "komutId">;
  * arithmetic. One calculator for the dosya page, the Yeni window and the tebligat form. `dis` lets a form that already
  * asks the day and the way take them for the calculation (a period that starts with another event keeps its own day). An answer whose inputs were changed is dropped at once, so the answer and the sentence on screen always belong to the inputs on screen.
  */
-export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?: TebligTuru }) {
+export function useSureHesap(simdi: Date, dis?: { baslangic?: string; tebligat?: TebligTuru; ilkBaslangic?: string }) {
   const [kuralId, kuralKoy] = useState("");
-  const [baslangicK, baslangicKoy] = useState("");
+  const [baslangicK, baslangicKoy] = useState(dis?.ilkBaslangic ?? "");
   const [ivedi, ivediKoy] = useState(false);
   const [tutuklu, tutukluKoy] = useState(false);
   const [n, nKoy] = useState("");

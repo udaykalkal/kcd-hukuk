@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { temizYap } from "../cekirdek/temiz";
+import { modelAktarici } from "./aktarici";
 import { sahteClaude, sayfaClaude, sor, type ClaudeHost } from "./claude";
 
 function kayitli(): ClaudeHost & { istemler: string[] } {
@@ -64,5 +65,20 @@ describe("claude sor: the job name (C-3.7)", () => {
     expect(goren[0]?.[3]).toBe("eksik");
     await sor(temizYap("GÖREV\nsoru"), { modelTier: "default" }, host);
     expect(goren[1]?.[3]).toBeUndefined();
+  });
+});
+
+describe("18-SON-02: the refused key's owner reaches the error", () => {
+  const reddeden = (ileti: string): ClaudeHost => ({ sample: async () => { throw new Error(ileti); } });
+  it("a key the page named says whose it is; the relay's field says it when none was named", async () => {
+    expect(await sor(temizYap("a"), { modelTier: "x", anahtar: "ofis:ab1" }, reddeden("anahtar_red"))).toEqual({ ok: false, kod: "anahtar_red", p: { kaynak: "ofis" } });
+    expect(await sor(temizYap("a"), { modelTier: "x", anahtar: "kendi:ab1" }, reddeden("anahtar_red"))).toEqual({ ok: false, kod: "anahtar_red", p: { kaynak: "kendi" } });
+    expect(await sor(temizYap("a"), { modelTier: "x" }, reddeden("anahtar_red:ofis"))).toEqual({ ok: false, kod: "anahtar_red", p: { kaynak: "ofis" } });
+    expect(await sor(temizYap("a"), { modelTier: "x" }, reddeden("anahtar_red"))).toEqual({ ok: false, kod: "anahtar_red" });
+  });
+  it("the relay's answer field anahtarSahibi (401) is carried from the page's side of the call", async () => {
+    const yanit = (durum: number, g: unknown) => new Response(JSON.stringify(g), { status: durum });
+    const s = await sor(temizYap("a"), { modelTier: "x" }, modelAktarici(async () => yanit(401, { kod: "anahtar_red", anahtarSahibi: "ofis" })));
+    expect(s).toEqual({ ok: false, kod: "anahtar_red", p: { kaynak: "ofis" } });
   });
 });

@@ -341,7 +341,7 @@ describe("biçim araçları", () => {
 
 const kagitEl = () => screen.getByLabelText("Belge metni");
 
-describe("Agent’a düzelt", () => {
+describe("the paragraph door is the one bubble (18-B-02)", () => {
   const model = (sample: Model["sample"]): Model => ({ sample });
   /** A session with a model, signed in, so the request passes the gate. */
   async function modelli(sample: Model["sample"]) {
@@ -355,7 +355,7 @@ describe("Agent’a düzelt", () => {
   it("is absent without a model, and the old Öner box is gone", () => {
     ac();
     odakla("Birinci paragraf");
-    expect(screen.queryByRole("button", { name: "Agent’a düzelt" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Paragrafı düzelt" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Öner" })).toBeNull();
     expect(govde()).not.toContain("Model çağrılmadı");
   });
@@ -373,21 +373,22 @@ describe("Agent’a düzelt", () => {
     });
     const id = ac("page", o);
     odakla("İkinci paragraf");
-    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
-    fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: "daha kısa yaz" } });
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı düzelt" }));
+    fireEvent.change(screen.getByLabelText("Asistana söyle"), { target: { value: "daha kısa yaz" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Yeniden yaz" }));
+      fireEvent.submit(screen.getByLabelText("Asistana söyle").closest("form") as HTMLElement);
     });
     await screen.findByText(/Yanıt bekleniyor/);
     await act(async () => {
       parca("Kısa");
     });
-    expect(await screen.findByText("Kısa")).toBeTruthy();
+    // the half-written text is not shown as the new text (2.12): only the status line and Durdur
+    expect(screen.queryByText("Kısa")).toBeNull();
     expect(screen.getByRole("button", { name: "Durdur" })).toBeTruthy();
     await act(async () => {
       bitir({ text: "Kısa ve resmî paragraf.", model: "sahte-model" });
     });
-    await screen.findByText("Agent önerisi · sahte-model");
+    await screen.findByText("Asistan önerisi · sahte-model");
     // 16-U-07: the question is the instruction only; the paragraph with its neighbours travels as the fenced selection
     expect(soruBolumu(istemler[0] ?? "")).toContain('"daha kısa yaz"');
     expect(soruBolumu(istemler[0] ?? "")).not.toContain("İkinci paragraf");
@@ -404,10 +405,10 @@ describe("Agent’a düzelt", () => {
     const o = await modelli((_i, _s, sinyal) => new Promise((_coz, reddet) => sinyal?.addEventListener("abort", () => reddet(new Error("durduruldu")))));
     const id = ac("page", o);
     odakla("Birinci paragraf");
-    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
-    fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: "x" } });
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı düzelt" }));
+    fireEvent.change(screen.getByLabelText("Asistana söyle"), { target: { value: "x" } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Yeniden yaz" }));
+      fireEvent.submit(screen.getByLabelText("Asistana söyle").closest("form") as HTMLElement);
     });
     await act(async () => {
       fireEvent.click(await screen.findByRole("button", { name: "Durdur" }));
@@ -418,7 +419,7 @@ describe("Agent’a düzelt", () => {
   });
 });
 
-describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", () => {
+describe("the bubble on a paragraph: şablon denetimi, kısayol ve talimat geçmişi", () => {
   async function oturumlu(yanit: string) {
     const t = sahteOturum({ model: { sample: async () => ({ text: yanit, model: "sahte-model" }) } });
     await t.oturum.dosyaSec(SAHTE_BAGLANTI_DOSYASI);
@@ -428,12 +429,12 @@ describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", (
   }
   async function agentDuzelt(metin: string, talimat: string) {
     odakla(metin);
-    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
-    fireEvent.change(screen.getByLabelText("Agent’a talimat"), { target: { value: talimat } });
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı düzelt" }));
+    fireEvent.change(screen.getByLabelText("Asistana söyle"), { target: { value: talimat } });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Yeniden yaz" }));
+      fireEvent.submit(screen.getByLabelText("Asistana söyle").closest("form") as HTMLElement);
     });
-    await screen.findByText("Agent önerisi · sahte-model");
+    await screen.findByText("Asistan önerisi · sahte-model");
     fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
   }
   function sablonlu(o: ReturnType<typeof sahteOturum>["oturum"]) {
@@ -452,9 +453,11 @@ describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", (
   });
 
   it("shows how many places left the şablon; Düzelt puts the fixed text back and Geri al takes that back", async () => {
-    const o = await oturumlu("Açıklamalar yapılmıştır");
+    const o = await oturumlu("1. Davalı borcunu ödemedi.");
     const id = sablonlu(o);
-    await agentDuzelt("AÇIKLAMALAR", "değiştir");
+    await agentDuzelt("1. [DOLDURULACAK: açıklama]", "doldur");
+    // the lawyer then types over a fixed heading by hand
+    duzenle("AÇIKLAMALAR", "Açıklamalar yapılmıştır");
     const satir = screen.getByLabelText("Şablon denetimi");
     expect(within(satir).getByText("Şablondan ayrıldı · 1 yer")).toBeTruthy();
     fireEvent.click(within(satir).getByRole("button", { name: "Düzelt" }));
@@ -488,17 +491,32 @@ describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", (
     expect(screen.queryByLabelText("Şablon denetimi")).toBeNull();
   });
 
-  it("Ctrl+J opens the Agent box on the paragraph under the caret, and the box tells the shortcut", async () => {
+  it("the bubble refuses a proposal that would change the fixed text of the şablon", async () => {
+    const o = await oturumlu("Açıklamalar yapılmıştır");
+    const id = sablonlu(o);
+    odakla("AÇIKLAMALAR");
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı düzelt" }));
+    fireEvent.change(screen.getByLabelText("Asistana söyle"), { target: { value: "değiştir" } });
+    await act(async () => {
+      fireEvent.submit(screen.getByLabelText("Asistana söyle").closest("form") as HTMLElement);
+    });
+    await screen.findByText("Asistan önerisi · sahte-model");
+    fireEvent.click(screen.getByRole("button", { name: "Uygula" }));
+    expect(screen.getByText("Bu öneri şablonun sabit metnini değiştiriyor.")).toBeTruthy();
+    expect(metinler(id)).toContain("AÇIKLAMALAR");
+  });
+
+  it("Ctrl+J opens the bubble on the paragraph under the caret, and the handle tells the shortcut", async () => {
     const o = await oturumlu("x");
     ac("page", o);
     odakla("İkinci paragraf");
-    expect(screen.queryByLabelText("Agent’a talimat")).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Seçili metin için Asistan" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Paragrafı düzelt" }).getAttribute("title")).toContain("Ctrl+J");
     fireEvent.keyDown(kagitEl(), { key: "j", code: "KeyJ", ctrlKey: true });
-    expect(screen.getByLabelText("Agent’a talimat")).toBeTruthy();
-    expect(govde()).toContain("Ctrl+J");
+    expect(screen.getByRole("toolbar", { name: "Seçili metin için Asistan" })).toBeTruthy();
   });
 
-  it("keeps the last ten instructions per person across a reload, and a chip puts one back in the box", async () => {
+  it("keeps the last instructions per person across a reload, and the bubble offers them again", async () => {
     const o = await oturumlu("Yeni metin.");
     ac("page", o);
     await agentDuzelt("Birinci paragraf", "daha kısa yaz");
@@ -506,9 +524,8 @@ describe("Agent’a düzelt: şablon denetimi, kısayol ve talimat geçmişi", (
     cleanup();
     ac("page", o);
     odakla("İkinci paragraf");
-    fireEvent.click(screen.getByRole("button", { name: "Agent’a düzelt" }));
-    fireEvent.click(within(screen.getByRole("group", { name: "Son talimatlar" })).getByRole("button", { name: "daha kısa yaz" }));
-    expect((screen.getByLabelText("Agent’a talimat") as HTMLInputElement).value).toBe("daha kısa yaz");
+    fireEvent.click(screen.getByRole("button", { name: "Paragrafı düzelt" }));
+    expect(within(screen.getByRole("toolbar", { name: "Seçili metin için Asistan" })).getByRole("button", { name: "daha kısa yaz" })).toBeTruthy();
   });
 });
 
