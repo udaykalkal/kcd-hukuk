@@ -21,6 +21,9 @@ export const VITRIN_EK: Katman = {
     DAVALAR: [
       { "KCD NO": "D-0007", "MÜVEKKİL": "Nehir Lojistik Ltd", "MÜVEKKİL NO": "M-0009", "DURUM": "Derdest", "MAHKEME": "İstanbul 5. Asliye Ticaret Mahkemesi", "ESAS NO": "2026/733", "KARŞI TARAF": "Kurgu Ltd", "DURUŞMA TARİHİ": "@+12 10:00", "SÜRELİ İŞ": "@+8" }, // katman: baslik-degil
     ],
+    "İCRA": [ // katman: baslik-degil
+      { "KCD NO": "İ-0002", "MÜVEKKİL": "Deneme Ltd", "MÜVEKKİL NO": "M-0007", "DURUM": "Derdest", "MAHKEME": "İstanbul 9. İcra Dairesi", "ESAS NO": "2026/5120", "KARŞI TARAF": "Kurgu Ltd", "TAKİP TARİHİ": "@-30", "ALACAK TUTARI": "250.000,00 TL" }, // katman: baslik-degil
+    ],
   },
   durusmaListesiId000001: {
     DURUŞMALAR: [

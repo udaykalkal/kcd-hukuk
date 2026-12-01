@@ -38,6 +38,8 @@ describe("the made-up office with its show layer", () => {
     expect(await oku("uygulama", "'BELGE KAYITLARI'!A1:Z50")).toContain("Cevap dilekçesi taslağı");
     expect(await oku("uygulama", "'TEBLİGAT'!A1:Z50")).toContain("Cevap dilekçesi tebliği");
     expect(await oku("dosya", "'DAVALAR'!A1:Z50")).toContain("D-0007");
+    // an enforcement file with a takip date and a claim, for the calculator opened from a file
+    expect(await oku("dosya", "'İCRA'!A1:Z50")).toContain("250.000,00 TL");
     // the notice line of the notes tab stays above its headings
     expect(await oku("uygulama", "'NOTLAR'!A1:A2")).toContain("KVKK uyarısı");
   });
