@@ -3,7 +3,7 @@ import { niyetOner, oneriler, turKur, type Oneri, type TurIs, type TurKarari } f
 import { sablonTuru } from "../../../alan/belge/sorgular";
 import { hataMetni, type HataKodu } from "../../../cekirdek/hata";
 import { bugun } from "../../../cekirdek/tarih";
-import { asistanModelAdi } from "../../../oturum/asistanModeller";
+import { yanitRolu } from "./yanitRolu";
 import { asistanIste, kesikBelgeler } from "../../../servis/asistanIste";
 import { ictihatAktarici, type IctihatPlug } from "../../../servis/ictihat";
 import { alindi } from "../../../oturum/kayitSonucu";
@@ -184,11 +184,22 @@ export function AsistanKonusma({
   // would the folder be proposed (whatever is ticked)? asked of the engine with every proposed document counted
   const oneriVar = (() => { const k = turKur(girdi(is, yazi, oneriListesi.length)); return k.izinli && k.klasordenOner; })();
   const oneriListesiBos = oneriler({ dosyaVar: dosya !== undefined, durusmaGunSonra: dosya?.oneri?.durusmaGunSonra ?? null, acikSure: dosya?.oneri?.acikSure ?? null });
-  /** Pressing a suggestion sends a turn at once; when the engine says it lacks something, the job is chosen instead and the need is shown. */
+  /**
+   * Pressing a suggestion sets the job and writes its sentence in the box; it sends nothing. The lawyer first sees the chip, the
+   * sentence and the "N belge okunacak" line, then presses Gönder (19-UA-13). When the engine lacks something the job's picker opens.
+   * (In the general chat the example questions read nothing and go at once.)
+   */
   function oneriGonder(o: Oneri) {
-    const k = turKur(girdi(o.is, o.soru));
-    if (k.izinli) void gonder({ karar: k, soru: o.soru });
-    else isSec(o.is);
+    // a general question reads no documents: nothing to show first, it goes at once
+    if (!dosya) {
+      const k = turKur(girdi(o.is, o.soru));
+      if (k.izinli) void gonder({ karar: k, soru: o.soru });
+      else isSec(o.is);
+      return;
+    }
+    isSec(o.is);
+    setYazi(o.soru);
+    setOdak((n) => n + 1);
   }
   // a quiet line when the sentence clearly asks for another job; nothing changes by itself
   const niyet = is === "sor" ? niyetOner(yazi, belgeler.length + ek.ekler.length) : null;
@@ -252,7 +263,7 @@ export function AsistanKonusma({
         yanitEkle(toplanan.trim() ? `${toplanan}\n\n(Durduruldu. Yanıt yarım.)` : "Durduruldu.");
       } else if (s.durum === "yanit") {
         const imlecte = k.imlec && belge !== undefined;
-        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...(asistanModelAdi(oturum.magaza, s.model) ? { rol: asistanModelAdi(oturum.magaza, s.model) as string } : {}), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
+        yanitEkle(s.metin, { ...(imlecte ? { hedef: belge.hedef } : {}), ...(imlecte && belge.secilen ? { karsilastirma: { ad: belge.ad, once: belge.secilen, ...(belge.kayitliSurum ? { surum: belge.kayitliSurum } : {}) } } : {}), okunan: s.okunan.map((o) => o.ad), kesik: s.okunan.filter((o) => o.kisaltildi).map((o) => o.ad), sigmayan: s.sigmayan, ...yanitRolu(oturum.islem, oturum.magaza, s), sn: Math.round((Date.now() - basladi) / 1000), acilabilir: belgeOlarakAcilabilir(s.metin, k.hedef === "belgeKarti"), kart: k.hedef === "belgeKarti", ...(k.motorIs === "takvim" ? { takvim: true } : {}), ...(k.motorIs === "gozden" ? { gozden: true } : {}), baslik: soru, ...(s.kontrol ? { kontrol: s.kontrol } : {}), ...(k.motorIs === "yaz" && sablon ? { sablon: { id: sablon.id, ad: sablon.ad } } : {}) });
       } else if (s.durum === "okunamadi") {
         geri();
         setHataKarti({ metin: `Şu belgeler okunamadı; istek gönderilmedi: ${s.okunamayan.map((o) => `${o.ad} (${hataMetni(o.kod)})`).join("; ")}` });

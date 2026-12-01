@@ -47,12 +47,10 @@ export interface DosyaBasligiGirdi {
   yazabilir: boolean;
   simdi: Date;
   onKapatAc: () => void;
-  onMuvekkilDegistir: () => void;
+  /** "Dosyayı düzenle…": müvekkil, sorumlu, büro, durum and tür in one sheet (19-UA-01). */
+  onDuzenle: () => void;
   onBirlestir: () => void;
-  onSorumlu: () => void;
-  onBuro: () => void;
   onKaldir: () => void;
-  onDurum: () => void;
   onAsama: (adim: string) => void;
   onYazdir?: () => void;
   /** The paths the file can go on by (one line each in İşlemler); `onDevam(i)` opens the new file's form for path `i`. */
@@ -60,7 +58,6 @@ export interface DosyaBasligiGirdi {
   onDevam?: (yol: number) => void;
   /** "Hesapla": the calculators that fit this file (at most eight); each opens with the file's own values. */
   hesaplar?: readonly { id: string; ad: string; adres: string }[];
-  onTur?: () => void;
   onRapor?: () => void;
   onYeniBelge: () => void;
   /** The one primary action the fixed rules chose for this file (`akilliEylem`), and what pressing it does. */
@@ -75,12 +72,14 @@ export interface DosyaBasligiGirdi {
  * under it, the chips, the stepper, the next date and the actions. The tabs sit directly under it (the page draws them).
  */
 export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
-  const [hesapAcik, setHesapAcik] = useState(false);
+  const [altListe, setAltListe] = useState<null | "yazdir" | "hesap" | "devam">(null);
   // after the list opens, the first line has the focus (the menu only focuses its first line when it opens)
   useEffect(() => {
-    if (hesapAcik) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
-  }, [hesapAcik]);
+    if (altListe) document.querySelector<HTMLElement>(".bw-pop [role=\"menuitem\"]")?.focus();
+  }, [altListe]);
   const yeni = useYeni();
+  // on a phone the header hides the "Drive klasörü" button (dosya.css): the menu keeps its place
+  const telefon = typeof matchMedia === "function" && matchMedia("(max-width: 599px)").matches;
   const klasor = useKlasoruAc({ dosya: g.kayit });
   const h = (alan: string): string => g.satir[alan] ?? "";
   const drive = h("drive");
@@ -134,35 +133,37 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
         <div className="dyh-araclar">
           {drive ? <a className="btn dyh-drive" href={klasorAdresi(drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
           {g.yan ? <YanDugme kontrol={g.yan} ad="Asistan" /> : null}
-          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha" onKapandi={() => setHesapAcik(false)}>
-            {(kapat) => hesapAcik ? (
-              // the second small list: the calculators that fit this file; the first line goes back
+          <AcilirMenu etiket="İşlemler" ikon="more" sinif="btn icon dyh-daha" baslik="İşlemler" onKapandi={() => setAltListe(null)}>
+            {(kapat) => altListe ? (
+              // a second small list (Yazdır, Hesapla, Devam dosyası aç); the first line goes back
               <>
-                <MenuOgesi ikon="chevL" onClick={() => setHesapAcik(false)}>Hesapla</MenuOgesi>
+                <MenuOgesi ikon="chevL" onClick={() => setAltListe(null)}>{{ yazdir: "Yazdır", hesap: "Hesapla", devam: "Devam dosyası aç" }[altListe]}</MenuOgesi>
                 <MenuAyirac />
-                {g.hesaplar?.map((h) => <MenuOgesi key={h.id} ikon="hesap" href={h.adres} onClick={() => kapat()}>{h.ad}</MenuOgesi>)}
+                {altListe === "hesap" ? g.hesaplar?.map((h) => <MenuOgesi key={h.id} ikon="hesap" href={h.adres} onClick={() => kapat()}>{h.ad}</MenuOgesi>) : null}
+                {altListe === "yazdir" ? (
+                  <>
+                    {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
+                    {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
+                  </>
+                ) : null}
+                {altListe === "devam" ? g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" onClick={() => { kapat(); g.onDevam?.(i); }}>{etiket}</MenuOgesi>) : null}
               </>
             ) : (
               <>
-                <MenuOgesi ikon={EYLEM_IKONU.bagla} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onMuvekkilDegistir(); }}>Müvekkili değiştir</MenuOgesi>
-                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onSorumlu(); }}>Sorumluyu değiştir</MenuOgesi>
-                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBuro(); }}>Büroyu değiştir</MenuOgesi>
-                {g.kapali ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDurum(); }}>Durumu değiştir</MenuOgesi>}
-                {/* with a linked folder the "Drive klasörü" button is on the page; the item stays only for a file with no folder yet */}
-                {drive ? null : klasor.uygun ? (
+                <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDuzenle(); }}>Dosyayı düzenle…</MenuOgesi>
+                {g.onRapor || g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => setAltListe("yazdir")}>Yazdır</MenuOgesi> : null}
+                {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setAltListe("hesap")}>Hesapla</MenuOgesi> : null}
+                {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => setAltListe("devam")}>Devam dosyası aç</MenuOgesi> : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
+                {/* with a linked folder the "Drive klasörü" button is on the page; on a phone that button is hidden, so the menu keeps the place (19-UA-01) */}
+                {drive ? (telefon ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(drive)} yeniSekme onClick={() => kapat()}>Drive klasörü</MenuOgesi> : null) : klasor.uygun ? (
                   <MenuOgesi ikon={KAYIT_IKONU.drive} devre={klasor.calisiyor} onClick={() => { kapat(); void klasor.ac(); }}>Klasörü aç</MenuOgesi>
                 ) : null}
                 <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onBirlestir(); }}>Dosyayı birleştir</MenuOgesi>
-                {g.onTur ? <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir || g.kapali} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onTur?.(); }}>Türünü değiştir</MenuOgesi> : null}
-                {g.onDevam ? ((g.devamYollari?.length ?? 0) > 1 ? g.devamYollari?.map((etiket, i) => <MenuOgesi key={etiket} ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(i); }}>{`Devam dosyası · ${etiket}`}</MenuOgesi>) : <MenuOgesi ikon="folder" devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onDevam?.(0); }}>Devam dosyası aç</MenuOgesi>) : null}
-                {g.hesaplar?.length ? <MenuOgesi ikon="hesap" onClick={() => setHesapAcik(true)}>Hesapla</MenuOgesi> : null}
-                {g.onRapor ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onRapor?.(); }}>Müvekkil raporu</MenuOgesi> : null}
-                {g.onYazdir ? <MenuOgesi ikon={EYLEM_IKONU.yazdir} onClick={() => { kapat(); g.onYazdir?.(); }}>Özeti yazdır</MenuOgesi> : null}
                 <MenuAyirac />
                 {g.kapali ? (
                   <MenuOgesi ikon={EYLEM_IKONU.yenile} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Yeniden aç</MenuOgesi>
                 ) : (
-                  <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Kapat</MenuOgesi>
+                  <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKapatAc(); }}>Dosyayı kapat</MenuOgesi>
                 )}
                 <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})} onClick={() => { kapat(); g.onKaldir(); }}>Yanlış açılan dosyayı kaldır</MenuOgesi>
               </>
@@ -177,7 +178,7 @@ export function DosyaBasligi({ g }: { g: DosyaBasligiGirdi }) {
             ) : g.akilli.tur !== "yeni" ? (
               <button type="button" className="btn primary dyh-ana" disabled={!g.yazabilir} {...(yaz ? { title: yaz } : {})} onClick={() => g.onAkilli(g.akilli)}>{g.akilli.etiket}</button>
             ) : null}
-            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} {...(yaz ? { baslik: yaz } : {})}>
+            <AcilirMenu etiket={g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle"} {...(g.akilli.tur === "yeni" ? {} : { ikon: "chevD" as const })} sinif={g.akilli.tur === "yeni" ? "btn primary bw-caret dyh-ana" : "btn primary icon dyh-ek"} devre={!g.yazabilir} baslik={yaz ?? (g.akilli.tur === "yeni" ? "+ Yeni" : "Başka ekle")}>
               {(kapat) => (
                 <>
                   {EKLENEBILIR.map((k) => (

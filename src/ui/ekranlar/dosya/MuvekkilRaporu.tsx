@@ -24,7 +24,7 @@ export interface Antet {
  * "Müvekkil raporu": the case report a client receives, on the office's letterhead. Every part is shown before printing,
  * can be rewritten and switched off; nothing is saved or sent from here.
  */
-export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
+export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunMetni, onKapat, yazdirt, yetkili, avukatlar = [], referans = "" }: { /** The office's file number, printed as the report's reference. */ referans?: string; /** The office's lawyers, to pick the signature from. */ avukatlar?: readonly string[]; /** The contact person the client record names, if any. */ yetkili?: string; /** Asks the office's model; absent when none is set up. */ yazdirt?: (soru: string, akis: { parca: (p: string) => void; sinyal: AbortSignal }) => Promise<{ metin: string; /** The office role that answered ("Hızlı"), for the line under the answer. */ rol?: string; /** A later model of the role answered. */ yedek?: boolean; /** Names of what was read, when anything was. */ okunan?: readonly string[] } | { hata: string; kod?: HataKodu; p?: Record<string, string> }>; antet: Antet; konu: readonly [string, string][]; bolumler: readonly RaporBolumu[]; muvekkil: string; avukat: string; bugunMetni: string; onKapat: () => void }) {
   const [liste, setListe] = useState(() => [...bolumler]);
   const [yazdir, setYazdir] = useState(false);
   // the name under "Saygılarımızla": the file's lawyer to start with, any other, or whatever is typed (empty leaves it out)
@@ -40,7 +40,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
   const [hataKodu, setHataKodu] = useState<{ kod: HataKodu; p?: Record<string, string> } | null>(null);
   const [akan, setAkan] = useState("");
   const [gecen, setGecen] = useState(0);
-  const [satir, setSatir] = useState<{ rol: string | null; okunan: readonly string[]; sn: number } | null>(null);
+  const [satir, setSatir] = useState<{ rol: string | null; yedek: boolean; okunan: readonly string[]; sn: number } | null>(null);
   const durdurucu = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -76,7 +76,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
     if (Object.keys(yeni).length === 0) return setNot("Yanıt bölümlere ayrılamadı. Yeniden deneyin.");
     setOnceki(liste);
     setListe(liste.map((b) => (yeni[b.id] ? { ...b, metin: yeni[b.id] as string, acik: true } : b)));
-    setSatir({ rol: y.rol ?? null, okunan: y.okunan ?? [], sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
+    setSatir({ rol: y.rol ?? null, yedek: y.yedek === true, okunan: y.okunan ?? [], sn: Math.max(0, Math.round((Date.now() - basladi) / 1000)) });
     setNot("Asistan yazdı. Her bölümü okuyup düzeltin; gönderilen metinden siz sorumlusunuz.");
   }
   const bitti = useCallback(() => setYazdir(false), []);
@@ -110,7 +110,7 @@ export function MuvekkilRaporu({ antet, konu, bolumler, muvekkil, avukat, bugunM
         {yaziyor ? <BekleyenYanit akan={akan} dusunuyor={false} gecen={gecen} onDurdur={() => durdurucu.current?.abort()} /> : null}
         {hataKodu ? <ModelHataKarti kod={hataKodu.kod} p={hataKodu.p} onYeniden={() => void asistanlaYaz()} /> : null}
         {not ? <p className="small" role="status">{not}</p> : null}
-        {satir && !yaziyor ? <YanitSatiri okunan={satir.okunan} rol={satir.rol ?? ""} sn={satir.sn} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
+        {satir && !yaziyor ? <YanitSatiri okunan={satir.okunan} rol={satir.rol ?? ""} yedek={satir.yedek} sn={satir.sn} bos="Yalnız raporun kendi bilgileri gitti" /> : null}
         {liste.map((b) => (
           <div key={b.id}>
             <label className="small">

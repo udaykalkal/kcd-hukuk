@@ -165,3 +165,37 @@ describe("2.11 the document window: one name for its panel, a way back everywher
     expect(screen.queryByRole("link", { name: "‹ D-0118" })).toBeNull();
   });
 });
+
+describe("19-UA-03 the document window's panel and menu", () => {
+  it("(a) four tabs that always fit: Kontrol holds Alanlar, Belge holds Sürümler and İş akışı", async () => {
+    await ac();
+    const sekmeler = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(sekmeler).toEqual(["Kontrol", "Belge"]);
+    // no scroll arrow on the strip (the old strip drew one when six tabs did not fit)
+    expect(document.querySelector(".dw-panel-sekmeleri [aria-label*='kaydır'], .dw-panel-sekmeleri .tabs-ok")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
+    expect(screen.getByRole("heading", { name: "Sürümler" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "İş akışı" })).toBeTruthy();
+  });
+
+  it("(b) the ⋯ menu has İndir ▸, Yazdır, a divider, taşı and Sunuldu, a divider, Taslağı sil", async () => {
+    await ac();
+    fireEvent.click(screen.getByRole("button", { name: "⋯" }));
+    const menu = screen.getByRole("menu");
+    const sira = Array.from(menu.querySelectorAll(".mi, [role=separator]")).map((x) => (x.getAttribute("role") === "separator" ? "|" : x.textContent));
+    expect(sira).toEqual(["İndir", "Yazdır", "|", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "|", "Taslağı sil"]);
+  });
+});
+
+describe("19-UA-12 / 19-UA-03c the header of the document window", () => {
+  it("the way back is shown at every width; on a phone the header wraps so the title and the Taslak badge keep their room", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/ui/gorunum/belge.css"), "utf8");
+    expect(css).not.toMatch(/\.bw \.bw-geri \{ display: none/);
+    // a text link, not a square icon button: its words never run into the title
+    expect(css).toMatch(/\.bw \.bw-geri \{[^}]*width: auto/);
+    const telefon = [...css.matchAll(/@media \(max-width: 599px\) \{([\s\S]*?)\n\}/g)].map((m) => m[1]).join("\n");
+    expect(telefon).toMatch(/\.bw \.bw-h \{[^}]*flex-wrap: wrap/);
+    expect(telefon).toMatch(/\.bw \.bw-acts \{[^}]*flex: 1 1 100%/);
+    expect(telefon).toMatch(/\.bw \.bw-h \.dw-name \{[^}]*min-width: 0/);
+  });
+});

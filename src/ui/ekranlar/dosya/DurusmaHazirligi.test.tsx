@@ -61,3 +61,30 @@ describe("2.24 hearing preparation ticks survive", () => {
     expect(screen.getByRole("status").textContent).toContain("0 / 3");
   });
 });
+
+describe("19-UA-06 / 19-UA-10 Hazırlık does not repeat the header and has no filled button", () => {
+  const goster = async () => {
+    const t = await hazir();
+    return render(<OturumSaglayici oturum={t.oturum}><DurusmaHazirligi kisi="AY" no="D-0001" sira={SIRA} isSayisi={2} belgeSayisi={1} git={() => undefined} /></OturumSaglayici>);
+  };
+  it("the file code and the hearing the header strip already shows are not written again", async () => {
+    const g = await goster();
+    await screen.findByRole("checkbox", { name: /Duruşma evrakını incele/ });
+    expect(g.container.textContent).not.toContain("D-0001");
+    expect(g.container.textContent).not.toContain("Konya 1. İş");
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
+  });
+  it("no filled (primary) button: the page's own button leads", async () => {
+    const g = await goster();
+    await screen.findByRole("checkbox", { name: /Duruşma evrakını incele/ });
+    expect(g.container.querySelector(".btn.primary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hazırlık notu ekle" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Görev ekle" })).toBeTruthy();
+  });
+  it("with no hearing ahead one calm line says so", async () => {
+    const t = await hazir();
+    render(<OturumSaglayici oturum={t.oturum}><DurusmaHazirligi kisi="AY" no="D-0001" sira={[]} isSayisi={0} belgeSayisi={0} git={() => undefined} /></OturumSaglayici>);
+    expect(screen.getByText("Yeni duruşma tarihi görünmüyor.")).toBeTruthy();
+  });
+});
+

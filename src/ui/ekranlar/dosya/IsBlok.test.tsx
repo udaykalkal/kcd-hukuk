@@ -41,3 +41,25 @@ describe("görev ve not on the case page", () => {
     expect(screen.getByText("Kısa not")).toBeTruthy();
   });
 });
+
+describe("19-UA-02 (d) the add rows of the İş tab", () => {
+  it("each has a placeholder and Enter adds", () => {
+    render(
+      <OturumSaglayici oturum={sahteOturum().oturum}>
+        <DosyaSayfa no="D-0118" okuma={ofis()} simdi={SAAT} />
+      </OturumSaglayici>,
+    );
+    fireEvent.click(screen.getByRole("tab", { name: /^İş/ }));
+    const g = screen.getByRole("textbox", { name: "Görev" }) as HTMLInputElement;
+    const n = screen.getByRole("textbox", { name: "Not" }) as HTMLInputElement;
+    expect(g.placeholder).toBe("Görev yazın…");
+    expect(n.placeholder).toBe("Not yazın…");
+    fireEvent.change(g, { target: { value: "Vekaleti iste" } });
+    fireEvent.keyDown(g, { key: "Enter" });
+    expect(screen.getByText("Vekaleti iste")).toBeTruthy();
+    expect(g.value).toBe("");
+    fireEvent.change(n, { target: { value: "Telefonla görüşüldü" } });
+    fireEvent.keyDown(n, { key: "Enter" });
+    expect(screen.getByText("Telefonla görüşüldü")).toBeTruthy();
+  });
+});

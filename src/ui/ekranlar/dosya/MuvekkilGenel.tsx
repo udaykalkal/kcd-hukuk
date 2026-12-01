@@ -4,7 +4,7 @@ import { gorunenEsas, mahkemeKisa, tarafKisa } from "../../../alan/yazim/sorgula
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import type { MuvekkilMalisi } from "../../../oturum/maliVeri";
 import type { DosyaTur } from "../../../alan/dosya/sorgular";
-import { Bolum, BolumBos, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
+import { Bolum, BolumBos, BosAlan, Cubuklar, Kapsul, ListeSatiri, type ListeTon } from "../../ds";
 import { ayKisa, gunMetni, kurusMetni, paraMetni } from "../mali/maliDurum";
 import { DosyaBaglantisi } from "./IsSatirlari";
 import { hareketler, yaklasanlar } from "./MuvekkilGenelVeri";
@@ -25,7 +25,7 @@ function SurenDosya({ r, tur, sonraki }: { r: Record<string, string>; tur: Dosya
   const karsi = tarafKisa(r.karsi ?? "");
   const mahkemeEsas = [mahkemeKisa(r.merci ?? ""), gorunenEsas(r.esas ?? "")].filter((x) => x !== "").join(" · ");
   // no other side and no subject: the court and esas lead, so the row is never empty
-  const ilk = karsi ? `– ${karsi}` : (r.konu ?? "").trim() || mahkemeEsas || "Ayrıntı girilmemiş";
+  const ilk = karsi || (r.konu ?? "").trim() || mahkemeEsas || "Ayrıntı girilmemiş";
   const alt = ilk === mahkemeEsas ? "" : mahkemeEsas;
   const tarih = sonraki ? (sonraki.bekliyor ? "Sonuç bekleniyor" : `${sonraki.tur === "sure" ? "Süre " : ""}${sonraki.zaman}`) : "";
   return (
@@ -65,6 +65,11 @@ export function GenelSekmesi({ ozet, mali, ozetleri, simdi, onSekme }: { ozet: M
   const aylik = ozetleri?.aylik ?? [];
   const toplam12 = aylik.reduce((t, a) => t + a.tutar, 0);
 
+  const paraVar = mali !== null && ozetleri !== null && (toplam12 !== 0 || alinacak !== 0 || gecikenToplam !== 0);
+  // nothing coming, nothing happened, no running dosya: one line, not three empty cards (19-UA-06)
+  if (yak.length === 0 && hareket.length === 0 && acik.length === 0 && !paraVar) {
+    return <div className="muv-genel"><BosAlan metin="Bu müvekkilin açık işi yok." boyut="satir" /></div>;
+  }
   return (
     <div className="muv-genel">
       <div className="muv-kolon">

@@ -8,7 +8,6 @@ import { bugun } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
 import { zamanIso } from "../../../alan/takvim/sorgular";
 import { muvekkilMalisi } from "../../../oturum/maliVeri";
-import { useYeni } from "../../app/yeniBaglam";
 import { Sekmeler, type SekmeTanimi } from "../../ds/ayarParcalari";
 import { useKomut, useOturum, useYonetici } from "../../kancalar";
 import { BirlestirPenceresi } from "../ayarlar/BirlestirPenceresi";
@@ -43,8 +42,6 @@ const sekmeOku = (hash: string): Sekme => {
 /** The address of a tab; the Mali tab also keeps its period (`&d=buYil`). */
 export const muvekkilAdresi = (no: string, s: Sekme, d: MuvDonem): string => `#dosyalar?m=${encodeURIComponent(no)}${s === "genel" ? "" : `&s=${s}`}${s === "mali" ? `&d=${d}` : ""}`;
 
-const YENI_IKONU = { Dosya: KAYIT_IKONU.klasor, Tahsilat: KAYIT_IKONU.tahsilat, Masraf: KAYIT_IKONU.masraf, Görev: KAYIT_IKONU.gorev, Not: KAYIT_IKONU.not } as const;
-const YENI_KALEMLER =[["Dosya", "Dosya"], ["Tahsilat", "Tahsilat"], ["Masraf", "Masraf"], ["Görev", "Görev"], ["Not", "Not"]] as const;
 const TUR_ETIKETI: Record<string, string> = { "Gerçek kişi": "Kişi", "Tüzel kişi": "Şirket" };
 
 /**
@@ -57,7 +54,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   const birlesmis = m ? null : birlesmisBul(okuma, no);
   const o = useOturum();
   const komut = useKomut();
-  const yeni = useYeni();
   const [sekme, setSekme] = useState<Sekme>(() => sekmeOku(location.hash));
   const [donem, setDonem] = useState<MuvDonem>(() => donemOku(location.hash));
   const [form, setForm] = useState(false);
@@ -150,9 +146,6 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
   };
   const bekleyen = ozet.takvim.find((x) => x.bekliyor);
   const siradaki = ozet.takvim.find((x) => !x.bekliyor);
-  const yeniKalem = ([kalem, ad]: readonly [string, string], kapat: () => void) => (
-    <MenuOgesi key={kalem} ikon={YENI_IKONU[kalem as keyof typeof YENI_IKONU]} onClick={() => { kapat(); yeni.ac(kalem, { muvekkil: kayit }); }}>{ad}</MenuOgesi>
-  );
 
   return (
     <div className="split dosya-split muv-page">
@@ -160,6 +153,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <NedenFormu
           baslik="Müvekkili pasif yap"
           dugme="Pasif yap"
+          tehlike
           mesgul={komut.calisiyor}
           onGonder={async (neden) => {
             const y = await komut.calistir("muvekkilPasifYap", { m: kayit, neden });
@@ -174,6 +168,7 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
         <NedenFormu
           baslik="Yanlış açılan müvekkili kaldır"
           dugme="Kaldır"
+          tehlike
           kelime="SİL"
           uyari="Yalnız hiçbir dosyası ve kaydı olmayan bir müvekkil kaldırılabilir; çalışmadığınız birini Pasif yapın."
           mesgul={komut.calisiyor}
@@ -196,17 +191,13 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
               <h2 className="dyh-baslik muv-baslik" title={gorunenTaraf(m.ad ?? "")}>{gorunenTaraf(m.ad ?? "")}</h2>
             </div>
             <div className="dyh-araclar">
-              <AcilirMenu etiket="Yeni" ad="Bu müvekkile yeni kayıt" sinif="btn bw-caret" devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })}>
-                {(kapat) => <>{YENI_KALEMLER.map((k) => yeniKalem(k, kapat))}</>}
-              </AcilirMenu>
               {m.drive ? <a className="btn dyh-drive" href={klasorAdresi(m.drive)} target="_blank" rel="noopener"><Ikon ad="folder" sm />Drive klasörü</a> : null}
-              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha">
+              <AcilirMenu etiket="Diğer işlemler" ikon="more" sinif="btn icon dyh-daha" baslik="Diğer işlemler">
                 {(kapat) => (
                   <>
                     {m.drive ? <MenuOgesi ikon={KAYIT_IKONU.drive} href={klasorAdresi(m.drive)} yeniSekme onClick={() => kapat()}>Klasörü aç</MenuOgesi> : null}
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setSorumluFormu(true); }}>Sorumluyu değiştir</MenuOgesi>
                     <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBuroFormu(true); }}>Büroyu değiştir</MenuOgesi>
-                    <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setKaldirFormu(true); }}>Yanlış açılan müvekkili kaldır</MenuOgesi>
                     {yonetici ? <MenuOgesi ikon={EYLEM_IKONU.birlestir} devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setBirlestir(true); }}>Başka bir kayıtla birleştir…</MenuOgesi> : null}
                     {yonetici || m.drive ? <MenuAyirac /> : null}
                     {(m.durum ?? "").trim() === "Aday" || pasif ? null : <MenuOgesi ikon={EYLEM_IKONU.duzenle} devre={!yazabilir || komut.calisiyor} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); void komut.calistir("muvekkilAdayYap", { m: kayit }); }}>Aday yap</MenuOgesi>}
@@ -216,6 +207,8 @@ export function MuvekkilSayfa({ no, okuma, simdi }: { no: string; okuma: OfisIzg
                     ) : (
                       <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setForm(true); }}>Pasif yap</MenuOgesi>
                     )}
+                    <MenuAyirac />
+                    <MenuOgesi ikon={EYLEM_IKONU.arsivle} tehlikeli devre={!yazabilir} {...(yazabilir ? {} : { baslik: YAZMA_KAPALI })} onClick={() => { kapat(); setKaldirFormu(true); }}>Yanlış açılan müvekkili kaldır</MenuOgesi>
                   </>
                 )}
               </AcilirMenu>

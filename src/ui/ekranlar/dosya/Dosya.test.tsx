@@ -146,7 +146,8 @@ describe("Dosya page: Bilgiler panel", () => {
     sekmeAc("Bilgiler");
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).queryByText("Bağlı dosya")).toBeNull();
-    expect(within(panel).getByText("C3 YAPILACAK")).toBeTruthy();
+    // 19-UA-02: the stage is shown by its name, never the imported code
+    expect(within(panel).queryByText("C3 YAPILACAK")).toBeNull();
     expect(within(panel).queryByRole("link", { name: /Drive klasörü/ })).toBeNull();
     expect(panel.textContent).not.toContain("https://drive.google.com");
     fireEvent.click(within(panel).getByRole("button", { name: "Tüm alanları göster" }));
@@ -170,7 +171,9 @@ describe("Dosya page: Belgeler tab lists the Drive folder in place", () => {
     render(<OturumSaglayici oturum={sahteOturum().oturum}>{sayfa(ofis())}</OturumSaglayici>);
     sekmeAc("Belgeler");
     expect(screen.getByText("Bu dosyaya Drive klasörü bağlanmamış.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Yeni belge" })).toBeTruthy();
+    // 19-UA-09: inside a card only a small "Ekle"
+    expect(screen.queryByRole("button", { name: "Yeni belge" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Belge ekle" }).textContent).toBe("Ekle");
     expect(screen.getByText("Bu dosyada yazılanlar")).toBeTruthy();
     expect(screen.getByRole("tabpanel").textContent).not.toContain("Kaydedilmedi. Kaydetmek için önce büroyu açın ve adınızı seçin.");
   });
@@ -357,6 +360,7 @@ describe("18-A-11 the client report goes through the same engine", () => {
     let istek = "";
     await kur(sayfa(ofis()), { model: { sample: async (i) => { istek = i; throw new Error("401 invalid x-api-key"); } } });
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Yazdır" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Müvekkil raporu" }));
     const pencere = await screen.findByRole("dialog");
     await act(async () => { fireEvent.click(within(pencere).getByRole("button", { name: "Asistanla yaz" })); });

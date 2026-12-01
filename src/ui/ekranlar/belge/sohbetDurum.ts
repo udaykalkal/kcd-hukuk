@@ -36,6 +36,8 @@ export interface MesajEk {
   gozden?: boolean;
   /** Under the answer: the office role that answered ("Hızlı", "Ayrıntılı") and the seconds it took. */
   rol?: string;
+  /** A later model of the role answered (the relay said so): the line adds "yedek model". */
+  yedek?: boolean;
   sn?: number;
   baslik: string;
   /** The program's own check of the answer (`belgeKontrolu`, run with the lawyer's question as a source): the paper without the lawyer's checks, those checks, and the findings. */

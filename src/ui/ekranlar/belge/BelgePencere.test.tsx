@@ -542,16 +542,16 @@ describe("yan panel", () => {
   it("Kontrol says so when there is nothing to check; Sürümler takes a version on request", () => {
     const id = ac();
     expect(screen.getByText("Açık alan veya yazı uyarısı bulunmadı. Hukuki içerik ayrıca incelenmelidir.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Sürümler" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Belge" }));
     const once = taslakBul(id)?.surumler.length ?? 0;
     fireEvent.click(screen.getByRole("button", { name: "Sürüm al" }));
     expect(taslakBul(id)?.surumler.length).toBe(once + 1);
   });
 
-  it("the tabs are Kontrol, Alanlar and Sürümler; in the dock they sit above the paper", () => {
+  it("19-UA-03: the tabs are Metin, Kontrol and Belge; in the dock they sit above the paper", () => {
     ac("dock");
     const sekmeler = screen.getAllByRole("tab").map((s) => s.textContent);
-    expect(sekmeler).toEqual(["Belge", "Kontrol", "Alanlar", "Sürümler", "İş akışı"]);
+    expect(sekmeler).toEqual(["Metin", "Kontrol", "Belge"]);
   });
 });
 
@@ -559,9 +559,11 @@ describe("işlemler", () => {
   it("İndir lists the three formats and PDF opens the print renderer", () => {
     ac();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent).slice(0, 3)).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF"]);
+    // 19-UA-03: İndir is one line that opens a second list with the three formats
+    fireEvent.click(screen.getByRole("menuitem", { name: "İndir" }));
+    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["İndir", "Word (.docx)", "UYAP (.udf)", "PDF"]);
     const yazdir = vi.spyOn(window,"print").mockImplementation(()=>{});
-    fireEvent.click(screen.getByRole("menuitem", { name: "İndir · PDF" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "PDF" }));
     expect(screen.queryByRole("menu")).toBeNull();
     expect(yazdir).toHaveBeenCalledOnce();
     yazdir.mockRestore();
@@ -573,7 +575,7 @@ describe("işlemler", () => {
     expect(screen.queryByRole("button", { name: "Yazdır" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "⋯" }));
     const adlar = screen.getAllByRole("menuitem").map((m) => m.textContent);
-    expect(adlar).toEqual(["İndir · Word (.docx)", "İndir · UYAP (.udf)", "İndir · PDF", "Yazdır", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
+    expect(adlar).toEqual(["İndir", "Yazdır", "Başka dosyaya taşı", "Sunuldu olarak işaretle", "Tam sayfa", "Taslağı sil"]);
   });
 
   it("a menu closes on Escape and on an outside click, and the arrow keys move between items", () => {

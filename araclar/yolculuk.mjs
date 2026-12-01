@@ -96,10 +96,10 @@ async function dosyayiKapat(sayfa, adres, neden) {
   u.hash = "#dosyalar?k=D-0001";
   await sayfa.goto(u.toString());
   await sayfa.getByRole("button", { name: "İşlemler" }).click();
-  await sayfa.getByRole("menuitem", { name: "Kapat", exact: true }).click();
+  await sayfa.getByRole("menuitem", { name: "Dosyayı kapat", exact: true }).click();
   const form = sayfa.getByRole("dialog", { name: "Dosyayı kapat" });
   await form.getByLabel("Neden").fill(neden);
-  await form.getByRole("button", { name: "Kapat", exact: true }).click();
+  await form.getByRole("button", { name: "Dosyayı kapat", exact: true }).click();
 }
 
 /** A made-up UYAP paper (.udf): a zip with one stored entry, content.xml, its text in CDATA. No real names. */
@@ -306,7 +306,6 @@ const YOLCULUKLAR = [
       await sayfa.goto(u.toString());
       await sayfa.getByRole("button", { name: "Yeni", exact: true }).click();
       const menu = sayfa.getByRole("dialog", { name: "Yeni" });
-      await menu.getByRole("tab", { name: "Kayıt" }).click();
       await menu.getByRole("button", { name: "Müvekkil", exact: true }).click();
       const form = menu.getByRole("form", { name: "Yeni müvekkil" });
       await form.getByLabel("Ad / unvan").fill("Mavi Gıda A.Ş.");
@@ -414,7 +413,7 @@ const YOLCULUKLAR = [
         await sayfa.setViewportSize({width:390,height:844});
         const panel = sayfa.getByRole("dialog",{name:"Belge paneli"});
         await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"İş akışı",exact:true}).click();
+        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByText("İki belgeyi karşılaştır",{exact:true}).click();
         const koy = (ad,isim,metin) => panel.getByLabel(ad,{exact:true}).setInputFiles({name:isim,mimeType:"text/plain",buffer:Buffer.from(metin)});
         await koy("Önceki sürüm","orijinal.txt","1. Bedel 30 gün.\n2. Teslim Ankara.");
@@ -426,7 +425,7 @@ const YOLCULUKLAR = [
         await panel.getByRole("button",{name:"Karşılaştırma raporu oluştur"}).click();
         await sayfa.getByRole("heading",{name:"Karşılaştırma raporu",exact:true}).first().waitFor();
         if (!await panel.isVisible()) await sayfa.locator(".docwin .yan-dugme").click();
-        await panel.getByRole("tab",{name:"Sürümler",exact:true}).click();
+        await panel.getByRole("tab",{name:"Belge",exact:true}).click();
         await panel.getByLabel("Sürüm adı (isteğe bağlı)").fill("Müzakere taslağı");
         await panel.getByRole("button",{name:"Sürüm al",exact:true}).click();
         await panel.getByRole("button",{name:"v2 ile karşılaştır"}).click();
@@ -462,7 +461,7 @@ const YOLCULUKLAR = [
       // the score is the sum of the rubric's parts, the side is named, the estimate is labelled
       await kart.getByText("85", { exact: true }).waitFor();
       bekle((await kart.getByText("Lehe", { exact: true }).count()) === 1, "lehe kapsülü");
-      bekle((await sayfa.getByText(/Puan Agent’ın tahminidir/).count()) === 1, "tahmin notu");
+      bekle((await sayfa.getByText(/Puan Asistan’ın tahminidir/).count()) === 1, "tahmin notu");
       await kart.getByText("Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5").click();
       const karar = sayfa.getByRole("dialog", { name: "Yargıtay 3. HD, 12.01.2026, E. 2025/10, K. 2026/5" });
       await karar.getByText("İlgili bölüm 1 / 1").waitFor();

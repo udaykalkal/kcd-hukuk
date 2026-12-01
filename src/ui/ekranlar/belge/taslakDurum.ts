@@ -69,12 +69,12 @@ export function taslakSablondan(dosya: KagitDosya, sablonAdi: string, icerik: Sa
 }
 
 /** An unsaved draft whose body is the given text: paragraphs are the blocks between blank lines, the first one heads the paper. */
-/** The first line of the history of a draft that an answer of the Agent made. */
+/** The first line of the history of a draft that an answer of the Asistan made. */
 const AGENT_SURUMU = "Asistan yanıtı · taslak";
 /** The first line of the history of a blank page: what made it is the empty page itself. */
 const BOS_SAYFA_SURUMU = "Boş sayfadan başlandı";
 
-/** The draft was made from an answer of the Agent (the window then opens on the Agent tab). */
+/** The draft was made from an answer of the Asistan (the window then opens on the Asistan tab). */
 export function agentTaslagiMi(t: Taslak): boolean {
   return t.surumler.some((s) => s.ne === AGENT_SURUMU);
 }
@@ -219,7 +219,7 @@ if (typeof window !== "undefined") {
   });
 }
 
-/** The drafts worth keeping on the device: unsaved or changed ones. A draft saved to Drive and unchanged lives in Drive. */
+/** The drafts kept on the device: every open one, also one saved to Drive and unchanged (the store does not track "unchanged"; skipping a draft could lose text). */
 function saklanacaklar() {
   return liste.map((t) => ({ taslak: t, acildi: acildi.get(t.id) ?? Date.now() }));
 }

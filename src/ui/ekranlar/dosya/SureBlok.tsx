@@ -107,7 +107,7 @@ export function SureBlok({
           <button type="button" className="btn sm" onClick={h.hesapla}>Yeniden hesapla</button>
           <button
             type="button"
-            className="btn sm primary"
+            className="btn sm"
             disabled={!yazabilir || !sonuc || !hesapMi(sonuc) || !secilen || komut.calisiyor}
             title={yazabilir ? (h.tebligEksik ? "Tebliğ türünü seçin." : "Hesaplanan süreyi dosyaya yazar") : YAZMA}
             onClick={() => {

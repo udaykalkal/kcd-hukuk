@@ -345,7 +345,6 @@ function SerbestBelge({
         baglandi={baglandi}
         kaydediyor={kayit.kaydediyor}
         yan={yan}
-        panelVar={agentAyar !== undefined}
         ictihatVar={ictihatPlug !== null}
         dogrulanacak={bulguSay.dogrulanacak}
         ileti={ileti}

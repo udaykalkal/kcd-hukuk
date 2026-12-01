@@ -106,9 +106,21 @@ describe("Müvekkil page: header and numbers", () => {
     expect(within(chips).queryByText("Aktif")).toBeNull();
     expect(within(chips).getByText("Ayşe Yılmaz")).toBeTruthy();
     expect((screen.getByRole("link", { name: "Drive klasörü" }) as HTMLAnchorElement).href).toBe("https://drive.google.com/drive/folders/klasor1");
-    // not connected: "Yeni" and the "⋯" command stay closed with their reason
-    expect((screen.getByRole("button", { name: "Bu müvekkile yeni kayıt" }) as HTMLButtonElement).disabled).toBe(true);
+    // 19-UA-09: the page has no "Yeni ▾" of its own: the shell's one "+ Yeni" does it
+    expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeTruthy();
+  });
+
+  it("19-UA-07: in the client's menu the removing line is the last one, after a divider, and drawn red", async () => {
+    const t = await hazir();
+    kabuk(t, "#dosyalar?m=M-0001");
+    fireEvent.click(await screen.findByRole("button", { name: "Diğer işlemler" }));
+    const menu = screen.getByRole("menu");
+    const satirlar = Array.from(menu.querySelectorAll(".mi, [role=separator]")) as HTMLElement[];
+    const son = satirlar[satirlar.length - 1] as HTMLElement;
+    expect(son.textContent).toBe("Yanlış açılan müvekkili kaldır");
+    expect(son.className).toContain("danger");
+    expect((satirlar[satirlar.length - 2] as HTMLElement).getAttribute("role")).toBe("separator");
   });
 
   it("the phone and the e-mail are copyable text in the header, and \"Ara\" and \"E-posta yaz\" show them as words", async () => {
@@ -196,7 +208,7 @@ describe("Müvekkil page: tabs", () => {
     // the strip counts the same: one running, and the rest named under it
     const kart = within(screen.getByRole("group", { name: "Özet" })).getByRole("button", { name: /Süren dosya/ });
     expect(kart.querySelector(".muv-kart-sayi")?.textContent).toBe("1");
-    expect(kart.querySelector(".muv-kart-alt")?.textContent).toBe("2 kanun yolunda · 2 kapanan");
+    expect(kart.querySelector(".muv-kart-alt")?.textContent).toBe("toplam 5 dosya · 2 kanun yolunda · 2 kapanan");
   });
 
   it("İş shows this client's görev and not, and not another client's", () => {
@@ -246,9 +258,9 @@ describe("Müvekkil page: tabs", () => {
 
   it("a client with nothing shows the empty states of every tab and no panel", () => {
     ac("M-0003");
-    expect(screen.getByText("Yaklaşan duruşma, süre ya da görev yok.")).toBeTruthy();
-    expect(screen.getByText("Henüz bir hareket yok.")).toBeTruthy();
-    expect(screen.getByText("Süren dosya yok.")).toBeTruthy();
+    // 19-UA-06: one line, not five zero tiles and three empty cards
+    expect(screen.getByText("Bu müvekkilin açık işi yok.")).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Özet" })).toBeNull();
     fireEvent.click(sekme(/^Dosyalar/));
     expect(screen.getByText("Bu müvekkilin dosyası yok.")).toBeTruthy();
     fireEvent.click(sekme(/^İş/));
@@ -391,12 +403,10 @@ describe("Müvekkil page on a connected session", () => {
   it("\"Yeni\" opens the Yeni window with this müvekkil already chosen", async () => {
     const t = await hazir();
     kabuk(t, "#dosyalar?m=M-0001&s=is");
-    fireEvent.click(await screen.findByRole("button", { name: "Bu müvekkile yeni kayıt" }));
-    // the button opens a menu of what can be added for this client: dosya, tahsilat, masraf, görev, not
-    expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Dosya", "Tahsilat", "Masraf", "Görev", "Not"]);
-    fireEvent.click(screen.getByRole("menuitem", { name: "Not" }));
+    // 19-UA-09: the page's one "+ Yeni" (the shell's) knows the client; the kinds are in its window, none is chosen for the lawyer
+    expect(screen.queryByRole("button", { name: "Bu müvekkile yeni kayıt" })).toBeNull();
+    fireEvent.click((await screen.findAllByRole("button", { name: "Yeni" }))[0] as HTMLElement);
     const p = await screen.findByRole("dialog", { name: "Yeni" });
-    fireEvent.click(within(p).getByRole("tab", { name: "Kayıt" }));
     fireEvent.click(within(p).getByRole("button", { name: "Not" }));
     expect(p.textContent).toContain("M-0001");
     expect(within(p).getByRole("button", { name: "Değiştir" })).toBeTruthy();
