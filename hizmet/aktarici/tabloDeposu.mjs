@@ -3,6 +3,11 @@
 //
 // Layout (all under `ortam/<ortam>/`):
 //   tablo/<dosya>~<sekmeId>~<parca>   one part of a tab: up to 250 rows as a JSON text (Firestore has no arrays of arrays)
+//   tablo/<dosya>~<sekmeId>~v<n>~<parca>   the same part under a second naming that carries a version (17-S-04, step 1 of 2: this
+//                                     revision only READS it; nothing writes it yet). A tab reads this form only when the pointer
+//                                     `tabloDurum/surum.parcaSurumu` (a JSON text {"<dosya>~<sekmeId>": n}) names a version for it;
+//                                     where the pointer names none, today's names are read exactly as before, and parts of any other
+//                                     version (a write that died half-way) are ignored.
 //   tabloDosya/<dosya>                the workbook: name, locale, metadata and its tabs (sizes, part count, dressing)
 //   tabloDurum/surum                  { n }: goes up with every write; a reader checks it before answering
 //   tabloDurum/bakim                  maintenance: while `acik`, every write of the page is refused (`bakimda`)
@@ -172,8 +177,8 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
   async function surumOku(ortam) {
     const s = await kapi.belge(`ortam/${ortam}/tabloDurum/surum`);
     if (!s.ok) throw dbHata(s);
-    if (s.yok) return { n: 0, zaman: null };
-    return { n: Number(degerOku(s.belge.fields?.n) ?? 0), zaman: s.belge.updateTime ?? null };
+    if (s.yok) return { n: 0, zaman: null, isaret: null };
+    return { n: Number(degerOku(s.belge.fields?.n) ?? 0), zaman: s.belge.updateTime ?? null, isaret: degerOku(s.belge.fields?.parcaSurumu) ?? null };
   }
 
   async function koleksiyon(ortam, ad) {
@@ -189,14 +194,44 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
     return cikti;
   }
 
+  /**
+   * The pointer of the versioned part names (17-S-04): which version of a tab is current. Empty when there is none. A pointer
+   * that cannot be understood is never guessed at: the whole read is refused, because today's names might be the stale ones.
+   */
+  function parcaIsareti(metin) {
+    if (metin === null || metin === undefined || metin === "") return new Map();
+    let v;
+    try {
+      v = JSON.parse(metin);
+    } catch {
+      throw at("tablo_bozuk", { neden: "isaret" });
+    }
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw at("tablo_bozuk", { neden: "isaret" });
+    const cikti = new Map();
+    for (const [anahtar, n] of Object.entries(v)) {
+      if (!/^[A-Za-z0-9_-]{1,100}~\d{1,9}$/.test(anahtar) || !Number.isInteger(n) || n < 1 || n > 999_999_999) throw at("tablo_bozuk", { neden: "isaret" });
+      cikti.set(anahtar, n);
+    }
+    return cikti;
+  }
+
   /** The simplest correct reload: everything of the environment (about forty documents). */
   async function tamYukle(ortam, surum) {
     const [parcaBelgeleri, dosyaBelgeleri] = [await koleksiyon(ortam, "tablo"), await koleksiyon(ortam, "tabloDosya")];
-    const parcalar = new Map();
+    const isaret = parcaIsareti(surum.isaret);
+    const parcalar = new Map(); // "<dosya>~<sekmeId>" (today's names) or "<dosya>~<sekmeId>~<n>" (versioned) → Map(part → rows)
     for (const b of parcaBelgeleri) {
       if (b.alan.bos === true) continue;
-      const [dosya, sekmeId, parca] = b.id.split("~");
-      const anahtar = `${dosya}~${sekmeId}`;
+      const k = b.id.split("~");
+      let anahtar;
+      let parca;
+      if (k.length === 3) {
+        anahtar = `${k[0]}~${k[1]}`;
+        parca = k[2];
+      } else if (k.length === 4 && /^v[1-9]\d{0,8}$/.test(k[2])) {
+        anahtar = `${k[0]}~${k[1]}~${k[2].slice(1)}`;
+        parca = k[3];
+      } else continue; // a name of no known form is not a part of any tab
       if (!parcalar.has(anahtar)) parcalar.set(anahtar, new Map());
       parcalar.get(anahtar).set(Number(parca), JSON.parse(b.alan.satirlar));
     }
@@ -206,7 +241,10 @@ export function tabloDeposu({ kapi, tablolar = () => undefined, canliAcik = () =
         .sort((x, y) => x.sira - y.sira)
         .map((s) => {
           const hucre = [];
-          const eldeki = parcalar.get(`${b.id}~${s.sekmeId}`) ?? new Map();
+          const tab = `${b.id}~${s.sekmeId}`;
+          const surumNo = isaret.get(tab);
+          // the pointed version, whole or an error; where nothing is pointed, today's names
+          const eldeki = parcalar.get(surumNo === undefined ? tab : `${tab}~${surumNo}`) ?? new Map();
           for (let p = 0; p < s.parcaSayisi; p++) {
             const satirlar = eldeki.get(p);
             // a missing part is never served as empty rows: a half tab would look like lost records
