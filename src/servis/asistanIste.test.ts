@@ -47,7 +47,8 @@ describe("one Asistan request, from the lawyer's picks to the answer", () => {
     expect(istem).toContain("Tanık beyanı: davacı fazla mesai");
     expect(istem).toContain("SONUÇ VE İSTEM");
     expect(istem).toContain("D-0001");
-    expect(istem).toContain("yalnız sana verilen belgelerden");
+    // 16-K1-04: the drafting mode words it "yalnız verilen belgelerden, açık belgeden ve dosya bilgilerinden" (replaces "yalnız sana verilen belgelerden")
+    expect(istem).toContain("yalnız verilen belgelerden, açık belgeden ve dosya bilgilerinden al");
     if (s.durum === "yanit") expect(s.kapsam).toContain("Okunan: 2 belge");
   });
 

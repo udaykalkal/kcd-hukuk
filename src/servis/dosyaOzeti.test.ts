@@ -60,7 +60,9 @@ describe("dosya özeti: the Agent's draft from the dosya's Drive folder", () => 
     const s = await dosyaOzetiIste(oturum, { dosyaNo: "D-0001", klasor: "k" }, BUGUN);
     expect(s).toMatchObject({ durum: "yanit", okunan: [] });
     expect(k.okunan).toEqual([]);
-    expect(istemler[0]).toContain("Sana belge verilmedi");
+    // 16-K1-04: with the file's own record there is a source, so the "no documents" wording is gone (replaces toContain("Sana belge verilmedi"))
+    expect(istemler[0]).not.toContain("Sana belge verilmedi");
+    expect(istemler[0]).toContain("Dosya bilgileri (taraflar");
   });
 
   it("passes the streaming callback through", async () => {
