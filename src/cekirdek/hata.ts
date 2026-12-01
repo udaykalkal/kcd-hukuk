@@ -15,7 +15,7 @@ export const HATA_METNI = {
   baglanti_rol_taninmiyor: "TABLOLAR'da tanınmayan rol: {rol}.",
   baglanti_dosya_id: "TABLOLAR'da geçersiz dosya kimliği: {rol}.",
   baglanti_locale: "Dosyanın dili tr_TR değil: {rol}.",
-  baglanti_rol_yok: "TABLOLAR'da gerekli rol yok: {rol}.",
+  baglanti_sekme_cok_uzun: "Bağlantı dosyasının bir sekmesi 20.000 satırdan uzun; program onu eksik okumaz. Yönetici gereksiz satırları temizlemeli.",  baglanti_rol_yok: "TABLOLAR'da gerekli rol yok: {rol}.",
   baglanti_sekme_no: "SEKMELER'de sekme numarası okunamadı: {ad}.",
   baglanti_cift_rol: "TABLOLAR'da bu rol iki kez var: {rol}.",
   baglanti_cift_anahtar: "Büro ayarlarında yinelenen kayıt: {ad}.",

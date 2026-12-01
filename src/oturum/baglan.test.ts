@@ -46,6 +46,32 @@ function sayacli(f: SahteSheets): { plug: SheetsPlug; sayi: () => number } {
   return { plug, sayi: () => n };
 }
 
+describe("baglan: the connection file's tabs are read whole", () => {
+  it("a settings tab with 620 rows is read to its last row, not cut at 500", async () => {
+    const f = sheetsSahte();
+    const bag = baglantiTablari();
+    const ayarlar = bag["AYARLAR"] ?? [];
+    for (let i = ayarlar.length; i < 620; i++) ayarlar.push([`ayar${i}`, `"d${i}"`]);
+    bag["AYARLAR"] = ayarlar;
+    ofis(f, { baglanti: bag });
+    const m = await baglan({ sheets: f, baglantiDosyasi: BAG });
+    const ayar = m.baglantiDosyasi?.tablolar.find((t) => t.sekme.tur === "AYARLAR");
+    expect(ayar?.ham).toHaveLength(620);
+    expect(ayar?.okuma?.kayitlar.some((k) => k.kayitNo === "ayar619")).toBe(true);
+  });
+
+  it("a tab longer than the program reads is refused with a plain reason, never read in part", async () => {
+    const f = sheetsSahte();
+    const bag = baglantiTablari();
+    // the tab is declared 25,000 rows long (a grid of that size)
+    const devasa = Array.from({ length: 25_000 }, (_, i) => (i === 0 ? ["ANAHTAR", "DEĞER"] : [`a${i}`, "1"]));
+    ofis(f, { baglanti: { ...bag, AYARLAR: devasa } });
+    const m = await baglan({ sheets: f, baglantiDosyasi: BAG });
+    expect(m.durum).toBe("baglanti_hatali");
+    expect(m.hatalar.map((h) => h.kod)).toEqual(["baglanti_sekme_cok_uzun"]);
+  });
+});
+
 describe("baglan", () => {
   it("in Sheets mode the start-up costs the same number of requests as before (two per bound file, two for the connection file)", async () => {
     const f = sheetsSahte();

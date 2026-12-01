@@ -64,6 +64,8 @@ export interface BaglanGirdi {
 
 const AZAMI_ESZAMANLI = 2;
 const SON_SUTUN = "BZ";
+/** The most rows of one tab of the connection file the program reads (a tab longer than this is refused, not cut). */
+const BAGLANTI_SEKME_EN_COK_SATIR = 20_000;
 
 const BOS: Magaza = { durum: "ulasilamadi", baglanti: null, hatalar: [], baglantiSorunlari: [], dosyalar: {}, sorunlar: [], basarisiz: [] };
 
@@ -145,7 +147,11 @@ async function baglantiHamOku(sheets: SheetsPlug, id: string): Promise<{ b0: { d
   if (!yerelDogru(b0.deger)) return { magaza: { ...BOS, durum: "baglanti_hatali", hatalar: [{ kod: "baglanti_locale", p: { rol: "bağlantı" } }] } };
   const adlar = Object.values(BAGLANTI_SEKME_AD);
   const varOlan = adlar.filter((a) => b0.deger.sekmeler.some((s) => baslikNorm(s.ad) === baslikNorm(a)));
-  const bagOku = varOlan.length ? await sheets.okuCok(id, varOlan.map((a) => `${sekmeAdi(a)}!A1:Z500`)) : null;
+  // each tab is read to its last row (its own size from the file's tab list), never cut at a fixed row; a tab longer than the
+  // limit is refused with a reason rather than read in part
+  const satirlari = varOlan.map((a) => b0.deger.sekmeler.find((s) => baslikNorm(s.ad) === baslikNorm(a))?.satir ?? 1);
+  if (satirlari.some((n) => n > BAGLANTI_SEKME_EN_COK_SATIR)) return { magaza: { ...BOS, durum: "baglanti_hatali", hatalar: [{ kod: "baglanti_sekme_cok_uzun" }] } };
+  const bagOku = varOlan.length ? await sheets.okuCok(id, varOlan.map((a, i) => `${sekmeAdi(a)}!A1:Z${Math.max(1, satirlari[i] ?? 1)}`)) : null;
   if (bagOku && !bagOku.ok) return { magaza: { ...BOS, durum: "ulasilamadi", hatalar: [{ kod: bagOku.kod }] } };
   const sekmeler: Sekmeler = {};
   varOlan.forEach((a, i) => {
