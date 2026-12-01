@@ -165,7 +165,7 @@ export function OzetKart({ dosyaNo, klasor, okunan, simdi, tur = "dava" }: { dos
               <span className="small muted num">{[...metin].length} / {OZET_SINIRI}</span>
               <span className="grow" />
               <button type="button" className="btn sm" disabled={komut.calisiyor} onClick={vazgec}>Vazgeç</button>
-              <button type="button" className="btn sm primary" disabled={komut.calisiyor || metin.trim() === ""} onClick={() => void kaydet()}>Kaydet</button>
+              <button type="button" className="btn sm" disabled={komut.calisiyor || metin.trim() === ""} onClick={() => void kaydet()}>Kaydet</button>
             </div>
           </div>
         ) : mevcut ? (

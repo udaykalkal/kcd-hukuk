@@ -15,3 +15,12 @@ describe("19-UA-09 the same word for adding", () => {
     }
   });
 });
+
+describe("19-UA-10 one filled button per view", () => {
+  it("the forms inside the cards of the file page (summary, stage tasks, süre, vekalet) save with a tinted button, not a second filled one", () => {
+    for (const ad of ["OzetKart.tsx", "AsamaGorevleri.tsx", "SureBlok.tsx", "VekaletKarti.tsx"]) {
+      const k = readFileSync(resolve(klasor, ad), "utf8");
+      expect(k, ad).not.toMatch(/className="btn[^"]*\bprimary\b/);
+    }
+  });
+});

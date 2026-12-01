@@ -51,7 +51,7 @@ export function VekaletKarti({ no }: { no: string }) {
             <label className="small" htmlFor="vk-not">Not</label>
             <input id="vk-not" className="input" value={form.v.not} onChange={(e) => degis({ not: e.target.value })} />
             <div className="btn-row">
-              <button type="submit" className="btn primary" disabled={komut.calisiyor || form.v.tarih === ""}>Kaydet</button>
+              <button type="submit" className="btn sm" disabled={komut.calisiyor || form.v.tarih === ""}>Kaydet</button>
               {form.sira < liste.length ? <button type="button" className="btn ghost" disabled={komut.calisiyor} onClick={() => void kaydet(liste.filter((_, i) => i !== form.sira)).then((t) => { if (t) setForm(null); })}>Listeden çıkar</button> : null}
               <button type="button" className="btn ghost" onClick={() => setForm(null)}>Vazgeç</button>
             </div>

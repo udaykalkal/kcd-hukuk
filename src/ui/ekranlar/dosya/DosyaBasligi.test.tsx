@@ -110,6 +110,16 @@ describe("Dosya page: header and tabs", () => {
     }
   });
 
+  it("19-UA-10: on every tab of the file page exactly one filled button leads (the header's, with its caret)", async () => {
+    await kur();
+    for (const sekme of screen.getAllByRole("tab")) {
+      fireEvent.click(sekme);
+      const dolu = [...document.querySelectorAll(".btn.primary")].filter((b) => !b.classList.contains("dyh-ek") && !b.closest("[role=dialog]"));
+      expect(dolu.map((b) => b.textContent), sekme.textContent ?? "").toHaveLength(1);
+      expect(dolu[0]?.classList.contains("dyh-ana")).toBe(true);
+    }
+  });
+
   it("16-U-13b: the menu has exactly one line named Hesapla; pressing it shows the calculators that fit the file as a second list; the first line goes back; Esc closes", async () => {
     await kur();
     fireEvent.click(screen.getByRole("button", { name: "İşlemler" }));
