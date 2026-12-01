@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { defteriSuz } from "../../../alan/mali/sorguDefter";
 import { liraMetni } from "../../../cekirdek/para";
 import { bugun as bugunIso } from "../../../cekirdek/tarih";
 import { gorunenTaraf } from "../../../alan/yazim/sorgular";
@@ -141,7 +142,7 @@ export function MaliSayfa({ simdi }: { simdi: Date }) {
       ) : masraf === null ? (
         <div className="empty kartta"><div className="art neutral"><Ikon ad="coins" /></div><h3>Masraf defteri şu an gösterilemiyor</h3><p>Sayfayı yenileyip yeniden deneyin.</p></div>
       ) : veri.girdi ? (
-        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={masrafListe?.satirlar ?? []} onOdendi={(no) => void komut.calistir("avukataOdendi", { kayitNo: no, tarih: bugun })} onOdendiTarih={(no) => setAcik({ tur: "odendi", no })} onIncelendi={(no) => void komut.calistir("masrafIncelendi", { kayitNo: no })} onGeriGetir={(no) => void komut.calistir("masrafSilmeyiKaldir", { kayitNo: no })} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
+        <MasrafPanosu girdi={veri.girdi} secenek={veri.secenek} donem={durum.donem} defter={defteriSuz(masrafListe?.satirlar ?? [], veri.girdi, veri.secenek)} onOdendi={(no) => void komut.calistir("avukataOdendi", { kayitNo: no, tarih: bugun })} onOdendiTarih={(no) => setAcik({ tur: "odendi", no })} onIncelendi={(no) => void komut.calistir("masrafIncelendi", { kayitNo: no })} onGeriGetir={(no) => void komut.calistir("masrafSilmeyiKaldir", { kayitNo: no })} onDuzenle={(no) => setAcik({ tur: "duzenle", ne: "masraf", no })} onSil={(no) => setAcik({ tur: "masrafSil", no })} />
       ) : null}
 
       {acik?.tur === "tahsilat" ? <TahsilatFormu muvekkiller={muvekkiller} bugun={bugun} {...(acik.on ? { on: acik.on } : {})} onKapat={kapat} /> : null}
