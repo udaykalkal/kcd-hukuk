@@ -40,6 +40,15 @@ describe("the backup calls of the page", () => {
     expect(await k.liste()).toEqual({ ok: false, kod: "db_yonetici_degil" });
   });
 
+  it("16-U-14b: a restore asked to go on without the safety copy sends onceYedeksiz; the reason (neden) comes back", async () => {
+    const r = sahte((_yol, g) => (g.onceYedeksiz === true ? { status: 200, govde: { zaman: "z", kim: "k", ad: "a.zip", once: null, durum: "tamam" } } : { status: 502, govde: { kod: "yedek_once_alinamadi", neden: "yedek_cok_buyuk" } }));
+    const k = yedekAktarici(r.getir);
+    expect(await k.geriYukle("f1", "a.zip")).toEqual({ ok: false, kod: "yedek_once_alinamadi", p: { neden: "yedek_cok_buyuk" } });
+    expect(r.giden.at(-1)?.govde).toEqual({ ortam: "canli", dosyaId: "f1", onay: "a.zip" });
+    expect((await k.geriYukle("f1", "a.zip", { onceYedeksiz: true })).ok).toBe(true);
+    expect(r.giden.at(-1)?.govde).toEqual({ ortam: "canli", dosyaId: "f1", onay: "a.zip", onceYedeksiz: true });
+  });
+
   it("a download is the file's bytes; a refusal is not saved as a file", async () => {
     const r = sahte((_yol, g) => (g.dosyaId === "f1" ? { status: 200, bayt: new Uint8Array([80, 75, 3, 4]) } : { status: 422, govde: { kod: "yedek_bozuk" } }));
     const k = yedekAktarici(r.getir);

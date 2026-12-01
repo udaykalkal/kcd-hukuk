@@ -77,7 +77,7 @@ export interface YedekKapisi {
   liste(): Promise<Sonuc<YedekDosyasi[]>>;
   indir(dosyaId: string): Promise<Sonuc<Blob>>;
   /** `onay` is the exact name of the file, so the person has seen which backup comes back. */
-  geriYukle(dosyaId: string, onay: string): Promise<Sonuc<GeriYukleme>>;
+  geriYukle(dosyaId: string, onay: string, secenek?: { onceYedeksiz?: boolean }): Promise<Sonuc<GeriYukleme>>;
   bakim(acik: boolean): Promise<Sonuc<BakimDurumu>>;
 }
 
@@ -85,7 +85,7 @@ type Govde = Record<string, unknown>;
 
 function hata(durum: number, g: Govde | null): Sonuc<never> {
   const kod = String(g?.kod ?? "");
-  const p: Record<string, string> = { ...(g?.yarim === true ? { yarim: "1" } : {}), ...(typeof g?.once === "string" ? { once: g.once } : {}), ...(typeof g?.dosya === "string" ? { dosya: g.dosya } : {}) };
+  const p: Record<string, string> = { ...(g?.yarim === true ? { yarim: "1" } : {}), ...(typeof g?.neden === "string" ? { neden: g.neden } : {}), ...(typeof g?.once === "string" ? { once: g.once } : {}), ...(typeof g?.dosya === "string" ? { dosya: g.dosya } : {}) };
   const ek = Object.keys(p).length ? p : undefined;
   switch (kod) {
     case "yedek_yazilamadi":
@@ -163,8 +163,8 @@ export function yedekAktarici(getir: Getir, kok = ""): YedekKapisi {
         return red("baglanti_yok");
       }
     },
-    async geriYukle(dosyaId, onay) {
-      const s = await cagir("geri-yukle", { dosyaId, onay });
+    async geriYukle(dosyaId, onay, secenek) {
+      const s = await cagir("geri-yukle", { dosyaId, onay, ...(secenek?.onceYedeksiz === true ? { onceYedeksiz: true } : {}) });
       if (!s.ok) {
         // a restore left half-way keeps the writes closed
         if (s.p?.yarim === "1") bakimYaz(true);

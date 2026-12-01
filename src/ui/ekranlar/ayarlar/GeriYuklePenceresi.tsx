@@ -7,8 +7,6 @@ import { yedekBasligi } from "./yedekMetin";
 
 type Sonuc = { tur: "bitti"; once: string | null; bakim: boolean; atlanan: number } | { tur: "olmadi"; metin: string; /** The safety copy before the restore could not be taken. */ onceYok: boolean } | null;
 
-/** The restore call with the administrator's choice to go on without the safety copy (the relay honours it only for an office too large to copy). */
-type GenisKapi = { geriYukle(dosyaId: string, onay: string, secenek?: { onceYedeksiz?: boolean }): ReturnType<YedekKapisi["geriYukle"]> };
 
 /** Bringing a backup back: what will happen, the day typed as the yes, and where the earlier state was put. */
 export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: YedekKapisi; dosya: YedekDosyasi; onBitti: () => Promise<void>; onKapat: () => void }) {
@@ -23,9 +21,9 @@ export function GeriYuklePenceresi({ kapi, dosya, onBitti, onKapat }: { kapi: Ye
     setMesgul(true);
     setSonuc(null);
     // `onceYedeksiz` goes only on the second press, and only the administrator is offered it
-    const s = await (kapi as unknown as GenisKapi).geriYukle(dosya.id, dosya.ad, onceYedeksiz ? { onceYedeksiz: true } : undefined);
+    const s = await kapi.geriYukle(dosya.id, dosya.ad, onceYedeksiz ? { onceYedeksiz: true } : undefined);
     if (s.ok) setSonuc({ tur: "bitti", once: s.deger.once ?? null, bakim: s.deger.bakimAcikKaldi === true, atlanan: s.deger.atlanan ?? 0 });
-    else setSonuc({ tur: "olmadi", onceYok: s.kod === "yedek_once_alinamadi", metin: `${hataMetni(s.kod, s.p)}${s.p?.dosya ? ` Tablo: “${s.p.dosya}”.` : ""}${s.p?.once ? ` Geri yüklemeden önceki durum “${s.p.once}” adlı yedekte duruyor.` : ""}${s.p?.yarim && s.kod !== "geri_yukleme_yarim" ? " Geri yükleme yarım kaldı; kayıtlar yazmaya kapalı. Yeniden geri yükleyin." : ""}` });
+    else setSonuc({ tur: "olmadi", onceYok: s.kod === "yedek_once_alinamadi" && (s.p?.neden === undefined || s.p.neden === "yedek_cok_buyuk"), metin: `${hataMetni(s.kod, s.p)}${s.p?.dosya ? ` Tablo: “${s.p.dosya}”.` : ""}${s.p?.once ? ` Geri yüklemeden önceki durum “${s.p.once}” adlı yedekte duruyor.` : ""}${s.p?.yarim && s.kod !== "geri_yukleme_yarim" ? " Geri yükleme yarım kaldı; kayıtlar yazmaya kapalı. Yeniden geri yükleyin." : ""}` });
     // the screens show what the database holds now
     if (s.ok || s.p?.yarim) void o.islem.baglan();
     await onBitti();
