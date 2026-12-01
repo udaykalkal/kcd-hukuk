@@ -34,7 +34,7 @@ export const payDevri: HesapTanim = {
       PARA("alis", "İktisap bedeli", sec),
       PARA("satis", "Satış bedeli", sec),
       { ad: "onceEndeks", etiket: "İktisaptan önceki ay Yİ-ÜFE", tur: "sayi", ...sec },
-      { ad: "sonEndeks", etiket: "Satıştan önceki ay Yİ-ÜFE", tur: "sayi", ...sec },
+      { ad: "sonEndeks", etiket: "Satıştan önceki ayın Yİ-ÜFE endeksi", tur: "sayi", ...sec },
       PARA("gider", "GVK mük.81 kapsamında indirilebilir satıcı gideri", sec),
       TABLO_PARA(
         "istisna",
@@ -109,7 +109,7 @@ export const payDevri: HesapTanim = {
         const istisna = tur === "limited" ? d.para("istisna") : 0;
         matrah = Math.max(0, d.para("satis") - endeksli - (d.paraO("gider") ?? 0) - istisna);
         satirlar.push(
-          { ne: "Maliyet " + tl(alis) + " → " + tl(endeksli) + " · %10 endeksleme eşiği" },
+          { ne: "Maliyet " + tl(alis) + " → " + tl(endeksli) + " · %10 endeksleme eşiği; satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)" },
           { ne: "Satış − maliyet − gider − istisna (" + tl(istisna) + ") = vergilendirilecek " + tl(matrah) },
         );
         if (matrah > 0) {

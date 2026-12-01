@@ -7,10 +7,11 @@ import { verasetTanim, verasetVergisi } from "./aile/veraset";
 import { DIGER_HESAPLAR, digerHesap } from "./digerIndeks";
 import type { Cikti, Hesap } from "./isCezaKit";
 import { ecrimisil, kiraArtisi, kiraArtisiTanim, kiraTespiti, tahliyeSureleri } from "./kira/kira";
-import { degerArtisKazanci, kamulastirmaFaizi, kamulastirmaTanim, tapuHarci, tapuHarciTanim } from "./kira/tasinmaz";
+import { degerArtisKazanci, degerArtisKazanciTanim, kamulastirmaFaizi, kamulastirmaTanim, tapuHarci, tapuHarciTanim } from "./kira/tasinmaz";
 import { kesMetni, dilimliVergi, oranSatirlari } from "./ortakDiger";
 import { aracDegerKaybi, aracMahrumiyeti, kusuraGorePaylastirma, sigortaLimiti, sigortaLimitiTanim } from "./tazminat/trafik";
 import { cagriSureleri, cekSenet, cekSenetTanim, konkordatoSureleri, markaPatent, sermayeArtirimiGiderleri, toplantiKararNisabi, yedekAkceKarPayi } from "./ticaret/ticaret";
+import { payDevri } from "./ticaret/payDevri";
 import { gecikmeTanim, idariDavaSuresi, vergiCezasiIndirimi, vergiGecikme } from "./vergi/vergi";
 
 const k = (tl: number): Kurus => Math.round(tl * 100) as Kurus;
@@ -426,6 +427,13 @@ describe("vergi ve idare", () => {
     // a working day stays as it is, and the three-month guaranteed-payment day moves the same way
     expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07" })).satirlar[0]?.ne).toContain("son gün 07.12.2026");
     expect(ok(vergiCezasiIndirimi({ vergi: k(1), ceza: k(100_000), tebligat: "2026-11-07", vade: "2026-09-05" })).sonuc.kalemler?.at(-1)?.deger).toBe("07.12.2026");
+  });
+  it("2.23 the sale-side Yİ-ÜFE label is one wording in both calculators, and the result names the rule (GVK mük. m.81)", () => {
+    const SATIS = "Satıştan önceki ayın Yİ-ÜFE endeksi";
+    expect(degerArtisKazanciTanim.alanlar.find((a) => a.ad === "endeksSatis")?.etiket).toBe(SATIS);
+    expect(payDevri.alanlar.find((a) => a.ad === "sonEndeks")?.etiket).toBe(SATIS);
+    const g = { edinme: "2022-01-10", satis: "2024-06-20", edinmeBedeli: k(1_000_000), satisBedeli: k(2_000_000), gider: k(20_000), endeksEdinme: 1_000_000, endeksSatis: 1_500_000, siniri: [k(100_000), k(300_000), k(800_000), k(2_000_000)], oran: [15_000, 20_000, 27_000, 35_000, 40_000], istisna: k(100_000), diger: sifir };
+    expect(ok(degerArtisKazanci(g)).satirlar.map((x) => x.ne).join(" ")).toContain("satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)");
   });
   it("İYUK m.7: vergi mahkemesi otuz gün, hafta sonuna denk gelirse pazartesi", () => {
     expect(ok(idariDavaSuresi({ tur: "vergi", tebligat: "2024-03-01", uets: false, bugun: "2024-03-02" })).sonuc.buyuk).toBe("01.04.2024");

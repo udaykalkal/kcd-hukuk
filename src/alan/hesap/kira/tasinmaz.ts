@@ -102,7 +102,7 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
   const kazanc = (g.satisBedeli - maliyet - g.gider) as Kurus;
   const satirlar: Satir[] = [
     { ne: `Edinme ${trTarih(g.edinme)}, satış ${trTarih(g.satis)}: beş yıl dolmamıştır (${trTarih(bes)} son gün)`, kural: "GVK mük. m.80/1" },
-    { ne: `Yİ-ÜFE artışı ${(g.endeksSatis / 1000).toFixed(3)} ÷ ${(g.endeksEdinme / 1000).toFixed(3)}: yüzde ${(artis / 1000).toFixed(2)}${endeksle ? " (on ve üzeri: endeksleme yapılır)" : " (on altında: endeksleme yapılmaz)"}`, kural: "GVK mük. m.81/2" },
+    { ne: `Yİ-ÜFE artışı ${(g.endeksSatis / 1000).toFixed(3)} ÷ ${(g.endeksEdinme / 1000).toFixed(3)}: yüzde ${(artis / 1000).toFixed(2)}${endeksle ? " (on ve üzeri: endeksleme yapılır)" : " (on altında: endeksleme yapılmaz)"}; satış ayından önceki ayın endeksi (GVK mük. m.81, elden çıkarıldığı ay hariç)`, kural: "GVK mük. m.81/2" },
     { ne: endeksle ? `Endekslenmiş maliyet ${tlMetni(g.edinmeBedeli)} × endeks oranı = ${tlMetni(maliyet)}` : `Maliyet bedeli ${tlMetni(g.edinmeBedeli)}`, kural: "GVK mük. m.81" },
     { ne: `Kazanç ${tlMetni(g.satisBedeli)} − ${tlMetni(maliyet)}${g.gider ? ` − giderler ${tlMetni(g.gider)}` : ""} = ${tlMetni(kazanc)}`, kural: "GVK mük. m.81/1" },
   ];
@@ -121,7 +121,7 @@ export function degerArtisKazanci(g: DegerArtisKazanciGirdi): Hesap {
     dayanak: ["193 sayılı GVK mük. m.80 (kazanç), m.81 (endeksleme), m.103 (tarife)", "Gelir vergisi tarifesi (ücret dışı), değer artışı kazancı istisnası tabloları; Yİ-ÜFE endeksleri girilir"],
     uyarilar: [
       "Endeksleme edinme bedeline uygulanmıştır; edinme ve satış giderleri endekslenmeden düşülmüştür. Giderlerin kapsamını mali müşavirle denetleyin.",
-      "Satıştan önceki ayın Yİ-ÜFE endeksi ile edinme ayının endeksi TÜİK yayımıdır; ay seçimi satış tarihine göre yapılmalıdır.",
+      "Satış tarafı: satıştan önceki ayın Yİ-ÜFE endeksi (GVK mük. m.81: elden çıkarıldığı ay hariç). Edinme ayının endeksi için hangi ayın alınacağı mali müşavirle teyit edilmelidir; endeksler TÜİK yayımıdır.",
       "Arsa ve arazi satışları ile istisna ve beyan koşulları ayrıca incelenmelidir; vergi ödeme zamanı ve beyan süreleri bu hesaba dahil değildir.",
     ],
     deger: { maliyet, kazanc, matrah, vergi },
